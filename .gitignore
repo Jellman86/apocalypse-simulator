@@ -1,0 +1,15 @@
+# Build, cache, and editor artifacts
+/Binaries/
+/DerivedDataCache/
+/Intermediate/
+/Saved/
+/build/
+*.log
+.DS_Store
+*.xcodeproj/
+*.xcworkspace/
+__pycache__/
+
+# Local exports and captures
+/Exports/
+/*.png

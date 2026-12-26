@@ -1,0 +1,167 @@
+#include "ImpactCore/Report.h"
+
+#include <cmath>
+#include <cstdio>
+
+namespace impact
+{
+namespace
+{
+std::string number(double value)
+{
+    char text[32];
+    std::snprintf(text, sizeof text, "%.6g", value);
+    return text;
+}
+
+std::string quoted(const std::string &text)
+{
+    std::string out = "\"";
+    for (char c : text)
+    {
+        if (c == '"' || c == '\\')
+            out += '\\';
+        out += c;
+    }
+    return out + '"';
+}
+
+class JsonObject
+{
+  public:
+    void raw(const char *key, const std::string &value)
+    {
+        m_text += m_text.empty() ? "" : ", ";
+        m_text += quoted(key) + ": " + value;
+    }
+    void add(const char *key, double value) { raw(key, number(value)); }
+    void add(const char *key, const char *value) { raw(key, quoted(value)); }
+    void flag(const char *key, bool value) { raw(key, value ? "true" : "false"); }
+    void add(const char *key, const Range &range)
+    {
+        raw(key, "[" + number(range.low) + ", " + number(range.best) + ", " + number(range.high) + "]");
+    }
+    std::string str() const { return "{" + m_text + "}"; }
+
+  private:
+    std::string m_text;
+};
+} // namespace
+
+std::vector<double> logDistances(double fromM, double toM, int count)
+{
+    std::vector<double> out;
+    for (int i = 0; i < count; ++i)
+        out.push_back(count == 1 ? fromM : fromM * std::pow(toM / fromM, static_cast<double>(i) / (count - 1)));
+    return out;
+}
+
+std::string toJson(const Simulation &simulation, const std::vector<double> &distancesM)
+{
+    const Scenario &s = simulation.scenario();
+    const Summary &m = simulation.summary();
+
+    JsonObject input;
+    input.add("diameter_m", s.diameterM);
+    input.add("density_kg_m3", s.densityKgM3);
+    input.add("speed_m_s", s.speedMps);
+    input.add("angle_deg", s.angleDeg);
+    input.add("target_density_kg_m3", s.targetDensityKgM3);
+    input.add("water_depth_m", s.waterDepthM);
+    input.add("strength_pa", m.strengthPa);
+
+    // Quantities the model does not cover are null, never zero.
+    const bool crater = m.outcome == Outcome::Crater;
+    const auto optional = [](JsonObject &object, const char *key, bool present, const auto &value) {
+        if (present)
+            object.add(key, value);
+        else
+            object.raw(key, "null");
+    };
+
+    JsonObject result;
+    result.add("outcome", toString(m.outcome));
+    result.add("mass_kg", m.massKg);
+    result.add("entry_energy_j", m.entryEnergyJ);
+    result.add("entry_energy_mt", m.entryEnergyMt);
+    result.add("recurrence_years", m.recurrenceYears);
+    optional(result, "breakup_altitude_m", m.breaksUp, m.breakupAltitudeM);
+    optional(result, "burst_altitude_m", !crater, m.burstAltitudeM);
+    result.add("final_speed_m_s", m.finalSpeedMps);
+    optional(result, "surface_energy_j", crater, m.surfaceEnergyJ);
+    optional(result, "ground_energy_j", crater, m.groundEnergyJ);
+    optional(result, "transient_crater_diameter_m", crater, m.transientDiameterM);
+    optional(result, "crater_diameter_m", crater, m.craterDiameterM);
+    optional(result, "crater_depth_m", crater, m.craterDepthM);
+    optional(result, "rim_height_m", crater, m.rimHeightM);
+    optional(result, "melt_volume_m3", crater, m.meltVolumeM3);
+    result.flag("complex_crater", m.complexCrater);
+    result.flag("crater_field", m.craterField);
+    optional(result, "fireball_radius_m", crater, m.fireballRadiusM);
+    optional(result, "seismic_magnitude", m.hasSeismic, m.seismicMagnitude);
+
+    std::string effects;
+    for (double distance : distancesM)
+    {
+        const Effects e = simulation.effectsAt(distance);
+        JsonObject row;
+        row.add("distance_m", e.distanceM);
+        row.flag("inside_crater", e.insideCrater);
+        row.add("overpressure_pa", e.overpressurePa);
+        row.add("wind_m_s", e.windMps);
+        row.add("blast_arrival_s", e.blastArrivalSeconds);
+        row.add("blast_damage", e.blastDamage);
+        optional(row, "thermal_exposure_j_m2", crater, e.thermalExposureJm2);
+        row.add("thermal_damage", e.thermalDamage);
+        optional(row, "seismic_arrival_s", m.hasSeismic, e.seismicArrivalSeconds);
+        optional(row, "effective_magnitude", m.hasSeismic, e.effectiveMagnitude);
+        row.add("shaking", e.shaking);
+        row.add("ejecta_thickness_m", e.ejectaThicknessM);
+        optional(row, "ejecta_arrival_s", e.ejectaThicknessM > 0, e.ejectaArrivalSeconds);
+        effects += (effects.empty() ? "\n    " : ",\n    ") + row.str();
+    }
+
+    std::string notes;
+    for (const std::string &note : m.notes)
+        notes += (notes.empty() ? "\n    " : ",\n    ") + quoted(note);
+
+    return "{\n  \"ranges\": \"[low, best, high]\",\n  \"input\": " + input.str() + ",\n  \"result\": " + result.str() +
+           ",\n  \"effects\": [" + effects + "\n  ],\n  \"notes\": [" + notes + "\n  ]\n}\n";
+}
+
+std::string effectsCsv(const Simulation &simulation, const std::vector<double> &distancesM)
+{
+    const Summary &m = simulation.summary();
+    const bool crater = m.outcome == Outcome::Crater;
+    std::string out = "distance_m,overpressure_pa,wind_m_s,blast_arrival_s,thermal_low_j_m2,thermal_best_j_m2,"
+                      "thermal_high_j_m2,effective_magnitude,seismic_arrival_s,ejecta_thickness_m,ejecta_arrival_s\n";
+    // Blank cells mean "not modelled", as opposed to zero.
+    const auto cell = [&out](bool present, double value) { out += "," + (present ? number(value) : std::string()); };
+    for (double distance : distancesM)
+    {
+        const Effects e = simulation.effectsAt(distance);
+        out += number(e.distanceM);
+        cell(true, e.overpressurePa);
+        cell(true, e.windMps);
+        cell(true, e.blastArrivalSeconds);
+        cell(crater, e.thermalExposureJm2.low);
+        cell(crater, e.thermalExposureJm2.best);
+        cell(crater, e.thermalExposureJm2.high);
+        cell(m.hasSeismic, e.effectiveMagnitude);
+        cell(m.hasSeismic, e.seismicArrivalSeconds);
+        cell(true, e.ejectaThicknessM);
+        cell(e.ejectaThicknessM > 0, e.ejectaArrivalSeconds);
+        out += "\n";
+    }
+    return out;
+}
+
+std::string entryCsv(const Simulation &simulation)
+{
+    std::string out = "time_s,altitude_m,downrange_m,speed_m_s,width_m,energy_j,deposition_j_per_m\n";
+    for (const EntryPoint &p : simulation.entry())
+        out += number(p.timeSeconds) + "," + number(p.altitudeM) + "," + number(p.downrangeM) + "," + number(p.speedMps) +
+               "," + number(p.widthM) + "," + number(p.energyJ) + "," + number(p.depositionJPerM) + "\n";
+    return out;
+}
+} // namespace impact

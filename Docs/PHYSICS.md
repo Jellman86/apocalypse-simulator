@@ -1,0 +1,65 @@
+# Physics model
+
+The model approximates how an asteroid interacts with the atmosphere and the crust. It uses published scaling laws, not a fluid or rock simulation, so a full solve takes about 20 microseconds and can follow a slider.
+
+It is for education and exploration. Do not use it for emergency planning.
+
+## Sources
+
+- **Main source:** Collins, Melosh & Marcus (2005), "Earth Impact Effects Program", *Meteoritics & Planetary Science* 40(6), 817-840. Equation numbers in the code refer to this paper.
+- **High airbursts:** Collins et al. (2016), as reproduced in Rumpf et al. (2017), [arXiv:1702.05798](https://arxiv.org/abs/1702.05798), Eq. 7.
+- **Window breakage:** Gi, Brown & Aftosmis (2018), [arXiv:1802.07299](https://arxiv.org/abs/1802.07299).
+- **Chelyabinsk pressure:** Brown et al. (2013), *Nature* 503, 238-241.
+
+## What is modelled
+
+| Stage | Method |
+|---|---|
+| Entry | Drag in an exponential atmosphere, breakup where ram pressure exceeds strength, then "pancake" spreading |
+| Outcome | Airburst if the debris spreads to 7 diameters above ground, otherwise a crater |
+| Crater | Gravity-regime scaling for the transient crater, then collapse to a simple or complex crater |
+| Fireball | Radius, duration and heat at a distance, hidden progressively by Earth's curvature |
+| Shaking | Seismic magnitude and its decay with distance |
+| Ejecta | Thickness, fragment size and ballistic arrival time |
+| Air blast | Fits to nuclear test data scaled by the cube root of energy |
+
+Crater size, heat and magnitude carry a low, best and high value. The spread comes from the range the 2005 paper gives for the least certain constant in each. It is not a full error analysis.
+
+## Where this differs from the 2005 paper
+
+1. **Eq. 20 is misprinted.** The paper prints `(34 + (l/H)^2) e^(z/H)`. Doing the integral gives `3(4 + (l/H)^2) e^(z/H)`. The code evaluates the exact integral at any altitude, and a test compares it with step-by-step integration.
+2. **High airbursts use the authors' later correction.** The 2005 fit gives about 0.2 kPa below Chelyabinsk, which would break almost nothing.
+3. **Airburst pressure never fades more slowly than spherical spreading.** The published fit covers scaled burst heights up to 550 m. Beyond that it decays so slowly that Chelyabinsk would break windows about 340 km away. This cap is our own addition.
+4. **Blast arrival is integrated from the shock speed** (Eqs. 62-63) instead of assuming the speed of sound throughout.
+
+## Validation
+
+`Tests/CoreTests.cpp` checks every row of Table 6 in the 2005 paper that the model covers, along with the paper's worked airburst.
+
+| Event | Model | Reference |
+|---|---|---|
+| Meteor Crater | 1.18 km wide | 1.2 km (Table 6) |
+| Ries | 23.8 km wide | 23.7 km (Table 6) |
+| Chicxulub | 186 km wide | 186 km (Table 6) |
+| Chelyabinsk burst height | 30.8 km | about 30 km observed |
+| Chelyabinsk pressure | 1.9 kPa directly below, 1.1 kPa at 40 km | 3.2 ± 0.6 kPa inferred in the city |
+
+Known mismatches with the paper's own table:
+
+- **Chicxulub overpressure at 200 km:** the table says 77 bar. Eqs. 54 and 57 as printed give 131 bar, although they match the other two impacts. The paper says this regime is overestimated by 2 to 5 times anyway.
+- **Ejecta thickness:** Eq. 47 as printed gives about 15% less than the table.
+
+## Not modelled
+
+- Tsunamis, because published estimates disagree widely
+- Heat and ground shaking from airbursts
+- Ablation, so bodies under about 10 m are unreliable
+- Separate craters from separate fragments
+- Rock strength, so craters under a few hundred metres are unreliable
+- Climate effects, casualties, terrain and weather
+
+Quantities the model does not cover are blank or `null` in exports, never zero.
+
+## Illustrative parts
+
+The final crater's diameter, depth and rim height come from the model. The curve between them, the central peak, and the speed at which the crater opens and settles are illustrative. The timing uses the free-fall time over the transient crater's depth.

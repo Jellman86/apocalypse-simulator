@@ -1,0 +1,5 @@
+# No Git LFS: keep committed assets small.
+*.uasset binary
+*.umap binary
+*.png binary
+*.command text eol=lf

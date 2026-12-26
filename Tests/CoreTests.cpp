@@ -1,0 +1,303 @@
+#include "ImpactCore/Report.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <limits>
+
+using namespace impact;
+
+static int failures = 0;
+static int checks = 0;
+
+static void near(const char *what, double got, double want, double relative)
+{
+    ++checks;
+    if (!(std::abs(got - want) <= std::abs(want) * relative))
+    {
+        ++failures;
+        std::printf("FAIL %s: got %.6g, want %.6g (+/- %.1f%%)\n", what, got, want, relative * 100);
+    }
+}
+
+static void truth(const char *what, bool ok)
+{
+    ++checks;
+    if (!ok)
+    {
+        ++failures;
+        std::printf("FAIL %s\n", what);
+    }
+}
+
+static const Scenario &preset(const std::string &id)
+{
+    for (const Preset &p : presets())
+        if (id == p.id)
+            return p.scenario;
+    std::printf("missing preset %s\n", id.c_str());
+    std::exit(2);
+}
+
+// Collins et al. (2005) Table 6: effects 200 km from three impacts at 20 km/s and 45 degrees.
+static void table6()
+{
+    const double r = 200e3;
+    {
+        const Simulation s({40, 8000, 20000, 45, 2500, 0, 0});
+        const Effects e = s.effectsAt(r);
+        near("iron: speed lost", 1 - s.summary().finalSpeedMps / 20000, 0.50, 0.04);
+        near("iron: energy", s.summary().surfaceEnergyJ, 1.3e16, 0.06);
+        near("iron: crater", s.summary().craterDiameterM.best, 1200, 0.05);
+        truth("iron: simple crater", !s.summary().complexCrater);
+        truth("iron: no fireball", s.summary().fireballRadiusM == 0);
+        near("iron: magnitude", s.summary().seismicMagnitude.best, 4.9, 0.02);
+        near("iron: overpressure", e.overpressurePa, 0.004e5, 0.15);
+        near("iron: wind", e.windMps, 0.96, 0.10);
+        // The table divides distance by the speed of sound. This model lets the early shock outrun sound.
+        truth("iron: blast slightly ahead of sound", e.blastArrivalSeconds < 606 && e.blastArrivalSeconds > 606 * 0.97);
+        near("iron: seismic arrival", e.seismicArrivalSeconds, 40, 0.001);
+        truth("iron: ejecta blocked", e.ejectaThicknessM == 0);
+    }
+    {
+        const Simulation s({1750, 2700, 20000, 45, 2750, 0, 0});
+        const Effects e = s.effectsAt(r);
+        near("Ries: energy", s.summary().surfaceEnergyJ, 1.5e21, 0.02);
+        near("Ries: recurrence", s.summary().recurrenceYears, 2.1e6, 0.15);
+        near("Ries: crater", s.summary().craterDiameterM.best, 23700, 0.02);
+        truth("Ries: complex crater", s.summary().complexCrater);
+        near("Ries: fireball", s.summary().fireballRadiusM, 23000, 0.02);
+        near("Ries: peak radiation", s.summary().fireballPeakSeconds, 1.2, 0.05);
+        near("Ries: exposure", e.thermalExposureJm2.best, 14.8e6, 0.03);
+        near("Ries: irradiation", s.summary().irradiationSeconds, 300, 0.02);
+        near("Ries: magnitude", s.summary().seismicMagnitude.best, 8.3, 0.01);
+        near("Ries: ejecta arrival", e.ejectaArrivalSeconds, 206, 0.01);
+        // Eq. 47 as printed gives about 15% less than the paper's own table.
+        near("Ries: ejecta", e.ejectaThicknessM, 0.09, 0.20);
+        near("Ries: fragments", e.ejectaFragmentM, 0.024, 0.05);
+        near("Ries: overpressure", e.overpressurePa, 0.80e5, 0.02);
+        near("Ries: wind", e.windMps, 145, 0.02);
+    }
+    {
+        const Simulation s({18000, 2700, 20000, 45, 2750, 0, 0});
+        const Effects e = s.effectsAt(r);
+        near("Chicxulub: energy", s.summary().surfaceEnergyJ, 1.65e24, 0.01);
+        near("Chicxulub: crater", s.summary().craterDiameterM.best, 186000, 0.01);
+        near("Chicxulub: fireball", s.summary().fireballRadiusM, 236000, 0.01);
+        near("Chicxulub: magnitude", s.summary().seismicMagnitude.best, 10.4, 0.01);
+        near("Chicxulub: ejecta", e.ejectaThicknessM, 137, 0.20);
+        // Table 6 lists 77 bar, but Eqs. 54 and 57 as printed give 131 bar (they do match the other two
+        // impacts). The paper calls this regime overestimated by 2-5x, so test the published equation.
+        near("Chicxulub: overpressure", e.overpressurePa, 131e5, 0.01);
+    }
+}
+
+// The paper's worked airburst: 75 m stony body, breakup near 66 km, burst near 5 km, 90% of trees
+// down to about 15 km. It does not state the speed; 17 km/s is the program's usual default.
+static void paperAirburst()
+{
+    const Simulation s({75, 2000, 17000, 45, 2500, 0, 0});
+    truth("airburst: outcome", s.summary().outcome == Outcome::Airburst);
+    near("airburst: breakup", s.summary().breakupAltitudeM, 66000, 0.02);
+    near("airburst: burst", s.summary().burstAltitudeM, 5000, 0.10);
+    double radius = 0;
+    for (double r = 0; r < 60e3; r += 100)
+        if (s.effectsAt(r).windMps >= 62)
+            radius = r;
+    near("airburst: tree fall radius", radius, 15000, 0.25);
+    truth("airburst: no crater", s.summary().craterDiameterM.high == 0 && s.groundHeight(0, 1e4) == 0);
+    truth("airburst: no seismic claim", !s.summary().hasSeismic);
+}
+
+// Integrate the drag equation (Eq. 7) step by step and compare with the closed forms.
+static void entryMatchesIntegration()
+{
+    const Scenario cases[] = {{40, 8000, 20000, 45, 2500, 0, 0},
+                              {75, 2000, 17000, 45, 2500, 0, 0},
+                              {300, 2600, 20000, 30, 2500, 0, 0},
+                              {20, 7800, 14000, 70, 2500, 0, 5e8}};
+    for (const Scenario &c : cases)
+    {
+        const Simulation s(c);
+        const double bottom = s.summary().burstAltitudeM;
+        const double sine = std::sin(c.angleDeg * std::acos(-1.0) / 180);
+        const int n = 200000;
+        const double dz = (150e3 - bottom) / n;
+        double logSpeed = std::log(c.speedMps);
+        for (int i = 0; i < n; ++i)
+        {
+            const double z = 150e3 - (i + 0.5) * dz;
+            const double w = s.widthAt(z);
+            logSpeed -= dz * 3 * std::exp(-z / 8000) * 2 * w * w / (4 * c.densityKgM3 * std::pow(c.diameterM, 3) * sine);
+        }
+        near("entry: closed form vs integration", s.speedAt(bottom), std::exp(logSpeed), 0.002);
+    }
+}
+
+// Eq. 11 is a fit to Eq. 10; confirm breakup really is where ram pressure meets strength.
+static void breakupBalance()
+{
+    for (double d : {20.0, 60.0, 200.0, 800.0})
+        for (double rho : {1500.0, 3000.0, 7800.0})
+        {
+            const Simulation s({d, rho, 18000, 45, 2500, 0, 0});
+            if (!s.summary().breaksUp)
+                continue;
+            const double z = s.summary().breakupAltitudeM;
+            const double ram = std::exp(-z / 8000) * std::pow(s.speedAt(z), 2);
+            near("breakup: ram pressure equals strength", ram, s.summary().strengthPa, 0.10);
+        }
+}
+
+// Order-of-magnitude checks against real events.
+static void observedEvents()
+{
+    const Simulation chelyabinsk(preset("chelyabinsk"));
+    truth("Chelyabinsk: airburst", chelyabinsk.summary().outcome == Outcome::Airburst);
+    near("Chelyabinsk: about 500 kt", chelyabinsk.summary().entryEnergyMt, 0.5, 0.25);
+    truth("Chelyabinsk: bursts at 20-40 km",
+          chelyabinsk.summary().burstAltitudeM > 20e3 && chelyabinsk.summary().burstAltitudeM < 40e3);
+
+    // Brown et al. (2013) inferred 3.2 +/- 0.6 kPa from broken windows. Ask only for a factor of two.
+    const double chelyabinskPa = chelyabinsk.overpressureAt(0);
+    truth("Chelyabinsk: overpressure within 2x of measured", chelyabinskPa > 1600 && chelyabinskPa < 6400);
+    const double windows = chelyabinsk.radiusOfOverpressure(kWindowBreakPa);
+    truth("Chelyabinsk: breaks windows tens of km away, not hundreds", windows > 40e3 && windows < 150e3);
+
+    const Simulation tunguska(preset("tunguska"));
+    truth("Tunguska: airburst", tunguska.summary().outcome == Outcome::Airburst);
+    truth("Tunguska: 3-20 Mt", tunguska.summary().entryEnergyMt > 3 && tunguska.summary().entryEnergyMt < 20);
+    truth("Tunguska: bursts at 5-15 km",
+          tunguska.summary().burstAltitudeM > 5e3 && tunguska.summary().burstAltitudeM < 15e3);
+
+    const Simulation barringer(preset("barringer"));
+    near("Meteor Crater: 1.2 km", barringer.summary().craterDiameterM.best, 1200, 0.10);
+}
+
+static void water()
+{
+    Scenario c{500, 3000, 20000, 45, 2700, 0, 0};
+    const Simulation land(c);
+    c.waterDepthM = 4000;
+    const Simulation sea(c);
+    // Eq. 65 by hand: exp(-3 * 1000 * 0.877 * 4000 / (2 * 3000 * 500 * sin 45)) = 0.00699
+    near("water: seafloor speed", std::sqrt(sea.summary().groundEnergyJ / sea.summary().surfaceEnergyJ), 0.00699, 0.01);
+    truth("water: smaller crater in rock", sea.summary().craterDiameterM.best < land.summary().craterDiameterM.best);
+    near("water: blast unchanged", sea.overpressureAt(50e3), land.overpressureAt(50e3), 1e-9);
+    truth("water: tsunami limit disclosed", std::any_of(sea.summary().notes.begin(), sea.summary().notes.end(),
+        [](const std::string &n) { return n.find("sunami") != std::string::npos; }));
+}
+
+static bool sane(double v) { return std::isfinite(v) && v >= 0; }
+
+// The sliders can reach any of these, so nothing may blow up or go negative.
+static void sweep()
+{
+    bool ok = true;
+    for (double d : {1.0, 10.0, 55.0, 160.0, 999.0, 1001.0, 12000.0, 100000.0})
+        for (double rho : {500.0, 1000.0, 3300.0, 8000.0})
+            for (double v : {5000.0, 11200.0, 20000.0, 72000.0})
+                for (double a : {5.0, 45.0, 90.0})
+                    for (double w : {0.0, 50.0, 8000.0})
+                    {
+                        const Scenario c{d, rho, v, a, 2500, w, 0};
+                        truth("sweep: valid", validate(c).empty());
+                        const Simulation s(c);
+                        const Summary &m = s.summary();
+                        bool good = sane(m.finalSpeedMps) && m.finalSpeedMps <= v * 1.0001 && sane(m.craterDiameterM.best) &&
+                                    sane(m.craterDepthM) && sane(m.fireballRadiusM) && sane(m.burstAltitudeM) &&
+                                    m.surfaceEnergyJ <= m.entryEnergyJ * 1.001 && m.groundEnergyJ <= m.surfaceEnergyJ * 1.0001;
+                        double lastTime = -1, lastPressure = std::numeric_limits<double>::infinity();
+                        for (double r = 0; r < 2.0e7; r = r * 1.7 + 100)
+                        {
+                            const Effects e = s.effectsAt(r);
+                            good = good && sane(e.overpressurePa) && sane(e.windMps) && sane(e.thermalExposureJm2.best) &&
+                                   sane(e.ejectaThicknessM) && sane(e.ejectaArrivalSeconds) && sane(e.ejectaFragmentM) &&
+                                   e.blastArrivalSeconds >= lastTime && std::isfinite(s.groundHeight(r, 1e6));
+                            // Overpressure may step up at the Mach stem of an airburst, never for a ground impact.
+                            if (m.outcome == Outcome::Crater)
+                                good = good && e.overpressurePa <= lastPressure;
+                            lastTime = e.blastArrivalSeconds;
+                            lastPressure = e.overpressurePa;
+                        }
+                        double lastBlast = 0;
+                        for (double t : {-1e4, -5.0, 0.0, 0.5, 30.0, 600.0, 1e5})
+                        {
+                            const Frame f = s.frameAt(t);
+                            good = good && sane(f.impactor.altitudeM) && sane(f.impactor.speedMps) && f.blastRadiusM >= lastBlast &&
+                                   sane(f.fireballRadiusM) && sane(f.ejectaRadiusM);
+                            lastBlast = f.blastRadiusM;
+                        }
+                        if (!good && ok)
+                            std::printf("  first bad case: d=%g rho=%g v=%g a=%g w=%g\n", d, rho, v, a, w);
+                        ok = ok && good;
+                    }
+    truth("sweep: finite, ordered and energy-conserving", ok);
+}
+
+static void timeAndShape()
+{
+    const Simulation s(preset("ries"));
+    const Summary &m = s.summary();
+    near("frame: blast front matches arrival time", s.frameAt(s.blastArrival(80e3)).blastRadiusM, 80e3, 0.005);
+    near("shape: rim height", s.groundHeight(m.craterDiameterM.best / 2, 1e6), m.rimHeightM, 0.02);
+    double lowest = 0;
+    for (double r = 0; r < m.craterDiameterM.best / 2; r += 50)
+        lowest = std::min(lowest, s.groundHeight(r, 1e6));
+    near("shape: depth", m.rimHeightM - lowest, m.craterDepthM, 0.02);
+    truth("shape: flat before impact", s.groundHeight(0, -1) == 0);
+    truth("shape: transient crater is deeper", s.groundHeight(0, m.excavationSeconds) < lowest);
+    near("entry: ends at the ground", s.entry().back().altitudeM + 1, 1, 1e-6);
+    near("entry: ends at time zero", s.entry().back().timeSeconds + 1, 1, 1e-6);
+
+    const double p = 6900;
+    near("blast: radius inverts pressure", s.overpressureAt(s.radiusOfOverpressure(p)), p, 0.001);
+    const Range &c = m.craterDiameterM;
+    truth("ranges bracket the estimate", c.low < c.best && c.best < c.high);
+}
+
+static void inputs()
+{
+    Scenario c;
+    truth("inputs: defaults valid", validate(c).empty());
+    c.angleDeg = 0;
+    truth("inputs: grazing rejected", !validate(c).empty());
+    c = {};
+    c.diameterM = std::nan("");
+    truth("inputs: NaN rejected", !validate(c).empty());
+    c = {};
+    c.speedMps = 1e6;
+    truth("inputs: unbound speed rejected", !validate(c).empty());
+}
+
+static void reports()
+{
+    const Simulation s(preset("tunguska"));
+    const auto distances = logDistances(1000, 100e3, 5);
+    near("report: last distance", distances.back(), 100e3, 1e-9);
+    const std::string csv = effectsCsv(s, distances);
+    truth("report: one CSV row per distance", std::count(csv.begin(), csv.end(), '\n') == 6);
+    const auto header = csv.substr(0, csv.find('\n'));
+    const auto last = csv.substr(csv.rfind('\n', csv.size() - 2) + 1);
+    truth("report: CSV columns line up",
+          std::count(header.begin(), header.end(), ',') == std::count(last.begin(), last.end(), ','));
+    const std::string json = toJson(s, distances);
+    truth("report: JSON braces balance", std::count(json.begin(), json.end(), '{') == std::count(json.begin(), json.end(), '}'));
+    truth("report: JSON has no NaN", json.find("nan") == std::string::npos && json.find("inf") == std::string::npos);
+}
+
+int main()
+{
+    table6();
+    paperAirburst();
+    entryMatchesIntegration();
+    breakupBalance();
+    observedEvents();
+    water();
+    sweep();
+    timeAndShape();
+    inputs();
+    reports();
+    std::printf("%d checks, %d failures\n", checks, failures);
+    return failures ? 1 : 0;
+}

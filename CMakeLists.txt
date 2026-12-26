@@ -1,0 +1,26 @@
+# Builds the physics core, its tests and the command-line tool without Unreal.
+cmake_minimum_required(VERSION 3.20)
+project(Impactor CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+add_library(ImpactCore STATIC
+  Source/ImpactCore/Private/Simulation.cpp
+  Source/ImpactCore/Private/Report.cpp)
+target_include_directories(ImpactCore PUBLIC Source/ImpactCore/Public)
+if(NOT MSVC)
+  target_compile_options(ImpactCore PRIVATE -Wall -Wextra -Wshadow -Werror)
+endif()
+
+add_executable(impactor Tools/impactor.cpp)
+target_link_libraries(impactor PRIVATE ImpactCore)
+
+enable_testing()
+add_executable(core_tests Tests/CoreTests.cpp)
+target_link_libraries(core_tests PRIVATE ImpactCore)
+add_test(NAME core COMMAND core_tests)
