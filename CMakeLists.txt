@@ -11,7 +11,11 @@ endif()
 
 add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Simulation.cpp
-  Source/ImpactCore/Private/Report.cpp)
+  Source/ImpactCore/Private/Report.cpp
+  Source/ImpactCore/Private/Air.cpp
+  Source/ImpactCore/Private/Fluid.cpp)
+find_package(Threads REQUIRED)
+target_link_libraries(ImpactCore PUBLIC Threads::Threads)
 target_include_directories(ImpactCore PUBLIC Source/ImpactCore/Public)
 if(NOT MSVC)
   target_compile_options(ImpactCore PRIVATE -Wall -Wextra -Wshadow -Werror)
@@ -24,3 +28,13 @@ enable_testing()
 add_executable(core_tests Tests/CoreTests.cpp)
 target_link_libraries(core_tests PRIVATE ImpactCore)
 add_test(NAME core COMMAND core_tests)
+
+foreach(name Air Fluid)
+  string(TOLOWER ${name} test)
+  add_executable(${test}_tests Tests/${name}Tests.cpp)
+  target_link_libraries(${test}_tests PRIVATE ImpactCore)
+  add_test(NAME ${test} COMMAND ${test}_tests)
+endforeach()
+
+add_executable(fluid_probe Tools/fluid_probe.cpp)
+target_link_libraries(fluid_probe PRIVATE ImpactCore)

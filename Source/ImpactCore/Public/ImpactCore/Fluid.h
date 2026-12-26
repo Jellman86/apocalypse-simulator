@@ -1,0 +1,95 @@
+// Fluid simulation of a large impact: smoothed particle hydrodynamics (SPH) with a Tillotson equation of
+// state for rock and gravity towards Earth's centre. Unlike Simulation, nothing here is told how big the
+// crater is or where the debris goes. Those come out of the motion.
+//
+// Rock has no strength in this model. That is a fair approximation only for impacts large enough that
+// gravity, not strength, decides the shape of the crater. See Docs/PHYSICS.md for assumptions and limits.
+#pragma once
+
+#include "ImpactCore/Air.h"
+
+#include <cstdint>
+#include <memory>
+
+namespace impact
+{
+struct Tillotson
+{
+    double density0, a, b, A, B, energy0, energyIncipient, energyComplete, alpha, beta;
+    double pressure(double density, double energy) const;
+    double soundSpeed(double density, double energy) const; // at constant entropy
+};
+
+enum class Rock : std::uint8_t
+{
+    Crust,
+    Mantle,
+    Asteroid,
+};
+
+struct FluidSettings
+{
+    double cellsAcross = 8; // particles across the asteroid's diameter
+    double halfWidth = 7;   // of the simulated patch of ground, in asteroid diameters
+    double depth = 5;       // likewise
+    int threads = 0;        // 0 = all but two cores
+    bool asteroid = true;   // off = undisturbed ground, to check that it stays still
+};
+
+struct FluidParticle
+{
+    // Metres, with ground zero at the origin, z up and the asteroid arriving from -x.
+    float x = 0, y = 0, z = 0;
+    float vx = 0, vy = 0, vz = 0;
+    float density = 0;      // kg/m3
+    float energy = 0;       // internal, J/kg
+    float mass = 0;         // kg
+    float pressure = 0;     // Pa
+    float peakPressure = 0; // Pa
+    float temperatureK = 0;
+    std::uint32_t id = 0; // stays the same for the whole run
+    Rock rock = Rock::Crust;
+    bool fixed = false; // outer shell that holds the patch in place
+};
+
+struct FluidTotals
+{
+    double kineticJ = 0.0, internalJ = 0.0, potentialJ = 0.0;
+    double removedJ = 0.0; // absorbed at the edges or landed outside the patch
+    double massKg = 0.0;
+    double momentumX = 0.0;
+    double sum() const { return kineticJ + internalJ + potentialJ + removedJ; }
+};
+
+class IMPACTCORE_API Fluid
+{
+  public:
+    Fluid(const Scenario &scenario, const FluidSettings &settings);
+    // Any set of particles, without gravity or edges. Used to check the solver against exact solutions.
+    Fluid(std::vector<FluidParticle> particles, double spacingM, double density, int threads);
+    ~Fluid();
+    Fluid(const Fluid &) = delete;
+    Fluid &operator=(const Fluid &) = delete;
+
+    double step(); // advances by one stable step and returns its length in seconds
+    double time() const; // since the asteroid touched the ground
+    double spacing() const; // between particles, metres
+    double patchRadius() const; // along the ground, metres
+    std::size_t size() const;
+    std::vector<FluidParticle> particles() const;
+    FluidTotals totals() const;
+
+    double cavityDiameter() const; // at the original ground level
+    // Everything that has landed outside the patch, and with airborne set, everything that will, from orbits.
+    std::vector<Landing> landings(bool airborne) const;
+    // Where the sheet of flying rock cuts through the lower atmosphere, averaged over all directions.
+    std::vector<Piston> pistons() const;
+    double escapedKg() const; // airborne and faster than escape velocity
+
+  private:
+    struct State;
+    std::unique_ptr<State> m;
+};
+
+IMPACTCORE_API Tillotson rockModel(Rock rock, double density);
+} // namespace impact

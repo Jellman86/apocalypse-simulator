@@ -4,6 +4,7 @@
 /Intermediate/
 /Saved/
 /build/
+/build-*/
 *.log
 .DS_Store
 *.xcodeproj/
