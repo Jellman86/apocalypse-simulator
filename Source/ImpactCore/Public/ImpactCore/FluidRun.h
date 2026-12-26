@@ -33,6 +33,7 @@ struct FluidMesh
         float x, y, z;
         float vx, vy, vz;
         float radiusM; // of a ball with the same volume
+        float spreadM; // half the gap to its neighbours: how far its fragments have spread by now
         float temperatureK;
     };
     std::vector<Lump> lumps;
@@ -75,7 +76,9 @@ class IMPACTCORE_API FluidRun
     std::shared_ptr<const Air> air() const;
 
     // The rock at any time already simulated; later times give the latest one. Once the run has finished, spray
-    // keeps following its orbit after the end. Takes tens of milliseconds, so call it from a worker thread. Returns the time shown. `detail` is the size of a mesh cell in particles.
+    // keeps following its orbit after the end. Negative times show the ground before the asteroid arrives. Takes
+    // tens of milliseconds, so call it from a worker thread. Returns the time shown. `detail` is the size of a
+    // mesh cell in particles.
     double mesh(double seconds, FluidMesh &out, int threads, double detail = 0.8) const;
 
   private:

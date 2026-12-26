@@ -261,7 +261,7 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, double detail
     parallel(threads, static_cast<int>(total), [&](int first, int last) {
         for (size_t i = static_cast<size_t>(first); i < static_cast<size_t>(last); ++i)
         {
-            here[i] = s[1]->has(i) && s[2]->has(i);
+            here[i] = s[1]->has(i) && s[2]->has(i) && (seconds >= 0 || m_start[i].rock != Rock::Asteroid);
             if (!here[i])
                 continue;
             const Point b = s[1]->at(i), c = s[2]->at(i), a = s[0]->has(i) ? s[0]->at(i) : b, d = s[3]->has(i) ? s[3]->at(i) : c;
@@ -512,7 +512,7 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, double detail
     const float ball = static_cast<float>(dx * std::cbrt(3 / (4 * kPiR)));
     const auto addLump = [&](size_t i, const Point &p, const Point &b, const Point &c) {
         const float perSecond = span > 0 ? static_cast<float>(1 / span) : 0.f;
-        out.lumps.push_back({p.x, p.y, p.z, (c.x - b.x) * perSecond, (c.y - b.y) * perSecond, (c.z - b.z) * perSecond, ball * std::cbrt(volumeOf(i)), temperatureOf(i)});
+        out.lumps.push_back({p.x, p.y, p.z, (c.x - b.x) * perSecond, (c.y - b.y) * perSecond, (c.z - b.z) * perSecond, ball * std::cbrt(volumeOf(i)), 0, temperatureOf(i)});
     };
     for (size_t i = 0; i < total; ++i)
     {
@@ -545,6 +545,26 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, double detail
     }
     if (seconds > to && over)
         coast(out.lumps, seconds - to, threads);
+
+    // A sheet of rock thins as it grows, and its fragments fill the gaps between these lumps. Take each lump to
+    // reach half way to its fourth nearest neighbour, but no more than four times its first size.
+    std::vector<FluidMesh::Lump> &lumps = out.lumps;
+    parallel(threads, static_cast<int>(lumps.size()), [&](int first, int last) {
+        for (size_t n = static_cast<size_t>(first); n < static_cast<size_t>(last); ++n)
+        {
+            float nearest[4] = {1e30f, 1e30f, 1e30f, 1e30f};
+            for (size_t o = 0; o < lumps.size(); ++o)
+            {
+                const float x = lumps[o].x - lumps[n].x, y = lumps[o].y - lumps[n].y, z = lumps[o].z - lumps[n].z;
+                float d = x * x + y * y + z * z;
+                if (o != n && d < nearest[3])
+                    for (float &slot : nearest)
+                        if (d < slot)
+                            std::swap(d, slot);
+            }
+            lumps[n].spreadM = std::clamp(0.5f * std::sqrt(nearest[3]), lumps[n].radiusM, 4 * lumps[n].radiusM);
+        }
+    });
     return shown;
 }
 } // namespace impact
