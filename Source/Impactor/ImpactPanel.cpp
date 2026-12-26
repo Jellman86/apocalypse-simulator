@@ -4,9 +4,17 @@
 #include "ImpactScene.h"
 
 #include "Rendering/DrawElements.h"
+#include "Brushes/SlateColorBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
+#include "Engine/GameViewportClient.h"
+#include "Fonts/FontMeasure.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Internationalization/Culture.h"
+#include "Internationalization/FastDecimalFormat.h"
+#include "Internationalization/Regex.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SEditableText.h"
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -14,6 +22,7 @@
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
+#include "Widgets/SViewport.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Engine/World.h"
 
@@ -23,8 +32,15 @@ const FLinearColor Ink(0.88f, 0.90f, 0.93f);
 const FLinearColor Muted(0.45f, 0.50f, 0.56f);
 const FLinearColor Accent(1.0f, 0.42f, 0.12f);
 const FLinearColor BlastBlue(0.35f, 0.65f, 1.0f);
+const FLinearColor Warning(1.0f, 0.22f, 0.16f);
 
 FSlateFontInfo Font(int32 Size, bool bBold = false) { return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size); }
+
+double ThreeFigures(double V)
+{
+	const double Unit = V == 0 ? 1 : FMath::Pow(10, FMath::FloorToDouble(FMath::LogX(10, FMath::Abs(V))) - 2);
+	return FMath::RoundToDouble(V / Unit) * Unit;
+}
 
 // Three significant figures, with separators for large values.
 FString Num(double V)
@@ -35,21 +51,47 @@ FString Num(double V)
 	const int32 Digits = FMath::Clamp(2 - FMath::FloorToInt32(FMath::LogX(10, Size)), 0, 4);
 	FNumberFormattingOptions Options;
 	Options.SetMaximumFractionalDigits(Digits);
-	double Rounded = V;
-	if (Size >= 1000)
-	{
-		const double Unit = FMath::Pow(10, FMath::FloorToDouble(FMath::LogX(10, Size)) - 2);
-		Rounded = FMath::RoundToDouble(V / Unit) * Unit;
-	}
-	return FText::AsNumber(Rounded, &Options).ToString();
+	return FText::AsNumber(Size >= 1000 ? ThreeFigures(V) : V, &Options).ToString();
 }
 
 FString Metres(double V) { return V >= 1000 ? Num(V / 1000) + TEXT(" km") : V >= 1 ? Num(V) + TEXT(" m") : V >= 0.01 ? Num(V * 100) + TEXT(" cm") : Num(V * 1000) + TEXT(" mm"); }
-FString Seconds(double V) { return V >= 5400 ? Num(V / 3600) + TEXT(" h") : V >= 120 ? Num(V / 60) + TEXT(" min") : Num(V) + TEXT(" s"); }
+FString Seconds(double V) { return V >= 5400 ? Num(V / 3600) + TEXT("\u00A0h") : V >= 120 ? Num(V / 60) + TEXT("\u00A0min") : Num(V) + TEXT("\u00A0s"); } // no-break spaces keep the unit on the same line
 FString Energy(double Mt) { return Mt >= 1e6 ? Num(Mt / 1e6) + TEXT(" million Mt") : Mt >= 1 ? Num(Mt) + TEXT(" Mt") : Num(Mt * 1000) + TEXT(" kt"); }
-FString Years(double V) { return V >= 1e6 ? Num(V / 1e6) + TEXT(" million years") : Num(V) + TEXT(" years"); }
-FString Pressure(double Pa) { return Pa >= 1e5 ? Num(Pa / 1e5) + TEXT(" bar") : Num(Pa / 1000) + TEXT(" kPa"); }
+FString Years(double V) { return V >= 1e6 ? Num(V / 1e6) + TEXT(" million years") : V >= 1 ? Num(V) + TEXT(" years") : Num(V * 365.25) + TEXT(" days"); }
+FString Pressure(double Pa) { return Pa >= 1e5 ? Num(Pa / 1e5) + TEXT(" bar") : Pa >= 100 ? Num(Pa / 1000) + TEXT(" kPa") : Num(Pa) + TEXT(" Pa"); }
 FString Spread(const impact::Range& R, TFunctionRef<FString(double)> Format) { return FString::Printf(TEXT("%s  (%s to %s)"), *Format(R.best), *Format(R.low), *Format(R.high)); }
+
+// Inputs show what was typed, up to six significant figures.
+FString Exact(double V, int32 MostDecimals = 6)
+{
+	FNumberFormattingOptions Options;
+	Options.SetMaximumFractionalDigits(V == 0 ? 0 : FMath::Clamp(5 - FMath::FloorToInt32(FMath::LogX(10, FMath::Abs(V))), 0, MostDecimals));
+	return FText::AsNumber(V, &Options).ToString();
+}
+FString Length(double V) { return V >= 1000 ? Exact(V / 1000) + TEXT(" km") : Exact(V) + TEXT(" m"); }
+FString Strength(double Pa) { return Pa >= 1e6 ? Exact(Pa / 1e6) + TEXT(" MPa") : Pa >= 1000 ? Exact(Pa / 1000) + TEXT(" kPa") : Exact(Pa) + TEXT(" Pa"); }
+FString Latitude(double V) { return Exact(FMath::Abs(V), 4) + (V < 0 ? TEXT("° S") : TEXT("° N")); }
+FString Longitude(double V) { return Exact(FMath::Abs(V), 4) + (V < 0 ? TEXT("° W") : TEXT("° E")); }
+
+// Splits "1,250.5 km" into a number and a unit, in lower case without spaces or degree signs.
+bool ReadNumber(const FString& Text, double& Number, FString& Unit)
+{
+	const FDecimalNumberFormattingRules& Rules = FInternationalization::Get().GetCurrentLocale()->GetDecimalNumberFormattingRules();
+	FString Plain;
+	for (TCHAR C : Text)
+	{
+		C = C == Rules.DecimalSeparatorCharacter ? TEXT('.') : C == Rules.GroupingSeparatorCharacter ? TEXT(',') : C == TEXT('³') ? TEXT('3') : FChar::ToLower(C);
+		if (!FChar::IsWhitespace(C) && C != TEXT('°'))
+			Plain += C;
+	}
+	static const FRegexPattern Pattern(TEXT("^([+-]?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d*)?|[+-]?\\.\\d+)([^\\d.,].*)?$"));
+	FRegexMatcher Matcher(Pattern, Plain);
+	if (!Matcher.FindNext())
+		return false;
+	Number = FCString::Atod(*Matcher.GetCaptureGroup(1).Replace(TEXT(","), TEXT("")));
+	Unit = Matcher.GetCaptureGroup(2);
+	return true;
+}
 
 TSharedRef<STextBlock> Heading(const TCHAR* Text)
 {
@@ -125,6 +167,130 @@ public:
 private:
 	TWeakObjectPtr<AImpactScene> Scene;
 };
+
+// Keeps clicks and the scroll wheel from reaching the view behind.
+class SCard : public SBorder
+{
+public:
+	virtual FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent&) override { return FReply::Handled(); }
+	virtual FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent&) override { return FReply::Handled(); }
+	virtual FReply OnMouseButtonDoubleClick(const FGeometry&, const FPointerEvent&) override { return FReply::Handled(); }
+	virtual FReply OnMouseWheel(const FGeometry&, const FPointerEvent&) override { return FReply::Handled(); }
+};
+
+// Marks ground zero on the planet with an arrow along the asteroid's path, and the place under the cursor
+// while one is being picked.
+class SPlaceMarkers : public SLeafWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SPlaceMarkers) {}
+		SLATE_ARGUMENT(TWeakObjectPtr<AImpactScene>, Scene)
+		SLATE_ATTRIBUTE(bool, ShowGroundZero)
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& Args)
+	{
+		Scene = Args._Scene;
+		ShowGroundZero = Args._ShowGroundZero;
+		LabelBrush = FSlateRoundedBoxBrush(FLinearColor(0.012f, 0.016f, 0.024f, 0.86f), 4.0f);
+		SetCanTick(false);
+		SetVisibility(EVisibility::HitTestInvisible);
+	}
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D::ZeroVector; }
+	virtual bool ComputeVolatility() const override { return true; }
+
+	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override
+	{
+		const AImpactScene* Source = Scene.Get();
+		const AImpactController* Player = Source ? Source->GetWorld()->GetFirstPlayerController<AImpactController>() : nullptr;
+		int32 Width = 0, Height = 0;
+		if (Player)
+			Player->GetViewportSize(Width, Height);
+		if (Width <= 0 || Height <= 0)
+			return Layer;
+		const FVector2D Size = Geometry.GetLocalSize();
+		const auto Local = [&](const FVector2D& Pixel) { return Pixel * Size / FVector2D(Width, Height); };
+		const auto Line = [&](const TArray<FVector2D>& Points, const FLinearColor& Colour) {
+			// A dark edge keeps the lines visible over desert, cloud and ice.
+			FSlateDrawElement::MakeLines(Out, Layer, Geometry.ToPaintGeometry(), Points, ESlateDrawEffect::None, FLinearColor(0, 0, 0, 0.6f), true, 4);
+			FSlateDrawElement::MakeLines(Out, Layer + 1, Geometry.ToPaintGeometry(), Points, ESlateDrawEffect::None, Colour, true, 2);
+		};
+		const auto Ring = [&](const FVector2D& At, double Radius, const FLinearColor& Colour) {
+			TArray<FVector2D> Points;
+			for (int32 i = 0; i <= 32; ++i)
+				Points.Add(At + FVector2D(Radius, 0).GetRotated(i * 360.0 / 32));
+			Line(Points, Colour);
+		};
+		const auto Label = [&](const FVector2D& At, const FString& Text, bool bBelow) {
+			// Measured at the size it is drawn, because small text does not scale evenly.
+			const FVector2D Drawn(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text, Font(10, true), Geometry.Scale));
+			const FVector2D Box = Drawn / Geometry.Scale + FVector2D(14, 8);
+			FVector2D Corner = At + (bBelow ? FVector2D(-Box.X / 2, 16) : FVector2D(22, -Box.Y / 2));
+			if (Corner.X + Box.X > Size.X)
+				Corner.X = At.X - 22 - Box.X;
+			Corner.Y = FMath::Clamp(Corner.Y, 0.0, Size.Y - Box.Y);
+			FSlateDrawElement::MakeBox(Out, Layer + 2, Geometry.ToPaintGeometry(Box, FSlateLayoutTransform(Corner)), &LabelBrush, ESlateDrawEffect::None, LabelBrush.GetTint(FWidgetStyle()));
+			FSlateDrawElement::MakeText(Out, Layer + 3, Geometry.ToPaintGeometry(Box, FSlateLayoutTransform(Corner + FVector2D(7, 4))), Text, Font(10, true), ESlateDrawEffect::None, Ink);
+		};
+
+		if (ShowGroundZero.Get(false))
+		{
+			// The last 2000 km of the asteroid's path over the ground.
+			constexpr double R = impact::kEarthRadiusM;
+			const FVector Centre(0, 0, -R);
+			FVector Eye;
+			FRotator Look;
+			Player->GetPlayerViewPoint(Eye, Look);
+			TArray<FVector2D> Path;
+			for (int32 i = 0; i <= 24; ++i)
+			{
+				const double Angle = 2.0e6 / R * (1 - i / 24.0);
+				const FVector Out3(-FMath::Sin(Angle), 0, FMath::Cos(Angle));
+				FVector2D Pixel;
+				if (FVector::DotProduct(Eye / 100 - Centre, Out3) > R && Player->ProjectWorldLocationToScreen((Centre + Out3 * R) * 100, Pixel))
+					Path.Add(Local(Pixel));
+				else
+					Path.Reset(); // over the horizon
+			}
+			if (Path.Num() > 1)
+			{
+				const FVector2D Tip = Path.Last(), Back = (Path[Path.Num() - 2] - Tip).GetSafeNormal() * 13;
+				Line(Path, Accent);
+				Line({Tip + Back.GetRotated(28), Tip, Tip + Back.GetRotated(-28)}, Accent);
+			}
+			if (Path.Num() > 0)
+			{
+				Ring(Path.Last(), 9, Accent);
+				Label(Path.Last(), TEXT("Ground zero  ") + Latitude(Source->LatitudeDeg) + TEXT("  ") + Longitude(Source->LongitudeDeg), true);
+			}
+			Layer += 4;
+		}
+
+		const TSharedPtr<SViewport> View = Source->GetWorld()->GetGameViewport()->GetGameViewportWidget();
+		FVector2D Mouse;
+		if (Source->bPicking && View && View->IsDirectlyHovered() && Player->GetMousePosition(Mouse.X, Mouse.Y))
+		{
+			const FVector2D At = Local(Mouse);
+			double Lat, Lon;
+			if (Player->PlaceUnderCursor(Lat, Lon))
+			{
+				Ring(At, 11, Ink);
+				for (const FVector2D Way : {FVector2D(1, 0), FVector2D(0, 1), FVector2D(-1, 0), FVector2D(0, -1)})
+					Line({At + Way * 6, At + Way * 18}, Ink);
+				Label(At, Latitude(Lat) + TEXT("  ") + Longitude(Lon), false);
+			}
+			else
+				Label(At, TEXT("Point at the Earth"), false);
+			Layer += 4;
+		}
+		return Layer;
+	}
+
+private:
+	TWeakObjectPtr<AImpactScene> Scene;
+	TAttribute<bool> ShowGroundZero;
+	FSlateBrush LabelBrush;
+};
 } // namespace
 
 void SImpactPanel::Construct(const FArguments& Args)
@@ -137,17 +303,42 @@ void SImpactPanel::Construct(const FArguments& Args)
 		.SetPressed(FSlateRoundedBoxBrush(FLinearColor(0.05f, 0.06f, 0.08f), 4.0f))
 		.SetNormalPadding(FMargin(8, 4))
 		.SetPressedPadding(FMargin(8, 5, 8, 3));
+	const FSlateRoundedBoxBrush Handle(FLinearColor::White, 6.0f, FVector2D(12, 12));
+	SliderStyle = FSliderStyle()
+		.SetNormalBarImage(FSlateColorBrush(FLinearColor::White))
+		.SetHoveredBarImage(FSlateColorBrush(FLinearColor::White))
+		.SetNormalThumbImage(Handle)
+		.SetHoveredThumbImage(Handle)
+		.SetBarThickness(2);
+	ValueBrush = FSlateRoundedBoxBrush(FLinearColor(0.05f, 0.06f, 0.08f), 3.0f);
+	ValueHoverBrush = FSlateRoundedBoxBrush(FLinearColor(0.05f, 0.06f, 0.08f), 3.0f, Muted, 1.0f);
 
 	const auto Card = [this](TSharedRef<SWidget> Content) {
-		return SNew(SBorder).BorderImage(&CardBrush).Padding(14)[Content];
+		return SNew(SCard).BorderImage(&CardBrush).Padding(14)[Content];
 	};
 	// Only the cards take the mouse, so the view behind can still be dragged.
 	SetVisibility(EVisibility::SelfHitTestInvisible);
 	ChildSlot
 	[
 		SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(16)
-		[ SNew(SBox).WidthOverride(300)[ Card(Inputs()) ] ]
+		+ SOverlay::Slot()
+		[
+			SNew(SPlaceMarkers).Scene(Scene).ShowGroundZero_Lambda([this] {
+				const double Now = FSlateApplication::Get().GetCurrentTime();
+				if (IsPicking())
+					PlaceShownUntil = Now + 5;
+				const AImpactController* Player = Controller();
+				const AImpactPawn* Rig = Player ? Cast<AImpactPawn>(Player->GetPawn()) : nullptr;
+				return Rig && Rig->IsPlanet() && Now < PlaceShownUntil;
+			})
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(16)
+		[
+			SNew(SBox).Visibility_Lambda([this] { return IsPicking() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			[ Card(SNew(STextBlock).Font(Font(10)).ColorAndOpacity(Ink).Text(FText::FromString(TEXT("Click where it should hit.  Drag to turn, scroll to zoom, Esc to cancel.")))) ]
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(16, 16, 16, 100)
+		[ SNew(SBox).WidthOverride(300)[ Card(SNew(SScrollBox) + SScrollBox::Slot()[ Inputs() ]) ] ]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(16, 16, 16, 100)
 		[ SNew(SBox).WidthOverride(350)[ Card(SNew(SScrollBox) + SScrollBox::Slot()[ Results() ]) ] ]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(16)
@@ -167,36 +358,143 @@ TSharedRef<SWidget> SImpactPanel::Button(TAttribute<FText> Label, TFunction<void
 		];
 }
 
-TSharedRef<SWidget> SImpactPanel::Slider(const TCHAR* Label, double impact::Scenario::*Field, double Low, double High, bool bLog, TFunction<FString(double)> Format)
+AImpactController* SImpactPanel::Controller() const
 {
-	return Slider(Label, [this, Field] { return Scene.IsValid() ? Scene->GetScenario().*Field : 0.0; }, [this, Field](double V) {
-		impact::Scenario Next = Scene->GetScenario();
-		Next.*Field = V;
-		Scene->SetScenario(Next, false);
-	}, Low, High, bLog, Format);
+	return Scene.IsValid() ? Scene->GetWorld()->GetFirstPlayerController<AImpactController>() : nullptr;
 }
 
-TSharedRef<SWidget> SImpactPanel::Slider(const TCHAR* Label, TFunction<double()> Read, TFunction<void(double)> Write, double Low, double High, bool bLog, TFunction<FString(double)> Format)
+bool SImpactPanel::IsPicking() const { return Scene.IsValid() && Scene->bPicking; }
+
+double SImpactPanel::FControl::Place() const
 {
+	const double V = Read();
+	if (Step > 0)
+		return FMath::Clamp((V - Low) / (High - Low), 0.0, 1.0);
+	return V <= Low ? 0 : FMath::Min(1.0, FMath::Loge(V / Low) / FMath::Loge(High / Low));
+}
+
+double SImpactPanel::FControl::ValueAt(double Place) const
+{
+	if (bZero && Place <= 0)
+		return 0;
+	const double V = Step > 0 ? FMath::Lerp(Low, High, Place) : Low * FMath::Pow(High / Low, Place);
+	return FMath::Clamp(Step > 0 ? FMath::RoundToDouble(V / Step) * Step : ThreeFigures(V), Low, High);
+}
+
+FString SImpactPanel::FControl::Type(const FString& Text) const
+{
+	const FString Shown = Format(Read());
+	if (Text == Shown)
+		return FString(); // left as it was, so do not round the value to what is shown
+	const auto Scale = [this](const FString& Unit) {
+		const TPair<const TCHAR*, double>* Found = Units.FindByPredicate([&Unit](const TPair<const TCHAR*, double>& U) { return Unit == U.Key; });
+		return Found ? Found->Value : 0;
+	};
+	double Number = 0, ShownNumber = 0, By = 0;
+	FString Unit;
+	if (ReadNumber(Text, Number, Unit))
+	{
+		By = Scale(Unit);
+		// A bare number is in the unit on show.
+		if (By == 0 && Unit.IsEmpty() && ReadNumber(Shown, ShownNumber, Unit))
+			By = Scale(Unit);
+	}
+	if (By == 0 || (By < 0 && Number < 0))
+		return TEXT("Type a value like ") + Shown;
+	const FString Wrong = Problem(Number * By);
+	if (Wrong.IsEmpty())
+		Write(Number * By);
+	return Wrong;
+}
+
+TSharedRef<SWidget> SImpactPanel::Control(FControl Settings, double impact::Scenario::*Field)
+{
+	Settings.Read = [this, Field] { return Scene.IsValid() ? Scene->GetScenario().*Field : 0.0; };
+	Settings.Write = [this, Field](double V) {
+		impact::Scenario Next = Scene->GetScenario();
+		if (Next.*Field == V)
+			return;
+		Next.*Field = V;
+		Scene->SetScenario(Next, false);
+	};
+	Settings.Problem = [this, Field](double V) {
+		impact::Scenario Next = Scene->GetScenario();
+		Next.*Field = V;
+		return FString(UTF8_TO_TCHAR(impact::validate(Next).c_str()));
+	};
+	return Control(MoveTemp(Settings));
+}
+
+TSharedRef<SWidget> SImpactPanel::Control(FControl Settings, double AImpactScene::*Field, const TCHAR* Problem)
+{
+	const double Low = Settings.Low, High = Settings.High;
+	Settings.Read = [this, Field] { return Scene.IsValid() ? Scene.Get()->*Field : 0.0; };
+	Settings.Write = [this, Field](double V) {
+		Scene.Get()->*Field = V;
+		PlaceShownUntil = FSlateApplication::Get().GetCurrentTime() + 5;
+	};
+	Settings.Problem = [Low, High, Problem](double V) { return V >= Low && V <= High ? FString() : FString(Problem); };
+	return Control(MoveTemp(Settings));
+}
+
+TSharedRef<SWidget> SImpactPanel::Control(FControl Settings)
+{
+	const TSharedRef<FControl> C = MakeShared<FControl>(MoveTemp(Settings));
+	const TSharedRef<SEditableText> Value = SNew(SEditableText)
+		.Tag(FName(FString(C->Label) + TEXT(" value")))
+		.Font(Font(9, true)).ColorAndOpacity(Ink).MinDesiredWidth(24)
+		.Text_Lambda([C] { return FText::FromString(C->Format(C->Read())); })
+		.SelectAllTextWhenFocused(true)
+		.OnKeyDownHandler_Lambda([](const FGeometry&, const FKeyEvent& Key) {
+			if (Key.GetKey() != EKeys::Escape)
+				return FReply::Unhandled();
+			FSlateApplication::Get().SetAllUserFocusToGameViewport(); // drops the text without applying it
+			return FReply::Handled();
+		})
+		.OnTextCommitted_Lambda([this, C](const FText& Text, ETextCommit::Type How) {
+			if (!Scene.IsValid() || (How != ETextCommit::OnEnter && How != ETextCommit::OnUserMovedFocus))
+				return;
+			Mistake = C->Type(Text.ToString());
+			MistakeLabel = C->Label;
+			if (How == ETextCommit::OnEnter)
+				FSlateApplication::Get().SetAllUserFocusToGameViewport(); // so that the keyboard shortcuts work again
+		});
+	const TWeakPtr<SEditableText> Weak = Value;
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot()[ SNew(STextBlock).Text(FText::FromString(Label)).Font(Font(9)).ColorAndOpacity(Muted) ]
+			+ SHorizontalBox::Slot().VAlign(VAlign_Center)
+			[ SNew(STextBlock).Font(Font(9)).ColorAndOpacity(Muted).Text_Lambda([C] {
+				const FString Note = C->Note ? C->Note() : FString();
+				return FText::FromString(Note.IsEmpty() ? FString(C->Label) : FString::Printf(TEXT("%s (%s)"), C->Label, *Note));
+			}) ]
 			+ SHorizontalBox::Slot().AutoWidth()
-			[ SNew(STextBlock).Font(Font(9, true)).ColorAndOpacity(Ink).Text_Lambda([Read, Format] { return FText::FromString(Format(Read())); }) ]
+			[ SNew(SBorder).Padding(FMargin(6, 1)).BorderImage_Lambda([this, Weak] {
+				const TSharedPtr<SEditableText> Text = Weak.Pin();
+				return Text && (Text->IsHovered() || Text->HasKeyboardFocus()) ? &ValueHoverBrush : &ValueBrush;
+			})[ Value ] ]
 		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 1, 0, 7)
+		+ SVerticalBox::Slot().AutoHeight()
 		[
-			SNew(SSlider).IsFocusable(false).SliderHandleColor(Accent).SliderBarColor(Muted)
-			.Value_Lambda([Read, Low, High, bLog] {
-				const double V = FMath::Clamp(Read(), Low, High);
-				return static_cast<float>(bLog ? FMath::Loge(V / Low) / FMath::Loge(High / Low) : (V - Low) / (High - Low));
-			})
-			.OnValueChanged_Lambda([this, Write, Low, High, bLog](float Place) {
-				if (Scene.IsValid())
-					Write(FMath::Clamp(bLog ? Low * FMath::Pow(High / Low, static_cast<double>(Place)) : Low + (High - Low) * Place, Low, High));
-			})
+			SNew(SBox).HeightOverride(17)
+			[
+				SNew(SSlider).Tag(FName(C->Label)).Style(&SliderStyle).IsFocusable(false).SliderHandleColor(Accent).SliderBarColor(Muted)
+				.Value_Lambda([C] { return static_cast<float>(C->Place()); })
+				.OnMouseCaptureBegin_Lambda([this] { if (Scene.IsValid()) Scene->BeginEdit(); })
+				.OnMouseCaptureEnd_Lambda([this] { if (Scene.IsValid()) Scene->EndEdit(); })
+				.OnValueChanged_Lambda([this, C](float Place) {
+					Mistake.Empty();
+					if (Scene.IsValid())
+						C->Write(C->ValueAt(Place));
+				})
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 5)
+		[
+			SNew(STextBlock).Tag(FName(FString(C->Label) + TEXT(" error"))).Font(Font(8)).ColorAndOpacity(Warning).AutoWrapText(true)
+			.Text_Lambda([this] { return FText::FromString(Mistake); })
+			.Visibility_Lambda([this, C] { return Mistake.IsEmpty() || MistakeLabel != C->Label ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
 		];
 }
 
@@ -206,11 +504,14 @@ TSharedRef<SWidget> SImpactPanel::Inputs()
 	const TSharedRef<SWrapBox> Presets = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5, 5));
 	for (const impact::Preset& Preset : impact::presets())
 		Presets->AddSlot()[ Button(FText::FromString(UTF8_TO_TCHAR(Preset.name)), [this, &Preset] {
+			Mistake.Empty();
 			if (Scene.IsValid())
 				Scene->LoadPreset(Preset);
 		}) ];
 
-	const auto Density = [](double V) { return Num(V) + TEXT(" kg/m³"); };
+	const auto Density = [](double V) { return Exact(V) + TEXT(" kg/m³"); };
+	const auto Degrees = [](double V) { return Exact(V, 2) + TEXT("°"); };
+	const TArray<TPair<const TCHAR*, double>> Metre = {{TEXT("m"), 1}, {TEXT("km"), 1000}}, DensityUnit = {{TEXT("kg/m3"), 1}, {TEXT("g/cm3"), 1000}}, Degree = {{TEXT(""), 1}};
 	const TSharedRef<SWrapBox> Layers = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5, 5));
 	const auto Layer = [&](const TCHAR* Label, bool AImpactScene::*Flag) {
 		Layers->AddSlot()[ Button(FText::FromString(Label), [this, Flag] { if (Scene.IsValid()) Scene.Get()->*Flag = !(Scene.Get()->*Flag); },
@@ -227,21 +528,31 @@ TSharedRef<SWidget> SImpactPanel::Inputs()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 6)[ Heading(TEXT("Start from")) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Presets ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 14, 0, 6)[ Heading(TEXT("Asteroid")) ]
-		+ SVerticalBox::Slot().AutoHeight()[ Slider(TEXT("Diameter"), &Scenario::diameterM, 5, 500000, true, Metres) ]
-		+ SVerticalBox::Slot().AutoHeight()[ Slider(TEXT("Density"), &Scenario::densityKgM3, 500, 8000, false, Density) ]
-		+ SVerticalBox::Slot().AutoHeight()[ Slider(TEXT("Speed"), &Scenario::speedMps, 11200, 72000, false, [](double V) { return Num(V / 1000) + TEXT(" km/s"); }) ]
-		+ SVerticalBox::Slot().AutoHeight()[ Slider(TEXT("Angle"), &Scenario::angleDeg, 5, 90, false, [](double V) { return Num(V) + TEXT("°"); }) ]
-		+ SVerticalBox::Slot().AutoHeight()[ Slider(TEXT("Strength"), &Scenario::strengthPa, 0, 1e8, false, [this](double V) {
-			return V > 0 || !Scene.IsValid() ? Num(V / 1e6) + TEXT(" MPa") : FString::Printf(TEXT("from density: %s MPa"), *Num(Scene->Sim().summary().strengthPa / 1e6));
-		}) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Control({.Label = TEXT("Diameter"), .Low = 1, .High = 500000, .Units = Metre, .Format = Length}, &Scenario::diameterM) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Control({.Label = TEXT("Density"), .Low = 500, .High = 10000, .Step = 10, .Units = DensityUnit, .Format = Density}, &Scenario::densityKgM3) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Control({.Label = TEXT("Speed"), .Low = 5000, .High = 72000, .Step = 100, .Units = {{TEXT("km/s"), 1000}, {TEXT("m/s"), 1}},
+			.Format = [](double V) { return Exact(V / 1000) + TEXT(" km/s"); }}, &Scenario::speedMps) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Control({.Label = TEXT("Angle"), .Low = 5, .High = 90, .Step = 0.5, .Units = Degree, .Format = Degrees,
+			.Note = [] { return FString(TEXT("above the horizon")); }}, &Scenario::angleDeg) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Control({.Label = TEXT("Strength"), .Low = 1000, .High = 1e9, .bZero = true, .Units = {{TEXT("pa"), 1}, {TEXT("kpa"), 1000}, {TEXT("mpa"), 1e6}},
+			.Format = [this](double V) { return Strength(V > 0 || !Scene.IsValid() ? V : ThreeFigures(Scene->Sim().summary().strengthPa)); },
+			.Note = [this] { return Scene.IsValid() && Scene->GetScenario().strengthPa > 0 ? FString() : FString(TEXT("from density")); }}, &Scenario::strengthPa) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 6)[ Heading(TEXT("Ground")) ]
-		+ SVerticalBox::Slot().AutoHeight()[ Slider(TEXT("Rock density"), &Scenario::targetDensityKgM3, 1500, 3500, false, Density) ]
-		+ SVerticalBox::Slot().AutoHeight()[ Slider(TEXT("Water depth"), &Scenario::waterDepthM, 0, 6000, false, [](double V) { return V > 0 ? Metres(V) + TEXT(" (showing the seafloor)") : FString(TEXT("Land")); }) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 6)[ Heading(TEXT("Place on the map")) ]
-		+ SVerticalBox::Slot().AutoHeight()[ Slider(TEXT("Latitude"), [this] { return Scene.IsValid() ? Scene->LatitudeDeg : 0.0; }, [this](double V) { Scene->LatitudeDeg = V; }, -90, 90, false,
-			[](double V) { return FString::Printf(TEXT("%.1f° %s"), FMath::Abs(V), V < 0 ? TEXT("S") : TEXT("N")); }) ]
-		+ SVerticalBox::Slot().AutoHeight()[ Slider(TEXT("Longitude"), [this] { return Scene.IsValid() ? Scene->LongitudeDeg : 0.0; }, [this](double V) { Scene->LongitudeDeg = V; }, -180, 180, false,
-			[](double V) { return FString::Printf(TEXT("%.1f° %s"), FMath::Abs(V), V < 0 ? TEXT("W") : TEXT("E")); }) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Control({.Label = TEXT("Rock density"), .Low = 1000, .High = 4000, .Step = 10, .Units = DensityUnit, .Format = Density}, &Scenario::targetDensityKgM3) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Control({.Label = TEXT("Water depth"), .Low = 0, .High = 11000, .Step = 10, .Units = Metre, .Format = Length,
+			.Note = [this] { return FString(Scene.IsValid() && Scene->GetScenario().waterDepthM > 0 ? TEXT("showing the seafloor") : TEXT("land")); }}, &Scenario::waterDepthM) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 6)[ Heading(TEXT("Impact point")) ]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 7)
+		[ Button(TAttribute<FText>::CreateLambda([this] { return FText::FromString(IsPicking() ? TEXT("Cancel picking") : TEXT("Pick on globe")); }),
+			[this] { if (Controller()) Controller()->SetPicking(!IsPicking()); }, [this] { return IsPicking(); }) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Control({.Label = TEXT("Latitude"), .Low = -90, .High = 90, .Step = 0.1, .Units = {{TEXT(""), 1}, {TEXT("n"), 1}, {TEXT("s"), -1}}, .Format = Latitude},
+			&AImpactScene::LatitudeDeg, TEXT("Latitude must be between 90° S and 90° N.")) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Control({.Label = TEXT("Longitude"), .Low = -180, .High = 180, .Step = 0.1, .Units = {{TEXT(""), 1}, {TEXT("e"), 1}, {TEXT("w"), -1}}, .Format = Longitude},
+			&AImpactScene::LongitudeDeg, TEXT("Longitude must be between 180° W and 180° E.")) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Control({.Label = TEXT("Heading"), .Low = 0, .High = 360, .Step = 1, .Units = Degree, .Format = Degrees, .Note = [this] {
+			static const TCHAR* Names[] = {TEXT("north"), TEXT("northeast"), TEXT("east"), TEXT("southeast"), TEXT("south"), TEXT("southwest"), TEXT("west"), TEXT("northwest")};
+			return TEXT("travels ") + FString(Names[Scene.IsValid() ? FMath::RoundToInt32(Scene->HeadingDeg / 45) % 8 : 0]);
+		}}, &AImpactScene::HeadingDeg, TEXT("Heading must be between 0 and 360 degrees.")) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 6)[ Heading(TEXT("Show")) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Layers ];
 }
@@ -289,9 +600,9 @@ TSharedRef<SWidget> SImpactPanel::Results()
 		+ SHorizontalBox::Slot().AutoWidth()[ SNew(STextBlock).Font(Font(10, true)).ColorAndOpacity(Ink).Text_Lambda([this] {
 			return FText::FromString(Scene.IsValid() ? Metres(Scene->ObserverM) + TEXT(" away") : FString());
 		}) ], 12);
-	Add(SNew(SSlider).IsFocusable(false).SliderHandleColor(Accent).SliderBarColor(Muted)
+	Add(SNew(SBox).HeightOverride(17)[ SNew(SSlider).Tag("Observer").Style(&SliderStyle).IsFocusable(false).SliderHandleColor(Accent).SliderBarColor(Muted)
 		.Value_Lambda([this] { return Scene.IsValid() ? static_cast<float>(FMath::LogX(10, Scene->ObserverM / 100) / 4.7) : 0.f; })
-		.OnValueChanged_Lambda([this](float V) { if (Scene.IsValid()) Scene->ObserverM = 100 * FMath::Pow(10, 4.7 * V); }), 2);
+		.OnValueChanged_Lambda([this](float V) { if (Scene.IsValid()) Scene->SetObserver(100 * FMath::Pow(10, 4.7 * V)); }) ]);
 	Add(Row(TEXT("Blast"), [E] { const Effects V = E(); return FString::Printf(TEXT("%s, %s m/s wind after %s\n%hs"), *Pressure(V.overpressurePa), *Num(V.windMps), *Seconds(V.blastArrivalSeconds), V.blastDamage); }), 6);
 	Add(Row(TEXT("Heat"), [E, S] {
 		const Effects V = E();
@@ -335,21 +646,13 @@ TSharedRef<SWidget> SImpactPanel::Timeline()
 	constexpr double Fall = 0.2;
 	const TSharedRef<SHorizontalBox> Buttons = SNew(SHorizontalBox);
 	const auto Add = [&](TSharedRef<SWidget> Widget) { Buttons->AddSlot().AutoWidth().Padding(0, 0, 6, 0)[ Widget ]; };
-	Add(Button(TAttribute<FText>::CreateLambda([this] { return FText::FromString(Scene.IsValid() && Scene->bPlaying ? TEXT("Pause") : TEXT("Play")); }), [this] {
-		if (!Scene.IsValid())
-			return;
-		if (!Scene->bPlaying && Scene->GetTime() >= Scene->EndTime())
-			Scene->Restart();
-		else
-			Scene->bPlaying = !Scene->bPlaying;
-	}));
+	Add(Button(TAttribute<FText>::CreateLambda([this] { return FText::FromString(Scene.IsValid() && Scene->bPlaying ? TEXT("Pause") : TEXT("Play")); }), [this] { if (Controller()) Controller()->TogglePlay(); }));
 	Add(Button(FText::FromString(TEXT("Restart")), [this] { if (Scene.IsValid()) Scene->Restart(); }));
 	for (const double Rate : {0.2, 1.0, 5.0, 10.0, 60.0})
 		Add(Button(FText::FromString(Rate == 1 ? FString(TEXT("Real time")) : Num(Rate) + TEXT("×")),
 			[this, Rate] { if (Scene.IsValid()) Scene->Rate = Rate; }, [this, Rate] { return Scene.IsValid() && Scene->Rate == Rate; }));
 	const auto Pawn = [this]() -> AImpactPawn* {
-		const APlayerController* Player = Scene.IsValid() ? Scene->GetWorld()->GetFirstPlayerController() : nullptr;
-		return Player ? Cast<AImpactPawn>(Player->GetPawn()) : nullptr;
+		return Controller() ? Cast<AImpactPawn>(Controller()->GetPawn()) : nullptr;
 	};
 	Add(Button(FText::FromString(TEXT("Close-up")), [Pawn] { if (Pawn()) Pawn()->Follow(); }, [Pawn] { return Pawn() && !Pawn()->IsPlanet(); }));
 	Add(Button(FText::FromString(TEXT("Planet")), [Pawn] { if (Pawn()) Pawn()->ShowPlanet(); }, [Pawn] { return Pawn() && Pawn()->IsPlanet(); }));
@@ -363,9 +666,9 @@ TSharedRef<SWidget> SImpactPanel::Timeline()
 		}) ];
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Buttons ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
 		[
-			SNew(SSlider).IsFocusable(false).SliderHandleColor(Accent).SliderBarColor(Muted)
+			SNew(SBox).HeightOverride(17)[ SNew(SSlider).Tag("Timeline").Style(&SliderStyle).IsFocusable(false).SliderHandleColor(Accent).SliderBarColor(Muted)
 			.Value_Lambda([this] {
 				if (!Scene.IsValid())
 					return 0.f;
@@ -377,6 +680,6 @@ TSharedRef<SWidget> SImpactPanel::Timeline()
 					return;
 				Scene->bPlaying = false;
 				Scene->SetTime(V < Fall ? Scene->StartTime() * (1 - V / Fall) : Scene->EndTime() * FMath::Pow((V - Fall) / (1 - Fall), 2.5));
-			})
+			}) ]
 		];
 }

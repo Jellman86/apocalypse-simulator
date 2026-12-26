@@ -7,9 +7,12 @@
 #include "ImpactMode.generated.h"
 
 class AImpactScene;
+class FImpactControls;
+class SWidget;
 class UCameraComponent;
 
-// Orbits ground zero. Follows the action until the user takes over.
+// Orbits ground zero. Follows the action until the user takes over. While a place is being picked, the planet
+// view turns the whole globe instead, with north up.
 UCLASS()
 class AImpactPawn : public APawn
 {
@@ -20,20 +23,34 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	void Orbit(double Yaw, double Pitch);
 	void Zoom(double Steps);
-	void Follow() { bFollow = true; bPlanet = false; YawDeg = -90; PitchDeg = 16; }
-	void ShowPlanet() { bFollow = true; bPlanet = true; YawDeg = -90; PitchDeg = 24; }
+	void Follow() { bFollow = bMoved = true; bPlanet = false; YawDeg = -90; PitchDeg = 16; }
+	void ShowPlanet() { bFollow = bMoved = true; bPlanet = true; YawDeg = -90; PitchDeg = 24; }
 	bool IsPlanet() const { return bPlanet; }
 	void Snap() { bSnap = true; }
 
 private:
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
-	double YawDeg = -90; // looking north
+	double YawDeg = -90; // looking north in the planet view, and across the asteroid's path in the close-up
 	double PitchDeg = 16;
 	double DistanceM = 200000;
 	FVector TargetM = FVector::ZeroVector;
 	bool bFollow = true;
 	bool bPlanet = false;
 	bool bSnap = true;
+	bool bMoved = false; // to another view, so fly there
+
+	// The whole globe, while picking.
+	bool bGlobe = false;
+	double GlobeHeightM = 0;
+	double MiddleLatitude = 0, MiddleLongitude = 0;
+
+	// Kept in Earth's axes, so that moving ground zero does not make the flight jump.
+	struct FView
+	{
+		FVector Eye, Forward, Up;
+	};
+	FView Last, From;
+	double Flight = 0; // share of the way still to go
 };
 
 UCLASS()
@@ -47,17 +64,26 @@ public:
 	virtual void SetupInputComponent() override;
 	virtual void PlayerTick(float DeltaSeconds) override;
 
+	// While picking, a click on Earth moves ground zero there. Escape cancels.
+	void SetPicking(bool bPick);
+	bool PlaceUnderCursor(double& Latitude, double& Longitude) const;
+	void TogglePlay();
+
 private:
 	AImpactPawn* Rig() const { return Cast<AImpactPawn>(GetPawn()); }
 	void StartDrag();
 	void StopDrag();
 	void ZoomIn();
 	void ZoomOut();
-	void TogglePlay();
+	void TogglePicking();
+	void StopPicking();
 	void RestartEvent();
 	void FollowAction();
 	void PlanetView();
 	bool bDragging = false;
+	bool bClick = false; // the button is down and the mouse has not moved since
+	bool bBackToCloseUp = false;
+	FVector2D PressedAt = FVector2D::ZeroVector;
 };
 
 UCLASS()
@@ -71,9 +97,12 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 	UPROPERTY() TObjectPtr<AImpactScene> Scene;
+	TSharedPtr<SWidget> Panel;
 
 private:
 	void TickCaptures();
+
+	TSharedPtr<FImpactControls> Controls; // -ImpactControls works every control and quits
 
 	// -ImpactShots renders a fixed set of moments to Saved/Shots and quits.
 	int32 Shot = -1;

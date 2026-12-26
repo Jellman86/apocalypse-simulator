@@ -216,7 +216,53 @@ void AImpactScene::LoadPreset(const impact::Preset& Preset)
 {
 	LatitudeDeg = Preset.latitudeDeg;
 	LongitudeDeg = Preset.longitudeDeg;
+	HeadingDeg = 90;
 	SetScenario(Preset.scenario, true);
+}
+
+void AImpactScene::EndEdit()
+{
+	bEditing = false;
+	if (!bEdited)
+		return;
+	bEdited = false;
+	OnEditFinished.Broadcast();
+}
+
+void AImpactScene::SetObserver(double Metres)
+{
+	const bool bAtEnd = Time >= EndTime() - 0.01;
+	ObserverM = Metres;
+	SetTime(bAtEnd ? EndTime() : Time);
+}
+
+// Rows are Earth's axes for the scene's X, Y and Z at ground zero: the way the asteroid travels, 90 degrees to
+// the right of that, and up. The scene is left-handed, so travelling east puts south on the right.
+FMatrix AImpactScene::EarthAxes() const
+{
+	const double Lat = FMath::DegreesToRadians(LatitudeDeg), Lon = FMath::DegreesToRadians(LongitudeDeg);
+	const double Turn = FMath::DegreesToRadians(HeadingDeg);
+	const FVector East(-FMath::Sin(Lon), FMath::Cos(Lon), 0);
+	const FVector North(-FMath::Sin(Lat) * FMath::Cos(Lon), -FMath::Sin(Lat) * FMath::Sin(Lon), FMath::Cos(Lat));
+	const FVector Up(FMath::Cos(Lat) * FMath::Cos(Lon), FMath::Cos(Lat) * FMath::Sin(Lon), FMath::Sin(Lat));
+	return FMatrix(North * FMath::Cos(Turn) + East * FMath::Sin(Turn), East * FMath::Cos(Turn) - North * FMath::Sin(Turn), Up, FVector::ZeroVector);
+}
+
+FVector AImpactScene::ToEarth(const FVector& SceneDirection) const { return EarthAxes().TransformVector(SceneDirection); }
+FVector AImpactScene::FromEarth(const FVector& EarthDirection) const { return EarthAxes().GetTransposed().TransformVector(EarthDirection); }
+
+double AImpactScene::FindPlace(const FVector& EyeM, const FVector& Ray, double& Latitude, double& Longitude) const
+{
+	const FVector Eye = EyeM + FVector(0, 0, impact::kEarthRadiusM);
+	const double Along = -FVector::DotProduct(Eye, Ray);
+	const double Inside = Along * Along - Eye.SizeSquared() + FMath::Square(impact::kEarthRadiusM);
+	const double Distance = Inside < 0 ? -1 : Along - FMath::Sqrt(Inside);
+	if (Distance < 0)
+		return -1;
+	const FVector Earth = ToEarth((Eye + Ray * Distance).GetSafeNormal());
+	Latitude = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Earth.Z, -1.0, 1.0)));
+	Longitude = FMath::RadiansToDegrees(FMath::Atan2(Earth.Y, Earth.X));
+	return Distance;
 }
 
 void AImpactScene::SetScenario(const impact::Scenario& NewScenario, bool bRestart)
@@ -224,6 +270,7 @@ void AImpactScene::SetScenario(const impact::Scenario& NewScenario, bool bRestar
 	if (!impact::validate(NewScenario).empty())
 		return;
 	const bool bAtEnd = Simulation && Time >= EndTime() - 0.01;
+	const bool bUsualRate = Simulation && Rate == SuggestedRate();
 	Scenario = NewScenario;
 	Simulation = MakeUnique<impact::Simulation>(Scenario);
 	const impact::Summary& S = Simulation->summary();
@@ -244,15 +291,25 @@ void AImpactScene::SetScenario(const impact::Scenario& NewScenario, bool bRestar
 		RingM[InnerRings + i] = Inner * FMath::Pow(Outer / Inner, (i + 1.0) / OuterRings);
 
 	bGroundDirty = true;
+	if (bRestart || bUsualRate)
+		Rate = SuggestedRate();
 	if (bRestart)
-	{
-		// Pick the slowest speed that still shows the whole event in under a minute or so.
-		const double Span = S.outcome == impact::Outcome::Airburst ? Simulation->blastArrival(0) : S.settledSeconds;
-		Rate = Span > 1200 ? 60 : Span > 300 ? 10 : Span > 90 ? 5 : 1;
 		Restart();
-	}
 	else
 		SetTime(bAtEnd ? EndTime() : Time);
+
+	bEdited = true;
+	OnScenarioChanged.Broadcast();
+	if (!bEditing)
+		EndEdit();
+}
+
+// The slowest speed that still shows the whole event in under a minute or so.
+double AImpactScene::SuggestedRate() const
+{
+	const impact::Summary& S = Simulation->summary();
+	const double Span = S.outcome == impact::Outcome::Airburst ? Simulation->blastArrival(0) : S.settledSeconds;
+	return Span > 1200 ? 60 : Span > 300 ? 10 : Span > 90 ? 5 : 1;
 }
 
 double AImpactScene::StartTime() const
@@ -325,11 +382,9 @@ void AImpactScene::Tick(float DeltaSeconds)
 	}
 
 	FVector Eye(0, -1e6, 1e6);
+	FRotator Look;
 	if (const APlayerController* Player = GetWorld()->GetFirstPlayerController())
-	{
-		FRotator Unused;
-		Player->GetPlayerViewPoint(Eye, Unused);
-	}
+		Player->GetPlayerViewPoint(Eye, Look);
 	const double ViewM = Eye.Size() / Cm;
 	// Sky light has no business reaching the night side, so fade it as the view leaves the atmosphere.
 	const double AltitudeM = (Eye / Cm + FVector(0, 0, impact::kEarthRadiusM)).Size() - impact::kEarthRadiusM;
@@ -337,6 +392,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	SkyLight->SetIntensity(static_cast<float>(FMath::Lerp(1.0, 0.03, Space)));
 	StarMaterial->SetScalarParameterValue(TEXT("Strength"), static_cast<float>(FMath::SmoothStep(60000.0, 250000.0, AltitudeM)));
 	SetSphere(Stars, Eye / Cm, FVector(2e8));
+	Sun->SetRelativeRotation(bPicking && Space >= 1 ? Look : FRotator(-28, 20, 0));
 	const impact::Frame Frame = Simulation->frameAt(Time);
 
 	Sun->SetDynamicShadowDistanceMovableLight(FMath::Min(ViewM * 3, 2e6) * Cm);
@@ -490,17 +546,17 @@ void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
 	// Damage zones appear as the blast passes.
 	const auto Zone = [&](double Pascals) { return bShowDamage ? Metres(FMath::Min(Simulation->radiusOfOverpressure(Pascals), Frame.blastRadiusM)) : 0.f; };
 	GroundMaterial->SetVectorParameterValue(TEXT("Zones"),
-		FLinearColor(Zone(26800), Zone(impact::kWindowBreakPa), bShowDamage ? Metres(Frame.ignitionRadiusM) : 0.f, bShowClouds ? 1.f : 0.f));
+		FLinearColor(Zone(26800), Zone(impact::kWindowBreakPa), bShowDamage ? Metres(Frame.ignitionRadiusM) : 0.f, bShowClouds && !bPicking ? 1.f : 0.f));
 	GroundMaterial->SetVectorParameterValue(TEXT("Look"), FLinearColor(Scenario.waterDepthM > 0 ? 1.f : 0.f, Metres(Frame.ejectaRadiusM), 0, 0));
 	const double Opening = S.excavationSeconds > 0 ? FMath::Pow(FMath::Clamp(Time / S.excavationSeconds, 0.0, 1.0), 0.36) : 0;
 	const impact::Colour Hot = impact::glowColour(Frame.meltTemperatureK);
 	GroundMaterial->SetVectorParameterValue(TEXT("Melt"), FLinearColor(Hot.r, Hot.g, Hot.b, Metres(S.transientDiameterM.best / 2 * Opening)));
 
-	// Directions in the local scene that match Earth's axes, for looking up the map.
-	const double Lat = FMath::DegreesToRadians(LatitudeDeg), Lon = FMath::DegreesToRadians(LongitudeDeg);
-	GroundMaterial->SetVectorParameterValue(TEXT("East"), FLinearColor(-FMath::Sin(Lon), FMath::Cos(Lon), 0));
-	GroundMaterial->SetVectorParameterValue(TEXT("North"), FLinearColor(-FMath::Sin(Lat) * FMath::Cos(Lon), -FMath::Sin(Lat) * FMath::Sin(Lon), FMath::Cos(Lat)));
-	GroundMaterial->SetVectorParameterValue(TEXT("Up"), FLinearColor(FMath::Cos(Lat) * FMath::Cos(Lon), FMath::Cos(Lat) * FMath::Sin(Lon), FMath::Sin(Lat)));
+	// For looking up the map. The material takes the scene's +X, -Y and +Z, which it calls East, North and Up
+	// because that is what they are when the asteroid travels east.
+	GroundMaterial->SetVectorParameterValue(TEXT("East"), FLinearColor(ToEarth(FVector(1, 0, 0))));
+	GroundMaterial->SetVectorParameterValue(TEXT("North"), FLinearColor(ToEarth(FVector(0, -1, 0))));
+	GroundMaterial->SetVectorParameterValue(TEXT("Up"), FLinearColor(ToEarth(FVector(0, 0, 1))));
 }
 
 FString AImpactScene::Export() const

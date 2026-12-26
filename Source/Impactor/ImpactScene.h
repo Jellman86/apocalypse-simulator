@@ -29,6 +29,15 @@ public:
 	// Ignored when the scenario is not valid. Keeps the current moment unless bRestart is set.
 	void SetScenario(const impact::Scenario& NewScenario, bool bRestart);
 
+	// OnScenarioChanged fires at every change to the scenario, so many times while a slider is dragged.
+	// OnEditFinished fires once the change is complete: when the slider is let go, or at once for anything
+	// else. Moving ground zero or the heading fires neither, because the physics does not depend on them.
+	FSimpleMulticastDelegate OnScenarioChanged;
+	FSimpleMulticastDelegate OnEditFinished;
+	void BeginEdit() { bEditing = true; }
+	void EndEdit();
+	bool IsEditing() const { return bEditing; }
+
 	void SetTime(double Seconds);
 	double GetTime() const { return Time; }
 	double StartTime() const;
@@ -42,10 +51,24 @@ public:
 	bool bPlaying = true;
 	double Rate = 1.0;
 	double ObserverM = 50000.0;
+	void SetObserver(double Metres); // also keeps the time inside the timeline, whose end depends on it
 
-	// Where on Earth it happens. Only the map uses this: the physics does not depend on it.
+	// Where on Earth it happens, and the compass direction the asteroid travels. Only the map uses these: the
+	// scene always has it arriving from -X, and the physics does not depend on them.
 	double LatitudeDeg = 0.0;
 	double LongitudeDeg = 0.0;
+	double HeadingDeg = 90.0;
+
+	// Directions in the scene and in Earth's own axes: X through 0° N 0° E, Y through 90° E, Z through the north pole.
+	FVector ToEarth(const FVector& SceneDirection) const;
+	FVector FromEarth(const FVector& EarthDirection) const;
+
+	// The place where a line of sight meets the ground. Returns the distance to it in metres, or -1 if the line
+	// misses Earth. The ground is taken as a smooth sphere.
+	double FindPlace(const FVector& EyeM, const FVector& Ray, double& Latitude, double& Longitude) const;
+
+	// Set while a place is being picked. Lights the side of Earth facing the viewer and hides the clouds.
+	bool bPicking = false;
 	bool bShowFireball = true;
 	bool bShowDebris = true;
 	bool bShowBlast = true;
@@ -59,6 +82,8 @@ public:
 
 private:
 	double FireballDrawnM(const impact::Frame& Frame) const; // 0 when hidden or outside the model
+	double SuggestedRate() const;
+	FMatrix EarthAxes() const;
 	void BuildRock();
 	void UpdateGround();
 	void UpdateTrail(const impact::Frame& Frame, const FVector& Eye, double ViewM);
@@ -72,6 +97,8 @@ private:
 	double GroundTime = -1.0;
 	bool bGroundDirty = true;
 	double PeakDeposition = 1.0;
+	bool bEditing = false;
+	bool bEdited = false;
 
 	std::vector<double> RingM;
 	double SurfaceContactTime() const; // when the front of the asteroid touches the ground
