@@ -1,0 +1,128 @@
+// Checks the recorded run and the surface drawn from it.
+#include "ImpactCore/FluidRun.h"
+
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <map>
+
+using namespace impact;
+
+static int checks = 0, failures = 0;
+static void check(bool ok, const char *what)
+{
+    ++checks;
+    failures += !ok;
+    std::printf("%s  %s\n", ok ? "ok  " : "FAIL", what);
+}
+
+static double height(const FluidMesh::Vertex &v)
+{
+    const double up = v.z + kEarthRadiusM;
+    return std::sqrt(double(v.x) * v.x + double(v.y) * v.y + up * up) - kEarthRadiusM;
+}
+
+static void wait(double seconds) { std::this_thread::sleep_for(std::chrono::duration<double>(seconds)); }
+
+int main()
+{
+    Scenario c{300000, 2700, 20000, 45, 2750, 0, 0};
+    FluidSettings f;
+    f.cellsAcross = 5, f.halfWidth = 6, f.depth = 4;
+
+    // Undisturbed ground
+    {
+        FluidSettings still = f;
+        still.asteroid = false;
+        FluidRun run(c, still);
+        FluidMesh mesh;
+        while (run.mesh(0, mesh, 4) < 0)
+            wait(0.01);
+        double worst = 0, tilt = 1, hottest = 0, lowDepth = 9, highDepth = 0, map = 0;
+        for (const FluidMesh::Vertex &v : mesh.vertices)
+        {
+            worst = std::max(worst, std::abs(height(v)));
+            const double r = std::sqrt(double(v.x) * v.x + double(v.y) * v.y + (v.z + kEarthRadiusM) * (v.z + kEarthRadiusM));
+            tilt = std::min(tilt, (v.nx * v.x + v.ny * v.y + v.nz * (v.z + kEarthRadiusM)) / r);
+            hottest = std::max(hottest, double(v.temperatureK));
+            lowDepth = std::min(lowDepth, double(v.depth)), highDepth = std::max(highDepth, double(v.depth));
+            map = std::max(map, std::hypot(v.fromX - v.x / r, v.fromY - v.y / r) * kEarthRadiusM);
+        }
+        const double dx = run.progress().spacingM;
+        std::printf("      %zu vertices, height within %.2f spacings, tilt %.1f deg, up to %.0f K, depth %.2f to %.2f, map off by %.2f\n", mesh.vertices.size(), worst / dx,
+                    std::acos(std::min(1.0, tilt)) * 57.3, hottest, lowDepth, highDepth, map / dx);
+        check(mesh.vertices.size() > 1000 && mesh.lumps.empty(), "flat ground has a surface and no spray");
+        check(worst < 0.15 * dx, "it lies at ground level");
+        check(tilt > std::cos(0.12), "it faces upwards");
+        check(hottest < 330, "it is cold");
+        check(map < 0.6 * dx, "it is in the right place on the map");
+    }
+
+    // An impact, looked at while it is still being worked out
+    FluidRun run(c, f);
+    FluidMesh mesh;
+    int looks = 0;
+    bool sane = true;
+    const auto begin = std::chrono::steady_clock::now();
+    while (!run.progress().finished)
+    {
+        const double at = run.mesh(run.progress().seconds * 0.7, mesh, 2);
+        for (const FluidMesh::Vertex &v : mesh.vertices)
+            sane = sane && std::isfinite(v.x + v.y + v.z + v.nx + v.temperatureK + v.shockPa + v.depth);
+        for (const std::uint32_t i : mesh.triangles)
+            sane = sane && i < mesh.vertices.size();
+        looks += at > 0;
+        wait(0.05);
+    }
+    const FluidProgress p = run.progress();
+    std::printf("      %zu particles took %.1f s (%.1f s of waiting), looked %d times\n", p.particles, p.workSeconds, std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count(),
+                looks);
+    check(looks > 3 && sane, "it can be looked at while running");
+    check(std::abs(p.energyDrift) < 0.02, "energy is conserved");
+    check(p.widestCavityM > 600e3 && p.widestCavityM < 1700e3 && p.fallingKg > 0 && p.vaporisedKg > 0, "the results are filled in");
+    check(run.air() && run.air()->budget().landedJ > 0, "debris heats the air");
+
+    // Every edge of a surface belongs to two triangles, or to one at the rim of the patch.
+    run.mesh(60, mesh, 4);
+    std::map<std::pair<std::uint32_t, std::uint32_t>, int> edges;
+    double outward = 0, hot = 0;
+    for (size_t t = 0; t < mesh.triangles.size(); t += 3)
+    {
+        const std::uint32_t *i = &mesh.triangles[t];
+        for (int k = 0; k < 3; ++k)
+            ++edges[{i[k], i[(k + 1) % 3]}];
+        const FluidMesh::Vertex &a = mesh.vertices[i[0]], &b = mesh.vertices[i[1]], &d = mesh.vertices[i[2]];
+        const double ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z, vx = d.x - a.x, vy = d.y - a.y, vz = d.z - a.z;
+        outward += (uy * vz - uz * vy) * a.nx + (uz * vx - ux * vz) * a.ny + (ux * vy - uy * vx) * a.nz > 0;
+    }
+    size_t open = 0, doubled = 0;
+    for (const auto &[edge, count] : edges)
+    {
+        doubled += count > 1;
+        open += !edges.count({edge.second, edge.first});
+    }
+    for (const FluidMesh::Vertex &v : mesh.vertices)
+        hot = std::max(hot, double(v.temperatureK));
+    const double share = 3 * outward / static_cast<double>(mesh.triangles.size());
+    std::printf("      %zu vertices, %zu triangles, %zu lumps of spray; %zu open edges, %zu shared twice the same way; %.1f%% face outwards; up to %.0f K\n", mesh.vertices.size(),
+                mesh.triangles.size() / 3, mesh.lumps.size(), open, doubled, 100 * share, hot);
+    check(open < edges.size() / 30, "the surface has no holes apart from its rim");
+    check(share > 0.97, "triangles face outwards");
+    check(hot > 2000, "the impact site is incandescent");
+
+    const auto start = std::chrono::steady_clock::now();
+    for (int i = 0; i < 10; ++i)
+        run.mesh(30 + 40 * i, mesh, 4);
+    std::printf("      building a surface takes %.0f ms\n", std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() * 100);
+
+    // Stopping early must not hang.
+    const auto stop = std::chrono::steady_clock::now();
+    {
+        FluidRun brief(c, f);
+        wait(0.3);
+    }
+    check(std::chrono::duration<double>(std::chrono::steady_clock::now() - stop).count() < 5, "it can be stopped part way");
+    std::printf("%d checks, %d failures\n", checks, failures);
+    return failures ? 1 : 0;
+}

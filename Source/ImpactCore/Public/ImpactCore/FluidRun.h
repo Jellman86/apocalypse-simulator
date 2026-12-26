@@ -1,0 +1,99 @@
+// Runs the fluid simulation on its own threads and records it, so that a viewer can ask what any moment looked
+// like while later ones are still being worked out.
+#pragma once
+
+#include "ImpactCore/Fluid.h"
+
+#include <atomic>
+#include <memory>
+#include <mutex>
+#include <thread>
+
+namespace impact
+{
+// A closed skin around the rock wherever it is dense enough to be one body, without the sides and bottom of the
+// simulated patch. Every array has one entry per vertex; triangles index into them.
+struct FluidMesh
+{
+    struct Vertex
+    {
+        float x, y, z;
+        float nx, ny, nz;
+        float fromX, fromY;    // where this rock lay before the impact, as a direction from Earth's centre
+        float depth;           // how deep it lay then, in particle spacings; about 0.6 at an undisturbed surface
+        float temperatureK;    // of the surface
+        float shockPa;         // pressure above the weight of the rock overhead
+    };
+    std::vector<Vertex> vertices;
+    std::vector<std::uint32_t> triangles;
+
+    // Spray: rock too thinly spread to have a surface. Each is a cloud of fragments, not one boulder.
+    struct Lump
+    {
+        float x, y, z;
+        float vx, vy, vz;
+        float radiusM; // of a ball with the same volume
+        float temperatureK;
+    };
+    std::vector<Lump> lumps;
+};
+
+struct FluidProgress
+{
+    double seconds = 0.0; // simulated so far
+    double until = 0.0;   // where the rock simulation will stop
+    bool finished = false;
+    std::size_t particles = 0;
+    double spacingM = 0.0;
+    double patchRadiusM = 0.0;
+    double energyDrift = 0.0; // unexplained change in total energy, as a share of the impact energy
+    double cavityDiameterM = 0.0;    // now
+    double widestCavityM = 0.0;      // during the opening phase
+    double fallingKg = 0.0;  // debris that has come down or will come down outside the patch
+    double escapedKg = 0.0;  // rock leaving Earth for good
+    double peakPressurePa = 0.0;
+    double meltedKg = 0.0;    // shock-heated by at least 300 K, to more than 1600 K, but not boiling
+    double vaporisedKg = 0.0; // hot enough to vaporise completely once the pressure drops
+    double workSeconds = 0.0; // real time spent
+};
+
+class IMPACTCORE_API FluidRun
+{
+  public:
+    // Large enough for gravity to outweigh the strength of rock many times over.
+    static constexpr double kSmallestM = 30000.0;
+    static bool suits(const Scenario &scenario); // big enough, on land or shallow water
+
+    FluidRun(const Scenario &scenario, const FluidSettings &settings);
+    ~FluidRun(); // stops the work and waits for the current step to end
+    FluidRun(const FluidRun &) = delete;
+    FluidRun &operator=(const FluidRun &) = delete;
+
+    void cancel() { m_cancel = true; }
+    FluidProgress progress() const;
+    // The air above the rock, rebuilt a few times as the run goes on. Null until the first time.
+    std::shared_ptr<const Air> air() const;
+
+    // The rock at any time already simulated; later times give the latest one. Takes tens of milliseconds, so
+    // call it from a worker thread. Returns the time shown. `detail` is the size of a mesh cell in particles.
+    double mesh(double seconds, FluidMesh &out, int threads, double detail = 0.8) const;
+
+  private:
+    struct Snapshot;
+    void work();
+    void record(const Fluid &sim);
+
+    Scenario m_scenario;
+    FluidSettings m_settings;
+    double m_until = 0.0, m_opening = 0.0, m_impactJ = 0.0;
+    std::vector<FluidParticle> m_start; // by id
+
+    mutable std::mutex m_lock; // guards the rest
+    std::vector<std::shared_ptr<const Snapshot>> m_snapshots;
+    std::shared_ptr<const Air> m_air;
+    FluidProgress m_progress;
+
+    std::atomic<bool> m_cancel{false};
+    std::thread m_thread;
+};
+} // namespace impact

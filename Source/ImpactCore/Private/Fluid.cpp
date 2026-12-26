@@ -1,9 +1,10 @@
 #include "ImpactCore/Fluid.h"
 
+#include "Parallel.h"
+
 #include <algorithm>
 #include <atomic>
 #include <cmath>
-#include <functional>
 #include <thread>
 
 // Sums in the inner loop may be reordered so that the compiler can use vector instructions.
@@ -24,25 +25,6 @@ constexpr double kHeatCapacity = 1200.0; // J/kg/K, silicate rock and melt
 constexpr double kViscosityA = 1.5, kViscosityB = 3.0; // Monaghan (1992)
 constexpr double kSmoothing = 1.3; // smoothing length over particle spacing
 constexpr double kCourant = 0.3;
-
-void parallel(int threads, int count, const std::function<void(int, int)> &work)
-{
-    if (threads <= 1 || count < 2000)
-        return work(0, count);
-    // Many small blocks, taken in turn, because dense regions take longer and cores differ in speed.
-    const int block = std::max(128, count / (threads * 16));
-    std::atomic<int> next{0};
-    const auto run = [&] {
-        for (int from = next.fetch_add(block); from < count; from = next.fetch_add(block))
-            work(from, std::min(count, from + block));
-    };
-    std::vector<std::thread> pool;
-    for (int i = 1; i < threads; ++i)
-        pool.emplace_back(run);
-    run();
-    for (std::thread &t : pool)
-        t.join();
-}
 
 // Rough temperature of undisturbed rock: a steady rise to the 1600 K base of the plates, then nearly even.
 double restTemperature(double depthM) { return 288 + (1600 - 288) * std::min(1.0, std::max(0.0, depthM) / 100000); }

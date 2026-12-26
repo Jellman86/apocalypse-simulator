@@ -13,7 +13,8 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Simulation.cpp
   Source/ImpactCore/Private/Report.cpp
   Source/ImpactCore/Private/Air.cpp
-  Source/ImpactCore/Private/Fluid.cpp)
+  Source/ImpactCore/Private/Fluid.cpp
+  Source/ImpactCore/Private/FluidRun.cpp)
 find_package(Threads REQUIRED)
 target_link_libraries(ImpactCore PUBLIC Threads::Threads)
 target_include_directories(ImpactCore PUBLIC Source/ImpactCore/Public)
@@ -29,7 +30,7 @@ add_executable(core_tests Tests/CoreTests.cpp)
 target_link_libraries(core_tests PRIVATE ImpactCore)
 add_test(NAME core COMMAND core_tests)
 
-foreach(name Air Fluid)
+foreach(name Air Fluid FluidRun)
   string(TOLOWER ${name} test)
   add_executable(${test}_tests Tests/${name}Tests.cpp)
   target_link_libraries(${test}_tests PRIVATE ImpactCore)
