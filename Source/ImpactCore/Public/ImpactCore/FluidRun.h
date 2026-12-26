@@ -74,8 +74,8 @@ class IMPACTCORE_API FluidRun
     // The air above the rock, rebuilt a few times as the run goes on. Null until the first time.
     std::shared_ptr<const Air> air() const;
 
-    // The rock at any time already simulated; later times give the latest one. Takes tens of milliseconds, so
-    // call it from a worker thread. Returns the time shown. `detail` is the size of a mesh cell in particles.
+    // The rock at any time already simulated; later times give the latest one. Once the run has finished, spray
+    // keeps following its orbit after the end. Takes tens of milliseconds, so call it from a worker thread. Returns the time shown. `detail` is the size of a mesh cell in particles.
     double mesh(double seconds, FluidMesh &out, int threads, double detail = 0.8) const;
 
   private:

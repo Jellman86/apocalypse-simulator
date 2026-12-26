@@ -111,6 +111,15 @@ int main()
     check(share > 0.97, "triangles face outwards");
     check(hot > 2000, "the impact site is incandescent");
 
+    // After the end, spray flies on and comes down, and the ground stays as it was.
+    run.mesh(p.seconds, mesh, 4);
+    const size_t vertices = mesh.vertices.size(), spray = mesh.lumps.size();
+    run.mesh(p.seconds + 1, mesh, 4);
+    const size_t soon = mesh.lumps.size();
+    run.mesh(p.seconds + 3600, mesh, 4);
+    std::printf("      spray at the end %zu, a second later %zu, an hour later %zu\n", spray, soon, mesh.lumps.size());
+    check(mesh.vertices.size() == vertices && soon + 3 >= spray && soon <= spray && mesh.lumps.size() < spray, "spray lands after the end");
+
     const auto start = std::chrono::steady_clock::now();
     for (int i = 0; i < 10; ++i)
         run.mesh(30 + 40 * i, mesh, 4);

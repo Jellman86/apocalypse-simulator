@@ -26,6 +26,39 @@ double heightAbove(const Point &p)
     // Written this way to keep precision close to the ground.
     return (flat + p.z * (up + kEarthRadiusM)) / (std::sqrt(flat + up * up) + kEarthRadiusM);
 }
+
+// Carries spray on along its orbits after the rock simulation has ended, and drops what has come down.
+void coast(std::vector<FluidMesh::Lump> &lumps, double seconds, int threads)
+{
+    parallel(threads, static_cast<int>(lumps.size()), [&](int first, int last) {
+        for (int n = first; n < last; ++n)
+        {
+            FluidMesh::Lump &l = lumps[static_cast<size_t>(n)];
+            double at[3] = {l.x, l.y, l.z + kEarthRadiusM}, v[3] = {l.vx, l.vy, l.vz};
+            const int steps = std::max(1, static_cast<int>(std::ceil(seconds / 20)));
+            const double dt = seconds / steps;
+            const auto pull = [&](double time) {
+                const double r2 = at[0] * at[0] + at[1] * at[1] + at[2] * at[2];
+                const double g = kGravity * kEarthRadiusM * kEarthRadiusM / (r2 * std::sqrt(r2));
+                for (int i = 0; i < 3; ++i)
+                    v[i] -= g * at[i] * time;
+                return r2 > kEarthRadiusM * kEarthRadiusM;
+            };
+            bool flying = pull(dt / 2);
+            for (int k = 0; k < steps && flying; ++k)
+            {
+                for (int i = 0; i < 3; ++i)
+                    at[i] += v[i] * dt;
+                flying = pull(k + 1 < steps ? dt : dt / 2);
+            }
+            l.x = static_cast<float>(at[0]), l.y = static_cast<float>(at[1]), l.z = static_cast<float>(at[2] - kEarthRadiusM);
+            l.vx = static_cast<float>(v[0]), l.vy = static_cast<float>(v[1]), l.vz = static_cast<float>(v[2]);
+            if (!flying)
+                l.radiusM = 0;
+        }
+    });
+    lumps.erase(std::remove_if(lumps.begin(), lumps.end(), [](const FluidMesh::Lump &l) { return l.radiusM <= 0; }), lumps.end());
+}
 } // namespace
 
 // Positions are kept as 16-bit steps within a box around the patch, 11 bytes per particle in all. Rock that has
@@ -197,6 +230,7 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, double detail
     // Four snapshots around the wanted time, for a smooth path through them.
     std::shared_ptr<const Snapshot> s[4];
     double dx = 0, patch = 0;
+    bool over = false;
     {
         const std::lock_guard<std::mutex> hold(m_lock);
         if (m_snapshots.empty())
@@ -205,9 +239,13 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, double detail
         const std::ptrdiff_t i = after - m_snapshots.begin(), last = static_cast<std::ptrdiff_t>(m_snapshots.size()) - 1;
         for (std::ptrdiff_t k = 0; k < 4; ++k)
             s[k] = m_snapshots[static_cast<size_t>(std::clamp<std::ptrdiff_t>(i - 2 + k, 0, last))];
+        over = m_progress.finished;
         dx = m_progress.spacingM;
         patch = m_progress.patchRadiusM;
     }
+    // Past the last snapshot, take the last interval so that speeds are known.
+    if (s[1] == s[2])
+        s[1] = s[0], s[0] = s[1];
     const double from = s[1]->seconds, to = s[2]->seconds, span = to - from;
     const double shown = std::clamp(seconds, from, to);
     const float f = span > 0 ? static_cast<float>((shown - from) / span) : 0.f;
@@ -505,6 +543,8 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, double detail
             p = s[1]->at(b.id);
         addLump(b.id, {p.x + (b.at.x - p.x) * f, p.y + (b.at.y - p.y) * f, p.z + (b.at.z - p.z) * f}, p, b.at);
     }
+    if (seconds > to && over)
+        coast(out.lumps, seconds - to, threads);
     return shown;
 }
 } // namespace impact
