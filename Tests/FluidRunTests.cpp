@@ -1,6 +1,7 @@
 // Checks the recorded run and the surface drawn from it.
-#include "ImpactCore/FluidRun.h"
+#include "ImpactCore/Report.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -82,6 +83,12 @@ int main()
     check(std::abs(p.energyDrift) < 0.02, "energy is conserved");
     check(p.widestCavityM > 600e3 && p.widestCavityM < 1700e3 && p.fallingKg > 0 && p.vaporisedKg > 0, "the results are filled in");
     check(run.air() && run.air()->budget().landedJ > 0, "debris heats the air");
+
+    const std::string json = fluidJson(c, f, p, run.air().get());
+    const std::string table = airCsv(*run.air(), {1e6, 5e6, 1e7});
+    check(json.find("nan") == std::string::npos && json.find("inf") == std::string::npos && json.find("\"finished\": true") != std::string::npos, "the report is complete");
+    // 24 times, two distances outside the patch, three bearings; the third may be behind the piston.
+    check(std::count(table.begin(), table.end(), '\n') >= 1 + 24 * 6, "the air table is complete");
 
     // Every edge of a surface belongs to two triangles, or to one at the rim of the patch.
     run.mesh(60, mesh, 4);

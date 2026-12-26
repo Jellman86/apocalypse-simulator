@@ -456,11 +456,11 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, double detail
                     continue;
                 const auto id = [&](int a, int b, int c) { return vertexAt[node(x - a, y - b, z - c)]; };
                 const bool in = field[node(x, y, z)] > kLevel;
-                if (in != field[node(x + 1, y, z)] > kLevel)
+                if (in != (field[node(x + 1, y, z)] > kLevel))
                     quad(id(0, 0, 0), id(0, 1, 0), id(0, 1, 1), id(0, 0, 1), !in);
-                if (in != field[node(x, y + 1, z)] > kLevel)
+                if (in != (field[node(x, y + 1, z)] > kLevel))
                     quad(id(0, 0, 0), id(0, 0, 1), id(1, 0, 1), id(1, 0, 0), !in);
-                if (in != field[node(x, y, z + 1)] > kLevel)
+                if (in != (field[node(x, y, z + 1)] > kLevel))
                     quad(id(0, 0, 0), id(1, 0, 0), id(1, 1, 0), id(0, 1, 0), !in);
             }
 

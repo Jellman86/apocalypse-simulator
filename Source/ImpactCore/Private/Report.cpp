@@ -164,4 +164,65 @@ std::string entryCsv(const Simulation &simulation)
                "," + number(p.widthM) + "," + number(p.energyJ) + "," + number(p.depositionJPerM) + "\n";
     return out;
 }
+
+std::string fluidJson(const Scenario &scenario, const FluidSettings &settings, const FluidProgress &p, const Air *air)
+{
+    JsonObject method;
+    method.add("particles", static_cast<double>(p.particles));
+    method.add("particle_spacing_m", p.spacingM);
+    method.add("particles_across_asteroid", settings.cellsAcross);
+    method.add("patch_radius_m", p.patchRadiusM);
+    method.add("simulated_s", p.seconds);
+    method.flag("finished", p.finished);
+    method.add("energy_drift_share_of_impact", p.energyDrift);
+    method.add("computing_time_s", p.workSeconds);
+
+    const double mass = scenario.densityKgM3 * 3.14159265358979 / 6 * scenario.diameterM * scenario.diameterM * scenario.diameterM;
+    JsonObject result;
+    result.add("widest_cavity_diameter_m", p.widestCavityM);
+    result.add("peak_pressure_pa", p.peakPressurePa);
+    result.add("melted_kg", p.meltedKg);
+    result.add("vaporised_kg", p.vaporisedKg);
+    result.add("debris_landing_outside_patch_kg", p.fallingKg);
+    result.add("debris_landing_outside_patch_asteroid_masses", p.fallingKg / mass);
+    result.add("escaping_earth_kg", p.escapedKg);
+
+    JsonObject heat;
+    if (air)
+    {
+        const AirBudget &b = air->budget();
+        heat.add("covers_s", air->until());
+        heat.add("debris_energy_j", b.landedJ);
+        heat.add("radiated_to_space_j", b.spaceJ);
+        heat.add("radiated_to_ground_j", b.groundJ);
+        heat.add("warmed_air_j", b.airJ);
+        heat.add("carried_into_ground_j", b.buriedJ);
+    }
+
+    JsonObject all;
+    all.raw("method", method.str());
+    all.raw("result", result.str());
+    all.raw("falling_debris", air ? heat.str() : "null");
+    return all.str();
+}
+
+std::string airCsv(const Air &air, const std::vector<double> &distancesM)
+{
+    std::string out = "time_s,distance_m,bearing_deg,overpressure_pa,wind_m_s,air_temperature_k,sky_temperature_k,heat_at_ground_w_m2,heat_so_far_j_m2\n";
+    for (double t = 600; t <= air.until(); t += 600)
+        for (const double distance : distancesM)
+            for (const double bearing : {0.0, 90.0, 180.0})
+            {
+                const std::optional<AirRing> a = air.airAt(distance, t);
+                const std::optional<Sky> s = air.skyAt(distance, bearing * 3.14159265358979 / 180, t);
+                if (!a && !s)
+                    continue;
+                out += number(t) + "," + number(distance) + "," + number(bearing) + ",";
+                out += a ? number(a->overpressurePa) + "," + number(a->windMps) + "," + number(a->temperatureK) : ",,";
+                out += ",";
+                out += s ? number(s->temperatureK) + "," + number(s->groundFluxWm2) + "," + number(s->groundHeatJm2) : ",,";
+                out += "\n";
+            }
+    return out;
+}
 } // namespace impact
