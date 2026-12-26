@@ -8,7 +8,10 @@
 #include <string>
 #include <vector>
 
-#ifndef IMPACTCORE_API
+// Unreal's build tool defines this as an export macro that needs its own header. CMake leaves it empty.
+#ifdef IMPACTCORE_API
+#include "CoreTypes.h"
+#else
 #define IMPACTCORE_API
 #endif
 
@@ -33,6 +36,8 @@ struct Preset
     const char *id;
     const char *name;
     Scenario scenario;
+    double latitudeDeg;
+    double longitudeDeg;
 };
 IMPACTCORE_API const std::vector<Preset> &presets();
 
@@ -137,8 +142,29 @@ struct Frame
     double seismicRadiusM = 0.0;
     double ejectaRadiusM = 0.0;
     double fireballRadiusM = 0.0;
-    double fireballHeat = 0.0; // 0..1, for display
+    double fireballHeat = 0.0;        // share of the radiated heat still to come, 0..1
+    double shockCompression = 1.0;    // air density behind the blast front relative to in front of it
+    double meltTemperatureK = 0.0;    // surface of the melt on the crater floor; 0 if there is none
+    double ignitionRadiusM = 0.0;     // dry foliage has caught fire out to here
 };
+
+// One ring of the debris sheet thrown out of the crater, with everything needed to draw it.
+struct Debris
+{
+    double distanceM = 0.0; // along the ground from the centre
+    double heightM = 0.0;
+    double massKgM2 = 0.0; // rock per square metre of sheet
+    double opacity = 0.0;  // 0..1, from the mass and fragment size
+    double temperatureK = 0.0;
+};
+
+struct Colour
+{
+    double r = 0.0, g = 0.0, b = 0.0;
+};
+// Colour of a glowing body from Planck's law. Real brightness spans a factor of billions, so it is
+// compressed to 0..1 between the first visible glow (800 K) and the fireball (3000 K).
+IMPACTCORE_API Colour glowColour(double temperatureK);
 
 class IMPACTCORE_API Simulation
 {
@@ -152,6 +178,9 @@ class IMPACTCORE_API Simulation
     Effects effectsAt(double distanceM) const;
     Frame frameAt(double timeSeconds) const;
 
+    // The debris sheet, from the innermost ring outwards. Empty when nothing is in flight.
+    std::vector<Debris> debrisAt(double timeSeconds) const;
+
     double speedAt(double altitudeM) const;
     double widthAt(double altitudeM) const;
     const std::vector<EntryPoint> &entry() const { return m_entry; }
@@ -161,8 +190,10 @@ class IMPACTCORE_API Simulation
     // Largest distance at which the overpressure is reached; 0 if it never is.
     double radiusOfOverpressure(double pressurePa) const;
 
-    // Ground height relative to the original surface. Heights and widths come from the model; the
-    // shape between them and its growth over time are illustrative.
+    // Ground height relative to the original surface. Heights and widths of the settled crater come from
+    // the scaling laws. While a complex crater collapses, the crust is treated as a fluid: the cavity
+    // rebounds as gravity waves that die out as the rock regains strength. See Docs/PHYSICS.md.
+    std::vector<double> groundProfile(const std::vector<double> &distancesM, double timeSeconds) const;
     double groundHeight(double distanceM, double timeSeconds) const;
 
   private:
@@ -171,6 +202,10 @@ class IMPACTCORE_API Simulation
     void solveFireballAndShaking();
     void buildEntryTable();
     void buildBlastTable();
+    void buildCollapseWaves();
+    void buildDebris();
+    double openingHeight(double distanceM, double growth) const;
+    double settledHeight(double distanceM) const;
     void addNotes();
 
     Scenario m_scenario;
@@ -181,6 +216,13 @@ class IMPACTCORE_API Simulation
     std::vector<EntryPoint> m_entry;
     std::vector<double> m_blastRadius;
     std::vector<double> m_blastTime;
+    std::vector<double> m_waveAmplitude; // of each wavenumber in the collapsing cavity
+    double m_waveStep = 0.0;
+    struct Parcel // debris that lands at one distance
+    {
+        double landingM, launchM, launchSeconds, flightSeconds, volumeM3, fragmentM, temperatureK;
+    };
+    std::vector<Parcel> m_parcels;
 };
 
 inline constexpr double kEarthRadiusM = 6.371e6;

@@ -4,7 +4,7 @@ Asteroid impact simulator. A standard C++ physics core (`Source/ImpactCore`) dri
 
 ## Rules
 
-- `Source/ImpactCore` uses the C++ standard library only: no Unreal headers, no exceptions. `ImpactCoreModule.cpp` is the one exception, and CMake does not build it.
+- `Source/ImpactCore` uses the C++ standard library only: no Unreal headers, no exceptions. The exceptions are `ImpactCoreModule.cpp`, which CMake does not build, and the export macro at the top of `Simulation.h`.
 - Everything on screen that represents a quantity must come from `ImpactCore`. Purely decorative visuals must be labelled as illustrative in `Docs/PHYSICS.md`.
 - Cite the source and equation number for every formula. If a result disagrees with a reference, document it. Do not tune constants to hide it.
 - Quantities the model does not cover are blank or `null`, never zero.
@@ -15,4 +15,9 @@ Asteroid impact simulator. A standard C++ physics core (`Source/ImpactCore`) dri
 ```sh
 cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure
 ./build/impactor --preset tunguska --distance 40
+Tools/unreal.sh build       # compile the Unreal project
+Tools/unreal.sh materials   # regenerate Content/Materials from Art/materials.py
+Tools/unreal.sh shots       # render fixed moments to Saved/Shots, with frame times and shader errors
 ```
+
+`shots` renders offscreen and is the check for anything visual. `Tools/sheet.py` tiles the results into one image.

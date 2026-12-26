@@ -58,6 +58,7 @@ static void table6()
         truth("iron: blast slightly ahead of sound", e.blastArrivalSeconds < 606 && e.blastArrivalSeconds > 606 * 0.97);
         near("iron: seismic arrival", e.seismicArrivalSeconds, 40, 0.001);
         truth("iron: ejecta blocked", e.ejectaThicknessM == 0);
+        truth("iron: ejecta blanket near the rim", s.effectsAt(1000).ejectaThicknessM > 1);
     }
     {
         const Simulation s({1750, 2700, 20000, 45, 2750, 0, 0});
@@ -194,7 +195,7 @@ static bool sane(double v) { return std::isfinite(v) && v >= 0; }
 static void sweep()
 {
     bool ok = true;
-    for (double d : {1.0, 10.0, 55.0, 160.0, 999.0, 1001.0, 12000.0, 100000.0})
+    for (double d : {1.0, 10.0, 55.0, 160.0, 999.0, 1001.0, 12000.0, 500000.0})
         for (double rho : {500.0, 1000.0, 3300.0, 8000.0})
             for (double v : {5000.0, 11200.0, 20000.0, 72000.0})
                 for (double a : {5.0, 45.0, 90.0})
@@ -250,10 +251,87 @@ static void timeAndShape()
     near("entry: ends at the ground", s.entry().back().altitudeM + 1, 1, 1e-6);
     near("entry: ends at time zero", s.entry().back().timeSeconds + 1, 1, 1e-6);
 
+    // Complex craters collapse like a fluid: the centre overshoots the old ground level, then settles.
+    const Simulation big(preset("chicxulub"));
+    const Summary &b = big.summary();
+    double peak = -1e9, jump = 0, last = big.groundHeight(0, b.excavationSeconds);
+    for (double t = b.excavationSeconds; t <= b.settledSeconds; t += 1)
+    {
+        const double h = big.groundHeight(0, t);
+        peak = std::max(peak, h);
+        jump = std::max(jump, std::abs(h - last));
+        last = h;
+    }
+    std::printf("Chicxulub central peak reaches %.1f km\n", peak / 1000);
+    truth("collapse: centre rebounds above ground level", peak > 0 && peak < b.transientDepthM);
+    truth("collapse: moves smoothly", jump < 0.05 * b.transientDepthM);
+    double worst = 0;
+    std::vector<double> radii;
+    for (double r = 0; r < 4 * b.craterDiameterM.best; r += 500)
+        radii.push_back(r);
+    const double takeover = b.excavationSeconds + 1.6 * std::sqrt(b.transientDiameterM.best / 2 / 2.405 / 9.81);
+    for (double t : {b.excavationSeconds, takeover, b.settledSeconds})
+    {
+        const auto before = big.groundProfile(radii, t - 0.01), after = big.groundProfile(radii, t + 0.01);
+        for (size_t i = 0; i < radii.size(); ++i)
+            worst = std::max(worst, std::abs(after[i] - before[i]));
+    }
+    truth("collapse: no jumps between stages", worst < 0.002 * b.transientDepthM);
+
     const double p = 6900;
     near("blast: radius inverts pressure", s.overpressureAt(s.radiusOfOverpressure(p)), p, 0.001);
     const Range &c = m.craterDiameterM;
     truth("ranges bracket the estimate", c.low < c.best && c.best < c.high);
+}
+
+static void visuals()
+{
+    // Debris must fly the same orbits as the arrival times, and never hold more rock than the crater lost.
+    for (const char *id : {"barringer", "ries", "chicxulub", "giant"})
+    {
+        const Simulation s(preset(id));
+        const Summary &m = s.summary();
+        bool good = true, seen = false;
+        double hottest = 0;
+        const double cavityMass = s.scenario().targetDensityKgM3 * std::acos(-1.0) * std::pow(m.transientDiameterM.best, 3) / 22.6;
+        for (double t = 0.01; t < 7200; t *= 1.15)
+        {
+            const auto sheet = s.debrisAt(t);
+            double mass = 0;
+            for (size_t i = 0; i < sheet.size(); ++i)
+            {
+                const Debris &d = sheet[i];
+                seen = true;
+                good = good && sane(d.distanceM) && sane(d.heightM) && sane(d.massKgM2) && d.opacity >= 0 && d.opacity <= 1 &&
+                       d.temperatureK > 0 && d.temperatureK <= 2000.001;
+                hottest = std::max(hottest, d.temperatureK);
+                if (i > 0 && i + 1 < sheet.size())
+                    mass += d.massKgM2 * 2 * std::acos(-1.0) * d.distanceM *
+                            std::hypot(sheet[i + 1].distanceM - sheet[i - 1].distanceM, sheet[i + 1].heightM - sheet[i - 1].heightM) / 2;
+            }
+            good = good && mass <= cavityMass * 1.05;
+        }
+        truth((std::string("debris: sane and mass-limited, ") + id).c_str(), good && seen);
+        truth((std::string("debris: glows only if rock melted, ") + id).c_str(), (hottest > 800) == (m.meltVolumeM3 > 0));
+    }
+    // Short flights must match a flat-ground parabola: peak height is a quarter of the range at 45 degrees.
+    const Simulation small(preset("barringer"));
+    double top = 0, reach = 0;
+    for (double t = 0.05; t < 60; t += 0.05)
+        for (const Debris &d : small.debrisAt(t))
+        {
+            top = std::max(top, d.heightM);
+            reach = std::max(reach, d.distanceM);
+        }
+    truth("debris: arc height follows a 45 degree launch", top > 0.15 * reach && top < 0.25 * reach);
+
+    const Colour red = glowColour(1000), white = glowColour(3000), none = glowColour(700);
+    truth("glow: red when cool, whiter when hot, dark below 800 K",
+          red.g < 0.3 * red.r && white.g > 0.4 * white.r && none.r == 0 && white.r > red.r);
+    const Simulation big(preset("chicxulub"));
+    truth("melt: skin cools with time", big.frameAt(1).meltTemperatureK > big.frameAt(400).meltTemperatureK &&
+                                            big.frameAt(400).meltTemperatureK > 800);
+    truth("shock: compression between 1 and 6", big.frameAt(1).shockCompression < 6 && big.frameAt(4000).shockCompression > 1);
 }
 
 static void inputs()
@@ -296,6 +374,7 @@ int main()
     water();
     sweep();
     timeAndShape();
+    visuals();
     inputs();
     reports();
     std::printf("%d checks, %d failures\n", checks, failures);

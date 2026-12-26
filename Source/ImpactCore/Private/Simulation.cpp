@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <utility>
 
 namespace impact
 {
@@ -21,6 +22,10 @@ constexpr double kFireballMinSpeed = 15000.0;
 constexpr double kEjectaBreakoutJ = 200.0 * kJoulesPerMt;
 constexpr double kEjectaMaxSeconds = 3600.0;
 constexpr double kRockUnderWater = 2700.0;
+constexpr double kStefan = 5.67e-8;
+constexpr double kMeltK = 2000.0; // assumed starting temperature of impact melt
+constexpr double kGrowth = 0.36;  // gravity-regime crater growth, radius ~ time^0.36
+constexpr int kWaves = 96;
 constexpr double kMaxGroundM = kPi * kEarthRadiusM;
 
 double airDensity(double altitudeM) { return kAirDensity * std::exp(-altitudeM / kScaleHeightM); }
@@ -34,6 +39,30 @@ double smooth(double x)
 {
     x = std::clamp(x, 0.0, 1.0);
     return x * x * (3 - 2 * x);
+}
+
+// Bessel function J0 from a table, because the crater collapse needs around 100,000 values per frame.
+double bessel0(double x)
+{
+    constexpr int perUnit = 32;
+    constexpr int units = 260;
+    static const std::vector<double> table = [] {
+        std::vector<double> t(units * perUnit + 2);
+        for (size_t i = 0; i < t.size(); ++i)
+        {
+            // J0(x) = mean of cos(x sin a). The midpoint rule converges very fast for periodic integrands.
+            const double at = static_cast<double>(i) / perUnit;
+            constexpr int n = 160;
+            double sum = 0;
+            for (int j = 0; j < n; ++j)
+                sum += std::cos(at * std::sin(kPi * (j + 0.5) / n));
+            t[i] = sum / n;
+        }
+        return t;
+    }();
+    const double place = std::min(x, units - 1.0) * perUnit;
+    const size_t i = static_cast<size_t>(place);
+    return table[i] + (place - static_cast<double>(i)) * (table[i + 1] - table[i]);
 }
 
 // Eq. 21. The coefficient is 1.161 for rock and 1.365 for water.
@@ -100,6 +129,44 @@ double ejectaFlightSeconds(double distanceM)
             e * std::sqrt(oneMinusE2) * std::sin(angle / 2) / denominator);
 }
 
+// Below 200 Mt the atmosphere stops ejecta at the edge of the fireball. The paper also puts continuous
+// ejecta out to about two crater radii, so that is used as a minimum.
+double ejectaLimit(const Summary &m)
+{
+    if (m.groundEnergyJ >= kEjectaBreakoutJ)
+        return kMaxGroundM / 2;
+    return std::max(0.002 * std::cbrt(m.groundEnergyJ), m.craterDiameterM.best);
+}
+
+// Position of debris launched at 45 degrees that lands travelM away, seconds after launch: the same
+// Keplerian orbit as Eqs. 49-52, solved for the position in between. Returns {ground distance, height}.
+std::pair<double, double> ejectaPosition(double travelM, double seconds)
+{
+    const double angle = travelM / kEarthRadiusM;
+    const double flight = ejectaFlightSeconds(travelM);
+    if (seconds <= 0 || seconds >= flight)
+        return {seconds <= 0 ? 0 : travelM, 0};
+    const double t = std::tan(angle / 2);
+    const double x = 2 * t / (1 + t);
+    const double oneMinusE2 = 0.5 * x * (2 - x);
+    const double e = std::sqrt(1 - oneMinusE2);
+    const double a = x * kEarthRadiusM / (2 * oneMinusE2);
+    // Debris is at the far end of its orbit halfway through the flight.
+    const double mean = kPi + std::sqrt(kGravity / a) * kEarthRadiusM / a * (seconds - flight / 2);
+    double eccentric = kPi;
+    for (int i = 0; i < 30; ++i)
+    {
+        const double step = (eccentric - e * std::sin(eccentric) - mean) / (1 - e * std::cos(eccentric));
+        eccentric -= step;
+        if (std::abs(step) < 1e-13)
+            break;
+    }
+    const double past = 2 * std::atan(std::sqrt((1 + e) * (1 + e) / oneMinusE2) * std::tan((eccentric - kPi) / 2 + kPi / 2));
+    double turned = (past < 0 ? past + 2 * kPi : past) - kPi + angle / 2;
+    turned = std::clamp(turned, 0.0, angle);
+    return {turned * kEarthRadiusM, std::max(0.0, a * (1 - e * std::cos(eccentric)) - kEarthRadiusM)};
+}
+
 const char *blastText(double pa) // Table 4, with the two lowest levels from Gi et al. (2018), arXiv:1802.07299
 {
     if (pa >= 426000) return "Vehicles thrown and crushed; almost nothing left standing";
@@ -143,7 +210,7 @@ std::string validate(const Scenario &s)
 {
     // Written as "not inside" so that NaN is rejected too.
     const auto outside = [](double v, double low, double high) { return !(v >= low && v <= high); };
-    if (outside(s.diameterM, 1, 100000)) return "Diameter must be between 1 m and 100 km.";
+    if (outside(s.diameterM, 1, 500000)) return "Diameter must be between 1 m and 500 km.";
     if (outside(s.densityKgM3, 500, 10000)) return "Impactor density must be between 500 and 10,000 kg/m3.";
     if (outside(s.speedMps, 5000, 72000)) return "Speed must be between 5 and 72 km/s.";
     if (outside(s.angleDeg, 5, 90)) return "Angle must be between 5 and 90 degrees.";
@@ -156,13 +223,27 @@ std::string validate(const Scenario &s)
 const std::vector<Preset> &presets()
 {
     static const std::vector<Preset> list = {
-        {"chelyabinsk", "Chelyabinsk 2013", {19.8, 3300, 19160, 18.3, 2500, 0, 0}},
-        {"tunguska", "Tunguska 1908", {60, 3000, 15000, 35, 2500, 0, 0}},
-        {"barringer", "Meteor Crater", {40, 8000, 20000, 45, 2500, 0, 0}},
-        {"ries", "Ries", {1750, 2700, 20000, 45, 2750, 0, 0}},
-        {"chicxulub", "Chicxulub", {18000, 2700, 20000, 45, 2750, 0, 0}},
+        {"chelyabinsk", "Chelyabinsk 2013", {19.8, 3300, 19160, 18.3, 2500, 0, 0}, 54.8, 61.1},
+        {"tunguska", "Tunguska 1908", {60, 3000, 15000, 35, 2500, 0, 0}, 60.9, 101.9},
+        {"barringer", "Meteor Crater", {40, 8000, 20000, 45, 2500, 0, 0}, 35.0, -111.0},
+        {"ries", "Ries", {1750, 2700, 20000, 45, 2750, 0, 0}, 48.9, 10.6},
+        {"chicxulub", "Chicxulub", {18000, 2700, 20000, 45, 2750, 0, 0}, 21.4, -89.5},
+        {"giant", "500 km giant", {500000, 2700, 20000, 45, 2750, 0, 0}, 25.0, 20.0},
     };
     return list;
+}
+
+Colour glowColour(double temperatureK)
+{
+    if (temperatureK <= 800)
+        return {};
+    const auto planck = [temperatureK](double micrometres) {
+        return std::pow(micrometres, -5) / (std::exp(14387.77 / (micrometres * temperatureK)) - 1);
+    };
+    const Colour c = {planck(0.610), planck(0.549), planck(0.468)};
+    const double brightest = std::max({c.r, c.g, c.b});
+    const double level = std::min(1.0, (temperatureK - 800) / 2200);
+    return {c.r / brightest * level, c.g / brightest * level, c.b / brightest * level};
 }
 
 const char *toString(Outcome outcome) { return outcome == Outcome::Airburst ? "airburst" : "crater"; }
@@ -180,6 +261,8 @@ Simulation::Simulation(const Scenario &scenario) : m_scenario(scenario)
     {
         solveCrater();
         solveFireballAndShaking();
+        buildCollapseWaves();
+        buildDebris();
     }
     buildEntryTable();
     buildBlastTable();
@@ -328,7 +411,7 @@ void Simulation::solveFireballAndShaking()
         m.fireballRadiusM = 0.002 * std::cbrt(m.surfaceEnergyJ);     // Eq. 32
         m.fireballPeakSeconds = m.fireballRadiusM / m.finalSpeedMps; // Eq. 33
         m.irradiationSeconds = 3e-3 * m.surfaceEnergyJ /
-                               (2 * kPi * m.fireballRadiusM * m.fireballRadiusM * 5.67e-8 * std::pow(3000.0, 4)); // Eq. 35
+                               (2 * kPi * m.fireballRadiusM * m.fireballRadiusM * kStefan * std::pow(3000.0, 4)); // Eq. 35
     }
 
     // Eq. 40 assumes 1e-4 of the energy becomes seismic waves; the paper's range is 1e-5 to 1e-3.
@@ -484,8 +567,7 @@ Effects Simulation::effectsAt(double distanceM) const
     if (rim > 0 && r >= rim)
     {
         const double flight = ejectaFlightSeconds(r);
-        const bool blocked = m.groundEnergyJ < kEjectaBreakoutJ && r > 0.002 * std::cbrt(m.groundEnergyJ);
-        if (!blocked && flight <= kEjectaMaxSeconds)
+        if (r <= ejectaLimit(m) && flight <= kEjectaMaxSeconds)
         {
             e.ejectaThicknessM = std::pow(m.transientDiameterM.best, 4) / (112 * std::pow(r, 3)); // Eq. 47
             e.ejectaArrivalSeconds = flight;
@@ -556,6 +638,10 @@ Frame Simulation::frameAt(double timeSeconds) const
     if (m.hasSeismic)
         f.seismicRadiusM = std::min(kSeismicSpeed * timeSeconds, kMaxGroundM);
 
+    // Density jump across the shock (Rankine-Hugoniot for air).
+    const double strength = overpressureAt(f.blastRadiusM) / kAmbientPa;
+    f.shockCompression = (7 + 6 * strength) / (7 + strength);
+
     if (m.fireballRadiusM > 0)
     {
         const double end = m.fireballPeakSeconds + m.irradiationSeconds;
@@ -565,10 +651,37 @@ Frame Simulation::frameAt(double timeSeconds) const
                              : std::max(0.0, 1 - (timeSeconds - m.fireballPeakSeconds) / (end - m.fireballPeakSeconds));
     }
 
+    if (f.fireballRadiusM > 0)
+    {
+        // Eq. 34 against the threshold for dry foliage (Table 1), for the heat delivered so far.
+        const double needed = 0.25e6 * std::pow(m.surfaceEnergyJ / kJoulesPerMt, 1.0 / 6.0);
+        double low = f.fireballRadiusM, high = kMaxGroundM;
+        if (effectsAt(low).thermalExposureJm2.best * (1 - f.fireballHeat) >= needed)
+            for (int i = 0; i < 40; ++i)
+            {
+                const double middle = 0.5 * (low + high);
+                (effectsAt(middle).thermalExposureJm2.best * (1 - f.fireballHeat) >= needed ? low : high) = middle;
+            }
+        f.ignitionRadiusM = low;
+    }
+
+    if (m.meltVolumeM3 > 0)
+    {
+        // Melt skin: heat conducted up from below equals heat radiated away, sigma T^4 = k (T0 - T) / sqrt(pi kappa t).
+        const double conduct = 2.0 / std::sqrt(kPi * 1e-6 * timeSeconds);
+        double low = 280, high = kMeltK;
+        for (int i = 0; i < 40; ++i)
+        {
+            const double middle = 0.5 * (low + high);
+            (kStefan * std::pow(middle, 4) < conduct * (kMeltK - middle) ? low : high) = middle;
+        }
+        f.meltTemperatureK = low;
+    }
+
     if (m.craterDiameterM.best > 0)
     {
         double low = 0;
-        double high = m.groundEnergyJ < kEjectaBreakoutJ ? 0.002 * std::cbrt(m.groundEnergyJ) : kMaxGroundM / 2;
+        double high = ejectaLimit(m);
         const double limit = std::min(timeSeconds, kEjectaMaxSeconds);
         if (ejectaFlightSeconds(high) > limit)
             for (int i = 0; i < 40; ++i)
@@ -583,43 +696,189 @@ Frame Simulation::frameAt(double timeSeconds) const
     return f;
 }
 
-double Simulation::groundHeight(double distanceM, double timeSeconds) const
+// Opening cavity: a paraboloid (as Eq. 25 assumes) surrounded by its ejecta apron (Eq. 47).
+double Simulation::openingHeight(double r, double growth) const
+{
+    const double diameter = m_summary.transientDiameterM.best * growth;
+    if (r >= diameter / 2)
+        return std::pow(diameter, 4) / (112 * std::pow(r, 3));
+    const double depth = m_summary.transientDepthM * growth;
+    const double x = 2 * r / diameter;
+    return -depth + (diameter / 14 + depth) * x * x;
+}
+
+double Simulation::settledHeight(double r) const
 {
     const Summary &m = m_summary;
-    if (timeSeconds <= 0 || m.outcome == Outcome::Airburst || !(m.craterDiameterM.best > 0))
-        return 0;
-    const double r = std::max(0.0, distanceM);
-
-    // Opening cavity: a paraboloid (as Eq. 25 assumes) with gravity-regime growth, radius ~ t^0.36.
-    const double growth = std::pow(std::min(1.0, timeSeconds / m.excavationSeconds), 0.36);
-    const double diameter = m.transientDiameterM.best * growth;
-    const auto apron = [r](double d) { return std::pow(d, 4) / (112 * std::pow(r, 3)); }; // Eq. 47
-    double opening = 0;
-    if (r < diameter / 2)
-    {
-        const double x = 2 * r / diameter;
-        opening = -m.transientDepthM * growth + (diameter / 14 + m.transientDepthM * growth) * x * x;
-    }
-    else
-        opening = apron(diameter);
-    if (timeSeconds <= m.excavationSeconds)
-        return opening;
-
     const double rim = m.craterDiameterM.best / 2;
     const double floor = m.rimHeightM - m.craterDepthM;
-    double settled = 0;
     if (r >= rim)
-        settled = m.rimHeightM * std::pow(rim / r, 3); // Eq. 47, matched to Eq. 48 at the rim
-    else if (m.complexCrater)
-    {
-        const double x = r / rim;
-        settled = floor + m.craterDepthM * smooth((x - 0.6) / 0.4) + 0.35 * m.craterDepthM * (1 - smooth(x / 0.2));
-    }
-    else
-        settled = floor + m.craterDepthM * (r / rim) * (r / rim);
+        return m.rimHeightM * std::pow(rim / r, 3); // Eq. 47, matched to Eq. 48 at the rim
+    const double x = r / rim;
+    if (!m.complexCrater)
+        return floor + m.craterDepthM * x * x;
+    return floor + m.craterDepthM * smooth((x - 0.6) / 0.4) + 0.35 * m.craterDepthM * (1 - smooth(x / 0.2));
+}
 
-    const double blend = smooth((timeSeconds - m.excavationSeconds) / (m.settledSeconds - m.excavationSeconds));
-    return opening + (settled - opening) * blend;
+// Splits the transient cavity into circular waves (a Hankel transform) so that its collapse can be
+// evaluated at any moment without stepping through time.
+void Simulation::buildCollapseWaves()
+{
+    if (!m_summary.complexCrater)
+        return;
+    const double radius = m_summary.transientDiameterM.best / 2;
+    m_waveStep = 30 / radius / kWaves;
+    m_waveAmplitude.assign(kWaves, 0.0);
+    constexpr int samples = 320;
+    const double dr = 8 * radius / samples;
+    for (int j = 0; j < samples; ++j)
+    {
+        const double r = (j + 0.5) * dr;
+        const double weight = openingHeight(r, 1) * r * dr;
+        for (int i = 0; i < kWaves; ++i)
+            m_waveAmplitude[static_cast<size_t>(i)] += weight * bessel0((i + 0.5) * m_waveStep * r);
+    }
+}
+
+// Debris landing at each distance needs a known launch speed (Eq. 52). It is assumed to leave from the edge
+// of the growing cavity at the moment the edge moves outwards at the matching speed.
+void Simulation::buildDebris()
+{
+    const Summary &m = m_summary;
+    const double cavity = m.transientDiameterM.best / 2;
+    if (!(cavity > 0) || !(m.excavationSeconds > 0))
+        return;
+    const double cavityVolume = kPi * std::pow(2 * cavity, 3) / (16 * std::sqrt(2.0)); // Eq. 46
+    // Out to where the deposit is a millimetre thick (Eq. 47), or where the atmosphere stops it.
+    const double thin = std::cbrt(std::pow(2 * cavity, 4) / (112 * 0.001));
+    const double inner = cavity * 1.05;
+    const double outer = std::min({thin, ejectaLimit(m), kMaxGroundM / 2 * 0.95});
+    if (outer <= inner)
+        return;
+
+    constexpr int count = 72;
+    double previous = inner;
+    for (int i = 0; i < count; ++i)
+    {
+        Parcel p{};
+        p.landingM = inner * std::pow(outer / inner, (i + 0.5) / count);
+        const double edge = inner * std::pow(outer / inner, (i + 1.0) / count);
+        p.volumeM3 = 2 * kPi / 112 * std::pow(2 * cavity, 4) * (1 / previous - 1 / edge); // Eq. 47 over the ring
+        previous = edge;
+        const double endSpeed = kGrowth * cavity / m.excavationSeconds;
+        double share = 1; // of the excavation time
+        for (int j = 0; j < 20; ++j)
+        {
+            const double t = std::tan(std::max(1.0, p.landingM - cavity * std::pow(share, kGrowth)) / kEarthRadiusM / 2);
+            const double outward = std::sqrt(kGravity * kEarthRadiusM * 2 * t / (1 + t) / 2);
+            share = std::min(1.0, std::pow(endSpeed / outward, 1 / (1 - kGrowth)));
+        }
+        p.launchM = cavity * std::pow(share, kGrowth);
+        p.launchSeconds = share * m.excavationSeconds;
+        p.flightSeconds = ejectaFlightSeconds(p.landingM - p.launchM);
+        // Eq. 53, limited to a metre because the law was fitted to large craters only.
+        const double rim = m.craterDiameterM.best / 2;
+        p.fragmentM = std::min(1.0, 2400 * std::pow(rim / 1000, -1.62) * std::pow(rim / std::max(p.landingM, 2 * rim), 2.65));
+        // Melt sits closest to the impact, so it leaves first. Heating fades over the next equal volume.
+        const double dug = cavityVolume * std::pow(p.launchM / cavity, 3);
+        const double heated = m.meltVolumeM3 > 0 ? std::clamp(2 - dug / m.meltVolumeM3, 0.0, 1.0) : 0;
+        p.temperatureK = 300 + (kMeltK - 300) * heated;
+        m_parcels.push_back(p);
+    }
+}
+
+std::vector<Debris> Simulation::debrisAt(double timeSeconds) const
+{
+    std::vector<Debris> out;
+    if (timeSeconds <= 0 || m_parcels.empty())
+        return out;
+    const double density = m_scenario.waterDepthM > 0 ? kRockUnderWater : m_scenario.targetDensityKgM3;
+    std::vector<const Parcel *> flying;
+    for (const Parcel &p : m_parcels)
+    {
+        const double since = timeSeconds - p.launchSeconds;
+        if (since < 0 || since > p.flightSeconds)
+            continue;
+        const auto [travelled, height] = ejectaPosition(p.landingM - p.launchM, since);
+        Debris d;
+        d.distanceM = p.launchM + travelled;
+        d.heightM = height;
+        out.push_back(d);
+        flying.push_back(&p);
+    }
+    if (out.size() < 2)
+        return {};
+    for (size_t i = 0; i < out.size(); ++i)
+    {
+        // Spread each ring's rock over the sheet between its neighbours.
+        const Debris &a = out[i > 0 ? i - 1 : 0];
+        const Debris &b = out[std::min(i + 1, out.size() - 1)];
+        const double width = std::hypot(b.distanceM - a.distanceM, b.heightM - a.heightM) / (i > 0 && i + 1 < out.size() ? 2 : 1);
+        const double around = 2 * kPi * kEarthRadiusM * std::sin(out[i].distanceM / kEarthRadiusM);
+        const Parcel &p = *flying[i];
+        Debris &d = out[i];
+        d.massKgM2 = density * p.volumeM3 / std::max(1.0, width * around);
+        d.opacity = 1 - std::exp(-1.5 * d.massKgM2 / (density * p.fragmentM)); // spheres of the mean size
+        // Radiative cooling: T^-3 grows linearly with time. A thick sheet cools from its two faces, a thin
+        // one from every fragment.
+        const double capacity = 1000 * std::max(d.massKgM2, density * p.fragmentM / 3);
+        const double since = timeSeconds - p.launchSeconds;
+        d.temperatureK = std::pow(std::pow(p.temperatureK, -3) + 6 * kStefan * since / capacity, -1.0 / 3);
+    }
+    return out;
+}
+
+std::vector<double> Simulation::groundProfile(const std::vector<double> &distancesM, double timeSeconds) const
+{
+    const Summary &m = m_summary;
+    std::vector<double> out(distancesM.size(), 0.0);
+    if (timeSeconds <= 0 || m.outcome == Outcome::Airburst || !(m.craterDiameterM.best > 0))
+        return out;
+
+    const double since = timeSeconds - m.excavationSeconds;
+    const double growth = std::pow(std::min(1.0, timeSeconds / m.excavationSeconds), kGrowth);
+    const double freeze = smooth(since / (m.settledSeconds - m.excavationSeconds));
+    const bool flowing = since > 0 && freeze < 1 && !m_waveAmplitude.empty();
+
+    // Deep-water waves: frequency = sqrt(g k). Damping grows with k squared, as viscosity's does, and is
+    // set so that the main wave loses about half its height in one period.
+    const double radius = m.transientDiameterM.best / 2;
+    const double mainWave = 2.405 / radius;
+    std::vector<double> wave;
+    double takeover = 0;
+    if (flowing)
+    {
+        const double rate = 0.11 * std::sqrt(kGravity * mainWave) / (mainWave * mainWave);
+        wave.resize(m_waveAmplitude.size());
+        for (size_t i = 0; i < wave.size(); ++i)
+        {
+            const double k = (static_cast<double>(i) + 0.5) * m_waveStep;
+            wave[i] = m_waveAmplitude[i] * std::cos(std::sqrt(kGravity * k) * since) * std::exp(-rate * k * k * since) * k *
+                      m_waveStep;
+        }
+        takeover = smooth(since * std::sqrt(kGravity * mainWave) / 1.5);
+    }
+
+    for (size_t n = 0; n < out.size(); ++n)
+    {
+        const double r = std::max(0.0, distancesM[n]);
+        double moving = openingHeight(r, growth);
+        const double reach = 1 - smooth((r / radius - 5) / 2); // the transform repeats itself further out
+        if (flowing && reach > 0)
+        {
+            double fluid = 0;
+            for (size_t i = 0; i < wave.size(); ++i)
+                fluid += wave[i] * bessel0((static_cast<double>(i) + 0.5) * m_waveStep * r);
+            moving += (fluid - moving) * takeover * reach;
+        }
+        out[n] = since <= 0 ? moving : moving + (settledHeight(r) - moving) * freeze;
+    }
+    return out;
+}
+
+double Simulation::groundHeight(double distanceM, double timeSeconds) const
+{
+    return groundProfile({distanceM}, timeSeconds)[0];
 }
 
 void Simulation::addNotes()
@@ -628,6 +887,13 @@ void Simulation::addNotes()
     const auto add = [&m](const char *text) { m.notes.emplace_back(text); };
     if (!m_modelEntry)
         add("Bodies of 1 km or more are assumed to cross the atmosphere without slowing.");
+    if (m_scenario.diameterM > 50000)
+        add("Far beyond the data: the formulas treat the ground as flat and were never tested at this size. Read the "
+            "numbers as rough orders of magnitude.");
+    if (m.fireballRadiusM > 0.25 * kEarthRadiusM)
+        add("The fireball formula gives a size comparable to Earth itself, where it stops making sense, so it is not drawn.");
+    if (m.transientDiameterM.best > 1500000)
+        add("More rock melts than the crater could hold, so expect a vast melt sheet instead of a lasting crater.");
     if (m.outcome == Outcome::Airburst)
     {
         add("Airburst heat and ground shaking are not modelled yet, so they are left blank rather than reported as zero.");

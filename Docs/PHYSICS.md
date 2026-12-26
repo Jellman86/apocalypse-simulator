@@ -31,6 +31,7 @@ Crater size, heat and magnitude carry a low, best and high value. The spread com
 2. **High airbursts use the authors' later correction.** The 2005 fit gives about 0.2 kPa below Chelyabinsk, which would break almost nothing.
 3. **Airburst pressure never fades more slowly than spherical spreading.** The published fit covers scaled burst heights up to 550 m. Beyond that it decays so slowly that Chelyabinsk would break windows about 340 km away. This cap is our own addition.
 4. **Blast arrival is integrated from the shock speed** (Eqs. 62-63) instead of assuming the speed of sound throughout.
+5. **Small craters keep a near-rim ejecta blanket.** Below 200 Mt the paper stops ejecta at the edge of the fireball, which for Meteor Crater lies inside the crater. The code never stops it closer than two crater radii.
 
 ## Validation
 
@@ -60,6 +61,31 @@ Known mismatches with the paper's own table:
 
 Quantities the model does not cover are blank or `null` in exports, never zero.
 
-## Illustrative parts
+- Air resistance on debris, and heating when debris falls back into the atmosphere
 
-The final crater's diameter, depth and rim height come from the model. The curve between them, the central peak, and the speed at which the crater opens and settles are illustrative. The timing uses the free-fall time over the transient crater's depth.
+Sizes above about 50 km are far beyond the data these formulas came from. The program flags them.
+
+## How the visuals are calculated
+
+`ImpactCore` calculates every moving or glowing thing on screen. `Source/Impactor` only draws it.
+
+| Visual | Calculation |
+|---|---|
+| Debris sheet | Keplerian orbits launched at 45 degrees (Eqs. 49-52). Each part leaves from the cavity's edge when the edge moves outwards at the matching speed |
+| Debris opacity | Rock per square metre (Eq. 47 spread over the sheet) and fragment size (Eq. 53, limited to 1 m) |
+| Debris glow | Rock that left while the cavity was smaller than the melt volume (Eq. 30) starts at 2000 K, then cools by radiation |
+| Crater floor glow | Melt skin where heat conducted from below balances radiation |
+| Collapse of large craters | The crust as a damped fluid: the cavity is split into gravity waves with frequency sqrt(g k) |
+| Fireball | Eqs. 32-35: a 3000 K ball that fades as its heat is spent |
+| Blast shell | Density jump across the shock, thinning with altitude at the 8 km scale height |
+| Burnt ground | Where the heat delivered so far passes the threshold for dry foliage (Table 1) |
+| Debris cover | Deposit thickness (Eq. 47) |
+
+Assumptions of our own, not from a source: the 2000 K starting temperature of melt, cavity growth as time^0.36, opening time equal to free fall over the cavity depth, the strength of the wave damping, the shape of the crater between its calculated depth, rim and width, and the size of the central peak.
+
+Choices about display only:
+
+- Glow colours follow Planck's law, but brightness is compressed, because the true range is billions to one.
+- The fireball is drawn see-through. A real one would hide the crater.
+- Small asteroids get a marker so they can be seen from a distance.
+- Clouds, streaks in the debris, ground texture and the asteroid's shape are decoration.
