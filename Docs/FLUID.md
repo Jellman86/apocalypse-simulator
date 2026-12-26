@@ -1,0 +1,85 @@
+# Fluid simulation of large impacts
+
+For asteroids of 30 km or more, on land or under water shallower than a fifth of their diameter, the program simulates the rock as a fluid. The crater, splash, shock wave, rebound and debris come out of the motion. No crater formula is used.
+
+It is a coarse simulation meant to be watched and explored. The large features are meaningful. Anything smaller than a few particles is not, and the particles are a fifth to a tenth of the asteroid's diameter.
+
+## Rock (`Fluid`)
+
+| Part | Method |
+|---|---|
+| Motion | Smoothed particle hydrodynamics (SPH) in three dimensions, Wendland C2 kernel, smoothing length 1.3 particle spacings |
+| Shocks | Monaghan's artificial viscosity, 1.5 and 3, as used for planetary impacts in [arXiv:2512.15136](https://arxiv.org/abs/2512.15136) |
+| Rock | Tillotson equation of state. Granite for the crust and stony asteroids, olivine for the mantle, iron for asteroids denser than 6000 kg/m³. Parameters from Table A1 of Reinhardt & Stadel (2017), [arXiv:1701.08296](https://arxiv.org/abs/1701.08296), with the density at rest changed to suit the scenario |
+| Ground | 35 km of crust over mantle of 3300 kg/m³, squeezed by its own weight without extra heat, following Earth's curve |
+| Gravity | Towards Earth's centre: constant below the surface, inverse square above |
+| Edges | A round patch 12 asteroid diameters wide and 4 deep, limited to 45% of Earth's radius. Waves are damped in its outer part |
+| Time steps | Velocity Verlet, 0.3 of the time a sound wave takes to cross a smoothing length |
+
+### Checks
+
+`Tests/FluidTests.cpp` runs these.
+
+| Check | Result |
+|---|---|
+| Shock pressure in granite and olivine at 2, 6 and 12 km/s | Within 5% of the exact Rankine-Hugoniot value, from 30 to 1000 GPa |
+| Shock density | Within 5% |
+| Shock heating | Up to 19% high within four particles of a sudden contact, a known weakness of artificial viscosity. It falls to about 5% by six particles away |
+| Energy | Drifts by less than 0.1% of the impact energy over a whole event |
+| Undisturbed ground | Moves at 6 m/s or less at a 500 km scale |
+| Debris orbits | Predicted and actual landings agree within the scatter of single particles |
+| Number of threads | Does not change the result at all |
+
+**Crater size.** The transient cavity was compared with Collins et al. (2005), Eq. 21, for asteroids of 30 to 500 km at 15 to 40 km/s and 20 to 45 degrees. It is a steady 1.2 to 1.3 times the size the paper gives for rock. This rock has no friction, so the paper's coefficient for liquid water (1.365 in place of 1.161, a factor of 1.18) is the closer comparison. Against that, the simulation is 0 to 14% wide. More particles make it slightly wider: 1608, 1771 and 1810 km with 5, 7 and 9 particles across a 500 km asteroid.
+
+### Limits
+
+- **No strength or friction.** The crater keeps sloshing and flattens out in the end. A real one would freeze part way, so the final shape is not a prediction. This is why the simulation is limited to large impacts.
+- **No heat lost to the sky or by conduction**, so molten rock stays bright for longer than it would.
+- **Temperature is approximate:** heat above the undisturbed state divided by 1200 J/kg/K, held steady while rock boils. Single particles at the first contact read far too hot.
+- **No ocean.** Water depth does not change the simulated rock.
+- **Earth does not react as a whole.** The core, global seismic waves and any change in Earth's rotation are left out.
+- **Gravity is Earth's alone.** Rock does not attract rock, so nothing orbiting can gather into a moon.
+
+## Air (`Air`)
+
+The air is thinner than one particle, so it is a separate layer that the rock drives. It does not push back.
+
+**Blast.** Air is averaged from the ground to space, which gives the equations of a gas in two dimensions with a heat-capacity ratio of 9/7. The edge of the flying sheet of rock pushes it like a piston, and falling debris heats it.
+
+**Falling debris.** Each lump follows its orbit back to the atmosphere, where its motion turns into heat radiation. This is the mechanism of Melosh et al. (1990). Earlier debris shades the ground from later debris, as in Goldin & Melosh (2009).
+
+| Check (`Tests/AirTests.cpp`) | Result | Reference |
+|---|---|---|
+| Energy budget | Closes to 1e-9 | exact |
+| Shock tube and piston | Pressure and speed within 0.2% | exact |
+| Speed of weak waves | 318.1 m/s | 318.2 ± 6 m/s, [Hunga Tonga 2022](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9492537/) |
+| Chicxulub heat at the ground, peak | 9.5 kW/m² | about 6, [Goldin & Melosh 2009](https://www.lpi.usra.edu/meetings/lpsc2009/pdf/2342.pdf) |
+| Chicxulub heat above 1.4 kW/m² | 36 minutes | 25 minutes, same source |
+
+The heat is higher than the reference because nearly all the incoming energy is radiated here, against about a third in their run. This was not tuned away.
+
+### Limits
+
+- Heated air rises instead of adding pressure, and the sharp peak in the first minute behind the front is not modelled. With a 200 m/s wind the model gives 0.8 atm where the brief peak would be 1.2.
+- Air above about 2500 K is an upper limit, because the air itself does not glow in this model.
+- The glowing layer never looks hotter than 2300 K. Clouds of condensing rock hide anything hotter ([Sleep, Zahnle & Neuhoff 2001](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC31109/)).
+- Droplets are taken as 0.25 mm wide, the size found after Chicxulub.
+- Once the rock outweighs the air, how much heat reaches the ground depends on a blend that has no source. Treat heat at the ground for asteroids of 50 to 200 km as an order of magnitude.
+- For the largest asteroids the share of energy stopped by the air is a lower limit.
+- Fires, dust, clouds, weather and climate are left out.
+- Detail in the sky finer than about 1000 km is not meaningful.
+
+## From particles to picture
+
+| Visual | Calculation |
+|---|---|
+| Rock surface | Where rock fills half of the space around a point |
+| Map on the rock | Looked up where each piece of rock came from, so the continents are carried along and torn apart |
+| Glow | Planck's law at the calculated temperature, with brightness compressed as described in [PHYSICS.md](PHYSICS.md) |
+| Spray | Each particle in flight, spread half way to its neighbours. It keeps to its orbit after the rock simulation ends |
+| Shock in rock | Pressure above the weight of the rock overhead, 1 to 300 GPa on a logarithmic scale |
+| Glowing sky | Temperature and cover of the falling debris, drawn half as opaque as calculated so the ground stays visible |
+| Blast ring | The furthest place where the air pressure has changed by 1 kPa |
+
+For looks only: the raggedness of the spray, the texture of broken rock, the clouds, and the asteroid's craters. The cratered surface stays on until the shock from the front would have crossed most of the asteroid.

@@ -10,6 +10,8 @@ Asteroid impact simulator. A standard C++ physics core (`Source/ImpactCore`) dri
 - Quantities the model does not cover are blank or `null`, never zero.
 - No Git LFS. Keep committed assets small and generate them from scripts in `Art/`.
 
+- The fluid simulation (`Fluid`, `FluidRun`, `Air`) is described in `Docs/FLUID.md`. Update its numbers when a change moves them. Measure speed in CPU time: wall time depends on what else the machine is doing.
+
 ## Commands
 
 ```sh
@@ -17,6 +19,7 @@ cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on
 ./build/impactor --preset tunguska --distance 40
 Tools/unreal.sh build       # compile the Unreal project
 Tools/unreal.sh materials   # regenerate Content/Materials from Art/materials.py
+Tools/unreal.sh controls    # drive the interface and check what it does
 Tools/unreal.sh shots       # render fixed moments to Saved/Shots, with frame times and shader errors
 ```
 

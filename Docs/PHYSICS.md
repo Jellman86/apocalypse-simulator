@@ -2,6 +2,8 @@
 
 The model approximates how an asteroid interacts with the atmosphere and the crust. It uses published scaling laws, not a fluid or rock simulation, so a full solve takes about 20 microseconds and can follow a slider.
 
+Asteroids of 30 km or more can also be simulated as a fluid. [FLUID.md](FLUID.md) covers that model.
+
 It is for education and exploration. Do not use it for emergency planning.
 
 ## Sources
@@ -58,10 +60,9 @@ Known mismatches with the paper's own table:
 - Separate craters from separate fragments
 - Rock strength, so craters under a few hundred metres are unreliable
 - Climate effects, casualties, terrain and weather
+- Air resistance on debris, and heating when debris falls back into the atmosphere (the fluid simulation covers the heating)
 
 Quantities the model does not cover are blank or `null` in exports, never zero.
-
-- Air resistance on debris, and heating when debris falls back into the atmosphere
 
 Sizes above about 50 km are far beyond the data these formulas came from. The program flags them.
 
