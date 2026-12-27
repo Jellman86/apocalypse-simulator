@@ -57,6 +57,8 @@ The air is thinner than one particle, so it is a separate layer that the rock dr
 
 **Blast.** Air is averaged from the ground to space, which gives the equations of a gas in two dimensions with a heat-capacity ratio of 9/7. The edge of the flying sheet of rock pushes it like a piston, and falling debris heats it.
 
+**Hot air** gives off heat radiation upwards and downwards until it is back to normal. A whole column of air shines at 78% of a black body, the value that keeps today's ground at 288 K (Hartmann 2016). Above 7800 K a glowing skin holds the light back, as in nuclear fireballs (Pittock et al. 1986). The air is followed for 24 hours, because the blast takes 17 hours to reach the far side of the planet.
+
 **Falling debris.** Each lump follows its orbit back to the atmosphere, where its motion turns into heat radiation. This is the mechanism of Melosh et al. (1990). Earlier debris shades the ground from later debris, as in Goldin & Melosh (2009).
 
 A lump stands for a cloud of fragments, so it is spread as far as its nearest neighbours, but by no more than half the distance and half the time it has travelled. Rock high up in the crater's rising wall does not count until it has come apart, which is where it fills less than half of the space.
@@ -69,6 +71,8 @@ A lump stands for a cloud of fragments, so it is spread as far as its nearest ne
 | Chicxulub heat at the ground, peak | 9.4 kW/m² | about 6, [Goldin & Melosh 2009](https://www.lpi.usra.edu/meetings/lpsc2009/pdf/2342.pdf) |
 | Chicxulub heat above 1.4 kW/m² | 36 minutes | 25 minutes, same source |
 
+**Whole planet and one place.** The mean air temperature is an average by weight, from the ground to the top of the air, starting from 273 K. The panel adds the change to a normal 15 °C at the ground. Averages leave out ground buried by the first sheet of rock. The figures for one place are the worst of the whole day there, with their times.
+
 **Colour of the sky.** The temperature is the one that accounts for the heat sent to space, so the sky never shines brighter than a black body.
 
 The heat is higher than the reference because nearly all the incoming energy is radiated here, against about a third in their run. This was not tuned away.
@@ -76,7 +80,9 @@ The heat is higher than the reference because nearly all the incoming energy is 
 ### Limits
 
 - Heated air rises instead of adding pressure, and the sharp peak in the first minute behind the front is not modelled. With a 200 m/s wind the model gives 0.8 atm where the brief peak would be 1.2.
-- The air itself does not glow in this model. It stays hot for longer than it should after the largest impacts, and anything above about 2500 K is an upper limit.
+- The glow of hot air is the same at every height and takes no account of steam or dust, which would cool the air faster and shade the ground.
+- Air has one temperature from bottom to top. After the largest impacts the air near the ground would be cooler than this at first and the air above hotter.
+- The ground does not warm up or give heat back.
 - Falling debris is taken to give off its heat right at the top. Where it falls so fast that the fresh layer is opaque, more heat reaches the ground than calculated.
 - The glowing layer never looks hotter than 2300 K. Clouds of condensing rock hide anything hotter ([Sleep, Zahnle & Neuhoff 2001](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC31109/)).
 - Droplets are taken as 0.25 mm wide, the size found after Chicxulub.

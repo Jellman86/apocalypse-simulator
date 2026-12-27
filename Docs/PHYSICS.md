@@ -12,6 +12,9 @@ It is for education and exploration. Do not use it for emergency planning.
 - **High airbursts:** Collins et al. (2016), as reproduced in Rumpf et al. (2017), [arXiv:1702.05798](https://arxiv.org/abs/1702.05798), Eq. 7.
 - **Window breakage:** Gi, Brown & Aftosmis (2018), [arXiv:1802.07299](https://arxiv.org/abs/1802.07299).
 - **Chelyabinsk pressure:** Brown et al. (2013), *Nature* 503, 238-241.
+- **Ground motion:** Worden et al. (2012), *Bulletin of the Seismological Society of America* 102(1), 204-221.
+- **Burns:** FEMA, US DOT & US EPA (1988), *Handbook of Chemical Hazard Analysis Procedures*, as given by [NOAA](https://response.restoration.noaa.gov/node/370).
+- **Typical densities and speeds:** the [Earth Impact Effects Program](https://impact.ese.ic.ac.uk/ImpactEarth) website.
 
 ## What is modelled
 
@@ -24,6 +27,12 @@ It is for education and exploration. Do not use it for emergency planning.
 | Shaking | Seismic magnitude and its decay with distance |
 | Ejecta | Thickness, fragment size and ballistic arrival time |
 | Air blast | Fits to nuclear test data scaled by the cube root of energy |
+
+For one place these become things you can picture:
+
+- **Shaking** is given as Modified Mercalli intensity (Table 3 of the 2005 paper, with straight lines between its rows), then as ground speed and acceleration from Worden et al. Above intensity 9 there was little data, so stronger shaking is an extrapolation.
+- **Heat** is given as the time bare skin takes to blister. The table stops at 12 kW/m². Hotter than that, the time shown is an upper limit.
+- **Warming of the air** has a ceiling: the energy of the impact shared out over the whole atmosphere, 5.148 × 10¹⁸ kg.
 
 Crater size, heat and magnitude carry a low, best and high value. The spread comes from the range the 2005 paper gives for the least certain constant in each. It is not a full error analysis.
 
@@ -72,6 +81,7 @@ Sizes above about 50 km are far beyond the data these formulas came from. The pr
 
 | Visual | Calculation |
 |---|---|
+| Way in | The asteroid's orbit, followed back from the top of the atmosphere to two Earth radii up. Only Earth's gravity bends it, and Earth's turning is left out |
 | Debris sheet | Keplerian orbits launched at 45 degrees (Eqs. 49-52). Each part leaves from the cavity's edge when the edge moves outwards at the matching speed |
 | Debris opacity | Rock per square metre (Eq. 47 spread over the sheet) and fragment size (Eq. 53, limited to 1 m) |
 | Debris glow | Rock that left while the cavity was smaller than the melt volume (Eq. 30) starts at 2000 K, then cools by radiation |
@@ -89,4 +99,5 @@ Choices about display only:
 - Glow colours follow Planck's law, but brightness is compressed, because the true range is billions to one.
 - The fireball is drawn see-through. A real one would hide the crater.
 - Small asteroids get a marker so they can be seen from a distance.
-- Clouds, streaks in the debris, ground texture and the asteroid's shape are decoration.
+- Clouds, streaks in the debris, ground texture, and the asteroid's shape and colour are decoration.
+- Time slows down for the impact and speeds up afterwards, until you choose a speed yourself. The speed is always shown.

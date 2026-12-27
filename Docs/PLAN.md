@@ -19,3 +19,20 @@ Limits accepted from the start:
   scaling-law model.
 - Particles are a sixth to a tenth of the asteroid's diameter. Large features are meaningful; fine ones are not.
 - The air is only 8 km deep, thinner than one particle, so it is a separate layer driven by the rock.
+
+# Real numbers, anywhere on Earth
+
+Goal: choose where it hits, and read off what happens to the whole planet and to one place, such as your home. Numbers
+come first; the look of things is polished last.
+
+| # | Part | Done when |
+|---|---|---|
+| 7 | The real map: satellite ground, borders, towns, and a place of your own | A search or a click sets either place, and the view from yours can be shown |
+| 8 | World and local numbers: air temperature, winds, heat, shaking, debris | Panel and exports give each now and at its worst, with its time |
+| 8b | A step-by-step start: what it is, what it is made of, size and mass, speed, angle and direction with the path drawn as a dotted line, where it hits, where you are, then Simulate. Typical values recommended at each step | An automated run goes through every step |
+| 9 | Impacts into water: real sea depths, tsunami height and arrival at any coast | Matches published tsunami tests |
+| 10 | Rock with strength, so that craters settle and smaller asteroids can be simulated | Craters match a published strength model |
+| 11 | Phase two: nuclear explosions. Choose the yield, place and height of burst; get the blast, heat, prompt radiation and fallout at your place | Matches the published effects tables |
+| 11b | Rings on the map for every effect, for nuclear explosions and asteroids alike: where buildings fall, skin burns, windows break. Each is named, can be switched off, and says how many people live inside | A ring's edge agrees with the numbers at a town standing on it |
+| 12 | Full documentation with pictures, once 1 to 11 work | A newcomer can install it, use it and see how good the numbers are |
+| 13 | A Mac app and a Windows installer, built whenever a release is published | Each opens on a computer without Unreal |
