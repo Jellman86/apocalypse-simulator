@@ -83,7 +83,8 @@ private:
 	bool bDragging = false;
 	bool bClick = false; // the button is down and the mouse has not moved since
 	bool bBackToCloseUp = false;
-	FVector2D PressedAt = FVector2D::ZeroVector;
+	FVector2D PressedAt = FVector2D::ZeroVector, DraggedTo = FVector2D::ZeroVector;
+	void TurnGlobe(); // to keep the place that was under the cursor there
 };
 
 UCLASS()

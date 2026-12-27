@@ -10,11 +10,16 @@ It is a coarse simulation meant to be watched and explored. The large features a
 |---|---|
 | Motion | Smoothed particle hydrodynamics (SPH) in three dimensions, Wendland C2 kernel, smoothing length 1.3 particle spacings |
 | Shocks | Monaghan's artificial viscosity, 1.5 and 3, as used for planetary impacts in [arXiv:2512.15136](https://arxiv.org/abs/2512.15136) |
-| Rock | Tillotson equation of state. Granite for the crust and stony asteroids, olivine for the mantle, iron for asteroids denser than 6000 kg/m³. Parameters from Table A1 of Reinhardt & Stadel (2017), [arXiv:1701.08296](https://arxiv.org/abs/1701.08296), with the density at rest changed to suit the scenario |
-| Ground | 35 km of crust over mantle of 3300 kg/m³, squeezed by its own weight without extra heat, following Earth's curve |
+| Rock | Tillotson equation of state. Granite for the crust and stony asteroids, olivine for the mantle, iron for asteroids denser than 6000 kg/m³. Parameters from Table A1 of Reinhardt & Stadel (2017), [arXiv:1701.08296](https://arxiv.org/abs/1701.08296), with the density at rest changed to suit the scenario, and the stiffness of the crust and asteroid with it |
+| Heat | Each particle does its own share of the squeezing work, as in Price (2012), so none can be cooled below zero |
+| Ground | 35 km of crust, or one layer of particles if that is thicker, over mantle of 3300 kg/m³, squeezed by its own weight without extra heat, following Earth's curve |
 | Gravity | Towards Earth's centre: constant below the surface, inverse square above |
 | Edges | A round patch 12 asteroid diameters wide and 4 deep, limited to 45% of Earth's radius. Waves are damped in its outer part |
 | Time steps | Velocity Verlet, 0.3 of the time a sound wave takes to cross a smoothing length |
+
+**Aim.** The middle of the asteroid is sent through the chosen point at the chosen speed and angle, following its orbit back to where it first touches the ground. A crater opens one to two diameters beyond that first contact. An asteroid that comes in very flat would touch down far short of the point and skip off again, so contact is never allowed to be more than two diameters short. Craters of stony asteroids of 30 to 500 km at 5 to 60 degrees then open within a diameter of the point.
+
+**Melt and vapour.** Rock melts between the solidus and liquidus of [Manske et al. (2025)](https://arxiv.org/abs/2506.18718), which rise with pressure, and melting takes 400 kJ/kg. It boils only once it has room, between the two energies of the Tillotson equation. The 500 km preset melts about 24 times the asteroid's mass. The paper finds at least 5.8 times for cold mantle at 15 km/s and several times that where the mantle is hot.
 
 ### Checks
 
@@ -23,23 +28,27 @@ It is a coarse simulation meant to be watched and explored. The large features a
 | Check | Result |
 |---|---|
 | Shock pressure in granite and olivine at 2, 6 and 12 km/s | Within 5% of the exact Rankine-Hugoniot value, from 30 to 1000 GPa |
-| Shock density | Within 5% |
+| Shock density | Within 5%, or 5.03% for olivine at 12 km/s |
 | Shock heating | Up to 19% high within four particles of a sudden contact, a known weakness of artificial viscosity. It falls to about 5% by six particles away |
 | Energy | Drifts by less than 0.1% of the impact energy over a whole event |
-| Undisturbed ground | Moves at 6 m/s or less at a 500 km scale |
+| Undisturbed ground | Moves at 5 m/s or less at a 500 km scale |
+| Aim, 5 to 90 degrees, 30 and 500 km | Heads for the chosen point, or touches down two diameters short of it |
+| 72 km/s, 5 degrees, iron into light ground | No particle ends up with less than no heat, and energy still closes |
 | Debris orbits | Predicted and actual landings agree within the scatter of single particles |
 | Number of threads | Does not change the result at all |
 
-**Crater size.** The transient cavity was compared with Collins et al. (2005), Eq. 21, for asteroids of 30 to 500 km at 15 to 40 km/s and 20 to 45 degrees. It is a steady 1.2 to 1.3 times the size the paper gives for rock. This rock has no friction, so the paper's coefficient for liquid water (1.365 in place of 1.161, a factor of 1.18) is the closer comparison. Against that, the simulation is 0 to 14% wide. More particles make it slightly wider: 1608, 1771 and 1810 km with 5, 7 and 9 particles across a 500 km asteroid.
+**Crater size.** The transient cavity was compared with Collins et al. (2005), Eq. 21, for asteroids of 30 to 500 km at 15 to 40 km/s and 20 to 45 degrees. It is 1.2 to 1.4 times the size the paper gives for rock. This rock has no friction, so the paper's coefficient for liquid water (1.365 in place of 1.161, a factor of 1.18) is the closer comparison. Against that, the simulation is 1 to 18% wide. More particles make it slightly wider: 1612, 1791 and 1880 km with 5, 7 and 9 particles across a 500 km asteroid.
 
 ### Limits
 
 - **No strength or friction.** The crater keeps sloshing and flattens out in the end. A real one would freeze part way, so the final shape is not a prediction. This is why the simulation is limited to large impacts.
 - **No heat lost to the sky or by conduction** inside the simulation. The cooling skin described under "How hot it looks" is added when drawing.
 - **Vapour keeps its heat as it spreads out.** Real vapour turns part of it into speed, so the spray stays bright for longer than it should.
-- **Temperature is approximate:** heat above the undisturbed state divided by 1200 J/kg/K, held steady while rock boils. Single particles at the first contact read far too hot.
+- **Temperature is approximate:** heat above the undisturbed state divided by 1200 J/kg/K, held steady while rock boils (449 for iron). Single particles at the first contact read far too hot.
 - **No ocean.** Water depth does not change the simulated rock.
 - **Earth does not react as a whole.** The core, global seismic waves and any change in Earth's rotation are left out.
+- **Porous rock is not crushed.** A light asteroid is simply lighter rock.
+- **Artificial viscosity also acts on shear,** so the late sloshing warms the rock a little more than it should.
 - **Gravity is Earth's alone.** Rock does not attract rock, so nothing orbiting can gather into a moon.
 
 ## Air (`Air`)
@@ -60,12 +69,15 @@ A lump stands for a cloud of fragments, so it is spread as far as its nearest ne
 | Chicxulub heat at the ground, peak | 9.4 kW/m² | about 6, [Goldin & Melosh 2009](https://www.lpi.usra.edu/meetings/lpsc2009/pdf/2342.pdf) |
 | Chicxulub heat above 1.4 kW/m² | 36 minutes | 25 minutes, same source |
 
+**Colour of the sky.** The temperature is the one that accounts for the heat sent to space, so the sky never shines brighter than a black body.
+
 The heat is higher than the reference because nearly all the incoming energy is radiated here, against about a third in their run. This was not tuned away.
 
 ### Limits
 
 - Heated air rises instead of adding pressure, and the sharp peak in the first minute behind the front is not modelled. With a 200 m/s wind the model gives 0.8 atm where the brief peak would be 1.2.
-- Air above about 2500 K is an upper limit, because the air itself does not glow in this model.
+- The air itself does not glow in this model. It stays hot for longer than it should after the largest impacts, and anything above about 2500 K is an upper limit.
+- Falling debris is taken to give off its heat right at the top. Where it falls so fast that the fresh layer is opaque, more heat reaches the ground than calculated.
 - The glowing layer never looks hotter than 2300 K. Clouds of condensing rock hide anything hotter ([Sleep, Zahnle & Neuhoff 2001](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC31109/)).
 - Droplets are taken as 0.25 mm wide, the size found after Chicxulub.
 - Once the rock outweighs the air, how much heat reaches the ground depends on a blend that has no source. Treat heat at the ground for asteroids of 50 to 200 km as an order of magnitude.
@@ -93,5 +105,7 @@ The outside of hot rock cools within seconds, while stretching keeps exposing th
 - **Spray** loses heat by radiation working its way out through 0.25 mm droplets. If the inside is at T and the surface has been exposed for a time t, it looks like T (1 + 1.5 x)^(-1/8), where x is the heat radiated at T in that time, times the opacity, over the heat each kilogram gives up. Heat held by vapour counts. This matches a full solution of the radiation within 3% after 10 seconds and 9% after one (`Tests/CoreTests.cpp`). Rock at 2300 K looks like 1790 K after a second and 1090 K after a minute. Vapour with the heat of 8000 K still looks like 1440 K after a minute.
 - **Molten ground** has a skin where heat conducted from below equals heat radiated away, as in [PHYSICS.md](PHYSICS.md).
 - **Age of the surface.** A cloud flying apart grows in area with the square of time, and the crater roughly in step with time. That gives the share of the surface exposed within any period. Where the young parts are is not calculated, so noise places them along cracks.
+
+Glowing spray does not light the ground beneath it, so torn rock in shadow is darker than it should be.
 
 For looks only: the raggedness of the spray, the pattern of the cracks, the texture of broken rock, the clouds, and the asteroid's craters. The cratered surface stays on until the shock from the front would have crossed most of the asteroid.

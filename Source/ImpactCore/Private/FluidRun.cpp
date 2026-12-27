@@ -16,7 +16,6 @@ constexpr float kPressureScale = 1e12f;
 // Rock this hot boils off the surface when nothing presses on it, and clouds of it condensing hide anything
 // hotter underneath.
 constexpr float kHottestSeenK = static_cast<float>(kRockVapourK);
-constexpr float kHeatCapacity = 1200; // as in Fluid.cpp
 
 struct Point
 {
@@ -39,7 +38,7 @@ void coast(std::vector<FluidMesh::Lump> &lumps, double seconds, int threads)
         {
             FluidMesh::Lump &l = lumps[static_cast<size_t>(n)];
             double at[3] = {l.x, l.y, l.z + kEarthRadiusM}, v[3] = {l.vx, l.vy, l.vz};
-            const int steps = std::max(1, static_cast<int>(std::ceil(seconds / 20)));
+            const int steps = static_cast<int>(std::ceil(std::clamp(seconds / 20, 1.0, 1e4)));
             const double dt = seconds / steps;
             const auto pull = [&](double time) {
                 const double r2 = at[0] * at[0] + at[1] * at[1] + at[2] * at[2];
@@ -98,8 +97,10 @@ bool FluidRun::suits(const Scenario &s)
 FluidRun::FluidRun(const Scenario &scenario, const FluidSettings &settings) : m_scenario(scenario), m_settings(settings)
 {
     const Summary law = Simulation(scenario).summary();
-    m_opening = law.excavationSeconds;
-    m_until = 4 * m_opening;
+    // A slow one that comes in flat touches the ground long before it really digs in.
+    const double arrival = approach(scenario, contactHeight(scenario, scenario.diameterM / settings.cellsAcross)).seconds;
+    m_opening = arrival + 1.5 * law.excavationSeconds;
+    m_until = arrival + 4 * law.excavationSeconds;
     m_impactJ = 0.5 * law.massKg * scenario.speedMps * scenario.speedMps;
     m_progress.until = m_until;
     m_thread = std::thread([this] { work(); });
@@ -132,6 +133,7 @@ void FluidRun::work()
         std::vector<FluidParticle> start(sim.size());
         for (const FluidParticle &p : sim.particles())
             start[p.id] = p;
+        m_melted.assign(start.size(), 0), m_boiled.assign(start.size(), 0);
         const std::lock_guard<std::mutex> hold(m_lock);
         m_start = std::move(start);
         m_progress.particles = sim.size();
@@ -143,7 +145,7 @@ void FluidRun::work()
 
     // Moments worth keeping get further apart as things slow down.
     const double shortest = 0.12 * m_scenario.diameterM / m_scenario.speedMps;
-    double nextRecord = shortest, nextAir = 0.15 * m_opening, widest = 0;
+    double nextRecord = shortest, nextAir = 0.1 * m_opening, widest = 0;
     std::vector<Landing> course(m_start.size(), Landing{}); // by id: where each particle was last heading while in flight
     while (!m_cancel && sim.time() < m_until)
     {
@@ -152,11 +154,14 @@ void FluidRun::work()
         if (sim.time() >= nextRecord || last)
         {
             nextRecord = sim.time() + std::max(shortest, 0.03 * sim.time());
+            // Speeds at the end come from the last interval, so do not let that be a very short one.
+            if (nextRecord + shortest > m_until)
+                nextRecord = m_until;
             record(sim);
             for (const auto &[id, landing] : sim.falling())
                 course[id] = landing;
             const double cavity = sim.cavityDiameter();
-            if (sim.time() < 1.5 * m_opening)
+            if (sim.time() < m_opening)
                 widest = std::max(widest, cavity);
             const double drift = (sim.totals().sum() - before) / m_impactJ;
             double falling = 0;
@@ -189,7 +194,7 @@ void FluidRun::work()
         }
     }
     const std::lock_guard<std::mutex> hold(m_lock);
-    m_progress.finished = true;
+    m_progress.finished = !m_cancel;
 }
 
 void FluidRun::record(const Fluid &sim)
@@ -203,7 +208,7 @@ void FluidRun::record(const Fluid &sim)
     s->temperature.assign(total, 0);
     s->pressure.assign(total, 0);
     s->volume.assign(total, 64);
-    double peak = 0, melted = 0, vaporised = 0;
+    double peak = 0;
     for (const FluidParticle &p : now)
     {
         const FluidParticle &first = m_start[p.id];
@@ -216,22 +221,21 @@ void FluidRun::record(const Fluid &sim)
         }
         else
             s->far.push_back({p.id, {p.x, p.y, p.z}});
-        s->temperature[p.id] = static_cast<std::uint16_t>(std::clamp(p.temperatureK + p.boiledJKg / kHeatCapacity, 0.f, 65535.f));
+        s->temperature[p.id] = static_cast<std::uint16_t>(std::clamp(p.temperatureK + p.boiledK, 0.f, 65535.f));
         const float shock = std::max(0.f, p.pressure - first.pressure);
         s->pressure[p.id] = static_cast<std::uint16_t>(65535 * std::sqrt(std::min(1.f, shock / kPressureScale)));
         s->volume[p.id] = static_cast<std::uint8_t>(std::clamp(64 + 64 * std::log2(first.density / p.density), 1.f, 255.f));
         peak = std::max(peak, double(p.peakPressure));
-        const double heated = p.temperatureK - first.temperatureK;
-        const double incipient = rockModel(p.rock, first.density).energyIncipient, complete = rockModel(p.rock, first.density).energyComplete;
-        if (p.energy > complete)
-            vaporised += p.mass;
-        else if (p.temperatureK > 1600 + 1 && heated > 300 && p.energy < incipient)
-            melted += p.mass;
+        m_melted[p.id] = std::max(0.f, p.molten - first.molten);
+        m_boiled[p.id] = p.vapour;
     }
+    double melted = 0, vaporised = 0;
+    for (size_t i = 0; i < total; ++i)
+        melted += double(m_melted[i]) * m_start[i].mass, vaporised += double(m_boiled[i]) * m_start[i].mass;
     const std::lock_guard<std::mutex> hold(m_lock);
     m_snapshots.push_back(std::move(s));
     m_progress.peakPressurePa = std::max(m_progress.peakPressurePa, peak);
-    m_progress.meltedKg = std::max(m_progress.meltedKg, melted);
+    m_progress.meltedKg = melted;
     m_progress.vaporisedKg = std::max(m_progress.vaporisedKg, vaporised);
 }
 
@@ -270,14 +274,14 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, const FluidLo
 
     // For a cutaway, the ground that lay on the near side goes, apart from the outermost layers, which make a
     // bowl to look into. Flying rock and the asteroid stay.
-    const double floorDepth = m_settings.depth * m_scenario.diameterM;
+    const double floorDepth = std::min(m_settings.depth * m_scenario.diameterM, 0.45 * kEarthRadiusM);
     const auto gone = [&](size_t i) {
         const FluidParticle &p = m_start[i];
         if (!look.cutaway || p.y <= 0 || p.rock == Rock::Asteroid)
             return false;
         const Point o{p.x, p.y, p.z};
         const double along = kEarthRadiusM * std::atan2(std::hypot(p.x, p.y), p.z + kEarthRadiusM);
-        return along < patch - 5 * dx && heightAbove(o) > -std::min(floorDepth, 0.45 * kEarthRadiusM) + 5 * dx;
+        return along < patch - 5 * dx && heightAbove(o) > -floorDepth + 5 * dx;
     };
 
     // Where everything is. Rock that has been removed by either end of the interval is left out.
@@ -537,7 +541,11 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, const FluidLo
     const float ball = static_cast<float>(dx * std::cbrt(3 / (4 * kPiR)));
     const auto addLump = [&](size_t i, const Point &p, const Point &b, const Point &c) {
         const float perSecond = span > 0 ? static_cast<float>(1 / span) : 0.f;
-        out.lumps.push_back({p.x, p.y, p.z, (c.x - b.x) * perSecond, (c.y - b.y) * perSecond, (c.z - b.z) * perSecond, ball * std::cbrt(volumeOf(i)), 0, temperatureOf(i), static_cast<std::uint32_t>(i)});
+        // The way covered between two snapshots gives the speed half way. Gravity does the rest.
+        const double up = p.z + kEarthRadiusM, r2 = double(p.x) * p.x + double(p.y) * p.y + up * up;
+        const double fall = kGravity * kEarthRadiusM * kEarthRadiusM / (r2 * std::sqrt(r2)) * (shown - 0.5 * (from + to));
+        const auto speed = [&](float start, float end, double place) { return static_cast<float>((end - start) * perSecond - fall * place); };
+        out.lumps.push_back({p.x, p.y, p.z, speed(b.x, c.x, p.x), speed(b.y, c.y, p.y), speed(b.z, c.z, up), ball * std::cbrt(volumeOf(i)), 0, temperatureOf(i), static_cast<std::uint32_t>(i)});
     };
     for (size_t i = 0; i < total; ++i)
     {
@@ -568,6 +576,12 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, const FluidLo
             p = s[1]->at(b.id);
         addLump(b.id, {p.x + (b.at.x - p.x) * f, p.y + (b.at.y - p.y) * f, p.z + (b.at.z - p.z) * f}, p, b.at);
     }
+    for (const auto &[id, a] : earlier) // on its way back into the box
+        if (s[2]->has(id))
+        {
+            const Point b = s[2]->at(id);
+            addLump(id, {a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f}, a, b);
+        }
     if (seconds > to && over)
         coast(out.lumps, seconds - to, threads);
 

@@ -43,10 +43,10 @@ double fourth(double x)
     return x * x * x * x;
 }
 
-// Heat radiated by both faces of a layer, less what it would get back from surroundings as warm as the air.
+// Heat radiated by one face of a layer, less what it would get back from surroundings as warm as the air.
 double glow(double temperatureK)
 {
-    return 2 * kStefan * (fourth(std::min(temperatureK, kRockVapourK)) - fourth(kAirK));
+    return kStefan * (fourth(std::min(temperatureK, kRockVapourK)) - fourth(kAirK));
 }
 
 // Share of a lump that has arrived x half-widths after its middle: a smooth hump from -1 to 1.
@@ -128,9 +128,14 @@ void Air::fallBack(std::vector<Landing> landings)
     std::vector<Fall> falls(centres.size() * static_cast<size_t>(steps));
     std::vector<double> nearest;
     std::vector<std::pair<size_t, double>> under;
-    for (size_t n = 0; n < landings.size() && m_until > 0; ++n)
+    for (size_t n = 0; n < landings.size(); ++n)
     {
         const Landing &l = landings[n];
+        if (m_until <= 0)
+        {
+            m_budget.laterJ += l.energyJ;
+            continue;
+        }
         const double speed = std::max(std::sqrt(2 * l.energyJ / l.massKg), 1000.0);
         nearest.assign(static_cast<size_t>(m_settings.neighbours), 1e300);
         const auto consider = [&](size_t other) {
@@ -233,17 +238,31 @@ void Air::fallBack(std::vector<Landing> landings)
             heat += stopped * f.joules;
             const double buried = (1 - stopped) * f.joules;
 
-            // The debris keeps what it cannot radiate. Solve for its temperature at the end of the step:
-            // Newton's method from the hot side cannot overshoot, because radiation grows ever faster with heat.
+            // How much of the heat radiated goes down? Debris that fell earlier hangs below the fresh, glowing layer
+            // and blocks its light [G09]. The fresh layer is thin: at the Chicxulub rate, the debris that lands while
+            // a droplet gives off its heat covers about a tenth of the sky. It shines equally both ways, and the older debris
+            // sends most of its half back up. For a grey layer with optical depth t (Eddington's approximation) the
+            // upward flux is then 1 + 3t/2 times the downward one. That needs a layered cloud. Once the rock
+            // outweighs the air it is churned through the whole column [T16] and both faces are equally hot, as
+            // in the rock-vapour atmospheres of [S01]. Blend the two by the rock's share of the column's weight.
+            // (The blend is our assumption.)
+            const double churned = rock / (rock + kAirKgM2);
+            const double depth = 1.5 * 0.5 * (hung + aloft) / (kRockDensity * m_settings.dropletM);
+            const double downShare = (1 - churned) / (2 + 1.5 * depth) + 0.5 * churned;
+
+            // The debris keeps what it cannot radiate. Its temperature is the one it shows to space, so the upward
+            // flux is that of a black body. Solve for it at the end of the step: Newton's method from the hot side
+            // cannot overshoot, because radiation grows ever faster with heat.
+            const double faces = 1 / (1 - downShare); // everything radiated, over what goes up
             const double capacity = kRockHeat * aloft;
             layerK = kAirK + heat / capacity;
-            if (heat - dt * glow(kRockVapourK) < capacity * (kRockVapourK - kAirK))
+            if (heat - dt * faces * glow(kRockVapourK) < capacity * (kRockVapourK - kAirK))
             {
                 layerK = std::min(layerK, kRockVapourK);
                 for (int i = 0; i < 40; ++i)
                 {
-                    const double error = capacity * (layerK - kAirK) + dt * glow(layerK) - heat;
-                    const double change = error / (capacity + dt * 8 * kStefan * layerK * layerK * layerK);
+                    const double error = capacity * (layerK - kAirK) + dt * faces * glow(layerK) - heat;
+                    const double change = error / (capacity + dt * faces * 4 * kStefan * layerK * layerK * layerK);
                     layerK -= change;
                     if (std::abs(change) < 1e-6)
                         break;
@@ -251,18 +270,9 @@ void Air::fallBack(std::vector<Landing> landings)
                 layerK = std::max(layerK, kAirK);
             }
             const double brightK = std::min(layerK, kRockVapourK);
-            const double radiated = std::min(heat / dt, glow(brightK));
+            const double radiated = std::min(heat / dt, faces * glow(brightK));
             heat -= radiated * dt;
-
-            // How much of that goes down? Debris that fell earlier hangs below the fresh, glowing layer and
-            // blocks its light [G09]. For a grey layer with optical depth t (Eddington's approximation) the
-            // upward flux is 1 + 3t/2 times the downward one. That needs a layered cloud. Once the rock
-            // outweighs the air it is churned through the whole column [T16] and both faces are equally hot, as
-            // in the rock-vapour atmospheres of [S01]. Blend the two by the rock's share of the column's weight.
-            // (The blend is our assumption.)
-            const double churned = rock / (rock + kAirKgM2);
-            const double depth = 1.5 * 0.5 * (hung + aloft) / (kRockDensity * m_settings.dropletM);
-            const double down = radiated * ((1 - churned) / (2 + 1.5 * depth) + 0.5 * churned);
+            const double down = radiated * downShare;
 
             // The air absorbs part of it, until it is as hot as the debris. Rock churned into the air also
             // warms it by contact, down to a common temperature.
@@ -572,6 +582,8 @@ double GasRings::wallPressure(const Gas &g, double closingSpeed) const
 
 double GasRings::step(double longestSeconds, double wallSpeed, const std::vector<double> &heating)
 {
+    if (!(longestSeconds > 0))
+        return 0;
     const int cells = static_cast<int>(m_cells.size());
     const double width = (m_end - m_wall) / cells;
     const auto meshSpeed = [&](double index) { return wallSpeed * (1 - index / cells); };

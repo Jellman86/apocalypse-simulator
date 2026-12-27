@@ -9,6 +9,8 @@ namespace
 {
 std::string number(double value)
 {
+    if (!std::isfinite(value))
+        return "null"; // JSON has no other word for it
     char text[32];
     std::snprintf(text, sizeof text, "%.6g", value);
     return text;
@@ -203,6 +205,8 @@ std::string fluidJson(const Scenario &scenario, const FluidSettings &settings, c
         heat.add("radiated_to_ground_j", b.groundJ);
         heat.add("warmed_air_j", b.airJ);
         heat.add("carried_into_ground_j", b.buriedJ);
+        heat.add("still_in_debris_j", b.debrisJ);
+        heat.add("falls_later_j", b.laterJ);
     }
 
     JsonObject all;

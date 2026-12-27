@@ -84,7 +84,13 @@ int main()
                 looks);
     check(looks > 3 && sane, "it can be looked at while running");
     check(std::abs(p.energyDrift) < 0.02, "energy is conserved");
-    check(p.widestCavityM > 600e3 && p.widestCavityM < 1700e3 && p.fallingKg > 0 && p.vaporisedKg > 0, "the results are filled in");
+    check(p.widestCavityM > 600e3 && p.widestCavityM < 1700e3 && p.fallingKg > 0, "the results are filled in");
+    const double asteroid = Simulation(c).summary().massKg;
+    std::printf("      melted %.1f, vaporised %.2f, landing far away %.2f, escaping %.2f asteroid masses\n", p.meltedKg / asteroid, p.vaporisedKg / asteroid, p.fallingKg / asteroid,
+                p.escapedKg / asteroid);
+    // Manske et al. (2025), arXiv:2506.18718: 5.8 asteroid volumes for cold mantle at 15 km/s, several times that where
+    // the mantle is hot. Vapour is a small part of it.
+    check(p.meltedKg > 5 * asteroid && p.meltedKg < 40 * asteroid && p.vaporisedKg > 0 && p.vaporisedKg < 0.3 * p.meltedKg, "melt and vapour are in the published range");
     check(run.air() && run.air()->budget().landedJ > 0, "debris heats the air");
 
     // A sky worked out early on and the final one must agree about when debris came down. The amount grows a
@@ -145,6 +151,34 @@ int main()
     check(share > 0.97, "triangles face outwards");
     check(hot > 2000, "the impact site is incandescent");
 
+    // The spray that flies on after the end has to set off at the right speed. Only the way it covered between two
+    // snapshots is recorded, so compare with a second run. Lumps near the ground may still be resting on others.
+    {
+        FluidMesh sooner, later;
+        run.mesh(p.seconds, sooner, 4);
+        run.mesh(p.seconds + 60, later, 4);
+        std::map<std::uint32_t, const FluidMesh::Lump *> was;
+        for (const FluidMesh::Lump &l : sooner.lumps)
+            was[l.id] = &l;
+        Fluid exact(c, f);
+        while (exact.time() < p.seconds)
+            exact.step();
+        double bias = 0, scatter = 0, n = 0, low = 0;
+        for (const FluidParticle &q : exact.particles())
+            if (const auto l = was.find(q.id); l != was.end())
+            {
+                const double up = q.z + kEarthRadiusM, r = std::hypot(std::hypot(q.x, q.y), up);
+                const double dx = l->second->vx - q.vx, dy = l->second->vy - q.vy, dz = l->second->vz - q.vz;
+                if (r - kEarthRadiusM < 3 * exact.spacing())
+                    ++low;
+                else
+                    bias += (dx * q.x + dy * q.y + dz * up) / r, scatter += std::sqrt(dx * dx + dy * dy + dz * dz), ++n;
+            }
+        std::printf("      %.0f lumps in free flight at the end (%.0f more near the ground): on average %.1f m/s too fast upwards, %.1f m/s off in all\n", n, low, bias / n, scatter / n);
+        check(n > 20 && std::abs(bias / n) < 3 && scatter / n < 10, "spray leaves the simulation at the right speed");
+        check(!later.lumps.empty(), "and flies on");
+    }
+
     // After the end, spray flies on and comes down, and the ground stays as it was.
     run.mesh(p.seconds, mesh, 4);
     const size_t vertices = mesh.vertices.size(), spray = mesh.lumps.size();
@@ -164,6 +198,9 @@ int main()
     {
         FluidRun brief(c, f);
         wait(0.3);
+        brief.cancel();
+        wait(0.5);
+        check(!brief.progress().finished, "a run cut short does not count as finished");
     }
     check(std::chrono::duration<double>(std::chrono::steady_clock::now() - stop).count() < 5, "it can be stopped part way");
     std::printf("%d checks, %d failures\n", checks, failures);

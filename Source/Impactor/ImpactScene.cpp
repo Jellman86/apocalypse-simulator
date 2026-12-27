@@ -337,8 +337,9 @@ void AImpactScene::RestartFluid()
 	if (bFluid && impact::FluidRun::suits(Scenario))
 	{
 		Fluid->Start(Scenario, Detail);
+		Contact = impact::approach(Scenario, impact::contactHeight(Scenario, FluidSpacing()));
 		// Begin a moment before contact, because the rest has yet to be worked out.
-		Time = FMath::Max(StartTime(), -4 * Scenario.diameterM / Scenario.speedMps);
+		Time = FMath::Max(StartTime(), -Contact.seconds - 3.4 * Scenario.diameterM / Scenario.speedMps);
 		bPlaying = true;
 		bAutoRate = true;
 	}
@@ -354,11 +355,7 @@ void AImpactScene::RestartFluid()
 
 // The fluid simulation starts with the asteroid just touching the ground. The scene's clock starts when its middle
 // would reach ground level.
-double AImpactScene::FluidSeconds() const
-{
-	const double Lift = 0.5 * Scenario.diameterM + 0.5 * FluidSpacing();
-	return Time + Lift / (Scenario.speedMps * FMath::Sin(FMath::DegreesToRadians(Scenario.angleDeg)));
-}
+double AImpactScene::FluidSeconds() const { return Time + Contact.seconds; }
 
 // The slowest speed that still shows the whole event in under a minute or so.
 double AImpactScene::SuggestedRate() const
@@ -602,6 +599,7 @@ void AImpactScene::UpdateSpheres(const impact::Frame& Frame, const FVector& Eye,
 	double Width = P.widthM;
 	if (Fluid->IsRunning())
 	{
+		Head = FVector(Contact.x + Contact.vx * FluidSeconds(), 0, Contact.z + Contact.vz * FluidSeconds());
 		// The back of the asteroid flies on unchanged until the shock from the front arrives, so the cratered
 		// surface stays on for that long. It is drawn a little larger to cover the simulated ball inside it.
 		Hidden = FluidSeconds() < 0.6 * Scenario.diameterM / Scenario.speedMps ? 1 : 0;

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <functional>
 #include <thread>
 
 // Sums in the inner loop may be reordered so that the compiler can use vector instructions.
@@ -21,7 +22,6 @@ namespace
 constexpr double kPiF = 3.14159265358979323846;
 constexpr double kCrustM = 35000.0; // typical continental crust
 constexpr double kMantleDensity = 3300.0;
-constexpr double kHeatCapacity = 1200.0; // J/kg/K, silicate rock and melt
 constexpr double kViscosityA = 1.5, kViscosityB = 3.0; // Monaghan (1992)
 constexpr double kSmoothing = 1.3; // smoothing length over particle spacing
 constexpr double kCourant = 0.3;
@@ -31,15 +31,47 @@ double restTemperature(double depthM) { return 288 + (1600 - 288) * std::min(1.0
 } // namespace
 
 // Granite (Benz 1986), iron (Benz 1987) and olivine (Marinova 2011), as listed in Table A1 of Reinhardt &
-// Stadel (2017), arXiv:1701.08296. Only the density at rest is changed to suit the scenario.
+// Stadel (2017), arXiv:1701.08296. The density at rest is changed to suit the scenario, and for the crust and the
+// asteroid the stiffness with it, so that light rock does not carry sound faster than solid rock does.
 Tillotson rockModel(Rock rock, double density)
 {
+    constexpr double kSilicate = 1200, kIron = 449; // heat capacities, J/kg/K: rock and melt, and Table A1
     if (rock == Rock::Mantle)
-        return {density, 0.5, 1.4, 1.31e11, 4.9e10, 5.5e8, 4.5e6, 1.5e7, 5, 5};
+        return {density, 0.5, 1.4, 1.31e11, 4.9e10, 5.5e8, 4.5e6, 1.5e7, 5, 5, kSilicate};
     if (rock == Rock::Asteroid && density > 6000)
-        return {density, 0.5, 1.5, 1.28e11, 1.05e11, 9.5e6, 1.42e6, 8.45e6, 5, 5};
-    return {density, 0.5, 1.3, 1.8e10, 1.8e10, 1.6e7, 3.5e6, 1.8e7, 5, 5};
+        return {density, 0.5, 1.5, 1.28e11 * density / 7860, 1.05e11 * density / 7860, 9.5e6, 1.42e6, 8.45e6, 5, 5, kIron};
+    return {density, 0.5, 1.3, 1.8e10 * density / 2700, 1.8e10 * density / 2700, 1.6e7, 3.5e6, 1.8e7, 5, 5, kSilicate};
 }
+
+Approach approach(const Scenario &s, double heightM)
+{
+    // Back along its orbit from ground zero. Slower than escape velocity it may never have been that high. Then
+    // take a straight line.
+    const double lean = s.angleDeg * kPiF / 180, dt = heightM / (400 * s.speedMps);
+    for (const double pull : {kGravity * kEarthRadiusM * kEarthRadiusM, 0.0})
+    {
+        double x = 0, up = kEarthRadiusM, vx = -s.speedMps * std::cos(lean), vz = s.speedMps * std::sin(lean);
+        for (int i = 0; x * vx + up * vz > 0; ++i)
+        {
+            const double r = std::hypot(x, up);
+            if (r >= kEarthRadiusM + heightM)
+            {
+                // Turned about Earth's centre if that would touch the ground too far back.
+                const double turn = std::max(0.0, std::atan2(-x, up) - 2 * s.diameterM / kEarthRadiusM);
+                const double c = std::cos(turn), t = std::sin(turn);
+                return {i * dt, x * c + up * t, up * c - x * t - kEarthRadiusM, -vx * c - vz * t, vx * t - vz * c};
+            }
+            const double g = pull / (r * r * r);
+            const double hx = vx - 0.5 * dt * g * x, hz = vz - 0.5 * dt * g * up;
+            x += dt * hx, up += dt * hz;
+            const double r2 = std::hypot(x, up), g2 = pull / (r2 * r2 * r2);
+            vx = hx - 0.5 * dt * g2 * x, vz = hz - 0.5 * dt * g2 * up;
+        }
+    }
+    return {};
+}
+
+double contactHeight(const Scenario &scenario, double spacingM) { return 0.5 * scenario.diameterM + 0.5 * spacingM; }
 
 double Tillotson::pressure(double density, double energy) const
 {
@@ -147,6 +179,8 @@ struct Fluid::State
     void land();
     double heat(size_t i) const; // J/kg beyond what squeezing alone gives
     double boiled(size_t i) const;
+    double molten(size_t i) const;
+    double vapour(size_t i) const;
     double temperature(size_t i) const;
     std::vector<double> topLayers() const;
     std::vector<double> fullLayers;
@@ -241,17 +275,18 @@ void Fluid::State::fill(const Scenario &scenario, const FluidSettings &settings)
     // Undisturbed ground: pressure rises with the weight of the squeezed rock above, d(P) = rho g dz.
     std::vector<double> density(static_cast<size_t>(deep)), energy(static_cast<size_t>(deep));
     double load = 0;
+    const double crust = std::max(kCrustM, dx); // at least one layer, or the choice of rock would do nothing
     for (int k = 0; k < deep; ++k)
     {
         constexpr int kParts = 40;
         for (int i = 0; i < kParts; ++i)
         {
             const double z = (k + (i + 0.5) / kParts) * dx;
-            const Isentrope &c = cold[z < kCrustM ? 0 : 1];
+            const Isentrope &c = cold[z < crust ? 0 : 1];
             const double half = load + c.densityAt(load) * kGravity * dx / kParts / 2;
             if (i == kParts / 2)
             {
-                const Isentrope &own = cold[(k + 0.5) * dx < kCrustM ? 0 : 1];
+                const Isentrope &own = cold[(k + 0.5) * dx < crust ? 0 : 1];
                 density[static_cast<size_t>(k)] = own.densityAt(load);
                 energy[static_cast<size_t>(k)] = own.energyAt(density[static_cast<size_t>(k)]);
             }
@@ -266,7 +301,7 @@ void Fluid::State::fill(const Scenario &scenario, const FluidSettings &settings)
     {
         const double below = (k + 0.5) * dx;
         const double r = kEarthRadiusM - below;
-        const Rock kind = below < kCrustM ? Rock::Crust : Rock::Mantle;
+        const Rock kind = below < crust ? Rock::Crust : Rock::Mantle;
         const double speed = model[static_cast<int>(kind)].soundSpeed(density[static_cast<size_t>(k)], energy[static_cast<size_t>(k)]);
         for (int i = -wide; i <= wide; ++i)
             for (int j = -wide; j <= wide; ++j)
@@ -296,10 +331,9 @@ void Fluid::State::fill(const Scenario &scenario, const FluidSettings &settings)
     if (!settings.asteroid)
         return;
 
-    // The asteroid, just touching the ground.
+    // The asteroid, just touching the ground on its way to ground zero.
     const double radius = diameter / 2;
-    const double lean = scenario.angleDeg * kPiF / 180;
-    const double lift = radius + 0.5 * dx;
+    const Approach start = approach(scenario, contactHeight(scenario, dx));
     const int n = static_cast<int>(radius / dx) + 1;
     const size_t first = id.size();
     for (int i = -n; i < n; ++i)
@@ -310,11 +344,11 @@ void Fluid::State::fill(const Scenario &scenario, const FluidSettings &settings)
                 if (x * x + y * y + z * z > radius * radius)
                     continue;
                 FluidParticle q;
-                q.x = static_cast<float>(x);
+                q.x = static_cast<float>(x + start.x);
                 q.y = static_cast<float>(y);
-                q.z = static_cast<float>(z + lift);
-                q.vx = static_cast<float>(scenario.speedMps * std::cos(lean));
-                q.vz = static_cast<float>(-scenario.speedMps * std::sin(lean));
+                q.z = static_cast<float>(z + start.z);
+                q.vx = static_cast<float>(start.vx);
+                q.vz = static_cast<float>(start.vz);
                 q.density = static_cast<float>(scenario.densityKgM3);
                 q.rock = Rock::Asteroid;
                 add(q, 0, 288);
@@ -429,9 +463,10 @@ void Fluid::State::forces(std::vector<float> (&rate)[5])
         {
             const float x0 = px[i], y0 = py[i], z0 = pz[i];
             int found = 0;
-            // cellOf is out of date after sorting, so work the cell out again.
-            const int cx = static_cast<int>((x0 - ox) / (0.5f * cell)), cy = static_cast<int>((y0 - oy) / cell), cz = static_cast<int>((z0 - oz) / cell);
             if (static_cast<int>(i) < cellStart[static_cast<size_t>(cells)])
+            {
+                // cellOf is out of date after sorting, so work the cell out again.
+                const int cx = static_cast<int>((x0 - ox) / (0.5f * cell)), cy = static_cast<int>((y0 - oy) / cell), cz = static_cast<int>((z0 - oz) / cell);
                 for (int kz = std::max(0, cz - 1); kz <= std::min(nz - 1, cz + 1); ++kz)
                     for (int ky = std::max(0, cy - 1); ky <= std::min(ny - 1, cy + 1); ++ky)
                     {
@@ -453,6 +488,7 @@ void Fluid::State::forces(std::vector<float> (&rate)[5])
                             found += away[k] < reach2;
                         }
                     }
+            }
             const int *list = near.data();
             float *gx = gathered.data(), *gy = gx + column, *gz = gx + 2 * column, *gu = gx + 3 * column, *gv = gx + 4 * column, *gw = gx + 5 * column;
             float *gm = gx + 6 * column, *gs = gx + 7 * column, *gc = gx + 8 * column, *gr = gx + 9 * column, *quick = gx + 10 * column;
@@ -476,12 +512,12 @@ void Fluid::State::forces(std::vector<float> (&rate)[5])
                     // Monaghan's artificial viscosity, which turns shocks into heat.
                     const float mean = 0.5f * (c0 + gc[k]);
                     const float mu = hf * (closing < 0 ? closing : 0.f) / (r2 + soft);
-                    const float push = s0 + gs[k] + (vb * mu - va * mean) * mu * 2 / (r0 + gr[k]);
-                    const float pull = push * grad;
+                    const float rub = (vb * mu - va * mean) * mu * 2 / (r0 + gr[k]);
+                    const float pull = (s0 + gs[k] + rub) * grad;
                     ax -= pull * x;
                     ay -= pull * y;
                     az -= pull * z;
-                    heat += pull * closing;
+                    heat += rub * grad * closing;
                     thicken += grad * closing;
                     quick[k] = mean - 2 * mu;
                 }
@@ -497,7 +533,10 @@ void Fluid::State::forces(std::vector<float> (&rate)[5])
                 ay -= static_cast<float>(pullDown * y0);
                 az -= static_cast<float>(pullDown * up);
             }
-            rate[0][i] = ax, rate[1][i] = ay, rate[2][i] = az, rate[3][i] = 0.5f * heat, rate[4][i] = thicken;
+            rate[0][i] = ax, rate[1][i] = ay, rate[2][i] = az, rate[4][i] = thicken;
+            // Each particle does its own share of the squeezing work, P / rho^2 d(rho) (Price 2012, J. Comput. Phys. 231,
+            // 759). Sharing it equally conserves energy just as well, but lets hot rock cool cold rock below zero.
+            rate[3][i] = s0 * thicken + 0.5f * heat;
             quickest = std::max(quickest, signal);
         }
         for (float seen = fastest; quickest > seen && !fastest.compare_exchange_weak(seen, quickest);)
@@ -512,6 +551,9 @@ double Fluid::step()
     State &s = *m;
     using S = State;
     const float dt = static_cast<float>(s.dt), half = 0.5f * dt;
+    // A particle on its own still fills its kernel, so it cannot be thinner than this times its mass. Without the
+    // limit, the work of spreading out would take more heat from vapour than it has.
+    const float alone = static_cast<float>(21 / (16 * kPiF * s.h * s.h * s.h));
     // Velocity Verlet: move, guess the new speeds from the old forces, then correct with the new forces.
     parallel(s.threads, s.count(), [&](int from, int to) {
         for (size_t i = static_cast<size_t>(from); i < static_cast<size_t>(to); ++i)
@@ -524,7 +566,7 @@ double Fluid::step()
                 s.f[S::VX + k][i] += dt * a;
             }
             s.f[S::Energy][i] += dt * s.f[S::HeatRate][i];
-            s.f[S::Density][i] = std::max(1.f, s.f[S::Density][i] + dt * s.f[S::DensityRate][i]);
+            s.f[S::Density][i] = std::max(alone * s.f[S::Mass][i], s.f[S::Density][i] + dt * s.f[S::DensityRate][i]);
         }
     });
     s.time += dt;
@@ -545,7 +587,7 @@ double Fluid::step()
                 v *= drag;
             }
             s.f[S::Energy][i] += half * (rate[3][i] - s.f[S::HeatRate][i]);
-            s.f[S::Density][i] = std::max(1.f, s.f[S::Density][i] + half * (rate[4][i] - s.f[S::DensityRate][i]));
+            s.f[S::Density][i] = std::max(alone * s.f[S::Mass][i], s.f[S::Density][i] + half * (rate[4][i] - s.f[S::DensityRate][i]));
         }
     });
     for (double e : lost)
@@ -573,31 +615,39 @@ void Fluid::State::land()
         if (r > kEarthRadiusM || up / r > edge)
             continue;
         const double v2 = double(f[VX][i]) * f[VX][i] + double(f[VY][i]) * f[VY][i] + double(f[VZ][i]) * f[VZ][i];
-        landed.push_back({time, kEarthRadiusM * std::acos(up / r), std::atan2(y, x), f[Mass][i], 0.5 * f[Mass][i] * v2});
+        landed.push_back({time, kEarthRadiusM * std::acos(std::clamp(up / r, -1.0, 1.0)), std::atan2(y, x), f[Mass][i], 0.5 * f[Mass][i] * v2});
         removedJ += f[Mass][i] * (0.5 * v2 + f[Energy][i] + kGravity * (r - kEarthRadiusM));
         f[Mass][i] = 0; // dropped at the next sort
     }
 }
 
-// The furthest outward-moving rock within three layers of the ground, in each of 24 directions. A single layer
-// of particles outweighs the air above it hundreds of times over, so the air cannot hold it back.
+// How far out rock rising from the ground has closed into a wall, in each of 24 directions. That takes a particle for
+// every spacing along the arc, within two layers of the ground. A single layer of particles outweighs the air above it
+// hundreds of times over, so the air cannot hold it back.
 void Fluid::State::trackSheet()
 {
     constexpr int kSectors = 24;
-    double reach[kSectors] = {};
+    std::vector<double> reach[kSectors];
     for (size_t i = 0; i < id.size(); ++i)
     {
         const double x = f[X][i], y = f[Y][i], up = f[Z][i] + kEarthRadiusM;
-        const double across = std::hypot(x, y);
-        const double height = std::sqrt(x * x + y * y + up * up) - kEarthRadiusM;
-        if (height < 0.5 * dx || height > 3 * dx || x * f[VX][i] + y * f[VY][i] <= 0)
+        const double flat = x * f[VX][i] + y * f[VY][i];
+        if (flat <= 0 || flat + up * f[VZ][i] <= 0)
             continue;
-        double &r = reach[std::clamp(static_cast<int>((std::atan2(y, x) / (2 * kPiF) + 0.5) * kSectors), 0, kSectors - 1)];
-        r = std::max(r, kEarthRadiusM * std::atan2(across, up));
+        const double height = std::sqrt(x * x + y * y + up * up) - kEarthRadiusM;
+        if (height > 0.5 * dx && height < 2.5 * dx)
+            reach[std::clamp(static_cast<int>((std::atan2(y, x) / (2 * kPiF) + 0.5) * kSectors), 0, kSectors - 1)].push_back(kEarthRadiusM * std::atan2(std::hypot(x, y), up));
     }
     double mean = 0;
-    for (double r : reach)
-        mean += std::min(r, halfWidth) / kSectors;
+    for (std::vector<double> &r : reach)
+    {
+        std::sort(r.begin(), r.end(), std::greater<>());
+        size_t k = 0;
+        while (k < r.size() && static_cast<double>(k + 1) * dx < kEarthRadiusM * std::sin(r[k] / kEarthRadiusM) * 2 * kPiF / kSectors)
+            ++k;
+        if (k < r.size())
+            mean += std::min(r[k], halfWidth) / kSectors;
+    }
     // The air it has already pushed aside does not come back while rock is falling.
     if (!sheet.empty())
         mean = std::max(mean, sheet.back().radiusM);
@@ -606,7 +656,7 @@ void Fluid::State::trackSheet()
 
 double Fluid::State::temperature(size_t i) const
 {
-    return restT[id[i]] + (heat(i) - boiled(i)) / kHeatCapacity;
+    return restT[id[i]] + (heat(i) - boiled(i)) / model[static_cast<int>(rock[id[i]])].heatCapacity;
 }
 
 double Fluid::State::heat(size_t i) const
@@ -619,6 +669,28 @@ double Fluid::State::boiled(size_t i) const
 {
     const Tillotson &t = model[static_cast<int>(rock[id[i]])];
     return std::clamp(heat(i) - t.energyIncipient, 0.0, t.energyComplete - t.energyIncipient);
+}
+
+// Share that has turned to melt. The temperatures where chondritic rock starts and finishes melting are the fits of
+// Manske et al. (2025), arXiv:2506.18718, Table 1. Both rise with pressure, so shocked rock deep down can stay solid
+// and melt on the way up. Heat above the first goes into melting and into further warming.
+double Fluid::State::molten(size_t i) const
+{
+    constexpr double kFusion = 4e5; // J/kg, typical of mantle rock
+    const Tillotson &t = model[static_cast<int>(rock[id[i]])];
+    const double p = pressure[i] / 1e9;
+    const double starts = p < 27.5 ? 1337.159 * std::pow(p + 0.9717, 0.1663) : 520.735 * std::pow(p + 9.6535, 0.4155);
+    const double ends = 310.317 * std::pow(p + 29.102, 0.5337);
+    // Squeezing warms rock in step with its density (a Grueneisen parameter of 1), which temperature() leaves out.
+    const double warm = temperature(i) * std::max(1.0, f[Density][i] / t.density0);
+    return std::clamp((warm - starts) / (kFusion / t.heatCapacity + ends - starts), 0.0, 1.0) * (1 - vapour(i));
+}
+
+// Share that has turned to vapour. Rock can only boil once the pressure is off and it has room.
+double Fluid::State::vapour(size_t i) const
+{
+    const Tillotson &t = model[static_cast<int>(rock[id[i]])];
+    return f[Density][i] < t.density0 ? std::clamp((f[Energy][i] - t.energyIncipient) / (t.energyComplete - t.energyIncipient), 0.0, 1.0) : 0.0;
 }
 
 double Fluid::time() const { return m->time; }
@@ -636,7 +708,8 @@ std::vector<FluidParticle> Fluid::particles() const
             const auto &f = s.f;
             using S = State;
             out[i] = {f[S::X][i], f[S::Y][i], f[S::Z][i], f[S::VX][i], f[S::VY][i], f[S::VZ][i], f[S::Density][i], f[S::Energy][i], f[S::Mass][i],
-                      s.pressure[i], f[S::Peak][i], static_cast<float>(s.temperature(i)), static_cast<float>(s.boiled(i)), s.id[i], s.rock[s.id[i]], s.fixed[s.id[i]] != 0};
+                      s.pressure[i], f[S::Peak][i], static_cast<float>(s.temperature(i)), static_cast<float>(s.boiled(i) / s.model[static_cast<int>(s.rock[s.id[i]])].heatCapacity),
+                      static_cast<float>(s.molten(i)), static_cast<float>(s.vapour(i)), s.id[i], s.rock[s.id[i]], s.fixed[s.id[i]] != 0};
         }
     });
     return out;
@@ -702,6 +775,8 @@ std::vector<double> Fluid::State::topLayers() const
 double Fluid::cavityDiameter() const
 {
     // The width of a circle with the same area as the ground that has lost half of its top two layers.
+    if (m->fullLayers.empty())
+        return 0;
     const std::vector<double> now = m->topLayers();
     const double full = *std::max_element(m->fullLayers.begin(), m->fullLayers.end());
     int gone = 0;
@@ -739,13 +814,16 @@ std::vector<std::pair<std::uint32_t, Landing>> Fluid::State::follow() const
     std::vector<std::pair<std::uint32_t, Landing>> out;
     const State &s = *this;
     using S = State;
+    const double edge = std::cos(std::min(s.halfWidth / kEarthRadiusM, kPiF));
     const double gm = kGravity * kEarthRadiusM * kEarthRadiusM;
     for (size_t i = 0; i < s.id.size(); ++i)
     {
         const double x = s.f[S::X][i], y = s.f[S::Y][i], up = s.f[S::Z][i] + kEarthRadiusM;
         const double vx = s.f[S::VX][i], vy = s.f[S::VY][i], vz = s.f[S::VZ][i];
         const double r = std::sqrt(x * x + y * y + up * up);
-        if (s.fixed[s.id[i]] || r < kEarthRadiusM + s.dx || s.f[S::Mass][i] <= 0)
+        // Beyond the patch everything above the ground is in flight.
+        const double clear = up / r > edge ? s.dx : 0;
+        if (s.fixed[s.id[i]] || r <= kEarthRadiusM + clear || s.f[S::Mass][i] <= 0)
             continue;
         const double energy = (vx * vx + vy * vy + vz * vz) / 2 - gm / r;
         if (energy >= 0)
@@ -754,7 +832,7 @@ std::vector<std::pair<std::uint32_t, Landing>> Fluid::State::follow() const
         // Unit vectors: away from Earth's centre, and along the ground in the direction of travel.
         const double ux = x / r, uy = y / r, uz = up / r;
         double tx = vx - rise * ux, ty = vy - rise * uy, tz = vz - rise * uz;
-        const double level = std::sqrt(tx * tx + ty * ty + tz * tz) + 1e-9;
+        const double level = std::sqrt(tx * tx + ty * ty + tz * tz) + 0.1; // straight up or down has no plane of its own
         tx /= level, ty /= level, tz /= level;
         const double momentum = r * level;
         const double p = momentum * momentum / gm;
@@ -812,7 +890,8 @@ double Fluid::escapedKg() const
         const double x = s.f[S::X][i], y = s.f[S::Y][i], up = s.f[S::Z][i] + kEarthRadiusM;
         const double r = std::sqrt(x * x + y * y + up * up);
         const double v2 = double(s.f[S::VX][i]) * s.f[S::VX][i] + double(s.f[S::VY][i]) * s.f[S::VY][i] + double(s.f[S::VZ][i]) * s.f[S::VZ][i];
-        if (r > kEarthRadiusM + s.dx && v2 / 2 > gm / r)
+        const bool leaving = x * s.f[S::VX][i] + y * s.f[S::VY][i] + up * s.f[S::VZ][i] > 0; // unlike the asteroid on its way in
+        if (leaving && r > kEarthRadiusM + s.dx && v2 / 2 > gm / r)
             out += s.f[S::Mass][i];
     }
     return out;

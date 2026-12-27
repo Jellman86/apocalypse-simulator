@@ -54,8 +54,8 @@ struct FluidProgress
     double fallingKg = 0.0;  // debris that has come down or will come down outside the patch
     double escapedKg = 0.0;  // rock leaving Earth for good
     double peakPressurePa = 0.0;
-    double meltedKg = 0.0;    // shock-heated by at least 300 K, to more than 1600 K, but not boiling
-    double vaporisedKg = 0.0; // hot enough to vaporise completely once the pressure drops
+    double meltedKg = 0.0;    // now, on top of any melt that was there before
+    double vaporisedKg = 0.0; // most at any one time
     double workSeconds = 0.0; // real time spent
 };
 
@@ -94,8 +94,10 @@ class IMPACTCORE_API FluidRun
 
     Scenario m_scenario;
     FluidSettings m_settings;
-    double m_until = 0.0, m_opening = 0.0, m_impactJ = 0.0;
+    double m_until = 0.0, m_impactJ = 0.0;
+    double m_opening = 0.0; // the crater has opened by then, and starts to fall back in
     std::vector<FluidParticle> m_start; // by id
+    std::vector<float> m_melted, m_boiled; // shares by id, as last seen; only the worker uses these
 
     mutable std::mutex m_lock; // guards the rest
     std::vector<std::shared_ptr<const Snapshot>> m_snapshots;

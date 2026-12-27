@@ -177,21 +177,40 @@ void AImpactController::PlayerTick(float DeltaSeconds)
 		bClick = false;
 	if (bClick)
 		return; // may still turn out to be a click, so hold the view still
+	const AImpactScene* Scene = FindScene(this);
+	if (Scene && Scene->bPicking)
+	{
+		TurnGlobe();
+		return;
+	}
 	double X = 0, Y = 0;
-	GetInputMouseDelta(X, Y);
+	GetInputMouseDelta(X, Y); // 0.07 per pixel
 	Rig()->Orbit(X * 3, -Y * 3);
+}
+
+// Goes by where the cursor is, because the movements that Unreal reports are smoothed over time.
+void AImpactController::TurnGlobe()
+{
+	FVector2D Mouse;
+	if (!GetMousePosition(Mouse.X, Mouse.Y))
+		return;
+	Rig()->Orbit((Mouse.X - DraggedTo.X) * 0.21, (Mouse.Y - DraggedTo.Y) * 0.21);
+	DraggedTo = Mouse;
 }
 
 void AImpactController::StartDrag()
 {
 	bDragging = true;
 	bClick = GetMousePosition(PressedAt.X, PressedAt.Y);
+	DraggedTo = PressedAt;
 }
 
 void AImpactController::StopDrag()
 {
 	bDragging = false;
 	AImpactScene* Scene = FindScene(this);
+	if (!bClick && Scene && Scene->bPicking && Rig())
+		TurnGlobe(); // the last stretch
 	double Latitude, Longitude;
 	if (!bClick || !Scene || !Scene->bPicking || !PlaceUnderCursor(Latitude, Longitude))
 		return;

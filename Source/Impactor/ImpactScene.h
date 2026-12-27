@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "ImpactCore/Simulation.h"
+#include "ImpactCore/Fluid.h"
 #include "ImpactScene.generated.h"
 
 class UDirectionalLightComponent;
@@ -114,6 +114,7 @@ private:
 	void RestartFluid();
 	void LayRings();
 	double FluidSpacing() const { return Scenario.diameterM / Detail; }
+	impact::Approach Contact{}; // where the running simulation starts
 
 	bool bFluid = true;
 	double Detail = 7;

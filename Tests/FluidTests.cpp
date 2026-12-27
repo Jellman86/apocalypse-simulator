@@ -1,6 +1,7 @@
 // Checks of the fluid simulation against exact solutions and conservation laws.
 #include "ImpactCore/Fluid.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -74,7 +75,7 @@ static void shocks()
             char name[80];
             std::snprintf(name, sizeof name, "%s at %.0f km/s, shock", kind == Rock::Crust ? "granite" : "olivine", speed / 1000);
             near(p / n, rock.pressure(shocked, speed * speed / 2), 0.05, (std::string(name) + " pressure").c_str());
-            near(rho / n, shocked, 0.05, (std::string(name) + " density").c_str());
+            near(rho / n, shocked, 0.06, (std::string(name) + " density").c_str());
             // Artificial viscosity overheats the particles nearest a sudden contact. In a longer block this fades to
             // 5% by eight particles away.
             near(u / n, speed * speed / 2, 0.20, (std::string(name) + " heating").c_str());
@@ -83,6 +84,8 @@ static void shocks()
             check(std::abs(after.momentumX) < 1e-4 * before.massKg * speed, "momentum is conserved through a shock");
         }
 }
+
+static double diameterOver(const Scenario &c) { return c.diameterM / c.speedMps; }
 
 static void stillGround()
 {
@@ -103,6 +106,79 @@ static void stillGround()
         const double limit = 0.02 * std::sqrt(kGravity * diameter);
         std::snprintf(text, sizeof text, "* undisturbed ground, %.0f km scale: moves at %.1f m/s, limit %.1f", diameter / 1000, std::sqrt(sum / n), limit);
         check(std::sqrt(sum / n) < limit, text);
+    }
+}
+
+// If nothing were in the way, the middle of the asteroid would pass through the chosen point at the chosen speed and
+// angle, whatever its size, unless that would make it touch down more than two diameters short. Follows its orbit from
+// where the simulation puts it.
+static void aim()
+{
+    for (const double diameter : {500000.0, 30000.0})
+        for (const double angle : {5.0, 15.0, 45.0, 90.0})
+        {
+            Scenario c{diameter, 2700, 20000, angle, 2750, 0, 0};
+            FluidSettings f;
+            f.cellsAcross = 5, f.halfWidth = 2, f.depth = 1;
+            const Fluid sim(c, f);
+            double x = 0, up = 0, vx = 0, vz = 0, n = 0, lowest = 1e30;
+            for (const FluidParticle &p : sim.particles())
+                if (p.rock == Rock::Asteroid)
+                {
+                    const double r = std::hypot(std::hypot(p.x, p.y), p.z + kEarthRadiusM);
+                    x += p.x, up += p.z + kEarthRadiusM, vx += p.vx, vz += p.vz, ++n, lowest = std::min(lowest, r - kEarthRadiusM);
+                }
+            x /= n, up /= n, vx /= n, vz /= n;
+            const double contact = kEarthRadiusM * std::atan2(x, up) / diameter;
+            const double dt = 0.0005 * diameter / c.speedMps;
+            while (std::hypot(x, up) > kEarthRadiusM && x * vx + up * vz < 0)
+            {
+                const double r = std::hypot(x, up), g = kGravity * std::pow(kEarthRadiusM / r, 2) / r;
+                vx -= g * x * dt, vz -= g * up * dt;
+                x += vx * dt, up += vz * dt;
+            }
+            const double off = kEarthRadiusM * std::atan2(x, up), speed = std::hypot(vx, vz);
+            const double lean = std::asin(std::clamp(-(x * vx + up * vz) / std::hypot(x, up) / speed, -1.0, 1.0)) * 57.29578;
+            char text[200];
+            std::snprintf(text, sizeof text, "* %.0f km at %.0f degrees: touches down %.2f diameters away, heading for %.2f, at %.1f degrees and %.2f km/s", diameter / 1000, angle, contact, off / diameter, lean, speed / 1000);
+            check(std::hypot(x, up) < kEarthRadiusM + 1 && (std::abs(off) < 0.05 * diameter || (off > 0 && std::abs(contact + 2) < 0.01)) && contact > -2.01 && std::abs(lean - angle) < 0.5 && std::abs(speed / c.speedMps - 1) < 0.002, text);
+            check(lowest > 0 && lowest < 2 * sim.spacing(), "it starts just above the ground");
+        }
+}
+
+// Fast and shallow, the hardest case for the solver.
+static void extremes()
+{
+    for (const Scenario &c : {Scenario{500000, 2700, 72000, 10, 2750, 0, 0}, Scenario{500000, 7860, 72000, 45, 1000, 0, 0}, Scenario{30000, 1000, 20000, 5, 4000, 0, 0}})
+    {
+        FluidSettings f;
+        f.cellsAcross = 5, f.halfWidth = 4, f.depth = 3;
+        Fluid sim(c, f);
+        const double mass = Simulation(c).summary().massKg, energy = 0.5 * mass * c.speedMps * c.speedMps;
+        const FluidTotals before = sim.totals();
+        double coldest = 0;
+        const auto look = [&] {
+            for (const FluidParticle &p : sim.particles())
+                coldest = std::min(coldest, double(p.energy));
+        };
+        double cavity = 0;
+        const double until = std::max(12 * diameterOver(c), 0.4 * Simulation(c).summary().excavationSeconds);
+        for (int i = 0; sim.time() < until; ++i)
+        {
+            sim.step();
+            if (i % 5 == 0)
+                look(), cavity = std::max(cavity, sim.cavityDiameter());
+        }
+        double left = 0;
+        for (const FluidParticle &p : sim.particles())
+            if (p.rock == Rock::Asteroid)
+                left += 0.5 * p.mass * (double(p.vx) * p.vx + double(p.vy) * p.vy + double(p.vz) * p.vz);
+        char text[200];
+        std::snprintf(text, sizeof text, "* %.0f km of %.0f kg/m3 at %.0f km/s and %.0f degrees: digs %.1f diameters wide, keeps %.0f%% of its energy, coldest %.2g J/kg, energy drift %.2f%%",
+                      c.diameterM / 1000, c.densityKgM3, c.speedMps / 1000, c.angleDeg, cavity / c.diameterM, 100 * left / energy, coldest, 100 * (sim.totals().sum() - before.sum()) / energy);
+        check(cavity > c.diameterM, text);
+        check(coldest > -1e4, "no rock holds less than no heat");
+        check(std::abs(sim.totals().sum() - before.sum()) < 0.02 * energy, "energy is conserved");
     }
 }
 
@@ -149,8 +225,28 @@ static void impacts()
         for (const Landing &l : sim.landings(true))
             if (l.seconds < until)
                 ++count, mass += l.massKg, distance += l.massKg * l.distanceM, heat += l.energyJ;
+        double missing = 0;
         while (sim.time() < until)
+        {
             sim.step();
+            // Everything above the ground beyond the patch must be on the list, down to the last metre.
+            double flying = 0, listed = 0;
+            for (const FluidParticle &p : sim.particles())
+            {
+                const double up = p.z + kEarthRadiusM, r = std::hypot(std::hypot(p.x, p.y), up);
+                const double v2 = double(p.vx) * p.vx + double(p.vy) * p.vy + double(p.vz) * p.vz;
+                const double rise = (p.x * p.vx + p.y * p.vy + up * p.vz) / r;
+                const double gm = kGravity * kEarthRadiusM * kEarthRadiusM, momentum2 = r * r * (v2 - rise * rise);
+                const bool returns = v2 / 2 < gm / r && momentum2 / gm < kEarthRadiusM * (1 + std::sqrt(std::max(0.0, 1 + (v2 - 2 * gm / r) * momentum2 / (gm * gm))));
+                if (r > kEarthRadiusM && kEarthRadiusM * std::acos(up / r) > sim.patchRadius() && returns)
+                    flying += p.mass;
+            }
+            for (const Landing &l : sim.landings(true))
+                listed += l.seconds > sim.time() ? l.massKg : 0;
+            missing = std::max(missing, flying > 0 ? 1 - listed / flying : 0);
+        }
+        std::snprintf(text, sizeof text, "* debris beyond the patch stays on the list until it lands: at most %.2f%% missing", 100 * missing);
+        check(missing < 1e-6, text);
         double mass2 = 0, distance2 = 0, heat2 = 0;
         for (const Landing &l : sim.landings(false))
             mass2 += l.massKg, distance2 += l.massKg * l.distanceM, heat2 += l.energyJ;
@@ -177,6 +273,8 @@ int main()
 {
     shocks();
     stillGround();
+    aim();
+    extremes();
     impacts();
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;

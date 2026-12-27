@@ -16,6 +16,7 @@ namespace impact
 struct Tillotson
 {
     double density0, a, b, A, B, energy0, energyIncipient, energyComplete, alpha, beta;
+    double heatCapacity; // J/kg/K, not part of the equation itself
     double pressure(double density, double energy) const;
     double soundSpeed(double density, double energy) const; // at constant entropy
 };
@@ -26,6 +27,19 @@ enum class Rock : std::uint8_t
     Mantle,
     Asteroid,
 };
+
+// The middle of the asteroid as it touches the ground. If nothing were in the way it would pass through ground zero at
+// the scenario's speed and angle. A crater opens one to two diameters beyond the first contact, so one that comes in
+// so flat that it touches down more than two diameters short is moved on until it is two, still at the same angle to
+// the ground. In the simulation, craters of stony asteroids of 30 to 500 km then open within a diameter of ground zero.
+struct Approach
+{
+    double seconds; // until its middle would be level with the ground
+    double x, z;    // as in FluidParticle
+    double vx, vz;
+};
+IMPACTCORE_API Approach approach(const Scenario &scenario, double heightM); // of its middle above the ground
+IMPACTCORE_API double contactHeight(const Scenario &scenario, double spacingM); // at first contact in Fluid
 
 struct FluidSettings
 {
@@ -47,7 +61,8 @@ struct FluidParticle
     float pressure = 0;     // Pa
     float peakPressure = 0; // Pa
     float temperatureK = 0;
-    float boiledJKg = 0; // heat that went into turning rock to vapour, on top of the temperature
+    float boiledK = 0;   // heat that went into turning rock to vapour, as the temperature it would have added
+    float molten = 0, vapour = 0; // shares of its mass
     std::uint32_t id = 0; // stays the same for the whole run
     Rock rock = Rock::Crust;
     bool fixed = false; // outer shell that holds the patch in place
@@ -89,7 +104,7 @@ class IMPACTCORE_API Fluid
     std::vector<std::pair<std::uint32_t, Landing>> falling() const;
     // Where the sheet of flying rock cuts through the lower atmosphere, averaged over all directions.
     std::vector<Piston> pistons() const;
-    double escapedKg() const; // airborne and faster than escape velocity
+    double escapedKg() const; // on its way out, faster than escape velocity
 
   private:
     struct State;

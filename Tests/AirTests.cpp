@@ -344,6 +344,24 @@ static Pulse average(const Air &air)
     return p;
 }
 
+// Heat radiated to space by surfaces as hot as the sky looks. Nothing can send out more than that.
+static double brightness(const Air &air, double until)
+{
+    constexpr int kDistances = 60, kTimes = 960;
+    double sum = 0;
+    for (int i = 0; i < kDistances; ++i)
+    {
+        const double a = kPi * (i + 0.5) / kDistances, area = 2 * kPi * kEarthRadiusM * kEarthRadiusM * std::sin(a) * kPi / kDistances;
+        for (int b = 0; b < 12; ++b)
+            for (int k = 0; k < kTimes; ++k)
+            {
+                const double sky = air.skyAt(a * kEarthRadiusM, b * kPi / 6, until * (k + 0.5) / kTimes)->temperatureK;
+                sum += 5.670374e-8 * (std::pow(sky, 4) - std::pow(273.2, 4)) * area / 12 * until / kTimes;
+            }
+    }
+    return sum;
+}
+
 // Goldin & Melosh (2009), LPSC abstract 2342: 5 kg/m2 of spherules at 8 km/s over an hour, most of them at 10 min.
 // They find a peak of about 6 kW/m2 at 500 s, over 5 kW/m2 for a few minutes and over 1.4 kW/m2 for 25 min.
 static void chicxulub()
@@ -363,6 +381,7 @@ static void chicxulub()
                 (b.spaceJ + b.groundJ + b.airJ) / kEarthM2 / 3600 / 340);
     near("Chicxulub: energy", b.landedJ, 0.5 * 5 * 64e6 * kEarthM2, 1e-9);
     balanced("Chicxulub: energy", b);
+    near("Chicxulub: the sky is as bright as the heat it sends to space", brightness(air, 7200), b.spaceJ, 0.05);
     truth("Chicxulub: peak flux within a factor of two of 6 kW/m2", p.peak > 3000 && p.peak < 12000);
     near("Chicxulub: time of the peak", p.when, 500, 0.25);
     truth("Chicxulub: well above sunlight for 25 min, within a factor of two", p.aboveSun > 750 && p.aboveSun < 3000);
@@ -402,6 +421,7 @@ static void giants()
             km, kg / kEarthM2, p.sky, p.peak / 1e3, p.heat / 1e6, 100 * (1 - b.buriedJ / b.landedJ),
             b.airJ / kEarthM2 / (1.0329e4 * 1004.7));
         balanced("giant: energy", b);
+        near("giant: the sky is as bright as the heat it sends to space", brightness(air, 4 * 3600), b.spaceJ, 0.05);
         truth("giant: air takes no more than its own mass can stop",
               b.landedJ - b.buriedJ <= 0.5 * 1.0329e4 * speed * speed * kEarthM2);
         truth("giant: sky no hotter than rock vapour glows", p.sky <= 2300.01);
@@ -457,6 +477,11 @@ static void oddInputs()
     const double nan = std::nan(""), inf = std::numeric_limits<double>::infinity();
     const Air none({}, {}, 0);
     truth("no time at all", none.rings(0).size() == 1000 && !none.airAt(1e6, 1) && none.skyAt(1e6, 0, 0));
+    near("no time at all: debris still to come", Air({{5, 1e6, 0, 1e12, 1e19}}, {}, 0).budget().laterJ, 1e19, 1e-12);
+    GasRings still(0, 1e6, 10, 1.4, 1e9);
+    for (int i = 0; i < 10; ++i)
+        still.set(i, {1, 0, 1e5});
+    truth("a step of no length changes nothing", still.step(0, 100, {}) == 0 && still.gas(0).pressure == 1e5);
     const Air bad({{nan, 1e6, 0, 1, 1},
                    {5, inf, 0, 1, 1},
                    {5, 1e6, 0, -1, 1},
