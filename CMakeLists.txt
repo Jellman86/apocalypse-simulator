@@ -12,6 +12,9 @@ endif()
 add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Simulation.cpp
   Source/ImpactCore/Private/Report.cpp
+  Source/ImpactCore/Private/Relief.cpp
+  Source/ImpactCore/Private/ShallowWater.cpp
+  Source/ImpactCore/Private/Sea.cpp
   Source/ImpactCore/Private/People.cpp
   Source/ImpactCore/Private/Air.cpp
   Source/ImpactCore/Private/Fluid.cpp
@@ -61,3 +64,14 @@ target_link_libraries(nuclear_probe PRIVATE ImpactCore)
 add_executable(strike_tests Tests/StrikeTests.cpp)
 target_link_libraries(strike_tests PRIVATE ImpactCore)
 add_test(NAME strike COMMAND strike_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
+add_executable(sea_tests Tests/SeaTests.cpp)
+target_link_libraries(sea_tests PRIVATE ImpactCore)
+add_test(NAME sea COMMAND sea_tests WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+add_executable(sea_probe Tools/sea_probe.cpp)
+target_link_libraries(sea_probe PRIVATE ImpactCore)
+if(NOT MSVC)
+  # Without these GCC works through the water one cell at a time, which takes twice as long.
+  set_source_files_properties(Source/ImpactCore/Private/ShallowWater.cpp PROPERTIES
+    COMPILE_OPTIONS "-fno-math-errno;-fno-trapping-math")
+endif()
