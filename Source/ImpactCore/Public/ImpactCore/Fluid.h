@@ -47,6 +47,7 @@ struct FluidParticle
     float pressure = 0;     // Pa
     float peakPressure = 0; // Pa
     float temperatureK = 0;
+    float boiledJKg = 0; // heat that went into turning rock to vapour, on top of the temperature
     std::uint32_t id = 0; // stays the same for the whole run
     Rock rock = Rock::Crust;
     bool fixed = false; // outer shell that holds the patch in place
@@ -82,6 +83,9 @@ class IMPACTCORE_API Fluid
     double cavityDiameter() const; // at the original ground level
     // Everything that has landed outside the patch, and with airborne set, everything that will, from orbits.
     std::vector<Landing> landings(bool airborne) const;
+    // Rock now in flight that will come down within the patch, further out than this. The simulation follows it
+    // to the ground. This is for the sky it lights up on the way.
+    std::vector<Landing> landingsWithin(double nearestM) const;
     // Where the sheet of flying rock cuts through the lower atmosphere, averaged over all directions.
     std::vector<Piston> pistons() const;
     double escapedKg() const; // airborne and faster than escape velocity

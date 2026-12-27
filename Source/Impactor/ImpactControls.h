@@ -29,9 +29,11 @@ private:
 	void PlanPicking();
 	void PlanCloseUp();
 	void PlanExport();
+	void PlanFluid();
 
 	void Do(TFunction<void()> Action);
 	void Wait(double Seconds);
+	void Until(double Seconds, TFunction<bool()> Ready); // goes on after that long at the latest
 	void Check(const FString& Name, TFunction<FString()> Problem); // passes when the problem is empty
 	void Shot(const FString& Name);
 	void Render(int32 Percent); // the steps between screenshots run faster at a low resolution
@@ -74,5 +76,7 @@ private:
 	TArray<FString> OldExports;
 	FString MapProblem;
 	FString TimeProblem;	 // the first moment outside the timeline
+	double Deadline = 0;	 // of the Until step under way, or 0
+	double FluidLead = -1e30; // how far playback ever got ahead of the fluid simulation, in seconds
 	double LowestEyeM = 1e30; // height of the camera above the smooth ground
 };

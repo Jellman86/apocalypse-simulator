@@ -165,6 +165,12 @@ struct Colour
 // Colour of a glowing body from Planck's law. Real brightness spans a factor of billions, so it is
 // compressed to 0..1 between the first visible glow (800 K) and the fireball (3000 K).
 IMPACTCORE_API Colour glowColour(double temperatureK);
+// How hot a thick cloud of glowing rock droplets looks once its surface has been cooling for a while. Heat has to
+// work its way out through the droplets, so the outside dims within seconds while the inside stays hot. Rock vapour
+// cannot look hotter than it is while it condenses, 2300 K, and stays there until its extra heat is gone. An inside
+// temperature above that stands for all of that heat, at 1200 J/kg/K.
+constexpr double kRockVapourK = 2300.0; // Sleep, Zahnle & Neuhoff (2001), PNAS 98(7), 3666-3672
+IMPACTCORE_API double cloudSkinTemperature(double insideK, double seconds);
 
 class IMPACTCORE_API Simulation
 {

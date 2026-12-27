@@ -328,6 +328,46 @@ static void visuals()
     const Colour red = glowColour(1000), white = glowColour(3000), none = glowColour(700);
     truth("glow: red when cool, whiter when hot, dark below 800 K",
           red.g < 0.3 * red.r && white.g > 0.4 * white.r && none.r == 0 && white.r > red.r);
+    // Reference values from Planck's law and the CIE 1931 observer.
+    const Colour warm = glowColour(1500), hot = glowColour(2300);
+    truth("glow: colours match the eye's response", std::abs(warm.g / warm.r - 0.145) < 0.01 && std::abs(hot.g / hot.r - 0.336) < 0.01 &&
+                                                        std::abs(hot.b / hot.r - 0.040) < 0.01 && std::abs(white.g / white.r - 0.484) < 0.02 && std::abs(white.b / white.r - 0.154) < 0.02);
+    for (const double inside : {1600.0, 2300.0, 8000.0})
+    {
+        // The same cloud solved in full: radiation passing between layers of droplets that cool at their own rate
+        // (grey, Eddington's approximation). Vapour stays at 2300 K until it has all condensed.
+        const double sigma = 5.670374e-8, opacity = 1.5 / (2700 * 250e-6), heat = 1200;
+        const size_t n = 130;
+        std::vector<double> thick(n), kelvin(n, inside), leak(n + 1, 0.0), glow(n), pivot(n), field(n);
+        for (size_t i = 0; i < n; ++i)
+            thick[i] = 0.1 * std::pow(1.04, double(i));
+        leak[0] = 1 / (0.5 + 0.375 * thick[0]);
+        for (size_t i = 1; i < n; ++i)
+            leak[i] = 4.0 / 3 / (0.5 * (thick[i] + thick[i - 1]));
+        const double step = 0.25 * heat / (16 * opacity * sigma * std::pow(std::min(inside, 2300.0), 3));
+        double now = 0;
+        for (const double until : {1.0, 10.0, 60.0})
+        {
+            while (now < until)
+            {
+                const double dt = std::min(step, until - now);
+                for (size_t i = 0; i < n; ++i)
+                {
+                    glow[i] = sigma * std::pow(std::min(kelvin[i], 2300.0), 4);
+                    const double carry = i ? leak[i] / pivot[i - 1] : 0;
+                    pivot[i] = leak[i] + leak[i + 1] + 4 * thick[i] - carry * leak[i];
+                    field[i] = 4 * thick[i] * glow[i] + (i ? carry * field[i - 1] : 0);
+                }
+                for (size_t i = n; i-- > 0;)
+                    field[i] = (field[i] + (i + 1 < n ? leak[i + 1] * field[i + 1] : 0)) / pivot[i];
+                for (size_t i = 0; i < n; ++i)
+                    kelvin[i] += dt * opacity * 4 * (field[i] - glow[i]) / heat;
+                now += dt;
+            }
+            const double skin = std::pow(leak[0] * field[0] / sigma, 0.25);
+            truth("glow: a cloud's skin cools as the full solution says", std::abs(cloudSkinTemperature(inside, until) / skin - 1) < (until > 1 ? 0.03 : 0.09));
+        }
+    }
     const Simulation big(preset("chicxulub"));
     truth("melt: skin cools with time", big.frameAt(1).meltTemperatureK > big.frameAt(400).meltTemperatureK &&
                                             big.frameAt(400).meltTemperatureK > 800);
@@ -361,6 +401,9 @@ static void reports()
           std::count(header.begin(), header.end(), ',') == std::count(last.begin(), last.end(), ','));
     const std::string json = toJson(s, distances);
     truth("report: JSON braces balance", std::count(json.begin(), json.end(), '{') == std::count(json.begin(), json.end(), '}'));
+    const Place place{-33.9, 18.4, 250};
+    truth("report: JSON names the place only when given one", toJson(s, distances, &place).find("\"latitude_deg\": -33.9, \"longitude_deg\": 18.4, \"heading_deg\": 250") != std::string::npos &&
+                                                                  json.find("latitude") == std::string::npos);
     truth("report: JSON has no NaN", json.find("nan") == std::string::npos && json.find("inf") == std::string::npos);
 }
 

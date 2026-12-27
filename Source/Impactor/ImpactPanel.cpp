@@ -1,5 +1,6 @@
 #include "ImpactPanel.h"
 
+#include "ImpactFluid.h"
 #include "ImpactMode.h"
 #include "ImpactScene.h"
 
@@ -522,6 +523,19 @@ TSharedRef<SWidget> SImpactPanel::Inputs()
 	Layer(TEXT("Blast"), &AImpactScene::bShowBlast);
 	Layer(TEXT("Damage"), &AImpactScene::bShowDamage);
 	Layer(TEXT("Clouds"), &AImpactScene::bShowClouds);
+	Layer(TEXT("Cutaway"), &AImpactScene::bCutaway);
+	Layer(TEXT("Glowing sky"), &AImpactScene::bShowSky);
+
+	// Off, or how finely the rock is divided.
+	const TSharedRef<SWrapBox> Fluids = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5, 5));
+	const auto Fluid = [&](const TCHAR* Label, bool bOn, double Detail) {
+		Fluids->AddSlot()[ Button(FText::FromString(Label), [this, bOn, Detail] { if (Scene.IsValid()) Scene->SetFluid(bOn, bOn ? Detail : Scene->FluidDetail()); },
+			[this, bOn, Detail] { return Scene.IsValid() && Scene->WantsFluid() == bOn && (!bOn || Scene->FluidDetail() == Detail); }) ];
+	};
+	Fluid(TEXT("Off"), false, 0);
+	Fluid(TEXT("Draft"), true, 5);
+	Fluid(TEXT("Normal"), true, 7);
+	Fluid(TEXT("Fine"), true, 10);
 
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ SNew(STextBlock).Text(FText::FromString(TEXT("Impactor"))).Font(Font(18, true)).ColorAndOpacity(Ink) ]
@@ -553,6 +567,17 @@ TSharedRef<SWidget> SImpactPanel::Inputs()
 			static const TCHAR* Names[] = {TEXT("north"), TEXT("northeast"), TEXT("east"), TEXT("southeast"), TEXT("south"), TEXT("southwest"), TEXT("west"), TEXT("northwest")};
 			return TEXT("travels ") + FString(Names[Scene.IsValid() ? FMath::RoundToInt32(Scene->HeadingDeg / 45) % 8 : 0]);
 		}}, &AImpactScene::HeadingDeg, TEXT("Heading must be between 0 and 360 degrees.")) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 6)[ Heading(TEXT("Fluid simulation")) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Fluids ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 4)[ SNew(STextBlock).AutoWrapText(true).Font(Font(9)).ColorAndOpacity(Muted).Text_Lambda([this] {
+			if (!Scene.IsValid() || !Scene->WantsFluid())
+				return FText::GetEmpty();
+			if (!Scene->IsFluid())
+				return FText::FromString(Scene->IsEditing() ? TEXT("Starts when you let go") : TEXT("For asteroids of 30 km or more"));
+			const impact::FluidProgress P = Scene->GetFluid()->Progress();
+			const FString Size = Num(static_cast<double>(P.particles)) + TEXT(" particles, ") + Metres(P.spacingM) + TEXT(" apart");
+			return FText::FromString(P.finished ? Size : FString::Printf(TEXT("Working: %.0f%%. "), 100 * P.seconds / P.until) + Size);
+		}) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 6)[ Heading(TEXT("Show")) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Layers ];
 }
@@ -578,22 +603,48 @@ TSharedRef<SWidget> SImpactPanel::Results()
 	Add(SNew(STextBlock).Font(Font(14, true)).ColorAndOpacity(Ink).AutoWrapText(true).Text_Lambda([this, S] {
 		if (!Scene.IsValid())
 			return FText();
+		if (Scene->IsFluid())
+		{
+			const FluidProgress P = Scene->GetFluid()->Progress();
+			return FText::FromString(P.widestCavityM > 0 ? TEXT("Crater opens to ") + Metres(P.widestCavityM) : FString(TEXT("Simulating…")));
+		}
 		return FText::FromString(S().outcome == Outcome::Airburst ? TEXT("Airburst at ") + Metres(S().burstAltitudeM)
 																  : Metres(S().craterDiameterM.best) + TEXT(" wide crater"));
 	}));
+	// The formulas give way to the fluid simulation when it is running.
+	const auto Quick = [this](TFunction<FString()> Text) { return [this, Text] { return Scene->IsFluid() ? FString() : Text(); }; };
 	Add(Row(TEXT("Energy"), [S] { return Energy(S().entryEnergyMt) + TEXT(" of TNT"); }), 8);
 	Add(Row(TEXT("Happens"), [S] { return S().recurrenceYears > 4.5e9 ? FString(TEXT("less than once in Earth's lifetime")) : TEXT("about every ") + Years(S().recurrenceYears); }));
 	Add(Row(TEXT("Breaks up"), [S] { return S().breaksUp ? TEXT("at ") + Metres(S().breakupAltitudeM) : FString(); }));
 	Add(Row(TEXT("Hits at"), [S] { return S().outcome == Outcome::Crater ? Num(S().finalSpeedMps / 1000) + TEXT(" km/s") : FString(); }));
-	Add(Row(TEXT("Crater"), [S] { return S().craterDiameterM.best > 0 ? Spread(S().craterDiameterM, Metres) : FString(); }));
-	Add(Row(TEXT("Depth"), [S] { return S().craterDepthM > 0 ? Metres(S().craterDepthM) + (S().complexCrater ? TEXT(", complex") : TEXT(", simple bowl")) : FString(); }));
-	Add(Row(TEXT("Rock melted"), [S] { return S().meltVolumeM3 > 0 ? Num(S().meltVolumeM3 / 1e9) + TEXT(" km³") : FString(); }));
-	Add(Row(TEXT("Fireball"), [S] { return S().fireballRadiusM > 0 ? Metres(S().fireballRadiusM) + TEXT(" radius") : FString(); }));
+	Add(Row(TEXT("Crater"), Quick([S] { return S().craterDiameterM.best > 0 ? Spread(S().craterDiameterM, Metres) : FString(); })));
+	Add(Row(TEXT("Depth"), Quick([S] { return S().craterDepthM > 0 ? Metres(S().craterDepthM) + (S().complexCrater ? TEXT(", complex") : TEXT(", simple bowl")) : FString(); })));
+	Add(Row(TEXT("Rock melted"), Quick([S] { return S().meltVolumeM3 > 0 ? Num(S().meltVolumeM3 / 1e9) + TEXT(" km³") : FString(); })));
+	// Measured in the fluid simulation, not predicted by a formula.
+	const auto Fluid = [this](TFunction<FString(const FluidProgress&)> Text) {
+		return [this, Text] {
+			if (!Scene->IsFluid())
+				return FString();
+			const FluidProgress P = Scene->GetFluid()->Progress();
+			return P.seconds > 0 ? Text(P) : FString();
+		};
+	};
+	const auto Masses = [this](double Kg) {
+		const Scenario& C = Scene->GetScenario();
+		return Num(Kg / (C.densityKgM3 * UE_DOUBLE_PI / 6 * FMath::Cube(C.diameterM))) + TEXT("× the asteroid");
+	};
+	Add(Row(TEXT("Thrown out"), Fluid([Masses](const FluidProgress& P) { return Masses(P.fallingKg); })));
+	Add(Row(TEXT("Lost to space"), Fluid([Masses](const FluidProgress& P) { return Masses(P.escapedKg); })));
+	Add(Row(TEXT("Rock melted"), Fluid([Masses](const FluidProgress& P) { return Masses(P.meltedKg); })));
+	Add(Row(TEXT("Vaporised"), Fluid([Masses](const FluidProgress& P) { return Masses(P.vaporisedKg); })));
+	Add(Row(TEXT("Shock"), Fluid([](const FluidProgress& P) { return TEXT("up to ") + Num(P.peakPressurePa / 1e9) + TEXT(" GPa"); })));
+	Add(Row(TEXT("Energy error"), Fluid([](const FluidProgress& P) { return FString::Printf(TEXT("%.2f%%"), 100 * FMath::Abs(P.energyDrift)); })));
+	Add(Row(TEXT("Fireball"), Quick([S] { return S().fireballRadiusM > 0 ? Metres(S().fireballRadiusM) + TEXT(" radius") : FString(); })));
 	Add(Row(TEXT("Magnitude"), [S] { return S().hasSeismic ? Spread(S().seismicMagnitude, [](double V) { return FString::Printf(TEXT("%.1f"), V); }) : FString(); }));
-	Add(Row(TEXT("Windows break"), [this] { 
+	Add(Row(TEXT("Windows break"), Quick([this] {
 		const double Reach = Scene->Sim().radiusOfOverpressure(kWindowBreakPa);
 		return Reach > 1.9e7 ? FString(TEXT("worldwide")) : Reach > 0 ? TEXT("out to ") + Metres(Reach) : FString(TEXT("nowhere"));
-	}));
+	})));
 
 	Add(SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot()[ Heading(TEXT("If you were")) ]
@@ -603,25 +654,50 @@ TSharedRef<SWidget> SImpactPanel::Results()
 	Add(SNew(SBox).HeightOverride(17)[ SNew(SSlider).Tag("Observer").Style(&SliderStyle).IsFocusable(false).SliderHandleColor(Accent).SliderBarColor(Muted)
 		.Value_Lambda([this] { return Scene.IsValid() ? static_cast<float>(FMath::LogX(10, Scene->ObserverM / 100) / 4.7) : 0.f; })
 		.OnValueChanged_Lambda([this](float V) { if (Scene.IsValid()) Scene->SetObserver(100 * FMath::Pow(10, 4.7 * V)); }) ]);
-	Add(Row(TEXT("Blast"), [E] { const Effects V = E(); return FString::Printf(TEXT("%s, %s m/s wind after %s\n%hs"), *Pressure(V.overpressurePa), *Num(V.windMps), *Seconds(V.blastArrivalSeconds), V.blastDamage); }), 6);
-	Add(Row(TEXT("Heat"), [E, S] {
+	Add(Row(TEXT("Blast"), Quick([E] { const Effects V = E(); return FString::Printf(TEXT("%s, %s m/s wind after %s\n%hs"), *Pressure(V.overpressurePa), *Num(V.windMps), *Seconds(V.blastArrivalSeconds), V.blastDamage); })), 6);
+	// What the simulated air and sky are doing overhead at the moment shown, to the side of the asteroid's path.
+	const auto Overhead = [this](TFunction<FString(const Sky&)> Text) {
+		return [this, Text] {
+			const std::shared_ptr<const Air> Around = Scene->IsFluid() ? Scene->GetFluid()->Air() : nullptr;
+			const std::optional<Sky> Now = Around ? Around->skyAt(Scene->ObserverM, UE_DOUBLE_PI / 2, Scene->FluidSeconds()) : std::nullopt;
+			return Now && Now->rockKgM2 > 0.001 ? Text(*Now) : FString();
+		};
+	};
+	Add(Row(TEXT("Air now"), [this] {
+		if (!Scene->IsFluid())
+			return FString();
+		const std::shared_ptr<const Air> Around = Scene->GetFluid()->Air();
+		const std::optional<AirRing> Now = Around ? Around->airAt(Scene->ObserverM, Scene->FluidSeconds()) : std::nullopt;
+		if (!Now)
+			return FString(TEXT("Swept away by the splash"));
+		if (FMath::Abs(Now->overpressurePa) < 100 && Now->temperatureK < 280)
+			return FString(TEXT("Calm"));
+		return FString::Printf(TEXT("%s%s pressure, %s m/s wind\n%s °C"), Now->overpressurePa < 0 ? TEXT("-") : TEXT("+"), *Pressure(FMath::Abs(Now->overpressurePa)), *Num(FMath::Abs(Now->windMps)), *Num(FMath::RoundToDouble(Now->temperatureK - 273)));
+	}), 6);
+	Add(Row(TEXT("Sky now"), Overhead([](const Sky& Now) { return Num(Now.temperatureK - 273) + TEXT(" °C, ") + Num(Now.groundFluxWm2 / 1000) + TEXT(" kW/m² of heat"); })));
+	Add(Row(TEXT("Heat so far"), Overhead([](const Sky& Now) { return Num(Now.groundHeatJm2 / 1e6) + TEXT(" MJ/m²"); })));
+	Add(Row(TEXT("Rock fallen"), Overhead([](const Sky& Now) { return Metres(Now.rockKgM2 / 2700) + TEXT(" deep"); })));
+	Add(Row(TEXT("Heat"), Quick([E, S] {
 		const Effects V = E();
 		return S().fireballRadiusM > 0 ? FString::Printf(TEXT("%s MJ/m²\n%hs"), *Num(V.thermalExposureJm2.best / 1e6), V.thermalDamage) : FString(UTF8_TO_TCHAR(V.thermalDamage));
-	}));
+	})));
 	Add(Row(TEXT("Shaking"), [E, S] {
 		const Effects V = E();
 		return S().hasSeismic ? FString::Printf(TEXT("%hs\nafter %s"), V.shaking, *Seconds(V.seismicArrivalSeconds)) : FString(UTF8_TO_TCHAR(V.shaking));
 	}));
-	Add(Row(TEXT("Debris"), [E] {
+	Add(Row(TEXT("Debris"), Quick([E] {
 		const Effects V = E();
 		return V.insideCrater ? FString(TEXT("You are inside the crater")) : V.ejectaThicknessM > 0.0001 ? FString::Printf(TEXT("%s deep after %s"), *Metres(V.ejectaThicknessM), *Seconds(V.ejectaArrivalSeconds)) : FString(TEXT("None"));
-	}));
+	})));
 
-	Add(Heading(TEXT("Blast pressure by distance")), 8);
-	Add(SNew(SBlastChart).Scene(Scene), 4);
+	Add(SNew(SVerticalBox).Visibility_Lambda([this] { return Scene.IsValid() && Scene->IsFluid() ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; })
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 4)[ Heading(TEXT("Blast pressure by distance")) ]
+		+ SVerticalBox::Slot().AutoHeight()[ SNew(SBlastChart).Scene(Scene) ]);
 
 	Add(SNew(STextBlock).Font(Font(8)).ColorAndOpacity(Muted).AutoWrapText(true).Text_Lambda([this, S] {
 		FString Text;
+		if (Scene.IsValid() && Scene->IsFluid())
+			return FText::FromString(TEXT("The rock is simulated as a fluid without strength, so the crater's final shape is not a prediction. Details smaller than ") + Metres(2 * Scene->GetFluid()->Progress().spacingM) + TEXT(" are not meaningful."));
 		if (Scene.IsValid())
 			for (const std::string& Note : S().notes)
 				Text += (Text.IsEmpty() ? TEXT("") : TEXT("\n")) + FString(UTF8_TO_TCHAR(Note.c_str()));

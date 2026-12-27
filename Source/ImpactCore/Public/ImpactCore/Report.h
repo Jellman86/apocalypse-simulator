@@ -7,7 +7,14 @@ namespace impact
 // Logarithmically spaced distances, both ends included.
 IMPACTCORE_API std::vector<double> logDistances(double fromM, double toM, int count);
 
-IMPACTCORE_API std::string toJson(const Simulation &simulation, const std::vector<double> &distancesM);
+// Where on Earth it happens. Only a label for the reader: no result depends on it.
+struct Place
+{
+    double latitudeDeg = 0.0;
+    double longitudeDeg = 0.0;
+    double headingDeg = 0.0; // compass direction the asteroid travels
+};
+IMPACTCORE_API std::string toJson(const Simulation &simulation, const std::vector<double> &distancesM, const Place *place = nullptr);
 IMPACTCORE_API std::string effectsCsv(const Simulation &simulation, const std::vector<double> &distancesM);
 IMPACTCORE_API std::string entryCsv(const Simulation &simulation);
 

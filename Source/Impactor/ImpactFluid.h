@@ -1,0 +1,75 @@
+#pragma once
+
+#include "Components/SceneComponent.h"
+#include "CoreMinimal.h"
+#include "ImpactCore/FluidRun.h"
+#include "ImpactFluid.generated.h"
+
+class UMaterialInstanceDynamic;
+class UProceduralMeshComponent;
+
+// Runs the fluid simulation in the background and draws the rock, the spray and the glowing sky it produces.
+// The simulation and the meshes are worked out on other threads; the game thread only hands them over.
+UCLASS()
+class UImpactFluid : public USceneComponent
+{
+	GENERATED_BODY()
+
+public:
+	UImpactFluid();
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+
+	// Detail is the number of particles across the asteroid. Replaces any run already going.
+	void Start(const impact::Scenario& Scenario, double Detail);
+	void Stop();
+	bool IsRunning() const { return Run.IsValid(); }
+
+	const impact::FluidSettings& Settings() const { return Used; }
+	void SetSun(const FVector& Direction, double Seconds); // towards it
+	impact::FluidProgress Progress() const { return Run ? Run->progress() : impact::FluidProgress(); }
+	std::shared_ptr<const impact::Air> Air() const { return Run ? Run->air() : nullptr; }
+
+	// Shows the moment Seconds after first contact. EyeM is the camera, for sorting the spray.
+	void Show(double Seconds, const FVector& EyeM, bool bSpray, bool bSky, bool bCutaway);
+	bool HasPicture() const { return bHasPicture; }
+	// Waits for the picture of the last requested moment. For automated captures only.
+	bool IsPictureCurrent() const { return bHasPicture && !Pending.IsValid() && FMath::IsNearlyEqual(ShownSeconds, WantedSeconds, 0.01); }
+
+	// The surface shares its map lookup with the ground, so the scene sets the same parameters on both.
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SurfaceMaterial;
+
+private:
+	struct FPicture
+	{
+		double Seconds = 0;
+		TArray<FVector> Points, Normals;
+		TArray<int32> Triangles;
+		TArray<FVector2D> From, Rock; // where it came from; depth and shock pressure
+		TArray<FColor> Glow;
+		TArray<FVector> SprayPoints;
+		TArray<int32> SprayTriangles;
+		TArray<FVector2D> SprayCorners, SpraySeeds;
+		TArray<FColor> SprayGlow;
+		TArray<FVector> SkyPoints;
+		TArray<int32> SkyTriangles;
+		TArray<FColor> SkyGlow;
+	};
+	static TSharedPtr<FPicture> Build(const impact::FluidRun& Run, double Seconds, FVector EyeM, bool bSpray, bool bSky, bool bCutaway);
+	void Take(const FPicture& Picture);
+	void Hide();
+
+	TSharedPtr<impact::FluidRun> Run;
+	impact::FluidSettings Used;
+	TFuture<TSharedPtr<FPicture>> Pending;
+	int32 Generation = 0, PendingGeneration = 0;
+	double ShownSeconds = -1, WantedSeconds = -1;
+	bool bHasPicture = false, bShownSpray = false, bShownSky = false, bShownCutaway = false;
+	FVector ShownEyeM = FVector::ZeroVector;
+
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Surface;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Spray;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Sky;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SprayMaterial;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SkyMaterial;
+};

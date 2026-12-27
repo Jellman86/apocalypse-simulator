@@ -237,13 +237,23 @@ Colour glowColour(double temperatureK)
 {
     if (temperatureK <= 800)
         return {};
-    const auto planck = [temperatureK](double micrometres) {
-        return std::pow(micrometres, -5) / (std::exp(14387.77 / (micrometres * temperatureK)) - 1);
-    };
-    const Colour c = {planck(0.610), planck(0.549), planck(0.468)};
-    const double brightest = std::max({c.r, c.g, c.b});
+    // Planck's law seen through the CIE 1931 eye response, in linear sRGB relative to red. Fitted between 1200 and
+    // 4000 K, where it is within 0.02 of the full calculation.
     const double level = std::min(1.0, (temperatureK - 800) / 2200);
-    return {c.r / brightest * level, c.g / brightest * level, c.b / brightest * level};
+    return {level, level * std::min(1.0, std::exp(0.4844 - 3618.4 / temperatureK)), level * std::min(1.0, std::exp(2.1179 - 12187 / temperatureK))};
+}
+
+double cloudSkinTemperature(double insideK, double seconds)
+{
+    // Radiation works its way out through droplets 0.25 mm across, the size used for the falling debris. If the
+    // layer that has cooled is d opacities thick, the surface sends out sigma T^4 / (1 + 3/4 d), and that pays for
+    // the heat the layer has lost. Solving for d gives the line below. On average the layer has lost 0.3 of what
+    // it held, which matches a full solution (see the tests).
+    constexpr double kOpacity = 1.5 / (2700 * 250e-6); // m2/kg, the droplets' shadow
+    constexpr double kHeat = 1200;                     // J/kg/K
+    const double seenK = std::min(insideK, kRockVapourK);
+    const double lost = kHeat * (0.3 * seenK + (insideK - seenK)); // J/kg
+    return seenK * std::pow(1 + 1.5 * kOpacity * kStefan * std::pow(seenK, 4) * std::max(0.0, seconds) / lost, -0.125);
 }
 
 const char *toString(Outcome outcome) { return outcome == Outcome::Airburst ? "airburst" : "crater"; }

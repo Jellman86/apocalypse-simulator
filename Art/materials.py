@@ -194,6 +194,154 @@ output(node(ground, "Constant", r=0.95), "", "ROUGHNESS")
 output(node(ground, "Constant", r=0.12), "", "SPECULAR")
 finish(ground)
 
+# The simulated rock. It uses the ground's own map lookup so that the two meet without a seam, but looks the
+# map up where the rock came from, so the continents are carried along and torn apart.
+#   From = direction from Earth's centre to where it lay (x, y)
+#   Rock = depth it came from in particle spacings, shock pressure in GPa
+#   Hot  = its temperature as a share of 2550 K
+#   View = cut open to show the shock wave (0 or 1), seconds since the impact
+HEAT = """
+struct Heat {
+ // glowColour() of the physics core, with the brightness spread out for the screen.
+ float3 glow(float T) {
+  float level=saturate((T-800.)/2200.);
+  return float3(1.,exp(.4844-3618.4/max(T,800.)),exp(2.1179-12187./max(T,800.)))*level*(.35+3.*level*level);
+ }
+ // cloudSkinTemperature() of the physics core.
+ float cloud(float T,float seconds) {
+  float seen=min(T,2300.);
+  return seen*pow(1.+1.5751e-10*seen*seen*seen*seen*seconds/max(T-.7*seen,1.),-.125);
+ }
+ // Lava skin: heat conducted up from below equals heat radiated away, as for the melt in the physics core.
+ float melt(float T,float seconds) {
+  float b=28.35*sqrt(3.1416e-6*seconds), u=T/1000.;
+  for(int k=0;k<5;k++) u-=(u+b*u*u*u*u-T/1000.)/(1.+4.*b*u*u*u);
+  return u*1000.;
+ }
+ // Share of the surface that is younger than here. Noise near its middle value forms a network of cracks.
+ float younger(float noise) { return tanh(7.4*abs(noise-.5)); }
+};
+Heat h;
+"""
+fluid = material("M_Fluid")
+fluid_code = HEAT + code
+for old, new in (
+    ("float3 d=normalize(out3);", "float3 d=float3(From,sqrt(max(0.,1.-dot(From,From))));"),
+    ("cloud*=step(Fronts.x,r);", "cloud*=step(Fronts.x,r)*(1.-smoothstep(.65,.9,Rock.x));"),
+    (
+        "float3 lines=0.;",
+        """float rough=.5*n.at(p/9.e3)+.3*n.at(p/2.7e4+7.)+.2*n.at(p/8.e4+13.);
+float3 stone=lerp(float3(.055,.047,.042),float3(.23,.20,.17),rough);
+c=lerp(c,stone,smoothstep(.75,1.3,Rock.x));
+// The splash stretches the surface at a steady rate, so its parts are of every age since the impact.
+float inside=Hot.r*2550.;
+float seen=lerp(h.melt(inside,View.y*h.younger(rough)),inside,View.x);
+float3 lines=c*.3*View.x; // light for the cut face
+// Pressure from 1 to 300 GPa on a logarithmic scale.
+float shock=saturate(log2(max(Rock.y,1.))/8.2)*View.x;
+lines+=lerp(float3(.05,.25,.9),float3(.75,.95,1.),shock)*shock*1.6;
+lines+=h.glow(seen)*(1.-.8*shock);""",
+    ),
+    # Fronts run over the ground, not through the rock.
+    ("n.ring(r,Fronts.x", "(1.-smoothstep(.75,1.3,Rock.x))*n.ring(r,Fronts.x"),
+    ("n.ring(r,Fronts.y", "(1.-smoothstep(.75,1.3,Rock.x))*n.ring(r,Fronts.y"),
+):
+    assert fluid_code.count(old) == 1, old
+    fluid_code = fluid_code.replace(old, new)
+
+
+def coordinates(mat, index):
+    return node(mat, "TextureCoordinate", coordinate_index=index)
+
+
+params = {name: (vector(fluid, name), "RGBA") for name in ("Fronts", "Zones", "Look", "Melt", "View")}
+params |= {name: (vector(fluid, name), "RGB") for name in ("East", "North", "Up")}
+params |= {
+    "Earth": (node(fluid, "TextureObjectParameter", parameter_name="Earth", texture=earth), ""),
+    "Where": (node(fluid, "WorldPosition"), ""),
+    "From": (coordinates(fluid, 0), ""),
+    "Rock": (coordinates(fluid, 1), ""),
+    "Hot": (node(fluid, "VertexColor"), ""),
+}
+for part, prop in ((0, "BASE_COLOR"), (1, "EMISSIVE_COLOR")):
+    shade = custom(fluid, fluid_code, {**params, "Part": (node(fluid, "Constant", r=part), "")})
+    output(mask(fluid, shade, "rgb"), "", prop)
+output(node(fluid, "Constant", r=0.95), "", "ROUGHNESS")
+output(node(fluid, "Constant", r=0.12), "", "SPECULAR")
+finish(fluid)
+
+# Spray: each lump of the simulation is a cloud of fragments, so it is drawn as a soft, ragged puff. Only its
+# place, spread, temperature and cooling skin are calculated; the raggedness, and how much light a thin cloud lets
+# through, are for looks.
+spray = material(
+    "M_Spray",
+    blend_mode=u.BlendMode.BLEND_TRANSLUCENT,
+    shading_model=u.MaterialShadingModel.MSM_UNLIT,
+    two_sided=True,
+)
+spray_vertex = node(spray, "VertexColor")
+puff = custom(
+    spray,
+    NOISE
+    + HEAT
+    + """
+float3 q=float3(At*float2(3.4,1.5),Seed.x*31.+Seed.y*17.);
+float ragged=.55*n.at(q)+.3*n.at(q*2.7+5.)+.15*n.at(q*6.1+9.);
+float body=saturate(1.-length(At)*(.75+.7*ragged));
+float3 up=normalize(float3(Where.xy/100.,Where.z/100.+6371000.));
+float day=saturate(dot(up,Sun)*3.+.25);
+// A cloud flying apart grows in area with the square of time, which sets how old each part of its surface is.
+float age=Seconds*(1.-sqrt(1.-h.younger(ragged)));
+float3 dusty=lerp(float3(.03,.026,.023),float3(.16,.135,.115),ragged)*(.05+.95*day);
+return float4(dusty+h.glow(h.cloud(Hot.r*2550.+Hot.g*25500.,age)),smoothstep(.02,.5,body)*.8*Cover);
+""",
+    {
+        "At": (coordinates(spray, 0), ""),
+        "Seed": (coordinates(spray, 1), ""),
+        "Hot": (spray_vertex, ""),
+        "Cover": (spray_vertex, "A"),
+        "Seconds": (node(spray, "ScalarParameter", parameter_name="Seconds", default_value=0), ""),
+        "Where": (node(spray, "WorldPosition"), ""),
+        "Sun": (vector(spray, "SunDirection"), "RGB"),
+    },
+)
+output(mask(spray, puff, "rgb"), "", "EMISSIVE_COLOR")
+# Fades out where it meets the ground, over about the size of a puff.
+fade = node(spray, "DepthFade")
+assert lib.connect_material_expressions(mask(spray, puff, "a"), "", fade, "Opacity")
+assert lib.connect_material_expressions(node(spray, "ScalarParameter", parameter_name="Fade", default_value=1e6), "", fade, "FadeDistance")
+output(fade, "", "OPACITY")
+finish(spray)
+
+# The layer of falling debris high in the air, glowing at its calculated temperature. It is drawn half as opaque
+# as calculated so that the ground beneath can still be made out.
+sky = material(
+    "M_Sky",
+    blend_mode=u.BlendMode.BLEND_TRANSLUCENT,
+    shading_model=u.MaterialShadingModel.MSM_UNLIT,
+    two_sided=True,
+)
+sky_vertex = node(sky, "VertexColor")
+veil = custom(
+    sky,
+    NOISE
+    + HEAT
+    + """
+float3 d=normalize(float3(Where.xy/100.,Where.z/100.+6371000.));
+float grain=.5*n.at(d*26.)+.3*n.at(d*71.+4.)+.2*n.at(d*190.+9.);
+return float4(float3(.09,.075,.065)*saturate(dot(d,Sun)*3.+.2)+h.glow(Hot.r*2550.)*(.5+grain),saturate(Cover*.5*(.6+.8*grain)));
+""",
+    {
+        "Where": (node(sky, "WorldPosition"), ""),
+        "Hot": (sky_vertex, ""),
+        "Cover": (sky_vertex, "A"),
+        "Sun": (vector(sky, "SunDirection"), "RGB"),
+    },
+)
+output(mask(sky, veil, "rgb"), "", "EMISSIVE_COLOR")
+output(mask(sky, veil, "a"), "", "OPACITY")
+finish(sky)
+
 # The asteroid: grey, dusty and mottled.
 rock = material("M_Rock")
 shade = custom(

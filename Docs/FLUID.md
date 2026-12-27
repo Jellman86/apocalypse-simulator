@@ -35,7 +35,8 @@ It is a coarse simulation meant to be watched and explored. The large features a
 ### Limits
 
 - **No strength or friction.** The crater keeps sloshing and flattens out in the end. A real one would freeze part way, so the final shape is not a prediction. This is why the simulation is limited to large impacts.
-- **No heat lost to the sky or by conduction**, so molten rock stays bright for longer than it would.
+- **No heat lost to the sky or by conduction** inside the simulation. The cooling skin described under "How hot it looks" is added when drawing.
+- **Vapour keeps its heat as it spreads out.** Real vapour turns part of it into speed, so the spray stays bright for longer than it should.
 - **Temperature is approximate:** heat above the undisturbed state divided by 1200 J/kg/K, held steady while rock boils. Single particles at the first contact read far too hot.
 - **No ocean.** Water depth does not change the simulated rock.
 - **Earth does not react as a whole.** The core, global seismic waves and any change in Earth's rotation are left out.
@@ -76,10 +77,19 @@ The heat is higher than the reference because nearly all the incoming energy is 
 |---|---|
 | Rock surface | Where rock fills half of the space around a point |
 | Map on the rock | Looked up where each piece of rock came from, so the continents are carried along and torn apart |
-| Glow | Planck's law at the calculated temperature, with brightness compressed as described in [PHYSICS.md](PHYSICS.md) |
-| Spray | Each particle in flight, spread half way to its neighbours. It keeps to its orbit after the rock simulation ends |
-| Shock in rock | Pressure above the weight of the rock overhead, 1 to 300 GPa on a logarithmic scale |
+| Glow | Planck's law as the eye sees it, at the temperature of the skin (below), with brightness compressed as described in [PHYSICS.md](PHYSICS.md) |
+| Spray | Each particle in flight, spread half way to its neighbours and drawn as seven streaks along its path. It keeps to its orbit after the rock simulation ends |
+| Cutaway | Ground on the near side of the path is left out. The cut face shows pressure above the weight of the rock overhead, 1 to 300 GPa on a logarithmic scale, and the heat inside |
 | Glowing sky | Temperature and cover of the falling debris, drawn half as opaque as calculated so the ground stays visible |
 | Blast ring | The furthest place where the air pressure has changed by 1 kPa |
 
-For looks only: the raggedness of the spray, the texture of broken rock, the clouds, and the asteroid's craters. The cratered surface stays on until the shock from the front would have crossed most of the asteroid.
+### How hot it looks
+
+The outside of hot rock cools within seconds, while stretching keeps exposing the hot inside. Both are calculated.
+
+- **Rock hotter than 2300 K** boils when the pressure comes off, and clouds of it condensing hide anything hotter.
+- **Spray** loses heat by radiation working its way out through 0.25 mm droplets. If the inside is at T and the surface has been exposed for a time t, it looks like T (1 + 1.5 x)^(-1/8), where x is the heat radiated at T in that time, times the opacity, over the heat each kilogram gives up. Heat held by vapour counts. This matches a full solution of the radiation within 3% after 10 seconds and 9% after one (`Tests/CoreTests.cpp`). Rock at 2300 K looks like 1790 K after a second and 1090 K after a minute. Vapour with the heat of 8000 K still looks like 1440 K after a minute.
+- **Molten ground** has a skin where heat conducted from below equals heat radiated away, as in [PHYSICS.md](PHYSICS.md).
+- **Age of the surface.** A cloud flying apart grows in area with the square of time, and the crater roughly in step with time. That gives the share of the surface exposed within any period. Where the young parts are is not calculated, so noise places them along cracks.
+
+For looks only: the raggedness of the spray, the pattern of the cracks, the texture of broken rock, the clouds, and the asteroid's craters. The cratered surface stays on until the shock from the front would have crossed most of the asteroid.

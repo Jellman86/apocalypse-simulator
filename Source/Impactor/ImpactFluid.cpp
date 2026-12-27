@@ -1,0 +1,267 @@
+#include "ImpactFluid.h"
+
+#include "Async/Async.h"
+#include "HAL/PlatformMisc.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Math/RandomStream.h"
+#include "ProceduralMeshComponent.h"
+
+namespace
+{
+constexpr double Cm = 100.0;
+constexpr double SkyM = 80000.0; // where most falling debris stops and glows
+constexpr int32 SkyRings = 120;   // twice the detail of the calculated sky
+constexpr int32 SkySegments = 144; // three times
+
+// Temperature in steps of 10 K up to that of rock vapour, then 100 K, and how much is hidden behind. The materials
+// work out the colour.
+FColor Heat(double Kelvin, double Alpha)
+{
+	return FColor(static_cast<uint8>(FMath::Clamp(Kelvin, 0.0, impact::kRockVapourK) / 10), static_cast<uint8>(FMath::Clamp((Kelvin - impact::kRockVapourK) / 100, 0.0, 255.0)), 0, static_cast<uint8>(255 * FMath::Clamp(Alpha, 0.0, 1.0)));
+}
+
+// Leaves two fast cores for drawing.
+int32 SolverThreads() { return FMath::Max(1, FPlatformMisc::NumberOfCoresIncludingHyperthreads() - 4); }
+} // namespace
+
+UImpactFluid::UImpactFluid()
+{
+	PrimaryComponentTick.bCanEverTick = false;
+}
+
+void UImpactFluid::BeginPlay()
+{
+	Super::BeginPlay();
+	const auto Make = [this](const TCHAR* Path, TObjectPtr<UProceduralMeshComponent>& Mesh, TObjectPtr<UMaterialInstanceDynamic>& Material, bool bShadow) {
+		UMaterialInterface* Parent = LoadObject<UMaterialInterface>(nullptr, Path);
+		if (!Parent)
+			UE_LOG(LogTemp, Error, TEXT("Missing %s. Run Tools/unreal.sh materials."), Path);
+		Material = UMaterialInstanceDynamic::Create(Parent, this);
+		Mesh = NewObject<UProceduralMeshComponent>(GetOwner());
+		Mesh->SetupAttachment(this);
+		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Mesh->SetCastShadow(bShadow);
+		Mesh->RegisterComponent();
+		Mesh->SetVisibility(false);
+	};
+	Make(TEXT("/Game/Materials/M_Fluid.M_Fluid"), Surface, SurfaceMaterial, true);
+	Make(TEXT("/Game/Materials/M_Spray.M_Spray"), Spray, SprayMaterial, false);
+	Make(TEXT("/Game/Materials/M_Sky.M_Sky"), Sky, SkyMaterial, false);
+	Sky->SetTranslucentSortPriority(-1); // behind the spray
+}
+
+void UImpactFluid::EndPlay(const EEndPlayReason::Type Reason)
+{
+	Stop();
+	if (Pending.IsValid())
+		Pending.Wait();
+	Super::EndPlay(Reason);
+}
+
+void UImpactFluid::Start(const impact::Scenario& Scenario, double Detail)
+{
+	Stop();
+	Used = impact::FluidSettings();
+	Used.cellsAcross = Detail;
+	Used.halfWidth = 6;
+	Used.depth = 4;
+	Used.threads = SolverThreads();
+	Run = MakeShared<impact::FluidRun>(Scenario, Used);
+	UE_LOG(LogTemp, Display, TEXT("Fluid simulation started: %g km at %g km/s, %g particles across"), Scenario.diameterM / 1000, Scenario.speedMps / 1000, Detail);
+}
+
+void UImpactFluid::Stop()
+{
+	++Generation;
+	Hide();
+	if (!Run)
+		return;
+	// Ending a run waits for its current step, so do that elsewhere.
+	Run->cancel();
+	Async(EAsyncExecution::Thread, [Old = MoveTemp(Run)]() mutable { Old.Reset(); });
+	Run.Reset();
+}
+
+void UImpactFluid::SetSun(const FVector& Direction, double Seconds)
+{
+	SprayMaterial->SetScalarParameterValue(TEXT("Seconds"), FMath::Max(0.0, Seconds));
+	if (Run)
+		SprayMaterial->SetScalarParameterValue(TEXT("Fade"), 0.6 * Run->progress().spacingM * Cm);
+	for (UMaterialInstanceDynamic* Material : {SprayMaterial.Get(), SkyMaterial.Get()})
+		Material->SetVectorParameterValue(TEXT("SunDirection"), FLinearColor(Direction));
+}
+
+void UImpactFluid::Hide()
+{
+	bHasPicture = false;
+	ShownSeconds = -1;
+	for (UProceduralMeshComponent* Mesh : {Surface.Get(), Spray.Get(), Sky.Get()})
+		if (Mesh)
+			Mesh->SetVisibility(false);
+}
+
+void UImpactFluid::Show(double Seconds, const FVector& EyeM, bool bSpray, bool bSky, bool bCutaway)
+{
+	WantedSeconds = Seconds;
+	if (Pending.IsValid())
+	{
+		if (!Pending.IsReady())
+			return;
+		const TSharedPtr<FPicture> Picture = Pending.Get();
+		Pending.Reset();
+		if (Picture && PendingGeneration == Generation)
+			Take(*Picture);
+	}
+	if (!Run)
+		return;
+	const bool bMoved = FVector::Dist(EyeM, ShownEyeM) > 0.05 * EyeM.Size();
+	if (bHasPicture && FMath::IsNearlyEqual(ShownSeconds, Seconds, 1e-3) && bShownSpray == bSpray && bShownSky == bSky && bShownCutaway == bCutaway && !(bMoved && bSpray))
+		return;
+	bShownSpray = bSpray;
+	bShownSky = bSky;
+	bShownCutaway = bCutaway;
+	ShownEyeM = EyeM;
+	PendingGeneration = Generation;
+	Pending = Async(EAsyncExecution::ThreadPool, [Held = Run, Seconds, EyeM, bSpray, bSky, bCutaway] { return Build(*Held, Seconds, EyeM, bSpray, bSky, bCutaway); });
+}
+
+TSharedPtr<UImpactFluid::FPicture> UImpactFluid::Build(const impact::FluidRun& Run, double Seconds, FVector EyeM, bool bSpray, bool bSky, bool bCutaway)
+{
+	impact::FluidMesh Mesh;
+	if (Run.mesh(Seconds, Mesh, 3, {.cutaway = bCutaway}) < 0)
+		return nullptr;
+	TSharedPtr<FPicture> Out = MakeShared<FPicture>();
+	Out->Seconds = Seconds;
+
+	const int32 Count = static_cast<int32>(Mesh.vertices.size());
+	Out->Points.Reserve(Count);
+	Out->Normals.Reserve(Count);
+	Out->From.Reserve(Count);
+	Out->Rock.Reserve(Count);
+	Out->Glow.Reserve(Count);
+	for (const impact::FluidMesh::Vertex& V : Mesh.vertices)
+	{
+		Out->Points.Add(FVector(V.x, V.y, V.z) * Cm);
+		Out->Normals.Add(FVector(V.nx, V.ny, V.nz));
+		Out->From.Add(FVector2D(V.fromX, V.fromY));
+		Out->Rock.Add(FVector2D(V.depth, V.shockPa / 1e9));
+		Out->Glow.Add(Heat(V.temperatureK, 1));
+	}
+	// The simulation's axes are right-handed and Unreal's are not, so faces turn round.
+	const int32 Corners = static_cast<int32>(Mesh.triangles.size());
+	Out->Triangles.Reserve(Corners);
+	for (int32 i = 0; i + 2 < Corners; i += 3)
+		Out->Triangles.Append({static_cast<int32>(Mesh.triangles[i]), static_cast<int32>(Mesh.triangles[i + 2]), static_cast<int32>(Mesh.triangles[i + 1])});
+
+	if (bSpray)
+	{
+		// Soft streaks along the direction of flight, furthest first. Each lump is a cloud of fragments, so it is
+		// drawn as several streaks scattered through the space it fills.
+		std::vector<impact::FluidMesh::Lump>& Lumps = Mesh.lumps;
+		const auto Far = [&EyeM](const impact::FluidMesh::Lump& L) { return FVector::DistSquared(EyeM, FVector(L.x, L.y, L.z)); };
+		std::sort(Lumps.begin(), Lumps.end(), [&Far](const auto& A, const auto& B) { return Far(A) > Far(B); });
+		int32 Index = 0;
+		for (const impact::FluidMesh::Lump& L : Lumps)
+		{
+			const FVector At(L.x, L.y, L.z);
+			// Clear the space right in front of the camera.
+			const double Near = FVector::Dist(EyeM, At) / FMath::Max(1.0, EyeM.Size());
+			const double Clear = FMath::SmoothStep(0.35, 0.8, Near);
+			if (Clear <= 0.01)
+				continue;
+			const FVector View = (EyeM - At).GetSafeNormal();
+			const FVector Flight(L.vx, L.vy, L.vz);
+			FVector Long = Flight - View * FVector::DotProduct(Flight, View);
+			const double Across = Flight.IsNearlyZero() ? 0 : Long.Size() / Flight.Size();
+			Long = Long.IsNearlyZero() ? FVector::CrossProduct(View, FMath::Abs(View.Z) < 0.9 ? FVector::UpVector : FVector::ForwardVector).GetSafeNormal() : Long.GetSafeNormal();
+			const FVector Wide = FVector::CrossProduct(Long, View);
+			const FColor Colour = Heat(L.temperatureK, Clear * FMath::Pow(L.radiusM / L.spreadM, 0.7));
+			// The same scatter every time for the same lump.
+			FRandomStream Random(L.id);
+			for (int32 Streak = 0; Streak < 7; ++Streak)
+			{
+				const FVector Middle = At + Random.GetUnitVector() * L.spreadM * FMath::Sqrt(Random.FRand());
+				const double Size = L.spreadM * Random.FRandRange(0.45, 0.9);
+				const FVector Rise = Long * Size * (1 + 1.1 * Across), Side = Wide * Size * (1 - 0.3 * Across);
+				const FVector2D Seed(Random.FRand(), Random.FRand());
+				for (const FVector2D& C : {FVector2D(-1, -1), FVector2D(1, -1), FVector2D(1, 1), FVector2D(-1, 1)})
+				{
+					Out->SprayPoints.Add((Middle + Side * C.X + Rise * C.Y) * Cm);
+					Out->SprayCorners.Add(C);
+					Out->SpraySeeds.Add(Seed);
+					Out->SprayGlow.Add(Colour);
+				}
+				Out->SprayTriangles.Append({Index, Index + 1, Index + 2, Index, Index + 2, Index + 3});
+				Index += 4;
+			}
+		}
+	}
+
+	const std::shared_ptr<const impact::Air> Air = bSky ? Run.air() : nullptr;
+	if (Air)
+	{
+		// Cover, and temperature times cover, softened over about one cell of the calculated sky so that its cells do
+		// not show as blocks.
+		TArray<FVector2D> Seen, Before;
+		Seen.SetNumUninitialized(SkyRings * SkySegments);
+		for (int32 Ring = 0; Ring < SkyRings; ++Ring)
+			for (int32 Segment = 0; Segment < SkySegments; ++Segment)
+			{
+				const std::optional<impact::Sky> S = Air->skyAt(UE_DOUBLE_PI * (Ring + 0.5) / SkyRings * impact::kEarthRadiusM, UE_DOUBLE_TWO_PI * Segment / SkySegments, Seconds);
+				// Droplets of 0.25 mm hide what is below them once there is about a kilogram per square metre.
+				const double Cover = S ? 1 - FMath::Exp(-1.5 * S->rockKgM2 / (2700 * 250e-6)) : 0;
+				Seen[Ring * SkySegments + Segment] = FVector2D(Cover, S ? Cover * S->temperatureK : 0);
+			}
+		for (int32 Pass = 0; Pass < 2; ++Pass)
+		{
+			Before = Seen;
+			for (int32 Ring = 0; Ring < SkyRings; ++Ring)
+				for (int32 Segment = 0; Segment < SkySegments; ++Segment)
+				{
+					const auto At = [&](int32 Up, int32 Round) { return Before[FMath::Clamp(Ring + Up, 0, SkyRings - 1) * SkySegments + (Segment + Round + SkySegments) % SkySegments]; };
+					Seen[Ring * SkySegments + Segment] = 0.25 * At(0, 0) + 0.125 * (At(1, 0) + At(-1, 0) + At(0, 1) + At(0, -1)) + 0.0625 * (At(1, 1) + At(1, -1) + At(-1, 1) + At(-1, -1));
+				}
+		}
+		bool bAny = false;
+		for (int32 Ring = 0; Ring < SkyRings; ++Ring)
+			for (int32 Segment = 0; Segment <= SkySegments; ++Segment)
+			{
+				const double Angle = UE_DOUBLE_PI * (Ring + 0.5) / SkyRings;
+				const double Around = UE_DOUBLE_TWO_PI * (Segment % SkySegments) / SkySegments;
+				const double R = impact::kEarthRadiusM + SkyM;
+				Out->SkyPoints.Add(FVector(R * FMath::Sin(Angle) * FMath::Cos(Around), R * FMath::Sin(Angle) * FMath::Sin(Around), R * FMath::Cos(Angle) - impact::kEarthRadiusM) * Cm);
+				const FVector2D& Here = Seen[Ring * SkySegments + Segment % SkySegments];
+				bAny |= Here.X > 0.004;
+				Out->SkyGlow.Add(Heat(Here.X > 0 ? Here.Y / Here.X : 0, Here.X));
+			}
+		if (bAny)
+			for (int32 Ring = 0; Ring + 1 < SkyRings; ++Ring)
+				for (int32 Segment = 0; Segment < SkySegments; ++Segment)
+				{
+					const int32 A = Ring * (SkySegments + 1) + Segment, B = A + SkySegments + 1;
+					Out->SkyTriangles.Append({A, A + 1, B, A + 1, B + 1, B});
+				}
+	}
+	return Out;
+}
+
+void UImpactFluid::Take(const FPicture& P)
+{
+	bHasPicture = true;
+	ShownSeconds = P.Seconds;
+	Surface->CreateMeshSection(0, P.Points, P.Triangles, P.Normals, P.From, P.Rock, {}, {}, P.Glow, {}, false);
+	Surface->SetMaterial(0, SurfaceMaterial);
+	Surface->SetVisibility(P.Triangles.Num() > 0);
+	Spray->SetVisibility(P.SprayTriangles.Num() > 0);
+	if (P.SprayTriangles.Num() > 0)
+	{
+		Spray->CreateMeshSection(0, P.SprayPoints, P.SprayTriangles, {}, P.SprayCorners, P.SpraySeeds, {}, {}, P.SprayGlow, {}, false);
+		Spray->SetMaterial(0, SprayMaterial);
+	}
+	Sky->SetVisibility(P.SkyTriangles.Num() > 0);
+	if (P.SkyTriangles.Num() > 0)
+	{
+		Sky->CreateMeshSection(0, P.SkyPoints, P.SkyTriangles, {}, {}, P.SkyGlow, {}, false);
+		Sky->SetMaterial(0, SkyMaterial);
+	}
+}

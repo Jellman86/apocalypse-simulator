@@ -56,7 +56,7 @@ std::vector<double> logDistances(double fromM, double toM, int count)
     return out;
 }
 
-std::string toJson(const Simulation &simulation, const std::vector<double> &distancesM)
+std::string toJson(const Simulation &simulation, const std::vector<double> &distancesM, const Place *place)
 {
     const Scenario &s = simulation.scenario();
     const Summary &m = simulation.summary();
@@ -69,6 +69,12 @@ std::string toJson(const Simulation &simulation, const std::vector<double> &dist
     input.add("target_density_kg_m3", s.targetDensityKgM3);
     input.add("water_depth_m", s.waterDepthM);
     input.add("strength_pa", m.strengthPa);
+    if (place)
+    {
+        input.add("latitude_deg", place->latitudeDeg);
+        input.add("longitude_deg", place->longitudeDeg);
+        input.add("heading_deg", place->headingDeg);
+    }
 
     // Quantities the model does not cover are null, never zero.
     const bool crater = m.outcome == Outcome::Crater;

@@ -107,6 +107,7 @@ private:
 	// -ImpactShots renders a fixed set of moments to Saved/Shots and quits.
 	int32 Shot = -1;
 	int32 ShotFrames = 0;
+	FString ShotPreset;
 	double ShotSeconds = 0;
 	double FrameSeconds = 0;
 };

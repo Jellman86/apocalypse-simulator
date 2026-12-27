@@ -16,8 +16,14 @@ You need macOS, Xcode with the Metal toolchain, and Unreal Engine 5.9. Open `Pla
 | P | Planet view |
 | Space | Play or pause |
 | R | Restart |
+| G, or **Pick on globe** | Choose the impact point: drag to turn the globe, click to pick |
+| Esc | Cancel picking |
 
-The sliders work while the simulation runs. **Export data** writes a JSON summary and two CSV tables to `Exports/`.
+Drag a slider, or click its number to type an exact value with units, such as `12.5 km` or `33.9 S`. Letting go restarts the fluid simulation, which then runs in the background while you watch.
+
+- **Draft, Normal, Fine** set the number of simulated particles. Normal takes about a minute on an M-series Mac.
+- **Cutaway** opens the ground to show the shock wave and the melt inside.
+- **Export data** writes the results to `Exports/`: a JSON summary and two CSV tables, plus the simulation's own results and the state of the air and sky when it is running.
 
 ## Without Unreal
 

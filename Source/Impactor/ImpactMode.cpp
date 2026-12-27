@@ -1,6 +1,7 @@
 #include "ImpactMode.h"
 
 #include "ImpactControls.h"
+#include "ImpactFluid.h"
 #include "ImpactPanel.h"
 #include "ImpactScene.h"
 
@@ -301,14 +302,21 @@ void AImpactMode::TickCaptures()
 		bool bSettled;
 		double ObserverKm;
 		bool bPlanet = false;
+		bool bCutaway = false;
 	};
 	static const FMoment Moments[] = {
 		{"barringer", -1.0, false, 5},	{"barringer", 1.5, false, 5},	{"barringer", 0, true, 5},
 		{"tunguska", -0.4, false, 20},	{"tunguska", 60, false, 20},	{"ries", 3, false, 100},
 		{"ries", 40, false, 100},		{"chicxulub", 60, false, 1000}, {"chicxulub", 0, true, 1000},
-		{"chicxulub", 200, false, 1000}, {"giant", -40, false, 5000, true}, {"giant", 4, false, 5000, true},
-		{"giant", 150, false, 5000, true}, {"chicxulub", 90, false, 1000, true}, {"giant", 0, true, 5000, true},
+		{"chicxulub", 200, false, 1000}, {"chicxulub", 90, false, 1000, true},
+		// Fluid simulation
+		{"giant", -40, false, 5000, true}, {"giant", 4, false, 5000}, {"giant", 40, false, 5000}, {"giant", 110, false, 5000},
+		{"giant", 110, false, 5000, true}, {"giant", 60, false, 5000, false, true}, {"giant", 250, false, 5000, false, true}, {"giant", 300, false, 5000}, {"giant", 600, false, 5000, true},
+		{"giant", 1100, false, 5000}, {"giant", 3600, false, 5000, true}, {"giant", 9000, false, 5000, true},
 	};
+	static const FString Only = [] { FString Name; FParse::Value(FCommandLine::Get(), TEXT("ShotsOnly="), Name); return Name; }();
+	while (!Only.IsEmpty() && Shot < UE_ARRAY_COUNT(Moments) && Only != Moments[Shot].Preset)
+		++Shot;
 	if (Shot >= UE_ARRAY_COUNT(Moments))
 	{
 		FPlatformMisc::RequestExit(false);
@@ -317,9 +325,13 @@ void AImpactMode::TickCaptures()
 	const FMoment& Moment = Moments[Shot];
 	if (ShotFrames == 0)
 	{
-		for (const impact::Preset& Preset : impact::presets())
-			if (!FCStringAnsi::Strcmp(Preset.id, Moment.Preset))
-				Scene->LoadPreset(Preset);
+		// Loading a large impact starts its simulation again, so keep the one already there.
+		if (ShotPreset != Moment.Preset)
+			for (const impact::Preset& Preset : impact::presets())
+				if (!FCStringAnsi::Strcmp(Preset.id, Moment.Preset))
+					Scene->LoadPreset(Preset);
+		ShotPreset = Moment.Preset;
+		Scene->bCutaway = Moment.bCutaway;
 		Scene->ObserverM = Moment.ObserverKm * 1000;
 		Scene->SetTime(Moment.bSettled ? Scene->Sim().summary().settledSeconds : Moment.Seconds);
 		Scene->bPlaying = false;
@@ -336,6 +348,12 @@ void AImpactMode::TickCaptures()
 	// Wait for shaders, then for anti-aliasing and the sky capture to settle.
 	if (GShaderCompilingManager && GShaderCompilingManager->IsCompiling())
 		ShotSeconds = GetWorld()->GetRealTimeSeconds();
+	if (Scene->IsFluid())
+	{
+		const impact::FluidProgress Progress = Scene->GetFluid()->Progress();
+		if ((!Progress.finished && Progress.seconds < Scene->FluidSeconds()) || !Scene->GetFluid()->IsPictureCurrent())
+			ShotSeconds = GetWorld()->GetRealTimeSeconds();
+	}
 	const bool bReady = ShotFrames > 40 && GetWorld()->GetRealTimeSeconds() - ShotSeconds > 1.5;
 	if (bReady)
 	{

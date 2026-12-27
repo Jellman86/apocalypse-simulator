@@ -145,10 +145,13 @@ struct Fluid::State
     void sort();
     void forces(std::vector<float> (&rate)[5]);
     void land();
+    double heat(size_t i) const; // J/kg beyond what squeezing alone gives
+    double boiled(size_t i) const;
     double temperature(size_t i) const;
     std::vector<double> topLayers() const;
     std::vector<double> fullLayers;
     void trackSheet();
+    void follow(double nearestM, double furthestM, std::vector<Landing> &out) const;
     std::vector<Piston> sheet;
 };
 
@@ -603,12 +606,19 @@ void Fluid::State::trackSheet()
 
 double Fluid::State::temperature(size_t i) const
 {
-    const int kind = static_cast<int>(rock[id[i]]);
-    const Tillotson &t = model[kind];
-    const double u = std::max(0.0, f[Energy][i] - cold[kind].energyAt(f[Density][i]));
-    // While rock boils, heat goes into vapour rather than temperature.
-    const double warm = std::min(u, t.energyIncipient) + std::max(0.0, u - t.energyComplete);
-    return restT[id[i]] + warm / kHeatCapacity;
+    return restT[id[i]] + (heat(i) - boiled(i)) / kHeatCapacity;
+}
+
+double Fluid::State::heat(size_t i) const
+{
+    return std::max(0.0, f[Energy][i] - cold[static_cast<int>(rock[id[i]])].energyAt(f[Density][i]));
+}
+
+// While rock boils, heat goes into vapour rather than temperature.
+double Fluid::State::boiled(size_t i) const
+{
+    const Tillotson &t = model[static_cast<int>(rock[id[i]])];
+    return std::clamp(heat(i) - t.energyIncipient, 0.0, t.energyComplete - t.energyIncipient);
 }
 
 double Fluid::time() const { return m->time; }
@@ -626,7 +636,7 @@ std::vector<FluidParticle> Fluid::particles() const
             const auto &f = s.f;
             using S = State;
             out[i] = {f[S::X][i], f[S::Y][i], f[S::Z][i], f[S::VX][i], f[S::VY][i], f[S::VZ][i], f[S::Density][i], f[S::Energy][i], f[S::Mass][i],
-                      s.pressure[i], f[S::Peak][i], static_cast<float>(s.temperature(i)), s.id[i], s.rock[s.id[i]], s.fixed[s.id[i]] != 0};
+                      s.pressure[i], f[S::Peak][i], static_cast<float>(s.temperature(i)), static_cast<float>(s.boiled(i)), s.id[i], s.rock[s.id[i]], s.fixed[s.id[i]] != 0};
         }
     });
     return out;
@@ -702,11 +712,24 @@ double Fluid::cavityDiameter() const
 
 std::vector<Landing> Fluid::landings(bool airborne) const
 {
-    const State &s = *m;
+    std::vector<Landing> out = m->landed;
+    if (airborne)
+        m->follow(m->halfWidth, kPiF * kEarthRadiusM, out);
+    return out;
+}
+
+std::vector<Landing> Fluid::landingsWithin(double nearestM) const
+{
+    std::vector<Landing> out;
+    m->follow(nearestM, m->halfWidth, out);
+    return out;
+}
+
+// Where and when everything in flight will come down, from its orbit.
+void Fluid::State::follow(double nearestM, double furthestM, std::vector<Landing> &out) const
+{
+    const State &s = *this;
     using S = State;
-    std::vector<Landing> out = s.landed;
-    if (!airborne)
-        return out;
     const double gm = kGravity * kEarthRadiusM * kEarthRadiusM;
     for (size_t i = 0; i < s.id.size(); ++i)
     {
@@ -735,8 +758,8 @@ std::vector<Landing> Fluid::landings(bool airborne) const
         const double turn = end - here;
         const double lx = ux * std::cos(turn) + tx * std::sin(turn), ly = uy * std::cos(turn) + ty * std::sin(turn), lz = uz * std::cos(turn) + tz * std::sin(turn);
         const double distance = kEarthRadiusM * std::acos(std::clamp(lz, -1.0, 1.0));
-        if (distance < s.halfWidth)
-            continue; // comes down inside the patch, where the simulation deals with it
+        if (distance < nearestM || distance > furthestM)
+            continue;
         // Kepler's equation gives the time of flight.
         const double axis = -gm / (2 * energy);
         const double rate = std::sqrt(gm / (axis * axis * axis));
@@ -749,7 +772,6 @@ std::vector<Landing> Fluid::landings(bool airborne) const
         const double mass = s.f[S::Mass][i];
         out.push_back({s.time + (mean(end) - mean(here)) / rate, distance, std::atan2(ly, lx), mass, mass * (energy + gm / kEarthRadiusM)});
     }
-    return out;
 }
 
 std::vector<Piston> Fluid::pistons() const

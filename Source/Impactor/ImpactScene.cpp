@@ -1,5 +1,7 @@
 #include "ImpactScene.h"
 
+#include "ImpactFluid.h"
+
 #include "ImpactCore/Report.h"
 
 #include "Components/DirectionalLightComponent.h"
@@ -110,6 +112,9 @@ AImpactScene::AImpactScene()
 	Fireball = MakeProcedural(TEXT("Fireball"), false);
 	Blast = MakeProcedural(TEXT("Blast"), false);
 
+	Fluid = CreateDefaultSubobject<UImpactFluid>(TEXT("Fluid"));
+	Fluid->SetupAttachment(RootComponent);
+
 	Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
 	Sun->SetupAttachment(RootComponent);
 	Sun->SetRelativeRotation(FRotator(-28, 20, 0));
@@ -182,7 +187,12 @@ void AImpactScene::BeginPlay()
 	MakeGrid(Trail, TrailPoints, 2, TrailMaterial);
 	MakeGrid(Curtain, CurtainRings, CurtainSegments + 1, DustMaterial);
 
-	LoadPreset(impact::presets()[2]);
+	OnScenarioChanged.AddWeakLambda(this, [this] {
+		if (bEditing)
+			Fluid->Stop(); // the quick model shows the effect of the slider meanwhile
+	});
+	OnEditFinished.AddUObject(this, &AImpactScene::RestartFluid);
+	LoadPreset(impact::presets().back());
 }
 
 // A lumpy, cratered sphere of radius 1 cm, scaled to size when drawn.
@@ -279,17 +289,7 @@ void AImpactScene::SetScenario(const impact::Scenario& NewScenario, bool bRestar
 	for (const impact::EntryPoint& Point : Simulation->entry())
 		PeakDeposition = FMath::Max(PeakDeposition, Point.depositionJPerM);
 
-	// Fine, even rings across the crater, then logarithmic spacing, then even rings round to the antipode.
-	const double Inner = FMath::Max(S.craterDiameterM.best * 1.1, 100.0);
-	const double Outer = FMath::Max(Inner * 1.3, impact::kEarthRadiusM * 0.12);
-	RingM.resize(InnerRings + OuterRings + GlobeRings);
-	for (int32 i = 0; i < GlobeRings; ++i)
-		RingM[InnerRings + OuterRings + i] = FMath::Lerp(Outer, impact::kEarthRadiusM * UE_DOUBLE_PI, (i + 1.0) / GlobeRings);
-	for (int32 i = 0; i < InnerRings; ++i)
-		RingM[i] = Inner * i / (InnerRings - 1);
-	for (int32 i = 0; i < OuterRings; ++i)
-		RingM[InnerRings + i] = Inner * FMath::Pow(Outer / Inner, (i + 1.0) / OuterRings);
-
+	LayRings();
 	bGroundDirty = true;
 	if (bRestart || bUsualRate)
 		Rate = SuggestedRate();
@@ -302,6 +302,62 @@ void AImpactScene::SetScenario(const impact::Scenario& NewScenario, bool bRestar
 	OnScenarioChanged.Broadcast();
 	if (!bEditing)
 		EndEdit();
+}
+
+void AImpactScene::LayRings()
+{
+	const impact::Summary& S = Simulation->summary();
+	// Fine, even rings across the crater, then logarithmic spacing, then even rings round to the antipode.
+	// The fluid simulation draws its own patch of ground, so there the rings start just inside its edge.
+	const double Hole = Fluid->IsRunning() ? FMath::Min(6 * Scenario.diameterM, 1.2 * impact::kEarthRadiusM) - 4.6 * FluidSpacing() : 0;
+	const double Inner = Hole > 0 ? Hole + 6 * FluidSpacing() : FMath::Max(S.craterDiameterM.best * 1.1, 100.0);
+	const double Outer = FMath::Max(Inner * 1.3, impact::kEarthRadiusM * 0.12);
+	RingM.resize(InnerRings + OuterRings + GlobeRings);
+	for (int32 i = 0; i < GlobeRings; ++i)
+		RingM[InnerRings + OuterRings + i] = FMath::Lerp(Outer, impact::kEarthRadiusM * UE_DOUBLE_PI, (i + 1.0) / GlobeRings);
+	for (int32 i = 0; i < InnerRings; ++i)
+		RingM[i] = FMath::Lerp(Hole, Inner, static_cast<double>(i) / (InnerRings - 1));
+	for (int32 i = 0; i < OuterRings; ++i)
+		RingM[InnerRings + i] = Inner * FMath::Pow(Outer / Inner, (i + 1.0) / OuterRings);
+	bGroundDirty = true;
+}
+
+void AImpactScene::SetFluid(bool bOn, double NewDetail)
+{
+	bFluid = bOn;
+	Detail = NewDetail;
+	RestartFluid();
+}
+
+bool AImpactScene::IsFluid() const { return Fluid->IsRunning(); }
+
+void AImpactScene::RestartFluid()
+{
+	const bool bWas = Fluid->IsRunning();
+	if (bFluid && impact::FluidRun::suits(Scenario))
+	{
+		Fluid->Start(Scenario, Detail);
+		// Begin a moment before contact, because the rest has yet to be worked out.
+		Time = FMath::Max(StartTime(), -4 * Scenario.diameterM / Scenario.speedMps);
+		bPlaying = true;
+		bAutoRate = true;
+	}
+	else
+		Fluid->Stop();
+	if (!Fluid->IsRunning())
+		bAutoRate = false;
+	if (bWas && !Fluid->IsRunning())
+		Rate = SuggestedRate();
+	LayRings();
+	SetTime(Time);
+}
+
+// The fluid simulation starts with the asteroid just touching the ground. The scene's clock starts when its middle
+// would reach ground level.
+double AImpactScene::FluidSeconds() const
+{
+	const double Lift = 0.5 * Scenario.diameterM + 0.5 * FluidSpacing();
+	return Time + Lift / (Scenario.speedMps * FMath::Sin(FMath::DegreesToRadians(Scenario.angleDeg)));
 }
 
 // The slowest speed that still shows the whole event in under a minute or so.
@@ -328,6 +384,8 @@ double AImpactScene::SurfaceContactTime() const
 
 double AImpactScene::EndTime() const
 {
+	if (Fluid->IsRunning())
+		return 3 * 3600; // most of the debris is back down by then
 	const impact::Summary& S = Simulation->summary();
 	const double Seen = FMath::Max(S.settledSeconds * 1.2, Simulation->blastArrival(ObserverM) * 1.1);
 	return FMath::Clamp(Seen, 60.0, 4 * 3600.0);
@@ -351,10 +409,10 @@ double AImpactScene::SuggestedDistance() const
 	const double Falling = Time < 0 ? 2.6 * FMath::Max(Frame.impactor.altitudeM, Frame.impactor.downrangeM * 0.7) : 0;
 	if (S.outcome == impact::Outcome::Airburst)
 		return FMath::Max(S.burstAltitudeM * 3.2, Falling);
-	const double Crater = FMath::Max(S.craterDiameterM.best * 2.4, 200.0);
+	const double Crater = Fluid->IsRunning() ? S.transientDiameterM.best * 3.4 : FMath::Max(S.craterDiameterM.best * 2.4, 200.0);
 	if (Time < 0)
 		return FMath::Max(Crater * 2, Falling);
-	return FMath::Max(Crater, FireballDrawnM(Frame) * 4 * Frame.fireballHeat);
+	return Fluid->IsRunning() ? Crater : FMath::Max(Crater, FireballDrawnM(Frame) * 4 * Frame.fireballHeat);
 }
 
 FVector AImpactScene::SuggestedTarget() const
@@ -374,9 +432,27 @@ double AImpactScene::FireballDrawnM(const impact::Frame& Frame) const
 void AImpactScene::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	bWaiting = false;
 	if (bPlaying)
 	{
-		SetTime(Time + DeltaSeconds * Rate);
+		if (bAutoRate && AutoRate > 0 && Rate != AutoRate)
+			bAutoRate = false; // somebody chose a speed
+		AutoRate = 0;
+		if (bAutoRate && Fluid->IsRunning())
+			Rate = AutoRate = FMath::Clamp(FMath::RoundToDouble(FluidSeconds() / 12), 10.0, 200.0);
+		double Next = Time + DeltaSeconds * Rate;
+		if (Fluid->IsRunning())
+		{
+			// Do not run ahead of the simulation.
+			const impact::FluidProgress Progress = Fluid->Progress();
+			const double Known = Progress.seconds - (FluidSeconds() - Time);
+			if (!Progress.finished && Next > Known)
+			{
+				bWaiting = true;
+				Next = FMath::Max(Time, Known);
+			}
+		}
+		SetTime(Next);
 		if (Time >= EndTime())
 			bPlaying = false;
 	}
@@ -398,7 +474,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	Sun->SetDynamicShadowDistanceMovableLight(FMath::Min(ViewM * 3, 2e6) * Cm);
 
 	const double Settled = Simulation->summary().settledSeconds;
-	const double Shown = FMath::Clamp(Time, 0.0, Settled);
+	const double Shown = Fluid->IsRunning() ? 0.0 : FMath::Clamp(Time, 0.0, Settled);
 	if (bGroundDirty || Shown != GroundTime)
 	{
 		GroundTime = Shown;
@@ -409,6 +485,8 @@ void AImpactScene::Tick(float DeltaSeconds)
 	UpdateCurtain();
 	UpdateSpheres(Frame, Eye, ViewM);
 	UpdateMaterials(Frame);
+	// Slightly behind first contact there is nothing to simulate, only undisturbed ground.
+	Fluid->Show(FluidSeconds(), Eye / Cm, bShowDebris, bShowSky && !bCutaway, bCutaway);
 }
 
 void AImpactScene::UpdateGround()
@@ -422,9 +500,17 @@ void AImpactScene::UpdateGround()
 		Before.push_back(FMath::Max(0.0, R - Step));
 		After.push_back(R + Step);
 	}
-	const std::vector<double> Heights = Simulation->groundProfile(RingM, GroundTime);
-	const std::vector<double> Low = Simulation->groundProfile(Before, GroundTime);
-	const std::vector<double> High = Simulation->groundProfile(After, GroundTime);
+	std::vector<double> Heights = Simulation->groundProfile(RingM, GroundTime);
+	std::vector<double> Low = Simulation->groundProfile(Before, GroundTime);
+	std::vector<double> High = Simulation->groundProfile(After, GroundTime);
+	if (Fluid->IsRunning())
+	{
+		// Level, and tucked just under the edge of the simulated patch where the two overlap.
+		Low.assign(Rows, 0.0);
+		High = Low;
+		for (int32 i = 0; i < Rows; ++i)
+			Heights[i] = -0.08 * FluidSpacing() * (1 - FMath::SmoothStep(RingM[0], RingM[0] + 3 * FluidSpacing(), RingM[i]));
+	}
 
 	static const TArray<FVector2D> Compass = [] {
 		TArray<FVector2D> Out;
@@ -476,7 +562,7 @@ void AImpactScene::UpdateTrail(const impact::Frame& Frame, const FVector& Eye, d
 
 void AImpactScene::UpdateCurtain()
 {
-	const std::vector<impact::Debris> Sheet = bShowDebris ? Simulation->debrisAt(Time) : std::vector<impact::Debris>();
+	const std::vector<impact::Debris> Sheet = bShowDebris && !Fluid->IsRunning() ? Simulation->debrisAt(Time) : std::vector<impact::Debris>();
 	Curtain->SetVisibility(Sheet.size() >= 2);
 	if (Sheet.size() < 2)
 		return;
@@ -512,10 +598,18 @@ void AImpactScene::UpdateSpheres(const impact::Frame& Frame, const FVector& Eye,
 	const double Lean = FMath::DegreesToRadians(Scenario.angleDeg);
 	if (Time > 0 && !bAirburst)
 		Head += FVector(FMath::Cos(Lean), 0, -FMath::Sin(Lean)) * S.finalSpeedMps * Time;
-	const double Hidden = Time < (bAirburst ? 0 : -SurfaceContactTime()) ? 1 : 0;
+	double Hidden = Time < (bAirburst ? 0 : -SurfaceContactTime()) ? 1 : 0;
+	double Width = P.widthM;
+	if (Fluid->IsRunning())
+	{
+		// The back of the asteroid flies on unchanged until the shock from the front arrives, so the cratered
+		// surface stays on for that long. It is drawn a little larger to cover the simulated ball inside it.
+		Hidden = FluidSeconds() < 0.6 * Scenario.diameterM / Scenario.speedMps ? 1 : 0;
+		Width = Scenario.diameterM * 1.12;
+	}
 	Rock->SetVisibility(Hidden > 0);
 	Rock->SetWorldLocationAndRotation(Head * Cm, FRotator(Time * 0.4, 35, 20));
-	Rock->SetWorldScale3D(FVector(P.widthM * 0.5 * Cm));
+	Rock->SetWorldScale3D(FVector(Width * 0.5 * Cm));
 	const double Heat = FMath::Pow(P.depositionJPerM / PeakDeposition, 0.35);
 	// A marker for bodies too small to see, as bright as the energy being released. The model does not
 	// calculate this for bodies of 1 km or more, so they get none.
@@ -524,7 +618,7 @@ void AImpactScene::UpdateSpheres(const impact::Frame& Frame, const FVector& Eye,
 	GlowMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(1, 0.62f, 0.3f) * static_cast<float>(2 + 14 * Heat));
 
 	// Eqs. 32-35: a 3000 K ball that fades as its heat is spent.
-	SetSphere(Fireball, FVector::ZeroVector, FVector(Frame.fireballHeat > 0 ? FireballDrawnM(Frame) : 0));
+	SetSphere(Fireball, FVector::ZeroVector, FVector(Frame.fireballHeat > 0 && !Fluid->IsRunning() ? FireballDrawnM(Frame) : 0));
 	const impact::Colour Hot = impact::glowColour(3000);
 	FireballMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(Hot.r, Hot.g, Hot.b) * static_cast<float>(1.6 * Frame.fireballHeat));
 
@@ -533,8 +627,19 @@ void AImpactScene::UpdateSpheres(const impact::Frame& Frame, const FVector& Eye,
 	double Reach = 2 * impact::kEarthRadiusM * FMath::Sin(Frame.blastRadiusM / impact::kEarthRadiusM / 2);
 	if (bAirburst)
 		Reach = Time > 0 ? S.burstAltitudeM * Time / Simulation->blastArrival(0) : 0;
-	SetSphere(Blast, FVector(0, 0, S.burstAltitudeM), FVector(bShowBlast ? Reach : 0));
+	SetSphere(Blast, FVector(0, 0, S.burstAltitudeM), FVector(bShowBlast && !Fluid->IsRunning() ? Reach : 0));
 	BlastMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.55f, 0.78f, 1) * static_cast<float>(2 * (Frame.shockCompression - 1) / 5));
+}
+
+// The furthest place where the simulated air blast has raised the pressure by 1 kPa.
+static double BlastFront(const impact::Air* Air, double Seconds)
+{
+	double Front = 0;
+	if (Air)
+		for (const impact::AirRing& Ring : Air->rings(Seconds))
+			if (FMath::Abs(Ring.overpressurePa) > 1000)
+				Front = Ring.distanceM;
+	return Front;
 }
 
 void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
@@ -552,6 +657,26 @@ void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
 	const impact::Colour Hot = impact::glowColour(Frame.meltTemperatureK);
 	GroundMaterial->SetVectorParameterValue(TEXT("Melt"), FLinearColor(Hot.r, Hot.g, Hot.b, Metres(S.transientDiameterM.best / 2 * Opening)));
 
+	if (Fluid->IsRunning())
+	{
+		// Everything the quick model would paint on the ground gives way to the simulation.
+		const double Front = bShowBlast ? BlastFront(Fluid->Air().get(), FluidSeconds()) : 0;
+		const FLinearColor Fronts(Metres(Front), Metres(Frame.seismicRadiusM), Metres(ObserverM), 0);
+		const FLinearColor Zones(0, 0, 0, bShowClouds && !bPicking ? 1.f : 0.f);
+		for (UMaterialInstanceDynamic* Material : {GroundMaterial.Get(), Fluid->SurfaceMaterial.Get()})
+		{
+			Material->SetVectorParameterValue(TEXT("Fronts"), Fronts);
+			Material->SetVectorParameterValue(TEXT("Zones"), Zones);
+			Material->SetVectorParameterValue(TEXT("Look"), FLinearColor(0, 0, 0, 0));
+			Material->SetVectorParameterValue(TEXT("Melt"), FLinearColor(0, 0, 0, 0));
+		}
+		Fluid->SurfaceMaterial->SetVectorParameterValue(TEXT("View"), FLinearColor(bCutaway ? 1.f : 0.f, FMath::Max(0.f, Metres(FluidSeconds())), 0, 0));
+		Fluid->SurfaceMaterial->SetVectorParameterValue(TEXT("East"), FLinearColor(ToEarth(FVector(1, 0, 0))));
+		Fluid->SurfaceMaterial->SetVectorParameterValue(TEXT("North"), FLinearColor(ToEarth(FVector(0, -1, 0))));
+		Fluid->SurfaceMaterial->SetVectorParameterValue(TEXT("Up"), FLinearColor(ToEarth(FVector(0, 0, 1))));
+		Fluid->SetSun(-Sun->GetForwardVector(), FluidSeconds());
+	}
+
 	// For looking up the map. The material takes the scene's +X, -Y and +Z, which it calls East, North and Up
 	// because that is what they are when the asteroid travels east.
 	GroundMaterial->SetVectorParameterValue(TEXT("East"), FLinearColor(ToEarth(FVector(1, 0, 0))));
@@ -566,8 +691,16 @@ FString AImpactScene::Export() const
 	const auto Save = [&Folder](const TCHAR* Name, const std::string& Text) {
 		return FFileHelper::SaveStringToFile(FString(UTF8_TO_TCHAR(Text.c_str())), *(Folder / Name), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 	};
-	const bool bSaved = Save(TEXT("summary.json"), impact::toJson(*Simulation, {ObserverM})) &&
+	const impact::Place Place{LatitudeDeg, LongitudeDeg, HeadingDeg};
+	const bool bSaved = Save(TEXT("summary.json"), impact::toJson(*Simulation, {ObserverM}, &Place)) &&
 						Save(TEXT("effects_by_distance.csv"), impact::effectsCsv(*Simulation, Distances)) &&
 						Save(TEXT("entry.csv"), impact::entryCsv(*Simulation));
+	if (bSaved && Fluid->IsRunning())
+	{
+		const std::shared_ptr<const impact::Air> Air = Fluid->Air();
+		Save(TEXT("fluid.json"), impact::fluidJson(Scenario, Fluid->Settings(), Fluid->Progress(), Air.get()));
+		if (Air)
+			Save(TEXT("air_and_sky.csv"), impact::airCsv(*Air, {1e6, 2e6, 3e6, 5e6, 7.5e6, 1e7, 1.5e7, 2e7}));
+	}
 	return bSaved ? Folder : FString();
 }

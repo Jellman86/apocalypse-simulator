@@ -6,6 +6,7 @@
 #include "ImpactScene.generated.h"
 
 class UDirectionalLightComponent;
+class UImpactFluid;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
 class USkyLightComponent;
@@ -38,6 +39,16 @@ public:
 	void EndEdit();
 	bool IsEditing() const { return bEditing; }
 
+	// Large impacts are worked out by the fluid simulation in the background and drawn from it. It restarts when
+	// the scenario changes, but not while a slider is still being dragged.
+	void SetFluid(bool bOn, double Detail);
+	bool IsFluid() const; // on, and the scenario suits it
+	bool WantsFluid() const { return bFluid; }
+	double FluidDetail() const { return Detail; } // particles across the asteroid
+	const UImpactFluid* GetFluid() const { return Fluid; }
+	bool IsWaiting() const { return bWaiting; } // playback has caught up with the simulation
+	double FluidSeconds() const; // since first contact, at the moment shown
+
 	void SetTime(double Seconds);
 	double GetTime() const { return Time; }
 	double StartTime() const;
@@ -50,6 +61,7 @@ public:
 
 	bool bPlaying = true;
 	double Rate = 1.0;
+	bool bAutoRate = false; // speeds up as events slow down, until a speed is chosen
 	double ObserverM = 50000.0;
 	void SetObserver(double Metres); // also keeps the time inside the timeline, whose end depends on it
 
@@ -74,6 +86,8 @@ public:
 	bool bShowBlast = true;
 	bool bShowDamage = true;
 	bool bShowClouds = true;
+	bool bCutaway = false; // see the shock wave inside the rock
+	bool bShowSky = true;
 
 	void LoadPreset(const impact::Preset& Preset);
 
@@ -97,6 +111,15 @@ private:
 	double GroundTime = -1.0;
 	bool bGroundDirty = true;
 	double PeakDeposition = 1.0;
+	void RestartFluid();
+	void LayRings();
+	double FluidSpacing() const { return Scenario.diameterM / Detail; }
+
+	bool bFluid = true;
+	double Detail = 7;
+	bool bWaiting = false;
+	double AutoRate = 0;
+
 	bool bEditing = false;
 	bool bEdited = false;
 
@@ -104,6 +127,7 @@ private:
 	double SurfaceContactTime() const; // when the front of the asteroid touches the ground
 	TArray<FVector> GroundPoints, GroundNormals;
 
+	UPROPERTY() TObjectPtr<UImpactFluid> Fluid;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Ground;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Trail;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Curtain;

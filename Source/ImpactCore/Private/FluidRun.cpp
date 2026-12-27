@@ -13,6 +13,10 @@ namespace
 constexpr double kPiR = 3.14159265358979323846;
 constexpr double kReach = 2.4; // of the smoothing used for the surface, in particle spacings
 constexpr float kPressureScale = 1e12f;
+// Rock this hot boils off the surface when nothing presses on it, and clouds of it condensing hide anything
+// hotter underneath.
+constexpr float kHottestSeenK = static_cast<float>(kRockVapourK);
+constexpr float kHeatCapacity = 1200; // as in Fluid.cpp
 
 struct Point
 {
@@ -68,7 +72,8 @@ struct FluidRun::Snapshot
     double seconds = 0;
     double box = 1; // half its width
     std::vector<std::uint16_t> place; // three per particle, by id; all zero = gone
-    std::vector<std::uint16_t> temperature, pressure;
+    std::vector<std::uint16_t> temperature; // K, with the heat held by vapour counted as if it warmed the rock instead
+    std::vector<std::uint16_t> pressure;
     std::vector<std::uint8_t> volume; // relative to undisturbed, 64 steps per doubling, 64 = unchanged
     struct Far
     {
@@ -139,6 +144,7 @@ void FluidRun::work()
     // Moments worth keeping get further apart as things slow down.
     const double shortest = 0.12 * m_scenario.diameterM / m_scenario.speedMps;
     double nextRecord = shortest, nextAir = 0.15 * m_opening, widest = 0;
+    std::vector<Landing> nearby;
     while (!m_cancel && sim.time() < m_until)
     {
         sim.step();
@@ -168,8 +174,21 @@ void FluidRun::work()
         {
             nextAir = sim.time() * 1.8;
             AirSettings settings;
-            settings.patchRadiusM = sim.patchRadius();
-            auto air = std::make_shared<const Air>(sim.landings(true), sim.pistons(), 4 * 3600.0, settings);
+            // Debris that comes down within the patch lights the sky there too. What was in flight when the most
+            // was up stands for all of it: the rest leaves too slowly to heat the air much.
+            const double inner = 0.55 * widest;
+            std::vector<Landing> within = sim.landingsWithin(inner), all = sim.landings(true);
+            const auto energy = [](const std::vector<Landing> &some) {
+                double sum = 0;
+                for (const Landing &l : some)
+                    sum += l.energyJ;
+                return sum;
+            };
+            if (energy(within) > energy(nearby))
+                nearby = std::move(within);
+            all.insert(all.end(), nearby.begin(), nearby.end());
+            settings.patchRadiusM = inner;
+            auto air = std::make_shared<const Air>(all, sim.pistons(), 4 * 3600.0, settings);
             const std::lock_guard<std::mutex> hold(m_lock);
             m_air = std::move(air);
         }
@@ -202,7 +221,7 @@ void FluidRun::record(const Fluid &sim)
         }
         else
             s->far.push_back({p.id, {p.x, p.y, p.z}});
-        s->temperature[p.id] = static_cast<std::uint16_t>(std::clamp(p.temperatureK, 0.f, 65535.f));
+        s->temperature[p.id] = static_cast<std::uint16_t>(std::clamp(p.temperatureK + p.boiledJKg / kHeatCapacity, 0.f, 65535.f));
         const float shock = std::max(0.f, p.pressure - first.pressure);
         s->pressure[p.id] = static_cast<std::uint16_t>(65535 * std::sqrt(std::min(1.f, shock / kPressureScale)));
         s->volume[p.id] = static_cast<std::uint8_t>(std::clamp(64 + 64 * std::log2(first.density / p.density), 1.f, 255.f));
@@ -221,7 +240,7 @@ void FluidRun::record(const Fluid &sim)
     m_progress.vaporisedKg = std::max(m_progress.vaporisedKg, vaporised);
 }
 
-double FluidRun::mesh(double seconds, FluidMesh &out, int threads, double detail) const
+double FluidRun::mesh(double seconds, FluidMesh &out, int threads, const FluidLook &look) const
 {
     out.vertices.clear();
     out.triangles.clear();
@@ -254,6 +273,18 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, double detail
     const double wideA = s[2]->seconds - s[0]->seconds, wideB = s[3]->seconds - s[1]->seconds;
     const float slopeA = wideA > 0 ? static_cast<float>(span / wideA) : 0.f, slopeB = wideB > 0 ? static_cast<float>(span / wideB) : 0.f;
 
+    // For a cutaway, the ground that lay on the near side goes, apart from the outermost layers, which make a
+    // bowl to look into. Flying rock and the asteroid stay.
+    const double floorDepth = m_settings.depth * m_scenario.diameterM;
+    const auto gone = [&](size_t i) {
+        const FluidParticle &p = m_start[i];
+        if (!look.cutaway || p.y <= 0 || p.rock == Rock::Asteroid)
+            return false;
+        const Point o{p.x, p.y, p.z};
+        const double along = kEarthRadiusM * std::atan2(std::hypot(p.x, p.y), p.z + kEarthRadiusM);
+        return along < patch - 5 * dx && heightAbove(o) > -std::min(floorDepth, 0.45 * kEarthRadiusM) + 5 * dx;
+    };
+
     // Where everything is. Rock that has been removed by either end of the interval is left out.
     const size_t total = m_start.size();
     std::vector<Point> at(total);
@@ -261,7 +292,7 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, double detail
     parallel(threads, static_cast<int>(total), [&](int first, int last) {
         for (size_t i = static_cast<size_t>(first); i < static_cast<size_t>(last); ++i)
         {
-            here[i] = s[1]->has(i) && s[2]->has(i) && (seconds >= 0 || m_start[i].rock != Rock::Asteroid);
+            here[i] = !gone(i) && s[1]->has(i) && s[2]->has(i) && (seconds >= 0 || m_start[i].rock != Rock::Asteroid);
             if (!here[i])
                 continue;
             const Point b = s[1]->at(i), c = s[2]->at(i), a = s[0]->has(i) ? s[0]->at(i) : b, d = s[3]->has(i) ? s[3]->at(i) : c;
@@ -340,7 +371,7 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, double detail
     erode(inside, buried); // particles here only reach solid cells
 
     // How much of the space around each grid point is rock: 1 deep inside, 1/2 at a flat surface.
-    const float s1 = static_cast<float>(detail * dx);
+    const float s1 = static_cast<float>(look.detail * dx);
     const int gx = static_cast<int>(static_cast<float>(nx) * reach / s1), gz = static_cast<int>(static_cast<float>(nz) * reach / s1);
     std::vector<float> field(static_cast<size_t>(gx) * static_cast<size_t>(gx) * static_cast<size_t>(gz), 0.f);
     const auto node = [&](int x, int y, int z) { return (static_cast<size_t>(z) * static_cast<size_t>(gx) + static_cast<size_t>(y)) * static_cast<size_t>(gx) + static_cast<size_t>(x); };
@@ -401,7 +432,6 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, double detail
     const double rim = patch - 3.2 * dx;
     std::vector<int> vertexAt(field.size(), -1);
     const auto position = [&](float x, float y, float z) { return Point{x0 + x * s1, x0 + y * s1, floorZ + z * s1}; };
-    const double floorDepth = m_settings.depth * m_scenario.diameterM;
     for (int z = 0; z + 1 < gz; ++z)
         for (int y = 0; y + 1 < gx; ++y)
             for (int x = 0; x + 1 < gx; ++x)
@@ -432,7 +462,7 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, double detail
                 const float n = static_cast<float>(cuts);
                 const Point p = position(static_cast<float>(x) + sx / n, static_cast<float>(y) + sy / n, static_cast<float>(z) + sz / n);
                 const double height = heightAbove(p), along = kEarthRadiusM * std::atan2(std::hypot(p.x, p.y), p.z + kEarthRadiusM);
-                if (height < 2 * dx && (along > rim || height < -floorDepth + 3 * dx))
+                if (height < 2 * dx && (along > rim || height < -std::min(floorDepth, 0.45 * kEarthRadiusM) + 3.5 * dx))
                     continue;
                 vertexAt[node(x, y, z)] = static_cast<int>(out.vertices.size());
                 FluidMesh::Vertex w{};
@@ -498,9 +528,9 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, double detail
             v.fromX = static_cast<float>(fromX / sum), v.fromY = static_cast<float>(fromY / sum);
             v.depth = static_cast<float>(depth / sum);
             // Undisturbed ground is cold on top however hot it is a layer down. Rock dug up from below brings
-            // its own heat with it.
-            const double dugUp = std::clamp(v.depth - 1.0, 0.0, 1.0);
-            v.temperatureK = static_cast<float>(288 + std::max(0.0, heating / sum) + dugUp * std::max(0.0, rest / sum - 288));
+            // its own heat with it. A cutaway leaves that out, so that what the impact heated stands out.
+            const double dugUp = look.cutaway ? 0.0 : std::clamp(v.depth - 1.0, 0.0, 1.0);
+            v.temperatureK = std::min(kHottestSeenK, static_cast<float>(288 + std::max(0.0, heating / sum) + dugUp * std::max(0.0, rest / sum - 288)));
             const double share = shock / sum / 65535;
             v.shockPa = static_cast<float>(share * share * kPressureScale);
             const double length = std::sqrt(gxs * gxs + gys * gys + gzs * gzs) + 1e-30;
@@ -512,7 +542,7 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, double detail
     const float ball = static_cast<float>(dx * std::cbrt(3 / (4 * kPiR)));
     const auto addLump = [&](size_t i, const Point &p, const Point &b, const Point &c) {
         const float perSecond = span > 0 ? static_cast<float>(1 / span) : 0.f;
-        out.lumps.push_back({p.x, p.y, p.z, (c.x - b.x) * perSecond, (c.y - b.y) * perSecond, (c.z - b.z) * perSecond, ball * std::cbrt(volumeOf(i)), 0, temperatureOf(i)});
+        out.lumps.push_back({p.x, p.y, p.z, (c.x - b.x) * perSecond, (c.y - b.y) * perSecond, (c.z - b.z) * perSecond, ball * std::cbrt(volumeOf(i)), 0, temperatureOf(i), static_cast<std::uint32_t>(i)});
     };
     for (size_t i = 0; i < total; ++i)
     {

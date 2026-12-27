@@ -34,7 +34,6 @@ constexpr double kRockDensity = 2700.0; // of spherules and of the lumps [T16]
 constexpr double kRockHeat = 1100.0;    // J/kg/K, granite and basalt near 800 K [R95]
 constexpr double kWidestM = 3000e3;     // our limit on spreading, so that a stray lump cannot blanket the globe
 constexpr double kAirAbsorbs = 0.5;     // of the heat radiation on its way down [G09]
-constexpr double kRockVapourK = 2300.0; // clouds of condensing rock hide anything hotter [S01]
 
 double fourth(double x)
 {

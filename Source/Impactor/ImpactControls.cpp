@@ -1,5 +1,6 @@
 #include "ImpactControls.h"
 
+#include "ImpactFluid.h"
 #include "ImpactMode.h"
 #include "ImpactScene.h"
 
@@ -74,6 +75,8 @@ void FImpactControls::Tick()
 	const double Time = Scene().GetTime();
 	if (TimeProblem.IsEmpty() && (Time > Scene().EndTime() || Time < Scene().StartTime()))
 		TimeProblem = FString::Printf(TEXT("%g s is outside %g to %g s, at step %d. "), Time, Scene().StartTime(), Scene().EndTime(), Next);
+	if (Scene().IsFluid() && Scene().bPlaying && Scene().FluidSeconds() > 0 && !Scene().GetFluid()->Progress().finished)
+		FluidLead = FMath::Max(FluidLead, Scene().FluidSeconds() - Scene().GetFluid()->Progress().seconds);
 	LowestEyeM = FMath::Min(LowestEyeM, (Rig().GetActorLocation() / 100 + FVector(0, 0, impact::kEarthRadiusM)).Size() - impact::kEarthRadiusM);
 
 	if (Clock < ResumeAt || WaitFrames-- > 0)
@@ -96,6 +99,19 @@ void FImpactControls::Do(TFunction<void()> Action) { Steps.Add(MoveTemp(Action))
 void FImpactControls::Wait(double Seconds)
 {
 	Do([this, Seconds] { ResumeAt = Mode.GetWorld()->GetRealTimeSeconds() + Seconds; });
+}
+
+void FImpactControls::Until(double Seconds, TFunction<bool()> Ready)
+{
+	Do([this, Seconds, Ready] {
+		const double Clock = Mode.GetWorld()->GetRealTimeSeconds();
+		if (Deadline == 0)
+			Deadline = Clock + Seconds;
+		if (Ready() || Clock > Deadline)
+			Deadline = 0;
+		else
+			--Next; // look again in a few frames
+	});
 }
 
 void FImpactControls::Check(const FString& Name, TFunction<FString()> Problem)
@@ -342,7 +358,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("playback"), &FImpactControls::PlanPresetsAndPlayback}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("picking"), &FImpactControls::PlanPicking}, {TEXT("closeup"), &FImpactControls::PlanCloseUp},
-		{TEXT("export"), &FImpactControls::PlanExport},
+		{TEXT("export"), &FImpactControls::PlanExport}, {TEXT("fluid"), &FImpactControls::PlanFluid},
 	};
 	FString Only;
 	FParse::Value(FCommandLine::Get(), TEXT("-ControlsOnly="), Only);
@@ -350,7 +366,12 @@ void FImpactControls::Plan()
 	Wait(1);
 	for (const auto& Part : Parts)
 		if (Only.IsEmpty() || Only.Contains(Part.Key))
+		{
+			// Only the presets and the fluid's own section run the simulation. The rest would each start it and wait.
+			const bool bFluid = Part.Value == &FImpactControls::PlanFluid || Part.Value == &FImpactControls::PlanPresetsAndPlayback;
+			Do([this, bFluid] { Scene().SetFluid(bFluid, 5); });
 			(this->*Part.Value)();
+		}
 	const int32 Planned = Steps.Num();
 	Check(TEXT("The run has something to do"), [Planned] { return True(TEXT("Known section"), Planned > 3); });
 	Check(TEXT("The time never left the timeline"), [this] { return TimeProblem; });
@@ -710,6 +731,7 @@ void FImpactControls::PlanCloseUp()
 void FImpactControls::PlanExport()
 {
 	Click(TEXT("Tunguska 1908"));
+	Do([this] { Scene().HeadingDeg = 283; });
 	Do([this] { OldExports = ExportFolders(); });
 	Click(TEXT("Export data"));
 	Shot(TEXT("export"));
@@ -726,7 +748,100 @@ void FImpactControls::PlanExport()
 				FFileHelper::LoadFileToString(Summary, *(Folder / Name));
 			IFileManager::Get().Delete(*(Folder / Name));
 		}
-		Problem += True(TEXT("The summary is this scenario"), Summary.Contains(TEXT("airburst")) && Summary.Contains(TEXT("15000")));
+		Problem += True(TEXT("The summary is this scenario"), Summary.Contains(TEXT("airburst")) && Summary.Contains(TEXT("15000")) && Summary.Contains(TEXT("\"heading_deg\": 283")));
+		// Only removed when empty, so nothing else can go with it.
+		IFileManager::Get().DeleteDirectory(*Folder, false, false);
+		if (OldExports.IsEmpty())
+			IFileManager::Get().DeleteDirectory(*ExportRoot(), false, false);
+		return Problem;
+	});
+}
+
+void FImpactControls::PlanFluid()
+{
+	const auto Fluid = [this]() -> const UImpactFluid& { return *Scene().GetFluid(); };
+	const auto Shown = [this](const TCHAR* Label) { return Text(Label).IsValid(); };
+	const auto Simulated = [Fluid] { return Fluid().Progress().seconds; };
+
+	Click(TEXT("500 km giant"));
+	Click(TEXT("Draft"));
+	Do([this] { FluidLead = -1e30; });
+	Check(TEXT("Draft runs the giant with 5 particles across, from just before contact"), [this, Fluid] {
+		return True(TEXT("Running"), Scene().IsFluid()) + Same(TEXT("Particle spacing"), Fluid().Settings().cellsAcross, 5) + True(TEXT("Playing"), Scene().bPlaying) +
+			True(TEXT("Before contact"), Scene().FluidSeconds() < 0 && Scene().FluidSeconds() > -200);
+	});
+	Check(TEXT("Its results take the place of the formulas"), [Shown] {
+		return True(TEXT("Thrown out is shown"), Shown(TEXT("Thrown out"))) + True(TEXT("Depth is hidden"), !Shown(TEXT("Depth"))) + True(TEXT("Windows break is hidden"), !Shown(TEXT("Windows break"))) +
+			True(TEXT("The pressure chart is hidden"), !Shown(TEXT("Blast pressure by distance")));
+	});
+	Until(60, [Simulated] { return Simulated() > 40; });
+	Until(20, [this, Fluid] { return Scene().FluidSeconds() > 5 && Fluid().HasPicture(); });
+	Check(TEXT("The impact is drawn while the rest is still being worked out"), [this, Fluid] {
+		return True(TEXT("Picture"), Fluid().HasPicture()) + True(TEXT("After contact"), Scene().FluidSeconds() > 5) + True(TEXT("Not finished"), !Fluid().Progress().finished);
+	});
+
+	// Where it happens does not matter to the rock, so the run goes on.
+	Do([this, Simulated] { Saved = Simulated(); });
+	Drag(TEXT("Longitude"), 0.2);
+	Click(TEXT("Restart"));
+	Check(TEXT("Moving the impact or starting over keeps the simulation"), [this, Simulated] { return True(TEXT("Went on"), Simulated() >= Saved) + True(TEXT("Shown from the start"), Scene().FluidSeconds() < 0); });
+
+	Drag(TEXT("Speed"), 0.7, false);
+	Check(TEXT("The formulas take over while a slider is dragged, so that the view follows it"), [this, Shown] {
+		return True(TEXT("Stopped"), !Scene().IsFluid()) + True(TEXT("Depth is shown"), Shown(TEXT("Depth"))) + True(TEXT("Faster now"), Now().speedMps > 25000);
+	});
+	Do([this] { Button(false); });
+	Check(TEXT("Letting the slider go simulates the new speed"), [this, Simulated] { return True(TEXT("Running"), Scene().IsFluid()) + True(TEXT("From the start"), Simulated() < 100 && Scene().FluidSeconds() < 0); });
+	Enter(TEXT("Diameter"), TEXT("200 km"));
+	Until(20, [Fluid] { return Fluid().Progress().spacingM > 0; });
+	Check(TEXT("A typed diameter does too"), [Fluid] { return Same(TEXT("Particle spacing"), Fluid().Progress().spacingM, 40000, 1); });
+	Enter(TEXT("Diameter"), TEXT("29 km"));
+	Check(TEXT("Below 30 km the formulas take over"), [this, Shown] { return True(TEXT("Stopped"), !Scene().IsFluid()) + True(TEXT("Depth is shown"), Shown(TEXT("Depth"))) + True(TEXT("Still wanted"), Scene().WantsFluid()); });
+	Enter(TEXT("Diameter"), TEXT("150 km"));
+	Enter(TEXT("Water depth"), TEXT("4 km"));
+	Check(TEXT("Back above 30 km it runs again, in an ocean too"), [this] { return True(TEXT("Running"), Scene().IsFluid()); });
+	Click(TEXT("Off"));
+	Check(TEXT("Off"), [this, Shown] { return True(TEXT("Stopped"), !Scene().IsFluid() && !Scene().WantsFluid()) + True(TEXT("Depth is shown"), Shown(TEXT("Depth"))); });
+	Click(TEXT("Fine"));
+	Check(TEXT("Fine"), [this, Fluid] { return True(TEXT("Running"), Scene().IsFluid()) + Same(TEXT("Particles across"), Fluid().Settings().cellsAcross, 10); });
+	Click(TEXT("Normal"));
+	Check(TEXT("Normal"), [this, Fluid] { return True(TEXT("Running"), Scene().IsFluid()) + Same(TEXT("Particles across"), Fluid().Settings().cellsAcross, 7); });
+	Click(TEXT("Draft"));
+
+	Click(TEXT("Cutaway"));
+	Click(TEXT("Glowing sky"));
+	Check(TEXT("Cutaway and Glowing sky buttons"), [this] { return True(TEXT("Cut open"), Scene().bCutaway) + True(TEXT("Sky hidden"), !Scene().bShowSky); });
+	Click(TEXT("Cutaway"));
+	Click(TEXT("Glowing sky"));
+
+	Until(240, [Fluid] { return Fluid().Progress().finished; });
+	Check(TEXT("The simulation finishes and keeps its energy"), [Fluid] {
+		const impact::FluidProgress P = Fluid().Progress();
+		UE_LOG(LogTemp, Display, TEXT("CHECK    %d particles in %.0f s, crater %.0f km, energy off by %.3f%%"), static_cast<int32>(P.particles), P.workSeconds, P.widestCavityM / 1000, 100 * P.energyDrift);
+		return True(TEXT("Finished"), P.finished) + True(TEXT("Energy within 2%"), FMath::Abs(P.energyDrift) < 0.02) + True(TEXT("Crater wider than the asteroid"), P.widestCavityM > 300000);
+	});
+	Check(TEXT("Playback never ran ahead of the simulation"), [this] { return FluidLead < 0.5 ? FString() : FString::Printf(TEXT("%g s ahead"), FluidLead); });
+	Drag(TEXT("Timeline"), 1);
+	Until(10, [Fluid] { return Fluid().IsPictureCurrent(); });
+	Check(TEXT("The timeline runs to three hours after"), [this, Fluid] { return Same(TEXT("Time"), Scene().GetTime(), 10800, 1) + True(TEXT("Drawn"), Fluid().IsPictureCurrent()); });
+	Shot(TEXT("fluid_end"));
+
+	Do([this] { OldExports = ExportFolders(); });
+	Click(TEXT("Export data"));
+	Check(TEXT("Export data adds the simulation's own files"), [this] {
+		TArray<FString> New = ExportFolders().FilterByPredicate([this](const FString& Folder) { return !OldExports.Contains(Folder); });
+		if (New.Num() != 1)
+			return FString::Printf(TEXT("%d new folders"), New.Num());
+		const FString Folder = ExportRoot() / New[0];
+		FString Problem, Text;
+		for (const TCHAR* Name : {TEXT("fluid.json"), TEXT("air_and_sky.csv"), TEXT("summary.json"), TEXT("effects_by_distance.csv"), TEXT("entry.csv")})
+		{
+			FString Held;
+			Problem += True(Name, FFileHelper::LoadFileToString(Held, *(Folder / Name)) && Held.Len() > 100);
+			Text += Held;
+			IFileManager::Get().Delete(*(Folder / Name));
+		}
+		Problem += True(TEXT("It is this scenario"), Text.Contains(TEXT("150000")));
 		// Only removed when empty, so nothing else can go with it.
 		IFileManager::Get().DeleteDirectory(*Folder, false, false);
 		if (OldExports.IsEmpty())

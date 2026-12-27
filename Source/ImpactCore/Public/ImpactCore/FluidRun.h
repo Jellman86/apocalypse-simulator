@@ -21,7 +21,7 @@ struct FluidMesh
         float nx, ny, nz;
         float fromX, fromY;    // where this rock lay before the impact, as a direction from Earth's centre
         float depth;           // how deep it lay then, in particle spacings; about 0.6 at an undisturbed surface
-        float temperatureK;    // of the surface
+        float temperatureK;    // of the surface as seen from outside
         float shockPa;         // pressure above the weight of the rock overhead
     };
     std::vector<Vertex> vertices;
@@ -34,7 +34,8 @@ struct FluidMesh
         float vx, vy, vz;
         float radiusM; // of a ball with the same volume
         float spreadM; // half the gap to its neighbours: how far its fragments have spread by now
-        float temperatureK;
+        float temperatureK; // inside, for cloudSkinTemperature()
+        std::uint32_t id;   // stays the same through the run
     };
     std::vector<Lump> lumps;
 };
@@ -58,6 +59,12 @@ struct FluidProgress
     double workSeconds = 0.0; // real time spent
 };
 
+struct FluidLook
+{
+    double detail = 0.8;  // size of a mesh cell in particles
+    bool cutaway = false; // take away the ground on the +y side, to see into the rock behind it
+};
+
 class IMPACTCORE_API FluidRun
 {
   public:
@@ -77,9 +84,8 @@ class IMPACTCORE_API FluidRun
 
     // The rock at any time already simulated; later times give the latest one. Once the run has finished, spray
     // keeps following its orbit after the end. Negative times show the ground before the asteroid arrives. Takes
-    // tens of milliseconds, so call it from a worker thread. Returns the time shown. `detail` is the size of a
-    // mesh cell in particles.
-    double mesh(double seconds, FluidMesh &out, int threads, double detail = 0.8) const;
+    // tens of milliseconds, so call it from a worker thread. Returns the time shown.
+    double mesh(double seconds, FluidMesh &out, int threads, const FluidLook &look = {}) const;
 
   private:
     struct Snapshot;

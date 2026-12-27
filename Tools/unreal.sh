@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Build, generate materials, render the test moments, or test the controls.
-# Usage: Tools/unreal.sh build|materials|shots|controls [sections]
-# Sections of controls, joined with +: playback sliders typing timeline picking closeup export. All of them by default.
+# Usage: Tools/unreal.sh build|materials|shots [preset]|controls [sections]
+# Sections of controls, joined with +: playback sliders typing timeline picking closeup export fluid. All of them by default.
 set -u
 cd "${0:A:h}/.."
 engine="${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}/Engine"
@@ -20,7 +20,7 @@ case "$1" in
     ;;
   shots)
     "$engine/Binaries/Mac/UnrealEditor" "$PWD/Impactor.uproject" -game -RenderOffscreen -ForceRes -ResX=1600 -ResY=1000 \
-      -nosound -unattended -NoSplash -NoLoadingScreen -ImpactShots -ExecCmds="t.MaxFPS 0" -stdout -FullStdOutLogOutput > "$log" 2>&1
+      -nosound -unattended -NoSplash -NoLoadingScreen -ImpactShots ${2:+"-ShotsOnly=$2"} -ExecCmds="t.MaxFPS 0" -stdout -FullStdOutLogOutput > "$log" 2>&1
     code=$?
     grep -oE 'SHOT .*' "$log" | sort -u
     ;;
