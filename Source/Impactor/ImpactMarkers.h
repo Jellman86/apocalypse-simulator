@@ -7,7 +7,7 @@
 class AImpactController;
 class AImpactScene;
 
-// Drawn over the picture: names of towns, ground zero with an arrow along the asteroid's path, the observer, and the
+// Drawn over the picture: names of towns, rings for how far each effect reaches, ground zero with an arrow along the asteroid's path, the observer, and the
 // place under the cursor while one is being picked.
 class SPlaceMarkers : public SLeafWidget
 {
@@ -27,6 +27,8 @@ public:
 private:
 	struct FCanvas;
 	void DrawTowns(const FCanvas& Canvas) const;
+	void DrawRings(const FCanvas& Canvas) const;
+	void DrawRingNames(const FCanvas& Canvas) const;
 	void DrawGroundZero(const FCanvas& Canvas) const;
 	void DrawWayIn(const FCanvas& Canvas) const;
 	void DrawObserver(const FCanvas& Canvas) const;
@@ -36,4 +38,5 @@ private:
 	TAttribute<bool> ShowGroundZero, ShowObserver;
 	FSlateBrush LabelBrush, DotBrush;
 	TArray<TWeakPtr<SWidget>> Above;
+	TArray<FBox2D> Cards(const FGeometry& Geometry) const; // where those are
 };

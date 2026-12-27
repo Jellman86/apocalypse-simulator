@@ -117,6 +117,9 @@ int32 SPlaceMarkers::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 	Player->GetPlayerViewPoint(Eye, Look);
 	const FVector2D Size = Geometry.GetLocalSize();
 	const FCanvas Canvas{*Source, *Player, *Rig, Geometry, Out, Layer + 3, *this, Size, Size / FVector2D(Width, Height), Lens.ComputeViewProjectionMatrix(), Lens.GetConstrainedViewRect(), Eye / 100 - Centre, {}};
+	const bool bRings = Source->bShowRings && (Rig->IsMap() || Rig->IsPlanet());
+	if (bRings)
+		DrawRings(Canvas);
 	if (ShowGroundZero.Get(false))
 		DrawGroundZero(Canvas);
 	if (ShowObserver.Get(false) || Rig->IsAtHome())
@@ -124,11 +127,127 @@ int32 SPlaceMarkers::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 	if (Source->GetSetup() == AImpactScene::ESetup::Path || (Source->GetSetup() == AImpactScene::ESetup::None && Source->GetTime() < 0 && !Rig->IsAtHome()))
 		DrawWayIn(Canvas);
 	DrawCursor(Canvas);
+	if (bRings)
+		DrawRingNames(Canvas);
 	const int32 Top = Canvas.Layer;
 	Canvas.Layer = Layer; // underneath, and out of the way of the rest
 	if (Source->bShowPlaces && !Rig->IsAtHome())
 		DrawTowns(Canvas);
 	return Top;
+}
+
+TArray<FBox2D> SPlaceMarkers::Cards(const FGeometry& Geometry) const
+{
+	TArray<FBox2D> Boxes;
+	for (const TWeakPtr<SWidget>& Weak : Above)
+		if (const TSharedPtr<SWidget> Card = Weak.Pin(); Card && Card->GetVisibility().IsVisible())
+		{
+			const FGeometry& Shape = Card->GetTickSpaceGeometry();
+			Boxes.Add(FBox2D(FVector2D(Geometry.AbsoluteToLocal(Shape.LocalToAbsolute(FVector2D::ZeroVector))), FVector2D(Geometry.AbsoluteToLocal(Shape.LocalToAbsolute(Shape.GetLocalSize())))));
+		}
+	return Boxes;
+}
+
+// A point on the ground this far from ground zero. Turn 0 is the way the asteroid travels, and it grows to the right.
+static FVector Around(double DistanceM, double Turn)
+{
+	const double Angle = DistanceM / R;
+	return FVector(FMath::Sin(Angle) * FMath::Cos(Turn), FMath::Sin(Angle) * FMath::Sin(Turn), FMath::Cos(Angle));
+}
+
+// How far each effect reaches in the end.
+void SPlaceMarkers::DrawRings(const FCanvas& Canvas) const
+{
+	const AImpactScene& S = Canvas.Scene;
+	const FBox2D Screen(FVector2D::ZeroVector, Canvas.Size);
+	for (const impact::Zone& Zone : S.Zones())
+	{
+		if (!S.IsRingOn(Zone))
+			continue;
+		constexpr int32 Steps = 360;
+		TArray<FVector2D> Points;
+		const auto Finish = [&] {
+			if (Points.Num() > 1)
+				Canvas.Line(Points, RingColour(Zone.kind));
+			Points.Reset();
+		};
+		for (int32 i = 0; i <= Steps; ++i)
+		{
+			FVector2D At;
+			if (!Canvas.OnGround(Around(Zone.radiusM, UE_DOUBLE_TWO_PI * (i % Steps) / Steps), At))
+			{
+				Finish(); // over the horizon
+				continue;
+			}
+			// Only the stretches that cross the screen, because the rest can be very far off it.
+			if (Points.Num() > 0 && !FBox2D(FVector2D::Min(Points.Last(), At), FVector2D::Max(Points.Last(), At)).Intersect(Screen))
+				Finish();
+			Points.Add(At);
+		}
+		Finish();
+	}
+	Canvas.Layer += 2;
+}
+
+// Each at the top of its ring, or at the nearest place around it with room. On the map the waves on their way have a
+// name too, which moves with them.
+void SPlaceMarkers::DrawRingNames(const FCanvas& Canvas) const
+{
+	const AImpactScene& S = Canvas.Scene;
+	FVector2D Middle;
+	if (!Canvas.Project(FVector(0, 0, R), Middle))
+		return;
+	TArray<FBox2D> Full = Canvas.Taken;
+	Full.Append(Cards(Canvas.Geometry));
+	const FBox2D Screen(FVector2D(4, 4), Canvas.Size - 4);
+	const FSlateFontInfo Used = Font(9);
+	const auto Name = [&](double RadiusM, const FString& Text, const FLinearColor& Colour) {
+		constexpr int32 Steps = 72;
+		struct FSpot
+		{
+			FVector2D At;
+			double Off; // from straight up, in turns
+		};
+		TArray<FSpot> Spots;
+		double Widest = 0;
+		for (int32 i = 0; i < Steps; ++i)
+		{
+			FVector2D At;
+			if (!Canvas.OnGround(Around(RadiusM, UE_DOUBLE_TWO_PI * i / Steps), At))
+				continue;
+			const FVector2D Way = At - Middle;
+			Widest = FMath::Max(Widest, Way.Size());
+			Spots.Add({At, FMath::Abs(FMath::Atan2(Way.X, -Way.Y))});
+		}
+		if (Widest < 12)
+			return; // too small to see
+		Spots.Sort([](const FSpot& A, const FSpot& B) { return A.Off < B.Off; });
+		const FVector2D Words = Canvas.Measure(Text, Used), Size = Words + FVector2D(20, 6);
+		for (const FSpot& Spot : Spots)
+		{
+			const FBox2D Box(Spot.At - Size / 2, Spot.At + Size / 2);
+			if (!Screen.IsInside(Box) || Full.ContainsByPredicate([&Box](const FBox2D& Other) { return Other.Intersect(Box); }))
+				continue;
+			Full.Add(Box);
+			Canvas.Taken.Add(Box);
+			FSlateDrawElement::MakeBox(Canvas.Out, Canvas.Layer, Canvas.Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(Box.Min)), &LabelBrush, ESlateDrawEffect::None, LabelBrush.GetTint(FWidgetStyle()));
+			const FVector2D Dot(8, 8);
+			FSlateDrawElement::MakeBox(Canvas.Out, Canvas.Layer + 1, Canvas.Geometry.ToPaintGeometry(Dot, FSlateLayoutTransform(FVector2D(Box.Min.X + 5, Spot.At.Y - Dot.Y / 2))), &DotBrush, ESlateDrawEffect::None, Colour);
+			FSlateDrawElement::MakeText(Canvas.Out, Canvas.Layer + 1, Canvas.Geometry.ToPaintGeometry(Words, FSlateLayoutTransform(Box.Min + FVector2D(16, 3))), Text, Used, ESlateDrawEffect::None, Ink);
+			break;
+		}
+	};
+	for (const impact::Zone& Zone : S.Zones())
+		if (S.IsRingOn(Zone))
+			Name(Zone.radiusM, FString(UTF8_TO_TCHAR(Zone.name)) + TEXT("  ") + Metres(Zone.radiusM), RingColour(Zone.kind));
+	if (Canvas.Rig.IsMap() && S.GetSetup() == AImpactScene::ESetup::None && S.GetTime() > 0)
+	{
+		if (S.bShowBlast && S.BlastNowM() > 0)
+			Name(S.BlastNowM(), TEXT("Air blast now"), Ink);
+		if (S.Sim().summary().hasSeismic && S.ShakingNowM() < 3.1 * R)
+			Name(S.ShakingNowM(), TEXT("Shaking now"), Ink);
+	}
+	Canvas.Layer += 2;
 }
 
 // The largest towns in view, as many as fit without covering each other.
@@ -159,12 +278,7 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 	};
 	const FSlateFontInfo Small = Font(8), Large = Font(10);
 	const FBox2D Screen(FVector2D(4, 4), Canvas.Size - 4);
-	for (const TWeakPtr<SWidget>& Weak : Above)
-		if (const TSharedPtr<SWidget> Card = Weak.Pin(); Card && Card->GetVisibility().IsVisible())
-		{
-			const FGeometry& Shape = Card->GetTickSpaceGeometry();
-			Canvas.Taken.Add(FBox2D(FVector2D(Canvas.Geometry.AbsoluteToLocal(Shape.LocalToAbsolute(FVector2D::ZeroVector))), FVector2D(Canvas.Geometry.AbsoluteToLocal(Shape.LocalToAbsolute(Shape.GetLocalSize())))));
-		}
+	Canvas.Taken.Append(Cards(Canvas.Geometry));
 	int32 Drawn = 0, Tried = 0;
 	for (const FImpactPlaces::FPlace& P : Places->All())
 	{

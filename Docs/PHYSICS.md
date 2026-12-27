@@ -75,6 +75,22 @@ Quantities the model does not cover are blank or `null` in exports, never zero.
 
 Sizes above about 50 km are far beyond the data these formulas came from. The program flags them.
 
+## Rings on the map
+
+Every ring is the distance at which the numbers above fall below a published limit. `Zones.cpp` finds it by searching inwards from the far side of the world, so it agrees with the tables and exports by construction.
+
+| Rings | Limits | Source |
+|---|---|---|
+| Blast | 42.6, 26.8 and 6.9 kPa, and 0.7 kPa for the first broken windows | Table 4 of the 2005 paper; Gi et al. (2018) |
+| Heat, formulas | Clothing catches fire at 1 MJ/m², third-degree burns 0.42, second 0.25, first 0.13. These are for 1 Mt and grow with the sixth root of the energy (Eq. 39) | Table 1 of the 2005 paper |
+| Heat, simulation | 12, 5 and 2 kW/m², at which bare skin blisters within 11 seconds, 40 seconds and 3 minutes | See [FLUID.md](FLUID.md) |
+| Shaking | Mercalli intensity 8, 6 and 4 | Table 3 of the 2005 paper |
+| Debris | 1 m, 10 cm and 1 cm deep | Our choice |
+
+- A ring within 2% of a worse one of the same kind is left out, because the two could not be told apart.
+- Two pale rings also move across the map: where the air blast and the first shaking are now.
+- The number of people adds up the towns whose centre lies inside. It leaves out the countryside, and it counts a town wholly in or wholly out.
+
 ## How the visuals are calculated
 
 `ImpactCore` calculates every moving or glowing thing on screen. `Source/Impactor` only draws it.

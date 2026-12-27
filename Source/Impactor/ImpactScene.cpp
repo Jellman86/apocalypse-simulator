@@ -353,6 +353,45 @@ FMatrix AImpactScene::EarthAxes() const
 FVector AImpactScene::ToEarth(const FVector& SceneDirection) const { return EarthAxes().TransformVector(SceneDirection); }
 FVector AImpactScene::FromEarth(const FVector& EarthDirection) const { return EarthAxes().GetTransposed().TransformVector(EarthDirection); }
 
+const std::vector<impact::Zone>& AImpactScene::Zones() const
+{
+	if (Fluid->IsRunning())
+	{
+		if (ZonesFrame != GFrameCounter)
+			KnownZones = Fluid->Zones(); // they grow as the simulation goes on
+		ZonesFrame = GFrameCounter;
+		bZonesOld = true;
+	}
+	else if (Setup != ESetup::None && bFluid && impact::FluidRun::suits(Scenario))
+	{
+		KnownZones.clear(); // to be simulated, and far beyond what the formulas are for
+		bZonesOld = true;
+	}
+	else if (bZonesOld)
+	{
+		KnownZones = impact::zones(*Simulation);
+		bZonesOld = false;
+	}
+	return KnownZones;
+}
+
+bool AImpactScene::IsRingOn(const impact::Zone& Zone) const
+{
+	const bool* Chosen = RingSwitches.Find(FName(UTF8_TO_TCHAR(Zone.name)));
+	return Chosen ? *Chosen : Zone.main;
+}
+
+void AImpactScene::SwitchRing(const impact::Zone& Zone) { RingSwitches.Add(FName(UTF8_TO_TCHAR(Zone.name)), !IsRingOn(Zone)); }
+
+double AImpactScene::MapReach() const
+{
+	double Reach = 3 * Scenario.diameterM;
+	for (const impact::Zone& Zone : Zones())
+		if (IsRingOn(Zone))
+			Reach = FMath::Max(Reach, Zone.radiusM);
+	return !Home.Name.IsEmpty() && ObserverM < 8 * Reach ? FMath::Max(Reach, ObserverM) : Reach;
+}
+
 double AImpactScene::FindPlace(const FVector& EyeM, const FVector& Ray, double& Latitude, double& Longitude) const
 {
 	const FVector Eye = EyeM + FVector(0, 0, impact::kEarthRadiusM);
@@ -374,6 +413,7 @@ void AImpactScene::SetScenario(const impact::Scenario& NewScenario, bool bRestar
 	const bool bAtEnd = Simulation && Time >= EndTime() - 0.01;
 	Scenario = NewScenario;
 	Simulation = MakeUnique<impact::Simulation>(Scenario);
+	bZonesOld = true;
 	const impact::Summary& S = Simulation->summary();
 
 	PeakDeposition = 1;
@@ -467,7 +507,7 @@ double AImpactScene::BestRate() const
 		return FMath::RoundToDouble(FMath::Max(Steady, Left / 3));
 	if (Fluid->IsRunning())
 		return FMath::Clamp(FMath::RoundToDouble(FluidSeconds() / 12), 10.0, 3000.0);
-	return FMath::RoundToDouble(FMath::Clamp(Steady - Left / 2, 1.0, FMath::Max(Steady, SuggestedRate())));
+	return FMath::RoundToDouble(FMath::Clamp(Steady - Left / 2, 1.0, FMath::Max3(Steady, SuggestedRate(), -Left / 15)));
 }
 
 double AImpactScene::StartTime() const { return Orbit.front().seconds; }
@@ -545,7 +585,10 @@ double AImpactScene::EndTime() const
 	if (Fluid->IsRunning())
 		return 24 * 3600; // as far as the air is worked out
 	const impact::Summary& S = Simulation->summary();
-	const double Seen = FMath::Max(S.settledSeconds * 1.2, Simulation->blastArrival(ObserverM) * 1.1);
+	double Seen = FMath::Max(S.settledSeconds * 1.2, Simulation->blastArrival(ObserverM) * 1.1);
+	for (const impact::Zone& Zone : Zones())
+		if (Zone.main)
+			Seen = FMath::Max(Seen, Zone.seconds * 1.1);
 	return FMath::Clamp(Seen, 60.0, 4 * 3600.0);
 }
 
@@ -630,7 +673,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	SkyLight->SetIntensity(static_cast<float>(FMath::Lerp(1.0, 0.03, Space)));
 	StarMaterial->SetScalarParameterValue(TEXT("Strength"), static_cast<float>(FMath::SmoothStep(60000.0, 250000.0, AltitudeM)));
 	SetSphere(Stars, Eye / Cm, FVector(2e8));
-	Sun->SetRelativeRotation(bPicking && Space >= 1 ? Look : FRotator(-28, 20, 0));
+	Sun->SetRelativeRotation(bPicking && Space >= 1 ? Look : bFromAbove ? FRotator(-60, 20, 0) : FRotator(-28, 20, 0));
 	const impact::Frame Frame = Simulation->frameAt(Time);
 
 	Sun->SetDynamicShadowDistanceMovableLight(FMath::Min(ViewM * 3, 2e6) * Cm);
@@ -751,7 +794,7 @@ void AImpactScene::UpdateTrail(const impact::Frame& Frame, const FVector& Eye, d
 
 void AImpactScene::UpdateCurtain()
 {
-	const std::vector<impact::Debris> Sheet = bShowDebris && !Fluid->IsRunning() ? Simulation->debrisAt(Time) : std::vector<impact::Debris>();
+	const std::vector<impact::Debris> Sheet = bShowDebris && !bFromAbove && !Fluid->IsRunning() ? Simulation->debrisAt(Time) : std::vector<impact::Debris>();
 	Curtain->SetVisibility(Sheet.size() >= 2);
 	if (Sheet.size() < 2)
 		return;
@@ -844,17 +887,21 @@ static double BlastFront(const impact::Air* Air, double Seconds)
 	return Front;
 }
 
+double AImpactScene::BlastNowM() const { return Fluid->IsRunning() ? BlastFront(Fluid->Air().get(), FluidSeconds()) : Simulation->frameAt(Time).blastRadiusM; }
+double AImpactScene::ShakingNowM() const { return Simulation->frameAt(Time).seismicRadiusM; }
+
 void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
 {
 	const impact::Summary& S = Simulation->summary();
 	const auto Metres = [](double V) { return static_cast<float>(V); };
 	GroundMaterial->SetVectorParameterValue(TEXT("Fronts"),
-		FLinearColor(Metres(Frame.blastRadiusM), Metres(Frame.seismicRadiusM), Metres(ObserverM), Metres(S.transientDiameterM.best)));
+		FLinearColor(Metres(Frame.blastRadiusM), Metres(Frame.seismicRadiusM), bFromAbove ? -1e6f : Metres(ObserverM), Metres(S.transientDiameterM.best)));
 	// Damage zones appear as the blast passes.
-	const auto Zone = [&](double Pascals) { return bShowDamage ? Metres(FMath::Min(Simulation->radiusOfOverpressure(Pascals), Frame.blastRadiusM)) : 0.f; };
+	const bool bPaint = bShowDamage && !bFromAbove; // the map has rings instead, and leaves the ground to be seen
+	const auto Zone = [&](double Pascals) { return bPaint ? Metres(FMath::Min(Simulation->radiusOfOverpressure(Pascals), Frame.blastRadiusM)) : 0.f; };
 	GroundMaterial->SetVectorParameterValue(TEXT("Zones"),
-		FLinearColor(Zone(26800), Zone(impact::kWindowBreakPa), bShowDamage ? Metres(Frame.ignitionRadiusM) : 0.f, bShowClouds && !bPicking ? 1.f : 0.f));
-	GroundMaterial->SetVectorParameterValue(TEXT("Look"), FLinearColor(bShowPlaces ? 1.f : 0.f, Metres(Frame.ejectaRadiusM), 0, 0));
+		FLinearColor(Zone(26800), Zone(impact::kWindowBreakPa), bPaint ? Metres(Frame.ignitionRadiusM) : 0.f, bShowClouds && !IsBare() ? 1.f : 0.f));
+	GroundMaterial->SetVectorParameterValue(TEXT("Look"), FLinearColor(bShowPlaces ? 1.f : 0.f, bFromAbove ? 0.f : Metres(Frame.ejectaRadiusM), 0, 0));
 	const double Opening = S.excavationSeconds > 0 ? FMath::Pow(FMath::Clamp(Time / S.excavationSeconds, 0.0, 1.0), 0.36) : 0;
 	const impact::Colour Hot = impact::glowColour(Frame.meltTemperatureK);
 	GroundMaterial->SetVectorParameterValue(TEXT("Melt"), FLinearColor(Hot.r, Hot.g, Hot.b, Metres(S.transientDiameterM.best / 2 * Opening)));
@@ -862,9 +909,9 @@ void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
 	if (Fluid->IsRunning())
 	{
 		// Everything the quick model would paint on the ground gives way to the simulation.
-		const double Front = bShowBlast ? BlastFront(Fluid->Air().get(), FluidSeconds()) : 0;
-		const FLinearColor Fronts(Metres(Front), Metres(Frame.seismicRadiusM), Metres(ObserverM), 0);
-		const FLinearColor Zones(0, 0, 0, bShowClouds && !bPicking ? 1.f : 0.f);
+		const double Front = bShowBlast ? BlastNowM() : 0;
+		const FLinearColor Fronts(Metres(Front), Metres(Frame.seismicRadiusM), bFromAbove ? -1e6f : Metres(ObserverM), 0);
+		const FLinearColor Zones(0, 0, 0, bShowClouds && !IsBare() ? 1.f : 0.f);
 		for (UMaterialInstanceDynamic* Material : {GroundMaterial.Get(), Fluid->SurfaceMaterial.Get()})
 		{
 			Material->SetVectorParameterValue(TEXT("Fronts"), Fronts);

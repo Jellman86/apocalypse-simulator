@@ -9,6 +9,8 @@
 
 #include "Framework/Application/SlateApplication.h"
 #include "Rendering/DrawElements.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SGridPanel.h"
@@ -296,31 +298,82 @@ const TArray<SImpactPanel::FEvent>& SImpactPanel::Story() const
 	return Events;
 }
 
-// People in towns within a distance of ground zero, as counted by GeoNames. The countryside is left out.
-FString SImpactPanel::Towns(double WithinM) const
+// In towns, as counted by GeoNames. The countryside is left out.
+int64 SImpactPanel::PeopleWithin(double DistanceM) const
 {
 	const FImpactPlaces* Places = FImpactPlaces::Get();
-	if (!Places || WithinM <= 0)
-		return FString();
+	if (!Places || DistanceM <= 0)
+		return 0;
 	const FVector2D At(Scene->LatitudeDeg, Scene->LongitudeDeg);
 	if (At != TownsAt)
 		TownCounts.Reset();
 	TownsAt = At;
 	for (const FTownCount& Known : TownCounts)
-		if (Known.WithinM == WithinM)
-			return Known.Text;
+		if (Known.WithinM == DistanceM)
+			return Known.People;
 	const FVector3f Out(FRotator(At.X, At.Y, 0).Vector());
-	const float Close = static_cast<float>(FMath::Cos(FMath::Min(WithinM / kEarthRadiusM, UE_DOUBLE_PI)));
+	const float Close = static_cast<float>(FMath::Cos(FMath::Min(DistanceM / kEarthRadiusM, UE_DOUBLE_PI)));
 	int64 People = 0;
-	int32 Count = 0;
 	for (const FImpactPlaces::FPlace& P : Places->All())
 		if (FVector3f::DotProduct(P.Out, Out) >= Close)
-			People += P.People, ++Count;
-	const FString Text = Count == 0 ? FString(TEXT("no towns")) : FString::Printf(TEXT("%s people in %s %s"), *(People >= 1000000000 ? Num(People / 1e9) + TEXT(" billion") : People >= 1000000 ? Num(People / 1e6) + TEXT(" million") : Num(static_cast<double>(People))), *FText::AsNumber(Count).ToString(), Count == 1 ? TEXT("town") : TEXT("towns"));
-	if (TownCounts.Num() > 8)
-		TownCounts.Reset(); // the crater of a running simulation keeps growing
-	TownCounts.Add({WithinM, Text});
-	return Text;
+			People += P.People;
+	if (TownCounts.Num() > 48)
+		TownCounts.Reset(); // the rings of a running simulation keep growing
+	TownCounts.Add({DistanceM, People});
+	return People;
+}
+
+// Every ring with its distance and the people inside it. A click takes it off the map or puts it on.
+TSharedRef<SWidget> SImpactPanel::RingList()
+{
+	constexpr int32 Most = 20;
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	for (int32 i = 0; i < Most; ++i)
+	{
+		const auto Ring = [this, i]() -> const Zone* {
+			if (!Scene.IsValid())
+				return nullptr;
+			const std::vector<Zone>& All = Scene->Zones();
+			return i < static_cast<int32>(All.size()) ? &All[i] : nullptr;
+		};
+		const auto On = [this, Ring] { return Ring() && Scene->bShowRings && Scene->IsRingOn(*Ring()); };
+		const TSharedRef<STextBlock> Far = SNew(STextBlock).Font(Font(9, true)).ColorAndOpacity(Ink).Text_Lambda([Ring] { return Ring() ? FText::FromString(Reach(Ring()->radiusM)) : FText(); });
+		Box->AddSlot().AutoHeight()
+		[
+			SNew(SButton).ButtonStyle(&RowStyle).IsFocusable(false).ContentPadding(FMargin(4, 3))
+			.Visibility_Lambda([Ring] { return Ring() ? EVisibility::Visible : EVisibility::Collapsed; })
+			.OnClicked_Lambda([this, Ring] {
+				if (Ring() && Scene->bShowRings)
+					Scene->SwitchRing(*Ring());
+				Scene->bShowRings = true;
+				return FReply::Handled();
+			})
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, 3, 8, 0)
+				[ SNew(SBox).WidthOverride(10).HeightOverride(10)[ SNew(SImage).Image_Lambda([this, On] { return On() ? &SwatchBrush : &SwatchOffBrush; })
+					.ColorAndOpacity_Lambda([Ring] { return Ring() ? FSlateColor(RingColour(Ring()->kind)) : FSlateColor(Ink); }) ] ]
+				+ SHorizontalBox::Slot()
+				[ SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()[ SNew(STextBlock).Font(Font(9)).AutoWrapText(true).ColorAndOpacity_Lambda([On] { return FSlateColor(On() ? Ink : Muted); })
+						.Text_Lambda([Ring] { return Ring() ? FText::FromString(UTF8_TO_TCHAR(Ring()->name)) : FText(); }) ]
+					+ SVerticalBox::Slot().AutoHeight()[ SNew(STextBlock).Font(Font(8)).ColorAndOpacity(Muted).AutoWrapText(true).Text_Lambda([this, Ring] {
+						if (!Ring() || !FImpactPlaces::Get())
+							return FText();
+						const int64 People = PeopleWithin(Ring()->radiusM);
+						const bool bYou = !Scene->GetHome().Name.IsEmpty() && Scene->ObserverM <= Ring()->radiusM;
+						return FText::FromString((People > 0 ? Many(static_cast<double>(People)) + TEXT(" people") : FString(TEXT("no towns"))) + (bYou ? TEXT(", and you") : TEXT("")));
+					}) ] ]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)
+				[ SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[ Far ]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[ SNew(STextBlock).Font(Font(8)).ColorAndOpacity(Muted).Text_Lambda([Ring] {
+						return Ring() && Ring()->seconds >= 1 ? FText::FromString(TEXT("after ") + Seconds(Ring()->seconds)) : FText();
+					}) ] ]
+			]
+		];
+	}
+	return Box;
 }
 
 // ---- Layout --------------------------------------------------------------------------------------------------
@@ -406,18 +459,11 @@ TSharedRef<SWidget> SImpactPanel::ImpactPage()
 	Add(Row(TEXT("Energy error"), Fluid([](const FluidProgress& P) { return FString::Printf(TEXT("%.2f%%"), 100 * FMath::Abs(P.energyDrift)); })));
 	Add(Row(TEXT("Fireball"), Quick([S] { return S().fireballRadiusM > 0 ? Metres(S().fireballRadiusM) + TEXT(" radius") : FString(); })));
 	Add(Row(TEXT("Earthquake"), [S] { return S().hasSeismic ? TEXT("magnitude ") + Spread(S().seismicMagnitude, [](double V) { return FString::Printf(TEXT("%.1f"), V); }) : FString(); }));
-	Add(Row(TEXT("Windows break"), Quick([this] {
-		const double Reach = Scene->Sim().radiusOfOverpressure(kWindowBreakPa);
-		return Reach > 1.9e7 ? FString(TEXT("worldwide")) : Reach > 0 ? TEXT("out to ") + Metres(Reach) : FString(TEXT("nowhere"));
-	})));
 
-	const auto Zone = [this](double Pascals) { return Scene->IsFluid() ? 0.0 : Scene->Sim().radiusOfOverpressure(Pascals); };
-	const auto Crater = [this, S] { return (Scene->IsFluid() ? Scene->GetFluid()->Progress().widestCavityM : S().craterDiameterM.best) / 2; };
-	Add(SNew(SBox).Visibility_Lambda([this, Zone, Crater] { return Scene.IsValid() && FImpactPlaces::Get() && Crater() + Zone(kWindowBreakPa) > 0 ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-		[ Heading(TEXT("Who lives there")) ], 8);
-	Add(Row(TEXT("Crater"), [this, Crater] { return Towns(Crater()); }), 6);
-	Add(Row(TEXT("Houses fall"), [this, Zone] { return Towns(Zone(26800)); }));
-	Add(Row(TEXT("Windows break"), [this, Zone] { return Towns(Zone(kWindowBreakPa)); }));
+	Add(SNew(SVerticalBox).Visibility_Lambda([this] { return Scene.IsValid() && !Scene->Zones().empty() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+		+ SVerticalBox::Slot().AutoHeight()[ Heading(TEXT("How far it reaches")) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 4)[ Note([this] { return FString(TEXT("Click one to put it on the map or take it off. People are those living in towns.")); }) ]
+		+ SVerticalBox::Slot().AutoHeight()[ RingList() ], 8);
 
 	Add(SNew(SVerticalBox).Visibility_Lambda([this] { return Scene.IsValid() && Scene->IsFluid() ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; })
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 4)[ Heading(TEXT("Blast pressure by distance")) ]

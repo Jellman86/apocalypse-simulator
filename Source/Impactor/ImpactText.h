@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "ImpactCore/Air.h"
+#include "ImpactCore/Zones.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -13,6 +14,14 @@ inline const FLinearColor Muted(0.45f, 0.50f, 0.56f);
 inline const FLinearColor Accent(1.0f, 0.42f, 0.12f);
 inline const FLinearColor BlastBlue(0.35f, 0.65f, 1.0f);
 inline const FLinearColor Warning(1.0f, 0.22f, 0.16f);
+
+// One for each kind of harm, the same on the map and in the list. Told apart by colour-blind eyes too, as far as
+// seven colours can be; the names on the rings do the rest.
+inline FLinearColor RingColour(impact::ZoneKind Kind)
+{
+	static const FColor Colours[impact::kZoneKinds] = {FColor(240, 240, 240), FColor(74, 144, 255), FColor(224, 80, 42), FColor(63, 192, 138), FColor(240, 200, 60), FColor(255, 155, 224), FColor(240, 200, 60)};
+	return FLinearColor::FromSRGBColor(Colours[static_cast<int32>(Kind)]);
+}
 
 inline FSlateFontInfo Font(int32 Size, bool bBold = false) { return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size); }
 
@@ -38,6 +47,7 @@ inline FString Metres(double V) { return V >= 1000 ? Num(V / 1000) + TEXT(" km")
 inline FString Seconds(double V) { return V >= 5400 ? Num(V / 3600) + TEXT("\u00A0h") : V >= 120 ? Num(V / 60) + TEXT("\u00A0min") : Num(V) + TEXT("\u00A0s"); } // no-break spaces keep the unit on the same line
 inline FString Wind(double Mps) { return Num(Mps) + TEXT(" m/s (") + Num(Mps * 3.6) + TEXT(" km/h)"); }
 inline FString Heat(double Wm2) { return Num(Wm2 / 1000) + TEXT(" kW/m²"); }
+inline FString Reach(double M) { return M > 3.1 * impact::kEarthRadiusM ? FString(TEXT("everywhere")) : Metres(M); }
 inline FString Kilometres(double M) { return FText::AsNumber(FMath::RoundToInt64(M / 1000)).ToString() + TEXT(" km"); }
 
 // The air model works with the average of the whole column. Its change is put on top of today's average at the ground.
@@ -57,6 +67,7 @@ inline FString Compass(double Degrees)
 }
 
 inline FString Energy(double Mt) { return Mt >= 1e6 ? Num(Mt / 1e6) + TEXT(" million Mt") : Mt >= 1 ? Num(Mt) + TEXT(" Mt") : Num(Mt * 1000) + TEXT(" kt"); }
+inline FString Many(double V) { return V >= 1e9 ? Num(V / 1e9) + TEXT(" billion") : V >= 1e6 ? Num(V / 1e6) + TEXT(" million") : Num(FMath::RoundToDouble(V)); }
 inline FString Years(double V) { return V >= 1e6 ? Num(V / 1e6) + TEXT(" million years") : V >= 1 ? Num(V) + TEXT(" years") : Num(V * 365.25) + TEXT(" days"); }
 inline FString Pressure(double Pa) { return Pa >= 1e5 ? Num(Pa / 1e5) + TEXT(" bar") : Pa >= 100 ? Num(Pa / 1000) + TEXT(" kPa") : Num(Pa) + TEXT(" Pa"); }
 inline FString Spread(const impact::Range& R, TFunctionRef<FString(double)> Format) { return FString::Printf(TEXT("%s  (%s to %s)"), *Format(R.best), *Format(R.low), *Format(R.high)); }

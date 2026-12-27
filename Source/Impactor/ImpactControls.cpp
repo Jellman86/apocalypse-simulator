@@ -5,7 +5,9 @@
 #include "ImpactMode.h"
 #include "ImpactPanel.h"
 #include "ImpactScene.h"
+#include "ImpactText.h"
 
+#include "AssetCompilingManager.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
@@ -71,7 +73,7 @@ void FImpactControls::Tick()
 		Plan();
 	}
 	const double Clock = Mode.GetWorld()->GetRealTimeSeconds();
-	if (GShaderCompilingManager && GShaderCompilingManager->IsCompiling())
+	if ((GShaderCompilingManager && GShaderCompilingManager->IsCompiling()) || FAssetCompilingManager::Get().GetNumRemainingAssets() > 0)
 		ResumeAt = FMath::Max(ResumeAt, Clock + 1);
 
 	const double Time = Scene().GetTime();
@@ -356,13 +358,54 @@ void FImpactControls::CheckMap(const FString& Name)
 	Render(30);
 }
 
+// Looks at the finished picture for the ring's colour, at the place on Earth that is as far from ground zero as the
+// ring says. The place comes from latitudes and longitudes, not from the code that draws the ring.
+void FImpactControls::CheckRing(const FString& Name, const char* Ring, double TowardsDegrees, bool bThere)
+{
+	Render(100);
+	Wait(0.8);
+	Do([this, Ring, TowardsDegrees] {
+		RingMatch = 1e9;
+		MapProblem = TEXT("no frame was captured");
+		const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
+		*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [this, Handle, Ring, TowardsDegrees](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
+			UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+			MapProblem = FString::Printf(TEXT("there is no ring called %hs"), Ring);
+			for (const impact::Zone& Zone : Scene().Zones())
+			{
+				if (FCStringAnsi::Strcmp(Zone.name, Ring))
+					continue;
+				const double Lat = FMath::DegreesToRadians(Scene().LatitudeDeg), Turn = FMath::DegreesToRadians(TowardsDegrees), Far = Zone.radiusM / impact::kEarthRadiusM;
+				const double Lat2 = FMath::Asin(FMath::Sin(Lat) * FMath::Cos(Far) + FMath::Cos(Lat) * FMath::Sin(Far) * FMath::Cos(Turn));
+				const double East = FMath::Atan2(FMath::Sin(Turn) * FMath::Sin(Far) * FMath::Cos(Lat), FMath::Cos(Far) - FMath::Sin(Lat) * FMath::Sin(Lat2));
+				const FVector2D At = PlaceOnScreen(FMath::RadiansToDegrees(Lat2), Scene().LongitudeDeg + FMath::RadiansToDegrees(East));
+				const FColor Wanted = ImpactText::RingColour(Zone.kind).ToFColorSRGB();
+				double Nearest = 1e9;
+				for (int32 Y = FMath::RoundToInt32(At.Y) - 2; Y <= At.Y + 2; ++Y)
+					for (int32 X = FMath::RoundToInt32(At.X) - 2; X <= At.X + 2; ++X)
+						if (X >= 0 && Y >= 0 && X < Width && Y < Height)
+						{
+							const FColor& C = Pixels[Y * Width + X];
+							Nearest = FMath::Min(Nearest, FMath::Sqrt(FMath::Square(double(C.R) - Wanted.R) + FMath::Square(double(C.G) - Wanted.G) + FMath::Square(double(C.B) - Wanted.B)));
+						}
+				RingMatch = Nearest;
+				MapProblem = FString::Printf(TEXT("at %.0f, %.0f the nearest colour is %.0f off. "), At.X, At.Y, Nearest);
+			}
+		});
+		FScreenshotRequest::RequestScreenshot(FString(), true, false);
+	});
+	Wait(0.3);
+	Check(Name, [this, bThere] { return RingMatch < 1e9 && (RingMatch < 45) == bThere ? FString() : MapProblem; });
+	Render(30);
+}
+
 // ---- The script --------------------------------------------------------------------------------------------
 
 void FImpactControls::Plan()
 {
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("playback"), &FImpactControls::PlanPresetsAndPlayback}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
-		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("picking"), &FImpactControls::PlanPicking}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
+		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("picking"), &FImpactControls::PlanPicking}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces}, {TEXT("map"), &FImpactControls::PlanMap},
 		{TEXT("export"), &FImpactControls::PlanExport}, {TEXT("fluid"), &FImpactControls::PlanFluid},
 	};
 	FString Only;
@@ -875,6 +918,105 @@ void FImpactControls::PlanPlaces()
 	Check(TEXT("Places and Satellite buttons"), [this] { return True(TEXT("Hidden"), !Scene().bShowPlaces && !Scene().bSatellite); });
 	Click(TEXT("Places"));
 	Click(TEXT("Satellite"));
+}
+
+// The map from straight above with the rings on it, and the list that switches them.
+void FImpactControls::PlanMap()
+{
+	const char *Windows = "Most windows shatter", *Clothes = "Clothing catches fire";
+	const auto Ring = [this](const char* Name) -> const impact::Zone* {
+		for (const impact::Zone& Zone : Scene().Zones())
+			if (!FCStringAnsi::Strcmp(Zone.name, Name))
+				return &Zone;
+		return nullptr;
+	};
+	const auto On = [this, Ring](const char* Name) { return Ring(Name) && Scene().IsRingOn(*Ring(Name)); };
+	const auto HeightM = [this] { return (Rig().GetActorLocation() / 100 + FVector(0, 0, impact::kEarthRadiusM)).Size() - impact::kEarthRadiusM; };
+	Click(TEXT("Ries"));
+	Click(TEXT("Pause"));
+	Do([this] { Scene().SetGroundZero(45.75, 4.85); Scene().SetTime(Scene().EndTime()); Scene().bPlaying = false; });
+	Click(TEXT("Your location"));
+	Enter(TEXT("Your place"), TEXT("geneva"));
+	Click(TEXT("Impact"));
+	Click(TEXT("Map"));
+	Do([this] { Rig().Snap(); });
+	Check(TEXT("Map looks straight down with north up"), [this] {
+		const FVector North = Scene().FromEarth(FVector::UpVector), Down = -(Rig().GetActorLocation() / 100 + FVector(0, 0, impact::kEarthRadiusM)).GetSafeNormal();
+		return True(TEXT("Map view"), Rig().IsMap()) + Same(TEXT("Straight down"), FVector::DotProduct(Rig().GetActorForwardVector(), Down), 1, 1e-6) + True(TEXT("North up"), FVector::DotProduct(Rig().GetActorUpVector(), North) > 0.5);
+	});
+	Wait(1);
+	Until(20, [this] { return !Scene().GetImagery()->IsLoading(); });
+	Shot(TEXT("map_rings"));
+	Check(TEXT("Everything it reaches is on the map"), [this] {
+		FString Wrong;
+		for (const impact::Zone& Zone : Scene().Zones())
+			for (int32 Side = 0; Side < 2 && Scene().IsRingOn(Zone); ++Side)
+			{
+				const double Turn = FMath::RadiansToDegrees(Zone.radiusM / impact::kEarthRadiusM) * (Side ? 1 : -1);
+				int32 Width = 0, Height = 0;
+				Player().GetViewportSize(Width, Height);
+				const FVector2D At = PlaceOnScreen(Scene().LatitudeDeg + Turn, Scene().LongitudeDeg);
+				Wrong += True(UTF8_TO_TCHAR(Zone.name), At.Y > 0 && At.Y < Height);
+			}
+		return Wrong;
+	});
+	CheckRing(TEXT("The ring for windows is where the numbers say, to the north-west"), Windows, 300, true);
+	CheckRing(TEXT("And to the west"), Windows, 262, true);
+	Check(TEXT("A ring for burning clothes is off to begin with"), [On, Clothes, Ring] { return True(TEXT("Known"), Ring(Clothes) != nullptr) + True(TEXT("Off"), !On(Clothes)); });
+	CheckRing(TEXT("So it is not on the map"), Clothes, 300, false);
+	Click(UTF8_TO_TCHAR(Clothes));
+	Check(TEXT("A click in the list switches it on"), [On, Clothes] { return True(TEXT("On"), On(Clothes)); });
+	Do([this] { Rig().Snap(); });
+	CheckRing(TEXT("And puts it on the map"), Clothes, 300, true);
+	Click(UTF8_TO_TCHAR(Windows));
+	Do([this] { Rig().Snap(); });
+	CheckRing(TEXT("Another takes a ring away"), Windows, 300, false);
+	Click(UTF8_TO_TCHAR(Windows));
+	Click(UTF8_TO_TCHAR(Clothes));
+	Click(TEXT("Rings"));
+	Check(TEXT("The Rings button hides them all"), [this] { return True(TEXT("Hidden"), !Scene().bShowRings); });
+	Click(TEXT("Rings"));
+	Do([this] { Rig().Snap(); });
+
+	Do([this, HeightM] { Saved = HeightM(); });
+	Do([this] { Move(FVector2D(900, 500)); });
+	Do([this] { FSlateApplication::Get().OnMouseWheel(3); });
+	Wait(1);
+	Check(TEXT("The wheel zooms in on the map"), [this, HeightM] { return True(TEXT("Lower"), HeightM() < 0.9 * Saved && HeightM() > 0.8 * Saved); });
+	Do([this] { Rig().Snap(); });
+	Do([this] { SavedLatitude = 0; double Lat, Lon; if (Player().PlaceUnderCursor(Lat, Lon)) SavedLatitude = Lat, SavedLongitude = Lon; });
+	Do([this] { Button(true); });
+	Do([this] { Move(FVector2D(960, 560)); });
+	Do([this] { Move(FVector2D(1000, 600)); });
+	Do([this] { Button(false); });
+	Check(TEXT("Dragging the map takes the place under the cursor along"), [this] {
+		double Lat = 0, Lon = 0;
+		const bool bThere = Player().PlaceUnderCursor(Lat, Lon);
+		return True(TEXT("On Earth"), bThere) + Same(TEXT("Latitude"), Lat, SavedLatitude, 0.03) + Same(TEXT("Longitude"), Lon, SavedLongitude, 0.03);
+	});
+	Click(TEXT("Close-up"));
+	Press(EKeys::M);
+	Do([this] { Rig().Snap(); });
+	Check(TEXT("The M key goes back to a map that fits"), [this, HeightM] { return True(TEXT("Map view"), Rig().IsMap()) + Same(TEXT("Height"), HeightM() / Saved, 1, 0.02); });
+
+	Click(TEXT("Planet"));
+	Do([this] { Rig().Snap(); });
+	Shot(TEXT("map_planet"));
+	Click(TEXT("Chicxulub"));
+	Click(TEXT("Pause"));
+	Do([this] { Scene().SetTime(1200); Scene().bPlaying = false; });
+	Click(TEXT("Map"));
+	Do([this] { Rig().Snap(); });
+	Shot(TEXT("map_chicxulub"));
+	Click(TEXT("Tunguska 1908"));
+	Click(TEXT("Pause"));
+	Do([this] { Scene().SetTime(Scene().EndTime()); Scene().bPlaying = false; });
+	Click(TEXT("Map"));
+	Do([this] { Rig().Snap(); });
+	Wait(1);
+	Until(20, [this] { return !Scene().GetImagery()->IsLoading(); });
+	Shot(TEXT("map_tunguska"));
+	Click(TEXT("Close-up"));
 }
 
 void FImpactControls::PlanExport()

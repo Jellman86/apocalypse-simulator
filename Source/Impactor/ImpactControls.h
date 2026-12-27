@@ -30,6 +30,7 @@ private:
 	void PlanPicking();
 	void PlanCloseUp();
 	void PlanPlaces();
+	void PlanMap();
 	void PlanExport();
 	void PlanFluid();
 
@@ -46,6 +47,7 @@ private:
 	void Type(const FString& Typed, FKey Finish); // into the box that has the keyboard
 	void Press(FKey Key);
 	void CheckMap(const FString& Name);
+	void CheckRing(const FString& Name, const char* Ring, double TowardsDegrees, bool bThere);
 
 	// Input, in viewport pixels.
 	void Move(const FVector2D& To);
@@ -78,6 +80,7 @@ private:
 	double Saved = 0, SavedLatitude = 0, SavedLongitude = 0;
 	TArray<FString> OldExports;
 	FString MapProblem;
+	double RingMatch = 0; // how far the nearest colour is from the ring's
 	FString TimeProblem;	 // the first moment outside the timeline
 	double Deadline = 0;	 // of the Until step under way, or 0
 	double FluidLead = -1e30; // how far playback ever got ahead of the fluid simulation, in seconds

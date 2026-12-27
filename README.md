@@ -18,6 +18,7 @@ It starts by asking, one step at a time, what the asteroid is made of, how big i
 | Scroll | Zoom |
 | F | Close-up view that follows the action |
 | P | Planet view |
+| M | Map from straight above, with a ring for how far each effect reaches |
 | H | Look at it from where you are |
 | Space | Play or pause |
 | R | Restart |
@@ -27,6 +28,7 @@ It starts by asking, one step at a time, what the asteroid is made of, how big i
 Drag a slider, or click its number to type an exact value with units, such as `12.5 km` or `33.9 S`. Letting go restarts the fluid simulation, which then runs in the background while you watch.
 
 - **Slower, Faster, Auto speed** set how fast time passes. Automatic slows down for the impact.
+- **How far it reaches** lists every ring on the map with its distance, when it gets there and how many people live inside. Click one to switch it on or off.
 - **Whole world** lists what happens at every distance. **Your location** gives the worst of it at your town, and when.
 - **Draft, Normal, Fine** set the number of simulated particles. Normal takes about a minute on an M-series Mac.
 - **Cutaway** opens the ground to show the shock wave and the melt inside.

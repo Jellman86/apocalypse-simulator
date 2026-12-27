@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "ImpactCore/Fluid.h"
+#include "ImpactCore/Zones.h"
 #include "ImpactScene.generated.h"
 
 class UDirectionalLightComponent;
@@ -114,6 +115,17 @@ public:
 	// misses Earth. The ground is taken as a smooth sphere.
 	double FindPlace(const FVector& EyeM, const FVector& Ray, double& Latitude, double& Longitude) const;
 
+	// How far each kind of harm reaches: from the simulation where it runs, otherwise from the formulas. Empty until the
+	// simulation has got far enough to say.
+	const std::vector<impact::Zone>& Zones() const;
+	// How far the air blast and the first shaking have got by now, or 0.
+	double BlastNowM() const;
+	double ShakingNowM() const;
+	bool IsRingOn(const impact::Zone& Zone) const;
+	void SwitchRing(const impact::Zone& Zone);
+	double MapReach() const; // from ground zero to the edge of a map with every ring on it, and the observer if not much further
+	bool bShowRings = true;
+
 	// Set while a place is being picked. Lights the side of Earth facing the viewer and hides the clouds.
 	bool bPicking = false;
 	bool bPickingHome = false; // for the observer rather than the asteroid
@@ -130,6 +142,7 @@ public:
 
 	// Where the ground should be sharp: ground zero, or the observer's place while looking from there.
 	bool bLookFromHome = false;
+	bool bFromAbove = false; // the map: lit from above, without clouds
 
 	void LoadPreset(const impact::Preset& Preset);
 
@@ -163,6 +176,11 @@ private:
 	void RestartFluid();
 	void LayRings();
 	void FollowHome();
+	mutable std::vector<impact::Zone> KnownZones;
+	mutable bool bZonesOld = true;
+	mutable uint64 ZonesFrame = 0;
+	TMap<FName, bool> RingSwitches; // those changed by hand
+	bool IsBare() const { return bPicking || bFromAbove; }
 	FHome Home;
 	double FluidSpacing() const { return Scenario.diameterM / Detail; }
 	impact::Approach Contact{}; // where the running simulation starts

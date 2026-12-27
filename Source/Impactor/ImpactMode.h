@@ -12,7 +12,7 @@ class SImpactPanel;
 class UCameraComponent;
 
 // Orbits ground zero, or stands where the observer is and looks around. Follows the action until the user takes
-// over. While a place is being picked, the planet view turns the whole globe instead, with north up.
+// over. The map looks straight down with north up. While a place is being picked, the planet view does the same.
 UCLASS()
 class AImpactPawn : public APawn
 {
@@ -22,14 +22,27 @@ public:
 	AImpactPawn();
 	virtual void Tick(float DeltaSeconds) override;
 	void Orbit(double Yaw, double Pitch);
+	void TurnMap(double Latitude, double Longitude); // by this much
+	bool IsFlying() const { return Flight > 0.001; } // from one view to another
 	void Zoom(double Steps);
-	void Follow() { bFollow = bMoved = true; bPlanet = bHome = false; YawDeg = -90; PitchDeg = 16; }
-	void ShowPlanet() { bFollow = bMoved = true; bPlanet = true; bHome = false; YawDeg = -90; PitchDeg = 24; }
-	void LookFromHome() { bMoved = bHome = true; bPlanet = false; TurnDeg = 0; UpDeg = 14; FieldDeg = WideDeg; }
+	enum class EView
+	{
+		CloseUp,
+		Planet,
+		Map,
+		Home,
+	};
+	EView GetView() const { return View; }
+	void Follow() { bFollow = bMoved = true; View = EView::CloseUp; YawDeg = -90; PitchDeg = 16; }
+	void ShowPlanet() { bFollow = bMoved = true; View = EView::Planet; YawDeg = -90; PitchDeg = 24; }
+	void ShowMap() { bFit = bMoved = true; View = EView::Map; } // of everywhere the rings reach, and the observer
+	void LookFromHome() { bMoved = true; View = EView::Home; TurnDeg = 0; UpDeg = 14; FieldDeg = WideDeg; }
+	void Show(EView Which);
 	// While setting up: the planet with the asteroid's path, from the side, or from above to choose places.
 	void ShowWayIn(bool bFromAbove) { ShowPlanet(); PitchDeg = bFromAbove ? 58 : 20; }
-	bool IsPlanet() const { return bPlanet; }
-	bool IsAtHome() const { return bHome; }
+	bool IsPlanet() const { return View == EView::Planet; }
+	bool IsMap() const { return View == EView::Map; }
+	bool IsAtHome() const { return View == EView::Home; }
 	void Snap() { bSnap = true; }
 
 private:
@@ -38,18 +51,17 @@ private:
 	double PitchDeg = 16;
 	double DistanceM = 200000;
 	FVector TargetM = FVector::ZeroVector;
+	EView View = EView::CloseUp;
 	bool bFollow = true;
-	bool bPlanet = false;
 	bool bSnap = true;
 	bool bMoved = false; // to another view, so fly there
 
 	// At the observer's place, looking towards ground zero to begin with.
 	static constexpr double WideDeg = 75;
-	bool bHome = false;
 	double TurnDeg = 0, UpDeg = 0, FieldDeg = WideDeg;
 
-	// The whole globe, while picking.
-	bool bGlobe = false;
+	// Straight down, for the map and while picking. The map fits itself to what is on it until it is moved.
+	bool bGlobe = false, bWasPicking = false, bFit = false;
 	double GlobeHeightM = 0;
 	double MiddleLatitude = 0, MiddleLongitude = 0;
 
@@ -76,6 +88,7 @@ public:
 	// While picking, a click on Earth moves ground zero there, or the observer. Escape cancels.
 	void SetPicking(bool bPick, bool bHome = false);
 	bool PlaceUnderCursor(double& Latitude, double& Longitude) const;
+	bool PlaceAt(const FVector2D& Pixel, double& Latitude, double& Longitude, double* PixelM = nullptr) const;
 	void TogglePlay();
 
 private:
@@ -90,11 +103,14 @@ private:
 	void FollowAction();
 	void PlanetView();
 	void HomeView();
+	void MapView();
 	bool bDragging = false;
 	bool bClick = false; // the button is down and the mouse has not moved since
-	bool bBackToCloseUp = false;
+	AImpactPawn::EView BackTo = AImpactPawn::EView::Planet; // once a place has been picked
 	FVector2D PressedAt = FVector2D::ZeroVector, DraggedTo = FVector2D::ZeroVector;
 	void TurnGlobe(); // to keep the place that was under the cursor there
+	bool bHeld = false;
+	double HeldLatitude = 0, HeldLongitude = 0;
 };
 
 UCLASS()

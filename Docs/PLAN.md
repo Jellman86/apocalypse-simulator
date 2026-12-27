@@ -34,5 +34,8 @@ come first; the look of things is polished last.
 | 10 | Rock with strength, so that craters settle and smaller asteroids can be simulated | Craters match a published strength model |
 | 11 | Phase two: nuclear explosions. Choose the yield, place and height of burst; get the blast, heat, prompt radiation and fallout at your place | Matches the published effects tables |
 | 11b | Rings on the map for every effect, for nuclear explosions and asteroids alike: where buildings fall, skin burns, windows break. Each is named, can be switched off, and says how many people live inside | A ring's edge agrees with the numbers at a town standing on it |
-| 12 | Full documentation with pictures, once 1 to 11 work | A newcomer can install it, use it and see how good the numbers are |
+| 11c | Several warheads on one place, and war plans that have been published by governments and historians, each with its source and with what is guesswork marked as such | Blast comes from the strongest at each place, and radiation and fallout add up |
+| 11d | A check of the whole thing: every distance against independent published figures, and a walk through every screen | Differences are listed in the docs with their reasons |
+| 11e | Effects, as good as Unreal can make them. The model still sets every size, time, heat and brightness | Each effect says which number drives it |
+| 12 | Full documentation with pictures | A newcomer can install it, use it and see how good the numbers are |
 | 13 | A Mac app and a Windows installer, built whenever a release is published | Each opens on a computer without Unreal |

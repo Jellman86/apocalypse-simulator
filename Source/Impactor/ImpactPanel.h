@@ -113,12 +113,13 @@ private:
 	mutable TArray<FEvent> Events;
 	mutable uint64 StoryFrame = 0;
 
-	FString Towns(double WithinM) const;
+	int64 PeopleWithin(double DistanceM) const;
 	struct FTownCount
 	{
 		double WithinM;
-		FString Text;
+		int64 People;
 	};
+	TSharedRef<SWidget> RingList();
 	mutable TArray<FTownCount> TownCounts;
 	mutable FVector2D TownsAt = FVector2D(1e9);
 
@@ -131,7 +132,7 @@ private:
 	// not time out, because that would move the controls below from under the cursor.
 	FString Mistake, MistakeLabel;
 	double PlaceShownUntil = 0; // ground zero is marked on the planet for a while after it moves
-	FButtonStyle ButtonStyle, MainStyle;
+	FButtonStyle ButtonStyle, MainStyle, RowStyle;
 	FSliderStyle SliderStyle;
-	FSlateBrush CardBrush, ValueBrush, ValueHoverBrush;
+	FSlateBrush CardBrush, ValueBrush, ValueHoverBrush, SwatchBrush, SwatchOffBrush;
 };

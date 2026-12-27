@@ -80,6 +80,14 @@ void SImpactPanel::Construct(const FArguments& Args)
 		.SetPressed(FSlateRoundedBoxBrush(FLinearColor(0.8f, 0.32f, 0.08f), 4.0f))
 		.SetNormalPadding(FMargin(16, 6))
 		.SetPressedPadding(FMargin(16, 7, 16, 5));
+	RowStyle = FButtonStyle(ButtonStyle)
+		.SetNormal(FSlateNoResource())
+		.SetHovered(FSlateRoundedBoxBrush(FLinearColor(1, 1, 1, 0.06f), 4.0f))
+		.SetPressed(FSlateRoundedBoxBrush(FLinearColor(1, 1, 1, 0.03f), 4.0f))
+		.SetNormalPadding(FMargin(0))
+		.SetPressedPadding(FMargin(0));
+	SwatchBrush = FSlateRoundedBoxBrush(FLinearColor::White, 5.0f);
+	SwatchOffBrush = FSlateRoundedBoxBrush(FLinearColor::Transparent, 5.0f, FLinearColor(1, 1, 1, 0.35f), 1.0f);
 	const FSlateRoundedBoxBrush Handle(FLinearColor::White, 6.0f, FVector2D(12, 12));
 	SliderStyle = FSliderStyle()
 		.SetNormalBarImage(FSlateColorBrush(FLinearColor::White))
@@ -99,7 +107,7 @@ void SImpactPanel::Construct(const FArguments& Args)
 	const auto Running = [this] { return IsSettingUp() ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; };
 	const TSharedRef<SWidget> Left = SNew(SBox).WidthOverride(300).Visibility_Lambda(Running)[ Card(SNew(SScrollBox) + SScrollBox::Slot()[ Inputs() ]) ];
 	const TSharedRef<SWidget> Right = SNew(SBox).WidthOverride(350).Visibility_Lambda(Running)[ Card(SNew(SScrollBox) + SScrollBox::Slot()[ Results() ]) ];
-	const TSharedRef<SWidget> Bottom = SNew(SBox).WidthOverride(860).Visibility_Lambda(Running)[ Card(Timeline()) ];
+	const TSharedRef<SWidget> Bottom = SNew(SBox).WidthOverride(910).Visibility_Lambda(Running)[ Card(Timeline()) ];
 	const TSharedRef<SWidget> First = SNew(SBox).WidthOverride(400).Visibility_Lambda(Setting)[ Card(SNew(SScrollBox) + SScrollBox::Slot()[ Wizard() ]) ];
 	ChildSlot
 	[
@@ -111,7 +119,7 @@ void SImpactPanel::Construct(const FArguments& Args)
 				const double Now = FSlateApplication::Get().GetCurrentTime();
 				if (IsPicking())
 					PlaceShownUntil = Now + 5;
-				return Rig() && Rig()->IsPlanet() && (Now < PlaceShownUntil || IsSettingUp());
+				return Rig() && (Rig()->IsMap() || (Rig()->IsPlanet() && (Now < PlaceShownUntil || IsSettingUp())));
 			})
 			.ShowObserver_Lambda([this] { return Page == 2 || (Scene.IsValid() && !Scene->GetHome().Name.IsEmpty()); })
 		]
@@ -479,6 +487,7 @@ TSharedRef<SWidget> SImpactPanel::Inputs()
 	Layer(TEXT("Clouds"), &AImpactScene::bShowClouds);
 	Layer(TEXT("Cutaway"), &AImpactScene::bCutaway);
 	Layer(TEXT("Glowing sky"), &AImpactScene::bShowSky);
+	Layer(TEXT("Rings"), &AImpactScene::bShowRings);
 	Layer(TEXT("Places"), &AImpactScene::bShowPlaces);
 	Layer(TEXT("Satellite"), &AImpactScene::bSatellite);
 
@@ -553,8 +562,9 @@ TSharedRef<SWidget> SImpactPanel::Timeline()
 	}) ] ];
 	Add(Button(FText::FromString(TEXT("Faster")), [Change] { Change(1); }));
 	Add(Button(FText::FromString(TEXT("Auto speed")), [this] { if (Scene.IsValid()) Scene->bAutoRate = !Scene->bAutoRate; }, [this] { return Scene.IsValid() && Scene->bAutoRate; }));
-	Add(Button(FText::FromString(TEXT("Close-up")), [this] { if (Rig()) Rig()->Follow(); }, [this] { return Rig() && !Rig()->IsPlanet() && !Rig()->IsAtHome(); }));
+	Add(Button(FText::FromString(TEXT("Close-up")), [this] { if (Rig()) Rig()->Follow(); }, [this] { return Rig() && Rig()->GetView() == AImpactPawn::EView::CloseUp; }));
 	Add(Button(FText::FromString(TEXT("Planet")), [this] { if (Rig()) Rig()->ShowPlanet(); }, [this] { return Rig() && Rig()->IsPlanet(); }));
+	Add(Button(FText::FromString(TEXT("Map")), [this] { if (Rig()) Rig()->ShowMap(); }, [this] { return Rig() && Rig()->IsMap(); }));
 	Add(Button(FText::FromString(TEXT("From you")), [this] { if (Rig()) Rig()->LookFromHome(); }, [this] { return Rig() && Rig()->IsAtHome(); }));
 	Buttons->AddSlot().HAlign(HAlign_Right).VAlign(VAlign_Center)
 		[ SNew(STextBlock).Font(Font(10, true)).ColorAndOpacity(Ink).Text_Lambda([this] {

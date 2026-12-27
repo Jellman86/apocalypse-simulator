@@ -36,7 +36,12 @@ void SImpactPanel::GoTo(int32 NewStep)
 	// Look at the asteroid while choosing what it is, and at the planet while choosing how and where it comes in.
 	const bool bPath = Step >= 3;
 	Scene->SetSetup(bPath ? AImpactScene::ESetup::Path : AImpactScene::ESetup::Asteroid);
-	if (Rig())
+	if (!Rig())
+		return;
+	// Last of all, everything it reaches. A simulated one has yet to work that out.
+	if (Step == LastStep && !(Scene->WantsFluid() && FluidRun::suits(Scene->GetScenario())))
+		Rig()->ShowMap();
+	else
 		bPath ? Rig()->ShowWayIn(Step > 3) : Rig()->Follow();
 }
 
