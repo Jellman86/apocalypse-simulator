@@ -39,9 +39,9 @@ constexpr Level kHeatWm2[] = {
     {2000, "Skin blisters within 3 minutes", "2 kW/m²", true},
 };
 constexpr Level kIntensity[] = {
-    {8, "Ordinary buildings partly collapse", "intensity 8 of 12", true},
-    {6, "Everybody feels it, slight damage", "intensity 6 of 12", false},
-    {4, "Felt indoors", "intensity 4 of 12", false},
+    {8, "Shaking partly collapses buildings", "intensity 8 of 12", true},
+    {6, "Shaking felt by all, slight damage", "intensity 6 of 12", false},
+    {4, "Shaking felt indoors", "intensity 4 of 12", false},
 };
 constexpr Level kDebrisM[] = {
     {1.0, "Debris a metre deep", "1 m", false},
@@ -127,6 +127,12 @@ std::vector<Zone> zones(const Simulation &impact)
         for (const Level &l : kHeatMJm2)
             add(out, ZoneKind::Heat, l, reach([&](double d) { return impact.effectsAt(d).thermalExposureJm2.best; }, l.least * scale), s.fireballPeakSeconds);
     }
+    if (impact.sky())
+        for (const Level &l : kHeatWm2)
+        {
+            const double r = reach([&](double d) { return impact.effectsAt(d).skyFluxWm2; }, l.least);
+            add(out, ZoneKind::Heat, l, r, impact.effectsAt(r).skyFluxSeconds);
+        }
     addShaking(out, impact);
     for (const Level &l : kDebrisM)
     {

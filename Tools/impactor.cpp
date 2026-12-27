@@ -1,6 +1,9 @@
 // Command-line front end for the physics core.
+#include "ImpactCore/Blast.h"
+#include "ImpactCore/Reentry.h"
 #include "ImpactCore/Report.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -19,6 +22,8 @@ static int usage()
               "  --water M           water depth, 0 for land\n"
               "  --strength MPA      impactor strength, 0 to estimate from density\n"
               "  --distance KM       observer distance (text and json)\n"
+              "  --simulate          work out the blast of an asteroid that bursts in the air, and how falling\n"
+              "                      debris heats the sky, as the app does. Takes up to a minute or two\n"
               "\nPresets:");
     for (const Preset &p : presets())
         std::printf("  %-12s %s\n", p.id, p.name);
@@ -61,6 +66,11 @@ static void printText(const Simulation &sim, double distanceM)
     std::printf("  Shaking  %.1f of 12: %s\n", e.shakingIntensity, e.shaking);
     if (e.ejectaThicknessM > 0)
         std::printf("  Ejecta   %.3g m after %.0f s\n", e.ejectaThicknessM, e.ejectaArrivalSeconds);
+    if (sim.sky())
+    {
+        std::printf("  Air      %.3g C warmer after %.3g h\n", e.airWarmingK, e.airWarmestSeconds / 3600);
+        std::printf("  Sky      %.3g kW/m2 of heat after %.3g h\n", e.skyFluxWm2 / 1000, e.skyFluxSeconds / 3600);
+    }
     if (!m.notes.empty())
         std::puts("\nModel limits:");
     for (const std::string &note : m.notes)
@@ -72,6 +82,9 @@ int main(int argc, char **argv)
     Scenario scenario;
     double distanceM = 50e3;
     std::string format = "text";
+    char **last = std::remove_if(argv + 1, argv + argc, [](const char *word) { return !std::strcmp(word, "--simulate"); });
+    const bool simulate = last != argv + argc;
+    argc = static_cast<int>(last - argv);
     // The preset is applied first so that other options override it wherever they appear.
     for (int i = 1; i + 1 < argc; ++i)
         if (!std::strcmp(argv[i], "--preset"))
@@ -119,7 +132,15 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    const Simulation sim(scenario);
+    Simulation sim(scenario);
+    if (simulate && BlastRun::suits(sim))
+    {
+        BlastRun run(scenario);
+        run.wait();
+        sim.use(run.map());
+    }
+    if (simulate && Reentry::suits(sim))
+        sim.use(std::make_shared<const Reentry>(sim));
     if (format == "text")
         printText(sim, distanceM);
     else if (format == "json")

@@ -1,0 +1,208 @@
+// The cloud of an explosion near the ground: hot air that rises, rolls up into a ring, draws dust off the ground and
+// spreads out where the air around it is as light as itself. Nobody draws the mushroom, it comes out of the flow. The
+// air is worked out around a vertical axis, so every side of the cloud is the same. See Docs/NUCLEAR.md.
+#pragma once
+
+#include "ImpactCore/Shock.h"
+
+#include <array>
+#include <atomic>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <thread>
+#include <vector>
+
+namespace impact
+{
+class Nuclear;
+class Simulation;
+
+// How damp the air near the ground is, on average over the globe and over the year at a place: relative humidity from 0
+// to 1. The first is what Manabe & Wetherald (1967) use, the second comes from NOAA (see Art/damp.py).
+inline constexpr double kDampOnAverage = 0.77;
+IMPACTCORE_API double dampAt(double latitudeDeg, double longitudeDeg);
+
+// The flow itself: a compressible gas under gravity in a cylinder that doubles in size whenever the cloud needs it.
+class IMPACTCORE_API CloudFlow
+{
+  public:
+    static constexpr int kMostLayers = 256;
+
+    // Cells outwards from the axis, a multiple of 32 and at most 192. There are a third more of them upwards.
+    // `damp` is the relative humidity at the ground. Without any there is no water at all.
+    CloudFlow(double cellM, int columns = 192, double damp = kDampOnAverage, int threads = 0);
+    ~CloudFlow();
+    CloudFlow(const CloudFlow &) = delete;
+    CloudFlow &operator=(const CloudFlow &) = delete;
+
+    // Heat, smoke and dust in a ball on the axis with a radius of about 1.2 times `spreadM`.
+    void add(double heightM, double spreadM, double energyJ, double smokeKg, double dustKg);
+    double step(double longestSeconds); // one stable step, whose length it returns
+    // From now on the cloud is turbulent, and air so hot that sound in it is faster than this is made denser, because
+    // it would cost very many steps. How much was added is remembered, so its temperature is still known. Call it once
+    // the shock has left.
+    void settle(double soundMps);
+    void overWater() { m_dusty = false; }
+
+    double seconds() const { return m_seconds; }
+    double cellM() const { return m_cellM; }
+    int columns() const { return m_columns; }
+    int layers() const { return m_layers; }
+
+    struct Cell
+    {
+        float kelvin = 0.0F, overpressurePa = 0.0F, densityKgM3 = 0.0F;
+        float outwards = 0.0F, up = 0.0F;              // m/s
+        float smoke = 0.0F, dust = 0.0F, drops = 0.0F; // kg/m3
+        float eddies = 0.0F;                           // m2/s2, energy of the turbulence
+    };
+    Cell cell(int column, int layer) const;
+
+    struct Totals
+    {
+        double energyJ = 0.0, massKg = 0.0; // above those of still air, without what settle() adds
+        double smokeKg = 0.0, dustKg = 0.0, waterKg = 0.0, dropsKg = 0.0;
+    };
+    Totals totals() const;
+
+  private:
+    enum Quantity
+    {
+        kDensity,
+        kAlong,
+        kAcross,
+        kEnergy,
+        kSmoke,
+        kDust,
+        kWater, // vapour and drops
+        kDrops,
+        kFiller,   // what settle() has added
+        kEddies,   // energy of the turbulence, and
+        kEddyLoss, // how fast it dies away
+        kQuantities
+    };
+    static constexpr int kMarks = kSmoke; // from here on they only go along with the flow
+    static constexpr int kLanes = 32, kGhosts = 2, kLongest = kMostLayers + 2 * kGhosts;
+    struct Work;
+    struct Crew;
+    void still();
+    void sweep(bool up, float dt);
+    float advance(Work &work, int block, bool up, float dt) const;
+    void ground(float dt);
+    void condense();
+    void stir(float dt);
+    void widen();
+    bool crowded() const;
+    std::size_t index(int column, int layer) const { return static_cast<std::size_t>(layer) * static_cast<std::size_t>(m_columns) + static_cast<std::size_t>(column); }
+    float &at(int quantity, int column, int layer) { return m_now[quantity][index(column, layer)]; }
+    float at(int quantity, int column, int layer) const { return m_now[quantity][index(column, layer)]; }
+
+    StillAir m_air;
+    int m_columns, m_layers;
+    double m_cellM, m_seconds = 0.0;
+    double m_damp;
+    bool m_dusty = true;
+    long m_steps = 0;
+    float m_gravity, m_fastest = 0.0F, m_hottest = 0.0F;
+    std::vector<float> m_pressure, m_density, m_vapour, m_pressureBetween, m_densityBetween;
+    std::vector<float> m_now[kQuantities];
+    mutable std::vector<float> m_next[kQuantities];
+    std::vector<float> m_out, m_up, m_heat, m_push, m_real, m_share[kQuantities]; // for stir()
+    std::unique_ptr<Crew> m_crew;
+};
+
+// What makes a cloud.
+struct IMPACTCORE_API CloudCause
+{
+    double energyJ = 0.0; // left in the air once the fireball has shone its light away
+    double heightM = 0.0; // of the explosion
+    double dustKg = 0.0;  // thrown up from a crater
+    double craterM = 0.0; // its radius
+    double debrisKg = 0.0; // of the bomb itself, which ends as a fine smoke
+    double brownKg = 0.0; // nitrogen dioxide, which colours it
+    double damp = kDampOnAverage;
+    bool water = false; // it stands over water, which gives no dust. The spray it does give is left out
+
+    static CloudCause fromNuclear(const Nuclear &bomb);
+    // Of an asteroid that digs a crater. Empty if it does not, and above 100 Mt, where the cloud would leave the
+    // atmosphere.
+    static std::optional<CloudCause> fromImpact(const Simulation &run);
+    double lengthM() const; // over which the energy fills the air around it
+    bool operator==(const CloudCause &) const = default;
+};
+
+// The life of a cloud as a row of pictures, each with a size of its own that just holds the cloud at that moment.
+struct IMPACTCORE_API CloudFilm
+{
+    static constexpr int kColumns = 96, kRows = 128, kFrames = 48; // outwards, upwards, and in time
+    // How much light a kilogram stops, 3 / (2 r density), for dust grains and drops with a radius of 10 micrometres.
+    static constexpr double kDustM2Kg = 58, kDropsM2Kg = 150;
+    // And for the bomb's own smoke: grains of iron oxide, 0.5 micrometres across. [GD] Sec. 9.48 only has 0.01 to 20.
+    static constexpr double kDebrisM2Kg = 1150;
+    // The same for nitrogen dioxide in red, green and blue light: the averages over 600 to 700, 500 to 600 and 400 to
+    // 500 nm of what Burrows et al. (1998) measured at 293 K, https://doi.org/10.1016/S0022-4073(97)00197-0.
+    static constexpr double kBrownM2Kg[] = {17, 140, 573};
+
+    struct Frame
+    {
+        double seconds = 0.0;                         // since the explosion
+        double radiusM = 0.0, baseM = 0.0, topM = 0.0; // of the picture
+        // Of the cloud: the part that hides what is behind it.
+        double cloudRadiusM = 0.0, cloudTopM = 0.0;
+        double hottestK = 0.0;
+        double fogRadiusM = 0.0, fogTopM = 0.0; // of the white dome behind the shock, 0 if there is none
+        double smokeRadiusM = 0.0, smokeTopM = 0.0; // how far the hot air of the explosion reaches
+        double smokeMiddleM = 0.0;                  // its average height
+        double cellM = 0.0;                         // of the simulation at the time
+    };
+    // Four numbers a point, row by row from the bottom and frame by frame.
+    using Point = std::array<float, 4>;
+    std::vector<Frame> frames; // those worked out so far
+    // Dust, drops and nitrogen dioxide in kg/m3, and the temperature in kelvin. The bomb's smoke counts as the weight of
+    // dust that stops as much light.
+    std::vector<Point> matter;
+    std::vector<Point> motion; // outwards and up in m/s, speed of the eddies in m/s, and nothing
+
+    // Between which frames a moment lies, as a number with a fraction, and the size of the picture there.
+    double frameAt(double seconds) const;
+    Frame between(double frame) const;
+};
+
+struct CloudProgress
+{
+    double seconds = 0.0; // simulated so far
+    double share = 0.0;   // of the work, about
+    bool finished = false;
+    double workSeconds = 0.0;
+};
+
+// Runs on a thread of its own: first a rough simulation, then a finer one.
+class IMPACTCORE_API CloudRun
+{
+  public:
+    static constexpr double kUntil = 600.0; // [GD] Sec. 2.16: clouds have reached their full height by then
+
+    explicit CloudRun(const CloudCause &cause, int columns = 192, int threads = 0);
+    ~CloudRun(); // stops the work and waits for the current step to end
+    CloudRun(const CloudRun &) = delete;
+    CloudRun &operator=(const CloudRun &) = delete;
+
+    void cancel() { m_cancel = true; }
+    void wait(); // until it has finished
+    CloudProgress progress() const;
+    std::shared_ptr<const CloudFilm> film() const; // the best so far; null until there is one
+
+  private:
+    void work();
+    std::shared_ptr<const CloudFilm> simulate(int columns, double from, double to); // these shares of the work
+
+    CloudCause m_cause;
+    int m_columns, m_threads;
+    mutable std::mutex m_lock; // guards the next two
+    CloudProgress m_progress;
+    std::shared_ptr<const CloudFilm> m_film;
+    std::atomic<bool> m_cancel{false};
+    std::thread m_thread;
+};
+} // namespace impact

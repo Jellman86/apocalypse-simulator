@@ -11,6 +11,7 @@
 #include "Components/InputComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "HAL/PlatformMisc.h"
 #include "Misc/App.h"
@@ -50,13 +51,18 @@ void AImpactPawn::Show(EView Which)
 
 void AImpactPawn::Orbit(double Yaw, double Pitch)
 {
-	if (bGlobe)
+	if (View == EView::Map)
 	{
 		// The middle of the globe keeps up with the mouse, whatever the zoom and the size of the window.
 		int32 Width = 0, Height = 0;
+		double Share = 1; // of the window that the picture takes up
 		if (const APlayerController* Player = GetController<APlayerController>())
+		{
 			Player->GetViewportSize(Width, Height);
-		const double Turn = FMath::RadiansToDegrees(2 * HalfHeight * GlobeHeightM / impact::kEarthRadiusM) / FMath::Max(Height, 1) / 0.21; // a pixel is 0.21
+			if (const ULocalPlayer* User = Player->GetLocalPlayer())
+				Share = User->Size.Y;
+		}
+		const double Turn = FMath::RadiansToDegrees(2 * HalfHeight * GlobeHeightM / impact::kEarthRadiusM) / FMath::Max(Height * Share, 1.0) / 0.21; // a pixel is 0.21
 		TurnMap(Pitch * Turn, -Yaw * Turn / FMath::Cos(FMath::DegreesToRadians(MiddleLatitude)));
 		return;
 	}
@@ -79,7 +85,7 @@ void AImpactPawn::TurnMap(double Latitude, double Longitude)
 
 void AImpactPawn::Zoom(double Steps)
 {
-	if (bGlobe)
+	if (View == EView::Map)
 	{
 		bFit = false;
 		GlobeHeightM = FMath::Clamp(GlobeHeightM * FMath::Pow(0.88, Steps), 1.0e3, 6.0e7);
@@ -105,25 +111,20 @@ void AImpactPawn::Tick(float DeltaSeconds)
 	Camera->SetFieldOfView(static_cast<float>(View == EView::Home ? FieldDeg : 60.0));
 	constexpr double R = impact::kEarthRadiusM;
 	const FVector Centre(0, 0, -R);
-	const bool bPick = View == EView::Planet && Scene->bPicking;
-	bGlobe = bPick || View == EView::Map;
-	if (bPick != bWasPicking)
-	{
-		bWasPicking = bPick;
-		bMoved = true;
-		GlobeHeightM = WholeGlobeM;
-		MiddleLatitude = FMath::Clamp(Scene->LatitudeDeg, -50.0, 50.0);
-		MiddleLongitude = Scene->LongitudeDeg;
-	}
 	if (View == EView::Map && bFit)
 	{
 		// Half of the screen's height shows this much ground.
 		double Reach;
 		FVector2D Middle = Scene->MapMiddle(Reach);
 		Middle.X = FMath::Clamp(Middle.X, -85.0, 85.0);
-		const double Margin = Scene->GetSetup() == AImpactScene::ESetup::None ? 1.35 : 1.15; // the timeline covers the bottom
-		Reach = FMath::Clamp(Margin * Reach, 1000.0, (Scene->IsNuclear() ? 0.8 : 0.55) * R);
-		const double Away = Reach / HalfHeight + R * (1 - FMath::Cos(Reach / R));
+		Reach = FMath::Clamp(1.2 * Reach, 1000.0, (Scene->IsNuclear() ? 0.8 : 0.55) * R);
+		double Away = Reach / HalfHeight + R * (1 - FMath::Cos(Reach / R));
+		if (Scene->GetSetup() == AImpactScene::ESetup::Path)
+		{
+			// All of Earth, to choose a place on.
+			Away = WholeGlobeM;
+			Middle.X = FMath::Clamp(Middle.X, -50.0, 50.0);
+		}
 		// Fly there when the place changes or the rings have grown by a lot.
 		if (bMoved || MiddleLatitude != Middle.X || MiddleLongitude != Middle.Y || FMath::Abs(Away / GlobeHeightM - 1) > 0.02)
 		{
@@ -143,11 +144,14 @@ void AImpactPawn::Tick(float DeltaSeconds)
 
 	FVector Eye;
 	FQuat Look;
-	if (bGlobe)
+	if (View == EView::Map)
 	{
 		const FVector Out = Scene->FromEarth(FRotator(MiddleLatitude, MiddleLongitude, 0).Vector());
 		Eye = Centre + Out * (R + GlobeHeightM);
 		Look = FRotationMatrix::MakeFromXZ(-Out, Scene->FromEarth(FVector::UpVector)).ToQuat();
+		// To the corners of the screen, or all the way round to the horizon.
+		Scene->ViewMiddle = FVector2D(MiddleLatitude, MiddleLongitude);
+		Scene->ViewReachM = FMath::Min(2.1 * HalfHeight * GlobeHeightM, UE_DOUBLE_HALF_PI * R);
 	}
 	else if (View == EView::Home)
 	{
@@ -162,9 +166,8 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		if (bFollow || bMoved || bSnap)
 		{
 			// Zoom feels even when eased on a log scale. While its size is being chosen, the asteroid stays in view.
-			using ESetup = AImpactScene::ESetup;
-			const double Ease = bMoved || bSnap || Scene->GetSetup() == ESetup::Asteroid ? 1.0 : 1 - FMath::Exp(-DeltaSeconds * 2.0);
-			const bool bWayIn = Scene->GetSetup() == ESetup::Path;
+			const double Ease = bMoved || bSnap ? 1.0 : 1 - FMath::Exp(-DeltaSeconds * 2.0);
+			const bool bWayIn = Scene->GetSetup() == AImpactScene::ESetup::Path;
 			const double Distance = View == EView::Planet ? (bWayIn ? 2.7 : 2.35) * R : Scene->SuggestedDistance();
 			const FVector Target = View == EView::Planet ? (bWayIn ? -0.08 : 0.42) * Centre : Scene->SuggestedTarget();
 			DistanceM *= FMath::Pow(Distance / DistanceM, Ease);
@@ -229,13 +232,15 @@ void AImpactController::SetupInputComponent()
 	InputComponent->BindKey(EKeys::F, IE_Pressed, this, &AImpactController::FollowAction);
 	InputComponent->BindKey(EKeys::H, IE_Pressed, this, &AImpactController::HomeView);
 	InputComponent->BindKey(EKeys::M, IE_Pressed, this, &AImpactController::MapView);
-	InputComponent->BindKey(EKeys::G, IE_Pressed, this, &AImpactController::TogglePicking);
 	InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &AImpactController::StopPicking);
 }
 
 void AImpactController::PlayerTick(float DeltaSeconds)
 {
 	Super::PlayerTick(DeltaSeconds);
+	const AImpactScene* Scene = FindScene(this);
+	const bool bChoosing = Scene && Rig() && Rig()->IsMap() && (Scene->bPlacing || Scene->bPickingHome);
+	CurrentMouseCursor = IsDragging() ? EMouseCursor::GrabHandClosed : bChoosing ? EMouseCursor::Crosshairs : EMouseCursor::Default;
 	if (!bDragging || !Rig())
 		return;
 	FVector2D Mouse;
@@ -243,8 +248,7 @@ void AImpactController::PlayerTick(float DeltaSeconds)
 		bClick = false;
 	if (bClick)
 		return; // may still turn out to be a click, so hold the view still
-	const AImpactScene* Scene = FindScene(this);
-	if (Rig()->IsMap() || (Scene && Scene->bPicking))
+	if (Rig()->IsMap())
 	{
 		TurnGlobe();
 		return;
@@ -280,16 +284,20 @@ void AImpactController::StopDrag()
 {
 	bDragging = false;
 	AImpactScene* Scene = FindScene(this);
-	if (!bClick && Scene && Rig() && (Rig()->IsMap() || Scene->bPicking))
-		TurnGlobe(); // the last stretch
-	double Latitude, Longitude;
-	if (!bClick || !Scene || !Scene->bPicking || !PlaceUnderCursor(Latitude, Longitude))
+	if (!Scene || !Rig() || !Rig()->IsMap())
 		return;
-	if (Scene->bPickingHome)
-		Scene->SetHome({AImpactScene::NameOf(Latitude, Longitude), Latitude, Longitude});
-	else
-		Scene->SetGroundZero(Latitude, Longitude);
-	SetPicking(false);
+	double Latitude, Longitude;
+	if (!bClick)
+		TurnGlobe(); // the last stretch
+	else if ((Scene->bPickingHome || Scene->bPlacing) && PlaceUnderCursor(Latitude, Longitude))
+	{
+		Rig()->HoldMap(); // so that it does not slip away from under the cursor
+		if (Scene->bPickingHome)
+			Scene->SetHome({AImpactScene::NameOf(Latitude, Longitude), Latitude, Longitude});
+		else
+			Scene->SetGroundZero(Latitude, Longitude);
+		Scene->bPickingHome = false;
+	}
 }
 
 bool AImpactController::PlaceAt(const FVector2D& Pixel, double& Latitude, double& Longitude, double* PixelM) const
@@ -318,33 +326,17 @@ bool AImpactController::PlaceUnderCursor(double& Latitude, double& Longitude) co
 	return true;
 }
 
-void AImpactController::SetPicking(bool bPick, bool bHome)
+void AImpactController::PickHome(bool bPick)
 {
 	AImpactScene* Scene = FindScene(this);
 	if (!Scene || !Rig())
 		return;
-	Scene->bPickingHome = bHome;
-	if (Scene->bPicking == bPick)
-		return;
-	Scene->bPicking = bPick;
-	CurrentMouseCursor = bPick ? EMouseCursor::Crosshairs : EMouseCursor::Default;
-	if (bPick)
-	{
-		BackTo = Rig()->GetView();
-		if (!Rig()->IsPlanet())
-			Rig()->ShowPlanet();
-	}
-	else if (BackTo != AImpactPawn::EView::Planet && Rig()->IsPlanet())
-		Rig()->Show(BackTo);
+	Scene->bPickingHome = bPick;
+	if (bPick && !Rig()->IsMap())
+		Rig()->ShowMap();
 }
 
-void AImpactController::TogglePicking()
-{
-	if (const AImpactScene* Scene = FindScene(this))
-		SetPicking(!Scene->bPicking);
-}
-
-void AImpactController::StopPicking() { SetPicking(false); }
+void AImpactController::StopPicking() { PickHome(false); }
 void AImpactController::ZoomIn() { if (Rig()) Rig()->Zoom(1); }
 void AImpactController::ZoomOut() { if (Rig()) Rig()->Zoom(-1); }
 void AImpactController::FollowAction() { if (Rig()) Rig()->Follow(); }
@@ -399,6 +391,7 @@ void AImpactMode::Tick(float DeltaSeconds)
 
 void AImpactMode::TickCaptures()
 {
+	using EPage = SImpactPanel::EPage;
 	struct FMoment
 	{
 		const char* Preset;
@@ -407,7 +400,7 @@ void AImpactMode::TickCaptures()
 		double ObserverKm;
 		bool bPlanet = false;
 		bool bCutaway = false;
-		int32 Page = 0;               // of the results
+		EPage Page = EPage::Place;
 		const TCHAR* Home = nullptr; // observer's town, instead of the distance
 		bool bFromHome = false;
 	};
@@ -420,9 +413,9 @@ void AImpactMode::TickCaptures()
 		{"giant", -40, false, 5000, true}, {"giant", 4, false, 5000}, {"giant", 40, false, 5000}, {"giant", 110, false, 5000},
 		{"giant", 110, false, 5000, true}, {"giant", 60, false, 5000, false, true}, {"giant", 250, false, 5000, false, true}, {"giant", 300, false, 5000}, {"giant", 600, false, 5000, true},
 		{"giant", 1100, false, 5000}, {"giant", 3600, false, 5000, true}, {"giant", 9000, false, 5000, true},
-		{"giant", 6000, false, 0, true, false, 1}, {"giant", 6000, false, 0, true, false, 2, TEXT("London")}, {"giant", 6000, false, 0, false, false, 2, TEXT("London"), true},
+		{"giant", 6000, false, 0, true, false, EPage::World}, {"giant", 6000, false, 0, true, false, EPage::Place, TEXT("London")}, {"giant", 6000, false, 0, false, false, EPage::Place, TEXT("London"), true},
 		// The same page and place for a small one
-		{"ries", 40, false, 0, false, false, 2, TEXT("Munich")}, {"ries", 40, false, 0, false, false, 2, TEXT("Munich"), true}, {"chicxulub", 90, false, 1000, true, false, 1},
+		{"ries", 40, false, 0, false, false, EPage::Place, TEXT("Munich")}, {"ries", 40, false, 0, false, false, EPage::Place, TEXT("Munich"), true}, {"chicxulub", 90, false, 1000, true, false, EPage::World},
 	};
 	static const FString Only = [] { FString Name; FParse::Value(FCommandLine::Get(), TEXT("ShotsOnly="), Name); return Name; }();
 	// Presets or shot numbers, joined with +.
@@ -441,7 +434,7 @@ void AImpactMode::TickCaptures()
 		if (ShotPreset != Moment.Preset)
 			for (const impact::Preset& Preset : impact::presets())
 				if (!FCStringAnsi::Strcmp(Preset.id, Moment.Preset))
-					Scene->LoadPreset(Preset);
+					Panel->Watch(Preset);
 		ShotPreset = Moment.Preset;
 		Scene->bCutaway = Moment.bCutaway;
 		Panel->ShowPage(Moment.Page);

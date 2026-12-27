@@ -1,0 +1,831 @@
+// [GD]   Glasstone & Dolan (1977), The Effects of Nuclear Weapons, 3rd edition.
+// [K12]  Kok, Parteli, Michaels & Bou Karam (2012), The physics of wind-blown sand and dust, Rep. Prog. Phys. 75, 106901.
+// [N85]  National Research Council (1985), The Effects on the Atmosphere of a Major Nuclear Exchange.
+#include "ImpactCore/Cloud.h"
+
+#include "ImpactCore/Nuclear.h"
+#include "ImpactCore/Simulation.h"
+
+#include <algorithm>
+#include <barrier>
+#include <chrono>
+#include <cmath>
+#include <cstring>
+#include <functional>
+
+namespace impact
+{
+namespace
+{
+constexpr float kGas = static_cast<float>(StillAir::kHeatRatio);
+constexpr float kStep = 0.45F, kThinnest = 1e-4F, kEmptiest = 0.98F;
+constexpr float kDry = 287.053F, kSteam = 461.5F, kHeat = 1004.7F; // J/kg/K: gas constants of air and steam, heat of air
+constexpr float kLatent = 2.5e6F;                                   // J/kg, of water at 0 C
+constexpr double kCloudPi = 3.14159265358979323846;
+
+inline float slope(float before, float after)
+{
+    const float middle = 0.5F * (before + after), most = 2 * std::min(std::abs(before), std::abs(after));
+    return before * after > 0 ? std::copysign(std::min(std::abs(middle), most), middle) : 0.F;
+}
+
+// Most vapour that air can hold, as a share of its mass: Alduchov & Eskridge (1996), J. Appl. Meteorol. 35, 601, Eqs. 21
+// and 23, over water above freezing and over ice from 23 degrees below it. There is next to none at 150 degrees below,
+// and near 35 K they divide by nothing.
+inline float mostVapour(float kelvin, float pascals)
+{
+    const float c = std::max(kelvin - 273.15F, -150.F), wet = 610.94F * std::exp(17.625F * c / (c + 243.04F)), icy = 611.21F * std::exp(22.587F * c / (c + 273.86F));
+    const float share = std::clamp(1 + c / 23, 0.F, 1.F), push = std::min(icy + (wet - icy) * share, 0.5F * pascals);
+    return kDry / kSteam * push / pascals;
+}
+} // namespace
+
+// Threads that stay, because a sweep is over in less time than it takes to start one.
+struct CloudFlow::Crew
+{
+    explicit Crew(int count) : gate(count), size(count)
+    {
+        for (int i = 1; i < count; ++i)
+            hands.emplace_back([this] {
+                for (;;)
+                {
+                    gate.arrive_and_wait();
+                    if (done)
+                        return;
+                    turn();
+                    gate.arrive_and_wait();
+                }
+            });
+    }
+    ~Crew()
+    {
+        done = true;
+        gate.arrive_and_wait();
+        for (std::thread &t : hands)
+            t.join();
+    }
+    void run(int blocks, const std::function<void(int)> &work)
+    {
+        todo = &work, count = blocks, next = 0;
+        gate.arrive_and_wait();
+        turn();
+        gate.arrive_and_wait();
+    }
+    void turn()
+    {
+        for (int i = next.fetch_add(1); i < count; i = next.fetch_add(1))
+            (*todo)(i);
+    }
+    std::barrier<> gate;
+    int size, count = 0;
+    std::atomic<int> next{0};
+    std::atomic<bool> done{false};
+    const std::function<void(int)> *todo = nullptr;
+    std::vector<std::thread> hands;
+};
+
+struct CloudFlow::Work
+{
+    alignas(64) float q[kQuantities][kLongest][kLanes];
+    alignas(64) float before[kQuantities][kLongest][kLanes];
+    alignas(64) float volume[kLongest][kLanes], half[kLongest][kLanes]; // of a kilogram, and the pressure half a step on
+    alignas(64) float low[kQuantities][kLongest][kLanes], high[kQuantities][kLongest][kLanes];
+    alignas(64) float flux[kQuantities][kLongest][kLanes];
+};
+
+CloudFlow::CloudFlow(double cellM, int columns, double damp, int threads)
+    : m_air(StillAir::standard()), m_columns(std::clamp(columns / kLanes, 2, kMostLayers * 3 / 4 / kLanes) * kLanes),
+      m_layers((m_columns * 4 / 3 + kLanes - 1) / kLanes * kLanes), m_cellM(cellM), m_damp(damp), m_gravity(static_cast<float>(m_air.gravity()))
+{
+    for (int v = 0; v < kQuantities; ++v)
+    {
+        m_now[v].assign(index(0, m_layers), 0.F);
+        m_next[v] = m_now[v];
+    }
+    still();
+    for (int k = 0; k < m_layers; ++k)
+        std::fill_n(&at(kWater, 0, k), m_columns, m_vapour[static_cast<size_t>(k)] * m_density[static_cast<size_t>(k)]);
+    m_crew = std::make_unique<Crew>(threads > 0 ? threads : std::clamp(static_cast<int>(std::thread::hardware_concurrency()) - 4, 1, 6));
+}
+
+CloudFlow::~CloudFlow() = default;
+
+void CloudFlow::still()
+{
+    m_pressure.clear(), m_density.clear(), m_vapour.clear(), m_pressureBetween.clear(), m_densityBetween.clear();
+    for (int k = 0; k <= m_layers; ++k)
+    {
+        m_pressureBetween.push_back(static_cast<float>(m_air.pressure(k * m_cellM)));
+        m_densityBetween.push_back(static_cast<float>(m_air.density(k * m_cellM)));
+    }
+    for (size_t k = 0; k < static_cast<size_t>(m_layers); ++k)
+    {
+        const double below = m_pressureBetween[k], above = m_pressureBetween[k + 1];
+        m_pressure.push_back(static_cast<float>(0.5 * (below + above)));
+        m_density.push_back(static_cast<float>((below - above) / (m_air.gravity() * m_cellM)));
+        // How it gets drier with height on average over the globe: Manabe & Wetherald (1967), J. Atmos. Sci. 24, 241, Eq. 2.
+        const float damp = static_cast<float>(m_damp) * std::max(0.F, m_pressure[k] / m_pressureBetween[0] - 0.02F) / 0.98F;
+        m_vapour.push_back(damp * mostVapour(m_pressure[k] / (kDry * m_density[k]), m_pressure[k]));
+    }
+}
+
+void CloudFlow::add(double heightM, double spreadM, double energyJ, double smokeKg, double dustKg)
+{
+    const double wide = std::max(1.0, spreadM / m_cellM), z = heightM / m_cellM;
+    const auto each = [&](const auto &what) {
+        for (int k = 0; k < m_layers; ++k)
+            for (int i = 0; i < m_columns; ++i)
+                if (const double away = std::hypot(i + 0.5, k + 0.5 - z); away < 4 * wide)
+                    what(i, k, std::exp(-away * away / (2 * wide * wide)));
+    };
+    double sum = 0;
+    each([&](int i, int, double share) { sum += share * 2 * kCloudPi * (i + 0.5); });
+    const double per = 1 / (sum * std::pow(m_cellM, 3));
+    each([&](int i, int k, double share) {
+        at(kEnergy, i, k) += static_cast<float>(energyJ * per * share);
+        at(kSmoke, i, k) += static_cast<float>(smokeKg * per * share);
+        at(kDust, i, k) += static_cast<float>(dustKg * per * share);
+        const Cell c = cell(i, k);
+        m_fastest = std::max(m_fastest, std::sqrt(kGas * kDry * c.kelvin) + std::hypot(c.outwards, c.up));
+    });
+}
+
+void CloudFlow::settle(double soundMps)
+{
+    if (m_hottest <= 0)
+    {
+        // To begin with, the eddies move as fast as the air does and are a tenth of the cloud's width in size. Our own choice.
+        float most = 0;
+        double wide = 0, sum = 0;
+        for (const float smoke : m_now[kSmoke])
+            most = std::max(most, smoke);
+        for (int k = 0; k < m_layers; ++k)
+            for (int i = 0; i < m_columns; ++i)
+                wide += at(kSmoke, i, k) * std::pow(i + 0.5, 2), sum += at(kSmoke, i, k) * (i + 0.5);
+        const float size = static_cast<float>(0.1 * 2 * 1.5 * wide / std::max(sum, 1e-30) * m_cellM);
+        for (int k = 0; k < m_layers; ++k)
+            for (int i = 0; i < m_columns; ++i)
+                if (at(kSmoke, i, k) > 0.01F * most)
+                {
+                    const Cell c = cell(i, k);
+                    const float energy = 0.5F * (c.outwards * c.outwards + c.up * c.up);
+                    at(kEddies, i, k) = c.densityKgM3 * energy, at(kEddyLoss, i, k) = c.densityKgM3 * 0.164F * std::pow(energy, 1.5F) / size;
+                }
+    }
+    m_hottest = static_cast<float>(1 / (soundMps * soundMps));
+}
+
+double CloudFlow::step(double longest)
+{
+    if (m_steps % 8 == 0 && crowded())
+        widen();
+    const float dt = std::min(static_cast<float>(longest), kStep * static_cast<float>(m_cellM) / std::max(m_fastest, 350.F));
+    m_fastest = 0;
+    sweep(m_steps % 2 != 0, dt);
+    sweep(m_steps % 2 == 0, dt);
+    ground(dt);
+    if (m_hottest > 0)
+        stir(dt);
+    if (m_damp > 0)
+        condense();
+    ++m_steps;
+    m_seconds += dt;
+    return dt;
+}
+
+void CloudFlow::sweep(bool up, float dt)
+{
+    const int blocks = (up ? m_columns : m_layers) / kLanes;
+    float fastest[kMostLayers / kLanes] = {};
+    m_crew->run(blocks, [&](int block) {
+        static thread_local Work work;
+        fastest[block] = advance(work, block, up, dt);
+    });
+    for (int v = 0; v < kQuantities; ++v)
+        std::swap(m_now[v], m_next[v]);
+    for (int b = 0; b < blocks; ++b)
+        m_fastest = std::max(m_fastest, fastest[b]);
+}
+
+// Thirty-two columns or layers side by side. As in Shock.cpp, with two differences: outwards there is ever more room, and
+// what only goes along with the flow is carried by the mass that passes between cells.
+float CloudFlow::advance(Work &w, int block, bool up, float dt) const
+{
+    const int length = up ? m_layers : m_columns, first = block * kLanes;
+    const int order[kQuantities] = {kDensity, up ? kAcross : kAlong, up ? kAlong : kAcross, kEnergy, kSmoke, kDust, kWater, kDrops, kFiller, kEddies, kEddyLoss};
+    const float cellM = static_cast<float>(m_cellM), ratio = dt / cellM, half = 0.5F * ratio, weight = up ? m_gravity : 0.F;
+
+    for (int s = 0; s < length + 2 * kGhosts; ++s)
+    {
+        int n = s - kGhosts;
+        float flip = 1;
+        if (n < 0) // the ground, or the axis
+            n = -1 - n, flip = -1;
+        const bool outside = n >= length;
+        n = std::min(n, length - 1);
+        for (int v = 0; v < kQuantities; ++v)
+        {
+            const float *from = m_now[order[v]].data(), sign = v == 1 ? flip : 1.F;
+            float *to = w.q[v][s];
+            if (up)
+                for (int l = 0; l < kLanes; ++l)
+                    to[l] = sign * from[n * m_columns + first + l];
+            else
+                for (int l = 0; l < kLanes; ++l)
+                    to[l] = sign * from[(first + l) * m_columns + n];
+            if (outside && up && v != 1) // still air lies above
+                std::fill_n(to, kLanes, v == kWater ? m_vapour[static_cast<size_t>(n)] * m_density[static_cast<size_t>(n)] : 0.F);
+            else if (outside && up) // and must not pour in, or it would never stop
+                for (int l = 0; l < kLanes; ++l)
+                    to[l] = std::max(to[l], 0.F);
+        }
+    }
+    const auto layerOf = [&](int s, int l) { const int k = up ? s - kGhosts : first + l; return static_cast<size_t>(std::clamp(k < 0 ? -1 - k : k, 0, m_layers - 1)); };
+    alignas(64) float stillPa[kLanes], stillKg[kLanes];
+    const auto rest = [&](int s) {
+        for (int l = 0; l < kLanes; ++l)
+            stillPa[l] = m_pressure[layerOf(s, l)], stillKg[l] = m_density[layerOf(s, l)];
+    };
+
+    for (int s = 0; s < length + 2 * kGhosts; ++s)
+    {
+        rest(s);
+        for (int v = 0; v < kQuantities; ++v)
+            std::memcpy(w.before[v][s], w.q[v][s], sizeof w.before[v][s]);
+        float *r = w.q[0][s], *u = w.q[1][s], *v = w.q[2][s], *e = w.q[3][s];
+        for (int l = 0; l < kLanes; ++l)
+        {
+            const float density = std::max(r[l] + stillKg[l], kThinnest * stillKg[l]), per = 1 / density;
+            u[l] *= per, v[l] *= per;
+            e[l] = std::max((kGas - 1) * (e[l] - 0.5F * density * (u[l] * u[l] + v[l] * v[l])), -0.99F * stillPa[l]);
+            w.volume[s][l] = per;
+            r[l] = density - stillKg[l];
+        }
+        for (int m = kMarks; m < kQuantities; ++m)
+            for (int l = 0; l < kLanes; ++l)
+                w.q[m][s][l] *= w.volume[s][l];
+    }
+
+    for (int s = 1; s < length + 2 * kGhosts - 1; ++s)
+    {
+        rest(s);
+        float d[kQuantities][kLanes];
+        for (int v = 0; v < kQuantities; ++v)
+            for (int l = 0; l < kLanes; ++l)
+                d[v][l] = slope(w.q[v][s][l] - w.q[v][s - 1][l], w.q[v][s + 1][l] - w.q[v][s][l]);
+        const float *r = w.q[0][s], *u = w.q[1][s], *p = w.q[3][s], *volume = w.volume[s];
+        const float widening = up ? 0.F : 1 / (std::abs(static_cast<float>(s - kGhosts) + 0.5F)) * (s < kGhosts ? -1.F : 1.F); // cell over radius
+        for (int l = 0; l < kLanes; ++l)
+        {
+            const float fallPa = -weight * stillKg[l] * cellM, fallKg = fallPa * stillKg[l] / stillPa[l];
+            const float grows = d[1][l] + u[l] * widening;
+            const float then0 = r[l] - half * (u[l] * (d[0][l] + fallKg) + (r[l] + stillKg[l]) * grows);
+            const float then1 = u[l] - half * (u[l] * d[1][l] + volume[l] * (d[3][l] + weight * cellM * r[l]));
+            const float then3 = p[l] - half * (u[l] * (d[3][l] + fallPa) + kGas * (p[l] + stillPa[l]) * grows);
+            w.low[0][s][l] = then0 - 0.5F * d[0][l], w.high[0][s][l] = then0 + 0.5F * d[0][l];
+            w.low[1][s][l] = then1 - 0.5F * d[1][l], w.high[1][s][l] = then1 + 0.5F * d[1][l];
+            w.low[3][s][l] = then3 - 0.5F * d[3][l], w.high[3][s][l] = then3 + 0.5F * d[3][l];
+            w.half[s][l] = then3;
+        }
+        for (int v = 2; v < kQuantities; v += v == 2 ? 2 : 1)
+            for (int l = 0; l < kLanes; ++l)
+            {
+                const float then = w.q[v][s][l] - half * u[l] * d[v][l];
+                w.low[v][s][l] = then - 0.5F * d[v][l], w.high[v][s][l] = then + 0.5F * d[v][l];
+            }
+    }
+
+    for (int f = 0; f <= length; ++f)
+    {
+        const int s = f + kGhosts - 1;
+        for (int l = 0; l < kLanes; ++l)
+        {
+            const size_t k = static_cast<size_t>(up ? f : first + l);
+            stillPa[l] = up ? m_pressureBetween[k] : m_pressure[k], stillKg[l] = up ? m_densityBetween[k] : m_density[k];
+        }
+        for (int l = 0; l < kLanes; ++l)
+        {
+            const float rL = std::max(w.high[0][s][l] + stillKg[l], kThinnest * stillKg[l]), rR = std::max(w.low[0][s + 1][l] + stillKg[l], kThinnest * stillKg[l]);
+            const float uL = w.high[1][s][l], vL = w.high[2][s][l], uR = w.low[1][s + 1][l], vR = w.low[2][s + 1][l];
+            const float overL = std::max(w.high[3][s][l], -0.99F * stillPa[l]), overR = std::max(w.low[3][s + 1][l], -0.99F * stillPa[l]);
+            const float pL = overL + stillPa[l], pR = overR + stillPa[l];
+            const float soundL = kGas * pL / rL, soundR = kGas * pR / rR;
+            const float rootL = std::sqrt(rL), rootR = std::sqrt(rR), share = 1 / (rootL + rootR);
+            const float mean = (rootL * uL + rootR * uR) * share;
+            const float spreading = std::sqrt((rootL * soundL + rootR * soundR) * share + 0.5F * rootL * rootR * share * share * (uR - uL) * (uR - uL));
+            const float start = std::min(uL - std::sqrt(soundL), mean - spreading), last = std::max(uR + std::sqrt(soundR), mean + spreading);
+            const float massL = rL * (start - uL), massR = rR * (last - uR);
+            const float contact = (overR - overL + uL * massL - uR * massR) / (massL - massR);
+            const float energyL = pL / (kGas - 1) + 0.5F * rL * (uL * uL + vL * vL), energyR = pR / (kGas - 1) + 0.5F * rR * (uR * uR + vR * vR);
+            const bool left = contact >= 0;
+            const float r = left ? rL : rR, u = left ? uL : uR, v = left ? vL : vR;
+            const float over = left ? overL : overR, p = left ? pL : pR, energy = left ? energyL : energyR, edge = left ? start : last;
+            const bool carried = left ? start >= 0 : last <= 0;
+            const float star = r * (edge - u) / (edge - contact), jump = carried ? 0.F : edge;
+            const float energyStar = star * (energy / r + (contact - u) * (contact + p / (r * (edge - u))));
+            const float mass = r * u + jump * (star - r);
+            w.flux[0][f][l] = mass;
+            w.flux[1][f][l] = r * u * u + over + jump * (star * contact - r * u);
+            w.flux[2][f][l] = mass * v;
+            w.flux[3][f][l] = u * (energy + p) + jump * (energyStar - energy);
+        }
+        for (int m = kMarks; m < kQuantities; ++m)
+            for (int l = 0; l < kLanes; ++l)
+                w.flux[m][f][l] = w.flux[0][f][l] * (w.flux[0][f][l] >= 0 ? w.high[m][s][l] : w.low[m][s + 1][l]);
+    }
+
+    // Waves grow as the air gets thinner, and would come back from the top. So the highest eighth, which the cloud never
+    // reaches because of widen(), slows the air down more and more: Klemp & Lilly (1978), J. Atmos. Sci. 35, 78. Sound
+    // that crosses it loses most of its strength.
+    const int calm = up ? length - length / 8 : length;
+
+    float fastest = 0;
+    for (int f = 0; f < length; ++f)
+    {
+        const int s = f + kGhosts;
+        rest(s);
+        const float deep = std::sin(1.5708F * static_cast<float>(f - calm + 1) / static_cast<float>(length / 8));
+        const float slower = f < calm ? 1.F : std::exp(-4 * 340 * dt / (cellM * static_cast<float>(length / 8)) * deep * deep);
+        // Room at either face of a ring, over the room in its middle.
+        const float middle = static_cast<float>(f) + 0.5F, inner = up ? 1.F : static_cast<float>(f) / middle, outer = up ? 1.F : static_cast<float>(f + 1) / middle;
+        float out[kQuantities][kLanes], signal[kLanes];
+        for (int v = 0; v < kQuantities; ++v)
+            for (int l = 0; l < kLanes; ++l)
+                out[v][l] = w.before[v][s][l] - ratio * (outer * w.flux[v][f + 1][l] - inner * w.flux[v][f][l]);
+        // The push of the air on either side of a wedge. Taken at the start of the step instead of half way, it would feed
+        // waves along the axis until they are a storm.
+        if (!up)
+            for (int l = 0; l < kLanes; ++l)
+                out[1][l] += ratio / middle * w.half[s][l];
+        for (int l = 0; l < kLanes; ++l)
+        {
+            out[1][l] -= dt * weight * 0.5F * (w.before[0][s][l] + out[0][l]);
+            out[3][l] -= dt * weight * 0.5F * (w.flux[0][f][l] + w.flux[0][f + 1][l]);
+            const float thin = std::max(out[0][l] + stillKg[l], kThinnest * stillKg[l]);
+            const float moving = 0.5F * (out[1][l] * out[1][l] + out[2][l] * out[2][l]) / thin;
+            const float over = std::max((kGas - 1) * (out[3][l] - moving), -kEmptiest * stillPa[l]), pressure = over + stillPa[l];
+            // As much filler as it takes and no more. Hot air that has cooled gives it back.
+            const float real = std::max(thin - out[kFiller][l], kThinnest * stillKg[l]), density = std::max(real, kGas * pressure * m_hottest), kinetic = slower * slower * moving * thin / density;
+            out[kFiller][l] = density - real;
+            out[0][l] = density - stillKg[l], out[1][l] *= slower, out[2][l] *= slower;
+            out[3][l] = over / (kGas - 1) + kinetic;
+            signal[l] = std::sqrt(kGas * pressure / density) + std::sqrt(2 * kinetic / density);
+        }
+        for (int l = 0; l < kLanes; ++l)
+            fastest = std::max(fastest, signal[l]);
+        for (int v = 0; v < kQuantities; ++v)
+        {
+            float *to = m_next[order[v]].data();
+            if (up)
+                std::memcpy(to + f * m_columns + first, out[v], sizeof out[v]);
+            else
+                for (int l = 0; l < kLanes; ++l)
+                    to[(first + l) * m_columns + f] = out[v][l];
+        }
+    }
+    return fastest;
+}
+
+// Wind takes dust off dry open ground: [K12] Eq. 4.13, with a factor that gives 10 mg/m2/s at a friction speed of 1 m/s,
+// which is where their Fig. 4.2 puts the field measurements. Those end near that speed, and this wind is far stronger.
+void CloudFlow::ground(float dt)
+{
+    // Friction speed from the wind in the lowest layer, by the law of the wall over open country, 3 cm rough.
+    constexpr float needed = 0.2F, factor = 1e-5F / (1.225F * needed * (1 - needed * needed));
+    const float cellM = static_cast<float>(m_cellM), drag = 0.4F / std::log(std::max(2.F, 0.5F * cellM / 0.03F));
+    for (int i = 0; i < m_columns; ++i)
+    {
+        const float density = at(kDensity, i, 0) + m_density[0], friction = drag * std::abs(at(kAlong, i, 0)) / density;
+        if (m_dusty && friction > needed)
+            at(kDust, i, 0) += factor * density * needed * (friction * friction - needed * needed) * dt / cellM;
+    }
+}
+
+// The eddies that are too small for the cells, or that would need a third dimension, mix the cloud with the air around it.
+// The usual k-epsilon model with its usual constants: Launder & Spalding (1974), Comput. Methods Appl. Mech. Eng. 3, 269.
+// Turbulence grows with the turning of the flow and not with its squeezing, so that a shock makes none: Kato & Launder
+// (1993), 9th Symp. Turbulent Shear Flows, 10-4. Layers with warmer air above calm it: Rodi (1987), J. Geophys. Res. 92, 5305.
+void CloudFlow::stir(float dt)
+{
+    constexpr float cMu = 0.09F, c1 = 1.44F, c2 = 1.92F, prandtl = 0.85F;
+    const size_t cells = index(0, m_layers), across = static_cast<size_t>(m_columns);
+    for (std::vector<float> *v : {&m_out, &m_up, &m_heat, &m_push, &m_real})
+        v->resize(cells);
+    for (int q = kMarks; q < kQuantities; ++q)
+        m_share[q].resize(cells);
+    const float cellM = static_cast<float>(m_cellM), per = 1 / cellM;
+    const auto rows = [this](const auto &work) {
+        m_crew->run(m_layers / 8, [&work](int block) {
+            for (int k = 8 * block; k < 8 * (block + 1); ++k)
+                work(k);
+        });
+    };
+    rows([&](int k) {
+        const float stillPa = m_pressure[static_cast<size_t>(k)], stillKg = m_density[static_cast<size_t>(k)], exner = std::pow(m_pressureBetween[0] / stillPa, 0.2857F);
+        const size_t row = index(0, k);
+        for (size_t i = row; i < row + across; ++i)
+        {
+            const float density = std::max(m_now[kDensity][i] + stillKg, kThinnest * stillKg), one = 1 / density;
+            m_real[i] = density;
+            m_out[i] = m_now[kAlong][i] * one, m_up[i] = m_now[kAcross][i] * one;
+            const float pressure = std::max((kGas - 1) * (m_now[kEnergy][i] - 0.5F * density * (m_out[i] * m_out[i] + m_up[i] * m_up[i])) + stillPa, 0.01F * stillPa);
+            m_heat[i] = pressure * one / kDry * exner; // potential temperature, near enough: waves of pressure are left in
+            for (int q = kMarks; q < kQuantities; ++q)
+                m_share[q][i] = m_now[q][i] * one;
+        }
+    });
+    rows([&](int k) {
+        const size_t row = index(0, k);
+        const size_t below = k > 0 ? across : 0, above = k < m_layers - 1 ? across : 0;
+        const float tall = k > 0 && k < m_layers - 1 ? 0.5F * per : per;
+        for (size_t c = 0; c < across; ++c)
+        {
+            const size_t i = row + c, in = c > 0 ? i - 1 : i, out = c < across - 1 ? i + 1 : i;
+            const float wide = c > 0 && c < across - 1 ? 0.5F * per : per;
+            const float energy = std::max(m_share[kEddies][i], 1e-6F), loss = std::max(m_share[kEddyLoss][i], 1e-9F);
+            const float du = (m_out[i + above] - m_out[i - below]) * tall, dw = (m_up[out] - m_up[in]) * wide;
+            const float turning = std::abs(du - dw), shearing = std::abs(du + dw);
+            const float squeeze = (m_out[out] - m_out[in]) * wide, stretch = (m_up[i + above] - m_up[i - below]) * tall;
+            const float strain = std::sqrt(shearing * shearing + 2 * (squeeze * squeeze + stretch * stretch));
+            // Eddies never outlast the flow that makes them: Durbin (1996), Int. J. Heat Fluid Flow 17, 89.
+            const float lasts = std::min(energy / loss, 0.6F / (2.449F * cMu * std::max(strain, 1e-6F)));
+            const float mixing = cMu * energy * lasts; // m2/s
+            const float layered = m_gravity / m_heat[i] * (m_heat[i + above] - m_heat[i - below]) * tall;
+            const float lift = -mixing / prandtl * layered, made = mixing * turning * strain;
+            const float fade = 1 / lasts;
+            const float nextEnergy = (energy + dt * (made + std::max(lift, 0.F))) / (1 + dt * (loss / energy + std::max(-lift, 0.F) / energy));
+            const float nextLoss = (loss + dt * c1 * fade * (made + std::max(lift, 0.F))) / (1 + dt * c2 * fade);
+            m_push[i] = mixing;
+            const float density = m_now[kDensity][i] + m_density[static_cast<size_t>(k)];
+            m_now[kEddies][i] += density * (nextEnergy - energy), m_now[kEddyLoss][i] += density * (nextLoss - loss);
+        }
+    });
+    // No more than these explicit steps can take.
+    const float most = 0.2F * cellM * cellM / dt;
+    rows([&](int k) {
+        const size_t row = index(0, k);
+        const float exner = std::pow(m_pressure[static_cast<size_t>(k)] / m_pressureBetween[0], 0.2857F);
+        const size_t below = k > 0 ? across : 0, above = k < m_layers - 1 ? across : 0;
+        const auto spread = [&](const std::vector<float> &of, std::vector<float> &to, float easier, float worth) {
+            for (size_t c = 0; c < across; ++c)
+            {
+                const size_t i = row + c, in = c > 0 ? i - 1 : i, out = c < across - 1 ? i + 1 : i;
+                const float middle = static_cast<float>(c) + 0.5F, here = m_push[i];
+                // Between hot air and cold, as much passes as the thinner of them can carry.
+                const auto pass = [&](size_t other) { return std::min(0.5F * easier * (here + m_push[other]), most) * std::min(m_real[i], m_real[other]); };
+                const float gain = (static_cast<float>(c) + 1) / middle * pass(out) * (of[out] - of[i]) - static_cast<float>(c) / middle * pass(in) * (of[i] - of[in])
+                                   + pass(i + above) * (of[i + above] - of[i]) - pass(i - below) * (of[i] - of[i - below]);
+                to[i] += worth * dt * per * per * gain;
+            }
+        };
+        spread(m_out, m_now[kAlong], 1, 1);
+        spread(m_up, m_now[kAcross], 1, 1);
+        spread(m_heat, m_now[kEnergy], 1 / prandtl, kHeat * exner);
+        for (int q = kMarks; q < kQuantities; ++q)
+            spread(m_share[q], m_now[q], q == kEddies ? 1.F : q == kEddyLoss ? 1 / 1.3F : 1 / prandtl, 1);
+    });
+}
+
+void CloudFlow::condense()
+{
+    m_crew->run(m_layers / 8, [this](int block) {
+        for (int k = 8 * block; k < 8 * (block + 1); ++k)
+        {
+            const float stillPa = m_pressure[static_cast<size_t>(k)], stillKg = m_density[static_cast<size_t>(k)];
+            const float *filler = &at(kFiller, 0, k);
+            float *r = &at(kDensity, 0, k), *x = &at(kAlong, 0, k), *z = &at(kAcross, 0, k), *e = &at(kEnergy, 0, k), *all = &at(kWater, 0, k), *drops = &at(kDrops, 0, k);
+            for (int i = 0; i < m_columns; ++i)
+            {
+                const float density = r[i] + stillKg, pressure = std::max((kGas - 1) * (e[i] - 0.5F * (x[i] * x[i] + z[i] * z[i]) / density) + stillPa, 0.01F * stillPa);
+                const float real = std::max(density - filler[i], kThinnest * stillKg), kelvin = pressure / (kDry * real), most = mostVapour(std::min(kelvin, 370.F), pressure);
+                const float vapour = (all[i] - drops[i]) / real;
+                const float change = (vapour - most) / (1 + kLatent * kLatent * most / (kHeat * kSteam * kelvin * kelvin));
+                const float more = std::max(kelvin > 370 ? -drops[i] : change * real, -drops[i]);
+                drops[i] += more;
+                e[i] += kLatent * more;
+            }
+        }
+    });
+}
+
+// The cloud, or the hot air that will be part of it, comes near the edge.
+bool CloudFlow::crowded() const
+{
+    // Waves that run ahead of it do not count, only air that came out of the fireball.
+    float most = 0;
+    for (const float smoke : m_now[kSmoke])
+        most = std::max(most, smoke);
+    const auto marked = [this, most](int i, int k) { return at(kSmoke, i, k) > 1e-3F * most; };
+    for (int i = 0; i < m_columns; ++i)
+        if (marked(i, m_layers * 7 / 8))
+            return true;
+    for (int k = 0; k < m_layers; ++k)
+        if (marked(m_columns * 7 / 8, k))
+            return true;
+    return false;
+}
+
+void CloudFlow::widen()
+{
+    m_cellM *= 2;
+    still();
+    for (int v = 0; v < kQuantities; ++v)
+    {
+        for (int k = 0; k < m_layers; ++k)
+            for (int i = 0; i < m_columns; ++i)
+            {
+                float &to = m_next[v][index(i, k)];
+                if (k < m_layers / 2 && i < m_columns / 2)
+                {
+                    const float inner = (2 * static_cast<float>(i) + 0.5F) / (4 * static_cast<float>(i) + 2), outer = 1 - inner;
+                    to = 0.5F * (inner * (at(v, 2 * i, 2 * k) + at(v, 2 * i, 2 * k + 1)) + outer * (at(v, 2 * i + 1, 2 * k) + at(v, 2 * i + 1, 2 * k + 1)));
+                }
+                else
+                    to = v == kWater ? m_vapour[static_cast<size_t>(k)] * m_density[static_cast<size_t>(k)] : 0.F;
+            }
+        std::swap(m_now[v], m_next[v]);
+    }
+}
+
+CloudFlow::Cell CloudFlow::cell(int i, int k) const
+{
+    const float stillPa = m_pressure[static_cast<size_t>(k)], stillKg = m_density[static_cast<size_t>(k)];
+    Cell c;
+    c.densityKgM3 = at(kDensity, i, k) + stillKg;
+    c.outwards = at(kAlong, i, k) / c.densityKgM3, c.up = at(kAcross, i, k) / c.densityKgM3;
+    c.overpressurePa = (kGas - 1) * (at(kEnergy, i, k) - 0.5F * c.densityKgM3 * (c.outwards * c.outwards + c.up * c.up));
+    c.kelvin = (c.overpressurePa + stillPa) / (kDry * std::max(c.densityKgM3 - at(kFiller, i, k), kThinnest * stillKg));
+    c.eddies = at(kEddies, i, k) / c.densityKgM3;
+    c.smoke = at(kSmoke, i, k), c.dust = at(kDust, i, k), c.drops = at(kDrops, i, k);
+    return c;
+}
+
+CloudFlow::Totals CloudFlow::totals() const
+{
+    Totals t;
+    for (int i = 0; i < m_columns; ++i)
+    {
+        const double room = 2 * kCloudPi * (i + 0.5) * std::pow(m_cellM, 3);
+        for (int k = 0; k < m_layers; ++k)
+        {
+            t.energyJ += room * at(kEnergy, i, k), t.massKg += room * (at(kDensity, i, k) - at(kFiller, i, k));
+            t.smokeKg += room * at(kSmoke, i, k), t.dustKg += room * at(kDust, i, k), t.waterKg += room * (at(kWater, i, k) - m_vapour[static_cast<size_t>(k)] * m_density[static_cast<size_t>(k)]), t.dropsKg += room * at(kDrops, i, k);
+        }
+    }
+    return t;
+}
+
+// ---------------------------------------------------------------- from an explosion to a film
+
+CloudCause CloudCause::fromNuclear(const Nuclear &bomb)
+{
+    const NuclearSummary &m = bomb.summary();
+    const double megatons = bomb.scenario().yieldKt / 1000;
+    CloudCause out;
+    out.energyJ = 0.95 * m.energyJ - m.heatEnergyJ; // a twentieth leaves as gamma rays and neutrons [GD, Fig. 1.24]
+    out.heightM = bomb.scenario().burstHeightM;
+    // [N85]: 0.2 to 0.5 million tonnes a megaton for explosions on the ground.
+    out.craterM = m.craterRadiusM.best;
+    out.dustKg = out.craterM > 0 ? 0.3e9 * megatons : 0;
+    // From Little Boy, 4.4 t, to a W88, 0.36 t. Our choice.
+    out.debrisKg = 1000;
+    // [N85]: 1e32 molecules of nitric oxide a megaton, give or take a factor of two. How much of it has turned into the
+    // brown dioxide is our assumption: a tenth.
+    out.brownKg = 0.1 * 1e32 * megatons * 0.046 / 6.022e23;
+    return out;
+}
+
+std::optional<CloudCause> CloudCause::fromImpact(const Simulation &run)
+{
+    const Summary &m = run.summary();
+    const double megatons = m.surfaceEnergyJ / 4.184e15;
+    if (m.fireballRadiusM <= 0 || megatons < 2e-4 || megatons > 100)
+        return {};
+    CloudCause out;
+    // The air blast of an impact is taken to be that of a nuclear explosion with the same energy. So is its cloud, except
+    // that half of the energy goes into the ground. That half is our choice.
+    out.energyJ = 0.5 * m.surfaceEnergyJ;
+    out.craterM = 0.5 * m.transientDiameterM.best;
+    out.dustKg = 0.3e9 * megatons;
+    out.water = run.scenario().waterDepthM > 0;
+    return out;
+}
+
+double CloudCause::lengthM() const { return std::cbrt(energyJ / StillAir::standard().pressure(heightM)); }
+
+double CloudFilm::frameAt(double seconds) const
+{
+    if (frames.empty() || seconds <= frames.front().seconds)
+        return 0;
+    const auto after = std::upper_bound(frames.begin(), frames.end(), seconds, [](double t, const Frame &f) { return t < f.seconds; });
+    if (after == frames.end())
+        return static_cast<double>(frames.size()) - 1;
+    // Between two pictures the clock runs evenly on a logarithmic scale, as the pictures themselves are spaced.
+    const auto before = after - 1;
+    return static_cast<double>(before - frames.begin()) + std::log(seconds / before->seconds) / std::log(after->seconds / before->seconds);
+}
+
+CloudFilm::Frame CloudFilm::between(double frame) const
+{
+    if (frames.empty())
+        return {};
+    const double last = static_cast<double>(frames.size()) - 1, at = std::clamp(frame, 0.0, last), whole = std::min(std::floor(at), std::max(last - 1, 0.0)), share = at - whole;
+    const Frame &a = frames[static_cast<size_t>(whole)], &b = frames[std::min(static_cast<size_t>(whole) + 1, frames.size() - 1)];
+    const auto mix = [&](double Frame::*what) { return (1 - share) * a.*what + share * b.*what; };
+    return {mix(&Frame::seconds), mix(&Frame::radiusM), mix(&Frame::baseM), mix(&Frame::topM), mix(&Frame::cloudRadiusM), mix(&Frame::cloudTopM), mix(&Frame::hottestK), mix(&Frame::fogRadiusM), mix(&Frame::fogTopM), mix(&Frame::smokeRadiusM), mix(&Frame::smokeTopM), mix(&Frame::cellM)};
+}
+
+namespace
+{
+// A picture of the flow as it is now.
+CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const CloudFilm::Frame *last, std::vector<CloudFilm::Point> &matter, std::vector<CloudFilm::Point> &motion)
+{
+    CloudFilm::Frame out;
+    out.seconds = flow.seconds();
+    const double cell = out.cellM = flow.cellM();
+    const float brownKg = static_cast<float>(cause.brownKg), smokeKg = static_cast<float>(cause.debrisKg * CloudFilm::kDebrisM2Kg / CloudFilm::kDustM2Kg);
+    double base = 1e9;
+    float thickest = 0;
+    std::vector<CloudFlow::Cell> cells;
+    cells.reserve(static_cast<size_t>(flow.columns() * flow.layers()));
+    for (int k = 0; k < flow.layers(); ++k)
+        for (int i = 0; i < flow.columns(); ++i)
+        {
+            CloudFlow::Cell &c = cells.emplace_back(flow.cell(i, k));
+            thickest = std::max(thickest, c.smoke);
+            c.dust += smokeKg * c.smoke;
+            out.hottestK = std::max<double>(out.hottestK, c.kelvin);
+            const double hides = CloudFilm::kDustM2Kg * c.dust + CloudFilm::kDropsM2Kg * c.drops + CloudFilm::kBrownM2Kg[1] * brownKg * c.smoke;
+            // Fog is where nobody sees further than a kilometre, which takes 3.9 / km (Koschmieder).
+            if (hides > 3.9e-3)
+                out.cloudRadiusM = std::max(out.cloudRadiusM, (i + 1) * cell), out.cloudTopM = std::max(out.cloudTopM, (k + 1) * cell);
+            if (hides > 1e-4 || c.kelvin > 700)
+                out.radiusM = std::max(out.radiusM, (i + 2) * cell), out.topM = std::max(out.topM, (k + 2) * cell), base = std::min(base, (k - 1) * cell);
+        }
+    double all = 0;
+    for (int k = 0; k < flow.layers(); ++k)
+        for (int i = 0; i < flow.columns(); ++i)
+        {
+            const double share = (i + 0.5) * cells[static_cast<size_t>(k * flow.columns() + i)].smoke;
+            all += share, out.smokeMiddleM += share * (k + 0.5) * cell;
+        }
+    out.smokeMiddleM /= std::max(all, 1e-30);
+    // Fog far outside the hot air can only be the work of the shock.
+    for (int k = 0; k < flow.layers(); ++k)
+        for (int i = 0; i < flow.columns(); ++i)
+            if (const CloudFlow::Cell &c = cells[static_cast<size_t>(k * flow.columns() + i)]; c.smoke > 1e-2F * thickest)
+                out.smokeRadiusM = std::max(out.smokeRadiusM, (i + 1) * cell), out.smokeTopM = std::max(out.smokeTopM, (k + 1) * cell);
+            else if (CloudFilm::kDropsM2Kg * c.drops > 3.9e-3)
+                out.fogRadiusM = std::max(out.fogRadiusM, (i + 1) * cell), out.fogTopM = std::max(out.fogTopM, (k + 1) * cell);
+    if (out.fogRadiusM < 1.5 * out.smokeRadiusM)
+        out.fogRadiusM = out.fogTopM = 0;
+    if (out.cloudTopM < 0.8 * out.smokeTopM || out.cloudRadiusM < 0.8 * out.smokeRadiusM) // so thin that one sees through most of it
+        out.cloudRadiusM = out.smokeRadiusM, out.cloudTopM = out.smokeTopM;
+    out.baseM = std::clamp(base, 0.0, out.topM);
+    out.radiusM = std::max(out.radiusM, 4 * cell), out.topM = std::max(out.topM, out.baseM + 4 * cell);
+    if (last) // never jumps to a smaller size, which would show
+        out.radiusM = std::max(out.radiusM, 0.9 * last->radiusM), out.topM = std::max(out.topM, 0.97 * last->topM), out.baseM = std::min(out.baseM, last->baseM);
+
+    for (int row = 0; row < CloudFilm::kRows; ++row)
+        for (int column = 0; column < CloudFilm::kColumns; ++column)
+        {
+            const double x = (column + 0.5) / CloudFilm::kColumns * out.radiusM / cell - 0.5, z = (out.baseM + (row + 0.5) / CloudFilm::kRows * (out.topM - out.baseM)) / cell - 0.5;
+            // A cubic B-spline through the sixteen cells around it. Straight lines between cells would show as terraces.
+            const int i = static_cast<int>(std::floor(x)), k = static_cast<int>(std::floor(z));
+            const auto weights = [](double t) { return std::array<double, 4>{(1 - t) * (1 - t) * (1 - t) / 6, (3 * t * t * t - 6 * t * t + 4) / 6, (3 * (t + t * t - t * t * t) + 1) / 6, t * t * t / 6}; };
+            const std::array<double, 4> across = weights(x - i), upwards = weights(z - k);
+            CloudFilm::Point what{}, how{};
+            for (int corner = 0; corner < 16; ++corner)
+            {
+                const int ci = i - 1 + corner % 4, ck = k - 1 + corner / 4;
+                const float share = static_cast<float>(across[static_cast<size_t>(corner % 4)] * upwards[static_cast<size_t>(corner / 4)]);
+                const int inside = ci < 0 ? -1 - ci : std::min(ci, flow.columns() - 1), layer = ck < 0 ? -1 - ck : std::min(ck, flow.layers() - 1);
+                const CloudFlow::Cell &c = cells[static_cast<size_t>(layer * flow.columns() + inside)];
+                what[0] += share * c.dust, what[1] += share * c.drops, what[2] += share * c.smoke * brownKg, what[3] += share * c.kelvin;
+                how[0] += share * (ci < 0 ? -c.outwards : c.outwards), how[1] += share * c.up, how[2] += share * std::sqrt(2 * std::max(c.eddies, 0.F));
+            }
+            matter.push_back(what), motion.push_back(how);
+        }
+    return out;
+}
+
+// A cloud shoots above the height where it belongs, sinks back, and then bounces. In a simulation that is perfectly round,
+// all the air that sinks meets on the axis, and the bounce throws a narrow jet kilometres up. The sides of a real cloud
+// miss each other. So from the first bounce on, the last picture before it only grows wider, as fast as the simulated cloud.
+void spread(CloudFilm &film, size_t held, size_t picture)
+{
+    const size_t points = static_cast<size_t>(CloudFilm::kColumns * CloudFilm::kRows);
+    const CloudFilm::Frame &from = film.frames[held];
+    CloudFilm::Frame &to = film.frames[picture];
+    const double wider = std::max({1.0, to.cloudRadiusM / from.cloudRadiusM, film.frames[picture - 1].cloudRadiusM / from.cloudRadiusM});
+    const float thinner = static_cast<float>(1 / (wider * wider));
+    const double seconds = to.seconds, cell = to.cellM;
+    to = from;
+    to.seconds = seconds, to.cellM = cell;
+    to.radiusM *= wider, to.cloudRadiusM *= wider, to.smokeRadiusM *= wider;
+    for (size_t i = 0; i < points; ++i)
+    {
+        CloudFilm::Point matter = film.matter[held * points + i], motion = film.motion[held * points + i];
+        for (size_t k = 0; k < 3; ++k)
+            matter[k] *= thinner;
+        motion[0] = motion[1] = 0;
+        film.matter[picture * points + i] = matter, film.motion[picture * points + i] = motion;
+    }
+}
+} // namespace
+
+CloudRun::CloudRun(const CloudCause &cause, int columns, int threads) : m_cause(cause), m_columns(columns), m_threads(threads), m_thread([this] { work(); }) {}
+
+CloudRun::~CloudRun()
+{
+    m_cancel = true;
+    wait();
+}
+
+void CloudRun::wait()
+{
+    if (m_thread.joinable())
+        m_thread.join();
+}
+
+CloudProgress CloudRun::progress() const
+{
+    const std::lock_guard<std::mutex> hold(m_lock);
+    return m_progress;
+}
+
+std::shared_ptr<const CloudFilm> CloudRun::film() const
+{
+    const std::lock_guard<std::mutex> hold(m_lock);
+    return m_film;
+}
+
+void CloudRun::work()
+{
+    constexpr double kRough = 0.2; // of the work, with what it takes to start
+    for (const int columns : {std::min(64, m_columns), m_columns})
+        if (auto done = simulate(columns, columns < m_columns ? 0 : kRough, columns < m_columns ? kRough : 1); done && !m_cancel)
+        {
+            const std::lock_guard<std::mutex> hold(m_lock);
+            m_film = std::move(done);
+        }
+    const std::lock_guard<std::mutex> hold(m_lock);
+    m_progress.finished = !m_cancel;
+}
+
+std::shared_ptr<const CloudFilm> CloudRun::simulate(int columns, double from, double to)
+{
+    const auto begun = std::chrono::steady_clock::now();
+    const double size = m_cause.lengthM(), layers = columns * 4.0 / 3;
+    const double cell = std::max(size / (0.2 * columns), m_cause.heightM / (0.39 * layers));
+    CloudFlow flow(cell, columns, m_cause.damp, m_threads);
+    flow.add(m_cause.heightM, 1.5 * cell, m_cause.energyJ, 1, 0);
+    if (m_cause.water)
+        flow.overWater();
+    else
+        flow.add(0, m_cause.craterM / 1.2, 0, 0, m_cause.dustKg);
+    auto film = std::make_shared<CloudFilm>();
+    // How the number of steps grows with the time simulated. Counted for 1 kt to 50 Mt, it is within 0.07 of this.
+    const auto effort = [&](double seconds) {
+        const double x = seconds / (size / 340);
+        return std::pow(x, 0.9) / std::sqrt(1 + x / 12);
+    };
+    double highest = 0;
+    std::optional<size_t> lowest; // picture of the cloud since it began to sink
+    bool bounced = false;
+    const double shock = size / 340, first = 0.1 * shock, ratio = std::pow(kUntil / first, 1.0 / (CloudFilm::kFrames - 1));
+    for (double next = first; static_cast<int>(film->frames.size()) < CloudFilm::kFrames; next *= ratio)
+    {
+        while (flow.seconds() < next * (1 - 1e-6))
+        {
+            if (m_cancel)
+                return nullptr;
+            if (flow.seconds() > shock)
+                flow.settle(800);
+            flow.step(std::min(5.0, next - flow.seconds()));
+            const std::lock_guard<std::mutex> hold(m_lock);
+            m_progress.share = from + (to - from) * std::min(1.0, effort(flow.seconds()) / effort(kUntil));
+        }
+        film->frames.push_back(picture(flow, m_cause, film->frames.empty() ? nullptr : &film->frames.back(), film->matter, film->motion));
+        const CloudFilm::Frame &now = film->frames.back();
+        const size_t latest = film->frames.size() - 1;
+        // Air in the stratosphere swings up and down once in 5 minutes, so nothing sinks back sooner than in a quarter of that.
+        if (now.seconds > 75)
+            highest = std::max(highest, now.smokeMiddleM);
+        if (!bounced && now.smokeMiddleM < 0.99 * highest)
+        {
+            if (!lowest || now.smokeTopM <= film->frames[*lowest].smokeTopM)
+                lowest = latest;
+            bounced = now.smokeTopM > film->frames[*lowest].smokeTopM + 1.5 * now.cellM;
+            for (size_t i = *lowest + 1; bounced && i < latest; ++i)
+                spread(*film, *lowest, i);
+        }
+        if (bounced)
+            spread(*film, *lowest, latest);
+        const std::lock_guard<std::mutex> hold(m_lock);
+        m_progress.seconds = flow.seconds();
+        m_progress.workSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - begun).count();
+    }
+    return film;
+}
+} // namespace impact

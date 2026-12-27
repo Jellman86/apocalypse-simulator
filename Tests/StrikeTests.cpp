@@ -3,12 +3,14 @@
 #include "ImpactCore/Strike.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <ctime>
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace impact;
@@ -330,7 +332,10 @@ static void plans(const People &people)
         truth("in time to follow a slider", counted - made < 3 && looked - counted < 0.5);
         truth("something is worst somewhere", here.nearest >= 0);
         before = seconds();
-        const Strike::Reach reach = strike.reach(&people);
+        Work work;
+        const Strike::Reach reach = strike.reach(&people, &work);
+        truth("tells how far it got", work.done == 1);
+        const double whole = seconds() - before;
         std::size_t points = 0;
         for (const StrikeRing &r : reach.rings)
             for (const Line &line : r.edge)
@@ -340,6 +345,14 @@ static void plans(const People &people)
                 points += line.size();
         std::printf("    map: %.0f ms, %zu rings, %zu fallout levels, %zu points; under deadly fallout %.1f M\n", 1000 * (seconds() - before), reach.rings.size(), reach.fallout.size(), points, reach.fallout.empty() ? 0 : reach.fallout[0].people / 1e6);
         near("the same dead", reach.toll.killed, toll.killed, 1e-9);
+        Work cut;
+        std::thread other([&] { strike.reach(&people, &cut); });
+        while (cut.done < 0.1F)
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        cut.stop = true;
+        before = seconds();
+        other.join();
+        truth("stops soon when told to", seconds() - before < std::max(0.2, 0.3 * whole));
         between("people", toll.killed + toll.injured, 0, toll.exposed);
     }
 }

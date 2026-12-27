@@ -53,6 +53,21 @@ The half-way value, the shape and the test wave are our own choices.
 
 Eq. 9b is printed as valid for a hole shallower than twice the asteroid's size, but the text around it means deeper. The code follows the text.
 
+## The splash from close by (`Splash`)
+
+The grid's cells are tens of kilometres wide, so close to the impact it shows nothing. In water deeper than a tenth of the width of the hole, only water is thrown out (a crater is dug from its uppermost third, a tenth of its width: Melosh 1989), and the picture then comes from this.
+
+| Part | Calculation |
+|---|---|
+| Hole | The bowl of [C05], Eqs. 21 and 25, no deeper than the sea. It opens as time^0.36, like one in rock |
+| Water around it | Falls with the cube of the distance, Eq. 47, scaled so that all of the water from the hole is there |
+| Falling in | The hole is split into circular waves, and each moves at its own speed in water of that depth: [Ward & Asphaug (2000)](https://doi.org/10.1006/icar.1999.6336). The water in the middle shoots up, falls back and sends out rings |
+| Spray | Flies as rock does ([PHYSICS.md](PHYSICS.md)), in drops of 6 mm, the largest that fall through air in one piece ([Villermaux & Bossa 2009](https://doi.org/10.1038/nphys1340)) |
+
+Waves here never break, so the column in the middle is too tall: 5.8 km for the largest case tested, where the sea is 4.5 km deep. Foam is drawn where the simulated surface is steep and where spray has landed. How white it is and how it fades are not simulated.
+
+Once the hole has fallen in, half of the energy must be in the height of the waves and half in their motion. It is, within 1%. Between 2 and 15 radii from the middle the highest wave is 0.7 to 1.4 times Eq. 7 of Wünnemann, Collins & Weiss (2010), the most that any of their experiments and simulations gave. The estimates in the results use that paper directly, not this.
+
 ## At the shore
 
 The grid is too coarse for beaches. `Sea::at` gives the wave at the nearest sea cell, and two estimates from it:

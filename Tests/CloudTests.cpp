@@ -1,0 +1,255 @@
+// The simulated mushroom cloud against exact answers, and against what is known of real ones.
+#include "ImpactCore/Cloud.h"
+#include "ImpactCore/Nuclear.h"
+#include "ImpactCore/Simulation.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <string>
+
+using namespace impact;
+
+static int failures = 0;
+static int checks = 0;
+
+static void truth(const std::string &what, bool ok)
+{
+    ++checks;
+    if (!ok)
+        ++failures, std::printf("FAIL %s\n", what.c_str());
+}
+
+static void near(const std::string &what, double got, double want, double relative)
+{
+    ++checks;
+    if (!(std::abs(got - want) <= std::abs(want) * relative))
+        ++failures, std::printf("FAIL %s: got %.6g, want %.6g (+/- %.1f%%)\n", what.c_str(), got, want, relative * 100);
+}
+
+static double wind(const CloudFlow &flow)
+{
+    double most = 0;
+    for (int k = 0; k < flow.layers(); ++k)
+        for (int i = 0; i < flow.columns(); ++i)
+        {
+            const CloudFlow::Cell c = flow.cell(i, k);
+            most = std::max<double>(most, std::hypot(c.outwards, c.up));
+        }
+    return most;
+}
+
+// Air at rest has to stay at rest, damp or dry, and make no clouds of its own.
+static void still()
+{
+    for (const double damp : {0.0, 0.77, 0.95})
+    {
+        CloudFlow flow(200, 64, damp);
+        for (int i = 0; i < 400; ++i)
+        {
+            flow.step(5);
+            if (i == 200)
+                flow.settle(800);
+        }
+        const CloudFlow::Totals t = flow.totals();
+        truth("still air: no wind", wind(flow) < 0.01);
+        truth("still air: no fog", t.dropsKg == 0 && t.dustKg == 0);
+        near("still air: warm at the ground", flow.cell(3, 0).kelvin, 288.15 - 0.0065 * 100, 1e-3);
+    }
+}
+
+// A strong explosion in even air: Taylor (1950) and Sedov (1959) have R = 1.033 (E t^2 / density)^(1/5) for the shock.
+static void shock()
+{
+    const double energy = 4.184e12, high = 85;
+    CloudFlow flow(1, 128, 0);
+    flow.add(high, 1.5, energy, 1, 0);
+    const double before = flow.totals().energyJ;
+    near("explosion: all of the energy is there", before, energy, 1e-4);
+    while (flow.seconds() < 0.008)
+        flow.step(0.008 - flow.seconds() + 1e-9);
+    const int level = static_cast<int>(high);
+    int front = 0;
+    for (int i = 0; i < flow.columns(); ++i)
+        if (flow.cell(i, level).overpressurePa > flow.cell(front, level).overpressurePa)
+            front = i;
+    const double want = 1.033 * std::pow(energy * 0.008 * 0.008 / 1.215, 0.2);
+    std::printf("shock: at %d m, theory %.1f m\n", front, want);
+    near("explosion: how far the shock is", front + 0.5, want, 0.04);
+    // Upwards and downwards as far as sideways.
+    int top = 0;
+    for (int k = level; k < flow.layers(); ++k)
+        if (flow.cell(0, k).overpressurePa > flow.cell(0, level + top).overpressurePa)
+            top = k - level;
+    near("explosion: as far up as sideways", top, front, 0.05);
+    const CloudFlow::Totals t = flow.totals();
+    near("explosion: energy kept", t.energyJ, before, 1e-3);
+    near("explosion: smoke kept", t.smokeKg, 1, 1e-4);
+}
+
+// What the front end relies on.
+static void film()
+{
+    NuclearScenario s;
+    s.yieldKt = 20;
+    s.burstHeightM = 500;
+    CloudRun run(CloudCause::fromNuclear(Nuclear(s)), 64);
+    run.wait();
+    const auto film = run.film();
+    truth("film: finished", film && run.progress().finished);
+    if (!film)
+        return;
+    const std::size_t points = static_cast<std::size_t>(CloudFilm::kColumns * CloudFilm::kRows * CloudFilm::kFrames);
+    truth("film: complete", film->frames.size() == CloudFilm::kFrames && film->matter.size() == points && film->motion.size() == points);
+    bool steady = true, sound = true;
+    for (std::size_t i = 1; i < film->frames.size(); ++i)
+    {
+        const CloudFilm::Frame &a = film->frames[i - 1], &b = film->frames[i];
+        steady &= b.seconds > a.seconds && b.radiusM >= 0.89 * a.radiusM && b.topM >= 0.96 * a.topM && b.baseM <= a.baseM;
+    }
+    for (const auto *list : {&film->matter, &film->motion})
+        for (const CloudFilm::Point &p : *list)
+            for (const float v : p)
+                sound &= std::isfinite(v);
+    truth("film: no jumps", steady);
+    truth("film: only numbers", sound);
+    near("film: ends when it should", film->frames.back().seconds, CloudRun::kUntil, 1e-6);
+    for (const double at : {3.0, 17.25, 46.9})
+        near("film: a moment and its place", film->frameAt(std::exp((1 - at + std::floor(at)) * std::log(film->frames[static_cast<std::size_t>(at)].seconds) + (at - std::floor(at)) * std::log(film->frames[static_cast<std::size_t>(at) + 1].seconds))), at, 1e-6);
+    near("film: before it", film->frameAt(0), 0, 0);
+    near("film: after it", film->frameAt(1e6), CloudFilm::kFrames - 1, 0);
+
+    // Dug out of a crater, and so with far more dust.
+    s.burstHeightM = 0;
+    truth("cause: dust from a crater", CloudCause::fromNuclear(Nuclear(s)).dustKg > 1e6);
+    CloudRun stopped(CloudCause::fromNuclear(Nuclear(s)));
+    stopped.cancel();
+    stopped.wait();
+    truth("cause: stopped", !stopped.film() && !stopped.progress().finished);
+}
+
+static std::shared_ptr<const CloudFilm> cloudOf(double kt, double heightM, int columns, double latitudeDeg, double longitudeDeg)
+{
+    NuclearScenario s;
+    s.yieldKt = kt;
+    s.burstHeightM = heightM;
+    CloudCause cause = CloudCause::fromNuclear(Nuclear(s));
+    cause.damp = dampAt(latitudeDeg, longitudeDeg);
+    CloudRun run(cause, columns);
+    run.wait();
+    std::printf("%.0f kt at %.0f m: %.1f s of work\n", kt, heightM, run.progress().workSeconds);
+    return run.film();
+}
+
+static void fogs()
+{
+    // A white dome of fog behind the shock where the air is damp, for a moment. Bikini 1946, 23 kt at 520 ft: from 1 to 2 s
+    // until "another second or so" later, [GD] Sec. 2.50. This one lasts about 4 s.
+    const auto fog = [](const CloudFilm &film, bool last) {
+        double at = 0;
+        for (const CloudFilm::Frame &f : film.frames)
+            if (f.fogRadiusM > 0 && (last || at == 0))
+                at = f.seconds;
+        return at;
+    };
+    const auto able = cloudOf(23, 520 * 0.3048, 96, 11.6, 165.4), desert = cloudOf(23, 520 * 0.3048, 96, 25, 20);
+    std::printf("fog from %.1f to %.1f s\n", fog(*able, false), fog(*able, true));
+    near("damp air: fog appears, s", fog(*able, false), 1.5, 0.33);
+    truth("damp air: and goes", fog(*able, true) < 7);
+    truth("dry air: none", fog(*desert, true) == 0);
+}
+
+static void small()
+{
+    // Tumbler-Snapper Dog, 19 kt, 1040 ft up over Nevada: its cloud went to 44,000 ft above the sea, and the ground
+    // there is at 4193 ft. DASA 1251 volume I. This is one of the worst of those in EvidenceTests.cpp, and a quarter too low.
+    const auto film = cloudOf(19, 1040 * 0.3048, 96, 37, -116);
+    double top = 0;
+    for (const CloudFilm::Frame &f : film->frames)
+        top = std::max(top, f.cloudTopM);
+    std::printf("Snapper Dog: %.0f m\n", top);
+    near("19 kt: height of the cloud", top, (44000 - 4193) * 0.3048, 0.26);
+}
+
+static void large()
+{
+    // How the cloud of a megaton climbs: Glasstone & Dolan (1977), Table 2.12.
+    const auto film = cloudOf(1000, 2000, 128, 11.6, 165.4);
+    for (const auto &[seconds, miles] : {std::pair{42.0, 4.0}, {66.0, 6.0}, {150.0, 10.0}, {228.0, 12.0}})
+    {
+        const CloudFilm::Frame f = film->between(film->frameAt(seconds));
+        std::printf("1 Mt after %3.0f s: %.1f km, known %.1f km\n", seconds, f.topM / 1000, miles * 1.609);
+        near("1 Mt: height after " + std::to_string(static_cast<int>(seconds)) + " s", f.topM, miles * 1609, 0.18);
+    }
+    // And how wide it is once it has stopped: their Fig. 2.16.
+    const CloudFilm::Frame f = film->between(film->frameAt(350));
+    std::printf("1 Mt after 350 s: %.1f km wide\n", 2 * f.cloudRadiusM / 1000);
+}
+
+// The largest there are, on a coarse grid. They swing back and must not bounce, and their waves reach very thin air.
+static void huge()
+{
+    for (const double megatons : {5.0, 50.0})
+    {
+        const auto film = cloudOf(1000 * megatons, 4000, 64, 11.6, 165.4);
+        const std::string name = std::to_string(static_cast<int>(megatons)) + " Mt";
+        double highest = 0, lowest = 1e9, widest = 0;
+        bool sound = film->frames.size() == static_cast<size_t>(CloudFilm::kFrames), calm = true;
+        for (const CloudFilm::Frame &f : film->frames)
+        {
+            sound &= std::isfinite(f.hottestK) && f.hottestK > 150 && f.cloudTopM > 0;
+            if (f.seconds < 150)
+                continue;
+            highest = std::max(highest, f.cloudTopM);
+            lowest = f.cloudTopM > highest - 1 ? 1e9 : std::min(lowest, f.cloudTopM);
+            calm &= f.cloudTopM < lowest + 2.1 * f.cellM && f.cloudRadiusM > 0.95 * widest;
+            widest = std::max(widest, f.cloudRadiusM);
+        }
+        for (const std::vector<CloudFilm::Point> *all : {&film->matter, &film->motion})
+            for (const CloudFilm::Point &p : *all)
+                for (const float v : p)
+                    sound &= std::isfinite(v);
+        std::printf("%s: %.1f km high, %.1f km after it sank back, %.0f km wide\n", name.c_str(), highest / 1000, film->frames.back().cloudTopM / 1000, 2 * widest / 1000);
+        truth(name + ": there is a cloud to the end", sound);
+        truth(name + ": sinks back and only spreads", calm && film->frames.back().cloudTopM < highest);
+    }
+}
+
+// An asteroid makes a cloud if it turns rock into hot gas where it strikes, and has the energy of a bomb.
+static void asteroid()
+{
+    Scenario s;
+    s.diameterM = 70, s.densityKgM3 = 7800, s.speedMps = 24000, s.angleDeg = 45;
+    const Simulation run(s);
+    const auto cause = CloudCause::fromImpact(run);
+    truth("70 m of iron: a cloud", cause.has_value());
+    if (cause)
+    {
+        near("half of the energy at the ground", cause->energyJ, 0.5 * run.summary().surfaceEnergyJ, 1e-9);
+        truth("with dust from its crater", cause->dustKg > 0 && cause->craterM > 100 && !cause->water && cause->heightM == 0);
+    }
+    s.waterDepthM = 4000;
+    const auto sea = CloudCause::fromImpact(Simulation(s));
+    truth("at sea: over water", sea && sea->water);
+    s.waterDepthM = 0, s.speedMps = 13000;
+    truth("too slow to turn rock into gas: none", !CloudCause::fromImpact(Simulation(s)));
+    s.speedMps = 24000, s.diameterM = 1000;
+    truth("too big for the atmosphere: none", !CloudCause::fromImpact(Simulation(s)));
+    s.diameterM = 20, s.densityKgM3 = 3300;
+    truth("bursts in the air: none", !CloudCause::fromImpact(Simulation(s)));
+}
+
+// Runs everything, or only the group named on the command line.
+int main(int argc, char **argv)
+{
+    const struct
+    {
+        const char *name;
+        void (*run)();
+    } groups[] = {{"still", still}, {"shock", shock}, {"film", film}, {"fogs", fogs}, {"small", small}, {"large", large}, {"huge", huge}, {"asteroid", asteroid}};
+    for (const auto &g : groups)
+        if (argc < 2 || std::string(argv[1]) == g.name)
+            g.run();
+    std::printf("%d checks, %d failures\n", checks, failures);
+    return failures || !checks ? 1 : 0;
+}

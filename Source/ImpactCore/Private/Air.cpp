@@ -82,15 +82,52 @@ Air::Air(const std::vector<Landing> &landings, const std::vector<Piston> &piston
          const AirSettings &settings)
     : m_until(std::isfinite(untilSeconds) ? std::max(untilSeconds, 0.0) : 0.0), m_settings(settings)
 {
-    m_settings.rings = std::max(settings.rings, 8);
-    m_settings.skyDistances = std::max(settings.skyDistances, 4);
     m_settings.skyBearings = std::max(settings.skyBearings, 4);
-    m_settings.skySteps = std::max(settings.skySteps, 1);
-    m_settings.neighbours = std::max(settings.neighbours, 1);
-    m_settings.dropletM = std::max(settings.dropletM, 1e-9);
-    fallBack(landings);
+    prepare();
+    fallBack(spread(landings));
     blow(pistons);
     average();
+}
+
+Air::Air(const std::vector<RingFall> &falls, double untilSeconds, const AirSettings &settings, Work *work)
+    : m_until(std::isfinite(untilSeconds) ? std::max(untilSeconds, 0.0) : 0.0), m_settings(settings)
+{
+    m_settings.skyBearings = 1;
+    prepare();
+    fallBack(spread(falls));
+    blow({}, work);
+    average();
+}
+
+void Air::prepare()
+{
+    AirSettings &s = m_settings;
+    s.rings = std::max(s.rings, 8);
+    s.skyDistances = std::max(s.skyDistances, 4);
+    s.skyBearings = std::max(s.skyBearings, 1);
+    s.skySteps = std::max(s.skySteps, 1);
+    s.neighbours = std::max(s.neighbours, 1);
+    s.dropletM = std::max(s.dropletM, 1e-9);
+    const int distances = s.skyDistances;
+    for (int i = 0; i <= distances; ++i)
+        m_skyEdge.push_back(!(s.finestM > 0) ? kHalfWay * i / distances : i == 0 ? 0.0 : s.finestM * std::pow(kHalfWay / s.finestM, (i - 1.0) / (distances - 1)));
+    while (m_firstDistance < distances - 1 && 0.5 * (m_skyEdge[static_cast<size_t>(m_firstDistance)] + m_skyEdge[static_cast<size_t>(m_firstDistance) + 1]) < s.patchRadiusM)
+        ++m_firstDistance;
+}
+
+double Air::skyPlace(double distanceM) const
+{
+    const auto centre = [this](size_t i) { return 0.5 * (m_skyEdge[i] + m_skyEdge[i + 1]); };
+    const size_t last = m_skyEdge.size() - 2;
+    const size_t i = std::min(static_cast<size_t>(std::max<std::ptrdiff_t>(0, std::upper_bound(m_skyEdge.begin(), m_skyEdge.end(), distanceM) - m_skyEdge.begin() - 1)), last);
+    const size_t a = std::min(distanceM < centre(i) && i > 0 ? i - 1 : i, last - 1);
+    return std::clamp(static_cast<double>(a) + (distanceM - centre(a)) / (centre(a + 1) - centre(a)), 0.0, static_cast<double>(last));
+}
+
+double Air::skyArea(int distance) const
+{
+    const double from = m_skyEdge[static_cast<size_t>(distance)], to = m_skyEdge[static_cast<size_t>(distance) + 1];
+    return 2 * kPi * kEarthRadiusM * kEarthRadiusM * (std::cos(from / kEarthRadiusM) - std::cos(to / kEarthRadiusM));
 }
 
 // Steps grow in proportion to the square root of time, because debris comes thick and fast at first.
@@ -105,14 +142,47 @@ double Air::skyStep(double seconds) const
     return m_until > 0 ? std::sqrt(std::clamp(seconds / m_until, 0.0, 1.0)) * m_settings.skySteps : 0.0;
 }
 
-// Debris falling back in turns its kinetic energy into heat radiation high in the atmosphere [M90]. This follows it
-// on a grid of distance, bearing and time.
-void Air::fallBack(std::vector<Landing> landings)
+// Rings of debris, on the same grid of distance and time as below.
+std::vector<Air::Fall> Air::spread(const std::vector<RingFall> &rings)
+{
+    const int distances = m_settings.skyDistances, steps = m_settings.skySteps;
+    std::vector<Fall> falls(static_cast<size_t>(distances * steps));
+    for (const RingFall &f : rings)
+    {
+        const double from = std::clamp(f.nearM, 0.0, kHalfWay) / kEarthRadiusM, to = std::clamp(f.farM, 0.0, kHalfWay) / kEarthRadiusM;
+        const double whole = std::cos(from) - std::cos(to), middle = 0.5 * (f.firstSeconds + f.lastSeconds), half = std::max(0.5 * (f.lastSeconds - f.firstSeconds), 1.0);
+        if (!(whole > 0 && f.massKg > 0 && f.energyJ > 0 && std::isfinite(middle + half + f.massKg + f.energyJ)))
+            continue;
+        const double inTime = m_until > 0 ? arrived((m_until - middle) / half) : 0.0;
+        m_budget.landedJ += f.energyJ * inTime;
+        m_budget.laterJ += f.energyJ * (1 - inTime);
+        for (int i = 0; i < distances; ++i)
+        {
+            const double a = std::max(from, m_skyEdge[static_cast<size_t>(i)] / kEarthRadiusM), b = std::min(to, m_skyEdge[static_cast<size_t>(i) + 1] / kEarthRadiusM);
+            if (a >= b)
+                continue;
+            const double here = (std::cos(a) - std::cos(b)) / whole / skyArea(i);
+            double before = 0;
+            for (int k = 0; k < steps; ++k)
+            {
+                const double after = k == steps - 1 ? inTime : arrived((skyTime(k + 1) - middle) / half);
+                Fall &out = falls[static_cast<size_t>(i * steps + k)];
+                out.kg += f.massKg * here * (after - before);
+                out.joules += f.energyJ * here * (after - before);
+                before = after;
+            }
+        }
+    }
+    return falls;
+}
+
+// Single lumps, spread over their surroundings on a grid of distance, bearing and time.
+std::vector<Air::Fall> Air::spread(std::vector<Landing> landings)
 {
     const int distances = m_settings.skyDistances, bearings = m_settings.skyBearings, steps = m_settings.skySteps;
-    const double cell = kHalfWay / distances;
-    m_firstDistance = std::clamp(static_cast<int>(std::ceil(m_settings.patchRadiusM / cell - 0.5)), 0, distances - 1);
-
+    const auto cellAt = [this](double distanceM) { // the one it falls in
+        return static_cast<int>(std::upper_bound(m_skyEdge.begin() + 1, m_skyEdge.end() - 1, distanceM) - m_skyEdge.begin()) - 1;
+    };
     landings.erase(std::remove_if(landings.begin(), landings.end(),
                                   [](const Landing &l) {
                                       return !(std::isfinite(l.seconds + l.distanceM + l.bearingRad) && l.massKg > 0 &&
@@ -138,8 +208,8 @@ void Air::fallBack(std::vector<Landing> landings)
     std::vector<double> areas;
     for (int i = 0; i < distances; ++i)
     {
-        const double from = i * cell / kEarthRadiusM, to = (i + 1) * cell / kEarthRadiusM;
-        areas.push_back(2 * kPi * kEarthRadiusM * kEarthRadiusM * (std::cos(from) - std::cos(to)) / bearings);
+        const double from = m_skyEdge[static_cast<size_t>(i)] / kEarthRadiusM, to = m_skyEdge[static_cast<size_t>(i) + 1] / kEarthRadiusM;
+        areas.push_back(skyArea(i) / bearings);
         for (int j = 0; j < bearings; ++j)
             centres.push_back(onGlobe(0.5 * (from + to), 2 * kPi * j / bearings));
     }
@@ -148,10 +218,6 @@ void Air::fallBack(std::vector<Landing> landings)
 
     // Spread every lump over its surroundings. A few thousand lumps cannot cover the globe at their own size,
     // so each reaches as far as its nearest neighbours, with time turned into distance at the lump's speed.
-    struct Fall
-    {
-        double kg = 0.0, joules = 0.0;
-    };
     std::vector<Fall> falls(centres.size() * static_cast<size_t>(steps));
     std::vector<double> nearest;
     std::vector<std::pair<size_t, double>> under;
@@ -184,14 +250,15 @@ void Air::fallBack(std::vector<Landing> landings)
         for (size_t k = n + 1; k < landings.size() && consider(k); ++k)
             ;
         const double angle = std::clamp(l.distanceM, 0.0, kHalfWay) / kEarthRadiusM;
-        const double halfCell = 0.5 * std::hypot(cell, 2 * kPi * kEarthRadiusM * std::sin(angle) / bearings);
+        const size_t own = static_cast<size_t>(cellAt(l.distanceM));
+        const double halfCell = 0.5 * std::hypot(m_skyEdge[own + 1] - m_skyEdge[own], 2 * kPi * kEarthRadiusM * std::sin(angle) / bearings);
         double reach = std::max(halfCell, std::cbrt(l.massKg / kRockDensity));
         if (nearest.back() < 1e300) // otherwise there are too few others to go by
             reach = std::max(reach, std::min({std::sqrt(nearest.back()), kWidestM, kWidestShare * l.distanceM}));
 
         const double wide = 2 * std::asin(std::min(1.0, reach / (2 * kEarthRadiusM))) * kEarthRadiusM;
-        const int first = std::max(m_firstDistance, static_cast<int>((angle * kEarthRadiusM - wide) / cell));
-        const int last = std::min(distances - 1, static_cast<int>((angle * kEarthRadiusM + wide) / cell));
+        const int first = std::max(m_firstDistance, cellAt(angle * kEarthRadiusM - wide));
+        const int last = cellAt(angle * kEarthRadiusM + wide);
         under.clear();
         double total = 0;
         for (int i = first; i <= last; ++i)
@@ -237,11 +304,21 @@ void Air::fallBack(std::vector<Landing> landings)
         }
     }
 
-    // Follow the heat in each cell of sky.
-    const size_t row = static_cast<size_t>(steps) + 1;
-    m_sky.assign(centres.size() * row, {static_cast<float>(kAirK), 0, 0, 0});
+    return falls;
+}
+
+// Debris falling back in turns its kinetic energy into heat radiation high in the atmosphere [M90]. This follows the
+// heat in each cell of sky.
+void Air::fallBack(const std::vector<Fall> &falls)
+{
+    const int distances = m_settings.skyDistances, bearings = m_settings.skyBearings, steps = m_settings.skySteps;
+    const size_t row = static_cast<size_t>(steps) + 1, cells = static_cast<size_t>(distances * bearings);
+    std::vector<double> areas;
+    for (int i = 0; i < distances; ++i)
+        areas.push_back(skyArea(i) / bearings);
+    m_sky.assign(cells * row, {static_cast<float>(kAirK), 0, 0, 0});
     m_airHeating.assign(static_cast<size_t>(steps * distances), 0.0);
-    for (size_t c = 0; c < centres.size(); ++c)
+    for (size_t c = 0; c < cells; ++c)
     {
         const size_t distance = c / static_cast<size_t>(bearings);
         double rock = 0, aloft = 0, heat = 0, airHeat = 0, groundHeat = 0, layerK = kAirK;
@@ -338,7 +415,7 @@ void Air::fallBack(std::vector<Landing> landings)
 // Weak waves then travel at 318 m/s, like the pressure waves of real eruptions, and air that is heated in place
 // rises instead of pressing harder on the ground. Hot air also radiates, up to space and down to the ground, which
 // is taken to soak it all up as the sea does.
-void Air::blow(const std::vector<Piston> &pistons)
+void Air::blow(const std::vector<Piston> &pistons, Work *work)
 {
     // The wall follows the radius. Its speed is the slope of the radius, not the speed quoted with each sample,
     // so that the air it sweeps up is exactly the air that was in the way. It rests at the first radius until the
@@ -368,11 +445,14 @@ void Air::blow(const std::vector<Piston> &pistons)
     save();
 
     const int distances = m_settings.skyDistances;
-    const double cell = kHalfWay / distances;
     std::vector<double> heating(static_cast<size_t>(cells));
     size_t next = 0;
     for (int count = 1; now < m_until; ++count)
     {
+        if (work)
+            work->done = static_cast<float>(now / m_until);
+        if (work && work->stop)
+            break;
         while (next < path.size() && path[next].seconds <= now)
             ++next;
         double speed = 0, longest = m_until - now;
@@ -386,7 +466,7 @@ void Air::blow(const std::vector<Piston> &pistons)
         const double *rates = &m_airHeating[static_cast<size_t>(k * distances)];
         for (int i = 0; i < cells; ++i)
         {
-            const double place = std::clamp(air.centre(i) / cell - 0.5, 0.0, distances - 1.0);
+            const double place = skyPlace(air.centre(i));
             const int a = std::min(static_cast<int>(place), distances - 2);
             const double f = place - a;
             // Thin air absorbs less.
@@ -444,7 +524,7 @@ void Air::average()
         area = 0;
         for (int i = m_firstDistance; i < distances; ++i)
         {
-            const double ground = std::sin((i + 0.5) / distances * kPi);
+            const double ground = skyArea(i);
             for (int j = 0; j < bearings; ++j)
             {
                 const SkyCell &s = m_sky[static_cast<size_t>((i * bearings + j) * (steps + 1) + k)];
@@ -568,7 +648,7 @@ std::optional<Sky> Air::skyAt(double distanceM, double bearingRad, double second
           seconds <= m_until && std::isfinite(bearingRad)))
         return std::nullopt;
     const int distances = m_settings.skyDistances, bearings = m_settings.skyBearings, steps = m_settings.skySteps;
-    const double up = std::clamp(distanceM / kHalfWay * distances - 0.5, double(m_firstDistance), distances - 1.0);
+    const double up = std::max(skyPlace(distanceM), static_cast<double>(m_firstDistance));
     const double turn = bearingRad / (2 * kPi);
     const double round = (turn - std::floor(turn)) * bearings;
     const double time = skyStep(seconds);

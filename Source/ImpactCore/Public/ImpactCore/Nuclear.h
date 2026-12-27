@@ -75,6 +75,7 @@ struct NuclearSummary
 
     Range craterRadiusM; // dry hard rock, dry soil, wet soil. All zero for an air burst
     Range craterDepthM;
+    double craterSeconds = 0.0; // that it takes to open
 
     double cloudTopM = 0; // above the ground, once it has stopped rising
     double cloudBaseM = 0;
@@ -161,7 +162,7 @@ public:
     NuclearEffects effectsAt(double groundDistanceM) const;
     NuclearFrame frameAt(double seconds) const;
     // Of the ground after the explosion. The crater's size is the model's, its shape is for drawing: a bowl with a rim.
-    double groundHeight(double distanceM) const;
+    double groundHeight(double distanceM, double seconds = 1e9) const; // after the explosion
 
     // Ground distance out to which a value is reached. 0 when it is reached nowhere.
     double radiusOfOverpressure(double pa) const;

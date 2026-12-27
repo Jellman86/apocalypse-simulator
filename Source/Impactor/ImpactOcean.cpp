@@ -1,6 +1,7 @@
 #include "ImpactOcean.h"
 
-#include "Async/Async.h"
+#include "ImpactWork.h"
+
 #include "Engine/Texture2D.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
@@ -28,7 +29,7 @@ void UImpactOcean::Load()
 	if (bAsked)
 		return;
 	bAsked = true;
-	Async(EAsyncExecution::ThreadPool, [] {
+	FImpactWork::Start([] {
 		TArray<uint8> Raw;
 		const FString Path = FPaths::ProjectContentDir() / TEXT("Data/Relief.bin");
 		std::optional<impact::Relief> Read;
@@ -69,13 +70,14 @@ void UImpactOcean::Stop()
 	if (Sea)
 	{
 		Sea->cancel();
-		Async(EAsyncExecution::ThreadPool, [Old = MoveTemp(Sea)]() mutable { Old.reset(); });
+		FImpactWork::Start([Old = MoveTemp(Sea)]() mutable { Old.reset(); });
 	}
 	Sea = nullptr;
 	Known.Reset();
 	AskedSeconds = -1;
 	DrawnSeconds = -1;
 	bShown = bHasPicture = false;
+	CrestSeconds = 0;
 	bStarted = false;
 }
 
@@ -116,7 +118,7 @@ void UImpactOcean::Follow(const FCause& Cause)
 		AskedHome = HomeAt;
 		AskedSeconds = P.seconds;
 		AskedAt = Clock;
-		Asking = Async(EAsyncExecution::ThreadPool, [Of = Sea, Mine = HomeAt] {
+		Asking = FImpactWork::Start([Of = Sea, Mine = HomeAt] {
 			TArray<FPlace> Out;
 			for (const FPort& Port : Ports)
 				Out.Add({Port.Name, Port.LatitudeDeg, Port.LongitudeDeg, Of->at(Port.LatitudeDeg, Port.LongitudeDeg)});
@@ -134,27 +136,35 @@ void UImpactOcean::Show(double Seconds, bool bOn)
 	WantedSeconds = Seconds;
 	if (Drawing.IsValid() && Drawing.IsReady())
 	{
-		const TArray<FFloat16> Picture = Drawing.Consume();
+		const FPicture Picture = Drawing.Consume();
 		if (DrawingOf == Sea && Sea)
 		{
-			if (!Heights)
+			const auto Fill = [](TObjectPtr<UTexture2D>& Texture, const auto& Pixels, EPixelFormat Format, TextureCompressionSettings Kind, TextureFilter Filter) {
+				if (!Texture)
+				{
+					Texture = UTexture2D::CreateTransient(Columns, Rows, Format);
+					Texture->SRGB = false;
+					Texture->CompressionSettings = Kind;
+					Texture->Filter = Filter;
+					Texture->AddressX = TA_Wrap;
+					Texture->AddressY = TA_Clamp;
+					Texture->NeverStream = true;
+					Texture->UpdateResource();
+				}
+				const uint32 Each = Pixels.GetTypeSize();
+				uint8* Copy = static_cast<uint8*>(FMemory::Malloc(Pixels.Num() * Each));
+				FMemory::Memcpy(Copy, Pixels.GetData(), Pixels.Num() * Each);
+				Texture->UpdateTextureRegions(0, 1, new FUpdateTextureRegion2D(0, 0, 0, 0, Columns, Rows), Columns * Each, Each, Copy, [](uint8* Data, const FUpdateTextureRegion2D* Regions) {
+					FMemory::Free(Data);
+					delete Regions;
+				});
+			};
+			Fill(Heights, Picture.Heights, PF_R16F, TC_HalfFloat, TF_Bilinear);
+			if (!Picture.Crest.IsEmpty())
 			{
-				Heights = UTexture2D::CreateTransient(Columns, Rows, PF_R16F);
-				Heights->SRGB = false;
-				Heights->CompressionSettings = TC_HalfFloat;
-				Heights->Filter = TF_Bilinear;
-				Heights->AddressX = TA_Wrap;
-				Heights->AddressY = TA_Clamp;
-				Heights->NeverStream = true;
-				Heights->UpdateResource();
+				Fill(Crests, Picture.Crest, PF_G32R32F, TC_HDR_F32, TF_Nearest);
+				CrestSeconds = Picture.CrestSeconds;
 			}
-			uint8* Copy = static_cast<uint8*>(FMemory::Malloc(Picture.Num() * sizeof(FFloat16)));
-			FMemory::Memcpy(Copy, Picture.GetData(), Picture.Num() * sizeof(FFloat16));
-			FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, Columns, Rows);
-			Heights->UpdateTextureRegions(0, 1, Region, Columns * sizeof(FFloat16), sizeof(FFloat16), Copy, [](uint8* Data, const FUpdateTextureRegion2D* Regions) {
-				FMemory::Free(Data);
-				delete Regions;
-			});
 			DrawnSeconds = DrawnKnownTo;
 			bHasPicture = true;
 		}
@@ -164,13 +174,22 @@ void UImpactOcean::Show(double Seconds, bool bOn)
 		return;
 	DrawingOf = Sea;
 	DrawnKnownTo = Seconds <= Sea->progress().seconds || Sea->progress().finished ? Seconds : -0.5; // to be drawn again when it has got further
-	Drawing = Async(EAsyncExecution::ThreadPool, [Of = Sea, Seconds] {
+	const bool bCrest = CrestSeconds <= 0 && Sea->progress().craterWave == impact::CraterWave::Estimated;
+	Drawing = FImpactWork::Start([Of = Sea, Seconds, bCrest] {
 		std::vector<float> Metres;
-		Of->heights(Seconds, Columns, Rows, Metres);
-		TArray<FFloat16> Out;
-		Out.SetNumUninitialized(static_cast<int32>(Metres.size()));
-		for (int32 i = 0; i < Out.Num(); ++i)
-			Out[i] = Metres[i];
+		Of->heights(Seconds, Columns, Rows, Metres, false);
+		FPicture Out;
+		Out.Heights.SetNumUninitialized(static_cast<int32>(Metres.size()));
+		for (int32 i = 0; i < Out.Heights.Num(); ++i)
+			Out.Heights[i] = Metres[i];
+		if (bCrest)
+		{
+			const impact::Sea::Crest Wave = Of->crest(Columns, Rows);
+			Out.CrestSeconds = Wave.periodSeconds;
+			Out.Crest.SetNumUninitialized(static_cast<int32>(Wave.seconds.size()));
+			for (int32 i = 0; i < Out.Crest.Num(); ++i)
+				Out.Crest[i] = FVector2f(Wave.seconds[i], Wave.metres[i]);
+		}
 		return Out;
 	});
 }
@@ -179,5 +198,7 @@ void UImpactOcean::Apply(UMaterialInstanceDynamic* Material) const
 {
 	if (Heights)
 		Material->SetTextureParameterValue(TEXT("Waves"), Heights);
-	Material->SetVectorParameterValue(TEXT("Tide"), FLinearColor(bShown ? 1.f : 0.f, 0, 0, 0));
+	if (Crests)
+		Material->SetTextureParameterValue(TEXT("Crest"), Crests);
+	Material->SetVectorParameterValue(TEXT("Tide"), FLinearColor(bShown ? 1.f : 0.f, static_cast<float>(CrestSeconds), static_cast<float>(WantedSeconds), 0));
 }

@@ -325,6 +325,7 @@ struct Sea::Estimate
     std::vector<float>
         limit; // highest wave that gets through the shallows on the way, as it would be in the depth above
     std::vector<float> share; // of the wave that gets round capes and through straits, 0 to 1
+    std::vector<bool> reached; // where the first of these is known
 
     Estimate(const Chart &chart, const WaterGrid &grid, const Vec &zero, double cavity, double sea, double asteroid)
         : cavityM(cavity), depthM(sea), asteroidM(asteroid)
@@ -411,6 +412,9 @@ struct Sea::Estimate
                 }
             }
         }
+        reached.resize(cells);
+        for (std::size_t c = 0; c < cells; ++c)
+            reached[c] = seconds[c] >= 0;
     }
 
     // The law is for open sea. To see how much gets past the land, a low wave long enough for a grid half as fine runs
@@ -488,9 +492,9 @@ struct Sea::Estimate
         return 4 * cavityM / std::sqrt(kGravity * depthM);
     } // wavelength of two cavities [R17, Eq. 40]
     // The law gives only the height. The shape, one crest and one trough, is our own assumption.
-    double shape(std::size_t cell, double now) const
+    double shape(double sinceSeconds) const
     {
-        const double turns = seconds[cell] < 0 ? 0 : (now - seconds[cell]) / period();
+        const double turns = sinceSeconds / period();
         return turns > 0 && turns < 1 ? std::sin(2 * kPi * turns) : 0;
     }
 };
@@ -506,10 +510,14 @@ double Sea::Chart::height(double x, double y, const Estimate *estimate, double n
             static_cast<std::size_t>(y / 2) * static_cast<std::size_t>(columns / 2) + static_cast<std::size_t>(x / 2);
         return coarse[std::min(half, coarse.size() - 1)] ? std::max(level - ground[c], 0.0) : level;
     }
-    if (!estimate)
+    if (!estimate || !estimate->reached[c])
         return level;
-    const double shape = estimate->shape(c, now);
-    return shape == 0 ? level : level + shape * estimate->height(c, depth[c]).best;
+    // Between the cells, because the wave can be narrower than one of them.
+    const double when = blend(x, y, columns, rows, estimate->reached, [&](std::size_t k) { return estimate->seconds[k]; });
+    const double shape = estimate->shape(now - when);
+    return shape == 0 ? level
+                      : level + shape * blend(x, y, columns, rows, estimate->reached,
+                                              [&](std::size_t k) { return estimate->height(k, depth[k]).best; });
 }
 
 // Everything that happens near ground zero.
@@ -1034,7 +1042,7 @@ double Sea::heightAt(double latitudeDeg, double longitudeDeg, double seconds) co
                          [&](std::size_t c) { return a->get(c) + share * (b->get(c) - a->get(c)); });
 }
 
-void Sea::heights(double seconds, int columns, int rows, std::vector<float> &out) const
+void Sea::heights(double seconds, int columns, int rows, std::vector<float> &out, bool withCrest) const
 {
     out.assign(static_cast<std::size_t>(columns) * static_cast<std::size_t>(rows), 0.F);
     const std::shared_ptr<const Raster> map = raster(columns, rows);
@@ -1046,7 +1054,7 @@ void Sea::heights(double seconds, int columns, int rows, std::vector<float> &out
         const std::lock_guard<std::mutex> hold(m_lock);
         if (m_snapshots.empty() || !(seconds > 0))
             return;
-        chart = m_chart, estimate = m_estimate;
+        chart = m_chart, estimate = withCrest ? m_estimate : nullptr;
         std::tie(a, b, share) = around(m_snapshots, seconds);
     }
     std::vector<float> now(chart->coarse.size());
@@ -1055,6 +1063,35 @@ void Sea::heights(double seconds, int columns, int rows, std::vector<float> &out
     for (std::size_t p = 0; p < out.size(); ++p)
         out[p] = static_cast<float>(
             chart->height(map->x[p], map->y[p], estimate.get(), seconds, [&](std::size_t c) { return now[c]; }));
+}
+
+Sea::Crest Sea::crest(int columns, int rows) const
+{
+    Crest out;
+    const std::shared_ptr<const Raster> map = raster(columns, rows);
+    std::shared_ptr<const Chart> chart;
+    std::shared_ptr<const Estimate> estimate;
+    {
+        const std::lock_guard<std::mutex> hold(m_lock);
+        chart = m_chart, estimate = m_estimate;
+    }
+    if (!estimate || !map)
+        return out;
+    out.periodSeconds = estimate->period();
+    const std::size_t points = map->x.size();
+    out.seconds.assign(points, -1.F), out.metres.assign(points, 0.F);
+    for (std::size_t p = 0; p < points; ++p)
+        if (const std::size_t c = chart->index(static_cast<int>(map->x[p]), static_cast<int>(map->y[p]));
+            estimate->reached[c])
+        {
+            const auto between = [&](const auto &get) {
+                return static_cast<float>(
+                    Chart::blend(map->x[p], map->y[p], chart->columns, chart->rows, estimate->reached, get));
+            };
+            out.seconds[p] = between([&](std::size_t k) { return estimate->seconds[k]; });
+            out.metres[p] = between([&](std::size_t k) { return estimate->height(k, chart->depth[k]).best; });
+        }
+    return out;
 }
 
 void Sea::peaks(int columns, int rows, std::vector<float> &peakM, std::vector<float> &arrivalSeconds) const

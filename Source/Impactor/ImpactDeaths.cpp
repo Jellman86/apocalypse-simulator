@@ -1,7 +1,8 @@
 #include "ImpactDeaths.h"
 
-#include "Async/Async.h"
 #include "ImpactMap.h"
+#include "ImpactText.h"
+#include "ImpactWork.h"
 
 FString FImpactShare::Text() const
 {
@@ -10,10 +11,10 @@ FString FImpactShare::Text() const
 	if (Day < 0.0005)
 		return FString();
 	if (High == 0)
-		return TEXT("under 1%");
+		return ImpactText::Say(TEXT("under 1%"));
 	if (Low == 100)
-		return TEXT("over 99%");
-	return Low == High ? FString::Printf(TEXT("%d%%"), Low) : FString::Printf(TEXT("%d to %d%%"), Low, High);
+		return ImpactText::Say(TEXT("over 99%"));
+	return Low == High ? ImpactText::Percent(Low) : ImpactText::Say(TEXT("{0} to {1}%"), {Low, High});
 }
 
 void FImpactDeaths::Follow(double LatitudeDeg, double LongitudeDeg)
@@ -28,7 +29,7 @@ void FImpactDeaths::Follow(double LatitudeDeg, double LongitudeDeg)
 	if (IsReady(LatitudeDeg, LongitudeDeg) || Work.IsValid() || !People)
 		return;
 	WorkAt = FVector2D(LatitudeDeg, LongitudeDeg);
-	Work = Async(EAsyncExecution::ThreadPool, [People, Place = WorkAt]() -> TSharedPtr<const impact::Crowd> { return MakeShared<impact::Crowd>(*People, Place.X, Place.Y); });
+	Work = FImpactWork::Start([People, Place = WorkAt]() -> TSharedPtr<const impact::Crowd> { return MakeShared<impact::Crowd>(*People, Place.X, Place.Y); });
 }
 
 TArray<FImpactShare> FImpactDeaths::Inside(std::vector<impact::Crowd::Edge> Edges, const std::function<double(double, double)>& Chance) const

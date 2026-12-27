@@ -1,0 +1,300 @@
+// The settings: what comes down, how, and where, all on one screen.
+#include "ImpactPanel.h"
+
+#include "ImpactCore/FluidRun.h"
+#include "ImpactCore/Nuclear.h"
+#include "ImpactMode.h"
+#include "ImpactScene.h"
+
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Layout/SBox.h"
+
+using namespace impact;
+using namespace ImpactText;
+using namespace ImpactUi;
+
+static const TArray<TPair<FString, double>> kLength = {{TEXT("m"), 1}, {TEXT("km"), 1000}}, kPlain = {{TEXT(""), 1}}, kRockDensity = {{TEXT("kg/m3"), 1}, {TEXT("g/cm3"), 1000}};
+static FString LengthOf(double V) { return V >= 1000 ? Exact(V / 1000) + TEXT("\u00A0km") : Exact(V) + TEXT("\u00A0m"); }
+static FString DensityOf(double V) { return Exact(V) + TEXT("\u00A0kg/m³"); }
+static FString AngleOf(double V) { return Exact(V, 1) + TEXT("°"); }
+
+TSharedRef<SWidget> SImpactPanel::SetupScreen()
+{
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	Put(Box, Words([this] { return IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
+	const auto Of = [this](EKind Which) { return [this, Which] { return Kind() == Which; }; };
+	Put(Box, Switch({{Say(TEXT("Asteroid")), [this] { Take(EKind::Asteroid); }, Of(EKind::Asteroid)}, {Say(TEXT("Nuclear weapon")), [this] { Take(EKind::Weapon); }, Of(EKind::Weapon)}, {Say(TEXT("War plan")), [this] { Take(EKind::War); }, Of(EKind::War)}}), 14);
+	Put(Box, When(Of(EKind::Asteroid), AsteroidSettings()));
+	Put(Box, When(Of(EKind::Weapon), WeaponSettings()));
+	Put(Box, When(Of(EKind::War), WarSettings()));
+
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().FillHeight(1)[ Scrolling(Box) ]
+		+ SVerticalBox::Slot().AutoHeight()[ WorkList() ]
+		+ SVerticalBox::Slot().AutoHeight()[ Rule() ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 13, 0, 0)[ Words([this] { return Scene.IsValid() ? Expectation() : FString(); }) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ Button(Say(TEXT("Simulate")), [this] { Simulate(); }, "Simulate", true) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 16)[ Link(Say(TEXT("Back to the start")), [this] { GoTo(EScreen::Start); }, "Back") ];
+}
+
+// What it would do, by the quick formulas, while the settings change.
+FString SImpactPanel::Expectation() const
+{
+	if (IsNuclear())
+	{
+		const FImpactAttack::FReach* Reach = Scene->Attack().Reach();
+		const double Mt = Scene->Attack().Strike().yieldMt(), Times = 1000 * Mt / HiroshimaKt;
+		FString Text = Times >= 1.5 ? Say(TEXT("{0} of TNT, {1} times the Hiroshima bomb."), {Upper(Energy(Mt)), Big(TwoFigures(Times))}) : Say(TEXT("{0} of TNT."), {Upper(Energy(Mt))});
+		if (Reach && Reach->bPeople)
+			Text = Then(Text, Reach->Toll.killed < 1 ? Say(TEXT("Nobody would die on the first day.")) : Say(TEXT("It would kill {0} and injure {1} on the first day."), {About(Reach->Toll.killed), About(Reach->Toll.injured)}));
+		return Text;
+	}
+	const Summary& S = Scene->Sim().summary();
+	FString Text = S.outcome == Outcome::Airburst ? Say(TEXT("It bursts {0} above the ground and leaves no crater."), {Metres(S.burstAltitudeM)})
+				   : Scene->GetScenario().waterDepthM > 0 && S.waterCraterDiameterM > 0 ? Say(TEXT("It opens a hole {0} wide in the sea and sends out tsunamis."), {Metres(TwoFigures(S.waterCraterDiameterM))})
+				   : S.craterDiameterM.best > 0 ? Say(TEXT("It leaves a crater {0} wide."), {Metres(TwoFigures(S.craterDiameterM.best))}) : FString();
+	const FString Often = S.recurrenceYears > 4.5e9 ? Say(TEXT("Nothing this big has hit since the Earth was young.")) : Say(TEXT("An impact this big or bigger happens about every {0}."), {Years(S.recurrenceYears)});
+	return Then(Text, Often);
+}
+
+TSharedRef<SWidget> SImpactPanel::Expander(const FString& Name, const FString& Close, FName Tag, TSharedRef<SWidget> Content)
+{
+	const TSharedRef<bool> Open = MakeShared<bool>(false);
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Link([Open, Name, Close] { return *Open ? Close : Name; }, [Open] { *Open = !*Open; }, Tag) ]
+		+ SVerticalBox::Slot().AutoHeight()[ When([Open] { return *Open; }, Content) ];
+}
+
+// ---- An asteroid ---------------------------------------------------------------------------------------------
+
+TSharedRef<SWidget> SImpactPanel::AsteroidSettings()
+{
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	Put(Box, Control({.Label = Say(TEXT("Size")), .Tag = "Diameter", .Low = 1, .High = 500000, .Units = kLength, .Format = LengthOf,
+		.Marks = {{Say(TEXT("car")), 4}, {Say(TEXT("Tunguska")), 60}, {Say(TEXT("dinosaur killer")), 18000}}}, &Scenario::diameterM), 18);
+
+	TArray<FOption> Rocks;
+	const TPair<const char*, const TCHAR*> Names[] = {{"ice", TEXT("Ice")}, {"rubble", TEXT("Rubble")}, {"stone", TEXT("Stone")}, {"iron", TEXT("Iron")}};
+	for (const TPair<const char*, const TCHAR*>& Name : Names)
+		for (const Material& M : materials())
+			if (!FCStringAnsi::Strcmp(M.id, Name.Key))
+				Rocks.Add({Say(Name.Value), [this, &M] { ChangeRock([&M](Scenario& S) { S.densityKgM3 = M.densityKgM3, S.speedMps = M.speedMps, S.strengthPa = 0; }); },
+					[this, &M] { return Scene.IsValid() && Scene->GetScenario().densityKgM3 == M.densityKgM3; }});
+	Put(Box, Words(Say(TEXT("Made of")), 15, true), 8);
+	Put(Box, Switch(Rocks), 8);
+	Put(Box, Words([this] {
+		for (const Material& M : materials())
+			if (Scene.IsValid() && Scene->GetScenario().densityKgM3 == M.densityKgM3)
+				return Say(M.about);
+		return FString();
+	}, 14, false, Soft), 6);
+
+	Put(Box, Control({.Label = Say(TEXT("Speed")), .Tag = "Speed", .Low = 11000, .High = 72000, .Step = 100, .Units = {{TEXT("km/s"), 1000}, {TEXT("m/s"), 1}},
+		.Format = [](double V) { return Exact(V / 1000) + TEXT("\u00A0km/s"); }, .Marks = {{Say(TEXT("asteroids")), 17000}, {Say(TEXT("comets")), 51000}, {Say(TEXT("fastest")), 72000}}}, &Scenario::speedMps), 16);
+	Put(Box, Control({.Label = Say(TEXT("Angle")), .Tag = "Angle", .Low = 5, .High = 90, .Step = 0.5, .Units = kPlain, .Format = AngleOf,
+		.Marks = {{Say(TEXT("shallow")), 10}, {Say(TEXT("most likely")), 45}, {Say(TEXT("straight down")), 90}}}, &Scenario::angleDeg), 12);
+	Put(Box, Control({.Label = Say(TEXT("Comes from")), .Tag = "Heading", .Low = 0, .High = 360, .Step = 1, .Units = kPlain, .Format = AngleOf,
+		.Note = [this] { return Compass(Scene.IsValid() ? Scene->HeadingDeg + 180 : 0); },
+		.Marks = {{Say(TEXT("N")), 0}, {Say(TEXT("E")), 90}, {Say(TEXT("S")), 180}, {Say(TEXT("W")), 270}, {Say(TEXT("N")), 360}},
+		.Read = [this] { return Scene.IsValid() ? FMath::Fmod(Scene->HeadingDeg + 180, 360.0) : 0.0; },
+		.Write = [this](double V) { Scene->HeadingDeg = FMath::Fmod(V + 180, 360.0); },
+		.Problem = [](double V) { return V >= 0 && V <= 360 ? FString() : Say(TEXT("Between 0 and 360 degrees, clockwise from north.")); }}), 12);
+	Put(Box, PlaceSettings(), 10);
+
+	const auto Strength = [](double Pa) { return Pa >= 1e6 ? Exact(Pa / 1e6) + TEXT("\u00A0MPa") : Pa >= 1000 ? Exact(Pa / 1000) + TEXT("\u00A0kPa") : Exact(Pa) + TEXT("\u00A0Pa"); };
+	const auto Volume = [](double DiameterM) { return UE_DOUBLE_PI / 6 * FMath::Cube(DiameterM); };
+	const TSharedRef<SVerticalBox> More = SNew(SVerticalBox);
+	// The number is typed over what is shown, so whatever Tonnes() puts behind it has to be understood.
+	TArray<TPair<FString, double>> Weights = {{TEXT("tonnes"), 1e3}, {TEXT("t"), 1e3}, {TEXT("kg"), 1}};
+	static const TPair<const TCHAR*, double> Shown[] = {{TEXT("{0} tonnes"), 1e3}, {TEXT("{0} million tonnes"), 1e9}, {TEXT("{0} billion tonnes"), 1e12}, {TEXT("{0} trillion tonnes"), 1e15}};
+	for (const TPair<const TCHAR*, double>& Unit : Shown)
+		for (const FString& Form : UnitsIn(Unit.Key))
+			Weights.Add({Form, Unit.Value});
+	for (const TPair<const TCHAR*, double>& Step : Myriads())
+		for (const FString& Form : UnitsIn(TEXT("{0} tonnes")))
+			Weights.Add({Step.Key + Form, 1e3 * Step.Value});
+	Put(More, Control({.Label = Say(TEXT("Mass")), .Tag = "Mass", .Low = 500 * Volume(1), .High = 10000 * Volume(500000),
+		.Units = MoveTemp(Weights), .Format = Tonnes,
+		.Read = [this] { return Scene.IsValid() ? Scene->Sim().summary().massKg : 1.0; },
+		.Write = [this](double Kg) { ChangeRock([Kg](Scenario& S) { S.diameterM = FMath::Clamp(ThreeFigures(FMath::Pow(Kg / S.densityKgM3 * 6 / UE_DOUBLE_PI, 1.0 / 3)), 1.0, 500000.0); }); },
+		.Problem = [this](double Kg) {
+			Scenario Next = Scene->GetScenario();
+			Next.diameterM = FMath::Pow(FMath::Max(Kg, 0.0) / Next.densityKgM3 * 6 / UE_DOUBLE_PI, 1.0 / 3);
+			return validate(Next).empty() ? FString() : Say(TEXT("That would make it smaller than 1 m or larger than 500 km."));
+		}}), 12);
+	Put(More, Control({.Label = Say(TEXT("Density")), .Tag = "Density", .Low = 500, .High = 10000, .Step = 10, .Units = kRockDensity, .Format = DensityOf}, &Scenario::densityKgM3), 12);
+	Put(More, Control({.Label = Say(TEXT("Strength")), .Tag = "Strength", .Low = 1000, .High = 1e9, .bZero = true, .Units = {{TEXT("pa"), 1}, {TEXT("kpa"), 1000}, {TEXT("mpa"), 1e6}},
+		.Format = [this, Strength](double V) { return Strength(V > 0 || !Scene.IsValid() ? V : ThreeFigures(Scene->Sim().summary().strengthPa)); },
+		.Note = [this] { return Scene.IsValid() && Scene->GetScenario().strengthPa > 0 ? FString() : Say(TEXT("from its density")); }}, &Scenario::strengthPa), 12);
+	Put(More, Control({.Label = Say(TEXT("Density of the ground")), .Tag = "Rock density", .Low = 1000, .High = 4000, .Step = 10, .Units = kRockDensity, .Format = DensityOf}, &Scenario::targetDensityKgM3), 12);
+	Put(More, Control({.Label = Say(TEXT("Depth of water")), .Tag = "Water depth", .Low = 0, .High = 11000, .Step = 10, .Units = kLength, .Format = LengthOf,
+		.Note = [this] { return Scene.IsValid() && Scene->GetScenario().waterDepthM > 0 ? Say(TEXT("at sea")) : Say(TEXT("dry land")); }}, &Scenario::waterDepthM), 12);
+	Put(More, Coordinates(), 12);
+	Put(More, When([this] { return Scene.IsValid() && FluidRun::suits(Scene->GetScenario()); }, DetailControl()), 12);
+	Put(Box, Expander(Say(TEXT("More settings")), Say(TEXT("Fewer settings")), "More", More), 16);
+	Put(Box, SNew(SBox), 20);
+	return Box;
+}
+
+TSharedRef<SWidget> SImpactPanel::DetailControl()
+{
+	const auto Set = [this](bool bOn, double Detail) { return [this, bOn, Detail] { Scene->SetFluid(bOn, bOn ? Detail : Scene->FluidDetail()); }; };
+	const auto Is = [this](bool bOn, double Detail) { return [this, bOn, Detail] { return Scene.IsValid() && Scene->WantsFluid() == bOn && (!bOn || Scene->FluidDetail() == Detail); }; };
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Detailed impact simulation")), 15, true) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 8)[ Words(Say(TEXT("The rock moves as a fluid, and the crater, debris and blast come out of that. Higher detail shows more, but takes longer.")), 14, false, Soft) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Switch({{Say(TEXT("Off")), Set(false, 0), Is(false, 0)}, {Say(TEXT("Low")), Set(true, 5), Is(true, 5)}, {Say(TEXT("Medium")), Set(true, 7), Is(true, 7)}, {Say(TEXT("High")), Set(true, 10), Is(true, 10)}}) ];
+}
+
+// ---- Places --------------------------------------------------------------------------------------------------
+
+TSharedRef<SWidget> SImpactPanel::PlaceSettings()
+{
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	const auto Head = [](TSharedRef<SWidget> Left, TSharedRef<SWidget> Right) {
+		return SNew(SHorizontalBox) + SHorizontalBox::Slot().VAlign(VAlign_Center)[ Left ] + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Right ];
+	};
+	Put(Box, When([this] { return !IsWar(); }, SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Head(Words([this] { return IsNuclear() ? Say(TEXT("Where it explodes")) : Say(TEXT("Hits")); }, 15, true), Words(Say(TEXT("or click the map")), 14, false, Soft)) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 18)
+		[ Search("Impact", [this] { return Scene.IsValid() ? ImpactPlace() : FString(); }, Say(TEXT("Town or coordinates")), [this](const FString&, double Latitude, double Longitude) { SetImpactPlace(Latitude, Longitude); },
+			[this] { return !Scene.IsValid() || IsNuclear() ? FString() : Scene->GetScenario().waterDepthM > 0 ? Say(TEXT("sea, {0} deep"), {Metres(TwoFigures(Scene->GetScenario().waterDepthM))}) : Say(TEXT("land")); }) ]));
+	Put(Box, Head(SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[ SNew(SBox).WidthOverride(11).HeightOverride(11)[ SNew(SBorder).BorderImage(&FLook::Get().Round).BorderBackgroundColor(You) ] ]
+		+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words(Say(TEXT("You are in")), 15, true) ],
+		Link([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("cancel")) : Say(TEXT("pick on map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to home", 14)));
+	Put(Box, HomeSearch(Say(TEXT("Your town, to see what happens there"))), 8);
+	Put(Box, Words([this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(IsWar() ? TEXT("{0} from the nearest explosion. Remembered on this computer only.") : TEXT("{0} away. Remembered on this computer only."), {Metres(Scene->ObserverM)}) : FString(); }, 14, false, Soft), 6);
+	return Box;
+}
+
+TSharedRef<SWidget> SImpactPanel::Coordinates()
+{
+	const auto One = [this](const FString& Label, FName Tag, double Most, TArray<TPair<FString, double>> Units, TFunction<FString(double)> Format, double AImpactScene::*Field, const FString& Wrong) {
+		return Control({.Label = Label, .Tag = Tag, .Low = -Most, .High = Most, .Step = 0.1, .Units = MoveTemp(Units), .Format = MoveTemp(Format),
+			.Read = [this, Field] { return Scene.IsValid() ? Scene.Get()->*Field : 0.0; },
+			.Write = [this, Field](double V) { Scene.Get()->*Field = V; },
+			.Problem = [Most, Wrong](double V) { return FMath::Abs(V) <= Most ? FString() : Wrong; }});
+	};
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ One(Say(TEXT("Latitude")), "Latitude", 90, {{TEXT(""), 1}, {Say(TEXT("N")).ToLower(), 1}, {Say(TEXT("S")).ToLower(), -1}, {TEXT("n"), 1}, {TEXT("s"), -1}}, Latitude, &AImpactScene::LatitudeDeg, Say(TEXT("Latitude must be between 90° S and 90° N."))) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ One(Say(TEXT("Longitude")), "Longitude", 180, {{TEXT(""), 1}, {Say(TEXT("E")).ToLower(), 1}, {Say(TEXT("W")).ToLower(), -1}, {TEXT("e"), 1}, {TEXT("w"), -1}}, Longitude, &AImpactScene::LongitudeDeg, Say(TEXT("Longitude must be between 180° W and 180° E."))) ];
+}
+
+// ---- Nuclear weapons -----------------------------------------------------------------------------------------
+
+void SImpactPanel::ChangePlan(TFunctionRef<void(FImpactAttack::FPlan&)> Change)
+{
+	if (!Scene.IsValid())
+		return;
+	Mistake.Empty();
+	FImpactAttack::FPlan Next = Scene->Attack().Plan();
+	Change(Next);
+	Scene->SetPlan(Next, false);
+	if (Screen == EScreen::Setup && Rig() && Rig()->IsMap())
+		Rig()->ShowMap(); // so that the rings stay in view
+}
+
+TSharedRef<SWidget> SImpactPanel::PlanControl(FControl Settings, TFunction<double(const FImpactAttack::FPlan&)> Read, TFunction<void(FImpactAttack::FPlan&, double)> Write)
+{
+	Settings.Read = [this, Read] { return Scene.IsValid() ? Read(Scene->Attack().Plan()) : 1.0; };
+	Settings.Write = [this, Write](double V) { ChangePlan([&Write, V](FImpactAttack::FPlan& P) { Write(P, V); }); };
+	Settings.Problem = [this, Write](double V) {
+		FImpactAttack::FPlan Next = Scene->Attack().Plan();
+		Write(Next, V);
+		return FImpactAttack::Problem(Next);
+	};
+	return Control(MoveTemp(Settings));
+}
+
+TSharedRef<SWidget> SImpactPanel::WeaponSettings()
+{
+	using FPlan = FImpactAttack::FPlan;
+	const auto Plan = [this]() -> const FPlan& { return Scene->Attack().Plan(); };
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	Put(Box, PlanControl({.Label = Say(TEXT("Explosive power")), .Tag = "Yield", .Low = 0.01, .High = 100000, .Units = {{TEXT("kt"), 1}, {TEXT("mt"), 1000}, {TEXT("t"), 0.001}}, .Format = Yield,
+		.Marks = {{Say(TEXT("smallest")), 0.02}, {Say(TEXT("Hiroshima")), 16}, {Say(TEXT("Tsar Bomba")), 50000}}},
+		[](const FPlan& P) { return P.Weapon.yieldKt; }, [](FPlan& P, double V) { P.Weapon.yieldKt = V; }), 18);
+
+	const TSharedRef<SVerticalBox> Real = SNew(SVerticalBox);
+	for (const NuclearPreset& P : nuclearPresets())
+		if (!P.latitudeDeg)
+			Put(Real, SNew(SButton).ButtonStyle(&FLook::Get().Row).IsFocusable(false).ContentPadding(FMargin(0, 7)).HAlign(HAlign_Fill).Cursor(EMouseCursor::Hand).Tag(FName(P.id))
+				.OnClicked_Lambda([this, &P] {
+					ChangePlan([&P](FPlan& Next) {
+						const NuclearScenario Was = Next.Weapon;
+						Next.Weapon = P.scenario;
+						Next.Weapon.windMps = Was.windMps, Next.Weapon.windToDeg = Was.windToDeg, Next.Weapon.visibilityM = Was.visibilityM;
+						Next.bBestHeight = true;
+					});
+					return FReply::Handled();
+				})
+				[ SNew(STextBlock).Text(FText::FromString(Say(P.name))).Font_Lambda([this, Plan, &P] { return Font(15, Scene.IsValid() && Plan().Weapon.yieldKt == P.scenario.yieldKt && Plan().Weapon.fissionShare == P.scenario.fissionShare); }).ColorAndOpacity(Ink) ]);
+	Put(Real, Words(Say(TEXT("Exact explosive powers are secret. These are estimates by the Federation of American Scientists and others.")), 14, false, Soft), 6);
+	Put(Box, Expander(Say(TEXT("Weapons in service today")), Say(TEXT("Close the list")), "Weapons", Real), 6);
+
+	Put(Box, Words(Say(TEXT("Explodes")), 15, true), 18);
+	const auto InAir = [this, Plan] { return Scene.IsValid() && (Plan().bBestHeight || Plan().Weapon.burstHeightM > 0); };
+	Put(Box, Switch({{Say(TEXT("In the air")), [this] { ChangePlan([](FPlan& P) { P.bBestHeight = true; }); }, InAir},
+		{Say(TEXT("On the ground")), [this] { ChangePlan([](FPlan& P) { P.bBestHeight = false, P.Weapon.burstHeightM = 0; }); }, [InAir] { return !InAir(); }}}), 8);
+	Put(Box, Words([this, Plan, InAir] {
+		return !Scene.IsValid() ? FString() : !InAir() ? Say(TEXT("Digs a crater, and the dust falls back as radioactive fallout")) : Plan().bBestHeight ? Say(TEXT("{0} up, where it flattens the most houses"), {Metres(Plan().Weapon.burstHeightM)}) : Say(TEXT("{0} up"), {Metres(Plan().Weapon.burstHeightM)});
+	}, 14, false, Soft), 6);
+
+	const auto Fallout = [this] { return IsNuclear() && Scene->Attack().HasFallout(); };
+	const TSharedRef<SVerticalBox> Winds = SNew(SVerticalBox);
+	Put(Winds, PlanControl({.Label = Say(TEXT("Wind")), .Tag = "Wind", .Low = 0, .High = 50, .Step = 0.1, .Units = {{TEXT("km/h"), 1 / 3.6}, {TEXT("m/s"), 1}, {TEXT("mph"), 0.44704}}, .Format = [](double V) { return Exact(V * 3.6, 0) + TEXT("\u00A0km/h"); },
+		.Note = [] { return Say(TEXT("carries the fallout")); }}, [](const FPlan& P) { return P.Weapon.windMps; }, [](FPlan& P, double V) { P.Weapon.windMps = V; }));
+	Put(Winds, PlanControl({.Label = Say(TEXT("Blows towards")), .Tag = "Wind direction", .Low = 0, .High = 360, .Step = 1, .Units = kPlain, .Format = AngleOf,
+		.Note = [this, Plan] { return Compass(Scene.IsValid() ? Plan().Weapon.windToDeg : 0); },
+		.Marks = {{Say(TEXT("N")), 0}, {Say(TEXT("E")), 90}, {Say(TEXT("S")), 180}, {Say(TEXT("W")), 270}, {Say(TEXT("N")), 360}}}, [](const FPlan& P) { return P.Weapon.windToDeg; }, [](FPlan& P, double V) { P.Weapon.windToDeg = V; }), 10);
+	Put(Box, When(Fallout, Winds), 16);
+
+	Put(Box, PlanControl({.Label = Say(TEXT("How many bombs")), .Tag = "Count", .Low = 1, .High = FImpactAttack::MostWeapons, .Units = kPlain, .Format = [](double V) { return Exact(V, 0); },
+		.Marks = {{Say(TEXT("one")), 1}, {Say(TEXT("a missile's load")), 6}, {Say(TEXT("for a big city")), 60}}}, [](const FPlan& P) { return static_cast<double>(P.Count); }, [](FPlan& P, double V) { P.Count = FMath::RoundToInt32(V); }), 16);
+	Put(Box, PlaceSettings(), 10);
+
+	const TSharedRef<SVerticalBox> More = SNew(SVerticalBox);
+	Put(More, PlanControl({.Label = Say(TEXT("Height of the explosion")), .Tag = "Height", .Low = 10, .High = kNuclearMaxBurstM, .bZero = true, .Units = kLength, .Format = LengthOf},
+		[](const FPlan& P) { return P.Weapon.burstHeightM; }, [](FPlan& P, double V) { P.Weapon.burstHeightM = V, P.bBestHeight = false; }), 12);
+	Put(More, When([this, Plan] { return Scene.IsValid() && Plan().Count > 1; }, PlanControl({.Label = Say(TEXT("Distance between them")), .Tag = "Spacing", .Low = 100, .High = 100000, .bZero = true, .Units = kLength,
+		.Format = [this](double V) { return Metres(V > 0 || !Scene.IsValid() ? V : Scene->Attack().SpacingM()); },
+		.Note = [this, Plan] { return Scene.IsValid() && Plan().SpacingM > 0 ? FString() : Say(TEXT("side by side")); }}, [](const FPlan& P) { return P.SpacingM; }, [](FPlan& P, double V) { P.SpacingM = V; })), 12);
+	Put(More, Coordinates(), 12);
+	Put(Box, Expander(Say(TEXT("More settings")), Say(TEXT("Fewer settings")), "More", More), 16);
+	Put(Box, SNew(SBox), 20);
+	return Box;
+}
+
+TSharedRef<SWidget> SImpactPanel::WarSettings()
+{
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	Put(Box, Words(Say(TEXT("None of these happened. They come from exercises, declassified studies and a report to the US Congress, all more than 40 years old. Casualty counts use the people who live there today.")), 15, false, Soft), 16);
+	Put(Box, PlaceSettings(), 18);
+	const std::vector<War>& All = FImpactAttack::Wars();
+	const auto IsCity = [](const War& W) {
+		for (const Burst& B : W.bursts)
+			if (FMath::Abs(B.latitudeDeg - W.bursts[0].latitudeDeg) > 1)
+				return false;
+		return true;
+	};
+	bool bCities = false;
+	for (int32 i = 0; i < static_cast<int32>(All.size()); ++i)
+	{
+		const War& W = All[i];
+		if (!bCities && IsCity(W)) // these come last
+		{
+			bCities = true;
+			Put(Box, Words(Say(TEXT("An attack on one city")), 17, true), 20);
+		}
+		double Megatons = 0;
+		for (const Burst& B : W.bursts)
+			Megatons += B.weapon.yieldKt / 1000;
+		Put(Box, Choice(List(Say(W.name.c_str()), FString::FromInt(W.year)), Then(W.bursts.size() == 1 ? Say(TEXT("One weapon of {0}."), {Energy(Megatons)}) : Say(TEXT("{0} weapons, {1} in all."), {Num(static_cast<double>(W.bursts.size())), Energy(Megatons)}), Say(W.about.c_str())),
+			[this, i] {
+				ChangePlan([i](FImpactAttack::FPlan& P) { P.War = i; });
+			}, FName(W.id.c_str()), [this, i] { return IsWar() && Scene->Attack().Plan().War == i; }), i == 0 ? 18 : 9);
+	}
+	Put(Box, SNew(SBox), 20);
+	return Box;
+}

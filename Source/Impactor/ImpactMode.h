@@ -12,7 +12,7 @@ class SImpactPanel;
 class UCameraComponent;
 
 // Orbits ground zero, or stands where the observer is and looks around. Follows the action until the user takes
-// over. The map looks straight down with north up. While a place is being picked, the planet view does the same.
+// over. The map looks straight down with north up.
 UCLASS()
 class AImpactPawn : public APawn
 {
@@ -36,10 +36,9 @@ public:
 	void Follow() { bFollow = bMoved = true; View = EView::CloseUp; YawDeg = -90; PitchDeg = 16; }
 	void ShowPlanet() { bFollow = bMoved = true; View = EView::Planet; YawDeg = -90; PitchDeg = 24; }
 	void ShowMap() { bFit = bMoved = true; View = EView::Map; } // of everywhere the rings reach, and the observer
+	void HoldMap() { bFit = false; } // as it is, whatever changes
 	void LookFromHome() { bMoved = true; View = EView::Home; TurnDeg = 0; UpDeg = 14; FieldDeg = WideDeg; }
 	void Show(EView Which);
-	// While setting up: the planet with the asteroid's path, from the side, or from above to choose places.
-	void ShowWayIn(bool bFromAbove) { ShowPlanet(); PitchDeg = bFromAbove ? 58 : 20; }
 	bool IsPlanet() const { return View == EView::Planet; }
 	bool IsMap() const { return View == EView::Map; }
 	bool IsAtHome() const { return View == EView::Home; }
@@ -60,8 +59,8 @@ private:
 	static constexpr double WideDeg = 75;
 	double TurnDeg = 0, UpDeg = 0, FieldDeg = WideDeg;
 
-	// Straight down, for the map and while picking. The map fits itself to what is on it until it is moved.
-	bool bGlobe = false, bWasPicking = false, bFit = false;
+	// Straight down. The map fits itself to what is on it until it is moved.
+	bool bFit = false;
 	double GlobeHeightM = 0;
 	double MiddleLatitude = 0, MiddleLongitude = 0;
 
@@ -85,8 +84,9 @@ public:
 	virtual void SetupInputComponent() override;
 	virtual void PlayerTick(float DeltaSeconds) override;
 
-	// While picking, a click on Earth moves ground zero there, or the observer. Escape cancels.
-	void SetPicking(bool bPick, bool bHome = false);
+	// The next click on the map says where the observer is. Escape cancels.
+	void PickHome(bool bPick);
+	bool IsDragging() const { return bDragging && !bClick; }
 	bool PlaceUnderCursor(double& Latitude, double& Longitude) const;
 	bool PlaceAt(const FVector2D& Pixel, double& Latitude, double& Longitude, double* PixelM = nullptr) const;
 	void TogglePlay();
@@ -97,7 +97,6 @@ private:
 	void StopDrag();
 	void ZoomIn();
 	void ZoomOut();
-	void TogglePicking();
 	void StopPicking();
 	void RestartEvent();
 	void FollowAction();
@@ -106,7 +105,6 @@ private:
 	void MapView();
 	bool bDragging = false;
 	bool bClick = false; // the button is down and the mouse has not moved since
-	AImpactPawn::EView BackTo = AImpactPawn::EView::Planet; // once a place has been picked
 	FVector2D PressedAt = FVector2D::ZeroVector, DraggedTo = FVector2D::ZeroVector;
 	void TurnGlobe(); // to keep the place that was under the cursor there
 	bool bHeld = false;

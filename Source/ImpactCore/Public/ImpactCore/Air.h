@@ -4,6 +4,7 @@
 #pragma once
 
 #include "ImpactCore/Simulation.h"
+#include "ImpactCore/Work.h"
 
 #include <cstddef>
 #include <optional>
@@ -17,6 +18,15 @@ struct Landing
     double seconds;
     double distanceM;  // along the ground from ground zero
     double bearingRad; // from +x towards +y
+    double massKg;
+    double energyJ; // kinetic, relative to the ground
+};
+
+// Debris that comes down evenly all the way around ground zero, between two distances and two moments.
+struct RingFall
+{
+    double nearM, farM;
+    double firstSeconds, lastSeconds;
     double massKg;
     double energyJ; // kinetic, relative to the ground
 };
@@ -35,6 +45,7 @@ struct AirSettings
     double patchRadiusM = 0.0; // the rock simulation covers this much, so there is no fallout to report inside it
     int rings = 1000;          // of air between the piston and the antipode
     int skyDistances = 60;
+    double finestM = 0.0; // if set, the sky's distances grow from this by equal factors, instead of being evenly spaced
     int skyBearings = 48;
     int skySteps = 480;  // in time, short at first and longer later
     int neighbours = 16; // each lump is spread as far as this many others; more is smoother but blurrier
@@ -118,6 +129,8 @@ class IMPACTCORE_API Air
   public:
     Air(const std::vector<Landing> &landings, const std::vector<Piston> &pistons, double untilSeconds,
         const AirSettings &settings = {});
+    // The same in every direction, so `skyBearings` does not matter.
+    Air(const std::vector<RingFall> &falls, double untilSeconds, const AirSettings &settings = {}, Work *work = nullptr); // tells how far it has got, from 0 to 1
 
     double until() const
     {
@@ -140,11 +153,20 @@ class IMPACTCORE_API Air
     }
 
   private:
-    void fallBack(std::vector<Landing> landings);
-    void blow(const std::vector<Piston> &pistons);
+    struct Fall // on one square metre of ground during one step of the sky
+    {
+        double kg = 0.0, joules = 0.0;
+    };
+    void prepare();
+    std::vector<Fall> spread(std::vector<Landing> landings);
+    std::vector<Fall> spread(const std::vector<RingFall> &rings);
+    void fallBack(const std::vector<Fall> &falls);
+    void blow(const std::vector<Piston> &pistons, Work *work = nullptr);
     void average();
     double skyTime(double step) const; // when a step of the sky begins
     double skyStep(double seconds) const;
+    double skyPlace(double distanceM) const; // the number of the distance it falls on, with a fraction
+    double skyArea(int distance) const;      // m2 of ground, all the way around
 
     struct Snapshot
     {
@@ -171,6 +193,7 @@ class IMPACTCORE_API Air
     AirBudget m_budget;
     std::vector<Snapshot> m_snapshots;
     std::vector<Ring> m_rings;        // snapshot by snapshot
+    std::vector<double> m_skyEdge;    // where one distance of the sky ends and the next begins
     std::vector<SkyCell> m_sky;       // [distance][bearing][time]
     std::vector<World> m_world;       // one for each step of the sky
     std::vector<double> m_airHeating; // W/m2 averaged around each circle, [time][distance]

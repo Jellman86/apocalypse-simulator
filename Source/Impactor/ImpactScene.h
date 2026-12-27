@@ -1,18 +1,27 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Async/Future.h"
 #include "GameFramework/Actor.h"
 #include "ImpactAttack.h"
+#include "ImpactCore/Cloud.h"
 #include "ImpactCore/Fluid.h"
+#include "ImpactCore/Reentry.h"
 #include "ImpactCore/Zones.h"
+#include "ImpactProgress.h"
 #include "ImpactScene.generated.h"
 
 class UDirectionalLightComponent;
+class UImpactCloud;
 class UImpactFluid;
 class UImpactImagery;
+class UImpactBlast;
 class UImpactOcean;
+class UImpactOverlay;
 class UMaterialInstanceDynamic;
+class UPostProcessComponent;
 class UProceduralMeshComponent;
+class USkyAtmosphereComponent;
 class USkyLightComponent;
 
 // Holds what is being simulated, an asteroid or a nuclear attack, and draws it. Everything it shows is read from the
@@ -26,10 +35,12 @@ class AImpactScene : public AActor
 public:
 	AImpactScene();
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float DeltaSeconds) override;
 
 	const impact::Scenario& GetScenario() const { return Scenario; }
 	const impact::Simulation& Sim() const { return *Simulation; }
+	uint32 Number() const { return ScenarioNumber; } // grows with every change to the scenario
 
 	// Ignored when the scenario is not valid. Keeps the current moment unless bRestart is set.
 	void SetScenario(const impact::Scenario& NewScenario, bool bRestart);
@@ -50,9 +61,17 @@ public:
 	void SetPlan(const FImpactAttack::FPlan& Plan, bool bRestart); // ignored when it cannot be used
 	void LoadExplosion(const impact::NuclearPreset& Preset);	   // with its place, if it has one
 	double SinceBurst() const { return Time - Bombs.Burst().seconds; } // the main one
+	double SinceCloud() const { return bNuclear ? SinceBurst() : Time; }
+	bool HasCloud() const { return bNuclear || Digging().has_value(); } // whether a mushroom cloud can be simulated
 	// Where the observer is, whether a place was chosen or only a distance.
 	FVector2D ObserverPlace() const; // latitude and longitude
 	static FVector2D PlaceOf(const FVector& EarthDirection);
+
+	// The warmed air and the glowing sky after a large impact. From the fluid simulation where it runs, otherwise from
+	// the debris of the scaling laws, which takes a second or two. Null until then, and where nothing of the kind happens.
+	std::shared_ptr<const impact::Air> GetAir() const;
+	double ClearedM() const;
+	double AirSeconds() const { return IsFluid() ? FluidSeconds() : Time; } // on its clock, at the moment shown
 
 	// Large impacts are worked out by the fluid simulation in the background and drawn from it. It restarts when
 	// the scenario changes, but not while a slider is still being dragged.
@@ -61,6 +80,10 @@ public:
 	bool WantsFluid() const { return bFluid; }
 	double FluidDetail() const { return Detail; } // particles across the asteroid
 	const UImpactFluid* GetFluid() const { return Fluid; }
+	double GetFluidProgress() const; // share of the whole run that is done
+	std::vector<impact::RiskRing> FluidRisks() const; // the chance of dying at each distance, from the run
+	const FImpactProgress& GetProgress() const { return Progress; }
+	TOptional<double> GetSkyProgress() const { return SkyWork.IsValid() && SkyTask ? SkyTask->done.load() : TOptional<double>(); }
 	bool IsWaiting() const { return bWaiting; } // playback has caught up with the simulation
 	double FluidSeconds() const; // since first contact, at the moment shown
 
@@ -78,12 +101,10 @@ public:
 	double Rate = 1.0;
 	bool bAutoRate = true; // slows down for the impact and speeds up as events slow down, until a speed is chosen
 
-	// Before the first simulation nothing moves: the asteroid hangs over ground zero to be looked at, or its way in is
-	// shown from space. Begin() sets it off.
+	// While things are being chosen nothing moves, and the asteroid's way in is shown instead. Begin() sets it off.
 	enum class ESetup
 	{
 		None,
-		Asteroid,
 		Path,
 		Weapon, // seen on the map
 	};
@@ -120,7 +141,7 @@ public:
 	FVector2D ChosenPlace = FVector2D(37.1, -116.05); // the last one, or the Nevada Test Site until then
 
 	// The nearest town, or the coordinates where there is none.
-	static FString NameOf(double Latitude, double Longitude);
+	static FString NameOf(double Latitude, double Longitude, bool* bNear = nullptr); // "Near Zurich", or just the town if the caller wants to know that it is only near
 
 	// Directions in the scene and in Earth's own axes: X through 0° N 0° E, Y through 90° E, Z through the north pole.
 	FVector ToEarth(const FVector& SceneDirection) const;
@@ -154,10 +175,11 @@ public:
 	FVector2D MapMiddle(double& ReachM) const;
 	bool bShowRings = true;
 
-	// Set while a place is being picked. Lights the side of Earth facing the viewer and hides the clouds.
-	bool bPicking = false;
-	bool bPickingHome = false; // for the observer rather than the asteroid
+	bool bNothingYet = false;  // nothing has been chosen, so there is only the Earth to show
+	bool bPlacing = false;	   // a click on the map moves ground zero there
+	bool bPickingHome = false; // the next click on the map says where the observer is
 	bool bShowFireball = true;
+	bool bShowMushroom = true;
 	bool bShowDebris = true;
 	bool bShowBlast = true;
 	bool bShowDamage = true;
@@ -169,16 +191,26 @@ public:
 	const UImpactImagery* GetImagery() const { return Imagery; }
 	bool bShowWaves = true;
 	const UImpactOcean* GetOcean() const { return Ocean; }
+	const UImpactBlast* GetBlast() const { return Shock; }
+	UImpactCloud* GetCloud() const { return Cloud; }
 
 	// Where the ground should be sharp: ground zero, or the observer's place while looking from there.
 	bool bLookFromHome = false;
 	bool bFromAbove = false; // the map: lit from above, without clouds
+	FVector2D ViewMiddle = FVector2D::ZeroVector; // of the map: latitude and longitude, and how far it shows
+	double ViewReachM = 1e6;
+
+	// The quantity that the map is coloured by.
+	UImpactOverlay* GetOverlay() const { return Overlay; }
+	bool IsOverlayOn() const;
 
 	void LoadPreset(const impact::Preset& Preset);
 
 	// Writes a JSON summary and two CSV tables. Returns the folder, or an empty string on failure.
+	static FString ExportRoot(); // where saved numbers go
 	FString Export() const;
 
+	double GroundHeight(double DistanceM) const; // now, by whichever formulas apply
 private:
 	bool bNuclear = false;
 	FImpactAttack Bombs;
@@ -190,14 +222,16 @@ private:
 	void TickNuclear();
 	void UpdateExplosion(const impact::NuclearFrame& Frame);
 	void PaintNuclear(const impact::NuclearFrame& Frame);
-	double GroundHeight(double DistanceM) const; // now, by whichever formulas apply
+	void UpdateCloud(const impact::NuclearFrame& Explosion, const impact::Frame& Frame);
+	double CloudShare(double HeatSent) const; // how far the cloud has taken over from the fireball
+	impact::CloudFilm::Frame CloudNow() const; // empty as long as there is none
+	std::optional<impact::CloudCause> Digging() const; // what makes the cloud of an asteroid
 
 	double FireballDrawnM(const impact::Frame& Frame) const; // 0 when hidden or outside the model
 	double SuggestedRate() const;
 	double BestRate() const; // for the moment shown
 	void LayPath();
-	FVector Hovering() const { return FVector(0, 0, 1.1 * Scenario.diameterM); } // to be looked at
-	ESetup Setup = ESetup::None;
+	ESetup Setup = ESetup::Path;
 	std::vector<impact::Approach> Orbit; // on the scene's clock
 	TArray<FVector> Way;
 	FMatrix EarthAxes() const;
@@ -216,16 +250,25 @@ private:
 	FVector2D DepthOf = FVector2D(1e9), DepthNext = FVector2D(1e9); // the place whose depth of water is set, and the next
 	double DepthSince = 0;
 	void FollowSea();
+	void FollowBlast();
+	TFuture<std::shared_ptr<const impact::Reentry>> SkyWork;
+	std::shared_ptr<impact::Work> SkyTask;
+	FImpactProgress Progress;
+	uint32 SkyOf = 0, SkyNext = 0; // the scenario it is being worked out for, and the last one seen
+	double SkySince = 0;
+	void FollowSky();
 	double Time = 0.0;
 	double GroundTime = -1.0;
 	bool bGroundDirty = true;
 	double PeakDeposition = 1.0;
 	void RestartFluid();
 	void LayRings();
+	std::vector<double> SurfaceHeights(const std::vector<double>& DistancesM, double Seconds) const; // of the ground, or of a sea too deep for its floor to matter
 	void FollowHome();
 	mutable std::vector<impact::Zone> KnownZones;
 	mutable bool bZonesOld = true;
 	mutable uint64 ZonesFrame = 0;
+	mutable const void* ZonesOf = nullptr; // the reach of the attack that they come from
 	mutable TMap<double, double> PeopleKnown; // within each distance of PeopleAt
 	mutable FVector2D PeopleAt = FVector2D(1e9);
 	// Shares for the rings they were worked out for. The last one is the whole world.
@@ -236,7 +279,6 @@ private:
 	const TArray<FImpactShare>* Shares() const;
 	double ChanceAt(double DistanceM, double Bearing) const;
 	TMap<FName, bool> RingSwitches; // those changed by hand
-	bool IsBare() const { return bPicking || bFromAbove; }
 	FHome Home;
 	double FluidSpacing() const { return Scenario.diameterM / Detail; }
 	impact::Approach Contact{}; // where the running simulation starts
@@ -253,8 +295,13 @@ private:
 	TArray<FVector> GroundPoints, GroundNormals;
 
 	UPROPERTY() TObjectPtr<UImpactFluid> Fluid;
+	UPROPERTY() TObjectPtr<UImpactCloud> Cloud;
 	UPROPERTY() TObjectPtr<UImpactImagery> Imagery;
 	UPROPERTY() TObjectPtr<UImpactOcean> Ocean;
+	UPROPERTY() TObjectPtr<UImpactBlast> Shock;
+	UPROPERTY() TObjectPtr<UImpactOverlay> Overlay;
+	UPROPERTY() TObjectPtr<UPostProcessComponent> Post;
+	UPROPERTY() TObjectPtr<USkyAtmosphereComponent> Sky;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Ground;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> HomeGround;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Trail;

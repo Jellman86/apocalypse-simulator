@@ -96,6 +96,7 @@ std::string toJson(const Simulation &simulation, const std::vector<double> &dist
     optional(result, "breakup_altitude_m", m.breaksUp, m.breakupAltitudeM);
     optional(result, "burst_altitude_m", !crater, m.burstAltitudeM);
     result.add("blast_altitude_m", m.blastAltitudeM);
+    result.flag("blast_simulated", simulation.simulatedBlast() != nullptr); // the rest of this comes from formulas
     result.add("blast_to_the_side", simulation.blast().side);
     result.add("blast_behind", simulation.blast().back);
     result.add("blast_ahead", simulation.blast().front);
@@ -112,6 +113,7 @@ std::string toJson(const Simulation &simulation, const std::vector<double> &dist
     optional(result, "fireball_radius_m", crater, m.fireballRadiusM);
     optional(result, "seismic_magnitude", m.hasSeismic, m.seismicMagnitude);
     result.add("most_air_warming_k", m.mostAirWarmingK);
+    const bool sky = simulation.sky() != nullptr;
 
     std::string effects;
     for (double distance : distancesM)
@@ -134,6 +136,12 @@ std::string toJson(const Simulation &simulation, const std::vector<double> &dist
         row.add("shaking", e.shaking);
         row.add("ejecta_thickness_m", e.ejectaThicknessM);
         optional(row, "ejecta_arrival_s", e.ejectaThicknessM > 0, e.ejectaArrivalSeconds);
+        // From debris falling back through the air. The warmth of the blast and the fireball is not counted.
+        optional(row, "most_air_warming_k", sky, e.airWarmingK);
+        optional(row, "most_air_warming_after_s", sky, e.airWarmestSeconds);
+        optional(row, "sky_heat_flux_w_m2", sky, e.skyFluxWm2);
+        optional(row, "sky_heat_flux_after_s", sky, e.skyFluxSeconds);
+        optional(row, "sky_heat_first_day_j_m2", sky, e.skyHeatJm2);
         effects += (effects.empty() ? "\n    " : ",\n    ") + row.str();
     }
 
@@ -150,7 +158,8 @@ std::string effectsCsv(const Simulation &simulation, const std::vector<double> &
     const Summary &m = simulation.summary();
     const bool crater = m.outcome == Outcome::Crater;
     std::string out = "distance_m,overpressure_pa,wind_m_s,blast_arrival_s,thermal_low_j_m2,thermal_best_j_m2,"
-                      "thermal_high_j_m2,effective_magnitude,shaking_intensity,ground_acceleration_m_s2,ground_speed_m_s,seismic_arrival_s,ejecta_thickness_m,ejecta_arrival_s\n";
+                      "thermal_high_j_m2,effective_magnitude,shaking_intensity,ground_acceleration_m_s2,ground_speed_m_s,seismic_arrival_s,ejecta_thickness_m,ejecta_arrival_s,"
+                      "most_air_warming_k,most_air_warming_after_s,sky_heat_flux_w_m2,sky_heat_flux_after_s,sky_heat_first_day_j_m2\n";
     // Blank cells mean "not modelled", as opposed to zero.
     const auto cell = [&out](bool present, double value) { out += "," + (present ? number(value) : std::string()); };
     for (double distance : distancesM)
@@ -170,6 +179,12 @@ std::string effectsCsv(const Simulation &simulation, const std::vector<double> &
         cell(m.hasSeismic, e.seismicArrivalSeconds);
         cell(true, e.ejectaThicknessM);
         cell(e.ejectaThicknessM > 0, e.ejectaArrivalSeconds);
+        const bool sky = simulation.sky() != nullptr;
+        cell(sky, e.airWarmingK);
+        cell(sky, e.airWarmestSeconds);
+        cell(sky, e.skyFluxWm2);
+        cell(sky, e.skyFluxSeconds);
+        cell(sky, e.skyHeatJm2);
         out += "\n";
     }
     return out;

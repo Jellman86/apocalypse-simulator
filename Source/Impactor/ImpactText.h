@@ -1,26 +1,27 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Fonts/SlateFontInfo.h"
 #include "ImpactCore/Air.h"
+#include "ImpactCore/Layers.h"
 #include "ImpactCore/Zones.h"
-#include "Styling/CoreStyle.h"
-#include "Widgets/Text/STextBlock.h"
 
-// How the panel looks and writes its numbers.
+struct FImpactShare;
+
+// How the interface looks, and how it writes numbers and words.
 namespace ImpactText
 {
-inline const FLinearColor Ink(0.88f, 0.90f, 0.93f);
-inline const FLinearColor Muted(0.45f, 0.50f, 0.56f);
-inline const FLinearColor Accent(1.0f, 0.42f, 0.12f);
-inline const FLinearColor BlastBlue(0.35f, 0.65f, 1.0f);
-inline const FLinearColor Warning(1.0f, 0.22f, 0.16f);
+// ---- Colours. Yellow is only for the user's own place and red only for deaths.
+inline FLinearColor Hex(uint32 Rgb, float Opacity = 1) { return FLinearColor(FLinearColor::FromSRGBColor(FColor(Rgb >> 16 & 255, Rgb >> 8 & 255, Rgb & 255))).CopyWithNewOpacity(Opacity); }
+inline const FLinearColor Ink = Hex(0xf4f4f2), Soft = Hex(0xb4b4b0), Faint = Hex(0x3a3a38), Dark = Hex(0x161615), Well = Hex(0x262624);
+inline const FLinearColor You = Hex(0xffd21f), Bad = Hex(0xff6a5a);
 
 // One for each kind of harm, the same on the map and in the list. Told apart by colour-blind eyes too, as far as
 // seven colours can be; the names on the rings do the rest.
 inline FLinearColor RingColour(impact::ZoneKind Kind)
 {
-	static const FColor Colours[impact::kZoneKinds] = {FColor(240, 240, 240), FColor(74, 144, 255), FColor(224, 80, 42), FColor(63, 192, 138), FColor(240, 200, 60), FColor(255, 155, 224), FColor(240, 200, 60)};
-	return FLinearColor::FromSRGBColor(Colours[static_cast<int32>(Kind)]);
+	static constexpr uint32 Colours[impact::kZoneKinds] = {0xf0f0f0, 0x4a90ff, 0xe0502a, 0x3fc08a, 0xf0c83c, 0xff9be0, 0xf0c83c};
+	return Hex(Colours[static_cast<int32>(Kind)]);
 }
 
 // For a height of the sea in metres above its normal level. The same as in the ground's material: see SEA in
@@ -33,67 +34,73 @@ inline FLinearColor SeaColour(double Metres)
 	return FMath::Lerp(FMath::Lerp(FLinearColor(0.02f, 0.30f, 0.42f), FLinearColor(0.20f, 0.85f, 0.80f), FMath::Clamp(S * 2, 0.f, 1.f)), FLinearColor(1, 1, 0.94f), FMath::Clamp(S * 2 - 1, 0.f, 1.f));
 }
 
-inline FSlateFontInfo Font(int32 Size, bool bBold = false) { return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size); }
+// Sizes are in the units that the interface is laid out in, not in points. Nothing smaller than 13 is comfortable to read.
+FSlateFontInfo Font(float Size, bool bBold = false);
 
-inline double ThreeFigures(double V)
+// ---- Languages. Each has a file in Content/Data/Languages, see the README there.
+struct FLanguage
 {
-	const double Unit = V == 0 ? 1 : FMath::Pow(10, FMath::FloorToDouble(FMath::LogX(10, FMath::Abs(V))) - 2);
-	return FMath::RoundToDouble(V / Unit) * Unit;
-}
+	FString Code, Name; // "de", "Deutsch"
+};
+const TArray<FLanguage>& Languages();
+const FLanguage& Language();
+void Speak(const FString& Code); // and remember it. Text that is on the screen already has to be made again
 
-// Three significant figures, with separators for large values.
-inline FString Num(double V)
-{
-	const double Size = FMath::Abs(V);
-	if (Size == 0)
-		return TEXT("0");
-	const int32 Digits = FMath::Clamp(2 - FMath::FloorToInt32(FMath::LogX(10, Size)), 0, 4);
-	FNumberFormattingOptions Options;
-	Options.SetMaximumFractionalDigits(Digits);
-	return FText::AsNumber(Size >= 1000 ? ThreeFigures(V) : V, &Options).ToString();
-}
+// ---- Words. Everything on the screen goes through here, so that it can be translated: the English text is looked up
+// in the file of the language. {0}, {1} and so on are filled in afterwards.
+FString Say(const TCHAR* English, std::initializer_list<FStringFormatArg> Parts = {});
+FString Say(const char* English, std::initializer_list<FStringFormatArg> Parts = {}); // from the physics core
+FString Some(double V, const TCHAR* One, const TCHAR* Many); // "1 hour" or "{0} hours". One can be null if English needs no other word
+FString Then(const FString& First, const FString& Second);   // two sentences, the first with its full stop. Either can be empty
+FString Join(const FString& First, const FString& Second);   // the same with a full stop put between them
+FString List(const FString& First, const FString& Second);   // with a comma
+TArray<FString> UnitsIn(const TCHAR* Many);                  // what stands after the number in "{0} tonnes", as it is typed: lower case, no spaces
+TConstArrayView<TPair<const TCHAR*, double>> Myriads();       // Japanese and Chinese count in ten thousands. Empty for the others
+FString Lower(const FString& Text); // for the middle of a sentence
+FString Upper(const FString& Text); // for the beginning of one
 
-inline FString Metres(double V) { return V >= 1000 ? Num(V / 1000) + TEXT(" km") : V >= 1 ? Num(V) + TEXT(" m") : V >= 0.01 ? Num(V * 100) + TEXT(" cm") : Num(V * 1000) + TEXT(" mm"); }
-inline FString Seconds(double V) { return V >= 5400 ? Num(V / 3600) + TEXT("\u00A0h") : V >= 120 ? Num(V / 60) + TEXT("\u00A0min") : Num(V) + TEXT("\u00A0s"); } // no-break spaces keep the unit on the same line
-inline FString Wind(double Mps) { return Num(Mps) + TEXT(" m/s (") + Num(Mps * 3.6) + TEXT(" km/h)"); }
-inline FString Heat(double Wm2) { return Num(Wm2 / 1000) + TEXT(" kW/m²"); }
-inline FString Reach(double M) { return M > 3.1 * impact::kEarthRadiusM ? FString(TEXT("everywhere")) : Metres(M); }
-inline FString Kilometres(double M) { return FText::AsNumber(FMath::RoundToInt64(M / 1000)).ToString() + TEXT(" km"); }
+// ---- Numbers, in three figures at most
+double ThreeFigures(double V);
+double TwoFigures(double V);
+FString Num(double V);
+FString Exact(double V, int32 MostDecimals = 6); // as it was typed, up to six figures
+FString Fixed(double V, int32 Decimals); // always this many decimals
+FString Metres(double V);
+FString Rough(double Metres); // the same to two figures, which is all that a model is good for
+FString Kilometres(double M);
+FString Reach(double M);
+FString Between(const impact::Range& R, TFunctionRef<FString(double)> Write); // "3 to 5 km", or one of them if they are the same
+FString Seconds(double V); // "2 h 5 min"
+FString Clock(double V);   // the same with more detail, for the moment shown
+FString Wind(double Mps);
+FString Pressure(double Pa);
+FString Heat(double Wm2);
+FString Energy(double Mt);
+FString Many(double People); // "1.2 million"
+FString Big(double V);       // "23 million", "6.3"
+FString About(double People); // "about 1.2 million people", "1 person", "nobody"
+FString Years(double V);
+FString Tonnes(double Kg);
+FString Degrees(double K, bool bPlus = true); // a change in temperature, with its sign
+FString Celsius(double C);
+FString Compass(double Degrees); // "north-east"
+FString Percent(int32 V);
+FString Latitude(double V);
+FString Longitude(double V);
+FString Coordinates(double LatitudeDeg, double LongitudeDeg); // to two decimals
+bool IsSide(const FString& Letter, const TCHAR* English);   // whether it stands for N, S, E or W, in English or in the language of the interface
+FString OneIn(double Share); // "1 in 40"
+FString Dose(double Gray);
+FString Yield(double Kt);
+
+inline constexpr double HiroshimaKt = 16; // as in nuclearPresets()
 
 // The air model works with the average of the whole column. Its change is put on top of today's average at the ground.
 inline double GroundC(double ColumnK) { return 15 + ColumnK - impact::kCalmAirK; }
-inline FString Celsius(double C) { return Num(FMath::RoundToDouble(C)) + TEXT(" °C"); }
 
-inline FString Clock(double V)
-{
-	const int64 S = FMath::RoundToInt64(V);
-	return V < 120 ? FString::Printf(TEXT("%.1f s"), V) : S < 7200 ? FString::Printf(TEXT("%lld min %02lld s"), S / 60, S % 60) : FString::Printf(TEXT("%lld h %02lld min"), S / 3600, S / 60 % 60);
-}
-
-inline FString Compass(double Degrees)
-{
-	static const TCHAR* Names[] = {TEXT("north"), TEXT("northeast"), TEXT("east"), TEXT("southeast"), TEXT("south"), TEXT("southwest"), TEXT("west"), TEXT("northwest")};
-	return Names[(FMath::RoundToInt32(Degrees / 45) % 8 + 8) % 8];
-}
-
-inline FString Energy(double Mt) { return Mt >= 1e6 ? Num(Mt / 1e6) + TEXT(" million Mt") : Mt >= 1 ? Num(Mt) + TEXT(" Mt") : Num(Mt * 1000) + TEXT(" kt"); }
-inline FString Many(double V) { return V >= 1e9 ? Num(V / 1e9) + TEXT(" billion") : V >= 1e6 ? Num(V / 1e6) + TEXT(" million") : Num(FMath::RoundToDouble(V)); }
-inline FString Years(double V) { return V >= 1e6 ? Num(V / 1e6) + TEXT(" million years") : V >= 1 ? Num(V) + TEXT(" years") : Num(V * 365.25) + TEXT(" days"); }
-inline FString Pressure(double Pa) { return Pa >= 1e5 ? Num(Pa / 1e5) + TEXT(" bar") : Pa >= 100 ? Num(Pa / 1000) + TEXT(" kPa") : Num(Pa) + TEXT(" Pa"); }
-inline FString Spread(const impact::Range& R, TFunctionRef<FString(double)> Format) { return FString::Printf(TEXT("%s  (%s to %s)"), *Format(R.best), *Format(R.low), *Format(R.high)); }
-
-// Inputs show what was typed, up to six significant figures.
-inline FString Exact(double V, int32 MostDecimals = 6)
-{
-	FNumberFormattingOptions Options;
-	Options.SetMaximumFractionalDigits(V == 0 ? 0 : FMath::Clamp(5 - FMath::FloorToInt32(FMath::LogX(10, FMath::Abs(V))), 0, MostDecimals));
-	return FText::AsNumber(V, &Options).ToString();
-}
-inline FString Latitude(double V) { return Exact(FMath::Abs(V), 4) + (V < 0 ? TEXT("° S") : TEXT("° N")); }
-inline FString Longitude(double V) { return Exact(FMath::Abs(V), 4) + (V < 0 ? TEXT("° W") : TEXT("° E")); }
-
-inline TSharedRef<STextBlock> Heading(const TCHAR* Text)
-{
-	return SNew(STextBlock).Text(FText::FromString(Text)).Font(Font(10, true)).ColorAndOpacity(Accent);
-}
+// ---- What a map can be coloured by
+FString NameOf(impact::Layer Layer);
+FString About(impact::Layer Layer, bool bNow, bool bNuclear); // one line under the key
+FString Write(impact::Layer Layer, double Value);
+FString Stop(impact::Layer Layer, double Value); // shorter, for the key
 } // namespace ImpactText

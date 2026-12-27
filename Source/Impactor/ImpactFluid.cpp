@@ -1,6 +1,7 @@
 #include "ImpactFluid.h"
 
-#include "Async/Async.h"
+#include "ImpactWork.h"
+
 #include "HAL/PlatformMisc.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Math/RandomStream.h"
@@ -78,7 +79,7 @@ void UImpactFluid::Stop()
 		return;
 	// Ending a run waits for its current step, so do that elsewhere.
 	Run->cancel();
-	Async(EAsyncExecution::Thread, [Old = MoveTemp(Run)]() mutable { Old.Reset(); });
+	FImpactWork::Start([Old = MoveTemp(Run)]() mutable { Old.Reset(); }, EAsyncExecution::Thread);
 	Run.Reset();
 }
 
@@ -131,7 +132,7 @@ void UImpactFluid::Show(double Seconds, const FVector& EyeM, bool bSpray, bool b
 	PendingGeneration = Generation;
 	PendingSince = FPlatformTime::Seconds();
 	// A thread of its own, because the engine's pool can be busy with loading and shaders for seconds.
-	Pending = Async(EAsyncExecution::Thread, [Held = Run, Seconds, EyeM, bSpray, bSky, bCutaway] { return Build(*Held, Seconds, EyeM, bSpray, bSky, bCutaway); });
+	Pending = FImpactWork::Start([Held = Run, Seconds, EyeM, bSpray, bSky, bCutaway] { return Build(*Held, Seconds, EyeM, bSpray, bSky, bCutaway); }, EAsyncExecution::Thread);
 }
 
 TSharedPtr<UImpactFluid::FPicture> UImpactFluid::Build(const impact::FluidRun& Run, double Seconds, FVector EyeM, bool bSpray, bool bSky, bool bCutaway)

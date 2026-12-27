@@ -26,7 +26,7 @@ What we changed:
 - **Weak effects kill nobody.** The paper draws smooth curves that never reach zero. Taken as they are, 0.2% of people would die in still air, and 0.8% where there is no heat at all. We start each where its source says harm begins: 29 m/s for wind, 12 psi for pressure and second-degree burns for heat. For winds below 89 m/s we use the paper's six points instead of its curve, which is 3 to 300 times higher below 60 m/s.
 - **Longer flashes.** The amount of heat grows with the sixth root of the energy, as for all other burns in this model. The paper uses the figures for 1 Mt throughout.
 
-For the giants in [the fluid simulation](FLUID.md), heat comes from the whole sky for minutes to hours. There we use the heat dose of [HSL], in (kW/m²)^(4/3) times seconds: 2,000 kills half of those it can reach, and 1,000 kills 1 to 5%. The curve through those two points is ours. People buried by the rock thrown out are dead. Hot air is not counted.
+After large impacts, heat also comes from the whole sky for minutes to hours, as [debris falls back](PHYSICS.md#debris-heats-the-sky). There we use the heat dose of [HSL], in (kW/m²)^(4/3) times seconds: 2,000 kills half of those it can reach, and 1,000 kills 1 to 5%. The curve through those two points is ours. People buried by the rock thrown out are dead. Hot air is not counted.
 
 ## Nuclear weapons
 

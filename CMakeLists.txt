@@ -11,8 +11,15 @@ endif()
 
 add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Simulation.cpp
+  Source/ImpactCore/Private/Splash.cpp
   Source/ImpactCore/Private/Report.cpp
+  Source/ImpactCore/Private/Reentry.cpp
+  Source/ImpactCore/Private/Layers.cpp
+  Source/ImpactCore/Private/Shock.cpp
+  Source/ImpactCore/Private/Blast.cpp
   Source/ImpactCore/Private/Relief.cpp
+  Source/ImpactCore/Private/Cloud.cpp
+  Source/ImpactCore/Private/Damp.cpp
   Source/ImpactCore/Private/ShallowWater.cpp
   Source/ImpactCore/Private/Sea.cpp
   Source/ImpactCore/Private/People.cpp
@@ -40,11 +47,17 @@ add_executable(core_tests Tests/CoreTests.cpp)
 target_link_libraries(core_tests PRIVATE ImpactCore)
 add_test(NAME core COMMAND core_tests)
 
-foreach(name Air Fluid FluidRun)
+foreach(name Air Blast Layer Fluid FluidRun)
   string(TOLOWER ${name} test)
   add_executable(${test}_tests Tests/${name}Tests.cpp)
   target_link_libraries(${test}_tests PRIVATE ImpactCore)
   add_test(NAME ${test} COMMAND ${test}_tests)
+endforeach()
+
+add_executable(cloud_tests Tests/CloudTests.cpp)
+target_link_libraries(cloud_tests PRIVATE ImpactCore)
+foreach(group still shock film fogs small large huge asteroid)
+  add_test(NAME cloud_${group} COMMAND cloud_tests ${group})
 endforeach()
 
 # Reads Content/Data/People.bin, so it runs in the project folder.
@@ -54,6 +67,9 @@ add_test(NAME people COMMAND people_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOUR
 
 add_executable(fluid_probe Tools/fluid_probe.cpp)
 target_link_libraries(fluid_probe PRIVATE ImpactCore)
+
+add_executable(blast_probe Tools/blast_probe.cpp)
+target_link_libraries(blast_probe PRIVATE ImpactCore)
 
 add_executable(nuclear_tests Tests/NuclearTests.cpp)
 target_link_libraries(nuclear_tests PRIVATE ImpactCore)
@@ -73,15 +89,21 @@ add_test(NAME deaths COMMAND death_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURC
 # The model against real events and other studies. Docs/EVIDENCE.md explains every case.
 add_executable(evidence_tests Tests/EvidenceTests.cpp)
 target_link_libraries(evidence_tests PRIVATE ImpactCore)
-add_test(NAME evidence COMMAND evidence_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+foreach(group airbursts impacts nuclear clouds sea) # apart, so that they can run side by side
+  add_test(NAME evidence_${group} COMMAND evidence_tests ${group} WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+endforeach()
+# These simulate whole blasts and clouds: minutes on a fast computer, far longer on a slow or busy one.
+set_tests_properties(evidence_airbursts evidence_clouds PROPERTIES TIMEOUT 5400)
 
 add_executable(sea_tests Tests/SeaTests.cpp)
 target_link_libraries(sea_tests PRIVATE ImpactCore)
-add_test(NAME sea COMMAND sea_tests WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+foreach(group places still dam budgets spin pressure measured tonga blast chicxulub handover answers)
+  add_test(NAME sea_${group} COMMAND sea_tests ${group} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+endforeach()
 add_executable(sea_probe Tools/sea_probe.cpp)
 target_link_libraries(sea_probe PRIVATE ImpactCore)
 if(NOT MSVC)
-  # Without these GCC works through the water one cell at a time, which takes twice as long.
-  set_source_files_properties(Source/ImpactCore/Private/ShallowWater.cpp PROPERTIES
+  # Without these GCC works through the water and the air one cell at a time, which takes twice as long.
+  set_source_files_properties(Source/ImpactCore/Private/ShallowWater.cpp Source/ImpactCore/Private/Shock.cpp Source/ImpactCore/Private/Cloud.cpp PROPERTIES
     COMPILE_OPTIONS "-fno-math-errno;-fno-trapping-math")
 endif()

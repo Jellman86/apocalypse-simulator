@@ -105,7 +105,7 @@ Risk riskAt(const Simulation &impact, double distanceM, Simulation::Bearing bear
     r.buried = e.insideCrater ? 1 : 0;
     r.pressure = killedByPressure(e.overpressurePa);
     r.wind = killedByWind(e.windMps);
-    r.heat = killedByFlash(e.thermalExposureJm2.best, impact.summary().surfaceEnergyJ);
+    r.heat = 1 - (1 - killedByFlash(e.thermalExposureJm2.best, impact.summary().surfaceEnergyJ)) * (1 - killedByGlow(e.skyFluxWm2, e.skyHeatJm2));
     r.shaking = impact.summary().hasSeismic ? killedByShaking(e.effectiveMagnitude) : 0;
     r.debris = killedByDebris(e.ejectaThicknessM * 1600 * 9.80665 / 1000); // the density in Eq. 33
     return r;

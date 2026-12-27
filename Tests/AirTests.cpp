@@ -1,4 +1,5 @@
 #include "ImpactCore/Air.h"
+#include "ImpactCore/Reentry.h"
 #include "ImpactCore/Zones.h"
 
 #include <algorithm>
@@ -475,6 +476,48 @@ static void summaries()
 }
 
 // Far more rock than the air can stop.
+// Debris by the scaling laws instead of the fluid simulation, on rings that widen outwards.
+static void reentry()
+{
+    // Debris that falls evenly on the whole world must do the same as single lumps of it, on either kind of grid.
+    const double kg = 5 * kEarthM2, joules = 0.5 * kg * 64e6;
+    AirSettings widening;
+    widening.finestM = 5e4;
+    for (const AirSettings &settings : {AirSettings{}, widening})
+    {
+        const Air air(std::vector<RingFall>{{0, kFarSide, 600, 4200, kg, joules}}, 7200, settings);
+        balanced("rings: energy", air.budget());
+        near("rings: all of it lands", air.budget().landedJ, joules, 1e-9);
+        near("rings: the same everywhere", air.outlookAt(3e5, 1).groundFluxWm2.value, air.outlookAt(1.5e7, 0).groundFluxWm2.value, 0.02);
+        near("rings: weight", air.skyAt(1e7, 2, 7200)->rockKgM2, 5, 1e-3);
+        near("rings: average of the world", air.worldAt(7200)->rockKgM2, 5, 1e-3);
+        truth("rings: heat within a factor of two of 6 kW/m2", air.outlookAt(1e7, 0).groundFluxWm2.value > 3000 && air.outlookAt(1e7, 0).groundFluxWm2.value < 12000);
+    }
+
+    truth("the atmosphere stops the debris of small impacts", ringFalls(Simulation({60, 7800, 17000, 45, 2500, 0, 0})).empty());
+    Simulation chicxulub({18000, 2700, 20000, 45, 2750, 0, 0});
+    const double wide = chicxulub.summary().transientDiameterM.best;
+    double mass = 0, energy = 0;
+    for (const RingFall &f : ringFalls(chicxulub))
+        mass += f.massKg, energy += f.energyJ;
+    near("Chicxulub: all of the rock beyond the crater", mass, 2750 * 2 * kPi / 112 * std::pow(wide, 4) * (1 / (0.525 * wide) - 1 / (0.98 * kFarSide)), 1e-6);
+    truth("Chicxulub: less energy than the asteroid brought", energy < 0.5 * chicxulub.summary().entryEnergyJ);
+    const double before = chicxulub.effectsAt(9.5e6).skyFluxWm2;
+    const auto sky = std::make_shared<const Reentry>(chicxulub);
+    balanced("Chicxulub by the laws: energy", sky->air()->budget());
+    // The paper's flight times start at the middle of the crater, ours at its edge.
+    for (const double km : {300., 1000., 4000., 9000.})
+        near("Chicxulub: flight time", sky->flightSeconds(km * 1000 + 0.5 * wide), chicxulub.effectsAt(km * 1000).ejectaArrivalSeconds, 1e-3);
+    chicxulub.use(sky);
+    truth("Chicxulub: no heat from the sky until it is worked out", before == 0);
+    const Effects far = chicxulub.effectsAt(9.5e6), other = chicxulub.effectsAt(1.5e7), close = chicxulub.effectsAt(2e6);
+    std::printf("Chicxulub by the laws, 9500 km away: %.1f kg/m2, up to %.1f kW/m2, air up to %.1f K warmer. The world's air: %.1f K\n", sky->at(9.5e6).rockKgM2, far.skyFluxWm2 / 1000, far.airWarmingK, sky->air()->worldAt(86399)->airK - kCalmAirK);
+    truth("Chicxulub: the sky far away within a factor of two of 6 kW/m2", far.skyFluxWm2 > 3000 && far.skyFluxWm2 < 12000);
+    truth("Chicxulub: hotter closer in", close.skyFluxWm2 > far.skyFluxWm2 && close.airWarmingK > far.airWarmingK);
+    truth("Chicxulub: debris reaches the far side", other.ejectaThicknessM > 5e-4 && other.ejectaThicknessM < 5e-3 && other.ejectaArrivalSeconds > 3600);
+    truth("Chicxulub: the world's air warms, by less than if it took up everything", sky->air()->worldAt(86399)->airK > kCalmAirK + 1 && sky->air()->worldAt(86399)->airK < kCalmAirK + chicxulub.summary().mostAirWarmingK);
+}
+
 static void giants()
 {
     double previous = 0;
@@ -603,7 +646,7 @@ int main(int argc, char **argv)
         const char *name;
         void (*run)();
     } groups[] = {{"still", stillAir},    {"sod", sod},        {"piston", planarPiston}, {"sedov", sedov},
-                  {"antipode", antipode}, {"blast", bigBlast}, {"chicxulub", chicxulub}, {"giants", giants}, {"summaries", summaries},
+                  {"antipode", antipode}, {"blast", bigBlast}, {"chicxulub", chicxulub}, {"reentry", reentry}, {"giants", giants}, {"summaries", summaries},
                   {"few", fewLandings},   {"soon", notTooSoon},   {"odd", oddInputs},  {"speed", speed}};
     for (const auto &g : groups)
         if (argc < 2 || std::string(argv[1]) == g.name)

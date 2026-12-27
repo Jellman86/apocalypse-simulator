@@ -2,11 +2,16 @@
 
 #include "ImpactFluid.h"
 #include "ImpactMap.h"
-#include "ImpactOcean.h"
+#include "ImpactBlast.h"
+#include "ImpactCloud.h"
 #include "ImpactMode.h"
+#include "ImpactOcean.h"
+#include "ImpactOverlay.h"
 #include "ImpactPanel.h"
 #include "ImpactScene.h"
 #include "ImpactText.h"
+#include "ImpactViewport.h"
+#include "ImpactWidgets.h"
 
 #include "AssetCompilingManager.h"
 #include "Engine/GameViewportClient.h"
@@ -28,6 +33,7 @@
 #include "Widgets/SWidget.h"
 #include "Widgets/SWindow.h"
 #include "Widgets/Input/SEditableText.h"
+#include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Text/STextBlock.h"
 
 namespace
@@ -37,9 +43,10 @@ FString Same(const TCHAR* What, double Is, double Wanted, double Tolerance = 1e-
 {
 	return FMath::Abs(Is - Wanted) <= Tolerance ? FString() : FString::Printf(TEXT("%s is %g, not %g. "), What, Is, Wanted);
 }
+using EScreen = SImpactPanel::EScreen;
 FString True(const TCHAR* What, bool bIs) { return bIs ? FString() : FString::Printf(TEXT("%s: no. "), What); }
 
-FString ExportRoot() { return FPaths::ProjectDir() / TEXT("Exports"); }
+FString ExportRoot() { return AImpactScene::ExportRoot(); }
 TArray<FString> ExportFolders()
 {
 	TArray<FString> Out;
@@ -152,42 +159,79 @@ void FImpactControls::ClickAt(TFunction<FVector2D()> Where)
 	Do([this] { Button(false); });
 }
 
+// Scrolls to it first if it is further down a page.
+void FImpactControls::Reveal(TFunction<TSharedPtr<SWidget>()> Which)
+{
+	Do([Which] {
+		const TSharedPtr<SWidget> Widget = Which();
+		for (TSharedPtr<SWidget> Up = Widget; Up; Up = Up->GetParentWidget())
+			if (Up->GetType() == TEXT("SScrollBox"))
+				return static_cast<SScrollBox&>(*Up).ScrollDescendantIntoView(Widget, false, EDescendantScrollDestination::IntoView, 40);
+	});
+}
+
+// By its tag, or else by the text on it.
 void FImpactControls::Click(const FString& Label)
 {
-	ClickAt([this, Label] { return Centre(Text(Label)); });
+	const auto Which = [this, Label] {
+		const TSharedPtr<SWidget> Found = Tagged(Label);
+		return Found ? Found : Text(Label);
+	};
+	Reveal(Which);
+	ClickAt([this, Which] { return Centre(Which()); });
+}
+
+// Where the knob is at a share of the way along the track, or the name under a mark there.
+FVector2D FImpactControls::OnTrack(const FString& Slider, double Share, bool bName) const
+{
+	using ImpactUi::STrack;
+	const TSharedPtr<SWidget> Bar = Tagged(Slider);
+	if (!Bar)
+		return Centre(Bar);
+	const FGeometry& Shape = Bar->GetTickSpaceGeometry();
+	const double Width = Shape.GetLocalSize().X;
+	// Overshoot the ends, as a hand would.
+	const double X = bName ? FMath::Clamp(FMath::Lerp(static_cast<double>(STrack::Inset), Width - STrack::Inset, Share), 8.0, Width - 8) : Share <= 0 ? -30 : Share >= 1 ? Width + 30 : FMath::Lerp(static_cast<double>(STrack::Inset), Width - STrack::Inset, Share);
+	return FVector2D(Shape.LocalToAbsolute(FVector2D(X, bName ? 31 : 10)));
+}
+
+void FImpactControls::ClickMark(const FString& Slider, double Place)
+{
+	Reveal([this, Slider] { return Tagged(Slider); });
+	ClickAt([this, Slider, Place] { return OnTrack(Slider, Place, true); });
 }
 
 void FImpactControls::Drag(const FString& Slider, double Place, bool bRelease)
 {
-	const auto At = [this, Slider](double Share) {
-		const TSharedPtr<SWidget> Bar = Tagged(Slider);
-		if (!Bar)
-			return Centre(Bar);
-		// Handles stop one handle width short of each end. Overshoot the ends, as a hand would.
-		const FGeometry& Shape = Bar->GetTickSpaceGeometry();
-		const double Width = Shape.GetLocalSize().X;
-		const double X = Share <= 0 ? -30 : Share >= 1 ? Width + 30 : 12 + Share * (Width - 24);
-		return FVector2D(Shape.LocalToAbsolute(FVector2D(X, Shape.GetLocalSize().Y / 2)));
-	};
-	Do([this, At] { Move(At(0.45)); });
+	Reveal([this, Slider] { return Tagged(Slider); });
+	Do([this, Slider] { Move(OnTrack(Slider, 0.45)); });
 	Do([this] { Button(true); });
-	Do([this, At, Place] { Move(At(FMath::Lerp(0.45, Place, 0.5))); });
-	Do([this, At, Place] { Move(At(Place)); });
+	Do([this, Slider, Place] { Move(OnTrack(Slider, FMath::Lerp(0.45, Place, 0.5))); });
+	Do([this, Slider, Place] { Move(OnTrack(Slider, Place)); });
 	if (bRelease)
 		Do([this] { Button(false); });
 }
 
 void FImpactControls::Enter(const FString& Label, const FString& Typed, FKey Finish)
 {
+	Reveal([this, Label] { return Tagged(Label + TEXT(" value")); });
 	ClickAt([this, Label] { return Centre(Tagged(Label + TEXT(" value"))); });
 	Type(Typed, Finish);
 }
 
-void FImpactControls::Type(const FString& Typed, FKey Finish)
+void FImpactControls::Enter(const FString& Label, TFunction<FString()> Typed, FKey Finish)
+{
+	Reveal([this, Label] { return Tagged(Label + TEXT(" value")); });
+	ClickAt([this, Label] { return Centre(Tagged(Label + TEXT(" value"))); });
+	Type(MoveTemp(Typed), Finish);
+}
+
+void FImpactControls::Type(const FString& Typed, FKey Finish) { Type([Typed] { return Typed; }, Finish); }
+void FImpactControls::Type(TFunction<FString()> Typed, FKey Finish)
 {
 	Do([this, Typed] {
-		for (const TCHAR C : Typed)
-			Key(C == TEXT(' ') ? EKeys::SpaceBar : FChar::IsAlpha(C) ? FKey(*FString::Chr(FChar::ToUpper(C))) : FKey(), C);
+		for (const TCHAR C : Typed())
+			Key(C == TEXT(' ') ? EKeys::SpaceBar : C < 128 && FChar::IsAlpha(C) ? FKey(*FString::Chr(FChar::ToUpper(C))) : FKey(), C);
 	});
 	Do([this, Finish] { Key(Finish, Finish == EKeys::Enter ? TEXT('\r') : 0); });
 }
@@ -366,7 +410,7 @@ void FImpactControls::CheckRing(const FString& Name, const char* Ring, double To
 	Render(100);
 	Wait(0.8);
 	Do([this, Ring, TowardsDegrees] {
-		RingMatch = 1e9;
+		RingSeen = -1;
 		MapProblem = TEXT("no frame was captured");
 		const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
 		*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [this, Handle, Ring, TowardsDegrees](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
@@ -376,28 +420,204 @@ void FImpactControls::CheckRing(const FString& Name, const char* Ring, double To
 			{
 				if (FCStringAnsi::Strcmp(Zone.name, Ring))
 					continue;
-				const double Lat = FMath::DegreesToRadians(Scene().LatitudeDeg), Turn = FMath::DegreesToRadians(TowardsDegrees), Far = Scene().EdgeOf(Zone, FMath::DegreesToRadians(TowardsDegrees - Scene().HeadingDeg)) / impact::kEarthRadiusM;
-				const double Lat2 = FMath::Asin(FMath::Sin(Lat) * FMath::Cos(Far) + FMath::Cos(Lat) * FMath::Sin(Far) * FMath::Cos(Turn));
-				const double East = FMath::Atan2(FMath::Sin(Turn) * FMath::Sin(Far) * FMath::Cos(Lat), FMath::Cos(Far) - FMath::Sin(Lat) * FMath::Sin(Lat2));
-				const FVector2D At = PlaceOnScreen(FMath::RadiansToDegrees(Lat2), Scene().LongitudeDeg + FMath::RadiansToDegrees(East));
+				// Along part of it, because names lie over some of it and other rings of the same colour cross it.
 				const FColor Wanted = ImpactText::RingColour(Zone.kind).ToFColorSRGB();
-				double Nearest = 1e9;
-				for (int32 Y = FMath::RoundToInt32(At.Y) - 2; Y <= At.Y + 2; ++Y)
-					for (int32 X = FMath::RoundToInt32(At.X) - 2; X <= At.X + 2; ++X)
-						if (X >= 0 && Y >= 0 && X < Width && Y < Height)
-						{
-							const FColor& C = Pixels[Y * Width + X];
-							Nearest = FMath::Min(Nearest, FMath::Sqrt(FMath::Square(double(C.R) - Wanted.R) + FMath::Square(double(C.G) - Wanted.G) + FMath::Square(double(C.B) - Wanted.B)));
-						}
-				RingMatch = Nearest;
-				MapProblem = FString::Printf(TEXT("at %.0f, %.0f the nearest colour is %.0f off. "), At.X, At.Y, Nearest);
+				int32 Seen = 0;
+				constexpr int32 Most = 60;
+				for (int32 i = 0; i <= Most; ++i)
+				{
+					const double Towards = TowardsDegrees + i - Most / 2;
+					const double Lat = FMath::DegreesToRadians(Scene().LatitudeDeg), Turn = FMath::DegreesToRadians(Towards), Far = Scene().EdgeOf(Zone, FMath::DegreesToRadians(Towards - Scene().HeadingDeg)) / impact::kEarthRadiusM;
+					const double Lat2 = FMath::Asin(FMath::Sin(Lat) * FMath::Cos(Far) + FMath::Cos(Lat) * FMath::Sin(Far) * FMath::Cos(Turn));
+					const double East = FMath::Atan2(FMath::Sin(Turn) * FMath::Sin(Far) * FMath::Cos(Lat), FMath::Cos(Far) - FMath::Sin(Lat) * FMath::Sin(Lat2));
+					const FVector2D At = PlaceOnScreen(FMath::RadiansToDegrees(Lat2), Scene().LongitudeDeg + FMath::RadiansToDegrees(East));
+					double Nearest = 1e9;
+					for (int32 Y = FMath::RoundToInt32(At.Y) - 2; Y <= At.Y + 2; ++Y)
+						for (int32 X = FMath::RoundToInt32(At.X) - 2; X <= At.X + 2; ++X)
+							if (X >= 0 && Y >= 0 && X < Width && Y < Height)
+							{
+								const FColor& C = Pixels[Y * Width + X];
+								Nearest = FMath::Min(Nearest, FMath::Sqrt(FMath::Square(double(C.R) - Wanted.R) + FMath::Square(double(C.G) - Wanted.G) + FMath::Square(double(C.B) - Wanted.B)));
+							}
+					Seen += Nearest < 45;
+				}
+				RingSeen = static_cast<double>(Seen) / (Most + 1);
+				MapProblem = FString::Printf(TEXT("%.0f%% of it is there. "), 100 * RingSeen);
 			}
 		});
 		FScreenshotRequest::RequestScreenshot(FString(), true, false);
 	});
 	Wait(0.3);
-	Check(Name, [this, bThere] { return RingMatch < 1e9 && (RingMatch < 45) == bThere ? FString() : MapProblem; });
+	Check(Name, [this, bThere] { return RingSeen >= 0 && (bThere ? RingSeen > 0.6 : RingSeen < 0.3) ? FString() : MapProblem; });
 	Render(30);
+}
+
+// Reads pixels off the picture of a coloured map and compares them with the colours that the key gives to the values
+// at those places. The ground shows through a little, so it is how the colours change across the map that has to agree.
+FString FImpactControls::CompareWithKey(int32 Width, int32 Height, const TArray<FColor>& Pixels) const
+{
+	const UImpactOverlay& Over = *Scene().GetOverlay();
+	if (!Over.Chosen)
+		return TEXT("nothing chosen. ");
+	TArray<FVector2D> Seen, Wanted; // red against green, and green against blue
+	int32 Colourless = 0;
+	for (int32 Y = 7; Y < Height; Y += 11)
+		for (int32 X = 7; X < Width; X += 11)
+		{
+			double Latitude, Longitude;
+			const FColor Pixel = Pixels[Y * Width + X];
+			if (Pixel.R + Pixel.G + Pixel.B < 12 || !Player().PlaceAt(FVector2D(X, Y), Latitude, Longitude))
+				continue;
+			const double At = Over.PlaceAt(Scene(), Latitude, Longitude);
+			if (At < 0)
+			{
+				++Colourless;
+				continue;
+			}
+			const FColor Key = UImpactOverlay::Colour(*Over.Chosen, At).ToFColorSRGB();
+			Seen.Add(FVector2D(double(Pixel.R) - Pixel.G, double(Pixel.G) - Pixel.B));
+			Wanted.Add(FVector2D(double(Key.R) - Key.G, double(Key.G) - Key.B));
+		}
+	if (Seen.Num() < 60)
+		return FString::Printf(TEXT("only %d coloured places on the map. "), Seen.Num());
+	double AB = 0, AA = 0, BB = 0, Off = 0;
+	for (int32 i = 0; i < Seen.Num(); ++i)
+	{
+		AB += Seen[i] | Wanted[i], AA += Seen[i] | Seen[i], BB += Wanted[i] | Wanted[i];
+		Off += (Seen[i] - Wanted[i]).Size();
+	}
+	const double Match = AB / FMath::Sqrt(FMath::Max(1e-9, AA * BB));
+	const FString Scores = FString::Printf(TEXT("%d coloured places and %d without; match %.3f, off by %.0f on average. "), Seen.Num(), Colourless, Match, Off / Seen.Num());
+	UE_LOG(LogTemp, Display, TEXT("CHECK    colours: %s"), *Scores);
+	return Match > 0.9 || Off < 5 * Seen.Num() ? FString() : Scores; // greys have no direction to agree on
+}
+
+void FImpactControls::CheckColours(const FString& Name)
+{
+	Render(100);
+	Wait(0.8);
+	Do([this] {
+		MapProblem = TEXT("no frame was captured");
+		const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
+		*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [this, Handle](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
+			MapProblem = CompareWithKey(Width, Height, Pixels);
+			UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+		});
+		FScreenshotRequest::RequestScreenshot(false);
+	});
+	Check(Name, [this] { return MapProblem; });
+	Render(30);
+}
+
+// Takes a picture with the mushroom cloud and one without. Where they differ there is a cloud, which has to be as high
+// and as wide as the simulated one would look from here.
+bool FImpactControls::FogAt(double Seconds)
+{
+	const impact::CloudFilm* Film = Scene().GetCloud()->GetFilm();
+	return Film && Film->between(Film->frameAt(Seconds)).fogRadiusM > 0;
+}
+
+void FImpactControls::Trace(FName Kind, double Seconds, TFunction<bool()> Ready)
+{
+	Do([this] { Traced.Reset(); });
+	Until(Seconds, [this, Kind, Ready] {
+		if (const FImpactProgress::FTask* Task = Scene().GetProgress().Tasks().FindByPredicate([Kind](const FImpactProgress::FTask& T) { return T.Kind == Kind; }))
+			Traced.Add(FVector2D(FPlatformTime::Seconds(), Task->Share));
+		return Ready();
+	});
+}
+
+void FImpactControls::CheckTrace(const FString& Name)
+{
+	Check(Name, [this] {
+		if (Traced.Num() < 10)
+			return FString::Printf(TEXT("seen %d times only. "), Traced.Num());
+		const double Begin = Traced[0].X, Took = Traced.Last().X - Begin;
+		double Worst = 0; // against a bar that moves evenly
+		bool bBack = false;
+		for (int32 i = 1; i < Traced.Num(); ++i)
+		{
+			bBack |= Traced[i].Y < Traced[i - 1].Y;
+			Worst = FMath::Max(Worst, FMath::Abs(Traced[i].Y - FMath::Lerp(Traced[0].Y, 1.0, (Traced[i].X - Begin) / Took)));
+		}
+		UE_LOG(LogTemp, Display, TEXT("CHECK    the bar took %.1f s from %.2f and was %.2f off an even pace at most"), Took, Traced[0].Y, Worst);
+		return True(TEXT("Never goes back"), !bBack) + True(*FString::Printf(TEXT("Reaches the end, not %.2f"), Traced.Last().Y), Traced.Last().Y > 0.85) + True(*FString::Printf(TEXT("Fairly even, not %.2f off"), Worst), Worst < 0.35);
+	});
+}
+
+void FImpactControls::CheckCloud(const FString& Name)
+{
+	Render(100);
+	const auto Capture = [this](TFunction<void(int32, int32, const TArray<FColor>&)> Use) {
+		Wait(0.8);
+		Do([this, Use] {
+			MapProblem = TEXT("no frame was captured");
+			const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
+			*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [Handle, Use](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
+				Use(Width, Height, Pixels);
+				UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+			});
+			FScreenshotRequest::RequestScreenshot(false);
+		});
+	};
+	Do([this] { Scene().bShowMushroom = Scene().GetCloud()->bShadow = false; }); // the shadow is no part of it
+	Capture([this](int32, int32, const TArray<FColor>& Pixels) { Without = Pixels; });
+	Do([this] { Scene().bShowMushroom = true; });
+	Capture([this](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
+		const impact::CloudFilm* Film = Scene().GetCloud()->GetFilm();
+		if (!Film || Without.Num() != Pixels.Num())
+		{
+			MapProblem = TEXT("there is no cloud");
+			return;
+		}
+		// Only the middle of the screen, which the panels leave free.
+		FBox2D Seen(ForceInit), Wanted(ForceInit);
+		for (int32 X = 410; X < 1355; ++X)
+		{
+			int32 Run = 0; // specks do not count
+			for (int32 Y = 60; Y < 900; ++Y)
+			{
+				const FColor &A = Pixels[Y * Width + X], &B = Without[Y * Width + X];
+				Run = FMath::Abs(A.R - B.R) + FMath::Abs(A.G - B.G) + FMath::Abs(A.B - B.B) > 24 ? Run + 1 : 0;
+				if (Run >= 6)
+					Seen += FVector2D(X, Y - 5);
+			}
+		}
+		const impact::CloudFilm::Frame F = Film->between(Film->frameAt(Scene().SinceCloud()));
+		for (int32 k = 0; k < 64; ++k)
+		{
+			const FVector Out = FRotator(0, k * 360.0 / 64, 0).Vector();
+			FVector2D At;
+			// The top is a dome, so its edge is lower than its middle.
+			for (const FVector& P : {Out * 0.45 * F.cloudRadiusM + FVector(0, 0, F.cloudTopM), Out * F.cloudRadiusM + FVector(0, 0, 0.8 * F.cloudTopM)})
+				if (Player().ProjectWorldLocationToScreen(P * 100, At))
+					Wanted += At;
+		}
+		const double Off = 0.12 * FMath::Max(Wanted.GetSize().X, 60.0) + 8;
+		MapProblem = !Seen.bIsValid ? FString(TEXT("nothing to see")) : Same(TEXT("Top"), Seen.Min.Y, FMath::Max(Wanted.Min.Y, 60.0), Off) + Same(TEXT("Left"), Seen.Min.X, FMath::Max(Wanted.Min.X, 410.0), Off) + Same(TEXT("Right"), Seen.Max.X, FMath::Min(Wanted.Max.X, 1354.0), Off);
+	});
+	Check(Name, [this] { return MapProblem; });
+	Do([this] { Scene().GetCloud()->bShadow = true; });
+	Render(30);
+}
+
+// Goes to the list of events and picks one, as a user would.
+void FImpactControls::Watch(const TCHAR* Id)
+{
+	Do([this] { Mode.Panel->GoTo(SImpactPanel::EScreen::Start); });
+	Click(Id);
+}
+
+void FImpactControls::Take(const TCHAR* Kind)
+{
+	Do([this] { Mode.Panel->GoTo(SImpactPanel::EScreen::Start); });
+	Click(FString(TEXT("Start ")) + Kind);
+}
+
+// Leaves the settings for the results and stops the clock there.
+void FImpactControls::ToTheEnd()
+{
+	Do([this] { Scene().bPlaying = false; Scene().SetTime(Scene().EndTime()); });
 }
 
 // ---- The script --------------------------------------------------------------------------------------------
@@ -405,116 +625,293 @@ void FImpactControls::CheckRing(const FString& Name, const char* Ring, double To
 void FImpactControls::Plan()
 {
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
-		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("playback"), &FImpactControls::PlanPresetsAndPlayback}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
-		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("picking"), &FImpactControls::PlanPicking}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces}, {TEXT("map"), &FImpactControls::PlanMap},
-		{TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("war"), &FImpactControls::PlanWar}, {TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("export"), &FImpactControls::PlanExport}, {TEXT("fluid"), &FImpactControls::PlanFluid},
+		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
+		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
+		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("art"), &FImpactControls::PlanArt},
 	};
-	FString Only;
-	FParse::Value(FCommandLine::Get(), TEXT("-ControlsOnly="), Only);
+	FString Asked;
+	FParse::Value(FCommandLine::Get(), TEXT("-ControlsOnly="), Asked);
+	TArray<FString> Only;
+	Asked.ParseIntoArray(Only, TEXT("+"));
 	Render(30);
 	Wait(1);
+	Until(20, [] { return FImpactPlaces::Get() != nullptr; });
 	for (const auto& Part : Parts)
-		if (Only.IsEmpty() || Only.Contains(Part.Key))
+		if (Only.IsEmpty() ? Part.Value != &FImpactControls::PlanArt : Only.Contains(FString(Part.Key)))
 		{
-			// Only the presets and the fluid's own section run the simulation. The rest would each start it and wait.
-			const bool bFluid = Part.Value == &FImpactControls::PlanFluid || Part.Value == &FImpactControls::PlanStart || Part.Value == &FImpactControls::PlanPresetsAndPlayback;
+			// Only these run the simulation of the rock. The rest would each start it and wait.
+			const bool bFluid = Part.Value == &FImpactControls::PlanFluid || Part.Value == &FImpactControls::PlanStart || Part.Value == &FImpactControls::PlanEvents;
 			Do([this, bFluid] { Scene().SetFluid(bFluid, 5); });
 			(this->*Part.Value)();
 		}
 	const int32 Planned = Steps.Num();
-	Check(TEXT("The run has something to do"), [Planned] { return True(TEXT("Known section"), Planned > 3); });
+	Check(TEXT("The run has something to do"), [Planned] { return True(TEXT("Known section"), Planned > 5); });
 	Check(TEXT("The time never left the timeline"), [this] { return TimeProblem; });
 	Check(TEXT("The camera never went underground"), [this] { return LowestEyeM > 0 ? FString() : FString::Printf(TEXT("%g m"), LowestEyeM); });
 }
 
-// The questions asked before the first simulation, answered with the mouse from start to finish.
+FString FImpactControls::CutOff() const
+{
+	struct FSeen
+	{
+		TSharedRef<SWidget> Widget;
+		FSlateRect Room;
+	};
+	FString Problem;
+	TArray<FSeen> Queue = {{Mode.Panel.ToSharedRef(), Mode.Panel->GetTickSpaceGeometry().GetLayoutBoundingRect()}};
+	for (int32 i = 0; i < Queue.Num(); ++i)
+	{
+		const FSeen Seen = Queue[i];
+		if (!Seen.Widget->GetVisibility().IsVisible())
+			continue;
+		const FGeometry& Shape = Seen.Widget->GetTickSpaceGeometry();
+		const FSlateRect Box = Shape.GetLayoutBoundingRect();
+		if (Seen.Widget->GetType() == TEXT("STextBlock"))
+		{
+			const FString Shown = static_cast<STextBlock&>(*Seen.Widget).GetText().ToString();
+			const double Needs = Seen.Widget->GetDesiredSize().X, Has = Shape.GetLocalSize().X;
+			if (!Shown.IsEmpty() && Has > 0 && (Needs > Has + 4 || Box.Right > Seen.Room.Right + 1.5))
+				Problem += FString::Printf(TEXT("\"%s\" needs %.0f and has %.0f. "), *Shown, Needs, Has - FMath::Max(0.f, Box.Right - Seen.Room.Right));
+		}
+		// Every coloured panel has to hold what is on it.
+		const FSlateRect Room = Seen.Widget->GetType() == TEXT("SPane") ? Box : Seen.Room;
+		FChildren* Children = Seen.Widget->GetAllChildren();
+		for (int32 Child = 0; Child < Children->Num(); ++Child)
+			Queue.Add({Children->GetChildAt(Child), Room});
+	}
+	return Problem;
+}
+
+// A walk through the screens in every language, to see that all of it is translated and fits.
+void FImpactControls::PlanLanguages()
+{
+	Do([this] { Mode.Panel->GoTo(EScreen::Start); });
+	Click(TEXT("Language"));
+	Wait(0.3);
+	Shot(TEXT("languages"));
+	Click(TEXT("Language back"));
+	Check(TEXT("One can look at the languages and go back"), [this] { return True(TEXT("The start"), Tagged(TEXT("Start asteroid")).IsValid()); });
+	Click(TEXT("About"));
+	Wait(0.3);
+	Shot(TEXT("about"));
+	Check(TEXT("Everybody whose work is used is named"), [this] { return True(TEXT("Shown"), Tagged(TEXT("About evidence")).IsValid()) + CutOff(); });
+	Click(TEXT("About back"));
+	for (const ImpactText::FLanguage& L : ImpactText::Languages())
+	{
+		const FString Code = L.Code;
+		const auto Look = [this, Code](const TCHAR* Name) {
+			Wait(0.5);
+			Shot(Code + TEXT("_") + Name);
+			Check(FString::Printf(TEXT("%s, %s: everything fits"), *Code, Name), [this] { return CutOff(); });
+		};
+		const auto Pages = [this, Look](const TCHAR* Name, std::initializer_list<TPair<const TCHAR*, SImpactPanel::EPage>> All) {
+			ToTheEnd();
+			for (const auto& P : All)
+			{
+				Do([this, Page = P.Value] { Mode.Panel->ShowPage(Page); });
+				Look(*(FString(Name) + TEXT("_") + P.Key));
+			}
+		};
+		using EPage = SImpactPanel::EPage;
+		Do([this] { Mode.Panel->GoTo(EScreen::Start); });
+		Click(TEXT("Language"));
+		Click(TEXT("Language ") + Code);
+		Wait(0.3);
+		Check(FString::Printf(TEXT("%s: spoken after a click"), *Code), [Code] { return True(TEXT("Language"), ImpactText::Language().Code == Code); });
+		Look(TEXT("start"));
+		Do([this] { Scene().SetHome({TEXT("Geneva, Switzerland"), 46.2, 6.15}); });
+		Take(TEXT("asteroid"));
+		Click(TEXT("More"));
+		// What the app writes itself, it has to understand.
+		const TSharedRef<FString> Entry = MakeShared<FString>();
+		for (const double Kg : {4.5e6, 2.5e9, 3e12, 7e15})
+		{
+			Do([Entry, Kg] { *Entry = ImpactText::Tonnes(Kg); });
+			Enter(TEXT("Mass"), [Entry] { return *Entry; });
+			Check(FString::Printf(TEXT("%s: understands how it writes %.3g kg"), *Code, Kg), [this, Entry, Kg] { return Same(**Entry, Scene().Sim().summary().massKg, Kg, 0.02 * Kg) + ErrorShown(TEXT("Mass")); });
+		}
+		Do([this] { Scene().LongitudeDeg = 0; });
+		for (const double East : {13.4, -70.7})
+		{
+			Enter(TEXT("Longitude"), [East] { return ImpactText::Longitude(East); });
+			Check(FString::Printf(TEXT("%s: understands how it writes a longitude of %g"), *Code, East), [this, East] { return Same(*ImpactText::Longitude(East), Scene().LongitudeDeg, East, 1e-6) + ErrorShown(TEXT("Longitude")); });
+		}
+		Look(TEXT("setup_asteroid"));
+		Take(TEXT("weapon"));
+		Click(TEXT("More"));
+		Look(TEXT("setup_weapon"));
+		Take(TEXT("war"));
+		Look(TEXT("setup_war"));
+		Watch(TEXT("chicxulub"));
+		Until(30, [this] { return Scene().GetProgress().Tasks().IsEmpty(); });
+		Pages(TEXT("chicxulub"), {{TEXT("place"), EPage::Place}, {TEXT("damage"), EPage::Damage}, {TEXT("world"), EPage::World}, {TEXT("real"), EPage::Real}});
+		Watch(TEXT("hiroshima"));
+		Pages(TEXT("hiroshima"), {{TEXT("place"), EPage::Place}, {TEXT("damage"), EPage::Damage}, {TEXT("real"), EPage::Real}});
+		Watch(TEXT("tunguska"));
+		Pages(TEXT("tunguska"), {{TEXT("place"), EPage::Place}, {TEXT("damage"), EPage::Damage}, {TEXT("real"), EPage::Real}});
+	}
+	Do([this] {
+		Mode.Panel->GoTo(EScreen::Start);
+		Mode.Panel->Tell(TEXT("en"));
+	});
+	Wait(0.3);
+}
+
+// Pictures without the panels, for the app's icon and the documentation. Not a test, so it only runs when asked for.
+void FImpactControls::PlanArt()
+{
+	const auto Bare = [this] {
+		Do([this] {
+			Scene().bPlaying = false, Scene().bShowPlaces = false, Scene().bSatellite = false;
+			Mode.Panel->SetVisibility(EVisibility::Collapsed);
+			CastChecked<UImpactViewport>(Mode.GetWorld()->GetGameViewport())->Covered = FMargin(0);
+		});
+	};
+	const auto Dressed = [this] { Do([this] { Mode.Panel->SetVisibility(EVisibility::SelfHitTestInvisible); }); };
+	const auto At = [this](const FString& Name, double Seconds, AImpactPawn::EView View, double Yaw = 0, double Pitch = 0, double Zoom = 0) {
+		Do([this, Seconds, View, Yaw, Pitch, Zoom] {
+			Scene().SetTime(Seconds);
+			Rig().Show(View);
+			Rig().Orbit(Yaw, Pitch);
+			Rig().Zoom(Zoom);
+			Rig().Snap();
+		});
+		Wait(0.7);
+		Shot(FString::Printf(TEXT("%s_%d"), *Name, FMath::RoundToInt32(Seconds)));
+	};
+	using EView = AImpactPawn::EView;
+	const auto Clouded = [this] {
+		Until(5, [this] { return Scene().GetCloud()->IsWorking(); });
+		Until(240, [this] { return Scene().GetCloud()->IsReady(); });
+	};
+	Do([this] { Scene().SetHome({TEXT("Geneva, Switzerland"), 46.2, 6.15}); });
+	Watch(TEXT("barringer"));
+	Do([this] {
+		impact::Preset Faster = impact::presets()[2];
+		Faster.scenario.diameterM = 70, Faster.scenario.speedMps = 24000;
+		Scene().LoadPreset(Faster);
+	});
+	Bare();
+	Clouded();
+	for (const int32 Seconds : {2, 30, 90, 180, 300})
+		At(TEXT("asteroid"), Seconds, EView::CloseUp);
+	At(TEXT("asteroid_low"), 180, EView::CloseUp, 0, -10);
+	Dressed();
+	Watch(TEXT("hiroshima"));
+	Do([this] {
+		impact::NuclearScenario Bomb;
+		Bomb.yieldKt = 1000, Bomb.burstHeightM = 0;
+		Scene().LoadExplosion({"", "", Bomb, 35, 20});
+	});
+	Bare();
+	Clouded();
+	for (const int32 Seconds : {15, 60, 150, 300})
+		At(TEXT("bomb"), Seconds, EView::CloseUp);
+	Dressed();
+	Watch(TEXT("chicxulub"));
+	Bare();
+	Until(60, [this] { return Scene().GetProgress().Tasks().IsEmpty(); });
+	for (const int32 Seconds : {-3, 20, 90, 400, 1500})
+		At(TEXT("chicxulub"), Seconds, EView::Planet);
+	Dressed();
+	Do([this] { Scene().SetFluid(true, 8); });
+	Watch(TEXT("giant"));
+	Bare();
+	Until(1500, [this] { return Scene().GetFluidProgress() > 0.35; });
+	for (const int32 Seconds : {-20, 40, 110, 240, 500})
+		At(TEXT("giant"), Seconds, EView::Planet);
+	At(TEXT("giant_side"), 110, EView::Planet, 50, -14);
+	At(TEXT("giant_side"), 240, EView::Planet, 50, -14);
+	Dressed();
+	Do([this] { Scene().bShowPlaces = true, Scene().bSatellite = true; });
+}
+
+// From opening the app to watching an asteroid of one's own, with the mouse.
 void FImpactControls::PlanStart()
 {
 	using ESetup = AImpactScene::ESetup;
-	const auto At = [this](ESetup Stage) { return True(TEXT("Right view"), Scene().GetSetup() == Stage) + Same(TEXT("Nothing moves"), Scene().GetTime(), Scene().StartTime(), 1e-3) + True(TEXT("Nothing is simulated"), !Scene().IsFluid()); };
-	Do([this] { Scene().SetFluid(true, 5); });
-	Click(TEXT("New simulation"));
-	Check(TEXT("New simulation asks what it is"), [this, At] { return At(ESetup::Asteroid) + True(TEXT("First step"), Text(TEXT("What happens?")).IsValid()) + True(TEXT("The results are out of the way"), !Text(TEXT("Your location")).IsValid()); });
+	const auto Quiet = [this] { return Same(TEXT("Nothing moves"), Scene().GetTime(), Scene().StartTime(), 1e-3) + True(TEXT("Nothing is simulated"), !Scene().IsFluid()); };
+	Check(TEXT("It opens with what there is to choose"), [this, Quiet] { return Quiet() + True(TEXT("Start"), Mode.Panel->GetScreen() == EScreen::Start) + True(TEXT("Three ways to begin"), Tagged(TEXT("Start asteroid")) && Tagged(TEXT("Start weapon")) && Tagged(TEXT("Start war"))) + True(TEXT("No timeline yet"), !Tagged(TEXT("Timeline"))); });
 	Wait(1);
-	Shot(TEXT("start_1_what"));
-	Click(TEXT("An asteroid or comet hits"));
+	Shot(TEXT("start_1"));
+	Click(TEXT("Start asteroid"));
+	Do([this] { Rig().Snap(); });
+	Check(TEXT("The settings, beside the whole Earth"), [this, Quiet] { return Quiet() + True(TEXT("Settings"), Mode.Panel->GetScreen() == EScreen::Setup && Scene().GetSetup() == ESetup::Path) + True(TEXT("Map"), Rig().IsMap()) + True(TEXT("Ready to be clicked"), Scene().bPlacing); });
+	Wait(1);
+	Shot(TEXT("setup_1_asteroid"));
 	Click(TEXT("Ice"));
 	Check(TEXT("Ice sets a comet's density and speed"), [this] { return Same(TEXT("Density"), Now().densityKgM3, 1000) + Same(TEXT("Speed"), Now().speedMps, 51000); });
-	Shot(TEXT("start_2_ice"));
 	Click(TEXT("Iron"));
 	Check(TEXT("Iron sets its own"), [this] { return Same(TEXT("Density"), Now().densityKgM3, 8000) + Same(TEXT("Speed"), Now().speedMps, 17000); });
-	Shot(TEXT("start_2_iron"));
 	Click(TEXT("Stone"));
-	Click(TEXT("Next"));
-	Click(TEXT("Apophis, 340 m"));
-	Check(TEXT("A size to choose from"), [this] { return Same(TEXT("Diameter"), Now().diameterM, 340); });
-	Shot(TEXT("start_3_size"));
+	ClickMark(TEXT("Diameter"), FMath::Loge(60.0) / FMath::Loge(500000.0));
+	Check(TEXT("A click on the name of a size picks it"), [this] { return Same(TEXT("Diameter"), Now().diameterM, 60); });
+	Click(TEXT("More"));
 	Enter(TEXT("Mass"), TEXT("1 billion tonnes"));
 	Check(TEXT("A typed mass sets the size"), [this] { return Same(TEXT("Mass"), Scene().Sim().summary().massKg, 1e12, 2e10); });
 	Enter(TEXT("Mass"), TEXT("5 kg"));
 	Check(TEXT("Too small a mass is refused"), [this] { return Same(TEXT("Mass"), Scene().Sim().summary().massKg, 1e12, 2e10) + True(TEXT("Explains why"), !ErrorShown(TEXT("Mass")).IsEmpty()); });
 	Drag(TEXT("Mass"), 0.8);
 	Check(TEXT("Dragging the mass grows the asteroid"), [this] { return True(TEXT("Larger"), Now().diameterM > 5000 && Now().diameterM < 200000); });
+	Shot(TEXT("setup_2_more"));
+	Click(TEXT("More"));
 	Enter(TEXT("Diameter"), TEXT("40 km"));
-	Click(TEXT("Next"));
-	Check(TEXT("The way in is shown from space"), [this, At] {
-		const TArray<FVector>& Way = Scene().WayIn();
-		return At(ESetup::Path) + True(TEXT("Planet view"), Rig().IsPlanet()) + True(TEXT("From far away to the ground"), Way[0].Size() > 1e7 && Way.Last().Size() < 1);
-	});
-	Wait(1.5);
-	Shot(TEXT("start_4_path"));
-	Click(TEXT("Grazing, 10°"));
-	Shot(TEXT("start_4_grazing"));
-	Click(TEXT("Most likely, 45°"));
-	Drag(TEXT("Heading"), 0);
-	Check(TEXT("Angle and heading"), [this] { return Same(TEXT("Angle"), Now().angleDeg, 45) + Same(TEXT("Heading"), Scene().HeadingDeg, 0); });
-	Shot(TEXT("start_4_from_the_south"));
-	Drag(TEXT("Heading"), 0.25);
-	Click(TEXT("Next"));
-	Enter(TEXT("Impact place"), TEXT("lyon"));
-	Enter(TEXT("Your place"), TEXT("geneva"));
+	ClickMark(TEXT("Angle"), 5.0 / 85);
+	Check(TEXT("Grazing"), [this] { return Same(TEXT("Angle"), Now().angleDeg, 10) + True(TEXT("From far away to the ground"), Scene().WayIn()[0].Size() > 1e7 && Scene().WayIn().Last().Size() < 1); });
+	Wait(1);
+	Shot(TEXT("setup_3_grazing"));
+	ClickMark(TEXT("Angle"), 40.0 / 85);
+	Drag(TEXT("Heading"), 0.5);
+	Check(TEXT("Angle and direction"), [this] { return Same(TEXT("Angle"), Now().angleDeg, 45) + Same(TEXT("Heading, from the south"), Scene().HeadingDeg, 0); });
+	Enter(TEXT("Impact"), TEXT("lyon"));
+	Enter(TEXT("Home"), TEXT("geneva"));
 	Check(TEXT("Places typed in"), [this] { return Same(TEXT("Latitude"), Scene().LatitudeDeg, 45.75, 0.1) + True(TEXT("Observer"), Scene().GetHome().Name.StartsWith(TEXT("Gen"))) + Same(TEXT("Lyon to Geneva"), Scene().ObserverM / 1000, 112, 5); });
-	Click(TEXT("Point to it on the globe"));
 	Do([this] { Rig().Snap(); });
 	ClickAt([this] { return PlaceOnScreen(48.85, 2.35); });
-	Check(TEXT("Or pointed at"), [this] { return Same(TEXT("Latitude"), Scene().LatitudeDeg, 48.85, 0.12) + True(TEXT("Still asking"), Scene().GetSetup() == ESetup::Path); });
-	Wait(1.5);
-	Shot(TEXT("start_5_where"));
-	Click(TEXT("Next"));
-	Shot(TEXT("start_6_ready"));
-	Click(TEXT("Back"));
-	Click(TEXT("Next"));
+	Check(TEXT("Or clicked on the map"), [this] { return Same(TEXT("Latitude"), Scene().LatitudeDeg, 48.85, 0.12) + Same(TEXT("Longitude"), Scene().LongitudeDeg, 2.35, 0.2) + True(TEXT("Still choosing"), Scene().GetSetup() == ESetup::Path) + True(TEXT("Not at home"), Scene().GetHome().Name.StartsWith(TEXT("Gen"))); });
+	Click(TEXT("Point to home"));
+	Shot(TEXT("setup_4_point_to_home"));
+	ClickAt([this] { return PlaceOnScreen(51.5, 0); });
+	Check(TEXT("And so can home"), [this] { return Same(TEXT("Home"), Scene().GetHome().LatitudeDeg, 51.5, 0.12) + Same(TEXT("Impact"), Scene().LatitudeDeg, 48.85, 0.12) + True(TEXT("Only once"), !Scene().bPickingHome); });
+	Wait(1);
+	Shot(TEXT("setup_5_ready"));
 	Click(TEXT("Simulate"));
-	Check(TEXT("Simulate sets it off from space"), [this] { return True(TEXT("Running"), Scene().GetSetup() == ESetup::None && Scene().bPlaying && Scene().IsFluid()) + True(TEXT("Far away"), Scene().GetTime() < -200) + True(TEXT("The results are back"), Text(TEXT("Your location")).IsValid()); });
+	Check(TEXT("Simulate sets it off from space"), [this] { return True(TEXT("Running"), Scene().GetSetup() == ESetup::None && Scene().bPlaying && Scene().IsFluid()) + True(TEXT("Far away"), Scene().GetTime() < -200) + True(TEXT("Results"), Mode.Panel->GetScreen() == EScreen::Results && Tagged(TEXT("Timeline")) && Tagged(TEXT("Your place"))) + True(TEXT("Close up"), Rig().GetView() == AImpactPawn::EView::CloseUp); });
 	Wait(4);
-	Shot(TEXT("start_7_coming_in"));
+	Shot(TEXT("results_1_coming_in"));
 	Until(60, [this] { return Scene().FluidSeconds() > 0; });
 	Check(TEXT("It arrives within a minute, slowly at the end"), [this] { return True(TEXT("Arrived"), Scene().FluidSeconds() > 0) + True(TEXT("Slowly"), Scene().Rate <= 10); });
 	Wait(1);
-	Shot(TEXT("start_8_impact"));
+	Shot(TEXT("results_2_impact"));
+	Click(TEXT("Change it"));
+	Check(TEXT("Change it goes back to the same settings"), [this] { return Same(TEXT("Diameter"), Now().diameterM, 40000) + Same(TEXT("Latitude"), Scene().LatitudeDeg, 48.85, 0.12) + True(TEXT("Settings"), Mode.Panel->GetScreen() == EScreen::Setup); });
+	Click(TEXT("Back"));
+	Check(TEXT("And back to the start"), [this] { return True(TEXT("Start"), Mode.Panel->GetScreen() == EScreen::Start); });
+	Do([this] { Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });
 }
 
-void FImpactControls::PlanPresetsAndPlayback()
+// The list of events, and the controls of time.
+void FImpactControls::PlanEvents()
 {
 	for (const impact::Preset& Preset : impact::presets())
 	{
-		const FString Name = UTF8_TO_TCHAR(Preset.name);
 		Do([this] { Finishes = 0; Scene().HeadingDeg = 10; });
-		Click(Name);
-		Check(FString::Printf(TEXT("Preset button \"%s\""), *Name), [this, &Preset] {
+		Watch(UTF8_TO_TCHAR(Preset.id));
+		Check(FString::Printf(TEXT("\"%s\" in the list"), UTF8_TO_TCHAR(Preset.name)), [this, &Preset] {
 			return Same(TEXT("Diameter"), Now().diameterM, Preset.scenario.diameterM) + Same(TEXT("Speed"), Now().speedMps, Preset.scenario.speedMps) +
 				Same(TEXT("Latitude"), Scene().LatitudeDeg, Preset.latitudeDeg) + Same(TEXT("Longitude"), Scene().LongitudeDeg, Preset.longitudeDeg) +
 				Same(TEXT("Heading"), Scene().HeadingDeg, Preset.headingDeg) + True(TEXT("Playing"), Scene().bPlaying) + True(TEXT("Before impact"), Scene().GetTime() < 0) +
-				Same(TEXT("OnEditFinished count"), Finishes, 1);
+				Same(TEXT("OnEditFinished count"), Finishes, 1) + True(TEXT("Results"), Mode.Panel->GetScreen() == EScreen::Results);
 		});
 	}
-	Click(TEXT("Chicxulub"));
-	Click(TEXT("Pause"));
+	Watch(TEXT("chicxulub"));
+	Click(TEXT("Play"));
 	Do([this] { Saved = Scene().GetTime(); });
 	Wait(0.2);
-	Check(TEXT("Pause button stops the clock"), [this] { return True(TEXT("Paused"), !Scene().bPlaying) + Same(TEXT("Time"), Scene().GetTime(), Saved); });
+	Check(TEXT("The round button stops the clock"), [this] { return True(TEXT("Paused"), !Scene().bPlaying) + Same(TEXT("Time"), Scene().GetTime(), Saved); });
 	Click(TEXT("Play"));
-	Check(TEXT("Play button starts it again"), [this] { return True(TEXT("Playing"), Scene().bPlaying && Scene().GetTime() > Saved); });
+	Check(TEXT("And starts it again"), [this] { return True(TEXT("Playing"), Scene().bPlaying && Scene().GetTime() > Saved); });
 	Press(EKeys::SpaceBar);
 	Check(TEXT("Space pauses"), [this] { return True(TEXT("Paused"), !Scene().bPlaying); });
 	Press(EKeys::SpaceBar);
@@ -530,20 +927,25 @@ void FImpactControls::PlanPresetsAndPlayback()
 	Click(TEXT("Faster"));
 	Check(TEXT("Faster"), [this] { return Same(TEXT("Rate"), Scene().Rate, 2); });
 	Click(TEXT("Auto speed"));
-	Check(TEXT("Auto speed"), [this] { return True(TEXT("Automatic again"), Scene().bAutoRate); });
-	Do([this] { Scene().SetTime(50); });
-	Click(TEXT("Restart"));
-	Check(TEXT("Restart button"), [this] { return AtStart(); });
+	Check(TEXT("Back to automatic"), [this] { return True(TEXT("Automatic again"), Scene().bAutoRate); });
 	Do([this] { Scene().SetTime(50); });
 	Press(EKeys::R);
-	Check(TEXT("R restarts"), [this] { return AtStart(); });
-	Click(TEXT("Clouds"));
-	Check(TEXT("Clouds button"), [this] { return True(TEXT("Clouds off"), !Scene().bShowClouds); });
-	Click(TEXT("Clouds"));
+	Check(TEXT("R starts over"), [this] { return AtStart(); });
+	Click(TEXT("What to show"));
+	Click(TEXT("Show clouds"));
+	Check(TEXT("Clouds can be hidden"), [this] { return True(TEXT("Clouds off"), !Scene().bShowClouds); });
+	Click(TEXT("Show clouds"));
+	Click(TEXT("What to show"));
 	Press(EKeys::P);
 	Check(TEXT("P shows the planet"), [this] { return True(TEXT("Planet view"), Rig().IsPlanet()); });
-	Click(TEXT("Close-up"));
-	Check(TEXT("Close-up button"), [this] { return True(TEXT("Close-up"), !Rig().IsPlanet()); });
+	Click(TEXT("Map"));
+	Check(TEXT("Map"), [this] { return True(TEXT("Map"), Rig().IsMap()); });
+	Click(TEXT("From your place"));
+	Check(TEXT("From your place"), [this] { return True(TEXT("There"), Rig().IsAtHome()); });
+	Click(TEXT("Close up"));
+	Check(TEXT("Close up"), [this] { return True(TEXT("Close-up"), Rig().GetView() == AImpactPawn::EView::CloseUp); });
+	Click(TEXT("Start again"));
+	Check(TEXT("Start again"), [this] { return True(TEXT("Start"), Mode.Panel->GetScreen() == EScreen::Start); });
 }
 
 void FImpactControls::PlanSliders()
@@ -553,16 +955,18 @@ void FImpactControls::PlanSliders()
 		const TCHAR* Label;
 		double impact::Scenario::*Field;
 		double Low, High; // validate() in Simulation.cpp
+		bool bFree = false; // the core takes less than the slider offers
 	};
 	using impact::Scenario;
 	static const FCase Cases[] = {
 		{TEXT("Diameter"), &Scenario::diameterM, 1, 500000}, {TEXT("Density"), &Scenario::densityKgM3, 500, 10000},
-		{TEXT("Speed"), &Scenario::speedMps, 5000, 72000}, {TEXT("Angle"), &Scenario::angleDeg, 5, 90},
+		{TEXT("Speed"), &Scenario::speedMps, 11000, 72000, true}, {TEXT("Angle"), &Scenario::angleDeg, 5, 90},
 		{TEXT("Strength"), &Scenario::strengthPa, 0, 1e9}, {TEXT("Rock density"), &Scenario::targetDensityKgM3, 1000, 4000},
 		{TEXT("Water depth"), &Scenario::waterDepthM, 0, 11000},
 	};
-	Click(TEXT("Ries"));
-	Do([this] { Scene().bPlaying = false; Scene().SetTime(5); });
+	Do([this] { Scene().LoadPreset(impact::presets()[3]); });
+	Take(TEXT("asteroid"));
+	Click(TEXT("More"));
 	for (const FCase& Case : Cases)
 	{
 		Do([this] { Changes = Finishes = 0; Before = Now(); });
@@ -574,16 +978,12 @@ void FImpactControls::PlanSliders()
 				True(TEXT("IsEditing"), Scene().IsEditing()) + True(TEXT("Core rejects more"), !impact::validate(Over).empty());
 		});
 		Do([this] { Button(false); });
-		Check(FString::Printf(TEXT("%s slider reports one finished edit when let go"), Case.Label), [this] {
-			return Same(TEXT("OnEditFinished count"), Finishes, 1) + True(TEXT("Not editing"), !Scene().IsEditing()) + True(TEXT("Moment kept"), Scene().GetTime() == 5 && !Scene().bPlaying);
-		});
-		if (Case.Field == &Scenario::diameterM)
-			Shot(TEXT("sliders_high"));
+		Check(FString::Printf(TEXT("%s slider reports one finished edit when let go"), Case.Label), [this] { return Same(TEXT("OnEditFinished count"), Finishes, 1) + True(TEXT("Not editing"), !Scene().IsEditing()); });
 		Drag(Case.Label, 0);
-		Check(FString::Printf(TEXT("%s slider reaches the core's minimum"), Case.Label), [this, &Case] {
+		Check(FString::Printf(TEXT("%s slider reaches its minimum"), Case.Label), [this, &Case] {
 			Scenario Under = Now();
 			Under.*Case.Field = Case.Low - 0.001 * Case.High;
-			return Same(Case.Label, Now().*Case.Field, Case.Low) + True(TEXT("Core rejects less"), !impact::validate(Under).empty());
+			return Same(Case.Label, Now().*Case.Field, Case.Low) + True(TEXT("Core rejects less"), Case.bFree || !impact::validate(Under).empty());
 		});
 		Do([this] { Scene().SetScenario(Before, false); });
 	}
@@ -593,6 +993,7 @@ void FImpactControls::PlanSliders()
 	Shot(TEXT("sliders_right"));
 	for (const FCase& Case : Cases)
 		Drag(Case.Label, 0.07);
+	Reveal([this] { return Tagged(TEXT("Diameter")); });
 	Shot(TEXT("sliders_left"));
 
 	const auto Place = [this](const TCHAR* Label, double AImpactScene::*Field, double Low, double High) {
@@ -604,7 +1005,8 @@ void FImpactControls::PlanSliders()
 	Do([this] { Before = Now(); });
 	Place(TEXT("Latitude"), &AImpactScene::LatitudeDeg, -90, 90);
 	Place(TEXT("Longitude"), &AImpactScene::LongitudeDeg, -180, 180);
-	Place(TEXT("Heading"), &AImpactScene::HeadingDeg, 0, 360);
+	Drag(TEXT("Heading"), 0.25);
+	Check(TEXT("From the east means travelling west"), [this] { return Same(TEXT("Heading"), Scene().HeadingDeg, 270); });
 	Check(TEXT("Moving ground zero changes nothing but the depth of the water"), [this] {
 		return Same(TEXT("Diameter"), Now().diameterM, Before.diameterM) + Same(TEXT("Density"), Now().densityKgM3, Before.densityKgM3) + Same(TEXT("Speed"), Now().speedMps, Before.speedMps) + Same(TEXT("Angle"), Now().angleDeg, Before.angleDeg) + Same(TEXT("Rock"), Now().targetDensityKgM3, Before.targetDensityKgM3);
 	});
@@ -622,6 +1024,7 @@ void FImpactControls::PlanSliders()
 		UE_LOG(LogTemp, Display, TEXT("CHECK    one slider step takes up to %.1f ms to calculate"), Saved);
 	});
 	Check(TEXT("A slider step is calculated within two frames"), [this] { return True(TEXT("Under 33 ms"), Saved < 33); });
+	Click(TEXT("More"));
 }
 
 void FImpactControls::PlanTyping()
@@ -643,16 +1046,18 @@ void FImpactControls::PlanTyping()
 		});
 	};
 	using impact::Scenario;
-	Click(TEXT("Chicxulub"));
-	Do([this] { Scene().bPlaying = false; });
+	Do([this] { Scene().LoadPreset(impact::presets()[4]); });
+	Take(TEXT("asteroid"));
+	Click(TEXT("More"));
 	Typed(TEXT("Diameter"), TEXT("12.345"), &Scenario::diameterM, 12345); // shown in kilometres
 	Typed(TEXT("Diameter"), TEXT("1,250 m"), &Scenario::diameterM, 1250);
 	Typed(TEXT("Diameter"), TEXT("75m"), &Scenario::diameterM, 75);
 	Typed(TEXT("Diameter"), TEXT("80"), &Scenario::diameterM, 80); // now in metres
 	Typed(TEXT("Diameter"), TEXT("500 KM"), &Scenario::diameterM, 500000);
-	for (const TCHAR* Entry : {TEXT("abc"), TEXT("-5"), TEXT("500.1 km"), TEXT("0.5 m"), TEXT("1e3"), TEXT("12 kg"), TEXT("1.2.3"), TEXT("0,5"), TEXT(" ")})
+	for (const TCHAR* Entry : {TEXT("abc"), TEXT("-5"), TEXT("500.1 km"), TEXT("0.5 m"), TEXT("1e3"), TEXT("12 kg"), TEXT("1.2.3"), TEXT(" ")})
 		Rejected(TEXT("Diameter"), Entry, &Scenario::diameterM);
 	Shot(TEXT("typing_rejected"));
+	Typed(TEXT("Diameter"), TEXT("0,5 km"), &Scenario::diameterM, 500); // a decimal comma, which cannot be anything else
 	Typed(TEXT("Speed"), TEXT("19.16"), &Scenario::speedMps, 19160);
 	Typed(TEXT("Speed"), TEXT("30500 m/s"), &Scenario::speedMps, 30500);
 	Rejected(TEXT("Speed"), TEXT("4.9"), &Scenario::speedMps);
@@ -680,7 +1085,7 @@ void FImpactControls::PlanTyping()
 	Placed(TEXT("Latitude"), TEXT("-5 S"), &AImpactScene::LatitudeDeg, -33.9, true);
 	Placed(TEXT("Longitude"), TEXT("70.7° W"), &AImpactScene::LongitudeDeg, -70.7, false);
 	Placed(TEXT("Longitude"), TEXT("181"), &AImpactScene::LongitudeDeg, -70.7, true);
-	Placed(TEXT("Heading"), TEXT("283"), &AImpactScene::HeadingDeg, 283, false);
+	Placed(TEXT("Heading"), TEXT("103"), &AImpactScene::HeadingDeg, 283, false);
 	Placed(TEXT("Heading"), TEXT("361"), &AImpactScene::HeadingDeg, 283, true);
 
 	// The message appears as the mouse goes down on the next box, and moves that box.
@@ -694,45 +1099,49 @@ void FImpactControls::PlanTyping()
 	Do([this] { Changes = 0; Before = Now(); });
 	Enter(TEXT("Diameter"), TEXT("99 m"), EKeys::Escape);
 	Check(TEXT("Esc drops what was typed"), [this] { return Same(TEXT("Diameter"), Now().diameterM, Before.diameterM) + Same(TEXT("OnScenarioChanged count"), Changes, 0); });
-	Press(EKeys::SpaceBar);
-	Check(TEXT("Space plays again after typing"), [this] { return True(TEXT("Playing"), Scene().bPlaying); });
-	Press(EKeys::SpaceBar);
-	Do([this] { Scene().SetTime(20); });
-	Enter(TEXT("Diameter"), TEXT("r p f g"));
-	Check(TEXT("Shortcut letters do nothing while typing"), [this] { return Same(TEXT("Time"), Scene().GetTime(), 20) + True(TEXT("Close-up, not picking"), !Rig().IsPlanet() && !Scene().bPicking); });
+	Enter(TEXT("Diameter"), TEXT("r p f h"));
+	Check(TEXT("Shortcut letters do nothing while typing"), [this] { return True(TEXT("Still the map"), Rig().IsMap()); });
 	Enter(TEXT("Diameter"), TEXT("3 km"), EKeys::Invalid);
-	ClickAt([this] { return FVector2D(800, 300); });
+	ClickAt([this] { return FVector2D(1390, 40); }); // space, beside the globe
 	Check(TEXT("Clicking elsewhere applies what was typed"), [this] { return Same(TEXT("Diameter"), Now().diameterM, 3000); });
 	ClickAt([this] { return Centre(Tagged(TEXT("Diameter value"))); });
 	Shot(TEXT("typing"));
 	Press(EKeys::Escape);
+	Reveal([this] { return Tagged(TEXT("More")); });
+	Click(TEXT("More"));
 }
 
 void FImpactControls::PlanTimeline()
 {
-	Click(TEXT("Chicxulub"));
+	constexpr double Fall = 0.2; // of the line: see SImpactPanel::Bar
+	Do([this] { Scene().SetObserver(1e6); });
+	Watch(TEXT("chicxulub"));
 	Drag(TEXT("Timeline"), 0.6);
 	Check(TEXT("Dragging the timeline pauses at that moment"), [this] {
-		return True(TEXT("Paused"), !Scene().bPlaying) + Same(TEXT("Share of the event"), Scene().GetTime() / Scene().EndTime(), FMath::Pow(0.5, Scene().EndTime() > 5 * 3600 ? 4 : 2.5), 0.01);
+		return True(TEXT("Paused"), !Scene().bPlaying) + Same(TEXT("Share of the event"), Scene().GetTime() / Scene().EndTime(), FMath::Pow((0.6 - Fall) / (1 - Fall), Scene().EndTime() > 5 * 3600 ? 4 : 2.5), 0.01);
 	});
 	Drag(TEXT("Timeline"), 0);
 	Check(TEXT("The timeline starts at the start"), [this] { return Same(TEXT("Time"), Scene().GetTime(), Scene().StartTime(), 1e-3); });
+	ClickMark(TEXT("Timeline"), Fall);
+	Check(TEXT("A click on the name of a moment goes there"), [this] { return Same(TEXT("Time of the impact"), Scene().GetTime(), 0, 1e-6); });
 	Drag(TEXT("Timeline"), 1);
 	Check(TEXT("The timeline ends at the end"), [this] { return Same(TEXT("Time"), Scene().GetTime(), Scene().EndTime(), 1e-3); });
-	Click(TEXT("Your location"));
-	Drag(TEXT("Observer"), 1);
-	Check(TEXT("A far observer lengthens a finished event"), [this] { return Same(TEXT("Observer"), Scene().ObserverM, 100 * FMath::Pow(10, SImpactPanel::FarthestLog), 1000) + Same(TEXT("Time"), Scene().GetTime(), Scene().EndTime(), 1e-3); });
-	Drag(TEXT("Observer"), 0);
-	Check(TEXT("A near observer shortens it"), [this] { return Same(TEXT("Observer"), Scene().ObserverM, 100, 0.01) + Same(TEXT("Time"), Scene().GetTime(), Scene().EndTime(), 1e-3); });
-	Click(TEXT("Impact"));
-	Drag(TEXT("Diameter"), 0.2);
-	Check(TEXT("Shrinking the asteroid keeps a finished event finished"), [this] { return Same(TEXT("Time"), Scene().GetTime(), Scene().EndTime(), 1e-3); });
+	Shot(TEXT("timeline_end"));
+	Click(TEXT("Event 2"));
+	Check(TEXT("So does a click on something that happens to you"), [this] { return True(TEXT("After the impact"), Scene().GetTime() > 1 && Scene().GetTime() < Scene().EndTime()); });
+	Watch(TEXT("ries"));
+	Drag(TEXT("Timeline"), 1);
+	Drag(TEXT("Distance"), 1);
+	Check(TEXT("Going far away lengthens a finished event"), [this] { return Same(TEXT("Observer"), Scene().ObserverM, 2e7, 1000) + Same(TEXT("Time"), Scene().GetTime(), Scene().EndTime(), 1e-3); });
+	Drag(TEXT("Distance"), 0);
+	Check(TEXT("Coming near shortens it"), [this] { return Same(TEXT("Observer"), Scene().ObserverM, 100, 0.01) + Same(TEXT("Time"), Scene().GetTime(), Scene().EndTime(), 1e-3); });
 	Click(TEXT("Play"));
 	Check(TEXT("Play starts a finished event over"), [this] { return AtStart() + True(TEXT("Playing"), Scene().bPlaying); });
 	Do([this] { Scene().SetObserver(1e6); });
 }
 
-void FImpactControls::PlanPicking()
+// Putting ground zero on the map with the mouse, and turning it.
+void FImpactControls::PlanPlacing()
 {
 	struct FKnown
 	{
@@ -743,77 +1152,75 @@ void FImpactControls::PlanPicking()
 	static const FKnown Known[] = {
 		{TEXT("southern tip of India"), 8.08, 77.55, 90}, {TEXT("Cape Horn"), -55.98, -67.27, 217}, {TEXT("Strait of Gibraltar"), 35.97, -5.5, 0},
 	};
-	const FVector2D Sky(1200, 60), Middle(800, 480);
-
-	Click(TEXT("Meteor Crater"));
-	Click(TEXT("Planet"));
-	Do([this] { Scene().bPlaying = false; Rig().Snap(); });
-	Do([this] { SavedLatitude = Scene().LatitudeDeg; SavedLongitude = Scene().LongitudeDeg; });
+	const FVector2D Space(1390, 40), Middle(980, 430);
 	const auto Unmoved = [this] { return Same(TEXT("Latitude"), Scene().LatitudeDeg, SavedLatitude) + Same(TEXT("Longitude"), Scene().LongitudeDeg, SavedLongitude); };
-	ClickAt([Middle] { return Middle; });
-	Check(TEXT("A plain click on the planet does not move the impact"), Unmoved);
+	const auto Remember = [this] { SavedLatitude = Scene().LatitudeDeg; SavedLongitude = Scene().LongitudeDeg; };
 
+	Watch(TEXT("barringer"));
+	Click(TEXT("Play"));
+	Press(EKeys::P);
+	Do([this] { Rig().Snap(); });
+	Do(Remember);
+	ClickAt([Middle] { return Middle; });
+	Press(EKeys::M);
+	Do([this] { Rig().Snap(); });
+	ClickAt([Middle] { return Middle + FVector2D(50, 90); });
+	Check(TEXT("A click on the results does not move the impact"), Unmoved);
+	Press(EKeys::P);
+	Do([this] { Rig().Snap(); });
 	Do([this] { Scene().bShowClouds = false; Rig().Orbit(-55, 14); });
 	CheckMap(TEXT("Planet view, turned: every pixel is where the map says"));
 	Do([this] { Scene().bShowClouds = true; });
 
-	Click(TEXT("Close-up"));
-	Click(TEXT("Pick on globe"));
-	Check(TEXT("Pick on globe switches to the planet"), [this] { return True(TEXT("Picking"), Scene().bPicking) + True(TEXT("Planet view"), Rig().IsPlanet()); });
+	Click(TEXT("Change it"));
 	Wait(1); // on the way there
-	Do([this, Middle] { Rig().Snap(); });
+	Do([this] { Rig().Snap(); });
 	Do([this, Middle] { Move(Middle); });
-	Shot(TEXT("picking"));
 	Do([this] { double Unused; Player().PlaceUnderCursor(Saved, Unused); });
 	Do([this] { Button(true); });
 	Do([this, Middle] { Move(Middle + FVector2D(60, 40)); });
 	Do([this, Middle] { Move(Middle + FVector2D(120, 80)); });
 	Do([this] { Button(false); });
-	Check(TEXT("A drag turns the globe under the cursor and picks nothing"), [this, Unmoved] {
+	Check(TEXT("A drag turns the globe under the cursor and moves nothing"), [this, Unmoved] {
 		double Latitude = 1e9, Unused;
 		Player().PlaceUnderCursor(Latitude, Unused);
-		return Unmoved() + True(TEXT("Still picking"), Scene().bPicking) + Same(TEXT("Latitude under the cursor"), Latitude, Saved, 3);
+		return Unmoved() + Same(TEXT("Latitude under the cursor"), Latitude, Saved, 3);
 	});
-	ClickAt([Sky] { return Sky; });
-	Check(TEXT("A click on empty space picks nothing"), [this, Unmoved] { return Unmoved() + True(TEXT("Still picking"), Scene().bPicking); });
-	ClickAt([this] { return Centre(Text(TEXT("Asteroid"))); });
-	Check(TEXT("A click on the panel picks nothing"), [this, Unmoved] { return Unmoved() + True(TEXT("Still picking"), Scene().bPicking); });
+	ClickAt([Space] { return Space; });
+	Check(TEXT("Nor does a click on empty space"), Unmoved);
+	ClickAt([] { return FVector2D(200, 12); });
+	Check(TEXT("Nor one on the panel"), Unmoved);
 	Do([this, Middle] { Move(Middle); });
 	Do([this] { Saved = Rig().GetActorLocation().Size(); FSlateApplication::Get().OnMouseWheel(1); });
-	Check(TEXT("The wheel zooms the globe"), [this] { return True(TEXT("Closer"), Rig().GetActorLocation().Size() < Saved * 0.99); });
-	Do([this] { Move(Centre(Text(TEXT("Asteroid")))); });
+	Check(TEXT("The wheel zooms the globe"), [this] { return True(TEXT("Closer"), Rig().GetActorLocation().Size() < Saved * 0.995); });
+	Do([this] { Move(FVector2D(200, 12)); });
 	Do([this] { Saved = Rig().GetActorLocation().Size(); FSlateApplication::Get().OnMouseWheel(3); });
 	Check(TEXT("The wheel over the panel does not"), [this] { return Same(TEXT("Distance"), Rig().GetActorLocation().Size(), Saved, 1); });
+	Click(TEXT("Point to home"));
 	Press(EKeys::Escape);
-	Check(TEXT("Esc cancels and goes back to the close-up"), [this, Unmoved] { return Unmoved() + True(TEXT("Not picking"), !Scene().bPicking) + True(TEXT("Close-up"), !Rig().IsPlanet()); });
+	Check(TEXT("Esc gives up pointing to home"), [this, Unmoved] { return Unmoved() + True(TEXT("Not picking"), !Scene().bPickingHome); });
 
 	for (const FKnown& Place : Known)
 	{
 		Do([this, &Place] {
 			// Start some way off, so that the place is in view but not in the middle.
-			Scene().LatitudeDeg = Place.Latitude > 0 ? Place.Latitude - 12 : Place.Latitude + 25;
-			Scene().LongitudeDeg = Place.Longitude - 20;
+			Scene().SetGroundZero(Place.Latitude > 0 ? Place.Latitude - 12 : Place.Latitude + 25, Place.Longitude - 20);
 			Scene().HeadingDeg = Place.Heading;
-			Scene().SetTime(10);
+			Rig().ShowMap();
+			Rig().Snap();
 		});
-		Click(TEXT("Pick on globe"));
-		Do([this] { Rig().Snap(); });
-		CheckMap(FString::Printf(TEXT("Picking view, heading %.0f°: every pixel is where the map says"), Place.Heading));
+		CheckMap(FString::Printf(TEXT("The globe to click on, heading %.0f°: every pixel is where the map says"), Place.Heading));
 		Do([this, &Place] { Move(PlaceOnScreen(Place.Latitude, Place.Longitude)); });
-		Shot(FString::Printf(TEXT("pick_%s"), *FString(Place.Name).Replace(TEXT(" "), TEXT("_"))));
+		Shot(FString::Printf(TEXT("placing_%s"), *FString(Place.Name).Replace(TEXT(" "), TEXT("_"))));
 		ClickAt([this, &Place] { return PlaceOnScreen(Place.Latitude, Place.Longitude); });
-		Check(FString::Printf(TEXT("Picking the %s returns it, and the event starts over there"), Place.Name), [this, &Place] {
-			return Same(TEXT("Latitude"), Scene().LatitudeDeg, Place.Latitude, 0.12) + Same(TEXT("Longitude"), Scene().LongitudeDeg, Place.Longitude, 0.2) +
-				True(TEXT("Picking is over"), !Scene().bPicking) + True(TEXT("Playing from the start"), Scene().bPlaying && Scene().GetTime() < 0);
+		Check(FString::Printf(TEXT("A click on the %s puts it there"), Place.Name), [this, &Place] {
+			return Same(TEXT("Latitude"), Scene().LatitudeDeg, Place.Latitude, 0.12) + Same(TEXT("Longitude"), Scene().LongitudeDeg, Place.Longitude, 0.2) + True(TEXT("Still choosing"), Scene().bPlacing);
 		});
 	}
-	Click(TEXT("500 km giant"));
-	Click(TEXT("Planet"));
-	Do([this] { Scene().bPlaying = false; });
-	Drag(TEXT("Heading"), 0.6);
-	Wait(1);
-	Shot(TEXT("heading"));
-	Do([this] { Scene().bShowClouds = false; });
+	Do([this] { Scene().HeadingDeg = 216; Rig().ShowPlanet(); Rig().Snap(); Scene().bShowClouds = false; });
+	Click(TEXT("Simulate"));
+	Press(EKeys::P);
+	Do([this] { Rig().Snap(); Scene().bPlaying = false; });
 	CheckMap(TEXT("Planet view, heading 216°: every pixel is where the map says"));
 	Do([this] { Scene().bShowClouds = true; });
 }
@@ -822,35 +1229,30 @@ void FImpactControls::PlanCloseUp()
 {
 	// The close-up looks across the asteroid's path from its right-hand side, so when it travels east, up the
 	// screen is north and right is east. When it travels north, up is west and right is north.
-	const auto Pick = [this](double Heading, const FVector2D& Pixel, const TCHAR* Name, double North, double East) {
-		Click(TEXT("Chicxulub"));
-		Drag(TEXT("Timeline"), 1);
+	const auto Look = [this](double Heading, const FVector2D& From, const FVector2D& To, const TCHAR* Name, double North, double East) {
+		Watch(TEXT("chicxulub"));
+		ToTheEnd();
 		Do([this, Heading] { Scene().HeadingDeg = Heading; });
 		Press(EKeys::P);
-		Press(EKeys::G);
-		Press(EKeys::F); // the choice of view made while picking must outlast it
+		Press(EKeys::F);
 		Do([this] { Rig().Snap(); });
-		Do([this] { SavedLatitude = Scene().LatitudeDeg; SavedLongitude = Scene().LongitudeDeg; });
-		Do([this, Pixel] { Move(Pixel); });
-		if (Heading == 90 && North > 0)
-			Shot(TEXT("picking_close_up"));
-		ClickAt([Pixel] { return Pixel; });
-		Check(FString::Printf(TEXT("Close-up, heading %.0f°: %s"), Heading, Name), [this, North, East] {
-			const double Up = Scene().LatitudeDeg - SavedLatitude, Right = Scene().LongitudeDeg - SavedLongitude;
-			UE_LOG(LogTemp, Display, TEXT("CHECK    moved %.3f° north, %.3f° east"), Up, Right);
-			return True(TEXT("Moved the right way"), North ? Up * North > 0.2 && FMath::Abs(Right) < 0.1 : Right * East > 0.2 && FMath::Abs(Up) < 0.1) +
-				True(TEXT("Picking is over"), !Scene().bPicking) + True(TEXT("Still close-up"), !Rig().IsPlanet());
+		Check(FString::Printf(TEXT("Close-up, heading %.0f°: %s"), Heading, Name), [this, North, East, From, To] {
+			double Latitude = 0, Longitude = 0, Latitude2 = 0, Longitude2 = 0;
+			const bool bThere = Player().PlaceAt(From, Latitude, Longitude) && Player().PlaceAt(To, Latitude2, Longitude2);
+			const double Up = Latitude2 - Latitude, Right = Longitude2 - Longitude;
+			UE_LOG(LogTemp, Display, TEXT("CHECK    %.3f° north, %.3f° east"), Up, Right);
+			return True(TEXT("On the ground"), bThere) + True(TEXT("The right way"), North ? Up * North > 0.1 && FMath::Abs(Right) < 0.3 * FMath::Abs(Up) : Right * East > 0.1 && FMath::Abs(Up) < 0.3 * FMath::Abs(Right));
 		});
 	};
-	// Straight ahead is the middle of the screen, where ground zero is.
-	Pick(90, FVector2D(800, 445), TEXT("up the screen is north"), 1, 0);
-	Pick(90, FVector2D(1000, 500), TEXT("right is east"), 0, 1);
-	Pick(0, FVector2D(800, 445), TEXT("up the screen is west"), 0, -1);
-	Pick(0, FVector2D(1000, 500), TEXT("right is north"), 1, 0);
+	const FVector2D Low(1002, 640), High(1002, 560), Right(1200, 640);
+	Look(90, Low, High, TEXT("up the screen is north"), 1, 0);
+	Look(90, Low, Right, TEXT("right is east"), 0, 1);
+	Look(0, Low, High, TEXT("up the screen is west"), 0, -1);
+	Look(0, Low, Right, TEXT("right is north"), 1, 0);
 
-	Click(TEXT("Planet"));
+	Press(EKeys::P);
 	Do([this] { Rig().Snap(); });
-	Do([this] { Move(FVector2D(800, 480)); });
+	Do([this] { Move(FVector2D(1000, 480)); });
 	for (int32 i = 0; i < 70; ++i)
 		Do([this] { FSlateApplication::Get().OnMouseWheel(1); WaitFrames = 0; });
 	Check(TEXT("Zooming in from the planet stays above ground"), [this] { return LowestEyeM > 0 ? FString() : FString::Printf(TEXT("%g m"), LowestEyeM); });
@@ -859,37 +1261,52 @@ void FImpactControls::PlanCloseUp()
 void FImpactControls::PlanPlaces()
 {
 	const auto At = [this](double Latitude, double Longitude, double Give) { return Same(TEXT("Latitude"), Scene().LatitudeDeg, Latitude, Give) + Same(TEXT("Longitude"), Scene().LongitudeDeg, Longitude, Give); };
-	Click(TEXT("Ries"));
-	Until(20, [] { return FImpactPlaces::Get() != nullptr; });
-	Do([this] { Scene().SetTime(5); });
-	Enter(TEXT("Impact place"), TEXT("paris, texas"));
-	Check(TEXT("Typing a town moves the impact there and starts again"), [this, At] { return At(33.66, -95.56, 0.1) + True(TEXT("From the start"), Scene().GetTime() < 0); });
-	Enter(TEXT("Impact place"), TEXT("51.5, -0.12"));
+	Do([this] { Scene().LoadPreset(impact::presets()[3]); Scene().SetObserver(1e5); });
+	Take(TEXT("asteroid"));
+	Enter(TEXT("Impact"), TEXT("paris, texas"));
+	Check(TEXT("Typing a town moves the impact there"), [At] { return At(33.66, -95.56, 0.1); });
+	Enter(TEXT("Impact"), TEXT("51.5, -0.12"));
 	Check(TEXT("So do coordinates"), [At] { return At(51.5, -0.12, 1e-9); });
-	Enter(TEXT("Impact place"), TEXT("33.9 S 18.4 E"));
+	Enter(TEXT("Impact"), TEXT("33.9 S 18.4 E"));
 	Check(TEXT("And the other way of writing them"), [At] { return At(-33.9, 18.4, 1e-9); });
-	Enter(TEXT("Impact place"), TEXT("zzqqzz"));
-	Check(TEXT("An unknown town is explained and changes nothing"), [this, At] { return At(-33.9, 18.4, 1e-9) + True(TEXT("Explains why"), !ErrorShown(TEXT("Impact place")).IsEmpty()); });
-	Enter(TEXT("Impact place"), TEXT("zurich"), EKeys::Invalid);
+	Enter(TEXT("Impact"), TEXT("zzqqzz"));
+	Check(TEXT("An unknown town is explained and changes nothing"), [this, At] { return At(-33.9, 18.4, 1e-9) + True(TEXT("Explains why"), !ErrorShown(TEXT("Impact")).IsEmpty()); });
+	Enter(TEXT("Impact"), TEXT("zurich"), EKeys::Invalid);
 	Shot(TEXT("search"));
 	const TCHAR* Zurich = TEXT("Zürich, Zurich, Switzerland");
 	Check(TEXT("Matches are listed while typing, with or without accents"), [this, Zurich] { return True(Zurich, Text(Zurich).IsValid()); });
 	Click(Zurich);
-	Check(TEXT("Choosing one goes there, and the list closes"), [this, At, Zurich] { return At(47.37, 8.55, 0.05) + True(TEXT("List closed"), !Text(TEXT("Zürich (Kreis 11), Zurich, Switzerland")).IsValid()) + ErrorShown(TEXT("Impact place")); });
+	Check(TEXT("Choosing one goes there, and the list closes"), [this, At] { return At(47.37, 8.55, 0.05) + True(TEXT("List closed"), !Tagged(TEXT("Impact 1"))) + ErrorShown(TEXT("Impact")); });
+	Click(TEXT("Simulate"));
 
-	Click(TEXT("Your location"));
-	Enter(TEXT("Your place"), TEXT("milan, italy"));
-	Check(TEXT("Your town gives the distance to the impact"), [this] { return Same(TEXT("Zurich to Milan"), Scene().ObserverM / 1000, 218, 3) + True(TEXT("Named"), Scene().GetHome().Name.StartsWith(TEXT("Milan"))); });
-	Enter(TEXT("Impact place"), TEXT("munich"));
-	Check(TEXT("The distance follows the impact"), [this] { return Same(TEXT("Munich to Milan"), Scene().ObserverM / 1000, 349, 5); });
 	Do([this] { Scene().bPlaying = false; Scene().SetTime(200); });
-	Click(TEXT("Look from here"));
+	Shot(TEXT("place_none_chosen"));
+	Drag(TEXT("Distance"), 0.5);
+	Check(TEXT("Without a town, a plain distance will do"), [this] { return Same(TEXT("Distance"), Scene().ObserverM, 100 * FMath::Pow(2e5, 0.5), 500); });
+	Enter(TEXT("Home"), TEXT("milan, italy"));
+	Check(TEXT("Your town gives the distance to the impact"), [this] { return Same(TEXT("Zurich to Milan"), Scene().ObserverM / 1000, 218, 3) + True(TEXT("Named"), Scene().GetHome().Name.StartsWith(TEXT("Milan"))) + True(TEXT("The slider goes"), !Tagged(TEXT("Distance"))); });
+	Do([this] { Scene().SetTime(200); });
+	Until(60, [this] { return !Scene().GetBlast()->IsWorking() && Scene().KilledHere().IsSet(); });
+	Shot(TEXT("place_milan"));
+	Click(TEXT("Move"));
+	Enter(TEXT("Home"), TEXT("munich"));
+	Check(TEXT("Moving house"), [this] { return Same(TEXT("Zurich to Munich"), Scene().ObserverM / 1000, 242, 5) + True(TEXT("The box goes"), !Tagged(TEXT("Home value"))); });
+	Click(TEXT("Move"));
+	Click(TEXT("Point to you"));
+	Do([this] { Rig().Snap(); });
+	Do([this] { SavedLatitude = Scene().LatitudeDeg; });
+	ClickAt([this] { return PlaceOnScreen(48.2, 9.5); });
+	Check(TEXT("Pointing at the map moves you, not the impact"), [this] {
+		return Same(TEXT("Latitude"), Scene().GetHome().LatitudeDeg, 48.2, 0.12) + Same(TEXT("Longitude"), Scene().GetHome().LongitudeDeg, 9.5, 0.12) + Same(TEXT("Impact"), Scene().LatitudeDeg, SavedLatitude) + True(TEXT("Only once"), !Scene().bPickingHome);
+	});
+	Do([this] { Scene().SetTime(200); });
+	Click(TEXT("From your place"));
 	Wait(3);
-	Check(TEXT("Look from here stands there"), [this] {
+	Check(TEXT("The view from your place stands there"), [this] {
 		const FVector Eye = Rig().GetActorLocation() / 100 + FVector(0, 0, impact::kEarthRadiusM);
 		return True(TEXT("View"), Rig().IsAtHome()) + Same(TEXT("Metres from the place"), FVector::Distance(Eye, Scene().ObserverOut() * Eye.Size()), 0, 5) + Same(TEXT("Height"), Eye.Size() - impact::kEarthRadiusM, 30, 5);
 	});
-	Shot(TEXT("from_your_location"));
+	Shot(TEXT("place_from_there"));
 	Do([this] { Saved = Rig().GetActorRotation().Yaw; });
 	Do([this] { Move(FVector2D(800, 400)); });
 	Do([this] { Button(true); });
@@ -900,31 +1317,19 @@ void FImpactControls::PlanPlaces()
 	Press(EKeys::P);
 	Press(EKeys::H);
 	Check(TEXT("H goes back there"), [this] { return True(TEXT("View"), Rig().IsAtHome()); });
-	Click(TEXT("Planet"));
-	Do([this] { Rig().Snap(); });
-	Shot(TEXT("planet_with_your_location"));
-
-	Click(TEXT("Point to it on the globe"));
-	Do([this] { Rig().Snap(); });
-	Do([this] { SavedLatitude = Scene().LatitudeDeg; });
-	ClickAt([this] { return PlaceOnScreen(41.9, 12.5); });
-	Check(TEXT("Pointing at the globe moves you, not the impact"), [this] {
-		return Same(TEXT("Latitude"), Scene().GetHome().LatitudeDeg, 41.9, 0.12) + Same(TEXT("Longitude"), Scene().GetHome().LongitudeDeg, 12.5, 0.12) + Same(TEXT("Impact"), Scene().LatitudeDeg, SavedLatitude) + True(TEXT("Picking is over"), !Scene().bPicking);
-	});
-	Drag(TEXT("Observer"), 0.5);
-	Check(TEXT("The slider leaves the town for a plain distance"), [this] { return True(TEXT("No name"), Scene().GetHome().Name.IsEmpty()) + Same(TEXT("Distance"), Scene().ObserverM, 100 * FMath::Pow(10, SImpactPanel::FarthestLog / 2), 3000); });
-	Click(TEXT("Whole world"));
-	Shot(TEXT("whole_world"));
-	Click(TEXT("Impact"));
-	Click(TEXT("Places"));
-	Click(TEXT("Satellite"));
-	Check(TEXT("Places and Satellite buttons"), [this] { return True(TEXT("Hidden"), !Scene().bShowPlaces && !Scene().bSatellite); });
-	Click(TEXT("Places"));
-	Click(TEXT("Satellite"));
+	Press(EKeys::P);
+	Click(TEXT("What to show"));
+	Shot(TEXT("what_to_show"));
+	Click(TEXT("Show places"));
+	Click(TEXT("Show satellite"));
+	Check(TEXT("Names and satellite pictures can be hidden"), [this] { return True(TEXT("Hidden"), !Scene().bShowPlaces && !Scene().bSatellite); });
+	Click(TEXT("Show places"));
+	Click(TEXT("Show satellite"));
+	Click(TEXT("What to show"));
 }
 
 // The map from straight above with the rings on it, and the list that switches them.
-void FImpactControls::PlanMap()
+void FImpactControls::PlanRings()
 {
 	const char *Windows = "Most windows shatter", *Clothes = "Clothing catches fire";
 	const auto Ring = [this](const char* Name) -> const impact::Zone* {
@@ -933,14 +1338,13 @@ void FImpactControls::PlanMap()
 				return &Zone;
 		return nullptr;
 	};
-	const auto On = [this, Ring](const char* Name) { return Ring(Name) && Scene().IsRingOn(*Ring(Name)); };
+	const auto On = [this, Ring](const char* Name) { return Ring(Name) && Scene().bShowRings && Scene().IsRingOn(*Ring(Name)); };
 	const auto HeightM = [this] { return (Rig().GetActorLocation() / 100 + FVector(0, 0, impact::kEarthRadiusM)).Size() - impact::kEarthRadiusM; };
-	Click(TEXT("Ries"));
-	Click(TEXT("Pause"));
-	Do([this] { Scene().SetGroundZero(45.75, 4.85); Scene().SetTime(Scene().EndTime()); Scene().bPlaying = false; });
-	Click(TEXT("Your location"));
-	Enter(TEXT("Your place"), TEXT("geneva"));
-	Click(TEXT("Impact"));
+	Do([this] { Scene().LoadPreset(impact::presets()[3]); Scene().SetGroundZero(45.75, 4.85); });
+	Take(TEXT("asteroid"));
+	Enter(TEXT("Home"), TEXT("geneva"));
+	Click(TEXT("Simulate"));
+	ToTheEnd();
 	Click(TEXT("Map"));
 	Do([this] { Rig().Snap(); });
 	Check(TEXT("Map looks straight down with north up"), [this] {
@@ -948,8 +1352,9 @@ void FImpactControls::PlanMap()
 		return True(TEXT("Map view"), Rig().IsMap()) + Same(TEXT("Straight down"), FVector::DotProduct(Rig().GetActorForwardVector(), Down), 1, 1e-6) + True(TEXT("North up"), FVector::DotProduct(Rig().GetActorUpVector(), North) > 0.5);
 	});
 	Wait(1);
-	Until(20, [this] { return !Scene().GetImagery()->IsLoading(); });
-	Shot(TEXT("map_rings"));
+	Until(60, [this] { return !Scene().GetImagery()->IsLoading() && !Scene().GetBlast()->IsWorking(); });
+	Do([this] { Rig().ShowMap(); Rig().Snap(); });
+	Shot(TEXT("rings"));
 	Check(TEXT("Everything it reaches is on the map"), [this] {
 		FString Wrong;
 		for (const impact::Zone& Zone : Scene().Zones())
@@ -959,12 +1364,12 @@ void FImpactControls::PlanMap()
 				int32 Width = 0, Height = 0;
 				Player().GetViewportSize(Width, Height);
 				const FVector2D At = PlaceOnScreen(Scene().LatitudeDeg + Turn, Scene().LongitudeDeg);
-				Wrong += True(UTF8_TO_TCHAR(Zone.name), At.Y > 0 && At.Y < Height);
+				Wrong += True(UTF8_TO_TCHAR(Zone.name), At.Y > 0 && At.Y < Height - SImpactPanel::BarHeight);
 			}
 		return Wrong;
 	});
-	Until(30, [this] { return Scene().KilledInAll().IsSet(); });
-	Check(TEXT("Each ring says how many die inside it"), [this, Ring] {
+	Until(180, [this] { return Scene().KilledInAll().IsSet(); });
+	Check(TEXT("Each ring says how many die inside it"), [this] {
 		FString Wrong;
 		const TOptional<FImpactShare> All = Scene().KilledInAll();
 		Wrong += True(TEXT("Counted"), All.IsSet() && All->Killed > 1e6);
@@ -981,8 +1386,10 @@ void FImpactControls::PlanMap()
 	CheckRing(TEXT("And to the west"), Windows, 262, true);
 	Check(TEXT("A ring for burning clothes is off to begin with"), [On, Clothes, Ring] { return True(TEXT("Known"), Ring(Clothes) != nullptr) + True(TEXT("Off"), !On(Clothes)); });
 	CheckRing(TEXT("So it is not on the map"), Clothes, 300, false);
+	Click(TEXT("Damage"));
+	Shot(TEXT("rings_damage_page"));
 	Click(UTF8_TO_TCHAR(Clothes));
-	Check(TEXT("A click in the list switches it on"), [On, Clothes] { return True(TEXT("On"), On(Clothes)); });
+	Check(TEXT("Ticking it in the list switches it on"), [On, Clothes] { return True(TEXT("On"), On(Clothes)); });
 	Do([this] { Rig().Snap(); });
 	CheckRing(TEXT("And puts it on the map"), Clothes, 300, true);
 	Click(UTF8_TO_TCHAR(Windows));
@@ -990,10 +1397,13 @@ void FImpactControls::PlanMap()
 	CheckRing(TEXT("Another takes a ring away"), Windows, 300, false);
 	Click(UTF8_TO_TCHAR(Windows));
 	Click(UTF8_TO_TCHAR(Clothes));
-	Click(TEXT("Rings"));
-	Check(TEXT("The Rings button hides them all"), [this] { return True(TEXT("Hidden"), !Scene().bShowRings); });
-	Click(TEXT("Rings"));
-	Do([this] { Rig().Snap(); });
+	Shot(TEXT("rings_list"));
+	Click(TEXT("Colour nothing"));
+	Check(TEXT("A plain map without rings"), [this, On, Windows] { return True(TEXT("Hidden"), !On(Windows)); });
+	Click(UTF8_TO_TCHAR(Windows));
+	Check(TEXT("Ticking one brings the rings back"), [this, On, Windows] { return True(TEXT("On"), On(Windows)); });
+	Click(TEXT("Your place"));
+	Do([this] { Rig().ShowMap(); Rig().Snap(); });
 
 	Do([this, HeightM] { Saved = HeightM(); });
 	Do([this] { Move(FVector2D(900, 500)); });
@@ -1011,84 +1421,254 @@ void FImpactControls::PlanMap()
 		const bool bThere = Player().PlaceUnderCursor(Lat, Lon);
 		return True(TEXT("On Earth"), bThere) + Same(TEXT("Latitude"), Lat, SavedLatitude, 0.03) + Same(TEXT("Longitude"), Lon, SavedLongitude, 0.03);
 	});
-	Click(TEXT("Close-up"));
+	Click(TEXT("Close up"));
 	Press(EKeys::M);
 	Do([this] { Rig().Snap(); });
 	Check(TEXT("The M key goes back to a map that fits"), [this, HeightM] { return True(TEXT("Map view"), Rig().IsMap()) + Same(TEXT("Height"), HeightM() / Saved, 1, 0.02); });
 
-	Click(TEXT("Planet"));
+	Press(EKeys::P);
 	Do([this] { Rig().Snap(); });
-	Shot(TEXT("map_planet"));
-	Click(TEXT("Chicxulub"));
-	Click(TEXT("Pause"));
-	Do([this] { Scene().SetTime(1200); Scene().bPlaying = false; });
+	Shot(TEXT("rings_planet"));
+	Watch(TEXT("tunguska"));
+	ToTheEnd();
 	Click(TEXT("Map"));
-	Do([this] { Rig().Snap(); });
-	Shot(TEXT("map_chicxulub"));
-	Click(TEXT("Tunguska 1908"));
-	Click(TEXT("Pause"));
-	Do([this] { Scene().SetTime(Scene().EndTime()); Scene().bPlaying = false; });
-	Click(TEXT("Map"));
-	Do([this] { Rig().Snap(); });
+	Until(300, [this] { return !Scene().GetBlast()->IsWorking(); });
 	Wait(1);
+	Do([this] { Rig().Snap(); });
 	Until(20, [this] { return !Scene().GetImagery()->IsLoading(); });
-	Shot(TEXT("map_tunguska"));
-	Click(TEXT("Close-up"));
+	Click(TEXT("In reality"));
+	Shot(TEXT("rings_tunguska"));
+	Do([this] {
+		impact::Scenario Other = Now();
+		Other.diameterM = 61;
+		Scene().SetScenario(Other, true);
+	});
+	Check(TEXT("In reality goes when the settings are a little different"), [this] { return True(TEXT("Gone"), !Tagged(TEXT("In reality"))); });
 }
 
-// One nuclear explosion, then several, from the questions to the results.
+// Every quantity that the map can be coloured by, for whatever is being shown.
+void FImpactControls::ColourBy(const TCHAR* What, std::initializer_list<impact::Layer> Layers)
+{
+	for (const impact::Layer Layer : Layers)
+	{
+		const FString Name = ImpactText::NameOf(Layer), Id = UTF8_TO_TCHAR(impact::scale(Layer).id);
+		Click(TEXT("Colour ") + Id);
+		Until(90, [this] { return Scene().GetOverlay()->IsReady(); });
+		Check(FString::Printf(TEXT("%s: the map coloured by %s"), What, *ImpactText::Lower(Name)), [this, Layer] {
+			return True(TEXT("Chosen"), Scene().GetOverlay()->Chosen == Layer) + True(TEXT("Worked out"), Scene().GetOverlay()->IsReady());
+		});
+		// With the pointer beside ground zero, to see what is written there.
+		Do([this] { Move(PlaceOnScreen(Scene().LatitudeDeg, Scene().LongitudeDeg) + FVector2D(110, 60)); });
+		Shot(FString::Printf(TEXT("colours_%s_%s"), *FString(What).Replace(TEXT(" "), TEXT("_")), *Id));
+		// Without what is written on it, which covers much of a small map.
+		Do([this] { Move(FVector2D(200, 20)); bSaved = Scene().bShowPlaces; Scene().bShowPlaces = false; });
+		// Radiation does not reach far, so go closer.
+		if (Layer == impact::Layer::Radiation)
+			Do([this] { Rig().Zoom(9); Rig().Snap(); });
+		CheckColours(FString::Printf(TEXT("%s: the colours of %s are those of the key"), What, *ImpactText::Lower(Name)));
+		if (Layer == impact::Layer::Radiation)
+			Do([this] { Rig().ShowMap(); Rig().Snap(); });
+		Do([this] { Scene().bShowPlaces = bSaved; });
+	}
+}
+
+void FImpactControls::PlanColours()
+{
+	using impact::Layer;
+	const auto Ready = [this] { return !Scene().GetBlast()->IsWorking() && Scene().KilledInAll().IsSet(); };
+	const auto Map = [this, Ready] {
+		ToTheEnd();
+		Click(TEXT("Map"));
+		Until(300, Ready);
+		Do([this] { Rig().ShowMap(); Rig().Snap(); });
+		Until(20, [this] { return !Scene().GetImagery()->IsLoading(); });
+	};
+	Do([this] { Scene().SetHome({TEXT("Geneva, Switzerland"), 46.2, 6.15}); Scene().LoadPreset(impact::presets()[3]); Scene().SetGroundZero(45.75, 4.85); });
+	Take(TEXT("asteroid"));
+	Click(TEXT("Simulate"));
+	Map();
+	ColourBy(TEXT("stone"), {Layer::Pressure, Layer::Wind, Layer::Flash, Layer::Shaking, Layer::Debris, Layer::Death, Layer::Arrival});
+	Click(TEXT("Colour pressure"));
+	Click(TEXT("Damage"));
+	Click(TEXT("Most windows shatter"));
+	Check(TEXT("Ticking a ring shows the rings again"), [this] { return True(TEXT("No colours"), !Scene().GetOverlay()->Chosen) + True(TEXT("Rings"), Scene().bShowRings); });
+	Click(TEXT("Most windows shatter"));
+
+	Watch(TEXT("tunguska"));
+	Map();
+	ColourBy(TEXT("tunguska"), {Layer::Wind, Layer::Pressure, Layer::Death});
+
+	Take(TEXT("weapon"));
+	Click(TEXT("Weapons"));
+	Click(TEXT("ru800"));
+	Click(TEXT("On the ground"));
+	Click(TEXT("Weapons"));
+	Enter(TEXT("Impact"), TEXT("lyon"));
+	Click(TEXT("Simulate"));
+	ToTheEnd();
+	Click(TEXT("Map"));
+	Until(60, [this] { return Scene().Attack().IsReachCurrent(); });
+	Do([this] { Rig().ShowMap(); Rig().Snap(); });
+	ColourBy(TEXT("bomb"), {Layer::Pressure, Layer::Wind, Layer::Flash, Layer::Radiation, Layer::Fallout, Layer::Death, Layer::Arrival});
+	Do([this] { Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });
+}
+
+// What the debris of a large impact does to the air, everywhere and at one place, without simulating the rock.
+void FImpactControls::PlanHeat()
+{
+	using impact::Layer;
+	Watch(TEXT("chicxulub"));
+	Do([this] { Scene().SetHome({TEXT("London, England"), 51.5, -0.12}); Scene().bPlaying = false; });
+	Click(TEXT("Map"));
+	Until(120, [this] { return Scene().GetAir() != nullptr && Scene().KilledHere().IsSet(); });
+	Do([this] { Scene().SetTime(6 * 3600); });
+	Check(TEXT("The air warms where you are"), [this] {
+		const std::shared_ptr<const impact::Air> Air = Scene().GetAir();
+		const double Warmer = Air ? Air->outlookAt(Scene().ObserverM, Scene().ObserverBearing()).airK.value - impact::kCalmAirK : 0;
+		return True(*FString::Printf(TEXT("%.1f K in London"), Warmer), Warmer > 5 && Warmer < 40) + True(TEXT("There is a chart"), Tagged(TEXT("Day here")).IsValid());
+	});
+	Reveal([this] { return Tagged(TEXT("Day here")); });
+	Shot(TEXT("heat_here"));
+	Click(TEXT("Heat"));
+	Shot(TEXT("heat_here_flux"));
+	ClickAt([this] { return Centre(Tagged(TEXT("Day here"))) + FVector2D(20, 0); });
+	Check(TEXT("A click on the chart goes to that moment"), [this] { return True(*ImpactText::Seconds(Scene().GetTime()), Scene().GetTime() > 10 * 3600 && Scene().GetTime() < 17 * 3600); });
+	Click(TEXT("Whole world"));
+	Shot(TEXT("heat_world"));
+	Do([this] { Rig().ShowMap(); Rig().Snap(); });
+	ColourBy(TEXT("chicxulub"), {Layer::Warming, Layer::SkyHeat});
+	Click(TEXT("Colour warming"));
+	Click(TEXT("Now"));
+	Do([this] { Scene().SetTime(3600); });
+	Until(30, [this] { return Scene().GetOverlay()->IsReady(); });
+	Check(TEXT("At this moment instead of the worst"), [this] { return True(TEXT("Now"), Scene().GetOverlay()->bNow); });
+	Shot(TEXT("heat_map_after_an_hour"));
+	Click(TEXT("At its worst"));
+	Do([this] { Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });
+}
+
+// The mushroom cloud, from its simulation to the picture.
+void FImpactControls::PlanCloud()
+{
+	const auto Rise = [this] {
+		Do([this] { Saved = FPlatformTime::Seconds(); });
+		Wait(4);
+		Shot(TEXT("cloud_working"));
+		Trace("cloud", 600, [this] { return Scene().GetCloud()->IsReady() && !Scene().GetCloud()->IsWorking(); });
+		Do([this] { UE_LOG(LogTemp, Display, TEXT("CLOUD finished after %.0f s"), FPlatformTime::Seconds() - Saved); });
+	};
+	const auto Set = [this, Rise](double Kt, double HeightM, double WindMps, double Latitude, double Longitude) {
+		Do([this, Kt, HeightM, WindMps, Latitude, Longitude] {
+			Scene().LatitudeDeg = Latitude, Scene().LongitudeDeg = Longitude;
+			Scene().SetNuclear(true);
+			FImpactAttack::FPlan Plan;
+			Plan.Weapon.yieldKt = Kt;
+			Plan.Weapon.burstHeightM = HeightM;
+			Plan.Weapon.windMps = WindMps;
+			Plan.bBestHeight = false;
+			Scene().SetPlan(Plan, true);
+			Scene().bPlaying = false;
+			Scene().bShowPlaces = false;
+			Scene().SetObserver(20000);
+			Rig().Follow();
+		});
+		Rise();
+	};
+	const auto At = [this](double Seconds, const TCHAR* Name) {
+		Do([this, Seconds] { Scene().SetTime(Seconds); Rig().Snap(); });
+		Wait(0.5);
+		Shot(Name);
+	};
+	Take(TEXT("weapon"));
+	Click(TEXT("Simulate"));
+	Set(1000, 0, 0, 25, 20);
+	Check(TEXT("A cloud is simulated"), [this] { return True(TEXT("There"), Scene().GetCloud()->IsReady()); });
+	CheckTrace(TEXT("Its progress bar moves evenly to the end"));
+	Check(TEXT("And is gone afterwards"), [this] { return True(TEXT("Gone"), Scene().GetProgress().Tasks().IsEmpty() && !Tagged(TEXT("Progress 1"))); });
+	for (const int32 Seconds : {4, 10, 20, 45, 100, 240, 600})
+		At(Seconds, *FString::Printf(TEXT("cloud_1mt_%d"), Seconds));
+	Do([this] { Scene().SetTime(100); Rig().Snap(); });
+	CheckCloud(TEXT("After 100 s it stands where the simulation has it"));
+	Do([this] { Scene().SetTime(400); Rig().Snap(); });
+	CheckCloud(TEXT("And after 400 s"));
+	Click(TEXT("From your place"));
+	At(60, TEXT("cloud_1mt_from_home"));
+	Do([this] { Rig().Follow(); });
+	Set(16, 600, 5, 25, 20);
+	Check(TEXT("Dry air: no fog"), [this] { return True(TEXT("None"), !FogAt(2.5)); });
+	for (const int32 Seconds : {2, 10, 30, 120, 400})
+		At(Seconds, *FString::Printf(TEXT("cloud_16kt_%d"), Seconds));
+	// An asteroid that digs a crater throws up the same kind of cloud, if it is fast enough to turn rock into hot gas. The
+	// one of Arizona is not, a larger and faster one is.
+	Watch(TEXT("barringer"));
+	Check(TEXT("Too slow for a cloud"), [this] { return True(TEXT("None"), !Scene().HasCloud()); });
+	Do([this] {
+		impact::Preset Faster = impact::presets()[2];
+		Faster.scenario.diameterM = 70, Faster.scenario.speedMps = 24000;
+		Scene().LoadPreset(Faster);
+		Scene().bPlaying = false, Scene().bShowPlaces = false;
+		Rig().Follow();
+	});
+	Rise();
+	Check(TEXT("The cloud of an asteroid"), [this] { return True(TEXT("There"), Scene().GetCloud()->IsReady()) + Same(TEXT("Seconds"), Scene().EndTime(), 600, 3000); });
+	for (const int32 Seconds : {1, 3, 8, 20, 60, 180, 600})
+		At(Seconds, *FString::Printf(TEXT("cloud_asteroid_%d"), Seconds));
+	Do([this] { Scene().SetTime(120); Rig().Snap(); });
+	CheckCloud(TEXT("It stands where the simulation has it"));
+	// Bikini 1946.
+	Set(23, 158, 5, 11.6, 165.4);
+	Check(TEXT("Damp air: fog for some seconds"), [this] { return True(TEXT("At first"), FogAt(2.5)) + True(TEXT("Not for long"), !FogAt(10)); });
+	for (const int32 Seconds : {2, 4, 10, 60})
+		At(Seconds, *FString::Printf(TEXT("cloud_able_%d"), Seconds));
+	Do([this] { Scene().bShowPlaces = true; Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });
+}
+
+// One nuclear explosion, then several, from the settings to the results.
 void FImpactControls::PlanNuclear()
 {
 	using ESetup = AImpactScene::ESetup;
 	const auto Attack = [this]() -> const FImpactAttack& { return Scene().Attack(); };
 	const auto Weapon = [this]() -> const impact::NuclearScenario& { return Scene().Attack().Plan().Weapon; };
 	const auto Counted = [this] { return Scene().Attack().IsReachCurrent(); };
-	Click(TEXT("New simulation"));
-	Click(TEXT("Nuclear weapons explode"));
-	Check(TEXT("A weapon starts at the last place chosen, on the map"), [this] {
-		return True(TEXT("Nuclear"), Scene().IsNuclear()) + True(TEXT("Asking"), Scene().GetSetup() == ESetup::Weapon) + True(TEXT("Map"), Rig().IsMap()) + Same(TEXT("Latitude"), Scene().LatitudeDeg, Scene().ChosenPlace.X) + True(TEXT("No asteroid fluid"), !Scene().IsFluid());
+	const auto Settled = [this, Counted] {
+		Until(30, Counted);
+		Do([this] { Rig().Snap(); });
+		Wait(1);
+	};
+	Take(TEXT("weapon"));
+	Check(TEXT("A weapon, on the map"), [this] {
+		return True(TEXT("Nuclear"), Scene().IsNuclear()) + True(TEXT("Settings"), Scene().GetSetup() == ESetup::Weapon) + True(TEXT("Map"), Rig().IsMap()) + True(TEXT("Ready to be clicked"), Scene().bPlacing) + True(TEXT("No asteroid fluid"), !Scene().IsFluid());
 	});
-	Enter(TEXT("Impact place"), TEXT("lyon"));
-	Enter(TEXT("Your place"), TEXT("vienne"));
+	Enter(TEXT("Impact"), TEXT("lyon"));
+	Enter(TEXT("Home"), TEXT("vienne"));
 	Check(TEXT("Over one town, seen from another"), [this] { return Same(TEXT("Latitude"), Scene().LatitudeDeg, 45.75, 0.1) + Same(TEXT("Burst"), Scene().Attack().Burst().latitudeDeg, Scene().LatitudeDeg) + True(TEXT("Observer near"), Scene().ObserverM < 60000); });
-	Until(20, Counted);
-	Do([this] { Rig().Snap(); });
-	Wait(1);
-	Shot(TEXT("nuclear_1_where"));
-	Click(TEXT("Next"));
-	Click(TEXT("US: Trident, 90 kt"));
+	Settled();
+	Shot(TEXT("weapon_1"));
+	Click(TEXT("Weapons"));
+	Click(TEXT("us90"));
 	Check(TEXT("A weapon to choose from"), [this, Weapon, Attack] { return Same(TEXT("Yield"), Weapon().yieldKt, 90) + True(TEXT("In the air"), Weapon().burstHeightM > 500 && !Attack().HasFallout()); });
+	Shot(TEXT("weapon_2_in_service"));
+	Click(TEXT("Weapons"));
 	Enter(TEXT("Yield"), TEXT("0.3 Mt"));
 	Check(TEXT("Or any yield"), [Weapon] { return Same(TEXT("Yield"), Weapon().yieldKt, 300) + Same(TEXT("Best height"), Weapon().burstHeightM, std::round(impact::furthestReachBurstHeight(300)), 5); });
 	Enter(TEXT("Yield"), TEXT("5000 Mt"));
 	Check(TEXT("Beyond the model is refused"), [this, Weapon] { return Same(TEXT("Yield"), Weapon().yieldKt, 300) + True(TEXT("Explains why"), !ErrorShown(TEXT("Yield")).IsEmpty()); });
-	Until(20, Counted);
-	Wait(1);
-	Shot(TEXT("nuclear_2_weapon"));
-	Click(TEXT("Next"));
 	Click(TEXT("On the ground"));
 	Check(TEXT("On the ground there is fallout"), [Weapon, Attack] { return Same(TEXT("Height"), Weapon().burstHeightM, 0) + True(TEXT("Fallout"), Attack().HasFallout()); });
 	Enter(TEXT("Wind direction"), TEXT("170"));
 	Check(TEXT("The wind can be turned"), [Weapon] { return Same(TEXT("Direction"), Weapon().windToDeg, 170); });
-	Until(20, Counted);
-	Do([this] { Rig().Snap(); });
-	Wait(1);
-	Shot(TEXT("nuclear_3_ground"));
-	Click(TEXT("Next"));
-	Click(TEXT("10"));
+	Settled();
+	Shot(TEXT("weapon_3_ground"));
+	Enter(TEXT("Count"), TEXT("10"));
 	Check(TEXT("Ten of them"), [Attack] { return Same(TEXT("Bursts"), static_cast<double>(Attack().Strike().bursts().size()), 10) + True(TEXT("Apart"), Attack().SpacingM() > 1000); });
-	Until(20, Counted);
-	Do([this] { Rig().Snap(); });
-	Wait(1);
-	Shot(TEXT("nuclear_4_ten"));
-	Click(TEXT("Just one"));
-	Click(TEXT("Next"));
-	Until(20, Counted);
-	Do([this] { Rig().Snap(); });
-	Wait(1);
-	Shot(TEXT("nuclear_5_ready"));
+	Settled();
+	Shot(TEXT("weapon_4_ten"));
+	ClickMark(TEXT("Count"), 0);
+	Check(TEXT("Back to one"), [Attack] { return Same(TEXT("Count"), Attack().Plan().Count, 1); });
+	Settled();
+	Shot(TEXT("weapon_5_ready"));
 	Click(TEXT("Simulate"));
-	Check(TEXT("Simulate sets it off"), [this] { return True(TEXT("Running"), Scene().GetSetup() == ESetup::None && Scene().bPlaying) + True(TEXT("About to explode"), Scene().GetTime() < 0) + True(TEXT("Results"), Text(TEXT("How far it reaches")).IsValid()) + True(TEXT("No asteroid settings"), !Text(TEXT("Diameter")).IsValid()); });
+	Check(TEXT("Simulate sets it off"), [this] { return True(TEXT("Running"), Scene().GetSetup() == ESetup::None && Scene().bPlaying) + True(TEXT("About to explode"), Scene().GetTime() < 0) + True(TEXT("Results"), Tagged(TEXT("Damage")).IsValid()) + True(TEXT("Nothing about the whole world"), !Tagged(TEXT("Whole world"))); });
 	Until(10, [this] { return Scene().GetTime() > 1; });
 	Check(TEXT("It explodes by itself"), [this] { return True(TEXT("After"), Scene().GetTime() > 0); });
 	const auto At = [this](double Seconds, const TCHAR* Name) {
@@ -1096,21 +1676,25 @@ void FImpactControls::PlanNuclear()
 		Wait(0.5);
 		Shot(Name);
 	};
-	At(0.02, TEXT("nuclear_6_flash"));
-	At(1, TEXT("nuclear_6_one_second"));
-	At(10, TEXT("nuclear_6_ten_seconds"));
-	At(60, TEXT("nuclear_6_minute"));
-	At(600, TEXT("nuclear_6_ten_minutes"));
+	Until(120, [this] { return Scene().GetCloud()->IsReady(); });
+	Check(TEXT("Its cloud is simulated"), [this] { return True(TEXT("Ready"), Scene().GetCloud()->IsReady()); });
+	At(0.02, TEXT("bomb_1_flash"));
+	At(1, TEXT("bomb_2_second"));
+	At(10, TEXT("bomb_3_ten_seconds"));
+	At(60, TEXT("bomb_4_minute"));
+	At(600, TEXT("bomb_5_ten_minutes"));
+	Click(TEXT("Damage"));
 	Click(TEXT("Map"));
-	At(8 * 3600, TEXT("nuclear_7_map"));
-	Click(TEXT("Your location"));
-	Shot(TEXT("nuclear_8_you"));
-	Click(TEXT("Look from here"));
-	At(1, TEXT("nuclear_9_from_here"));
-	Click(TEXT("Attack"));
+	At(8 * 3600, TEXT("bomb_6_map"));
+	Click(TEXT("Your place"));
+	Shot(TEXT("bomb_7_you"));
+	Reveal([this] { return Text(TEXT("First year")); });
+	Shot(TEXT("bomb_8_fallout"));
+	Click(TEXT("From your place"));
+	At(1, TEXT("bomb_9_from_there"));
 	Do([this] { OldExports = ExportFolders(); });
-	Click(TEXT("Export data"));
-	Check(TEXT("Its numbers can be exported"), [this] {
+	Click(TEXT("Save"));
+	Check(TEXT("Its numbers can be saved"), [this] {
 		TArray<FString> New = ExportFolders().FilterByPredicate([this](const FString& Folder) { return !OldExports.Contains(Folder); });
 		if (New.Num() != 1)
 			return FString::Printf(TEXT("%d new folders"), New.Num());
@@ -1129,51 +1713,35 @@ void FImpactControls::PlanNuclear()
 		IFileManager::Get().DeleteDirectory(*Folder, false, false); // only when empty
 		return Problem;
 	});
-	Click(TEXT("New simulation"));
-	Check(TEXT("The questions start with the asteroid again"), [this] { return True(TEXT("Asteroid"), !Scene().IsNuclear() && Scene().GetSetup() == ESetup::Asteroid); });
-	Click(TEXT("Hiroshima 1945"));
+	Watch(TEXT("hiroshima"));
 	Check(TEXT("One that happened, at its place"), [this, Weapon] { return Same(TEXT("Yield"), Weapon().yieldKt, 16) + Same(TEXT("Latitude"), Scene().LatitudeDeg, 34.3946) + Same(TEXT("Height"), Weapon().burstHeightM, 600); });
-	Until(20, Counted);
+	Until(30, Counted);
+	Click(TEXT("Map"));
 	Do([this] { Rig().Snap(); });
 	Wait(1);
 	Until(20, [this] { return !Scene().GetImagery()->IsLoading(); });
-	Shot(TEXT("nuclear_10_hiroshima"));
-	Click(TEXT("Simulate"));
-	Check(TEXT("What really happened stands beside the numbers"), [this] { return True(TEXT("Hiroshima"), Text(TEXT("What really happened")).IsValid() && Text(TEXT("Wooden homes ruined")).IsValid()); });
-	Shot(TEXT("nuclear_11_really_happened"));
-	Do([this] { Scene().LoadPreset(impact::presets()[0]); }); // for the sections after this one
-	Click(TEXT("Impact"));
-	Check(TEXT("Also for an asteroid"), [this] { return True(TEXT("Chelyabinsk"), Text(TEXT("In the city, 40 km to the side")).IsValid() && !Text(TEXT("Wooden homes ruined")).IsValid()); });
-	Until(20, [this] { return Scene().KilledInAll().IsSet(); });
-	Wait(0.5);
-	Shot(TEXT("chelyabinsk_really_happened"));
-	Do([this] { Scene().LoadPreset(impact::presets()[1]); });
-	Until(20, [this] { return Scene().KilledInAll().IsSet(); });
-	Wait(0.5);
-	Shot(TEXT("tunguska_really_happened"));
-	Do([this] {
-		impact::Scenario Other = Now();
-		Other.diameterM = 61;
-		Scene().SetScenario(Other, true);
-	});
-	Check(TEXT("But not for one that is a little different"), [this] { return True(TEXT("Gone"), !Text(TEXT("What really happened")).IsValid()); });
-	Do([this] { Scene().LoadPreset(impact::presets()[0]); });
+	Click(TEXT("In reality"));
+	Check(TEXT("What really happened stands beside the numbers"), [this] { return True(TEXT("Hiroshima"), Text(TEXT("Wooden homes ruined")).IsValid()); });
+	Shot(TEXT("bomb_10_hiroshima"));
+	Watch(TEXT("chelyabinsk"));
+	Wait(0.5); // it has one tab more, so they move
+	Click(TEXT("In reality"));
+	Shot(TEXT("chelyabinsk_in_reality"));
+	Check(TEXT("Also for an asteroid"), [this] { return True(TEXT("Chelyabinsk"), Text(TEXT("Blast in the city, 40 km off the path")).IsValid() && !Text(TEXT("Wooden homes ruined")).IsValid()); });
 }
 
 // A published war plan, whose places are fixed.
 void FImpactControls::PlanWar()
 {
 	const auto War = [this] { return Scene().Attack().War(); };
-	Click(TEXT("New simulation"));
-	Click(TEXT("A nuclear war plan is carried out"));
-	Click(TEXT("Britain, exercise Square Leg, 1980"));
-	Check(TEXT("A plan to choose from"), [this, War] { return True(TEXT("Chosen"), War() && War()->id == "squareleg") + True(TEXT("Map"), Rig().IsMap()); });
+	Take(TEXT("war"));
+	Click(TEXT("squareleg"));
+	Check(TEXT("A plan to choose from"), [this, War] { return True(TEXT("Chosen"), War() && War()->id == "squareleg") + True(TEXT("Map"), Rig().IsMap()) + True(TEXT("Its places are its own"), !Scene().bPlacing); });
 	Until(60, [this] { return Scene().Attack().IsReachCurrent(); });
 	Do([this] { Rig().Snap(); });
 	Wait(1);
 	Shot(TEXT("war_1_which"));
-	Click(TEXT("Next"));
-	Enter(TEXT("Your place"), TEXT("york"));
+	Enter(TEXT("Home"), TEXT("york"));
 	Check(TEXT("Looks at the explosion nearest to you"), [this] {
 		const FVector2D You = Scene().ObserverPlace();
 		double Nearest = 1e12;
@@ -1181,18 +1749,21 @@ void FImpactControls::PlanWar()
 			Nearest = FMath::Min(Nearest, impact::bearingTo(B.latitudeDeg, B.longitudeDeg, You.X, You.Y).distanceM);
 		return Same(TEXT("Distance"), Scene().ObserverM, Nearest, 1) + True(TEXT("Plan still there"), Scene().Attack().War() != nullptr);
 	});
-	Shot(TEXT("war_2_where"));
-	Click(TEXT("Next"));
-	Shot(TEXT("war_3_ready"));
+	Reveal([this] { return Tagged(TEXT("squareleg")); });
+	Shot(TEXT("war_2_home"));
 	Click(TEXT("Simulate"));
 	Click(TEXT("Map"));
 	Wait(6);
-	Shot(TEXT("war_4_running"));
+	Shot(TEXT("war_3_running"));
 	Do([this] { Scene().bPlaying = false; Scene().SetTime(Scene().Attack().Strike().lastSeconds() + 6 * 3600); Rig().Snap(); });
 	Wait(1);
-	Shot(TEXT("war_5_fallout"));
-	Click(TEXT("Your location"));
-	Shot(TEXT("war_6_you"));
+	Shot(TEXT("war_4_fallout"));
+	ColourBy(TEXT("war"), {impact::Layer::Death, impact::Layer::Fallout});
+	Click(TEXT("Damage"));
+	Shot(TEXT("war_5_damage"));
+	Reveal([this] { return Tagged(TEXT("Source")); });
+	Shot(TEXT("war_6_source"));
+	Click(TEXT("Your place"));
 	Do([this] {
 		FImpactAttack::FPlan Plan = Scene().Attack().Plan();
 		for (Plan.War = 0; FImpactAttack::Wars()[Plan.War].id != "sac1956";)
@@ -1200,15 +1771,20 @@ void FImpactControls::PlanWar()
 		Saved = FPlatformTime::Seconds();
 		Scene().SetPlan(Plan, true);
 		Saved = FPlatformTime::Seconds() - Saved;
+		bSaved = !Scene().Attack().Reach() && Scene().Zones().empty();
 	});
 	Check(TEXT("The largest plan does not hold up the picture"), [this] { return True(*FString::Printf(TEXT("%.2f s"), Saved), Saved < 0.5); });
-	Until(240, [this] { return Scene().Attack().IsReachCurrent(); });
+	Check(TEXT("And shows nothing of the plan before it"), [this] { return True(TEXT("No old numbers"), bSaved); });
+	Trace("people", 240, [this] { return Scene().Attack().IsReachCurrent(); });
 	Check(TEXT("And is worked out in the end"), [this] { return True(TEXT("Done"), Scene().Attack().IsReachCurrent()); });
-	Click(TEXT("Attack"));
-	Do([this] { Scene().bPlaying = false; Scene().SetTime(Scene().EndTime()); Rig().Snap(); });
+	CheckTrace(TEXT("With a progress bar until then"));
+	Click(TEXT("Colour rings"));
+	Do([this] { Scene().bPlaying = false; Scene().SetTime(Scene().EndTime()); Rig().ShowMap(); Rig().Snap(); });
 	Wait(1);
 	Shot(TEXT("war_7_largest"));
-	Do([this] { Scene().LoadPreset(impact::presets()[0]); }); // for the sections after this one
+	Take(TEXT("weapon"));
+	Check(TEXT("A weapon afterwards has no plan"), [this, War] { return True(TEXT("None"), !War()); });
+	Do([this] { Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });
 }
 
 // Impacts into water, and the waves they raise around the world.
@@ -1223,12 +1799,16 @@ void FImpactControls::PlanSea()
 		Shot(Name);
 	};
 	Do([this] { Scene().LoadPreset(impact::presets()[4]); Scene().SetGroundZero(45.75, 4.85); });
+	Take(TEXT("asteroid"));
 	Enter(TEXT("Diameter"), TEXT("1 km"));
-	Click(TEXT("Your location"));
-	Enter(TEXT("Your place"), TEXT("lisbon"));
+	Enter(TEXT("Home"), TEXT("lisbon"));
 	Check(TEXT("No water inland"), [this] { return Same(TEXT("Depth"), Now().waterDepthM, 0); });
-	Do([this] { Scene().SetGroundZero(38, -30.5); });
+	Enter(TEXT("Impact"), TEXT("38, -30.5"));
 	Check(TEXT("The sea has its real depth"), [this] { return True(*FString::Printf(TEXT("%.0f m in the mid-Atlantic"), Now().waterDepthM), Now().waterDepthM > 800 && Now().waterDepthM < 4500); });
+	Do([this] { Rig().Snap(); });
+	Wait(1);
+	Shot(TEXT("sea_setup"));
+	Click(TEXT("Simulate"));
 	Check(TEXT("The timeline covers a day"), [this] { return Same(TEXT("Hours"), Scene().EndTime() / 3600, 24); });
 	Until(90, Done);
 	Check(TEXT("Waves are worked out"), [this, Ocean, Done] {
@@ -1236,41 +1816,57 @@ void FImpactControls::PlanSea()
 			return FString(TEXT("not finished"));
 		const impact::SeaAt& Here = *Ocean()->Home();
 		return True(*FString::Printf(TEXT("Lisbon after %.0f min"), Here.arrivalSeconds / 60), Here.arrivalSeconds > 3600 && Here.arrivalSeconds < 5 * 3600) + True(*FString::Printf(TEXT("%.1f m"), Here.peakM.best), Here.peakM.best > 0.3 && Here.peakM.best < 100) +
-			True(TEXT("In the list"), Text(TEXT("Tsunami arrives")).IsValid());
+			True(TEXT("In the list"), Text(TEXT("The tsunami arrives")).IsValid());
 	});
-	Click(TEXT("Planet"));
-	At(3600, TEXT("sea_1_hour"));
-	At(3 * 3600, TEXT("sea_1_three_hours"));
+	Click(TEXT("Map"));
+	At(3600, TEXT("sea_hour"));
+	At(3 * 3600, TEXT("sea_three_hours"));
+	ColourBy(TEXT("sea"), {impact::Layer::Tsunami});
+	Click(TEXT("Colour rings"));
 	Click(TEXT("Whole world"));
 	Check(TEXT("Ports are listed"), [this] { return True(TEXT("New York"), Text(TEXT("New York")).IsValid()); });
-	At(7 * 3600, TEXT("sea_1_seven_hours"));
-	Click(TEXT("Waves"));
+	Reveal([this] { return Text(TEXT("New York")); });
+	Press(EKeys::P);
+	At(7 * 3600, TEXT("sea_seven_hours"));
+	Click(TEXT("What to show"));
+	Click(TEXT("Show waves"));
 	Check(TEXT("Waves can be hidden"), [this, Ocean] { return True(TEXT("Hidden"), !Ocean()->IsShown()); });
-	Click(TEXT("Waves"));
+	Click(TEXT("Show waves"));
+	Click(TEXT("What to show"));
 
-	Do([this] { Scene().SetFluid(false, 5); });
-	Do([this] { Scene().SetGroundZero(10, -150); });
+	// The hole in a deep sea, from beside it.
+	Watch(TEXT("eltanin"));
+	Do([this] { Rig().Follow(); });
+	Check(TEXT("The sea is deep enough for a splash"), [this] { return True(TEXT("Splash"), Scene().Sim().splash() != nullptr); });
+	for (const int32 Seconds : {5, 20, 40, 90, 130, 180, 300, 600})
+		At(Seconds, *FString::Printf(TEXT("splash_%d"), Seconds));
+	Do([this] { Scene().SetTime(130); });
+	Wait(0.3);
+	Check(TEXT("The water shoots up where the hole was"), [this] { return True(*FString::Printf(TEXT("%.0f m"), Scene().GroundHeight(0)), Scene().GroundHeight(0) > 500); });
+	Press(EKeys::P);
+	At(600, TEXT("splash_planet"));
+	Click(TEXT("Change it"));
+	Enter(TEXT("Impact"), TEXT("10, -150"));
 	Enter(TEXT("Diameter"), TEXT("18 km"));
-	Click(TEXT("Your location"));
-	Enter(TEXT("Your place"), TEXT("los angeles"));
+	Enter(TEXT("Home"), TEXT("los angeles"));
+	Click(TEXT("Simulate"));
 	Until(120, Done);
-	At(1200, TEXT("sea_2_twenty_minutes"));
-	At(3 * 3600, TEXT("sea_2_three_hours"));
-	At(10 * 3600, TEXT("sea_2_ten_hours"));
-	Click(TEXT("Whole world"));
+	Press(EKeys::P);
+	At(1200, TEXT("sea_large_twenty_minutes"));
+	At(3 * 3600, TEXT("sea_large_three_hours"));
 	Click(TEXT("Map"));
-	At(4 * 3600, TEXT("sea_2_map"));
-	Do([this] { Scene().LoadPreset(impact::presets()[0]); }); // for the sections after this one
+	At(4 * 3600, TEXT("sea_large_map"));
+	Do([this] { Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });
 }
 
-void FImpactControls::PlanExport()
+void FImpactControls::PlanSave()
 {
-	Click(TEXT("Tunguska 1908"));
+	Watch(TEXT("tunguska"));
 	Do([this] { Scene().HeadingDeg = 77; });
 	Do([this] { OldExports = ExportFolders(); });
-	Click(TEXT("Export data"));
-	Shot(TEXT("export"));
-	Check(TEXT("Export data writes three files"), [this] {
+	Click(TEXT("Save"));
+	Shot(TEXT("saved"));
+	Check(TEXT("Saving the numbers writes three files"), [this] {
 		TArray<FString> New = ExportFolders().FilterByPredicate([this](const FString& Folder) { return !OldExports.Contains(Folder); });
 		if (New.Num() != 1)
 			return FString::Printf(TEXT("%d new folders"), New.Num());
@@ -1283,7 +1879,7 @@ void FImpactControls::PlanExport()
 				FFileHelper::LoadFileToString(Summary, *(Folder / Name));
 			IFileManager::Get().Delete(*(Folder / Name));
 		}
-		Problem += True(TEXT("The summary is this scenario"), Summary.Contains(TEXT("airburst")) && Summary.Contains(TEXT("20000")) && Summary.Contains(TEXT("\"heading_deg\": 77")));
+		Problem += True(TEXT("The summary is this scenario"), Summary.Contains(TEXT("airburst")) && Summary.Contains(TEXT("20000")) && Summary.Contains(TEXT("\"heading_deg\": 77"))) + True(TEXT("Says so"), Tagged(TEXT("Show folder")).IsValid());
 		// Only removed when empty, so nothing else can go with it.
 		IFileManager::Get().DeleteDirectory(*Folder, false, false);
 		if (OldExports.IsEmpty())
@@ -1295,61 +1891,68 @@ void FImpactControls::PlanExport()
 void FImpactControls::PlanFluid()
 {
 	const auto Fluid = [this]() -> const UImpactFluid& { return *Scene().GetFluid(); };
-	const auto Shown = [this](const TCHAR* Label) { return Text(Label).IsValid(); };
 	const auto Simulated = [Fluid] { return Fluid().Progress().seconds; };
+	const auto Detail = [this](const TCHAR* Which) { // chosen among the settings, and then simulated
+		Click(TEXT("Change it"));
+		Click(TEXT("More"));
+		Click(Which);
+		Click(TEXT("More"));
+		Click(TEXT("Simulate"));
+	};
 
-	Click(TEXT("Impact")); // its numbers, whichever page was open before
-	Click(TEXT("500 km giant"));
-	Click(TEXT("Draft"));
+	Do([this] { Scene().SetHome({TEXT("London, England"), 51.5, -0.12}); });
+	Watch(TEXT("giant"));
+	Detail(TEXT("Low"));
 	Do([this] { FluidLead = -1e30; });
-	Check(TEXT("Draft runs the giant with 5 particles across, from just before contact"), [this, Fluid] {
+	Check(TEXT("Rough runs the giant with 5 particles across, from just before contact"), [this, Fluid] {
 		return True(TEXT("Running"), Scene().IsFluid()) + Same(TEXT("Particle spacing"), Fluid().Settings().cellsAcross, 5) + True(TEXT("Playing"), Scene().bPlaying) +
 			True(TEXT("Still on its way in"), Scene().FluidSeconds() < 0);
 	});
+	Click(TEXT("Damage"));
 	Until(60, [Simulated] { return Simulated() > 0; }); // it has no results before that
-	Check(TEXT("Its results take the place of the formulas"), [Shown] {
-		return True(TEXT("Thrown out is shown"), Shown(TEXT("Thrown out"))) + True(TEXT("Depth is hidden"), !Shown(TEXT("Depth"))) + True(TEXT("Windows break is hidden"), !Shown(TEXT("Windows break"))) +
-			True(TEXT("The pressure chart is hidden"), !Shown(TEXT("Blast pressure by distance")));
-	});
+	Check(TEXT("Its results take the place of the formulas"), [this] { return True(TEXT("What falls back is shown"), Text(TEXT("Rock falling back")).IsValid()) + True(TEXT("The fireball of the formulas is not"), !Text(TEXT("Fireball")).IsValid()); });
 	Until(60, [Simulated] { return Simulated() > 40; });
 	Until(60, [this, Fluid] { return Scene().FluidSeconds() > 5 && Fluid().HasPicture(); });
 	Check(TEXT("The impact is drawn while the rest is still being worked out"), [this, Fluid] {
 		return True(TEXT("Picture"), Fluid().HasPicture()) + True(TEXT("After contact"), Scene().FluidSeconds() > 5) + True(TEXT("Not finished"), !Fluid().Progress().finished);
 	});
+	Shot(TEXT("rock_working"));
 
-	// Where it happens does not matter to the rock, so the run goes on.
+	// How it happened does not depend on where the time is.
 	Do([this, Simulated] { Saved = Simulated(); });
-	Drag(TEXT("Longitude"), 0.2);
-	Click(TEXT("Restart"));
-	Check(TEXT("Moving the impact or starting over keeps the simulation"), [this, Simulated] { return True(TEXT("Went on"), Simulated() >= Saved) + True(TEXT("Shown from the start"), Scene().FluidSeconds() < 0); });
+	Press(EKeys::R);
+	Check(TEXT("Starting over keeps the simulation"), [this, Simulated] { return True(TEXT("Went on"), Simulated() >= Saved) + True(TEXT("Shown from the start"), Scene().FluidSeconds() < 0); });
 
-	Drag(TEXT("Speed"), 0.7, false);
-	Check(TEXT("The formulas take over while a slider is dragged, so that the view follows it"), [this, Shown] {
-		return True(TEXT("Stopped"), !Scene().IsFluid()) + True(TEXT("Depth is shown"), Shown(TEXT("Depth"))) + True(TEXT("Faster now"), Now().speedMps > 25000);
-	});
-	Do([this] { Button(false); });
-	Check(TEXT("Letting the slider go simulates the new speed"), [this, Simulated] { return True(TEXT("Running"), Scene().IsFluid()) + True(TEXT("From the start"), Simulated() < 100 && Scene().FluidSeconds() < 0); });
-	Enter(TEXT("Diameter"), TEXT("200 km"));
-	Until(20, [Fluid] { return Fluid().Progress().spacingM > 0; });
-	Check(TEXT("A typed diameter does too"), [Fluid] { return Same(TEXT("Particle spacing"), Fluid().Progress().spacingM, 40000, 1); });
+	Click(TEXT("Change it"));
+	Check(TEXT("The settings go by the formulas"), [this] { return True(TEXT("Stopped"), !Scene().IsFluid()) + True(TEXT("Still wanted"), Scene().WantsFluid()); });
 	Enter(TEXT("Diameter"), TEXT("29 km"));
-	Check(TEXT("Below 30 km the formulas take over"), [this, Shown] { return True(TEXT("Stopped"), !Scene().IsFluid()) + True(TEXT("Depth is shown"), Shown(TEXT("Depth"))) + True(TEXT("Still wanted"), Scene().WantsFluid()); });
+	Click(TEXT("Simulate"));
+	Check(TEXT("Below 30 km so do the results"), [this] { return True(TEXT("Not running"), !Scene().IsFluid()); });
+	Click(TEXT("Change it"));
+	Click(TEXT("More"));
+	Check(TEXT("Which need no choice of detail"), [this] { return True(TEXT("Hidden"), !Tagged(TEXT("Low"))); });
+	Click(TEXT("More"));
 	Enter(TEXT("Diameter"), TEXT("150 km"));
-	Enter(TEXT("Water depth"), TEXT("4 km"));
-	Check(TEXT("Back above 30 km it runs again, in an ocean too"), [this] { return True(TEXT("Running"), Scene().IsFluid()); });
-	Click(TEXT("Off"));
-	Check(TEXT("Off"), [this, Shown] { return True(TEXT("Stopped"), !Scene().IsFluid() && !Scene().WantsFluid()) + True(TEXT("Depth is shown"), Shown(TEXT("Depth"))); });
-	Click(TEXT("Fine"));
+	Click(TEXT("Simulate"));
+	Detail(TEXT("Off"));
+	Check(TEXT("Off"), [this] { return True(TEXT("Stopped"), !Scene().IsFluid() && !Scene().WantsFluid()); });
+	Detail(TEXT("High"));
 	Check(TEXT("Fine"), [this, Fluid] { return True(TEXT("Running"), Scene().IsFluid()) + Same(TEXT("Particles across"), Fluid().Settings().cellsAcross, 10); });
-	Click(TEXT("Normal"));
-	Check(TEXT("Normal"), [this, Fluid] { return True(TEXT("Running"), Scene().IsFluid()) + Same(TEXT("Particles across"), Fluid().Settings().cellsAcross, 7); });
-	Click(TEXT("Draft"));
+	Detail(TEXT("Low"));
+	Click(TEXT("Change it"));
+	Click(TEXT("More"));
+	Enter(TEXT("Water depth"), TEXT("4 km"));
+	Click(TEXT("More"));
+	Click(TEXT("Simulate"));
+	Check(TEXT("In an ocean too"), [this, Fluid] { return True(TEXT("Running"), Scene().IsFluid()) + Same(TEXT("Depth"), Now().waterDepthM, 4000); });
 
-	Click(TEXT("Cutaway"));
-	Click(TEXT("Glowing sky"));
-	Check(TEXT("Cutaway and Glowing sky buttons"), [this] { return True(TEXT("Cut open"), Scene().bCutaway) + True(TEXT("Sky hidden"), !Scene().bShowSky); });
-	Click(TEXT("Cutaway"));
-	Click(TEXT("Glowing sky"));
+	Click(TEXT("What to show"));
+	Click(TEXT("Show inside"));
+	Click(TEXT("Show sky"));
+	Check(TEXT("The inside of the Earth, and no glowing sky"), [this] { return True(TEXT("Cut open"), Scene().bCutaway) + True(TEXT("Sky hidden"), !Scene().bShowSky); });
+	Click(TEXT("Show inside"));
+	Click(TEXT("Show sky"));
+	Click(TEXT("What to show"));
 
 	// Look ahead of the simulation while paused.
 	Until(60, [Simulated] { return Simulated() > 0; });
@@ -1372,24 +1975,32 @@ void FImpactControls::PlanFluid()
 	Drag(TEXT("Timeline"), 1);
 	Until(10, [Fluid] { return Fluid().IsPictureCurrent(); });
 	Check(TEXT("The timeline runs to a day after"), [this, Fluid] { return Same(TEXT("Time"), Scene().GetTime(), 86400, 1) + True(TEXT("Drawn"), Fluid().IsPictureCurrent()); });
-	Shot(TEXT("fluid_end"));
+	Click(TEXT("Whole world"));
+	Shot(TEXT("rock_end_world"));
+	Click(TEXT("Your place"));
+	Until(60, [this] { return Scene().KilledHere().IsSet(); });
+	Reveal([this] { return Tagged(TEXT("Day here")); });
+	Shot(TEXT("rock_end_here"));
+	Click(TEXT("Map"));
+	Do([this] { Rig().Snap(); });
+	ColourBy(TEXT("rock"), {impact::Layer::Pressure, impact::Layer::Wind, impact::Layer::Warming, impact::Layer::SkyHeat, impact::Layer::Debris});
 
 	Do([this] { OldExports = ExportFolders(); });
-	Click(TEXT("Export data"));
-	Check(TEXT("Export data adds the simulation's own files"), [this] {
+	Click(TEXT("Save"));
+	Check(TEXT("Saving adds the simulation's own files"), [this] {
 		TArray<FString> New = ExportFolders().FilterByPredicate([this](const FString& Folder) { return !OldExports.Contains(Folder); });
 		if (New.Num() != 1)
 			return FString::Printf(TEXT("%d new folders"), New.Num());
 		const FString Folder = ExportRoot() / New[0];
-		FString Problem, Text;
+		FString Problem, All;
 		for (const TCHAR* Name : {TEXT("fluid.json"), TEXT("air_and_sky.csv"), TEXT("whole_world.csv"), TEXT("your_location.csv"), TEXT("summary.json"), TEXT("effects_by_distance.csv"), TEXT("entry.csv")})
 		{
 			FString Held;
 			Problem += True(Name, FFileHelper::LoadFileToString(Held, *(Folder / Name)) && Held.Len() > 100);
-			Text += Held;
+			All += Held;
 			IFileManager::Get().Delete(*(Folder / Name));
 		}
-		Problem += True(TEXT("It is this scenario"), Text.Contains(TEXT("150000")));
+		Problem += True(TEXT("It is this scenario"), All.Contains(TEXT("150000")));
 		// Only removed when empty, so nothing else can go with it.
 		IFileManager::Get().DeleteDirectory(*Folder, false, false);
 		if (OldExports.IsEmpty())

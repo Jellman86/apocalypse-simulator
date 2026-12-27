@@ -607,6 +607,33 @@ static void answers()
                 0.01 + 0.01 * std::abs(heights[static_cast<std::size_t>(j * 90 + i)]);
     truth("a map and single places agree", same);
 
+    // The crater's wave is narrower than a cell. It has to be an unbroken ring all the same, and the picture that is
+    // drawn from its times and heights has to be the same sea.
+    const Sea::Crest wave = sea.crest(720, 360);
+    std::vector<float> with, without;
+    sea.heights(3000, 720, 360, with);
+    sea.heights(3000, 720, 360, without, false);
+    double worst = 0, highest = 0;
+    for (std::size_t p = 0; p < with.size(); ++p)
+    {
+        const double turns = wave.seconds[p] < 0 ? 0 : (3000 - wave.seconds[p]) / wave.periodSeconds;
+        const double rise = turns > 0 && turns < 1 ? wave.metres[p] * std::sin(2 * kPi * turns) : 0;
+        worst = std::max(worst, std::abs(with[p] - without[p] - rise));
+        highest = std::max(highest, std::abs(rise));
+    }
+    truth("narrow wave: drawn as computed", highest > 1 && worst < 0.01 * highest);
+    double least = 1e9, most = 0;
+    for (int bearing = 80; bearing <= 130; bearing += 5) // the open Pacific
+    {
+        double top = 0;
+        for (double degrees = 2; degrees < 12; degrees += 0.01)
+            top = std::max(top, sea.heightAt(38.3 + degrees * std::cos(bearing * kPi / 180),
+                                             142.6 + degrees * std::sin(bearing * kPi / 180) / std::cos(0.62), 3000));
+        least = std::min(least, top), most = std::max(most, top);
+    }
+    std::printf("narrow wave: %.1f to %.1f m high around the ring\n", least, most);
+    truth("narrow wave: an unbroken ring", least > 0.6 * most);
+
     // An impact in the middle of a continent, stopped at once and read all the while.
     s.waterDepthM = 0;
     Sea stopped(s, 48, 68, relief, SeaSource::fromLaws(Simulation(s)));

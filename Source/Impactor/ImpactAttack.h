@@ -29,6 +29,7 @@ public:
 	void Set(const FPlan& Plan, double LatitudeDeg, double LongitudeDeg);
 
 	const impact::Strike& Strike() const { return *Current; }
+	std::shared_ptr<const impact::Strike> Shared() const { return Current; } // for work on other threads
 	uint32 Version() const { return Changes; } // grows with every change
 	int32 MainIndex() const { return Main; } // the one the scene is built around
 	const impact::Burst& Burst() const { return Current->bursts()[Main]; }
@@ -53,11 +54,14 @@ public:
 		TArray<FEdge> Edges;
 		impact::Toll Toll;
 		bool bPeople = false; // whether they have been counted
+		impact::Strike::Reach Whole; // what these were made from
 	};
-	// Null until it has been worked out once. While a slider moves it can be a moment behind.
+	// Null until it has been worked out for these places. While a slider moves it can be a moment behind.
 	const FReach* Reach() const { return Known.Get(); }
 	bool IsReachCurrent() const { return Known && KnownOf == Current && Known->bPeople; }
+	double GetProgress() const; // the share that is done of working it out
 	void Tick(); // collects what the other thread has done, and gives it more
+	void Stop() const; // it need not finish
 
 private:
 	FPlan Chosen;
@@ -71,5 +75,9 @@ private:
 
 	TSharedPtr<const FReach> Known;
 	std::shared_ptr<const impact::Strike> KnownOf, WorkingOn;
+	FVector2D Around = FVector2D(1000); // what the attack was laid around
+	uint32 Moves = 0, WorkingMoves = 0;	// grows when what is known belongs somewhere else
 	TFuture<TSharedPtr<const FReach>> Work;
+	std::shared_ptr<impact::Work> Task;		  // the work under way
+	bool bTwice = false, bFirst = false;	  // whether it is done without people first, and whether this is that
 };

@@ -40,6 +40,7 @@ public:
 	};
 	void Follow(const FCause& Cause);
 	bool IsRunning() const { return Sea != nullptr; }
+	std::shared_ptr<const impact::Sea> GetSea() const { return Sea; } // null while there are no waves
 	impact::SeaProgress Progress() const { return Sea ? Sea->progress() : impact::SeaProgress(); }
 
 	// What reaches the ports of the world and, last of all, one place of the user's own. Empty until known. Worked out
@@ -55,8 +56,9 @@ public:
 	bool IsPictureCurrent() const { return !Drawing.IsValid() && DrawnSeconds == WantedSeconds; }
 	virtual void BeginDestroy() override;
 
-private:
 	void Stop();
+
+private:
 	std::shared_ptr<impact::Sea> Sea;
 	FCause Now;
 	double Since = 0; // when that last changed
@@ -68,9 +70,17 @@ private:
 	FVector2D AskedHome = FVector2D(1e9);
 	double AskedSeconds = -1, AskedAt = 0; // how far the simulation was, and when
 
-	TFuture<TArray<FFloat16>> Drawing;
+	struct FPicture
+	{
+		TArray<FFloat16> Heights;
+		TArray<FVector2f> Crest; // when the wave from the crater comes and how high it is, if it has to be drawn by itself
+		double CrestSeconds = 0;
+	};
+	TFuture<FPicture> Drawing;
 	std::shared_ptr<impact::Sea> DrawingOf;
 	double DrawnSeconds = -1, WantedSeconds = -1, DrawnKnownTo = 0;
 	bool bShown = false, bHasPicture = false;
+	double CrestSeconds = 0; // how long that wave lasts; 0 if there is none
 	UPROPERTY() TObjectPtr<UTexture2D> Heights;
+	UPROPERTY() TObjectPtr<UTexture2D> Crests;
 };

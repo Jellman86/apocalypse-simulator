@@ -1,8 +1,9 @@
 #include "ImpactAttack.h"
 
 #include "ImpactMap.h"
+#include "ImpactText.h"
+#include "ImpactWork.h"
 
-#include "Async/Async.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 
@@ -28,16 +29,25 @@ FImpactAttack::FImpactAttack()
 FString FImpactAttack::Problem(const FPlan& Plan)
 {
 	if (Plan.Count < 1 || Plan.Count > MostWeapons)
-		return FString::Printf(TEXT("Between 1 and %d weapons."), MostWeapons);
+		return ImpactText::Say(TEXT("Between 1 and {0} bombs."), {MostWeapons});
 	if (Plan.SpacingM != 0 && !(Plan.SpacingM >= 100 && Plan.SpacingM <= 500000))
-		return TEXT("Between 100 m and 500 km apart.");
-	return UTF8_TO_TCHAR(impact::validate(Plan.Weapon).c_str());
+		return ImpactText::Say(TEXT("Between 100 m and 500 km apart."));
+	return ImpactText::Say(impact::validate(Plan.Weapon).c_str());
 }
 
 void FImpactAttack::Set(const FPlan& Plan, double LatitudeDeg, double LongitudeDeg)
 {
 	if (!Problem(Plan).IsEmpty() || Plan.War >= static_cast<int32>(Wars().size()))
 		return;
+	if (const FVector2D To(LatitudeDeg, LongitudeDeg); Plan.War != Chosen.War || (Plan.War < 0 && To != Around))
+	{
+		// Never the dead of one city under the name of another.
+		Known.Reset();
+		KnownOf.reset();
+		++Moves;
+		Around = To;
+	}
+	const bool bSameWar = Current && Plan.War >= 0 && Plan.War == Chosen.War; // seen from somewhere else
 	Chosen = Plan;
 	++Changes;
 	std::vector<impact::Burst> Bursts;
@@ -49,6 +59,8 @@ void FImpactAttack::Set(const FPlan& Plan, double LatitudeDeg, double LongitudeD
 		for (size_t i = 0; i < Bursts.size(); ++i)
 			if (const double Away = impact::bearingTo(LatitudeDeg, LongitudeDeg, Bursts[i].latitudeDeg, Bursts[i].longitudeDeg).distanceM; Away < Nearest)
 				Nearest = Away, Main = static_cast<int32>(i);
+		if (bSameWar)
+			return; // so the people need not be counted again
 	}
 	else
 	{
@@ -94,20 +106,38 @@ static TArray<TArray<FVector3f>> OnGlobe(const std::vector<impact::Line>& Lines)
 	return Out;
 }
 
+void FImpactAttack::Stop() const
+{
+	if (Task)
+		Task->stop = true;
+}
+
 void FImpactAttack::Tick()
 {
+	if (Work.IsValid() && WorkingMoves != Moves)
+		Stop();
 	if (Work.IsValid() && Work.IsReady())
 	{
-		Known = Work.Get();
-		KnownOf = WorkingOn;
+		TSharedPtr<const FReach> Found = Work.Get();
 		Work.Reset();
+		if (WorkingMoves == Moves)
+		{
+			Known = MoveTemp(Found);
+			KnownOf = WorkingOn;
+		}
 	}
-	const std::shared_ptr<const impact::People> People = FImpactPlaces::People();
+	std::shared_ptr<const impact::People> People = FImpactPlaces::People();
 	if (Work.IsValid() || (KnownOf == Current && (Known->bPeople || !People)))
 		return;
+	bFirst = People && !Known && Current->bursts().size() > 20;
+	bTwice = bFirst || (bTwice && Known && KnownOf == Current);
+	if (bFirst)
+		People.reset(); // counting takes seconds, so first what can be drawn
+	Task = std::make_shared<impact::Work>();
 	WorkingOn = Current;
-	Work = Async(EAsyncExecution::ThreadPool, [Strike = Current, People]() -> TSharedPtr<const FReach> {
-		const impact::Strike::Reach Found = Strike->reach(People.get());
+	WorkingMoves = Moves;
+	Work = FImpactWork::Start([Strike = Current, People, Mine = Task]() -> TSharedPtr<const FReach> {
+		impact::Strike::Reach Found = Strike->reach(People.get(), Mine.get());
 		const TSharedRef<FReach> Out = MakeShared<FReach>();
 		Out->bPeople = People != nullptr;
 		Out->Toll = Found.toll;
@@ -115,6 +145,14 @@ void FImpactAttack::Tick()
 			Out->Edges.Add({Ring.zone, OnGlobe(Ring.edge), Ring.people, FImpactShare{Ring.share, Ring.shareByDay, Ring.killed, Ring.killedByDay}});
 		for (const impact::StrikeFallout& F : Found.fallout)
 			Out->Edges.Add({{impact::ZoneKind::Fallout, F.name, F.doseGy == 5 ? "5 Gy" : F.doseGy == 1 ? "1 Gy" : "0.1 Gy", F.reachM, 0, F.main}, OnGlobe(F.edge), F.people, {}});
+		Out->Whole = MoveTemp(Found);
 		return Out;
 	});
+}
+
+double FImpactAttack::GetProgress() const
+{
+	constexpr double First = 0.25; // of both together
+	const double Share = Task && Work.IsValid() ? Task->done.load() : 0;
+	return !bTwice ? Share : bFirst ? First * Share : First + (1 - First) * Share;
 }

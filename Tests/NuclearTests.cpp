@@ -228,6 +228,7 @@ static void groundAndCloud()
     near("Bravo cloud top", bravo.cloudTopM, 114000 * kFt, 0.08);
     near("Bravo crater radius", bravo.craterRadiusM.high, 3000 * kFt, 0.55);
     near("Bravo crater depth", bravo.craterDepthM.high, 250 * kFt, 1.20);
+    truth("craters take a moment to open", bravo.craterSeconds > 1 && bravo.craterSeconds < 10);
     // [GD] Sec. 2.05 and 2.32: 1 Mt is 5700 ft across after 10 s and dark by 50 s.
     const Nuclear big(burst(1000, 6500 * kFt));
     near("1 Mt fireball at 10 s", big.frameAt(10).fireballRadiusM, 2850 * kFt, 0.001);

@@ -1,0 +1,219 @@
+// What happens at the observer's place, in order and in words. Worked out from the models, and kept until something it
+// depends on changes.
+#include "ImpactPanel.h"
+
+#include "ImpactCore/Simulation.h"
+#include "ImpactOcean.h"
+#include "ImpactScene.h"
+
+using namespace impact;
+using namespace ImpactText;
+
+// ---- Numbers from the air ------------------------------------------------------------------------------------
+
+const SImpactPanel::FPlanetNumbers& SImpactPanel::Planet(const std::shared_ptr<const Air>& Around) const
+{
+	if (Numbers.Of == Around)
+		return Numbers;
+	Numbers = FPlanetNumbers();
+	Numbers.Of = Around;
+	const auto Raise = [](FMost& Most, double Value, double Seconds, double Where = 0) {
+		if (Value > Most.Value)
+			Most = {Value, Seconds, Where};
+	};
+	constexpr int32 Steps = 600; // closer together at the start
+	for (int32 i = 0; i <= Steps; ++i)
+	{
+		const double Seconds = (Around->until() - 1e-3) * FMath::Square(static_cast<double>(i) / Steps);
+		if (const std::optional<World> W = Around->worldAt(Seconds))
+		{
+			Raise(Numbers.AirK, W->airK, Seconds);
+			Raise(Numbers.HottestK, W->hottestAirK, Seconds);
+			Raise(Numbers.WindMps, W->windMps, Seconds, W->windDistanceM);
+			Raise(Numbers.HeatWm2, W->groundFluxWm2, Seconds);
+		}
+	}
+	for (int32 i = 0; i < UE_ARRAY_COUNT(TableM); ++i)
+		Numbers.Far[i] = Around->outlookAt(TableM[i], UE_DOUBLE_HALF_PI);
+	return Numbers;
+}
+
+const Outlook& SImpactPanel::Here(const std::shared_ptr<const Air>& Around) const
+{
+	const double Bearing = Scene->ObserverBearing();
+	if (HereOf != Around || HereM != Scene->ObserverM || HereRad != Bearing)
+	{
+		HereOf = Around;
+		HereM = Scene->ObserverM;
+		HereRad = Bearing;
+		HereIs = Around->outlookAt(HereM, HereRad);
+	}
+	return HereIs;
+}
+
+const StrikeHere& SImpactPanel::HereAttacked() const
+{
+	const uint32 Now = Scene->Attack().Version();
+	const FVector2D Place = Scene->ObserverPlace();
+	if (Now != AttackedBy || !Place.Equals(AttackedAt, 1e-7))
+	{
+		AttackedBy = Now;
+		AttackedAt = Place;
+		Attacked = Scene->Attack().Strike().at(Place.X, Place.Y);
+	}
+	return Attacked;
+}
+
+bool SImpactPanel::IsHit(const Zone& Zone) const
+{
+	const FImpactAttack& A = Scene->Attack();
+	if (Zone.kind == ZoneKind::Fallout)
+	{
+		const double Level = FCStringAnsi::Atof(Zone.limit);
+		return HereAttacked().falloutGy(0, kPlumeSeconds) >= Level;
+	}
+	// The burst that is worst here is the nearest one, unless they are of different sizes.
+	const FVector2D Place = Scene->ObserverPlace();
+	for (size_t i = 0; i < A.Strike().bursts().size(); ++i)
+	{
+		const impact::Burst& B = A.Strike().bursts()[i];
+		const double Away = bearingTo(B.latitudeDeg, B.longitudeDeg, Place.X, Place.Y).distanceM;
+		if (Away > Zone.radiusM)
+			continue;
+		if (!A.War())
+			return true;
+		for (const impact::Zone& Same : zones(A.Strike().weapon(i), true))
+			if (Same.name == Zone.name && Same.radiusM >= Away)
+				return true;
+	}
+	return false;
+}
+
+// ---- The story -----------------------------------------------------------------------------------------------
+
+const TArray<SImpactPanel::FEvent>& SImpactPanel::Story() const
+{
+	if (StoryFrame == GFrameCounter)
+		return Events;
+	StoryFrame = GFrameCounter;
+	Events.Reset();
+	const auto Add = [this](FEvent E) { Events.Add(MoveTemp(E)); };
+	if (IsNuclear())
+		TellAttack(Add);
+	else
+	{
+		TellRock(Add);
+		TellSea(Add);
+	}
+	Events.StableSort([](const FEvent& A, const FEvent& B) { return A.Seconds < B.Seconds; });
+	return Events;
+}
+
+void SImpactPanel::TellRock(TFunctionRef<void(FEvent)> Add) const
+{
+	const Summary& S = Scene->Sim().summary();
+	const Effects E = Scene->Sim().effectsAt(Scene->ObserverM, Scene->ObserverBearing());
+	const auto Blast = [&Add](double Seconds, double Pa, double Mps, const FString& Damage) {
+		if (Pa >= kWindowBreakPa)
+			Add({Seconds, Say(TEXT("blast")), Say(TEXT("The blast hits")), Join(Damage, Say(TEXT("Wind of {0}, and {1} of extra air pressure"), {Wind(Mps), Pressure(Pa)}))});
+		else if (Pa > 1)
+			Add({Seconds, Say(TEXT("boom")), Say(TEXT("You hear a boom")), Say(TEXT("Too weak to break windows. {0} of extra air pressure"), {Pressure(Pa)})});
+	};
+	const auto Glow = [&Add](double Seconds, double FluxWm2) {
+		if (FluxWm2 < 100)
+			return;
+		const std::optional<double> Burn = secondsToBurn(FluxWm2);
+		const FString Worst = !Burn ? Say(TEXT("It feels no hotter than strong sunshine")) : *Burn < 1 ? Say(TEXT("Bare skin blisters in less than a second")) : Say(TEXT("Bare skin blisters in {0}"), {ImpactText::Seconds(*Burn)});
+		Add({Seconds, Say(TEXT("glowing sky")), Say(TEXT("The sky glows")), Join(Worst, Say(TEXT("Debris falling back into the atmosphere heats the air until the sky glows, sending {0} of heat to the ground"), {Heat(FluxWm2)}))});
+	};
+	const auto Hottest = [&Add](double Seconds, double WarmerK) {
+		if (WarmerK >= 0.5)
+			Add({Seconds, Say(TEXT("hottest air")), Say(TEXT("The air is at its hottest")), Say(TEXT("{0} warmer than before"), {Degrees(WarmerK, false)})});
+	};
+	const auto Depth = [](double M) {
+		Outlook Only;
+		Only.airK.value = kCalmAirK;
+		Only.rockKgM2 = M * 2700;
+		const std::optional<Reading> R = read(Layer::Debris, Only);
+		return R ? Say(R->meaning) : FString();
+	};
+
+	if (S.hasSeismic && E.effectiveMagnitude > 0 && !E.insideCrater && E.shakingIntensity >= 1.5)
+		Add({E.seismicArrivalSeconds, Say(TEXT("shaking")), Say(TEXT("The ground shakes")), Join(Say(E.shaking), Say(TEXT("Strength {0} on a scale of 1 to 12"), {FString::Printf(TEXT("%.0f"), E.shakingIntensity)}))});
+
+	if (Scene->IsFluid())
+	{
+		const std::shared_ptr<const Air> Around = Scene->GetAir();
+		if (!Around)
+			return;
+		const Outlook& O = Here(Around);
+		if (O.blastSeconds > 0)
+			Blast(O.blastSeconds, O.overpressurePa.value, O.windMps.value, Say(blastDamage(O.overpressurePa.value)));
+		Glow(O.groundFluxWm2.seconds, O.groundFluxWm2.value);
+		Hottest(O.airK.seconds, O.airK.value - kCalmAirK);
+		if (O.buriedSeconds > 0)
+			Add({O.buriedSeconds, Say(TEXT("flying rock")), Say(TEXT("The wall of rock gets here")), Say(TEXT("It was thrown out by the impact, and buries everything"))});
+		else if (O.rockKgM2 > 0.1)
+			Add({Around->until(), Say(TEXT("fallen rock")), Say(TEXT("Fallen rock after a day")), Say(TEXT("{0} of fallen rock. {1}"), {Rough(O.rockKgM2 / 2700), Depth(O.rockKgM2 / 2700)})});
+		return;
+	}
+	if (E.insideCrater)
+	{
+		Add({0, Say(TEXT("impact")), Say(TEXT("You are inside the crater")), Say(TEXT("Nothing here is left"))});
+		return;
+	}
+	if (S.fireballRadiusM > 0 && E.thermalExposureJm2.best > 1000)
+		Add({S.fireballPeakSeconds, Say(TEXT("flash")), Say(TEXT("A flash of heat")), Join(Say(E.thermalDamage), Say(TEXT("{0} of heat over {1}"), {ImpactText::Write(Layer::Flash, E.thermalExposureJm2.best), ImpactText::Seconds(S.irradiationSeconds)}))});
+	Blast(E.blastArrivalSeconds, E.overpressurePa, E.windMps, Say(E.blastDamage));
+	Glow(E.skyFluxSeconds, E.skyFluxWm2);
+	Hottest(E.airWarmestSeconds, E.airWarmingK);
+	if (E.ejectaThicknessM > 0.0001)
+		Add({E.ejectaArrivalSeconds, Say(TEXT("debris")), Say(TEXT("Debris rains down")), Say(TEXT("{0} deep by the end. {1}"), {Rough(E.ejectaThicknessM), Depth(E.ejectaThicknessM)})});
+}
+
+// The wave at the coast nearest to the observer, if they are near enough to care.
+void SImpactPanel::TellSea(TFunctionRef<void(FEvent)> Add) const
+{
+	const SeaAt* At = Scene->GetOcean()->Home();
+	if (!At || At->arrivalSeconds < 0 || At->peakM.best < 0.05 || At->coastKm > FMath::Max(50.0, 1.5 * At->inlandKm))
+		return;
+	const bool bAtSea = At->coastKm <= 0;
+	Add({At->arrivalSeconds, Say(TEXT("tsunami")), Say(TEXT("The tsunami arrives")), bAtSea ? Say(TEXT("The first wave gets here")) : Say(TEXT("The first wave reaches the nearest coast, {0} from you"), {Metres(1000 * At->coastKm)})});
+	const FString Height = At->peakM.high > 1.05 * At->peakM.low ? Between(At->peakM, Rough) : Rough(At->peakM.best);
+	FString Detail;
+	if (bAtSea)
+		Detail = Say(TEXT("{0} above the normal level of the sea"), {Height});
+	else
+	{
+		Detail = Say(TEXT("{0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland."), {Height, Rough(At->shoreM.best), Rough(1000 * At->inlandKm)});
+		Detail = Then(Detail, At->floodM > 0.1 ? Say(TEXT("Water {0} deep covers the land here"), {Rough(At->floodM)})
+				  : At->place.heightM > At->shoreM.best ? Say(TEXT("Your ground is higher than the wave")) : At->coastKm > At->inlandKm ? Say(TEXT("You are further inland than that")) : Say(TEXT("It could reach you")));
+	}
+	Add({FMath::Max(At->peakSeconds, At->arrivalSeconds + 1), Say(TEXT("highest wave")), Say(TEXT("The highest wave")), Detail});
+}
+
+void SImpactPanel::TellAttack(TFunctionRef<void(FEvent)> Add) const
+{
+	const StrikeHere& H = HereAttacked();
+	const std::vector<impact::Burst>& Bursts = Scene->Attack().Strike().bursts();
+	const auto From = [&](int32 Index, double Away) {
+		if (Bursts.size() < 2)
+			return FString();
+		const FString Place = UTF8_TO_TCHAR(Bursts[Index].place.c_str());
+		return Place.IsEmpty() ? Say(TEXT("From the bomb {0} away"), {Metres(Away)}) : Say(TEXT("From the bomb on {0}, {1} away"), {Place, Metres(Away)});
+	};
+	if (H.heatFrom >= 0 && H.heat.exposureJm2 > 1000)
+		Add({H.heatSeconds, Say(TEXT("flash")), Say(TEXT("A flash of heat")),
+			Join(Join(H.heat.burn == NuclearBurn::None ? Say(TEXT("Bare skin feels warm")) : Say(TEXT("{0} on bare skin outdoors"), {Say(toString(H.heat.burn))}), Say(TEXT("{0} of heat within {1}"), {ImpactText::Write(Layer::Flash, H.heat.exposureJm2), ImpactText::Seconds(H.heat.seconds)})), From(H.heatFrom, H.heatDistanceM))});
+	if (H.promptGy.best > 0.01)
+		Add({H.heatSeconds + 1, Say(TEXT("radiation")), Say(TEXT("Radiation from the fireball")), Join(Say(radiationEffect(H.promptGy.best)), Say(TEXT("{0} outdoors in the first minute"), {Dose(H.promptGy.best)}))});
+	if (H.blastFrom >= 0 && H.blast.overpressurePa > 1)
+	{
+		const bool bHarm = H.blast.overpressurePa >= kWindowBreakPa;
+		Add({H.blastSeconds, bHarm ? Say(TEXT("blast")) : Say(TEXT("boom")), bHarm ? Say(TEXT("The blast hits")) : Say(TEXT("You hear a boom")),
+			Join(bHarm ? Join(Say(H.blast.damage), Say(TEXT("Wind of {0}, and {1} of extra air pressure"), {Wind(H.blast.windMps), Pressure(H.blast.overpressurePa)})) : Say(TEXT("Too weak to break windows. {0} of extra air pressure"), {Pressure(H.blast.overpressurePa)}), From(H.blastFrom, H.blastDistanceM))});
+	}
+	if (const double Day = H.falloutGy(0, H.falloutSeconds + 86400); !H.fallout.empty() && Day > 0.001)
+		Add({H.falloutSeconds, Say(TEXT("fallout")), Say(TEXT("Fallout comes down")),
+			Join(Say(radiationEffect(Day)), Say(TEXT("{0} if you stay outdoors for the next day, {1} in a basement"), {Dose(Day), Dose(H.falloutGy(0, H.falloutSeconds + 86400, 10))}))});
+}

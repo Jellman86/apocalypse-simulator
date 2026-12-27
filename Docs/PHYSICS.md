@@ -1,6 +1,11 @@
 # Physics model
 
-The model approximates how an asteroid interacts with the atmosphere and the crust. It uses published scaling laws, not a fluid or rock simulation, so a full solve takes about 20 microseconds and can follow a slider.
+The model approximates how an asteroid interacts with the atmosphere and the crust. It starts from published scaling laws. They take about 20 microseconds, so they can follow a slider.
+
+Two things are then simulated in the background and replace the formulas when they are ready:
+
+- the [air blast](#the-air-blast) of an asteroid that bursts in the air
+- the [hot sky](#debris-heats-the-sky) after a large impact, when the debris falls back
 
 Asteroids of 30 km or more can also be simulated as a fluid. [FLUID.md](FLUID.md) covers that model.
 
@@ -27,7 +32,8 @@ It is for education and exploration. Do not use it for emergency planning.
 | Fireball | Radius, duration and heat at a distance, hidden progressively by Earth's curvature |
 | Shaking | Seismic magnitude and its decay with distance |
 | Ejecta | Thickness, fragment size and ballistic arrival time |
-| Air blast | An oval that depends on the height, energy, size, density and angle, wider to the sides than along the path |
+| Air blast | Bursts in the air: a simulation in three dimensions. Everything else, and until that is ready: an oval that depends on the height, energy, size, density and angle |
+| Hot sky | Falling debris warms the air and glows, from 200 Mt at the ground upwards |
 
 For one place these become things you can picture:
 
@@ -47,7 +53,30 @@ Crater size, heat and magnitude carry a low, best and high value. The spread com
 
 ## The air blast
 
-An asteroid does not go off at one point. It gives its energy to the air along a slanting path, so the blast on the ground is an oval, and for bursts at the right height the area of fallen trees is pinched in the middle like a butterfly. Glazachev et al. ran many simulations of the air and fitted a formula to them. We use it for every asteroid:
+An asteroid does not go off at one point. It gives its energy to the air along a slanting path. So the blast on the ground is not a circle, and for some bursts the area of fallen trees has the shape of a butterfly, as at Tunguska.
+
+### Bursts in the air are simulated
+
+`Blast.cpp` puts the energy into a box of still air and lets the shock spread, reach the ground and bounce off it. Nobody tells it what shape the damage should have. The butterfly comes out by itself.
+
+1. **The way in.** The entry model says how much speed the asteroid loses in every 100 m of height. That much energy and push goes into the air there, at the moment it flies past. 17% leaves as light, as measured at Chelyabinsk ([Brown et al. 2013](https://doi.org/10.1038/nature12741)).
+2. **The air.** `Shock.cpp` solves the Euler equations for a gas under gravity in three dimensions, with the density and pressure of the US Standard Atmosphere of 1976. Only parts that something has reached are worked on. The two sides of the path are the same, so only one is simulated.
+3. **The ground.** Each cell on the ground records the pressure. A grid blunts the sharp front of a shock, so the peak is worked out from the push it gave and how long it lasted, with the shape of blast waves in Kinney & Graham (1985).
+4. **Further out** than about 2.5 times the size of the explosion, the wave dies down as weak shocks do (Landau 1945).
+
+A rough run comes first, then a finer one that takes from a few seconds to a few minutes. `Tests/BlastTests.cpp` compares the solver with Brode's explosion of 1955 (within 12%) and checks that the energy is kept, that still air stays still, and that a burst from straight above makes a circle.
+
+What limits it:
+
+- **The ground is flat** and the forest or town on it does nothing to the wave.
+- **Size of the cells.** Near the middle the peak still rises with finer cells. For Tunguska, cells of half the size change the area of felled forest by 5% and the reach of broken windows by 18%.
+- **Asteroids that reach the ground** still use the formula below, because their blast also comes from the crater.
+
+`./out/impactor --preset tunguska --simulate` prints the numbers. `./out/blast_probe` compares simulation and formula and draws a picture.
+
+### The formula
+
+Glazachev et al. ran many simulations of the air and fitted a formula to them. We use it for asteroids that reach the ground, and for the others until the simulation is ready:
 
 - **Height** from which the blast seems to come: Eq. 1.
 - **Strength**, and how it fades with distance: Eq. 6.
@@ -67,7 +96,19 @@ An asteroid does not go off at one point. It gives its energy to the air along a
 - The paper covers comets and stones of 20 m to 3 km coming in at 15 degrees or more. Outside that, the shape is kept as it was at the edge.
 - It has no iron. For anything that reaches the ground, what is left of its energy makes a blast of its own there. At each place the stronger of the two counts.
 
-**This is a formula, not a simulation.** It knows from other people's simulations that the blast is an oval. It does not work the shape out from the path.
+## Debris heats the sky
+
+After a large impact, rock thrown out of the crater falls back into the atmosphere all over the world. It glows on the way down, heats the ground below and warms the air. For asteroids too small for the fluid simulation, `Reentry.cpp` works this out:
+
+- **How much falls where:** the debris blanket of the 2005 paper (Eq. 47), wrapped around the globe.
+- **How fast, and when:** orbits launched at 45 degrees, like the paper's (Eqs. 49-52), in a form that also holds beyond a quarter of the way round the world. The debris for one place is spread over half to one and a half times its flight time. That spread is our assumption.
+- **What it does to the sky and the air:** the same model of the atmosphere that the [fluid simulation](FLUID.md) uses.
+
+The paper stops debris below 200 Mt at the ground, because the atmosphere holds it in. So does this. Nothing smaller than about 1 km warms the whole world noticeably: a 1.5 km stone raises the average by 0.01 °C, and one like Chicxulub's by 2.6 °C.
+
+**On the far side of the Earth** it is less reliable. Everything here is the same in all directions around the impact, so debris and waves from all sides meet at one point opposite it, and the last 1,000 km or so before that point come out too hot. The turning Earth would spread them out.
+
+**What "air temperature" leaves out:** the direct heat of the blast and the fireball near the crater, fires, and everything after the first day. Dust and soot then block the sun for years, and it becomes much colder.
 
 ## Validation
 
@@ -79,7 +120,7 @@ An asteroid does not go off at one point. It gives its energy to the air along a
 | Ries | 23.8 km wide | 23.7 km (Table 6) |
 | Chicxulub | 186 km wide | 186 km (Table 6) |
 | Chelyabinsk burst height | 30.8 km | about 30 km observed |
-| Chelyabinsk pressure | 2.8 kPa directly below, 1.6 kPa in the city, 40 km to the side | 3.2 ± 0.6 kPa inferred in the city |
+| Chelyabinsk pressure | 2.4 kPa in the city, 40 km to the side | 3.2 ± 0.6 kPa inferred in the city |
 
 Known mismatch with the paper's own table: for the thickness of ejecta, Eq. 47 as printed gives about 15% less.
 
@@ -87,11 +128,11 @@ Known mismatch with the paper's own table: for the thickness of ejecta, Eq. 47 a
 
 - Heat and ground shaking from airbursts
 - Ablation, so bodies under about 10 m are unreliable
-- The blast of the flight itself, except through the formula above
+- The blast of the flight itself, for asteroids that reach the ground, except through the formula above
 - Separate craters from separate fragments
 - Rock strength, so craters under a few hundred metres are unreliable
 - Climate effects, injuries, terrain and weather. [DEATHS.md](DEATHS.md) covers how many people are killed
-- Air resistance on debris, and heating when debris falls back into the atmosphere (the fluid simulation covers the heating)
+- Air resistance on debris
 
 Quantities the model does not cover are blank or `null` in exports, never zero.
 
@@ -105,7 +146,7 @@ Every ring is the distance at which the numbers above fall below a published lim
 |---|---|---|
 | Blast | 42.6, 26.8 and 6.9 kPa, and 0.7 kPa for the first broken windows | Table 4 of the 2005 paper; Gi et al. (2018) |
 | Heat, formulas | Clothing catches fire at 1 MJ/m², third-degree burns 0.42, second 0.25, first 0.13. These are for 1 Mt and grow with the sixth root of the energy (Eq. 39) | Table 1 of the 2005 paper |
-| Heat, simulation | 12, 5 and 2 kW/m², at which bare skin blisters within 11 seconds, 40 seconds and 3 minutes | See [FLUID.md](FLUID.md) |
+| Heat from the sky | 12, 5 and 2 kW/m², at which bare skin blisters within 11 seconds, 40 seconds and 3 minutes | See [FLUID.md](FLUID.md) |
 | Shaking | Mercalli intensity 8, 6 and 4 | Table 3 of the 2005 paper |
 | Debris | 1 m, 10 cm and 1 cm deep | Our choice |
 

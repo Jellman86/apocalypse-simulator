@@ -1,16 +1,17 @@
 #include "ImpactMarkers.h"
 
+#include "ImpactCloud.h"
 #include "ImpactFluid.h"
 #include "ImpactMap.h"
 #include "ImpactMode.h"
+#include "ImpactOverlay.h"
 #include "ImpactScene.h"
-#include "ImpactText.h"
+#include "ImpactWidgets.h"
 
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
-#include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Rendering/DrawElements.h"
 #include "SceneView.h"
@@ -31,7 +32,8 @@ struct SPlaceMarkers::FCanvas
 	FSlateWindowElementList& Out;
 	mutable int32 Layer;
 	const SPlaceMarkers& Widget;
-	FVector2D Size, Scale; // of the widget, and of one pixel in it
+	FVector2D Scale; // size of one pixel in the widget
+	FBox2D Area;	 // the part of the widget that the picture takes up
 	FMatrix ToScreen;
 	FIntRect View;
 	FVector Eye; // from Earth's centre
@@ -62,39 +64,48 @@ struct SPlaceMarkers::FCanvas
 		Line(Points, Colour);
 		Taken.Add(FBox2D(At - Radius - 2, At + Radius + 2));
 	}
-	// Measured at the size it is drawn, because small text does not scale evenly.
-	FVector2D Measure(const FString& Text, const FSlateFontInfo& Font) const
+	FVector2D Measure(const FString& Text, const FSlateFontInfo& Used) const { return ImpactUi::Measure(Text, Used, Geometry.Scale); }
+	void Box(const FBox2D& Where, const FLinearColor& Colour, int32 Up = 0, const FSlateBrush* Brush = nullptr) const
 	{
-		return FVector2D(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text, Font, Geometry.Scale)) / Geometry.Scale;
+		FSlateDrawElement::MakeBox(Out, Layer + Up, Geometry.ToPaintGeometry(Where.GetSize(), FSlateLayoutTransform(Where.Min)), Brush ? Brush : &ImpactUi::FLook::Get().White, ESlateDrawEffect::None, Colour);
 	}
-	void Label(const FVector2D& At, const FString& Text, bool bBelow) const
+	void Dot(const FVector2D& At, double Across, const FLinearColor& Colour, const FSlateBrush* Brush) const { Box(FBox2D(At - Across / 2, At + Across / 2), Colour, 0, Brush); }
+	// White on a dark edge, so that it can be read over anything.
+	void Write(const FVector2D& Corner, const FString& Text, FSlateFontInfo Used, const FLinearColor& Colour = Ink, int32 Up = 1, bool bEdge = true) const
 	{
-		const FVector2D Box = Measure(Text, Font(10, true)) + FVector2D(14, 8);
-		FVector2D Corner = At + (bBelow ? FVector2D(-Box.X / 2, 16) : FVector2D(22, -Box.Y / 2));
-		if (Corner.X + Box.X > Size.X)
-			Corner.X = At.X - 22 - Box.X;
-		Corner.Y = FMath::Clamp(Corner.Y, 0.0, Size.Y - Box.Y);
-		// Under the labels and rings already there.
-		for (bool bFree = false; !bFree;)
-		{
-			bFree = true;
-			for (const FBox2D& Other : Taken)
-				if (Corner.X < Other.Max.X && Corner.X + Box.X > Other.Min.X && Corner.Y < Other.Max.Y && Corner.Y + Box.Y > Other.Min.Y)
-					Corner.Y = Other.Max.Y + 3, bFree = false;
-		}
-		Taken.Add(FBox2D(Corner, Corner + Box));
-		FSlateDrawElement::MakeBox(Out, Layer + 2, Geometry.ToPaintGeometry(Box, FSlateLayoutTransform(Corner)), &Widget.LabelBrush, ESlateDrawEffect::None, Widget.LabelBrush.GetTint(FWidgetStyle()));
-		FSlateDrawElement::MakeText(Out, Layer + 3, Geometry.ToPaintGeometry(Box, FSlateLayoutTransform(Corner + FVector2D(7, 4))), Text, Font(10, true), ESlateDrawEffect::None, Ink);
+		if (bEdge)
+			Used.OutlineSettings = FFontOutlineSettings(1, FLinearColor(0, 0, 0, 0.75f));
+		FSlateDrawElement::MakeText(Out, Layer + Up, Geometry.ToPaintGeometry(Measure(Text, Used), FSlateLayoutTransform(Corner)), Text, Used, ESlateDrawEffect::None, Colour);
+	}
+	bool IsFree(const FBox2D& Wanted) const
+	{
+		return !Taken.ContainsByPredicate([&Wanted](const FBox2D& Other) { return Other.Intersect(Wanted); });
+	}
+	// The name of something at a point: to the right of it, to the left, above, below, or a little further off.
+	void Label(const FVector2D& At, const FString& Text, double Gap = 13) const
+	{
+		const FSlateFontInfo Used = Font(15, true);
+		const FVector2D Words = Measure(Text, Used);
+		const auto Try = [&](const FVector2D& Corner) {
+			const FBox2D Where(Corner - FVector2D(4, 1), Corner + Words + FVector2D(4, 1));
+			if (!Area.IsInside(Where) || !IsFree(Where))
+				return false;
+			Taken.Add(Where);
+			Write(Corner, Text, Used);
+			return true;
+		};
+		if (Try(At + FVector2D(Gap, -Words.Y / 2)) || Try(At + FVector2D(-Gap - Words.X, -Words.Y / 2)))
+			return;
+		const double X = FMath::Clamp(At.X - Words.X / 2, Area.Min.X + 6, FMath::Max(Area.Min.X + 6, Area.Max.X - Words.X - 6));
+		for (int32 i = 0; i < 6; ++i)
+			if (Try(FVector2D(X, At.Y - Gap - Words.Y - i * (Words.Y + 2))) || Try(FVector2D(X, At.Y + Gap + i * (Words.Y + 2))))
+				return;
 	}
 };
 
 void SPlaceMarkers::Construct(const FArguments& Args)
 {
 	Scene = Args._Scene;
-	ShowGroundZero = Args._ShowGroundZero;
-	ShowObserver = Args._ShowObserver;
-	LabelBrush = FSlateRoundedBoxBrush(FLinearColor(0.012f, 0.016f, 0.024f, 0.86f), 4.0f);
-	TagBrush = FSlateRoundedBoxBrush(FLinearColor(0.38f, 0.018f, 0.012f, 0.95f), 3.0f);
 	FlashBrush = FSlateRoundedBoxBrush(FLinearColor::White, 14.0f);
 	DotBrush = FSlateRoundedBoxBrush(FLinearColor::White, 2.5f, FLinearColor(0, 0, 0, 0.7f), 1.0f);
 	Above = Args._Above;
@@ -117,22 +128,29 @@ int32 SPlaceMarkers::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 	FVector Eye;
 	FRotator Look;
 	Player->GetPlayerViewPoint(Eye, Look);
-	const FVector2D Size = Geometry.GetLocalSize();
-	const FCanvas Canvas{*Source, *Player, *Rig, Geometry, Out, Layer + 3, *this, Size, Size / FVector2D(Width, Height), Lens.ComputeViewProjectionMatrix(), Lens.GetConstrainedViewRect(), Eye / 100 - Centre, {}};
-	const bool bRings = Source->bShowRings && (Rig->IsMap() || Rig->IsPlanet());
+	const FVector2D Scale = Geometry.GetLocalSize() / FVector2D(Width, Height);
+	const FIntRect View = Lens.GetConstrainedViewRect();
+	const FCanvas Canvas{*Source, *Player, *Rig, Geometry, Out, Layer + 3, *this, Scale, FBox2D(FVector2D(View.Min) * Scale, FVector2D(View.Max) * Scale), Lens.ComputeViewProjectionMatrix(), View, Eye / 100 - Centre, {}};
+	Canvas.Taken = Cards(Geometry);
+	const bool bGlobe = !Source->bNothingYet && (Rig->IsMap() || Rig->IsPlanet()), bRings = Source->bShowRings && bGlobe && !Source->IsOverlayOn();
 	if (bRings)
 		DrawRings(Canvas);
-	if (Source->IsNuclear() && (Rig->IsMap() || Rig->IsPlanet()))
+	if (Source->IsNuclear() && bGlobe)
 		DrawBombs(Canvas);
-	if (ShowGroundZero.Get(false))
+	const bool bFalling = !Source->bNothingYet && !Source->IsNuclear() && !Rig->IsAtHome() && (Source->GetSetup() != AImpactScene::ESetup::None || Source->GetTime() < 0);
+	if (bGlobe)
 		DrawGroundZero(Canvas);
-	if (ShowObserver.Get(false) || Rig->IsAtHome())
+	if (bGlobe || Rig->IsAtHome())
 		DrawObserver(Canvas);
-	if (!Source->IsNuclear() && (Source->GetSetup() == AImpactScene::ESetup::Path || (Source->GetSetup() == AImpactScene::ESetup::None && Source->GetTime() < 0 && !Rig->IsAtHome())))
+	if (bFalling)
 		DrawWayIn(Canvas);
-	DrawCursor(Canvas);
+	if (!bGlobe && Source->HasCloud() && Source->bShowMushroom)
+		DrawFog(Canvas);
+	if (Source->IsOverlayOn())
+		DrawStops(Canvas);
 	if (bRings)
 		DrawRingNames(Canvas);
+	DrawPointer(Canvas);
 	const int32 Top = Canvas.Layer;
 	Canvas.Layer = Layer; // underneath, and out of the way of the rest
 	if (Source->bShowPlaces && !Rig->IsAtHome())
@@ -191,7 +209,7 @@ static void ForEachEdge(const AImpactScene& Scene, TFunctionRef<void(const impac
 
 void SPlaceMarkers::DrawRings(const FCanvas& Canvas) const
 {
-	const FBox2D Screen(FVector2D::ZeroVector, Canvas.Size);
+	const FBox2D& Screen = Canvas.Area;
 	ForEachEdge(Canvas.Scene, [&](const impact::Zone& Zone, TConstArrayView<TArray<FVector3f>> Lines) {
 		TArray<FVector2D> Points;
 		const auto Finish = [&] {
@@ -228,7 +246,7 @@ void SPlaceMarkers::DrawBombs(const FCanvas& Canvas) const
 	const AImpactScene& S = Canvas.Scene;
 	const std::vector<impact::Burst>& Bursts = S.Attack().Strike().bursts();
 	const bool bMany = Bursts.size() > 1;
-	const FBox2D Screen(FVector2D(-20, -20), Canvas.Size + 20);
+	const FBox2D Screen = Canvas.Area.ExpandBy(20);
 	const bool bRunning = S.GetSetup() == AImpactScene::ESetup::None;
 	for (int32 i = 0; bMany && i < static_cast<int32>(Bursts.size()); ++i)
 	{
@@ -237,9 +255,8 @@ void SPlaceMarkers::DrawBombs(const FCanvas& Canvas) const
 			continue;
 		// A flash that takes about two seconds to fade, however fast time is running.
 		const double Since = S.GetTime() - Bursts[i].seconds, Flash = bRunning && Since >= 0 ? FMath::Exp(-Since / FMath::Max(1.0, S.Rate)) : 0;
-		const FVector2D Dot(FVector2D(5) + 22 * Flash);
-		const FLinearColor Colour = !bRunning || Since >= 0 ? FMath::Lerp(Accent, FLinearColor(1, 0.97f, 0.85f), static_cast<float>(Flash)) : FLinearColor(0.75f, 0.75f, 0.75f, 0.8f);
-		FSlateDrawElement::MakeBox(Canvas.Out, Canvas.Layer, Canvas.Geometry.ToPaintGeometry(Dot, FSlateLayoutTransform(At - Dot / 2)), Flash > 0.05 ? &FlashBrush : &DotBrush, ESlateDrawEffect::None, Colour);
+		const FLinearColor Colour = bRunning && Since < 0 ? FLinearColor(0.6f, 0.6f, 0.6f, 0.8f) : FLinearColor(1, 0.97f, 0.9f);
+		Canvas.Dot(At, 5 + 22 * Flash, Colour, Flash > 0.05 ? &FlashBrush : &DotBrush);
 	}
 	Canvas.Layer += 1;
 }
@@ -252,55 +269,59 @@ void SPlaceMarkers::DrawRingNames(const FCanvas& Canvas) const
 	FVector2D Middle;
 	if (!Canvas.Project(FVector(0, 0, R), Middle))
 		return;
-	TArray<FBox2D> Full = Canvas.Taken;
-	Full.Append(Cards(Canvas.Geometry));
-	const FBox2D Screen(FVector2D(4, 4), Canvas.Size - 4);
-	const FSlateFontInfo Used = Font(9);
+	const FBox2D Screen = Canvas.Area.ExpandBy(-4);
+	const FSlateFontInfo Used = Font(14), Loud = Font(13, true);
 	struct FSpot
 	{
 		FVector2D At;
-		double Off; // how badly it suits, from straight up in turns
+		double Off; // how badly it suits: the angle from straight up, or from straight down
 	};
-	const FSlateFontInfo Small = Font(8, true);
+	int32 Named = 0; // the names take turns above and below, so that they do not hide everything on one side
 	const auto Name = [&](TConstArrayView<TArray<FVector3f>> Lines, const FString& Text, const FLinearColor& Colour, const FString& Tag = FString()) {
+		const double Up = Named % 2 ? 1 : -1;
 		TArray<FSpot> Spots;
-		double Widest = 0;
+		double Widest = 0; // of any one of the lines
 		int32 All = 0;
 		for (const TArray<FVector3f>& Line : Lines)
 			All += Line.Num();
 		const int32 Step = FMath::Max(1, All / 300);
 		int32 Count = 0;
 		for (const TArray<FVector3f>& Line : Lines)
+		{
+			FBox2D Covers(ForceInit);
 			for (const FVector3f& Point : Line)
 			{
 				FVector2D At;
 				if (Count++ % Step != 0 || !Canvas.OnGround(FVector(Point), At))
 					continue;
 				const FVector2D Way = At - Middle;
-				Widest = FMath::Max(Widest, Way.Size());
-				Spots.Add({At, FMath::Abs(FMath::Atan2(Way.X, -Way.Y))});
+				Covers += At;
+				Spots.Add({At, FMath::Abs(FMath::Atan2(Way.X, Up * Way.Y))});
 			}
-		if (Widest < 12)
+			if (Covers.bIsValid)
+				Widest = FMath::Max(Widest, Covers.GetSize().GetMax());
+		}
+		if (Widest < 18)
 			return; // too small to see
 		Spots.Sort([](const FSpot& A, const FSpot& B) { return A.Off < B.Off; });
-		const FVector2D Words = Canvas.Measure(Text, Used), Said = Tag.IsEmpty() ? FVector2D::ZeroVector : Canvas.Measure(Tag, Small) + FVector2D(10, 0);
-		const FVector2D Size = Words + FVector2D(20 + (Tag.IsEmpty() ? 0 : Said.X + 4), 6);
+		// A dark strip with the ring's colour at one end and, in red, who dies inside it at the other.
+		const FVector2D Words = Canvas.Measure(Text, Used), Said = Tag.IsEmpty() ? FVector2D::ZeroVector : Canvas.Measure(Tag, Loud) + FVector2D(12, 0);
+		const FVector2D Size(4 + 7 + Words.X + 7 + Said.X, Words.Y + 6);
 		for (const FSpot& Spot : Spots)
 		{
 			const FBox2D Box(Spot.At - Size / 2, Spot.At + Size / 2);
-			if (!Screen.IsInside(Box) || Full.ContainsByPredicate([&Box](const FBox2D& Other) { return Other.Intersect(Box); }))
+			if (!Screen.IsInside(Box) || !Canvas.IsFree(Box.ExpandBy(1)))
 				continue;
-			Full.Add(Box);
+			++Named;
 			Canvas.Taken.Add(Box);
-			FSlateDrawElement::MakeBox(Canvas.Out, Canvas.Layer, Canvas.Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(Box.Min)), &LabelBrush, ESlateDrawEffect::None, LabelBrush.GetTint(FWidgetStyle()));
-			const FVector2D Dot(8, 8);
-			FSlateDrawElement::MakeBox(Canvas.Out, Canvas.Layer + 1, Canvas.Geometry.ToPaintGeometry(Dot, FSlateLayoutTransform(FVector2D(Box.Min.X + 5, Spot.At.Y - Dot.Y / 2))), &DotBrush, ESlateDrawEffect::None, Colour);
-			FSlateDrawElement::MakeText(Canvas.Out, Canvas.Layer + 1, Canvas.Geometry.ToPaintGeometry(Words, FSlateLayoutTransform(Box.Min + FVector2D(16, 3))), Text, Used, ESlateDrawEffect::None, Ink);
+			Canvas.Box(Box, Dark.CopyWithNewOpacity(0.92f));
+			Canvas.Box(FBox2D(Box.Min, FVector2D(Box.Min.X + 4, Box.Max.Y)), Colour, 1);
+			Canvas.Write(Box.Min + FVector2D(11, 3), Text, Used, Ink, 1, false);
 			if (!Tag.IsEmpty())
 			{
-				const FVector2D Chip(Said.X, Size.Y - 4), Corner(Box.Max.X - Said.X - 2, Box.Min.Y + 2);
-				FSlateDrawElement::MakeBox(Canvas.Out, Canvas.Layer + 1, Canvas.Geometry.ToPaintGeometry(Chip, FSlateLayoutTransform(Corner)), &TagBrush, ESlateDrawEffect::None, TagBrush.GetTint(FWidgetStyle()));
-				FSlateDrawElement::MakeText(Canvas.Out, Canvas.Layer + 2, Canvas.Geometry.ToPaintGeometry(Chip, FSlateLayoutTransform(Corner + FVector2D(5, (Chip.Y - Said.Y) / 2))), Tag, Small, ESlateDrawEffect::None, FLinearColor::White);
+				const FBox2D End(FVector2D(Box.Max.X - Said.X, Box.Min.Y), Box.Max);
+				Canvas.Box(End, Hex(0xa8221c), 1);
+				Canvas.Write(End.Min + FVector2D(6, 3 + (Words.Y - Said.Y) / 2), Tag, Loud, FLinearColor::White, 2, false);
 			}
 			break;
 		}
@@ -310,20 +331,75 @@ void SPlaceMarkers::DrawRingNames(const FCanvas& Canvas) const
 	ForEachEdge(S, [&](const impact::Zone& Zone, TConstArrayView<TArray<FVector3f>> Lines) {
 		const TOptional<FImpactShare> Killed = S.KilledIn(static_cast<int32>(&Zone - S.Zones().data()));
 		const FString Share = Killed ? Killed->Text() : FString();
-		Name(Lines, FString(UTF8_TO_TCHAR(Zone.name)) + (bFar ? TEXT("  ") + S.ReachOf(Zone) : FString()), RingColour(Zone.kind), Share.IsEmpty() ? FString() : Share + TEXT("  die"));
+		Name(Lines, List(Say(Zone.name), bFar ? S.ReachOf(Zone) : FString()), RingColour(Zone.kind), Share.IsEmpty() ? FString() : Say(TEXT("{0} die"), {Share}));
 	});
 	if (Canvas.Rig.IsMap() && S.GetSetup() == AImpactScene::ESetup::None && S.GetTime() > 0)
 	{
-		const auto Moving = [&](double RadiusM, const TCHAR* Text) {
+		const auto Moving = [&](double RadiusM, const FString& Text) {
 			TArray<FVector3f> Circle;
 			for (int32 k = 0; k < 72; ++k)
 				Circle.Add(FVector3f(Around(RadiusM, UE_DOUBLE_TWO_PI * k / 72)));
 			Name(MakeArrayView(&Circle, 1), Text, Ink);
 		};
 		if (S.bShowBlast && S.BlastNowM() > 0)
-			Moving(S.BlastNowM(), TEXT("Air blast now"));
+			Moving(S.BlastNowM(), Say(TEXT("The blast is here now")));
 		if (S.HasShaking() && S.ShakingNowM() < 3.1 * R)
-			Moving(S.ShakingNowM(), TEXT("Shaking now"));
+			Moving(S.ShakingNowM(), Say(TEXT("The shaking is here now")));
+	}
+	Canvas.Layer += 3;
+}
+
+// The numbers of a coloured map, where its lines cross the way up the screen from ground zero.
+void SPlaceMarkers::DrawStops(const FCanvas& Canvas) const
+{
+	const AImpactScene& S = Canvas.Scene;
+	const UImpactOverlay& Over = *S.GetOverlay();
+	const impact::Layer Of = *Over.Chosen;
+	const std::vector<double>& Stops = impact::scale(Of, S.IsFluid()).stops;
+	FVector2D From;
+	if (!Over.IsReady() || !Canvas.OnGround(FVector::UpVector, From))
+		return;
+	const FSlateFontInfo Used = Font(14, true);
+	// Straight up first. A little to either side if there is little to see that way, as over land for a tsunami.
+	for (const double Turn : {0.0, 40.0, -40.0, 80.0, -80.0, 140.0, -140.0, 180.0})
+	{
+		const FVector2D Way = FVector2D(0, -1).GetRotated(Turn);
+		TOptional<double> Last;
+		int32 Written = 0;
+		uint32 Named = 0; // once is enough where the same value comes back further out
+		for (double Along = 10; Along < 3000; Along += 3)
+		{
+			const FVector2D At = From + Way * Along;
+			double Latitude, Longitude;
+			if (!Canvas.Area.IsInside(At) || !Canvas.Player.PlaceAt(At / Canvas.Scale, Latitude, Longitude))
+				break;
+			const double Place = Over.PlaceAt(S, Latitude, Longitude) * Stops.size();
+			if (Place < 0)
+			{
+				Last.Reset();
+				continue;
+			}
+			if (Last && FMath::FloorToInt32(*Last) != FMath::FloorToInt32(Place))
+			{
+				const int32 Stop = FMath::Max(FMath::FloorToInt32(*Last), FMath::FloorToInt32(Place));
+				if (Stop >= 0 && Stop < static_cast<int32>(Stops.size()) && !(Named & 1u << Stop))
+				{
+					const FString Text = ImpactText::Stop(Of, Stops[Stop]);
+					const FVector2D Size = Canvas.Measure(Text, Used);
+					const FBox2D Where(At - Size / 2 - 2, At + Size / 2 + 2);
+					if (Canvas.Area.IsInside(Where) && Canvas.IsFree(Where))
+					{
+						Canvas.Taken.Add(Where);
+						Canvas.Write(Where.Min + 2, Text, Used);
+						Named |= 1u << Stop;
+						++Written;
+					}
+				}
+			}
+			Last = Place;
+		}
+		if (Written >= 2)
+			break;
 	}
 	Canvas.Layer += 2;
 }
@@ -346,17 +422,16 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 	const double Crater = CraterM > 0 ? FMath::Cos(CraterM / R) : 2;
 	// Nor in front of the asteroid.
 	const FVector Rock = S.AsteroidAt(FMath::Min(S.GetTime(), 0.0)) - Centre;
-	const bool bRock = !S.IsNuclear() && (S.GetSetup() == AImpactScene::ESetup::Asteroid || S.GetTime() < 0);
-	const FVector ToRock = (S.GetSetup() == AImpactScene::ESetup::Asteroid ? S.SuggestedTarget() - Centre : Rock) - Canvas.Eye;
+	const bool bRock = !S.IsNuclear() && S.GetTime() < 0;
+	const FVector ToRock = Rock - Canvas.Eye;
 	const double RockM = 0.55 * S.GetScenario().diameterM;
 	const auto Behind = [&](const FVector& FromCentre) {
 		const FVector Ray = (FromCentre - Canvas.Eye).GetSafeNormal();
 		const double Along = FVector::DotProduct(ToRock, Ray);
 		return bRock && Along > 0 && Along < FVector::Distance(FromCentre, Canvas.Eye) && (ToRock - Ray * Along).Size() < RockM;
 	};
-	const FSlateFontInfo Small = Font(8), Large = Font(10);
-	const FBox2D Screen(FVector2D(4, 4), Canvas.Size - 4);
-	Canvas.Taken.Append(Cards(Canvas.Geometry));
+	const FSlateFontInfo Small = Font(13), Large = Font(15);
+	const FBox2D Screen = Canvas.Area.ExpandBy(-4);
 	int32 Drawn = 0, Tried = 0;
 	for (const FImpactPlaces::FPlace& P : Places->All())
 	{
@@ -371,43 +446,25 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 		const FSlateFontInfo& Used = P.People > 3000000 ? Large : Small;
 		const FVector2D Text = Canvas.Measure(P.Name, Used), Corner = At + FVector2D(6, -Text.Y / 2);
 		const FBox2D Box(FVector2D(At.X - 6, Corner.Y - 3), Corner + Text + FVector2D(6, 3));
-		if (Canvas.Taken.ContainsByPredicate([&Box](const FBox2D& Other) { return Other.Intersect(Box); }))
+		if (!Screen.IsInside(Box) || !Canvas.IsFree(Box))
 			continue;
 		Canvas.Taken.Add(Box);
-		const FVector2D Dot(5, 5);
-		FSlateDrawElement::MakeBox(Canvas.Out, Canvas.Layer, Canvas.Geometry.ToPaintGeometry(Dot, FSlateLayoutTransform(At - Dot / 2)), &DotBrush, ESlateDrawEffect::None, FLinearColor::White);
-		FSlateDrawElement::MakeText(Canvas.Out, Canvas.Layer, Canvas.Geometry.ToPaintGeometry(Text, FSlateLayoutTransform(Corner + FVector2D(1, 1))), P.Name, Used, ESlateDrawEffect::None, FLinearColor(0, 0, 0, 0.9f));
-		FSlateDrawElement::MakeText(Canvas.Out, Canvas.Layer + 1, Canvas.Geometry.ToPaintGeometry(Text, FSlateLayoutTransform(Corner)), P.Name, Used, ESlateDrawEffect::None, FLinearColor(1, 1, 1, 0.92f));
+		Canvas.Dot(At, 5, FLinearColor::White, &DotBrush);
+		Canvas.Write(Corner, P.Name, Used, FLinearColor(1, 1, 1, 0.95f));
 		if (++Drawn >= MostLabels)
 			break;
 	}
 }
 
-// With the last 2000 km of the asteroid's path over the ground.
 void SPlaceMarkers::DrawGroundZero(const FCanvas& Canvas) const
 {
-	TArray<FVector2D> Path;
-	for (int32 i = Canvas.Scene.IsNuclear() ? 24 : 0; i <= 24; ++i)
-	{
-		const double Angle = 2.0e6 / R * (1 - i / 24.0);
-		FVector2D At;
-		if (Canvas.OnGround(FVector(-FMath::Sin(Angle), 0, FMath::Cos(Angle)), At))
-			Path.Add(At);
-		else
-			Path.Reset(); // over the horizon
-	}
-	if (Path.Num() > 1)
-	{
-		const FVector2D Tip = Path.Last(), Back = (Path[Path.Num() - 2] - Tip).GetSafeNormal() * 13;
-		Canvas.Line(Path, Accent);
-		Canvas.Line({Tip + Back.GetRotated(28), Tip, Tip + Back.GetRotated(-28)}, Accent);
-	}
-	if (Path.Num() > 0)
-	{
-		Canvas.Ring(Path.Last(), 9, Accent);
-		const FString Name = Canvas.Scene.IsNuclear() ? UTF8_TO_TCHAR(Canvas.Scene.Attack().Burst().place.c_str()) : FString();
-		Canvas.Label(Path.Last(), Name.IsEmpty() ? TEXT("Ground zero  ") + Latitude(Canvas.Scene.LatitudeDeg) + TEXT("  ") + Longitude(Canvas.Scene.LongitudeDeg) : TEXT("Looking at ") + Name, true);
-	}
+	const AImpactScene& S = Canvas.Scene;
+	FVector2D At;
+	if (!Canvas.OnGround(FVector::UpVector, At) || !Canvas.Area.IsInside(At))
+		return;
+	Canvas.Ring(At, 5.5, Ink);
+	const FString Name = S.IsNuclear() ? UTF8_TO_TCHAR(S.Attack().Burst().place.c_str()) : FString();
+	Canvas.Label(At, !Name.IsEmpty() ? Name : S.IsNuclear() ? Say(TEXT("Explosion")) : S.Sim().summary().outcome == impact::Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
 	Canvas.Layer += 4;
 }
 
@@ -422,9 +479,9 @@ void SPlaceMarkers::DrawWayIn(const FCanvas& Canvas) const
 		return (Along >= 1 || (Canvas.Eye + Ray * Along).Size() > 0.999 * R) && Canvas.Project(FromCentre, At);
 	};
 	constexpr double Gap = 9;
-	const FVector2D Dot(4, 4);
 	double Left = 0;
 	TOptional<FVector2D> Last;
+	TArray<FVector2D> Drawn;
 	for (const FVector& Point : S.WayIn())
 	{
 		FVector2D At;
@@ -439,7 +496,8 @@ void SPlaceMarkers::DrawWayIn(const FCanvas& Canvas) const
 			for (; Left < Length; Left += Gap)
 			{
 				const FVector2D Middle = FMath::Lerp(*Last, At, Left / Length);
-				FSlateDrawElement::MakeBox(Canvas.Out, Canvas.Layer, Canvas.Geometry.ToPaintGeometry(Dot, FSlateLayoutTransform(Middle - Dot / 2)), &DotBrush, ESlateDrawEffect::None, Accent);
+				if (Canvas.Area.IsInside(Middle))
+					Canvas.Dot(Middle, 4, Ink, &DotBrush), Drawn.Add(Middle);
 			}
 			Left -= Length;
 		}
@@ -447,12 +505,18 @@ void SPlaceMarkers::DrawWayIn(const FCanvas& Canvas) const
 	}
 	double Speed = 0;
 	const FVector Now = S.AsteroidAt(S.GetTime(), &Speed) - Centre;
+	const auto Fast = [](double Mps) { return Num(Mps / 1000) + TEXT("\u00A0km/s"); };
 	FVector2D At;
-	if (S.GetSetup() == AImpactScene::ESetup::None && Now.Size() - R > 2 * S.GetScenario().diameterM && InView(Now, At))
+	if (S.GetSetup() != AImpactScene::ESetup::None)
 	{
-		const double Across = S.GetScenario().diameterM * 1.1 / FVector::Distance(Now, Canvas.Eye) * Canvas.Size.X / 2; // about, for a 60 degree view
-		Canvas.Ring(At, FMath::Max(8.0, Across), Accent);
-		Canvas.Label(At + FVector2D(FMath::Max(0.0, Across - 8), 0), Metres(Now.Size() - R) + TEXT(" up, ") + Num(Speed / 1000) + TEXT(" km/s"), false);
+		if (Drawn.Num() > 8)
+			Canvas.Label(Drawn[Drawn.Num() / 2], Say(TEXT("{0}, coming down at {1}°"), {Fast(S.GetScenario().speedMps), Num(S.GetScenario().angleDeg)}));
+	}
+	else if (Now.Size() - R > 2 * S.GetScenario().diameterM && InView(Now, At))
+	{
+		const double Across = S.GetScenario().diameterM * 1.1 / FVector::Distance(Now, Canvas.Eye) * Canvas.Area.GetSize().Y * 0.87; // about, for this lens
+		Canvas.Ring(At, FMath::Max(8.0, Across), Ink);
+		Canvas.Label(At, Say(TEXT("{0} up, {1}"), {Metres(Now.Size() - R), Fast(Speed)}), FMath::Max(16.0, Across + 8));
 	}
 	Canvas.Layer += 4;
 }
@@ -464,42 +528,81 @@ void SPlaceMarkers::DrawObserver(const FCanvas& Canvas) const
 	FVector2D At;
 	if (!Canvas.Rig.IsAtHome())
 	{
-		if (Canvas.OnGround(Up, At))
+		FString Town = S.GetHome().Name, Rest;
+		if (Town.Contains(TEXT("°")) || Town.IsEmpty())
+			Town = Say(TEXT("You"));
+		else if (Town.Split(TEXT(","), &Town, &Rest))
+			;
+		// Somebody who has not said where they are is only shown where they are asked about it.
+		if ((!S.GetHome().Name.IsEmpty() || S.GetSetup() == AImpactScene::ESetup::None) && Canvas.OnGround(Up, At) && Canvas.Area.IsInside(At))
 		{
-			Canvas.Ring(At, 5, BlastBlue);
-			Canvas.Label(At, S.GetHome().Name.IsEmpty() ? TEXT("You, ") + Metres(S.ObserverM) + TEXT(" away") : TEXT("You: ") + S.GetHome().Name, true);
+			Canvas.Dot(At, 16, You, &ImpactUi::FLook::Get().Pin);
+			Canvas.Taken.Add(FBox2D(At - 9, At + 9));
+			Canvas.Label(At, Town, 15);
 		}
 	}
 	else
 	{
 		// From there, the way to look.
 		const FVector Way = FVector::VectorPlaneProject(FVector::UpVector - Up, Up).GetSafeNormal();
-		if (!Way.IsZero() && Canvas.Project(Canvas.Eye + Way * 1000, At))
+		if (!Way.IsZero() && Canvas.Project(Canvas.Eye + Way * 1000, At) && Canvas.Area.IsInside(At))
 		{
-			Canvas.Line({At + FVector2D(0, 34), At + FVector2D(0, 10)}, Accent);
-			Canvas.Line({At + FVector2D(-6, 17), At + FVector2D(0, 10), At + FVector2D(6, 17)}, Accent);
-			Canvas.Label(At + FVector2D(0, 20), (S.IsNuclear() ? TEXT("Explosion, ") : TEXT("Impact, ")) + Metres(S.ObserverM) + TEXT(" that way"), true);
+			Canvas.Line({At + FVector2D(0, 34), At + FVector2D(0, 10)}, Ink);
+			Canvas.Line({At + FVector2D(-6, 17), At + FVector2D(0, 10), At + FVector2D(6, 17)}, Ink);
+			Canvas.Label(At + FVector2D(0, 24), S.IsNuclear() ? Say(TEXT("The explosion is {0} that way"), {Metres(S.ObserverM)}) : Say(TEXT("The impact is {0} that way"), {Metres(S.ObserverM)}));
 		}
 	}
 	Canvas.Layer += 4;
 }
 
-void SPlaceMarkers::DrawCursor(const FCanvas& Canvas) const
+// What the white dome is that stands around an explosion in damp air for a few seconds.
+void SPlaceMarkers::DrawFog(const FCanvas& Canvas) const
 {
-	const TSharedPtr<SViewport> View = Canvas.Scene.GetWorld()->GetGameViewport()->GetGameViewportWidget();
+	const impact::CloudFilm* Film = Canvas.Scene.GetCloud()->GetFilm();
+	const impact::CloudFilm::Frame Frame = Film ? Film->between(Film->frameAt(Canvas.Scene.SinceCloud())) : impact::CloudFilm::Frame();
+	FVector2D At;
+	if (Frame.fogRadiusM > 0 && Canvas.Project(FVector::UpVector * (R + 1.1 * FMath::Max(Frame.fogTopM, Frame.cloudTopM)), At) && Canvas.Area.IsInside(At))
+		Canvas.Label(At, Say(TEXT("Fog, because the air cools behind the blast")), 0);
+}
+
+// What is under the pointer: the value of a coloured map, or the place that a click would choose.
+void SPlaceMarkers::DrawPointer(const FCanvas& Canvas) const
+{
+	const AImpactScene& S = Canvas.Scene;
+	const TSharedPtr<SViewport> View = S.GetWorld()->GetGameViewport()->GetGameViewportWidget();
 	FVector2D Mouse;
-	if (!Canvas.Scene.bPicking || !View || !View->IsDirectlyHovered() || !Canvas.Player.GetMousePosition(Mouse.X, Mouse.Y))
+	double Latitude, Longitude;
+	const bool bChoosing = S.bPlacing || S.bPickingHome;
+	if (!Canvas.Rig.IsMap() || !(bChoosing || S.IsOverlayOn()) || Canvas.Player.IsDragging() || !View || !View->IsDirectlyHovered() || !Canvas.Player.GetMousePosition(Mouse.X, Mouse.Y) || !Canvas.Player.PlaceUnderCursor(Latitude, Longitude))
 		return;
-	const FVector2D At = Canvas.Local(Mouse);
-	double Lat, Lon;
-	if (Canvas.Player.PlaceUnderCursor(Lat, Lon))
+	FString Loud, Rest;
+	if (bChoosing)
 	{
-		Canvas.Ring(At, 11, Ink);
-		for (const FVector2D Way : {FVector2D(1, 0), FVector2D(0, 1), FVector2D(-1, 0), FVector2D(0, -1)})
-			Canvas.Line({At + Way * 6, At + Way * 18}, Ink);
-		Canvas.Label(At, Latitude(Lat) + TEXT("  ") + Longitude(Lon), false);
+		if (PointedAt != FVector2D(Latitude, Longitude))
+			PointedName = AImpactScene::NameOf(Latitude, Longitude);
+		PointedAt = FVector2D(Latitude, Longitude);
+		Loud = PointedName;
 	}
-	else
-		Canvas.Label(At, TEXT("Point at the Earth"), false);
-	Canvas.Layer += 4;
+	else if (const std::optional<impact::Reading> Found = S.GetOverlay()->At(S, Latitude, Longitude))
+	{
+		Loud = ImpactText::Write(*S.GetOverlay()->Chosen, Found->value);
+		if (*Found->meaning)
+			Rest = TEXT("   ") + Say(Found->meaning, {FMath::RoundToInt32(Found->amount)});
+	}
+	if (Loud.IsEmpty())
+		return;
+	const FSlateFontInfo Bold = Font(15, true), Plain = Font(15);
+	const FVector2D First = Canvas.Measure(Loud, Bold), Second = Rest.IsEmpty() ? FVector2D::ZeroVector : Canvas.Measure(Rest, Plain);
+	const FVector2D Size(First.X + Second.X + 20, First.Y + 12), At = Canvas.Local(Mouse);
+	FVector2D Corner = At + FVector2D(16, 14);
+	if (Corner.X + Size.X > Canvas.Area.Max.X - 4)
+		Corner.X = FMath::Max(Canvas.Area.Min.X + 4, At.X - 12 - Size.X);
+	if (Corner.Y + Size.Y > Canvas.Area.Max.Y - 4)
+		Corner.Y = At.Y - 10 - Size.Y;
+	Canvas.Layer += 4; // over everything else
+	Canvas.Box(FBox2D(Corner, Corner + Size), Ink);
+	Canvas.Write(Corner + FVector2D(10, 6), Loud, Bold, Hex(0x111111), 1, false);
+	if (!Rest.IsEmpty())
+		Canvas.Write(Corner + FVector2D(10 + First.X, 6), Rest, Plain, Hex(0x111111), 1, false);
+	Canvas.Layer += 2;
 }

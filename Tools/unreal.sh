@@ -1,32 +1,34 @@
 #!/bin/zsh
 # Build, generate materials, render the test moments, or test the controls.
-# Usage: Tools/unreal.sh build|materials|shots [presets or numbers]|controls [sections]
-# Sections of controls, joined with +: start playback sliders typing timeline picking closeup places map nuclear war sea export fluid. All of them by default.
+# Usage: Tools/unreal.sh build|materials [names joined with +]|shots [presets or numbers]|controls [sections]
+# Sections of controls, joined with +: start events sliders typing timeline placing closeup places rings colours heat nuclear cloud war sea save fluid languages. All of them by default.
+# One more, art, takes pictures without the panels for icons and documentation: SIZE=2048x2048 Tools/unreal.sh controls art
 set -u
 cd "${0:A:h}/.."
 engine="${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}/Engine"
 logs="$PWD/Saved/Logs"
 mkdir -p "$logs"
 log="$logs/$1.log"
+size="${SIZE:-1600x1000}"
 case "$1" in
   build)
     "$engine/Build/BatchFiles/Mac/Build.sh" ImpactorEditor Mac Development -Project="$PWD/Impactor.uproject" -MaxParallelActions=6 > "$log" 2>&1
     code=$?
     ;;
   materials)
-    "$engine/Binaries/Mac/UnrealEditor-Cmd" "$PWD/Impactor.uproject" -run=pythonscript -script="$PWD/Art/materials.py" \
+    IMPACT_MATERIALS="${2:-}" "$engine/Binaries/Mac/UnrealEditor-Cmd" "$PWD/Impactor.uproject" -run=pythonscript -script="$PWD/Art/materials.py" \
       -AllowCommandletRendering -unattended -nop4 -nosound -nosplash > "$log" 2>&1
     code=$?
     ;;
   shots)
-    "$engine/Binaries/Mac/UnrealEditor" "$PWD/Impactor.uproject" -game -RenderOffscreen -ForceRes -ResX=1600 -ResY=1000 \
+    "$engine/Binaries/Mac/UnrealEditor" "$PWD/Impactor.uproject" -game -RenderOffscreen -ForceRes -ResX="${size%x*}" -ResY="${size#*x}" \
       -nosound -unattended -NoSplash -NoLoadingScreen -ImpactShots ${2:+"-ShotsOnly=$2"} -ExecCmds="t.MaxFPS 0" -stdout -FullStdOutLogOutput > "$log" 2>&1
     code=$?
     grep -oE 'SHOT .*' "$log" | sort -u
     ;;
   controls)
-    "$engine/Binaries/Mac/UnrealEditor" "$PWD/Impactor.uproject" -game -RenderOffscreen -ForceRes -ResX=1600 -ResY=1000 \
-      -nosound -unattended -NoSplash -NoLoadingScreen -ImpactControls ${2:+"-ControlsOnly=$2"} -ExecCmds="t.MaxFPS 0" -stdout -FullStdOutLogOutput > "$log" 2>&1
+    "$engine/Binaries/Mac/UnrealEditor" "$PWD/Impactor.uproject" -game -RenderOffscreen -ForceRes -ResX="${size%x*}" -ResY="${size#*x}" \
+      -nosound -unattended -NoSplash -NoLoadingScreen -ImpactControls -ImpactWords ${2:+"-ControlsOnly=$2"} -ExecCmds="t.MaxFPS 0" -stdout -FullStdOutLogOutput > "$log" 2>&1
     grep -oE '(CHECK|CONTROLS) .*' "$log" | awk '!seen[$0]++'
     # Unreal does not pass an exit code on from a game on macOS.
     grep -qE 'CONTROLS [0-9]+ checks, 0 failed' "$log"

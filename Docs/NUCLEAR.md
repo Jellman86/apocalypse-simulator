@@ -189,9 +189,47 @@ No source gives these. They fill gaps between sources.
 `frameAt` gives one moment.
 
 - **From data:** fireball radius and surface temperature, light output, blast radius on the ground, cloud top, and the final cloud base and radius.
-- **For looks only:** height of the fireball's centre, how the cloud swells before it is stable (ten minutes), and the stem. The stem's width against the cloud follows [GD] Sec. 2.17, but the source gives no history for it.
+- **For looks only:** height of the fireball's centre, how the cloud swells before it is stable (ten minutes), and the stem. The stem's width against the cloud follows [GD] Sec. 2.17, but the source gives no history for it. These steer the camera. The cloud you see is the simulated one below.
 
 Fireball temperature later than about 19 times the flash peak carries on the last slope of the chart and stops at 288 K. Use `glowColour` for its colour.
+
+## The mushroom cloud
+
+The cloud in the close-up is simulated (`CloudRun` in `Cloud.h`). It starts as a ball of hot air at the burst. Everything after that comes out of the flow: the ball rises, rolls up into a ring, sucks a stem of dust off the ground, turns white as its water condenses, and spreads out where the air around it is as light as itself.
+
+| Part | Origin |
+|---|---|
+| Flow | A compressible gas under gravity around a vertical axis. MUSCL-Hancock with the HLLC solver, as in the 3D blast simulation |
+| Still air around it | US Standard Atmosphere 1976. How damp it is near the ground: the average for that place from 1991 to 2020, [NOAA](https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.html) (`Art/damp.py`). How it gets drier with height: Manabe & Wetherald (1967), Eq. 2 |
+| Energy | 95% of the yield less the light and heat it sends out. The other 5% leaves as gamma rays and neutrons ([GD] Fig. 1.24) |
+| Water | Condenses above saturation: Alduchov & Eskridge (1996), Eqs. 21 and 23. It gives its heat back to the air |
+| Mixing | k-epsilon turbulence: Launder & Spalding (1974), with Kato & Launder (1993) so that shocks make none, and Durbin (1996) |
+| Dust off the ground | [Kok et al. (2012)](https://arxiv.org/abs/1201.4353) Eq. 4.13, for dry open ground. Their measurements end at far weaker winds than these |
+| Dust out of a crater | 0.3 million tonnes per megaton. National Research Council (1985) has 0.2 to 0.5 |
+| Brown gas | 10³² molecules of nitric oxide per megaton (the same report). We assume that a tenth of it is nitrogen dioxide, which colours the cloud. How it stops light: [Burrows et al. (1998)](https://doi.org/10.1016/S0022-4073(97)00197-0) |
+| Smoke of the bomb itself | One tonne, in grains of half a micrometre. [GD] Sec. 9.48 has 0.01 to 20 micrometres. Both are our choice |
+| How hot it looks from outside | The temperature of the fireball's surface (`fireballK`), wherever the gas behind it is hotter |
+
+In damp air a white dome appears for some seconds before the mushroom does. Behind the shock the air expands and cools, and its water condenses. That is real, and nobody told the model to do it: a 23 kt bomb over Bikini gets one after 1.5 s that becomes a ring and is gone after 5.8 s. In the test of 1946 it "commenced to form 1 to 2 seconds after the detonation", turned into a ring and had gone "within another second or so" ([GD] Sec. 2.50). In dry places like Nevada there is none.
+
+The hottest gas would cost very many steps, because sound is so fast in it. So once the shock has left, gas above 1,600 K is made denser than it is. How much was added is remembered, which keeps its true temperature known.
+
+A rough run with 64 cells across is there within seconds. One with 128 replaces it when it is done. The film covers ten minutes, when real clouds have stopped climbing ([GD] Sec. 2.16).
+
+The highest eighth of the grid slows the air down, so that waves do not come back from the top: Klemp & Lilly (1978), *J. Atmos. Sci.* 35, 78. The cloud itself never gets there, because the grid doubles in size first.
+
+**The end of the film is held.** A cloud shoots above the height where it belongs, sinks back and bounces. In a flow that is perfectly round, all the sinking air meets on the axis, and the bounce throws a narrow jet up to ten kilometres high. No real cloud does that, because its sides miss each other. So once the smoke has begun to sink and its top rises again by more than a cell, the film goes back to the picture from before the bounce. From there the cloud only grows wider, as fast as the simulated one. For 1 Mt that starts after about six minutes, for 50 Mt after four, and for 1 kt not within the ten minutes.
+
+**Asteroids** that dig a crater and strike faster than 15 km/s turn rock into hot gas, and get a cloud from the same simulation (`CloudCause::fromImpact`). The [blast of an impact](PHYSICS.md) is taken to be that of a nuclear explosion with the same energy, and so is the cloud, except that half of the energy goes into the ground. That half is our choice. The dust per megaton is that of a bomb on the ground. Above 100 Mt there is no cloud, because it would leave the atmosphere. Meteor Crater in Arizona gets none either: that asteroid was too slow by the time it struck, 10 km/s in this model.
+
+**Drawn, not simulated:**
+
+- The billows. The simulation is the same on every side and has no detail smaller than its cells, which are about 1/40 of the cloud's width. The billows push its surface in and out by up to a tenth of its width and are carried along by the simulated air.
+- The change from the fireball to the cloud, as the last half of the heat is sent out.
+- The lean in the wind, which grows evenly with height. After ten minutes the cloud thins out over about half an hour.
+- Light inside the cloud. Shadows follow the simulated dust and water, with [Bohren (1987)](https://doi.org/10.1119/1.15109) for light that has scattered many times. The brightness of the sky around it is a choice.
+
+[EVIDENCE.md](EVIDENCE.md#mushroom-clouds-bomb-craters-and-fireballs) compares it with real clouds.
 
 ## Presets
 

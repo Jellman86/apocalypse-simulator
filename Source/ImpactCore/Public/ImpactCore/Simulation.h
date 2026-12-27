@@ -5,6 +5,7 @@
 // All quantities are SI unless the name says otherwise.
 #pragma once
 
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -18,6 +19,10 @@
 
 namespace impact
 {
+class BlastMap;
+class Reentry;
+class Splash;
+
 struct Scenario
 {
     double diameterM = 50.0;
@@ -84,6 +89,7 @@ struct Summary
     double burstAltitudeM = 0.0;  // airbursts only
     double finalSpeedMps = 0.0;   // at the burst point, or at the surface
     double blastAltitudeM = 0.0;  // where the air blast seems to come from; 0 if that is the ground
+    double blastShortM = 0.0;     // airbursts only: how far short of where the path would meet the ground it is worst
     double surfaceEnergyJ = 0.0;  // kinetic energy at the ground or water surface; 0 for airbursts
     double groundEnergyJ = 0.0;   // kinetic energy reaching rock (after any water layer)
 
@@ -152,6 +158,13 @@ struct Effects
     double ejectaFragmentM = 0.0;
     double ejectaArrivalSeconds = 0.0;
 
+    // From the debris that falls back into the atmosphere, once that has been worked out. All zero without it.
+    double airWarmingK = 0.0; // at most, averaged from the ground up
+    double airWarmestSeconds = 0.0;
+    double skyFluxWm2 = 0.0; // heat radiation on the ground, at most
+    double skyFluxSeconds = 0.0;
+    double skyHeatJm2 = 0.0; // the same, added up over the day
+
     bool insideCrater = false;
 };
 
@@ -165,7 +178,7 @@ struct EntryPoint
 {
     double timeSeconds = 0.0; // relative to impact or burst, so always <= 0
     double altitudeM = 0.0;
-    double downrangeM = 0.0; // horizontal distance still to travel
+    double downrangeM = 0.0; // horizontal distance still to travel to ground zero, negative beyond it
     double speedMps = 0.0;
     double widthM = 0.0; // spreads after breakup
     double energyJ = 0.0;
@@ -180,6 +193,7 @@ struct Frame
     double blastRadiusM = 0.0; // along the ground
     double blastBallM = 0.0;   // around the source of the blast, which may be high up
     double seismicRadiusM = 0.0;
+    double sprayRadiusM = 0.0; // the water thrown out of the hole in a deep sea has landed out to here
     double ejectaRadiusM = 0.0;
     double fireballRadiusM = 0.0;
     double fireballHeat = 0.0;        // share of the radiated heat still to come, 0..1
@@ -193,9 +207,10 @@ struct Debris
 {
     double distanceM = 0.0; // along the ground from the centre
     double heightM = 0.0;
-    double massKgM2 = 0.0; // rock per square metre of sheet
+    double massKgM2 = 0.0; // rock or water per square metre of sheet
     double opacity = 0.0;  // 0..1, from the mass and fragment size
     double temperatureK = 0.0;
+    double launchM = 0.0; // where it lay before, which tells the rings apart while they come and go
 };
 
 struct Colour
@@ -234,8 +249,18 @@ class IMPACTCORE_API Simulation
     double widthAt(double altitudeM) const;
     const std::vector<EntryPoint> &entry() const { return m_entry; }
 
+    // Something that bursts in the air never gets to the ground, so there ground zero is where the blast is worst. By
+    // default the blast is that of a formula. This puts a simulated one in its place, and moves the path to match it.
+    void use(std::shared_ptr<const BlastMap> blast);
+    const BlastMap *simulatedBlast() const { return m_map.get(); }
+    // The sky after it: see Reentry.h. Without it, effectsAt() has no heat from the sky and no debris that flies for
+    // more than an hour.
+    void use(std::shared_ptr<const Reentry> sky) { m_sky = std::move(sky); }
+    const std::shared_ptr<const Reentry> &sky() const { return m_sky; }
+
     double overpressureAt(double distanceM, Bearing bearing = {}) const;
-    double blastArrival(double distanceM) const;
+    double windAt(double distanceM, Bearing bearing = {}) const; // the strongest behind the blast wave
+    double blastArrival(double distanceM, Bearing bearing = {}) const;
     // Largest distance at which the overpressure is reached; 0 if it never is.
     double radiusOfOverpressure(double pressurePa, Bearing bearing = {}) const;
     const BlastSource &blast() const { return m_blast; }
@@ -245,6 +270,8 @@ class IMPACTCORE_API Simulation
     // rebounds as gravity waves that die out as the rock regains strength. See Docs/PHYSICS.md.
     std::vector<double> groundProfile(const std::vector<double> &distancesM, double timeSeconds) const;
     double groundHeight(double distanceM, double timeSeconds) const;
+    // What happens to the surface of the sea, if that is deep enough for only water to be thrown out. Otherwise null.
+    const Splash *splash() const { return m_splash.get(); }
 
   private:
     void solveEntry();
@@ -253,6 +280,7 @@ class IMPACTCORE_API Simulation
     void solveFireballAndShaking();
     void buildEntryTable();
     void buildBlastTable();
+    void aim();
     void buildCollapseWaves();
     void buildDebris();
     double openingHeight(double distanceM, double growth) const;
@@ -267,6 +295,9 @@ class IMPACTCORE_API Simulation
     std::vector<EntryPoint> m_entry;
     BlastSource m_blast;       // of all the energy
     BlastSource m_groundBlast; // of the part that reaches the ground
+    std::shared_ptr<const BlastMap> m_map; // instead of both, once there is one
+    std::shared_ptr<const Reentry> m_sky;
+    std::shared_ptr<const Splash> m_splash;
     std::vector<double> m_blastRadius; // of the ball of shocked air around its source
     std::vector<double> m_blastTime;
     std::vector<double> m_waveAmplitude; // of each wavenumber in the collapsing cavity
@@ -281,5 +312,6 @@ class IMPACTCORE_API Simulation
 inline constexpr double kEarthRadiusM = 6.371e6;
 inline constexpr double kGravity = 9.81;
 inline constexpr double kJoulesPerMt = 4.184e15;
+inline constexpr double kMeltK = 2000.0; // assumed starting temperature of impact melt
 inline constexpr double kWindowBreakPa = 700.0; // small windows start to fail
 } // namespace impact

@@ -3,8 +3,16 @@
 /DerivedDataCache/
 /Intermediate/
 /Saved/
-/build/
-/build-*/
+/out/
+/out-*/
+# Unreal's own folder for what goes into an installer. It writes other things there too.
+/Build/*
+!/Build/Mac/
+!/Build/Windows/
+!/Build/IOS/
+/Build/*/*
+!/Build/*/Resources/
+!/Build/Windows/Application.ico
 *.log
 .DS_Store
 *.xcodeproj/

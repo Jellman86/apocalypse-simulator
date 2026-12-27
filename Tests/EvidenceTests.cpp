@@ -3,14 +3,18 @@
 // disagreement and not a pass mark. Docs/EVIDENCE.md explains every case and links the sources.
 //
 //   evidence_tests                 checks everything. The sea needs Content/Data/Relief.bin, so run it in the project folder
-//   evidence_tests asteroids       checks one group: asteroids, nuclear or sea
+//   evidence_tests airbursts       checks one group: airbursts, impacts, nuclear, clouds or sea
 //   evidence_tests table [group]   prints every comparison as published <tab> model <tab> name, for Art/evidence.py
 
+#include "ImpactCore/Blast.h"
+#include "ImpactCore/Cloud.h"
 #include "ImpactCore/Nuclear.h"
+#include "ImpactCore/Reentry.h"
 #include "ImpactCore/Sea.h"
 #include "ImpactCore/Simulation.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -84,6 +88,16 @@ static double areaOfWind(const Simulation &s, double mps)
     return area / 1e6; // km2
 }
 
+// The same with its blast simulated, as the app does in the background. Takes up to a minute.
+static Simulation simulated(const Simulation &s)
+{
+    BlastRun run(s.scenario());
+    run.wait();
+    Simulation out = s;
+    out.use(run.map());
+    return out;
+}
+
 static void airbursts()
 {
     // Tunguska 1908. NASA/TM-220174 (2018), https://ntrs.nasa.gov/citations/20190002302: a stone 50 to 80 m wide, 10 to
@@ -94,10 +108,23 @@ static void airbursts()
     truth("Tunguska: bursts in the air", tunguska.summary().outcome == Outcome::Airburst);
     within("Tunguska: energy, Mt", tunguska.summary().entryEnergyMt, 10, 20);
     near("Tunguska: height of the burst, km", tunguska.summary().burstAltitudeM / 1000, 11.5, 0.31);
-    near("Tunguska: forest felled, km2, if trees fall at 35 m/s", areaOfWind(tunguska, 35), 2150, 0.55);
-    near("Tunguska: forest felled, km2, if trees fall at 55 m/s", areaOfWind(tunguska, 55), 2150, 0.82);
+    const Simulation forest = simulated(tunguska);
+    near("Tunguska: forest felled, km2, if trees fall at 35 m/s", areaOfWind(forest, 35), 2150, 0.22);
+    near("Tunguska: forest felled, km2, if trees fall at 55 m/s", areaOfWind(forest, 55), 2150, 0.85);
+    near("Tunguska: forest felled, km2, at 35 m/s, by the formula", areaOfWind(tunguska, 35), 2150, 0.55);
     // Windows broke 300 to 400 km away: Jenniskens et al. (2019), Icarus 327, 4, as given by Glazachev et al. (2021).
-    within("Tunguska: windows break out to, km", tunguska.radiusOfOverpressure(kWindowBreakPa, kAside) / 1000, 300, 400, 1.72);
+    within("Tunguska: windows break out to, km", forest.radiusOfOverpressure(kWindowBreakPa, kAside) / 1000, 300, 400);
+    within("Tunguska: windows break out to, km, by the formula", tunguska.radiusOfOverpressure(kWindowBreakPa, kAside) / 1000, 300, 400, 1.72);
+    // The forest fell in the shape of a butterfly, 70 km from wing tip to wing tip and 55 km long, as given in
+    // https://arxiv.org/abs/1302.6273.
+    const auto felled = [&](double bearing) {
+        double furthest = 0;
+        for (double d = 0; d < 100e3; d += 100)
+            if (forest.windAt(d, bearing) >= 35)
+                furthest = d / 1000;
+        return furthest;
+    };
+    truth("Tunguska: the wings stand out to the sides", felled(kAside) > 1.2 * felled(0) && felled(kAside) > 1.1 * felled(kPi));
 
     // Chelyabinsk 2013. Size, density, speed and angle: Popova et al. (2013), Science 342, 1069. Pressure in the city,
     // 40 km from below the burst, from broken windows, and height of the brightest flash: Brown et al. (2013), Nature
@@ -105,8 +132,12 @@ static void airbursts()
     const Simulation chelyabinsk = rock(19.8, 3300, 19.16, 18.3);
     within("Chelyabinsk: energy, Mt", chelyabinsk.summary().entryEnergyMt, 0.35, 0.99);
     near("Chelyabinsk: height of the burst, km", chelyabinsk.summary().burstAltitudeM / 1000, 29.5, 0.05);
-    near("Chelyabinsk: pressure in the city, kPa", chelyabinsk.overpressureAt(40e3, kAside) / 1000, 3.2, 0.49);
-    near("Chelyabinsk: glass breaks out to, km", chelyabinsk.radiusOfOverpressure(kWindowBreakPa, kAside) / 1000, 120, 0.35);
+    const Simulation city = simulated(chelyabinsk);
+    // Smaller cells still raise both a little, so these are not settled to better than about a tenth.
+    near("Chelyabinsk: pressure in the city, kPa", city.overpressureAt(40e3, kAside) / 1000, 3.2, 0.27);
+    near("Chelyabinsk: glass breaks out to, km", city.radiusOfOverpressure(kWindowBreakPa, kAside) / 1000, 120, 0.30);
+    near("Chelyabinsk: pressure in the city, kPa, by the formula", chelyabinsk.overpressureAt(40e3, kAside) / 1000, 3.2, 0.49);
+    near("Chelyabinsk: glass breaks out to, km, by the formula", chelyabinsk.radiusOfOverpressure(kWindowBreakPa, kAside) / 1000, 120, 0.35);
 
     // Carancas, Peru, 2007: a stone of 3 to 9 t came in at about 12 km/s and dug a crater 13.5 m wide. Brown et al.
     // (2008), JGR 113, E09007. The model, like the paper it follows, lets every stone of that size burst high up.
@@ -176,6 +207,24 @@ static void debris()
     truth("Ries: thins steadily, without the ridge that was found", ries.effectsAt(16e3).ejectaThicknessM > ries.effectsAt(18.8e3).ejectaThicknessM);
 }
 
+static void sky()
+{
+    // Heat at the ground from the debris of Chicxulub, far from the crater. Goldin & Melosh (2009), LPSC 40, abstract
+    // 2342, let 5 kg/m2 of droplets fall within an hour and found about 6 kW/m2 at most, and more than 1.4 kW/m2 for 25
+    // minutes. AirTests.cpp runs their case. This one is the app's own Chicxulub, where 3 kg/m2 falls in several hours.
+    const Reentry debris(rock(18e3, 2700, 20, 45, 2750));
+    const double far = 9500e3;
+    near("Chicxulub: heat from the sky at 9,500 km, kW/m2", debris.at(far).groundFluxWm2.value / 1000, 6, 0.15);
+    double above = 0;
+    for (double t = 0; t < Reentry::kDay; t += 30)
+    {
+        const auto sky = debris.air()->skyAt(far, kAside, t);
+        const auto air = debris.air()->airAt(far, t);
+        above += (sky ? sky->groundFluxWm2 : 0) + (air ? air->groundFluxWm2 : 0) > 1400 ? 0.5 : 0;
+    }
+    near("Chicxulub: minutes above 1.4 kW/m2 at 9,500 km", above, 25, 0.7);
+}
+
 // How strongly an earthquake is felt. Allen, Wald & Worden (2012), J. Seismol. 16, 409, for the
 // distance to the source, as in https://docs.openquake.org/oq-engine/3.14/_modules/openquake/hazardlib/gsim/allen_2012_ipe.html
 static double felt(double magnitude, double km)
@@ -216,12 +265,12 @@ static void howOften()
     near("Chelyabinsk: every so many years", rock(19.8, 3300, 19.16, 18.3).summary().recurrenceYears, 100, 0.01);
 }
 
-static void asteroids()
+static void impacts() // that reach the ground
 {
-    airbursts();
     groundBlast();
     craters();
     debris();
+    sky();
     shaking();
     howOften();
 }
@@ -273,66 +322,69 @@ static void congress()
 // Clouds, craters and fireballs of US tests: DASA 1251 (1963 and 1964), https://archive.org/details/DTIC_ADA079309 and
 // .../DTIC_ADA079310. Yields: DOE/NV-209 Rev 16 (2015), https://www.osti.gov/servlets/purl/1351809. Every shot is here
 // whose sheet could be read without doubt. Heights are in feet, the cloud top above sea level.
+static const struct BombTest
+{
+    const char *name;
+    double kt, burst, site, top;
+} kBombTests[] = {
+    {"Wheeler", 0.197, 500, 4230, 17000},
+    {"Ray", 0.2, 100, 4026, 12800},
+    {"Ranger Able", 1, 1060, 3140, 17000},
+    {"Ranger Easy", 1, 1080, 3140, 12500},
+    {"Tumbler Able", 1, 793, 3077, 16200},
+    {"Wasp", 1, 762, 4195, 21500},
+    {"Laplace", 1, 750, 4186, 20000},
+    {"Jangle Sugar", 1.2, 3.5, 4215, 15000},
+    {"Santa Fe", 1.3, 1500, 4186, 18000},
+    {"Hornet", 4, 300, 4007, 37000},
+    {"Franklin Prime", 4.7, 750, 4186, 32000},
+    {"Baker 2", 8, 1100, 3140, 28000},
+    {"Morgan", 8, 500, 4214, 40000},
+    {"Owens", 9.7, 500, 4215, 35000},
+    {"Snapper Fox", 11, 300, 4309, 41000},
+    {"Dixie", 11, 6022, 4025, 45000},
+    {"Doppler", 11, 1500, 4230, 38000},
+    {"Fizeau", 11, 500, 4030, 40000},
+    {"Newton", 12, 1500, 4186, 32000},
+    {"Charleston", 12, 1500, 4215, 32000},
+    {"How", 14, 300, 4192, 41800},
+    {"Erie", 14.9, 300, 0, 32000},
+    {"Snapper George", 15, 300, 4027, 37000},
+    {"Grable", 15, 524, 3077, 35000},
+    {"Annie", 16, 300, 4026, 41000},
+    {"Shasta", 17, 500, 4387, 32000},
+    {"Snapper Dog", 19, 1040, 4193, 44000},
+    {"Stokes", 19, 1500, 4186, 37000},
+    {"Whitney", 19, 500, 4486, 30000},
+    {"Buster Dog", 21, 1417, 4193, 46000},
+    {"Badger", 23, 300, 4491, 36000},
+    {"Nancy", 24, 300, 4309, 41500},
+    {"Encore", 27, 2423, 3077, 42000},
+    {"Buster Easy", 31, 1314, 4224, 50000},
+    {"Tumbler Charlie", 31, 3447, 4193, 42000},
+    {"Harry", 32, 300, 4006, 42500},
+    {"Smoky", 44, 700, 4479, 38000},
+    {"Greenhouse Easy", 47, 300, 0, 41000},
+    {"Hood", 74, 1500, 4230, 48000},
+    {"Greenhouse Dog", 81, 300, 0, 56000},
+    {"Koon", 110, 13.6, 0, 53000},
+    {"Nectar", 1690, 7, 0, 71000},
+    {"Zuni", 3500, 9, 0, 79000},
+    {"Cherokee", 3800, 4350, 0, 94000},
+    {"Navajo", 4500, 15, 0, 85000},
+    {"Tewa", 5000, 15, 0, 99000},
+    {"Union", 6900, 7, 0, 94000},
+    {"Mike", 10400, 0, 0, 98000},
+    {"Romeo", 11000, 7, 0, 110000},
+    {"Yankee", 13500, 7, 0, 110000},
+    {"Bravo", 15000, 7, 0, 114000},
+};
+
 static void bombTests()
 {
-    const struct
-    {
-        const char *name;
-        double kt, burst, site, top;
-    } shots[] = {{"Wheeler", 0.197, 500, 4230, 17000},
-                 {"Ray", 0.2, 100, 4026, 12800},
-                 {"Ranger Able", 1, 1060, 3140, 17000},
-                 {"Ranger Easy", 1, 1080, 3140, 12500},
-                 {"Tumbler Able", 1, 793, 3077, 16200},
-                 {"Wasp", 1, 762, 4195, 21500},
-                 {"Laplace", 1, 750, 4186, 20000},
-                 {"Jangle Sugar", 1.2, 3.5, 4215, 15000},
-                 {"Santa Fe", 1.3, 1500, 4186, 18000},
-                 {"Hornet", 4, 300, 4007, 37000},
-                 {"Franklin Prime", 4.7, 750, 4186, 32000},
-                 {"Baker 2", 8, 1100, 3140, 28000},
-                 {"Morgan", 8, 500, 4214, 40000},
-                 {"Owens", 9.7, 500, 4215, 35000},
-                 {"Snapper Fox", 11, 300, 4309, 41000},
-                 {"Dixie", 11, 6022, 4025, 45000},
-                 {"Doppler", 11, 1500, 4230, 38000},
-                 {"Fizeau", 11, 500, 4030, 40000},
-                 {"Newton", 12, 1500, 4186, 32000},
-                 {"Charleston", 12, 1500, 4215, 32000},
-                 {"How", 14, 300, 4192, 41800},
-                 {"Erie", 14.9, 300, 0, 32000},
-                 {"Snapper George", 15, 300, 4027, 37000},
-                 {"Grable", 15, 524, 3077, 35000},
-                 {"Annie", 16, 300, 4026, 41000},
-                 {"Shasta", 17, 500, 4387, 32000},
-                 {"Snapper Dog", 19, 1040, 4193, 44000},
-                 {"Stokes", 19, 1500, 4186, 37000},
-                 {"Whitney", 19, 500, 4486, 30000},
-                 {"Buster Dog", 21, 1417, 4193, 46000},
-                 {"Badger", 23, 300, 4491, 36000},
-                 {"Nancy", 24, 300, 4309, 41500},
-                 {"Encore", 27, 2423, 3077, 42000},
-                 {"Buster Easy", 31, 1314, 4224, 50000},
-                 {"Tumbler Charlie", 31, 3447, 4193, 42000},
-                 {"Harry", 32, 300, 4006, 42500},
-                 {"Smoky", 44, 700, 4479, 38000},
-                 {"Greenhouse Easy", 47, 300, 0, 41000},
-                 {"Hood", 74, 1500, 4230, 48000},
-                 {"Greenhouse Dog", 81, 300, 0, 56000},
-                 {"Koon", 110, 13.6, 0, 53000},
-                 {"Nectar", 1690, 7, 0, 71000},
-                 {"Zuni", 3500, 9, 0, 79000},
-                 {"Cherokee", 3800, 4350, 0, 94000},
-                 {"Navajo", 4500, 15, 0, 85000},
-                 {"Tewa", 5000, 15, 0, 99000},
-                 {"Union", 6900, 7, 0, 94000},
-                 {"Mike", 10400, 0, 0, 98000},
-                 {"Romeo", 11000, 7, 0, 110000},
-                 {"Yankee", 13500, 7, 0, 110000},
-                 {"Bravo", 15000, 7, 0, 114000}};
     double small = 0, large = 0, scatter = 0, most = 0;
     int smalls = 0, larges = 0;
-    for (const auto &s : shots)
+    for (const BombTest &s : kBombTests)
     {
         const NuclearSummary m = Nuclear(bomb(s.kt, s.burst)).summary();
         const double error = std::log((m.cloudTopM / kFt - s.burst) / (s.top - s.site - s.burst));
@@ -386,6 +438,56 @@ static void otherExplosions()
     const Nuclear tsar(bomb(50000, 4000 / kFt));
     near("Tsar Bomba: cloud, km", tsar.summary().cloudTopM / 1000, 64, 0.33);
     near("Tsar Bomba: windows break out to, km", tsar.radiusOfOverpressure(kWindowBreakPa) / 1000, 900, 0.60);
+}
+
+// The mushroom clouds that come out of the simulation, against those that were seen. Nothing in it is fitted to them.
+static void clouds()
+{
+    // Every one of them takes a few minutes, so that is for the table only. The smallest take the longest.
+    std::vector<const BombTest *> chosen;
+    for (const BombTest &s : kBombTests)
+        if (table || (s.kt >= 8 && (&s - kBombTests) % 4 == 2))
+            chosen.push_back(&s);
+    std::vector<double> ratios(chosen.size());
+    std::atomic<std::size_t> next{0};
+    std::vector<std::thread> crew;
+    for (unsigned i = 0; i < std::clamp(std::thread::hardware_concurrency() / 2, 1U, 4U); ++i)
+        crew.emplace_back([&] {
+            for (std::size_t k; (k = next++) < chosen.size();)
+            {
+                const BombTest &s = *chosen[k];
+                CloudCause cause = CloudCause::fromNuclear(Nuclear(bomb(s.kt, s.burst)));
+                cause.damp = s.site > 0 ? dampAt(37, -116) : dampAt(11.5, 163.8); // Nevada, or Bikini and Enewetak
+                CloudRun run(cause, 64, 1);
+                run.wait();
+                double top = 0;
+                for (const CloudFilm::Frame &f : run.film()->frames)
+                    top = std::max(top, f.cloudTopM);
+                ratios[k] = top / kFt / (s.top - s.site);
+            }
+        });
+    for (std::thread &t : crew)
+        t.join();
+    double sum = 0, squares = 0, small = 0;
+    int counted = 0, smalls = 0;
+    for (std::size_t k = 0; k < chosen.size(); ++k)
+    {
+        const BombTest &s = *chosen[k];
+        if (table)
+            std::printf("%.0f\t%.0f\tsimulated cloud of %s, %g kt: ft above the ground\n", s.top - s.site, ratios[k] * (s.top - s.site), s.name, s.kt);
+        const double error = std::log(ratios[k]);
+        if (s.kt < 8)
+        {
+            small += error, ++smalls;
+            continue;
+        }
+        sum += error, squares += error * error, ++counted;
+    }
+    const double mean = sum / counted;
+    near("simulated clouds from 8 kt: height over that seen", std::exp(mean), 1, 0.1);
+    near("simulated clouds from 8 kt: scatter around that", std::exp(std::sqrt(squares / counted - mean * mean)), 1, 0.3);
+    if (smalls)
+        near("simulated clouds below 8 kt: height over that seen", std::exp(small / smalls), 1, 0.3);
 }
 
 static void nuclear()
@@ -587,7 +689,7 @@ int main(int argc, char **argv)
     {
         const char *name;
         void (*run)();
-    } groups[] = {{"asteroids", asteroids}, {"nuclear", nuclear}, {"sea", seas}};
+    } groups[] = {{"airbursts", airbursts}, {"impacts", impacts}, {"nuclear", nuclear}, {"clouds", clouds}, {"sea", seas}};
     for (const auto &g : groups)
         if (wanted.empty() || wanted[0] == g.name)
             g.run();

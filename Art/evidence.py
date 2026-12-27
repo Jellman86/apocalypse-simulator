@@ -4,7 +4,8 @@
 """Draw the charts of Docs/EVIDENCE.md from what Tests/EvidenceTests.cpp prints.
 
 Run with: uv run Art/evidence.py path/to/evidence_tests
-The numbers come from the program itself, so the charts always show the present model. Takes about half a minute.
+The numbers come from the program itself, so the charts always show the present model. Takes a quarter of an hour, for the
+two airbursts. If you have already run "evidence_tests table airbursts > a.txt" and so on, give it those files instead.
 """
 
 import math
@@ -12,6 +13,7 @@ import pathlib
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import matplotlib
 
@@ -31,9 +33,16 @@ plt.rcParams.update({
 })
 
 
-def run(program):
+def run(given):
     """Rows of (published, model, name). A published range keeps its two ends."""
-    text = subprocess.run([program, "table"], cwd=ROOT, stdout=subprocess.PIPE, text=True, check=False).stdout
+    def group(name):
+        return subprocess.run([given[0], "table", name], cwd=ROOT, stdout=subprocess.PIPE, text=True, check=False).stdout
+
+    if given[0].endswith(".txt"):
+        text = "\n".join(pathlib.Path(file).read_text() for file in given)
+    else:
+        with ThreadPoolExecutor() as pool:
+            text = "\n".join(pool.map(group, ["airbursts", "impacts", "nuclear", "clouds", "sea"]))
     rows = []
     for line in text.splitlines():
         if line.count("\t") == 2:
@@ -122,9 +131,17 @@ def clouds(rows):
         if found:
             shots.append((float(found[2]), ends[0] * 0.0003048, model * 0.0003048, found[1]))
     shots.sort()
+    # The simulated clouds count from the ground, so take off what the first list has added.
+    flown = {}
+    for ends, model, name in rows:
+        found = re.fullmatch(r"simulated cloud of (.*), ([\d.]+) kt: ft above the ground", name)
+        if found:
+            flown[found[1]] = (ends[0], model)
     figure, axes = plt.subplots(figsize=(8.6, 5))
+    axes.plot([s[0] for s in shots], [s[2] for s in shots], color=SOFT, lw=1.5, label="Formula, which the numbers use")
     axes.plot([s[0] for s in shots], [s[1] for s in shots], "o", color=ORANGE, ms=8, mec="white", mew=1, label=f"Measured, {len(shots)} US tests")
-    axes.plot([s[0] for s in shots], [s[2] for s in shots], color=BLUE, lw=2, label="Simulator")
+    if flown:
+        axes.plot([s[0] for s in shots], [s[1] + (flown[s[3]][1] - flown[s[3]][0]) * 0.0003048 for s in shots], "o", color=BLUE, ms=6, mec="white", mew=1, label="Simulated, which you see")
     axes.set_xscale("log")
     axes.set_yscale("log")
     axes.set_ylim(1, 50)
@@ -137,7 +154,7 @@ def clouds(rows):
     axes.set_xlabel("Yield")
     axes.set_ylabel("Top of the cloud above the burst, km")
     axes.legend(loc="upper left")
-    axes.set_title("Mushroom clouds, measured and simulated")
+    axes.set_title("Mushroom clouds, measured, simulated and by formula")
     save(figure, "clouds.svg")
 
 
@@ -167,10 +184,10 @@ def waves(rows):
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) < 2:
         sys.exit(__doc__)
     OUT.mkdir(parents=True, exist_ok=True)
-    rows = run(str(pathlib.Path(sys.argv[1]).resolve()))
+    rows = run([str(pathlib.Path(name).resolve()) for name in sys.argv[1:]])
     summary(rows)
     clouds(rows)
     waves(rows)

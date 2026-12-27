@@ -20,11 +20,11 @@ An AI agent that did not write the model made the first round of comparisons. It
 
 **Within about a factor of two:**
 
-- Blast and broken windows from asteroids that burst in the air, like Chelyabinsk and Tunguska. It is more often too weak than too strong
+- Blast and broken windows from asteroids that burst in the air, like Chelyabinsk and Tunguska. Usually within a third, once the app has simulated the air in 3D
 - Broken windows far from a nuclear explosion
 - Burns from nuclear weapons
 - Radiation in the first minute. The distance for a given dose is only about 20% too large
-- The height of mushroom clouds. On average within a seventh, but the weather makes single ones differ
+- The height of mushroom clouds. The simulated ones are right on average, but single ones are out by a fifth or more
 - How thick the debris of a large impact lies
 - How high a tsunami runs up an open coast
 
@@ -81,17 +81,28 @@ The simulator takes 0.3% of the energy to become heat radiation, as in the 2005 
 |---|---|---|---|---|---|
 | Chelyabinsk, energy | Stone, 19.8 m, 3,300 kg/m³, 19.16 km/s, 18.3° | 0.35 to 0.99 Mt | 0.59 Mt | inside | [Popova et al. 2013](https://doi.org/10.1126/science.1242642) |
 | Chelyabinsk, height | same | 29.5 km, where it was brightest | 30.8 km | +4% | [Brown et al. 2013](https://doi.org/10.1038/nature12741) |
-| Chelyabinsk, pressure in the city, 40 km to the side | same | 3.2 ± 0.6 kPa | 1.6 kPa | **-49%** | same |
-| Chelyabinsk, glass breaks out to | same | 120 km | 78 km | -35% | Popova et al., Fig. 3 |
+| Chelyabinsk, pressure in the city, 40 km to the side | same | 3.2 ± 0.6 kPa | 2.4 kPa | -26% | same |
+| Chelyabinsk, glass breaks out to | same | 120 km | 155 km | **+29%** | Popova et al., Fig. 3 |
 | Tunguska, energy | Stone, 60 m, 35° (the preset). Our choice: 3,000 kg/m³, 20 km/s | 10 to 20 Mt | 16.2 Mt | inside | [NASA/TM-220174](https://ntrs.nasa.gov/citations/20190002302), angle from [Sandia](https://newsreleases.sandia.gov/?p=102284) |
 | Tunguska, height | same | 11.5 km for the best fit | 8.0 km | -30% | NASA/TM-220174 |
-| Tunguska, forest felled, if trees fall at 35 m/s | same | 2,150 km² | 990 km² | **-54%** | [Area](https://arxiv.org/abs/1302.6273), wind speeds from NASA/TM-220174 |
+| Tunguska, forest felled, if trees fall at 35 m/s | same | 2,150 km² | 1,770 km² | -18% | [Area](https://arxiv.org/abs/1302.6273), wind speeds from NASA/TM-220174 |
 | The same, if they fall at 55 m/s | same | 2,150 km² | 390 km² | **-82%** | same |
-| Tunguska, windows break out to | same | 300 to 400 km | 175 km | **-42%** | Jenniskens et al. 2019, as given by [Glazachev et al. 2021](https://doi.org/10.1134/S1069351321050050) |
+| Tunguska, windows break out to | same | 300 to 400 km | 369 km | inside | Jenniskens et al. 2019, as given by [Glazachev et al. 2021](https://doi.org/10.1134/S1069351321050050) |
 
-The simulator is too weak in all of these, by about half. The observations are more likely right: at Chelyabinsk the pressure was worked out from windows that really broke, and the fallen forest was mapped. Our formula comes from Glazachev et al., who fitted it to their own simulations of the air. They say themselves that it is too narrow to the sides for small asteroids that come in at a slant.
+The app simulates the air in three dimensions for each of these, in the background ([PHYSICS.md](PHYSICS.md)). The fallen forest comes out in the shape of a butterfly, as it was found, without anybody drawing one. Until that is done the app uses a formula by Glazachev et al., which is much weaker:
 
-Windows are a hard test. A single pane can break at a third of the pressure that we use.
+| Case | Observed | Formula | 3D simulation |
+|---|---|---|---|
+| Chelyabinsk, pressure in the city | 3.2 ± 0.6 kPa | 1.6 kPa | 2.4 kPa |
+| Chelyabinsk, glass breaks out to | 120 km | 78 km | 155 km |
+| Tunguska, forest felled at 35 m/s | 2,150 km² | 990 km² | 1,770 km² |
+| Tunguska, windows break out to | 300 to 400 km | 175 km | 369 km |
+
+The authors of the formula say themselves that it is too narrow to the sides for small asteroids that come in at a slant.
+
+**How sure is the simulation of itself?** We ran both events with smaller and larger cells. For Tunguska the felled forest changes by about a tenth, and the reach of broken windows by up to a fifth. A burst as high as Chelyabinsk's is harder. Its blast still grows as the cells shrink: 1.3, 2.1 and 2.4 kPa in the city, and glass out to 89, 138 and 155 km. The app uses the smallest cells of the three. Even smaller ones would bring the pressure closer to what was measured, and the windows further from it.
+
+Windows are a hard test in any case. A single pane can break at a third of the pressure that we use.
 
 ### Asteroids that reach the ground
 
@@ -160,18 +171,20 @@ For these rows we took 2,600 kg/m³ and 20 km/s, except for Chelyabinsk and Tung
 
 ## Heat and air temperature of the whole world
 
-Only asteroids of 30 km and more run as a fluid simulation, and only that gives heat for the whole world. No impact of that size has left a record that we could test. The one check is another simulation, of Chicxulub:
+Asteroids of 30 km and more run as a fluid simulation. For smaller ones the app follows the debris that its crater formulas throw out. Both hand the falling debris to the same model of the sky and the air. No impact has left a record of its heat that we could test. The one check is another simulation, of Chicxulub:
 
 | Case | Published | Simulator | Difference | Source |
 |---|---|---|---|---|
 | Heat at the ground from falling debris, peak | about 6 kW/m² | 9.4 kW/m² | +57% | [Goldin & Melosh 2009](https://www.lpi.usra.edu/meetings/lpsc2009/pdf/2342.pdf) |
 | Time above 1.4 kW/m² | 25 minutes | 36 minutes | +44% | same |
 
+These two rows use the study's own inputs, 5 kg of debris on every square metre within an hour. In the app's own Chicxulub less debris falls over a longer time, and 9,500 km away it peaks at 5.2 kW/m² and stays above 1.4 kW/m² for 42 minutes.
+
 The simulator turns nearly all the energy of the falling debris into radiation. Their run turns about a third of it. Theirs treats the droplets in more detail, so the lower heat is more likely right.
 
 We found no published air temperature to test ours against. Treat it as an order of magnitude. Smoke, dust and the cold and dark that follow for months or years are left out. Schulte et al. (2010) name darkness and cooling as likely main causes of the dying after Chicxulub.
 
-**Chicxulub itself was smaller than 30 km**, so the app does not show the heating of the whole world for it, although it most likely happened.
+**Near the crater the air would get hotter than the app says.** It leaves out what the blast, the fireball and the fires add there. For asteroids under 30 km the times are uncertain too: how long the debris takes to arrive is our own assumption.
 
 ## Tsunamis
 
@@ -297,15 +310,29 @@ A fallout map shows the kind of area that is in danger, not where it will be. Re
 
 We compared 51 US tests. Yields are from [DOE/NV-209](https://www.osti.gov/servlets/purl/1351809). Everything else is from the test records, [DASA 1251 volume I](https://archive.org/details/DTIC_ADA079309) and [volume II](https://archive.org/details/DTIC_ADA079310). We used every shot whose sheet could be read without doubt.
 
-![Height of 51 mushroom clouds, measured and simulated](evidence/clouds.svg)
+![Height of 51 mushroom clouds, measured, simulated and by formula](evidence/clouds.svg)
 
-| Clouds | Simulator over measured, on average |
-|---|---|
-| 41 tests below 1 Mt | 0.86 |
-| 10 tests from 1.7 to 15 Mt | 0.94 |
-| Scatter around that | 1.20 times. The worst is out by 1.8 times |
+The app has two answers. The numbers come from a formula. The cloud you see comes out of a simulation of the air, which knows nothing of these tests ([NUCLEAR.md](NUCLEAR.md#the-mushroom-cloud)). It got the yield, the height of the burst, and the average humidity at the test site.
 
-Up to 100 kt the simulator uses a [fit to US tests from 1977](https://archive.org/details/DTIC_ADA047372), and most of these tests are in it. So this shows that we use it properly, more than that it is right. It still comes out a little low, because that fit bends to a few very small tests. Weather is the likely cause of the scatter.
+| Height of the cloud over that measured | Formula, from the burst | Simulation, from the ground |
+|---|---|---|
+| 11 tests below 8 kt, on average | 0.92 | 1.06 |
+| 40 tests from 8 kt to 15 Mt, on average | 0.86 | 1.00 |
+| Scatter of those 40 | 1.15 times | 1.19 times |
+| The worst of all 51 | 1.8 times | 1.9 times, a 1.2 kt test |
+
+Up to 100 kt the formula is a [fit to US tests from 1977](https://archive.org/details/DTIC_ADA047372), and most of these tests are in it. It still comes out low, because that fit bends to a few very small tests. The simulation was not fitted to anything and does better on average. Single clouds are still out by about a fifth, because the weather of the day is not in it: both use a standard atmosphere, and the sites in Nevada lie 1.2 km above the sea. These runs had 64 cells across. The app ends with 128.
+
+How fast a cloud climbs, for 1 Mt at 2 km over the sea ([Glasstone & Dolan 1977](https://archive.org/details/effectsofnuclear1977unit), Table 2.12):
+
+| After | Known | Simulated |
+|---|---|---|
+| 42 s | 6.4 km | 7.5 km |
+| 66 s | 9.7 km | 10.0 km |
+| 150 s | 16.1 km | 17.6 km |
+| 228 s | 19.3 km | 19.6 km |
+
+The white dome of fog that some tests made comes out as well. At Bikini in 1946 it formed after 1 to 2 s, turned into a ring and had gone "within another second or so" (the same book, Sec. 2.50). The simulated one forms after 1.5 s, turns into a ring and has gone after 5.8 s, so it lasts too long.
 
 | Craters and fireballs | Inputs | Observed | Simulator | Difference |
 |---|---|---|---|---|
@@ -343,7 +370,7 @@ The places, numbers and yields come from the documents that [SCENARIOS.md](SCENA
 
 ## What we could not check
 
-- **The heat of the whole world, air temperature, and the fluid simulation as a whole.** No observations exist for bodies of 30 km and more.
+- **The heat of the whole world, air temperature, and the fluid simulation as a whole.** No observations exist.
 - **How high impact tsunamis are on real coasts.** None has ever been measured.
 - **Depth of large craters.** Our sources give widths.
 - **How much of an impact turns into shaking and light.** Only simulations and small experiments say anything.
@@ -355,10 +382,10 @@ The places, numbers and yields come from the documents that [SCENARIOS.md](SCENA
 From the project folder, after building:
 
 ```sh
-./build/evidence_tests                      # every check, in about half a minute
-./build/evidence_tests nuclear              # only one part: asteroids, nuclear or sea
-./build/evidence_tests table                # published value, simulator, name
-uv run Art/evidence.py build/evidence_tests # draw the charts of this page again
+./out/evidence_tests                      # every check. The two airbursts take several minutes
+./out/evidence_tests nuclear              # only one part: airbursts, impacts, nuclear or sea
+./out/evidence_tests table                # published value, simulator, name
+uv run Art/evidence.py out/evidence_tests # draw the charts of this page again
 ```
 
 If a change to the model makes a check fail, look at which way the number moved. If it moved towards the evidence, tighten the check and correct this page.

@@ -7,16 +7,13 @@
 class AImpactController;
 class AImpactScene;
 
-// Drawn over the picture: names of towns, rings for how far each effect reaches, ground zero with an
-// arrow along the asteroid's path, nuclear explosions, the observer, and the place under the cursor while one is being
-// picked.
+// Drawn over the picture: names of towns, rings for how far each effect reaches, numbers along the lines of a coloured
+// map, ground zero, the asteroid's path, nuclear explosions, the observer, and what is under the pointer.
 class SPlaceMarkers : public SLeafWidget
 {
 public:
 	SLATE_BEGIN_ARGS(SPlaceMarkers) {}
 		SLATE_ARGUMENT(TWeakObjectPtr<AImpactScene>, Scene)
-		SLATE_ATTRIBUTE(bool, ShowGroundZero)
-		SLATE_ATTRIBUTE(bool, ShowObserver)
 		SLATE_ARGUMENT(TArray<TWeakPtr<SWidget>>, Above) // names keep clear of these
 	SLATE_END_ARGS()
 
@@ -31,14 +28,17 @@ private:
 	void DrawRings(const FCanvas& Canvas) const;
 	void DrawBombs(const FCanvas& Canvas) const;
 	void DrawRingNames(const FCanvas& Canvas) const;
+	void DrawStops(const FCanvas& Canvas) const;
 	void DrawGroundZero(const FCanvas& Canvas) const;
 	void DrawWayIn(const FCanvas& Canvas) const;
 	void DrawObserver(const FCanvas& Canvas) const;
-	void DrawCursor(const FCanvas& Canvas) const;
+	void DrawFog(const FCanvas& Canvas) const;
+	void DrawPointer(const FCanvas& Canvas) const;
 
 	TWeakObjectPtr<AImpactScene> Scene;
-	TAttribute<bool> ShowGroundZero, ShowObserver;
-	FSlateBrush LabelBrush, DotBrush, FlashBrush, TagBrush;
+	FSlateBrush DotBrush, FlashBrush;
+	mutable FString PointedName; // of the place under the pointer, and where that is
+	mutable FVector2D PointedAt = FVector2D(1e9);
 	TArray<TWeakPtr<SWidget>> Above;
 	TArray<FBox2D> Cards(const FGeometry& Geometry) const; // where those are
 };

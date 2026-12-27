@@ -1,10 +1,12 @@
 #include "ImpactCore/Report.h"
+#include "ImpactCore/Splash.h"
 #include "ImpactCore/Zones.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <limits>
+#include <utility>
 
 using namespace impact;
 
@@ -333,6 +335,73 @@ static void timeAndShape()
     truth("ranges bracket the estimate", c.low < c.best && c.best < c.high);
 }
 
+// The hole in a deep sea. The waves it leaves must keep its water and its energy, and be as high as others found.
+static void splash()
+{
+    near("splash: Bessel function", bessel0(2.404825557695773) + 1, 1, 1e-4);
+    near("splash: Bessel function, far out", bessel0(400.0), -0.038825, 0.001); // Hankel's expansion takes over at 259
+    truth("splash: none on land", !Simulation(preset("chelyabinsk")).splash() && !Simulation(preset("ries")).splash());
+    truth("splash: none in a shallow sea", !Simulation(preset("chicxulub")).splash());
+    const Simulation s(preset("eltanin"));
+    truth("splash: in a deep one", s.splash() != nullptr);
+
+    for (const auto &[width, water] : {std::pair{17000.0, 4500.0}, std::pair{6000.0, 4500.0}, std::pair{27000.0, 4500.0}, std::pair{400.0, 3000.0}})
+    {
+        const Splash hole(width, water);
+        const double radius = hole.radiusM(), opened = hole.openingSeconds();
+        constexpr int n = 4000;
+        std::vector<double> at;
+        for (int i = 0; i < n; ++i)
+            at.push_back((i + 0.5) * hole.reachM() / n);
+        struct Sums
+        {
+            double below = 0, all = 0, energy = 0, top = 0, topAt = 0;
+        };
+        const auto sums = [&](double t) {
+            const std::vector<double> z = hole.profile(at, t);
+            Sums out;
+            for (std::size_t i = 0; i < z.size(); ++i)
+            {
+                out.all += z[i] * at[i], out.below += std::max(0.0, -z[i]) * at[i], out.energy += z[i] * z[i] * at[i];
+                if (z[i] > out.top && at[i] > 3 * radius)
+                    out.top = z[i], out.topAt = at[i];
+            }
+            return out;
+        };
+        near("splash: as deep as a crater, or as the sea", -hole.profile({0}, opened)[0], std::min(water, width / std::sqrt(8.0)), 1e-6);
+        const Sums open = sums(opened), start = sums(opened * 1.0001);
+        // What lies further out than the picture goes, a twentieth, is missing here.
+        near("splash: the water around it came out of it", (open.all + open.below) / open.below, 0.95, 0.03);
+        near("splash: the waves start out as the hole", start.energy, open.energy, 0.02);
+        // Waves carry half their energy as height and half as motion.
+        for (const double t : {6.0, 10.0})
+            near("splash: half of the energy stays in the height", sums(opened * t).energy / open.energy, 0.5, 0.03);
+        // Wuennemann, Collins & Weiss (2010), RG4006, Eq. 7: experiments and simulations stay below this. Waves that never
+        // break should come out close to it.
+        const Sums later = sums(opened * 15);
+        near("splash: waves as high as the published limit", later.top / (std::min(0.28 * radius, water) * radius / later.topAt), 1, 0.45);
+        truth("splash: calm before and after", hole.profile({0}, -1)[0] == 0 && hole.profile({0}, hole.calmSeconds())[0] == 0);
+    }
+
+    // Water flies as rock does, and no more of it than was in the hole.
+    bool good = true, seen = false;
+    const double held = 1000 * std::acos(-1.0) * std::pow(2 * s.splash()->radiusM(), 3) / 22.6;
+    for (double t = 0.01; t < 3600; t *= 1.15)
+    {
+        const std::vector<Debris> sheet = s.debrisAt(t);
+        double mass = 0;
+        for (std::size_t i = 1; i + 1 < sheet.size(); ++i)
+        {
+            seen = true;
+            good = good && sheet[i].temperatureK <= 300.001 && sheet[i].opacity >= 0 && sheet[i].opacity <= 1;
+            mass += sheet[i].massKgM2 * 2 * std::acos(-1.0) * sheet[i].distanceM * std::hypot(sheet[i + 1].distanceM - sheet[i - 1].distanceM, sheet[i + 1].heightM - sheet[i - 1].heightM) / 2;
+        }
+        good = good && mass <= held * 1.05;
+    }
+    truth("splash: cold spray, limited by what the hole held", good && seen);
+    truth("splash: spray lands further out as time goes on", s.frameAt(60).sprayRadiusM > s.frameAt(20).sprayRadiusM && s.frameAt(20).sprayRadiusM > 0);
+}
+
 static void visuals()
 {
     // Debris must fly the same orbits as the arrival times, and never hold more rock than the crater lost.
@@ -478,7 +547,7 @@ void damage()
         else if (z.kind == ZoneKind::Shaking && std::string(z.limit) == "intensity 6 of 12")
             truth("shaking: words at intensity 6", says(z.radiusM, "Everybody feels it, slight damage"));
         else if (z.kind == ZoneKind::Shaking)
-            truth("shaking: words at intensity 4", says(z.radiusM, "Felt indoors"));
+            truth("shaking: words at intensity 4", says(z.radiusM, "Many people feel it indoors"));
     // Worden et al. (2012): intensity 6 goes with 0.12 g and 10 cm/s, to the two figures they print.
     const Effects *six = nullptr;
     std::vector<Effects> all;
@@ -493,7 +562,7 @@ void damage()
     truth("burns: none from sunshine", !secondsToBurn(999));
     near("burns: 5 kW/m2", *secondsToBurn(5000), 40, 1e-9);
     truth("burns: between two rows", *secondsToBurn(7000) > 20 && *secondsToBurn(7000) < 30);
-    near("burns: far off the table", *secondsToBurn(1e6), 11, 1e-9);
+    near("burns: far off the table", *secondsToBurn(1.2e6), 0.11, 1e-9);
 }
 
 // The rings on the map must agree with the numbers for a place standing on them.
@@ -547,6 +616,7 @@ int main()
     water();
     sweep();
     timeAndShape();
+    splash();
     visuals();
     inputs();
     reports();

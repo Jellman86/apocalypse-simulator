@@ -1,0 +1,71 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Async/Future.h"
+#include "ImpactCore/Cloud.h"
+#include "ImpactCloud.generated.h"
+
+class UMaterialInstanceDynamic;
+class UProceduralMeshComponent;
+class UVolumeTexture;
+
+// The mushroom cloud. Simulates it in the background and draws it as a body of dust, drops and glowing gas that light
+// passes through. Where it is, how thick, how hot and how it turns come from the simulation, which knows nothing smaller
+// than its cells. The billows on it are drawn, but they move with the simulated air.
+UCLASS()
+class UImpactCloud : public UObject
+{
+	GENERATED_BODY()
+
+public:
+	void Build(AActor& Owner);
+
+	// Call it every frame with what explodes, or null. Work starts once that has stayed the same for a moment.
+	void Follow(const impact::CloudCause* Cause, bool bMayStart);
+	bool IsWorking() const { return Run != nullptr || Preparing.IsValid(); }
+	bool IsReady() const { return Film != nullptr; }
+	double GetProgress() const { return Run ? Run->progress().share : Preparing.IsValid() ? 1 : 0; }
+	const impact::CloudFilm* GetFilm() const { return Film.get(); }
+
+	// Where clouds stand and how old they are. All of them come from the same kind of explosion.
+	struct FStand
+	{
+		FVector BaseM = FVector::ZeroVector, Up = FVector::UpVector; // on the ground, in the scene
+		FVector WindMps = FVector::ZeroVector;						 // on average between the ground and the top
+		double Seconds = 0;
+		double Share = 1;  // less while it takes over from the fireball
+		double SkinK = 0; // how hot it looks from outside where it is hotter within
+	};
+	bool bShadow = true;
+	static constexpr int32 Most = 12;
+	void Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UMaterialInstanceDynamic* Ground); // the first of them throws its shadow there
+	virtual void BeginDestroy() override;
+
+	void Stop();
+
+private:
+	struct FPicture
+	{
+		std::shared_ptr<const impact::CloudFilm> Film;
+		TArray<FFloat16Color> Matter, Motion;
+	};
+	static FPicture Prepare(std::shared_ptr<const impact::CloudFilm> Film);
+	std::shared_ptr<impact::CloudRun> Run;
+	std::shared_ptr<const impact::CloudFilm> Film, Latest; // the one on the screen, and the best there is
+	TFuture<FPicture> Preparing;
+	struct FResult
+	{
+		impact::CloudCause Of;
+		std::shared_ptr<const impact::CloudFilm> Film;
+	};
+	TArray<FResult> Results; // the last few that were finished
+	TOptional<impact::CloudCause> Now;
+	double Since = 0; // when that last changed
+
+	TFuture<TArray<FColor>> Carving; // the billows, which are made once
+	UPROPERTY() TObjectPtr<UVolumeTexture> Billows;
+	UPROPERTY() TObjectPtr<UVolumeTexture> Matter;
+	UPROPERTY() TObjectPtr<UVolumeTexture> Motion;
+	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Boxes;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Materials;
+};

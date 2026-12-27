@@ -1,0 +1,79 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Async/Future.h"
+#include "ImpactCore/Layers.h"
+#include "ImpactOverlay.generated.h"
+
+class AImpactScene;
+class UMaterialInstanceDynamic;
+class UTexture2D;
+
+// Colours the map by one quantity, such as the strongest wind at every place. Works the numbers out in the background and
+// hands them to the ground's material as pictures. The key beside the map uses the same colours.
+UCLASS()
+class UImpactOverlay : public UObject
+{
+	GENERATED_BODY()
+
+public:
+	TOptional<impact::Layer> Chosen; // nothing = the plain map
+	bool bNow = false;				 // at the moment shown instead of the worst of the first day
+
+	// What can be asked about an asteroid, or about nuclear weapons, in the order it is listed.
+	static TConstArrayView<impact::Layer> All(bool bNuclear);
+	static bool Happens(const AImpactScene& Scene, impact::Layer Layer);
+	static bool HasNow(const AImpactScene& Scene, impact::Layer Layer); // whether the model follows it through time
+
+	// Call it every frame. The view is the middle of the map and how far it shows.
+	void Follow(const AImpactScene& Scene, const FVector2D& Middle, double ReachM);
+	void Apply(UMaterialInstanceDynamic* Material, const AImpactScene& Scene, bool bOn) const;
+	bool IsWorking() const { return Work.IsValid(); }
+	bool IsReady() const { return Shown.IsValid() && Shown->Of == Wanted; }
+
+	// The value at a place, straight from the model, and where the picture has it on the scale: below 0 for nothing.
+	std::optional<impact::Reading> At(const AImpactScene& Scene, double LatitudeDeg, double LongitudeDeg) const;
+	double PlaceAt(const AImpactScene& Scene, double LatitudeDeg, double LongitudeDeg) const;
+
+	static FLinearColor Colour(impact::Layer Layer, double Place); // of a place on the scale, from 0 to 1
+	virtual void BeginDestroy() override;
+
+private:
+	enum class EKind // the numbers are those of Paint in Art/materials.py
+	{
+		Around = 1, // by direction and distance from ground zero
+		Sheet = 2,	// by distance east and north of the middle of the map
+		World = 3,	// by longitude and latitude
+	};
+	struct FField
+	{
+		uint64 Of = 0; // what it was worked out for
+		EKind Kind = EKind::Around;
+		impact::Layer Layer = impact::Layer::Pressure;
+		bool bGiant = false; // which scale it is on
+		int32 Columns = 0, Rows = 0;
+		double LatitudeDeg = 0, LongitudeDeg = 0, HalfM = 0; // of a sheet
+		TArray<FVector2f> Values; // where on the scale, and whether there is a value at all
+	};
+	// The worst of the day everywhere in a fluid simulation, for all quantities at once, because that takes seconds.
+	struct FOutlooks
+	{
+		std::shared_ptr<const impact::Air> Of;
+		TArray<impact::Outlook> Values;
+	};
+	static void Write(FField& Field, int32 Index, std::optional<double> Value);
+	static void Mend(FField& Field);
+	void Show();
+
+	uint64 Wanted = 0;
+	TSharedPtr<const FField> Shown;
+	bool bDrawn = false;
+	TFuture<TSharedPtr<const FField>> Work;
+	TSharedPtr<FOutlooks, ESPMode::ThreadSafe> Outlooks;
+	double SheetHalfM = 0; // of the last one asked for
+	FVector2D SheetAt = FVector2D(1e9);
+
+	UPROPERTY() TObjectPtr<UTexture2D> Picture;
+	UPROPERTY() TObjectPtr<UTexture2D> Ramp;
+	mutable TOptional<impact::Layer> RampOf;
+};

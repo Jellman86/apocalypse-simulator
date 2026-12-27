@@ -1,8 +1,12 @@
 // The part of the scene that shows nuclear explosions.
 #include "ImpactScene.h"
 
+#include "ImpactCloud.h"
 #include "ImpactFluid.h"
 #include "ImpactMap.h"
+#include "ImpactOcean.h"
+
+#include "Components/DirectionalLightComponent.h"
 
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
@@ -99,10 +103,11 @@ double AImpactScene::NuclearDistance(FVector& Target) const
 	const impact::NuclearSummary& S = Bombs.Bomb().summary();
 	const impact::NuclearFrame Frame = Bombs.Bomb().frameAt(FMath::Max(SinceBurst(), 0.0));
 	const double Burst = Bombs.Burst().weapon.burstHeightM;
-	const double Height = FMath::Max3(Burst + 2.2 * S.fireballRadiusM, Frame.fireballHeightM + 1.5 * Frame.fireballRadiusM, 1.1 * Frame.cloudTopM);
+	const impact::CloudFilm::Frame Picture = CloudNow();
+	const double Height = FMath::Max3(Burst + 2.2 * S.fireballRadiusM, Frame.fireballHeightM + 1.5 * Frame.fireballRadiusM, FMath::Max3(1.1 * Frame.cloudTopM, 1.2 * Picture.cloudTopM, 1.3 * Picture.fogTopM));
 	Target = FVector(0, 0, 0.44 * Height);
 	const double Group = Bombs.War() || Bombs.Plan().Count == 1 ? 0 : 1.7 * Bombs.SpreadM();
-	return FMath::Max3(1.9 * Height, 2.2 * Frame.cloudRadiusM, Group);
+	return FMath::Max3(1.9 * Height, FMath::Max3(2.2 * Frame.cloudRadiusM, 2.2 * Picture.cloudRadiusM, 3 * Picture.fogRadiusM), Group);
 }
 
 void AImpactScene::TickNuclear()
@@ -136,7 +141,9 @@ void AImpactScene::UpdateExplosion(const impact::NuclearFrame& Frame)
 
 	SetBall(Fireball, Frame.fireballHeightM, bShowFireball && Since > 0 && Frame.fireballK > 800 ? Frame.fireballRadiusM : 0);
 	const impact::Colour Hot = impact::glowColour(Frame.fireballK);
-	FireballMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(Hot.r, Hot.g, Hot.b) * static_cast<float>(0.6 + 24 * Frame.lightShare));
+	FireballMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(Hot.r, Hot.g, Hot.b) * static_cast<float>((0.6 + 24 * Frame.lightShare) * (1 - CloudShare(Frame.heatSent))));
+
+	FireballMaterial->SetScalarParameterValue(TEXT("Boil"), static_cast<float>(FMath::Max(Since, 1e-3)));
 
 	// The shock wave: a ball around the explosion that meets the ground at the blast front.
 	const double AtGround = Frame.blastRadiusM.value_or(0);
@@ -147,6 +154,72 @@ void AImpactScene::UpdateExplosion(const impact::NuclearFrame& Frame)
 	BlastMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.55f, 0.78f, 1) * static_cast<float>(2 * ((7 + 6 * Strength) / (7 + Strength) - 1) / 5));
 }
 
+// The simulated cloud knows nothing of the light of the first moments, so it fades in as that is spent.
+double AImpactScene::CloudShare(double HeatSent) const
+{
+	return bShowMushroom && Cloud->IsReady() ? FMath::SmoothStep(0.3, 0.7, HeatSent) : 0;
+}
+
+impact::CloudFilm::Frame AImpactScene::CloudNow() const
+{
+	const impact::CloudFilm* Film = Cloud->GetFilm();
+	return Film && HasCloud() ? Film->between(Film->frameAt(SinceCloud())) : impact::CloudFilm::Frame();
+}
+
+std::optional<impact::CloudCause> AImpactScene::Digging() const
+{
+	return bNuclear || Fluid->IsRunning() ? std::nullopt : impact::CloudCause::fromImpact(*Simulation);
+}
+
+// Of the asteroid, or of the weapon that the scene is built around and of others like it.
+void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impact::Frame& Frame)
+{
+	std::optional<impact::CloudCause> Cause = bNuclear ? impact::CloudCause::fromNuclear(Bombs.Bomb()) : Digging();
+	if (Cause)
+	{
+		// In steps, so that a move of a few kilometres does not start everything again.
+		const FVector2D At = bNuclear ? PlaceOf(FVector(Bombs.Places()[Bombs.MainIndex()])) : FVector2D(LatitudeDeg, LongitudeDeg);
+		Cause->damp = FMath::GridSnap(impact::dampAt(At.X, At.Y), 0.05);
+		if (bNuclear)
+			Cause->water = UImpactOcean::DepthAt(At.X, At.Y) > 0;
+	}
+	Cloud->Follow(Cause ? &*Cause : nullptr, !bEditing && (bNuclear || Setup == ESetup::None));
+	TArray<UImpactCloud::FStand, TInlineAllocator<UImpactCloud::Most>> Stands;
+	const bool bSeen = Cause && bShowMushroom && !bFromAbove && !IsOverlayOn() && Setup == ESetup::None && Cloud->IsReady();
+	if (bSeen && !bNuclear && Time > 0)
+	{
+		UImpactCloud::FStand& S = Stands.AddDefaulted_GetRef();
+		S.Seconds = Time;
+		S.Share = CloudShare(1 - Frame.fireballHeat);
+		S.SkinK = impact::cloudSkinTemperature(3000, Time);
+	}
+	if (bSeen && bNuclear)
+	{
+		const std::vector<impact::Burst>& All = Bombs.Strike().bursts();
+		const auto Add = [&](int32 i, const impact::NuclearFrame& Of) {
+			const double Share = CloudShare(Of.heatSent);
+			const impact::NuclearScenario& Weapon = All[i].weapon;
+			if (Share <= 0 || Stands.Num() == UImpactCloud::Most)
+				return;
+			const FVector Up = FromEarth(FVector(Bombs.Places()[i]));
+			const double To = FMath::DegreesToRadians(Weapon.windToDeg - HeadingDeg);
+			UImpactCloud::FStand& S = Stands.AddDefaulted_GetRef();
+			S.Up = Up;
+			S.BaseM = Up * impact::kEarthRadiusM - FVector(0, 0, impact::kEarthRadiusM);
+			S.WindMps = FVector::VectorPlaneProject(FVector(FMath::Cos(To), FMath::Sin(To), 0), Up).GetSafeNormal() * Weapon.windMps;
+			S.Seconds = Time - All[i].seconds;
+			S.Share = Share;
+			S.SkinK = Of.fireballK;
+		};
+		const int32 Main = Bombs.MainIndex();
+		Add(Main, Explosion);
+		for (int32 i = 0; i < static_cast<int32>(All.size()); ++i)
+			if (i != Main && Time > All[i].seconds && All[i].weapon.yieldKt == All[Main].weapon.yieldKt && All[i].weapon.burstHeightM == All[Main].weapon.burstHeightM)
+				Add(i, Bombs.Bomb().frameAt(Time - All[i].seconds));
+	}
+	Cloud->Show(Stands, -Sun->GetForwardVector(), GroundMaterial);
+}
+
 // Damage appears as the blast passes, and burns with the flash.
 void AImpactScene::PaintNuclear(const impact::NuclearFrame& Frame)
 {
@@ -155,9 +228,9 @@ void AImpactScene::PaintNuclear(const impact::NuclearFrame& Frame)
 	const bool bPaint = bShowDamage && !bFromAbove && SinceBurst() > 0;
 	const auto Zone = [&](double Pascals) { return bPaint ? static_cast<float>(FMath::Min(Bomb.radiusOfOverpressure(Pascals), Front)) : 0.f; };
 	GroundMaterial->SetVectorParameterValue(TEXT("Fronts"), FLinearColor(static_cast<float>(Front), -1e6f, bFromAbove ? -1e6f : static_cast<float>(ObserverM), 0));
-	GroundMaterial->SetVectorParameterValue(TEXT("Oval"), FLinearColor(0, 0, 0, 0));
+	GroundMaterial->SetVectorParameterValue(TEXT("Since"), FLinearColor(0, 0, 0, 0));
 	GroundMaterial->SetVectorParameterValue(TEXT("Zones"), FLinearColor(Zone(26800), Zone(impact::kWindowBreakPa),
-		bPaint && Frame.heatSent > 0.1 ? static_cast<float>(Bomb.radiusOfBurn(impact::NuclearBurn::Third)) : 0.f, bShowClouds && !IsBare() ? 1.f : 0.f));
-	GroundMaterial->SetVectorParameterValue(TEXT("Look"), FLinearColor(bShowPlaces ? 1.f : 0.f, 0, 0, 0));
+		bPaint && Frame.heatSent > 0.1 ? static_cast<float>(Bomb.radiusOfBurn(impact::NuclearBurn::Third)) : 0.f, bShowClouds && !bFromAbove ? 1.f : 0.f));
+	GroundMaterial->SetVectorParameterValue(TEXT("Look"), FLinearColor(bShowPlaces ? 1.f : 0.f, 0, static_cast<float>(ClearedM()), 0));
 	GroundMaterial->SetVectorParameterValue(TEXT("Melt"), FLinearColor(0, 0, 0, 0));
 }

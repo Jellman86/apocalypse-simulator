@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ImpactCore/Layers.h"
 #include "ImpactCore/Simulation.h"
 #include "InputCoreTypes.h"
 
@@ -23,19 +24,29 @@ private:
 	// The script. Each step runs a few frames after the one before.
 	void Plan();
 	void PlanStart();
-	void PlanPresetsAndPlayback();
+	void PlanEvents();
 	void PlanSliders();
 	void PlanTyping();
 	void PlanTimeline();
-	void PlanPicking();
+	void PlanPlacing();
 	void PlanCloseUp();
 	void PlanPlaces();
-	void PlanMap();
+	void PlanRings();
+	void PlanColours();
+	void PlanHeat();
 	void PlanNuclear();
+	void PlanCloud();
 	void PlanWar();
 	void PlanSea();
-	void PlanExport();
+	void PlanSave();
 	void PlanFluid();
+	void PlanLanguages();
+	void PlanArt();
+	FString CutOff() const; // text on the screen that does not fit where it is
+	void Watch(const TCHAR* Id);  // an event from the list on the first screen
+	void Take(const TCHAR* Kind); // the settings for an asteroid, a weapon or a war
+	void ToTheEnd();
+	void ColourBy(const TCHAR* What, std::initializer_list<impact::Layer> Layers);
 
 	void Do(TFunction<void()> Action);
 	void Wait(double Seconds);
@@ -43,13 +54,24 @@ private:
 	void Check(const FString& Name, TFunction<FString()> Problem); // passes when the problem is empty
 	void Shot(const FString& Name);
 	void Render(int32 Percent); // the steps between screenshots run faster at a low resolution
+	void Reveal(TFunction<TSharedPtr<SWidget>()> Which);
 	void Click(const FString& Label);
+	void ClickMark(const FString& Slider, double Place); // the name under it
 	void ClickAt(TFunction<FVector2D()> Where);
 	void Drag(const FString& Slider, double Place, bool bRelease = true); // Place runs from 0 to 1
 	void Enter(const FString& Label, const FString& Text, FKey Finish = EKeys::Enter);
+	void Enter(const FString& Label, TFunction<FString()> Text, FKey Finish = EKeys::Enter); // known only when its turn comes
 	void Type(const FString& Typed, FKey Finish); // into the box that has the keyboard
+	void Type(TFunction<FString()> Typed, FKey Finish);
 	void Press(FKey Key);
 	void CheckMap(const FString& Name);
+	void CheckColours(const FString& Name);
+	void CheckCloud(const FString& Name);
+	bool FogAt(double Seconds);
+	// Waits as Until() does while a background task runs, and notes how its progress bar moves.
+	void Trace(FName Kind, double Seconds, TFunction<bool()> Ready);
+	void CheckTrace(const FString& Name);
+	TArray<FVector2D> Traced; // the time and the share done
 	void CheckRing(const FString& Name, const char* Ring, double TowardsDegrees, bool bThere);
 
 	// Input, in viewport pixels.
@@ -63,8 +85,10 @@ private:
 	TSharedPtr<SWidget> Text(const FString& Shown) const;
 	FString ErrorShown(const FString& Label) const; // the message under a control, or empty
 	FVector2D Centre(const TSharedPtr<SWidget>& Widget) const;
+	FVector2D OnTrack(const FString& Slider, double Share, bool bName = false) const;
 	FVector2D PlaceOnScreen(double Latitude, double Longitude) const;
 	FString CompareWithMap(int32 Width, int32 Height, const TArray<FColor>& Pixels) const;
+	FString CompareWithKey(int32 Width, int32 Height, const TArray<FColor>& Pixels) const;
 
 	AImpactScene& Scene() const;
 	AImpactController& Player() const;
@@ -81,9 +105,11 @@ private:
 	int32 Changes = 0, Finishes = 0; // how often the scene's two delegates fired
 	impact::Scenario Before;
 	double Saved = 0, SavedLatitude = 0, SavedLongitude = 0;
+	bool bSaved = false;
 	TArray<FString> OldExports;
 	FString MapProblem;
-	double RingMatch = 0; // how far the nearest colour is from the ring's
+	TArray<FColor> Without; // the same picture with nothing in the way
+	double RingSeen = 0; // the share of a stretch of it that is on the screen
 	FString TimeProblem;	 // the first moment outside the timeline
 	double Deadline = 0;	 // of the Until step under way, or 0
 	double FluidLead = -1e30; // how far playback ever got ahead of the fluid simulation, in seconds

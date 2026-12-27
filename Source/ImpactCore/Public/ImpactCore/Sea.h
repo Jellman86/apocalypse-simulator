@@ -114,8 +114,17 @@ class IMPACTCORE_API Sea
     // have been simulated give the latest.
     double heightAt(double latitudeDeg, double longitudeDeg, double seconds) const;
     // The same for a whole map at once: rows from the south pole, columns from 180 degrees west. Takes some tens of
-    // milliseconds, so call it from a worker thread.
-    void heights(double seconds, int columns, int rows, std::vector<float> &out) const;
+    // milliseconds, so call it from a worker thread. The estimated wave from the crater can be left out, to be drawn
+    // from crest() instead.
+    void heights(double seconds, int columns, int rows, std::vector<float> &out, bool withCrest = true) const;
+    // The estimated wave from the crater, which can be narrower than a cell of the grid. Once it has come it lasts for
+    // one period: the sea rises by sin(2 pi t / period) times this height. Empty if the wave was not estimated.
+    struct Crest
+    {
+        std::vector<float> seconds, metres; // when it comes, or -1 where it never does, and its height
+        double periodSeconds = 0;
+    };
+    Crest crest(int columns, int rows) const;
     // Highest so far, and when the first real wave came (see ShallowWater::arrival). Negative where none has yet.
     void peaks(int columns, int rows, std::vector<float> &peakM, std::vector<float> &arrivalSeconds) const;
     SeaAt at(double latitudeDeg, double longitudeDeg) const;

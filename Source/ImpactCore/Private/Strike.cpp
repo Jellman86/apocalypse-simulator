@@ -1,11 +1,15 @@
 #include "ImpactCore/Strike.h"
 
+#include "Parallel.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
 #include <map>
+#include <set>
 #include <sstream>
+#include <thread>
 #include <tuple>
 #include <unordered_map>
 
@@ -32,7 +36,7 @@ struct FalloutLevel
     const char *name;
     bool main;
 };
-constexpr FalloutLevel kFalloutGy[] = {{5, "Fallout deadly after a day outdoors", true}, {1, "Fallout makes you ill after a day outdoors", true}, {0.1, "Fallout worth sheltering from", false}};
+constexpr FalloutLevel kFalloutGy[] = {{5, "Fallout deadly after a day outdoors", true}, {1, "Fallout makes some ill after a day", true}, {0.1, "Fallout worth sheltering from", false}};
 
 // Where the first 24 hours outdoors add up to this dose.
 std::optional<Plume> outline(const Nuclear &bomb, double gray)
@@ -209,6 +213,9 @@ StrikeHere Strike::at(double latitudeDeg, double longitudeDeg) const
             out.blastSeconds = b.seconds + e.blast->arrivalSeconds;
             out.blastDistanceM = here.distanceM;
         }
+        if (e.blast && e.blast->overpressurePa >= kWindowBreakPa)
+            if (const double first = b.seconds + e.blast->arrivalSeconds; out.firstBlastSeconds < 0 || first < out.firstBlastSeconds)
+                out.firstBlastSeconds = first;
         if (e.heat.exposureJm2 > out.heat.exposureJm2)
         {
             out.heat = e.heat;
@@ -256,7 +263,18 @@ Strike::Radii Strike::radii(const std::function<double(const Nuclear &)> &of) co
     return out;
 }
 
-Strike::Count Strike::count(const People &people, const std::vector<Radii> &rings) const
+// How far reach() has got, about, once each burst has marked who is in its circles, once those have been counted, once
+// the fallout of each weapon has been outlined, and once all of it has been added up. Timed with the largest plan.
+static constexpr float kMarking = 0.4F, kCounting = 0.54F, kOutlining = 0.82F, kAdding = 0.86F;
+static void tell(Work *work, float share)
+{
+    if (work && share > work->done)
+        work->done = share;
+}
+static bool stopped(const Work *work) { return work && work->stop; }
+static int threads() { return std::clamp(static_cast<int>(std::thread::hardware_concurrency()) - 2, 1, 6); }
+
+Strike::Count Strike::count(const People &people, const std::vector<Radii> &rings, Work *work) const
 {
     // Which circles each cell of the grid is in. A cell is about 900 m wide, wider than the inner circles of small
     // weapons, so each is looked at in nine parts.
@@ -278,18 +296,17 @@ Strike::Count Strike::count(const People &people, const std::vector<Radii> &ring
         double people = 0;
         std::array<std::uint64_t, 9> in{}; // one bit for each set of radii
     };
-    std::unordered_map<std::uint64_t, Cell> cells;
+    using Cells = std::unordered_map<std::uint64_t, Cell>;
     constexpr double part = 1.0 / 360 * kStrikeRad * kEarthRadiusM; // a third of a cell of 30 arc seconds
-    std::vector<double> reach(all.size());
-    for (std::size_t i = 0; i < m_bursts.size(); ++i)
-    {
+    const auto mark = [&](std::size_t i, std::vector<Cells> &into) {
         const Burst &b = m_bursts[i];
+        std::vector<double> reach(all.size());
         for (std::size_t k = 0; k < all.size(); ++k)
             reach[k] = all[k][i];
         // One cell further, for those whose middle is outside.
         people.visit(b.latitudeDeg, b.longitudeDeg, *std::max_element(reach.begin(), reach.end()) + 1000, [&](double lat, double lon, double distanceM, double number) {
             const std::uint64_t key = (static_cast<std::uint64_t>(std::llround((lat + 90) * 240)) << 32) | static_cast<std::uint32_t>(std::llround((std::remainder(lon, 360.0) + 360) * 240));
-            Cell &cell = cells[key];
+            Cell &cell = into[(key >> 32) % into.size()][key];
             cell.people = std::max(cell.people, number); // a cell on the edge reports only the part inside
             // Around one cell the ground is flat enough.
             const double turn = bearingTo(b.latitudeDeg, b.longitudeDeg, lat, lon).degrees * kStrikeRad, across = part * std::cos(lat * kStrikeRad);
@@ -302,39 +319,80 @@ Strike::Count Strike::count(const People &people, const std::vector<Radii> &ring
                         cell.in[static_cast<std::size_t>(p)] |= std::uint64_t{1} << k;
             }
         });
-    }
-    Count out;
-    out.inside.assign(rings.size(), 0), out.killed = out.killedByDay = out.inside;
-    for (const auto &[key, cell] : cells)
-        for (const std::uint64_t in : cell.in)
+    };
+    // Each thread marks maps of its own, one for every so many rows of cells. Those of the same rows are then laid on top
+    // of each other and added up, again by several threads.
+    const int bursts = static_cast<int>(m_bursts.size()), crew = std::min(threads(), bursts), shares = crew > 1 ? 24 : 1;
+    std::vector<std::vector<Cells>> marked(static_cast<std::size_t>(crew), std::vector<Cells>(static_cast<std::size_t>(shares)));
+    std::atomic<int> next{0}, thread{0}, summed{0};
+    parallel(crew, crew, [&](int, int) {
+        std::vector<Cells> &mine = marked[static_cast<std::size_t>(thread++)];
+        for (int i = next++; i < bursts && !stopped(work); i = next++)
         {
-            const double number = cell.people / 9;
-            Risk risk;
-            double injured = 0;
-            for (std::size_t k = 0; k < bands.size(); ++k)
-                if (in >> (blasts + k) & 1)
-                {
-                    out.toll.exposed += number;
-                    risk.pressure = bands[k].killed, injured = bands[k].injured;
-                    break; // the strongest one
-                }
-            for (std::size_t k = 0; k < any.doseM.size(); ++k)
-                risk.radiation += in >> (doses + k) & 1 ? 1.0 / static_cast<double>(any.doseM.size()) : 0;
-            const bool burnt = in >> burns & 1;
-            risk.heat = burnt ? BombRisk::kNight : 0;
-            const double killed = number * risk.all();
-            out.toll.injured += number * injured * (1 - risk.heat) * (1 - risk.radiation);
-            risk.heat = burnt ? BombRisk::kOutdoors : 0;
-            const double killedByDay = number * risk.all();
-            out.toll.killed += killed, out.toll.killedByDay += killedByDay;
-            for (std::size_t k = 0; k < rings.size(); ++k)
-                if (in >> k & 1)
-                    out.inside[k] += number, out.killed[k] += killed, out.killedByDay[k] += killedByDay;
+            mark(static_cast<std::size_t>(i), mine);
+            tell(work, kMarking * static_cast<float>(i) / static_cast<float>(bursts));
         }
+    }, 1);
+    if (stopped(work))
+        for (std::vector<Cells> &half : marked)
+            for (Cells &cells : half)
+                cells.clear();
+    std::vector<Count> counts(static_cast<std::size_t>(shares));
+    parallel(crew, shares, [&](int from, int to) {
+        for (std::size_t share = static_cast<std::size_t>(from); share < static_cast<std::size_t>(to); ++share)
+        {
+            Cells &cells = marked[0][share];
+            for (std::size_t other = 1; other < marked.size(); ++other)
+                for (const auto &[key, seen] : marked[other][share])
+                {
+                    Cell &cell = cells[key];
+                    cell.people = std::max(cell.people, seen.people);
+                    for (std::size_t p = 0; p < 9; ++p)
+                        cell.in[p] |= seen.in[p];
+                }
+            Count &out = counts[share];
+            out.inside.assign(rings.size(), 0), out.killed = out.killedByDay = out.inside;
+            for (const auto &[key, cell] : cells)
+                for (const std::uint64_t in : cell.in)
+                {
+                    const double number = cell.people / 9;
+                    Risk risk;
+                    double injured = 0;
+                    for (std::size_t k = 0; k < bands.size(); ++k)
+                        if (in >> (blasts + k) & 1)
+                        {
+                            out.toll.exposed += number;
+                            risk.pressure = bands[k].killed, injured = bands[k].injured;
+                            break; // the strongest one
+                        }
+                    for (std::size_t k = 0; k < any.doseM.size(); ++k)
+                        risk.radiation += in >> (doses + k) & 1 ? 1.0 / static_cast<double>(any.doseM.size()) : 0;
+                    const bool burnt = in >> burns & 1;
+                    risk.heat = burnt ? BombRisk::kNight : 0;
+                    const double killed = number * risk.all();
+                    out.toll.injured += number * injured * (1 - risk.heat) * (1 - risk.radiation);
+                    risk.heat = burnt ? BombRisk::kOutdoors : 0;
+                    const double killedByDay = number * risk.all();
+                    out.toll.killed += killed, out.toll.killedByDay += killedByDay;
+                    for (std::size_t k = 0; k < rings.size(); ++k)
+                        if (in >> k & 1)
+                            out.inside[k] += number, out.killed[k] += killed, out.killedByDay[k] += killedByDay;
+                }
+            tell(work, kMarking + (kCounting - kMarking) * static_cast<float>(++summed) / static_cast<float>(shares));
+        }
+    }, 1);
+    Count out = std::move(counts[0]);
+    for (std::size_t share = 1; share < counts.size(); ++share)
+    {
+        const Count &more = counts[share];
+        out.toll.exposed += more.toll.exposed, out.toll.killed += more.toll.killed, out.toll.killedByDay += more.toll.killedByDay, out.toll.injured += more.toll.injured;
+        for (std::size_t k = 0; k < rings.size(); ++k)
+            out.inside[k] += more.inside[k], out.killed[k] += more.killed[k], out.killedByDay[k] += more.killedByDay[k];
+    }
     return out;
 }
 
-Toll Strike::toll(const People &people) const { return count(people, {}).toll; }
+Toll Strike::toll(const People &people) const { return count(people, {}, nullptr).toll; }
 
 std::vector<Line> Strike::edge(const Radii &radii) const
 {
@@ -408,7 +466,7 @@ std::vector<Line> Strike::edge(const Radii &radii) const
     return out;
 }
 
-std::vector<StrikeFallout> Strike::fallout(const People *people) const
+std::vector<StrikeFallout> Strike::fallout(const People *people, Work *work) const
 {
     std::vector<StrikeFallout> out;
     struct Alone
@@ -427,12 +485,19 @@ std::vector<StrikeFallout> Strike::fallout(const People *people) const
         double west, east, south, north;
     };
     std::vector<Box> boxes;
+    const float before = people ? kCounting : 0;
+    const std::size_t kinds = std::set<std::shared_ptr<const Nuclear>>(m_weapons.begin(), m_weapons.end()).size();
     for (std::size_t i = 0; i < m_bursts.size(); ++i)
     {
+        if (stopped(work))
+            return {};
         const Burst &b = m_bursts[i];
         auto [found, isNew] = known.try_emplace(m_weapons[i].get());
         if (isNew)
+        {
             found->second = {plumes(*m_weapons[i]), outline(*m_weapons[i], least)};
+            tell(work, before + (kOutlining - before) * static_cast<float>(known.size()) / static_cast<float>(kinds));
+        }
         Box box{1e9, -1e9, 1e9, -1e9};
         for (const Plume &p : found->second.levels)
         {
@@ -464,19 +529,23 @@ std::vector<StrikeFallout> Strike::fallout(const People *people) const
     const double stepLon = cell / metresEast, stepLat = cell / metresNorth;
     const int columns = 2 + static_cast<int>((east - west) / stepLon), rows = 2 + static_cast<int>((north - south) / stepLat);
     std::vector<double> dose(static_cast<std::size_t>(columns) * static_cast<std::size_t>(rows));
-    for (std::size_t i = 0; i < m_bursts.size(); ++i)
-    {
-        const Burst &b = m_bursts[i];
-        const Box &box = boxes[i];
-        if (box.west > box.east || b.seconds >= kPlumeSeconds)
-            continue;
-        for (int row = std::max(0, static_cast<int>((box.south - south) / stepLat)); row < rows && south + row * stepLat <= box.north + stepLat; ++row)
-            for (int column = std::max(0, static_cast<int>((box.west - west) / stepLon)); column < columns && west + column * stepLon <= box.east + stepLon; ++column)
-            {
-                const Bearing to = bearingTo(b.latitudeDeg, b.longitudeDeg, south + row * stepLat, west + column * stepLon);
-                dose[static_cast<std::size_t>(row) * static_cast<std::size_t>(columns) + static_cast<std::size_t>(column)] += m_weapons[i]->falloutToward(to.distanceM, to.degrees)->doseGy(0, kPlumeSeconds - b.seconds);
-            }
-    }
+    std::atomic<std::size_t> filled{0};
+    parallel(threads(), rows, [&](int from, int to) {
+        for (std::size_t i = 0; i < m_bursts.size() && !stopped(work); ++i)
+        {
+            tell(work, kOutlining + (kAdding - kOutlining) * static_cast<float>(filled += static_cast<std::size_t>(to - from)) / static_cast<float>(static_cast<std::size_t>(rows) * m_bursts.size()));
+            const Burst &b = m_bursts[i];
+            const Box &box = boxes[i];
+            if (box.west > box.east || b.seconds >= kPlumeSeconds)
+                continue;
+            for (int row = std::max(from, static_cast<int>((box.south - south) / stepLat)); row < to && south + row * stepLat <= box.north + stepLat; ++row)
+                for (int column = std::max(0, static_cast<int>((box.west - west) / stepLon)); column < columns && west + column * stepLon <= box.east + stepLon; ++column)
+                {
+                    const Bearing towards = bearingTo(b.latitudeDeg, b.longitudeDeg, south + row * stepLat, west + column * stepLon);
+                    dose[static_cast<std::size_t>(row) * static_cast<std::size_t>(columns) + static_cast<std::size_t>(column)] += m_weapons[i]->falloutToward(towards.distanceM, towards.degrees)->doseGy(0, kPlumeSeconds - b.seconds);
+                }
+        }
+    }, 8);
     const auto at = [&](int column, int row) { return dose[static_cast<std::size_t>(row) * static_cast<std::size_t>(columns) + static_cast<std::size_t>(column)]; };
     for (StrikeFallout &level : out)
     {
@@ -534,6 +603,7 @@ std::vector<StrikeFallout> Strike::fallout(const People *people) const
             if (line.size() > 2)
                 level.edge.push_back(std::move(line));
         }
+        tell(work, kAdding + 0.04F * static_cast<float>(&level - out.data() + 1) / static_cast<float>(out.size()));
     }
     if (people)
     {
@@ -554,7 +624,7 @@ std::vector<StrikeFallout> Strike::fallout(const People *people) const
     return out;
 }
 
-Strike::Reach Strike::reach(const People *people) const
+Strike::Reach Strike::reach(const People *people, Work *work) const
 {
     Reach out;
     if (m_bursts.empty())
@@ -597,7 +667,7 @@ Strike::Reach Strike::reach(const People *people) const
     }
     if (people)
     {
-        const Count counted = count(*people, rings);
+        const Count counted = count(*people, rings, work);
         for (std::size_t k = 0; k < rings.size(); ++k)
         {
             StrikeRing &ring = out.rings[k];
@@ -607,7 +677,9 @@ Strike::Reach Strike::reach(const People *people) const
         }
         out.toll = counted.toll;
     }
-    out.fallout = fallout(people);
+    out.fallout = fallout(people, work);
+    if (work)
+        work->done = 1;
     return out;
 }
 

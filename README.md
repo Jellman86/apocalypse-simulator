@@ -1,55 +1,56 @@
-# Apocalypse Simulator
+<img src="Docs/icon.png" width="96" alt="">
+
+# Common Apocalypse Simulator
 
 A simulator of asteroid impacts and nuclear explosions for Unreal Engine 5.9. Choose what happens, where on the real Earth, and where you are. Watch it, then read off how far each effect reaches and what happens in your town, with the time of each.
 
-- **Asteroids and comets**, from the size of a car to a small moon: heat, wind, shaking, falling rock and air temperature around the whole planet, and tsunamis when they land in the sea.
+- **Asteroids and comets**, from the size of a car to a small moon: blast, wind, heat, shaking, falling rock and air temperature around the whole planet, and tsunamis when they land in the sea.
 - **Nuclear weapons**, one or hundreds: blast, burns, radiation and fallout, and how many people live within reach.
 - **Nuclear war plans** that have been made public, such as the targets the US Air Force listed in 1956 or the exercises Britain held in the 1980s, each with its source.
 
-Asteroids of 30 km or more run as a real fluid simulation: the rock splashes, rebounds and rains back down around the globe, and the sky heats up as it falls. Smaller ones use published impact formulas. Nuclear explosions use the fits to test data that the US government published.
+Asteroids of 30 km or more run as a real fluid simulation: the rock splashes, rebounds and rains back down around the globe, and the sky heats up as it falls. Smaller ones use published impact formulas, and the blast of those that burst in the air is simulated in three dimensions, so the fallen forest at Tunguska takes the shape of a butterfly without anybody drawing one. Nuclear explosions use the fits to test data that the US government published, and their mushroom clouds are simulated: hot air rises, and the shape follows.
 
-Each model has a page with its sources, how well it matches measurements, and its limits: [asteroids](Docs/PHYSICS.md), [the fluid simulation](Docs/FLUID.md), [nuclear explosions](Docs/NUCLEAR.md), [tsunamis](Docs/SEA.md), [several explosions and war plans](Docs/STRIKE.md), [the war plans themselves](Docs/SCENARIOS.md), [where people live](Docs/PEOPLE.md) and [how many are killed](Docs/DEATHS.md). [How far to trust each number](Docs/EVIDENCE.md) compares all of it with real events and other studies. It is for education and exploration, not emergency planning. [The plan](Docs/PLAN.md) says what comes next.
+Each model has a page with its sources, how well it matches measurements, and its limits: [asteroids](Docs/PHYSICS.md), [the fluid simulation](Docs/FLUID.md), [nuclear explosions](Docs/NUCLEAR.md), [tsunamis](Docs/SEA.md), [several explosions and war plans](Docs/STRIKE.md), [the war plans themselves](Docs/SCENARIOS.md), [where people live](Docs/PEOPLE.md) and [how many are killed](Docs/DEATHS.md). [How far to trust each number](Docs/EVIDENCE.md) compares all of it with real events and other studies. It is for education and exploration, not emergency planning. [The plan](Docs/PLAN.md) says what comes next, and [the roadmap](Docs/ROADMAP.md) which other apocalypses may follow, from a great earthquake to an exploding star.
 
 ## Run it
 
 You need macOS, Xcode with the Metal toolchain, and Unreal Engine 5.9. Open `Play.command`. It builds the project first.
 
-It starts by asking, one step at a time, what happens and where. For an asteroid: what it is made of, how big it is and how it comes in, with a dotted line for its real path down to the ground. For nuclear weapons: which one, in the air or on the ground, and how many, with every ring on the map as you choose. Typical values are offered at each step. **Simulate** sets it off. After that every setting stays in reach on the left, and **New simulation** asks the questions again.
+1. **Start.** Pick an asteroid, a nuclear weapon or a nuclear war, or watch a real event such as Chelyabinsk, Tunguska, the end of the dinosaurs or Hiroshima.
+2. **Set it up.** Size, material, speed, angle and direction, or the explosive power, the height and how many bombs. Type a town (in its usual spelling with Latin letters) or click the map to choose where it comes down and where you are. A line at the bottom says what to expect as you change things.
+3. **Simulate.** Watch it come in, then read the results: what happens in your town and when, how many people are killed, how far each effect reaches, and what the whole world notices.
+
+At the top right you choose what the map shows: a ring for how far each kind of damage reaches, or colours for blast pressure, wind, air temperature, heat, shaking, debris, tsunami height, radiation, fallout, the chance of dying or when the blast arrives. Point at the map to read the value there. Most can be shown at their worst or at the moment on the clock.
+
+The bar at the bottom has the time. Drag it, or click a mark to go to that moment. The speed adjusts itself unless you set it. Beside it you switch between the map, a close view, and the view from your place.
 
 | Control | Action |
 |---|---|
-| Drag | Orbit |
-| Scroll | Zoom |
-| F | Close-up view that follows the action |
-| P | Planet view |
-| M | Map from straight above, with a ring for how far each effect reaches |
-| H | Look at it from where you are |
+| Drag, scroll | Turn or move, and zoom |
 | Space | Play or pause |
-| R | Restart |
-| G, or **Pick on globe** | Choose where it happens: drag to turn the globe, click to pick |
-| Esc | Cancel picking |
+| R | Watch again from the start |
+| M, F, P, H | Map, close up, the whole planet, from your place |
+| Esc | Stop choosing a place |
 
-Drag a slider, or click its number to type an exact value with units, such as `12.5 km` or `33.9 S`. Letting go restarts the fluid simulation, which then runs in the background while you watch.
+Click any number to type an exact value with its unit, such as `12.5 km` or `3 Mt`.
 
-- **Slower, Faster, Auto speed** set how fast time passes. Automatic slows down for the impact.
-- **How far it reaches** lists every ring on the map with its distance, when it gets there and how many people live inside. Click one to switch it on or off.
-- **Water depth** follows the real sea floor when you move the impact. The colour of the sea then shows how high the waves stand, for a whole day.
-- **Whole world** lists what happens at every distance, and when a tsunami reaches 15 ports. **Your location** gives the worst of it at your town, and when.
-- For an asteroid, **Draft, Normal, Fine** set the number of simulated particles. Normal takes about a minute on an M-series Mac.
-- **Cutaway** opens the ground to show the shock wave and the melt inside.
-- **Export data** writes the results to `Exports/`: a JSON summary and two CSV tables. For a simulated asteroid it adds the simulation's own results, the state of the air and sky, and the whole planet and your own place over time.
+Asteroids that burst in the air have their blast simulated in three dimensions, and those of 30 km or more have the rock itself simulated. Both run in the background while you watch. The first numbers come from quick formulas, and a line under the headline says so until the simulation has replaced them.
 
-Your place is remembered on your computer only. The app downloads satellite pictures of the ground around the impact and your place from [EOX](https://cloudless.eox.at), so their server sees which areas are looked at. Switch **Satellite** off to stop that.
+**Save the numbers** writes a JSON summary and tables to `Exports/`, or to a folder called Common Apocalypse Simulator in your Documents once the app is installed. For a simulated asteroid it adds the simulation's own results, the state of the air and sky, and the whole planet and your own place over time.
+
+The app speaks English, German, Spanish, French, Italian, Portuguese, Polish, Japanese and Chinese. It starts in the language of your computer. Click the name of the language at the bottom of the first screen to change it. The translations were made by an AI model and nobody who grew up with those languages has read them yet, so corrections are welcome.
+
+Your place is remembered on your computer only. The app downloads satellite pictures of the ground around the impact and your place from [EOX](https://cloudless.eox.at), so their server sees which areas are looked at. Switch off **Satellite pictures** under **What to show** to stop that.
 
 ## Without Unreal
 
 The physics is plain C++ and builds on its own with CMake:
 
 ```sh
-cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure
-./build/impactor --preset tunguska --distance 40
-./build/impactor --diameter 300 --speed 18 --format effects-csv > effects.csv
-./build/fluid_probe 500 20 45 7        # fluid simulation: diameter km, speed km/s, angle, particles across
+cmake -S . -B out && cmake --build out && ctest --test-dir out --output-on-failure
+./out/impactor --preset tunguska --distance 40
+./out/impactor --diameter 300 --speed 18 --format effects-csv > effects.csv
+./out/fluid_probe 500 20 45 7        # fluid simulation: diameter km, speed km/s, angle, particles across
 ```
 
 ## Credits

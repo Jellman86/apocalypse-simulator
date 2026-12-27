@@ -7,6 +7,7 @@
 #include "ImpactCore/Deaths.h"
 #include "ImpactCore/Nuclear.h"
 #include "ImpactCore/People.h"
+#include "ImpactCore/Work.h"
 #include "ImpactCore/Zones.h"
 
 #include <functional>
@@ -67,6 +68,7 @@ struct StrikeHere
     NuclearBlast blast;
     NuclearHeat heat;
     double blastSeconds = 0.0, heatSeconds = 0.0; // after the start
+    double firstBlastSeconds = -1.0;              // of any that can break windows, which need not be the worst; negative if none does
     double blastDistanceM = 0.0, heatDistanceM = 0.0;
     Range promptGy;               // from all of them
     int nearest = -1;
@@ -141,20 +143,21 @@ public:
         std::vector<StrikeFallout> fallout;
         Toll toll;
     };
-    Reach reach(const People *people) const;
+    // Takes seconds for hundreds of bursts, and tells how far it has got, from 0 to 1.
+    Reach reach(const People *people, Work *work = nullptr) const;
 
 private:
     using Radii = std::vector<double>; // one for each burst
     Radii radii(const std::function<double(const Nuclear &)> &of) const;
     std::vector<Line> edge(const Radii &radii) const;
-    std::vector<StrikeFallout> fallout(const People *people) const;
+    std::vector<StrikeFallout> fallout(const People *people, Work *work) const;
     // How many people are in at least one circle, for each set of radii, and what the blast does to them.
     struct Count
     {
         std::vector<double> inside, killed, killedByDay;
         Toll toll;
     };
-    Count count(const People &people, const std::vector<Radii> &rings) const;
+    Count count(const People &people, const std::vector<Radii> &rings, Work *work) const;
 
     std::vector<Burst> m_bursts;
     std::vector<std::shared_ptr<const Nuclear>> m_weapons; // equal weapons share one

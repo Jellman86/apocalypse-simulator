@@ -64,6 +64,7 @@ public:
 	void Apply(UMaterialInstanceDynamic* Material, TFunctionRef<FVector(const FVector&)> FromEarth) const;
 	bool IsShown() const { return Shown[Levels - 1] > 0; }
 	bool IsLoading() const { return !Failure && Loaded < Levels && bWanted; }
+	double GetProgress() const; // of loading
 
 private:
 	struct FPicture;
@@ -76,6 +77,8 @@ private:
 	double NextSince = 0;
 	int32 Loaded = Levels; // levels finished, coarsest first
 	int32 Generation = 0;
+	std::shared_ptr<std::atomic<int32>> Missing; // tiles of the level that is loading
+	int32 Needed = 0;							  // of them in all
 	bool bWanted = false;
 	bool Failure = false;
 };

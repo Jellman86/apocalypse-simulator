@@ -1,0 +1,46 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "ImpactCore/Blast.h"
+#include "ImpactBlast.generated.h"
+
+class UMaterialInstanceDynamic;
+class UTexture2D;
+
+// The air blast of an asteroid. Simulates those that burst in the air, in the background, and lays the blast out as a
+// picture by direction and distance, from which the ground's material paints the front and the damage.
+UCLASS()
+class UImpactBlast : public UObject
+{
+	GENERATED_BODY()
+
+public:
+	// Call it every frame. The number is that of the scenario, and changes with it. Work starts once it has stayed the
+	// same for a moment, and only if there is something to simulate. Returns true if this has just given the impact a
+	// better blast than it had.
+	bool Follow(impact::Simulation& Impact, uint32 Number, bool bMayStart);
+	bool IsWorking() const { return Run != nullptr; }
+	impact::BlastProgress Progress() const { return Run ? Run->progress() : impact::BlastProgress(); }
+
+	// Shows it this long after the burst or impact.
+	void Apply(UMaterialInstanceDynamic* Material, const impact::Simulation& Impact, double Seconds, bool bOn);
+	virtual void BeginDestroy() override;
+
+	void Stop();
+
+private:
+	std::shared_ptr<impact::BlastRun> Run;
+	struct FResult
+	{
+		impact::Scenario Of;
+		std::shared_ptr<const impact::BlastMap> Map;
+	};
+	TArray<FResult> Results; // the last few that were finished
+	uint32 Now = 0;
+	double Since = 0; // when that last changed
+	bool bDone = false;
+
+	uint32 Drawn = 0; // the scenario that is in the picture, and the blast it had
+	const impact::BlastMap* DrawnMap = nullptr;
+	UPROPERTY() TObjectPtr<UTexture2D> Picture;
+};

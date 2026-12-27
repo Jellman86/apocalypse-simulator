@@ -1,0 +1,498 @@
+// Where the words come from:
+// [WMO] World Meteorological Organization, Manual on Codes, Beaufort scale of wind force
+// [EF]  US National Weather Service, Enhanced Fujita scale, with gusts of 3 seconds
+// Everything else is worded by the models that the numbers come from.
+#include "ImpactCore/Layers.h"
+
+#include <algorithm>
+#include <bit>
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include <map>
+#include <memory>
+
+namespace impact
+{
+namespace
+{
+constexpr double kLayerPi = 3.14159265358979323846, kLayerRad = kLayerPi / 180, kLayerFarM = kLayerPi * kEarthRadiusM;
+constexpr double kDebrisKgM3 = 2700.0; // of the fluid simulation's rock
+
+struct Word
+{
+    double least;
+    const char *text;
+};
+
+template <std::size_t N> const char *word(const Word (&words)[N], double value) // strongest first
+{
+    for (const Word &w : words)
+        if (value >= w.least)
+            return w.text;
+    return "";
+}
+
+constexpr Word kWindWords[] = {
+    {89, "Sweeps well-built houses away"},           // [EF] 5
+    {74, "Flattens well-built houses"},                // [EF] 4
+    {60, "Tears the upper floors off houses"},       // [EF] 3
+    {49, "Tears roofs off, snaps large trees"},      // [EF] 2
+    {35, "Blows trees down"},                        // half of them at 35 to 55 m/s: NASA/TM-220174, as for Tunguska
+    {24.5, "Uproots trees, damages houses"},         // [WMO] 10
+    {17.2, "Breaks twigs off, hard to walk against"}, // [WMO] 8
+    {10.8, "Moves large branches"},                  // [WMO] 6
+    {5.5, "Moves small branches"},                   // [WMO] 4
+    {0, "A light breeze"},
+};
+// Roofs from the shares in Deaths.cpp, which reach half of their most at about 0.3 m.
+constexpr Word kDebrisWords[] = {
+    {3, "Buries houses"},
+    {0.3, "Brings many roofs down"},
+    {0.1, "Brings weak roofs down"},
+    {0.01, "Covers everything, like ash from a volcano"},
+    {0.001, "A thin layer"},
+    {0, "A film of dust"},
+};
+
+Reading glow(double fluxWm2)
+{
+    const std::optional<double> burn = secondsToBurn(fluxWm2);
+    if (!burn)
+        return {fluxWm2, "No hotter than strong sunshine"};
+    if (*burn >= 90)
+        return {fluxWm2, "Blisters bare skin in {0} minutes", *burn / 60};
+    return *burn < 1.5 ? Reading{fluxWm2, "Blisters bare skin at once"} : Reading{fluxWm2, "Blisters bare skin in {0} seconds", *burn};
+}
+
+Reading pressure(double pa) { return {pa, blastDamage(pa)}; }
+Reading wind(double mps) { return {mps, word(kWindWords, mps)}; }
+Reading debris(double metres) { return {metres, word(kDebrisWords, metres)}; }
+} // namespace
+
+const LayerScale &scale(Layer layer, bool giant)
+{
+    static const LayerScale pressure{"pressure", {2000, 7000, 20000, 70000, 200000, 700000, 2e6, 7e6}};
+    static const LayerScale wind{"wind", {50 / 3.6, 150 / 3.6, 400 / 3.6, 700 / 3.6, 1500 / 3.6, 2500 / 3.6, 4000 / 3.6, 7000 / 3.6}};
+    static const LayerScale warming{"warming", {5, 20, 50, 100, 200, 500, 1000, 2000}};
+    static const LayerScale skyHeat{"skyheat", {1000, 5000, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6}};
+    if (giant)
+        switch (layer)
+        {
+        case Layer::Pressure: return pressure;
+        case Layer::Wind: return wind;
+        case Layer::Warming: return warming;
+        case Layer::SkyHeat: return skyHeat;
+        default: break;
+        }
+    static const LayerScale scales[kLayers] = {
+        {"pressure", {200, 700, 2000, 7000, 20000, 70000, 200000, 700000}},
+        {"wind", {20 / 3.6, 50 / 3.6, 100 / 3.6, 150 / 3.6, 250 / 3.6, 400 / 3.6, 700 / 3.6, 1500 / 3.6}}, // round in km/h
+        {"warming", {1, 2, 5, 10, 20, 50, 100, 200}},
+        {"flash", {5e4, 1e5, 2e5, 5e5, 1e6, 2e6, 5e6, 1e7}},
+        {"skyheat", {500, 1000, 2000, 5000, 1e4, 2e4, 5e4, 1e5}},
+        {"shaking", {2, 3, 4, 5, 6, 7, 8, 9}},
+        {"debris", {0.0001, 0.001, 0.01, 0.1, 1, 10, 100, 1000}},
+        {"tsunami", {0.1, 0.3, 1, 3, 10, 30, 100, 300}},
+        {"radiation", {0.1, 0.25, 1, 2, 6, 10, 50, 200}},
+        {"fallout", {0.1, 0.25, 1, 2, 6, 10, 50, 200}},
+        {"death", {0.001, 0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 0.95}},
+        {"arrival", {10, 60, 300, 900, 3600, 3 * 3600.0, 8 * 3600.0, 16 * 3600.0}, true},
+    };
+    return scales[static_cast<int>(layer)];
+}
+
+double LayerScale::place(double value) const
+{
+    if (!(value > 0))
+        return -1;
+    // Beyond either end the steps go on as they are there.
+    const std::size_t n = stops.size(), after = static_cast<std::size_t>(std::upper_bound(stops.begin(), stops.end(), value) - stops.begin());
+    const std::size_t i = std::clamp<std::size_t>(after, 1, n - 1) - 1;
+    const double at = static_cast<double>(i) + std::log(value / stops[i]) / std::log(stops[i + 1] / stops[i]);
+    return std::clamp(at / static_cast<double>(n), whole ? 0.0 : -1.0, 1.0);
+}
+
+double LayerScale::value(double place) const
+{
+    if (place <= -1)
+        return 0;
+    const std::size_t n = stops.size();
+    const double at = place * static_cast<double>(n);
+    const std::size_t i = static_cast<std::size_t>(std::clamp(at, 0.0, static_cast<double>(n) - 2));
+    return stops[i] * std::pow(stops[i + 1] / stops[i], at - static_cast<double>(i));
+}
+
+std::optional<Reading> read(Layer layer, const Simulation &impact, double distanceM, double bearing)
+{
+    if (!happens(layer, impact))
+        return std::nullopt;
+    if (layer == Layer::Death)
+        return Reading{riskAt(impact, distanceM, bearing).all()};
+    const Effects e = impact.effectsAt(distanceM, bearing);
+    switch (layer)
+    {
+    case Layer::Pressure: return pressure(e.overpressurePa);
+    case Layer::Wind: return wind(e.windMps);
+    case Layer::Warming: return Reading{e.airWarmingK};
+    case Layer::Flash: return Reading{e.thermalExposureJm2.best, e.thermalDamage};
+    case Layer::SkyHeat: return glow(e.skyFluxWm2);
+    case Layer::Shaking: return Reading{e.shakingIntensity, e.shaking};
+    case Layer::Debris: return debris(e.ejectaThicknessM);
+    case Layer::Arrival: return e.overpressurePa >= kWindowBreakPa ? std::optional(Reading{e.blastArrivalSeconds}) : std::nullopt;
+    default: return std::nullopt;
+    }
+}
+
+std::optional<Reading> read(Layer layer, const Simulation &impact, const Air &air, const std::vector<RiskRing> &risks, double distanceM, double bearing)
+{
+    if (layer == Layer::Shaking)
+        return read(layer, impact, distanceM, bearing);
+    if (layer == Layer::Death)
+    {
+        if (risks.empty())
+            return std::nullopt;
+        // Closer in than the first distance everything is over anyway.
+        const auto after = std::upper_bound(risks.begin(), risks.end(), distanceM, [](double d, const RiskRing &r) { return d < r.distanceM; });
+        if (after == risks.begin() || after == risks.end())
+            return Reading{(after == risks.begin() ? risks.front() : risks.back()).risk.all()};
+        const RiskRing &a = *(after - 1), &b = *after;
+        const double share = std::log(distanceM / a.distanceM) / std::log(b.distanceM / a.distanceM);
+        return Reading{a.risk.all() + share * (b.risk.all() - a.risk.all())};
+    }
+    if (layer == Layer::Flash || layer == Layer::Tsunami || layer == Layer::Radiation || layer == Layer::Fallout)
+        return std::nullopt;
+    return read(layer, air.outlookAt(std::clamp(distanceM, 1.0, kLayerFarM * (1 - 1e-9)), bearing));
+}
+
+std::optional<Reading> read(Layer layer, const Outlook &o)
+{
+    if (o.airK.value == 0)
+        return std::nullopt; // under the flying rock from the beginning
+    switch (layer)
+    {
+    case Layer::Pressure: return pressure(o.overpressurePa.value);
+    case Layer::Wind: return wind(o.windMps.value);
+    case Layer::Warming: return Reading{std::max(0.0, o.airK.value - kCalmAirK)};
+    case Layer::SkyHeat: return glow(o.groundFluxWm2.value);
+    case Layer::Debris: return debris(o.rockKgM2 / kDebrisKgM3);
+    case Layer::Arrival: return o.blastSeconds > 0 ? std::optional(Reading{o.blastSeconds}) : std::nullopt;
+    default: return std::nullopt;
+    }
+}
+
+std::optional<Reading> readNow(Layer layer, const Air &air, double distanceM, double bearing, double seconds)
+{
+    const double d = std::clamp(distanceM, 1.0, kLayerFarM * (1 - 1e-9)), t = std::clamp(seconds, 0.0, air.until() - 1e-3);
+    const std::optional<AirRing> ring = air.airAt(d, t);
+    if (!ring)
+        return std::nullopt;
+    switch (layer)
+    {
+    case Layer::Pressure: return pressure(std::max(0.0, ring->overpressurePa));
+    case Layer::Wind: return wind(std::abs(ring->windMps));
+    case Layer::Warming: return Reading{std::max(0.0, ring->temperatureK - kCalmAirK)};
+    case Layer::SkyHeat: {
+        const std::optional<Sky> sky = air.skyAt(d, bearing, t);
+        const double flux = ring->groundFluxWm2 + (sky ? sky->groundFluxWm2 : 0);
+        return glow(flux);
+    }
+    case Layer::Debris: {
+        const std::optional<Sky> sky = air.skyAt(d, bearing, t);
+        return sky ? std::optional(debris(sky->rockKgM2 / kDebrisKgM3)) : std::nullopt;
+    }
+    default: return std::nullopt;
+    }
+}
+
+std::optional<Reading> read(Layer layer, const StrikeHere &here)
+{
+    switch (layer)
+    {
+    case Layer::Pressure: return pressure(here.blast.overpressurePa);
+    case Layer::Wind: return wind(here.blast.windMps);
+    case Layer::Flash: return Reading{here.heat.exposureJm2, toString(here.heat.burn)};
+    case Layer::Radiation: return Reading{here.promptGy.best, radiationEffect(here.promptGy.best)};
+    case Layer::Fallout: {
+        const double dose = here.falloutGy(0, kPlumeSeconds);
+        return Reading{dose, radiationEffect(dose)};
+    }
+    case Layer::Death: return Reading{here.risk().all()};
+    case Layer::Arrival: return here.firstBlastSeconds >= 0 ? std::optional(Reading{here.firstBlastSeconds}) : std::nullopt;
+    default: return std::nullopt;
+    }
+}
+
+bool happens(Layer layer, const Simulation &impact)
+{
+    const Summary &s = impact.summary();
+    switch (layer)
+    {
+    case Layer::Warming:
+    case Layer::SkyHeat: return impact.sky() != nullptr;
+    case Layer::Flash: return s.fireballRadiusM > 0;
+    case Layer::Shaking: return s.hasSeismic;
+    case Layer::Debris: return s.outcome == Outcome::Crater;
+    case Layer::Tsunami:
+    case Layer::Radiation:
+    case Layer::Fallout: return false;
+    default: return true;
+    }
+}
+
+bool happens(Layer layer, const Strike &strike)
+{
+    switch (layer)
+    {
+    case Layer::Fallout:
+        for (std::size_t i = 0; i < strike.bursts().size(); ++i)
+            if (strike.weapon(i).falloutAt(0, 0))
+                return true;
+        return false;
+    case Layer::Pressure:
+    case Layer::Wind:
+    case Layer::Flash:
+    case Layer::Radiation:
+    case Layer::Death:
+    case Layer::Arrival: return true;
+    default: return false;
+    }
+}
+
+namespace
+{
+// Something about one weapon by distance, quick to look up from the square of the straight line through the Earth. The
+// table goes by the bits of that number, which grow almost as its logarithm.
+class ByDistance
+{
+  public:
+    static constexpr int kShift = 18; // 32 entries for every doubling
+    ByDistance(double least, const std::function<double(double distanceM)> &of)
+    {
+        for (int k = 0; k < kCount; ++k)
+        {
+            m_values.push_back(static_cast<float>(of(along(square(k)))));
+            if (m_values.back() >= least)
+                m_reachM = along(square(std::min(k + 1, kCount - 1)));
+        }
+    }
+    // Nothing worth counting beyond this.
+    double reachM() const { return m_reachM; }
+    void cut(double metres) { m_reachM = metres; }
+    float at(float chord2) const
+    {
+        const std::uint32_t bits = std::bit_cast<std::uint32_t>(std::max(chord2, kFirst)) - std::bit_cast<std::uint32_t>(kFirst);
+        const std::size_t k = std::min<std::size_t>(bits >> kShift, kCount - 2);
+        const float share = static_cast<float>(bits & ((1U << kShift) - 1)) / static_cast<float>(1U << kShift);
+        return m_values[k] + share * (m_values[k + 1] - m_values[k]);
+    }
+
+  private:
+    static constexpr float kFirst = 256.0F; // 16 m
+    static constexpr int kCount = 40 << (23 - kShift);
+    static float square(int k) { return std::bit_cast<float>(std::bit_cast<std::uint32_t>(kFirst) + (static_cast<std::uint32_t>(k) << kShift)); }
+    static double along(float chord2) { return 2 * kEarthRadiusM * std::asin(std::min(1.0, std::sqrt(static_cast<double>(chord2)) / (2 * kEarthRadiusM))); }
+    std::vector<float> m_values;
+    double m_reachM = 0;
+};
+
+// The dose from fallout downwind of one weapon. Across the wind it is a bell curve, so its height and width are enough.
+struct ByWind
+{
+    static constexpr int kCount = 4096;
+    double firstM = 0.0, stepM = 0.0, widestM = 0.0;
+    std::vector<float> dose, across; // Gy, and 1 / (2 width^2)
+
+    ByWind(const Nuclear &bomb, double seconds, double least)
+    {
+        const double reach = bomb.falloutReach(least / 5).value_or(0.0); // the dose of a day is at most five times the rate at one hour
+        if (reach <= 0 || seconds <= 0)
+            return;
+        firstM = -0.15 * reach - 2e4;
+        stepM = (reach - firstM) / (kCount - 1);
+        for (int k = 0; k < kCount; ++k)
+        {
+            const double x = firstM + k * stepM, y = 1000;
+            const double middle = bomb.falloutAt(x, 0)->doseGy(0, seconds), aside = bomb.falloutAt(x, y)->doseGy(0, seconds);
+            const double narrow = middle > 0 && aside > 0 ? std::max(std::log(middle / aside) / (y * y), 1e-14) : 1;
+            dose.push_back(static_cast<float>(middle));
+            across.push_back(static_cast<float>(narrow));
+            if (middle > least)
+                widestM = std::max(widestM, std::sqrt(std::log(middle / least) / narrow));
+        }
+    }
+    float at(double downwindM, double crosswindM) const
+    {
+        const double place = (downwindM - firstM) / stepM;
+        if (!(place >= 0 && place < kCount - 1))
+            return 0;
+        const std::size_t k = static_cast<std::size_t>(place);
+        const float share = static_cast<float>(place - static_cast<double>(k)), y2 = static_cast<float>(crosswindM * crosswindM);
+        const auto one = [&](std::size_t i) { return dose[i] * std::exp(-across[i] * y2); };
+        return one(k) + share * (one(k + 1) - one(k));
+    }
+};
+
+struct Direction
+{
+    double x, y, z;
+};
+Direction outward(double latitudeDeg, double longitudeDeg)
+{
+    const double lat = latitudeDeg * kLayerRad, lon = longitudeDeg * kLayerRad;
+    return {std::cos(lat) * std::cos(lon), std::cos(lat) * std::sin(lon), std::sin(lat)};
+}
+double dot(const Direction &a, const Direction &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+// The square of the map, and which of its cells lie within some distance of a place.
+struct Sheet
+{
+    double halfM;
+    int size;
+    Direction up, east, north;
+    std::vector<float> x, y, z; // of each cell, metres from Earth's centre
+
+    Sheet(double latitudeDeg, double longitudeDeg, double half, int n) : halfM(half), size(n), up(outward(latitudeDeg, longitudeDeg))
+    {
+        const double lat = latitudeDeg * kLayerRad, lon = longitudeDeg * kLayerRad;
+        east = {-std::sin(lon), std::cos(lon), 0};
+        north = {-std::sin(lat) * std::cos(lon), -std::sin(lat) * std::sin(lon), std::cos(lat)};
+        const std::size_t cells = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
+        x.resize(cells), y.resize(cells), z.resize(cells);
+        for (int j = 0; j < n; ++j)
+            for (int i = 0; i < n; ++i)
+            {
+                const double a = across(i), b = across(j), away = std::hypot(a, b), angle = std::min(away / kEarthRadiusM, kLayerPi);
+                const double part = away > 0 ? std::sin(angle) / away : 0, over = std::cos(angle);
+                const auto of = [&](double Direction::*axis) { return static_cast<float>(kEarthRadiusM * (over * up.*axis + part * (a * east.*axis + b * north.*axis))); };
+                const std::size_t cell = static_cast<std::size_t>(j) * static_cast<std::size_t>(n) + static_cast<std::size_t>(i);
+                x[cell] = of(&Direction::x), y[cell] = of(&Direction::y), z[cell] = of(&Direction::z);
+            }
+    }
+    double across(int i) const { return halfM * (2 * (i + 0.5) / size - 1); }
+
+    template <typename Visit> void within(const Direction &place, double reachM, const Visit &visit) const
+    {
+        const double angle = std::acos(std::clamp(dot(place, up), -1.0, 1.0)), away = angle * kEarthRadiusM;
+        if (away - reachM > 1.5 * halfM)
+            return;
+        // The map stretches what is far from its middle sideways.
+        const double furthest = std::min((away + reachM) / kEarthRadiusM, kLayerPi), stretch = furthest / std::max(std::sin(furthest), 1e-3 * furthest + 1e-12) + 0.01;
+        int west = 0, right = size - 1, south = 0, top = size - 1;
+        if (furthest < 2.5)
+        {
+            const double s = std::sin(angle), scale = s > 1e-12 ? away / s : kEarthRadiusM;
+            const double cx = scale * dot(place, east), cy = scale * dot(place, north), wide = reachM * stretch;
+            const auto cell = [&](double metres) { return static_cast<int>(std::floor((metres / halfM + 1) * size / 2)); };
+            west = std::max(0, cell(cx - wide)), right = std::min(size - 1, cell(cx + wide) + 1);
+            south = std::max(0, cell(cy - wide)), top = std::min(size - 1, cell(cy + wide) + 1);
+        }
+        const float px = static_cast<float>(kEarthRadiusM * place.x), py = static_cast<float>(kEarthRadiusM * place.y), pz = static_cast<float>(kEarthRadiusM * place.z);
+        const double chord = 2 * kEarthRadiusM * std::sin(std::min(reachM / kEarthRadiusM, kLayerPi) / 2);
+        const float most = static_cast<float>(chord * chord);
+        for (int j = south; j <= top; ++j)
+            for (int i = west; i <= right; ++i)
+            {
+                const std::size_t c = static_cast<std::size_t>(j) * static_cast<std::size_t>(size) + static_cast<std::size_t>(i);
+                const float dx = x[c] - px, dy = y[c] - py, dz = z[c] - pz, chord2 = dx * dx + dy * dy + dz * dz;
+                if (chord2 <= most)
+                    visit(c, chord2, dx, dy, dz);
+            }
+    }
+};
+
+enum class Join
+{
+    Most,
+    Sum,
+    First, // of a wave that can break windows, counted from the start
+};
+void lay(std::vector<float> &out, const Strike &strike, const Sheet &sheet, Join join, double least, const std::function<double(const Nuclear &, double)> &of)
+{
+    std::map<const Nuclear *, std::unique_ptr<ByDistance>> known;
+    for (std::size_t i = 0; i < strike.bursts().size(); ++i)
+    {
+        const Burst &b = strike.bursts()[i];
+        std::unique_ptr<ByDistance> &table = known[&strike.weapon(i)];
+        if (!table)
+        {
+            table = std::make_unique<ByDistance>(least, [&](double d) { return of(strike.weapon(i), d); });
+            if (join == Join::First)
+                table->cut(strike.weapon(i).radiusOfOverpressure(kWindowBreakPa));
+        }
+        const float later = join == Join::First ? static_cast<float>(b.seconds) : 0;
+        sheet.within(outward(b.latitudeDeg, b.longitudeDeg), table->reachM(), [&](std::size_t cell, float chord2, float, float, float) {
+            const float value = table->at(chord2) + later;
+            float &there = out[cell];
+            there = join == Join::Sum ? there + value : join == Join::Most ? std::max(there, value) : there == 0 ? value : std::min(there, value);
+        });
+    }
+}
+
+void layFallout(std::vector<float> &out, const Strike &strike, const Sheet &sheet, double least)
+{
+    std::map<std::pair<const Nuclear *, double>, std::unique_ptr<ByWind>> known;
+    for (std::size_t i = 0; i < strike.bursts().size(); ++i)
+    {
+        const Burst &b = strike.bursts()[i];
+        if (!strike.weapon(i).falloutAt(0, 0))
+            continue;
+        std::unique_ptr<ByWind> &table = known[{&strike.weapon(i), b.seconds}];
+        if (!table)
+            table = std::make_unique<ByWind>(strike.weapon(i), kPlumeSeconds - b.seconds, least);
+        if (table->dose.empty())
+            continue;
+        const Direction place = outward(b.latitudeDeg, b.longitudeDeg);
+        const double lon = b.longitudeDeg * kLayerRad, turn = b.weapon.windToDeg * kLayerRad;
+        const Direction east{-std::sin(lon), std::cos(lon), 0}, north{-place.z * std::cos(lon), -place.z * std::sin(lon), std::hypot(place.x, place.y)};
+        const double reach = std::hypot(table->firstM + table->stepM * ByWind::kCount, table->widestM);
+        sheet.within(place, reach, [&](std::size_t cell, float chord2, float dx, float dy, float dz) {
+            const double e = dx * east.x + dy * east.y, n = dx * north.x + dy * north.y + dz * north.z, flat = std::hypot(e, n);
+            const double distance = 2 * kEarthRadiusM * std::asin(std::min(1.0, std::sqrt(static_cast<double>(chord2)) / (2 * kEarthRadiusM)));
+            const double part = flat > 0 ? distance / flat : 0;
+            out[cell] += table->at(part * (e * std::sin(turn) + n * std::cos(turn)), part * (e * std::cos(turn) - n * std::sin(turn)));
+        });
+    }
+}
+} // namespace
+
+std::vector<float> strikeMap(const Strike &strike, Layer layer, double latitudeDeg, double longitudeDeg, double halfWidthM, int size)
+{
+    std::vector<float> out(static_cast<std::size_t>(size) * static_cast<std::size_t>(size), 0.F);
+    if (!happens(layer, strike))
+        return out;
+    const Sheet sheet(latitudeDeg, longitudeDeg, halfWidthM, size);
+    // Down to where a map no longer shows it. Below that sums can still matter a little.
+    const double least = scale(layer).stops.front() * (layer == Layer::Radiation || layer == Layer::Fallout ? 0.05 : 0.5);
+    const auto over = [](const Nuclear &n, double d) { const auto e = n.effectsAt(d); return e.blast ? e.blast->overpressurePa : 0; };
+    const auto dose = [](const Nuclear &n, double d) { const auto e = n.effectsAt(d); return e.dose ? e.dose->totalGy.best : 0; };
+    switch (layer)
+    {
+    case Layer::Pressure: lay(out, strike, sheet, Join::Most, least, over); break;
+    case Layer::Wind: lay(out, strike, sheet, Join::Most, least, [](const Nuclear &n, double d) { const auto e = n.effectsAt(d); return e.blast ? e.blast->windMps : 0; }); break;
+    case Layer::Flash: lay(out, strike, sheet, Join::Most, least, [](const Nuclear &n, double d) { return n.effectsAt(d).heat.exposureJm2; }); break;
+    case Layer::Radiation: lay(out, strike, sheet, Join::Sum, least, dose); break;
+    case Layer::Fallout: layFallout(out, strike, sheet, least); break;
+    case Layer::Arrival:
+        lay(out, strike, sheet, Join::First, 1e-6, [](const Nuclear &n, double d) { const auto e = n.effectsAt(d); return e.blast ? std::max(e.blast->arrivalSeconds, 1e-3) : 0; });
+        break;
+    case Layer::Death: {
+        std::vector<float> gray = out, burnt = out;
+        lay(out, strike, sheet, Join::Most, 0.5 * kWindowBreakPa, over);
+        lay(gray, strike, sheet, Join::Sum, 0.1, dose);
+        lay(burnt, strike, sheet, Join::Most, 0.5, [](const Nuclear &n, double d) { const NuclearBurn burn = n.effectsAt(d).heat.burn; return burn == NuclearBurn::Second || burn == NuclearBurn::Third ? 1 : 0; });
+        for (std::size_t c = 0; c < out.size(); ++c)
+        {
+            Risk risk;
+            risk.pressure = killedByBlast(out[c]);
+            risk.heat = burnt[c] >= 0.5F ? BombRisk::kNight : 0;
+            risk.radiation = gray[c] > 0 ? killedByDose(gray[c]) : 0;
+            out[c] = static_cast<float>(risk.all());
+        }
+        break;
+    }
+    default: break;
+    }
+    return out;
+}
+} // namespace impact

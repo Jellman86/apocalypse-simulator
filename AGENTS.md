@@ -1,6 +1,6 @@
-# Apocalypse Simulator agent guide
+# Common Apocalypse Simulator agent guide
 
-Apocalypse Simulator shows asteroid impacts and nuclear explosions on the real Earth. The code, the Unreal project and this folder still use its first name, Impactor. A standard C++ physics core (`Source/ImpactCore`) drives an Unreal Engine 5.9 front end (`Source/Impactor`).
+Common Apocalypse Simulator shows asteroid impacts and nuclear explosions on the real Earth. The code, the Unreal project and this folder still use its first name, Impactor. A standard C++ physics core (`Source/ImpactCore`) drives an Unreal Engine 5.9 front end (`Source/Impactor`).
 
 ## Rules
 
@@ -12,18 +12,23 @@ Apocalypse Simulator shows asteroid impacts and nuclear explosions on the real E
 - No Git LFS. Keep committed assets small and generate them from scripts in `Art/`.
 - `glowColour`, `cloudSkinTemperature` and the melt skin also exist as shader code in `Art/materials.py` (`HEAT`). Change both together.
 - The fluid simulation (`Fluid`, `FluidRun`, `Air`) is described in `Docs/FLUID.md`. Update its numbers when a change moves them. Measure speed in CPU time: wall time depends on what else the machine is doing.
+- Every word on screen goes through `ImpactText::Say` with the English text as its key, including the texts that come from `ImpactCore`. Write plain sentences and no jargon. Yellow is only for the user's own place and red only for deaths.
 
 ## Where things are
 
 - `ImpactScene` holds the state: the scenario, the clock, ground zero, the observer. `ImpactMode` has the camera, the mouse and the test shots.
-- `ImpactWizard.cpp` asks the questions at the start. `ImpactPanel.cpp` has the settings and the time controls, which the wizard shares. `ImpactResults.cpp` has the results.
-- `ImpactMarkers` draws town names, places and the dotted path over the picture. `ImpactMap` finds towns and fetches satellite pictures. `ImpactControls` tests all of it by moving the mouse.
+- `ImpactPanel.cpp` lays the interface out: one of three screens on the left (`ImpactStart.cpp`, `ImpactSetup.cpp`, `ImpactResults.cpp`), what to colour the map by at the top right (`ImpactColumn.cpp`) and the timeline below. `ImpactDamage.cpp` lists how far each effect reaches, `ImpactStory.cpp` tells what happens and when, and `ImpactChart` draws one quantity through the day.
+- `ImpactWidgets` has the pieces that every screen is made of, and `ImpactText` the colours, the typeface and how numbers are written. Anything that can be clicked has a tag, by which the tests find it.
+- `ImpactOverlay` colours the map by one quantity. `Layers` in the core says what each quantity is, its scale and its value at a place.
+- `ImpactMarkers` draws town names, rings, places and the dotted path over the picture. `ImpactMap` finds towns and fetches satellite pictures. `ImpactControls` tests all of it by moving the mouse.
+- In the core, `Shock` is the 3D simulation of the air and `Blast` runs it for an asteroid that bursts in the air. `Reentry` heats the air with the debris that falls back all over the world. `ImpactBlast` runs the first in the background.
 
 ## Commands
 
 ```sh
-cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure
-./build/impactor --preset tunguska --distance 40
+cmake -S . -B out && cmake --build out && ctest --test-dir out --output-on-failure
+./out/impactor --preset tunguska --distance 40
+./out/blast_probe 60 3000 20 35   # simulate the blast of one airburst: m, kg/m3, km/s, degrees
 Tools/unreal.sh build       # compile the Unreal project
 Tools/unreal.sh materials   # regenerate Content/Materials from Art/materials.py
 Tools/unreal.sh controls    # drive the interface and check what it does

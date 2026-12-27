@@ -1,0 +1,821 @@
+1 March 1954, Bikini Atoll. The largest US nuclear test. Its fallout made people ill on islands far downwind.
+1 hour
+1 in {0}
+1 kiloton
+1 megaton
+1 person
+1 person lives there, and you.
+1 person lives there.
+1 to 10 cm
+1 to 10 mm
+1 to 2 km
+1 ton
+1 tonne
+1.2 km wide
+1.83 km wide, 73 m deep, in wet coral
+10 to 20 megatons
+10 to 80 m deep
+11.5 km up (best estimate)
+15 February 2013, southern Russia. The largest asteroid to hit Earth since Tunguska, caught on dashboard and security cameras.
+15 million years ago
+170 m today, partly filled
+180 to 200 km wide
+2,150 km²
+2.5 megatons
+2.5 million years ago
+2.6 to 3.8 kPa
+24 km wide
+30 June 1908, Siberia. An asteroid airburst flattened a forest where hardly anybody lived.
+30 October 1961, Novaya Zemlya. The largest explosion people have ever made.
+30 km up
+33 Gy in four days
+35 km up
+39,000 in the 1946 count. Later estimates are higher
+4 to 5 km deep
+400 to 600 kilotons
+50,000 years ago
+53 to 67 m
+6 August 1945, 8:15 in the morning.
+64 km up
+66 million years ago
+66 million years ago, Mexico. The dinosaurs died out after it.
+66,000 in the 1946 count. Later estimates are higher
+9 August 1945, 11:02 in the morning. Hills sheltered part of the city, which the model leaves out.
+9 megatons
+A 20 m stone that broke windows in six cities
+A 40 m iron asteroid
+A 500 km asteroid
+A British civil defence exercise planned for autumn 1982 and then cancelled. Its 54 weapons mostly missed the big cities, which critics called unrealistic.
+A British government exercise in September 1980 that imagined about 130 nuclear weapons falling on Britain within about three hours.
+A Hungarian army war game of June 1965 that opened with nuclear strikes on Vienna, Munich and northern Italy.
+A US Strategic Air Command study of 1956 that listed the airfields and cities it wanted to destroy in a war in 1959.
+A comet. Lighter than rock, and much faster than an asteroid
+A few seconds left.
+A film of dust
+A flash of heat
+A light breeze
+A nuclear test whose fallout made islanders ill
+A nuclear war
+A nuclear weapon
+A pile of rubble and dust with gaps inside. Breaks up easily
+A secret list by British defence chiefs of the 106 places they thought the Soviet Union would probably attack.
+A thin layer
+A town now stands in its crater
+A village 55 km away
+A {0} comet
+A {0} iron asteroid
+A {0} nuclear bomb
+A {0} rubble asteroid
+A {0} stone asteroid
+About
+About 15 million years ago, southern Germany. The town of Nördlingen stands inside the crater.
+About 2.5 million years ago, west of Cape Horn. The only asteroid known to have hit the deep ocean, found by the pieces it left in the mud.
+About 50,000 years ago, Arizona. An iron asteroid, and the best preserved crater on Earth.
+About a minute left.
+About and credits
+About {0} hours left.
+About {0} minutes left.
+About {0} people here die on the first day.
+About {0} seconds left.
+Above 10 Mt, the heat needed to cause burns is estimated beyond the test data.
+Above 20 Mt, there are no published figures for radiation in the first minute, so it is left out. Blast and heat reach much further.
+Above 30 Mt, the size of the mushroom cloud is estimated beyond the test data.
+After {0}
+After {0}.
+Air pressure here
+Air temperature
+Air temperature here
+Air temperature here will appear once the simulation gets that far.
+An asteroid or comet
+An asteroid that flattened 2,000 km² of forest
+An attack on one city
+An earlier British intelligence list of probable Soviet targets, with four weapons for most places and ten for London.
+An impact this big or bigger happens about every {0}.
+An {0} comet
+An {0} iron asteroid
+An {0} nuclear bomb
+An {0} rubble asteroid
+An {0} stone asteroid
+Angle
+Angle must be between 5 and 90 degrees.
+Asteroid
+Asteroid 2024 YR4, if it hit
+Asteroids of 1 km or more are assumed to pass through the atmosphere without slowing down.
+At its worst
+At sea
+Austria, Italy and Bavaria, Warsaw Pact exercise
+Averaged through the whole height of the atmosphere, and all around at this distance from the impact.
+Back
+Back to the start
+Bare skin blisters in less than a second
+Bare skin blisters in {0}
+Bare skin feels warm
+Barely felt
+Bavaria, Germany
+Below 1 kt, the cloud width is estimated beyond the test data, burn levels use the 1 kt figures, and fallout is not simulated.
+Below a few hundred metres, the size of the crater depends on how strong the rock is, which these formulas leave out.
+Between 0 and 360 degrees, clockwise from north.
+Between 1 and {0} bombs.
+Between 100 m and 500 km apart.
+Big enough to scorch the whole planet
+Bikini Atoll
+Blast
+Blast in the city, 40 km off the path
+Blast pressure
+Blast wave
+Blisters bare skin at once
+Blisters bare skin in {0} minutes
+Blisters bare skin in {0} seconds
+Blows towards
+Blows trees down
+Blue denim clothing, dry leaves and paper catch fire
+Borderline case: enough debris may reach the ground at speed to dig craters as well.
+Borders and coasts
+Breaks twigs off, hard to walk against
+Breaks up
+Brick buildings collapse
+Brick buildings fall
+Brings many roofs down
+Brings weak roofs down
+Britain, exercise Hard Rock
+Britain, exercise Square Leg
+Britain, intelligence list of targets
+Britain, list of probable targets
+Buried by flying rock
+Buries houses
+Burning away in the air is not included, which matters for asteroids this small.
+Burst
+Burst height
+Cancel
+Castle Bravo, Bikini Atoll
+Chance of dying
+Change
+Change settings
+Chelyabinsk, Russia
+Chicxulub
+Chicxulub, Mexico
+China: DF-41, 425 kt
+China: DF-5, 4.5 Mt
+Choose the speed for me
+Click one to go to that moment.
+Click where you are. Press Esc to cancel.
+Close the list
+Close up
+Clothing catches fire
+Clothing catches fire, and widespread fires start
+Clouds
+Cold War exercises, plans and studies
+Colour the map by
+Comes from
+Common Apocalypse Simulator
+Concrete buildings destroyed
+Could not save the files. Is the disk full?
+Counting the people in the area
+Covers everything, like ash from a volcano
+Crater
+Crater in the seabed
+DASA 1251, 1964. Glasstone and Dolan 1977, sections 9.104 to 9.120.
+Damage
+Damage rings
+Damaged ground
+Debris 1 cm deep
+Debris 10 cm deep
+Debris 19 km from the centre
+Debris a metre deep
+Debris at 2,250 km
+Debris at 30 km
+Debris at 300 km
+Debris at 9,500 km
+Debris falling back into the atmosphere heats the air until the sky glows, sending {0} of heat to the ground
+Debris rains down
+Density
+Density must be between 500 and 10,000 kg/m³.
+Density of the ground
+Density of the ground must be between 1,000 and 4,000 kg/m³.
+Depth
+Depth of fallen debris by the end
+Depth of fallen debris right now
+Depth of water
+Depth of water must be between 0 m and 11 km.
+Detailed impact simulation
+Detroit, 1 megaton in the air
+Detroit, 1 megaton on the ground
+Detroit, 25 megatons in the air
+Digs a crater, and the dust falls back as radioactive fallout
+Distance
+Distance between them
+Dry leaves and rotten wood catch fire
+Dry pine needles, leaves and paper catch fire
+E
+Earthquake
+Eltanin, off Cape Horn
+Energy
+Energy reaching the ground
+Everybody dies here
+Everybody feels it, slight damage
+Exact explosive powers are secret. These are estimates by the Federation of American Scientists and others.
+Explodes
+Explosion
+Explosive power
+Explosive power must be between 0.01 kt and 100 Mt.
+Extra air pressure from the blast, right now
+Fallen debris
+Fallen rock after a day
+Falling debris
+Fallout
+Fallout comes down
+Fallout deadly after a day outdoors
+Fallout dose 160 km downwind
+Fallout makes some ill after a day
+Fallout shown here is for a burst on the ground. From this height there would be less, and almost none if the fireball barely reaches the ground.
+Fallout worth sheltering from
+Far beyond the data: the formulas treat the Earth as flat and were never tested at this size. Treat the numbers as very rough estimates only.
+Faster
+Fatal within two days
+Fatal within two weeks
+Felt indoors, like a passing lorry
+Fewer settings
+Fireball
+Fires, hunger and cold would kill more later.
+First day
+First hour
+First month
+First wave
+First week
+First year
+First-degree burns
+Fission share must be between 0 and 1.
+Flattens well-built houses
+Flying debris
+Fog, because the air cools behind the blast
+Forest flattened
+France: M51, 100 kt
+From 1 to 2.6 km
+From 2.6 to 5 km
+From debris falling back into the atmosphere all over the world. The fireball and blast also warm the air near the impact, which this chart leaves out.
+From the bomb on {0}, {1} away
+From the bomb {0} away
+From the size of a car to a small moon
+From your place
+Gersonde et al. 1997, Nature 390, 357. Shuvalov and Gersonde 2014, Meteoritics & Planetary Science 49, 1171. Speed and angle are our choice.
+Glowing sky
+Ground
+Hardly anybody here lives through the first day. About {0} die.
+Heat
+Heat and ground shaking from an airburst are not simulated yet, so they are left out.
+Heat flash
+Heat from debris glowing as it falls back into the atmosphere. Strong sunshine is 1 kW/m²
+Heat from glowing debris and hot air overhead, at this moment
+Heat from the sky
+Heat from the sky here
+Heat reaching the ground from glowing debris and hot air. Day-and-night sunshine averages 0.2 kW/m² across Earth.
+Height of the explosion
+Height of the explosion must be between 0 m and 12 km.
+Height of the sea above normal, at this moment
+Height of the sea now
+Hide this list
+High
+Highest extra air pressure from the blast
+Highest sea level above normal
+Hiroshima
+Hiroshima, Japan
+Hits
+Hole in the sea
+Homes ruined
+How far each kind of harm reaches. The Damage tab has the full list.
+How far it reaches
+How it compares with real events
+How it works
+How many bombs
+How much warmer the air gets, at its hottest
+How much warmer the air is than before, at this moment
+How often
+Humidity
+Ice
+Impact
+Impact speed
+In a basement
+In reality
+In the air
+In the years afterwards, dust and soot blocking the sun can make the world colder than before. That is not simulated here.
+Injured
+Inside the fireball: everything incinerated
+Iron
+It bursts {0} above the ground and leaves no crater.
+It could reach you
+It feels no hotter than strong sunshine
+It leaves a crater {0} wide.
+It opens a hole {0} wide in the sea and sends out tsunamis.
+It was thrown out by the impact, and buries everything
+It will miss Earth. In February 2025 it had a 3.1% chance of hitting on 22 December 2032, the highest ever for an asteroid of its size, until better measurements ruled that out. Nigeria lay on its possible path, so here it falls on Lagos.
+It will miss, but for a while nobody could be sure
+It would kill {0} and injure {1} on the first day.
+Killed
+Killed within 1 km
+Lagos, Nigeria
+Land and sea floor
+Language
+Latitude
+Latitude must be between 90° S and 90° N.
+Leningrad, 1 megaton in the air
+Leningrad, 9 megatons in the air
+Leningrad, ten warheads of 40 kilotons
+Less than a year of natural background radiation
+Loading satellite pictures
+Longitude
+Longitude must be between 180° W and 180° E.
+Loose rock
+Low
+Made of
+Manhattan Engineer District 1946. Glasstone and Dolan 1977, Table 12.09.
+Many people feel it indoors
+Many windows break
+Map
+Maps and data
+Mass
+Medium
+Melosh and Collins 2005, Nature 434, 157, for the energy. The crater can be measured.
+Meteor Crater, Arizona
+More rock melts than the crater could hold, leaving a vast layer of molten rock instead of a lasting crater.
+More settings
+Most brick, stone and framed buildings are destroyed
+Most people here die on the first day, about {0}.
+Most people here live through the first day. About {0} die.
+Most windows shatter
+Moves large branches
+Moves small branches
+Multistorey brick buildings collapse
+Mushroom cloud
+Mushroom cloud top
+N
+NASA Planetary Defense, 2025. Density and angle are our choice.
+NASA/TM-220174, 2018. Boyarkina et al. 1964. Jenniskens et al. 2019, Icarus 327, 4.
+Nagasaki, Japan
+Near {0}
+Nearly everybody feels it, some windows break
+Nearly everything is destroyed
+Never
+Newspaper and dry leaves catch fire
+No burns
+No burns expected
+No damage to buildings expected
+No hotter than strong sunshine
+No illness, only changes in the blood
+No noticeable effect, with a slightly higher risk of cancer later
+No town called “{0}”. Try another spelling, or coordinates like 51.5, -0.12
+No warmer
+No warmer than before
+No wave higher than 5 cm reaches any of the listed ports.
+Nobody dies here
+Nobody here dies on the first day.
+Nobody here lives through the first day.
+Nobody lives there.
+Nobody would die on the first day.
+None of them die.
+None of these happened. They come from exercises, declassified studies and a report to the US Congress, all more than 40 years old. Casualty counts use the people who live there today.
+North Korea: 2017 test, 250 kt
+Not felt
+Nothing
+Nothing here is left
+Nothing this big has hit since the Earth was young.
+Nothing.
+Novaya Zemlya, Russia
+Now
+Nowhere on Earth is further than 20,000 km away.
+Nuclear Weapon Archive. It rests on Russian accounts, which nobody else could check.
+Nuclear weapon
+Off
+On a sunny afternoon, with more people outdoors, about {0} die.
+On shore
+On the first day
+On the first day, if it happens at night
+On the first day, without warning. Fallout and fires would kill more.
+On the ground
+One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.
+One bomb, or hundreds
+One large weapon over Leningrad, now Saint Petersburg, 9 times the size of the study's usual example.
+One of the cases the US Congress was shown to explain what a single weapon would do to a city.
+One very large weapon over the middle of Detroit, 25 times the size of the study's usual example.
+One weapon arrives at each place and two at London, the lowest numbers in the paper. Where it gives 1 to 5 megatons, 1 is used.
+One weapon of {0}.
+One weapon over the middle of Detroit, set off high enough to knock down more of the city than on the ground.
+Or just a distance
+Or pick it on the map
+Or watch a real event
+Or watch an imagined impact
+Ordinary buildings partly collapse, chimneys fall
+Outdoors
+Place names
+Poorly built houses are badly damaged, others slightly
+Popova et al. 2013, Science 342, 1069. Brown et al. 2013, Nature 503, 238.
+Population
+Port
+Pressure
+Radiation
+Radiation dose outdoors in the first minute
+Radiation dose outdoors over the first day
+Radiation dose over {0} in the first day.
+Radiation from the fallout
+Radiation from the fireball
+Radiation kills most people within weeks
+Radiation makes some people ill
+Radiation sickness, with few to nine in ten dying within 2 to 12 weeks
+Rare, dense and tough. Small ones still reach the ground
+Read the source
+Ries
+Ries, Germany
+Rock falling back
+Rock lost to space
+Rock melted
+Rock vaporised
+Roofs and inside walls of wood-framed buildings give way
+Rubble
+Russia: Topol-M, 800 kt
+Russia: Yars or Bulava, 100 kt
+S
+Satellite pictures
+Save the numbers
+Saved. Show the folder
+Schulte et al. 2010, Science 327, 1214. DePalma et al. 2019, PNAS 116, 8190.
+Sea depth there
+Second-degree burns
+Second-degree burns, and dry leaves and plants catch fire
+Set off an asteroid impact or a nuclear explosion anywhere on Earth. See what it does, and whether you would live through it.
+Severe radiation sickness, and nine in ten or more die within weeks
+Shaking
+Shaking felt by all, slight damage
+Shaking felt indoors
+Shaking is on a scale from 1, which nobody feels, to 12, which leaves nothing standing.
+Shaking partly collapses buildings
+Simulate
+Simulating the blast in 3D
+Simulating the impact
+Simulating the mushroom cloud
+Simulating the tsunami
+Simulating the tsunami: {0} of {1} hours done.
+Size
+Size must be between 1 m and 500 km.
+Skin blisters within 11 seconds
+Skin blisters within 3 minutes
+Skin blisters within 40 seconds
+Slower
+Solid rock, like most asteroids that cross Earth's path
+Some nausea and vomiting, with recovery expected
+Some windows break
+Sources: {0}
+Soviet bloc and China, US Air Force study
+Speed
+Speed must be between 5 and 72 km/s.
+Start again
+Steel road bridges collapse
+Steel-framed office buildings close to collapse, and vehicles overturned
+Stone
+Strength
+Strength must be between 0 and 1,000 MPa.
+Strength of the earthquake, on a scale from 1 to 12
+Strength {0} on a scale of 1 to 12
+Strongest wind
+Strongest wind on the first day
+Sweeps well-built houses away
+Tears roofs off, snaps large trees
+Tears the upper floors off houses
+Temperature
+Ten small warheads spread over one city. Together they are less than half a megaton, but the study expects about as many deaths as from one of 1 megaton.
+Tested against the 2011 Japan tsunami, open-coast heights were within about 60%, while waves in harbours were less than half as high as shown here. Wave heights from an impact are even less certain.
+That does not count the fallout, which comes later and kills more slowly.
+That the usual attack applies to every place except London, and that London's ten weapons are equal.
+That would make it smaller than 1 m or larger than 500 km.
+The 106 places, and the size and kind of attack expected on each type of place. Three weapons would be sent at each aim point, and at least one would arrive.
+The air all over the world
+The air here gets no warmer.
+The air is at its hottest
+The asteroid that ended the dinosaurs
+The blast hits
+The blast is here now
+The blast numbers come from simulations of asteroids up to 3 km wide, so at this size they are estimated beyond that data.
+The close-up shows a rougher one until it is done.
+The close-up shows it once there is a first version.
+The explosion is {0} that way
+The explosive power and the air burst.
+The explosive power of the other 119 weapons, set to 1.5 megatons so that the total is close to the published 200 megatons.
+The explosive power of the other 53 weapons, which share out the rest of the total equally. Positions of the bombs that missed their town are read off a small map, to within about 5 km.
+The explosive power, the ground burst and the place, a motorway junction near the centre.
+The explosive power, the height of 17,500 feet (5.3 km) and the place.
+The explosive power, the height of 6,000 feet (1.8 km) and the place.
+The fireball formula gives a size comparable to Earth itself, where the formula stops making sense, so the fireball is not drawn.
+The first nuclear bomb used in war, 16 kilotons
+The first wave gets here
+The first wave reaches the nearest coast, {0} from you
+The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.
+The ground shakes
+The highest wave
+The highest wave of the first day, above normal sea level.
+The impact is {0} that way
+The inside of the Earth
+The largest bomb ever tested, 50 megatons
+The last nuclear bomb used in war
+The map is blurred until then.
+The number and type of weapons are blacked out. One weapon per aim point is assumed, with 160 kilotons for cities and 1.7 megatons for airfields. Only the first 300 cities and 100 airfields are used.
+The number of deaths appears when it is done.
+The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.
+The numbers are quick estimates until it is done.
+The numbers come from a rougher run until it is done.
+The numbers come from published research and from simulations that run on your computer. They are estimates. A real event could easily be half or twice as bad.
+The only asteroid known to have hit the deep sea
+The picture and the numbers follow as it runs.
+The places, explosive powers and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.
+The places, the kind of burst, the total of about 48 megatons, the power of one weapon and four times.
+The places, the usual attack of four 500 kiloton air bursts, and ten weapons totalling 9 megatons on London.
+The places, their order of priority, the number of aim points in each city, ground bursts on airfields and bursts at 1,200 feet (365 m) over cities.
+The places, whether each burst was in the air or on the ground, the explosive power of ten weapons, and the times of the two waves.
+The position, set to the city centre. The height is not given.
+The rock is simulated as a fluid with no solid strength, so the crater's final shape is not a prediction. Details smaller than {0} are not reliable.
+The rock moves as a fluid, and the crater, debris and blast come out of that. Higher detail shows more, but takes longer.
+The shaking is here now
+The simulation has not got that far yet.
+The sky glows
+The temperatures appear when it is done.
+The tsunami arrives
+The wall of rock gets here
+The waves reach further as it runs.
+There is no air left to measure: the flying rock sweeps it away.
+Third-degree burns
+Third-degree burns, and grass and paper catch fire
+Third-degree burns, and plywood catches fire
+This impact is too small to warm the air here for more than a moment.
+This impact is too small to warm the world's air.
+Tick what to show on the map.
+Time until the blast arrives
+Too weak to break windows. {0} of extra air pressure
+Too weak to set dry leaves alight
+Total heat from the fireball per square metre
+Town or coordinates
+Towns
+Tsar Bomba
+Tsar Bomba, Arctic Ocean
+Tsunami
+Tsunamis
+Tsunamis are worked out separately, by a model of the oceans. Published estimates of how high they get disagree widely.
+Tsunamis, fires, hunger and cold would kill more later.
+Tunguska
+Tunguska, Siberia
+Type something like {0}
+Typeface
+UK: Trident, 100 kt
+US: Minuteman, 300 kt
+US: Trident, 455 kt
+US: Trident, 8 kt
+US: Trident, 90 kt
+Uproots trees, damages houses
+Vehicles thrown and crushed, with almost nothing left standing
+Very shallow angles are less reliable: the path is treated as a straight line, ignoring the curve of the Earth.
+Visibility must be between 1 and 100 km.
+W
+War plan
+Warming
+Water {0} deep covers the land here
+Wave heights from an impact this small are rough estimates, and could be several times too high or too low.
+Weapons
+Weapons in service today
+Well-built buildings are badly damaged
+What explodes, and where?
+What hits, and where?
+What is known
+What the plan says
+What this simulation says
+What to show
+What we had to assume
+When the blast arrives
+Where are you?
+Where it bursts
+Where it comes from
+Where it explodes
+Where the plan does not say, bombs explode at the height that flattens the most houses. When several bombs hit one place, they are spread out until their circles of destruction touch.
+Which bursts were in the air and which on the ground. The paper only gives totals for each kind of target.
+Which war plan?
+White cotton clothing catches fire, and everything that burns more easily
+Whole world
+Wind
+Wind at this moment
+Wind direction must be between 0 and 360 degrees.
+Wind here
+Wind of {0}, and {1} of extra air pressure
+Wind shear must be between 0 and 5 m/s per km.
+Wind speed must be between 0 and 180 km/h (50 m/s).
+Windows break
+Within the first minute.
+Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.
+Wood-framed buildings collapse, and up to 90% of trees are blown down
+Wooden homes ruined
+Wooden houses and most trees fall
+Working out how hot the air gets
+Working out what happens here…
+Working out who lives and who dies here…
+World map
+Worst effects by distance
+Wulf et al. 2014, EGU2014-6040.
+You
+You are further inland than that
+You are in
+You are inside the crater
+You hear a boom
+You would not notice a thing.
+Your ground is higher than the wave
+Your place
+Your town
+Your town, to see what happens there
+a few people
+a missile's load
+about 8 megatons
+about {0} people
+after the burst
+after the explosion
+after the first explosion
+after the impact
+all buildings destroyed
+an impact this big or bigger about every {0}, somewhere on Earth
+asteroids
+at least 3
+at most, if all the impact's energy went into the air.
+at sea
+before
+before the asteroid bursts
+before the explosion
+before the first explosion
+before the impact
+blast
+boom
+buried
+cancel
+car
+carries the fallout
+comets
+counting…
+debris
+dinosaur killer
+dry land
+east
+everywhere
+fallen rock
+fallout
+fastest
+flash
+flying rock
+for a big city
+from its density
+glowing sky
+heavy, downwind
+highest wave
+hottest air
+impact
+in places out to 900 km, where the air bent the sound back down
+in the air, most likely
+land
+less than 40 m
+little, because the fireball stays clear of the ground
+magnitude 10 to 11
+magnitude {0}
+most likely
+no air left
+nobody
+nobody. Over 1,000 asked for medical help
+none
+none found so far
+none, but a hole 8 m wide in the ice of a lake
+north
+north-east
+north-west
+not once since the Earth was young
+on average, {0} after the impact. That makes {1} where it is usually 15 °C.
+on the ground
+one
+opens to {0} wide
+or click the map
+out to 1.34 km
+out to 1.62 km
+out to 120 km
+out to 2 km
+out to 2.4 km
+out to 35 km
+out to {0}
+over 99%
+pick on map
+radiation
+real time
+rises to {0}, and is {1} wide after {2}
+sea, {0} deep
+shaking
+shallow
+side by side
+slows down when a lot happens
+smallest
+some, perhaps heavy, downwind
+south
+south-east
+south-west
+still simulating…
+straight down
+the desert of Arizona
+the sea off Cape Horn
+tsunami
+under 1%
+up to 121 m deep
+waiting for the simulation
+week
+west
+year
+{0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland.
+{0} above the normal level of the sea
+{0} after {1}
+{0} at night, {1} on a sunny afternoon
+{0} away. Remembered on this computer only.
+{0} billion
+{0} billion tonnes
+{0} billion years
+{0} bursts {2} above the sea at {1}
+{0} bursts {2} above {1}
+{0} bursts {2} up, at {1}
+{0} bursts {2} up, near {1}
+{0} deep
+{0} deep by the end. {1}
+{0} die
+{0} die.
+{0} explode at {1}
+{0} explode near {1}
+{0} explode on the ground in {1}
+{0} explode over {1}
+{0} explodes at {1}
+{0} explodes near {1}
+{0} explodes on the ground in {1}
+{0} explodes over {1}
+{0} from the nearest explosion. Remembered on this computer only.
+{0} hits near {1} at {2}
+{0} hits the sea at {1}, at {2}
+{0} hits {1} at {2}
+{0} hours
+{0} if you stay outdoors for the next day, {1} in a basement
+{0} in {1}
+{0} kilotons
+{0} megatons
+{0} million
+{0} million megatons
+{0} million tonnes
+{0} million years
+{0} nuclear bombs of {1} each
+{0} of TNT
+{0} of TNT, {1} times the Hiroshima bomb
+{0} of TNT, {1} times the Hiroshima bomb.
+{0} of TNT.
+{0} of fallen rock. {1}
+{0} of heat over {1}
+{0} of heat within {1}
+{0} of today's people
+{0} on bare skin outdoors
+{0} on the first day
+{0} out of 12
+{0} outdoors in the first minute
+{0} people die
+{0} people live there, and you.
+{0} people live there.
+{0} times the asteroid's own weight
+{0} to {1}
+{0} to {1} km²
+{0} to {1} of today's people
+{0} to {1}%
+{0} tonnes
+{0} tons
+{0} trillion tonnes
+{0} up
+{0} up, where it flattens the most houses
+{0} up, {1}
+{0} warmer at its peak, {1} after the impact
+{0} warmer than before
+{0} weapons, {1} in all.
+{0} weeks
+{0} when first formed
+{0} wide
+{0} wide, and glows for {1}
+{0} wide, {1} deep
+{0} wide, {1} deep, in dry soil
+{0} years
+{0} {1}
+{0} {1} of the explosion
+{0} {1} of the impact
+{0} {1} of the nearest explosion
+{0}%
+{0}, all at once
+{0}, assumed here
+{0}, coming down at {1}°
+{0}, spread over {1}
+{0}, with wind chosen to match
+{0}, {1}
+{0}. {1}
+{0} h
+{0} h {1} min
+{0} min
+{0} min {1} s
+{0} s
+{0}° E
+{0}° N
+{0}° S
+{0}° W

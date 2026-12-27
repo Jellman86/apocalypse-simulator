@@ -1,8 +1,9 @@
 #include "ImpactMap.h"
 
+#include "ImpactWork.h"
+
 #include "ImpactCore/People.h"
 
-#include "Async/Async.h"
 #include "Async/ParallelFor.h"
 #include "Engine/Texture2D.h"
 #include "HAL/FileManager.h"
@@ -56,7 +57,7 @@ void FImpactPlaces::Load()
 	if (LoadedPlaces)
 		return;
 	LoadedPlaces = MakeUnique<FImpactPlaces>();
-	Async(EAsyncExecution::ThreadPool, [Out = LoadedPlaces.Get()] {
+	FImpactWork::Start([Out = LoadedPlaces.Get()] {
 		TArray<uint8> Packed, Raw;
 		const FString Path = FPaths::ProjectContentDir() / TEXT("Data/Places.tsv.gz");
 		if (!FFileHelper::LoadFileToArray(Packed, *Path) || Packed.Num() < 18)
@@ -95,7 +96,7 @@ void FImpactPlaces::Load()
 		}
 		ReadyPlaces = Out;
 	});
-	Async(EAsyncExecution::ThreadPool, [] {
+	FImpactWork::Start([] {
 		TArray<uint8> Raw;
 		const FString Path = FPaths::ProjectContentDir() / TEXT("Data/People.bin");
 		std::optional<impact::People> Read;
@@ -254,6 +255,11 @@ void UImpactImagery::Show(const FVector& Out, bool bOn)
 			Shown[i] = FMath::Min(1.f, Shown[i] + static_cast<float>(FApp::GetDeltaTime()) * 2);
 }
 
+double UImpactImagery::GetProgress() const
+{
+	return !IsLoading() ? 1 : (Loaded + (Missing && Needed ? 1 - static_cast<double>(*Missing) / Needed : 0)) / Levels;
+}
+
 void UImpactImagery::Load(int32 Level)
 {
 	const TSharedRef<FPicture> Picture = MakeShared<FPicture>();
@@ -287,9 +293,14 @@ void UImpactImagery::Load(int32 Level)
 	}
 	Picture->Tiles.SetNum(Picture->Wide * Picture->High);
 	Picture->Waiting = Picture->Tiles.Num();
+	Needed = Picture->Tiles.Num();
+	Missing = std::make_shared<std::atomic<int32>>(Needed);
 
 	// Ready once the last tile is in: draw it on another thread and hand it back.
-	const auto Arrived = [This = TWeakObjectPtr<UImpactImagery>(this), Picture, Level, Mine = Generation](int32 Tile, const TArray<uint8>& File) {
+	const auto Arrived = [This = TWeakObjectPtr<UImpactImagery>(this), Picture, Level, Mine = Generation, Left = Missing](int32 Tile, const TArray<uint8>& File) {
+		--*Left;
+		if (FImpactWork::IsClosing())
+			return;
 		FImage Image;
 		if (!File.IsEmpty() && FModuleManager::GetModuleChecked<IImageWrapperModule>("ImageWrapper").DecompressImage(File.GetData(), File.Num(), Image) &&
 			Image.SizeX == FPicture::TileSize && Image.SizeY == FPicture::TileSize)
@@ -318,10 +329,12 @@ void UImpactImagery::Load(int32 Level)
 			Request->SetHeader(TEXT("User-Agent"), TEXT("Impactor/1.0"));
 			Request->SetTimeout(20);
 			Request->OnProcessRequestComplete().BindLambda([Arrived, Path, i](FHttpRequestPtr, FHttpResponsePtr Reply, bool bDone) {
+				if (FImpactWork::IsClosing())
+					return;
 				TArray<uint8> File;
 				if (bDone && Reply && Reply->GetResponseCode() == 200)
 					File = Reply->GetContent();
-				Async(EAsyncExecution::ThreadPool, [Arrived, Path, i, File = MoveTemp(File)] {
+				FImpactWork::Start([Arrived, Path, i, File = MoveTemp(File)] {
 					if (!File.IsEmpty())
 						FFileHelper::SaveArrayToFile(File, *Path);
 					Arrived(i, File);
@@ -329,7 +342,7 @@ void UImpactImagery::Load(int32 Level)
 			});
 			Request->ProcessRequest();
 		};
-		Async(EAsyncExecution::ThreadPool, [Arrived, Path, i, Fetch] {
+		FImpactWork::Start([Arrived, Path, i, Fetch] {
 			TArray<uint8> File;
 			if (IFileManager::Get().FileExists(*Path) && FFileHelper::LoadFileToArray(File, *Path))
 				Arrived(i, File);
