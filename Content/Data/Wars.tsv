@@ -1,0 +1,770 @@
+12
+squareleg	Britain, exercise Square Leg	1980	A British government exercise in September 1980 that imagined about 130 nuclear weapons falling on Britain within about three hours.	Duncan Campbell, maps in New Statesman, 3 October 1980 and 6 March 1981	https://www.duncancampbell.org/menu/journalism/newstatesman/newstatesman-1980/WW3.pdf	The places, whether each burst was in the air or on the ground, the yield of ten weapons, and the times of the two waves.	The yield of the other 119 weapons, set to 1.5 megatons so that the total is close to the published 200.
+hardrock	Britain, exercise Hard Rock	1982	A British civil defence exercise planned for autumn 1982 and then cancelled. Its 54 weapons mostly missed the big cities, which critics called unrealistic.	Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982	https://www.duncancampbell.org/menu/journalism/newstatesman/newstatesman-1982/hard%20rock.pdf	The places, the kind of burst, the total of about 48 megatons, one yield and four times.	The yield of 53 weapons, which share out the rest of the total equally. Positions of the bombs that missed their town are read off a small map, to within about 5 km.
+britain1972	Britain, list of probable targets	1972	A secret list by British defence chiefs of the 106 places they thought the Soviet Union would probably attack.	Chiefs of Staff paper COS 1311/2/5/72, 2 May 1972, National Archives DEFE 11/646	https://web.archive.org/web/2014/https://www.robedwards.com/2014/06/revealed-the-106-cold-war-nuclear-targets-across-the-uk.html	The 106 places, and the size and kind of attack expected on each type of place. Three weapons would be sent at each aim point, and at least one would arrive.	One weapon arrives at each place and two at London, the lowest numbers in the paper. Where it gives 1 to 5 megatons, 1 is used.
+britain1967	Britain, intelligence list of targets	1967	An earlier British intelligence list of probable Soviet targets, with four weapons for most places and ten for London.	Joint Intelligence Committee list of 1967, printed by Steve Fox in Struggle for Survival, appendix 5	https://www.subbrit.org.uk/features/struggle-for-survival/	The places, the usual attack of four 500 kiloton air bursts, and ten weapons totalling 9 megatons on London.	That the usual attack applies to every place except London, and that London's ten weapons are equal.
+danube1965	Austria, Italy and Bavaria, Warsaw Pact exercise	1965	A Hungarian army war game of June 1965 that opened with nuclear strikes on Vienna, Munich and northern Italy.	Plan of the Easterners' First Massive Nuclear Strike, Hungarian army, June 1965, Parallel History Project	https://phpisn.ethz.ch/lory1.ethz.ch/collections/colltopic5b8f.html?lng=en&id=19632&navinfo=16606	The places, yields and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.	Which bursts were in the air and which on the ground. The paper only gives totals for each kind of target.
+sac1956	Soviet bloc and China, US Air Force study	1956	A US Strategic Air Command study of 1956 that listed the airfields and cities it wanted to destroy in a war in 1959.	SAC Atomic Weapons Requirements Study for 1959, June 1956, released by the National Security Archive	https://nsarchive2.gwu.edu/nukevault/ebb538-Cold-War-Nuclear-Target-List-Declassified-First-Ever/	The places, their order of priority, the number of aim points in each city, ground bursts on airfields and bursts at 1,200 feet over cities.	The number and type of weapons are blacked out. One weapon per aim point is assumed, with 160 kilotons for cities and 1.7 megatons for airfields. Only the first 300 cities and 100 airfields are used.
+detroit1ground	Detroit, 1 megaton on the ground	1979	One of the cases the US Congress was shown to explain what a single weapon would do to a city.	US Congress, Office of Technology Assessment, The Effects of Nuclear War, May 1979	https://ota.fas.org/reports/7906.pdf	The yield, the ground burst and the place, a motorway junction near the centre.	Nothing.
+detroit1air	Detroit, 1 megaton in the air	1979	One weapon over the middle of Detroit, set off high enough to knock down more of the city than on the ground.	US Congress, Office of Technology Assessment, The Effects of Nuclear War, May 1979	https://ota.fas.org/reports/7906.pdf	The yield, the height of 6,000 feet and the place.	Nothing.
+detroit25air	Detroit, 25 megatons in the air	1979	One very large weapon over the middle of Detroit, 25 times the size of the study's usual example.	US Congress, Office of Technology Assessment, The Effects of Nuclear War, May 1979	https://ota.fas.org/reports/7906.pdf	The yield, the height of 17,500 feet and the place.	Nothing.
+leningrad1air	Leningrad, 1 megaton in the air	1979	One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	US Congress, Office of Technology Assessment, The Effects of Nuclear War, May 1979	https://ota.fas.org/reports/7906.pdf	The yield and the air burst.	The position, set to the city centre. The height is not given.
+leningrad9air	Leningrad, 9 megatons in the air	1979	One large weapon over Leningrad, now Saint Petersburg, 9 times the size of the study's usual example.	US Congress, Office of Technology Assessment, The Effects of Nuclear War, May 1979	https://ota.fas.org/reports/7906.pdf	The yield and the air burst.	The position, set to the city centre. The height is not given.
+leningrad10x40	Leningrad, ten warheads of 40 kilotons	1979	Ten small warheads spread over one city. Together they are less than half a megaton, but the study expects about as many deaths as from one of 1 megaton.	US Congress, Office of Technology Assessment, The Effects of Nuclear War, May 1979	https://ota.fas.org/reports/7906.pdf	The number, the yield, the air bursts, and a spacing where the circles of 5 psi blast just touch.	The position, set to the city centre. The height is not given.
+squareleg	RAF Boulmer	55.42	-1.60	1500	ground		1		yield	
+squareleg	Newcastle upon Tyne	54.97	-1.61	1500	air		1	5-15	yield	
+squareleg	Newcastle upon Tyne	54.97	-1.61	1500	ground		1	5-15	yield	
+squareleg	RAF Fylingdales	54.36	-0.67	1500	air		1		yield	
+squareleg	RAF Fylingdales	54.36	-0.67	1500	ground		1		yield	
+squareleg	Windscale	54.42	-3.50	1500	ground		1		yield	
+squareleg	Catterick Garrison	54.38	-1.72	1500	ground		1		yield	
+squareleg	Fleetwood	53.92	-3.01	1500	ground		1		yield	
+squareleg	Bradford	53.79	-1.75	1500	ground		1	65-185	yield	
+squareleg	Leeds	53.80	-1.55	1500	air		1	65-185	yield	
+squareleg	Kingston upon Hull	53.74	-0.34	1500	ground		1		yield	
+squareleg	RAF Finningley	53.48	-1.01	1000	ground		1			Marked Doncaster on the map
+squareleg	RAF Binbrook	53.45	-0.21	1500	ground		1		yield	
+squareleg	RAF Scampton	53.31	-0.55	1500	air		1		yield	
+squareleg	RAF Scampton	53.31	-0.55	1500	ground		1		yield	
+squareleg	RAF Waddington	53.17	-0.53	1500	air		1		yield	
+squareleg	RAF Waddington	53.17	-0.53	1500	ground		1		yield	
+squareleg	RAF Digby	53.09	-0.43	1500	air		1		yield	
+squareleg	RAF Cranwell	53.03	-0.48	1500	ground		1		yield	
+squareleg	Sheffield	53.38	-1.47	3000	ground		1	65-185		
+squareleg	Liverpool	53.41	-2.98	1500	ground		1	65-185	yield	
+squareleg	Birkenhead	53.39	-3.02	1500	air		1		yield	
+squareleg	Burtonwood	53.43	-2.66	1500	air		1		yield	
+squareleg	Salford	53.49	-2.29	1500	air		1	5-15	yield	
+squareleg	Manchester	53.48	-2.24	1500	ground		1		yield	
+squareleg	RAF Valley	53.25	-4.54	1500	ground		1		yield	
+squareleg	Nottingham	52.95	-1.15	1500	air		2	5-15	yield	
+squareleg	Derby	52.92	-1.48	1500	air		1	5-15	yield	
+squareleg	Wolverhampton	52.59	-2.12	1500	ground		1		yield	
+squareleg	Leicester	52.64	-1.13	1500	ground		1	5-15	yield	
+squareleg	Ditton Priors	52.50	-2.58	1500	air		1		yield	
+squareleg	Ditton Priors	52.50	-2.58	1500	ground		1		yield	
+squareleg	Criggion radio station	52.72	-3.06	1500	air		1		yield	
+squareleg	Machynlleth	52.59	-3.85	1500	air		1		yield	
+squareleg	Birmingham	52.48	-1.90	1500	air		1	65-185	yield	
+squareleg	Birmingham	52.48	-1.90	1500	ground		1	65-185	yield	
+squareleg	Coventry	52.41	-1.51	1500	air		1	65-185	yield	
+squareleg	Rugby	52.37	-1.26	1500	air		1		yield	
+squareleg	RAF Cottesmore	52.73	-0.65	1500	air		1		yield	
+squareleg	RAF Wittering	52.61	-0.48	1500	air		1		yield	
+squareleg	RAF Molesworth	52.38	-0.41	1500	air		1		yield	
+squareleg	RAF Alconbury	52.36	-0.22	1500	air		1		yield	
+squareleg	RAF Alconbury	52.36	-0.22	1500	ground		1		yield	
+squareleg	RAF Marham	52.65	0.55	1500	air		1		yield	
+squareleg	RAF Marham	52.65	0.55	1500	ground		1		yield	
+squareleg	RAF Coltishall	52.76	1.36	1500	air		2		yield	
+squareleg	RAF Coltishall	52.76	1.36	1500	ground		1		yield	
+squareleg	RAF Lakenheath	52.41	0.56	1500	air		1		yield	
+squareleg	RAF Lakenheath	52.41	0.56	1500	ground		1		yield	
+squareleg	RAF Honington	52.34	0.77	1500	air		1		yield	
+squareleg	RAF Honington	52.34	0.77	1500	ground		1		yield	
+squareleg	Haverhill	52.08	0.44	1500	air		1		yield	
+squareleg	Haverhill	52.08	0.44	1500	ground		1		yield	
+squareleg	RAF Chicksands	52.04	-0.36	1500	ground		1		yield	
+squareleg	Luton	51.88	-0.42	1500	air		1		yield	
+squareleg	RAF Upper Heyford	51.94	-1.25	1500	ground		1		yield	
+squareleg	Oxford	51.75	-1.26	1500	air		1		yield	
+squareleg	Cheltenham	51.90	-2.08	1500	air		1	5-15	yield	
+squareleg	RAF Fairford	51.68	-1.79	1500	air		1		yield	
+squareleg	RAF Fairford	51.68	-1.79	1500	ground		1		yield	
+squareleg	RAF Lyneham	51.51	-1.99	1500	air		1		yield	
+squareleg	Filton	51.52	-2.59	1500	air		1		yield	
+squareleg	Filton	51.52	-2.59	1500	ground		1		yield	
+squareleg	Cardiff	51.48	-3.18	1500	ground		1	65-185	yield	
+squareleg	Port Talbot	51.59	-3.78	1500	ground		1	5-15	yield	
+squareleg	Swansea	51.62	-3.94	1500	ground		1	65-185	yield	
+squareleg	Aberporth	52.13	-4.54	1500	air		1		yield	
+squareleg	RAF Brawdy	51.88	-5.12	1500	air		1		yield	
+squareleg	Penzance	50.12	-5.54	1500	air		1		yield	
+squareleg	Falmouth	50.15	-5.07	1500	ground		1		yield	
+squareleg	Plymouth	50.37	-4.14	1500	air		1		yield	
+squareleg	Plymouth	50.37	-4.14	1500	ground		1		yield	
+squareleg	Exeter	50.72	-3.53	1500	ground		1		yield	
+squareleg	Portland	50.57	-2.44	1500	ground		1		yield	
+squareleg	RNAS Yeovilton	51.01	-2.64	1500	air		1		yield	
+squareleg	Boscombe Down	51.16	-1.75	1500	air		1	5-9	yield	Among the first two places hit
+squareleg	Boscombe Down	51.16	-1.75	1500	ground		1	5-9	yield	Among the first two places hit
+squareleg	Greenham Common	51.38	-1.28	3000	air	4572	1	9		Among the first two places hit
+squareleg	Newbury	51.40	-1.32	2000	ground		1	9		About the same time as Greenham Common
+squareleg	High Wycombe	51.63	-0.75	1500	ground		3		yield	
+squareleg	Heathrow Airport	51.48	-0.46	1500	air		1		yield	
+squareleg	Heathrow Airport	51.48	-0.46	1500	ground		1		yield	
+squareleg	Brentford	51.49	-0.31	1500	ground		1		yield	
+squareleg	Potters Bar	51.69	-0.18	1500	air		1		yield	
+squareleg	Chipping Ongar	51.70	0.24	1500	air		1		yield	
+squareleg	Croydon	51.38	-0.10	1500	ground		1		yield	
+squareleg	Sevenoaks	51.27	0.19	1500	air		1		yield	
+squareleg	Canvey Island	51.52	0.58	5000	ground		1			In the Thames estuary
+squareleg	Gatwick Airport	51.15	-0.19	1500	air		1		yield	
+squareleg	Aldershot	51.25	-0.76	1500	air		2		yield	
+squareleg	Southampton	50.90	-1.40	1500	air		1		yield	
+squareleg	Southampton	50.90	-1.40	1500	ground		1		yield	
+squareleg	Portsmouth	50.80	-1.09	1500	air		2		yield	
+squareleg	Portsmouth	50.80	-1.09	1500	ground		2		yield	
+squareleg	Eastbourne	50.77	0.28	1500	ground		1		yield	
+squareleg	Dungeness	50.92	0.97	1500	ground		1		yield	
+squareleg	Dover	51.13	1.31	1500	ground		1		yield	
+squareleg	RAF Manston	51.35	1.35	1500	ground		1		yield	
+squareleg	Dounreay	58.58	-3.74	1500	air		1		yield	
+squareleg	Inverness	57.48	-4.22	1500	air		1		yield	
+squareleg	RAF Lossiemouth	57.71	-3.34	1500	ground		1		yield	
+squareleg	RAF Buchan	57.46	-1.81	1500	air		1		yield	
+squareleg	RAF Buchan	57.46	-1.81	1500	ground		1		yield	
+squareleg	Aberdeen	57.14	-2.10	1500	air		1		yield	
+squareleg	Tay Bridge	56.44	-2.99	1500	ground		1		yield	
+squareleg	RAF Leuchars	56.37	-2.87	1500	ground		1		yield	
+squareleg	Grangemouth	56.01	-3.72	1500	air		1		yield	
+squareleg	Grangemouth	56.01	-3.72	1500	ground		1		yield	
+squareleg	Forth Bridge	56.00	-3.39	1500	ground		1		yield	
+squareleg	Edinburgh Airport	55.95	-3.37	1500	air		1		yield	
+squareleg	Coulport	56.05	-4.88	1000	ground		2			
+squareleg	Faslane	56.07	-4.82	5000	ground		1	5-15		
+squareleg	Gare Loch	56.04	-4.82	1000	ground		1			Under water in the source
+squareleg	Holy Loch	55.99	-4.93	1500	ground		1	5-15	yield	
+squareleg	Greenock	55.95	-4.76	1000	ground		1			Under water in the Clyde, off Greenock, in the source
+squareleg	Bearsden	55.91	-4.33	1500	ground		1		yield	
+squareleg	Rutherglen	55.83	-4.21	1500	air		1		yield	
+squareleg	Rutherglen	55.83	-4.21	1500	ground		1		yield	
+squareleg	Prestwick Airport	55.51	-4.59	1500	air		1		yield	
+squareleg	RAF Machrihanish	55.44	-5.69	1500	air		1		yield	
+squareleg	RAF Machrihanish	55.44	-5.69	1500	ground		1		yield	
+hardrock	Sullom Voe	60.47	-1.28	896	air		1	0-406	yield	
+hardrock	Runcorn	53.34	-2.73	896	air		1	0-406	yield	
+hardrock	Walsall	52.59	-1.98	896	air		1	0-406	yield	
+hardrock	Leicester	52.64	-1.13	896	air		1	0-406	yield	
+hardrock	RAF Honington	52.37	0.62	896	air		1	0-406	position,yield	Missed: about 10 km from the place named
+hardrock	Aylesbury	51.89	-0.93	896	air		1	0-406	position,yield	Missed: about 11 km from the place named
+hardrock	Brentwood	51.62	0.31	896	air		1	0-406	yield	
+hardrock	Hastings	50.86	0.58	896	air		1	0-406	yield	
+hardrock	Fawley refinery	50.83	-1.37	896	air		1	0-406	yield	
+hardrock	Spithead	50.81	-1.14	896	air		1	0-406	position,yield	Missed: about 7 km from the place named
+hardrock	RAF Lossiemouth	57.65	-3.44	896	ground		1	0-406	position,yield	Missed: about 9 km from the place named
+hardrock	St Fergus gas terminal	57.58	-1.84	896	ground		1	0-406	yield	
+hardrock	Mallaig	57.00	-5.83	896	ground		1	0-406	yield	
+hardrock	Perth	56.38	-3.56	896	ground		1	0-406	position,yield	Missed: about 8 km from the place named
+hardrock	Forth Bridge	56.00	-3.39	896	ground		1	0-406	yield,burst	The mark on the map is unclear
+hardrock	Glasgow	55.86	-4.05	896	ground		1	0-406	position,yield	Missed: about 13 km from the place named
+hardrock	Prestwick	55.48	-4.62	896	ground		1	0-406	yield	
+hardrock	Dumfries	55.07	-3.61	896	ground		1	0-406	yield	
+hardrock	RNAS Eglinton	55.04	-7.16	896	ground		1	0-406	yield	
+hardrock	Sydenham, Belfast	54.62	-5.87	896	ground		1	0-406	yield	
+hardrock	Carlisle	54.85	-2.84	896	ground		1	0-406	position,yield	Missed: about 8 km from the place named
+hardrock	Chester-le-Street	54.86	-1.57	896	ground		1	0-406	yield	
+hardrock	Catterick Garrison	54.38	-1.72	896	ground		1	0	yield	
+hardrock	Barrow in Furness	54.11	-3.23	896	ground		1	0-406	yield	
+hardrock	Leeds	53.89	-1.55	896	ground		1	0-406	position,yield	Missed: about 10 km from the place named
+hardrock	Skipwith	53.84	-1.00	500	ground		1	406		The last bomb
+hardrock	Shotton, Flintshire	53.21	-3.04	896	ground		1	0-406	yield	
+hardrock	Sandbach	53.15	-2.36	896	ground		1	0-406	yield	
+hardrock	Stoke-on-Trent	53.08	-2.20	896	ground		1	0-406	position,yield	Missed: about 9 km from the place named
+hardrock	RAF Scampton	53.37	-0.55	896	ground		1	0-406	position,yield	Missed: about 7 km from the place named
+hardrock	Nottingham	52.86	-1.15	896	ground		1	0-406	position,yield	Missed: about 10 km from the place named
+hardrock	RAF Wittering	52.61	-0.48	896	ground		1	0-406	yield	
+hardrock	Downham Market	52.61	0.38	896	ground		1	0-406	yield	
+hardrock	RAF Wyton	52.36	-0.11	896	ground		1	0-406	yield	
+hardrock	Waterbeach	52.27	0.19	896	ground		1	0-406	yield	
+hardrock	RAF Wattisham	52.13	0.96	896	ground		1	0-406	yield	
+hardrock	Bedford	52.05	-0.36	896	ground		1	0-406	position,yield	Missed: about 11 km from the place named
+hardrock	Colchester	51.83	0.82	896	ground		1	0-406	position,yield	Missed: about 9 km from the place named
+hardrock	Defford	52.09	-2.12	896	ground		1	0-406	yield	
+hardrock	Staverton	51.89	-2.17	896	ground		1	0-406	yield	
+hardrock	West Hanney	51.63	-1.42	896	ground		1	0-406	yield	
+hardrock	West Drayton	51.50	-0.47	896	ground		1	0	yield	
+hardrock	Netheravon	51.24	-1.79	896	ground		1	0-406	yield	
+hardrock	Crawley	51.11	-0.18	896	ground		1	0-406	yield	
+hardrock	Newhaven	50.80	0.06	896	ground		1	0	yield	
+hardrock	Spithead	50.75	-1.14	896	ground		1	0-406	yield	In the sea
+hardrock	Builth Wells	52.15	-3.40	896	ground		1	0-406	yield	
+hardrock	Fishguard	51.99	-4.98	896	ground		1	0-406	yield	
+hardrock	Milford Haven	51.71	-5.03	896	ground		1	0-406	yield	
+hardrock	Swansea	51.66	-3.87	896	ground		1	0-406	position,yield	Missed: about 6 km from the place named
+hardrock	Bideford	50.97	-4.32	896	ground		1	0-406	position,yield	Missed: about 9 km from the place named
+hardrock	Culmhead	50.93	-3.13	896	ground		1	0-406	yield	
+hardrock	Plymouth	50.37	-4.14	896	ground		1	0-406	yield	A near miss in the source
+hardrock	Falmouth	50.06	-5.17	896	ground		1	0-406	position,yield	Missed: about 12 km from the place named
+britain1972	Glasgow	55.87	-4.26	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Birmingham	52.48	-1.90	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Liverpool	53.41	-2.98	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Cardiff	51.48	-3.18	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Manchester	53.48	-2.24	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Southampton	50.90	-1.40	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Leeds	53.80	-1.55	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Newcastle upon Tyne	54.97	-1.61	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Bristol	51.45	-2.60	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Sheffield	53.38	-1.47	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Swansea	51.62	-3.94	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Kingston upon Hull	53.74	-0.34	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Middlesbrough	54.58	-1.24	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Coventry	52.41	-1.51	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Wolverhampton	52.59	-2.12	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Leicester	52.64	-1.13	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Stoke-on-Trent	53.00	-2.19	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Belfast	54.60	-5.92	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Huddersfield	53.65	-1.78	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Sunderland	54.91	-1.38	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Gillingham	51.39	0.55	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Rochester	51.39	0.51	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Chatham	51.38	0.53	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	Maidstone	51.27	0.52	1000	air		1		yield,weapons	Major city. 3 weapons sent
+britain1972	London	51.51	-0.13	1000	air		2		yield,weapons	Centre of government. 6 weapons sent
+britain1972	Cheltenham	51.90	-2.08	1000	air		1		yield,burst,weapons	Centre of government. 3 weapons sent
+britain1972	Edinburgh	55.95	-3.20	1000	air		1		yield,burst,weapons	Centre of government. 3 weapons sent
+britain1972	Nottingham	52.95	-1.15	1000	air		1		yield,burst,weapons	Centre of government. 3 weapons sent
+britain1972	Catterick Garrison	54.38	-1.72	1000	air		1		yield,burst,weapons	Centre of government, possible rather than probable. 3 weapons sent
+britain1972	York	53.96	-1.08	1000	air		1		yield,burst,weapons	Centre of government, possible rather than probable. 3 weapons sent
+britain1972	Preston	53.76	-2.71	1000	air		1		yield,burst,weapons	Centre of government, possible rather than probable. 3 weapons sent
+britain1972	Cambridge	52.20	0.12	1000	air		1		yield,burst,weapons	Centre of government, possible rather than probable. 3 weapons sent
+britain1972	Dover	51.13	1.31	1000	air		1		yield,burst,weapons	Centre of government, possible rather than probable. 3 weapons sent
+britain1972	Reading	51.46	-0.97	1000	air		1		yield,burst,weapons	Centre of government, possible rather than probable. 3 weapons sent
+britain1972	Salcombe	50.24	-3.77	1000	air		1		yield,burst,weapons	Centre of government, possible rather than probable. 3 weapons sent
+britain1972	Brecon	51.95	-3.39	1000	air		1		yield,burst,weapons	Centre of government, possible rather than probable. 3 weapons sent
+britain1972	Kidderminster	52.39	-2.25	1000	air		1		yield,burst,weapons	Centre of government, possible rather than probable. 3 weapons sent
+britain1972	Armagh	54.35	-6.67	1000	air		1		yield,burst,weapons	Centre of government, possible rather than probable. 3 weapons sent
+britain1972	RAF Scampton	53.31	-0.55	1000	ground		1		weapons	Airfield with nuclear weapons. 3 weapons sent
+britain1972	RAF Waddington	53.17	-0.53	1000	ground		1		weapons	Airfield with nuclear weapons. 3 weapons sent
+britain1972	RAF Honington	52.34	0.77	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF Wittering	52.61	-0.48	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF Marham	52.65	0.55	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF Coningsby	53.09	-0.17	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF Lossiemouth	57.71	-3.34	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF Finningley	53.48	-1.01	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAE Bedford	52.23	-0.48	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF Kinloss	57.65	-3.56	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF Manston	51.35	1.35	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF Wattisham	52.13	0.96	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF Cottesmore	52.73	-0.65	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF Wyton	52.36	-0.11	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF St Mawgan	50.44	-5.01	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF Machrihanish	55.44	-5.69	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF Leeming	54.29	-1.54	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF Valley	53.25	-4.54	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF Brawdy	51.88	-5.12	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF Coltishall	52.76	1.36	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RNAS Yeovilton	51.01	-2.64	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF Leuchars	56.37	-2.87	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF Binbrook	53.45	-0.21	1000	air		1		burst,weapons	RAF or Navy airfield. 3 weapons sent
+britain1972	RAF Alconbury	52.36	-0.22	1000	air		1		burst,weapons	Airfield for US aircraft. 3 weapons sent
+britain1972	RAF Bentwaters	52.13	1.44	1000	air		1		burst,weapons	Airfield for US aircraft. 3 weapons sent
+britain1972	RAF Woodbridge	52.09	1.40	1000	air		1		burst,weapons	Airfield for US aircraft. 3 weapons sent
+britain1972	RAF Wethersfield	51.98	0.51	1000	air		1		burst,weapons	Airfield for US aircraft. 3 weapons sent
+britain1972	RAF Lakenheath	52.41	0.56	1000	air		1		burst,weapons	Airfield for US aircraft. 3 weapons sent
+britain1972	RAF Upper Heyford	51.94	-1.25	1000	air		1		burst,weapons	Airfield for US aircraft. 3 weapons sent
+britain1972	RAF Fairford	51.68	-1.79	1000	air		1		burst,weapons	Airfield for US aircraft. 3 weapons sent
+britain1972	Boscombe Down	51.16	-1.75	1000	air		1		burst,weapons	Airfield for US aircraft. 3 weapons sent
+britain1972	RAF Pershore	52.14	-2.04	1000	air		1		burst,weapons	Airfield for US aircraft. 3 weapons sent
+britain1972	Greenham Common	51.38	-1.28	1000	air		1		burst,weapons	Airfield for US aircraft. 3 weapons sent
+britain1972	RAF Mildenhall	52.37	0.48	1000	air		1		burst,weapons	Airfield for US aircraft. 3 weapons sent
+britain1972	RAF Sculthorpe	52.85	0.76	1000	air		1		burst,weapons	Airfield for US aircraft. 3 weapons sent
+britain1972	RAF Cranwell	53.03	-0.48	1000	air		1		burst,weapons	Airfield for US aircraft. 3 weapons sent
+britain1972	RAF Lyneham	51.51	-1.99	1000	air		1		burst,weapons	Airfield for US aircraft. 3 weapons sent
+britain1972	RAF Fylingdales	54.36	-0.67	1000	air		1		weapons	Radar. 3 weapons sent
+britain1972	RAF Boulmer	55.42	-1.60	1000	air		1		burst,weapons	Radar. 3 weapons sent
+britain1972	RAF Patrington	53.66	-0.04	1000	air		1		burst,weapons	Radar. 3 weapons sent
+britain1972	RAF Bawdsey	51.99	1.40	1000	air		1		burst,weapons	Radar. 3 weapons sent
+britain1972	RAF Neatishead	52.71	1.47	1000	air		1		burst,weapons	Radar. 3 weapons sent
+britain1972	RAF Buchan	57.46	-1.81	1000	air		1		burst,weapons	Radar. 3 weapons sent
+britain1972	RAF Saxa Vord	60.83	-0.84	1000	air		1		burst,weapons	Radar. 3 weapons sent
+britain1972	RAF Staxton Wold	54.19	-0.43	1000	air		1		burst,weapons	Radar. 3 weapons sent
+britain1972	RAF Feltwell	52.48	0.52	1000	air		1		burst,weapons	Radar. 3 weapons sent
+britain1972	Orford Ness	52.08	1.56	1000	air		1		burst,weapons	Radar. 3 weapons sent
+britain1972	Northwood headquarters	51.62	-0.41	1000	ground		1		weapons	Military headquarters. 3 weapons sent
+britain1972	Plymouth	50.37	-4.14	1000	ground		1		weapons	Military headquarters. 3 weapons sent
+britain1972	Pitreavie Castle	56.05	-3.42	1000	ground		1		weapons	Military headquarters. 3 weapons sent
+britain1972	Fort Southwick	50.86	-1.11	1000	ground		1		weapons	Military headquarters. 3 weapons sent
+britain1972	RAF High Wycombe	51.68	-0.80	1000	ground		1		weapons	Military headquarters. 3 weapons sent
+britain1972	Ruislip	51.57	-0.42	1000	ground		1		weapons	Military headquarters. 3 weapons sent
+britain1972	Bawtry	53.43	-1.02	1000	ground		1		weapons	Military headquarters. 3 weapons sent
+britain1972	RAF West Drayton	51.51	-0.46	1000	air		1		weapons	Military headquarters. 3 weapons sent
+britain1972	Rugby radio station	52.37	-1.19	1000	air		1		burst,weapons	Navy radio station. 3 weapons sent
+britain1972	Criggion radio station	52.72	-3.06	1000	air		1		burst,weapons	Navy radio station. 3 weapons sent
+britain1972	Anthorn radio station	54.91	-3.28	1000	air		1		burst,weapons	Navy radio station. 3 weapons sent
+britain1972	Inskip radio station	53.82	-2.83	1000	air		1		burst,weapons	Navy radio station. 3 weapons sent
+britain1972	New Waltham	53.53	-0.06	1000	air		1		burst,weapons	Navy radio station. 3 weapons sent
+britain1972	Derry	55.00	-7.31	1000	air		1		burst,weapons	Navy radio station. 3 weapons sent
+britain1972	Thurso	58.59	-3.53	1000	air		1		burst,weapons	Navy radio station. 3 weapons sent
+britain1972	Rosyth dockyard	56.02	-3.45	1000	air		1		weapons	Naval base. 3 weapons sent
+britain1972	Portsmouth dockyard	50.80	-1.10	1000	air		1		weapons	Naval base. 3 weapons sent
+britain1972	Devonport	50.39	-4.19	1000	air		1		weapons	Naval base. 3 weapons sent
+britain1972	Faslane	56.07	-4.82	1000	air		1		burst,weapons	Naval base. 3 weapons sent
+britain1972	Coulport	56.05	-4.88	1000	air		1		burst,weapons	Naval base. 3 weapons sent
+britain1972	Holy Loch	55.99	-4.93	1000	air		1		burst,weapons	Naval base. 3 weapons sent
+britain1967	London	51.51	-0.13	900	air		10		yield	Ten weapons, 9 megatons in all
+britain1967	Cheltenham	51.90	-2.08	500	air		4			Headquarters, usual attack
+britain1967	Northwood headquarters	51.62	-0.41	500	air		4			Headquarters, usual attack
+britain1967	Plymouth	50.37	-4.14	500	air		4			Headquarters, usual attack
+britain1967	Pitreavie Castle	56.05	-3.42	500	air		4			Headquarters, usual attack
+britain1967	Fort Southwick	50.86	-1.11	500	air		4			Headquarters, usual attack
+britain1967	RAF High Wycombe	51.68	-0.80	500	air		4			Headquarters, usual attack
+britain1967	Ruislip	51.57	-0.42	500	air		4			Headquarters, usual attack
+britain1967	Bawtry	53.43	-1.02	500	air		4			Headquarters, usual attack
+britain1967	RAF Scampton	53.31	-0.55	500	air		4			Bomber base, usual attack
+britain1967	RAF Wittering	52.61	-0.48	500	air		4			Bomber base, usual attack
+britain1967	RAF Waddington	53.17	-0.53	500	air		4			Bomber base, usual attack
+britain1967	RAF Honington	52.34	0.77	500	air		4			Bomber base, usual attack
+britain1967	RAF Cottesmore	52.73	-0.65	500	air		4			Bomber base, usual attack
+britain1967	RAF Marham	52.65	0.55	500	air		4			Bomber base, usual attack
+britain1967	RAF Coningsby	53.09	-0.17	500	air		4			Bomber base, usual attack
+britain1967	RAF St Mawgan	50.44	-5.01	500	air		4			Bomber base, usual attack
+britain1967	RAF Lossiemouth	57.71	-3.34	500	air		4			Bomber base, usual attack
+britain1967	RAF Machrihanish	55.44	-5.69	500	air		4			Bomber base, usual attack
+britain1967	RAF Leeming	54.29	-1.54	500	air		4			Bomber base, usual attack
+britain1967	RAF Gaydon	52.19	-1.49	500	air		4			Bomber base, usual attack
+britain1967	RAF Finningley	53.48	-1.01	500	air		4			Bomber base, usual attack
+britain1967	RAF Valley	53.25	-4.54	500	air		4			Bomber base, usual attack
+britain1967	RAE Bedford	52.23	-0.48	500	air		4			Bomber base, usual attack
+britain1967	RAF Brawdy	51.88	-5.12	500	air		4			Bomber base, usual attack
+britain1967	RNAS Yeovilton	51.01	-2.64	500	air		4			Bomber base, usual attack
+britain1967	RAF Lyneham	51.51	-1.99	500	air		4			Bomber base, usual attack
+britain1967	RAF Wyton	52.36	-0.11	500	air		4			Bomber base, usual attack
+britain1967	RAF Pershore	52.14	-2.04	500	air		4			Bomber base, usual attack
+britain1967	Boscombe Down	51.16	-1.75	500	air		4			Bomber base, usual attack
+britain1967	RAF Kinloss	57.65	-3.56	500	air		4			Bomber base, usual attack
+britain1967	RAF Manston	51.35	1.35	500	air		4			Bomber base, usual attack
+britain1967	RAF Ballykelly	55.05	-7.02	500	air		4			Bomber base, usual attack
+britain1967	Filton	51.52	-2.59	500	air		4			Bomber base, usual attack
+britain1967	RAF Leconfield	53.88	-0.44	500	air		4			Bomber base, usual attack
+britain1967	RAF Alconbury	52.36	-0.22	500	air		4			Bomber base, usual attack
+britain1967	RAF Bentwaters	52.13	1.44	500	air		4			Bomber base, usual attack
+britain1967	RAF Woodbridge	52.09	1.40	500	air		4			Bomber base, usual attack
+britain1967	RAF Wethersfield	51.98	0.51	500	air		4			Bomber base, usual attack
+britain1967	RAF Lakenheath	52.41	0.56	500	air		4			Bomber base, usual attack
+britain1967	RAF Upper Heyford	51.94	-1.25	500	air		4			Bomber base, usual attack
+britain1967	Gare Loch	56.04	-4.82	500	air		4			Naval base, usual attack
+britain1967	Holy Loch	55.99	-4.93	500	air		4			Naval base, usual attack
+britain1967	Rosyth dockyard	56.02	-3.45	500	air		4			Naval base, usual attack
+britain1967	Portsmouth dockyard	50.80	-1.10	500	air		4			Naval base, usual attack
+britain1967	Devonport	50.39	-4.19	500	air		4			Naval base, usual attack
+britain1967	Rugby radio station	52.37	-1.19	500	air		4			Navy radio station, usual attack
+britain1967	Criggion radio station	52.72	-3.06	500	air		4			Navy radio station, usual attack
+britain1967	Anthorn radio station	54.91	-3.28	500	air		4			Navy radio station, usual attack
+britain1967	Inskip radio station	53.82	-2.83	500	air		4			Navy radio station, usual attack
+britain1967	New Waltham	53.53	-0.06	500	air		4			Navy radio station, usual attack
+britain1967	Derry	55.00	-7.31	500	air		4			Navy radio station, usual attack
+britain1967	Thurso	58.59	-3.53	500	air		4			Navy radio station, usual attack
+britain1967	Glasgow	55.87	-4.26	500	air		4			City, usual attack
+britain1967	Birmingham	52.48	-1.90	500	air		4			City, usual attack
+britain1967	Liverpool	53.41	-2.98	500	air		4			City, usual attack
+britain1967	Cardiff	51.48	-3.18	500	air		4			City, usual attack
+britain1967	Manchester	53.48	-2.24	500	air		4			City, usual attack
+britain1967	Southampton	50.90	-1.40	500	air		4			City, usual attack
+britain1967	Leeds	53.80	-1.55	500	air		4			City, usual attack
+britain1967	Newcastle upon Tyne	54.97	-1.61	500	air		4			City, usual attack
+britain1967	Bristol	51.45	-2.60	500	air		4			City, usual attack
+britain1967	Sheffield	53.38	-1.47	500	air		4			City, usual attack
+britain1967	Swansea	51.62	-3.94	500	air		4			City, usual attack
+britain1967	Kingston upon Hull	53.74	-0.34	500	air		4			City, usual attack
+britain1967	Middlesbrough	54.58	-1.24	500	air		4			City, usual attack
+britain1967	Coventry	52.41	-1.51	500	air		4			City, usual attack
+britain1967	Wolverhampton	52.59	-2.12	500	air		4			City, usual attack
+britain1967	Leicester	52.64	-1.13	500	air		4			City, usual attack
+britain1967	Stoke-on-Trent	53.00	-2.19	500	air		4			City, usual attack
+britain1967	Belfast	54.60	-5.92	500	air		4			City, usual attack
+britain1967	Edinburgh	55.95	-3.20	500	air		4			City, usual attack
+britain1967	Nottingham	52.95	-1.15	500	air		4			City, usual attack
+britain1967	RAF Bentley Priory	51.63	-0.33	500	air		4			Air defence, usual attack
+britain1967	RAF West Drayton	51.51	-0.46	500	air		4			Air defence, usual attack
+britain1967	RAF Coltishall	52.76	1.36	500	air		4			Fighter base, usual attack
+britain1967	RAF Leuchars	56.37	-2.87	500	air		4			Fighter base, usual attack
+britain1967	RAF Wattisham	52.13	0.96	500	air		4			Fighter base, usual attack
+britain1967	RAF Binbrook	53.45	-0.21	500	air		4			Fighter base, usual attack
+britain1967	RAF Woodhall Spa	53.13	-0.18	500	air		4			Missile base, usual attack
+britain1967	RAF North Coates	53.50	0.07	500	air		4			Missile base, usual attack
+britain1967	RAF West Raynham	52.79	0.74	500	air		4			Missile base, usual attack
+britain1967	RAF Fylingdales	54.36	-0.67	500	air		4			Radar, usual attack
+britain1967	RAF Boulmer	55.42	-1.60	500	air		4			Radar, usual attack
+britain1967	RAF Patrington	53.66	-0.04	500	air		4			Radar, usual attack
+britain1967	RAF Bawdsey	51.99	1.40	500	air		4			Radar, usual attack
+britain1967	RAF Neatishead	52.71	1.47	500	air		4			Radar, usual attack
+britain1967	RAF Buchan	57.46	-1.81	500	air		4			Radar, usual attack
+britain1967	RAF Saxa Vord	60.83	-0.84	500	air		4			Radar, usual attack
+britain1967	RAF Staxton Wold	54.19	-0.43	500	air		4			Radar, usual attack
+britain1967	RAF Feltwell	52.48	0.52	500	air		4			Radar, usual attack
+danube1965	Vienna	48.21	16.37	500	air		2	0	burst	
+danube1965	Erding air base	48.32	11.95	500	ground		1	2	burst	
+danube1965	Munich	48.14	11.57	500	air		1	2	burst	
+danube1965	Oberammergau	47.60	11.06	500	ground		1	2	position,burst	A depot
+danube1965	Aviano air base	46.03	12.60	500	ground		1	2	burst	
+danube1965	Verona	45.44	10.99	500	air		1	2	burst	
+danube1965	Vicenza	45.55	11.55	500	air		1	2	burst	
+danube1965	Ghedi air base	45.43	10.27	500	ground		1	3	burst	
+danube1965	Piacenza air base	44.91	9.72	500	ground		1	3	burst	
+danube1965	Graz	47.07	15.44	40	ground		1	0	position,burst	An ammunition depot
+danube1965	Linz Airport	48.23	14.19	20	ground		1	13	burst	
+danube1965	Klagenfurt Airport	46.64	14.34	20	ground		1	13	burst	
+sac1956	Moscow	55.75	37.62	160	air	366	14		yield,weapons	City 1 on the list
+sac1956	Saint Petersburg	59.94	30.31	160	air	366	9		yield,weapons	City 2 on the list, as Leningrad
+sac1956	Smolensk	54.78	32.05	160	air	366	3		yield,weapons	City 3 on the list
+sac1956	Vinnytsya	49.23	28.47	160	air	366	2		yield,weapons	City 4 on the list, as Vinnitsa
+sac1956	Spassk-Dal’niy	44.60	132.82	160	air	366	1		yield,weapons	City 5 on the list
+sac1956	Novosibirsk	55.02	82.93	160	air	366	5		yield,weapons	City 6 on the list
+sac1956	Baku	40.38	49.89	160	air	366	6		yield,weapons	City 7 on the list
+sac1956	Samara	53.21	50.14	160	air	366	4		yield,weapons	City 8 on the list, as Kuybyshev
+sac1956	Ufa	54.74	55.97	160	air	366	3		yield,weapons	City 9 on the list
+sac1956	Noginsk	55.87	38.45	160	air	366	3		yield,weapons	City 10 on the list
+sac1956	Istra	55.92	36.87	160	air	366	4		yield,weapons	City 11 on the list
+sac1956	Dzerzhinsk	56.24	43.45	160	air	366	2		yield,weapons	City 12 on the list
+sac1956	Beijing	39.91	116.40	160	air	366	3		yield,weapons	City 13 on the list, as Pei Ping
+sac1956	Tashkent	41.27	69.22	160	air	366	2		yield,weapons	City 14 on the list
+sac1956	Tbilisi	41.69	44.83	160	air	366	4		yield,weapons	City 15 on the list
+sac1956	Kazan	55.79	49.12	160	air	366	3		yield,weapons	City 16 on the list
+sac1956	Saratov	51.54	45.99	160	air	366	4		yield,weapons	City 17 on the list
+sac1956	Minsk	53.90	27.57	160	air	366	4		yield,weapons	City 18 on the list
+sac1956	Vladivostok	43.11	131.87	160	air	366	3		yield,weapons	City 19 on the list
+sac1956	Voronezh	51.67	39.19	160	air	366	3		yield,weapons	City 20 on the list
+sac1956	Lviv	49.84	24.02	160	air	366	3		yield,weapons	City 21 on the list, as Lvov
+sac1956	Kharkiv	49.98	36.26	160	air	366	5		yield,weapons	City 22 on the list, as Kharkov
+sac1956	Riga	56.95	24.11	160	air	366	3		yield,weapons	City 23 on the list
+sac1956	Grozny	43.31	45.69	160	air	366	2		yield,weapons	City 24 on the list, as Groznyy
+sac1956	Ussuriysk	43.80	131.96	160	air	366	4		yield,weapons	City 25 on the list, as Voroshilov
+sac1956	Nizhniy Novgorod	56.33	44.00	160	air	366	4		yield,weapons	City 26 on the list, as Gorkiy
+sac1956	Kyiv	50.45	30.52	160	air	366	3		yield,weapons	City 27 on the list, as Kiyev
+sac1956	Shanghai	31.22	121.46	160	air	366	6		yield,weapons	City 28 on the list
+sac1956	Rybinsk	58.05	38.84	160	air	366	3		yield,weapons	City 29 on the list, as Shcherbakov
+sac1956	Chirchiq	41.47	69.58	160	air	366	6		yield,weapons	City 30 on the list, as Chirchik
+sac1956	Kaliningrad	54.71	20.51	160	air	366	5		yield,weapons	City 31 on the list
+sac1956	Sevastopol	44.61	33.52	160	air	366	5		yield,weapons	City 32 on the list
+sac1956	Kamyanske	48.52	34.61	160	air	366	3		yield,weapons	City 33 on the list, as Dneprodzerzhinsk
+sac1956	Tallinn	59.44	24.75	160	air	366	4		yield,weapons	City 34 on the list, as Tallin
+sac1956	Khabarovsk	48.46	135.10	160	air	366	5		yield,weapons	City 35 on the list
+sac1956	Perm	58.01	56.25	160	air	366	5		yield,weapons	City 36 on the list, as Molotov
+sac1956	Belomorsk	64.53	34.76	160	air	366	2		yield,weapons	City 37 on the list
+sac1956	Odesa	46.49	30.74	160	air	366	3		yield,weapons	City 38 on the list, as Odessa
+sac1956	Zaporizhzhya	47.85	35.12	160	air	366	3		yield,weapons	City 39 on the list, as Zaporozhye
+sac1956	Omsk	54.99	73.37	160	air	366	3		yield,weapons	City 40 on the list
+sac1956	Kyshtym	55.72	60.55	160	air	366	4		yield,weapons	City 41 on the list
+sac1956	Yekaterinburg	56.86	60.62	160	air	366	5		yield,weapons	City 42 on the list, as Sverdlovsk
+sac1956	Rostov-on-Don	47.22	39.71	160	air	366	6		yield,weapons	City 43 on the list, as Rostov
+sac1956	Shenyang	41.79	123.43	160	air	366	6		yield,weapons	City 44 on the list, as Mukden
+sac1956	Norilsk	69.35	88.20	160	air	366	2		yield,weapons	City 45 on the list
+sac1956	Aleksin	54.51	37.07	160	air	366	2		yield,weapons	City 46 on the list
+sac1956	Wuhan	30.58	114.27	160	air	366	3		yield,weapons	City 47 on the list, as Han Kow
+sac1956	Chita	52.04	113.49	160	air	366	2		yield,weapons	City 48 on the list
+sac1956	Usol’ye-Sibirskoye	52.75	103.64	160	air	366	2		yield,weapons	City 50 on the list
+sac1956	Vilnius	54.69	25.28	160	air	366	2		yield,weapons	City 51 on the list, as Vilnyus
+sac1956	Petrozavodsk	61.78	34.35	160	air	366	2		yield,weapons	City 52 on the list
+sac1956	Komsomolsk-on-Amur	50.55	137.01	160	air	366	3		yield,weapons	City 53 on the list, as Komsomolsk Na Amure
+sac1956	Batumi	41.64	41.63	160	air	366	3		yield,weapons	City 54 on the list
+sac1956	Irkutsk	52.30	104.29	160	air	366	4		yield,weapons	City 55 on the list
+sac1956	Kirovgrad	57.43	60.06	160	air	366	3		yield,weapons	City 56 on the list
+sac1956	Brandenburg an der Havel	52.42	12.55	160	air	366	9		yield,weapons	City 57 on the list, as Brandenburg
+sac1956	Prague	50.09	14.42	160	air	366	15		yield,weapons	City 58 on the list
+sac1956	Ploieşti	44.95	26.02	160	air	366	12		yield,weapons	City 59 on the list, as Ploesti
+sac1956	Budapest	47.50	19.04	160	air	366	11		yield,weapons	City 60 on the list
+sac1956	Berlin	52.52	13.41	160	air	366	6		yield,weapons	City 61 on the list
+sac1956	Warsaw	52.23	21.01	160	air	366	8		yield,weapons	City 62 on the list
+sac1956	Bucharest	44.43	26.11	160	air	366	6		yield,weapons	City 63 on the list
+sac1956	Krasnodar	45.05	38.98	160	air	366	2		yield,weapons	City 64 on the list
+sac1956	Tuapse	44.10	39.08	160	air	366	2		yield,weapons	City 65 on the list
+sac1956	Horlivka	48.30	38.02	160	air	366	5		yield,weapons	City 66 on the list, as Gorlovka
+sac1956	Donetsk	48.02	37.80	160	air	366	13		yield,weapons	City 67 on the list, as Stalino
+sac1956	Vanadzor	40.81	44.50	160	air	366	3		yield,weapons	City 68 on the list, as Kirovakan
+sac1956	Berezniki	59.41	56.82	160	air	366	3		yield,weapons	City 69 on the list
+sac1956	Yaroslavl	57.63	39.87	160	air	366	6		yield,weapons	City 70 on the list
+sac1956	Serov	59.60	60.59	160	air	366	2		yield,weapons	City 71 on the list
+sac1956	Dalian	38.91	121.60	160	air	366	4		yield,weapons	City 72 on the list, as Dairen
+sac1956	Syzran	53.16	48.47	160	air	366	3		yield,weapons	City 73 on the list
+sac1956	Constanţa	44.18	28.63	160	air	366	6		yield,weapons	City 74 on the list
+sac1956	Chelyabinsk	55.16	61.43	160	air	366	5		yield,weapons	City 75 on the list
+sac1956	Dandong	40.13	124.39	160	air	366	2		yield,weapons	City 76 on the list, as An Tung
+sac1956	Tomsk	56.50	84.98	160	air	366	2		yield,weapons	City 78 on the list
+sac1956	Türkmenbaşy	40.02	52.95	160	air	366	3		yield,weapons	City 79 on the list, as Krasnovodsk
+sac1956	Orenburg	51.77	55.10	160	air	366	4		yield,weapons	City 80 on the list, as Chkalov
+sac1956	Orsk	51.23	58.49	160	air	366	4		yield,weapons	City 81 on the list
+sac1956	Yuzhno-Sakhalinsk	46.95	142.74	160	air	366	1		yield,weapons	City 82 on the list
+sac1956	Krasnoyarsk	56.04	92.93	160	air	366	3		yield,weapons	City 83 on the list
+sac1956	Hangzhou	30.29	120.16	160	air	366	3		yield,weapons	City 84 on the list, as Hang Chow
+sac1956	Volgograd	48.71	44.50	160	air	366	6		yield,weapons	City 85 on the list, as Stalingrad
+sac1956	Tianjin	39.14	117.18	160	air	366	4		yield,weapons	City 86 on the list, as Tien Tsin
+sac1956	Fushun	41.89	123.94	160	air	366	3		yield,weapons	City 87 on the list
+sac1956	Cottbus	51.76	14.33	160	air	366	4		yield,weapons	City 88 on the list
+sac1956	Dnipro	48.47	35.04	160	air	366	5		yield,weapons	City 89 on the list, as Dnepropetrovsk
+sac1956	Guangzhou	23.12	113.25	160	air	366	4		yield,weapons	City 90 on the list, as Canton
+sac1956	Chapayevsk	52.98	49.71	160	air	366	2		yield,weapons	City 91 on the list
+sac1956	Sokhumi	43.01	40.99	160	air	366	3		yield,weapons	City 92 on the list, as Sukhumi
+sac1956	Ostashkov	57.15	33.11	160	air	366	2		yield,weapons	City 93 on the list
+sac1956	Glazov	58.14	52.66	160	air	366	1		yield,weapons	City 94 on the list
+sac1956	Kapustin Yar	48.58	45.74	160	air	366	3		yield,weapons	City 95 on the list
+sac1956	Nanjing	32.06	118.78	160	air	366	5		yield,weapons	City 96 on the list, as Nan King
+sac1956	Fergana	40.38	71.78	160	air	366	3		yield,weapons	City 98 on the list
+sac1956	Wrocław	51.10	17.03	160	air	366	12		yield,weapons	City 99 on the list, as Breslau
+sac1956	Poznań	52.41	16.93	160	air	366	7		yield,weapons	City 100 on the list
+sac1956	Yerevan	40.18	44.51	160	air	366	5		yield,weapons	City 101 on the list
+sac1956	Murmansk	68.97	33.10	160	air	366	5		yield,weapons	City 102 on the list
+sac1956	Nizhny Tagil	57.92	59.97	160	air	366	4		yield,weapons	City 104 on the list, as Nizhniy Tagil
+sac1956	Ulan-Ude	51.83	107.60	160	air	366	4		yield,weapons	City 105 on the list
+sac1956	Taganrog	47.24	38.91	160	air	366	3		yield,weapons	City 106 on the list
+sac1956	Arkhangel’sk	64.55	40.55	160	air	366	4		yield,weapons	City 107 on the list
+sac1956	Barnaul	53.36	83.73	160	air	366	2		yield,weapons	City 108 on the list
+sac1956	Kemerovo	55.35	86.10	160	air	366	4		yield,weapons	City 110 on the list
+sac1956	Chongqing	29.56	106.56	160	air	366	3		yield,weapons	City 111 on the list, as Chung King
+sac1956	Makhachkala	42.98	47.50	160	air	366	4		yield,weapons	City 112 on the list
+sac1956	Kirov	58.60	49.66	160	air	366	4		yield,weapons	City 113 on the list
+sac1956	Almaty	43.25	76.91	160	air	366	3		yield,weapons	City 114 on the list, as Alma Ata
+sac1956	Vologda	59.22	39.88	160	air	366	3		yield,weapons	City 115 on the list
+sac1956	Drohobych	49.35	23.51	160	air	366	4		yield,weapons	City 116 on the list, as Drogobych
+sac1956	Maloyaroslavets	55.02	36.47	160	air	366	2		yield,weapons	City 117 on the list
+sac1956	Novokuznetsk	53.76	87.14	160	air	366	4		yield,weapons	City 118 on the list, as Stalinsk
+sac1956	Xi’an	34.26	108.93	160	air	366	1		yield,weapons	City 119 on the list, as Hsian
+sac1956	Tver	56.86	35.90	160	air	366	4		yield,weapons	City 120 on the list, as Kalinin
+sac1956	Kherson	46.64	32.62	160	air	366	2		yield,weapons	City 121 on the list
+sac1956	Tula	54.20	37.62	160	air	366	6		yield,weapons	City 122 on the list
+sac1956	Mykolayiv	46.98	31.99	160	air	366	2		yield,weapons	City 123 on the list, as Nikolayev
+sac1956	Ulyanovsk	54.33	48.39	160	air	366	4		yield,weapons	City 124 on the list
+sac1956	Magnitogorsk	53.40	59.01	160	air	366	2		yield,weapons	City 126 on the list
+sac1956	Simferopol	44.96	34.11	160	air	366	2		yield,weapons	City 127 on the list
+sac1956	Bender	46.83	29.48	160	air	366	2		yield,weapons	City 129 on the list, as Bendery
+sac1956	Atyrau	47.10	51.88	160	air	366	2		yield,weapons	City 130 on the list, as Guryev
+sac1956	Anshan	41.12	122.99	160	air	366	4		yield,weapons	City 131 on the list
+sac1956	Harbin	45.75	126.65	160	air	366	3		yield,weapons	City 132 on the list
+sac1956	Jinan	36.67	117.00	160	air	366	1		yield,weapons	City 133 on the list, as Tsi Nan
+sac1956	Sterlitamak	53.64	55.95	160	air	366	2		yield,weapons	City 134 on the list
+sac1956	Ivanovo	57.00	40.97	160	air	366	2		yield,weapons	City 135 on the list
+sac1956	Kursk	51.73	36.19	160	air	366	2		yield,weapons	City 136 on the list
+sac1956	Changsha	28.20	112.97	160	air	366	1		yield,weapons	City 137 on the list
+sac1956	Belogorsk	50.91	128.51	160	air	366	1		yield,weapons	City 138 on the list, as Kuybyshevka
+sac1956	Polyarnyy	69.20	33.44	160	air	366	1		yield,weapons	City 139 on the list
+sac1956	Stryi	49.26	23.85	160	air	366	1		yield,weapons	City 140 on the list, as Stryy
+sac1956	Aleksandrovsk-Sakhalinskiy	50.90	142.16	160	air	366	2		yield,weapons	City 141 on the list, as Aleksandrovsk
+sac1956	Sofia	42.70	23.32	160	air	366	10		yield,weapons	City 142 on the list, as Sofiya
+sac1956	Dărmăneşti	46.37	26.48	160	air	366	4		yield,weapons	City 143 on the list
+sac1956	Leipzig	51.34	12.37	160	air	366	11		yield,weapons	City 144 on the list
+sac1956	Legnica	51.21	16.16	160	air	366	2		yield,weapons	City 145 on the list, as Liegnitz
+sac1956	Gdańsk	54.35	18.65	160	air	366	5		yield,weapons	City 147 on the list
+sac1956	Dresden	51.05	13.74	160	air	366	15		yield,weapons	City 148 on the list
+sac1956	Vsetín	49.34	18.00	160	air	366	4		yield,weapons	City 149 on the list
+sac1956	Halle (Saale)	51.48	11.98	160	air	366	10		yield,weapons	City 150 on the list, as Halle-Merseburg
+sac1956	Erfurt	50.98	11.04	160	air	366	9		yield,weapons	City 151 on the list
+sac1956	Brno	49.20	16.61	160	air	366	7		yield,weapons	City 152 on the list
+sac1956	Jena	50.93	11.59	160	air	366	5		yield,weapons	City 153 on the list
+sac1956	Katowice	50.26	19.02	160	air	366	45		yield,weapons	City 154 on the list, as Gliwice-Sosnowiec
+sac1956	Saalfeld	50.65	11.37	160	air	366	5		yield,weapons	City 155 on the list
+sac1956	Rzeszów	50.04	22.00	160	air	366	2		yield,weapons	City 156 on the list
+sac1956	Bratislava	48.15	17.11	160	air	366	4		yield,weapons	City 157 on the list
+sac1956	Gera	50.88	12.08	160	air	366	10		yield,weapons	City 158 on the list
+sac1956	Žilina	49.22	18.74	160	air	366	3		yield,weapons	City 159 on the list
+sac1956	Ostrava	49.84	18.28	160	air	366	14		yield,weapons	City 160 on the list, as Moravska Ostrava
+sac1956	Chemnitz	50.84	12.93	160	air	366	8		yield,weapons	City 161 on the list
+sac1956	Suhl	50.61	10.69	160	air	366	4		yield,weapons	City 162 on the list
+sac1956	Komárno	47.76	18.12	160	air	366	8		yield,weapons	City 163 on the list
+sac1956	Pardubice	50.04	15.78	160	air	366	7		yield,weapons	City 164 on the list
+sac1956	Mariupol	47.09	37.54	160	air	366	3		yield,weapons	City 165 on the list, as Zhdanov
+sac1956	Dessau	51.84	12.25	160	air	366	6		yield,weapons	City 166 on the list
+sac1956	Pilsen	49.75	13.38	160	air	366	3		yield,weapons	City 167 on the list, as Plzen
+sac1956	Novomoskovsk	54.01	38.29	160	air	366	4		yield,weapons	City 168 on the list, as Stalinogorsk
+sac1956	Solikamsk	59.67	56.74	160	air	366	2		yield,weapons	City 169 on the list
+sac1956	Kraków	50.06	19.94	160	air	366	5		yield,weapons	City 170 on the list
+sac1956	Petropavl	54.87	69.15	160	air	366	2		yield,weapons	City 171 on the list, as Petropavlovsk
+sac1956	Topoľčany	48.56	18.17	160	air	366	3		yield,weapons	City 172 on the list
+sac1956	Magdeburg	52.13	11.63	160	air	366	5		yield,weapons	City 173 on the list
+sac1956	Slovyansk	48.85	37.60	160	air	366	5		yield,weapons	City 174 on the list, as Slavyansk
+sac1956	Izhevsk	56.85	53.20	160	air	366	1		yield,weapons	City 175 on the list
+sac1956	Balqash	46.84	74.98	160	air	366	1		yield,weapons	City 176 on the list, as Balkhash
+sac1956	Luhansk	48.57	39.31	160	air	366	4		yield,weapons	City 177 on the list, as Voroshilovgrad
+sac1956	Most	50.50	13.64	160	air	366	4		yield,weapons	City 178 on the list
+sac1956	Tambov	52.74	41.44	160	air	366	2		yield,weapons	City 179 on the list
+sac1956	Bryansk	53.27	34.32	160	air	366	6		yield,weapons	City 180 on the list, as Bezhitsa
+sac1956	Ústí nad Labem	50.66	14.03	160	air	366	4		yield,weapons	City 181 on the list
+sac1956	Miskolc	48.10	20.78	160	air	366	1		yield,weapons	City 182 on the list
+sac1956	Łódź	51.77	19.47	160	air	366	3		yield,weapons	City 183 on the list
+sac1956	Bydgoszcz	53.12	18.01	160	air	366	2		yield,weapons	City 184 on the list
+sac1956	Kamensk-Ural’skiy	56.41	61.93	160	air	366	2		yield,weapons	City 185 on the list
+sac1956	Monchegorsk	67.94	32.87	160	air	366	2		yield,weapons	City 186 on the list
+sac1956	Dubnica nad Váhom	48.96	18.17	160	air	366	3		yield,weapons	City 188 on the list, as Dubnice Nad Vahom
+sac1956	Kryvyy Rih	47.91	33.39	160	air	366	3		yield,weapons	City 190 on the list, as Krivoy Rog
+sac1956	Öskemen	49.97	82.61	160	air	366	3		yield,weapons	City 191 on the list, as Ust Kamenogorsk
+sac1956	Bernburg	51.80	11.74	160	air	366	4		yield,weapons	City 192 on the list
+sac1956	Aktobe	50.28	57.21	160	air	366	2		yield,weapons	City 193 on the list, as Aktyubinsk
+sac1956	Penza	53.20	45.01	160	air	366	4		yield,weapons	City 194 on the list
+sac1956	Karagandy	49.80	73.10	160	air	366	3		yield,weapons	City 195 on the list, as Karaganda
+sac1956	Oświęcim	50.03	19.21	160	air	366	5		yield,weapons	City 196 on the list
+sac1956	Kadiyevka	48.55	38.65	160	air	366	5		yield,weapons	City 197 on the list
+sac1956	Zwickau	50.73	12.49	160	air	366	3		yield,weapons	City 198 on the list
+sac1956	Taiyuan	37.87	112.56	160	air	366	2		yield,weapons	City 199 on the list
+sac1956	Veszprém	47.09	17.91	160	air	366	6		yield,weapons	City 200 on the list
+sac1956	Braşov	45.65	25.61	160	air	366	3		yield,weapons	City 201 on the list, as Orasul Stalin
+sac1956	Racibórz	50.09	18.22	160	air	366	3		yield,weapons	City 202 on the list, as Ratibor
+sac1956	Votkinsk	57.05	53.99	160	air	366	1		yield,weapons	City 204 on the list
+sac1956	Cluj-Napoca	46.77	23.60	160	air	366	3		yield,weapons	City 205 on the list, as Cluj
+sac1956	Galaţi	45.44	28.05	160	air	366	3		yield,weapons	City 206 on the list
+sac1956	Görlitz	51.16	14.99	160	air	366	2		yield,weapons	City 207 on the list
+sac1956	Vladikavkaz	43.04	44.67	160	air	366	3		yield,weapons	City 208 on the list, as Dzaudzhikau
+sac1956	Kostyantynivka	48.53	37.71	160	air	366	2		yield,weapons	City 209 on the list, as Konstantinovka
+sac1956	Roudnice nad Labem	50.42	14.26	160	air	366	2		yield,weapons	City 210 on the list
+sac1956	Jilin	43.85	126.56	160	air	366	3		yield,weapons	City 211 on the list, as Kirin
+sac1956	Zestaponi	42.11	43.03	160	air	366	1		yield,weapons	City 212 on the list, as Zestafoni
+sac1956	Kolomna	55.07	38.78	160	air	366	1		yield,weapons	City 213 on the list
+sac1956	Lysychansk	48.91	38.42	160	air	366	2		yield,weapons	City 214 on the list, as Lisichansk
+sac1956	Schwarzheide	51.48	13.86	160	air	366	4		yield,weapons	City 215 on the list
+sac1956	Brest	52.11	23.72	160	air	366	2		yield,weapons	City 216 on the list
+sac1956	Shakhty	47.72	40.22	160	air	366	2		yield,weapons	City 217 on the list
+sac1956	Kamensk-Shakhtinsky	48.32	40.26	160	air	366	2		yield,weapons	City 218 on the list, as Kamensk Shakhtinskiy
+sac1956	Khrustalnyi	48.14	38.92	160	air	366	4		yield,weapons	City 219 on the list, as Krasnyy Luch
+sac1956	Kandalaksha	67.15	32.41	160	air	366	3		yield,weapons	City 220 on the list
+sac1956	Vladimir	56.14	40.40	160	air	366	2		yield,weapons	City 222 on the list
+sac1956	Debrecen	47.53	21.62	160	air	366	1		yield,weapons	City 223 on the list
+sac1956	Kashira	54.85	38.18	160	air	366	4		yield,weapons	City 224 on the list
+sac1956	Lipetsk	52.59	39.55	160	air	366	3		yield,weapons	City 225 on the list
+sac1956	Arad	46.18	21.32	160	air	366	1		yield,weapons	City 226 on the list
+sac1956	Nizhniy Ufaley	55.91	59.98	160	air	366	2		yield,weapons	City 227 on the list
+sac1956	Opole	50.67	17.93	160	air	366	2		yield,weapons	City 228 on the list, as Oppeln
+sac1956	Podolsk	55.42	37.55	160	air	366	4		yield,weapons	City 229 on the list
+sac1956	Homyel'	52.43	30.98	160	air	366	2		yield,weapons	City 230 on the list, as Gomel
+sac1956	Shymkent	42.31	69.60	160	air	366	1		yield,weapons	City 231 on the list, as Chimkent
+sac1956	Olomouc	49.60	17.25	160	air	366	2		yield,weapons	City 232 on the list
+sac1956	Zlatoust	55.17	59.66	160	air	366	2		yield,weapons	City 234 on the list
+sac1956	Ryazan’	54.63	39.70	160	air	366	2		yield,weapons	City 235 on the list
+sac1956	Benxi	41.29	123.77	160	air	366	2		yield,weapons	City 236 on the list, as Pen Chi
+sac1956	Oral	51.25	51.43	160	air	366	1		yield,weapons	City 238 on the list, as Uralsk
+sac1956	Shatura	55.57	39.53	160	air	366	2		yield,weapons	City 239 on the list
+sac1956	Częstochowa	50.80	19.12	160	air	366	2		yield,weapons	City 240 on the list
+sac1956	Chengdu	30.67	104.07	160	air	366	1		yield,weapons	City 241 on the list, as Cheng Tu
+sac1956	Novaya Balakhna	56.49	43.60	160	air	366	2		yield,weapons	City 244 on the list, as Balakhna
+sac1956	Kutaisi	42.27	42.70	160	air	366	3		yield,weapons	City 246 on the list
+sac1956	Otrokovice	49.21	17.54	160	air	366	2		yield,weapons	City 247 on the list
+sac1956	Lublin	51.25	22.57	160	air	366	1		yield,weapons	City 248 on the list
+sac1956	Changzhou	31.77	119.95	160	air	366	2		yield,weapons	City 249 on the list, as Wu Chin
+sac1956	Konotop	51.23	33.20	160	air	366	2		yield,weapons	City 250 on the list
+sac1956	Hunedoara	45.75	22.90	160	air	366	2		yield,weapons	City 251 on the list
+sac1956	Przemyśl	49.78	22.77	160	air	366	2		yield,weapons	City 252 on the list
+sac1956	Cherepovets	59.13	37.90	160	air	366	2		yield,weapons	City 253 on the list
+sac1956	Miass	55.05	60.11	160	air	366	2		yield,weapons	City 254 on the list
+sac1956	Tarnów	50.01	20.99	160	air	366	1		yield,weapons	City 255 on the list
+sac1956	Belovo	54.42	86.30	160	air	366	2		yield,weapons	City 256 on the list
+sac1956	Rubtsovsk	51.52	81.21	160	air	366	1		yield,weapons	City 257 on the list
+sac1956	Volkhov	59.92	32.34	160	air	366	2		yield,weapons	City 260 on the list
+sac1956	Qiqihar	47.34	123.96	160	air	366	4		yield,weapons	City 261 on the list, as Tsitsihar
+sac1956	Michurinsk	52.91	40.48	160	air	366	2		yield,weapons	City 262 on the list
+sac1956	Timişoara	45.75	21.23	160	air	366	1		yield,weapons	City 264 on the list
+sac1956	Kolín	50.03	15.20	160	air	366	1		yield,weapons	City 265 on the list
+sac1956	Gubakha	58.84	57.55	160	air	366	1		yield,weapons	City 266 on the list
+sac1956	Dubrovka	59.84	30.93	160	air	366	3		yield,weapons	City 267 on the list
+sac1956	Oradea	47.05	21.92	160	air	366	1		yield,weapons	City 269 on the list
+sac1956	Smila	49.23	31.88	160	air	366	4		yield,weapons	City 270 on the list, as Smela
+sac1956	Győr	47.68	17.64	160	air	366	1		yield,weapons	City 271 on the list
+sac1956	Kurakhove	47.98	37.28	160	air	366	1		yield,weapons	City 272 on the list, as Roya
+sac1956	Sergiyev Posad	56.31	38.14	160	air	366	3		yield,weapons	City 273 on the list, as Zagorsk
+sac1956	Inowrocław	52.80	18.26	160	air	366	1		yield,weapons	City 274 on the list
+sac1956	Birobidzhan	48.79	132.92	160	air	366	1		yield,weapons	City 275 on the list
+sac1956	Guiyang	26.58	106.72	160	air	366	1		yield,weapons	City 278 on the list, as Kuei Yang
+sac1956	Varna	43.22	27.91	160	air	366	1		yield,weapons	City 279 on the list, as Stalin
+sac1956	Bologoye	57.89	34.05	160	air	366	3		yield,weapons	City 282 on the list
+sac1956	Pavlohrad	48.53	35.87	160	air	366	2		yield,weapons	City 284 on the list, as Pavlograd
+sac1956	Iaşi	47.17	27.60	160	air	366	1		yield,weapons	City 285 on the list
+sac1956	Cheremkhovo	53.15	103.08	160	air	366	3		yield,weapons	City 286 on the list
+sac1956	Orsha	54.51	30.40	160	air	366	2		yield,weapons	City 287 on the list
+sac1956	Kerch	45.36	36.48	160	air	366	4		yield,weapons	City 289 on the list
+sac1956	Katav-Ivanovsk	54.75	58.20	160	air	366	4		yield,weapons	City 290 on the list
+sac1956	L’govskiy	51.63	35.28	160	air	366	1		yield,weapons	City 291 on the list, as Lgov
+sac1956	Viciebsk	55.19	30.20	160	air	366	1		yield,weapons	City 294 on the list, as Vitebsk
+sac1956	Berdychiv	49.89	28.58	160	air	366	3		yield,weapons	City 295 on the list, as Berdichev
+sac1956	Kohtla-Järve	59.40	27.27	160	air	366	3		yield,weapons	City 297 on the list
+sac1956	Lanzhou	36.06	103.84	160	air	366	1		yield,weapons	City 298 on the list, as Lan Chou
+sac1956	Mahilioŭ	53.91	30.34	160	air	366	3		yield,weapons	City 299 on the list, as Mogilev
+sac1956	Kartaly	53.06	60.64	160	air	366	1		yield,weapons	City 300 on the list
+sac1956	Bykhov airfield	53.52	30.20	1700	ground		1		yield,weapons	Airfield 1 on the list
+sac1956	Orsha S.W. airfield	54.43	30.28	1700	ground		1		yield,weapons	Airfield 2 on the list
+sac1956	Baranovichi airfield	53.10	26.05	1700	ground		1		yield,weapons	Airfield 3 on the list
+sac1956	Bobruysk airfield	53.10	29.22	1700	ground		1		yield,weapons	Airfield 4 on the list
+sac1956	Priluki airfield	50.57	32.32	1700	ground		1		yield,weapons	Airfield 5 on the list
+sac1956	Minsk, Machulishche airfield	53.78	27.57	1700	ground		1		yield,weapons	Airfield 6 on the list
+sac1956	Poltava airfield	49.62	34.50	1700	ground		1		yield,weapons	Airfield 7 on the list
+sac1956	Pochinok airfield	54.33	32.48	1700	ground		1		yield,weapons	Airfield 8 on the list
+sac1956	Seshcha airfield	53.72	33.35	1700	ground		1		yield,weapons	Airfield 9 on the list
+sac1956	Ostrov, Gorokhovo airfield	57.30	28.43	1700	ground		1		yield,weapons	Airfield 10 on the list
+sac1956	Zhitomir, Skomorokhi airfield	50.17	28.73	1700	ground		1		yield,weapons	Airfield 11 on the list
+sac1956	Soltsy airfield	58.13	30.32	1700	ground		1		yield,weapons	Airfield 12 on the list
+sac1956	Tartu airfield	58.40	26.77	1700	ground		1		yield,weapons	Airfield 13 on the list
+sac1956	Gomel, Pribytki airfield	52.30	31.17	1700	ground		1		yield,weapons	Airfield 14 on the list
+sac1956	Stryy airfield	49.25	23.80	1700	ground		1		yield,weapons	Airfield 15 on the list
+sac1956	Spassk Dalniy E. airfield	44.60	132.88	1700	ground		1		yield,weapons	Airfield 16 on the list
+sac1956	Melitopol airfield	46.90	35.32	1700	ground		1		yield,weapons	Airfield 17 on the list
+sac1956	Mirgorod airfield	49.93	33.65	1700	ground		1		yield,weapons	Airfield 18 on the list
+sac1956	Vozdvizhenka airfield	43.92	131.93	1700	ground		1		yield,weapons	Airfield 19 on the list
+sac1956	Khorol E. airfield	44.45	132.13	1700	ground		1		yield,weapons	Airfield 20 on the list
+sac1956	Borispol airfield	50.37	30.92	1700	ground		1		yield,weapons	Airfield 21 on the list
+sac1956	Belaya Tserkov airfield	49.80	30.03	1700	ground		1		yield,weapons	Airfield 22 on the list
+sac1956	Chepelevka airfield	49.78	30.42	1700	ground		1		yield,weapons	Airfield 23 on the list
+sac1956	Mozdok E. airfield	43.72	44.90	1700	ground		1		yield,weapons	Airfield 24 on the list
+sac1956	Tiksi airfield	71.68	128.87	1700	ground		1		yield,weapons	Airfield 25 on the list
+sac1956	Mys Shmidta airfield	68.88	-179.40	1700	ground		1		yield,weapons	Airfield 26 on the list
+sac1956	Anadyr, Leninka airfield	64.73	177.78	1700	ground		1		yield,weapons	Airfield 27 on the list
+sac1956	Provideniya, Urelik airfield	64.40	-173.22	1700	ground		1		yield,weapons	Airfield 28 on the list
+sac1956	Murmansk, Vayenga airfield	69.03	33.42	1700	ground		1		yield,weapons	Airfield 29 on the list
+sac1956	Nizhniye Kresty airfield	68.75	161.35	1700	ground		1		yield,weapons	Airfield 30 on the list
+sac1956	Brieg airfield	50.85	17.42	1700	ground		1		yield,weapons	Airfield 31 on the list
+sac1956	Saki airfield	45.08	33.60	1700	ground		1		yield,weapons	Airfield 32 on the list
+sac1956	Bada N. airfield	51.40	109.87	1700	ground		1		yield,weapons	Airfield 33 on the list
+sac1956	Chernyakhovsk airfield	54.62	21.82	1700	ground		1		yield,weapons	Airfield 34 on the list
+sac1956	Kalinin airfield	56.83	35.75	1700	ground		1		yield,weapons	Airfield 35 on the list
+sac1956	Kolomyya airfield	48.53	25.13	1700	ground		1		yield,weapons	Airfield 36 on the list
+sac1956	Kirovograd, Kanatovo airfield	48.57	32.38	1700	ground		1		yield,weapons	Airfield 37 on the list
+sac1956	Tu Cheng Tzu airfield	38.92	121.23	1700	ground		1		yield,weapons	Airfield 38 on the list
+sac1956	Samtredia E. airfield	42.18	42.47	1700	ground		1		yield,weapons	Airfield 39 on the list
+sac1956	Panevezys airfield	55.73	24.47	1700	ground		1		yield,weapons	Airfield 40 on the list
+sac1956	Dallyar airfield	40.88	45.95	1700	ground		1		yield,weapons	Airfield 41 on the list
+sac1956	Kami Shikuka airfield	49.28	142.93	1700	ground		1		yield,weapons	Airfield 42 on the list
+sac1956	Gdov airfield	58.77	27.80	1700	ground		1		yield,weapons	Airfield 43 on the list
+sac1956	Zelts E. airfield	46.63	30.10	1700	ground		1		yield,weapons	Airfield 44 on the list
+sac1956	Chernigovka airfield	44.32	132.55	1700	ground		1		yield,weapons	Airfield 45 on the list
+sac1956	Kaliningrad, Zeyerappen airfield	54.75	20.28	1700	ground		1		yield,weapons	Airfield 46 on the list
+sac1956	Afrikanda airfield	67.47	32.80	1700	ground		1		yield,weapons	Airfield 47 on the list
+sac1956	Alakurtti airfield	66.97	30.35	1700	ground		1		yield,weapons	Airfield 48 on the list
+sac1956	Arkhangelsk, Yagodnik airfield	64.40	40.90	1700	ground		1		yield,weapons	Airfield 49 on the list
+sac1956	Okhotsk airfield	59.42	143.03	1700	ground		1		yield,weapons	Airfield 50 on the list
+sac1956	Murmashi airfield	68.82	32.80	1700	ground		1		yield,weapons	Airfield 51 on the list
+sac1956	Amderma airfield	69.76	61.67	1700	ground		1		position,yield,weapons	Airfield 52 on the list. The study prints 59 degrees north, not 69
+sac1956	Pechenga airfield	69.40	31.00	1700	ground		1		yield,weapons	Airfield 54 on the list
+sac1956	Petrozavodsk N.W. airfield	61.88	34.15	1700	ground		1		yield,weapons	Airfield 55 on the list
+sac1956	Dikson airfield	73.50	80.40	1700	ground		1		yield,weapons	Airfield 56 on the list
+sac1956	Belomorsk airfield	64.52	34.77	1700	ground		1		yield,weapons	Airfield 57 on the list
+sac1956	Tanyurer airfield	64.85	174.22	1700	ground		1		yield,weapons	Airfield 58 on the list
+sac1956	Chokurdakh airfield	70.53	147.75	1700	ground		1		yield,weapons	Airfield 59 on the list
+sac1956	Murmansk N.E. airfield	69.02	33.30	1700	ground		1		yield,weapons	Airfield 60 on the list
+sac1956	Seymchan airfield	62.88	152.42	1700	ground		1		yield,weapons	Airfield 61 on the list
+sac1956	Arkhangelsk, Ostrov Keg airfield	64.53	40.47	1700	ground		1		yield,weapons	Airfield 62 on the list
+sac1956	Markovo airfield	64.68	170.43	1700	ground		1		yield,weapons	Airfield 63 on the list
+sac1956	Anadyr, Mys Nizmenny airfield	64.80	177.60	1700	ground		1		yield,weapons	Airfield 64 on the list
+sac1956	Kola airfield	68.85	33.02	1700	ground		1		yield,weapons	Airfield 65 on the list
+sac1956	Kerch, Bagerovo airfield	45.40	36.27	1700	ground		1		yield,weapons	Airfield 66 on the list
+sac1956	Ramenskoye airfield	55.57	38.13	1700	ground		1		yield,weapons	Airfield 67 on the list
+sac1956	Lukhovitsy airfield	54.90	39.02	1700	ground		1		yield,weapons	Airfield 68 on the list
+sac1956	Semipalatinsk airfield	50.35	80.28	1700	ground		1		yield,weapons	Airfield 69 on the list
+sac1956	Gross Dolln airfield	53.03	13.55	1700	ground		1		yield,weapons	Airfield 70 on the list
+sac1956	Powidz airfield	52.38	17.83	1700	ground		1		yield,weapons	Airfield 71 on the list
+sac1956	Novorossiyskoye airfield	43.35	132.58	1700	ground		1		yield,weapons	Airfield 72 on the list
+sac1956	Stanislav airfield	48.90	24.70	1700	ground		1		yield,weapons	Airfield 73 on the list
+sac1956	Sarabuz airfield	45.12	33.98	1700	ground		1		yield,weapons	Airfield 74 on the list
+sac1956	Zaporozhye E. airfield	47.87	35.32	1700	ground		1		yield,weapons	Airfield 75 on the list
+sac1956	Hang Chow airfield	30.33	120.22	1700	ground		1		yield,weapons	Airfield 76 on the list
+sac1956	Siauliai airfield	55.90	23.38	1700	ground		1		yield,weapons	Airfield 77 on the list
+sac1956	Parnu airfield	58.40	24.48	1700	ground		1		yield,weapons	Airfield 78 on the list
+sac1956	Debrecen airfield	47.50	21.63	1700	ground		1		yield,weapons	Airfield 79 on the list
+sac1956	Modlin airfield	52.45	20.67	1700	ground		1		yield,weapons	Airfield 80 on the list
+sac1956	Krechevitsy airfield	58.62	31.38	1700	ground		1		yield,weapons	Airfield 81 on the list
+sac1956	Werneuchen airfield	52.63	13.77	1700	ground		1		yield,weapons	Airfield 82 on the list
+sac1956	Nikolayevka airfield	43.08	133.20	1700	ground		1		yield,weapons	Airfield 83 on the list
+sac1956	Artem N. airfield	43.40	132.17	1700	ground		1		yield,weapons	Airfield 84 on the list
+sac1956	Ukraina airfield	51.13	128.55	1700	ground		1		yield,weapons	Airfield 85 on the list
+sac1956	Keton airfield	49.73	142.87	1700	ground		1		yield,weapons	Airfield 86 on the list
+sac1956	Kedainiai airfield	55.32	23.95	1700	ground		1		yield,weapons	Airfield 88 on the list
+sac1956	Briyeni airfield	45.83	29.38	1700	ground		1		yield,weapons	Airfield 90 on the list
+sac1956	Alekseyevskoye airfield	49.28	140.27	1700	ground		1		yield,weapons	Airfield 91 on the list
+sac1956	Osh airfield	40.55	72.77	1700	ground		1		yield,weapons	Airfield 92 on the list
+sac1956	Chiao Hsien airfield	36.33	120.02	1700	ground		1		yield,weapons	Airfield 93 on the list
+sac1956	Tambov airfield	52.70	41.37	1700	ground		1		yield,weapons	Airfield 94 on the list
+sac1956	Oranienburg airfield	52.73	13.22	1700	ground		1		yield,weapons	Airfield 95 on the list
+sac1956	Welzow airfield	51.58	14.15	1700	ground		1		yield,weapons	Airfield 96 on the list
+sac1956	Kung Chu Ling airfield	43.52	124.75	1700	ground		1		yield,weapons	Airfield 97 on the list
+sac1956	Pushkin airfield	59.68	30.35	1700	ground		1		yield,weapons	Airfield 98 on the list
+sac1956	Olonets, Nurmalitsy airfield	61.05	32.98	1700	ground		1		yield,weapons	Airfield 99 on the list
+sac1956	Kem, Uzhmana airfield	64.92	34.28	1700	ground		1		yield,weapons	Airfield 100 on the list
+detroit1ground	Junction of I-75 and I-94, Detroit	42.37	-83.06	1000	ground		1	0		
+detroit1air	Junction of I-75 and I-94, Detroit	42.37	-83.06	1000	air	1829	1	0		
+detroit25air	Junction of I-75 and I-94, Detroit	42.37	-83.06	25000	air	5334	1	0		
+leningrad1air	Leningrad	59.94	30.31	1000	air		1	0	position	Now Saint Petersburg
+leningrad9air	Leningrad	59.94	30.31	9000	air		1	0	position	Now Saint Petersburg
+leningrad10x40	Leningrad	59.94	30.31	40	air		10	0	position	Now Saint Petersburg
