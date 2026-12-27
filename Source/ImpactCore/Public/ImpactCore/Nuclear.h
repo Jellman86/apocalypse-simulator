@@ -83,6 +83,7 @@ struct NuclearSummary
 
     bool makesFallout = false;      // low enough for heavy local fallout
     double falloutBelowM = 0;       // burst height below which that happens
+    bool nearFalloutLimit = false;  // within 30% of that height, as sharp as its source says it is. Little may fall
     std::vector<std::string> notes; // where this scenario leaves the range of a source, for the user to read
 };
 

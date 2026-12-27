@@ -262,7 +262,7 @@ const TArray<SImpactPanel::FEvent>& SImpactPanel::Story() const
 		return Events;
 	}
 	const Summary& S = Scene->Sim().summary();
-	const Effects E = Scene->Sim().effectsAt(Scene->ObserverM);
+	const Effects E = Scene->Sim().effectsAt(Scene->ObserverM, Scene->ObserverBearing());
 	const std::shared_ptr<const Air> Around = Scene->IsFluid() ? Scene->GetFluid()->Air() : nullptr;
 	const auto Add = [this](double Seconds, const TCHAR* Title, const FString& Detail) { Events.Add({Seconds, Title, Detail}); };
 
@@ -318,7 +318,7 @@ void SImpactPanel::TellSea(TFunctionRef<void(double Seconds, const TCHAR* Title,
 	FString Detail = Between(At->peakM) + TEXT(" above normal in the sea ") + (bAtSea ? TEXT("here") : TEXT("there"));
 	if (!bAtSea)
 	{
-		Detail += FString::Printf(TEXT(", about %s as it runs ashore\nCould run %s inland over flat ground. "), *Metres(At->shoreM.best), *Metres(1000 * At->inlandKm));
+		Detail += FString::Printf(TEXT(", about %s as it runs up an open beach\nCould run %s inland over flat ground. "), *Metres(At->shoreM.best), *Metres(1000 * At->inlandKm));
 		Detail += At->floodM > 0.1 ? TEXT("Water ") + Metres(At->floodM) + TEXT(" deep covers the land here") :
 			FString(At->place.heightM > At->shoreM.best ? TEXT("You are higher up than that wave") : At->coastKm > At->inlandKm ? TEXT("You are further inland than that") : TEXT("It could reach you"));
 	}
@@ -339,7 +339,7 @@ TSharedRef<SWidget> SImpactPanel::RingList()
 			return i < static_cast<int32>(All.size()) ? &All[i] : nullptr;
 		};
 		const auto On = [this, Ring] { return Ring() && Scene->bShowRings && Scene->IsRingOn(*Ring()); };
-		const TSharedRef<STextBlock> Far = SNew(STextBlock).Font(Font(9, true)).ColorAndOpacity(Ink).Text_Lambda([Ring] { return Ring() ? FText::FromString(Reach(Ring()->radiusM)) : FText(); });
+		const TSharedRef<STextBlock> Far = SNew(STextBlock).Font(Font(9, true)).ColorAndOpacity(Ink).Text_Lambda([this, Ring] { return Ring() ? FText::FromString(Scene->ReachOf(*Ring())) : FText(); });
 		Box->AddSlot().AutoHeight()
 		[
 			SNew(SButton).ButtonStyle(&RowStyle).IsFocusable(false).ContentPadding(FMargin(4, 3))
@@ -364,7 +364,7 @@ TSharedRef<SWidget> SImpactPanel::RingList()
 						if (!People)
 							return FText();
 						const bool bFallout = Ring()->kind == ZoneKind::Fallout;
-						const bool bYou = !Scene->GetHome().Name.IsEmpty() && (IsNuclear() ? IsHit(*Ring()) : Scene->ObserverM <= Ring()->radiusM);
+						const bool bYou = !Scene->GetHome().Name.IsEmpty() && (IsNuclear() ? IsHit(*Ring()) : Scene->ObserverM <= Scene->EdgeOf(*Ring(), Scene->ObserverBearing()));
 						const TOptional<FImpactShare> Killed = Scene->KilledIn(i);
 						const FString Die = !Killed || *People < 1 ? FString() : Killed->Text().IsEmpty() ? FString(TEXT(", nobody dies")) : TEXT(", ") + Killed->Text() + TEXT(" die");
 						return FText::FromString((*People < 1 ? FString(TEXT("nobody lives there")) : Many(*People < 1000 ? *People : ThreeFigures(*People)) + TEXT(" people")) + (bYou ? TEXT(" and you") : TEXT("")) + Die + (bFallout ? FString::Printf(TEXT(". Over %hs"), Ring()->limit) : FString()));
@@ -450,8 +450,9 @@ TSharedRef<SWidget> SImpactPanel::ImpactPage()
 	// The formulas give way to the fluid simulation when it is running.
 	const auto Quick = [this](TFunction<FString()> Text) { return [this, Text] { return Scene->IsFluid() ? FString() : Text(); }; };
 	Add(Row(TEXT("Energy"), [S] { return Energy(S().entryEnergyMt) + TEXT(" of TNT"); }), 8);
-	Add(Row(TEXT("Happens"), [S] { return S().recurrenceYears > 4.5e9 ? FString(TEXT("less than once in Earth's lifetime")) : TEXT("about every ") + Years(S().recurrenceYears); }));
+	Add(Row(TEXT("Happens"), [S] { return S().recurrenceYears > 4.5e9 ? FString(TEXT("less than once in Earth's lifetime")) : TEXT("one this big or bigger about every ") + Years(S().recurrenceYears) + TEXT(", somewhere on Earth"); }));
 	Add(Row(TEXT("Breaks up"), [S] { return S().breaksUp ? TEXT("at ") + Metres(S().breakupAltitudeM) : FString(); }));
+	Add(Row(TEXT("Blast"), Quick([S] { return S().blastAltitudeM > 500 ? TEXT("as if from ") + Metres(S().blastAltitudeM) + TEXT(" up") : FString(); })));
 	Add(Row(TEXT("Hits at"), [S] { return S().outcome == Outcome::Crater ? Num(S().finalSpeedMps / 1000) + TEXT(" km/s") : FString(); }));
 	Add(Row(TEXT("Sea there"), [this, S] {
 		const double Depth = Scene->GetScenario().waterDepthM;
@@ -617,7 +618,7 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 			if (!Waves())
 				return FString();
 			const SeaProgress P = Scene->GetOcean()->Progress();
-			const FString How = P.craterWave == CraterWave::Estimated ? TEXT(" Such a small crater is too narrow to simulate, so these come from a published estimate, which could be several times too high or too low.") : TEXT(" Heights are good to a factor of about two at best.");
+			const FString How = P.craterWave == CraterWave::Estimated ? TEXT(" Such a small crater is too narrow to simulate, so these come from a published estimate, which could be several times too high or too low.") : TEXT(" Tested on the tsunami of 2011, heights at sea were good to about 40% and on open coasts to about 60%. In harbours it was less than half as high as this. How large a wave an impact makes is less certain.");
 			return P.finished ? (Sorted().IsEmpty() ? FString(TEXT("No wave higher than 5 cm reaches the ports.")) : TEXT("The highest wave of the first day, above the normal level of the sea.") + How)
 							  : FString::Printf(TEXT("Working out the waves: %.0f of %.0f hours"), P.seconds / 3600, FMath::Max(P.until, 1.0) / 3600);
 		}) ]), 8);
@@ -662,7 +663,7 @@ TSharedRef<SWidget> SImpactPanel::HomePage()
 	Add(Row(TEXT("Killed"), [this] {
 		TOptional<FImpactShare> Here;
 		if (!IsNuclear())
-			Here = Scene->KilledHere(Scene->ObserverM);
+			Here = Scene->KilledHere();
 		else
 			Here = FImpactShare{HereAttacked().risk().all(), HereAttacked().risk(BombRisk::kOutdoors).all()};
 		return !Here ? FString() : Here->Text().IsEmpty() ? FString(TEXT("nobody here on the first day")) : Here->Text() + TEXT(" of the people here");

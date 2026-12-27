@@ -95,6 +95,10 @@ std::string toJson(const Simulation &simulation, const std::vector<double> &dist
     result.add("recurrence_years", m.recurrenceYears);
     optional(result, "breakup_altitude_m", m.breaksUp, m.breakupAltitudeM);
     optional(result, "burst_altitude_m", !crater, m.burstAltitudeM);
+    result.add("blast_altitude_m", m.blastAltitudeM);
+    result.add("blast_to_the_side", simulation.blast().side);
+    result.add("blast_behind", simulation.blast().back);
+    result.add("blast_ahead", simulation.blast().front);
     result.add("final_speed_m_s", m.finalSpeedMps);
     optional(result, "surface_energy_j", crater, m.surfaceEnergyJ);
     optional(result, "ground_energy_j", crater, m.groundEnergyJ);
@@ -112,7 +116,7 @@ std::string toJson(const Simulation &simulation, const std::vector<double> &dist
     std::string effects;
     for (double distance : distancesM)
     {
-        const Effects e = simulation.effectsAt(distance);
+        const Effects e = simulation.effectsAt(distance, site ? site->bearing : Simulation::Bearing());
         JsonObject row;
         row.add("distance_m", e.distanceM);
         row.flag("inside_crater", e.insideCrater);

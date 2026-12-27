@@ -39,6 +39,7 @@ struct Preset
     Scenario scenario;
     double latitudeDeg;
     double longitudeDeg;
+    double headingDeg = 90; // where it flies, clockwise from north. East if nobody knows
 };
 IMPACTCORE_API const std::vector<Preset> &presets();
 
@@ -82,7 +83,7 @@ struct Summary
     double breakupAltitudeM = 0.0;
     double burstAltitudeM = 0.0;  // airbursts only
     double finalSpeedMps = 0.0;   // at the burst point, or at the surface
-    double blastEnergyJ = 0.0;    // energy driving the air blast
+    double blastAltitudeM = 0.0;  // where the air blast seems to come from; 0 if that is the ground
     double surfaceEnergyJ = 0.0;  // kinetic energy at the ground or water surface; 0 for airbursts
     double groundEnergyJ = 0.0;   // kinetic energy reaching rock (after any water layer)
 
@@ -109,6 +110,22 @@ struct Summary
     Range seismicMagnitude;
 
     std::vector<std::string> notes; // model limits that apply to this scenario
+};
+
+// Where an air blast comes from and how strong it is each way. From Glazachev, Podobnaya, Popova, Artemieva, Shuvalov &
+// Svetsov (2021), Izvestiya Phys. Solid Earth 57, 698-709, a fit to 81 simulations of asteroids and comets of 20 m to
+// 3 km. Equation numbers are theirs. Bearings are in radians from the way the asteroid travels.
+struct IMPACTCORE_API BlastSource
+{
+    double heightM = 0.0;
+    double leastM = 0.0;     // no closer than this, inside the asteroid itself
+    double strengthPa = 0.0; // the average way, if the distance is 1 km
+    // How strong it is to the side, back the way it came and ahead, compared with the average way.
+    double side = 1.0, back = 1.0, front = 1.0;
+
+    double share(double bearing) const; // Eq. 8
+    double pressure(double distanceM, double share = 1) const; // Eq. 6
+    double reach(double pressurePa, double share = 1) const; // the other way round; 0 if it is nowhere that strong
 };
 
 // What an observer sees at a given distance along the ground from the impact or burst point.
@@ -161,6 +178,7 @@ struct Frame
     double timeSeconds = 0.0;
     EntryPoint impactor;
     double blastRadiusM = 0.0; // along the ground
+    double blastBallM = 0.0;   // around the source of the blast, which may be high up
     double seismicRadiusM = 0.0;
     double ejectaRadiusM = 0.0;
     double fireballRadiusM = 0.0;
@@ -203,7 +221,10 @@ class IMPACTCORE_API Simulation
     const Scenario &scenario() const { return m_scenario; }
     const Summary &summary() const { return m_summary; }
 
-    Effects effectsAt(double distanceM) const;
+    // The air blast is stronger in some directions than in others. Without a bearing, in radians from the way the
+    // asteroid travels, it is the average: a circle then has as much of the ground inside as the true oval.
+    using Bearing = std::optional<double>;
+    Effects effectsAt(double distanceM, Bearing bearing = {}) const;
     Frame frameAt(double timeSeconds) const;
 
     // The debris sheet, from the innermost ring outwards. Empty when nothing is in flight.
@@ -213,10 +234,11 @@ class IMPACTCORE_API Simulation
     double widthAt(double altitudeM) const;
     const std::vector<EntryPoint> &entry() const { return m_entry; }
 
-    double overpressureAt(double distanceM) const;
+    double overpressureAt(double distanceM, Bearing bearing = {}) const;
     double blastArrival(double distanceM) const;
     // Largest distance at which the overpressure is reached; 0 if it never is.
-    double radiusOfOverpressure(double pressurePa) const;
+    double radiusOfOverpressure(double pressurePa, Bearing bearing = {}) const;
+    const BlastSource &blast() const { return m_blast; }
 
     // Ground height relative to the original surface. Heights and widths of the settled crater come from
     // the scaling laws. While a complex crater collapses, the crust is treated as a fluid: the cavity
@@ -226,6 +248,7 @@ class IMPACTCORE_API Simulation
 
   private:
     void solveEntry();
+    void solveBlast();
     void solveCrater();
     void solveFireballAndShaking();
     void buildEntryTable();
@@ -242,7 +265,9 @@ class IMPACTCORE_API Simulation
     double m_dispersionM = 0.0; // Eq. 16
     bool m_modelEntry = true;
     std::vector<EntryPoint> m_entry;
-    std::vector<double> m_blastRadius;
+    BlastSource m_blast;       // of all the energy
+    BlastSource m_groundBlast; // of the part that reaches the ground
+    std::vector<double> m_blastRadius; // of the ball of shocked air around its source
     std::vector<double> m_blastTime;
     std::vector<double> m_waveAmplitude; // of each wavenumber in the collapsing cavity
     double m_waveStep = 0.0;

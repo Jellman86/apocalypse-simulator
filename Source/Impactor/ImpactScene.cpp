@@ -256,7 +256,7 @@ void AImpactScene::LoadPreset(const impact::Preset& Preset)
 	SetNuclear(false);
 	LatitudeDeg = Preset.latitudeDeg;
 	LongitudeDeg = Preset.longitudeDeg;
-	HeadingDeg = 90;
+	HeadingDeg = Preset.headingDeg;
 	DepthOf = FVector2D(LatitudeDeg, LongitudeDeg); // it brings its own, from the time that it happened
 	SetScenario(Preset.scenario, true);
 }
@@ -449,6 +449,21 @@ bool AImpactScene::IsRingOn(const impact::Zone& Zone) const
 
 void AImpactScene::SwitchRing(const impact::Zone& Zone) { RingSwitches.Add(FName(UTF8_TO_TCHAR(Zone.name)), !IsRingOn(Zone)); }
 
+double AImpactScene::EdgeOf(const impact::Zone& Zone, double Bearing) const
+{
+	return bNuclear || Fluid->IsRunning() ? Zone.radiusM : impact::edge(*Simulation, Zone, Bearing);
+}
+
+FString AImpactScene::ReachOf(const impact::Zone& Zone) const
+{
+	// Ovals are longest and shortest along the path and across it.
+	const double Ahead = EdgeOf(Zone, 0), Side = EdgeOf(Zone, UE_DOUBLE_HALF_PI), Behind = EdgeOf(Zone, UE_DOUBLE_PI);
+	const double Least = FMath::Min3(Ahead, Side, Behind), Most = FMath::Max3(Ahead, Side, Behind);
+	if (Most < 1.1 * Least || Least < 1000)
+		return ImpactText::Reach(Zone.radiusM);
+	return ImpactText::Num(Least / 1000) + TEXT(" to ") + ImpactText::Metres(Most);
+}
+
 TOptional<double> AImpactScene::PeopleIn(int32 Zone) const
 {
 	const std::vector<impact::Zone>& All = Zones();
@@ -456,6 +471,11 @@ TOptional<double> AImpactScene::PeopleIn(int32 Zone) const
 		return {};
 	if (bNuclear)
 		return Bombs.Reach()->bPeople ? Bombs.Reach()->Edges[Zone].People : TOptional<double>();
+	if (All[Zone].kind == impact::ZoneKind::Blast && !Fluid->IsRunning())
+	{
+		const TOptional<FImpactShare> Oval = KilledIn(Zone);
+		return Oval ? Oval->People : TOptional<double>();
+	}
 	const std::shared_ptr<const impact::People> People = FImpactPlaces::People();
 	if (!People)
 		return {};
@@ -468,10 +488,10 @@ TOptional<double> AImpactScene::PeopleIn(int32 Zone) const
 	return Known ? *Known : PeopleKnown.Add(Radius, People->within(LatitudeDeg, LongitudeDeg, Radius));
 }
 
-double AImpactScene::ChanceAt(double DistanceM) const
+double AImpactScene::ChanceAt(double DistanceM, double Bearing) const
 {
 	if (!Fluid->IsRunning())
-		return impact::riskAt(*Simulation, DistanceM).all();
+		return impact::riskAt(*Simulation, DistanceM, Bearing).all();
 	// Between the distances it was worked out for. Closer in than the first of them everything is over anyway.
 	if (KnownRisks.empty())
 		return 0;
@@ -489,14 +509,18 @@ const TArray<FImpactShare>* AImpactScene::Shares() const
 	const std::vector<impact::Zone>& All = Zones();
 	if (bNuclear || All.empty() || !Deaths.IsReady(LatitudeDeg, LongitudeDeg))
 		return nullptr;
-	uint64 Of = GetTypeHash(FVector2D(LatitudeDeg, LongitudeDeg)) ^ (static_cast<uint64>(ScenarioNumber) << 32);
+	uint64 Of = GetTypeHash(FVector(LatitudeDeg, LongitudeDeg, HeadingDeg)) ^ (static_cast<uint64>(ScenarioNumber) << 32);
 	for (const impact::Zone& Zone : All)
 		Of = HashCombineFast(static_cast<uint32>(Of), GetTypeHash(Zone.radiusM)) | (Of & 0xFFFFFFFF00000000ull);
 	if (Of != SharesOf || KnownShares.IsEmpty())
 	{
 		SharesOf = Of;
 		KnownRisks = Fluid->Risks();
-		KnownShares = Deaths.Inside(All, [this](double DistanceM) { return ChanceAt(DistanceM); });
+		const double Heading = FMath::DegreesToRadians(HeadingDeg);
+		std::vector<impact::Crowd::Edge> Edges;
+		for (const impact::Zone& Zone : All)
+			Edges.push_back([this, &Zone, Heading](double Bearing) { return EdgeOf(Zone, Bearing - Heading); });
+		KnownShares = Deaths.Inside(MoveTemp(Edges), [this, Heading](double DistanceM, double Bearing) { return ChanceAt(DistanceM, Bearing - Heading); });
 	}
 	return &KnownShares;
 }
@@ -517,11 +541,11 @@ TOptional<FImpactShare> AImpactScene::KilledInAll() const
 	return All ? All->Last() : TOptional<FImpactShare>();
 }
 
-TOptional<FImpactShare> AImpactScene::KilledHere(double DistanceM) const
+TOptional<FImpactShare> AImpactScene::KilledHere() const
 {
 	if (!Shares())
 		return {};
-	const double Share = ChanceAt(DistanceM);
+	const double Share = ChanceAt(ObserverM, ObserverBearing());
 	return FImpactShare{Share, Share};
 }
 
@@ -539,7 +563,8 @@ FVector2D AImpactScene::MapMiddle(double& ReachM) const
 	double Rings = bNuclear ? 1000 : 3 * Scenario.diameterM;
 	for (const impact::Zone& Zone : Zones())
 		if (IsRingOn(Zone) && Zone.kind != impact::ZoneKind::Fallout) // which goes on far beyond the rest
-			Rings = FMath::Max(Rings, Zone.radiusM);
+			for (int32 Quarter = 0; Quarter < 3; ++Quarter)
+				Rings = FMath::Max(Rings, EdgeOf(Zone, Quarter * UE_DOUBLE_HALF_PI));
 	ReachM = Rings + (bNuclear ? Bombs.SpreadM() : 0);
 	const double ToHome = impact::kEarthRadiusM * FMath::Acos(FMath::Clamp(FVector::DotProduct(ObserverOut(), Middle), -1.0, 1.0));
 	if (!Home.Name.IsEmpty() && ToHome < 8 * ReachM)
@@ -1058,8 +1083,8 @@ void AImpactScene::UpdateSpheres(const impact::Frame& Frame, const FVector& Eye,
 	// and thins out with the atmosphere above it.
 	double Reach = 2 * impact::kEarthRadiusM * FMath::Sin(Frame.blastRadiusM / impact::kEarthRadiusM / 2);
 	if (bAirburst)
-		Reach = Time > 0 ? S.burstAltitudeM * Time / Simulation->blastArrival(0) : 0;
-	SetSphere(Blast, FVector(0, 0, S.burstAltitudeM), FVector(bShowBlast && !Fluid->IsRunning() ? Reach : 0));
+		Reach = Frame.blastBallM;
+	SetSphere(Blast, FVector(0, 0, bAirburst ? S.blastAltitudeM : 0), FVector(bShowBlast && !Fluid->IsRunning() ? Reach : 0));
 	BlastMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.55f, 0.78f, 1) * static_cast<float>(2 * (Frame.shockCompression - 1) / 5));
 }
 
@@ -1085,7 +1110,9 @@ void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
 		FLinearColor(Metres(Frame.blastRadiusM), Metres(Frame.seismicRadiusM), bFromAbove ? -1e6f : Metres(ObserverM), Metres(S.transientDiameterM.best)));
 	// Damage zones appear as the blast passes.
 	const bool bPaint = bShowDamage && !bFromAbove; // the map has rings instead, and leaves the ground to be seen
-	const auto Zone = [&](double Pascals) { return bPaint ? Metres(FMath::Min(Simulation->radiusOfOverpressure(Pascals), Frame.blastRadiusM)) : 0.f; };
+	const auto Zone = [&](double Pascals) { return bPaint && Frame.blastRadiusM > 0 ? Metres(Simulation->radiusOfOverpressure(Pascals)) : 0.f; };
+	const impact::BlastSource& Source = Simulation->blast();
+	GroundMaterial->SetVectorParameterValue(TEXT("Oval"), FLinearColor(Metres(Source.side), Metres(Source.back), Metres(Source.front), Metres(Source.heightM)));
 	GroundMaterial->SetVectorParameterValue(TEXT("Zones"),
 		FLinearColor(Zone(26800), Zone(impact::kWindowBreakPa), bPaint ? Metres(Frame.ignitionRadiusM) : 0.f, bShowClouds && !IsBare() ? 1.f : 0.f));
 	GroundMaterial->SetVectorParameterValue(TEXT("Look"), FLinearColor(bShowPlaces ? 1.f : 0.f, bFromAbove ? 0.f : Metres(Frame.ejectaRadiusM), 0, 0));
@@ -1138,7 +1165,7 @@ FString AImpactScene::Export() const
 				   ? Folder
 				   : FString();
 	}
-	const impact::Site Place{LatitudeDeg, LongitudeDeg, HeadingDeg};
+	const impact::Site Place{LatitudeDeg, LongitudeDeg, HeadingDeg, ObserverBearing()};
 	const bool bSaved = Save(TEXT("summary.json"), impact::toJson(*Simulation, {ObserverM}, &Place)) &&
 						Save(TEXT("effects_by_distance.csv"), impact::effectsCsv(*Simulation, Distances)) &&
 						Save(TEXT("entry.csv"), impact::entryCsv(*Simulation));

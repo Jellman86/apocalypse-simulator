@@ -75,8 +75,8 @@ const TArray<FHappening>& Happenings()
 		{"chelyabinsk", TEXT("15 February 2013, southern Russia. The largest to hit since Tunguska, caught by dashboard and security cameras."),
 			{{TEXT("Energy"), TEXT("400 to 600 kt"), &Power},
 				{TEXT("Bursts"), TEXT("30 km up"), &BurstAt},
-				{TEXT("In the city, 40 km away"), TEXT("2.6 to 3.8 kPa"), [](const AImpactScene& S) { return Kilopascals(S.Sim().overpressureAt(40e3)); }},
-				{TEXT("Windows break"), TEXT("out to 120 km"), [](const AImpactScene& S) { return TEXT("out to ") + Metres(S.Sim().radiusOfOverpressure(kWindowBreakPa)); }},
+				{TEXT("In the city, 40 km to the side"), TEXT("2.6 to 3.8 kPa"), [](const AImpactScene& S) { return Kilopascals(S.Sim().overpressureAt(40e3, UE_DOUBLE_HALF_PI)); }},
+				{TEXT("Windows break"), TEXT("out to 120 km"), [](const AImpactScene& S) { return TEXT("out to ") + Metres(S.Sim().radiusOfOverpressure(kWindowBreakPa, UE_DOUBLE_HALF_PI)); }},
 				{TEXT("Crater"), TEXT("none, but a hole 8 m wide in the ice of a lake"), &None},
 				{TEXT("Killed"), TEXT("nobody. Over 1,000 asked for medical help"), &Victims}},
 			TEXT("Popova et al. 2013, Science 342, 1069. Brown et al. 2013, Nature 503, 238.")},
@@ -86,10 +86,13 @@ const TArray<FHappening>& Happenings()
 				{TEXT("Forest felled"), TEXT("2,150 km²"), [](const AImpactScene& S) {
 					// Half the trees fall at 35 to 55 m/s, says the first source.
 					const auto Area = [&S](double Mps) {
-						double Reach = 0;
-						for (double D = 250; D < 1e5; D += 250)
-							Reach = S.Sim().effectsAt(D).windMps >= Mps ? D : Reach;
-						return Num(UE_DOUBLE_PI * Reach * Reach / 1e6);
+						double Sum = 0;
+						constexpr int32 Sides = 36;
+						for (int32 I = 0; I < Sides; ++I)
+							for (double D = 250; D < 1e5; D += 500)
+								if (S.Sim().effectsAt(D, UE_DOUBLE_TWO_PI * (I + 0.5) / Sides).windMps >= Mps)
+									Sum += D * 500 * UE_DOUBLE_TWO_PI / Sides;
+						return Num(Sum / 1e6);
 					};
 					return Area(55) + TEXT(" to ") + Area(35) + TEXT(" km²");
 				}},

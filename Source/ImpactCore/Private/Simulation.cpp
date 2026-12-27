@@ -17,6 +17,7 @@ constexpr double kPancake = 7.0;            // burst when the debris is this man
 constexpr double kEntryDiameterLimitM = 1000.0; // larger bodies cross the atmosphere unchanged
 constexpr double kSoundSpeed = 330.0;
 constexpr double kAmbientPa = 1.0e5;
+constexpr double kBlastFade = 1.56; // Glazachev et al. (2021): between a long explosion, 1, and one at a point, 2
 constexpr double kSeismicSpeed = 5000.0;
 constexpr double kFireballMinSpeed = 15000.0;
 constexpr double kEjectaBreakoutJ = 200.0 * kJoulesPerMt;
@@ -82,24 +83,75 @@ double finalDiameter(double transientM)
     return 1000.0 * 1.17 * std::pow(transientM / 1000.0, 1.13) / std::pow(3.2, 0.13);
 }
 
-// Eqs. 54-58 for a 1 kt burst. Distances and heights are already yield-scaled. The second term of the
-// airburst peak is the authors' later correction for high bursts (Collins et al. 2016, as given by
-// Rumpf et al. 2017, arXiv:1702.05798, Eq. 7). Without it Chelyabinsk would break no windows.
-double scaledOverpressure(double r1, double z1)
+// The blast law of Glazachev et al. (2021). They simulated comets of 1000 kg/m3 and stones of 3320, and go between them
+// in a straight line. Outside what they simulated the shape is held where it was; strength and height go on by the law.
+BlastSource blastSource(const Scenario &s, double energyJ, double heightM)
 {
-    if (z1 > 0)
+    const double degrees = std::clamp(s.angleDeg, 15.0, 90.0), angle = degrees * kPi / 180;
+    const double sine = std::sin(angle), cosine = std::cos(angle), diameter = std::clamp(s.diameterM, 20.0, 3000.0);
+    const double kilotons = energyJ / (kJoulesPerMt / 1000), high = heightM / 1000;
+    const double stony = std::clamp((s.densityKgM3 - 1000) / 2320, 0.0, 1.0);
+    const auto between = [stony](double comet, double stone) { return comet + stony * (stone - comet); };
+
+    // Bursts in the air, Eqs. 9 to 11. Eq. 9 is printed with a minus, but only a plus gives the ovals of their own
+    // figures, which are longest to the sides. See Docs/PHYSICS.md.
+    const double airSide = 1 + 0.002 * std::pow(high, 1.16) * std::pow(cosine, 2.7) * std::log(std::max(kilotons, 1.0));
+    const double airBack = between(0.19 * std::pow(diameter, 0.4) * std::pow(sine, 0.32), 0.39 * std::pow(s.speedMps / 1000, 0.26) * std::pow(sine, 0.26));
+    const double airFront = between(0.5 * std::pow(diameter, 0.1), 0.23 + 0.25 * std::pow(high, 0.37) * std::pow(sine, 0.52));
+    // Impacts, Eqs. 12 to 14.
+    const double side = between(1.1 * std::pow(sine, -0.34), 0.56 * std::pow(sine, -0.27));
+    const double back = between(1.7 * std::pow(sine, -0.54), 0.84 * std::pow(sine, -1.2));
+    const double front = between(0.65 + 0.064 * std::pow(sine, -2.8), 0.44 + 0.0083 * std::pow(sine, -3.8));
+
+    // They call heights up to 5 to 7 km neither one nor the other. The straight line between the two is ours.
+    const double air = std::clamp(high / 6, 0.0, 1.0);
+    BlastSource out;
+    out.heightM = heightM;
+    out.leastM = s.diameterM / 2;
+    out.side = side + air * (airSide - side);
+    out.back = back + air * (airBack - back);
+    out.front = front + air * (airFront - front);
+
+    // Averaged so that a circle covers as much ground as the oval.
+    const auto average = [&out] {
+        constexpr int steps = 90;
+        double sum = 0;
+        for (int i = 0; i < steps; ++i)
+            sum += std::pow(out.share(kPi * (i + 0.5) / steps), 2 / kBlastFade);
+        return std::pow(sum / steps, kBlastFade / 2);
+    };
+    // The fits are not round for something that falls straight down, as the authors say themselves. We ease them into a
+    // circle over the last 15 degrees.
+    if (const double steep = std::clamp((degrees - 75) / 15, 0.0, 1.0); steep > 0)
     {
-        const double machStart = z1 < 550 ? 550 * z1 / (1.2 * (550 - z1)) : kMaxGroundM;
-        if (r1 < machStart)
-        {
-            const double peak = 3.14e11 * std::pow(z1, -2.6) + 1.8e7 * std::pow(z1, -1.13);
-            // The fit covers bursts up to 550 m. Above that its decay is too slow, so never let the blast
-            // fade more slowly than spherical spreading. Inside the fitted range this changes at most ~6%.
-            return peak * std::min(std::exp(-34.87 * std::pow(z1, -1.73) * r1), z1 / std::hypot(z1, r1));
-        }
+        const double round = average();
+        for (double *way : {&out.side, &out.back, &out.front})
+            *way += steep * (round - *way);
     }
-    const double crossover = z1 > 0 ? 289 + 0.65 * z1 : 290;
-    return 75000.0 * crossover / (4 * r1) * (1 + 3 * std::pow(crossover / r1, 1.3));
+    const double mean = average();
+    out.side /= mean, out.back /= mean, out.front /= mean;
+    out.strengthPa = mean * 101325 * 1e5 * 0.14 * std::pow(kilotons, 0.43) * std::pow(1000.0, -kBlastFade); // Eq. 6
+    return out;
+}
+
+// How often something with at least this much energy hits Earth, from counts of asteroids by size.
+double yearsBetween(double energyJ)
+{
+    constexpr struct
+    {
+        double diameterM, years;
+    } known[] = {
+        {1, 0.023}, {10, 10}, // flashes seen by satellites: Brown et al. (2002, 2013), as quoted in arXiv:1502.03307 and the next
+        {100, 1e6 / 72.7}, {140, 1e6 / 46.7}, {300, 1e6 / 16.1}, {1000, 1e6 / 1.51}, // Nesvorny et al. (2024), arXiv:2404.18805, Table 5
+        {5000, 1e9 / 24}, {10000, 1e9 / 3}, // Nesvorny et al. (2021), arXiv:2107.03458: 16 to 32 and 2 to 4 in a billion years
+    };
+    // Straight lines between on log scales, and on beyond the ends. A typical one is taken to have 2600 kg/m3 and 20 km/s.
+    const double diameter = std::cbrt(energyJ * 12 / (kPi * 2600 * 20000.0 * 20000.0));
+    size_t i = 1;
+    while (i + 1 < std::size(known) && diameter > known[i].diameterM)
+        ++i;
+    const auto &a = known[i - 1], &b = known[i];
+    return a.years * std::pow(b.years / a.years, std::log(diameter / a.diameterM) / std::log(b.diameterM / a.diameterM));
 }
 
 double shockSpeed(double overpressurePa) // Eq. 63
@@ -178,16 +230,18 @@ const char *thermalText(double exposure, double energyMt) // Table 1 with Eq. 39
     return "No burns expected";
 }
 
-const char *shakingText(double magnitude) // Tables 2 and 3
+const char *shakingText(double intensity) // Table 2, by the nearest whole step of the scale
 {
-    if (magnitude >= 9) return "XII: near-total damage";
-    if (magnitude >= 8) return "X-XI: most masonry and framed buildings destroyed";
-    if (magnitude >= 7) return "IX-X: well-built structures badly damaged";
-    if (magnitude >= 6) return "VII-VIII: ordinary buildings damaged, chimneys fall";
-    if (magnitude >= 5) return "VI-VII: felt by everyone, slight damage";
-    if (magnitude >= 4) return "IV-V: felt widely, windows broken";
-    if (magnitude >= 3) return "III-IV: felt indoors";
-    if (magnitude >= 2) return "I-II: barely felt";
+    if (intensity >= 11.5) return "Nearly everything is destroyed";
+    if (intensity >= 9.5) return "Most masonry and framed buildings are destroyed";
+    if (intensity >= 8.5) return "Well-built structures are badly damaged";
+    if (intensity >= 7.5) return "Ordinary buildings partly collapse, chimneys fall";
+    if (intensity >= 6.5) return "Poorly built houses are badly damaged, others slightly";
+    if (intensity >= 5.5) return "Everybody feels it, slight damage";
+    if (intensity >= 4.5) return "Nearly everybody feels it, some windows break";
+    if (intensity >= 3.5) return "Felt indoors by many";
+    if (intensity >= 2.5) return "Felt indoors, like a passing lorry";
+    if (intensity >= 1.5) return "Barely felt";
     return "Not felt";
 }
 
@@ -221,8 +275,12 @@ std::string validate(const Scenario &s)
 const std::vector<Preset> &presets()
 {
     static const std::vector<Preset> list = {
-        {"chelyabinsk", "Chelyabinsk 2013", {19.8, 3300, 19160, 18.3, 2500, 0, 0}, 54.8, 61.1},
-        {"tunguska", "Tunguska 1908", {60, 3000, 15000, 35, 2500, 0, 0}, 60.9, 101.9},
+        // Popova et al. (2013), Science 342, 1069, Table 1.
+        {"chelyabinsk", "Chelyabinsk 2013", {19.8, 3300, 19160, 18.3, 2500, 0, 0}, 54.8, 61.1, 283},
+        // NASA/TM-220174 (2018), https://ntrs.nasa.gov/citations/20190002302: a stone 50 to 80 m wide, best fit 15 Mt.
+        // 35 degrees: https://newsreleases.sandia.gov/?p=102284. Density and speed are ours. It came from between 95
+        // degrees, by the burnt trees, and 114, by the fallen ones: https://arxiv.org/abs/2110.15193.
+        {"tunguska", "Tunguska 1908", {60, 3000, 20000, 35, 2500, 0, 0}, 60.9, 101.9, 284},
         {"barringer", "Meteor Crater", {40, 8000, 20000, 45, 2500, 0, 0}, 35.0, -111.0},
         {"ries", "Ries", {1750, 2700, 20000, 45, 2750, 0, 0}, 48.9, 10.6},
         {"chicxulub", "Chicxulub", {18000, 2700, 20000, 45, 2750, 0, 0}, 21.4, -89.5},
@@ -308,9 +366,10 @@ Simulation::Simulation(const Scenario &scenario) : m_scenario(scenario)
     m_summary.entryEnergyMt = m_summary.entryEnergyJ / kJoulesPerMt;
     // 5.148e18 kg of air (Trenberth & Smith 2005, J. Climate 18, 864) at 1005 J/kg/K.
     m_summary.mostAirWarmingK = m_summary.entryEnergyJ / (5.148e18 * 1005);
-    m_summary.recurrenceYears = 109 * std::pow(m_summary.entryEnergyMt, 0.78); // Eq. 3
+    m_summary.recurrenceYears = yearsBetween(m_summary.entryEnergyJ);
 
     solveEntry();
+    solveBlast();
     if (m_summary.outcome == Outcome::Crater)
     {
         solveCrater();
@@ -358,12 +417,8 @@ void Simulation::solveEntry()
 
     m_summary.finalSpeedMps = speedAt(m_summary.burstAltitudeM);
     if (m_summary.outcome == Outcome::Airburst)
-    {
-        m_summary.blastEnergyJ = m_summary.entryEnergyJ;
         return;
-    }
     m_summary.surfaceEnergyJ = 0.5 * m_summary.massKg * m_summary.finalSpeedMps * m_summary.finalSpeedMps;
-    m_summary.blastEnergyJ = m_summary.surfaceEnergyJ;
 }
 
 double Simulation::widthAt(double altitudeM) const
@@ -504,71 +559,82 @@ void Simulation::buildEntryTable()
     }
 }
 
-double Simulation::overpressureAt(double distanceM) const
+double BlastSource::share(double bearing) const
 {
-    // The blast fits have no meaning inside the impactor's own footprint.
-    const double r = std::max(distanceM, 0.5 * m_scenario.diameterM);
-    const double yield = std::cbrt(m_summary.blastEnergyJ / (kJoulesPerMt / 1000)); // Eq. 57
-    return scaledOverpressure(r / yield, m_summary.burstAltitudeM / yield);
+    const double along = std::cos(bearing), across = std::sin(bearing), way = along > 0 ? front : back;
+    return side * way / std::hypot(side * along, way * across);
 }
 
+double BlastSource::pressure(double distanceM, double share) const
+{
+    return share * strengthPa * std::pow(std::max(std::hypot(distanceM, heightM), leastM) / 1000, -kBlastFade);
+}
+
+double BlastSource::reach(double pressurePa, double share) const
+{
+    const double away = 1000 * std::pow(share * strengthPa / pressurePa, 1 / kBlastFade);
+    return away <= std::max(heightM, leastM) ? 0 : std::min(std::sqrt(away * away - heightM * heightM), kMaxGroundM);
+}
+
+void Simulation::solveBlast()
+{
+    const Scenario &s = m_scenario;
+    // Eq. 1, the height from which the blast of the whole flight seems to come. It is printed with an air density of
+    // 1290 kg/m3 where 1.29 is meant. See Docs/PHYSICS.md.
+    constexpr double scale = 7500;
+    m_summary.blastAltitudeM = std::max(0.0, scale - 1.3 * scale * std::log(s.diameterM * m_sinAngle / scale * std::pow(s.densityKgM3 / 1.29, 2.0 / 3.0)));
+    m_blast = blastSource(s, m_summary.entryEnergyJ, m_summary.blastAltitudeM);
+    // They had neither iron nor anything else that gets through although most of its energy stays in the air. What does
+    // reach the ground makes a blast of its own there, and at every place we take the stronger of the two.
+    if (m_summary.surfaceEnergyJ > 0)
+        m_groundBlast = blastSource(s, m_summary.surfaceEnergyJ, 0);
+}
+
+double Simulation::overpressureAt(double distanceM, Bearing bearing) const
+{
+    return std::max(m_blast.pressure(distanceM, bearing ? m_blast.share(*bearing) : 1),
+                    m_groundBlast.pressure(distanceM, bearing ? m_groundBlast.share(*bearing) : 1));
+}
+
+double Simulation::radiusOfOverpressure(double pressurePa, Bearing bearing) const
+{
+    return std::max(m_blast.reach(pressurePa, bearing ? m_blast.share(*bearing) : 1),
+                    m_groundBlast.reach(pressurePa, bearing ? m_groundBlast.share(*bearing) : 1));
+}
+
+// How long the shock takes from its source. Collins et al. (2005) Eqs. 62 and 63, integrated instead of assuming the
+// speed of sound, because strong shocks outrun it. After an impact it runs along the ground.
 void Simulation::buildBlastTable()
 {
-    if (m_summary.outcome == Outcome::Airburst)
-        return;
-    // Eq. 62, integrated instead of assuming ambient sound speed, because large blasts outrun sound.
     constexpr int steps = 600;
     m_blastRadius.reserve(steps + 1);
     m_blastTime.reserve(steps + 1);
     m_blastRadius.push_back(0);
     m_blastTime.push_back(0);
-    const double ratio = std::pow(kMaxGroundM, 1.0 / (steps - 1));
+    const bool burst = m_summary.outcome == Outcome::Airburst;
+    const double ratio = std::pow(kMaxGroundM + m_blast.heightM, 1.0 / (steps - 1));
     double r = 1;
     for (int i = 0; i < steps; ++i, r *= ratio)
     {
-        const double last = m_blastRadius.back();
-        m_blastTime.push_back(m_blastTime.back() + (r - last) / shockSpeed(overpressureAt(0.5 * (r + last))));
+        const double last = m_blastRadius.back(), middle = 0.5 * (r + last);
+        const double pressure = burst ? m_blast.strengthPa * std::pow(std::max(middle, m_blast.leastM) / 1000, -kBlastFade) : overpressureAt(middle);
+        m_blastTime.push_back(m_blastTime.back() + (r - last) / shockSpeed(pressure));
         m_blastRadius.push_back(r);
     }
 }
 
 double Simulation::blastArrival(double distanceM) const
 {
-    if (m_summary.outcome == Outcome::Airburst)
-        return std::hypot(distanceM, m_summary.burstAltitudeM) / kSoundSpeed;
-    const auto it = std::upper_bound(m_blastRadius.begin(), m_blastRadius.end(), distanceM);
+    const double away = m_summary.outcome == Outcome::Airburst ? std::hypot(distanceM, m_blast.heightM) : distanceM;
+    const auto it = std::upper_bound(m_blastRadius.begin(), m_blastRadius.end(), away);
     if (it == m_blastRadius.end())
         return m_blastTime.back();
     const size_t i = static_cast<size_t>(it - m_blastRadius.begin());
-    const double f = (distanceM - m_blastRadius[i - 1]) / (m_blastRadius[i] - m_blastRadius[i - 1]);
+    const double f = (away - m_blastRadius[i - 1]) / (m_blastRadius[i] - m_blastRadius[i - 1]);
     return m_blastTime[i - 1] + f * (m_blastTime[i] - m_blastTime[i - 1]);
 }
 
-double Simulation::radiusOfOverpressure(double pressurePa) const
-{
-    // Search inwards for the outermost crossing, then refine it.
-    constexpr int steps = 400;
-    const double ratio = std::pow(kMaxGroundM, 1.0 / steps);
-    double outer = kMaxGroundM;
-    if (overpressureAt(outer) >= pressurePa)
-        return outer;
-    double inner = outer;
-    do
-    {
-        outer = inner;
-        inner = outer / ratio;
-        if (inner < 1)
-            return 0;
-    } while (overpressureAt(inner) < pressurePa);
-    for (int i = 0; i < 50; ++i)
-    {
-        const double middle = 0.5 * (inner + outer);
-        (overpressureAt(middle) >= pressurePa ? inner : outer) = middle;
-    }
-    return inner;
-}
-
-Effects Simulation::effectsAt(double distanceM) const
+Effects Simulation::effectsAt(double distanceM, Bearing bearing) const
 {
     const Summary &m = m_summary;
     Effects e;
@@ -577,7 +643,7 @@ Effects Simulation::effectsAt(double distanceM) const
     e.distanceM = r;
     e.insideCrater = r < m.craterDiameterM.best / 2;
 
-    e.overpressurePa = overpressureAt(r);
+    e.overpressurePa = overpressureAt(r, bearing);
     e.windMps = 5 * e.overpressurePa / (7 * kAmbientPa) * kSoundSpeed /
                 std::sqrt(1 + 6 * e.overpressurePa / (7 * kAmbientPa)); // Eq. 59
     e.blastArrivalSeconds = blastArrival(r);
@@ -614,10 +680,10 @@ Effects Simulation::effectsAt(double distanceM) const
             magnitude -= 1.66 * std::log10(angle) + 6.399;
         e.effectiveMagnitude = std::max(0.0, magnitude);
         e.seismicArrivalSeconds = r / kSeismicSpeed; // Eq. 42
-        e.shaking = shakingText(e.effectiveMagnitude);
         // Worden et al. (2012), Bull. Seismol. Soc. Am. 102(1), 204-221, turned round. They had little data above
         // intensity 9, so stronger shaking is an extrapolation.
         const double i = e.shakingIntensity = shakingIntensity(e.effectiveMagnitude);
+        e.shaking = shakingText(i);
         e.groundAccelerationMps2 = 0.01 * std::pow(10, i < 4.22 ? (i - 1.78) / 1.55 : (i + 1.60) / 3.70);
         e.groundSpeedMps = 0.01 * std::pow(10, i < 4.56 ? (i - 3.78) / 1.47 : (i - 2.89) / 3.16);
     }
@@ -674,25 +740,16 @@ Frame Simulation::frameAt(double timeSeconds) const
     if (timeSeconds <= 0)
         return f;
 
-    if (m.outcome == Outcome::Airburst)
+    f.blastBallM = m_blastRadius.back();
+    if (const auto it = std::upper_bound(m_blastTime.begin(), m_blastTime.end(), timeSeconds); it != m_blastTime.end())
     {
-        const double reach = kSoundSpeed * timeSeconds;
-        if (reach > m.burstAltitudeM)
-            f.blastRadiusM = std::sqrt(reach * reach - m.burstAltitudeM * m.burstAltitudeM);
+        const size_t i = static_cast<size_t>(it - m_blastTime.begin());
+        const double u = (timeSeconds - m_blastTime[i - 1]) / (m_blastTime[i] - m_blastTime[i - 1]);
+        f.blastBallM = m_blastRadius[i - 1] + u * (m_blastRadius[i] - m_blastRadius[i - 1]);
     }
-    else
-    {
-        const auto it = std::upper_bound(m_blastTime.begin(), m_blastTime.end(), timeSeconds);
-        if (it == m_blastTime.end())
-            f.blastRadiusM = m_blastRadius.back();
-        else
-        {
-            const size_t i = static_cast<size_t>(it - m_blastTime.begin());
-            const double u = (timeSeconds - m_blastTime[i - 1]) / (m_blastTime[i] - m_blastTime[i - 1]);
-            f.blastRadiusM = m_blastRadius[i - 1] + u * (m_blastRadius[i] - m_blastRadius[i - 1]);
-        }
-    }
-    f.blastRadiusM = std::min(f.blastRadiusM, kMaxGroundM);
+    const double sourceM = m.outcome == Outcome::Airburst ? m_blast.heightM : 0;
+    if (f.blastBallM > sourceM)
+        f.blastRadiusM = std::min(std::sqrt(f.blastBallM * f.blastBallM - sourceM * sourceM), kMaxGroundM);
 
     if (m.hasSeismic)
         f.seismicRadiusM = std::min(kSeismicSpeed * timeSeconds, kMaxGroundM);
@@ -965,8 +1022,8 @@ void Simulation::addNotes()
         add("The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.");
     if (m.outcome == Outcome::Crater && m.transientDiameterM.best < 200)
         add("Below a few hundred metres the crater size depends on rock strength, which this scaling ignores.");
-    if (m.blastEnergyJ > 1e4 * kJoulesPerMt)
-        add("Above 10,000 Mt the blast is probably overestimated by a factor of 2 to 5.");
+    if (m_scenario.diameterM > 3000)
+        add("The blast comes from simulations of up to 3 km, so for this size it is an extrapolation.");
     if (m_scenario.diameterM < 10)
         add("Ablation is ignored, which matters for bodies this small.");
     if (m_scenario.angleDeg < 15)

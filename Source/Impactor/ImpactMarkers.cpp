@@ -181,7 +181,10 @@ static void ForEachEdge(const AImpactScene& Scene, TFunctionRef<void(const impac
 		constexpr int32 Steps = 360;
 		TArray<FVector3f> Circle;
 		for (int32 k = 0; k <= Steps; ++k)
-			Circle.Add(FVector3f(Around(Zones[i].radiusM, UE_DOUBLE_TWO_PI * (k % Steps) / Steps)));
+		{
+			const double Turn = UE_DOUBLE_TWO_PI * (k % Steps) / Steps;
+			Circle.Add(FVector3f(Around(Scene.EdgeOf(Zones[i], Turn), Turn)));
+		}
 		Use(Zones[i], MakeArrayView(&Circle, 1));
 	}
 }
@@ -307,7 +310,7 @@ void SPlaceMarkers::DrawRingNames(const FCanvas& Canvas) const
 	ForEachEdge(S, [&](const impact::Zone& Zone, TConstArrayView<TArray<FVector3f>> Lines) {
 		const TOptional<FImpactShare> Killed = S.KilledIn(static_cast<int32>(&Zone - S.Zones().data()));
 		const FString Share = Killed ? Killed->Text() : FString();
-		Name(Lines, FString(UTF8_TO_TCHAR(Zone.name)) + (bFar ? TEXT("  ") + Metres(Zone.radiusM) : FString()), RingColour(Zone.kind), Share.IsEmpty() ? FString() : Share + TEXT("  die"));
+		Name(Lines, FString(UTF8_TO_TCHAR(Zone.name)) + (bFar ? TEXT("  ") + S.ReachOf(Zone) : FString()), RingColour(Zone.kind), Share.IsEmpty() ? FString() : Share + TEXT("  die"));
 	});
 	if (Canvas.Rig.IsMap() && S.GetSetup() == AImpactScene::ESetup::None && S.GetTime() > 0)
 	{

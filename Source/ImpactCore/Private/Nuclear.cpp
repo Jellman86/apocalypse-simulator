@@ -380,7 +380,12 @@ Range nukeCrater(const double (&table)[3][10], double kt, double heightM)
     return {size(0), size(1), size(2)};
 }
 
-// Stable cloud in thousands of feet: top and bottom from [GD] Fig. 9.96, radius from Fig. 2.16.
+// Stable cloud. Up to 100 kt its top and bottom are fits to US tests, in metres above the burst: Norment (1977), DNA
+// 4320F, Eqs. 13 and 14, https://archive.org/details/DTIC_ADA047372. Of the 53 tests only three are above 200 kt, and
+// they lie below the fit. So from 1 Mt it is [GD] Fig. 9.96, in thousands of feet above the ground, which the large US
+// tests agree with. The way from one to the other is ours. The radius is [GD] Fig. 2.16.
+double nukeCloudTop(double kt) { return 3914 * std::pow(kt, 0.270); }
+double nukeCloudBase(double kt) { return 1971 * std::pow(kt, 0.307); }
 constexpr double kCloudKt[] = {1, 1.5, 3, 5, 14, 30, 50, 140, 300, 500, 1400, 3000, 5000, 14000, 20000, 30000};
 constexpr double kCloudTop[] = {9.3, 10.5, 13.0, 15.1, 21.2, 27.3, 32.1, 43.1, 51.6, 57.4, 68.9, 77.8, 84.6, 103.7, 112.9, 125};
 constexpr double kCloudBase[] = {5.2, 5.9, 7.5, 8.8, 11.8, 14.3, 16.2, 20.9, 25.4, 29.0, 38.2, 46.8, 53.2, 69.5, 76.8, 87};
@@ -561,10 +566,14 @@ Nuclear::Nuclear(const NuclearScenario &scenario) : s(scenario)
     contact = 1 - nukeUnit((heightFt - groundFt) / (airFt - groundFt));
     m.falloutBelowM = airFt * kNukeFootM;
     m.makesFallout = s.burstHeightM < m.falloutBelowM;
+    m.nearFalloutLimit = m.makesFallout && s.burstHeightM > 0.7 * m.falloutBelowM; // [GD] Sec. 2.128: good to 30%
 
-    // Fireball. It is brightest at 110 W^0.4 ft in air and 145 W^0.4 ft on the ground, and ends twice as large.
-    // [GD] Eqs. 2.127.1 and 2.127.2.
-    m.fireballRadiusM = 2 * (110 + 35 * contact) * kt04 * kNukeFootM;
+    // Fireball at its largest. In air 763 ft at 20 kt ([GD] Fig. 2.121) and 2850 ft at 1 Mt (Sec. 2.05), with a straight
+    // line through both on logarithmic scales. Below 20 kt sizes go as W^0.4 (Sec. 2.127). A burst on the ground counts
+    // as twice the yield, also Sec. 2.127. That section's rough guide, twice the size at breakaway, is a third too large
+    // for Castle Bravo.
+    const double ballKt = kt * (1 + contact), ballPower = ballKt < 20 ? 0.4 : std::log(2850.0 / 763) / std::log(50.0);
+    m.fireballRadiusM = 763 * std::pow(ballKt / 20, ballPower) * kNukeFootM;
     m.fireballTouchesGround = m.fireballRadiusM >= s.burstHeightM;
     // Time of the peak: [B87] Eqs. 76 and 91, and above 15,000 ft [GD] Sec. 7.85, eased in over 12,000 to 18,000 ft.
     const double thin = nukeUnit((heightFt - 12000) / 6000), density = std::pow(std::max(0.0, 1 - 2.25577e-5 * s.burstHeightM), 4.2559);
@@ -584,12 +593,13 @@ Nuclear::Nuclear(const NuclearScenario &scenario) : s(scenario)
     m.craterRadiusM = nukeCrater(kCraterRadius, kt, s.burstHeightM);
     m.craterDepthM = nukeCrater(kCraterDepth, kt, s.burstHeightM);
 
-    // [GD] Fig. 2.16 counts from the burst for small yields (to 15 kt) and from the ground for large ones. We ease
-    // from one to the other by 150 kt.
-    const double kft = 1000 * kNukeFootM, lift = s.burstHeightM * (1 - nukeUnit(std::log(kt / 15) / std::log(10.0)));
-    const double tall = nukeLogLine(kCloudKt, kCloudTop, kt) * kft, foot = nukeLogLine(kCloudKt, kCloudBase, kt) * kft;
-    m.cloudTopM = std::max(tall + lift, s.burstHeightM + 2 * m.fireballRadiusM);
-    m.cloudBaseM = m.cloudTopM - (tall - foot);
+    const double kft = 1000 * kNukeFootM, large = nukeUnit(std::log10(kt / 100));
+    const auto cloud = [&](double small, const double (&chart)[std::size(kCloudKt)]) {
+        return std::pow(small, 1 - large) * std::pow(nukeLogLine(kCloudKt, chart, kt) * kft, large) + (1 - large) * s.burstHeightM;
+    };
+    const double top = cloud(nukeCloudTop(kt), kCloudTop);
+    m.cloudTopM = std::max(top, s.burstHeightM + 2 * m.fireballRadiusM);
+    m.cloudBaseM = m.cloudTopM - (top - cloud(nukeCloudBase(kt), kCloudBase));
     m.cloudRadiusM = nukeLogLine(kCloudWideKt, kCloudWide, kt) * kft;
     m.cloudStableSeconds = kNukeCloudStableS;
 
@@ -612,7 +622,7 @@ Nuclear::Nuclear(const NuclearScenario &scenario) : s(scenario)
         w.scale = mt * 2e6 * m.fissionShare / (w.l * std::tgamma(1 + 1 / w.n)); // (22) with the front of (18)
     }
 
-    if (kt < 1) m.notes.push_back("Below 1 kt the cloud is extrapolated, burn limits are those of 1 kt, and fallout is not modelled.");
+    if (kt < 1) m.notes.push_back("Below 1 kt the width of the cloud is extrapolated, burn limits are those of 1 kt, and fallout is not modelled.");
     if (kt > 10000) m.notes.push_back("Above 10 Mt the heat needed for burns is extrapolated.");
     if (kt > kNukeDoseMaxKt) m.notes.push_back("Above 20 Mt there is no source for prompt radiation, so it is left out. Blast and heat reach much further.");
     if (kt > 30000) m.notes.push_back("Above 30 Mt the cloud is extrapolated.");

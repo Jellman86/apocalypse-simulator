@@ -15,6 +15,8 @@ struct Site
     double latitudeDeg = 0.0;
     double longitudeDeg = 0.0;
     double headingDeg = 0.0; // compass direction the asteroid travels
+    // Where the distances are measured to, in radians from that direction. Without it the blast is the average.
+    Simulation::Bearing bearing = {};
 };
 IMPACTCORE_API std::string toJson(const Simulation &simulation, const std::vector<double> &distancesM, const Site *site = nullptr);
 IMPACTCORE_API std::string effectsCsv(const Simulation &simulation, const std::vector<double> &distancesM);

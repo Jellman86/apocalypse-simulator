@@ -1,8 +1,10 @@
 # How far to trust each number
 
-This page compares the simulator with things that really happened, and with studies it was not built from. Each case was run through the real program with the inputs its source gives. Nothing was adjusted to fit. An AI agent that did not write the model made the comparisons.
+This page compares the simulator with things that really happened, and with studies it was not built from. Each case was run through the real program with the inputs its source gives. Nothing was adjusted to fit.
 
-`Tests/EvidenceTests.cpp` repeats them: 100 checks. Each check allows the error we found and no more, so a passing check does not mean the simulator is right. It means this page still describes it.
+An AI agent that did not write the model made the first round of comparisons. It found real faults, above all in the blast of asteroids, in how often they hit, and in mushroom clouds. Those parts were replaced with better sources, and this page shows the results since then.
+
+`Tests/EvidenceTests.cpp` repeats the comparisons. Each check allows the error we found and no more, so a passing check does not mean the simulator is right. It means this page still describes it.
 
 ## In short
 
@@ -13,24 +15,24 @@ This page compares the simulator with things that really happened, and with stud
 - When the blast and the tsunami arrive
 - How high a tsunami is in the open sea, on average
 - How strong the shaking is, once the magnitude is known
+- How often asteroids of 20 m and more hit
 - How many people live inside a circle
 
 **Within about a factor of two:**
 
-- Blast and broken windows from asteroids that burst high up, like Chelyabinsk
+- Blast and broken windows from asteroids that burst in the air, like Chelyabinsk and Tunguska. It is more often too weak than too strong
 - Broken windows far from a nuclear explosion
 - Burns from nuclear weapons
 - Radiation in the first minute. The distance for a given dose is only about 20% too large
-- The height of mushroom clouds
+- The height of mushroom clouds. On average within a seventh, but the weather makes single ones differ
 - How thick the debris of a large impact lies
+- How high a tsunami runs up an open coast
 
 **A guess, or known to be wrong:**
 
-- **Blast from asteroids that reach the ground.** For large ones it reaches about four times too far.
-- **Blast from stones of about 40 to 120 m.** The result jumps up and down with tiny changes in size.
+- **Blast from asteroids that reach the ground.** One detailed simulation, of an iron one, has it reach not much more than a third as far.
 - **Burns from impacts.** Nobody knows how much of the energy turns into heat radiation. The likely range covers a factor of 100.
-- **How often asteroids of 50 to 300 m hit.** They are two to six times rarer than the simulator says.
-- **Tsunami height on the shore.** On average 2.4 times too high, and a single place can be out by much more.
+- **Tsunami height in harbours.** Less than half of what we show, which is for open coasts.
 - **Fallout.** Too short downwind, and real winds are never steady.
 - **Craters of bombs on wet coral.** Three times too narrow and up to three times too deep.
 - **Heat over the whole world, and the number of dead.** There is little or nothing to test them against.
@@ -67,7 +69,7 @@ Real crater widths do not test the model as well as they seem to. Nobody saw the
 | Heat 50 km away | Iron, 1,000 Mt, straight down | "will likely just cause sunburn" | 0.71 MJ/m² (17 cal/cm²), deep burns | **far too high** | [Robertson et al. 2017](https://ntrs.nasa.gov/citations/20170010198) |
 | Sunburn below Chelyabinsk | 0.5 Mt, about 30 km up | 2.2% of 1,113 people who were outdoors | not covered | | [Popova et al. 2013](https://doi.org/10.1126/science.1242642) |
 
-The simulator takes 0.3% of the energy to become heat radiation, as in the 2005 paper it follows. That paper gives a range from 0.01 to 1%. So the heat could be 30 times less or 3 times more, and burns could reach much less far, or somewhat further.
+The simulator takes 0.3% of the energy to become heat radiation, as in the 2005 paper it follows. That paper gives a range from 0.01 to 1%. So the heat could be 30 times less or 3 times more, and burns could reach much less far, or somewhat further. [NASA compared three models in 2023](https://ntrs.nasa.gov/citations/20230008711) and also took 0.3% as its middle value, but the three ranged from below 0.1% to about 2%. So we kept it.
 
 **Left out:** heat from asteroids that burst in the air. It is real. At Chelyabinsk somebody 30 km away was mildly sunburned, and 28% of the people outdoors felt it as hot. The app leaves it blank and does not show zero.
 
@@ -79,38 +81,29 @@ The simulator takes 0.3% of the energy to become heat radiation, as in the 2005 
 |---|---|---|---|---|---|
 | Chelyabinsk, energy | Stone, 19.8 m, 3,300 kg/m³, 19.16 km/s, 18.3° | 0.35 to 0.99 Mt | 0.59 Mt | inside | [Popova et al. 2013](https://doi.org/10.1126/science.1242642) |
 | Chelyabinsk, height | same | 29.5 km, where it was brightest | 30.8 km | +4% | [Brown et al. 2013](https://doi.org/10.1038/nature12741) |
-| Chelyabinsk, pressure in the city, 40 km away | same | 3.2 ± 0.6 kPa | 1.1 kPa | **-65%** | same |
-| Chelyabinsk, glass breaks out to | same | 120 km | 76 km | -37% | Popova et al., Fig. 3 |
-| Tunguska, energy | Stone, 60 m, 45°. Our choice: 3,000 kg/m³, 20 km/s | 10 to 20 Mt | 16.2 Mt | inside | [NASA/TM-220174](https://ntrs.nasa.gov/citations/20190002302) |
-| Tunguska, height | same | 11.5 km for the best fit | 4.8 km | **-58%** | same |
-| Tunguska, forest felled, if trees fall at 35 m/s | same | 2,150 km² | 1,886 km² | -12% | [Area](https://arxiv.org/abs/1302.6273), wind speeds from NASA/TM-220174 |
-| The same, if they fall at 55 m/s | same | 2,150 km² | 1,064 km² | -51% | same |
+| Chelyabinsk, pressure in the city, 40 km to the side | same | 3.2 ± 0.6 kPa | 1.6 kPa | **-49%** | same |
+| Chelyabinsk, glass breaks out to | same | 120 km | 78 km | -35% | Popova et al., Fig. 3 |
+| Tunguska, energy | Stone, 60 m, 35° (the preset). Our choice: 3,000 kg/m³, 20 km/s | 10 to 20 Mt | 16.2 Mt | inside | [NASA/TM-220174](https://ntrs.nasa.gov/citations/20190002302), angle from [Sandia](https://newsreleases.sandia.gov/?p=102284) |
+| Tunguska, height | same | 11.5 km for the best fit | 8.0 km | -30% | NASA/TM-220174 |
+| Tunguska, forest felled, if trees fall at 35 m/s | same | 2,150 km² | 990 km² | **-54%** | [Area](https://arxiv.org/abs/1302.6273), wind speeds from NASA/TM-220174 |
+| The same, if they fall at 55 m/s | same | 2,150 km² | 390 km² | **-82%** | same |
+| Tunguska, windows break out to | same | 300 to 400 km | 175 km | **-42%** | Jenniskens et al. 2019, as given by [Glazachev et al. 2021](https://doi.org/10.1134/S1069351321050050) |
 
-Chelyabinsk is the only one of these with good measurements. There the simulator is too weak. The value for the city is more likely right, because it was worked out from windows that really broke. One reason for the gap is that the model has a single point of explosion, while the real one was spread along tens of kilometres of path.
+The simulator is too weak in all of these, by about half. The observations are more likely right: at Chelyabinsk the pressure was worked out from windows that really broke, and the fallen forest was mapped. Our formula comes from Glazachev et al., who fitted it to their own simulations of the air. They say themselves that it is too narrow to the sides for small asteroids that come in at a slant.
 
-The area at Tunguska fits, but the height does not. A burst that is too low and a felled area that is about right probably means that two errors partly cancel.
+Windows are a hard test. A single pane can break at a third of the pressure that we use.
 
 ### Asteroids that reach the ground
 
 | Case | Inputs | Published | Simulator | Difference | Source |
 |---|---|---|---|---|---|
-| 4 psi (28 kPa) reaches | Iron, 1,000 Mt, straight down. Our choice: 172 m, 20 km/s | 12 km | 49 km | **4.1 times** | [Robertson et al. 2017](https://ntrs.nasa.gov/citations/20170010198) |
-| 1 psi (7 kPa) reaches | same | 30 km | 116 km | **3.9 times** | same |
-| 1 Mt asteroid on the ground, against a 1 Mt bomb in this same program: windows break out to | Iron, 17.2 m, 20 km/s, straight down | 98 km (the bomb) | 148 km | +51% | |
-| Pressure 20 km from a 100 m stone | 3,000 kg/m³, 17 km/s, 45° | 15.3 kPa | 8.9 kPa | -42% | [Imperial College's program](https://impact.ese.ic.ac.uk/ImpactEffects), 27 December 2026 |
+| 4 psi (28 kPa) reaches | Iron, 1,000 Mt, straight down. Our choice: 172 m, 20 km/s | 12 km | 34 km | **2.8 times** | [Robertson et al. 2017](https://ntrs.nasa.gov/citations/20170010198) |
+| 1 psi (7 kPa) reaches | same | 30 km | 82 km | **2.7 times** | same |
+| Pressure 20 km from a 100 m stone | 3,000 kg/m³, 17 km/s, 45° | 15.3 kPa | 24.4 kPa | +60% | [Imperial College's program](https://impact.ese.ic.ac.uk/ImpactEffects), 27 December 2026 |
 
-The first two rows compare us with a detailed simulation by NASA. The model treats an impact as if all its energy went off as a bomb on the ground. In truth most of it goes into the rock. The authors of the formulas say themselves that they are probably 2 to 5 times too strong for the largest impacts. NASA's result is more likely right.
+These are three different ways to work it out, and no impact has ever been measured. The formula we use was made for stones and comets. An iron asteroid digs in deeper and gives less to the air, so for iron the NASA simulation of Robertson et al. is more likely right. For stones we do not know.
 
 So for an asteroid that makes a crater, take the blast rings as an upper limit.
-
-### Two jumps that cannot be real
-
-![Distance to which windows break, for stones of 36 to 200 m](evidence/glass.svg)
-
-- **From 44 to 45 m** the distance to which windows break grows from 108 to 301 km, for 7% more energy. The published fit changes from one formula to another at that height, and the two do not meet.
-- **From 81 to 82 m** it drops from 248 to 83 km. The larger stone just reaches the ground. The simulator then counts only the energy that is left at the ground, and forgets the much larger part released on the way down. An 80 m stone gives 27.8 Mt to the blast. One of 85 m has 33.3 Mt in all but gives only 1.7 Mt.
-
-For stones of about 40 to 120 m, do not trust the distance of any blast ring to better than a factor of three.
 
 ## Shaking
 
@@ -156,13 +149,14 @@ The app gives the average time between impacts of **at least** this energy, **an
 
 | Case | Published | Simulator | Difference | Source |
 |---|---|---|---|---|
-| 1 km | 650,000 years | 619,000 years | -5% | [Nesvorný et al. 2024](https://arxiv.org/abs/2312.09406) |
-| 140 m | 21,400 years, or 37,000 | 6,200 years | **3.4 to 6 times too often** | same, and Harris & Chodas 2021 as quoted there |
-| Tunguska, 10 to 20 Mt | 2,000 to 4,000 years | 960 years | **2 to 4 times too often** | [NASA/TM-220174](https://ntrs.nasa.gov/citations/20190002302) |
-| Chelyabinsk, 20 m | about 100 years | 72 years | -28% | same |
-| 10 m | about 10 years, to a factor of 2 | 13 years | +29% | Nesvorný et al., section 7.1 |
+| 1 km | 650,000 years | 662,000 years | +2% | [Nesvorný et al. 2024](https://arxiv.org/abs/2312.09406) |
+| 140 m | 21,400 years | 21,400 years | 0 | same |
+| 140 m | 37,000 years | 21,400 years | -42% | Harris & Chodas 2021, as quoted there |
+| Tunguska, 10 to 20 Mt | 2,000 to 4,000 years | 3,200 years | inside | [NASA/TM-220174](https://ntrs.nasa.gov/citations/20190002302) |
+| Chelyabinsk, 20 m | about 100 years | 100 years | 0 | same |
+| 10 m | about 10 years, to a factor of 2 | 10 years | 0 | Nesvorný et al., section 7.1 |
 
-For these rows we took 2,600 kg/m³ and 20 km/s, except for Chelyabinsk and Tunguska, which are as above. The simulator uses a formula from 2005. Surveys of the sky have found many more asteroids since, and count fewer of 50 to 300 m than that formula implies. The new counts are more likely right.
+For these rows we took 2,600 kg/m³ and 20 km/s, except for Chelyabinsk and Tunguska, which are as above. The simulator uses a [later count by the same authors](https://arxiv.org/abs/2404.18805) as in the first, second and last row, so those three only show that it does. The other three are separate, and the counts themselves differ by up to a factor of two.
 
 ## Heat and air temperature of the whole world
 
@@ -192,11 +186,14 @@ We put the 2011 Tohoku earthquake into the sea model. The movement of the sea fl
 | Tohoku 2011 | Places | Simulator over measured, on average | Scatter around that |
 |---|---|---|---|
 | Deep-sea recorders, "at sea" | 23 | 1.04 | 1.4 times |
-| Tide gauges, "on the shore" | 185 | **2.4** | 2.3 times |
+| Open coasts, "on the shore" | 59 | 0.90 | 1.6 times |
+| Tide gauges, also against "on the shore" | 185 | **2.4** | 2.3 times |
 
 ![Measured against simulated wave heights](evidence/waves.svg)
 
-At sea the model works. On the shore it does not, for two reasons. The rule we use to raise the wave from deep to shallow water assumes a straight open beach. Tide gauges mostly sit in harbours and bays, where the wave is lower than on the open beach nearby. So part of the 2.4 is the simulator and part is where the gauges are. Our data cannot tell the two apart. The simulator also prints a range, and 62% of the gauges lie inside it.
+For the open coasts we used all 426 heights that people measured in Hawaii, the Galápagos, French Polynesia, Indonesia and Russia after the wave had gone. They are marks left on land, and we joined them into 59 squares of 0.2 degrees.
+
+At sea and on open coasts the model works. In harbours it does not, because the rule that raises the wave from deep to shallow water assumes an open beach. Tide gauges mostly sit in harbours and bays, where the wave is less than half as high. The simulator also prints a range, from the height at sea to 1.6 times the best estimate. 71% of the gauges and 68% of the coasts lie inside it.
 
 ### Waves from impacts
 
@@ -288,11 +285,11 @@ Dose falls so fast with distance that a dose twice too high moves the ring by on
 | Castle Bravo, dose at the worst place 100 miles away, 96 hours | 33 Gy | 27 Gy | -19% | Glasstone & Dolan, in [NUCLEAR.md](NUCLEAR.md) |
 | Castle Bravo, 115 miles away and about 25 miles to the side | 2.2 Gy | 6.3 Gy | **2.9 times** | same |
 | 1 Mt, all fission, wind of 15 mph: how far downwind one gets 3 Gy in 7 days | about 166 miles | 109 miles | **-34%** | [OTA 1979](https://atomicarchive.com/resources/documents/pdfs/7906.pdf), Fig. 2. We measured it on the printed map, so it is rough |
-| Redwing Cherokee, 3.8 Mt at 4,350 ft | no fallout on the islands | heavy fallout | **wrong** | [DASA 1251, volume II](https://archive.org/details/DTIC_ADA079310) |
+| Redwing Cherokee, 3.8 Mt at 4,350 ft | no fallout on the islands | some, perhaps heavy | **wrong** | [DASA 1251, volume II](https://archive.org/details/DTIC_ADA079310) |
 
 The wind for Castle Bravo was chosen to give the right time of arrival. So its first row is a weak test.
 
-Cherokee shows that the limit between "heavy" and "little" fallout is not sharp. The simulator draws it at 4,870 ft for that bomb, from a rule in Glasstone & Dolan that is good to 30%. Here the real amount was small.
+Cherokee shows that the limit between "heavy" and "little" fallout is not sharp. The simulator draws it at 4,870 ft for that bomb, from a rule in Glasstone & Dolan that is good to 30%. Here the real amount was small. The app now says "perhaps" within 30% of the limit.
 
 A fallout map shows the kind of area that is in danger, not where it will be. Real wind turns with height and changes by the hour. Real patterns have hot spots, and rain makes more.
 
@@ -304,11 +301,11 @@ We compared 51 US tests. Yields are from [DOE/NV-209](https://www.osti.gov/servl
 
 | Clouds | Simulator over measured, on average |
 |---|---|
-| 41 tests below 1 Mt | **0.68**, a third too low |
+| 41 tests below 1 Mt | 0.86 |
 | 10 tests from 1.7 to 15 Mt | 0.94 |
-| Scatter around that | 1.24 times. The worst is out by 2.3 times |
+| Scatter around that | 1.20 times. The worst is out by 1.8 times |
 
-The records are more likely right than the curve we read our heights from. A [fit to US tests from 1977](https://archive.org/details/DTIC_ADA047372) also puts clouds from 0.1 to 100 kt higher than the simulator does. The place is not the reason: the four small tests in the Pacific are as far off as those in Nevada. Weather is the likely cause of the scatter.
+Up to 100 kt the simulator uses a [fit to US tests from 1977](https://archive.org/details/DTIC_ADA047372), and most of these tests are in it. So this shows that we use it properly, more than that it is right. It still comes out a little low, because that fit bends to a few very small tests. Weather is the likely cause of the scatter.
 
 | Craters and fireballs | Inputs | Observed | Simulator | Difference |
 |---|---|---|---|---|
@@ -318,11 +315,9 @@ The records are more likely right than the curve we read our heights from. A [fi
 | Koon, on coral | 110 kt, 13.6 ft up | 800 and 75 ft | 343 and 92 ft | **-57%, +22%** |
 | 1 Mt on the ground | [OTA](https://atomicarchive.com/resources/documents/pdfs/7906.pdf), page 27 | 1,000 and 200 ft | 969 and 222 ft | -3%, +11% |
 | Bravo, brightest after | | 3.54 to 3.95 s | 3.63 s | inside |
-| Bravo, radius of the fireball then | | 9,512 ft | 12,931 ft | **+36%** |
+| Bravo, radius of the fireball then | | 9,512 ft | 8,963 ft | -6% |
 
 The simulator is made for dry soil. Coral full of water slumps into a wide, shallow bowl. Craters in rock are smaller than in soil.
-
-Glasstone & Dolan give two sizes for a large fireball, and we use the larger. Bravo speaks for the smaller.
 
 ## People inside the rings
 

@@ -58,7 +58,7 @@ static void printText(const Simulation &sim, double distanceM)
                     e.thermalExposureJm2.low / 1e6, e.thermalExposureJm2.high / 1e6, e.thermalDamage);
     else
         std::printf("  Heat     %s\n", e.thermalDamage);
-    std::printf("  Shaking  %s\n", e.shaking);
+    std::printf("  Shaking  %.1f of 12: %s\n", e.shakingIntensity, e.shaking);
     if (e.ejectaThicknessM > 0)
         std::printf("  Ejecta   %.3g m after %.0f s\n", e.ejectaThicknessM, e.ejectaArrivalSeconds);
     if (!m.notes.empty())

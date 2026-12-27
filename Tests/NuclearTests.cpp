@@ -203,19 +203,34 @@ static void groundAndCloud()
     near("1 Mt crater radius, dry soil", m.craterRadiusM.best, 61 * std::pow(1000, 0.3) * kFt, 1e-9);
     truth("crater range is in order", m.craterRadiusM.low < m.craterRadiusM.best && m.craterRadiusM.best < m.craterRadiusM.high);
     truth("1 Mt at 450 ft makes no crater ([GD] Sec. 2.21)", Nuclear(burst(1000, 455 * kFt)).summary().craterRadiusM.high == 0);
-    // [GD] Sec. 2.17: 10 kt rises to 19,000 ft with its base near 10,000 ft.
-    const NuclearSummary ten = Nuclear(burst(10, 1000 * kFt)).summary();
-    near("10 kt cloud top", ten.cloudTopM, 20000 * kFt, 0.03);
-    near("10 kt cloud base", ten.cloudBaseM, 11000 * kFt, 0.08);
+    // Norment (1977), Table 1, in metres above the burst. [GD] Sec. 2.17 has 10 kt a fifth lower, at 19,000 ft.
+    const NuclearSummary ten = Nuclear(burst(10, 1000 * kFt)).summary(), hundred = Nuclear(burst(100, 0)).summary();
+    near("10 kt cloud top", ten.cloudTopM - 1000 * kFt, 7283, 0.001);
+    near("10 kt cloud base", ten.cloudBaseM - 1000 * kFt, 3998, 0.001);
+    near("100 kt cloud top", hundred.cloudTopM, 13551, 0.002);
+    near("100 kt cloud base", hundred.cloudBaseM, 8107, 0.001);
     near("10 kt cloud radius", ten.cloudRadiusM, 5000 * kFt, 0.35);
-    // Castle Bravo, on soaked coral: a much wider, shallower crater than the charts give, and a higher cloud.
+    // Its Table 1 also gives DASA 1251's fit for 1 and 10 Mt.
+    near("1 Mt cloud top", Nuclear(burst(1000, 0)).summary().cloudTopM, 21634, 0.09);
+    near("1 Mt cloud base", Nuclear(burst(1000, 0)).summary().cloudBaseM, 13277, 0.20);
+    near("10 Mt cloud top", Nuclear(burst(10000, 0)).summary().cloudTopM, 32519, 0.10);
+    double last = 0;
+    bool taller = true;
+    for (double kt = 0.1; kt < 50000; kt *= 1.02)
+    {
+        const double top = Nuclear(burst(kt, 0)).summary().cloudTopM;
+        taller = taller && top > last;
+        last = top;
+    }
+    truth("a stronger bomb always has a taller cloud", taller);
+    // Castle Bravo, on soaked coral: a much wider, shallower crater than the charts give. The cloud is from DASA 1251.
     const NuclearSummary bravo = Nuclear(nuclearPresets()[2].scenario).summary();
-    near("Bravo cloud top", bravo.cloudTopM, 130000 * kFt, 0.20);
+    near("Bravo cloud top", bravo.cloudTopM, 114000 * kFt, 0.08);
     near("Bravo crater radius", bravo.craterRadiusM.high, 3000 * kFt, 0.55);
     near("Bravo crater depth", bravo.craterDepthM.high, 250 * kFt, 1.20);
-    // [GD] Sec. 2.32: 1 Mt is 5700 ft across after 10 s and dark by 50 s. Sec. 2.127 of the same book makes it larger.
+    // [GD] Sec. 2.05 and 2.32: 1 Mt is 5700 ft across after 10 s and dark by 50 s.
     const Nuclear big(burst(1000, 6500 * kFt));
-    near("1 Mt fireball at 10 s", big.frameAt(10).fireballRadiusM, 2850 * kFt, 0.24);
+    near("1 Mt fireball at 10 s", big.frameAt(10).fireballRadiusM, 2850 * kFt, 0.001);
     near("20 kt fireball at 0.15 s ([GD] Fig. 2.121)", Nuclear(burst(20, 1000)).frameAt(0.15).fireballRadiusM, 643 * kFt, 0.005);
     near("1 Mt cloud after 66 s: 6 miles ([GD] Table 2.12)", big.frameAt(66).cloudTopM - big.scenario().burstHeightM, 6 * kMile, 0.12);
     near("1 Mt fireball dark by 50 s", big.summary().fadedSeconds, 50, 0.45);

@@ -70,28 +70,34 @@ static Simulation rock(double diameterM, double density, double kmS, double angl
     return Simulation({diameterM, density, kmS * 1000, angle, ground, 0, 0});
 }
 
-// Out to where the wind is at least this strong.
+static constexpr double kAside = kPi / 2; // from the direction of flight
+
+// Where the wind is at least this strong.
 static double areaOfWind(const Simulation &s, double mps)
 {
-    double r = 0;
-    for (double d = 100; d < 200e3; d += 100)
-        if (s.effectsAt(d).windMps >= mps)
-            r = d;
-    return kPi * r * r / 1e6; // km2
+    constexpr int sides = 72;
+    double area = 0;
+    for (int i = 0; i < sides; ++i)
+        for (double d = 50; d < 200e3; d += 100)
+            if (s.effectsAt(d, 2 * kPi * (i + 0.5) / sides).windMps >= mps)
+                area += d * 100 * 2 * kPi / sides;
+    return area / 1e6; // km2
 }
 
 static void airbursts()
 {
     // Tunguska 1908. NASA/TM-220174 (2018), https://ntrs.nasa.gov/citations/20190002302: a stone 50 to 80 m wide, 10 to
-    // 20 Mt, best fit 15 Mt at 45 degrees with the blast from 11.5 km. Half the trees fall at 35 to 55 m/s. The forest
-    // fell over 2150 km2: Boyarkina et al. (1964), as given in https://arxiv.org/abs/1302.6273. Density and speed are
-    // ours.
-    const Simulation tunguska = rock(60, 3000, 20, 45);
+    // 20 Mt, best fit 15 Mt with the blast from 11.5 km. Half the trees fall at 35 to 55 m/s. The forest fell over 2150
+    // km2: Boyarkina et al. (1964), as given in https://arxiv.org/abs/1302.6273. The angle is from Sandia National
+    // Laboratories, https://newsreleases.sandia.gov/?p=102284. Density and speed are ours. The same asteroid as in the app.
+    const Simulation tunguska = rock(60, 3000, 20, 35);
     truth("Tunguska: bursts in the air", tunguska.summary().outcome == Outcome::Airburst);
     within("Tunguska: energy, Mt", tunguska.summary().entryEnergyMt, 10, 20);
-    near("Tunguska: height of the burst, km", tunguska.summary().burstAltitudeM / 1000, 11.5, 0.59); // 4.8 km: too low
-    near("Tunguska: forest felled, km2, if trees fall at 35 m/s", areaOfWind(tunguska, 35), 2150, 0.13);
-    near("Tunguska: forest felled, km2, if trees fall at 55 m/s", areaOfWind(tunguska, 55), 2150, 0.51);
+    near("Tunguska: height of the burst, km", tunguska.summary().burstAltitudeM / 1000, 11.5, 0.31);
+    near("Tunguska: forest felled, km2, if trees fall at 35 m/s", areaOfWind(tunguska, 35), 2150, 0.55);
+    near("Tunguska: forest felled, km2, if trees fall at 55 m/s", areaOfWind(tunguska, 55), 2150, 0.82);
+    // Windows broke 300 to 400 km away: Jenniskens et al. (2019), Icarus 327, 4, as given by Glazachev et al. (2021).
+    within("Tunguska: windows break out to, km", tunguska.radiusOfOverpressure(kWindowBreakPa, kAside) / 1000, 300, 400, 1.72);
 
     // Chelyabinsk 2013. Size, density, speed and angle: Popova et al. (2013), Science 342, 1069. Pressure in the city,
     // 40 km from below the burst, from broken windows, and height of the brightest flash: Brown et al. (2013), Nature
@@ -99,8 +105,8 @@ static void airbursts()
     const Simulation chelyabinsk = rock(19.8, 3300, 19.16, 18.3);
     within("Chelyabinsk: energy, Mt", chelyabinsk.summary().entryEnergyMt, 0.35, 0.99);
     near("Chelyabinsk: height of the burst, km", chelyabinsk.summary().burstAltitudeM / 1000, 29.5, 0.05);
-    near("Chelyabinsk: pressure in the city, kPa", chelyabinsk.overpressureAt(40e3) / 1000, 3.2, 0.65);
-    near("Chelyabinsk: glass breaks out to, km", chelyabinsk.radiusOfOverpressure(kWindowBreakPa) / 1000, 120, 0.38);
+    near("Chelyabinsk: pressure in the city, kPa", chelyabinsk.overpressureAt(40e3, kAside) / 1000, 3.2, 0.49);
+    near("Chelyabinsk: glass breaks out to, km", chelyabinsk.radiusOfOverpressure(kWindowBreakPa, kAside) / 1000, 120, 0.35);
 
     // Carancas, Peru, 2007: a stone of 3 to 9 t came in at about 12 km/s and dug a crater 13.5 m wide. Brown et al.
     // (2008), JGR 113, E09007. The model, like the paper it follows, lets every stone of that size burst high up.
@@ -110,47 +116,18 @@ static void airbursts()
 static void groundBlast()
 {
     // Robertson et al. (2017), IAA-PDC-17-06-01, https://ntrs.nasa.gov/citations/20170010198: a flow simulation of an
-    // iron asteroid of 1 Gt falling straight down onto sandstone. The model treats the impact as a bomb on the ground
-    // and reaches four times as far. Size and speed are ours, for the same energy.
+    // iron asteroid of 1 Gt falling straight down onto sandstone. The model comes from other flow simulations, of stones
+    // and comets, and reaches almost three times as far. Size and speed are ours, for the same energy.
     const Simulation iron = rock(172, 7800, 20, 90);
     near("1 Gt impact: energy, Mt", iron.summary().entryEnergyMt, 1000, 0.01);
-    near("1 Gt impact: 4 psi reaches, km", iron.radiusOfOverpressure(4 * kPsi) / 1000, 12, 3.1);
-    near("1 Gt impact: 1 psi reaches, km", iron.radiusOfOverpressure(kPsi) / 1000, 30, 2.9);
+    near("1 Gt impact: 4 psi reaches, km", iron.radiusOfOverpressure(4 * kPsi) / 1000, 12, 1.81);
+    near("1 Gt impact: 1 psi reaches, km", iron.radiusOfOverpressure(kPsi) / 1000, 30, 1.74);
     // "A magnitude ~8 earthquake in an earthquake-prone region or ~7 in a region with few earthquakes."
     within("1 Gt impact: magnitude", iron.summary().seismicMagnitude.best, 7, 8, 1.07);
 
-    // A stone just large enough to reach the ground gives most of its energy to the air on the way. The model then
-    // counts only what is left, so a larger stone breaks fewer windows than a smaller one. The authors' own program,
-    // https://impact.ese.ic.ac.uk/ImpactEffects, takes the larger of the two shares: 15.3 kPa here on 27 December 2026.
-    const Simulation smaller = rock(80, 3000, 17, 45), larger = rock(85, 3000, 17, 45);
-    truth("known defect: more energy, but a weaker blast",
-          larger.summary().entryEnergyJ > 1.19 * smaller.summary().entryEnergyJ &&
-              larger.summary().blastEnergyJ < 0.07 * smaller.summary().blastEnergyJ &&
-              larger.radiusOfOverpressure(kWindowBreakPa) < 0.4 * smaller.radiusOfOverpressure(kWindowBreakPa));
-    near("100 m stone: pressure 20 km away, kPa", rock(100, 3000, 17, 45).overpressureAt(20e3) / 1000, 15.27, 0.42);
-
-    // The formula for bursts in the air changes branch at a height of 550 m for 1 kt. Where it does, 7% more energy
-    // breaks windows almost three times as far, and just before that a stronger burst has a weaker blast.
-    const Simulation high = rock(44, 3000, 17, 45), low = rock(45, 3000, 17, 45);
-    truth("known defect: the reach of a burst jumps",
-          low.summary().entryEnergyJ < 1.08 * high.summary().entryEnergyJ &&
-              low.radiusOfOverpressure(kWindowBreakPa) > 2.7 * high.radiusOfOverpressure(kWindowBreakPa));
-    truth("known defect: a stronger burst, but a weaker blast",
-          high.overpressureAt(100e3) < 0.6 * rock(38, 3000, 17, 45).overpressureAt(100e3));
-
-    // The two halves of this program disagree too: 1 Mt on the ground breaks windows half as far again if it is an
-    // asteroid, although less of its energy should reach the air.
-    const Simulation megaton = rock(17.2, 7800, 20, 90);
-    NuclearScenario same;
-    same.yieldKt = megaton.summary().blastEnergyJ / kJoulesPerKt;
-    near("1 Mt asteroid on the ground: windows break out to, km, against a 1 Mt bomb",
-         megaton.radiusOfOverpressure(kWindowBreakPa) / 1000, Nuclear(same).radiusOfOverpressure(kWindowBreakPa) / 1000,
-         0.52);
-
-    if (table) // for the chart
-        for (int d = 36; d <= 200; ++d)
-            std::printf("\t%.4g\tglass breaks out to, km, for a stone %d m wide\n",
-                        rock(d, 3000, 17, 45).radiusOfOverpressure(kWindowBreakPa) / 1000, d);
+    // The authors of the older formulas have a program, https://impact.ese.ic.ac.uk/ImpactEffects. Its answer here, on 27
+    // December 2026.
+    near("100 m stone: pressure 20 km away, kPa", rock(100, 3000, 17, 45).overpressureAt(20e3) / 1000, 15.27, 0.60);
 }
 
 static void craters()
@@ -228,14 +205,15 @@ static void shaking()
 static void howOften()
 {
     // Nesvorny et al. (2024), https://arxiv.org/abs/2312.09406, section 6 and 7, for the whole Earth. 2600 kg/m3 and
-    // 20 km/s are ours. The model follows a formula of 2005 for energy.
-    near("1 km asteroid: every so many years", rock(1000, 2600, 20, 45).summary().recurrenceYears, 650e3, 0.05);
-    near("10 m asteroid: every so many years", rock(10, 2600, 20, 45).summary().recurrenceYears, 10, 0.30);
-    // Harris & Chodas (2021) have 37,000 years. The model is 3.4 and 6 times below the two.
-    near("140 m asteroid: every so many years", rock(140, 2600, 20, 45).summary().recurrenceYears, 21400, 0.71);
+    // 20 km/s are ours. The model uses a later count by the same authors, so these three only show that it does.
+    near("1 km asteroid: every so many years", rock(1000, 2600, 20, 45).summary().recurrenceYears, 650e3, 0.02);
+    near("10 m asteroid: every so many years", rock(10, 2600, 20, 45).summary().recurrenceYears, 10, 0.01);
+    near("140 m asteroid: every so many years", rock(140, 2600, 20, 45).summary().recurrenceYears, 21400, 0.01);
+    // Another count of the same surveys: Harris & Chodas (2021), as given in that paper.
+    near("140 m asteroid, by others: every so many years", rock(140, 2600, 20, 45).summary().recurrenceYears, 37000, 0.43);
     // NASA/TM-220174 again, for 10 to 20 Mt.
-    within("Tunguska, 16 Mt: every so many years", rock(60, 3000, 20, 45).summary().recurrenceYears, 2000, 4000, 2.1);
-    near("Chelyabinsk: every so many years", rock(19.8, 3300, 19.16, 18.3).summary().recurrenceYears, 100, 0.29);
+    within("Tunguska, 16 Mt: every so many years", rock(60, 3000, 20, 35).summary().recurrenceYears, 2000, 4000);
+    near("Chelyabinsk: every so many years", rock(19.8, 3300, 19.16, 18.3).summary().recurrenceYears, 100, 0.01);
 }
 
 static void asteroids()
@@ -365,10 +343,10 @@ static void bombTests()
         scatter += error * error, most = std::max(most, std::abs(error));
     }
     const double all = smalls + larges, mean = (small + large) / all;
-    near("clouds below 1 Mt: height over that seen", std::exp(small / smalls), 1, 0.32);
+    near("clouds below 1 Mt: height over that seen", std::exp(small / smalls), 1, 0.15);
     near("clouds above 1 Mt: height over that seen", std::exp(large / larges), 1, 0.07);
-    near("clouds: scatter around that", std::exp(std::sqrt(scatter / all - mean * mean)), 1, 0.25);
-    near("clouds: the worst is out by a factor of", std::exp(most), 1, 1.35);
+    near("clouds: scatter around that", std::exp(std::sqrt(scatter / all - mean * mean)), 1, 0.20);
+    near("clouds: the worst is out by a factor of", std::exp(most), 1, 0.76);
 
     // Craters. The model is for dry soil, Jangle Sugar's case. The others lay on coral full of water, which slumps.
     const auto crater = [](const char *name, double kt, double burstFt, double across, double deep, double error, double deepError) {
@@ -383,11 +361,12 @@ static void bombTests()
 
     const Nuclear bravo(bomb(15000, 7));
     within("Bravo: brightest after, s", bravo.summary().brightestSeconds, 3.54, 3.95);
-    near("Bravo: fireball then, radius in ft", bravo.frameAt(bravo.summary().brightestSeconds).fireballRadiusM / kFt, 9512, 0.36);
+    near("Bravo: fireball then, radius in ft", bravo.frameAt(bravo.summary().brightestSeconds).fireballRadiusM / kFt, 9512, 0.06);
 
     // Redwing Cherokee burst 4350 ft up and left no fallout on the islands. The model's limit, from Glasstone & Dolan,
-    // is 4870 ft, so it says there is heavy fallout.
-    truth("Cherokee: the model wrongly has heavy fallout", Nuclear(bomb(3800, 4350)).summary().makesFallout);
+    // is 4870 ft, good to 30%. So it has fallout, but says that there may be little.
+    const NuclearSummary cherokee = Nuclear(bomb(3800, 4350)).summary();
+    truth("Cherokee: the model wrongly has fallout, and says it is not sure", cherokee.makesFallout && cherokee.nearFalloutLimit);
 }
 
 static void otherExplosions()
@@ -483,6 +462,25 @@ static const Gauge kTideGauges[] = {
     {52.16, -128.14, 0.21}, {49.15, -125.91, 0.62}, {1.06, 127.47, 0.10}, {-2.53, 140.70, 0.85},
     {-1.85, 138.73, 0.93}, {-0.50, 130.52, 0.47}, {-0.08, 129.43, 0.22},};
 
+// The same tsunami on open coasts outside Japan: how high above the sea the marks were that it left, by the surveys made
+// afterwards. All 426 heights of that kind in the same database, joined by geometric mean into squares of 0.2 degrees.
+static const Gauge kSurveys[] = {
+    {-2.62, 140.76, 1.28}, {-2.60, 140.71, 0.93}, {-2.46, 140.37, 1.30}, {22.16, -159.32, 3.15},
+    {22.22, -159.39, 3.95}, {21.53, -158.23, 3.09}, {21.51, -158.15, 2.41}, {21.64, -158.06, 3.64},
+    {21.65, -157.93, 2.83}, {21.56, -157.87, 1.52}, {21.29, -157.72, 1.70}, {21.38, -158.15, 2.09},
+    {20.91, -156.39, 2.13}, {20.73, -156.46, 1.29}, {20.89, -156.47, 1.93}, {20.60, -156.42, 2.44},
+    {19.70, -156.03, 2.46}, {19.88, -155.92, 2.73}, {20.09, -155.86, 2.09}, {19.73, -155.06, 1.49},
+    {19.48, -154.84, 2.22}, {19.26, -155.19, 1.67}, {19.12, -155.51, 2.41}, {19.51, -155.94, 2.73},
+    {19.11, -155.91, 2.38}, {19.99, -155.24, 1.85}, {18.96, -155.63, 2.55}, {19.64, -156.00, 2.83},
+    {19.38, -155.90, 3.09}, {21.96, -159.35, 1.83}, {-0.73, -90.29, 2.39}, {-0.49, -90.33, 1.44},
+    {-0.83, -89.53, 1.62}, {-0.77, -89.46, 2.89}, {-0.90, -89.61, 2.33}, {-0.70, -89.28, 2.50},
+    {-0.60, -90.54, 1.95}, {-0.53, -90.47, 3.28}, {-0.35, -90.58, 1.00}, {-0.22, -90.61, 1.30},
+    {-0.20, -90.65, 2.55}, {-0.61, -90.89, 2.26}, {-0.56, -90.96, 2.80}, {-0.33, -91.30, 1.77},
+    {-0.69, -91.25, 2.53}, {-0.96, -90.97, 1.33}, {-9.76, -139.11, 2.25}, {-9.74, -138.93, 2.46},
+    {-9.81, -139.04, 2.67}, {-9.36, -140.06, 2.58}, {-9.44, -140.05, 2.58}, {-8.88, -140.09, 3.18},
+    {-17.51, -149.47, 1.70}, {-17.56, -149.33, 1.62}, {-17.51, -149.83, 1.21}, {44.06, 145.87, 2.03},
+    {43.73, 145.53, 1.40}, {43.87, 146.82, 1.89}, {43.83, 146.75, 1.50},};
+
 // How far a slipping fault lifts the ground, per metre of slip straight up its slope. Okada (1985), Bull. Seismol. Soc.
 // Am. 75, 1135, Eq. 26 for equal elastic constants. x runs along the fault from one end, y away from its lower edge
 // towards the upper, `deep` is the depth of the lower edge.
@@ -549,6 +547,8 @@ static void tohoku()
     compare("Tohoku 2011, deep sea", {std::begin(kDeepSea), std::end(kDeepSea)}, false, 0.07, 0.45);
     const double inside = compare("Tohoku 2011, tide gauges", {std::begin(kTideGauges), std::end(kTideGauges)}, true, 1.45, 1.40);
     near("Tohoku 2011, tide gauges: share within the printed range", inside, 1, 0.42);
+    const double coasts = compare("Tohoku 2011, surveyed coasts", {std::begin(kSurveys), std::end(kSurveys)}, true, 0.12, 0.60);
+    near("Tohoku 2011, surveyed coasts: share within the printed range", coasts, 1, 0.33);
 }
 
 static void chicxulub()

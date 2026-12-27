@@ -32,7 +32,7 @@ static void between(const std::string &what, double got, double low, double high
 }
 
 constexpr double kMile = 1609.344;
-static const double kFarSide = std::acos(-1.0) * kEarthRadiusM;
+static const double kPi = std::acos(-1.0), kFarSide = kPi * kEarthRadiusM;
 
 static Scenario rock(double diameterM)
 {
@@ -118,7 +118,7 @@ static void asteroids(const People &people)
     {
         const char *name;
         double latitude, longitude, diameter, killed, tolerance;
-    } cases[] = {{"Berlin, 50 m", 52.51, 13.40, 50, 1180450, 0.60}, {"Berlin, 200 m", 52.51, 13.40, 200, 3511397, 0.22}, {"London, 50 m", 51.50, -0.10, 50, 2818507, 0.23}, {"London, 200 m", 51.50, -0.10, 200, 8761812, 0.22}};
+    } cases[] = {{"Berlin, 50 m", 52.51, 13.40, 50, 1180450, 0.83}, {"Berlin, 200 m", 52.51, 13.40, 200, 3511397, 0.16}, {"London, 50 m", 51.50, -0.10, 50, 2818507, 0.89}, {"London, 200 m", 51.50, -0.10, 200, 8761812, 0.12}};
     for (const auto &c : cases)
     {
         const Simulation event(rock(c.diameter));
@@ -156,6 +156,26 @@ static void crowds(const People &people)
     // Where nobody lives it goes by area: a quarter of the circle.
     near("by area", nowhere.losses(half, {2e4}).front().share, 0.125, 0.02);
     between("nobody there", nowhere.losses(half, {2e4}).front().people, 0, 0);
+    // Around a coast, so that people live on one side only. An oval holds what lies inside it, whichever way it points.
+    const Crowd lisbon(people, 38.72, -9.45);
+    const auto all = [](double, double) { return 1.0; };
+    const auto oval = [](double towards) { return Crowd::Edge([towards](double bearing) { const double c = std::cos(bearing - towards), s = std::sin(bearing - towards); return 6e4 / std::hypot(c, 3 * s); }); };
+    const std::vector<Crowd::Loss> shapes = lisbon.losses(all, {oval(0), oval(kPi / 2), [](double) { return 4e4; }});
+    for (int way = 0; way < 2; ++way)
+    {
+        double inside = 0;
+        people.visit(38.72, -9.45, 6e4, [&](double latitude, double longitude, double distance, double there) {
+            const double bearing = std::atan2((longitude + 9.45) * std::cos(38.72 * kPi / 180), latitude - 38.72);
+            inside += distance < oval(way * kPi / 2)(bearing) ? there : 0;
+        });
+        near("people in an oval", shapes[static_cast<std::size_t>(way)].people, inside, 0.06);
+    }
+    near("a circle by sectors", shapes[2].people, lisbon.within(4e4), 0.02);
+    // Only those to the east of the place, which is where they live.
+    const std::vector<Crowd::Loss> east = lisbon.losses([](double, double bearing) { return std::sin(bearing) > 0.1 ? 1.0 : 0.0; }, {[](double) { return 3e4; }});
+    between("most live to the east", east.front().share, 0.9, 1);
+    near("half of an empty world", nowhere.losses([](double, double bearing) { return std::cos(bearing - 0.1) > 0 ? 1.0 : 0.0; }, {[](double) { return 3e4; }}).front().share, 0.5, 0.05);
+
     const Crowd pacific(people, -48.9, -123.4); // Point Nemo
     near("by area at sea", pacific.losses(half, {2e4}).front().share, 0.125, 0.02);
 }

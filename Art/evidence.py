@@ -65,7 +65,8 @@ def ratio(ends, model):
 SUMMARY = [
     ("1 Gt impact: 4 psi reaches, km", "Air blast of a crater-forming impact, distance"),
     ("Chicxulub: energy of the waves after 4 hours, J", "Energy of the Chicxulub tsunami"),
-    ("Tohoku 2011, tide gauges: height over that measured", "Tsunami height on the shore"),
+    ("Tohoku 2011, tide gauges: height over that measured", "Tsunami height in harbours"),
+    ("Tohoku 2011, surveyed coasts: height over that measured", "Tsunami height on open coasts"),
     ("Bravo: fireball then, radius in ft", "Fireball of Castle Bravo"),
     ("1 Mt at 8000 ft: third-degree burns, miles", "Burns by 1 Mt in the air, distance"),
     ("1 Mt on the ground, 1 psi: reach, miles", "Broken windows, 1 Mt on the ground, distance"),
@@ -136,39 +137,15 @@ def clouds(rows):
     axes.set_xlabel("Yield")
     axes.set_ylabel("Top of the cloud above the burst, km")
     axes.legend(loc="upper left")
-    axes.set_title("Mushroom clouds below 1 Mt rise higher than the simulator says")
+    axes.set_title("Mushroom clouds, measured and simulated")
     save(figure, "clouds.svg")
-
-
-def glass(rows):
-    line = []
-    for _, model, name in rows:
-        found = re.fullmatch(r"glass breaks out to, km, for a stone (\d+) m wide", name)
-        if found:
-            line.append((int(found[1]), model))
-    line.sort()
-    jumps = [(a, b) for a, b in zip(line, line[1:]) if not 0.5 < b[1] / a[1] < 2]
-    figure, axes = plt.subplots(figsize=(8.6, 4.6))
-    axes.plot([p[0] for p in line], [p[1] for p in line], color=BLUE, lw=2)
-    for a, b in jumps:
-        axes.plot(*zip(a, b), "o", color=BLUE, ms=8, mec="white", mew=1.5, ls="")
-        for size, reach in (a, b):
-            axes.annotate(f"{size} m: {reach:.0f} km", (size, reach), (8, 5 if reach > 200 else -10), textcoords="offset points")
-    axes.set_xlim(35, 200)
-    axes.set_ylim(0, 600)
-    axes.grid(axis="y", color=GRID, lw=0.8)
-    axes.tick_params(length=0)
-    axes.set_xlabel("Diameter of a stony asteroid at 17 km/s and 45°, m")
-    axes.set_ylabel("Windows break out to, km")
-    axes.set_title("Two faults: small changes in size make the damage jump")
-    save(figure, "glass.svg")
 
 
 def waves(rows):
     figure, axes = plt.subplots(figsize=(6.8, 6.4))
     axes.fill_between([0.01, 20], [0.005, 10], [0.02, 40], color="#f0f4fa", lw=0)
     axes.plot([0.01, 20], [0.01, 20], color=SOFT, lw=1)
-    for kind, colour, label in (("tide gauges", BLUE, "Tide gauges on the coast"), ("deep sea", ORANGE, "Recorders in the deep sea")):
+    for kind, colour, label in (("tide gauges", SOFT, "Tide gauges in harbours"), ("surveyed coasts", BLUE, "Open coasts, surveyed"), ("deep sea", ORANGE, "Recorders in the deep sea")):
         dots = [(ends[0], model) for ends, model, name in rows if name.startswith(f"Tohoku 2011, {kind} at ")]
         axes.plot(*zip(*dots), "o", color=colour, ms=7, mec="white", mew=0.8, label=f"{label}, {len(dots)}")
     axes.set_xscale("log")
@@ -185,7 +162,7 @@ def waves(rows):
     axes.set_xlabel("Highest wave measured, m")
     axes.set_ylabel("Highest wave in the simulator, m")
     axes.legend(loc="lower right")
-    axes.set_title("Tsunami of 2011: right at sea, too high on the coast")
+    axes.set_title("Tsunami of 2011: right at sea and on open coasts, too high in harbours")
     save(figure, "waves.svg")
 
 
@@ -196,7 +173,6 @@ def main():
     rows = run(str(pathlib.Path(sys.argv[1]).resolve()))
     summary(rows)
     clouds(rows)
-    glass(rows)
     waves(rows)
 
 

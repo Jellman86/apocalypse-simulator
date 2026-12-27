@@ -98,9 +98,9 @@ double killedByDose(double gray)
     return 1;
 }
 
-Risk riskAt(const Simulation &impact, double distanceM)
+Risk riskAt(const Simulation &impact, double distanceM, Simulation::Bearing bearing)
 {
-    const Effects e = impact.effectsAt(distanceM);
+    const Effects e = impact.effectsAt(distanceM, bearing);
     Risk r;
     r.buried = e.insideCrater ? 1 : 0;
     r.pressure = killedByPressure(e.overpressurePa);
@@ -175,64 +175,97 @@ Risk BombRisk::at(double distanceM, double exposed) const
     return r;
 }
 
-Crowd::Crowd(const People &people, double latitudeDeg, double longitudeDeg)
+Crowd::Crowd(const People &people, double latitudeDeg, double longitudeDeg) : m_inside(kCrowdSteps, 0.0)
 {
     std::vector<double> radii;
     for (int i = 0; i < kCrowdSteps; ++i)
         radii.push_back(crowdRadius(i));
-    m_inside = people.within(latitudeDeg, longitudeDeg, radii);
+    m_sector = people.within(latitudeDeg, longitudeDeg, radii, kWays);
+    for (std::size_t i = 0; i < m_sector.size(); ++i)
+        m_inside[i % kCrowdSteps] += m_sector[i];
 }
 
-double Crowd::within(double radiusM) const
+// Between two steps people are spread evenly.
+static double crowdWithin(const double *inside, double radiusM)
 {
-    const double area = capShare(radiusM);
-    if (m_inside.empty())
-        return area;
-    // Between two steps people are spread evenly.
-    const double step = std::log(radiusM / kCrowdFirstM) / std::log(kHalfWorldM / kCrowdFirstM) * (kCrowdSteps - 1);
+    const double area = capShare(radiusM), step = std::log(radiusM / kCrowdFirstM) / std::log(kHalfWorldM / kCrowdFirstM) * (kCrowdSteps - 1);
     if (!(step > 0))
-        return m_inside.front() * area / capShare(kCrowdFirstM);
+        return inside[0] * area / capShare(kCrowdFirstM);
     const int i = std::min(static_cast<int>(step), kCrowdSteps - 2);
     const double a = capShare(crowdRadius(i)), b = capShare(crowdRadius(i + 1));
-    const auto k = static_cast<std::size_t>(i);
-    return m_inside[k] + (m_inside[k + 1] - m_inside[k]) * std::clamp((area - a) / (b - a), 0.0, 1.0);
+    return inside[i] + (inside[i + 1] - inside[i]) * std::clamp((area - a) / (b - a), 0.0, 1.0);
 }
 
-std::vector<Crowd::Loss> Crowd::losses(const std::function<double(double)> &chance, const std::vector<double> &radiiM) const
+double Crowd::within(double radiusM) const { return m_inside.empty() ? capShare(radiusM) : crowdWithin(m_inside.data(), radiusM); }
+
+namespace
 {
-    // Outwards in narrow rings. Every radius asked for is the edge of one of them.
-    constexpr int perStep = 4;
+struct CrowdSum
+{
+    double radiusM = 0, people = 0, killed = 0, area = 0, areaKilled = 0;
+};
+
+// Outwards in narrow rings. Every radius asked for is the edge of one of them. Nobody is counted without a map.
+std::vector<CrowdSum> crowdSums(const double *inside, const std::function<double(double)> &chance, const std::vector<double> &radiiM, int perStep)
+{
     std::vector<double> edges = radiiM;
     const double most = radiiM.empty() ? 0 : *std::max_element(radiiM.begin(), radiiM.end());
     for (int i = 0; i < kCrowdSteps * perStep; ++i)
         if (const double r = kCrowdFirstM / 10 * std::pow(10 * kHalfWorldM / kCrowdFirstM, static_cast<double>(i) / (kCrowdSteps * perStep - 1)); r < most)
             edges.push_back(r);
     std::sort(edges.begin(), edges.end());
-    struct Sum
-    {
-        double radiusM, people, killed, area, areaKilled;
-    };
-    std::vector<Sum> sums;
-    Sum s{0, 0, 0, 0, 0};
+    std::vector<CrowdSum> sums;
+    CrowdSum s;
     for (const double edge : edges)
     {
         if (edge <= s.radiusM)
             continue;
-        const double people = within(edge), area = capShare(edge), here = chance(0.5 * (s.radiusM + edge));
+        const double people = inside ? crowdWithin(inside, edge) : 0, area = capShare(edge), here = chance(0.5 * (s.radiusM + edge));
         s = {edge, people, s.killed + here * std::max(0.0, people - s.people), area, s.areaKilled + here * (area - s.area)};
         sums.push_back(s);
     }
-    std::vector<Loss> out;
+    std::vector<CrowdSum> out;
     for (const double radius : radiiM)
     {
-        const auto at = std::find_if(sums.begin(), sums.end(), [&](const Sum &sum) { return sum.radiusM >= radius; });
-        if (at == sums.end())
-            out.push_back({});
-        else if (m_inside.empty() || at->people < 1)
-            out.push_back({m_inside.empty() ? 0 : at->people, m_inside.empty() ? 0 : at->killed, at->areaKilled / at->area});
-        else
-            out.push_back({at->people, at->killed, at->killed / at->people});
+        const auto at = std::find_if(sums.begin(), sums.end(), [&](const CrowdSum &sum) { return sum.radiusM >= radius; });
+        out.push_back(at == sums.end() || !(radius > 0) ? CrowdSum() : *at);
     }
+    return out;
+}
+
+Crowd::Loss crowdLoss(const CrowdSum &sum)
+{
+    if (sum.people >= 1)
+        return {sum.people, sum.killed, sum.killed / sum.people};
+    return {sum.people, sum.killed, sum.area > 0 ? sum.areaKilled / sum.area : 0};
+}
+} // namespace
+
+std::vector<Crowd::Loss> Crowd::losses(const std::function<double(double)> &chance, const std::vector<double> &radiiM) const
+{
+    std::vector<Loss> out;
+    for (const CrowdSum &sum : crowdSums(m_inside.empty() ? nullptr : m_inside.data(), chance, radiiM, 4))
+        out.push_back(crowdLoss(sum));
+    return out;
+}
+
+std::vector<Crowd::Loss> Crowd::losses(const std::function<double(double, double)> &chance, const std::vector<Edge> &edges) const
+{
+    std::vector<CrowdSum> all(edges.size());
+    for (int way = 0; way < kWays; ++way)
+    {
+        const double bearing = 2 * kDeathPi * way / kWays;
+        std::vector<double> radii;
+        for (const Edge &edge : edges)
+            radii.push_back(edge(bearing));
+        const double *inside = m_sector.empty() ? nullptr : m_sector.data() + way * kCrowdSteps;
+        const std::vector<CrowdSum> some = crowdSums(inside, [&](double d) { return chance(d, bearing); }, radii, 1);
+        for (std::size_t i = 0; i < all.size(); ++i)
+            all[i].people += some[i].people, all[i].killed += some[i].killed, all[i].area += some[i].area / kWays, all[i].areaKilled += some[i].areaKilled / kWays;
+    }
+    std::vector<Loss> out;
+    for (const CrowdSum &sum : all)
+        out.push_back(crowdLoss(sum));
     return out;
 }
 } // namespace impact

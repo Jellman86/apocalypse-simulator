@@ -31,14 +31,11 @@ void FImpactDeaths::Follow(double LatitudeDeg, double LongitudeDeg)
 	Work = Async(EAsyncExecution::ThreadPool, [People, Place = WorkAt]() -> TSharedPtr<const impact::Crowd> { return MakeShared<impact::Crowd>(*People, Place.X, Place.Y); });
 }
 
-TArray<FImpactShare> FImpactDeaths::Inside(const std::vector<impact::Zone>& Zones, const std::function<double(double)>& Chance) const
+TArray<FImpactShare> FImpactDeaths::Inside(std::vector<impact::Crowd::Edge> Edges, const std::function<double(double, double)>& Chance) const
 {
-	std::vector<double> Radii;
-	for (const impact::Zone& Zone : Zones)
-		Radii.push_back(Zone.radiusM);
-	Radii.push_back(UE_DOUBLE_PI * impact::kEarthRadiusM);
+	Edges.push_back([](double) { return UE_DOUBLE_PI * impact::kEarthRadiusM; });
 	TArray<FImpactShare> Out;
-	for (const impact::Crowd::Loss& Loss : Crowd->losses(Chance, Radii))
-		Out.Add({Loss.share, Loss.share, Loss.killed, Loss.killed});
+	for (const impact::Crowd::Loss& Loss : Crowd->losses(Chance, Edges))
+		Out.Add({Loss.share, Loss.share, Loss.killed, Loss.killed, Loss.people});
 	return Out;
 }

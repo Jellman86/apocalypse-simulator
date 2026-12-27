@@ -1153,7 +1153,9 @@ SeaAt Sea::at(double latitudeDeg, double longitudeDeg) const
             out.peakSeconds = estimate->seconds[c] + estimate->period() / 4;
         out.peakM = {std::max(peak, crater.low), std::max(peak, crater.best), std::max(peak, crater.high)};
     }
-    out.shoreM = {out.peakM.low, ashore(out.peakM.best, out.seaDepthM), ashore(out.peakM.high, out.seaDepthM)};
+    // Against the tsunami of 2011 the best estimate is 0.9 of what surveys found on open coasts, with a scatter of 1.6
+    // times, which is the upper end here. In harbours the wave is hardly higher than at sea, which is the lower end.
+    out.shoreM = {out.peakM.low, ashore(out.peakM.best, out.seaDepthM), 1.6 * ashore(out.peakM.high, out.seaDepthM)};
     out.inlandKm = runsInland(out.shoreM.best) / 1000;
     return out;
 }

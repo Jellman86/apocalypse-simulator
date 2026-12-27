@@ -482,7 +482,7 @@ static void blast()
         }
     truth("blast: that of the simulated air", greatest > 1e4 && worst < 1e-3 * greatest);
 
-    // Collins et al. (2005) themselves put the blast of anything over 10,000 Mt two to five times too high.
+    // The model for people on the ground uses the relations of Glazachev et al. (2021), which this knows nothing about.
     for (const double diameter : {1000.0, 3000.0, 10000.0})
     {
         s.diameterM = diameter;
@@ -492,9 +492,9 @@ static void blast()
         for (double t = 0; t < 3 * 3600; t += 30)
             peak = std::max(peak, laws.pressure(1000e3, t));
         const double want = impact.effectsAt(1000e3).overpressurePa;
-        std::printf("blast of a %.0f km asteroid 1000 km away: %.0f Pa, Collins et al. %.0f Pa\n", diameter / 1000,
+        std::printf("blast of a %.0f km asteroid 1000 km away: %.0f Pa, on the ground %.0f Pa\n", diameter / 1000,
                     peak, want);
-        truth("blast: against Collins et al.", peak > want / 6 && peak < 1.2 * want);
+        truth("blast: within a factor of two of that on the ground", peak > want / 2 && peak < 2 * want);
     }
 }
 

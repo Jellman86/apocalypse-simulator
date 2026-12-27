@@ -31,8 +31,8 @@ struct Risk
     }
 };
 
-// Rumpf et al. (2017), from the scaling laws.
-IMPACTCORE_API Risk riskAt(const Simulation &impact, double distanceM);
+// Rumpf et al. (2017), from the scaling laws. The bearing is that of Simulation::effectsAt().
+IMPACTCORE_API Risk riskAt(const Simulation &impact, double distanceM, Simulation::Bearing bearing = {});
 // The same for the simulated rock and air, averaged over four directions, at distances of its own.
 struct RiskRing
 {
@@ -81,7 +81,13 @@ class IMPACTCORE_API Crowd
     // Inside circles around the place, for a chance of dying that depends on the distance alone. Radii in any order.
     std::vector<Loss> losses(const std::function<double(double distanceM)> &chance, const std::vector<double> &radiiM) const;
 
+    // Inside any shapes around it, for a chance that also depends on the bearing, in radians clockwise from north.
+    using Edge = std::function<double(double bearingRad)>; // how far the shape goes that way
+    std::vector<Loss> losses(const std::function<double(double distanceM, double bearingRad)> &chance, const std::vector<Edge> &edges) const;
+
   private:
+    static constexpr int kWays = 24;
     std::vector<double> m_inside; // at the radii of the steps
+    std::vector<double> m_sector; // the same for each way
 };
 } // namespace impact

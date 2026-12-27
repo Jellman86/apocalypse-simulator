@@ -369,12 +369,46 @@ double People::inside(const Target &target, const Node &cell, double radiusM) co
     return cut(std::abs(east) / length * wide, std::abs(north) / length * high, radiusM - cell.distanceM);
 }
 
+// How much of a node lies in each sector around the target.
+void People::share(const Target &target, const Node &node, std::vector<double> &sectors) const
+{
+    std::fill(sectors.begin(), sectors.end(), 0.0);
+    const double count = static_cast<double>(sectors.size());
+    const Turn &down = m_latitudes[static_cast<std::size_t>(node.row)];
+    const Turn &along = m_longitudes[static_cast<std::size_t>(node.column)];
+    // On from the target, along the ground there.
+    const double flat = std::hypot(target.east0, target.east90);
+    const double cosine = flat > 0 ? target.east0 / flat : 1, sine = flat > 0 ? target.east90 / flat : 0;
+    const double forward = down.cosine * (cosine * along.cosine + sine * along.sine);
+    const double east = down.cosine * (cosine * along.sine - sine * along.cosine);
+    const double north = flat * down.sine - target.up * forward;
+    const auto add = [&](double x, double y, double part) { // shared between the two nearest
+        const double turn = std::atan2(x, y) / (360 * kDegree) * count + count, whole = std::floor(turn);
+        const auto first = static_cast<std::size_t>(whole) % sectors.size();
+        sectors[first] += part * (1 - (turn - whole));
+        sectors[(first + 1) % sectors.size()] += part * (turn - whole);
+    };
+    if (node.cells > 1 || node.distanceM > 15 * node.reachM)
+        return add(east, north, 1);
+    // Close by, a cell covers several sectors.
+    constexpr int side = 6;
+    const double high = m_cellDeg * kDegree, wide = high * down.cosine;
+    for (int i = 0; i < side * side; ++i)
+        add(east + wide * ((i % side + 0.5) / side - 0.5), north + high * ((i / side + 0.5) / side - 0.5), 1.0 / (side * side));
+}
+
 std::vector<double> People::within(double latitudeDeg, double longitudeDeg, const std::vector<double> &radiiM) const
 {
-    std::vector<double> out(radiiM.size(), 0.0);
+    return within(latitudeDeg, longitudeDeg, radiiM, 1);
+}
+
+std::vector<double> People::within(double latitudeDeg, double longitudeDeg, const std::vector<double> &radiiM, int sectors) const
+{
+    const auto ways = static_cast<std::size_t>(std::max(sectors, 1)), n = radiiM.size();
+    std::vector<double> out(n * ways, 0.0);
     if (!std::isfinite(latitudeDeg + longitudeDeg) || radiiM.empty())
         return out;
-    std::vector<std::size_t> order(radiiM.size());
+    std::vector<std::size_t> order(n);
     std::iota(order.begin(), order.end(), std::size_t{0});
     std::vector<double> radii;
     for (const double r : radiiM)
@@ -383,25 +417,39 @@ std::vector<double> People::within(double latitudeDeg, double longitudeDeg, cons
     std::sort(radii.begin(), radii.end());
 
     const Target target(std::clamp(latitudeDeg, -90.0, 90.0), longitudeDeg);
+    // A tile or block has to look narrow from the target to be counted in one go.
+    const double narrow = ways == 1 ? 0 : static_cast<double>(ways) / 1.5;
     // Those wholly inside a radius and all larger ones, counted at the smallest such radius, and the rest.
-    std::vector<double> whole(radii.size() + 1, 0.0), part(radii.size(), 0.0);
+    std::vector<double> whole(n * ways, 0.0), part(n * ways, 0.0), shares(ways, 1.0);
     search(target, radii.back(), [&](const Node &node) {
         std::size_t k = 0;
-        while (k < radii.size() && radii[k] <= node.distanceM - node.reachM)
+        while (k < n && radii[k] <= node.distanceM - node.reachM)
             ++k;
+        if (k == n)
+            return false;
         const double furthest = std::min(node.distanceM + node.reachM, kAntipodeM);
-        if (node.cells > 1 && k < radii.size() && radii[k] < furthest)
+        if (node.cells > 1 && (radii[k] < furthest || node.distanceM < narrow * node.reachM))
             return true;
-        for (; k < radii.size() && radii[k] < furthest; ++k)
-            part[k] += node.people * inside(target, node, radii[k]);
-        whole[k] += node.people;
+        if (ways > 1)
+            share(target, node, shares);
+        const auto count = [&](std::vector<double> &sums, double people) {
+            for (std::size_t way = 0; way < ways; ++way)
+                sums[way * n + k] += people * shares[way];
+        };
+        for (; k < n && radii[k] < furthest; ++k)
+            count(part, node.people * inside(target, node, radii[k]));
+        if (k < n)
+            count(whole, node.people);
         return false;
     });
-    double sum = 0;
-    for (std::size_t k = 0; k < radii.size(); ++k)
+    for (std::size_t way = 0; way < ways; ++way)
     {
-        sum += whole[k];
-        out[order[k]] = sum + part[k];
+        double sum = 0;
+        for (std::size_t k = 0; k < n; ++k)
+        {
+            sum += whole[way * n + k];
+            out[way * n + order[k]] = sum + part[way * n + k];
+        }
     }
     return out;
 }

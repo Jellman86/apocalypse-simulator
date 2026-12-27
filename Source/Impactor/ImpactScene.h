@@ -133,12 +133,16 @@ public:
 	// How far each kind of harm reaches: from the simulation where it runs, otherwise from the formulas. Empty until the
 	// simulation has got far enough to say.
 	const std::vector<impact::Zone>& Zones() const;
+	// How far one of them goes in one direction, in radians from the asteroid's. The blast of an asteroid reaches further
+	// to some sides than to others. Between the least and the most of it, in words.
+	double EdgeOf(const impact::Zone& Zone, double Bearing) const;
+	FString ReachOf(const impact::Zone& Zone) const;
 	TOptional<double> PeopleIn(int32 Zone) const; // of those. Unset until they have been counted
 	// How many are killed inside it. Unset until that is known, and for fallout.
 	TOptional<FImpactShare> KilledIn(int32 Zone) const;
 	TOptional<FImpactShare> KilledInAll() const; // in the whole world
-	TOptional<FImpactShare> KilledHere(double DistanceM) const; // by an asteroid, of the people this far away
-	double OverpressureAt(double Metres) const;	  // from the formulas, at its peak
+	TOptional<FImpactShare> KilledHere() const;	  // by an asteroid, of the people around the observer
+	double OverpressureAt(double Metres) const;	  // from the formulas, at its peak, averaged over all directions
 	bool HasShaking() const { return !bNuclear && Simulation->summary().hasSeismic; }
 	// How far the air blast and the first shaking have got by now, or 0.
 	double BlastNowM() const;
@@ -230,7 +234,7 @@ private:
 	mutable std::vector<impact::RiskRing> KnownRisks;
 	mutable uint64 SharesOf = 0;
 	const TArray<FImpactShare>* Shares() const;
-	double ChanceAt(double DistanceM) const;
+	double ChanceAt(double DistanceM, double Bearing) const;
 	TMap<FName, bool> RingSwitches; // those changed by hand
 	bool IsBare() const { return bPicking || bFromAbove; }
 	FHome Home;

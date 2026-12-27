@@ -57,7 +57,7 @@ Eq. 9b is printed as valid for a hole shallower than twice the asteroid's size, 
 
 The grid is too coarse for beaches. `Sea::at` gives the wave at the nearest sea cell, and two estimates from it:
 
-- **Height at the shore:** Green's law up to the point where the wave is as high as the water is deep.
+- **Height at the shore:** Green's law up to the point where the wave is as high as the water is deep. The range runs from the height at sea, which is about what harbours see, to 1.6 times the estimate, the scatter found below.
 - **Distance inland over flat ground:** Eq. 5 of [Ringer et al. (2020)](https://arxiv.org/abs/2009.14272), from Bryant (2014).
 
 ## Checks
@@ -76,10 +76,13 @@ The grid is too coarse for beaches. `Sea::at` gives the wave at the nearest sea 
 | Pressure pulse passing over the sea | Within 0.6% | Liu & Higuera 2022, [Eq. 2.13](https://arxiv.org/abs/2205.05856) |
 | Tohoku 2011, arrival at 25 gauges | 0.9% late on average, 5.8% scatter | [NOAA NCEI](https://doi.org/10.7289/V5PN93H7) |
 | Sumatra 2004, arrival at 9 gauges | 1.9% late on average, 8.0% scatter | same |
+| Tohoku 2011, height at 23 deep-sea recorders | 1.04 times that measured on average, scatter of 1.4 times | same |
+| Tohoku 2011, height on 59 stretches of open coast | 0.90 times, scatter of 1.6 times | same, from surveys made afterwards |
+| Tohoku 2011, height at 185 tide gauges in harbours | 2.4 times, scatter of 2.3 times | same. See [EVIDENCE.md](EVIDENCE.md#tsunamis) |
 | Hunga Tonga 2022, pressure at three sea floor recorders | 1.88 cm of water on average | 1.82 cm of water, Liu & Higuera 2022, Table 1 |
 | Chicxulub after 10 minutes, flat sea 1 km deep | Crest of 1185 m at 220 km | 1500 m at 220 km, [Range et al. 2022](https://doi.org/10.1029/2021AV000627) |
 | Energy of that wave | 1.17% of the impact | 0.19%, same source |
-| Peak pressure 1000 km from asteroids of 1, 3 and 10 km | 1.8, 4.7 and 17 kPa | 2.4, 11 and 90 kPa, [C05], which says that such large blasts are probably 2 to 5 times too strong |
+| Peak pressure 1000 km from asteroids of 1, 3 and 10 km | 1.8, 4.7 and 17 kPa | 1.0, 4.3 and 20 kPa, by the formula for the ground in [PHYSICS.md](PHYSICS.md#the-air-blast) |
 | Water in a 24-hour run | Kept to better than 1 part in 10^10 | exact |
 
 The worst single arrivals of 2011 are DART 52405 (16% early) and 52402 (13% early), whose catalogue times are later than those of their neighbours. In 2004, Cocos came 15% late and Chennai 15% early. Gauges sit in harbours and behind reefs that the grid cannot see.

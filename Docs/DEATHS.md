@@ -68,12 +68,14 @@ The model leaves no survivors close in, because its radiation is [known to be to
 
 | | Model | [R17] | |
 |---|---|---|---|
-| Berlin, 50 m | 1.87 million | 1.18 million | +58% |
-| Berlin, 200 m | 4.25 million | 3.51 million | +21% |
-| London, 50 m | 3.44 million | 2.82 million | +22% |
-| London, 200 m | 10.6 million | 8.76 million | +21% |
+| Berlin, 50 m | 0.21 million | 1.18 million | **a sixth** |
+| Berlin, 200 m | 4.03 million | 3.51 million | +15% |
+| London, 50 m | 0.32 million | 2.82 million | **a ninth** |
+| London, 200 m | 9.74 million | 8.76 million | +11% |
 
-They used an older map of people with cells 25 times larger. This shows that we put the paper's rules into practice properly. It does not show that the rules are right, because no asteroid has ever hit a city.
+They used an older map of people with cells 25 times larger, and an older formula for the blast. With that formula we got 21 to 58% more than they did, which shows that we put the paper's rules into practice properly.
+
+The blast formula that we use now is weaker for asteroids that burst in the air, which is why 50 m comes out so much lower. It is probably too weak, by about half in pressure ([EVIDENCE.md](EVIDENCE.md#bursts-in-the-air)). So for asteroids of 20 to 100 m the number of dead could be several times higher than we show. No asteroid has ever hit a city, so nobody can check.
 
 **Chelyabinsk, 2013.** Nobody was killed, and the model kills nobody.
 

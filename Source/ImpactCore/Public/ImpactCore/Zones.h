@@ -35,6 +35,9 @@ struct Zone
 // From the scaling laws. Worst first within each kind, leaving out those that reach nowhere or no further than
 // something worse.
 IMPACTCORE_API std::vector<Zone> zones(const Simulation &impact);
+// How far one of these goes in one direction, in radians from the way the asteroid travels. Blast is stronger in some than
+// in others, and its radius above is that of a circle with as much ground inside.
+IMPACTCORE_API double edge(const Simulation &impact, const Zone &zone, double bearing);
 // From the simulated rock and air. Shaking still comes from the scaling laws. Takes some milliseconds.
 IMPACTCORE_API std::vector<Zone> zones(const Simulation &impact, const Air &air, double craterM);
 

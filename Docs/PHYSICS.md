@@ -9,7 +9,8 @@ It is for education and exploration. Do not use it for emergency planning.
 ## Sources
 
 - **Main source:** Collins, Melosh & Marcus (2005), "Earth Impact Effects Program", *Meteoritics & Planetary Science* 40(6), 817-840. Equation numbers in the code refer to this paper.
-- **High airbursts:** Collins et al. (2016), as reproduced in Rumpf et al. (2017), [arXiv:1702.05798](https://arxiv.org/abs/1702.05798), Eq. 7.
+- **Air blast:** Glazachev et al. (2021), "Shock wave effects from impacts of cosmic objects with diameters from 20 m to 3 km", *Izvestiya, Physics of the Solid Earth* 57, 698-709, [doi:10.1134/S1069351321050050](https://doi.org/10.1134/S1069351321050050). Fits to their own simulations of the air.
+- **How often impacts happen:** Nesvorný et al. (2024), [arXiv:2404.18805](https://arxiv.org/abs/2404.18805), Table 5, for 100 m to 1 km, and Nesvorný et al. (2021), [arXiv:2107.03458](https://arxiv.org/abs/2107.03458), above that. Below, flashes seen by satellites: Brown et al. (2002, 2013).
 - **Window breakage:** Gi, Brown & Aftosmis (2018), [arXiv:1802.07299](https://arxiv.org/abs/1802.07299).
 - **Chelyabinsk pressure:** Brown et al. (2013), *Nature* 503, 238-241.
 - **Ground motion:** Worden et al. (2012), *Bulletin of the Seismological Society of America* 102(1), 204-221.
@@ -26,7 +27,7 @@ It is for education and exploration. Do not use it for emergency planning.
 | Fireball | Radius, duration and heat at a distance, hidden progressively by Earth's curvature |
 | Shaking | Seismic magnitude and its decay with distance |
 | Ejecta | Thickness, fragment size and ballistic arrival time |
-| Air blast | Fits to nuclear test data scaled by the cube root of energy |
+| Air blast | An oval that depends on the height, energy, size, density and angle, wider to the sides than along the path |
 
 For one place these become things you can picture:
 
@@ -39,14 +40,38 @@ Crater size, heat and magnitude carry a low, best and high value. The spread com
 ## Where this differs from the 2005 paper
 
 1. **Eq. 20 is misprinted.** The paper prints `(34 + (l/H)^2) e^(z/H)`. Doing the integral gives `3(4 + (l/H)^2) e^(z/H)`. The code evaluates the exact integral at any altitude, and a test compares it with step-by-step integration.
-2. **High airbursts use the authors' later correction.** The 2005 fit gives about 0.2 kPa below Chelyabinsk, which would break almost nothing.
-3. **Airburst pressure never fades more slowly than spherical spreading.** The published fit covers scaled burst heights up to 550 m. Beyond that it decays so slowly that Chelyabinsk would break windows about 340 km away. This cap is our own addition.
-4. **Blast arrival is integrated from the shock speed** (Eqs. 62-63) instead of assuming the speed of sound throughout.
+2. **The air blast comes from newer work.** The 2005 paper treats an asteroid as a nuclear bomb. For impacts that reached about four times too far, for Chelyabinsk it was three times too weak, and between 40 and 120 m the answer jumped up and down with tiny changes in size. The next section says what replaced it.
+3. **How often impacts happen** comes from counts of asteroids made since. The 2005 formula has those of 50 to 300 m hitting three to six times too often. An energy is turned into a size with 2,600 kg/m³ and 20 km/s.
+4. **Blast arrival is integrated from the shock speed** (Eqs. 62-63) instead of assuming the speed of sound throughout. It runs in a straight line from the height of the blast, or along the ground from a crater.
 5. **Small craters keep a near-rim ejecta blanket.** Below 200 Mt the paper stops ejecta at the edge of the fireball, which for Meteor Crater lies inside the crater. The code never stops it closer than two crater radii.
+
+## The air blast
+
+An asteroid does not go off at one point. It gives its energy to the air along a slanting path, so the blast on the ground is an oval, and for bursts at the right height the area of fallen trees is pinched in the middle like a butterfly. Glazachev et al. ran many simulations of the air and fitted a formula to them. We use it for every asteroid:
+
+- **Height** from which the blast seems to come: Eq. 1.
+- **Strength**, and how it fades with distance: Eq. 6.
+- **Shape**: Eqs. 9 to 11 for bursts in the air and 12 to 14 for impacts.
+
+`Simulation::overpressureAt` takes a direction from the path. Without one it gives the average, a circle that covers as much ground.
+
+**Two misprints.**
+
+- Eq. 1 is printed with an air density of 1,290 kg/m³. With 1.29 it gives the heights of the paper's own figures.
+- Eq. 9 is printed with a minus sign. That would make the ovals narrower to the sides, while the paper's own figures show them wider. With a plus we get ten points of the paper's Fig. 4 within 2.5%, which `Tests/CoreTests.cpp` checks.
+
+**What we added:**
+
+- The paper calls bursts below 5 to 7 km neither airbursts nor impacts. We go from one shape to the other in a straight line between 0 and 6 km.
+- The formulas do not give a circle for something falling straight down, as the authors say themselves. We ease them into one over the last 15 degrees.
+- The paper covers comets and stones of 20 m to 3 km coming in at 15 degrees or more. Outside that, the shape is kept as it was at the edge.
+- It has no iron. For anything that reaches the ground, what is left of its energy makes a blast of its own there. At each place the stronger of the two counts.
+
+**This is a formula, not a simulation.** It knows from other people's simulations that the blast is an oval. It does not work the shape out from the path.
 
 ## Validation
 
-`Tests/CoreTests.cpp` checks every row of Table 6 in the 2005 paper that the model covers, along with the paper's worked airburst.
+`Tests/CoreTests.cpp` checks the rows of Table 6 in the 2005 paper that the model still takes from it. [EVIDENCE.md](EVIDENCE.md) compares the model with real events and other studies.
 
 | Event | Model | Reference |
 |---|---|---|
@@ -54,17 +79,15 @@ Crater size, heat and magnitude carry a low, best and high value. The spread com
 | Ries | 23.8 km wide | 23.7 km (Table 6) |
 | Chicxulub | 186 km wide | 186 km (Table 6) |
 | Chelyabinsk burst height | 30.8 km | about 30 km observed |
-| Chelyabinsk pressure | 1.9 kPa directly below, 1.1 kPa at 40 km | 3.2 ± 0.6 kPa inferred in the city |
+| Chelyabinsk pressure | 2.8 kPa directly below, 1.6 kPa in the city, 40 km to the side | 3.2 ± 0.6 kPa inferred in the city |
 
-Known mismatches with the paper's own table:
-
-- **Chicxulub overpressure at 200 km:** the table says 77 bar. Eqs. 54 and 57 as printed give 131 bar, although they match the other two impacts. The paper says this regime is overestimated by 2 to 5 times anyway.
-- **Ejecta thickness:** Eq. 47 as printed gives about 15% less than the table.
+Known mismatch with the paper's own table: for the thickness of ejecta, Eq. 47 as printed gives about 15% less.
 
 ## Not modelled
 
 - Heat and ground shaking from airbursts
 - Ablation, so bodies under about 10 m are unreliable
+- The blast of the flight itself, except through the formula above
 - Separate craters from separate fragments
 - Rock strength, so craters under a few hundred metres are unreliable
 - Climate effects, injuries, terrain and weather. [DEATHS.md](DEATHS.md) covers how many people are killed
@@ -76,7 +99,7 @@ Sizes above about 50 km are far beyond the data these formulas came from. The pr
 
 ## Rings on the map
 
-Every ring is the distance at which the numbers above fall below a published limit. `Zones.cpp` finds it by searching inwards from the far side of the world, so it agrees with the tables and exports by construction.
+Every ring is the distance at which the numbers above fall below a published limit. Blast rings are ovals, and their two numbers are the shortest and the longest reach. `Zones.cpp` finds it by searching inwards from the far side of the world, so it agrees with the tables and exports by construction.
 
 | Rings | Limits | Source |
 |---|---|---|

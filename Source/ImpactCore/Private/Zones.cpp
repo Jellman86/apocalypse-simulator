@@ -52,7 +52,7 @@ constexpr Level kDebrisM[] = {
 // [GD] Table 12.108. What the nuclear radiation of the first minute does, without medical care.
 constexpr Level kDoseGy[] = {
     {5, "Radiation kills most people within weeks", "5 Gy", true},
-    {1, "Radiation makes people ill", "1 Gy", false},
+    {1, "Radiation makes some people ill", "1 Gy", false},
 };
 
 // Two rings on top of each other cannot be told apart, so only the worse one is kept.
@@ -134,6 +134,13 @@ std::vector<Zone> zones(const Simulation &impact)
         add(out, ZoneKind::Debris, l, r, impact.effectsAt(r).ejectaArrivalSeconds);
     }
     return out;
+}
+
+double edge(const Simulation &impact, const Zone &zone, double bearing)
+{
+    if (zone.kind != ZoneKind::Blast || zone.radiusM > 0.999 * kFarSideM)
+        return zone.radiusM;
+    return impact.radiusOfOverpressure(impact.overpressureAt(zone.radiusM), bearing);
 }
 
 std::vector<Zone> zones(const Simulation &impact, const Air &air, double craterM)

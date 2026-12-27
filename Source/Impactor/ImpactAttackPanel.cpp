@@ -300,7 +300,7 @@ TSharedRef<SWidget> SImpactPanel::AttackPage()
 	AddTo(Box, Row(TEXT("Fireball"), Each([](const NuclearSummary& M) { return Metres(2 * M.fireballRadiusM) + TEXT(" wide, glows for ") + Seconds(M.fadedSeconds); })));
 	AddTo(Box, Row(TEXT("Crater"), Each([](const NuclearSummary& M) { return M.craterRadiusM.best > 0 ? Metres(2 * M.craterRadiusM.best) + TEXT(" wide, ") + Metres(M.craterDepthM.best) + TEXT(" deep") : FString(TEXT("none")); })));
 	AddTo(Box, Row(TEXT("Cloud"), Each([](const NuclearSummary& M) { return TEXT("rises ") + Metres(M.cloudTopM) + TEXT(" and spreads ") + Metres(2 * M.cloudRadiusM) + TEXT(" wide in ") + Seconds(M.cloudStableSeconds); })));
-	AddTo(Box, Row(TEXT("Fallout"), Each([](const NuclearSummary& M) { return FString(M.makesFallout ? TEXT("heavy, downwind") : TEXT("little, because the fireball stays clear of the ground")); })));
+	AddTo(Box, Row(TEXT("Fallout"), Each([](const NuclearSummary& M) { return FString(!M.makesFallout ? TEXT("little, because the fireball stays clear of the ground") : M.nearFalloutLimit ? TEXT("some, perhaps heavy, downwind") : TEXT("heavy, downwind")); })));
 
 	const auto Counted = [this, A](TFunction<FString(const Toll&)> Which) {
 		return [this, A, Which] {
@@ -395,7 +395,7 @@ void SImpactPanel::TellAttack(TFunctionRef<void(double Seconds, const TCHAR* Tit
 	if (H.blastFrom >= 0)
 		Add(H.blastSeconds, TEXT("Air blast"), FString::Printf(TEXT("%s above normal, %s of wind\n%s%s"), *Pressure(H.blast.overpressurePa), *Wind(H.blast.windMps), UTF8_TO_TCHAR(H.blast.damage), *From(H.blastFrom, H.blastDistanceM)));
 	if (const double Day = H.falloutGy(0, H.falloutSeconds + 86400); !H.fallout.empty() && Day > 0.001)
-		Add(H.falloutSeconds, TEXT("Fallout arrives"), FString::Printf(TEXT("%s if you stay outdoors for the first day, %s in a basement\nOutdoors: %s"), *Dose(Day), *Dose(H.falloutGy(0, H.falloutSeconds + 86400, 10)), UTF8_TO_TCHAR(radiationEffect(Day))));
+		Add(H.falloutSeconds, TEXT("Fallout arrives"), FString::Printf(TEXT("%s if you stay outdoors for the next 24 hours, %s in a basement\nOutdoors: %s"), *Dose(Day), *Dose(H.falloutGy(0, H.falloutSeconds + 86400, 10)), UTF8_TO_TCHAR(radiationEffect(Day))));
 }
 
 // How the dose from fallout adds up. [GD] Table 9.120 gives the basement of a wooden house a protection factor of 10 to 20.

@@ -73,6 +73,8 @@ def vector(mat, name):
 # the moving fronts. All distances arrive in metres from the simulation.
 #   Fronts = blast front, seismic front, observer distance, transient crater diameter
 #   Zones  = wood buildings collapse, windows break, foliage burnt, clouds shown (0 or 1)
+#   Oval   = strength of the blast to the side, behind and ahead of the asteroid's path, and the height it comes from.
+#            Nothing at all for a round one. The asteroid travels towards +X.
 #   Look   = borders shown (0 or 1), debris front
 #   Melt   = glow colour of the crater floor, melt radius
 #   East, North, Up = Earth's axes seen from the impact site, for looking up the map
@@ -195,8 +197,16 @@ if(D>0.) {
 }
 // Dry foliage burnt by the fireball, then blast damage tints.
 c*=lerp(1.,.42,(1.-smoothstep(Zones.z*.97,Zones.z*1.01,r))*step(1.,Zones.z));
-float inWood=(1.-smoothstep(Zones.x*.97,Zones.x*1.01,r))*step(1.,Zones.x);
-float inGlass=(1.-smoothstep(Zones.y*.97,Zones.y*1.01,r))*step(1.,Zones.y);
+// Where the blast is oval: the distance at which it would be as strong if it were round. BlastSource in Simulation.cpp.
+float rim=r;
+if(Oval.x>0.) {
+ float2 way=p.xy/max(length(p.xy),1.);
+ float along=way.x>0.?Oval.z:Oval.y;
+ float share=Oval.x*along/length(float2(Oval.x*way.x,along*way.y));
+ rim=sqrt(max(0.,(r*r+Oval.w*Oval.w)*pow(share,-1.28205)-Oval.w*Oval.w));
+}
+float inWood=(1.-smoothstep(Zones.x*.97,Zones.x*1.01,rim))*step(1.,Zones.x)*step(r,Fronts.x);
+float inGlass=(1.-smoothstep(Zones.y*.97,Zones.y*1.01,rim))*step(1.,Zones.y)*step(r,Fronts.x);
 c=lerp(c,c*float3(1.5,.72,.55),inWood*.55);
 c=lerp(c,c*float3(1.25,1.1,.72),inGlass*(1.-inWood)*.45);
 
@@ -232,7 +242,7 @@ def import_texture(file, **properties):
 
 
 def map_inputs(mat):
-    result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Look", "Melt", "Sharp", "Tide")}
+    result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Oval", "Look", "Melt", "Sharp", "Tide")}
     result |= {name: (vector(mat, name), "RGB") for name in ("East", "North", "Up", "SharpAt", "SharpEast", "SharpNorth")}
     for name, texture in {"Earth": earth, "Borders": borders, "Near0": earth, "Near1": earth, "Near2": earth, "Waves": borders}.items():
         result[name] = (node(mat, "TextureObjectParameter", parameter_name=name, texture=texture, sampler_type=KINDS[texture]), "")

@@ -376,7 +376,7 @@ void FImpactControls::CheckRing(const FString& Name, const char* Ring, double To
 			{
 				if (FCStringAnsi::Strcmp(Zone.name, Ring))
 					continue;
-				const double Lat = FMath::DegreesToRadians(Scene().LatitudeDeg), Turn = FMath::DegreesToRadians(TowardsDegrees), Far = Zone.radiusM / impact::kEarthRadiusM;
+				const double Lat = FMath::DegreesToRadians(Scene().LatitudeDeg), Turn = FMath::DegreesToRadians(TowardsDegrees), Far = Scene().EdgeOf(Zone, FMath::DegreesToRadians(TowardsDegrees - Scene().HeadingDeg)) / impact::kEarthRadiusM;
 				const double Lat2 = FMath::Asin(FMath::Sin(Lat) * FMath::Cos(Far) + FMath::Cos(Lat) * FMath::Sin(Far) * FMath::Cos(Turn));
 				const double East = FMath::Atan2(FMath::Sin(Turn) * FMath::Sin(Far) * FMath::Cos(Lat), FMath::Cos(Far) - FMath::Sin(Lat) * FMath::Sin(Lat2));
 				const FVector2D At = PlaceOnScreen(FMath::RadiansToDegrees(Lat2), Scene().LongitudeDeg + FMath::RadiansToDegrees(East));
@@ -504,7 +504,7 @@ void FImpactControls::PlanPresetsAndPlayback()
 		Check(FString::Printf(TEXT("Preset button \"%s\""), *Name), [this, &Preset] {
 			return Same(TEXT("Diameter"), Now().diameterM, Preset.scenario.diameterM) + Same(TEXT("Speed"), Now().speedMps, Preset.scenario.speedMps) +
 				Same(TEXT("Latitude"), Scene().LatitudeDeg, Preset.latitudeDeg) + Same(TEXT("Longitude"), Scene().LongitudeDeg, Preset.longitudeDeg) +
-				Same(TEXT("Heading"), Scene().HeadingDeg, 90) + True(TEXT("Playing"), Scene().bPlaying) + True(TEXT("Before impact"), Scene().GetTime() < 0) +
+				Same(TEXT("Heading"), Scene().HeadingDeg, Preset.headingDeg) + True(TEXT("Playing"), Scene().bPlaying) + True(TEXT("Before impact"), Scene().GetTime() < 0) +
 				Same(TEXT("OnEditFinished count"), Finishes, 1);
 		});
 	}
@@ -955,7 +955,7 @@ void FImpactControls::PlanMap()
 		for (const impact::Zone& Zone : Scene().Zones())
 			for (int32 Side = 0; Side < 2 && Scene().IsRingOn(Zone); ++Side)
 			{
-				const double Turn = FMath::RadiansToDegrees(Zone.radiusM / impact::kEarthRadiusM) * (Side ? 1 : -1);
+				const double Turn = FMath::RadiansToDegrees(Scene().EdgeOf(Zone, FMath::DegreesToRadians((Side ? 0.0 : 180.0) - Scene().HeadingDeg)) / impact::kEarthRadiusM) * (Side ? 1 : -1);
 				int32 Width = 0, Height = 0;
 				Player().GetViewportSize(Width, Height);
 				const FVector2D At = PlaceOnScreen(Scene().LatitudeDeg + Turn, Scene().LongitudeDeg);
@@ -1143,7 +1143,7 @@ void FImpactControls::PlanNuclear()
 	Shot(TEXT("nuclear_11_really_happened"));
 	Do([this] { Scene().LoadPreset(impact::presets()[0]); }); // for the sections after this one
 	Click(TEXT("Impact"));
-	Check(TEXT("Also for an asteroid"), [this] { return True(TEXT("Chelyabinsk"), Text(TEXT("In the city, 40 km away")).IsValid() && !Text(TEXT("Wooden homes ruined")).IsValid()); });
+	Check(TEXT("Also for an asteroid"), [this] { return True(TEXT("Chelyabinsk"), Text(TEXT("In the city, 40 km to the side")).IsValid() && !Text(TEXT("Wooden homes ruined")).IsValid()); });
 	Until(20, [this] { return Scene().KilledInAll().IsSet(); });
 	Wait(0.5);
 	Shot(TEXT("chelyabinsk_really_happened"));
@@ -1266,7 +1266,7 @@ void FImpactControls::PlanSea()
 void FImpactControls::PlanExport()
 {
 	Click(TEXT("Tunguska 1908"));
-	Do([this] { Scene().HeadingDeg = 283; });
+	Do([this] { Scene().HeadingDeg = 77; });
 	Do([this] { OldExports = ExportFolders(); });
 	Click(TEXT("Export data"));
 	Shot(TEXT("export"));
@@ -1283,7 +1283,7 @@ void FImpactControls::PlanExport()
 				FFileHelper::LoadFileToString(Summary, *(Folder / Name));
 			IFileManager::Get().Delete(*(Folder / Name));
 		}
-		Problem += True(TEXT("The summary is this scenario"), Summary.Contains(TEXT("airburst")) && Summary.Contains(TEXT("15000")) && Summary.Contains(TEXT("\"heading_deg\": 283")));
+		Problem += True(TEXT("The summary is this scenario"), Summary.Contains(TEXT("airburst")) && Summary.Contains(TEXT("20000")) && Summary.Contains(TEXT("\"heading_deg\": 77")));
 		// Only removed when empty, so nothing else can go with it.
 		IFileManager::Get().DeleteDirectory(*Folder, false, false);
 		if (OldExports.IsEmpty())

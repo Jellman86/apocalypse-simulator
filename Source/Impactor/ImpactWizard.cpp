@@ -239,7 +239,7 @@ TSharedRef<SWidget> SImpactPanel::Wizard()
 		+ SVerticalBox::Slot().AutoHeight()[ Row(TEXT("Energy"), [this] { return Energy(Scene->Sim().summary().entryEnergyMt) + TEXT(" of TNT"); }) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Row(TEXT("Happens"), [this] {
 			const double Every = Scene->Sim().summary().recurrenceYears;
-			return Every > 4.5e9 ? FString(TEXT("less than once in Earth's lifetime")) : TEXT("about every ") + Years(Every);
+			return Every > 4.5e9 ? FString(TEXT("less than once in Earth's lifetime")) : TEXT("one this big or bigger about every ") + Years(Every) + TEXT(", somewhere on Earth");
 		}) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Row(TEXT("Leaves"), [this] {
 			const Summary& Out = Scene->Sim().summary();

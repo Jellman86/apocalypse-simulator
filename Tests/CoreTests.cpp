@@ -40,7 +40,8 @@ static const Scenario &preset(const std::string &id)
     std::exit(2);
 }
 
-// Collins et al. (2005) Table 6: effects 200 km from three impacts at 20 km/s and 45 degrees.
+// Collins et al. (2005) Table 6: effects 200 km from three impacts at 20 km/s and 45 degrees. All but the air blast and
+// how often it happens, which come from newer work.
 static void table6()
 {
     const double r = 200e3;
@@ -53,8 +54,6 @@ static void table6()
         truth("iron: simple crater", !s.summary().complexCrater);
         truth("iron: no fireball", s.summary().fireballRadiusM == 0);
         near("iron: magnitude", s.summary().seismicMagnitude.best, 4.9, 0.02);
-        near("iron: overpressure", e.overpressurePa, 0.004e5, 0.15);
-        near("iron: wind", e.windMps, 0.96, 0.10);
         // The table divides distance by the speed of sound. This model lets the early shock outrun sound.
         truth("iron: blast slightly ahead of sound", e.blastArrivalSeconds < 606 && e.blastArrivalSeconds > 606 * 0.97);
         near("iron: seismic arrival", e.seismicArrivalSeconds, 40, 0.001);
@@ -65,7 +64,6 @@ static void table6()
         const Simulation s({1750, 2700, 20000, 45, 2750, 0, 0});
         const Effects e = s.effectsAt(r);
         near("Ries: energy", s.summary().surfaceEnergyJ, 1.5e21, 0.02);
-        near("Ries: recurrence", s.summary().recurrenceYears, 2.1e6, 0.15);
         near("Ries: crater", s.summary().craterDiameterM.best, 23700, 0.02);
         truth("Ries: complex crater", s.summary().complexCrater);
         near("Ries: fireball", s.summary().fireballRadiusM, 23000, 0.02);
@@ -77,8 +75,6 @@ static void table6()
         // Eq. 47 as printed gives about 15% less than the paper's own table.
         near("Ries: ejecta", e.ejectaThicknessM, 0.09, 0.20);
         near("Ries: fragments", e.ejectaFragmentM, 0.024, 0.05);
-        near("Ries: overpressure", e.overpressurePa, 0.80e5, 0.02);
-        near("Ries: wind", e.windMps, 145, 0.02);
     }
     {
         const Simulation s({18000, 2700, 20000, 45, 2750, 0, 0});
@@ -88,25 +84,78 @@ static void table6()
         near("Chicxulub: fireball", s.summary().fireballRadiusM, 236000, 0.01);
         near("Chicxulub: magnitude", s.summary().seismicMagnitude.best, 10.4, 0.01);
         near("Chicxulub: ejecta", e.ejectaThicknessM, 137, 0.20);
-        // Table 6 lists 77 bar, but Eqs. 54 and 57 as printed give 131 bar (they do match the other two
-        // impacts). The paper calls this regime overestimated by 2-5x, so test the published equation.
-        near("Chicxulub: overpressure", e.overpressurePa, 131e5, 0.01);
     }
 }
 
-// The paper's worked airburst: 75 m stony body, breakup near 66 km, burst near 5 km, 90% of trees
-// down to about 15 km. It does not state the speed; 17 km/s is the program's usual default.
+// Glazachev et al. (2021), Fig. 4: how far from the centre the lines of equal pressure of their formula run, read off
+// the two maps to about 1 km.
+static void blastLaw()
+{
+    const double side = std::acos(-1.0) / 2, back = 2 * side, front = 0;
+    const struct
+    {
+        const char *name;
+        Scenario rock;
+        double atm, bearing, km;
+    } lines[] = {{"30 m stone, 0.01 atm to the side", {30, 3320, 20000, 45, 2500, 0, 0}, 0.01, side, 77},
+                 {"30 m stone, 0.01 atm behind", {30, 3320, 20000, 45, 2500, 0, 0}, 0.01, back, 61},
+                 {"30 m stone, 0.01 atm ahead", {30, 3320, 20000, 45, 2500, 0, 0}, 0.01, front, 61},
+                 {"30 m stone, 0.02 atm to the side", {30, 3320, 20000, 45, 2500, 0, 0}, 0.02, side, 49},
+                 {"30 m stone, 0.05 atm to the side", {30, 3320, 20000, 45, 2500, 0, 0}, 0.05, side, 24},
+                 {"1 km comet, 1 atm to the side", {1000, 1000, 50000, 45, 2500, 0, 0}, 1, side, 95},
+                 {"1 km comet, 1 atm ahead", {1000, 1000, 50000, 45, 2500, 0, 0}, 1, front, 73},
+                 {"1 km comet, 2 atm to the side", {1000, 1000, 50000, 45, 2500, 0, 0}, 2, side, 61},
+                 {"1 km comet, 2 atm behind", {1000, 1000, 50000, 45, 2500, 0, 0}, 2, back, 84},
+                 {"1 km comet, 2 atm ahead", {1000, 1000, 50000, 45, 2500, 0, 0}, 2, front, 46}};
+    for (const auto &l : lines)
+        near(l.name, Simulation(l.rock).radiusOfOverpressure(l.atm * 101325, l.bearing) / 1000, l.km, 0.025);
+
+    for (const double d : {5.0, 19.8, 60.0, 90.0, 300.0, 20000.0})
+        for (const double angle : {10.0, 45.0, 80.0, 90.0})
+        {
+            const Simulation s({d, 3000, 19000, angle, 2500, 0, 0});
+            // The circle has as much inside as the oval, both ways of asking agree, and left is like right.
+            const double most = s.blast().pressure(0);
+            for (const double pressure : {0.02 * most, 0.3 * most})
+            {
+                const double round = s.blast().reach(pressure);
+                double area = 0;
+                bool agree = true;
+                for (int i = 0; i < 720; ++i)
+                {
+                    const double bearing = 2 * back * (i + 0.5) / 720, share = s.blast().share(bearing), r = s.blast().reach(pressure, share);
+                    area += r * r / 720;
+                    agree = agree && std::abs(s.blast().share(-bearing) - share) < 1e-9 * share &&
+                            (r <= 0 || r > 2e7 || std::abs(s.blast().pressure(r, share) - pressure) < 1e-6 * pressure);
+                }
+                truth("blast: reach turns pressure round, and left is like right", agree);
+                if (round < 5e6)
+                    near("blast: same area", area, round * round, round > 3 * s.blast().heightM ? 0.001 : 0.35);
+            }
+            if (angle == 90)
+                near("blast: round if it falls straight down", s.blast().side, s.blast().front, 1e-9);
+        }
+
+    // No jumps: a little more of an asteroid never makes for much more or less blast. And more of it reaches further.
+    double last = 0;
+    bool smooth = true;
+    for (double d = 10; d < 400; d *= 1.01)
+    {
+        const double r = Simulation({d, 3000, 17000, 45, 2500, 0, 0}).radiusOfOverpressure(kWindowBreakPa);
+        smooth = smooth && (last == 0 || (r > last && r < 1.04 * last));
+        last = r;
+    }
+    truth("blast: grows smoothly with size", smooth);
+}
+
+// The paper's worked airburst: 75 m stony body, breakup near 66 km, burst near 5 km. It does not state the speed;
+// 17 km/s is the program's usual default.
 static void paperAirburst()
 {
     const Simulation s({75, 2000, 17000, 45, 2500, 0, 0});
     truth("airburst: outcome", s.summary().outcome == Outcome::Airburst);
     near("airburst: breakup", s.summary().breakupAltitudeM, 66000, 0.02);
     near("airburst: burst", s.summary().burstAltitudeM, 5000, 0.10);
-    double radius = 0;
-    for (double r = 0; r < 60e3; r += 100)
-        if (s.effectsAt(r).windMps >= 62)
-            radius = r;
-    near("airburst: tree fall radius", radius, 15000, 0.25);
     truth("airburst: no crater", s.summary().craterDiameterM.high == 0 && s.groundHeight(0, 1e4) == 0);
     truth("airburst: no seismic claim", !s.summary().hasSeismic);
 }
@@ -160,10 +209,11 @@ static void observedEvents()
     truth("Chelyabinsk: bursts at 20-40 km",
           chelyabinsk.summary().burstAltitudeM > 20e3 && chelyabinsk.summary().burstAltitudeM < 40e3);
 
-    // Brown et al. (2013) inferred 3.2 +/- 0.6 kPa from broken windows. Ask only for a factor of two.
-    const double chelyabinskPa = chelyabinsk.overpressureAt(0);
+    // Brown et al. (2013) inferred 3.2 +/- 0.6 kPa from broken windows in the city, 40 km to the side of the path. Ask
+    // only for a factor of two.
+    const double side = std::acos(-1.0) / 2, chelyabinskPa = chelyabinsk.overpressureAt(40e3, side);
     truth("Chelyabinsk: overpressure within 2x of measured", chelyabinskPa > 1600 && chelyabinskPa < 6400);
-    const double windows = chelyabinsk.radiusOfOverpressure(kWindowBreakPa);
+    const double windows = chelyabinsk.radiusOfOverpressure(kWindowBreakPa, side);
     truth("Chelyabinsk: breaks windows tens of km away, not hundreds", windows > 40e3 && windows < 150e3);
 
     const Simulation tunguska(preset("tunguska"));
@@ -216,9 +266,7 @@ static void sweep()
                             good = good && sane(e.overpressurePa) && sane(e.windMps) && sane(e.thermalExposureJm2.best) &&
                                    sane(e.ejectaThicknessM) && sane(e.ejectaArrivalSeconds) && sane(e.ejectaFragmentM) &&
                                    e.blastArrivalSeconds >= lastTime && std::isfinite(s.groundHeight(r, 1e6));
-                            // Overpressure may step up at the Mach stem of an airburst, never for a ground impact.
-                            if (m.outcome == Outcome::Crater)
-                                good = good && e.overpressurePa <= lastPressure;
+                            good = good && e.overpressurePa <= lastPressure;
                             lastTime = e.blastArrivalSeconds;
                             lastPressure = e.overpressurePa;
                         }
@@ -414,23 +462,23 @@ void damage()
     Scenario giant = presets()[4].scenario;
     const Simulation s(giant);
     double lastG = 1e9, lastSpeed = 1e9;
-    bool falling = true, words = true;
-    const char *numerals[] = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"};
+    bool falling = true;
+    const auto says = [&](double d, const char *part) { return std::string(s.effectsAt(d).shaking).find(part) != std::string::npos; };
     for (const double d : logDistances(200e3, 2e7, 60))
     {
         const Effects e = s.effectsAt(d);
         falling = falling && e.groundAccelerationMps2 <= lastG && e.groundSpeedMps <= lastSpeed && e.groundAccelerationMps2 > 0;
         lastG = e.groundAccelerationMps2, lastSpeed = e.groundSpeedMps;
-        // "VII-VIII: ..." must bracket the number, give or take the half step where two rows meet.
-        const std::string text = e.shaking, range = text.substr(0, text.find(':'));
-        const std::string from = range.substr(0, range.find('-')), to = range.substr(range.find('-') + 1);
-        int low = 0, high = 0;
-        for (int i = 1; i <= 12; ++i)
-            low = from == numerals[i] ? i : low, high = to == numerals[i] ? i : high;
-        words = words && low > 0 && e.shakingIntensity >= low - 1 && e.shakingIntensity <= high + 1;
     }
     truth("shaking: weaker further away", falling);
-    truth("shaking: the number fits the description", words);
+    // The words on the rings of the map, and beside the number for a place on them, must say the same.
+    for (const Zone &z : zones(s))
+        if (z.kind == ZoneKind::Shaking && std::string(z.limit) == "intensity 8 of 12")
+            truth("shaking: words at intensity 8", says(z.radiusM, "Ordinary buildings partly collapse"));
+        else if (z.kind == ZoneKind::Shaking && std::string(z.limit) == "intensity 6 of 12")
+            truth("shaking: words at intensity 6", says(z.radiusM, "Everybody feels it, slight damage"));
+        else if (z.kind == ZoneKind::Shaking)
+            truth("shaking: words at intensity 4", says(z.radiusM, "Felt indoors"));
     // Worden et al. (2012): intensity 6 goes with 0.12 g and 10 cm/s, to the two figures they print.
     const Effects *six = nullptr;
     std::vector<Effects> all;
@@ -492,6 +540,7 @@ int main()
     rings();
     damage();
     paperAirburst();
+    blastLaw();
     entryMatchesIntegration();
     breakupBalance();
     observedEvents();

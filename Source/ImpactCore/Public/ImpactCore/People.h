@@ -33,6 +33,10 @@ class IMPACTCORE_API People
     // The same for many radii in any order, in one go.
     std::vector<double> within(double latitudeDeg, double longitudeDeg, const std::vector<double> &radiiM) const;
 
+    // The same by the way they lie, in sectors as wide as each other. The middle of the first is due north and the rest
+    // follow clockwise. All radii of the first sector, then all of the second and so on.
+    std::vector<double> within(double latitudeDeg, double longitudeDeg, const std::vector<double> &radiiM, int sectors) const;
+
     // Every cell with people closer than the radius: its middle, how far that is, and how many live there. A cell on
     // the edge counts only the part inside, so its middle can lie just outside.
     using Visitor = std::function<void(double latitudeDeg, double longitudeDeg, double distanceM, double people)>;
@@ -59,6 +63,7 @@ class IMPACTCORE_API People
     void survey();
     template <class Enter> void search(const Target &target, double radiusM, const Enter &enter) const;
     double inside(const Target &target, const Node &cell, double radiusM) const;
+    void share(const Target &target, const Node &node, std::vector<double> &sectors) const;
 
     double m_west = 0, m_north = 0, m_cellDeg = 0, m_total = 0;
     int m_columns = 0;                 // of tiles
