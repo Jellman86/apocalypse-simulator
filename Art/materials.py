@@ -73,9 +73,12 @@ def vector(mat, name):
 # the moving fronts. All distances arrive in metres from the simulation.
 #   Fronts = blast front, seismic front, observer distance, transient crater diameter
 #   Zones  = wood buildings collapse, windows break, foliage burnt, clouds shown (0 or 1)
-#   Look   = seafloor (0 or 1), debris front
+#   Look   = borders shown (0 or 1), debris front
 #   Melt   = glow colour of the crater floor, melt radius
 #   East, North, Up = Earth's axes seen from the impact site, for looking up the map
+#   Near0 to Near2 = satellite pictures 24, 192 and 1536 km wide around one place, from UImpactImagery
+#   Sharp  = how much of each picture to show
+#   SharpAt, SharpEast, SharpNorth = that place in metres, and the pictures' axes, as seen in the scene
 NOISE = """
 struct Noise {
  float hash(float3 p) {
@@ -116,12 +119,34 @@ grain=weight>0. ? grain/weight : .5;
 float3 d=normalize(out3);
 float3 e=normalize(d.x*East-d.y*North+d.z*Up);
 float2 uv=float2(atan2(e.y,e.x)/6.2831853+.5,.5-asin(clamp(e.z,-1.,1.))/3.14159265);
-float3 map=Texture2DSampleLevel(Earth,EarthSampler,uv,max(0.,log2(pixel/9784.))).rgb;
+float3 map=Texture2DSampleLevel(Earth,EarthSampler,uv,max(0.,log2(pixel/4892.))).rgb;
+float finest=4892.;
 
-float3 near=lerp(float3(.075,.082,.040),float3(.21,.165,.105),smoothstep(.32,.68,grain));
-near=lerp(near,lerp(float3(.035,.055,.070),float3(.075,.085,.090),grain),Look.x);
+// Satellite pictures around the place that matters, each laid over the wider one before.
+float3 apart=float3(d.xy*R,(d.z-1.)*R)-SharpAt;
+float2 at=float2(dot(apart,SharpEast),-dot(apart,SharpNorth))/24000.;
+float4 s=Texture2DSampleLevel(Near2,Near2Sampler,at/64.+.5,log2(pixel/750.));
+float seen=s.a*Sharp.b*(1.-smoothstep(.40,.49,max(abs(at.x),abs(at.y))/64.));
+// They are brighter than the map in places, so give them its colours averaged over 48 km.
+float3 match=clamp((Texture2DSampleLevel(Earth,EarthSampler,uv,3.3).rgb+.01)/(Texture2DSampleLevel(Near2,Near2Sampler,at/64.+.5,6.).rgb+.01),.35,1.6);
+match=lerp(1.,match,seen);
+map=lerp(map,s.rgb*match,seen), finest=lerp(finest,750.,seen);
+s=Texture2DSampleLevel(Near1,Near1Sampler,at/8.+.5,log2(pixel/94.));
+seen=s.a*Sharp.g*(1.-smoothstep(.40,.49,max(abs(at.x),abs(at.y))/8.));
+map=lerp(map,s.rgb*match,seen), finest=lerp(finest,94.,seen);
+s=Texture2DSampleLevel(Near0,Near0Sampler,at+.5,log2(pixel/11.7));
+seen=s.a*Sharp.r*(1.-smoothstep(.40,.49,max(abs(at.x),abs(at.y))));
+map=lerp(map,s.rgb*match,seen), finest=lerp(finest,11.7,seen);
+
+// Below the detail of the pictures, noise stands in for texture.
 float far=smoothstep(150.,2500.,pixel);
-float3 c=lerp(near,map*1.15+.004,far);
+float3 c=(map*1.15+.004)*lerp(.62+.76*grain,1.,smoothstep(.05*finest,.6*finest,pixel));
+
+// Borders and coasts, from how far away the nearest one is.
+float2 border=Texture2DSampleLevel(Borders,BordersSampler,uv,max(0.,log2(pixel/4892.))).rg*40000.;
+border=(1.-smoothstep(max(pixel*.6,250.),max(pixel*1.7,900.),border))*Look.x;
+c=lerp(c,float3(.62,.72,.80),border.g*.30);
+c=lerp(c,float3(.95,.80,.45),border.r*.65);
 
 // Illustrative weather, swept away by the passing blast.
 float3 q=e*7.;
@@ -158,32 +183,42 @@ return Part<.5 ? float4(c,1.) : float4(lines+glow*Melt.rgb*2.2*(.55+.9*grain),1.
 """
 
 
-def import_texture(name):
+def import_texture(file, **properties):
+    name = os.path.splitext(file)[0]
     task = u.AssetImportTask()
     for key, value in {
-        "filename": os.path.join(os.path.dirname(os.path.abspath(__file__)), "Source", name + ".jpg"),
+        "filename": os.path.join(os.path.dirname(os.path.abspath(__file__)), "Source", file),
         "destination_path": "/Game/Materials",
         "destination_name": "T_" + name,
         "automated": True,
         "replace_existing": True,
         "save": True,
+        "factory": u.TextureFactory(),  # the newer importer keeps the full path of the file in the asset
     }.items():
         task.set_editor_property(key, value)
     u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     texture = assets.load_asset("/Game/Materials/T_" + name)
     assert texture, name
+    for key, value in properties.items():
+        texture.set_editor_property(key, value)
+    assert assets.save_loaded_asset(texture, False)
     return texture
 
 
-earth = import_texture("Earth")
+def map_inputs(mat):
+    result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Look", "Melt", "Sharp")}
+    result |= {name: (vector(mat, name), "RGB") for name in ("East", "North", "Up", "SharpAt", "SharpEast", "SharpNorth")}
+    for name, texture in {"Earth": earth, "Borders": borders, "Near0": earth, "Near1": earth, "Near2": earth}.items():
+        result[name] = (node(mat, "TextureObjectParameter", parameter_name=name, texture=texture, sampler_type=KINDS[texture]), "")
+    return result
+
+
+earth = import_texture("Earth.jpg")
+borders = import_texture("Borders.png", srgb=False, compression_settings=u.TextureCompressionSettings.TC_MASKS)
+KINDS = {earth: u.MaterialSamplerType.SAMPLERTYPE_COLOR, borders: u.MaterialSamplerType.SAMPLERTYPE_MASKS}
 ground = material("M_Ground")
 where = node(ground, "WorldPosition")
-params = {name: (vector(ground, name), "RGBA") for name in ("Fronts", "Zones", "Look", "Melt")}
-params |= {name: (vector(ground, name), "RGB") for name in ("East", "North", "Up")}
-params["Earth"] = (
-    node(ground, "TextureObjectParameter", parameter_name="Earth", texture=earth),
-    "",
-)
+params = map_inputs(ground)
 for part, prop in ((0, "BASE_COLOR"), (1, "EMISSIVE_COLOR")):
     shade = custom(
         ground,
@@ -236,12 +271,12 @@ float3 stone=lerp(float3(.055,.047,.042),float3(.23,.20,.17),rough);
 c=lerp(c,stone,smoothstep(.75,1.3,Rock.x));
 // The splash stretches the surface at a steady rate, so its parts are of every age since the impact.
 float inside=Hot.r*2550.;
-float seen=lerp(h.melt(inside,View.y*h.younger(rough)),inside,View.x);
+float skin=lerp(h.melt(inside,View.y*h.younger(rough)),inside,View.x);
 float3 lines=c*.3*View.x; // light for the cut face
 // Pressure from 1 to 300 GPa on a logarithmic scale.
 float shock=saturate(log2(max(Rock.y,1.))/8.2)*View.x;
 lines+=lerp(float3(.05,.25,.9),float3(.75,.95,1.),shock)*shock*1.6;
-lines+=h.glow(seen)*(1.-.8*shock);""",
+lines+=h.glow(skin)*(1.-.8*shock);""",
     ),
     # Fronts run over the ground, not through the rock.
     ("n.ring(r,Fronts.x", "(1.-smoothstep(.75,1.3,Rock.x))*n.ring(r,Fronts.x"),
@@ -255,10 +290,8 @@ def coordinates(mat, index):
     return node(mat, "TextureCoordinate", coordinate_index=index)
 
 
-params = {name: (vector(fluid, name), "RGBA") for name in ("Fronts", "Zones", "Look", "Melt", "View")}
-params |= {name: (vector(fluid, name), "RGB") for name in ("East", "North", "Up")}
-params |= {
-    "Earth": (node(fluid, "TextureObjectParameter", parameter_name="Earth", texture=earth), ""),
+params = map_inputs(fluid) | {
+    "View": (vector(fluid, "View"), "RGBA"),
     "Where": (node(fluid, "WorldPosition"), ""),
     "From": (coordinates(fluid, 0), ""),
     "Rock": (coordinates(fluid, 1), ""),
@@ -343,7 +376,7 @@ output(mask(sky, veil, "rgb"), "", "EMISSIVE_COLOR")
 output(mask(sky, veil, "a"), "", "OPACITY")
 finish(sky)
 
-# The asteroid: grey, dusty and mottled.
+# The asteroid: dusty and mottled, in colours that suit what it is made of. These are for looks only.
 rock = material("M_Rock")
 shade = custom(
     rock,
@@ -351,12 +384,17 @@ shade = custom(
     + """
 float3 p=Where;
 float g=.5*n.at(p*3.)+.3*n.at(p*9.)+.2*n.at(p*31.);
-return float4(lerp(float3(.10,.092,.082),float3(.36,.34,.31),smoothstep(.25,.75,g)),1.);
+return float4(lerp(Dark.rgb,Light.rgb,smoothstep(.25,.75,g)),1.);
 """,
-    {"Where": (node(rock, "LocalPosition"), "")},
+    {
+        "Where": (node(rock, "LocalPosition"), ""),
+        "Dark": (node(rock, "VectorParameter", parameter_name="Dark", default_value=u.LinearColor(0.10, 0.092, 0.082, 1)), ""),
+        "Light": (node(rock, "VectorParameter", parameter_name="Light", default_value=u.LinearColor(0.36, 0.34, 0.31, 1)), ""),
+    },
 )
 output(mask(rock, shade, "rgb"), "", "BASE_COLOR")
-output(node(rock, "Constant", r=0.95), "", "ROUGHNESS")
+output(node(rock, "ScalarParameter", parameter_name="Rough", default_value=0.95), "", "ROUGHNESS")
+output(node(rock, "ScalarParameter", parameter_name="Metal", default_value=0), "", "METALLIC")
 output(node(rock, "Constant", r=0.1), "", "SPECULAR")
 finish(rock)
 
