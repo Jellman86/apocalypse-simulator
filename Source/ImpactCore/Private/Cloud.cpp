@@ -43,9 +43,9 @@ inline float mostVapour(float kelvin, float pascals)
 // Threads that stay, because a sweep is over in less time than it takes to start one.
 struct CloudFlow::Crew
 {
-    explicit Crew(int count) : gate(count), size(count)
+    explicit Crew(int threads) : gate(threads), size(threads)
     {
-        for (int i = 1; i < count; ++i)
+        for (int i = 1; i < threads; ++i)
             hands.emplace_back([this] {
                 for (;;)
                 {
