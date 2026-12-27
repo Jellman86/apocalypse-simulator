@@ -544,7 +544,7 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, const FluidLo
         // The way covered between two snapshots gives the speed half way. Gravity does the rest.
         const double up = p.z + kEarthRadiusM, r2 = double(p.x) * p.x + double(p.y) * p.y + up * up;
         const double fall = kGravity * kEarthRadiusM * kEarthRadiusM / (r2 * std::sqrt(r2)) * (shown - 0.5 * (from + to));
-        const auto speed = [&](float start, float end, double place) { return static_cast<float>((end - start) * perSecond - fall * place); };
+        const auto speed = [&](float before, float after, double place) { return static_cast<float>((after - before) * perSecond - fall * place); };
         out.lumps.push_back({p.x, p.y, p.z, speed(b.x, c.x, p.x), speed(b.y, c.y, p.y), speed(b.z, c.z, up), ball * std::cbrt(volumeOf(i)), 0, temperatureOf(i), static_cast<std::uint32_t>(i)});
     };
     for (size_t i = 0; i < total; ++i)

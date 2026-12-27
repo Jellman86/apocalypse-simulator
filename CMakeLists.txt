@@ -20,6 +20,8 @@ target_link_libraries(ImpactCore PUBLIC Threads::Threads)
 target_include_directories(ImpactCore PUBLIC Source/ImpactCore/Public)
 if(NOT MSVC)
   target_compile_options(ImpactCore PRIVATE -Wall -Wextra -Wshadow -Werror)
+  # GCC, which runs in CI, counts these as shadowing too.
+  target_compile_options(ImpactCore PRIVATE $<$<CXX_COMPILER_ID:Clang,AppleClang>:-Wshadow-uncaptured-local>)
 endif()
 
 add_executable(impactor Tools/impactor.cpp)
