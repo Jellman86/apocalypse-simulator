@@ -63,7 +63,7 @@ private:
 	impact::FluidSettings Used;
 	TFuture<TSharedPtr<FPicture>> Pending;
 	int32 Generation = 0, PendingGeneration = 0;
-	double ShownSeconds = -1, WantedSeconds = -1;
+	double ShownSeconds = -1, WantedSeconds = -1, PendingSince = 0;
 	bool bHasPicture = false, bShownSpray = false, bShownSky = false, bShownCutaway = false;
 	FVector ShownEyeM = FVector::ZeroVector;
 

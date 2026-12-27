@@ -770,12 +770,13 @@ void FImpactControls::PlanFluid()
 		return True(TEXT("Running"), Scene().IsFluid()) + Same(TEXT("Particle spacing"), Fluid().Settings().cellsAcross, 5) + True(TEXT("Playing"), Scene().bPlaying) +
 			True(TEXT("Before contact"), Scene().FluidSeconds() < 0 && Scene().FluidSeconds() > -200);
 	});
+	Until(60, [Simulated] { return Simulated() > 0; }); // it has no results before that
 	Check(TEXT("Its results take the place of the formulas"), [Shown] {
 		return True(TEXT("Thrown out is shown"), Shown(TEXT("Thrown out"))) + True(TEXT("Depth is hidden"), !Shown(TEXT("Depth"))) + True(TEXT("Windows break is hidden"), !Shown(TEXT("Windows break"))) +
 			True(TEXT("The pressure chart is hidden"), !Shown(TEXT("Blast pressure by distance")));
 	});
 	Until(60, [Simulated] { return Simulated() > 40; });
-	Until(20, [this, Fluid] { return Scene().FluidSeconds() > 5 && Fluid().HasPicture(); });
+	Until(60, [this, Fluid] { return Scene().FluidSeconds() > 5 && Fluid().HasPicture(); });
 	Check(TEXT("The impact is drawn while the rest is still being worked out"), [this, Fluid] {
 		return True(TEXT("Picture"), Fluid().HasPicture()) + True(TEXT("After contact"), Scene().FluidSeconds() > 5) + True(TEXT("Not finished"), !Fluid().Progress().finished);
 	});

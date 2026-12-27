@@ -109,6 +109,8 @@ void UImpactFluid::Show(double Seconds, const FVector& EyeM, bool bSpray, bool b
 			return;
 		const TSharedPtr<FPicture> Picture = Pending.Get();
 		Pending.Reset();
+		if (const double Took = FPlatformTime::Seconds() - PendingSince; Took > 2)
+			UE_LOG(LogTemp, Display, TEXT("Drawing the fluid at %.0f s took %.1f s"), Seconds, Took);
 		if (Picture && PendingGeneration == Generation)
 			Take(*Picture);
 	}
@@ -122,7 +124,9 @@ void UImpactFluid::Show(double Seconds, const FVector& EyeM, bool bSpray, bool b
 	bShownCutaway = bCutaway;
 	ShownEyeM = EyeM;
 	PendingGeneration = Generation;
-	Pending = Async(EAsyncExecution::ThreadPool, [Held = Run, Seconds, EyeM, bSpray, bSky, bCutaway] { return Build(*Held, Seconds, EyeM, bSpray, bSky, bCutaway); });
+	PendingSince = FPlatformTime::Seconds();
+	// A thread of its own, because the engine's pool can be busy with loading and shaders for seconds.
+	Pending = Async(EAsyncExecution::Thread, [Held = Run, Seconds, EyeM, bSpray, bSky, bCutaway] { return Build(*Held, Seconds, EyeM, bSpray, bSky, bCutaway); });
 }
 
 TSharedPtr<UImpactFluid::FPicture> UImpactFluid::Build(const impact::FluidRun& Run, double Seconds, FVector EyeM, bool bSpray, bool bSky, bool bCutaway)
