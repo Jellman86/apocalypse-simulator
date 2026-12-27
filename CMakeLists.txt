@@ -29,6 +29,7 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Zones.cpp
   Source/ImpactCore/Private/Nuclear.cpp
   Source/ImpactCore/Private/Strike.cpp
+  Source/ImpactCore/Private/Quake.cpp
   Source/ImpactCore/Private/Deaths.cpp)
 find_package(Threads REQUIRED)
 target_link_libraries(ImpactCore PUBLIC Threads::Threads)
@@ -91,6 +92,13 @@ add_test(NAME strike COMMAND strike_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOUR
 add_executable(death_tests Tests/DeathTests.cpp)
 target_link_libraries(death_tests PRIVATE ImpactCore)
 add_test(NAME deaths COMMAND death_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
+# Reads Content/Data/Faults.bin, Countries.bin and People.bin.
+add_executable(quake_tests Tests/QuakeTests.cpp)
+target_link_libraries(quake_tests PRIVATE ImpactCore)
+foreach(group ground sizes waves plates deaths)
+  add_test(NAME quake_${group} COMMAND quake_tests ${group} WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+endforeach()
 
 # The model against real events and other studies. Docs/EVIDENCE.md explains every case.
 add_executable(evidence_tests Tests/EvidenceTests.cpp)

@@ -1,5 +1,6 @@
 #include "ImpactCore/Strike.h"
 
+#include "Contour.h"
 #include "Parallel.h"
 
 #include <algorithm>
@@ -549,59 +550,13 @@ std::vector<StrikeFallout> Strike::fallout(const People *people, Work *work) con
     const auto at = [&](int column, int row) { return dose[static_cast<std::size_t>(row) * static_cast<std::size_t>(columns) + static_cast<std::size_t>(column)]; };
     for (StrikeFallout &level : out)
     {
-        // Marching squares. Every crossing of the outline with a line of the map has a number of its own, by which the
-        // short pieces are joined up. The dose fades by a constant share per metre, so go by its logarithm.
-        const auto high = [&](int column, int row) { return std::log(std::max(at(column, row), 1e-30) / level.doseGy); };
-        std::unordered_map<std::int64_t, std::vector<std::int64_t>> next;
-        const auto number = [&](int column, int row, bool up) { return 2 * (static_cast<std::int64_t>(row) * columns + column) + (up ? 1 : 0); };
-        for (int row = 0; row + 1 < rows; ++row)
-            for (int column = 0; column + 1 < columns; ++column)
-            {
-                const bool in[4] = {at(column, row) >= level.doseGy, at(column + 1, row) >= level.doseGy, at(column + 1, row + 1) >= level.doseGy, at(column, row + 1) >= level.doseGy};
-                const std::int64_t sides[4] = {number(column, row, false), number(column + 1, row, true), number(column, row + 1, false), number(column, row, true)};
-                std::int64_t cut[4];
-                int cuts = 0;
-                for (int k = 0; k < 4; ++k)
-                    if (in[k] != in[(k + 1) % 4])
-                        cut[cuts++] = sides[k];
-                for (int k = 0; k + 1 < cuts; k += 2)
-                {
-                    next[cut[k]].push_back(cut[k + 1]);
-                    next[cut[k + 1]].push_back(cut[k]);
-                }
-            }
-        const auto position = [&](std::int64_t crossing) {
-            const bool up = crossing & 1;
-            const int column = static_cast<int>(crossing / 2 % columns), row = static_cast<int>(crossing / 2 / columns);
-            const double a = high(column, row), b = high(column + (up ? 0 : 1), row + (up ? 1 : 0)), share = a / (a - b);
-            return Position{south + (row + (up ? share : 0)) * stepLat, std::remainder(west + (column + (up ? 0 : share)) * stepLon, 360.0)};
-        };
-        while (!next.empty())
+        // The dose fades by a constant share per metre, so go by its logarithm.
+        for (const std::vector<GridPoint> &points : contours(columns, rows, [&](int column, int row) { return std::log(std::max(at(column, row), 1e-30) / level.doseGy); }))
         {
             Line line;
-            const std::int64_t first = next.begin()->first;
-            std::int64_t now = first;
-            for (bool more = true; more;)
-            {
-                line.push_back(position(now));
-                const auto found = next.find(now);
-                more = found != next.end() && !found->second.empty();
-                if (!more)
-                    break;
-                const std::int64_t to = found->second.back();
-                found->second.pop_back();
-                if (found->second.empty())
-                    next.erase(found);
-                if (const auto back = next.find(to); back != next.end())
-                {
-                    back->second.erase(std::remove(back->second.begin(), back->second.end(), now), back->second.end());
-                    if (back->second.empty())
-                        next.erase(back);
-                }
-                now = to;
-            }
-            if (line.size() > 2)
-                level.edge.push_back(std::move(line));
+            for (const GridPoint &p : points)
+                line.push_back({south + p.row * stepLat, std::remainder(west + p.column * stepLon, 360.0)});
+            level.edge.push_back(std::move(line));
         }
         tell(work, kAdding + 0.04F * static_cast<float>(&level - out.data() + 1) / static_cast<float>(out.size()));
     }
