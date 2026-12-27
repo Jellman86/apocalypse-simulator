@@ -2,13 +2,14 @@
 
 #include "CoreMinimal.h"
 #include "Async/Future.h"
+#include "ImpactCore/Quake.h"
 #include "ImpactCore/Sea.h"
 #include "ImpactOcean.generated.h"
 
 class UMaterialInstanceDynamic;
 class UTexture2D;
 
-// The tsunamis after an asteroid impact. Works them out in the background, and turns the height of the sea into a
+// The tsunamis after an asteroid impact or an earthquake. Works them out in the background, and turns the height of the sea into a
 // picture that the ground's material lays over the oceans.
 UCLASS()
 class UImpactOcean : public UObject
@@ -37,6 +38,7 @@ public:
 		uint32 Number = 0;
 		double LatitudeDeg = 0, LongitudeDeg = 0;
 		std::shared_ptr<const impact::Air> Air; // of the fluid simulation, if there is one
+		std::shared_ptr<const impact::Quake> Quake; // instead of an impact
 	};
 	void Follow(const FCause& Cause);
 	bool IsRunning() const { return Sea != nullptr; }

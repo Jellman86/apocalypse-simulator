@@ -16,6 +16,8 @@ namespace impact
 {
 struct Preset;
 struct NuclearPreset;
+struct FamousQuake;
+struct QuakeScenario;
 }
 
 // The interface. On the left, one of three screens: Start, Setup or Results. Beside them the picture, with what to colour
@@ -41,6 +43,7 @@ public:
 		Asteroid,
 		Weapon,
 		War,
+		Quake,
 	};
 	enum class EPage // of the results
 	{
@@ -55,6 +58,7 @@ public:
 	void Take(EKind Which); // and go to its settings
 	void Watch(const impact::Preset& Event);
 	void Watch(const impact::NuclearPreset& Event);
+	void Watch(const impact::FamousQuake& Event);
 	void Simulate();
 	void ShowPage(EPage Which) { Page = Which; }
 	void Tell(const FString& Code); // in another language
@@ -70,8 +74,11 @@ private:
 	void Build();
 	AImpactController* Controller() const;
 	AImpactPawn* Rig() const;
+	bool IsRock() const;
 	bool IsNuclear() const;
 	bool IsWar() const;
+	bool IsQuake() const;
+	bool HasWorld() const; // whether the whole world notices enough of it for a page of its own
 	EKind Kind() const;
 	FString ImpactPlace() const;
 	enum class EPlaceIs { In, Near, Land, Sea }; // a town, somewhere near one, or nothing but coordinates
@@ -118,6 +125,7 @@ private:
 	TSharedRef<SWidget> AsteroidSettings();
 	TSharedRef<SWidget> WeaponSettings();
 	TSharedRef<SWidget> WarSettings();
+	TSharedRef<SWidget> QuakeSettings();
 	TSharedRef<SWidget> PlaceSettings();
 	TSharedRef<SWidget> Expander(const FString& Name, const FString& Close, FName Tag, TSharedRef<SWidget> Content);
 	TSharedRef<SWidget> Coordinates();
@@ -125,6 +133,8 @@ private:
 	FString Expectation() const;
 	void ChangeRock(TFunctionRef<void(impact::Scenario&)> Change);
 	void ChangePlan(TFunctionRef<void(FImpactAttack::FPlan&)> Change);
+	void ChangeQuake(TFunctionRef<void(impact::QuakeScenario&)> Change);
+	TSharedRef<SWidget> QuakeControl(FControl Settings, TFunction<double(const impact::QuakeScenario&)> Read, TFunction<void(impact::QuakeScenario&, double)> Write);
 	TSharedRef<SWidget> PlanControl(FControl Settings, TFunction<double(const FImpactAttack::FPlan&)> Read, TFunction<void(FImpactAttack::FPlan&, double)> Write);
 
 	// ---- ImpactResults.cpp
@@ -166,6 +176,9 @@ private:
 	void TellRock(TFunctionRef<void(FEvent)> Add) const;
 	void TellSea(TFunctionRef<void(FEvent)> Add) const;
 	void TellAttack(TFunctionRef<void(FEvent)> Add) const;
+	void TellQuake(TFunctionRef<void(FEvent)> Add) const;
+	double StoryStart() const; // on the clock of the scene, because the clock of the air starts at first contact
+	const impact::SeaAt* WaveHere() const; // null when no wave comes near enough to care
 	mutable TArray<FEvent> Events;
 	mutable uint64 StoryFrame = 0;
 

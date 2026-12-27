@@ -3,6 +3,7 @@
 #pragma once
 
 #include "ImpactCore/People.h"
+#include "ImpactCore/Relief.h"
 #include "ImpactCore/Sea.h"
 #include "ImpactCore/Strike.h"
 #include "ImpactCore/Work.h"
@@ -57,7 +58,7 @@ class IMPACTCORE_API Countries
         std::string code; // of two letters
         double middle = 0.0, width = 0.0; // of the curve
         double scatter = 0.0;             // of past earthquakes around it, in natural logarithms
-        // The share of people killed where shaking reaches this intensity.
+        // The share of people killed where shaking has exactly this intensity.
         IMPACTCORE_API double killed(double intensity) const;
     };
     const Country *at(double latitudeDeg, double longitudeDeg) const; // null at sea
@@ -112,6 +113,14 @@ struct QuakeHere
     Moved moved;
 };
 
+// To and fro where the shaking has this intensity: as fast and with as much acceleration as the intensity goes with, for the
+// one steady swing that has both.
+struct Swing
+{
+    double metres = 0.0, hertz = 0.0;
+};
+IMPACTCORE_API Swing swing(double intensity);
+
 // The part of the fault that breaks, in pieces.
 struct FaultPatch
 {
@@ -157,10 +166,19 @@ class IMPACTCORE_API Quake
     double seconds() const;                      // until the last piece has broken
 
     QuakeHere at(double latitudeDeg, double longitudeDeg) const;
+    QuakeHere shaking(double latitudeDeg, double longitudeDeg) const; // the same without how far the ground moves, which takes longer
     // Of the shaking at a distance from the fault through the rock, and the other way round (0 if nowhere).
     Range intensity(double faultM) const;
     double reachOf(double intensity) const;
+    // The share of people killed at a distance from the fault. Some places there are shaken harder than others, and most of
+    // the dead are in those, so this is the average over all of them.
+    double killed(const Countries::Country &country, double faultM) const;
     Moved moved(double latitudeDeg, double longitudeDeg, double seconds = 1e9) const;
+    // How far from where it started the first or the strong waves have got, in evenly spread directions clockwise from
+    // north. 0 before they come out of the ground. Good to two seconds.
+    std::vector<double> front(bool strong, double seconds, int directions) const;
+    Line outline() const; // of what breaks, on the ground above it: a closed line
+    double seaFloorM(const Relief &relief) const; // the most that the bed of the sea rises or sinks
     SeaSource sea() const;
 
     struct Deaths

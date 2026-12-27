@@ -23,6 +23,7 @@
 #include <cstring>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <thread>
 
@@ -59,6 +60,19 @@ double travel(double alongM, double deepM, const Speeds &v)
     return alongM < through * sine / cosine ? direct : std::min(direct, alongM / v.mantle + through * cosine / v.crust);
 }
 
+// The other way round: how far along the ground they are after this long.
+double reached(double seconds, double deepM, const Speeds &v)
+{
+    const auto straight = [&](double speed) { return std::sqrt(std::max(speed * speed * seconds * seconds - deepM * deepM, 0.0)); };
+    if (seconds <= 0)
+        return 0;
+    if (deepM >= kMohoM)
+        return straight(v.mantle);
+    const double sine = v.crust / v.mantle, cosine = std::sqrt(1 - sine * sine), through = 2 * kMohoM - deepM;
+    const double below = (seconds - through * cosine / v.crust) * v.mantle;
+    return below >= through * sine / cosine ? std::max(straight(v.crust), below) : straight(v.crust);
+}
+
 // [BCH] Table 2 and Eqs. 1-4 for places on the side of the trench, in the version of the paper with their central estimate
 // for large magnitudes. Peak acceleration in g. The ground is of medium stiffness, as under most towns.
 double accelerationNearPlates(double magnitude, double km)
@@ -77,11 +91,17 @@ double intensityOf(double accelerationG)
     const double x = std::log10(std::max(accelerationG * 980.665, 1e-9));
     return x < 1.57 ? 1.78 + 1.55 * x : -1.60 + 3.70 * x;
 }
-// [A12] Eqs. 2 and 3, by the distance to the fault.
+// The other way round, for the peak acceleration in cm/s2 and the peak speed in cm/s.
+double accelerationOf(double intensity) { return std::pow(10, intensity < 1.78 + 1.55 * 1.57 ? (intensity - 1.78) / 1.55 : (intensity + 1.60) / 3.70); }
+double speedOf(double intensity) { return std::pow(10, intensity < 3.78 + 1.47 * 0.53 ? (intensity - 3.78) / 1.47 : (intensity - 2.89) / 3.16); }
+// [A12] Eqs. 2 and 3, by the distance to the fault. Close to it the formula falls again for the largest magnitudes, which
+// is more than its data can tell, so there we take the worst of all magnitudes up to this one.
 double intensityInCrust(double magnitude, double km)
 {
-    const double near = 1 + 0.813 * std::exp(magnitude - 5);
-    return 3.950 + 0.913 * magnitude - 1.107 * std::log(std::hypot(km, near));
+    double most = 0;
+    for (double m = magnitude; m >= std::min(magnitude, 6.5); m -= 0.1)
+        most = std::max(most, 3.950 + 0.913 * m - 1.107 * std::log(std::hypot(km, 1 + 0.813 * std::exp(m - 5))));
+    return most;
 }
 // [A12] Eq. 6. How far single places lie from that.
 double scatter(double km) { return 0.72 + 0.23 / (1 + (km / 44.7) * (km / 44.7)); }
@@ -142,7 +162,7 @@ std::vector<char> contents(const std::string &path)
 // [O85] Eqs. 25 to 30, for equal elastic constants of Lame.
 Shifts okada(double x, double y, double deep, double dip, double length, double width)
 {
-    const double s = std::sin(dip), c = std::abs(std::cos(dip)) < 1e-6 ? 0 : std::cos(dip), p = y * c + deep * s, q = y * s - deep * c;
+    const double s = std::sin(dip), c = std::abs(std::cos(dip)) < 1e-4 ? 0 : std::cos(dip), p = y * c + deep * s, q = y * s - deep * c;
     constexpr double stiff = 0.5; // mu / (lambda + mu)
     const double tiny = 1e-9 * (length + width);
     const auto corner = [&](double xi, double eta) {
@@ -352,6 +372,12 @@ QuakeScenario typicalQuake(FaultKind kind, double magnitude)
     case FaultKind::StrikeSlip: break;
     }
     return out;
+}
+
+Swing swing(double intensity)
+{
+    const double speed = speedOf(intensity) / 100, acceleration = accelerationOf(intensity) / 100;
+    return {speed * speed / acceleration, acceleration / speed / (2 * kQuakePi)};
 }
 
 double greatestMagnitude(FaultKind kind)
@@ -622,6 +648,18 @@ Range Quake::intensity(double faultM) const
     return {whole(best - off), whole(best), whole(best + off)};
 }
 
+double Quake::killed(const Countries::Country &country, double faultM) const
+{
+    const double middle = intensity(faultM).best, off = scatter(faultM / 1000);
+    double sum = 0, weight = 0;
+    for (double z = -3; z < 3.1; z += 0.25)
+    {
+        const double share = std::exp(-0.5 * z * z);
+        sum += share * country.killed(std::min(middle + z * off, 10.0)), weight += share;
+    }
+    return sum / weight;
+}
+
 double Quake::reachOf(double least) const
 {
     if (m_patches.empty() || intensity(0).best < least)
@@ -636,6 +674,13 @@ double Quake::reachOf(double least) const
 }
 
 QuakeHere Quake::at(double latitudeDeg, double longitudeDeg) const
+{
+    QuakeHere out = shaking(latitudeDeg, longitudeDeg);
+    out.moved = moved(latitudeDeg, longitudeDeg);
+    return out;
+}
+
+QuakeHere Quake::shaking(double latitudeDeg, double longitudeDeg) const
 {
     QuakeHere out;
     if (m_patches.empty())
@@ -658,7 +703,6 @@ QuakeHere Quake::at(double latitudeDeg, double longitudeDeg) const
             const double comes = m_patches[k].seconds + travel(to[k].along, m_patches[k].depthM, kStrongWaves);
             out.strongSeconds = std::min(out.strongSeconds, comes), out.endSeconds = std::max(out.endSeconds, comes + slip);
         }
-    out.moved = moved(latitudeDeg, longitudeDeg);
     return out;
 }
 
@@ -680,6 +724,65 @@ Moved Quake::moved(double latitudeDeg, double longitudeDeg, double seconds) cons
         out.upM += along * one.along.z + up * one.up.z;
     }
     return out;
+}
+
+std::vector<double> Quake::front(bool strong, double seconds, int directions) const
+{
+    std::vector<double> out(static_cast<std::size_t>(std::max(directions, 0)), 0.0);
+    for (const FaultPatch &p : m_patches)
+    {
+        const double far = reached(seconds - p.seconds, p.depthM, strong ? kStrongWaves : kFirstWaves);
+        if (far <= 0)
+            continue;
+        const Bearing to = bearingTo(m_place.latitudeDeg, m_place.longitudeDeg, p.middle.latitudeDeg, p.middle.longitudeDeg);
+        const double away = to.distanceM / kEarthRadiusM, alongM = p.lengthM / 2, downM = p.widthM / 2 * std::cos(p.dipDeg * kQuakeRad);
+        for (std::size_t k = 0; k < out.size(); ++k)
+        {
+            // The waves set out from the edge of the piece, and from far away that adds its size as seen from there. Where
+            // the way from the start leaves the circle around the piece is by the cosine rule on a sphere.
+            const double way = 2 * kQuakePi * static_cast<double>(k) / static_cast<double>(out.size()), turn = way - to.degrees * kQuakeRad, across = way - p.strikeDeg * kQuakeRad;
+            const double c = std::cos(std::min((far + alongM * std::abs(std::cos(across)) + downM * std::abs(std::sin(across))) / kEarthRadiusM, kQuakePi));
+            const double a = std::cos(away), b = std::sin(away) * std::cos(turn), size = std::hypot(a, b);
+            if (std::abs(c) <= size)
+                out[k] = std::max(out[k], std::min(std::atan2(b, a) + std::acos(c / size), kQuakePi) * kEarthRadiusM);
+            else if (c < 0)
+                out[k] = kQuakePi * kEarthRadiusM; // nearly all of the Earth
+        }
+    }
+    return out;
+}
+
+Line Quake::outline() const
+{
+    Line out;
+    const auto corner = [&](int column, int row, double along, double down) {
+        const FaultPatch &p = m_patches[static_cast<std::size_t>(column * m_rows + row)];
+        const double x = along * p.lengthM / 2, y = down * p.widthM / 2 * std::cos(p.dipDeg * kQuakeRad);
+        out.push_back(positionAt(p.middle.latitudeDeg, p.middle.longitudeDeg, std::hypot(x, y), p.strikeDeg + std::atan2(y, x) / kQuakeRad));
+    };
+    const int columns = m_patches.empty() ? 0 : m_columns;
+    for (int i = 0; i < columns; ++i)
+        corner(i, 0, -1, -1), corner(i, 0, 1, -1);
+    for (int i = columns - 1; i >= 0; --i)
+        corner(i, m_rows - 1, 1, 1), corner(i, m_rows - 1, -1, 1);
+    if (!out.empty())
+        out.push_back(out.front());
+    return out;
+}
+
+double Quake::seaFloorM(const Relief &relief) const
+{
+    double most = 0;
+    for (const FaultPatch &p : m_patches)
+        for (const double along : {-0.5, 0.0, 0.5})
+            for (const double down : {-1.0, -0.5, 0.0, 0.5, 1.0})
+            {
+                const double x = along * p.lengthM, y = down * p.widthM;
+                const Position at = positionAt(p.middle.latitudeDeg, p.middle.longitudeDeg, std::hypot(x, y), p.strikeDeg + std::atan2(y, x) / kQuakeRad);
+                if (relief.at(at.latitudeDeg, at.longitudeDeg).ocean)
+                    most = std::max(most, std::abs(moved(at.latitudeDeg, at.longitudeDeg).upM));
+            }
+    return most;
 }
 
 SeaSource Quake::sea() const
@@ -772,6 +875,18 @@ Quake::Reach Quake::reach(const People *people, const Countries *countries, Work
         return out;
 
     const double cell = 2 * widest.half / (widest.size - 1);
+    // The chance of dying falls off with distance in the same way everywhere in a country.
+    std::map<const Countries::Country *, std::vector<double>> chances;
+    constexpr int kSteps = 200;
+    const auto chance = [&](const Countries::Country *country, double metres) {
+        std::vector<double> &table = chances[country];
+        if (table.empty())
+            for (int i = 0; i <= kSteps; ++i)
+                table.push_back(killed(*country, 1000 * std::expm1(i * 0.04)));
+        const double place = std::min(std::log1p(metres / 1000) / 0.04, kSteps - 1.0);
+        const auto i = static_cast<std::size_t>(place);
+        return table[i] + (place - static_cast<double>(i)) * (table[i + 1] - table[i]);
+    };
     double low = 0, high = 0;
     const double everybody = std::max(people->within(m_place.latitudeDeg, m_place.longitudeDeg, widest.half), 1.0);
     double seen = 0;
@@ -787,14 +902,14 @@ Quake::Reach Quake::reach(const People *people, const Countries *countries, Work
                 metres = std::min(metres, toPatch(p, bearingTo(p.middle.latitudeDeg, p.middle.longitudeDeg, lat, lon)).metres);
         }
         const double here = intensity(metres).best;
-        const Countries::Country *country = here >= 5 && countries ? countries->at(lat, lon) : nullptr;
-        const double killed = country ? number * country->killed(here) : 0;
+        const Countries::Country *country = countries ? countries->at(lat, lon) : nullptr;
+        const double dead = country ? number * chance(country, metres) : 0;
         for (std::size_t k = 0; k < out.rings.size(); ++k)
             if (here >= least[k])
-                out.rings[k].people += number, out.rings[k].killed += killed;
-        out.deaths.killed.best += killed, out.deaths.shaken += here >= 6 ? number : 0;
+                out.rings[k].people += number, out.rings[k].killed += dead;
+        out.deaths.killed.best += dead, out.deaths.shaken += here >= 6 ? number : 0;
         if (country)
-            low += killed * std::exp(-country->scatter), high += killed * std::exp(country->scatter);
+            low += dead * std::exp(-country->scatter), high += dead * std::exp(country->scatter);
         seen += number;
         if (work)
             work->done = 0.4F + 0.59F * static_cast<float>(std::min(seen / everybody, 1.0));

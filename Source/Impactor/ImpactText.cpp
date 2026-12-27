@@ -390,7 +390,7 @@ FString Yield(double Kt) { return Kt >= 1000 ? Exact(Kt / 1000) + TEXT("\u00A0Mt
 
 using impact::Layer;
 
-FString NameOf(Layer Of)
+FString NameOf(Layer Of, bool bQuake)
 {
 	switch (Of)
 	{
@@ -405,11 +405,12 @@ FString NameOf(Layer Of)
 	case Layer::Radiation: return Say(TEXT("Radiation"));
 	case Layer::Fallout: return Say(TEXT("Fallout"));
 	case Layer::Death: return Say(TEXT("Chance of dying"));
-	default: return Say(TEXT("When the blast arrives"));
+	case Layer::Moved: return Say(TEXT("Moved ground"));
+	default: return bQuake ? Say(TEXT("When the shaking arrives")) : Say(TEXT("When the blast arrives"));
 	}
 }
 
-FString About(Layer Of, bool bNow, bool bNuclear)
+FString About(Layer Of, bool bNow, EImpactEvent Event)
 {
 	switch (Of)
 	{
@@ -418,13 +419,14 @@ FString About(Layer Of, bool bNow, bool bNuclear)
 	case Layer::Warming: return bNow ? Say(TEXT("How much warmer the air is than before, at this moment")) : Say(TEXT("How much warmer the air gets, at its hottest"));
 	case Layer::Flash: return Say(TEXT("Total heat from the fireball per square metre"));
 	case Layer::SkyHeat: return bNow ? Say(TEXT("Heat from glowing debris and hot air overhead, at this moment")) : Say(TEXT("Heat from debris glowing as it falls back into the atmosphere. Strong sunshine is 1 kW/m²"));
-	case Layer::Shaking: return Say(TEXT("Strength of the earthquake, on a scale from 1 to 12"));
+	case Layer::Shaking: return bNow ? Say(TEXT("Strongest shaking so far, on a scale from 1 to 12")) : Say(TEXT("Strength of the earthquake, on a scale from 1 to 12"));
 	case Layer::Debris: return bNow ? Say(TEXT("Depth of fallen debris right now")) : Say(TEXT("Depth of fallen debris by the end"));
 	case Layer::Tsunami: return bNow ? Say(TEXT("Height of the sea above normal, at this moment")) : Say(TEXT("Highest sea level above normal"));
 	case Layer::Radiation: return Say(TEXT("Radiation dose outdoors in the first minute"));
 	case Layer::Fallout: return Say(TEXT("Radiation dose outdoors over the first day"));
-	case Layer::Death: return bNuclear ? Say(TEXT("On the first day, if it happens at night")) : Say(TEXT("On the first day"));
-	default: return Say(TEXT("Time until the blast arrives"));
+	case Layer::Moved: return Say(TEXT("How far the ground shifts for good, sideways, up or down"));
+	case Layer::Death: return Event == EImpactEvent::Quake ? Say(TEXT("From the shaking alone. A tsunami would kill more")) : Event == EImpactEvent::Weapon ? Say(TEXT("On the first day, if it happens at night")) : Say(TEXT("On the first day"));
+	default: return Event == EImpactEvent::Quake ? Say(TEXT("Time until the strong shaking arrives")) : Say(TEXT("Time until the blast arrives"));
 	}
 }
 
@@ -439,6 +441,7 @@ FString Write(Layer Of, double V)
 	case Layer::SkyHeat: return Heat(V);
 	case Layer::Shaking: return Say(TEXT("{0} out of 12"), {FString::Printf(TEXT("%.0f"), V)});
 	case Layer::Debris:
+	case Layer::Moved:
 	case Layer::Tsunami: return Rough(V);
 	case Layer::Radiation:
 	case Layer::Fallout: return Dose(V);

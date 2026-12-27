@@ -13,14 +13,23 @@
 
 static constexpr double UnitsPerMetre = 100;
 
-void AImpactScene::SetNuclear(bool bOn)
+void AImpactScene::SetEvent(EEvent Which)
 {
-	if (bNuclear == bOn)
+	if (Event == Which)
 		return;
-	bNuclear = bOn;
+	// Faults are where they are, so an earthquake has a place of its own.
+	const FVector2D Place = Which == EEvent::Quake ? FVector2D(Fault.Quake().latitudeDeg(), Fault.Quake().longitudeDeg()) : IsQuake() ? BeforeFault : FVector2D(LatitudeDeg, LongitudeDeg);
+	if (Which == EEvent::Quake)
+		BeforeFault = FVector2D(LatitudeDeg, LongitudeDeg);
+	LatitudeDeg = Place.X;
+	LongitudeDeg = Place.Y;
+	Event = Which;
 	bZonesOld = true;
-	if (bOn)
+	KnownShares.Reset();
+	if (IsNuclear())
 		LayBombs(Bombs.Plan(), LatitudeDeg, LongitudeDeg);
+	if (IsQuake())
+		LayFault(impact::QuakeScenario(Fault.Scenario()));
 	LayRings();
 	RestartFluid(); // stops it, or starts it again
 	Restart();
@@ -53,7 +62,7 @@ void AImpactScene::SetPlan(const FImpactAttack::FPlan& Plan, bool bRestart)
 
 void AImpactScene::LoadExplosion(const impact::NuclearPreset& Preset)
 {
-	SetNuclear(true);
+	SetEvent(EEvent::Weapon);
 	if (Preset.latitudeDeg)
 	{
 		LatitudeDeg = *Preset.latitudeDeg;
@@ -168,32 +177,32 @@ impact::CloudFilm::Frame AImpactScene::CloudNow() const
 
 std::optional<impact::CloudCause> AImpactScene::Digging() const
 {
-	return bNuclear || Fluid->IsRunning() ? std::nullopt : impact::CloudCause::fromImpact(*Simulation);
+	return !IsRock() || Fluid->IsRunning() ? std::nullopt : impact::CloudCause::fromImpact(*Simulation);
 }
 
 // Of the asteroid, or of the weapon that the scene is built around and of others like it.
 void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impact::Frame& Frame)
 {
-	std::optional<impact::CloudCause> Cause = bNuclear ? impact::CloudCause::fromNuclear(Bombs.Bomb()) : Digging();
+	std::optional<impact::CloudCause> Cause = IsNuclear() ? impact::CloudCause::fromNuclear(Bombs.Bomb()) : Digging();
 	if (Cause)
 	{
 		// In steps, so that a move of a few kilometres does not start everything again.
-		const FVector2D At = bNuclear ? PlaceOf(FVector(Bombs.Places()[Bombs.MainIndex()])) : FVector2D(LatitudeDeg, LongitudeDeg);
+		const FVector2D At = IsNuclear() ? PlaceOf(FVector(Bombs.Places()[Bombs.MainIndex()])) : FVector2D(LatitudeDeg, LongitudeDeg);
 		Cause->damp = FMath::GridSnap(impact::dampAt(At.X, At.Y), 0.05);
-		if (bNuclear)
+		if (IsNuclear())
 			Cause->water = UImpactOcean::DepthAt(At.X, At.Y) > 0;
 	}
-	Cloud->Follow(Cause ? &*Cause : nullptr, !bEditing && (bNuclear || Setup == ESetup::None));
+	Cloud->Follow(Cause ? &*Cause : nullptr, !bEditing && (IsNuclear() || Setup == ESetup::None));
 	TArray<UImpactCloud::FStand, TInlineAllocator<UImpactCloud::Most>> Stands;
 	const bool bSeen = Cause && bShowMushroom && !bFromAbove && !IsOverlayOn() && Setup == ESetup::None && Cloud->IsReady();
-	if (bSeen && !bNuclear && Time > 0)
+	if (bSeen && IsRock() && Time > 0)
 	{
 		UImpactCloud::FStand& S = Stands.AddDefaulted_GetRef();
 		S.Seconds = Time;
 		S.Share = CloudShare(1 - Frame.fireballHeat);
 		S.SkinK = impact::cloudSkinTemperature(3000, Time);
 	}
-	if (bSeen && bNuclear)
+	if (bSeen && IsNuclear())
 	{
 		const std::vector<impact::Burst>& All = Bombs.Strike().bursts();
 		const auto Add = [&](int32 i, const impact::NuclearFrame& Of) {

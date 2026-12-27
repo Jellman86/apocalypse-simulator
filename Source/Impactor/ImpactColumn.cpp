@@ -72,7 +72,7 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 	Box->AddSlot().AutoHeight().Padding(14, 0, 14, 8)[ Words(Say(TEXT("Colour the map by")), 15, true) ];
 	const auto Over = [this] { return Scene.IsValid() ? Scene->GetOverlay() : nullptr; };
 	// One to choose: a square of colours, its name, and more about it while it is chosen.
-	const auto Add = [&](const FString& Name, FName Tag, TSharedRef<SWidget> Square, FTest Shown, FTest Happens, FTest Chosen, FAct Pick, TSharedRef<SWidget> More) {
+	const auto Add = [&](FWords Name, FName Tag, TSharedRef<SWidget> Square, FTest Shown, FTest Happens, FTest Chosen, FAct Pick, TSharedRef<SWidget> More) {
 		Put(Box, When(MoveTemp(Shown), SNew(SBorder).Padding(0).BorderImage(&FLook::Get().White).BorderBackgroundColor_Lambda([Chosen] { return FSlateColor(Chosen() ? Well : Dark); })
 			[ SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()
@@ -81,19 +81,19 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 					.OnClicked_Lambda([Pick] { Pick(); return FReply::Handled(); })
 					[ SNew(SHorizontalBox)
 						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 10, 0)[ Square ]
-						+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ SNew(STextBlock).Text(FText::FromString(Name)).Font_Lambda([Chosen] { return Font(15, Chosen()); }).ColorAndOpacity_Lambda([Happens] { return FSlateColor(Happens() ? Ink : Hex(0x72726e)); }) ] ] ]
+						+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ SNew(STextBlock).Text_Lambda([Name] { return FText::FromString(Name()); }).Font_Lambda([Chosen] { return Font(15, Chosen()); }).ColorAndOpacity_Lambda([Happens] { return FSlateColor(Happens() ? Ink : Hex(0x72726e)); }) ] ] ]
 				+ SVerticalBox::Slot().AutoHeight().Padding(14, 0, 14, 0)[ When(Chosen, More) ] ]));
 	};
 	const auto Always = [] { return true; };
 	const auto Plain = [this, Over](bool bRings) { return [this, Over, bRings] { return Over() && !Over()->Chosen && Scene->bShowRings == bRings; }; };
 	const auto PickPlain = [this, Over](bool bRings) { return [this, Over, bRings] { if (Over()) Over()->Chosen.Reset(), Scene->bShowRings = bRings; }; };
 
-	Add(Say(TEXT("Damage rings")), "Colour rings", Swatch([](double X) {
+	Add([] { return Say(TEXT("Damage rings")); }, "Colour rings", Swatch([](double X) {
 		constexpr ZoneKind Kinds[] = {ZoneKind::Heat, ZoneKind::Blast, ZoneKind::Shaking};
 		return RingColour(Kinds[FMath::Clamp(static_cast<int32>(X * 3), 0, 2)]);
 	}), Always, Always, Plain(true), PickPlain(true), SNew(SBox).Padding(FMargin(0, 0, 0, 10))[ Words(Say(TEXT("How far each kind of harm reaches. The Damage tab has the full list.")), 14, false, Soft) ]);
 
-	for (const Layer L : {Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Debris, Layer::Tsunami, Layer::Radiation, Layer::Fallout, Layer::Death, Layer::Arrival})
+	for (const Layer L : {Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Moved, Layer::Debris, Layer::Tsunami, Layer::Radiation, Layer::Fallout, Layer::Death, Layer::Arrival})
 	{
 		const auto Happens = [this, L] { return Scene.IsValid() && UImpactOverlay::Happens(*Scene, L); };
 		const auto HasNow = [this, L] { return Scene.IsValid() && UImpactOverlay::HasNow(*Scene, L); };
@@ -114,13 +114,13 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 				const double At = Over()->PlaceAt(*Scene, Latitude, Longitude);
 				return At >= 0 ? At / KeyLength(L) : TOptional<double>();
 			}), 2);
-		Put(More, Words([this, L, Over, HasNow] { return Over() ? About(L, Over()->bNow && HasNow(), IsNuclear()) : FString(); }, 14, false, Soft), 6);
+		Put(More, Words([this, L, Over, HasNow] { return Over() ? About(L, Over()->bNow && HasNow(), Scene->GetEvent()) : FString(); }, 14, false, Soft), 6);
 		Put(More, When(HasNow, Switch({{Say(TEXT("At its worst")), [Over] { if (Over()) Over()->bNow = false; }, [Over] { return Over() && !Over()->bNow; }}, {Say(TEXT("Now")), [Over] { if (Over()) Over()->bNow = true; }, [Over] { return Over() && Over()->bNow; }}}, false)), 8);
 		Put(More, SNew(SBox).HeightOverride(12));
-		Add(NameOf(L), FName(FString(TEXT("Colour ")) + scale(L).id), Swatch(Colour, Happens), [this, L] { return UImpactOverlay::All(IsNuclear()).Contains(L); }, Happens,
+		Add([this, L] { return NameOf(L, IsQuake()); }, FName(FString(TEXT("Colour ")) + scale(L).id), Swatch(Colour, Happens), [this, L] { return Scene.IsValid() && UImpactOverlay::All(*Scene).Contains(L); }, Happens,
 			[Over, L] { return Over() && Over()->Chosen == L; }, [Over, L] { if (Over()) Over()->Chosen = L; }, More);
 	}
-	Add(Say(TEXT("Nothing")), "Colour nothing", SNew(SBox).WidthOverride(18).HeightOverride(18)[ SNew(SBorder).BorderImage(&FLook::Get().Edge) ], Always, Always, Plain(false), PickPlain(false), SNew(SBox));
+	Add([] { return Say(TEXT("Nothing")); }, "Colour nothing", SNew(SBox).WidthOverride(18).HeightOverride(18)[ SNew(SBorder).BorderImage(&FLook::Get().Edge) ], Always, Always, Plain(false), PickPlain(false), SNew(SBox));
 
 	// What the colours of the sea mean while its waves are drawn on the plain map: up to a hundred metres above or
 	// below normal, on a scale that starts at 10 cm.
@@ -139,18 +139,20 @@ TSharedRef<SWidget> SImpactPanel::ShowList()
 		Put(Box, When([this, Fits] { return Scene.IsValid() && (!Fits || Fits()); }, ImpactUi::Tick([Text = Say(Name)] { return Text; }, [this, Field] { Scene.Get()->*Field = !(Scene.Get()->*Field); }, [this, Field] { return Scene.IsValid() && Scene.Get()->*Field; }, Tag)));
 	};
 	const auto NotMap = [this] { return Rig() && !Rig()->IsMap(); };
-	const auto Rock = [this, NotMap] { return NotMap() && !IsNuclear(); };
+	const auto Rock = [this, NotMap] { return NotMap() && IsRock(); };
+	const auto Blast = [this] { return !IsQuake(); };
 	Put(Box, SNew(SBox), 6);
 	Add(TEXT("Place names"), "Show places", &AImpactScene::bShowPlaces);
 	Add(TEXT("Satellite pictures"), "Show satellite", &AImpactScene::bSatellite);
-	Add(TEXT("Damaged ground"), "Show damage", &AImpactScene::bShowDamage, NotMap);
-	Add(TEXT("Blast wave"), "Show blast", &AImpactScene::bShowBlast);
+	Add(TEXT("Damaged ground"), "Show damage", &AImpactScene::bShowDamage, [NotMap, Blast] { return NotMap() && Blast(); });
+	Add(TEXT("Blast wave"), "Show blast", &AImpactScene::bShowBlast, Blast);
 	Add(TEXT("Tsunami"), "Show waves", &AImpactScene::bShowWaves, [this] { return !IsNuclear() && Scene->GetOcean()->IsRunning(); });
-	Add(TEXT("Fireball"), "Show fireball", &AImpactScene::bShowFireball, NotMap);
+	Add(TEXT("Fireball"), "Show fireball", &AImpactScene::bShowFireball, [NotMap, Blast] { return NotMap() && Blast(); });
 	Add(TEXT("Mushroom cloud"), "Show mushroom", &AImpactScene::bShowMushroom, [this, NotMap] { return NotMap() && Scene->HasCloud(); });
 	Add(TEXT("Flying debris"), "Show debris", &AImpactScene::bShowDebris, Rock);
 	Add(TEXT("Glowing sky"), "Show sky", &AImpactScene::bShowSky, Rock);
 	Add(TEXT("Clouds"), "Show clouds", &AImpactScene::bShowClouds, NotMap);
+	Add(TEXT("Shake with the ground"), "Show shake", &AImpactScene::bShakeView, [this] { return IsQuake() && Rig() && Rig()->IsHome(); });
 	Add(TEXT("The inside of the Earth"), "Show inside", &AImpactScene::bCutaway, [this, Rock] { return Rock() && Scene->IsFluid(); });
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Link([this] { return bShowOpen ? Say(TEXT("Hide this list")) : Say(TEXT("What to show")); }, [this] { bShowOpen = !bShowOpen; }, "What to show", 14) ]
@@ -162,7 +164,7 @@ TSharedRef<SWidget> SImpactPanel::ShowList()
 TSharedRef<SWidget> SImpactPanel::Bar()
 {
 	// The fall takes the first fifth of the line. After the impact, early moments get more room, above all in a whole day.
-	const auto Fall = [this] { return IsNuclear() ? 0.04 : 0.2; };
+	const auto Fall = [this] { return IsRock() ? 0.2 : 0.04; };
 	const auto Bend = [this] { return Scene->EndTime() > 5 * 3600 ? 4.0 : 2.5; };
 	const auto PlaceOf = [this, Fall, Bend](double T) {
 		return T < 0 ? Fall() * (1 - FMath::Pow(FMath::Min(1.0, T / Scene->StartTime()), 1 / 3.0)) : Fall() + (1 - Fall()) * FMath::Pow(FMath::Min(1.0, T / Scene->EndTime()), 1 / Bend());
@@ -171,6 +173,8 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 		const bool bBefore = Scene->GetTime() < 0;
 		if (IsNuclear())
 			return Scene->Attack().Strike().lastSeconds() > 0 ? Say(bBefore ? TEXT("before the first explosion") : TEXT("after the first explosion")) : Say(bBefore ? TEXT("before the explosion") : TEXT("after the explosion"));
+		if (IsQuake())
+			return Say(bBefore ? TEXT("before the earthquake") : TEXT("after the earthquake starts"));
 		if (Scene->Sim().summary().outcome == Outcome::Airburst)
 			return Say(bBefore ? TEXT("before the asteroid bursts") : TEXT("after the burst"));
 		return Say(bBefore ? TEXT("before the impact") : TEXT("after the impact"));
@@ -230,8 +234,8 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 				if (!Scene.IsValid() || Screen != EScreen::Results)
 					return Out;
 				const auto Mark = [&](double Seconds, const FString& Name) { Out.Add({PlaceOf(Seconds), Name, [this, Seconds] { Scene->SetTime(Seconds); }}); };
-				Mark(0, IsNuclear() ? Say(TEXT("Explosion")) : Scene->Sim().summary().outcome == Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
-				const double Clock0 = IsNuclear() ? 0 : Scene->GetTime() - Scene->AirSeconds(); // the air's clock starts at first contact
+				Mark(0, IsNuclear() ? Say(TEXT("Explosion")) : IsQuake() ? Say(TEXT("Earthquake")) : Scene->Sim().summary().outcome == Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
+				const double Clock0 = StoryStart();
 				for (const FEvent& E : Story())
 					if (E.Seconds + Clock0 <= Scene->EndTime())
 						Mark(FMath::Max(0.0, E.Seconds + Clock0), Upper(E.Short));

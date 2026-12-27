@@ -117,7 +117,7 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		double Reach;
 		FVector2D Middle = Scene->MapMiddle(Reach);
 		Middle.X = FMath::Clamp(Middle.X, -85.0, 85.0);
-		Reach = FMath::Clamp(1.2 * Reach, 1000.0, (Scene->IsNuclear() ? 0.8 : 0.55) * R);
+		Reach = FMath::Clamp(1.2 * Reach, 1000.0, (Scene->IsRock() ? 0.55 : 0.8) * R);
 		double Away = Reach / HalfHeight + R * (1 - FMath::Cos(Reach / R));
 		if (Scene->GetSetup() == AImpactScene::ESetup::Path)
 		{
@@ -160,6 +160,18 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		const FVector Across = FVector::CrossProduct(Up, FVector::UpVector - Up).GetSafeNormal(1e-12, FVector::RightVector); // to the left of ground zero
 		const FVector Level = FVector::CrossProduct(Across, Up).RotateAngleAxis(TurnDeg, Up);
 		Look = FRotationMatrix::MakeFromXZ(Level * FMath::Cos(FMath::DegreesToRadians(UpDeg)) + Up * FMath::Sin(FMath::DegreesToRadians(UpDeg)), Up).ToQuat();
+		// Like a camera on legs whose feet move with the ground while it stays where it is. The motion is drawn, out of a few
+		// swings around the main one, but how far and how fast it goes is that of the model.
+		if (const impact::Swing Swing = Scene->SwingAtHome(); Scene->bShakeView && Scene->bPlaying && Swing.metres > 0)
+		{
+			constexpr double LegsM = 1.7;
+			ShakenS += DeltaSeconds;
+			const auto Sway = [&](double From) {
+				const double T = 2 * UE_DOUBLE_PI * Swing.hertz * ShakenS + From;
+				return Swing.metres / LegsM * (0.5 * FMath::Sin(T) + 0.3 * FMath::Sin(1.62 * T + 2 * From) + 0.2 * FMath::Sin(0.38 * T + 3 * From));
+			};
+			Look = Look * FQuat(FVector::RightVector, Sway(0)) * FQuat(FVector::ForwardVector, Sway(2)) * FQuat(FVector::UpVector, 0.5 * Sway(4));
+		}
 	}
 	else
 	{

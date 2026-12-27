@@ -41,6 +41,7 @@ public:
 	void Show(EView Which);
 	bool IsPlanet() const { return View == EView::Planet; }
 	bool IsMap() const { return View == EView::Map; }
+	bool IsHome() const { return View == EView::Home; }
 	bool IsAtHome() const { return View == EView::Home; }
 	void Snap() { bSnap = true; }
 
@@ -57,7 +58,7 @@ private:
 
 	// At the observer's place, looking towards ground zero to begin with.
 	static constexpr double WideDeg = 75;
-	double TurnDeg = 0, UpDeg = 0, FieldDeg = WideDeg;
+	double TurnDeg = 0, UpDeg = 0, FieldDeg = WideDeg, ShakenS = 0;
 
 	// Straight down. The map fits itself to what is on it until it is moved.
 	bool bFit = false;

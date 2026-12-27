@@ -277,6 +277,59 @@ std::string burstsCsv(const Strike &strike)
     return out;
 }
 
+std::string toJson(const Quake &quake, const Quake::Reach &reach, const Countries *countries, double latitudeDeg, double longitudeDeg)
+{
+    const QuakeScenario &s = quake.scenario();
+    JsonObject all, start, fault, deaths, here;
+    start.add("latitude_deg", quake.latitudeDeg()), start.add("longitude_deg", quake.longitudeDeg()), start.add("depth_m", quake.depthM());
+    all.raw("starts_at", start.str());
+    all.add("magnitude", s.magnitude), all.add("moment_n_m", quake.momentNm()), all.add("energy_of_the_waves_j", quake.energyJ());
+    fault.add("kind", toString(s.kind)), fault.flag("follows_a_known_plate", quake.onKnownPlate());
+    fault.add("length_m", quake.lengthM()), fault.add("width_m", quake.widthM()), fault.add("average_slip_m", quake.slipM()), fault.add("greatest_slip_m", quake.mostSlipM()), fault.add("breaks_for_s", quake.seconds());
+    all.raw("fault", fault.str());
+    deaths.add("killed", reach.deaths.killed), deaths.add("people_shaken_at_intensity_6_or_more", reach.deaths.shaken);
+    all.raw("deaths_from_shaking_only", deaths.str());
+    std::string rings;
+    for (const StrikeRing &r : reach.rings)
+    {
+        JsonObject ring;
+        ring.add("name", r.zone.name), ring.add("limit", r.zone.limit), ring.add("furthest_from_the_fault_m", r.zone.radiusM);
+        ring.add("people_inside", r.people), ring.add("share_killed", r.share);
+        rings += (rings.empty() ? "" : ", ") + ring.str();
+    }
+    all.raw("reach", "[" + rings + "]");
+    all.add("aftershocks_within_one_magnitude_in_30_days", aftershocks(s.magnitude, s.magnitude - 1, 0, 30 * 86400.0));
+
+    const QuakeHere at = quake.at(latitudeDeg, longitudeDeg);
+    here.add("latitude_deg", latitudeDeg), here.add("longitude_deg", longitudeDeg);
+    here.add("distance_to_the_fault_m", at.faultM), here.add("intensity_of_12", at.intensity), here.add("damage", shakingText(at.intensity.best));
+    here.add("first_waves_s", at.firstSeconds), here.add("strong_waves_s", at.strongSeconds), here.add("strong_shaking_ends_s", at.endSeconds);
+    here.add("ground_moves_east_m", at.moved.eastM), here.add("ground_moves_north_m", at.moved.northM), here.add("ground_rises_m", at.moved.upM);
+    if (const Countries::Country *country = countries ? countries->at(latitudeDeg, longitudeDeg) : nullptr)
+        here.add("share_killed", quake.killed(*country, at.faultM));
+    all.raw("your_location", here.str());
+    return all.str() + "\n";
+}
+
+std::string shakingCsv(const Quake &quake, const std::vector<double> &distancesM)
+{
+    std::string out = "distance_to_the_fault_m,intensity_low,intensity_best,intensity_high\n";
+    for (const double distance : distancesM)
+    {
+        const Range v = quake.intensity(distance);
+        out += number(distance) + "," + number(v.low) + "," + number(v.best) + "," + number(v.high) + "\n";
+    }
+    return out;
+}
+
+std::string patchesCsv(const Quake &quake)
+{
+    std::string out = "latitude_deg,longitude_deg,depth_m,strike_deg,dip_deg,length_m,width_m,slip_m,breaks_at_s\n";
+    for (const FaultPatch &p : quake.patches())
+        out += number(p.middle.latitudeDeg) + "," + number(p.middle.longitudeDeg) + "," + number(p.depthM) + "," + number(p.strikeDeg) + "," + number(p.dipDeg) + "," + number(p.lengthM) + "," + number(p.widthM) + "," + number(p.slipM) + "," + number(p.seconds) + "\n";
+    return out;
+}
+
 std::string effectsCsv(const Nuclear &bomb, const std::vector<double> &distancesM)
 {
     std::string out = "distance_m,overpressure_pa,wind_m_s,blast_arrival_s,blast_duration_s,heat_j_m2,heat_duration_s,radiation_low_gy,radiation_best_gy,radiation_high_gy\n";

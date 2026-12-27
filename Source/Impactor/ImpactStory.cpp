@@ -6,6 +6,8 @@
 #include "ImpactOcean.h"
 #include "ImpactScene.h"
 
+#include <cmath>
+
 using namespace impact;
 using namespace ImpactText;
 
@@ -66,6 +68,8 @@ const StrikeHere& SImpactPanel::HereAttacked() const
 
 bool SImpactPanel::IsHit(const Zone& Zone) const
 {
+	if (IsQuake())
+		return Scene->QuakeAtHome().intensity.best >= FCStringAnsi::Atof(FCStringAnsi::Strchr(Zone.limit, ' ')); // "intensity 8 of 12"
 	const FImpactAttack& A = Scene->Attack();
 	if (Zone.kind == ZoneKind::Fallout)
 	{
@@ -100,14 +104,17 @@ const TArray<SImpactPanel::FEvent>& SImpactPanel::Story() const
 	const auto Add = [this](FEvent E) { Events.Add(MoveTemp(E)); };
 	if (IsNuclear())
 		TellAttack(Add);
+	else if (IsQuake())
+		TellQuake(Add);
 	else
-	{
 		TellRock(Add);
+	if (!IsNuclear())
 		TellSea(Add);
-	}
 	Events.StableSort([](const FEvent& A, const FEvent& B) { return A.Seconds < B.Seconds; });
 	return Events;
 }
+
+double SImpactPanel::StoryStart() const { return IsRock() ? Scene->GetTime() - Scene->AirSeconds() : 0; }
 
 void SImpactPanel::TellRock(TFunctionRef<void(FEvent)> Add) const
 {
@@ -172,10 +179,16 @@ void SImpactPanel::TellRock(TFunctionRef<void(FEvent)> Add) const
 }
 
 // The wave at the coast nearest to the observer, if they are near enough to care.
-void SImpactPanel::TellSea(TFunctionRef<void(FEvent)> Add) const
+const SeaAt* SImpactPanel::WaveHere() const
 {
 	const SeaAt* At = Scene->GetOcean()->Home();
-	if (!At || At->arrivalSeconds < 0 || At->peakM.best < 0.05 || At->coastKm > FMath::Max(50.0, 1.5 * At->inlandKm))
+	return !At || At->arrivalSeconds < 0 || At->peakM.best < 0.05 || At->coastKm > FMath::Max(50.0, 1.5 * At->inlandKm) ? nullptr : At;
+}
+
+void SImpactPanel::TellSea(TFunctionRef<void(FEvent)> Add) const
+{
+	const SeaAt* At = WaveHere();
+	if (!At)
 		return;
 	const bool bAtSea = At->coastKm <= 0;
 	Add({At->arrivalSeconds, Say(TEXT("tsunami")), Say(TEXT("The tsunami arrives")), bAtSea ? Say(TEXT("The first wave gets here")) : Say(TEXT("The first wave reaches the nearest coast, {0} from you"), {Metres(1000 * At->coastKm)})});
@@ -190,6 +203,24 @@ void SImpactPanel::TellSea(TFunctionRef<void(FEvent)> Add) const
 				  : At->place.heightM > At->shoreM.best ? Say(TEXT("Your ground is higher than the wave")) : At->coastKm > At->inlandKm ? Say(TEXT("You are further inland than that")) : Say(TEXT("It could reach you")));
 	}
 	Add({FMath::Max(At->peakSeconds, At->arrivalSeconds + 1), Say(TEXT("highest wave")), Say(TEXT("The highest wave")), Detail});
+}
+
+void SImpactPanel::TellQuake(TFunctionRef<void(FEvent)> Add) const
+{
+	const QuakeHere& H = Scene->QuakeAtHome();
+	if (H.intensity.best < 1.5)
+		return;
+	if (H.strongSeconds - H.firstSeconds >= 2)
+		Add({H.firstSeconds, Say(TEXT("first waves")), Say(TEXT("The first waves arrive")), Say(TEXT("Quick and weak. They leave {0} until the shaking that does the harm"), {ImpactText::Seconds(H.strongSeconds - H.firstSeconds)})});
+	Add({H.strongSeconds, Say(TEXT("shaking")), Say(TEXT("The ground shakes")), Join(Say(shakingText(H.intensity.best)), Say(TEXT("Strength {0} on a scale of 1 to 12"), {FString::Printf(TEXT("%.0f"), H.intensity.best)}))});
+	const double Aside = std::hypot(H.moved.eastM, H.moved.northM), Up = H.moved.upM;
+	if (FMath::Max(Aside, FMath::Abs(Up)) >= 0.01)
+	{
+		const FString Way = Say(TEXT("{0} {1}"), {Rough(Aside), Compass(FMath::RadiansToDegrees(std::atan2(H.moved.eastM, H.moved.northM)))});
+		Add({H.strongSeconds + 1, Say(TEXT("moved ground")), Say(TEXT("The ground moves, and stays there")), FMath::Abs(Up) < 0.01 ? Way : Say(Up > 0 ? TEXT("{0} and {1} up") : TEXT("{0} and {1} down"), {Way, Rough(FMath::Abs(Up))})});
+	}
+	if (H.endSeconds - H.strongSeconds >= 5)
+		Add({H.endSeconds, Say(TEXT("it eases")), Say(TEXT("The shaking begins to ease")), Say(TEXT("Strong waves kept coming for {0}, because that is how long the fault took to break. Aftershocks follow"), {ImpactText::Seconds(H.endSeconds - H.strongSeconds)})});
 }
 
 void SImpactPanel::TellAttack(TFunctionRef<void(FEvent)> Add) const

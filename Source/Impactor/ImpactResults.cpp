@@ -22,11 +22,11 @@ using namespace ImpactUi;
 TSharedRef<SWidget> SImpactPanel::ResultsScreen()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	const auto On = [this](EPage Which) { return [this, Which] { return Page == Which || (Which == EPage::Damage && ((Page == EPage::World && IsNuclear()) || (Page == EPage::Real && !IsReal()))); }; };
+	const auto On = [this](EPage Which) { return [this, Which] { return Page == Which || (Which == EPage::Damage && ((Page == EPage::World && !HasWorld()) || (Page == EPage::Real && !IsReal()))); }; };
 	const auto To = [this](EPage Which) { return [this, Which] { Page = Which; }; };
 	Put(Box, When(On(EPage::Place), PlacePage()));
 	Put(Box, When(On(EPage::Damage), DamagePage()));
-	Put(Box, When([this] { return Page == EPage::World && !IsNuclear(); }, WorldPage()));
+	Put(Box, When([this] { return Page == EPage::World && HasWorld(); }, WorldPage()));
 	Put(Box, When([this] { return Page == EPage::Real && IsReal(); }, RealPage()));
 	Put(Box, SNew(SBox), 20);
 
@@ -38,7 +38,7 @@ TSharedRef<SWidget> SImpactPanel::ResultsScreen()
 			+ SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Start again")), [this] { GoTo(EScreen::Start); }, "Start again") ] ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 18, 0, 16)
 		[ Tabs({{Say(TEXT("Your place")), To(EPage::Place), On(EPage::Place)}, {Say(TEXT("Damage")), To(EPage::Damage), On(EPage::Damage)},
-			{Say(TEXT("Whole world")), To(EPage::World), On(EPage::World), [this] { return !IsNuclear(); }}, {Say(TEXT("In reality")), To(EPage::Real), On(EPage::Real), [this] { return IsReal(); }}}) ]
+			{Say(TEXT("Whole world")), To(EPage::World), On(EPage::World), [this] { return HasWorld(); }}, {Say(TEXT("In reality")), To(EPage::Real), On(EPage::Real), [this] { return IsReal(); }}}) ]
 		+ SVerticalBox::Slot().FillHeight(1)[ Scrolling(Box) ]
 		+ SVerticalBox::Slot().AutoHeight()[ WorkList() ]
 		+ SVerticalBox::Slot().AutoHeight()[ Rule() ]
@@ -75,6 +75,8 @@ FString SImpactPanel::Headline() const
 	FString Place;
 	const EPlaceIs Is = PlaceIs(Place);
 	const auto Suits = [Is](const TCHAR* In, const TCHAR* Near, const TCHAR* Land, const TCHAR* Sea) { return Is == EPlaceIs::In ? In : Is == EPlaceIs::Near ? Near : Is == EPlaceIs::Land ? Land : Sea; };
+	if (IsQuake())
+		return Say(Suits(TEXT("A magnitude {0} earthquake strikes {1}"), TEXT("A magnitude {0} earthquake strikes near {1}"), TEXT("A magnitude {0} earthquake strikes at {1}"), TEXT("A magnitude {0} earthquake strikes under the sea at {1}")), {Fixed(Scene->Tremor().Scenario().magnitude, 1), Place});
 	if (IsNuclear())
 	{
 		const FImpactAttack::FPlan& Plan = Scene->Attack().Plan();
@@ -190,14 +192,16 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 		.Read = [this] { return Scene.IsValid() ? Scene->ObserverM : 1000.0; }, .Write = [this](double V) { Scene->SetObserver(V); },
 		.Problem = [](double V) { return V >= 1 && V <= 2.0015e7 ? FString() : Say(TEXT("Nowhere on Earth is further than 20,000 km away.")); }})), 8);
 	Put(Box, Words([this, Known, Home] {
-		return !Known() ? FString() : Join(Home(false), Say(IsWar() ? TEXT("{0} {1} of the nearest explosion") : IsNuclear() ? TEXT("{0} {1} of the explosion") : TEXT("{0} {1} of the impact"),
+		return !Known() ? FString() : Join(Home(false), Say(IsWar() ? TEXT("{0} {1} of the nearest explosion") : IsNuclear() ? TEXT("{0} {1} of the explosion") : IsQuake() ? TEXT("{0} {1} of the epicentre") : TEXT("{0} {1} of the impact"),
 			{Metres(Scene->ObserverM), Compass(Scene->HeadingDeg + FMath::RadiansToDegrees(Scene->ObserverBearing()))}));
 	}, 15, false, Soft), 3);
 	Put(Box, SNew(SRichTextBlock).TextStyle(&VerdictStyle().GetWidgetStyle<FTextBlockStyle>("plain")).AutoWrapText(true).DecoratorStyleSet(&VerdictStyle()).Visibility(EVisibility::HitTestInvisible).Tag("Verdict")
 		.Text_Lambda([this] { return Scene.IsValid() && Screen == EScreen::Results ? FText::FromString(Verdict()) : FText(); }), 12);
 	Put(Box, Words([this] {
-		if (!Scene.IsValid() || Screen != EScreen::Results || !IsNuclear())
+		if (!Scene.IsValid() || Screen != EScreen::Results || IsRock())
 			return FString();
+		if (IsQuake())
+			return WaveHere() ? Say(TEXT("That counts only the shaking. The tsunami is not in it.")) : FString();
 		const StrikeHere& H = HereAttacked();
 		return !H.fallout.empty() && H.falloutGy(0, H.falloutSeconds + 86400) > 0.1 ? Say(TEXT("That does not count the fallout, which comes later and kills more slowly.")) : FString();
 	}, 15, false, Soft), 4);
@@ -245,7 +249,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	};
 	Put(Box, When(Changes, Air), 24);
 	Put(Box, Words([this, Changes] {
-		if (!Scene.IsValid() || IsNuclear() || Changes())
+		if (!IsRock() || Changes())
 			return FString();
 		if (Scene->GetAir())
 			return Say(TEXT("The air here gets no warmer."));
@@ -269,7 +273,7 @@ TSharedRef<SWidget> SImpactPanel::EventList()
 				.OnClicked_Lambda([this, Event] {
 					// Its times are on the clock of the air, which starts at first contact.
 					if (Event())
-						Scene->SetTime(FMath::Clamp(Event()->Seconds + (IsNuclear() ? 0 : Scene->GetTime() - Scene->AirSeconds()), 0.0, Scene->EndTime()));
+						Scene->SetTime(FMath::Clamp(Event()->Seconds + StoryStart(), 0.0, Scene->EndTime()));
 					return FReply::Handled();
 				})
 				[ SNew(SHorizontalBox)
@@ -282,7 +286,7 @@ TSharedRef<SWidget> SImpactPanel::EventList()
 	Put(Box, Rule());
 	Put(Box, Words([this] { return Scene.IsValid() && Screen == EScreen::Results && !Story().IsEmpty() ? Say(TEXT("Pick one to go to that moment.")) : FString(); }, 14, false, Soft), 8);
 	Put(Box, Words([this] {
-		return !Scene.IsValid() || Screen != EScreen::Results || !Story().IsEmpty() ? FString() : !IsNuclear() && Scene->IsFluid() ? Say(TEXT("Working out what happens here…")) : Say(TEXT("You would not notice a thing."));
+		return !Scene.IsValid() || Screen != EScreen::Results || !Story().IsEmpty() ? FString() : IsRock() && Scene->IsFluid() ? Say(TEXT("Working out what happens here…")) : Say(TEXT("You would not notice a thing."));
 	}, 15), 10);
 	return Box;
 }

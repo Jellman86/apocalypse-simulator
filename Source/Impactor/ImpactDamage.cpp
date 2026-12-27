@@ -25,7 +25,7 @@ static FString Tnt(double Mt)
 TSharedRef<SWidget> SImpactPanel::DamagePage()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	const TSharedRef<SVerticalBox> Rock = SNew(SVerticalBox), Bomb = SNew(SVerticalBox);
+	const TSharedRef<SVerticalBox> Rock = SNew(SVerticalBox), Bomb = SNew(SVerticalBox), Tremor = SNew(SVerticalBox);
 
 	// ---- An asteroid. The formulas give way to the fluid simulation when it is running.
 	const auto S = [this]() -> const Summary& { return Scene->Sim().summary(); };
@@ -99,8 +99,26 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	Put(Bomb, Fact(Say(TEXT("Mushroom cloud")), Each([](const NuclearSummary& M) { return Say(TEXT("rises to {0}, and is {1} wide after {2}"), {Metres(TwoFigures(M.cloudTopM)), Metres(TwoFigures(2 * M.cloudRadiusM)), Seconds(M.cloudStableSeconds)}); })));
 	Put(Bomb, Fact(Say(TEXT("Fallout")), Each([](const NuclearSummary& M) { return !M.makesFallout ? Say(TEXT("little, because the fireball stays clear of the ground")) : M.nearFalloutLimit ? Say(TEXT("some, perhaps heavy, downwind")) : Say(TEXT("heavy, downwind")); })));
 
-	Put(Box, When([this] { return !IsNuclear(); }, Rock));
+	// ---- Earthquakes
+	const auto Felt = [this](TFunction<FString(const FImpactQuake&)> Text) { return [this, Text] { return IsQuake() ? Text(Scene->Tremor()) : FString(); }; };
+	const auto Toll = [this](TFunction<FString(const Quake::Deaths&)> Text) { return [this, Text] { return !IsQuake() ? FString() : Scene->Tremor().IsReachCurrent() ? Text(Scene->Tremor().Reach()->Deaths) : Say(TEXT("counting…")); }; };
+	Put(Tremor, Fact(Say(TEXT("Killed")), Toll([](const Quake::Deaths& D) { return D.killed.best < 1 ? About(D.killed.best) : Say(TEXT("{0} by the shaking, or anything from {1} to {2}"), {About(D.killed.best), Many(TwoFigures(D.killed.low)), Many(TwoFigures(D.killed.high))}); })));
+	Put(Tremor, Fact(FString(), Felt([](const FImpactQuake& Q) { return Q.MovesSea() ? Say(TEXT("The tsunami would kill more. How many depends on who gets to high ground in time.")) : Say(TEXT("Fires and landslides could kill more.")); })));
+	Put(Tremor, Fact(Say(TEXT("Shaken hard")), Toll([](const Quake::Deaths& D) { return Say(TEXT("{0}, at strength 6 or more"), {About(D.shaken)}); })));
+	Put(Tremor, Fact(Say(TEXT("Energy")), Felt([](const FImpactQuake& Q) { return Tnt(Q.Quake().energyJ() / 4.184e15); })));
+	Put(Tremor, Fact(Say(TEXT("What breaks")), Felt([](const FImpactQuake& Q) { return Say(TEXT("a fault {0} long and {1} wide, in {2}"), {Rough(Q.Quake().lengthM()), Rough(Q.Quake().widthM()), Seconds(Q.Quake().seconds())}); })));
+	Put(Tremor, Fact(Say(TEXT("It slips by")), Felt([](const FImpactQuake& Q) { return Say(TEXT("{0} on average, {1} at most"), {Rough(Q.Quake().slipM()), Rough(Q.Quake().mostSlipM())}); })));
+	Put(Tremor, Fact(Say(TEXT("Starts")), Felt([](const FImpactQuake& Q) { return Say(TEXT("{0} down"), {Rough(Q.Quake().depthM())}); })));
+	Put(Tremor, Fact(Say(TEXT("Sea floor")), Felt([](const FImpactQuake& Q) { return Q.MovesSea() ? Say(TEXT("rises or sinks by up to {0}"), {Rough(Q.Reach()->SeaFloorM)}) : FString(); })));
+	Put(Tremor, Fact(Say(TEXT("Aftershocks")), Felt([](const FImpactQuake& Q) {
+		// Down to a magnitude that people notice.
+		const double Main = Q.Scenario().magnitude, Least = Main >= 7 ? 5 : 4, Day = aftershocks(Main, Least, 0, 86400), Year = aftershocks(Main, Least, 0, 365 * 86400.0);
+		return Year < 1 ? FString() : Say(TEXT("about {0} of magnitude {1} or more on the first day, and {2} within a year"), {Num(FMath::RoundToDouble(TwoFigures(Day))), Num(Least), Num(FMath::RoundToDouble(TwoFigures(Year)))});
+	})));
+
+	Put(Box, When([this] { return IsRock(); }, Rock));
 	Put(Box, When([this] { return IsNuclear(); }, Bomb));
+	Put(Box, When([this] { return IsQuake(); }, Tremor));
 
 	Put(Box, When([this] { return Scene.IsValid() && Screen == EScreen::Results && !Scene->Zones().empty(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("How far it reaches")), 17, true) ]
@@ -110,7 +128,9 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	Put(Box, Words([this, S] {
 		if (!Scene.IsValid() || Screen != EScreen::Results || IsWar())
 			return FString();
-		if (!IsNuclear() && Scene->IsFluid())
+		if (IsQuake())
+			return Say(TEXT("Real shaking changes from street to street with the soil, and one earthquake can be several times deadlier than another of the same strength."));
+		if (IsRock() && Scene->IsFluid())
 			return Say(TEXT("The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable."), {Metres(TwoFigures(2 * Scene->GetFluid()->Progress().spacingM))});
 		FString Text;
 		for (const std::string& Line : IsNuclear() ? Scene->Attack().Bomb().summary().notes : S().notes)
@@ -152,7 +172,7 @@ TSharedRef<SWidget> SImpactPanel::RingList()
 				if (!People)
 					return FString();
 				const TOptional<FImpactShare> Killed = Scene->KilledIn(i);
-				const bool bYou = !Scene->GetHome().Name.IsEmpty() && (IsNuclear() ? IsHit(*Ring()) : Scene->ObserverM <= Scene->EdgeOf(*Ring(), Scene->ObserverBearing()));
+				const bool bYou = !Scene->GetHome().Name.IsEmpty() && (!IsRock() ? IsHit(*Ring()) : Scene->ObserverM <= Scene->EdgeOf(*Ring(), Scene->ObserverBearing()));
 				const bool bOne = *People < 1.5;
 				const FString Who = *People < 0.5 ? Say(TEXT("Nobody lives there.")) : bOne ? Say(bYou ? TEXT("1 person lives there, and you.") : TEXT("1 person lives there."))
 					: Say(bYou ? TEXT("{0} people live there, and you.") : TEXT("{0} people live there."), {Many(TwoFigures(*People))});
@@ -186,13 +206,13 @@ TSharedRef<SWidget> SImpactPanel::WarNotes()
 
 TSharedRef<SWidget> SImpactPanel::WorldPage()
 {
-	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	const auto Around = [this] { return Scene.IsValid() && !IsNuclear() ? Scene->GetAir() : nullptr; };
+	const TSharedRef<SVerticalBox> Whole = SNew(SVerticalBox), Box = SNew(SVerticalBox);
+	const auto Around = [this] { return IsRock() ? Scene->GetAir() : nullptr; };
 	const auto Fluid = [this] { return Scene.IsValid() && Scene->IsFluid(); };
 
 	Put(Box, Words(Say(TEXT("The air all over the world")), 15, true));
 	Put(Box, Words([this, Around, Fluid] {
-		if (!Scene.IsValid() || IsNuclear())
+		if (!IsRock())
 			return FString();
 		if (const std::shared_ptr<const Air> A = Around())
 			return Degrees(Planet(A).AirK.Value - kCalmAirK);
@@ -200,7 +220,7 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 		return Fluid() ? TEXT("…") : Warming < 0.05 ? Say(TEXT("No warmer")) : Degrees(Warming);
 	}, 34, true), 2);
 	Put(Box, Words([this, Around, Fluid] {
-		if (!Scene.IsValid() || IsNuclear())
+		if (!IsRock())
 			return FString();
 		if (const std::shared_ptr<const Air> A = Around())
 			return Say(TEXT("on average, {0} after the impact. That makes {1} where it is usually 15 °C."), {Seconds(Planet(A).AirK.Seconds), Celsius(GroundC(Planet(A).AirK.Value))});
@@ -223,7 +243,7 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 	Put(Box, Words(Say(TEXT("Worst effects by distance")), 17, true), 24);
 	const TSharedRef<SGridPanel> Grid = SNew(SGridPanel).FillColumn(4, 1); // each as wide as what is in it, because the words differ in length between languages
 	const auto Cell = [&](int32 Column, int32 Line, FWords Text) {
-		Grid->AddSlot(Column, Line).Padding(0, 0, Column < 4 ? 8 : 0, 6)[ Words([this, Text] { return Scene.IsValid() && Page == EPage::World && !IsNuclear() ? Text() : FString(); }, 13, false, Line == 0 || Column == 0 ? Soft : Ink) ];
+		Grid->AddSlot(Column, Line).Padding(0, 0, Column < 4 ? 8 : 0, 6)[ Words([this, Text] { return Scene.IsValid() && Page == EPage::World && IsRock() ? Text() : FString(); }, 13, false, Line == 0 || Column == 0 ? Soft : Ink) ];
 	};
 	const TCHAR* Heads[] = {TEXT("Distance"), TEXT("Pressure"), TEXT("Wind"), TEXT("Warming"), TEXT("Shaking")};
 	for (int32 i = 0; i < UE_ARRAY_COUNT(Heads); ++i)
@@ -248,6 +268,7 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 	}
 	Put(Box, Grid, 10);
 	Put(Box, Words(Say(TEXT("Shaking is on a scale from 1, which nobody feels, to 12, which leaves nothing standing.")), 14, false, Soft), 2);
+	Put(Whole, When([this] { return IsRock(); }, Box));
 
 	// Tsunamis at the ports of the world, in the order they get there.
 	const auto Sorted = [this] {
@@ -274,7 +295,7 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 					return Column == 0 ? P.Name : Column == 1 ? Seconds(P.Sea.arrivalSeconds) : Metres(TwoFigures(Column == 2 ? P.Sea.peakM.best : P.Sea.shoreM.best));
 				}, 13, false, Line == 0 || Column == 0 ? Soft : Ink) ];
 	const auto Waves = [this] { return Scene.IsValid() && !IsNuclear() && Scene->GetOcean()->IsRunning(); };
-	Put(Box, When(Waves, SNew(SVerticalBox)
+	Put(Whole, When(Waves, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Tsunamis")), 17, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ When([Sorted] { return !Sorted().IsEmpty(); }, Coasts) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words([this, Waves, Sorted] {
@@ -286,7 +307,8 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 			if (Sorted().IsEmpty())
 				return Say(TEXT("No wave higher than 5 cm reaches any of the listed ports."));
 			return Then(Say(TEXT("The highest wave of the first day, above normal sea level.")), P.craterWave == CraterWave::Estimated ? Say(TEXT("Wave heights from an impact this small are rough estimates, and could be several times too high or too low."))
+				: IsQuake() ? Say(TEXT("Tested against eight real tsunamis, far coasts were within a factor of two of the measurements for most of them. Close to the earthquake, the real waves were two to three times as high as shown here."))
 				: Say(TEXT("Tested against the 2011 Japan tsunami, open-coast heights were within about 60%, while waves in harbours were less than half as high as shown here. Wave heights from an impact are even less certain.")));
 		}, 14, false, Soft) ]), 24);
-	return Box;
+	return Whole;
 }

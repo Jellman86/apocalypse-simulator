@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ImpactCore/FluidRun.h"
+#include "ImpactCore/Quake.h"
 #include "ImpactCore/Sea.h"
 #include "ImpactCore/Strike.h"
 
@@ -26,6 +27,11 @@ IMPACTCORE_API std::string entryCsv(const Simulation &simulation);
 IMPACTCORE_API std::string toJson(const Strike &strike, const Strike::Reach &reach, double latitudeDeg, double longitudeDeg);
 IMPACTCORE_API std::string burstsCsv(const Strike &strike);
 IMPACTCORE_API std::string effectsCsv(const Nuclear &bomb, const std::vector<double> &distancesM);
+
+// Of an earthquake: how much breaks, how far the shaking reaches, and what it is like at one place.
+IMPACTCORE_API std::string toJson(const Quake &quake, const Quake::Reach &reach, const Countries *countries, double latitudeDeg, double longitudeDeg);
+IMPACTCORE_API std::string shakingCsv(const Quake &quake, const std::vector<double> &distancesM);
+IMPACTCORE_API std::string patchesCsv(const Quake &quake);
 
 // Results of the fluid simulation, with its resolution and error so that they can be judged.
 IMPACTCORE_API std::string fluidJson(const Scenario &scenario, const FluidSettings &settings, const FluidProgress &progress, const Air *air);

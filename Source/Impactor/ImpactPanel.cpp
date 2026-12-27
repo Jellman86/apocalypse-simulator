@@ -3,6 +3,7 @@
 #include "ImpactMap.h"
 #include "ImpactMarkers.h"
 #include "ImpactMode.h"
+#include "ImpactOcean.h"
 #include "ImpactOverlay.h"
 #include "ImpactScene.h"
 #include "ImpactViewport.h"
@@ -142,9 +143,12 @@ void SImpactPanel::Tick(const FGeometry& Geometry, double Now, float DeltaSecond
 
 AImpactController* SImpactPanel::Controller() const { return Scene.IsValid() ? Scene->GetWorld()->GetFirstPlayerController<AImpactController>() : nullptr; }
 AImpactPawn* SImpactPanel::Rig() const { return Controller() ? Cast<AImpactPawn>(Controller()->GetPawn()) : nullptr; }
+bool SImpactPanel::IsRock() const { return Scene.IsValid() && Scene->IsRock(); }
 bool SImpactPanel::IsNuclear() const { return Scene.IsValid() && Scene->IsNuclear(); }
 bool SImpactPanel::IsWar() const { return IsNuclear() && Scene->Attack().War(); }
-SImpactPanel::EKind SImpactPanel::Kind() const { return IsWar() ? EKind::War : IsNuclear() ? EKind::Weapon : EKind::Asteroid; }
+bool SImpactPanel::IsQuake() const { return Scene.IsValid() && Scene->IsQuake(); }
+bool SImpactPanel::HasWorld() const { return IsRock() || (IsQuake() && Scene->Tremor().MovesSea()); }
+SImpactPanel::EKind SImpactPanel::Kind() const { return IsQuake() ? EKind::Quake : IsWar() ? EKind::War : IsNuclear() ? EKind::Weapon : EKind::Asteroid; }
 
 void SImpactPanel::Tell(const FString& Code)
 {
@@ -177,11 +181,19 @@ void SImpactPanel::GoTo(EScreen Which)
 	{
 		Scene->Begin();
 		Page = EPage::Place;
-		if (Rig())
+		if (IsQuake())
+		{
+			// There is little to see of it from close by, so it is told by the map.
+			Scene->GetOverlay()->Chosen = impact::Layer::Shaking;
+			Scene->GetOverlay()->bNow = true;
+			if (Rig())
+				Rig()->ShowMap();
+		}
+		else if (Rig())
 			Rig()->Follow();
 		return;
 	}
-	Scene->SetSetup(IsNuclear() ? AImpactScene::ESetup::Weapon : AImpactScene::ESetup::Path);
+	Scene->SetSetup(IsRock() ? AImpactScene::ESetup::Path : AImpactScene::ESetup::Map);
 	if (Rig())
 		Rig()->ShowMap();
 }
@@ -190,7 +202,8 @@ void SImpactPanel::Take(EKind Which)
 {
 	if (!Scene.IsValid())
 		return;
-	Scene->SetNuclear(Which != EKind::Asteroid);
+	using EEvent = AImpactScene::EEvent;
+	Scene->SetEvent(Which == EKind::Asteroid ? EEvent::Asteroid : Which == EKind::Quake ? EEvent::Quake : EEvent::Weapon);
 	if (Which == EKind::Weapon && Scene->Attack().War())
 	{
 		// Leave the places of published plans to them.
@@ -211,9 +224,16 @@ void SImpactPanel::Watch(const impact::Preset& Event)
 
 void SImpactPanel::Watch(const impact::NuclearPreset& Event)
 {
-	Scene->SetNuclear(true);
-	Scene->SetSetup(AImpactScene::ESetup::Weapon);
+	Scene->SetEvent(AImpactScene::EEvent::Weapon);
+	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadExplosion(Event);
+	GoTo(EScreen::Results);
+}
+
+void SImpactPanel::Watch(const impact::FamousQuake& Event)
+{
+	Scene->SetSetup(AImpactScene::ESetup::Map);
+	Scene->LoadQuake(Event);
 	GoTo(EScreen::Results);
 }
 
@@ -474,5 +494,5 @@ SImpactPanel::EPlaceIs SImpactPanel::PlaceIs(FString& Name) const
 	TArray<FString> Parts;
 	TownName.ParseIntoArray(Parts, TEXT(", "));
 	Name = Whole.Contains(TEXT("°")) || Parts.Num() < 3 ? TownName : Parts[0] + TEXT(", ") + Parts.Last();
-	return bPlaceNear ? EPlaceIs::Near : !Whole.Contains(TEXT("°")) ? EPlaceIs::In : !IsNuclear() && Scene->GetScenario().waterDepthM > 0 ? EPlaceIs::Sea : EPlaceIs::Land;
+	return bPlaceNear ? EPlaceIs::Near : !Whole.Contains(TEXT("°")) ? EPlaceIs::In : (IsQuake() ? UImpactOcean::DepthAt(Scene->LatitudeDeg, Scene->LongitudeDeg) : IsRock() ? Scene->GetScenario().waterDepthM : 0) > 0 ? EPlaceIs::Sea : EPlaceIs::Land;
 }

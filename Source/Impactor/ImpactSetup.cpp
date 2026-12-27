@@ -4,6 +4,7 @@
 #include "ImpactCore/FluidRun.h"
 #include "ImpactCore/Nuclear.h"
 #include "ImpactMode.h"
+#include "ImpactOcean.h"
 #include "ImpactScene.h"
 
 #include "Widgets/Input/SButton.h"
@@ -21,10 +22,11 @@ static FString AngleOf(double V) { return Exact(V, 1) + TEXT("°"); }
 TSharedRef<SWidget> SImpactPanel::SetupScreen()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, Words([this] { return IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
+	Put(Box, Words([this] { return IsQuake() ? Say(TEXT("How strong, and where?")) : IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
 	const auto Of = [this](EKind Which) { return [this, Which] { return Kind() == Which; }; };
-	Put(Box, Switch({{Say(TEXT("Asteroid")), [this] { Take(EKind::Asteroid); }, Of(EKind::Asteroid)}, {Say(TEXT("Nuclear weapon")), [this] { Take(EKind::Weapon); }, Of(EKind::Weapon)}, {Say(TEXT("War plan")), [this] { Take(EKind::War); }, Of(EKind::War)}}), 14);
+	Put(Box, Switch({{Say(TEXT("Asteroid")), [this] { Take(EKind::Asteroid); }, Of(EKind::Asteroid)}, {Say(TEXT("Earthquake")), [this] { Take(EKind::Quake); }, Of(EKind::Quake)}, {Say(TEXT("Nuclear bomb")), [this] { Take(EKind::Weapon); }, Of(EKind::Weapon)}, {Say(TEXT("War plan")), [this] { Take(EKind::War); }, Of(EKind::War)}}), 14);
 	Put(Box, When(Of(EKind::Asteroid), AsteroidSettings()));
+	Put(Box, When(Of(EKind::Quake), QuakeSettings()));
 	Put(Box, When(Of(EKind::Weapon), WeaponSettings()));
 	Put(Box, When(Of(EKind::War), WarSettings()));
 
@@ -47,6 +49,16 @@ FString SImpactPanel::Expectation() const
 		FString Text = Times >= 1.5 ? Say(TEXT("{0} of TNT, {1} times the Hiroshima bomb."), {Upper(Energy(Mt)), Big(TwoFigures(Times))}) : Say(TEXT("{0} of TNT."), {Upper(Energy(Mt))});
 		if (Reach && Reach->bPeople)
 			Text = Then(Text, Reach->Toll.killed < 1 ? Say(TEXT("Nobody would die on the first day.")) : Say(TEXT("It would kill {0} and injure {1} on the first day."), {About(Reach->Toll.killed), About(Reach->Toll.injured)}));
+		return Text;
+	}
+	if (IsQuake())
+	{
+		const FImpactQuake& Tremor = Scene->Tremor();
+		FString Text = Say(TEXT("Rock breaks along {0} and slips by {1}."), {Rough(Tremor.Quake().lengthM()), Rough(Tremor.Quake().slipM())});
+		if (Tremor.MovesSea())
+			Text = Then(Text, Say(TEXT("It lifts the sea floor and sends out a tsunami.")));
+		if (Tremor.IsReachCurrent())
+			Text = Then(Text, Tremor.Reach()->Deaths.killed.best < 1 ? Say(TEXT("The shaking would kill nobody.")) : Say(TEXT("The shaking would kill {0}."), {About(Tremor.Reach()->Deaths.killed.best)}));
 		return Text;
 	}
 	const Summary& S = Scene->Sim().summary();
@@ -155,10 +167,15 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 		return SNew(SHorizontalBox) + SHorizontalBox::Slot().VAlign(VAlign_Center)[ Left ] + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Right ];
 	};
 	Put(Box, When([this] { return !IsWar(); }, SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Head(Words([this] { return IsNuclear() ? Say(TEXT("Where it explodes")) : Say(TEXT("Hits")); }, 15, true), Words(Say(TEXT("or pick it on the map")), 14, false, Soft)) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Head(Words([this] { return IsNuclear() ? Say(TEXT("Where it explodes")) : IsQuake() ? Say(TEXT("Starts under")) : Say(TEXT("Hits")); }, 15, true), Words(Say(TEXT("or pick it on the map")), 14, false, Soft)) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 18)
 		[ Search("Impact", [this] { return Scene.IsValid() ? ImpactPlace() : FString(); }, Say(TEXT("Town or coordinates")), [this](const FString&, double Latitude, double Longitude) { SetImpactPlace(Latitude, Longitude); },
-			[this] { return !Scene.IsValid() || IsNuclear() ? FString() : Scene->GetScenario().waterDepthM > 0 ? Say(TEXT("sea, {0} deep"), {Metres(TwoFigures(Scene->GetScenario().waterDepthM))}) : Say(TEXT("land")); }) ]));
+			[this] {
+				if (!Scene.IsValid() || IsNuclear())
+					return FString();
+				const double Deep = IsQuake() ? UImpactOcean::DepthAt(Scene->LatitudeDeg, Scene->LongitudeDeg) : Scene->GetScenario().waterDepthM;
+				return Deep > 0 ? Say(TEXT("sea, {0} deep"), {Metres(TwoFigures(Deep))}) : Say(TEXT("land"));
+			}) ]));
 	Put(Box, Head(SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[ SNew(SBox).WidthOverride(11).HeightOverride(11)[ SNew(SBorder).BorderImage(&FLook::Get().Round).BorderBackgroundColor(You) ] ]
 		+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words(Say(TEXT("You are in")), 15, true) ],
@@ -189,6 +206,92 @@ TSharedRef<SWidget> SImpactPanel::Coordinates()
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ One(Say(TEXT("Latitude")), "Latitude", 90, Sides(TEXT("N"), TEXT("S")), Latitude, &AImpactScene::LatitudeDeg, Say(TEXT("Latitude must be between 90° S and 90° N."))) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ One(Say(TEXT("Longitude")), "Longitude", 180, Sides(TEXT("E"), TEXT("W")), Longitude, &AImpactScene::LongitudeDeg, Say(TEXT("Longitude must be between 180° W and 180° E."))) ];
+}
+
+// ---- Earthquakes ---------------------------------------------------------------------------------------------
+
+void SImpactPanel::ChangeQuake(TFunctionRef<void(QuakeScenario&)> Change)
+{
+	if (!Scene.IsValid())
+		return;
+	Mistake.Empty();
+	QuakeScenario Next = Scene->Tremor().Scenario();
+	Change(Next);
+	Scene->SetQuake(Next, false);
+}
+
+TSharedRef<SWidget> SImpactPanel::QuakeControl(FControl Settings, TFunction<double(const QuakeScenario&)> Read, TFunction<void(QuakeScenario&, double)> Write)
+{
+	Settings.Read = [this, Read] { return Scene.IsValid() ? Read(Scene->Tremor().Scenario()) : 0.0; };
+	Settings.Write = [this, Write](double V) { ChangeQuake([&Write, V](QuakeScenario& S) { Write(S, V); }); };
+	Settings.Problem = [this, Write](double V) {
+		QuakeScenario Next = Scene->Tremor().Scenario();
+		Write(Next, V);
+		return FImpactQuake::Problem(Next);
+	};
+	return Control(MoveTemp(Settings));
+}
+
+TSharedRef<SWidget> SImpactPanel::QuakeSettings()
+{
+	const auto Now = [this]() -> const QuakeScenario& { return Scene->Tremor().Scenario(); };
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	const auto Most = [this, Now] { return Scene.IsValid() ? greatestMagnitude(Now().kind) : 9.6; };
+	const TSharedRef<SWidget> Magnitude = Control({.Label = Say(TEXT("Magnitude")), .Tag = "Magnitude", .Low = 5, .High = greatestMagnitude(FaultKind::Subduction), .Step = 0.1, .Units = kPlain, .Format = [](double V) { return Fixed(V, 1); },
+		.Note = [this, Now, Most] { return Scene.IsValid() && Now().magnitude > Most() - 0.05 ? Say(TEXT("as strong as it gets here")) : FString(); },
+		.Marks = {{Say(TEXT("Kobe")), 6.9}, {Say(TEXT("San Francisco")), 7.9}, {Say(TEXT("Japan 2011")), 9.1}},
+		.Read = [this, Now] { return Scene.IsValid() ? Now().magnitude : 7.0; },
+		.Write = [this, Most](double V) { ChangeQuake([V, Most](QuakeScenario& S) { S.magnitude = FMath::Min(V, Most()), S.lengthM.reset(); }); },
+		.Problem = [Most](double V) { return V >= 5 && V <= Most() + 1e-9 ? FString() : Say(TEXT("Between {0} and {1} on this kind of fault."), {Fixed(5, 1), Fixed(Most(), 1)}); }});
+	Put(Box, Magnitude, 18);
+	Put(Box, PlaceSettings(), 16);
+
+	const auto Is = [this, Now](FaultKind Kind) { return [this, Now, Kind] { return Scene.IsValid() && Now().kind == Kind; }; };
+	const auto Make = [this](FaultKind Kind) {
+		return [this, Kind] {
+			ChangeQuake([Kind](QuakeScenario& S) {
+				const double Start = S.start;
+				S = typicalQuake(Kind, FMath::Min(S.magnitude, greatestMagnitude(Kind)));
+				S.start = Start;
+			});
+		};
+	};
+	Put(Box, Words(Say(TEXT("How the ground breaks")), 15, true), 16);
+	Put(Box, Switch({{Say(TEXT("Plate slips")), Make(FaultKind::Subduction), Is(FaultKind::Subduction), [this] { return Scene.IsValid() && Scene->HasPlate(); }}, {Say(TEXT("Sideways")), Make(FaultKind::StrikeSlip), Is(FaultKind::StrikeSlip)},
+		{Say(TEXT("Up")), Make(FaultKind::Reverse), Is(FaultKind::Reverse)}, {Say(TEXT("Down")), Make(FaultKind::Normal), Is(FaultKind::Normal)}}), 8);
+	Put(Box, Words([this, Now] {
+		if (!Scene.IsValid())
+			return FString();
+		switch (Now().kind)
+		{
+		case FaultKind::Subduction: return Say(TEXT("One plate slides under another here. The strongest earthquakes on Earth are of this kind, and so are most that cause tsunamis."));
+		case FaultKind::StrikeSlip: return Say(TEXT("The two sides slide past each other, as along the San Andreas Fault."));
+		case FaultKind::Reverse: return Say(TEXT("One side is pushed up over the other, as under mountains that are still growing."));
+		default: return Say(TEXT("One side drops, as where the land is being pulled apart."));
+		}
+	}, 14, false, Soft), 6);
+
+	const auto Plate = [this] { return Scene.IsValid() && Scene->Tremor().Quake().onKnownPlate(); };
+	const auto Free = [Plate] { return !Plate(); };
+	const TSharedRef<SVerticalBox> Shape = SNew(SVerticalBox), More = SNew(SVerticalBox);
+	Put(Shape, QuakeControl({.Label = Say(TEXT("Depth")), .Tag = "Depth", .Low = 0, .High = 70000, .Step = 1000, .Units = kLength, .Format = LengthOf, .Note = [] { return Say(TEXT("where it starts")); }},
+		[](const QuakeScenario& S) { return S.depthM; }, [](QuakeScenario& S, double V) { S.depthM = V; }), 12);
+	Put(Shape, QuakeControl({.Label = Say(TEXT("Fault runs towards")), .Tag = "Strike", .Low = 0, .High = 360, .Step = 1, .Units = kPlain, .Format = AngleOf,
+		.Note = [this, Now] { return Compass(Scene.IsValid() ? Now().strikeDeg : 0); },
+		.Marks = {{Say(TEXT("N")), 0}, {Say(TEXT("E")), 90}, {Say(TEXT("S")), 180}, {Say(TEXT("W")), 270}, {Say(TEXT("N")), 360}}},
+		[](const QuakeScenario& S) { return S.strikeDeg; }, [](QuakeScenario& S, double V) { S.strikeDeg = V; }), 12);
+	Put(Shape, QuakeControl({.Label = Say(TEXT("Slope of the fault")), .Tag = "Dip", .Low = 1, .High = 90, .Step = 1, .Units = kPlain, .Format = AngleOf, .Marks = {{Say(TEXT("nearly flat")), 10}, {Say(TEXT("upright")), 90}}},
+		[](const QuakeScenario& S) { return S.dipDeg; }, [](QuakeScenario& S, double V) { S.dipDeg = V; }), 12);
+	Put(More, When(Free, Shape));
+	Put(More, Words([this, Plate] { return Plate() ? Say(TEXT("The plate is {0} below this place. Its shape, as mapped by the US Geological Survey, sets how the fault runs and slopes."), {Rough(Scene->Tremor().Quake().depthM())}) : FString(); }, 14, false, Soft), 12);
+	Put(More, QuakeControl({.Label = Say(TEXT("Length that breaks")), .Tag = "Fault length", .Low = 1000, .High = 1600000, .bZero = true, .Units = kLength,
+		.Format = [this](double V) { return Rough(V > 0 || !Scene.IsValid() ? V : Scene->Tremor().Quake().lengthM()); },
+		.Note = [this, Now] { return Scene.IsValid() && Now().lengthM ? FString() : Say(TEXT("usual for its magnitude")); }},
+		[](const QuakeScenario& S) { return S.lengthM.value_or(0); }, [](QuakeScenario& S, double V) { S.lengthM = V > 0 ? std::optional<double>(V) : std::nullopt; }), 12);
+	Put(More, Coordinates(), 12);
+	Put(Box, Expander(Say(TEXT("More settings")), Say(TEXT("Fewer settings")), "More", More), 16);
+	Put(Box, SNew(SBox), 20);
+	return Box;
 }
 
 // ---- Nuclear weapons -----------------------------------------------------------------------------------------

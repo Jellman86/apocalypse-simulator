@@ -14,10 +14,12 @@ void FImpactProgress::Follow(const AImpactScene& Scene)
 	TArray<FTask> Now;
 	if (Scene.IsNuclear() && !Scene.Attack().IsReachCurrent())
 		Now.Add({"people", Say(TEXT("Counting the people in the area")), Say(TEXT("The number of deaths appears when it is done.")), Scene.Attack().GetProgress()});
+	if (Scene.IsQuake() && !Scene.Tremor().IsReachCurrent())
+		Now.Add({"people", Say(TEXT("Counting the people in the area")), Say(TEXT("The number of deaths appears when it is done.")), Scene.Tremor().GetProgress()});
 	const bool bRuns = Scene.GetSetup() == AImpactScene::ESetup::None;
 	if (bRuns && Scene.IsFluid() && Scene.GetFluidProgress() < 1)
 		Now.Add({"rock", Say(TEXT("Simulating the impact")), Say(TEXT("The picture and the numbers follow as it runs.")), Scene.GetFluidProgress()});
-	if (bRuns && !Scene.IsNuclear() && Scene.GetBlast()->IsWorking())
+	if (bRuns && Scene.IsRock() && Scene.GetBlast()->IsWorking())
 		Now.Add({"blast", Say(TEXT("Simulating the blast in 3D")), Scene.Sim().simulatedBlast() ? Say(TEXT("The numbers come from a rougher run until it is done.")) : Say(TEXT("The numbers are quick estimates until it is done.")), Scene.GetBlast()->Progress().share});
 	if (const TOptional<double> Air = Scene.GetSkyProgress(); bRuns && Air)
 		Now.Add({"air", Say(TEXT("Working out how hot the air gets")), Say(TEXT("The temperatures appear when it is done.")), *Air});

@@ -30,6 +30,7 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Nuclear.cpp
   Source/ImpactCore/Private/Strike.cpp
   Source/ImpactCore/Private/Quake.cpp
+  Source/ImpactCore/Private/QuakeList.cpp
   Source/ImpactCore/Private/Deaths.cpp)
 find_package(Threads REQUIRED)
 target_link_libraries(ImpactCore PUBLIC Threads::Threads)

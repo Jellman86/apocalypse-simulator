@@ -11,6 +11,8 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
 
+#include <cmath>
+
 using namespace impact;
 using namespace ImpactText;
 using namespace ImpactUi;
@@ -97,6 +99,21 @@ template <int32 FromM, int32 ToM> FString Die(const AImpactScene& S)
 FString Brick(const AImpactScene& S) { return OutTo(Bomb(S).radiusOfOverpressure(42600)); }
 FString Wood(const AImpactScene& S) { return OutTo(Bomb(S).radiusOfOverpressure(26800)); }
 FString BombCloud(const AImpactScene& S) { return Up(Bomb(S).summary().cloudTopM); }
+
+FString Shaken(const AImpactScene& S)
+{
+	const FImpactQuake& Q = S.Tremor();
+	return !Q.IsReachCurrent() ? Say(TEXT("counting…")) : Q.Reach()->Deaths.killed.best < 1 ? Say(TEXT("nobody")) : Say(TEXT("{0} of today's people, by the shaking alone"), {Many(TwoFigures(Q.Reach()->Deaths.killed.best))});
+}
+FString MostSlip(const AImpactScene& S) { return Say(TEXT("up to {0}"), {Rough(S.Tremor().Quake().mostSlipM())}); }
+FString Strength(const AImpactScene& S) { return Say(TEXT("{0}, assumed here"), {Fixed(S.Tremor().Scenario().magnitude, 1)}); }
+// How far a place moved, sideways and up or down. In thousandths of a degree.
+template <int32 Latitude, int32 Longitude> FString MovedAt(const AImpactScene& S)
+{
+	const Moved M = S.Tremor().Quake().moved(Latitude / 1000.0, Longitude / 1000.0);
+	const FString Aside = Rough(std::hypot(M.eastM, M.northM));
+	return Say(M.upM > 0 ? TEXT("{0} sideways and {1} up") : TEXT("{0} sideways and {1} down"), {Aside, Rough(FMath::Abs(M.upM))});
+}
 
 // Every number here is from the sources named, which Docs/EVIDENCE.md links to.
 const TArray<FHappening>& Happenings()
@@ -192,6 +209,48 @@ const TArray<FHappening>& Happenings()
 				}},
 				{TEXT("Windows break"), TEXT("in places out to 900 km, where the air bent the sound back down"), [](const AImpactScene& S) { return OutTo(Bomb(S).radiusOfOverpressure(kWindowBreakPa)); }}},
 			TEXT("Nuclear Weapon Archive. It rests on Russian accounts, which nobody else could check.")},
+		{"turkey2023", TEXT("Turkey and Syria"), TEXT("6 February 2023, 4:17 in the morning. A second one almost as strong followed nine hours later, and is not simulated here."),
+			{{TEXT("Killed"), TEXT("56,697 by both"), &Shaken},
+				{TEXT("The fault slipped by"), TEXT("up to 7.5 m"), &MostSlip}},
+			TEXT("NOAA Significant Earthquake Database. Satellite pictures, Scientific Reports 14, 2024.")},
+		{"nepal2015", TEXT("Nepal"), TEXT("25 April 2015. The Himalayas are still being pushed up, and this is how it happens."),
+			{{TEXT("Killed"), TEXT("8,957"), &Shaken},
+				{TEXT("The hills north of Kathmandu"), TEXT("rose by 1.3 m"), &MovedAt<27801, 85279>}},
+			TEXT("NOAA Significant Earthquake Database. GPS station KKN4, Remote Sensing 8, 559.")},
+		{"tohoku2011", TEXT("Japan"), TEXT("11 March 2011. The strongest ever measured in Japan. Its tsunami ran over the sea walls and wrecked the Fukushima nuclear power station."),
+			{{TEXT("Killed"), TEXT("18,423, about 17,000 of them by the tsunami"), &Shaken},
+				{TEXT("The Oshika Peninsula"), TEXT("moved 5.3 m and sank 1.2 m"), &MovedAt<38301, 141501>}},
+			TEXT("NOAA Significant Earthquake Database. Geospatial Information Authority of Japan, 2011.")},
+		{"haiti2010", TEXT("Haiti"), TEXT("12 January 2010. It struck beside the capital, where few buildings could withstand it."),
+			{{TEXT("Killed"), TEXT("316,000, says the government. Others say far fewer"), &Shaken}},
+			TEXT("NOAA Significant Earthquake Database.")},
+		{"sumatra2004", TEXT("the Indian Ocean"), TEXT("26 December 2004. The fault broke for 1,300 km, and the tsunami crossed the Indian Ocean without a warning."),
+			{{TEXT("Killed"), TEXT("227,899, nearly all by the tsunami"), &Shaken}},
+			TEXT("NOAA Significant Earthquake Database.")},
+		{"alaska1964", TEXT("Alaska"), TEXT("27 March 1964. The second strongest ever measured, in a place with few people."),
+			{{TEXT("Killed"), TEXT("139, most of them by tsunamis"), &Shaken},
+				{TEXT("Montague Island"), TEXT("rose by up to 11.6 m"), &MovedAt<60000, -147700>}},
+			TEXT("NOAA Significant Earthquake Database. Plafker 1969, USGS Professional Paper 543-I.")},
+		{"valdivia1960", TEXT("Chile"), TEXT("22 May 1960. The strongest earthquake ever measured. Its tsunami killed people as far away as Hawaii and Japan."),
+			{{TEXT("Killed"), TEXT("2,226, tsunami included"), &Shaken},
+				{TEXT("Guamblin Island"), TEXT("rose by 5.7 m"), &MovedAt<-44850, -75080>}},
+			TEXT("NOAA Significant Earthquake Database. US Geological Survey.")},
+		{"sanfrancisco1906", TEXT("San Francisco"), TEXT("18 April 1906, 5:12 in the morning. Fires burnt for days afterwards and did more harm than the shaking."),
+			{{TEXT("Killed"), TEXT("700 in the count of the time. Later ones are higher"), &Shaken},
+				{TEXT("The fault slipped by"), TEXT("up to 6.4 m"), &MostSlip}},
+			TEXT("NOAA Significant Earthquake Database. US Geological Survey.")},
+		{"cascadia", TEXT("the Pacific Northwest"), TEXT("The last one was on 26 January 1700, and Japan wrote down when its tsunami came in. The US Geological Survey gives about 15% for one like it in the next 50 years."),
+			{{TEXT("Magnitude"), TEXT("8.7 to 9.2 in 1700"), &Strength},
+				{TEXT("Killed"), TEXT("3,000 to over 10,000 in official scenarios, most by the tsunami"), &Shaken}},
+			TEXT("US Geological Survey, Fact Sheet 2025-3050. NOAA JetStream.")},
+		{"shakeout", TEXT("Southern California"), TEXT("The scenario behind the yearly ShakeOut drills. This part of the San Andreas Fault has not broken for about 300 years."),
+			{{TEXT("Magnitude"), TEXT("7.8 in the scenario"), &Strength},
+				{TEXT("Killed"), TEXT("about 1,800 in the scenario"), &Shaken}},
+			TEXT("Jones et al. 2008, USGS Open-File Report 2008-1150.")},
+		{"nankai", TEXT("southern Japan"), TEXT("Earthquakes strike this trench every 100 to 150 years, the last ones in 1944 and 1946. This is the worst case that the Japanese government plans for."),
+			{{TEXT("Magnitude"), TEXT("9 in the worst case"), &Strength},
+				{TEXT("Killed"), TEXT("up to 298,000 in the worst case, most by the tsunami"), &Shaken}},
+			TEXT("Cabinet Office of Japan, March 2025.")},
 	};
 	return List;
 }
@@ -204,6 +263,14 @@ const char* IdNow(const AImpactScene& S)
 		const FImpactAttack::FPlan& Plan = S.Attack().Plan();
 		for (const NuclearPreset& P : nuclearPresets())
 			if (P.latitudeDeg && Plan.Count == 1 && Plan.War < 0 && Plan.Weapon.yieldKt == P.scenario.yieldKt && Plan.Weapon.burstHeightM == P.scenario.burstHeightM && Plan.Weapon.fissionShare == P.scenario.fissionShare && Placed(*P.latitudeDeg, *P.longitudeDeg))
+				return P.id;
+		return nullptr;
+	}
+	if (S.IsQuake())
+	{
+		const QuakeScenario& Quake = S.Tremor().Scenario();
+		for (const FamousQuake& P : famousQuakes())
+			if (Quake.magnitude == P.scenario.magnitude && Quake.kind == P.scenario.kind && Quake.lengthM == P.scenario.lengthM && Quake.start == P.scenario.start && Quake.strikeDeg == P.scenario.strikeDeg && Placed(P.latitudeDeg, P.longitudeDeg))
 				return P.id;
 		return nullptr;
 	}

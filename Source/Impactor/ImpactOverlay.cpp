@@ -39,6 +39,7 @@ TConstArrayView<uint32> RampColours(Layer Of)
 	static constexpr uint32 Tsunami[] = {0x032b3a, 0x0b6272, 0x19a3b0, 0x7fd8dc, 0xeafffa};
 	static constexpr uint32 Radiation[] = {0x1c2a05, 0x45610b, 0x7f9d16, 0xbcd24a, 0xf3f9b8};
 	static constexpr uint32 Death[] = {0x3a0608, 0x88121a, 0xd61f26, 0xf07a74, 0xffd5d0};
+	static constexpr uint32 Moved[] = {0x2b1c12, 0x5f3b1c, 0x9c6a24, 0xcfa24a, 0xf2e3b0};
 	static constexpr uint32 Arrival[] = {0xf0f0ee, 0xb0b0ae, 0x7a7a78, 0x4a4a48, 0x222221}; // the first is the brightest
 	switch (Of)
 	{
@@ -53,6 +54,7 @@ TConstArrayView<uint32> RampColours(Layer Of)
 	case Layer::Radiation:
 	case Layer::Fallout: return Radiation;
 	case Layer::Death: return Death;
+	case Layer::Moved: return Moved;
 	default: return Arrival;
 	}
 }
@@ -75,17 +77,20 @@ FVector NorthOf(double LatitudeDeg, double LongitudeDeg) { return FRotator(Latit
 template <typename Type> uint64 Mix(uint64 Seed, const Type& Value) { return CityHash64WithSeed(reinterpret_cast<const char*>(&Value), sizeof(Value), Seed); }
 } // namespace
 
-TConstArrayView<Layer> UImpactOverlay::All(bool bNuclear)
+TConstArrayView<Layer> UImpactOverlay::All(const AImpactScene& Scene)
 {
 	static constexpr Layer Asteroid[] = {Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Debris, Layer::Tsunami, Layer::Death, Layer::Arrival};
 	static constexpr Layer Bombs[] = {Layer::Pressure, Layer::Wind, Layer::Flash, Layer::Radiation, Layer::Fallout, Layer::Death, Layer::Arrival};
-	return bNuclear ? MakeArrayView(Bombs) : MakeArrayView(Asteroid);
+	static constexpr Layer Quake[] = {Layer::Shaking, Layer::Moved, Layer::Tsunami, Layer::Death, Layer::Arrival};
+	return Scene.IsNuclear() ? MakeArrayView(Bombs) : Scene.IsQuake() ? MakeArrayView(Quake) : MakeArrayView(Asteroid);
 }
 
 bool UImpactOverlay::Happens(const AImpactScene& Scene, Layer Of)
 {
 	if (Scene.IsNuclear())
 		return impact::happens(Of, Scene.Attack().Strike());
+	if (Scene.IsQuake())
+		return Of == Layer::Tsunami ? Scene.Tremor().MovesSea() : impact::happens(Of, Scene.Tremor().Quake()) && FImpactQuake::Countries();
 	if (Of == Layer::Tsunami)
 		return UImpactOcean::CanRaise(Scene.Sim());
 	if (Scene.IsFluid())
@@ -99,6 +104,8 @@ bool UImpactOverlay::HasNow(const AImpactScene& Scene, Layer Of)
 		return false;
 	if (Of == Layer::Tsunami)
 		return true;
+	if (Scene.IsQuake())
+		return Of == Layer::Shaking;
 	if (Of == Layer::Warming || Of == Layer::SkyHeat)
 		return Happens(Scene, Of);
 	return Scene.IsFluid() && (Of == Layer::Pressure || Of == Layer::Wind || Of == Layer::Debris);
@@ -186,8 +193,10 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 	const std::shared_ptr<const impact::Sea> Sea = Scene.GetOcean()->GetSea();
 
 	// What the picture depends on. Moving pictures change with the time, but not before the last one is finished.
-	uint64 Key = Mix(Mix(1, Of), bMoment);
-	if (Scene.IsNuclear())
+	uint64 Key = Mix(Mix(Mix(1, Of), bMoment), Scene.GetEvent());
+	const bool bSheet = Scene.IsNuclear() || (Scene.IsQuake() && Of != Layer::Tsunami);
+	uint64 Felt = 0;
+	if (bSheet)
 	{
 		// Sharp enough for the view, and a little wider so that it can be dragged. It never needs to be finer than 20 m.
 		const double Half = FMath::Clamp(1.6 * ReachM, 0.5 * 20 * SheetSize, UE_DOUBLE_PI * impact::kEarthRadiusM);
@@ -197,12 +206,15 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 			SheetHalfM = Half;
 			SheetAt = Middle;
 		}
-		Key = Mix(Mix(Mix(Key, Scene.Attack().Version()), SheetHalfM), SheetAt);
+		Key = Mix(Mix(Mix(Key, Scene.IsNuclear() ? Scene.Attack().Version() : Scene.Tremor().Version()), SheetHalfM), SheetAt);
+		Felt = Key;
+		if (bMoment)
+			Key = Mix(Key, FMath::Max(Scene.GetTime(), 0.0));
 	}
 	else
 	{
 		const FVector Place(Scene.LatitudeDeg, Scene.LongitudeDeg, 0);
-		Key = Mix(Mix(Key, Scene.Number()), Scene.IsFluid());
+		Key = Mix(Mix(Key, Scene.IsQuake() ? Scene.Tremor().Version() : Scene.Number()), Scene.IsFluid());
 		if (Of == Layer::Tsunami)
 			Key = Mix(Mix(Mix(Key, Sea.get()), Sea ? FMath::FloorToInt32(Sea->progress().seconds / 600) : 0), Place);
 		else
@@ -220,6 +232,7 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 	Field->Of = Key;
 	Field->Layer = Of;
 	Field->bGiant = Scene.IsFluid();
+	Field->Event = static_cast<uint8>(Scene.GetEvent());
 	const auto Lay = [&Field](EKind Kind, int32 Columns, int32 Rows) {
 		Field->Kind = Kind;
 		Field->Columns = Columns;
@@ -245,6 +258,25 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 			const std::vector<float> Values = impact::strikeMap(*Attack, Field->Layer, Field->LatitudeDeg, Field->LongitudeDeg, Field->HalfM, Field->Columns);
 			for (int32 i = 0; i < Field->Values.Num(); ++i)
 				Write(*Field, i, Values[i]);
+			Mend(*Field);
+			return Field;
+		});
+	}
+	else if (bSheet)
+	{
+		Lay(EKind::Sheet, SheetSize, SheetSize);
+		Field->LatitudeDeg = SheetAt.X, Field->LongitudeDeg = SheetAt.Y, Field->HalfM = SheetHalfM;
+		if (!Shaken)
+			Shaken = MakeShared<FShaken, ESPMode::ThreadSafe>();
+		Work = FImpactWork::Start([Field, Quake = Scene.Tremor().Shared(), Lands = FImpactQuake::Countries(), bMoment, Felt, Time = Scene.GetTime(), Kept = Shaken]() -> TSharedPtr<const FField> {
+			const auto Map = [&](Layer Of) { return impact::quakeMap(*Quake, *Lands, Of, Field->LatitudeDeg, Field->LongitudeDeg, Field->HalfM, Field->Columns); };
+			// Only one of these runs at a time, so nobody else touches what is kept.
+			if (bMoment && Kept->Of != Felt)
+				Kept->Strength = Map(Layer::Shaking), Kept->Seconds = Map(Layer::Arrival), Kept->Of = Felt;
+			const std::vector<float> Whole = bMoment ? std::vector<float>() : Map(Field->Layer);
+			const std::vector<float>& Values = bMoment ? Kept->Strength : Whole;
+			for (int32 i = 0; i < Field->Values.Num(); ++i)
+				Write(*Field, i, bMoment && (Kept->Seconds[i] <= 0 || Kept->Seconds[i] > Time) ? std::nullopt : std::optional<double>(Values[i]));
 			Mend(*Field);
 			return Field;
 		});
@@ -358,7 +390,7 @@ void UImpactOverlay::Show()
 void UImpactOverlay::Apply(UMaterialInstanceDynamic* Material, const AImpactScene& Scene, bool bOn) const
 {
 	// While another quantity is being worked out the last one is no use, because the key already belongs to the next.
-	const bool bFits = bOn && Chosen && Shown && bDrawn && Shown->Layer == *Chosen && (Shown->Kind == EKind::Sheet) == Scene.IsNuclear();
+	const bool bFits = bOn && Chosen && Shown && bDrawn && Shown->Layer == *Chosen && Shown->Event == static_cast<uint8>(Scene.GetEvent());
 	if (!bFits)
 	{
 		// Dimmed all the same, so that the map does not flash.
@@ -418,6 +450,14 @@ std::optional<impact::Reading> UImpactOverlay::At(const AImpactScene& Scene, dou
 		// From the picture, because the sea keeps no numbers for single places at a moment.
 		const double Place = PlaceAt(Scene, LatitudeDeg, LongitudeDeg);
 		return Place >= 0 ? std::optional(impact::Reading{impact::scale(Of, Scene.IsFluid()).value(Place)}) : std::nullopt;
+	}
+	if (Scene.IsQuake())
+	{
+		const impact::Quake& Quake = Scene.Tremor().Quake();
+		impact::QuakeHere Here = Quake.shaking(LatitudeDeg, LongitudeDeg);
+		if (Of == Layer::Moved)
+			Here.moved = Quake.moved(LatitudeDeg, LongitudeDeg);
+		return bMoment && Here.strongSeconds > Scene.GetTime() ? std::nullopt : impact::read(Of, Quake, Here, FImpactQuake::Countries()->at(LatitudeDeg, LongitudeDeg));
 	}
 	const FVector There = Scene.FromEarth(Outward(LatitudeDeg, LongitudeDeg));
 	const double Metres = impact::kEarthRadiusM * FMath::Atan2(FVector2D(There.X, There.Y).Size(), There.Z), Bearing = FMath::Atan2(There.Y, There.X);

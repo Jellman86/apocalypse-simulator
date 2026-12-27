@@ -647,7 +647,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("art"), &FImpactControls::PlanArt},
 	};
 	FString Asked;
@@ -1544,7 +1544,7 @@ void FImpactControls::ColourBy(const TCHAR* What, std::initializer_list<impact::
 {
 	for (const impact::Layer Layer : Layers)
 	{
-		const FString Name = ImpactText::NameOf(Layer), Id = UTF8_TO_TCHAR(impact::scale(Layer).id);
+		const FString Name = ImpactText::NameOf(Layer, false), Id = UTF8_TO_TCHAR(impact::scale(Layer).id);
 		Click(TEXT("Colour ") + Id);
 		Until(90, [this] { return Scene().GetOverlay()->IsReady(); });
 		Check(FString::Printf(TEXT("%s: the map coloured by %s"), What, *ImpactText::Lower(Name)), [this, Layer] {
@@ -1653,7 +1653,7 @@ void FImpactControls::PlanCloud()
 	const auto Set = [this, Rise](double Kt, double HeightM, double WindMps, double Latitude, double Longitude) {
 		Do([this, Kt, HeightM, WindMps, Latitude, Longitude] {
 			Scene().LatitudeDeg = Latitude, Scene().LongitudeDeg = Longitude;
-			Scene().SetNuclear(true);
+			Scene().SetEvent(AImpactScene::EEvent::Weapon);
 			FImpactAttack::FPlan Plan;
 			Plan.Weapon.yieldKt = Kt;
 			Plan.Weapon.burstHeightM = HeightM;
@@ -1730,7 +1730,7 @@ void FImpactControls::PlanNuclear()
 	};
 	Take(TEXT("weapon"));
 	Check(TEXT("A weapon, on the map"), [this] {
-		return True(TEXT("Nuclear"), Scene().IsNuclear()) + True(TEXT("Settings"), Scene().GetSetup() == ESetup::Weapon) + True(TEXT("Map"), Rig().IsMap()) + True(TEXT("Ready to be clicked"), Scene().bPlacing) + True(TEXT("No asteroid fluid"), !Scene().IsFluid());
+		return True(TEXT("Nuclear"), Scene().IsNuclear()) + True(TEXT("Settings"), Scene().GetSetup() == ESetup::Map) + True(TEXT("Map"), Rig().IsMap()) + True(TEXT("Ready to be clicked"), Scene().bPlacing) + True(TEXT("No asteroid fluid"), !Scene().IsFluid());
 	});
 	Enter(TEXT("Impact"), TEXT("lyon"));
 	Enter(TEXT("Home"), TEXT("vienne"));
@@ -1821,6 +1821,127 @@ void FImpactControls::PlanNuclear()
 	Click(TEXT("In reality"));
 	Shot(TEXT("chelyabinsk_in_reality"));
 	Check(TEXT("Also for an asteroid"), [this] { return True(TEXT("Chelyabinsk"), Text(TEXT("Blast in the city, 40 km off the path")).IsValid() && !Text(TEXT("Wooden homes ruined")).IsValid()); });
+}
+
+// Earthquakes: the real ones, then one of the user's own.
+void FImpactControls::PlanQuake()
+{
+	using ESetup = AImpactScene::ESetup;
+	using impact::FaultKind;
+	const auto Tremor = [this]() -> const FImpactQuake& { return Scene().Tremor(); };
+	const auto Chosen = [this]() -> const impact::QuakeScenario& { return Scene().Tremor().Scenario(); };
+	const auto Settled = [this, Tremor] {
+		Until(60, [Tremor] { return Tremor().IsReachCurrent(); });
+		Do([this] { Rig().Snap(); });
+		Wait(1);
+	};
+	for (const char* Id : {"turkey2023", "nepal2015", "haiti2010", "sumatra2004", "alaska1964", "valdivia1960", "sanfrancisco1906", "cascadia", "shakeout", "nankai", "tohoku2011"})
+	{
+		Watch(UTF8_TO_TCHAR(Id));
+		Check(FString::Printf(TEXT("\"%s\" in the list"), UTF8_TO_TCHAR(Id)), [this, Id, Chosen] {
+			const std::vector<impact::FamousQuake>& All = impact::famousQuakes();
+			const auto Of = std::find_if(All.begin(), All.end(), [Id](const impact::FamousQuake& Q) { return !FCStringAnsi::Strcmp(Q.id, Id); });
+			if (Of == All.end())
+				return FString(TEXT("Not known"));
+			return Same(TEXT("Magnitude"), Chosen().magnitude, Of->scenario.magnitude) + Same(TEXT("Latitude"), Scene().LatitudeDeg, Of->latitudeDeg) + Same(TEXT("Longitude"), Scene().LongitudeDeg, Of->longitudeDeg) +
+				True(TEXT("An earthquake"), Scene().IsQuake() && !Scene().IsFluid()) + True(TEXT("Playing"), Scene().bPlaying) + True(TEXT("What is known about it"), Tagged(TEXT("In reality")).IsValid());
+		});
+	}
+	// The last of them is at sea.
+	Settled();
+	Check(TEXT("It is told by the map, coloured by the shaking so far"), [this] { return True(TEXT("Map"), Rig().IsMap()) + True(TEXT("Shaking"), Scene().GetOverlay()->Chosen == impact::Layer::Shaking && Scene().GetOverlay()->bNow); });
+	const auto At = [this](double Seconds, const TCHAR* Name) {
+		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); Rig().Snap(); });
+		Wait(0.5);
+		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Shot(Name);
+	};
+	At(20, TEXT("tohoku_1_20s"));
+	At(60, TEXT("tohoku_2_minute"));
+	At(180, TEXT("tohoku_3_three"));
+	Click(TEXT("Damage"));
+	Shot(TEXT("tohoku_4_damage"));
+	Click(TEXT("In reality"));
+	Shot(TEXT("tohoku_5_real"));
+	Check(TEXT("Its fault moves the sea floor"), [this, Tremor] { return True(TEXT("Moves"), Tremor().MovesSea()) + True(TEXT("Metres"), Tremor().Reach()->SeaFloorM > 2 && Tremor().Reach()->SeaFloorM < 20) + True(TEXT("The whole world notices"), Tagged(TEXT("Whole world")).IsValid()); });
+	Until(20, [this] { return Scene().GetOcean()->IsRunning(); });
+	Until(400, [this] { return Scene().GetOcean()->Progress().finished; });
+	Check(TEXT("The tsunami is simulated"), [this] { return True(TEXT("Finished"), Scene().GetOcean()->Progress().finished); });
+	Click(TEXT("Colour nothing"));
+	At(3600, TEXT("tohoku_6_wave_hour"));
+	Press(EKeys::P);
+	At(8 * 3600, TEXT("tohoku_7_wave_ocean"));
+	Click(TEXT("Whole world"));
+	At(20 * 3600, TEXT("tohoku_8_ports"));
+	Check(TEXT("Honolulu sees it after six to nine hours"), [this] {
+		for (const UImpactOcean::FPlace& P : Scene().GetOcean()->Places())
+			if (P.Name == TEXT("Honolulu"))
+				return True(TEXT("On time"), P.Sea.arrivalSeconds > 6 * 3600 && P.Sea.arrivalSeconds < 9 * 3600) + True(TEXT("High enough to see"), P.Sea.peakM.best > 0.1 && P.Sea.peakM.best < 5);
+		return FString(TEXT("No Honolulu"));
+	});
+	Click(TEXT("Map"));
+	ColourBy(TEXT("An earthquake"), {impact::Layer::Shaking, impact::Layer::Moved, impact::Layer::Tsunami, impact::Layer::Death, impact::Layer::Arrival});
+	Do([this] { OldExports = ExportFolders(); });
+	Click(TEXT("Save"));
+	Check(TEXT("The numbers of an earthquake can be saved"), [this] {
+		TArray<FString> New = ExportFolders().FilterByPredicate([this](const FString& Folder) { return !OldExports.Contains(Folder); });
+		if (New.Num() != 1)
+			return FString::Printf(TEXT("%d new folders"), New.Num());
+		FString Problem;
+		for (const TCHAR* Name : {TEXT("summary.json"), TEXT("fault.csv"), TEXT("shaking_by_distance.csv"), TEXT("tsunamis.csv")})
+			Problem += True(Name, IFileManager::Get().FileSize(*(ExportRoot() / New[0] / Name)) > 60);
+		IFileManager::Get().DeleteDirectory(*(ExportRoot() / New[0]), false, true);
+		return Problem;
+	});
+
+	// One of the user's own.
+	Take(TEXT("quake"));
+	Check(TEXT("An earthquake, on the map"), [this] {
+		return True(TEXT("Earthquake"), Scene().IsQuake()) + True(TEXT("Settings"), Scene().GetSetup() == ESetup::Map) + True(TEXT("Map"), Rig().IsMap()) + True(TEXT("Ready to be clicked"), Scene().bPlacing);
+	});
+	Enter(TEXT("Impact"), TEXT("lyon"));
+	Enter(TEXT("Home"), TEXT("vienne"));
+	Check(TEXT("Far from any plate that slides under another"), [this, Chosen] { return Same(TEXT("Latitude"), Scene().LatitudeDeg, 45.75, 0.1) + True(TEXT("Sideways"), Chosen().kind == FaultKind::StrikeSlip) + True(TEXT("No plate to choose"), !Tagged(TEXT("Plate slips"))); });
+	Enter(TEXT("Magnitude"), TEXT("6.5"));
+	Settled();
+	Check(TEXT("A magnitude can be typed"), [Chosen, Tremor] { return Same(TEXT("Magnitude"), Chosen().magnitude, 6.5) + True(TEXT("People die"), Tremor().Reach()->Deaths.killed.best > 10) + True(TEXT("No tsunami"), !Tremor().MovesSea()); });
+	Shot(TEXT("quake_1_settings"));
+	Enter(TEXT("Magnitude"), TEXT("9.5"));
+	Check(TEXT("More than such a fault can do is refused"), [this, Chosen] { return Same(TEXT("Magnitude"), Chosen().magnitude, 6.5) + True(TEXT("Explains why"), !ErrorShown(TEXT("Magnitude")).IsEmpty()); });
+	Click(TEXT("Up"));
+	Check(TEXT("Another kind of fault"), [Chosen] { return True(TEXT("Up"), Chosen().kind == FaultKind::Reverse) + Same(TEXT("Slope"), Chosen().dipDeg, 30) + Same(TEXT("As strong"), Chosen().magnitude, 6.5); });
+	Click(TEXT("More"));
+	Enter(TEXT("Dip"), TEXT("45"));
+	Enter(TEXT("Strike"), TEXT("120"));
+	Enter(TEXT("Fault length"), TEXT("40 km"));
+	Check(TEXT("The shape of the fault"), [this, Chosen, Tremor] { return Same(TEXT("Slope"), Chosen().dipDeg, 45) + Same(TEXT("Direction"), Chosen().strikeDeg, 120) + Same(TEXT("Length"), Tremor().Quake().lengthM(), 40000, 1); });
+	Settled();
+	Shot(TEXT("quake_2_more"));
+	Click(TEXT("Simulate"));
+	Until(10, [this] { return Scene().GetTime() > 5; });
+	Check(TEXT("It starts by itself, and has no page for the whole world"), [this] { return True(TEXT("Running"), Scene().GetSetup() == ESetup::None && Scene().GetTime() > 0) + True(TEXT("Nothing about the whole world"), !Tagged(TEXT("Whole world"))); });
+	Shot(TEXT("quake_3_you"));
+	Click(TEXT("Colour rings"));
+	Do([this] { Rig().Snap(); });
+	Wait(1);
+	Shot(TEXT("quake_4_rings"));
+	Click(TEXT("Close up"));
+	Do([this] { Rig().Snap(); });
+	Wait(1);
+	Shot(TEXT("quake_5_close"));
+	Click(TEXT("From your place"));
+	Do([this] { Rig().Snap(); });
+	Wait(1);
+	Shot(TEXT("quake_6_from_there"));
+	Do([this] { Scene().SetTime(Scene().QuakeAtHome().strongSeconds + 1); Scene().bPlaying = true; Saved = 0; });
+	Until(5, [this] { Saved = FMath::Max(Saved, FMath::Abs(Rig().GetActorRotation().Roll)); return Saved > 0.02; });
+	Check(TEXT("The view shakes with the ground, by a few degrees at most"), [this] { return True(*FString::Printf(TEXT("%.2f degrees"), Saved), Saved > 0.02 && Saved < 8); });
+	Click(TEXT("Change it"));
+	Enter(TEXT("Impact"), TEXT("38.3, 142.4"));
+	Check(TEXT("Over a plate that slides under another, that is what slips"), [Chosen, Tremor] { return True(TEXT("Plate"), Chosen().kind == FaultKind::Subduction && Tremor().Quake().onKnownPlate()); });
+	Shot(TEXT("quake_7_plate"));
+	Take(TEXT("asteroid"));
+	Check(TEXT("The asteroid is where it was"), [this] { return True(TEXT("Asteroid"), Scene().IsRock()) + True(TEXT("Not at the fault"), FMath::Abs(Scene().LongitudeDeg - 142.4) > 1); });
 }
 
 // A published war plan, whose places are fixed.

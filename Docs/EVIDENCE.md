@@ -27,12 +27,15 @@ An AI agent that did not write the model made the first round of comparisons. It
 - The height of mushroom clouds. The simulated ones are right on average, but single ones are out by a fifth or more
 - How thick the debris of a large impact lies
 - How high a tsunami runs up an open coast
+- The tsunami of an earthquake, at sea and on far coasts
 
 **A guess, or known to be wrong:**
 
 - **Blast from asteroids that reach the ground.** One detailed simulation, of an iron one, has it reach not much more than a third as far.
 - **Burns from impacts.** Nobody knows how much of the energy turns into heat radiation. The likely range covers a factor of 100.
 - **Tsunami height in harbours.** Less than half of what we show, which is for open coasts.
+- **Tsunamis close to an earthquake.** The real ones are twice as high on average, and up to three times.
+- **Deaths in an earthquake.** Right on average, but a single one can be out by a factor of ten.
 - **Fallout.** Too short downwind, and real winds are never steady.
 - **Craters of bombs on wet coral.** Three times too narrow and up to three times too deep.
 - **Heat over the whole world, and the number of dead.** There is little or nothing to test them against.
@@ -231,6 +234,29 @@ The source is [Range et al. 2022](https://doi.org/10.1029/2021AV000627). Their s
 For stones of less than about 14 km, the wave comes from a published estimate and not from a simulation. We found no measured wave to test it against. The app says that it could be several times too high or too low, and we agree.
 
 **Left out:** breaking waves, harbours, rivers, how far the water runs over real land, and tides.
+
+## Earthquakes
+
+[QUAKES.md](QUAKES.md) has the method. `Tests/QuakeTests.cpp` repeats everything here.
+
+| Case | Evidence | Simulator | Source |
+|---|---|---|---|
+| How a slipping fault moves the ground, two printed cases | to four digits | the same | [Okada 1985](https://doi.org/10.1785/BSSA0750041135), Table 2 |
+| Deaths from shaking in 20 earthquakes since 1995, on average | 1 | 1.01 times | [NOAA](https://doi.org/10.7289/V5TD9V7K) |
+| Scatter of one earthquake around that | | 4.4 times | same |
+| How many of them lie within the range that the program prints | | 14 of 20 | same |
+
+The average is as good as it is because the US Geological Survey fitted its curves to past earthquakes, some of these among them. One earthquake can still be out by a factor of ten: the hour of the day, which way the break ran and how the houses there were built decide that, and the model knows none of it.
+
+Tsunamis of eight earthquakes, highest wave, simulated over measured:
+
+| Where | Places | On average | From one earthquake to another | Source |
+|---|---|---|---|---|
+| Deep sea | 48 | 0.98 | 0.64 to 1.19 | [NOAA](https://doi.org/10.7289/V5PN93H7) |
+| Coasts beyond 1,000 km | 212 | 0.67 | 0.35 to 1.53 | same |
+| Coasts within 1,000 km | 97 | 0.51 | 0.18 to 0.76 | same |
+
+So trust the open sea, take far coasts as right within a factor of about two, and expect the real waves near the earthquake to be up to three times as high as those shown. Seven places on islands above the fault of 2004 are left out, because the program lifts them together with the sea and shows no wave there.
 
 ## Nuclear blast
 

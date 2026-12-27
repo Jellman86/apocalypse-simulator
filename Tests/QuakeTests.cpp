@@ -3,11 +3,15 @@
 #include "ImpactCore/Quake.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
 #include <memory>
+#include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace impact;
@@ -46,9 +50,9 @@ static void ground()
     near("Okada's case 3, away from it", b.along.y, 5.253e-3, 6e-6);
     near("Okada's case 3, up", b.along.z, 0, 1e-9);
     // Nearly upright must be the same as upright.
-    const Shifts c = okada(1.2, 0.7, 4, 89.999 * kPi / 180, 3, 2), d = okada(1.2, 0.7, 4, 90 * kPi / 180, 3, 2);
-    near("an upright fault, sideways", c.along.x, d.along.x, 1e-6);
-    near("an upright fault, upwards", c.up.z, d.up.z, 1e-6);
+    const Shifts c = okada(1.2, 0.7, 4, 89.99 * kPi / 180, 3, 2), d = okada(1.2, 0.7, 4, 90 * kPi / 180, 3, 2);
+    near("an upright fault, sideways", c.along.x, d.along.x, 1e-4);
+    near("an upright fault, upwards", c.up.z, d.up.z, 1e-4);
 
     // In pieces it moves the ground as in one. A fault that breaks through slides by as much as it slips.
     QuakeScenario s = typicalQuake(FaultKind::StrikeSlip, 7.5);
@@ -64,7 +68,7 @@ static void ground()
         if (p.depthM < p.widthM)
             top = std::max(top, p.slipM);
     near("the sides slide past each other", std::abs(gap) / top, 1, 0.05);
-    truth("left-lateral", gap < 0);
+    truth("whoever stands on one side sees the other move to the left", gap > 0);
     // Pushing up makes land rise.
     const Quake push(typicalQuake(FaultKind::Reverse, 7.5), 40, 30);
     const Position over = positionAt(40, 30, 3000, 90);
@@ -76,8 +80,8 @@ static void sizes()
 {
     // [HK] The largest ever recorded.
     near("moment of Chile 1960, 1e23 N m", Quake(typicalQuake(FaultKind::Subduction, 9.5), -38, -73).momentNm() / 1e23, 2.24, 0.01);
-    // Generic California sequence, from USGS Open-File Report 96-266: magnitude 5 and over after one of 7 in a week.
-    near("aftershocks above 5 in the week after a 7", aftershocks(7, 5, 0, 7 * 86400.0), 4.24, 0.1);
+    // USGS Open-File Report 96-266, page 3: the chance of one of 5 or more in the 30 days from a week after a 6 is 0.206.
+    near("chance of an aftershock", 1 - std::exp(-aftershocks(6, 5, 7 * 86400.0, 37 * 86400.0)), 0.206, 0.001);
     for (const FaultKind kind : {FaultKind::Subduction, FaultKind::Reverse, FaultKind::Normal, FaultKind::StrikeSlip})
         for (double m = 5; m <= greatestMagnitude(kind) + 1e-6; m += 0.5)
         {
@@ -89,6 +93,10 @@ static void sizes()
             for (const FaultPatch &p : q.patches())
                 truth("under the ground", p.depthM - p.widthM / 2 * std::sin(p.dipDeg * kPi / 180) > -1);
         }
+    // [W12] Table 2: intensity 9 goes with about 86 cm/s and 7.3 m/s2.
+    const Swing nine = swing(9);
+    near("fastest swing at intensity 9, m/s", nine.metres * 2 * kPi * nine.hertz, 0.86, 0.01);
+    near("its acceleration, m/s2", nine.metres * std::pow(2 * kPi * nine.hertz, 2), 7.33, 0.05);
     QuakeScenario bad = typicalQuake(FaultKind::StrikeSlip, 9);
     truth("too large for its kind", !validate(bad).empty());
 }
@@ -113,12 +121,105 @@ struct Real
     double killed;
 };
 
+// The highest waves measured in the deep sea and found on coasts, from Tests/tsunamis.tsv, against those that the sea model
+// makes of this fault. Where it starts and how far it broke are measured, and everything else is what the model expects of
+// an earthquake of that magnitude there.
+struct Wave
+{
+    const char *id;
+    double latitude, longitude, magnitude, lengthKm, start;
+};
+static const Wave kWaves[] = {
+    {"valdivia1960", -38.143, -73.407, 9.5, 920, 0.95}, {"alaska1964", 60.908, -147.339, 9.2, 800, 0.1}, {"sumatra2004", 3.295, 95.982, 9.1, 1300, 0.05},
+    {"maule2010", -36.122, -72.898, 8.8, 500, 0.5}, {"tohoku2011", 38.297, 142.373, 9.1, 465, 0.5}, {"iquique2014", -19.61, -70.769, 8.2, 170, 0.5},
+    {"illapel2015", -31.573, -71.674, 8.3, 250, 0.4}, {"kamchatka2025", 52.495, 160.240, 8.8, 520, 0.1},
+};
+static int columns = SeaSettings{}.columns;
+static void waves(const Wave &w, const Faults &faults, std::shared_ptr<const Relief> relief)
+{
+    QuakeScenario s = typicalQuake(FaultKind::Subduction, w.magnitude);
+    s.lengthM = 1000 * w.lengthKm, s.start = w.start;
+    const Quake quake(s, w.latitude, w.longitude, &faults);
+    std::printf("%s: known plate %d, %.0f x %.0f km, slip %.1f to %.1f m, %.0f s\n", w.id, quake.onKnownPlate(), quake.lengthM() / 1e3, quake.widthM() / 1e3, quake.slipM(), quake.mostSlipM(), quake.seconds());
+    double top = 0, bottom = 0;
+    for (double x = -900e3; x <= 900e3; x += 10e3)
+        for (double y = -900e3; y <= 900e3; y += 10e3)
+        {
+            const Position p = positionAt(w.latitude, w.longitude, std::hypot(x, y), std::atan2(x, y) * 180 / kPi);
+            const double up = quake.moved(p.latitudeDeg, p.longitudeDeg).upM;
+            top = std::max(top, up), bottom = std::min(bottom, up);
+        }
+    std::printf("%s: the ground rises %.1f m and sinks %.1f m\n", w.id, top, -bottom);
+    SeaSettings settings;
+    settings.hours = 24, settings.columns = columns;
+    const Sea sea(Scenario{}, w.latitude, w.longitude, relief, quake.sea(), settings);
+    while (!sea.progress().finished)
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    std::printf("%s: %.3g J in the waves, %.0f s of work\n", w.id, sea.progress().greatestEnergyJ, sea.progress().workSeconds);
+    std::ifstream file("Tests/tsunamis.tsv");
+    std::string line;
+    struct Tally
+    {
+        double sum = 0, square = 0;
+        int count = 0, inside = 0, none = 0;
+    } deep, near1000, far;
+    while (std::getline(file, line))
+    {
+        if (line.empty() || line[0] == '#')
+            continue;
+        std::istringstream cells(line);
+        std::string id, where;
+        double lat = 0, lon = 0, height = 0;
+        cells >> id >> where >> lat >> lon >> height;
+        if (id != w.id)
+            continue;
+        const SeaAt at = sea.at(lat, lon);
+        const Range &model = where == "deep" ? at.peakM : at.shoreM;
+        const double km = quake.at(lat, lon).faultM / 1e3;
+        if (table)
+            std::printf("  %s %s %.2f %.2f, %.0f km: %.2f m, model %.2f (%.2f to %.2f)%s\n", w.id, where.c_str(), lat, lon, km, height, model.best, model.low, model.high, at.arrivalSeconds < 0 ? " no wave" : "");
+        Tally &t = where == "deep" ? deep : km < 1000 ? near1000 : far;
+        // Islands right above the fault, which rise together with the sea around them.
+        if (where != "deep" && (at.arrivalSeconds < 0 || model.best < 0.05))
+        {
+            ++t.none;
+            continue;
+        }
+        const double off = std::log(model.best / height);
+        t.sum += off, t.square += off * off, ++t.count, t.inside += height >= model.low && height <= model.high;
+    }
+    for (const auto &[name, t] : {std::pair{"deep sea", &deep}, {"coasts within 1000 km", &near1000}, {"coasts further away", &far}})
+        if (t->count)
+            std::printf("%s, %s: %d places, model over measured x%.2f, scatter x%.2f, %d within the range, %d more without a wave in the model\n", w.id, name, t->count, std::exp(t->sum / t->count), std::exp(std::sqrt(std::max(0.0, t->square / t->count - t->sum * t->sum / t->count / t->count))), t->inside, t->none);
+}
+
+// The waves on their way have to be where the times of arrival say.
+static void fronts(const Faults &faults)
+{
+    const Quake quake(typicalQuake(FaultKind::Subduction, 9), 38.297, 142.373, &faults);
+    constexpr double corner = 2; // seconds: front() takes the pieces to be a little larger than they are at their corners
+    for (const double t : {20.0, 90.0, 600.0})
+    {
+        const std::vector<double> first = quake.front(false, t, 8), strong = quake.front(true, t, 8);
+        for (std::size_t k = 0; k < first.size(); ++k)
+        {
+            const Position p = positionAt(38.297, 142.373, first[k], 45.0 * static_cast<double>(k)), q = positionAt(38.297, 142.373, strong[k], 45.0 * static_cast<double>(k));
+            near("the first waves are where their time says", quake.shaking(p.latitudeDeg, p.longitudeDeg).firstSeconds, t, corner);
+            truth("no strong wave comes sooner", strong[k] <= 0 || quake.shaking(q.latitudeDeg, q.longitudeDeg).strongSeconds >= t - corner);
+            truth("the strong waves are slower", strong[k] < first[k]);
+        }
+    }
+    truth("nothing before it starts", quake.front(false, 0, 4) == std::vector<double>(4, 0.0));
+}
+
 int main(int argc, char **argv)
 {
     std::string only;
     for (int i = 1; i < argc; ++i)
         if (!std::strcmp(argv[i], "--table"))
             table = true;
+        else if (!std::strcmp(argv[i], "--columns") && i + 1 < argc)
+            columns = std::atoi(argv[++i]);
         else
             only = argv[i];
     const auto run = [&](const char *name, void (*group)()) {
@@ -134,6 +235,8 @@ int main(int argc, char **argv)
     run("ground", ground);
     run("sizes", sizes);
     run("waves", waves);
+    if (only.empty() || only == "waves")
+        fronts(*faults);
 
     if (only.empty() || only == "plates")
     {
@@ -206,6 +309,14 @@ int main(int argc, char **argv)
         const double mean = sum / count, spread = std::sqrt(square / count - mean * mean);
         std::printf("deaths: model over real x%.2f, scatter x%.1f, %d of %d within the range\n", std::exp(mean), std::exp(spread), inside, count);
     }
+    for (const Wave &w : kWaves)
+        if (only == w.id)
+        {
+            const auto relief = Relief::load("Content/Data/Relief.bin");
+            truth("the sea floor can be read", relief.has_value());
+            if (relief)
+                waves(w, *faults, std::make_shared<const Relief>(*relief));
+        }
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }

@@ -1,6 +1,6 @@
 # Tsunamis
 
-The program follows the water of all the oceans for 24 hours after an impact, over the real sea floor. Waves start from the hole in the water, the debris landing on the sea and the air blast. An impact on land can therefore raise waves too.
+The program follows the water of all the oceans for 24 hours after an impact or an earthquake, over the real sea floor. Waves start from the hole in the water, the debris landing on the sea and the air blast. An impact on land can therefore raise waves too. In an earthquake the sea floor itself moves, which [QUAKES.md](QUAKES.md) describes, with a comparison of eight real tsunamis.
 
 It is for education and exploration. Do not use it for emergency planning. Published estimates of asteroid tsunamis differ widely, and this model does not settle that.
 
@@ -13,7 +13,7 @@ It is for education and exploration. Do not use it for emergency planning. Publi
 | Part | Method |
 |---|---|
 | Motion | Nonlinear shallow-water equations: the water moves as one from top to bottom |
-| Grid | Latitude and longitude, with its poles moved onto Greenland (74 N, 40 W) and Antarctica. The usual poles would need very short steps in the Arctic Ocean. By default 1152 x 576 cells, 35 km wide |
+| Grid | Latitude and longitude, with its poles moved onto Greenland (74 N, 40 W) and Antarctica. The usual poles would need very short steps in the Arctic Ocean. By default 1152 x 576 cells, 35 km wide. Earthquakes use twice as many each way on a computer, because their waves are shorter |
 | Scheme | Finite volume on a staggered grid. Speeds step first, then depths. Momentum is conserved across bores as in [Stelling & Duinmeijer (2003)](https://doi.org/10.1002/fld.537), Eqs. 12-16, with a van Leer limiter |
 | Still water | Speeds depend on differences in the height of the surface, so water at rest stays at rest exactly, whatever the ground does |
 | Shores | A cell never gives away more water than it has. Water floods dry land and drains off it again |

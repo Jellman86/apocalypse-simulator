@@ -8,6 +8,14 @@
 
 struct FImpactShare;
 
+// What is being simulated.
+enum class EImpactEvent : uint8
+{
+	Asteroid,
+	Weapon,
+	Quake,
+};
+
 // How the interface looks, and how it writes numbers and words.
 namespace ImpactText
 {
@@ -100,8 +108,8 @@ inline constexpr double HiroshimaKt = 16; // as in nuclearPresets()
 inline double GroundC(double ColumnK) { return 15 + ColumnK - impact::kCalmAirK; }
 
 // ---- What a map can be coloured by
-FString NameOf(impact::Layer Layer);
-FString About(impact::Layer Layer, bool bNow, bool bNuclear); // one line under the key
+FString NameOf(impact::Layer Layer, bool bQuake);
+FString About(impact::Layer Layer, bool bNow, EImpactEvent Event); // one line under the key
 FString Write(impact::Layer Layer, double Value);
 FString Stop(impact::Layer Layer, double Value); // shorter, for the key
 } // namespace ImpactText

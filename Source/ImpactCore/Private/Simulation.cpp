@@ -232,6 +232,19 @@ const char *thermalText(double exposure, double energyMt) // Table 1 with Eq. 39
     return "No burns expected";
 }
 
+// The middle of each row of Table 3, with straight lines between.
+double shakingIntensity(double magnitude)
+{
+    constexpr double from[] = {0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5}, to[] = {1, 1, 1.5, 3.5, 4.5, 6.5, 7.5, 9.5, 10.5, 12};
+    if (magnitude <= from[0])
+        return to[0];
+    for (int i = 1; i < 10; ++i)
+        if (magnitude < from[i])
+            return to[i - 1] + (to[i] - to[i - 1]) * (magnitude - from[i - 1]) / (from[i] - from[i - 1]);
+    return to[9];
+}
+} // namespace
+
 const char *shakingText(double intensity) // Table 2, by the nearest whole step of the scale
 {
     if (intensity >= 11.5) return "Nearly everything is destroyed";
@@ -246,19 +259,6 @@ const char *shakingText(double intensity) // Table 2, by the nearest whole step 
     if (intensity >= 1.5) return "Barely felt";
     return "Not felt";
 }
-
-// The middle of each row of Table 3, with straight lines between.
-double shakingIntensity(double magnitude)
-{
-    constexpr double from[] = {0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5}, to[] = {1, 1, 1.5, 3.5, 4.5, 6.5, 7.5, 9.5, 10.5, 12};
-    if (magnitude <= from[0])
-        return to[0];
-    for (int i = 1; i < 10; ++i)
-        if (magnitude < from[i])
-            return to[i - 1] + (to[i] - to[i - 1]) * (magnitude - from[i - 1]) / (from[i] - from[i - 1]);
-    return to[9];
-}
-} // namespace
 
 std::string validate(const Scenario &s)
 {

@@ -9,6 +9,8 @@
 #include "ImpactCore/Reentry.h"
 #include "ImpactCore/Zones.h"
 #include "ImpactProgress.h"
+#include "ImpactQuake.h"
+#include "ImpactText.h"
 #include "ImpactScene.generated.h"
 
 class UDirectionalLightComponent;
@@ -24,7 +26,7 @@ class UProceduralMeshComponent;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
 
-// Holds what is being simulated, an asteroid or a nuclear attack, and draws it. Everything it shows is read from the
+// Holds what is being simulated, an asteroid, a nuclear attack or an earthquake, and draws it. Everything it shows is read from the
 // physics core, at true scale: one Unreal unit is one centimetre, with ground zero at the origin and the asteroid
 // arriving from -X.
 UCLASS()
@@ -54,15 +56,30 @@ public:
 	void EndEdit();
 	bool IsEditing() const { return bEditing; }
 
-	// Nuclear weapons instead of the asteroid. Both are kept, so that one can go back to either. In ImpactNuclear.cpp.
-	bool IsNuclear() const { return bNuclear; }
-	void SetNuclear(bool bOn);
+	// All of them are kept, so that one can go back to any.
+	using EEvent = EImpactEvent;
+	EEvent GetEvent() const { return Event; }
+	void SetEvent(EEvent Which);
+	bool IsRock() const { return Event == EEvent::Asteroid; }
+	bool IsNuclear() const { return Event == EEvent::Weapon; }
+	bool IsQuake() const { return Event == EEvent::Quake; }
+
+	// Nuclear weapons. In ImpactNuclear.cpp.
 	const FImpactAttack& Attack() const { return Bombs; }
 	void SetPlan(const FImpactAttack::FPlan& Plan, bool bRestart); // ignored when it cannot be used
 	void LoadExplosion(const impact::NuclearPreset& Preset);	   // with its place, if it has one
 	double SinceBurst() const { return Time - Bombs.Burst().seconds; } // the main one
-	double SinceCloud() const { return bNuclear ? SinceBurst() : Time; }
-	bool HasCloud() const { return bNuclear || Digging().has_value(); } // whether a mushroom cloud can be simulated
+	double SinceCloud() const { return IsNuclear() ? SinceBurst() : Time; }
+	bool HasCloud() const { return IsNuclear() || Digging().has_value(); } // whether a mushroom cloud can be simulated
+
+	// Earthquakes. In ImpactTremor.cpp.
+	const FImpactQuake& Tremor() const { return Fault; }
+	void SetQuake(const impact::QuakeScenario& Scenario, bool bRestart); // ignored when it cannot be used
+	void LoadQuake(const impact::FamousQuake& Famous);
+	bool HasPlate() const; // whether one plate slides under another there, shallow enough to stick
+	const impact::QuakeHere& QuakeAtHome() const; // where the observer is
+	impact::Swing SwingAtHome() const;			  // how the ground there moves at this moment
+
 	// Where the observer is, whether a place was chosen or only a distance.
 	FVector2D ObserverPlace() const; // latitude and longitude
 	static FVector2D PlaceOf(const FVector& EarthDirection);
@@ -106,7 +123,7 @@ public:
 	{
 		None,
 		Path,
-		Weapon, // seen on the map
+		Map, // seen from above
 	};
 	void SetSetup(ESetup Stage);
 	ESetup GetSetup() const { return Setup; }
@@ -162,9 +179,12 @@ public:
 	// How many are killed inside it. Unset until that is known, and for fallout.
 	TOptional<FImpactShare> KilledIn(int32 Zone) const;
 	TOptional<FImpactShare> KilledInAll() const; // in the whole world
-	TOptional<FImpactShare> KilledHere() const;	  // by an asteroid, of the people around the observer
+	TOptional<FImpactShare> KilledHere() const;	  // by an asteroid or an earthquake, of the people around the observer
+	// The lines around everywhere that something reaches, for what has no one middle. Null for an asteroid, and until known.
+	const TArray<FImpactAttack::FEdge>* Edges() const;
+	bool HasCounted() const; // the people inside them
 	double OverpressureAt(double Metres) const;	  // from the formulas, at its peak, averaged over all directions
-	bool HasShaking() const { return !bNuclear && Simulation->summary().hasSeismic; }
+	bool HasShaking() const { return IsRock() && Simulation->summary().hasSeismic; }
 	// How far the air blast and the first shaking have got by now, or 0.
 	double BlastNowM() const;
 	double ShakingNowM() const;
@@ -187,6 +207,7 @@ public:
 	bool bCutaway = false; // see the shock wave inside the rock
 	bool bShowSky = true;
 	bool bShowPlaces = true; // borders and town names
+	bool bShakeView = true;	 // with the ground, when looking from the observer's place
 	bool bSatellite = true;  // fetch detailed pictures of the ground
 	const UImpactImagery* GetImagery() const { return Imagery; }
 	bool bShowWaves = true;
@@ -212,7 +233,21 @@ public:
 
 	double GroundHeight(double DistanceM) const; // now, by whichever formulas apply
 private:
-	bool bNuclear = false;
+	EEvent Event = EEvent::Asteroid;
+	FImpactQuake Fault;
+	FVector2D FaultAt = FVector2D::ZeroVector; // where it was laid
+	FVector2D BeforeFault = FVector2D::ZeroVector; // the place of the others, to go back to
+	void LayFault(const impact::QuakeScenario& Scenario);
+	void MoveFault(); // to a new place, where other faults are to be expected
+	double QuakeShown() const; // how long the shaking takes to get to all the main rings
+	double QuakeEnd() const;
+	double QuakeRate() const;
+	double QuakeDistance(FVector& Target) const;
+	void TickQuake();
+	void PaintQuake();
+	mutable impact::QuakeHere FeltHere;
+	mutable uint32 FeltBy = 0;
+	mutable FVector2D FeltAt = FVector2D(1e9);
 	FImpactAttack Bombs;
 	FVector2D BombsAt = FVector2D::ZeroVector; // where they were laid out
 	void LayBombs(const FImpactAttack::FPlan& Plan, double Latitude, double Longitude);

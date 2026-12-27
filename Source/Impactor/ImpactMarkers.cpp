@@ -17,6 +17,8 @@
 #include "SceneView.h"
 #include "Widgets/SViewport.h"
 
+#include <algorithm>
+
 using namespace ImpactText;
 
 static constexpr double R = impact::kEarthRadiusM;
@@ -137,7 +139,9 @@ int32 SPlaceMarkers::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 		DrawRings(Canvas);
 	if (Source->IsNuclear() && bGlobe)
 		DrawBombs(Canvas);
-	const bool bFalling = !Source->bNothingYet && !Source->IsNuclear() && !Rig->IsAtHome() && (Source->GetSetup() != AImpactScene::ESetup::None || Source->GetTime() < 0);
+	if (Source->IsQuake() && bGlobe)
+		DrawFault(Canvas);
+	const bool bFalling = !Source->bNothingYet && Source->IsRock() && !Rig->IsAtHome() && (Source->GetSetup() != AImpactScene::ESetup::None || Source->GetTime() < 0);
 	if (bGlobe)
 		DrawGroundZero(Canvas);
 	if (bGlobe || Rig->IsAtHome())
@@ -148,8 +152,8 @@ int32 SPlaceMarkers::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 		DrawFog(Canvas);
 	if (Source->IsOverlayOn())
 		DrawStops(Canvas);
-	if (bRings)
-		DrawRingNames(Canvas);
+	if (bRings || (Source->IsQuake() && bGlobe))
+		DrawRingNames(Canvas, bRings);
 	DrawPointer(Canvas);
 	const int32 Top = Canvas.Layer;
 	Canvas.Layer = Layer; // underneath, and out of the way of the rest
@@ -177,6 +181,22 @@ static FVector Around(double DistanceM, double Turn)
 	return FVector(FMath::Sin(Angle) * FMath::Cos(Turn), FMath::Sin(Angle) * FMath::Sin(Turn), FMath::Cos(Angle));
 }
 
+static FMatrix44f FromEarth(const AImpactScene& Scene) { return FMatrix44f(FMatrix(Scene.FromEarth(FVector(1, 0, 0)), Scene.FromEarth(FVector(0, 1, 0)), Scene.FromEarth(FVector(0, 0, 1)), FVector::ZeroVector)); }
+
+// How far the waves of an earthquake have got, as directions from Earth's centre in the scene's axes. Empty before they
+// come out of the ground.
+static TArray<FVector3f> Front(const AImpactScene& Scene, bool bStrong)
+{
+	constexpr int32 Steps = 180;
+	TArray<FVector3f> Out;
+	const std::vector<double> Far = Scene.Tremor().Quake().front(bStrong, Scene.GetTime(), Steps);
+	if (*std::max_element(Far.begin(), Far.end()) <= 0)
+		return Out;
+	for (int32 k = 0; k <= Steps; ++k)
+		Out.Add(FVector3f(Around(Far[k % Steps], UE_DOUBLE_TWO_PI * k / Steps - FMath::DegreesToRadians(Scene.HeadingDeg))));
+	return Out;
+}
+
 // The edges of everywhere an effect reaches in the end, as directions from Earth's centre in the scene's axes. Around
 // one place that is a circle.
 static void ForEachEdge(const AImpactScene& Scene, TFunctionRef<void(const impact::Zone&, TConstArrayView<TArray<FVector3f>>)> Use)
@@ -186,10 +206,10 @@ static void ForEachEdge(const AImpactScene& Scene, TFunctionRef<void(const impac
 	{
 		if (!Scene.IsRingOn(Zones[i]))
 			continue;
-		if (Scene.IsNuclear())
+		if (!Scene.IsRock())
 		{
-			const FMatrix44f ToScene(FMatrix(Scene.FromEarth(FVector(1, 0, 0)), Scene.FromEarth(FVector(0, 1, 0)), Scene.FromEarth(FVector(0, 0, 1)), FVector::ZeroVector));
-			TArray<TArray<FVector3f>> Lines = Scene.Attack().Reach()->Edges[i].Lines;
+			const FMatrix44f ToScene = FromEarth(Scene);
+			TArray<TArray<FVector3f>> Lines = (*Scene.Edges())[i].Lines;
 			for (TArray<FVector3f>& Line : Lines)
 				for (FVector3f& Point : Line)
 					Point = ToScene.TransformVector(Point);
@@ -207,36 +227,53 @@ static void ForEachEdge(const AImpactScene& Scene, TFunctionRef<void(const impac
 	}
 }
 
+void SPlaceMarkers::DrawOnGround(const FCanvas& Canvas, TConstArrayView<FVector3f> Line, const FLinearColor& Colour) const
+{
+	TArray<FVector2D> Points;
+	const auto Finish = [&] {
+		if (Points.Num() > 1)
+			Canvas.Line(Points, Colour);
+		Points.Reset();
+	};
+	for (int32 i = 0; i < Line.Num(); ++i)
+	{
+		FVector2D At;
+		if (!Canvas.OnGround(FVector(Line[i]), At))
+		{
+			Finish(); // over the horizon
+			continue;
+		}
+		if (Points.Num() > 0 && i + 1 < Line.Num() && FVector2D::DistSquared(Points.Last(), At) < 2.25)
+			continue; // too close to see
+		// Only the stretches that cross the screen, because the rest can be very far off it.
+		if (Points.Num() > 0 && !FBox2D(FVector2D::Min(Points.Last(), At), FVector2D::Max(Points.Last(), At)).Intersect(Canvas.Area))
+			Finish();
+		Points.Add(At);
+	}
+	Finish();
+}
+
 void SPlaceMarkers::DrawRings(const FCanvas& Canvas) const
 {
-	const FBox2D& Screen = Canvas.Area;
 	ForEachEdge(Canvas.Scene, [&](const impact::Zone& Zone, TConstArrayView<TArray<FVector3f>> Lines) {
-		TArray<FVector2D> Points;
-		const auto Finish = [&] {
-			if (Points.Num() > 1)
-				Canvas.Line(Points, RingColour(Zone.kind));
-			Points.Reset();
-		};
 		for (const TArray<FVector3f>& Line : Lines)
-		{
-			for (int32 i = 0; i < Line.Num(); ++i)
-			{
-				FVector2D At;
-				if (!Canvas.OnGround(FVector(Line[i]), At))
-				{
-					Finish(); // over the horizon
-					continue;
-				}
-				if (Points.Num() > 0 && i + 1 < Line.Num() && FVector2D::DistSquared(Points.Last(), At) < 2.25)
-					continue; // too close to see
-				// Only the stretches that cross the screen, because the rest can be very far off it.
-				if (Points.Num() > 0 && !FBox2D(FVector2D::Min(Points.Last(), At), FVector2D::Max(Points.Last(), At)).Intersect(Screen))
-					Finish();
-				Points.Add(At);
-			}
-			Finish();
-		}
+			DrawOnGround(Canvas, Line, RingColour(Zone.kind));
 	});
+	Canvas.Layer += 2;
+}
+
+// What breaks of the fault, seen from above, and how far the waves from it have got.
+void SPlaceMarkers::DrawFault(const FCanvas& Canvas) const
+{
+	const AImpactScene& S = Canvas.Scene;
+	TArray<FVector3f> Edge = S.Tremor().Outline();
+	const FMatrix44f ToScene = FromEarth(S);
+	for (FVector3f& Point : Edge)
+		Point = ToScene.TransformVector(Point);
+	DrawOnGround(Canvas, Edge, Ink);
+	if (S.GetSetup() == AImpactScene::ESetup::None && S.GetTime() > 0)
+		for (const bool bStrong : {false, true})
+			DrawOnGround(Canvas, Front(S, bStrong), bStrong ? Ink : Ink.CopyWithNewOpacity(0.55f));
 	Canvas.Layer += 2;
 }
 
@@ -263,7 +300,7 @@ void SPlaceMarkers::DrawBombs(const FCanvas& Canvas) const
 
 // Each at the top of its ring, or at the nearest place around it with room. On the map the waves on their way have a
 // name too, which moves with them.
-void SPlaceMarkers::DrawRingNames(const FCanvas& Canvas) const
+void SPlaceMarkers::DrawRingNames(const FCanvas& Canvas, bool bRings) const
 {
 	const AImpactScene& S = Canvas.Scene;
 	FVector2D Middle;
@@ -328,11 +365,16 @@ void SPlaceMarkers::DrawRingNames(const FCanvas& Canvas) const
 	};
 	// The furthest for many explosions of different sizes says little about any of them.
 	const bool bFar = !S.IsNuclear() || !S.Attack().War();
-	ForEachEdge(S, [&](const impact::Zone& Zone, TConstArrayView<TArray<FVector3f>> Lines) {
-		const TOptional<FImpactShare> Killed = S.KilledIn(static_cast<int32>(&Zone - S.Zones().data()));
-		const FString Share = Killed ? Killed->Text() : FString();
-		Name(Lines, List(Say(Zone.name), bFar ? S.ReachOf(Zone) : FString()), RingColour(Zone.kind), Share.IsEmpty() ? FString() : Say(TEXT("{0} die"), {Share}));
-	});
+	if (bRings)
+		ForEachEdge(S, [&](const impact::Zone& Zone, TConstArrayView<TArray<FVector3f>> Lines) {
+			const TOptional<FImpactShare> Killed = S.KilledIn(static_cast<int32>(&Zone - S.Zones().data()));
+			const FString Share = Killed ? Killed->Text() : FString();
+			Name(Lines, List(Say(Zone.name), bFar ? S.ReachOf(Zone) : FString()), RingColour(Zone.kind), Share.IsEmpty() ? FString() : Say(TEXT("{0} die"), {Share}));
+		});
+	if (S.IsQuake() && S.GetSetup() == AImpactScene::ESetup::None && S.GetTime() > 0)
+		for (const bool bStrong : {false, true})
+			if (const TArray<FVector3f> Line = Front(S, bStrong); !Line.IsEmpty())
+				Name(MakeArrayView(&Line, 1), bStrong ? Say(TEXT("The strong shaking is here now")) : Say(TEXT("The first waves are here now")), Ink);
 	if (Canvas.Rig.IsMap() && S.GetSetup() == AImpactScene::ESetup::None && S.GetTime() > 0)
 	{
 		const auto Moving = [&](double RadiusM, const FString& Text) {
@@ -418,11 +460,11 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 	const float Horizon = static_cast<float>(FMath::Cos(0.93 * FMath::Acos(FMath::Min(1.0, R / Height))));
 	const FVector X = S.FromEarth(FVector(1, 0, 0)), Y = S.FromEarth(FVector(0, 1, 0)), Z = S.FromEarth(FVector(0, 0, 1));
 	// Gone once the crater reaches them.
-	const double CraterM = S.IsNuclear() ? (S.SinceBurst() <= 0 ? 0 : S.Attack().Bomb().summary().craterRadiusM.best) : S.GetTime() <= 0 ? 0 : (S.IsFluid() ? S.GetFluid()->Progress().widestCavityM : S.Sim().summary().craterDiameterM.best) / 2;
+	const double CraterM = S.IsQuake() ? 0 : S.IsNuclear() ? (S.SinceBurst() <= 0 ? 0 : S.Attack().Bomb().summary().craterRadiusM.best) : S.GetTime() <= 0 ? 0 : (S.IsFluid() ? S.GetFluid()->Progress().widestCavityM : S.Sim().summary().craterDiameterM.best) / 2;
 	const double Crater = CraterM > 0 ? FMath::Cos(CraterM / R) : 2;
 	// Nor in front of the asteroid.
 	const FVector Rock = S.AsteroidAt(FMath::Min(S.GetTime(), 0.0)) - Centre;
-	const bool bRock = !S.IsNuclear() && S.GetTime() < 0;
+	const bool bRock = S.IsRock() && S.GetTime() < 0;
 	const FVector ToRock = Rock - Canvas.Eye;
 	const double RockM = 0.55 * S.GetScenario().diameterM;
 	const auto Behind = [&](const FVector& FromCentre) {
@@ -464,7 +506,7 @@ void SPlaceMarkers::DrawGroundZero(const FCanvas& Canvas) const
 		return;
 	Canvas.Ring(At, 5.5, Ink);
 	const FString Name = S.IsNuclear() ? UTF8_TO_TCHAR(S.Attack().Burst().place.c_str()) : FString();
-	Canvas.Label(At, !Name.IsEmpty() ? Name : S.IsNuclear() ? Say(TEXT("Explosion")) : S.Sim().summary().outcome == impact::Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
+	Canvas.Label(At, !Name.IsEmpty() ? Name : S.IsNuclear() ? Say(TEXT("Explosion")) : S.IsQuake() ? Say(TEXT("Epicentre")) : S.Sim().summary().outcome == impact::Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
 	Canvas.Layer += 4;
 }
 
@@ -549,7 +591,7 @@ void SPlaceMarkers::DrawObserver(const FCanvas& Canvas) const
 		{
 			Canvas.Line({At + FVector2D(0, 34), At + FVector2D(0, 10)}, Ink);
 			Canvas.Line({At + FVector2D(-6, 17), At + FVector2D(0, 10), At + FVector2D(6, 17)}, Ink);
-			Canvas.Label(At + FVector2D(0, 24), S.IsNuclear() ? Say(TEXT("The explosion is {0} that way"), {Metres(S.ObserverM)}) : Say(TEXT("The impact is {0} that way"), {Metres(S.ObserverM)}));
+			Canvas.Label(At + FVector2D(0, 24), S.IsNuclear() ? Say(TEXT("The explosion is {0} that way"), {Metres(S.ObserverM)}) : S.IsQuake() ? Say(TEXT("The epicentre is {0} that way"), {Metres(S.ObserverM)}) : Say(TEXT("The impact is {0} that way"), {Metres(S.ObserverM)}));
 		}
 	}
 	Canvas.Layer += 4;

@@ -1,6 +1,6 @@
 # Common Apocalypse Simulator agent guide
 
-Common Apocalypse Simulator shows asteroid impacts and nuclear explosions on the real Earth. The code, the Unreal project and this folder still use its first name, Impactor. A standard C++ physics core (`Source/ImpactCore`) drives an Unreal Engine 5.9 front end (`Source/Impactor`).
+Common Apocalypse Simulator shows asteroid impacts, earthquakes and nuclear explosions on the real Earth. The code, the Unreal project and this folder still use its first name, Impactor. A standard C++ physics core (`Source/ImpactCore`) drives an Unreal Engine 5.9 front end (`Source/Impactor`).
 
 ## Rules
 

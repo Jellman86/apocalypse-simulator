@@ -4,6 +4,8 @@
 // Everything else is worded by the models that the numbers come from.
 #include "ImpactCore/Layers.h"
 
+#include "Parallel.h"
+
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -98,6 +100,7 @@ const LayerScale &scale(Layer layer, bool giant)
         {"fallout", {0.1, 0.25, 1, 2, 6, 10, 50, 200}},
         {"death", {0.001, 0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 0.95}},
         {"arrival", {10, 60, 300, 900, 3600, 3 * 3600.0, 8 * 3600.0, 16 * 3600.0}, true},
+        {"moved", {0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30}},
     };
     return scales[static_cast<int>(layer)];
 }
@@ -221,6 +224,23 @@ std::optional<Reading> read(Layer layer, const StrikeHere &here)
     case Layer::Arrival: return here.firstBlastSeconds >= 0 ? std::optional(Reading{here.firstBlastSeconds}) : std::nullopt;
     default: return std::nullopt;
     }
+}
+
+std::optional<Reading> read(Layer layer, const Quake &quake, const QuakeHere &here, const Countries::Country *country)
+{
+    switch (layer)
+    {
+    case Layer::Shaking: return Reading{here.intensity.best, shakingText(here.intensity.best)};
+    case Layer::Arrival: return here.intensity.best >= 2.5 ? std::optional(Reading{here.strongSeconds}) : std::nullopt; // felt indoors
+    case Layer::Death: return country ? std::optional(Reading{quake.killed(*country, here.faultM)}) : std::nullopt;
+    case Layer::Moved: return Reading{std::hypot(here.moved.eastM, here.moved.northM, here.moved.upM)};
+    default: return std::nullopt;
+    }
+}
+
+bool happens(Layer layer, const Quake &quake)
+{
+    return !quake.patches().empty() && (layer == Layer::Shaking || layer == Layer::Arrival || layer == Layer::Death || layer == Layer::Moved);
 }
 
 bool happens(Layer layer, const Simulation &impact)
@@ -455,6 +475,62 @@ void layFallout(std::vector<float> &out, const Strike &strike, const Sheet &shee
     }
 }
 } // namespace
+
+std::vector<float> quakeMap(const Quake &quake, const Countries &countries, Layer layer, double latitudeDeg, double longitudeDeg, double halfWidthM, int size)
+{
+    // On a coarser grid of points first, because each has to look at every piece of the fault.
+    const int points = std::clamp(size / 3, 2, 200);
+    std::vector<float> rough(static_cast<std::size_t>(points) * static_cast<std::size_t>(points), 0.F);
+    std::vector<float> out(static_cast<std::size_t>(size) * static_cast<std::size_t>(size), 0.F);
+    if (!happens(layer, quake))
+        return out;
+    const auto place = [&](double x, double y) { return positionAt(latitudeDeg, longitudeDeg, std::min(std::hypot(x, y), kLayerFarM), std::atan2(x, y) / kLayerRad); };
+    const int crew = std::clamp(static_cast<int>(std::thread::hardware_concurrency()) - 2, 1, 6);
+    const bool dead = layer == Layer::Death;
+    parallel(crew, points, [&](int from, int to) {
+        for (int j = from; j < to; ++j)
+            for (int i = 0; i < points; ++i)
+            {
+                const Position p = place((2.0 * i / (points - 1) - 1) * halfWidthM, (2.0 * j / (points - 1) - 1) * halfWidthM);
+                QuakeHere here = quake.shaking(p.latitudeDeg, p.longitudeDeg);
+                if (layer == Layer::Moved)
+                    here.moved = quake.moved(p.latitudeDeg, p.longitudeDeg);
+                const std::optional<Reading> value = dead ? std::optional(Reading{here.faultM}) : read(layer, quake, here, nullptr);
+                rough[static_cast<std::size_t>(j) * static_cast<std::size_t>(points) + static_cast<std::size_t>(i)] = value ? static_cast<float>(value->value) : 0.F;
+            }
+    }, 4);
+    // The chance of dying jumps at borders, so there only the distance is smoothed.
+    std::map<const Countries::Country *, std::vector<float>> chances;
+    constexpr int kSteps = 200;
+    const auto chance = [&](const Countries::Country *country, double metres) {
+        std::vector<float> &table = chances[country];
+        if (table.empty())
+            for (int i = 0; i <= kSteps; ++i)
+                table.push_back(static_cast<float>(quake.killed(*country, 1000 * std::expm1(i * 0.04))));
+        const double at = std::min(std::log1p(metres / 1000) / 0.04, kSteps - 1.0);
+        const auto i = static_cast<std::size_t>(at);
+        return table[i] + static_cast<float>(at - static_cast<double>(i)) * (table[i + 1] - table[i]);
+    };
+    for (int j = 0; j < size; ++j)
+        for (int i = 0; i < size; ++i)
+        {
+            const double x = (i + 0.5) / size * (points - 1), y = (j + 0.5) / size * (points - 1);
+            const int a = std::min(static_cast<int>(x), points - 2), b = std::min(static_cast<int>(y), points - 2);
+            const auto at = [&](int c, int r) { return static_cast<double>(rough[static_cast<std::size_t>(r) * static_cast<std::size_t>(points) + static_cast<std::size_t>(c)]); };
+            const double u = x - a, v = y - b;
+            double value = (at(a, b) * (1 - u) + at(a + 1, b) * u) * (1 - v) + (at(a, b + 1) * (1 - u) + at(a + 1, b + 1) * u) * v;
+            if (!dead && std::min({at(a, b), at(a + 1, b), at(a, b + 1), at(a + 1, b + 1)}) <= 0)
+                value = at(u < 0.5 ? a : a + 1, v < 0.5 ? b : b + 1); // where it ends
+            if (dead)
+            {
+                const Position p = place((2 * (i + 0.5) / size - 1) * halfWidthM, (2 * (j + 0.5) / size - 1) * halfWidthM);
+                const Countries::Country *country = value < 1e6 ? countries.at(p.latitudeDeg, p.longitudeDeg) : nullptr;
+                value = country ? chance(country, value) : 0;
+            }
+            out[static_cast<std::size_t>(j) * static_cast<std::size_t>(size) + static_cast<std::size_t>(i)] = static_cast<float>(value);
+        }
+    return out;
+}
 
 std::vector<float> strikeMap(const Strike &strike, Layer layer, double latitudeDeg, double longitudeDeg, double halfWidthM, int size)
 {

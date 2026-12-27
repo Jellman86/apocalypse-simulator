@@ -2,21 +2,22 @@
 
 # Common Apocalypse Simulator
 
-A simulator of asteroid impacts and nuclear explosions for Unreal Engine 5.9. Choose what happens, where on the real Earth, and where you are. Watch it, then read off how far each effect reaches and what happens in your town, with the time of each.
+A simulator of asteroid impacts, earthquakes and nuclear explosions for Unreal Engine 5.9. Choose what happens, where on the real Earth, and where you are. Watch it, then read off how far each effect reaches and what happens in your town, with the time of each.
 
 - **Asteroids and comets**, from the size of a car to a small moon: blast, wind, heat, shaking, falling rock and air temperature around the whole planet, and tsunamis when they land in the sea.
+- **Earthquakes** on any fault you like, or on the real contact between two plates: how hard the ground shakes and when, how far the land moves for good, the tsunami across the oceans, and how many people the shaking kills. Eight real ones are ready to watch, and three that governments prepare for.
 - **Nuclear weapons**, one or hundreds: blast, burns, radiation and fallout, and how many people live within reach.
 - **Nuclear war plans** that have been made public, such as the targets the US Air Force listed in 1956 or the exercises Britain held in the 1980s, each with its source.
 
 Asteroids of 10 km or more run as a real simulation of the rock: it splashes, rebounds, settles into a crater and rains back down around the globe, and the sky heats up as it falls. Smaller ones use published impact formulas, and the blast of those that burst in the air is simulated in three dimensions, so the fallen forest at Tunguska takes the shape of a butterfly without anybody drawing one. Nuclear explosions use the fits to test data that the US government published, and their mushroom clouds are simulated: hot air rises, and the shape follows.
 
-Each model has a page with its sources, how well it matches measurements, and its limits: [asteroids](Docs/PHYSICS.md), [the fluid simulation](Docs/FLUID.md), [nuclear explosions](Docs/NUCLEAR.md), [tsunamis](Docs/SEA.md), [several explosions and war plans](Docs/STRIKE.md), [the war plans themselves](Docs/SCENARIOS.md), [where people live](Docs/PEOPLE.md) and [how many are killed](Docs/DEATHS.md). [How far to trust each number](Docs/EVIDENCE.md) compares all of it with real events and other studies. It is for education and exploration, not emergency planning. [The plan](Docs/PLAN.md) says what comes next, and [the roadmap](Docs/ROADMAP.md) which other apocalypses may follow, from a great earthquake to an exploding star.
+Each model has a page with its sources, how well it matches measurements, and its limits: [asteroids](Docs/PHYSICS.md), [the fluid simulation](Docs/FLUID.md), [nuclear explosions](Docs/NUCLEAR.md), [tsunamis](Docs/SEA.md), [earthquakes](Docs/QUAKES.md), [several explosions and war plans](Docs/STRIKE.md), [the war plans themselves](Docs/SCENARIOS.md), [where people live](Docs/PEOPLE.md) and [how many are killed](Docs/DEATHS.md). [How far to trust each number](Docs/EVIDENCE.md) compares all of it with real events and other studies. It is for education and exploration, not emergency planning. [The plan](Docs/PLAN.md) says what comes next, and [the roadmap](Docs/ROADMAP.md) which other apocalypses may follow, from an exploding star to a supervolcano.
 
 ## Run it
 
 You need macOS, Xcode with the Metal toolchain, and Unreal Engine 5.9. Open `Play.command`. It builds the project first.
 
-1. **Start.** Pick an asteroid, a nuclear weapon or a nuclear war, or watch a real event such as Chelyabinsk, Tunguska, the end of the dinosaurs or Hiroshima.
+1. **Start.** Pick an asteroid, an earthquake, a nuclear weapon or a nuclear war, or watch a real event such as Chelyabinsk, the end of the dinosaurs, Japan in 2011 or Hiroshima.
 2. **Set it up.** Size, material, speed, angle and direction, or the explosive power, the height and how many bombs. Type a town (in its usual spelling with Latin letters) or click the map to choose where it comes down and where you are. A line at the bottom says what to expect as you change things.
 3. **Simulate.** Watch it come in, then read the results: what happens in your town and when, how many people are killed, how far each effect reaches, and what the whole world notices.
 

@@ -9,6 +9,7 @@
 #include "ImpactCore/Blast.h"
 #include "ImpactCore/Cloud.h"
 #include "ImpactCore/Nuclear.h"
+#include "ImpactCore/Quake.h"
 #include "ImpactCore/Reentry.h"
 #include "ImpactCore/Sea.h"
 #include "ImpactCore/Simulation.h"
@@ -583,20 +584,6 @@ static const Gauge kSurveys[] = {
     {-17.51, -149.47, 1.70}, {-17.56, -149.33, 1.62}, {-17.51, -149.83, 1.21}, {44.06, 145.87, 2.03},
     {43.73, 145.53, 1.40}, {43.87, 146.82, 1.89}, {43.83, 146.75, 1.50},};
 
-// How far a slipping fault lifts the ground, per metre of slip straight up its slope. Okada (1985), Bull. Seismol. Soc.
-// Am. 75, 1135, Eq. 26 for equal elastic constants. x runs along the fault from one end, y away from its lower edge
-// towards the upper, `deep` is the depth of the lower edge.
-static double lifted(double x, double y, double deep, double dip, double length, double width)
-{
-    const double c = std::cos(dip), s = std::sin(dip), p = y * c + deep * s, q = y * s - deep * c;
-    const auto corner = [&](double xi, double eta) {
-        const double r = std::sqrt(xi * xi + eta * eta + q * q), wide = std::hypot(xi, q);
-        const double i5 = std::abs(xi) < 1e-9 ? 0 : std::atan((eta * (wide + q * c) + wide * (r + wide) * s) / (xi * (r + wide) * c)) / c;
-        return -((eta * s - q * c) * q / (r * (r + xi)) + s * std::atan(xi * eta / (q * r)) - i5 * s * c) / (2 * kPi);
-    };
-    return corner(x, p) - corner(x, p - width) - corner(x - length, p) + corner(x - length, p - width);
-}
-
 static std::shared_ptr<const Relief> relief;
 
 static void finish(const Sea &sea)
@@ -607,8 +594,6 @@ static void finish(const Sea &sea)
 
 static void tohoku()
 {
-    near("fault: Okada's own check, case 2", lifted(2, 3, 4, 70 * kPi / 180, 3, 2), -3.564e-2, 1e-4);
-
     // Source 1 of MacInnes et al. (2013), Bull. Seismol. Soc. Am. 103, 1474: a single fault of 300 by 150 km around the
     // Global CMT solution (37.52 N, 143.05 E, 20 km deep, strike 203, dip 10, slip along 88 degrees), 5.3e22 N m, 40 GPa.
     const double length = 300e3, width = 150e3, dip = 10 * kPi / 180, strike = 203 * kPi / 180;
@@ -616,7 +601,7 @@ static void tohoku()
     SeaSource s;
     s.ground = [=](double r, double bearing, double seconds) {
         const double x = r * std::cos(bearing - strike) + length / 2, y = width / 2 * std::cos(dip) - r * std::sin(bearing - strike);
-        return slip * lifted(x, y, deep, dip, length, width) * std::min(seconds / 30, 1.0);
+        return slip * okada(x, y, deep, dip, length, width).up.z * std::min(seconds / 30, 1.0);
     };
     s.groundReachM = 600e3, s.groundSeconds = 30;
     SeaSettings settings;

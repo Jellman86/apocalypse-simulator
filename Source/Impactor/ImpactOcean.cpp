@@ -92,16 +92,19 @@ void UImpactOcean::BeginDestroy()
 void UImpactOcean::Follow(const FCause& Cause)
 {
 	const double Clock = FPlatformTime::Seconds();
-	if ((Cause.Impact != nullptr) != (Now.Impact != nullptr) || Cause.Number != Now.Number || Cause.LatitudeDeg != Now.LatitudeDeg || Cause.LongitudeDeg != Now.LongitudeDeg || Cause.Air != Now.Air)
+	if ((Cause.Impact != nullptr) != (Now.Impact != nullptr) || Cause.Number != Now.Number || Cause.LatitudeDeg != Now.LatitudeDeg || Cause.LongitudeDeg != Now.LongitudeDeg || Cause.Air != Now.Air || Cause.Quake != Now.Quake)
 	{
 		Now = Cause;
 		Since = Clock;
 		Stop();
 	}
-	if (!bStarted && Cause.Impact && Relief() && Clock - Since > 0.5)
+	if (!bStarted && (Cause.Impact || Cause.Quake) && Relief() && Clock - Since > 0.5)
 	{
 		bStarted = true;
-		Sea = std::make_shared<impact::Sea>(Cause.Impact->scenario(), Now.LatitudeDeg, Now.LongitudeDeg, Relief(), impact::SeaSource::fromLaws(*Cause.Impact, Now.Air));
+		if (Cause.Quake)
+			Sea = std::make_shared<impact::Sea>(impact::Scenario(), Now.LatitudeDeg, Now.LongitudeDeg, Relief(), Cause.Quake->sea(), impact::SeaSettings{.columns = PLATFORM_IOS ? 1152 : 2304}); // the finer one agrees better with what was measured on coasts. See Docs/QUAKES.md
+		else
+			Sea = std::make_shared<impact::Sea>(Cause.Impact->scenario(), Now.LatitudeDeg, Now.LongitudeDeg, Relief(), impact::SeaSource::fromLaws(*Cause.Impact, Now.Air));
 	}
 
 	if (Asking.IsValid() && Asking.IsReady())

@@ -20,8 +20,8 @@ public:
 	TOptional<impact::Layer> Chosen; // nothing = the plain map
 	bool bNow = false;				 // at the moment shown instead of the worst of the first day
 
-	// What can be asked about an asteroid, or about nuclear weapons, in the order it is listed.
-	static TConstArrayView<impact::Layer> All(bool bNuclear);
+	// What can be asked about what is being simulated, in the order it is listed.
+	static TConstArrayView<impact::Layer> All(const AImpactScene& Scene);
 	static bool Happens(const AImpactScene& Scene, impact::Layer Layer);
 	static bool HasNow(const AImpactScene& Scene, impact::Layer Layer); // whether the model follows it through time
 
@@ -53,6 +53,7 @@ private:
 		bool bGiant = false; // which scale it is on
 		int32 Columns = 0, Rows = 0;
 		double LatitudeDeg = 0, LongitudeDeg = 0, HalfM = 0; // of a sheet
+		uint8 Event = 0; // of the scene
 		TArray<FVector2f> Values; // where on the scale, and whether there is a value at all
 	};
 	// The worst of the day everywhere in a fluid simulation, for all quantities at once, because that takes seconds.
@@ -60,6 +61,12 @@ private:
 	{
 		std::shared_ptr<const impact::Air> Of;
 		TArray<impact::Outlook> Values;
+	};
+	// The strongest shaking of an earthquake and when it comes, kept so that the map can follow it.
+	struct FShaken
+	{
+		uint64 Of = 0;
+		std::vector<float> Strength, Seconds;
 	};
 	static void Write(FField& Field, int32 Index, std::optional<double> Value);
 	static void Mend(FField& Field);
@@ -70,6 +77,7 @@ private:
 	bool bDrawn = false;
 	TFuture<TSharedPtr<const FField>> Work;
 	TSharedPtr<FOutlooks, ESPMode::ThreadSafe> Outlooks;
+	TSharedPtr<FShaken, ESPMode::ThreadSafe> Shaken;
 	double SheetHalfM = 0; // of the last one asked for
 	FVector2D SheetAt = FVector2D(1e9);
 

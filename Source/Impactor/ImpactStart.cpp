@@ -2,6 +2,7 @@
 #include "ImpactPanel.h"
 
 #include "ImpactCore/Nuclear.h"
+#include "ImpactCore/Quake.h"
 #include "ImpactCore/Simulation.h"
 #include "ImpactScene.h"
 
@@ -20,26 +21,38 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 		const TCHAR *When, *Name, *About;
 	};
 	static constexpr FListed Happened[] = {
+		{"turkey2023", TEXT("2023"), TEXT("Turkey and Syria"), TEXT("A fault 300 km long broke, and killed over 50,000")},
+		{"nepal2015", TEXT("2015"), TEXT("Nepal"), TEXT("It lifted the hills around Kathmandu by a metre")},
 		{"chelyabinsk", TEXT("2013"), TEXT("Chelyabinsk, Russia"), TEXT("A 20 m stone that broke windows in six cities")},
+		{"tohoku2011", TEXT("2011"), TEXT("Japan"), TEXT("Magnitude 9.1 under the sea, then a tsunami")},
+		{"haiti2010", TEXT("2010"), TEXT("Haiti"), TEXT("One of the deadliest earthquakes ever, and not even a strong one")},
+		{"sumatra2004", TEXT("2004"), TEXT("Indian Ocean"), TEXT("Its tsunami killed people all around the Indian Ocean")},
+		{"alaska1964", TEXT("1964"), TEXT("Alaska"), TEXT("The strongest in North America, magnitude 9.2")},
 		{"tsar_bomba", TEXT("1961"), TEXT("Tsar Bomba, Arctic Ocean"), TEXT("The largest bomb ever tested, 50 megatons")},
+		{"valdivia1960", TEXT("1960"), TEXT("Chile"), TEXT("The strongest ever measured, magnitude 9.5")},
 		{"castle_bravo", TEXT("1954"), TEXT("Castle Bravo, Bikini Atoll"), TEXT("A nuclear test whose fallout made islanders ill")},
 		{"nagasaki", TEXT("1945"), TEXT("Nagasaki, Japan"), TEXT("The last nuclear bomb used in war")},
 		{"hiroshima", TEXT("1945"), TEXT("Hiroshima, Japan"), TEXT("The first nuclear bomb used in war, 16 kilotons")},
 		{"tunguska", TEXT("1908"), TEXT("Tunguska, Siberia"), TEXT("An asteroid that flattened 2,000 km² of forest")},
+		{"sanfrancisco1906", TEXT("1906"), TEXT("San Francisco"), TEXT("470 km of the San Andreas Fault broke in one go")},
 		{"barringer", TEXT("50,000 years ago"), TEXT("Meteor Crater, Arizona"), TEXT("A 40 m iron asteroid")},
 		{"eltanin", TEXT("2.5 million years ago"), TEXT("Eltanin, off Cape Horn"), TEXT("The only asteroid known to have hit the deep sea")},
 		{"ries", TEXT("15 million years ago"), TEXT("Ries, Germany"), TEXT("A town now stands in its crater")},
 		{"chicxulub", TEXT("66 million years ago"), TEXT("Chicxulub, Mexico"), TEXT("The asteroid that ended the dinosaurs")},
 	};
 	static constexpr FListed Imagined[] = {
+		{"cascadia", TEXT("Any day"), TEXT("The next big one, Pacific Northwest"), TEXT("Magnitude 9, as in the year 1700")},
+		{"shakeout", TEXT("Any day"), TEXT("The next big one, California"), TEXT("The southern San Andreas Fault, magnitude 7.8")},
+		{"nankai", TEXT("Any day"), TEXT("The next big one, Japan"), TEXT("The worst case the Japanese government plans for")},
 		{"2024yr4", TEXT("2032"), TEXT("Asteroid 2024 YR4, if it hit"), TEXT("It will miss, but for a while nobody could be sure")},
 		{"giant", TEXT("Never"), TEXT("A 500 km asteroid"), TEXT("Big enough to scorch the whole planet")},
 	};
 
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	Put(Box, Words(Say(TEXT("Common Apocalypse Simulator")), 30, true));
-	Put(Box, Words(Say(TEXT("Set off an asteroid impact or a nuclear explosion anywhere on Earth. See what it does, and whether you would live through it.")), 16, false, Soft), 6);
+	Put(Box, Words(Say(TEXT("Set off an asteroid impact, an earthquake or a nuclear explosion anywhere on Earth. See what it does, and whether you would live through it.")), 16, false, Soft), 6);
 	Put(Box, Choice(Say(TEXT("An asteroid or comet")), Say(TEXT("From the size of a car to a small moon")), [this] { Take(EKind::Asteroid); }, "Start asteroid"), 20);
+	Put(Box, Choice(Say(TEXT("An earthquake")), Say(TEXT("With the tsunami, if it starts at sea")), [this] { Take(EKind::Quake); }, "Start quake"), 9);
 	Put(Box, Choice(Say(TEXT("A nuclear weapon")), Say(TEXT("One bomb, or hundreds")), [this] { Take(EKind::Weapon); }, "Start weapon"), 9);
 	Put(Box, Choice(Say(TEXT("A nuclear war")), Say(TEXT("Cold War exercises, plans and studies")), [this] { Take(EKind::War); }, "Start war"), 9);
 
@@ -51,6 +64,9 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 				if (!FCStringAnsi::Strcmp(P.id, One.Id))
 					Go = [this, &P] { Watch(P); };
 			for (const NuclearPreset& P : nuclearPresets())
+				if (!FCStringAnsi::Strcmp(P.id, One.Id))
+					Go = [this, &P] { Watch(P); };
+			for (const FamousQuake& P : famousQuakes())
 				if (!FCStringAnsi::Strcmp(P.id, One.Id))
 					Go = [this, &P] { Watch(P); };
 			check(Go);
@@ -68,7 +84,7 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 	Put(Box, Words(Say(TEXT("Or watch a real event")), 17, true), 24);
 	Put(Box, SNew(SBox), 10);
 	List(Happened);
-	Put(Box, Words(Say(TEXT("Or watch an imagined impact")), 17, true), 18);
+	Put(Box, Words(Say(TEXT("Or one that has not happened")), 17, true), 18);
 	Put(Box, SNew(SBox), 10);
 	List(Imagined);
 	Put(Box, SNew(SBox), 20);
@@ -114,6 +130,7 @@ TSharedRef<SWidget> SImpactPanel::AboutScreen()
 		{TEXT("Population"), TEXT("GHS-POP R2023A, European Commission, Joint Research Centre. © European Union, CC BY 4.0, rounded")},
 		{TEXT("Land and sea floor"), TEXT("ETOPO 2022, NOAA National Centers for Environmental Information")},
 		{TEXT("Borders and coasts"), TEXT("Natural Earth")},
+		{TEXT("Earthquakes"), TEXT("Slab2 (Hayes et al. 2018) for the shapes of the plates and PAGER for how often shaking kills, US Geological Survey")},
 		{TEXT("Humidity"), TEXT("NCEP-NCAR Reanalysis 1, NOAA PSL, Boulder, Colorado, USA")},
 		{TEXT("Typeface"), TEXT("Libre Franklin and Noto Sans, SIL Open Font License 1.1")},
 	};

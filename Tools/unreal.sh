@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Build, generate materials, render the test moments, or test the controls.
 # Usage: Tools/unreal.sh build|materials [names joined with +]|shots [presets or numbers]|controls [sections]
-# Sections of controls, joined with +: start events sliders typing timeline placing closeup places rings colours heat nuclear cloud war sea save fluid languages touch. All of them by default.
+# Sections of controls, joined with +: start events sliders typing timeline placing closeup places rings colours heat nuclear quake cloud war sea save fluid languages touch. All of them by default.
 # One more, art, takes pictures without the panels for icons and documentation: SIZE=2048x2048 Tools/unreal.sh controls art
 set -u
 cd "${0:A:h}/.."
