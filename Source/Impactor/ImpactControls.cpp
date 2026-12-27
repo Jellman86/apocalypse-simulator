@@ -1,7 +1,9 @@
 #include "ImpactControls.h"
 
 #include "ImpactFluid.h"
+#include "ImpactMap.h"
 #include "ImpactMode.h"
+#include "ImpactPanel.h"
 #include "ImpactScene.h"
 
 #include "Engine/GameViewportClient.h"
@@ -236,6 +238,9 @@ TSharedPtr<SWidget> FImpactControls::Find(TFunctionRef<bool(SWidget&)> Wanted) c
 	return nullptr;
 }
 
+// Time runs fast while the asteroid is far away.
+FString FImpactControls::AtStart() const { return True(TEXT("Near the start"), Scene().GetTime() < 0.7 * Scene().StartTime()); }
+
 TSharedPtr<SWidget> FImpactControls::Tagged(const FString& Tag) const
 {
 	return Find([&Tag](SWidget& Widget) { return Widget.GetTag() == FName(Tag); });
@@ -356,8 +361,8 @@ void FImpactControls::CheckMap(const FString& Name)
 void FImpactControls::Plan()
 {
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
-		{TEXT("playback"), &FImpactControls::PlanPresetsAndPlayback}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
-		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("picking"), &FImpactControls::PlanPicking}, {TEXT("closeup"), &FImpactControls::PlanCloseUp},
+		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("playback"), &FImpactControls::PlanPresetsAndPlayback}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
+		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("picking"), &FImpactControls::PlanPicking}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
 		{TEXT("export"), &FImpactControls::PlanExport}, {TEXT("fluid"), &FImpactControls::PlanFluid},
 	};
 	FString Only;
@@ -368,7 +373,7 @@ void FImpactControls::Plan()
 		if (Only.IsEmpty() || Only.Contains(Part.Key))
 		{
 			// Only the presets and the fluid's own section run the simulation. The rest would each start it and wait.
-			const bool bFluid = Part.Value == &FImpactControls::PlanFluid || Part.Value == &FImpactControls::PlanPresetsAndPlayback;
+			const bool bFluid = Part.Value == &FImpactControls::PlanFluid || Part.Value == &FImpactControls::PlanStart || Part.Value == &FImpactControls::PlanPresetsAndPlayback;
 			Do([this, bFluid] { Scene().SetFluid(bFluid, 5); });
 			(this->*Part.Value)();
 		}
@@ -376,6 +381,73 @@ void FImpactControls::Plan()
 	Check(TEXT("The run has something to do"), [Planned] { return True(TEXT("Known section"), Planned > 3); });
 	Check(TEXT("The time never left the timeline"), [this] { return TimeProblem; });
 	Check(TEXT("The camera never went underground"), [this] { return LowestEyeM > 0 ? FString() : FString::Printf(TEXT("%g m"), LowestEyeM); });
+}
+
+// The questions asked before the first simulation, answered with the mouse from start to finish.
+void FImpactControls::PlanStart()
+{
+	using ESetup = AImpactScene::ESetup;
+	const auto At = [this](ESetup Stage) { return True(TEXT("Right view"), Scene().GetSetup() == Stage) + Same(TEXT("Nothing moves"), Scene().GetTime(), Scene().StartTime(), 1e-3) + True(TEXT("Nothing is simulated"), !Scene().IsFluid()); };
+	Do([this] { Scene().SetFluid(true, 5); });
+	Click(TEXT("New simulation"));
+	Check(TEXT("New simulation asks what it is"), [this, At] { return At(ESetup::Asteroid) + True(TEXT("First step"), Text(TEXT("What hits the Earth?")).IsValid()) + True(TEXT("The results are out of the way"), !Text(TEXT("Your location")).IsValid()); });
+	Wait(1);
+	Shot(TEXT("start_1_what"));
+	Click(TEXT("An asteroid or comet"));
+	Click(TEXT("Ice"));
+	Check(TEXT("Ice sets a comet's density and speed"), [this] { return Same(TEXT("Density"), Now().densityKgM3, 1000) + Same(TEXT("Speed"), Now().speedMps, 51000); });
+	Shot(TEXT("start_2_ice"));
+	Click(TEXT("Iron"));
+	Check(TEXT("Iron sets its own"), [this] { return Same(TEXT("Density"), Now().densityKgM3, 8000) + Same(TEXT("Speed"), Now().speedMps, 17000); });
+	Shot(TEXT("start_2_iron"));
+	Click(TEXT("Stone"));
+	Click(TEXT("Next"));
+	Click(TEXT("Apophis, 340 m"));
+	Check(TEXT("A size to choose from"), [this] { return Same(TEXT("Diameter"), Now().diameterM, 340); });
+	Shot(TEXT("start_3_size"));
+	Enter(TEXT("Mass"), TEXT("1 billion tonnes"));
+	Check(TEXT("A typed mass sets the size"), [this] { return Same(TEXT("Mass"), Scene().Sim().summary().massKg, 1e12, 2e10); });
+	Enter(TEXT("Mass"), TEXT("5 kg"));
+	Check(TEXT("Too small a mass is refused"), [this] { return Same(TEXT("Mass"), Scene().Sim().summary().massKg, 1e12, 2e10) + True(TEXT("Explains why"), !ErrorShown(TEXT("Mass")).IsEmpty()); });
+	Drag(TEXT("Mass"), 0.8);
+	Check(TEXT("Dragging the mass grows the asteroid"), [this] { return True(TEXT("Larger"), Now().diameterM > 5000 && Now().diameterM < 200000); });
+	Enter(TEXT("Diameter"), TEXT("40 km"));
+	Click(TEXT("Next"));
+	Check(TEXT("The way in is shown from space"), [this, At] {
+		const TArray<FVector>& Way = Scene().WayIn();
+		return At(ESetup::Path) + True(TEXT("Planet view"), Rig().IsPlanet()) + True(TEXT("From far away to the ground"), Way[0].Size() > 1e7 && Way.Last().Size() < 1);
+	});
+	Wait(1.5);
+	Shot(TEXT("start_4_path"));
+	Click(TEXT("Grazing, 10°"));
+	Shot(TEXT("start_4_grazing"));
+	Click(TEXT("Most likely, 45°"));
+	Drag(TEXT("Heading"), 0);
+	Check(TEXT("Angle and heading"), [this] { return Same(TEXT("Angle"), Now().angleDeg, 45) + Same(TEXT("Heading"), Scene().HeadingDeg, 0); });
+	Shot(TEXT("start_4_from_the_south"));
+	Drag(TEXT("Heading"), 0.25);
+	Click(TEXT("Next"));
+	Enter(TEXT("Impact place"), TEXT("lyon"));
+	Enter(TEXT("Your place"), TEXT("geneva"));
+	Check(TEXT("Places typed in"), [this] { return Same(TEXT("Latitude"), Scene().LatitudeDeg, 45.75, 0.1) + True(TEXT("Observer"), Scene().GetHome().Name.StartsWith(TEXT("Gen"))) + Same(TEXT("Lyon to Geneva"), Scene().ObserverM / 1000, 112, 5); });
+	Click(TEXT("Point to it on the globe"));
+	Do([this] { Rig().Snap(); });
+	ClickAt([this] { return PlaceOnScreen(48.85, 2.35); });
+	Check(TEXT("Or pointed at"), [this] { return Same(TEXT("Latitude"), Scene().LatitudeDeg, 48.85, 0.12) + True(TEXT("Still asking"), Scene().GetSetup() == ESetup::Path); });
+	Wait(1.5);
+	Shot(TEXT("start_5_where"));
+	Click(TEXT("Next"));
+	Shot(TEXT("start_6_ready"));
+	Click(TEXT("Back"));
+	Click(TEXT("Next"));
+	Click(TEXT("Simulate"));
+	Check(TEXT("Simulate sets it off from space"), [this] { return True(TEXT("Running"), Scene().GetSetup() == ESetup::None && Scene().bPlaying && Scene().IsFluid()) + True(TEXT("Far away"), Scene().GetTime() < -200) + True(TEXT("The results are back"), Text(TEXT("Your location")).IsValid()); });
+	Wait(4);
+	Shot(TEXT("start_7_coming_in"));
+	Until(60, [this] { return Scene().FluidSeconds() > 0; });
+	Check(TEXT("It arrives within a minute, slowly at the end"), [this] { return True(TEXT("Arrived"), Scene().FluidSeconds() > 0) + True(TEXT("Slowly"), Scene().Rate <= 10); });
+	Wait(1);
+	Shot(TEXT("start_8_impact"));
 }
 
 void FImpactControls::PlanPresetsAndPlayback()
@@ -403,16 +475,24 @@ void FImpactControls::PlanPresetsAndPlayback()
 	Check(TEXT("Space pauses"), [this] { return True(TEXT("Paused"), !Scene().bPlaying); });
 	Press(EKeys::SpaceBar);
 	Check(TEXT("Space plays"), [this] { return True(TEXT("Playing"), Scene().bPlaying); });
-	Click(TEXT("60×"));
-	Check(TEXT("60× button"), [this] { return Same(TEXT("Rate"), Scene().Rate, 60); });
-	Click(TEXT("0.2×"));
-	Check(TEXT("0.2× button"), [this] { return Same(TEXT("Rate"), Scene().Rate, 0.2); });
+	Check(TEXT("The speed is automatic until one is chosen"), [this] { return True(TEXT("Automatic"), Scene().bAutoRate) + True(TEXT("Fast while the asteroid is far away"), Scene().Rate > 50); });
+	Do([this] { Saved = Scene().Rate; });
+	Click(TEXT("Slower"));
+	Check(TEXT("Slower"), [this] { return True(TEXT("Slower"), Scene().Rate < Saved) + True(TEXT("No longer automatic"), !Scene().bAutoRate); });
+	Do([this] { Scene().Rate = 1; });
+	Click(TEXT("Slower"));
+	Check(TEXT("Slower than real time"), [this] { return Same(TEXT("Rate"), Scene().Rate, 0.5); });
+	Click(TEXT("Faster"));
+	Click(TEXT("Faster"));
+	Check(TEXT("Faster"), [this] { return Same(TEXT("Rate"), Scene().Rate, 2); });
+	Click(TEXT("Auto speed"));
+	Check(TEXT("Auto speed"), [this] { return True(TEXT("Automatic again"), Scene().bAutoRate); });
 	Do([this] { Scene().SetTime(50); });
 	Click(TEXT("Restart"));
-	Check(TEXT("Restart button"), [this] { return True(TEXT("Near the start"), Scene().GetTime() < Scene().StartTime() + 1); });
+	Check(TEXT("Restart button"), [this] { return AtStart(); });
 	Do([this] { Scene().SetTime(50); });
 	Press(EKeys::R);
-	Check(TEXT("R restarts"), [this] { return True(TEXT("Near the start"), Scene().GetTime() < Scene().StartTime() + 1); });
+	Check(TEXT("R restarts"), [this] { return AtStart(); });
 	Click(TEXT("Clouds"));
 	Check(TEXT("Clouds button"), [this] { return True(TEXT("Clouds off"), !Scene().bShowClouds); });
 	Click(TEXT("Clouds"));
@@ -593,14 +673,16 @@ void FImpactControls::PlanTimeline()
 	Check(TEXT("The timeline starts at the start"), [this] { return Same(TEXT("Time"), Scene().GetTime(), Scene().StartTime(), 1e-3); });
 	Drag(TEXT("Timeline"), 1);
 	Check(TEXT("The timeline ends at the end"), [this] { return Same(TEXT("Time"), Scene().GetTime(), Scene().EndTime(), 1e-3); });
+	Click(TEXT("Your location"));
 	Drag(TEXT("Observer"), 1);
-	Check(TEXT("A far observer lengthens a finished event"), [this] { return Same(TEXT("Observer"), Scene().ObserverM, 100 * FMath::Pow(10, 4.7), 1000) + Same(TEXT("Time"), Scene().GetTime(), Scene().EndTime(), 1e-3); });
+	Check(TEXT("A far observer lengthens a finished event"), [this] { return Same(TEXT("Observer"), Scene().ObserverM, 100 * FMath::Pow(10, SImpactPanel::FarthestLog), 1000) + Same(TEXT("Time"), Scene().GetTime(), Scene().EndTime(), 1e-3); });
 	Drag(TEXT("Observer"), 0);
 	Check(TEXT("A near observer shortens it"), [this] { return Same(TEXT("Observer"), Scene().ObserverM, 100, 0.01) + Same(TEXT("Time"), Scene().GetTime(), Scene().EndTime(), 1e-3); });
+	Click(TEXT("Impact"));
 	Drag(TEXT("Diameter"), 0.2);
-	Check(TEXT("Shrinking the asteroid keeps a finished event finished"), [this] { return Same(TEXT("Time"), Scene().GetTime(), Scene().EndTime(), 1e-3) + Same(TEXT("Rate"), Scene().Rate, 1); });
+	Check(TEXT("Shrinking the asteroid keeps a finished event finished"), [this] { return Same(TEXT("Time"), Scene().GetTime(), Scene().EndTime(), 1e-3); });
 	Click(TEXT("Play"));
-	Check(TEXT("Play starts a finished event over"), [this] { return True(TEXT("Playing from the start"), Scene().bPlaying && Scene().GetTime() < Scene().StartTime() + 2); });
+	Check(TEXT("Play starts a finished event over"), [this] { return AtStart() + True(TEXT("Playing"), Scene().bPlaying); });
 	Do([this] { Scene().SetObserver(1e6); });
 }
 
@@ -728,6 +810,73 @@ void FImpactControls::PlanCloseUp()
 	Check(TEXT("Zooming in from the planet stays above ground"), [this] { return LowestEyeM > 0 ? FString() : FString::Printf(TEXT("%g m"), LowestEyeM); });
 }
 
+void FImpactControls::PlanPlaces()
+{
+	const auto At = [this](double Latitude, double Longitude, double Give) { return Same(TEXT("Latitude"), Scene().LatitudeDeg, Latitude, Give) + Same(TEXT("Longitude"), Scene().LongitudeDeg, Longitude, Give); };
+	Click(TEXT("Ries"));
+	Until(20, [] { return FImpactPlaces::Get() != nullptr; });
+	Do([this] { Scene().SetTime(5); });
+	Enter(TEXT("Impact place"), TEXT("paris, texas"));
+	Check(TEXT("Typing a town moves the impact there and starts again"), [this, At] { return At(33.66, -95.56, 0.1) + True(TEXT("From the start"), Scene().GetTime() < 0); });
+	Enter(TEXT("Impact place"), TEXT("51.5, -0.12"));
+	Check(TEXT("So do coordinates"), [At] { return At(51.5, -0.12, 1e-9); });
+	Enter(TEXT("Impact place"), TEXT("33.9 S 18.4 E"));
+	Check(TEXT("And the other way of writing them"), [At] { return At(-33.9, 18.4, 1e-9); });
+	Enter(TEXT("Impact place"), TEXT("zzqqzz"));
+	Check(TEXT("An unknown town is explained and changes nothing"), [this, At] { return At(-33.9, 18.4, 1e-9) + True(TEXT("Explains why"), !ErrorShown(TEXT("Impact place")).IsEmpty()); });
+	Enter(TEXT("Impact place"), TEXT("zurich"), EKeys::Invalid);
+	Shot(TEXT("search"));
+	const TCHAR* Zurich = TEXT("Zürich, Zurich, Switzerland");
+	Check(TEXT("Matches are listed while typing, with or without accents"), [this, Zurich] { return True(Zurich, Text(Zurich).IsValid()); });
+	Click(Zurich);
+	Check(TEXT("Choosing one goes there, and the list closes"), [this, At, Zurich] { return At(47.37, 8.55, 0.05) + True(TEXT("List closed"), !Text(TEXT("Zürich (Kreis 11), Zurich, Switzerland")).IsValid()) + ErrorShown(TEXT("Impact place")); });
+
+	Click(TEXT("Your location"));
+	Enter(TEXT("Your place"), TEXT("milan, italy"));
+	Check(TEXT("Your town gives the distance to the impact"), [this] { return Same(TEXT("Zurich to Milan"), Scene().ObserverM / 1000, 218, 3) + True(TEXT("Named"), Scene().GetHome().Name.StartsWith(TEXT("Milan"))); });
+	Enter(TEXT("Impact place"), TEXT("munich"));
+	Check(TEXT("The distance follows the impact"), [this] { return Same(TEXT("Munich to Milan"), Scene().ObserverM / 1000, 349, 5); });
+	Do([this] { Scene().bPlaying = false; Scene().SetTime(200); });
+	Click(TEXT("Look from here"));
+	Wait(3);
+	Check(TEXT("Look from here stands there"), [this] {
+		const FVector Eye = Rig().GetActorLocation() / 100 + FVector(0, 0, impact::kEarthRadiusM);
+		return True(TEXT("View"), Rig().IsAtHome()) + Same(TEXT("Metres from the place"), FVector::Distance(Eye, Scene().ObserverOut() * Eye.Size()), 0, 5) + Same(TEXT("Height"), Eye.Size() - impact::kEarthRadiusM, 30, 5);
+	});
+	Shot(TEXT("from_your_location"));
+	Do([this] { Saved = Rig().GetActorRotation().Yaw; });
+	Do([this] { Move(FVector2D(800, 400)); });
+	Do([this] { Button(true); });
+	Do([this] { Move(FVector2D(900, 400)); });
+	Do([this] { Move(FVector2D(1000, 400)); });
+	Do([this] { Button(false); });
+	Check(TEXT("Dragging looks around"), [this] { return True(TEXT("Turned"), FMath::Abs(FRotator::NormalizeAxis(Rig().GetActorRotation().Yaw - Saved)) > 3); });
+	Press(EKeys::P);
+	Press(EKeys::H);
+	Check(TEXT("H goes back there"), [this] { return True(TEXT("View"), Rig().IsAtHome()); });
+	Click(TEXT("Planet"));
+	Do([this] { Rig().Snap(); });
+	Shot(TEXT("planet_with_your_location"));
+
+	Click(TEXT("Point to it on the globe"));
+	Do([this] { Rig().Snap(); });
+	Do([this] { SavedLatitude = Scene().LatitudeDeg; });
+	ClickAt([this] { return PlaceOnScreen(41.9, 12.5); });
+	Check(TEXT("Pointing at the globe moves you, not the impact"), [this] {
+		return Same(TEXT("Latitude"), Scene().GetHome().LatitudeDeg, 41.9, 0.12) + Same(TEXT("Longitude"), Scene().GetHome().LongitudeDeg, 12.5, 0.12) + Same(TEXT("Impact"), Scene().LatitudeDeg, SavedLatitude) + True(TEXT("Picking is over"), !Scene().bPicking);
+	});
+	Drag(TEXT("Observer"), 0.5);
+	Check(TEXT("The slider leaves the town for a plain distance"), [this] { return True(TEXT("No name"), Scene().GetHome().Name.IsEmpty()) + Same(TEXT("Distance"), Scene().ObserverM, 100 * FMath::Pow(10, SImpactPanel::FarthestLog / 2), 3000); });
+	Click(TEXT("Whole world"));
+	Shot(TEXT("whole_world"));
+	Click(TEXT("Impact"));
+	Click(TEXT("Places"));
+	Click(TEXT("Satellite"));
+	Check(TEXT("Places and Satellite buttons"), [this] { return True(TEXT("Hidden"), !Scene().bShowPlaces && !Scene().bSatellite); });
+	Click(TEXT("Places"));
+	Click(TEXT("Satellite"));
+}
+
 void FImpactControls::PlanExport()
 {
 	Click(TEXT("Tunguska 1908"));
@@ -768,7 +917,7 @@ void FImpactControls::PlanFluid()
 	Do([this] { FluidLead = -1e30; });
 	Check(TEXT("Draft runs the giant with 5 particles across, from just before contact"), [this, Fluid] {
 		return True(TEXT("Running"), Scene().IsFluid()) + Same(TEXT("Particle spacing"), Fluid().Settings().cellsAcross, 5) + True(TEXT("Playing"), Scene().bPlaying) +
-			True(TEXT("Before contact"), Scene().FluidSeconds() < 0 && Scene().FluidSeconds() > -200);
+			True(TEXT("Still on its way in"), Scene().FluidSeconds() < 0);
 	});
 	Until(60, [Simulated] { return Simulated() > 0; }); // it has no results before that
 	Check(TEXT("Its results take the place of the formulas"), [Shown] {
@@ -835,7 +984,7 @@ void FImpactControls::PlanFluid()
 	Check(TEXT("Playback never ran ahead of the simulation"), [this] { return FluidLead < 0.5 ? FString() : FString::Printf(TEXT("%g s ahead"), FluidLead); });
 	Drag(TEXT("Timeline"), 1);
 	Until(10, [Fluid] { return Fluid().IsPictureCurrent(); });
-	Check(TEXT("The timeline runs to three hours after"), [this, Fluid] { return Same(TEXT("Time"), Scene().GetTime(), 10800, 1) + True(TEXT("Drawn"), Fluid().IsPictureCurrent()); });
+	Check(TEXT("The timeline runs to a day after"), [this, Fluid] { return Same(TEXT("Time"), Scene().GetTime(), 86400, 1) + True(TEXT("Drawn"), Fluid().IsPictureCurrent()); });
 	Shot(TEXT("fluid_end"));
 
 	Do([this] { OldExports = ExportFolders(); });
@@ -846,7 +995,7 @@ void FImpactControls::PlanFluid()
 			return FString::Printf(TEXT("%d new folders"), New.Num());
 		const FString Folder = ExportRoot() / New[0];
 		FString Problem, Text;
-		for (const TCHAR* Name : {TEXT("fluid.json"), TEXT("air_and_sky.csv"), TEXT("summary.json"), TEXT("effects_by_distance.csv"), TEXT("entry.csv")})
+		for (const TCHAR* Name : {TEXT("fluid.json"), TEXT("air_and_sky.csv"), TEXT("whole_world.csv"), TEXT("your_location.csv"), TEXT("summary.json"), TEXT("effects_by_distance.csv"), TEXT("entry.csv")})
 		{
 			FString Held;
 			Problem += True(Name, FFileHelper::LoadFileToString(Held, *(Folder / Name)) && Held.Len() > 100);

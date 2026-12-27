@@ -8,11 +8,11 @@
 
 class AImpactScene;
 class FImpactControls;
-class SWidget;
+class SImpactPanel;
 class UCameraComponent;
 
-// Orbits ground zero. Follows the action until the user takes over. While a place is being picked, the planet
-// view turns the whole globe instead, with north up.
+// Orbits ground zero, or stands where the observer is and looks around. Follows the action until the user takes
+// over. While a place is being picked, the planet view turns the whole globe instead, with north up.
 UCLASS()
 class AImpactPawn : public APawn
 {
@@ -23,9 +23,13 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	void Orbit(double Yaw, double Pitch);
 	void Zoom(double Steps);
-	void Follow() { bFollow = bMoved = true; bPlanet = false; YawDeg = -90; PitchDeg = 16; }
-	void ShowPlanet() { bFollow = bMoved = true; bPlanet = true; YawDeg = -90; PitchDeg = 24; }
+	void Follow() { bFollow = bMoved = true; bPlanet = bHome = false; YawDeg = -90; PitchDeg = 16; }
+	void ShowPlanet() { bFollow = bMoved = true; bPlanet = true; bHome = false; YawDeg = -90; PitchDeg = 24; }
+	void LookFromHome() { bMoved = bHome = true; bPlanet = false; TurnDeg = 0; UpDeg = 14; FieldDeg = WideDeg; }
+	// While setting up: the planet with the asteroid's path, from the side, or from above to choose places.
+	void ShowWayIn(bool bFromAbove) { ShowPlanet(); PitchDeg = bFromAbove ? 58 : 20; }
 	bool IsPlanet() const { return bPlanet; }
+	bool IsAtHome() const { return bHome; }
 	void Snap() { bSnap = true; }
 
 private:
@@ -38,6 +42,11 @@ private:
 	bool bPlanet = false;
 	bool bSnap = true;
 	bool bMoved = false; // to another view, so fly there
+
+	// At the observer's place, looking towards ground zero to begin with.
+	static constexpr double WideDeg = 75;
+	bool bHome = false;
+	double TurnDeg = 0, UpDeg = 0, FieldDeg = WideDeg;
 
 	// The whole globe, while picking.
 	bool bGlobe = false;
@@ -64,8 +73,8 @@ public:
 	virtual void SetupInputComponent() override;
 	virtual void PlayerTick(float DeltaSeconds) override;
 
-	// While picking, a click on Earth moves ground zero there. Escape cancels.
-	void SetPicking(bool bPick);
+	// While picking, a click on Earth moves ground zero there, or the observer. Escape cancels.
+	void SetPicking(bool bPick, bool bHome = false);
 	bool PlaceUnderCursor(double& Latitude, double& Longitude) const;
 	void TogglePlay();
 
@@ -80,6 +89,7 @@ private:
 	void RestartEvent();
 	void FollowAction();
 	void PlanetView();
+	void HomeView();
 	bool bDragging = false;
 	bool bClick = false; // the button is down and the mouse has not moved since
 	bool bBackToCloseUp = false;
@@ -98,7 +108,7 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 	UPROPERTY() TObjectPtr<AImpactScene> Scene;
-	TSharedPtr<SWidget> Panel;
+	TSharedPtr<SImpactPanel> Panel;
 
 private:
 	void TickCaptures();

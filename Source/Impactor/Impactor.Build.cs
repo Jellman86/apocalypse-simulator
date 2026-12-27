@@ -6,6 +6,6 @@ public class Impactor : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore", "ImpactCore", "ProceduralMeshComponent" });
-		PrivateDependencyModuleNames.AddRange(new[] { "Slate", "SlateCore" });
+		PrivateDependencyModuleNames.AddRange(new[] { "HTTP", "ImageCore", "ImageWrapper", "Slate", "SlateCore" });
 	}
 }

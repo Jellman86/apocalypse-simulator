@@ -2,6 +2,7 @@
 
 #include "ImpactControls.h"
 #include "ImpactFluid.h"
+#include "ImpactMap.h"
 #include "ImpactPanel.h"
 #include "ImpactScene.h"
 
@@ -51,6 +52,12 @@ void AImpactPawn::Orbit(double Yaw, double Pitch)
 		MiddleLatitude = FMath::Clamp(MiddleLatitude + Pitch * Turn, -80.0, 80.0);
 		return;
 	}
+	if (bHome)
+	{
+		TurnDeg -= Yaw * FieldDeg / 150;
+		UpDeg = FMath::Clamp(UpDeg + Pitch * FieldDeg / 150, -60.0, 89.0);
+		return;
+	}
 	YawDeg += Yaw;
 	PitchDeg += Pitch;
 }
@@ -62,6 +69,11 @@ void AImpactPawn::Zoom(double Steps)
 		GlobeHeightM = FMath::Clamp(GlobeHeightM * FMath::Pow(0.88, Steps), 1.0e5, 6.0e7);
 		return;
 	}
+	if (bHome)
+	{
+		FieldDeg = FMath::Clamp(FieldDeg * FMath::Pow(0.88, Steps), 2.0, 100.0); // like binoculars
+		return;
+	}
 	bFollow = false;
 	DistanceM = FMath::Clamp(DistanceM * FMath::Pow(0.88, Steps), 50.0, 6.0e7);
 }
@@ -69,9 +81,11 @@ void AImpactPawn::Zoom(double Steps)
 void AImpactPawn::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	const AImpactScene* Scene = FindScene(this);
+	AImpactScene* Scene = FindScene(this);
 	if (!Scene)
 		return;
+	Scene->bLookFromHome = bHome;
+	Camera->SetFieldOfView(static_cast<float>(bHome ? FieldDeg : 60.0));
 	constexpr double R = impact::kEarthRadiusM;
 	const FVector Centre(0, 0, -R);
 	if (bGlobe != (bPlanet && Scene->bPicking))
@@ -98,14 +112,24 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		Eye = Centre + Out * (R + GlobeHeightM);
 		Look = FRotationMatrix::MakeFromXZ(-Out, Scene->FromEarth(FVector::UpVector)).ToQuat();
 	}
+	else if (bHome)
+	{
+		const FVector Up = Scene->ObserverOut();
+		Eye = Centre + Up * (R + Scene->ObserverEyeM());
+		const FVector Across = FVector::CrossProduct(Up, FVector::UpVector - Up).GetSafeNormal(1e-12, FVector::RightVector); // to the left of ground zero
+		const FVector Level = FVector::CrossProduct(Across, Up).RotateAngleAxis(TurnDeg, Up);
+		Look = FRotationMatrix::MakeFromXZ(Level * FMath::Cos(FMath::DegreesToRadians(UpDeg)) + Up * FMath::Sin(FMath::DegreesToRadians(UpDeg)), Up).ToQuat();
+	}
 	else
 	{
 		if (bFollow || bMoved || bSnap)
 		{
-			// Zoom feels even when eased on a log scale.
-			const double Ease = bMoved || bSnap ? 1.0 : 1 - FMath::Exp(-DeltaSeconds * 2.0);
-			const double Distance = bPlanet ? 2.35 * R : Scene->SuggestedDistance();
-			const FVector Target = bPlanet ? 0.42 * Centre : Scene->SuggestedTarget();
+			// Zoom feels even when eased on a log scale. While its size is being chosen, the asteroid stays in view.
+			using ESetup = AImpactScene::ESetup;
+			const double Ease = bMoved || bSnap || Scene->GetSetup() == ESetup::Asteroid ? 1.0 : 1 - FMath::Exp(-DeltaSeconds * 2.0);
+			const bool bWayIn = Scene->GetSetup() == ESetup::Path;
+			const double Distance = bPlanet ? (bWayIn ? 2.7 : 2.35) * R : Scene->SuggestedDistance();
+			const FVector Target = bPlanet ? (bWayIn ? -0.08 : 0.42) * Centre : Scene->SuggestedTarget();
 			DistanceM *= FMath::Pow(Distance / DistanceM, Ease);
 			TargetM += (Target - TargetM) * Ease;
 		}
@@ -128,8 +152,11 @@ void AImpactPawn::Tick(float DeltaSeconds)
 	{
 		// Around the planet and down through the atmosphere at an even pace, never through the ground.
 		const FVector End = Eye - Centre, Start = Scene->FromEarth(From.Eye);
-		const FQuat Around = FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenVectors(End, Start), Flight);
-		const double Height = FMath::Exp(FMath::Lerp(FMath::Loge(FMath::Max(End.Size() - R, 10.0)), FMath::Loge(FMath::Max(Start.Size() - R, 10.0)), Flight));
+		// The way sideways is covered while high up, so that the end of the flight comes straight down on a small target.
+		const double Low = FMath::Max(End.Size() - R, 10.0), High = FMath::Max(Start.Size() - R, 10.0);
+		const double Height = FMath::Exp(FMath::Lerp(FMath::Loge(Low), FMath::Loge(High), Flight));
+		const double Sideways = FMath::Abs(High / Low - 1) > 0.01 ? (Height - Low) / (High - Low) : Flight;
+		const FQuat Around = FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenVectors(End, Start), Sideways);
 		Eye = Centre + Around.RotateVector(End.GetSafeNormal()) * (R + Height);
 		Look = FQuat::Slerp(Look, FRotationMatrix::MakeFromXZ(Scene->FromEarth(From.Forward), Scene->FromEarth(From.Up)).ToQuat(), Flight);
 		Flight *= FMath::Exp(-DeltaSeconds * 3.0);
@@ -163,6 +190,7 @@ void AImpactController::SetupInputComponent()
 	InputComponent->BindKey(EKeys::R, IE_Pressed, this, &AImpactController::RestartEvent);
 	InputComponent->BindKey(EKeys::P, IE_Pressed, this, &AImpactController::PlanetView);
 	InputComponent->BindKey(EKeys::F, IE_Pressed, this, &AImpactController::FollowAction);
+	InputComponent->BindKey(EKeys::H, IE_Pressed, this, &AImpactController::HomeView);
 	InputComponent->BindKey(EKeys::G, IE_Pressed, this, &AImpactController::TogglePicking);
 	InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &AImpactController::StopPicking);
 }
@@ -214,9 +242,10 @@ void AImpactController::StopDrag()
 	double Latitude, Longitude;
 	if (!bClick || !Scene || !Scene->bPicking || !PlaceUnderCursor(Latitude, Longitude))
 		return;
-	Scene->LatitudeDeg = Latitude;
-	Scene->LongitudeDeg = Longitude;
-	Scene->Restart();
+	if (Scene->bPickingHome)
+		Scene->SetHome({AImpactScene::NameOf(Latitude, Longitude), Latitude, Longitude});
+	else
+		Scene->SetGroundZero(Latitude, Longitude);
 	SetPicking(false);
 }
 
@@ -239,17 +268,21 @@ bool AImpactController::PlaceUnderCursor(double& Latitude, double& Longitude) co
 	return true;
 }
 
-void AImpactController::SetPicking(bool bPick)
+void AImpactController::SetPicking(bool bPick, bool bHome)
 {
 	AImpactScene* Scene = FindScene(this);
-	if (!Scene || !Rig() || Scene->bPicking == bPick)
+	if (!Scene || !Rig())
+		return;
+	Scene->bPickingHome = bHome;
+	if (Scene->bPicking == bPick)
 		return;
 	Scene->bPicking = bPick;
 	CurrentMouseCursor = bPick ? EMouseCursor::Crosshairs : EMouseCursor::Default;
 	if (bPick)
 	{
 		bBackToCloseUp = !Rig()->IsPlanet();
-		Rig()->ShowPlanet();
+		if (bBackToCloseUp)
+			Rig()->ShowPlanet();
 	}
 	else if (bBackToCloseUp && Rig()->IsPlanet())
 		Rig()->Follow();
@@ -266,6 +299,7 @@ void AImpactController::ZoomIn() { if (Rig()) Rig()->Zoom(1); }
 void AImpactController::ZoomOut() { if (Rig()) Rig()->Zoom(-1); }
 void AImpactController::FollowAction() { if (Rig()) Rig()->Follow(); }
 void AImpactController::PlanetView() { if (Rig()) Rig()->ShowPlanet(); }
+void AImpactController::HomeView() { if (Rig()) Rig()->LookFromHome(); }
 
 void AImpactController::TogglePlay()
 {
@@ -322,6 +356,9 @@ void AImpactMode::TickCaptures()
 		double ObserverKm;
 		bool bPlanet = false;
 		bool bCutaway = false;
+		int32 Page = 0;               // of the results
+		const TCHAR* Home = nullptr; // observer's town, instead of the distance
+		bool bFromHome = false;
 	};
 	static const FMoment Moments[] = {
 		{"barringer", -1.0, false, 5},	{"barringer", 1.5, false, 5},	{"barringer", 0, true, 5},
@@ -332,6 +369,9 @@ void AImpactMode::TickCaptures()
 		{"giant", -40, false, 5000, true}, {"giant", 4, false, 5000}, {"giant", 40, false, 5000}, {"giant", 110, false, 5000},
 		{"giant", 110, false, 5000, true}, {"giant", 60, false, 5000, false, true}, {"giant", 250, false, 5000, false, true}, {"giant", 300, false, 5000}, {"giant", 600, false, 5000, true},
 		{"giant", 1100, false, 5000}, {"giant", 3600, false, 5000, true}, {"giant", 9000, false, 5000, true},
+		{"giant", 6000, false, 0, true, false, 1}, {"giant", 6000, false, 0, true, false, 2, TEXT("London")}, {"giant", 6000, false, 0, false, false, 2, TEXT("London"), true},
+		// The same page and place for a small one
+		{"ries", 40, false, 0, false, false, 2, TEXT("Munich")}, {"ries", 40, false, 0, false, false, 2, TEXT("Munich"), true}, {"chicxulub", 90, false, 1000, true, false, 1},
 	};
 	static const FString Only = [] { FString Name; FParse::Value(FCommandLine::Get(), TEXT("ShotsOnly="), Name); return Name; }();
 	// Presets or shot numbers, joined with +.
@@ -353,14 +393,19 @@ void AImpactMode::TickCaptures()
 					Scene->LoadPreset(Preset);
 		ShotPreset = Moment.Preset;
 		Scene->bCutaway = Moment.bCutaway;
-		Scene->ObserverM = Moment.ObserverKm * 1000;
+		Panel->ShowPage(Moment.Page);
+		const TArray<const FImpactPlaces::FPlace*> Homes = Moment.Home && FImpactPlaces::Get() ? FImpactPlaces::Get()->Find(Moment.Home, 1) : TArray<const FImpactPlaces::FPlace*>();
+		if (Homes.Num() > 0)
+			Scene->SetHome({FImpactPlaces::Get()->FullName(*Homes[0]), Homes[0]->LatitudeDeg, Homes[0]->LongitudeDeg});
+		else
+			Scene->SetObserver(FMath::Max(Moment.ObserverKm, 1.0) * 1000);
 		Scene->SetTime(Moment.bSettled ? Scene->Sim().summary().settledSeconds : Moment.Seconds);
 		Scene->bPlaying = false;
 		ShotSeconds = GetWorld()->GetRealTimeSeconds();
 	}
 	if (AImpactPawn* Pawn = Cast<AImpactPawn>(GetWorld()->GetFirstPlayerController()->GetPawn()))
 	{
-		Moment.bPlanet ? Pawn->ShowPlanet() : Pawn->Follow();
+		Moment.bFromHome ? Pawn->LookFromHome() : Moment.bPlanet ? Pawn->ShowPlanet() : Pawn->Follow();
 		Pawn->Snap();
 	}
 	++ShotFrames;
@@ -368,6 +413,8 @@ void AImpactMode::TickCaptures()
 		FrameSeconds += FApp::GetDeltaTime();
 	// Wait for shaders, then for anti-aliasing and the sky capture to settle.
 	if (GShaderCompilingManager && GShaderCompilingManager->IsCompiling())
+		ShotSeconds = GetWorld()->GetRealTimeSeconds();
+	if (!FImpactPlaces::Get() || (Scene->GetImagery() && Scene->GetImagery()->IsLoading()))
 		ShotSeconds = GetWorld()->GetRealTimeSeconds();
 	if (Scene->IsFluid())
 	{

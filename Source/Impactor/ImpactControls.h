@@ -22,12 +22,14 @@ public:
 private:
 	// The script. Each step runs a few frames after the one before.
 	void Plan();
+	void PlanStart();
 	void PlanPresetsAndPlayback();
 	void PlanSliders();
 	void PlanTyping();
 	void PlanTimeline();
 	void PlanPicking();
 	void PlanCloseUp();
+	void PlanPlaces();
 	void PlanExport();
 	void PlanFluid();
 
@@ -51,6 +53,7 @@ private:
 	void Key(FKey Which, TCHAR Character = 0);
 
 	TSharedPtr<SWidget> Find(TFunctionRef<bool(SWidget&)> Wanted) const;
+	FString AtStart() const;
 	TSharedPtr<SWidget> Tagged(const FString& Tag) const;
 	TSharedPtr<SWidget> Text(const FString& Shown) const;
 	FString ErrorShown(const FString& Label) const; // the message under a control, or empty

@@ -1,6 +1,7 @@
 #include "ImpactScene.h"
 
 #include "ImpactFluid.h"
+#include "ImpactMap.h"
 
 #include "ImpactCore/Report.h"
 
@@ -11,8 +12,11 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/CommandLine.h"
+#include "Misc/ConfigCacheIni.h"
 #include "Misc/DateTime.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
 #include "Algo/Reverse.h"
@@ -27,6 +31,7 @@ constexpr int32 GlobeRings = 80;
 constexpr int32 Segments = 160;
 constexpr int32 RockRows = 129;
 constexpr int32 RockColumns = 257;
+constexpr int32 HomeRings = 90;
 constexpr int32 TrailPoints = 200;
 constexpr int32 CurtainRings = 72;
 constexpr int32 CurtainSegments = 96;
@@ -90,6 +95,10 @@ void BuildBall(UProceduralMeshComponent* Mesh, TFunctionRef<FVector(const FVecto
 }
 } // namespace
 
+// The observer's place is remembered on this computer, but not used or changed by the automated captures and checks.
+static const TCHAR* HomeSection = TEXT("Impactor.Home");
+static bool IsAutomated() { return FParse::Param(FCommandLine::Get(), TEXT("ImpactShots")) || FParse::Param(FCommandLine::Get(), TEXT("ImpactControls")); }
+
 AImpactScene::AImpactScene()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -103,6 +112,7 @@ AImpactScene::AImpactScene()
 		return Mesh;
 	};
 	Ground = MakeProcedural(TEXT("Ground"), true);
+	HomeGround = MakeProcedural(TEXT("HomeGround"), false);
 	Trail = MakeProcedural(TEXT("Trail"), false);
 	Curtain = MakeProcedural(TEXT("Curtain"), false);
 
@@ -144,11 +154,13 @@ AImpactScene::AImpactScene()
 void AImpactScene::BeginPlay()
 {
 	Super::BeginPlay();
+	FImpactPlaces::Load();
+	Imagery = NewObject<UImpactImagery>(this);
 
 	const auto Instance = [this](const TCHAR* Path) {
 		UMaterialInterface* Parent = LoadObject<UMaterialInterface>(nullptr, Path);
 		if (!Parent)
-			UE_LOG(LogTemp, Error, TEXT("Missing %s. Run ./Setup.command to generate the materials."), Path);
+			UE_LOG(LogTemp, Error, TEXT("Missing %s. Run Tools/unreal.sh materials."), Path);
 		return UMaterialInstanceDynamic::Create(Parent, this);
 	};
 	const TCHAR* GlowPath = TEXT("/Game/Materials/M_Glow.M_Glow");
@@ -166,7 +178,8 @@ void AImpactScene::BeginPlay()
 	Stars->SetMaterial(0, StarMaterial);
 	DustMaterial = Instance(TEXT("/Game/Materials/M_Dust.M_Dust"));
 	BuildRock();
-	Rock->SetMaterial(0, Instance(TEXT("/Game/Materials/M_Rock.M_Rock")));
+	RockMaterial = Instance(TEXT("/Game/Materials/M_Rock.M_Rock"));
+	Rock->SetMaterial(0, RockMaterial);
 
 	// Fixed topology; only positions change after this.
 	const auto MakeGrid = [](UProceduralMeshComponent* Mesh, int32 Rows, int32 Columns, UMaterialInterface* Material) {
@@ -182,6 +195,7 @@ void AImpactScene::BeginPlay()
 		Mesh->SetMaterial(0, Material);
 	};
 	MakeGrid(Ground, InnerRings + OuterRings + GlobeRings, Segments + 1, GroundMaterial);
+	MakeGrid(HomeGround, HomeRings, Segments + 1, GroundMaterial);
 	UMaterialInstanceDynamic* TrailMaterial = Instance(GlowPath);
 	TrailMaterial->SetScalarParameterValue(TEXT("Ribbon"), 1);
 	MakeGrid(Trail, TrailPoints, 2, TrailMaterial);
@@ -192,7 +206,17 @@ void AImpactScene::BeginPlay()
 			Fluid->Stop(); // the quick model shows the effect of the slider meanwhile
 	});
 	OnEditFinished.AddUObject(this, &AImpactScene::RestartFluid);
-	LoadPreset(impact::presets().back());
+	if (IsAutomated())
+		LoadPreset(impact::presets().back());
+	else
+	{
+		Setup = ESetup::Asteroid;
+		LoadPreset(impact::presets()[4]);
+	}
+	FHome Last;
+	if (!IsAutomated() && GConfig->GetString(HomeSection, TEXT("Name"), Last.Name, GGameUserSettingsIni) && GConfig->GetDouble(HomeSection, TEXT("Latitude"), Last.LatitudeDeg, GGameUserSettingsIni) &&
+		GConfig->GetDouble(HomeSection, TEXT("Longitude"), Last.LongitudeDeg, GGameUserSettingsIni))
+		SetHome(Last);
 }
 
 // A lumpy, cratered sphere of radius 1 cm, scaled to size when drawn.
@@ -241,9 +265,77 @@ void AImpactScene::EndEdit()
 
 void AImpactScene::SetObserver(double Metres)
 {
+	Home = FHome();
 	const bool bAtEnd = Time >= EndTime() - 0.01;
 	ObserverM = Metres;
 	SetTime(bAtEnd ? EndTime() : Time);
+}
+
+void AImpactScene::SetHome(const FHome& Place)
+{
+	Home = Place;
+	FollowHome();
+	if (IsAutomated())
+		return;
+	GConfig->SetString(HomeSection, TEXT("Name"), *Home.Name, GGameUserSettingsIni);
+	GConfig->SetDouble(HomeSection, TEXT("Latitude"), Home.LatitudeDeg, GGameUserSettingsIni);
+	GConfig->SetDouble(HomeSection, TEXT("Longitude"), Home.LongitudeDeg, GGameUserSettingsIni);
+	GConfig->Flush(false, GGameUserSettingsIni);
+}
+
+// Ground zero may have moved. The timeline's end depends on the distance, so keep the time inside it.
+void AImpactScene::FollowHome()
+{
+	if (Home.Name.IsEmpty())
+		return;
+	const bool bAtEnd = Time >= EndTime() - 0.01;
+	const FVector Out = ObserverOut();
+	ObserverM = impact::kEarthRadiusM * FMath::Atan2(FVector2D(Out.X, Out.Y).Size(), Out.Z);
+	SetTime(bAtEnd ? EndTime() : Time);
+}
+
+FVector AImpactScene::ObserverOut() const
+{
+	if (!Home.Name.IsEmpty())
+		return FromEarth(FRotator(Home.LatitudeDeg, Home.LongitudeDeg, 0).Vector());
+	const double Angle = ObserverM / impact::kEarthRadiusM;
+	return FVector(0, FMath::Sin(Angle), FMath::Cos(Angle));
+}
+
+// On a rooftop. Ground inside the rock simulation heaves about by more than that, so there the view is from as far
+// up as its particles are apart.
+double AImpactScene::ObserverEyeM() const
+{
+	const double Edge = FMath::Min(6 * Scenario.diameterM, 1.2 * impact::kEarthRadiusM);
+	return 30 + (Fluid->IsRunning() ? ObserverM < Edge ? FluidSpacing() : 0.0 : FMath::Max(0.0, Simulation->groundHeight(ObserverM, Time)));
+}
+
+void AImpactScene::SetGroundZero(double Latitude, double Longitude)
+{
+	LatitudeDeg = Latitude;
+	LongitudeDeg = Longitude;
+	Restart();
+}
+
+FString AImpactScene::NameOf(double Latitude, double Longitude)
+{
+	if (const FImpactPlaces* Places = FImpactPlaces::Get())
+	{
+		// The town it is in, or else the largest one nearby.
+		for (const double Within : {8000.0, 40000.0})
+		{
+			const FImpactPlaces::FPlace& Town = Places->Near(Latitude, Longitude, Within);
+			if (impact::kEarthRadiusM * FMath::Acos(FMath::Min(1.0, FVector::DotProduct(FVector(Town.Out), FRotator(Latitude, Longitude, 0).Vector()))) < Within * 1.01)
+				return (Within > 8000 ? TEXT("Near ") : TEXT("")) + Places->FullName(Town);
+		}
+	}
+	return FString::Printf(TEXT("%.2f° %s, %.2f° %s"), FMath::Abs(Latitude), Latitude < 0 ? TEXT("S") : TEXT("N"), FMath::Abs(Longitude), Longitude < 0 ? TEXT("W") : TEXT("E"));
+}
+
+double AImpactScene::ObserverBearing() const
+{
+	const FVector Out = ObserverOut();
+	return FMath::Atan2(Out.Y, Out.X);
 }
 
 // Rows are Earth's axes for the scene's X, Y and Z at ground zero: the way the asteroid travels, 90 degrees to
@@ -280,7 +372,6 @@ void AImpactScene::SetScenario(const impact::Scenario& NewScenario, bool bRestar
 	if (!impact::validate(NewScenario).empty())
 		return;
 	const bool bAtEnd = Simulation && Time >= EndTime() - 0.01;
-	const bool bUsualRate = Simulation && Rate == SuggestedRate();
 	Scenario = NewScenario;
 	Simulation = MakeUnique<impact::Simulation>(Scenario);
 	const impact::Summary& S = Simulation->summary();
@@ -290,9 +381,8 @@ void AImpactScene::SetScenario(const impact::Scenario& NewScenario, bool bRestar
 		PeakDeposition = FMath::Max(PeakDeposition, Point.depositionJPerM);
 
 	LayRings();
+	LayPath();
 	bGroundDirty = true;
-	if (bRestart || bUsualRate)
-		Rate = SuggestedRate();
 	if (bRestart)
 		Restart();
 	else
@@ -334,21 +424,23 @@ bool AImpactScene::IsFluid() const { return Fluid->IsRunning(); }
 void AImpactScene::RestartFluid()
 {
 	const bool bWas = Fluid->IsRunning();
-	if (bFluid && impact::FluidRun::suits(Scenario))
+	if (Setup == ESetup::None && bFluid && impact::FluidRun::suits(Scenario))
 	{
 		Fluid->Start(Scenario, Detail);
 		Contact = impact::approach(Scenario, impact::contactHeight(Scenario, FluidSpacing()));
-		// Begin a moment before contact, because the rest has yet to be worked out.
-		Time = FMath::Max(StartTime(), -Contact.seconds - 3.4 * Scenario.diameterM / Scenario.speedMps);
+		LayPath();
+		// Go back to a moment before contact, because the rest has yet to be worked out.
+		Time = FMath::Min(Time, -Contact.seconds - 3.4 * Scenario.diameterM / Scenario.speedMps);
 		bPlaying = true;
 		bAutoRate = true;
 	}
 	else
 		Fluid->Stop();
-	if (!Fluid->IsRunning())
-		bAutoRate = false;
 	if (bWas && !Fluid->IsRunning())
-		Rate = SuggestedRate();
+	{
+		LayPath();
+		bAutoRate = true;
+	}
 	LayRings();
 	SetTime(Time);
 }
@@ -365,12 +457,81 @@ double AImpactScene::SuggestedRate() const
 	return Span > 1200 ? 60 : Span > 300 ? 10 : Span > 90 ? 5 : 1;
 }
 
-double AImpactScene::StartTime() const
+// Slows down as the asteroid comes in, so that the last few seconds are seen as they would be, or as the asteroid
+// takes to move its own width if that is longer.
+double AImpactScene::BestRate() const
 {
-	// Give very large bodies room to approach before they touch the ground.
-	const impact::EntryPoint& First = Simulation->entry().front();
-	const double Extra = FMath::Max(0.0, Scenario.diameterM * 5 - First.altitudeM);
-	return First.timeSeconds - Extra / (First.speedMps * FMath::Sin(FMath::DegreesToRadians(Scenario.angleDeg)));
+	const double Touch = Fluid->IsRunning() ? -Contact.seconds : Simulation->summary().outcome == impact::Outcome::Airburst ? 0 : SurfaceContactTime();
+	const double Steady = FMath::Max(1.0, Scenario.diameterM / Scenario.speedMps), Left = Touch - Time;
+	if (Left > 0)
+		return FMath::RoundToDouble(FMath::Max(Steady, Left / 3));
+	if (Fluid->IsRunning())
+		return FMath::Clamp(FMath::RoundToDouble(FluidSeconds() / 12), 10.0, 3000.0);
+	return FMath::RoundToDouble(FMath::Clamp(Steady - Left / 2, 1.0, FMath::Max(Steady, SuggestedRate())));
+}
+
+double AImpactScene::StartTime() const { return Orbit.front().seconds; }
+
+// From as far away as Earth is wide.
+void AImpactScene::LayPath()
+{
+	constexpr double FarM = 2 * impact::kEarthRadiusM;
+	impact::Approach Nearest = Contact;
+	Nearest.seconds *= -1;
+	if (!Fluid->IsRunning())
+	{
+		const impact::EntryPoint& First = Simulation->entry().front();
+		const double Lean = FMath::DegreesToRadians(Scenario.angleDeg);
+		Nearest = {First.timeSeconds, -First.downrangeM, First.altitudeM, First.speedMps * FMath::Cos(Lean), -First.speedMps * FMath::Sin(Lean)};
+	}
+	Orbit = impact::pathBefore(Nearest, FarM);
+	Way.Reset();
+	for (const impact::Approach& P : Orbit)
+		Way.Add(FVector(P.x, 0, P.z));
+	const impact::Summary& S = Simulation->summary();
+	Way.Add(FVector(0, 0, Fluid->IsRunning() ? 0 : S.burstAltitudeM));
+}
+
+FVector AImpactScene::AsteroidAt(double Seconds, double* SpeedMps) const
+{
+	if (Seconds < Orbit.back().seconds)
+	{
+		size_t i = 1;
+		while (i + 1 < Orbit.size() && Orbit[i].seconds < Seconds)
+			++i;
+		const impact::Approach &A = Orbit[i - 1], &B = Orbit[i];
+		const double Share = FMath::Clamp((Seconds - A.seconds) / (B.seconds - A.seconds), 0.0, 1.0);
+		if (SpeedMps)
+			*SpeedMps = FMath::Lerp(FMath::Sqrt(A.vx * A.vx + A.vz * A.vz), FMath::Sqrt(B.vx * B.vx + B.vz * B.vz), Share);
+		return FVector(FMath::Lerp(A.x, B.x, Share), 0, FMath::Lerp(A.z, B.z, Share));
+	}
+	if (Fluid->IsRunning())
+	{
+		if (SpeedMps)
+			*SpeedMps = FMath::Sqrt(Contact.vx * Contact.vx + Contact.vz * Contact.vz);
+		const double Since = Seconds + Contact.seconds;
+		return FVector(Contact.x + Contact.vx * Since, 0, Contact.z + Contact.vz * Since);
+	}
+	const impact::EntryPoint P = Simulation->frameAt(Seconds).impactor;
+	if (SpeedMps)
+		*SpeedMps = P.speedMps;
+	return FVector(-P.downrangeM, 0, P.altitudeM);
+}
+
+void AImpactScene::SetSetup(ESetup Stage)
+{
+	const bool bWas = Setup == ESetup::None;
+	Setup = Stage;
+	if (bWas && Stage != ESetup::None)
+		RestartFluid(); // stops it
+	Time = StartTime();
+}
+
+void AImpactScene::Begin()
+{
+	Setup = ESetup::None;
+	Restart();
+	RestartFluid();
 }
 
 double AImpactScene::SurfaceContactTime() const
@@ -382,7 +543,7 @@ double AImpactScene::SurfaceContactTime() const
 double AImpactScene::EndTime() const
 {
 	if (Fluid->IsRunning())
-		return 3 * 3600; // most of the debris is back down by then
+		return 24 * 3600; // as far as the air is worked out
 	const impact::Summary& S = Simulation->summary();
 	const double Seen = FMath::Max(S.settledSeconds * 1.2, Simulation->blastArrival(ObserverM) * 1.1);
 	return FMath::Clamp(Seen, 60.0, 4 * 3600.0);
@@ -397,13 +558,17 @@ void AImpactScene::Restart()
 {
 	Time = StartTime();
 	bPlaying = true;
+	bAutoRate = true;
 }
 
 double AImpactScene::SuggestedDistance() const
 {
 	const impact::Summary& S = Simulation->summary();
 	const impact::Frame Frame = Simulation->frameAt(Time);
-	const double Falling = Time < 0 ? 2.6 * FMath::Max(Frame.impactor.altitudeM, Frame.impactor.downrangeM * 0.7) : 0;
+	if (Setup == ESetup::Asteroid)
+		return 4.2 * Scenario.diameterM;
+	const FVector Asteroid = AsteroidAt(FMath::Min(Time, 0.0));
+	const double Falling = Time < 0 ? 2.6 * FMath::Max(Asteroid.Z, -Asteroid.X * 0.7) : 0;
 	if (S.outcome == impact::Outcome::Airburst)
 		return FMath::Max(S.burstAltitudeM * 3.2, Falling);
 	const double Crater = Fluid->IsRunning() ? S.transientDiameterM.best * 3.4 : FMath::Max(S.craterDiameterM.best * 2.4, 200.0);
@@ -415,10 +580,12 @@ double AImpactScene::SuggestedDistance() const
 FVector AImpactScene::SuggestedTarget() const
 {
 	const impact::Summary& S = Simulation->summary();
-	const impact::EntryPoint P = Simulation->frameAt(Time).impactor;
+	if (Setup == ESetup::Asteroid)
+		return Hovering();
+	const FVector P = AsteroidAt(FMath::Min(Time, 0.0));
 	if (S.outcome == impact::Outcome::Airburst)
-		return FVector(Time < 0 ? -P.downrangeM * 0.5 : 0, 0, FMath::Max(S.burstAltitudeM, P.altitudeM) * 0.5);
-	return Time < 0 ? FVector(-P.downrangeM * 0.5, 0, P.altitudeM * 0.5) : FVector::ZeroVector;
+		return FVector(Time < 0 ? P.X * 0.5 : 0, 0, FMath::Max(S.burstAltitudeM, P.Z) * 0.5);
+	return Time < 0 ? P * 0.5 : FVector::ZeroVector;
 }
 
 double AImpactScene::FireballDrawnM(const impact::Frame& Frame) const
@@ -429,14 +596,12 @@ double AImpactScene::FireballDrawnM(const impact::Frame& Frame) const
 void AImpactScene::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	FollowHome();
 	bWaiting = false;
-	if (bPlaying)
+	if (bPlaying && Setup == ESetup::None)
 	{
-		if (bAutoRate && AutoRate > 0 && Rate != AutoRate)
-			bAutoRate = false; // somebody chose a speed
-		AutoRate = 0;
-		if (bAutoRate && Fluid->IsRunning())
-			Rate = AutoRate = FMath::Clamp(FMath::RoundToDouble(FluidSeconds() / 12), 10.0, 200.0);
+		if (bAutoRate)
+			Rate = BestRate();
 		double Next = Time + DeltaSeconds * Rate;
 		if (Fluid->IsRunning())
 		{
@@ -478,9 +643,11 @@ void AImpactScene::Tick(float DeltaSeconds)
 		bGroundDirty = false;
 		UpdateGround();
 	}
+	UpdateHomeGround();
 	UpdateTrail(Frame, Eye, ViewM);
 	UpdateCurtain();
 	UpdateSpheres(Frame, Eye, ViewM);
+	Imagery->Show(ToEarth(bLookFromHome ? ObserverOut() : FVector::UpVector), bSatellite && !bPicking);
 	UpdateMaterials(Frame);
 	// Slightly behind first contact there is nothing to simulate, only undisturbed ground.
 	Fluid->Show(FluidSeconds(), Eye / Cm, bShowDebris, bShowSky && !bCutaway, bCutaway);
@@ -530,6 +697,31 @@ void AImpactScene::UpdateGround()
 		}
 	}
 	Ground->UpdateMeshSection(0, GroundPoints, GroundNormals, {}, {}, {});
+}
+
+// The globe is made of flat pieces up to hundreds of kilometres wide, which dip well below a true sphere. Somebody
+// standing on it needs rounder ground around them, out past the horizon.
+void AImpactScene::UpdateHomeGround()
+{
+	HomeGround->SetVisibility(bLookFromHome);
+	if (!bLookFromHome)
+		return;
+	const FVector Up = ObserverOut(), Centre(0, 0, -impact::kEarthRadiusM);
+	const FVector Side = FVector::CrossProduct(Up, FMath::Abs(Up.X) < 0.9 ? FVector::ForwardVector : FVector::RightVector).GetSafeNormal(), Front = FVector::CrossProduct(Side, Up);
+	// Out of the way where the ground has a shape of its own.
+	const double Shaped = RingM[Fluid->IsRunning() ? 0 : InnerRings - 1] * 1.2;
+	TArray<FVector> Points, Normals;
+	for (int32 Row = 0; Row < HomeRings; ++Row)
+		for (int32 Column = 0; Column <= Segments; ++Column)
+		{
+			const double Angle = Row == 0 ? 0 : 10 * FMath::Pow(5e4, static_cast<double>(Row) / (HomeRings - 1)) / impact::kEarthRadiusM; // out to 500 km
+			const double Around = UE_DOUBLE_TWO_PI * (Column % Segments) / Segments;
+			const FVector Out = Up * FMath::Cos(Angle) + (Side * FMath::Cos(Around) + Front * FMath::Sin(Around)) * FMath::Sin(Angle);
+			const double Away = impact::kEarthRadiusM * FMath::Atan2(FVector2D(Out.X, Out.Y).Size(), Out.Z);
+			Points.Add((Centre + Out * (impact::kEarthRadiusM - FMath::Max(0.0, Shaped - Away))) * Cm);
+			Normals.Add(Out);
+		}
+	HomeGround->UpdateMeshSection(0, Points, Normals, {}, {}, {});
 }
 
 void AImpactScene::UpdateTrail(const impact::Frame& Frame, const FVector& Eye, double ViewM)
@@ -588,7 +780,7 @@ void AImpactScene::UpdateSpheres(const impact::Frame& Frame, const FVector& Eye,
 {
 	const impact::Summary& S = Simulation->summary();
 	const impact::EntryPoint& P = Frame.impactor;
-	FVector Head(-P.downrangeM, 0, P.altitudeM);
+	FVector Head = AsteroidAt(Time);
 	const bool bAirburst = S.outcome == impact::Outcome::Airburst;
 
 	// After first contact the asteroid ploughs on at its impact speed until it is buried.
@@ -599,19 +791,31 @@ void AImpactScene::UpdateSpheres(const impact::Frame& Frame, const FVector& Eye,
 	double Width = P.widthM;
 	if (Fluid->IsRunning())
 	{
-		Head = FVector(Contact.x + Contact.vx * FluidSeconds(), 0, Contact.z + Contact.vz * FluidSeconds());
 		// The back of the asteroid flies on unchanged until the shock from the front arrives, so the cratered
 		// surface stays on for that long. It is drawn a little larger to cover the simulated ball inside it.
 		Hidden = FluidSeconds() < 0.6 * Scenario.diameterM / Scenario.speedMps ? 1 : 0;
 		Width = Scenario.diameterM * 1.12;
 	}
+	if (Setup == ESetup::Asteroid)
+	{
+		Head = Hovering();
+		Width = Scenario.diameterM;
+	}
 	Rock->SetVisibility(Hidden > 0);
-	Rock->SetWorldLocationAndRotation(Head * Cm, FRotator(Time * 0.4, 35, 20));
+	Rock->SetWorldLocationAndRotation(Head * Cm, FRotator(Setup == ESetup::None ? Time * 0.4 : GetWorld()->GetRealTimeSeconds() * 6, 35, 20));
 	Rock->SetWorldScale3D(FVector(Width * 0.5 * Cm));
+	// Iron, stone, dark rubble, or a comet's soot with ice showing through.
+	const double Density = Scenario.densityKgM3;
+	const FLinearColor Dark = Density > 6000 ? FLinearColor(0.16f, 0.13f, 0.11f) : Density > 2200 ? FLinearColor(0.10f, 0.092f, 0.082f) : Density > 1250 ? FLinearColor(0.035f, 0.032f, 0.03f) : FLinearColor(0.03f, 0.03f, 0.035f);
+	const FLinearColor Light = Density > 6000 ? FLinearColor(0.5f, 0.45f, 0.4f) : Density > 2200 ? FLinearColor(0.36f, 0.34f, 0.31f) : Density > 1250 ? FLinearColor(0.13f, 0.12f, 0.11f) : FLinearColor(0.55f, 0.62f, 0.7f);
+	RockMaterial->SetVectorParameterValue(TEXT("Dark"), Dark);
+	RockMaterial->SetVectorParameterValue(TEXT("Light"), Light);
+	RockMaterial->SetScalarParameterValue(TEXT("Metal"), Density > 6000 ? 0.8f : 0.f);
+	RockMaterial->SetScalarParameterValue(TEXT("Rough"), Density > 6000 ? 0.55f : 0.95f);
 	const double Heat = FMath::Pow(P.depositionJPerM / PeakDeposition, 0.35);
 	// A marker for bodies too small to see, as bright as the energy being released. The model does not
 	// calculate this for bodies of 1 km or more, so they get none.
-	const bool bMark = Time < 0 && P.depositionJPerM > 0;
+	const bool bMark = Setup == ESetup::None && Time < 0 && Time > Orbit.back().seconds && P.depositionJPerM > 0;
 	SetSphere(Glow, Head, FVector(bMark ? FMath::Max(P.widthM, ViewM * 0.008 * (0.35 + 0.65 * Heat)) : 0));
 	GlowMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(1, 0.62f, 0.3f) * static_cast<float>(2 + 14 * Heat));
 
@@ -650,7 +854,7 @@ void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
 	const auto Zone = [&](double Pascals) { return bShowDamage ? Metres(FMath::Min(Simulation->radiusOfOverpressure(Pascals), Frame.blastRadiusM)) : 0.f; };
 	GroundMaterial->SetVectorParameterValue(TEXT("Zones"),
 		FLinearColor(Zone(26800), Zone(impact::kWindowBreakPa), bShowDamage ? Metres(Frame.ignitionRadiusM) : 0.f, bShowClouds && !bPicking ? 1.f : 0.f));
-	GroundMaterial->SetVectorParameterValue(TEXT("Look"), FLinearColor(Scenario.waterDepthM > 0 ? 1.f : 0.f, Metres(Frame.ejectaRadiusM), 0, 0));
+	GroundMaterial->SetVectorParameterValue(TEXT("Look"), FLinearColor(bShowPlaces ? 1.f : 0.f, Metres(Frame.ejectaRadiusM), 0, 0));
 	const double Opening = S.excavationSeconds > 0 ? FMath::Pow(FMath::Clamp(Time / S.excavationSeconds, 0.0, 1.0), 0.36) : 0;
 	const impact::Colour Hot = impact::glowColour(Frame.meltTemperatureK);
 	GroundMaterial->SetVectorParameterValue(TEXT("Melt"), FLinearColor(Hot.r, Hot.g, Hot.b, Metres(S.transientDiameterM.best / 2 * Opening)));
@@ -665,21 +869,22 @@ void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
 		{
 			Material->SetVectorParameterValue(TEXT("Fronts"), Fronts);
 			Material->SetVectorParameterValue(TEXT("Zones"), Zones);
-			Material->SetVectorParameterValue(TEXT("Look"), FLinearColor(0, 0, 0, 0));
+			Material->SetVectorParameterValue(TEXT("Look"), FLinearColor(bShowPlaces ? 1.f : 0.f, 0, 0, 0));
 			Material->SetVectorParameterValue(TEXT("Melt"), FLinearColor(0, 0, 0, 0));
 		}
 		Fluid->SurfaceMaterial->SetVectorParameterValue(TEXT("View"), FLinearColor(bCutaway ? 1.f : 0.f, FMath::Max(0.f, Metres(FluidSeconds())), 0, 0));
-		Fluid->SurfaceMaterial->SetVectorParameterValue(TEXT("East"), FLinearColor(ToEarth(FVector(1, 0, 0))));
-		Fluid->SurfaceMaterial->SetVectorParameterValue(TEXT("North"), FLinearColor(ToEarth(FVector(0, -1, 0))));
-		Fluid->SurfaceMaterial->SetVectorParameterValue(TEXT("Up"), FLinearColor(ToEarth(FVector(0, 0, 1))));
 		Fluid->SetSun(-Sun->GetForwardVector(), FluidSeconds());
 	}
 
 	// For looking up the map. The material takes the scene's +X, -Y and +Z, which it calls East, North and Up
 	// because that is what they are when the asteroid travels east.
-	GroundMaterial->SetVectorParameterValue(TEXT("East"), FLinearColor(ToEarth(FVector(1, 0, 0))));
-	GroundMaterial->SetVectorParameterValue(TEXT("North"), FLinearColor(ToEarth(FVector(0, -1, 0))));
-	GroundMaterial->SetVectorParameterValue(TEXT("Up"), FLinearColor(ToEarth(FVector(0, 0, 1))));
+	for (UMaterialInstanceDynamic* Material : {GroundMaterial.Get(), Fluid->SurfaceMaterial.Get()})
+	{
+		Material->SetVectorParameterValue(TEXT("East"), FLinearColor(ToEarth(FVector(1, 0, 0))));
+		Material->SetVectorParameterValue(TEXT("North"), FLinearColor(ToEarth(FVector(0, -1, 0))));
+		Material->SetVectorParameterValue(TEXT("Up"), FLinearColor(ToEarth(FVector(0, 0, 1))));
+		Imagery->Apply(Material, [this](const FVector& Direction) { return FromEarth(Direction); });
+	}
 }
 
 FString AImpactScene::Export() const
@@ -689,7 +894,7 @@ FString AImpactScene::Export() const
 	const auto Save = [&Folder](const TCHAR* Name, const std::string& Text) {
 		return FFileHelper::SaveStringToFile(FString(UTF8_TO_TCHAR(Text.c_str())), *(Folder / Name), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 	};
-	const impact::Place Place{LatitudeDeg, LongitudeDeg, HeadingDeg};
+	const impact::Site Place{LatitudeDeg, LongitudeDeg, HeadingDeg};
 	const bool bSaved = Save(TEXT("summary.json"), impact::toJson(*Simulation, {ObserverM}, &Place)) &&
 						Save(TEXT("effects_by_distance.csv"), impact::effectsCsv(*Simulation, Distances)) &&
 						Save(TEXT("entry.csv"), impact::entryCsv(*Simulation));
@@ -698,7 +903,11 @@ FString AImpactScene::Export() const
 		const std::shared_ptr<const impact::Air> Air = Fluid->Air();
 		Save(TEXT("fluid.json"), impact::fluidJson(Scenario, Fluid->Settings(), Fluid->Progress(), Air.get()));
 		if (Air)
+		{
 			Save(TEXT("air_and_sky.csv"), impact::airCsv(*Air, {1e6, 2e6, 3e6, 5e6, 7.5e6, 1e7, 1.5e7, 2e7}));
+			Save(TEXT("whole_world.csv"), impact::worldCsv(*Air));
+			Save(TEXT("your_location.csv"), impact::placeCsv(*Air, ObserverM, ObserverBearing()));
+		}
 	}
 	return bSaved ? Folder : FString();
 }

@@ -7,6 +7,7 @@
 
 class UDirectionalLightComponent;
 class UImpactFluid;
+class UImpactImagery;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
 class USkyLightComponent;
@@ -61,15 +62,49 @@ public:
 
 	bool bPlaying = true;
 	double Rate = 1.0;
-	bool bAutoRate = false; // speeds up as events slow down, until a speed is chosen
+	bool bAutoRate = true; // slows down for the impact and speeds up as events slow down, until a speed is chosen
+
+	// Before the first simulation nothing moves: the asteroid hangs over ground zero to be looked at, or its way in is
+	// shown from space. Begin() sets it off.
+	enum class ESetup
+	{
+		None,
+		Asteroid,
+		Path,
+	};
+	void SetSetup(ESetup Stage);
+	ESetup GetSetup() const { return Setup; }
+	void Begin();
+
+	// Middle of the asteroid at a time before the impact, in metres, and how fast it is going. Follows its orbit in
+	// from space, then the numbers of whichever model is running.
+	FVector AsteroidAt(double Seconds, double* SpeedMps = nullptr) const;
+	const TArray<FVector>& WayIn() const { return Way; } // its whole path from space to the ground
+	// Somebody watching: at a real place if one has been chosen, otherwise this far away to the right of the asteroid's
+	// path. Moving ground zero changes the distance to a real place.
+	struct FHome
+	{
+		FString Name; // empty = none chosen
+		double LatitudeDeg = 0, LongitudeDeg = 0;
+	};
 	double ObserverM = 50000.0;
-	void SetObserver(double Metres); // also keeps the time inside the timeline, whose end depends on it
+	void SetObserver(double Metres); // forgets the real place
+	void SetHome(const FHome& Place);
+	const FHome& GetHome() const { return Home; }
+	double ObserverBearing() const; // radians from the asteroid's direction of travel, towards the right
+	FVector ObserverOut() const; // from Earth's centre, in the scene's axes
+	double ObserverEyeM() const; // height of their eyes above the undisturbed ground
 
 	// Where on Earth it happens, and the compass direction the asteroid travels. Only the map uses these: the
 	// scene always has it arriving from -X, and the physics does not depend on them.
 	double LatitudeDeg = 0.0;
 	double LongitudeDeg = 0.0;
 	double HeadingDeg = 90.0;
+
+	void SetGroundZero(double Latitude, double Longitude); // and starts again
+
+	// The nearest town, or the coordinates where there is none.
+	static FString NameOf(double Latitude, double Longitude);
 
 	// Directions in the scene and in Earth's own axes: X through 0° N 0° E, Y through 90° E, Z through the north pole.
 	FVector ToEarth(const FVector& SceneDirection) const;
@@ -81,6 +116,7 @@ public:
 
 	// Set while a place is being picked. Lights the side of Earth facing the viewer and hides the clouds.
 	bool bPicking = false;
+	bool bPickingHome = false; // for the observer rather than the asteroid
 	bool bShowFireball = true;
 	bool bShowDebris = true;
 	bool bShowBlast = true;
@@ -88,6 +124,12 @@ public:
 	bool bShowClouds = true;
 	bool bCutaway = false; // see the shock wave inside the rock
 	bool bShowSky = true;
+	bool bShowPlaces = true; // borders and town names
+	bool bSatellite = true;  // fetch detailed pictures of the ground
+	const UImpactImagery* GetImagery() const { return Imagery; }
+
+	// Where the ground should be sharp: ground zero, or the observer's place while looking from there.
+	bool bLookFromHome = false;
 
 	void LoadPreset(const impact::Preset& Preset);
 
@@ -97,9 +139,16 @@ public:
 private:
 	double FireballDrawnM(const impact::Frame& Frame) const; // 0 when hidden or outside the model
 	double SuggestedRate() const;
+	double BestRate() const; // for the moment shown
+	void LayPath();
+	FVector Hovering() const { return FVector(0, 0, 1.1 * Scenario.diameterM); } // to be looked at
+	ESetup Setup = ESetup::None;
+	std::vector<impact::Approach> Orbit; // on the scene's clock
+	TArray<FVector> Way;
 	FMatrix EarthAxes() const;
 	void BuildRock();
 	void UpdateGround();
+	void UpdateHomeGround();
 	void UpdateTrail(const impact::Frame& Frame, const FVector& Eye, double ViewM);
 	void UpdateCurtain();
 	void UpdateMaterials(const impact::Frame& Frame);
@@ -113,13 +162,14 @@ private:
 	double PeakDeposition = 1.0;
 	void RestartFluid();
 	void LayRings();
+	void FollowHome();
+	FHome Home;
 	double FluidSpacing() const { return Scenario.diameterM / Detail; }
 	impact::Approach Contact{}; // where the running simulation starts
 
 	bool bFluid = true;
 	double Detail = 7;
 	bool bWaiting = false;
-	double AutoRate = 0;
 
 	bool bEditing = false;
 	bool bEdited = false;
@@ -129,7 +179,9 @@ private:
 	TArray<FVector> GroundPoints, GroundNormals;
 
 	UPROPERTY() TObjectPtr<UImpactFluid> Fluid;
+	UPROPERTY() TObjectPtr<UImpactImagery> Imagery;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Ground;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> HomeGround;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Trail;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Curtain;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Rock;
@@ -145,4 +197,5 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BlastMaterial;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> DustMaterial;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> StarMaterial;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> RockMaterial;
 };
