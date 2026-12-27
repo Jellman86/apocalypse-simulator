@@ -8,6 +8,7 @@
 #include "ImpactCore/People.h"
 #include "ImpactCore/Zones.h"
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -81,6 +82,27 @@ struct StrikeHere
     IMPACTCORE_API double falloutGy(double fromSeconds, double toSeconds, double protectionFactor = 1) const;
 };
 
+using Line = std::vector<Position>; // closed when it ends where it began
+
+// Everywhere at least one burst does this. Names, limits and times are those of zones(); the radius is the furthest of any.
+struct StrikeRing
+{
+    Zone zone;
+    std::vector<Line> edge; // the outside of all circles together
+    double people = 0.0;    // inside
+};
+
+// Where the fallout of all bursts together adds up to this dose for someone outdoors over the first 24 hours.
+struct StrikeFallout
+{
+    const char *name = "";
+    double doseGy = 0.0;
+    double reachM = 0.0; // furthest from the burst it comes from, for one burst alone
+    bool main = false;
+    std::vector<Line> edge;
+    double people = 0.0;
+};
+
 struct Toll
 {
     double exposed = 0.0; // people where windows break or worse, 1 psi
@@ -105,14 +127,37 @@ public:
     // thousand.
     Toll toll(const People &people) const;
 
+    // For drawing all of it on a map, with the people inside when they are given. Milliseconds for one burst and seconds
+    // for a thousand, so keep it off the thread that draws.
+    struct Reach
+    {
+        std::vector<StrikeRing> rings;
+        std::vector<StrikeFallout> fallout;
+        Toll toll;
+    };
+    Reach reach(const People *people) const;
+
 private:
+    using Radii = std::vector<double>; // one for each burst
+    Radii radii(const std::function<double(const Nuclear &)> &of) const;
+    std::vector<Line> edge(const Radii &radii) const;
+    std::vector<StrikeFallout> fallout(const People *people) const;
+    // How many people are in at least one circle, for each set of radii, and what the blast does to them.
+    struct Count
+    {
+        std::vector<double> inside;
+        Toll toll;
+    };
+    Count count(const People &people, const std::vector<Radii> &rings) const;
+
     std::vector<Burst> m_bursts;
     std::vector<std::shared_ptr<const Nuclear>> m_weapons; // equal weapons share one
     std::vector<double> m_fallOutReachM;                   // beyond this it is too weak to matter
 };
 
-// How far each effect of one weapon reaches. Fallout is left to plumes(), because it is no ring.
-IMPACTCORE_API std::vector<Zone> zones(const Nuclear &bomb);
+// How far each effect of one weapon reaches. Fallout is left to plumes(), because it is no ring. With all of them come those
+// that reach nowhere or no further than something worse, always the same ones in the same order.
+IMPACTCORE_API std::vector<Zone> zones(const Nuclear &bomb, bool all = false);
 
 // An attack that was planned, practised or imagined on paper, from Content/Data/Wars.tsv. Docs/SCENARIOS.md has the
 // sources. What the source leaves open is filled in here, and said so in assumed.

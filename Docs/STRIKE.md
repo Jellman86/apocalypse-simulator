@@ -40,6 +40,13 @@ The people come from the [population grid](PEOPLE.md). Each cell counts once, by
 
 `plumes` draws where someone who stays outdoors for the first 24 hours gets 5, 1 or 0.1 Gy. On a map this is a long shape downwind, not a ring. It assumes one steady wind, as [NUCLEAR.md](NUCLEAR.md) explains. Real fallout follows winds that change with height, place and time, so the true shape is patchy and bent.
 
+## On the map
+
+`reach` works out what to draw for all bursts together:
+
+- **Rings** follow the outside of all circles of one kind. Parts of a circle inside another are left out. People inside several circles count once.
+- **Fallout** is added up on a grid of up to 1500 by 1500 cells. The line runs where the sum over all bursts crosses the level. For one burst the area agrees with `plumes` within 2%, and with three overlapping ones the dose along the line is within 5% of its level.
+
 ## Published plans
 
 `readWars` fills in what a source leaves open, and the game says so:
@@ -55,4 +62,4 @@ People are counted as they live today, not in the year of the plan.
 
 [OTA] US Congress, Office of Technology Assessment (1979), *The Effects of Nuclear War*, [chapter II](https://atomicarchive.com/resources/documents/pdfs/7906.pdf).
 
-`Tests/StrikeTests.cpp` checks all of this. On an Apple M5 it takes 1 ms to count the dead of one burst, 0.3 s for 1,088 of them, and less than 1 ms to work out one place under all of them.
+`Tests/StrikeTests.cpp` checks all of this. On an Apple M5 it takes 1 ms to count the dead of one burst, 0.1 s for 1,088 of them, and less than 1 ms to work out one place under all of them. The whole map takes about 10 ms for one burst and 2 s for 1,088.

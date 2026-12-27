@@ -133,6 +133,103 @@ static void outlines()
     }
 }
 
+static double length(const std::vector<Line> &lines)
+{
+    double sum = 0;
+    for (const Line &line : lines)
+        for (std::size_t i = 1; i < line.size(); ++i)
+            sum += bearingTo(line[i - 1].latitudeDeg, line[i - 1].longitudeDeg, line[i].latitudeDeg, line[i].longitudeDeg).distanceM;
+    return sum;
+}
+
+// Square metres inside closed lines, on the flat.
+static double area(const std::vector<Line> &lines, double latitudeDeg)
+{
+    const double metres = kEarthRadiusM * std::acos(-1.0) / 180;
+    double sum = 0;
+    for (const Line &line : lines)
+        for (std::size_t i = 0; i < line.size(); ++i)
+        {
+            const Position &a = line[i], &b = line[(i + 1) % line.size()];
+            sum += 0.5 * (a.longitudeDeg * b.latitudeDeg - b.longitudeDeg * a.latitudeDeg);
+        }
+    return std::abs(sum) * metres * metres * std::cos(latitudeDeg * std::acos(-1.0) / 180);
+}
+
+static const StrikeRing &ring(const Strike::Reach &reach, const char *name)
+{
+    for (const StrikeRing &r : reach.rings)
+        if (std::string(r.zone.name) == name)
+            return r;
+    truth(name, false);
+    return reach.rings.front();
+}
+
+static void maps(const People &people)
+{
+    const double pi = std::acos(-1.0), lat = 52, lon = 21;
+    Burst b;
+    b.latitudeDeg = lat, b.longitudeDeg = lon, b.weapon = weapon(500, 0);
+    const Nuclear bomb(b.weapon);
+    const Strike one({b});
+    const Strike::Reach alone = one.reach(&people);
+    const std::vector<Zone> plain = zones(bomb);
+    truth("the same rings as for one weapon", alone.rings.size() == plain.size());
+    for (std::size_t i = 0; i < std::min(plain.size(), alone.rings.size()); ++i)
+    {
+        const StrikeRing &r = alone.rings[i];
+        truth("the same name", std::string(r.zone.name) == plain[i].name && r.zone.main == plain[i].main);
+        near("radius", r.zone.radiusM, plain[i].radiusM, 1e-12);
+        truth("one line", r.edge.size() == 1);
+        for (const Position &p : r.edge[0])
+            near("on the circle", bearingTo(lat, lon, p.latitudeDeg, p.longitudeDeg).distanceM, r.zone.radiusM, 1e-6);
+        near("round", length(r.edge), 2 * pi * r.zone.radiusM, 1e-3);
+        if (r.zone.radiusM > 3000)
+            near("people inside", r.people, people.within(lat, lon, r.zone.radiusM), 0.02);
+    }
+    near("toll", alone.toll.killed, one.toll(people).killed, 1e-9);
+
+    // Two circles half a radius apart: the outside is 2 (2 pi - 2 acos(1/4)) r long.
+    const double r = ring(alone, "Wooden houses and most trees fall").zone.radiusM;
+    Burst c = b;
+    const Position there = positionAt(lat, lon, r / 2, 70);
+    c.latitudeDeg = there.latitudeDeg, c.longitudeDeg = there.longitudeDeg;
+    const Strike::Reach pair = Strike({b, c}).reach(nullptr);
+    near("outside of two circles", length(ring(pair, "Wooden houses and most trees fall").edge), 4 * (pi - std::acos(0.25)) * r, 2e-3);
+    near("two in one place look like one", length(ring(Strike({b, b}).reach(nullptr), "Wooden houses and most trees fall").edge), 2 * pi * r, 1e-3);
+    c.weapon = weapon(1, 0);
+    near("a small one inside a large one", length(ring(Strike({c, b}).reach(nullptr), "Wooden houses and most trees fall").edge), 2 * pi * r, 1e-3);
+
+    // Fallout on the grid against the outlines worked out one by one.
+    const std::vector<Plume> single = plumes(bomb);
+    truth("the same levels", alone.fallout.size() == single.size());
+    for (std::size_t i = 0; i < std::min(single.size(), alone.fallout.size()); ++i)
+    {
+        near("level", alone.fallout[i].doseGy, single[i].doseGy, 1e-12);
+        near("area", area(alone.fallout[i].edge, lat), single[i].areaM2, 0.02);
+        double worst = 0;
+        for (const Line &line : alone.fallout[i].edge)
+            for (const Position &p : line)
+                worst = std::max(worst, std::abs(one.at(p.latitudeDeg, p.longitudeDeg).falloutGy(0, kPlumeSeconds) / single[i].doseGy - 1));
+        between("dose on the outline", worst, 0, 0.05);
+        truth("closed", !alone.fallout[i].edge.empty() && bearingTo(alone.fallout[i].edge[0].front().latitudeDeg, alone.fallout[i].edge[0].front().longitudeDeg, alone.fallout[i].edge[0].back().latitudeDeg, alone.fallout[i].edge[0].back().longitudeDeg).distanceM < 1);
+        truth("people under it", alone.fallout[i].people > (i ? alone.fallout[i - 1].people : 0));
+    }
+    // Three together: everywhere on the line the doses add up to the level.
+    const std::vector<Burst> group = spread(b, 3, 15000);
+    const Strike three(group);
+    const Strike::Reach all = three.reach(&people);
+    for (const StrikeFallout &f : all.fallout)
+    {
+        double worst = 0;
+        for (const Line &line : f.edge)
+            for (const Position &p : line)
+                worst = std::max(worst, std::abs(three.at(p.latitudeDeg, p.longitudeDeg).falloutGy(0, kPlumeSeconds) / f.doseGy - 1));
+        between("summed dose on the outline", worst, 0, 0.05);
+    }
+    truth("three reach more than one", area(all.fallout[1].edge, lat) > 2 * area(alone.fallout[1].edge, lat));
+}
+
 static void together(const People &people)
 {
     // [OTA] page 39 and figure 6: 1 Mt at 6000 ft over Leningrad, taken as 10,000 people per square kilometre, kills
@@ -219,6 +316,17 @@ static void plans(const People &people)
                     1000 * (made - before), 1000 * (counted - made), 1000 * (looked - counted));
         truth("in time to follow a slider", counted - made < 3 && looked - counted < 0.5);
         truth("something is worst somewhere", here.nearest >= 0);
+        before = seconds();
+        const Strike::Reach reach = strike.reach(&people);
+        std::size_t points = 0;
+        for (const StrikeRing &r : reach.rings)
+            for (const Line &line : r.edge)
+                points += line.size();
+        for (const StrikeFallout &f : reach.fallout)
+            for (const Line &line : f.edge)
+                points += line.size();
+        std::printf("    map: %.0f ms, %zu rings, %zu fallout levels, %zu points; under deadly fallout %.1f M\n", 1000 * (seconds() - before), reach.rings.size(), reach.fallout.size(), points, reach.fallout.empty() ? 0 : reach.fallout[0].people / 1e6);
+        near("the same dead", reach.toll.killed, toll.killed, 1e-9);
         between("people", toll.killed + toll.injured, 0, toll.exposed);
     }
 }
@@ -235,6 +343,7 @@ int main()
     groups();
     outlines();
     together(*people);
+    maps(*people);
     plans(*people);
     std::printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

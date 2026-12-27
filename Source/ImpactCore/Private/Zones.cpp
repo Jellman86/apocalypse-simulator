@@ -205,18 +205,16 @@ std::vector<Zone> zones(const Simulation &impact, const Air &air, double craterM
     return out;
 }
 
-std::vector<Zone> zones(const Nuclear &bomb)
+std::vector<Zone> zones(const Nuclear &bomb, bool all)
 {
     const NuclearSummary &m = bomb.summary();
-    std::vector<Zone> out;
-    if (m.craterRadiusM.best > 0)
-        out.push_back({ZoneKind::Ground, "Crater", "rim", m.craterRadiusM.best, 1.0, true});
-    if (m.fireballTouchesGround)
-        out.push_back({ZoneKind::Ground, "Fireball", "at its widest", m.fireballRadiusM, m.brightestSeconds, true});
+    std::vector<Zone> every;
+    every.push_back({ZoneKind::Ground, "Crater", "rim", m.craterRadiusM.best, 1.0, true});
+    every.push_back({ZoneKind::Ground, "Fireball", "at its widest", m.fireballTouchesGround ? m.fireballRadiusM : 0, m.brightestSeconds, true});
     const auto blast = [&](const Level &l) {
         const double r = bomb.radiusOfOverpressure(l.least);
         const std::optional<NuclearBlast> there = bomb.effectsAt(r).blast;
-        add(out, ZoneKind::Blast, l, r, there ? there->arrivalSeconds : 0);
+        every.push_back({ZoneKind::Blast, l.name, l.limit, r, there ? there->arrivalSeconds : 0, l.main});
     };
     // [OTA] chapter II: at 20 psi even multistorey buildings of reinforced concrete are demolished.
     blast({20 * kPascalPerPsi, "Concrete buildings destroyed", "20 psi", false});
@@ -225,15 +223,21 @@ std::vector<Zone> zones(const Nuclear &bomb)
     struct Burns
     {
         NuclearBurn burn;
-        Level level;
+        const char *name;
+        bool main;
     };
-    for (const Burns &b : {Burns{NuclearBurn::Third, {0, "Third-degree burns", "", true}}, Burns{NuclearBurn::Second, {0, "Second-degree burns", "", false}}, Burns{NuclearBurn::First, {0, "First-degree burns", "", true}}})
+    for (const Burns &b : {Burns{NuclearBurn::Third, "Third-degree burns", true}, Burns{NuclearBurn::Second, "Second-degree burns", false}, Burns{NuclearBurn::First, "First-degree burns", true}})
     {
         const double r = bomb.radiusOfBurn(b.burn);
-        add(out, ZoneKind::Heat, b.level, r, bomb.effectsAt(r).heat.seconds);
+        every.push_back({ZoneKind::Heat, b.name, "", r, bomb.effectsAt(r).heat.seconds, b.main});
     }
     for (const Level &l : kDoseGy)
-        add(out, ZoneKind::Radiation, l, bomb.radiusOfDose(l.least).value_or(0), 60);
+        every.push_back({ZoneKind::Radiation, l.name, l.limit, bomb.radiusOfDose(l.least).value_or(0), 60, l.main});
+    if (all)
+        return every;
+    std::vector<Zone> out;
+    for (const Zone &z : every)
+        add(out, z.kind, {0, z.name, z.limit, z.main}, z.radiusM, z.seconds);
     return out;
 }
 } // namespace impact

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <map>
 #include <sstream>
 #include <tuple>
@@ -32,6 +33,58 @@ Key keyOf(const NuclearScenario &s)
 
 // Doses worth adding up: a ten-thousandth of a gray an hour after one hour is a few times natural background.
 constexpr double kLeastRateGyH = 1e-4;
+// [GD] Table 12.108: 5 Gy kills most people without care, 1 Gy makes some of them ill.
+struct FalloutLevel
+{
+    double gray;
+    const char *name;
+    bool main;
+};
+constexpr FalloutLevel kFalloutGy[] = {{5, "Fallout deadly after a day outdoors", true}, {1, "Fallout makes you ill after a day outdoors", true}, {0.1, "Fallout worth sheltering from", false}};
+
+// Where the first 24 hours outdoors add up to this dose.
+std::optional<Plume> outline(const Nuclear &bomb, double gray)
+{
+    if (!bomb.falloutAt(0, 0))
+        return {};
+    const auto dose = [&](double along, double across) { return bomb.falloutAt(along, across)->doseGy(0, kPlumeSeconds); };
+    // The ends on the wind line, looked for outwards from the strongest place.
+    double strongest = 0, most = 0;
+    for (double d = -3e4; d < 2e6; d += std::max(200.0, 0.02 * std::abs(d)))
+        if (const double here = dose(d, 0); here > most)
+            most = here, strongest = d;
+    if (most < gray)
+        return {};
+    const auto edge = [&](const std::function<double(double)> &at) {
+        double in = 0, over = 500;
+        while (at(over) >= gray)
+            in = over, over *= 1.5;
+        for (int i = 0; i < 24; ++i)
+        {
+            const double half = 0.5 * (in + over);
+            (at(half) >= gray ? in : over) = half;
+        }
+        return in;
+    };
+    const double back = strongest - edge([&](double d) { return dose(strongest - d, 0); }), front = strongest + edge([&](double d) { return dose(strongest + d, 0); });
+    Plume p;
+    p.doseGy = gray;
+    // Closer together towards both ends, where the outline turns.
+    constexpr int steps = 48;
+    std::vector<Offset> side;
+    for (int i = 0; i <= steps; ++i)
+    {
+        const double x = back + (front - back) * 0.5 * (1 - std::cos(kStrikePi * i / steps));
+        side.push_back({x, i == 0 || i == steps ? 0.0 : edge([&](double d) { return dose(x, d); })});
+        p.reachM = std::max(p.reachM, std::hypot(x, side.back().crosswindM));
+    }
+    for (std::size_t i = 1; i < side.size(); ++i)
+        p.areaM2 += (side[i].downwindM - side[i - 1].downwindM) * (side[i].crosswindM + side[i - 1].crosswindM);
+    p.outline = side;
+    for (std::size_t i = side.size() - 1; i-- > 1;)
+        p.outline.push_back({side[i].downwindM, -side[i].crosswindM});
+    return p;
+}
 } // namespace
 
 Bearing bearingTo(double lat1, double lon1, double lat2, double lon2)
@@ -83,67 +136,14 @@ std::vector<Burst> spread(const Burst &middle, int count, double spacingM)
 
 std::vector<Plume> plumes(const Nuclear &bomb)
 {
-    // [GD] Table 12.108: 5 Gy kills most people without care, 1 Gy makes some of them ill.
-    struct Level
-    {
-        double gray;
-        const char *name;
-        bool main;
-    };
-    constexpr Level levels[] = {{5, "Fallout deadly after a day outdoors", true}, {1, "Fallout makes you ill after a day outdoors", true}, {0.1, "Fallout worth sheltering from", false}};
     std::vector<Plume> out;
-    if (!bomb.falloutAt(0, 0))
-        return out;
-    const auto dose = [&](double along, double across) { return bomb.falloutAt(along, across)->doseGy(0, kPlumeSeconds); };
-    for (const Level &level : levels)
-    {
-        // The ends on the wind line, looked for outwards from the strongest place.
-        double strongest = 0, most = 0;
-        for (double d = -3e4; d < 2e6; d += std::max(200.0, 0.02 * std::abs(d)))
-            if (const double here = dose(d, 0); here > most)
-                most = here, strongest = d;
-        if (most < level.gray)
-            continue;
-        const auto edge = [&](double way) {
-            double in = 0, over = 500;
-            while (dose(strongest + way * over, 0) >= level.gray)
-                in = over, over *= 1.5;
-            for (int i = 0; i < 24; ++i)
-            {
-                const double half = 0.5 * (in + over);
-                (dose(strongest + way * half, 0) >= level.gray ? in : over) = half;
-            }
-            return strongest + way * in;
-        };
-        const double back = edge(-1), front = edge(1);
-        Plume p;
-        p.name = level.name;
-        p.doseGy = level.gray;
-        p.main = level.main;
-        // Closer together towards both ends, where the outline turns.
-        constexpr int steps = 48;
-        std::vector<Offset> side;
-        for (int i = 0; i <= steps; ++i)
+    for (const FalloutLevel &level : kFalloutGy)
+        if (std::optional<Plume> p = outline(bomb, level.gray))
         {
-            const double x = back + (front - back) * 0.5 * (1 - std::cos(kStrikePi * i / steps));
-            double in = 0, over = 100;
-            while (dose(x, over) >= level.gray)
-                in = over, over *= 1.5;
-            for (int k = 0; k < 20; ++k)
-            {
-                const double half = 0.5 * (in + over);
-                (dose(x, half) >= level.gray ? in : over) = half;
-            }
-            side.push_back({x, i == 0 || i == steps ? 0.0 : in});
-            p.reachM = std::max(p.reachM, std::hypot(x, side.back().crosswindM));
+            p->name = level.name;
+            p->main = level.main;
+            out.push_back(std::move(*p));
         }
-        for (std::size_t i = 1; i < side.size(); ++i)
-            p.areaM2 += (side[i].downwindM - side[i - 1].downwindM) * (side[i].crosswindM + side[i - 1].crosswindM);
-        p.outline = side;
-        for (std::size_t i = side.size() - 1; i-- > 1;)
-            p.outline.push_back({side[i].downwindM, -side[i].crosswindM});
-        out.push_back(std::move(p));
-    }
     return out;
 }
 
@@ -241,58 +241,342 @@ StrikeHere Strike::at(double latitudeDeg, double longitudeDeg) const
     return out;
 }
 
-Toll Strike::toll(const People &people) const
+Strike::Radii Strike::radii(const std::function<double(const Nuclear &)> &of) const
 {
-    // The strongest band each cell of the grid is in. A cell is about 900 m wide, wider than the inner circles of small
+    std::map<const Nuclear *, double> known;
+    Radii out;
+    for (const auto &weapon : m_weapons)
+    {
+        auto [found, isNew] = known.try_emplace(weapon.get(), 0.0);
+        if (isNew)
+            found->second = of(*weapon);
+        out.push_back(found->second);
+    }
+    return out;
+}
+
+Strike::Count Strike::count(const People &people, const std::vector<Radii> &rings) const
+{
+    // Which circles each cell of the grid is in. A cell is about 900 m wide, wider than the inner circles of small
     // weapons, so each is looked at in nine parts.
-    constexpr int bands = static_cast<int>(std::size(kBands));
+    std::vector<Radii> all = rings;
+    for (const Band &band : kBands)
+        all.push_back(radii([&](const Nuclear &bomb) { return bomb.radiusOfOverpressure(band.psi * kPascalPerPsi); }));
     struct Cell
     {
         double people = 0;
-        std::array<std::uint8_t, 9> band{};
+        std::array<std::uint32_t, 9> in{}; // one bit for each set of radii
     };
     std::unordered_map<std::uint64_t, Cell> cells;
-    std::map<const Nuclear *, std::array<double, 4>> radii;
-    constexpr double part = 1.0 / 360; // degrees, a third of a cell of 30 arc seconds
+    constexpr double part = 1.0 / 360 * kStrikeRad * kEarthRadiusM; // a third of a cell of 30 arc seconds
+    std::vector<double> reach(all.size());
     for (std::size_t i = 0; i < m_bursts.size(); ++i)
     {
         const Burst &b = m_bursts[i];
-        auto [found, isNew] = radii.try_emplace(m_weapons[i].get());
-        if (isNew)
-            for (int k = 0; k < bands; ++k)
-                found->second[static_cast<std::size_t>(k)] = m_weapons[i]->radiusOfOverpressure(kBands[k].psi * kPascalPerPsi);
-        const std::array<double, 4> &reach = found->second;
+        for (std::size_t k = 0; k < all.size(); ++k)
+            reach[k] = all[k][i];
         // One cell further, for those whose middle is outside.
-        people.visit(b.latitudeDeg, b.longitudeDeg, reach[bands - 1] + 1000, [&](double lat, double lon, double distanceM, double count) {
+        people.visit(b.latitudeDeg, b.longitudeDeg, *std::max_element(reach.begin(), reach.end()) + 1000, [&](double lat, double lon, double distanceM, double number) {
             const std::uint64_t key = (static_cast<std::uint64_t>(std::llround((lat + 90) * 240)) << 32) | static_cast<std::uint32_t>(std::llround((std::remainder(lon, 360.0) + 360) * 240));
-            Cell *cell = nullptr;
-            const bool whole = distanceM < reach[0] - 1000;
+            Cell &cell = cells[key];
+            cell.people = std::max(cell.people, number); // a cell on the edge reports only the part inside
+            // Around one cell the ground is flat enough.
+            const double turn = bearingTo(b.latitudeDeg, b.longitudeDeg, lat, lon).degrees * kStrikeRad, across = part * std::cos(lat * kStrikeRad);
+            const double east = distanceM * std::sin(turn), north = distanceM * std::cos(turn);
             for (int p = 0; p < 9; ++p)
             {
-                const double d = whole ? distanceM : bearingTo(b.latitudeDeg, b.longitudeDeg, lat + (p / 3 - 1) * part, lon + (p % 3 - 1) * part).distanceM;
-                int band = 0;
-                while (band < bands && d > reach[static_cast<std::size_t>(band)])
-                    ++band;
-                if (band == bands)
-                    continue;
-                if (!cell)
-                    cell = &cells[key];
-                cell->people = std::max(cell->people, count); // a cell on the edge reports only the part inside
-                std::uint8_t &worst = cell->band[static_cast<std::size_t>(p)];
-                worst = std::max(worst, static_cast<std::uint8_t>(bands - band));
+                const double d = std::hypot(east + (p % 3 - 1) * across, north + (p / 3 - 1) * part);
+                for (std::size_t k = 0; k < reach.size(); ++k)
+                    if (d <= reach[k])
+                        cell.in[static_cast<std::size_t>(p)] |= 1u << k;
             }
         });
     }
-    Toll out;
+    Count out;
+    out.inside.assign(rings.size(), 0);
     for (const auto &[key, cell] : cells)
-        for (const std::uint8_t band : cell.band)
-            if (band > 0)
+        for (const std::uint32_t in : cell.in)
+        {
+            const double number = cell.people / 9;
+            for (std::size_t k = 0; k < rings.size(); ++k)
+                if (in >> k & 1)
+                    out.inside[k] += number;
+            for (std::size_t k = 0; k < std::size(kBands); ++k)
+                if (in >> (rings.size() + k) & 1)
+                {
+                    out.toll.exposed += number;
+                    out.toll.killed += number * kBands[k].killed;
+                    out.toll.injured += number * kBands[k].injured;
+                    break; // the strongest one
+                }
+        }
+    return out;
+}
+
+Toll Strike::toll(const People &people) const { return count(people, {}).toll; }
+
+std::vector<Line> Strike::edge(const Radii &radii) const
+{
+    struct Vector
+    {
+        double x, y, z;
+        double dot(const Vector &o) const { return x * o.x + y * o.y + z * o.z; }
+    };
+    const auto outwards = [](const Position &p) {
+        const double a = p.latitudeDeg * kStrikeRad, b = p.longitudeDeg * kStrikeRad;
+        return Vector{std::cos(a) * std::cos(b), std::cos(a) * std::sin(b), std::sin(a)};
+    };
+    const auto place = [](const Burst &b) { return Position{b.latitudeDeg, b.longitudeDeg}; };
+    std::vector<Vector> middle;
+    for (const Burst &b : m_bursts)
+        middle.push_back(outwards(place(b)));
+    // Finer when there are few.
+    const int steps = m_bursts.size() == 1 ? 360 : m_bursts.size() <= 60 ? 120 : 48;
+    std::vector<Line> out;
+    std::vector<std::size_t> near;
+    for (std::size_t i = 0; i < m_bursts.size(); ++i)
+    {
+        const double r = radii[i];
+        if (r <= 0)
+            continue;
+        near.clear();
+        bool covered = false;
+        for (std::size_t j = 0; j < m_bursts.size() && !covered; ++j)
+        {
+            if (j == i || radii[j] <= 0 || middle[i].dot(middle[j]) < std::cos(std::min(kStrikePi, (r + radii[j]) / kEarthRadiusM)))
+                continue;
+            const double apart = bearingTo(m_bursts[i].latitudeDeg, m_bursts[i].longitudeDeg, m_bursts[j].latitudeDeg, m_bursts[j].longitudeDeg).distanceM;
+            covered = apart + r < radii[j] || (apart + r <= radii[j] * (1 + 1e-9) && j < i); // of two alike the first is drawn
+            near.push_back(j);
+        }
+        if (covered)
+            continue;
+        const auto at = [&](double turn) { return positionAt(m_bursts[i].latitudeDeg, m_bursts[i].longitudeDeg, r, turn); };
+        const auto free = [&](double turn) {
+            const Vector p = outwards(at(turn));
+            return std::none_of(near.begin(), near.end(), [&](std::size_t j) { return p.dot(middle[j]) > std::cos(radii[j] / kEarthRadiusM) + 1e-15; });
+        };
+        // The stretches outside all others, each ending where it goes into one.
+        const auto crossing = [&](double open, double shut) {
+            for (int k = 0; k < 20; ++k)
             {
-                const Band &b = kBands[bands - band];
-                out.exposed += cell.people / 9;
-                out.killed += cell.people / 9 * b.killed;
-                out.injured += cell.people / 9 * b.injured;
+                const double half = 0.5 * (open + shut);
+                (free(half) ? open : shut) = half;
             }
+            return open;
+        };
+        Line line;
+        bool was = false;
+        for (int k = 0; k <= steps; ++k)
+        {
+            const double turn = 360.0 * k / steps, before = 360.0 * (k - 1) / steps;
+            const bool is = near.empty() || free(turn);
+            if (is && !was && k > 0)
+                line.push_back(at(crossing(turn, before)));
+            if (is)
+                line.push_back(at(turn));
+            if (!is && was)
+                line.push_back(at(crossing(before, turn)));
+            if ((!is || k == steps) && line.size() > 1)
+                out.push_back(std::move(line));
+            if (!is || k == steps)
+                line.clear();
+            was = is;
+        }
+    }
+    return out;
+}
+
+std::vector<StrikeFallout> Strike::fallout(const People *people) const
+{
+    std::vector<StrikeFallout> out;
+    struct Alone
+    {
+        std::vector<Plume> levels;
+        std::optional<Plume> whole;
+    };
+    std::map<const Nuclear *, Alone> known;
+    // What each burst leaves out beyond this adds up to little.
+    const double least = std::rbegin(kFalloutGy)->gray / (m_bursts.size() > 1 ? 10 * std::min<double>(20, static_cast<double>(m_bursts.size())) : 1);
+    // A map of the dose, flat but for the narrowing of the degrees of longitude, around all bursts.
+    double west = 1e9, east = -1e9, south = 1e9, north = -1e9, finest = 1e9;
+    const double origin = m_bursts.empty() ? 0 : m_bursts[0].longitudeDeg;
+    struct Box
+    {
+        double west, east, south, north;
+    };
+    std::vector<Box> boxes;
+    for (std::size_t i = 0; i < m_bursts.size(); ++i)
+    {
+        const Burst &b = m_bursts[i];
+        auto [found, isNew] = known.try_emplace(m_weapons[i].get());
+        if (isNew)
+            found->second = {plumes(*m_weapons[i]), outline(*m_weapons[i], least)};
+        Box box{1e9, -1e9, 1e9, -1e9};
+        for (const Plume &p : found->second.levels)
+        {
+            auto level = std::find_if(out.begin(), out.end(), [&](const StrikeFallout &f) { return f.doseGy == p.doseGy; });
+            if (level == out.end())
+                level = out.insert(std::upper_bound(out.begin(), out.end(), p.doseGy, [](double dose, const StrikeFallout &f) { return dose > f.doseGy; }), StrikeFallout{p.name, p.doseGy, 0, p.main, {}, 0});
+            level->reachM = std::max(level->reachM, p.reachM);
+            double side = 0;
+            for (const Offset &o : p.outline)
+                side = std::max(side, o.crosswindM);
+            finest = std::min(finest, side / 6);
+        }
+        if (found->second.whole)
+            for (const Offset &o : found->second.whole->outline)
+            {
+                const Position at = positionAt(b.latitudeDeg, b.longitudeDeg, std::hypot(o.downwindM, o.crosswindM) * 1.05, b.weapon.windToDeg + std::atan2(o.crosswindM, o.downwindM) / kStrikeRad);
+                const double lon = origin + std::remainder(at.longitudeDeg - origin, 360.0);
+                box = {std::min(box.west, lon), std::max(box.east, lon), std::min(box.south, at.latitudeDeg), std::max(box.north, at.latitudeDeg)};
+            }
+        boxes.push_back(box);
+        west = std::min(west, box.west), east = std::max(east, box.east), south = std::min(south, box.south), north = std::max(north, box.north);
+    }
+    if (out.empty())
+        return out;
+    south = std::max(south, -85.0), north = std::min(north, 85.0);
+    const double metresNorth = kStrikeRad * kEarthRadiusM, metresEast = metresNorth * std::cos(0.5 * (south + north) * kStrikeRad);
+    const double longest = std::max((east - west) * metresEast, (north - south) * metresNorth);
+    const double cell = std::max(longest / 1500, std::min(finest, longest / 400));
+    const double stepLon = cell / metresEast, stepLat = cell / metresNorth;
+    const int columns = 2 + static_cast<int>((east - west) / stepLon), rows = 2 + static_cast<int>((north - south) / stepLat);
+    std::vector<double> dose(static_cast<std::size_t>(columns) * static_cast<std::size_t>(rows));
+    for (std::size_t i = 0; i < m_bursts.size(); ++i)
+    {
+        const Burst &b = m_bursts[i];
+        const Box &box = boxes[i];
+        if (box.west > box.east || b.seconds >= kPlumeSeconds)
+            continue;
+        for (int row = std::max(0, static_cast<int>((box.south - south) / stepLat)); row < rows && south + row * stepLat <= box.north + stepLat; ++row)
+            for (int column = std::max(0, static_cast<int>((box.west - west) / stepLon)); column < columns && west + column * stepLon <= box.east + stepLon; ++column)
+            {
+                const Bearing to = bearingTo(b.latitudeDeg, b.longitudeDeg, south + row * stepLat, west + column * stepLon);
+                dose[static_cast<std::size_t>(row) * static_cast<std::size_t>(columns) + static_cast<std::size_t>(column)] += m_weapons[i]->falloutToward(to.distanceM, to.degrees)->doseGy(0, kPlumeSeconds - b.seconds);
+            }
+    }
+    const auto at = [&](int column, int row) { return dose[static_cast<std::size_t>(row) * static_cast<std::size_t>(columns) + static_cast<std::size_t>(column)]; };
+    for (StrikeFallout &level : out)
+    {
+        // Marching squares. Every crossing of the outline with a line of the map has a number of its own, by which the
+        // short pieces are joined up. The dose fades by a constant share per metre, so go by its logarithm.
+        const auto high = [&](int column, int row) { return std::log(std::max(at(column, row), 1e-30) / level.doseGy); };
+        std::unordered_map<std::int64_t, std::vector<std::int64_t>> next;
+        const auto number = [&](int column, int row, bool up) { return 2 * (static_cast<std::int64_t>(row) * columns + column) + (up ? 1 : 0); };
+        for (int row = 0; row + 1 < rows; ++row)
+            for (int column = 0; column + 1 < columns; ++column)
+            {
+                const bool in[4] = {at(column, row) >= level.doseGy, at(column + 1, row) >= level.doseGy, at(column + 1, row + 1) >= level.doseGy, at(column, row + 1) >= level.doseGy};
+                const std::int64_t sides[4] = {number(column, row, false), number(column + 1, row, true), number(column, row + 1, false), number(column, row, true)};
+                std::int64_t cut[4];
+                int cuts = 0;
+                for (int k = 0; k < 4; ++k)
+                    if (in[k] != in[(k + 1) % 4])
+                        cut[cuts++] = sides[k];
+                for (int k = 0; k + 1 < cuts; k += 2)
+                {
+                    next[cut[k]].push_back(cut[k + 1]);
+                    next[cut[k + 1]].push_back(cut[k]);
+                }
+            }
+        const auto position = [&](std::int64_t crossing) {
+            const bool up = crossing & 1;
+            const int column = static_cast<int>(crossing / 2 % columns), row = static_cast<int>(crossing / 2 / columns);
+            const double a = high(column, row), b = high(column + (up ? 0 : 1), row + (up ? 1 : 0)), share = a / (a - b);
+            return Position{south + (row + (up ? share : 0)) * stepLat, std::remainder(west + (column + (up ? 0 : share)) * stepLon, 360.0)};
+        };
+        while (!next.empty())
+        {
+            Line line;
+            const std::int64_t first = next.begin()->first;
+            std::int64_t now = first;
+            for (bool more = true; more;)
+            {
+                line.push_back(position(now));
+                const auto found = next.find(now);
+                more = found != next.end() && !found->second.empty();
+                if (!more)
+                    break;
+                const std::int64_t to = found->second.back();
+                found->second.pop_back();
+                if (found->second.empty())
+                    next.erase(found);
+                if (const auto back = next.find(to); back != next.end())
+                {
+                    back->second.erase(std::remove(back->second.begin(), back->second.end(), now), back->second.end());
+                    if (back->second.empty())
+                        next.erase(back);
+                }
+                now = to;
+            }
+            if (line.size() > 2)
+                level.edge.push_back(std::move(line));
+        }
+    }
+    if (people)
+    {
+        const double lat = 0.5 * (south + north), lon = 0.5 * (west + east);
+        double far = 0;
+        for (const double a : {south, north})
+            for (const double b : {west, lon, east})
+                far = std::max(far, bearingTo(lat, lon, a, b).distanceM);
+        people->visit(lat, lon, far, [&](double latitude, double longitude, double, double number) {
+            const int row = static_cast<int>(std::lround((latitude - south) / stepLat)), column = static_cast<int>(std::lround((lon + std::remainder(longitude - lon, 360.0) - west) / stepLon));
+            if (row < 0 || row >= rows || column < 0 || column >= columns)
+                return;
+            for (StrikeFallout &level : out)
+                if (at(column, row) >= level.doseGy)
+                    level.people += number;
+        });
+    }
+    return out;
+}
+
+Strike::Reach Strike::reach(const People *people) const
+{
+    Reach out;
+    if (m_bursts.empty())
+        return out;
+    std::map<const Nuclear *, std::vector<Zone>> known;
+    std::vector<const std::vector<Zone> *> of;
+    for (const auto &weapon : m_weapons)
+    {
+        auto [found, isNew] = known.try_emplace(weapon.get());
+        if (isNew)
+            found->second = zones(*weapon, true);
+        of.push_back(&found->second);
+    }
+    std::vector<Radii> rings;
+    for (std::size_t k = 0; k < of[0]->size(); ++k)
+    {
+        Zone zone = (*of[0])[k];
+        Radii radii;
+        for (const std::vector<Zone> *all : of)
+        {
+            radii.push_back((*all)[k].radiusM);
+            if ((*all)[k].radiusM > zone.radiusM)
+                zone = (*all)[k];
+        }
+        if (zone.radiusM <= 0)
+            continue;
+        // As in zones(): two rings on top of each other cannot be told apart.
+        if (!out.rings.empty() && out.rings.back().zone.kind == zone.kind && zone.radiusM < 1.02 * out.rings.back().zone.radiusM)
+        {
+            out.rings.back().zone.main |= zone.main;
+            continue;
+        }
+        out.rings.push_back({zone, edge(radii), 0});
+        rings.push_back(std::move(radii));
+    }
+    if (people)
+    {
+        const Count counted = count(*people, rings);
+        for (std::size_t k = 0; k < rings.size(); ++k)
+            out.rings[k].people = counted.inside[k];
+        out.toll = counted.toll;
+    }
+    out.fallout = fallout(people);
     return out;
 }
 
