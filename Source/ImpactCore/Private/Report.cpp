@@ -58,7 +58,7 @@ std::vector<double> logDistances(double fromM, double toM, int count)
     return out;
 }
 
-std::string toJson(const Simulation &simulation, const std::vector<double> &distancesM, const Place *place)
+std::string toJson(const Simulation &simulation, const std::vector<double> &distancesM, const Site *site)
 {
     const Scenario &s = simulation.scenario();
     const Summary &m = simulation.summary();
@@ -71,11 +71,11 @@ std::string toJson(const Simulation &simulation, const std::vector<double> &dist
     input.add("target_density_kg_m3", s.targetDensityKgM3);
     input.add("water_depth_m", s.waterDepthM);
     input.add("strength_pa", m.strengthPa);
-    if (place)
+    if (site)
     {
-        input.add("latitude_deg", place->latitudeDeg);
-        input.add("longitude_deg", place->longitudeDeg);
-        input.add("heading_deg", place->headingDeg);
+        input.add("latitude_deg", site->latitudeDeg);
+        input.add("longitude_deg", site->longitudeDeg);
+        input.add("heading_deg", site->headingDeg);
     }
 
     // Quantities the model does not cover are null, never zero.
@@ -107,6 +107,7 @@ std::string toJson(const Simulation &simulation, const std::vector<double> &dist
     result.flag("crater_field", m.craterField);
     optional(result, "fireball_radius_m", crater, m.fireballRadiusM);
     optional(result, "seismic_magnitude", m.hasSeismic, m.seismicMagnitude);
+    result.add("most_air_warming_k", m.mostAirWarmingK);
 
     std::string effects;
     for (double distance : distancesM)
@@ -123,6 +124,9 @@ std::string toJson(const Simulation &simulation, const std::vector<double> &dist
         row.add("thermal_damage", e.thermalDamage);
         optional(row, "seismic_arrival_s", m.hasSeismic, e.seismicArrivalSeconds);
         optional(row, "effective_magnitude", m.hasSeismic, e.effectiveMagnitude);
+        optional(row, "shaking_intensity", m.hasSeismic, e.shakingIntensity);
+        optional(row, "ground_acceleration_m_s2", m.hasSeismic, e.groundAccelerationMps2);
+        optional(row, "ground_speed_m_s", m.hasSeismic, e.groundSpeedMps);
         row.add("shaking", e.shaking);
         row.add("ejecta_thickness_m", e.ejectaThicknessM);
         optional(row, "ejecta_arrival_s", e.ejectaThicknessM > 0, e.ejectaArrivalSeconds);
@@ -142,7 +146,7 @@ std::string effectsCsv(const Simulation &simulation, const std::vector<double> &
     const Summary &m = simulation.summary();
     const bool crater = m.outcome == Outcome::Crater;
     std::string out = "distance_m,overpressure_pa,wind_m_s,blast_arrival_s,thermal_low_j_m2,thermal_best_j_m2,"
-                      "thermal_high_j_m2,effective_magnitude,seismic_arrival_s,ejecta_thickness_m,ejecta_arrival_s\n";
+                      "thermal_high_j_m2,effective_magnitude,shaking_intensity,ground_acceleration_m_s2,ground_speed_m_s,seismic_arrival_s,ejecta_thickness_m,ejecta_arrival_s\n";
     // Blank cells mean "not modelled", as opposed to zero.
     const auto cell = [&out](bool present, double value) { out += "," + (present ? number(value) : std::string()); };
     for (double distance : distancesM)
@@ -156,6 +160,9 @@ std::string effectsCsv(const Simulation &simulation, const std::vector<double> &
         cell(crater, e.thermalExposureJm2.best);
         cell(crater, e.thermalExposureJm2.high);
         cell(m.hasSeismic, e.effectiveMagnitude);
+        cell(m.hasSeismic, e.shakingIntensity);
+        cell(m.hasSeismic, e.groundAccelerationMps2);
+        cell(m.hasSeismic, e.groundSpeedMps);
         cell(m.hasSeismic, e.seismicArrivalSeconds);
         cell(true, e.ejectaThicknessM);
         cell(e.ejectaThicknessM > 0, e.ejectaArrivalSeconds);
@@ -204,6 +211,7 @@ std::string fluidJson(const Scenario &scenario, const FluidSettings &settings, c
         heat.add("radiated_to_space_j", b.spaceJ);
         heat.add("radiated_to_ground_j", b.groundJ);
         heat.add("warmed_air_j", b.airJ);
+        heat.add("radiated_by_air_j", b.airGlowJ);
         heat.add("carried_into_ground_j", b.buriedJ);
         heat.add("still_in_debris_j", b.debrisJ);
         heat.add("falls_later_j", b.laterJ);
@@ -216,23 +224,48 @@ std::string fluidJson(const Scenario &scenario, const FluidSettings &settings, c
     return all.str();
 }
 
+std::string worldCsv(const Air &air)
+{
+    std::string out = "time_s,mean_air_temperature_k,hottest_air_k,strongest_wind_m_s,strongest_wind_distance_m,heat_at_ground_w_m2,heat_so_far_j_m2,rock_fallen_kg_m2\n";
+    for (double t = 0; t <= air.until(); t += 300)
+        if (const std::optional<World> w = air.worldAt(t))
+        {
+            for (const double v : {t, w->airK, w->hottestAirK, w->windMps, w->windDistanceM, w->groundFluxWm2, w->groundHeatJm2})
+                out += number(v) + ",";
+            out += number(w->rockKgM2) + "\n";
+        }
+    return out;
+}
+
+// Blank cells where the flying rock has swept the air away, or inside the rock simulation's patch.
+static std::string airRow(const Air &air, double seconds, double distanceM, double bearingRad)
+{
+    const std::optional<AirRing> a = air.airAt(distanceM, seconds);
+    const std::optional<Sky> s = air.skyAt(distanceM, bearingRad, seconds);
+    std::string out = a ? number(a->overpressurePa) + "," + number(a->windMps) + "," + number(a->temperatureK) : ",,";
+    out += ",";
+    // The debris overhead and the hot air both send heat down.
+    out += s ? number(s->temperatureK) + "," + number(s->groundFluxWm2 + (a ? a->groundFluxWm2 : 0)) + "," + number(s->rockKgM2) : ",,";
+    return out + "\n";
+}
+constexpr const char *kAirColumns = "overpressure_pa,wind_m_s,air_temperature_k,sky_temperature_k,heat_at_ground_w_m2,rock_fallen_kg_m2\n";
+
 std::string airCsv(const Air &air, const std::vector<double> &distancesM)
 {
-    std::string out = "time_s,distance_m,bearing_deg,overpressure_pa,wind_m_s,air_temperature_k,sky_temperature_k,heat_at_ground_w_m2,heat_so_far_j_m2\n";
+    std::string out = std::string("time_s,distance_m,bearing_deg,") + kAirColumns;
     for (double t = 600; t <= air.until(); t += 600)
         for (const double distance : distancesM)
             for (const double bearing : {0.0, 90.0, 180.0})
-            {
-                const std::optional<AirRing> a = air.airAt(distance, t);
-                const std::optional<Sky> s = air.skyAt(distance, bearing * 3.14159265358979 / 180, t);
-                if (!a && !s)
-                    continue;
-                out += number(t) + "," + number(distance) + "," + number(bearing) + ",";
-                out += a ? number(a->overpressurePa) + "," + number(a->windMps) + "," + number(a->temperatureK) : ",,";
-                out += ",";
-                out += s ? number(s->temperatureK) + "," + number(s->groundFluxWm2) + "," + number(s->groundHeatJm2) : ",,";
-                out += "\n";
-            }
+                if (air.airAt(distance, t) || air.skyAt(distance, 0, t))
+                    out += number(t) + "," + number(distance) + "," + number(bearing) + "," + airRow(air, t, distance, bearing * 3.14159265358979 / 180);
+    return out;
+}
+
+std::string placeCsv(const Air &air, double distanceM, double bearingRad)
+{
+    std::string out = std::string("time_s,") + kAirColumns;
+    for (double t = 0; t <= air.until(); t += 300)
+        out += number(t) + "," + airRow(air, t, distanceM, bearingRad);
     return out;
 }
 } // namespace impact

@@ -13,6 +13,7 @@ namespace
 constexpr double kPiR = 3.14159265358979323846;
 constexpr double kReach = 2.4; // of the smoothing used for the surface, in particle spacings
 constexpr float kPressureScale = 1e12f;
+constexpr double kDay = 24 * 3600.0; // the blast takes 17 hours to reach the far side of Earth
 // Rock this hot boils off the surface when nothing presses on it, and clouds of it condensing hide anything
 // hotter underneath.
 constexpr float kHottestSeenK = static_cast<float>(kRockVapourK);
@@ -188,7 +189,7 @@ void FluidRun::work()
                 if (l.massKg > 0 && l.distanceM >= inner && l.distanceM < sim.patchRadius())
                     all.push_back(l);
             settings.patchRadiusM = inner;
-            auto air = std::make_shared<const Air>(all, sim.pistons(), 4 * 3600.0, settings);
+            auto air = std::make_shared<const Air>(all, sim.pistons(), kDay, settings);
             const std::lock_guard<std::mutex> hold(m_lock);
             m_air = std::move(air);
         }

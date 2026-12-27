@@ -36,12 +36,15 @@ struct AirSettings
     int rings = 1000;          // of air between the piston and the antipode
     int skyDistances = 60;
     int skyBearings = 48;
-    int skySteps = 240;  // in time
+    int skySteps = 480;  // in time, short at first and longer later
     int neighbours = 16; // each lump is spread as far as this many others; more is smoother but blurrier
     // Rock comes back as droplets this wide. Finer ones hide more of the glow from the ground. 0.25 mm is the size
     // found worldwide after Chicxulub (Goldin & Melosh 2009); larger impacts may well make larger droplets.
     double dropletM = 250e-6;
 };
+
+// Mean temperature of undisturbed air, averaged by weight from the ground up. It follows from the 8 km scale height.
+inline constexpr double kCalmAirK = kGravity * 8000.0 / 287.05; // 273 K
 
 // One ring of air, averaged from the ground to the top of the atmosphere.
 struct AirRing
@@ -50,6 +53,7 @@ struct AirRing
     double overpressurePa = 0.0; // at the ground, once the air has settled vertically (about a minute)
     double windMps = 0.0;        // outwards
     double temperatureK = 0.0;
+    double groundFluxWm2 = 0.0; // heat radiation from the air itself, on top of what the debris overhead gives
 };
 
 // The debris layer overhead and what reaches the ground beneath it.
@@ -59,6 +63,33 @@ struct Sky
     double groundFluxWm2 = 0.0; // heat radiation arriving at the ground
     double groundHeatJm2 = 0.0; // the same, added up since the impact
     double rockKgM2 = 0.0;      // fallen so far
+};
+
+// Averages over the planet, leaving out the ground swept by the piston and the rock simulation's patch.
+struct World
+{
+    double seconds = 0.0;
+    double airK = 0.0;          // mean temperature of the air, by weight
+    double hottestAirK = 0.0;
+    double windMps = 0.0;       // the strongest anywhere, outwards or back
+    double windDistanceM = 0.0; // where that is
+    double groundFluxWm2 = 0.0; // from the debris overhead and the hot air
+    double groundHeatJm2 = 0.0;
+    double rockKgM2 = 0.0;
+};
+
+// The worst that happens at one place, and when.
+struct Outlook
+{
+    struct Peak
+    {
+        double value = 0.0, seconds = 0.0;
+    };
+    Peak overpressurePa, windMps, airK, groundFluxWm2;
+    double blastSeconds = 0.0; // when the pressure first changes by a kilopascal; 0 if it never does
+    double groundHeatJm2 = 0.0;
+    double rockKgM2 = 0.0;
+    double buriedSeconds = 0.0; // when the flying rock reaches it; 0 if it never does
 };
 
 // Where the energy went by the end of the run, joules.
@@ -73,8 +104,9 @@ struct AirBudget
     double laterJ = 0.0;    // due to arrive after the end of the run
     double pistonJ = 0.0;   // work done on the air by the piston
     double windHeatJ = 0.0; // debris heat given to the rings: airJ, less what fell behind the piston or on thin air
+    double airGlowJ = 0.0;  // radiated by the air itself, half of it upwards and half downwards
     double airStartJ = 0.0; // energy of the air outside the piston
-    double airEndJ = 0.0;   // airStartJ + pistonJ + windHeatJ
+    double airEndJ = 0.0;   // airStartJ + pistonJ + windHeatJ - airGlowJ
     double airStartKg = 0.0;
     double airEndKg = 0.0;
 };
@@ -99,6 +131,9 @@ class IMPACTCORE_API Air
     // Nothing inside the rock simulation's patch or outside the run.
     std::optional<Sky> skyAt(double distanceM, double bearingRad, double seconds) const;
 
+    std::optional<World> worldAt(double seconds) const;
+    Outlook outlookAt(double distanceM, double bearingRad) const;
+
     const AirBudget &budget() const
     {
         return m_budget;
@@ -107,6 +142,9 @@ class IMPACTCORE_API Air
   private:
     void fallBack(std::vector<Landing> landings);
     void blow(const std::vector<Piston> &pistons);
+    void average();
+    double skyTime(double step) const; // when a step of the sky begins
+    double skyStep(double seconds) const;
 
     struct Snapshot
     {
@@ -134,6 +172,7 @@ class IMPACTCORE_API Air
     std::vector<Snapshot> m_snapshots;
     std::vector<Ring> m_rings;        // snapshot by snapshot
     std::vector<SkyCell> m_sky;       // [distance][bearing][time]
+    std::vector<World> m_world;       // one for each step of the sky
     std::vector<double> m_airHeating; // W/m2 averaged around each circle, [time][distance]
     int m_firstDistance = 0;          // the nearest one outside the patch
 };
@@ -152,6 +191,7 @@ class IMPACTCORE_API GasRings
     void set(int cell, const Gas &gas);
     Gas gas(int cell) const;
     double centre(int cell) const;
+    double areaOf(int cell) const { return m_area[static_cast<size_t>(cell)]; }
     double wall() const
     {
         return m_wall;

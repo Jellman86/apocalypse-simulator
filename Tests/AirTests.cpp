@@ -41,7 +41,7 @@ static const double kEarthM2 = 4 * kPi * kEarthRadiusM * kEarthRadiusM;
 static void balanced(const char *what, const AirBudget &b)
 {
     near(what, b.buriedJ + b.spaceJ + b.groundJ + b.airJ + b.debrisJ, b.landedJ, 1e-9);
-    near(what, b.airEndJ, b.airStartJ + b.pistonJ + b.windHeatJ, 1e-9);
+    near(what, b.airEndJ, b.airStartJ + b.pistonJ + b.windHeatJ - b.airGlowJ, 1e-9);
 }
 
 static void stillAir()
@@ -405,6 +405,55 @@ static void chicxulub()
     truth("more debris shields itself", q.peak < 3 * p.peak && q.when < p.when);
 }
 
+// The averages for the whole planet and the summary for one place must agree with the detail they come from, and hot
+// air must cool as fast as it radiates.
+static void summaries()
+{
+    const double kg = 2700 * kPi / 6 * std::pow(40e3, 3);
+    std::vector<Piston> push;
+    for (int i = 0; i <= 100; ++i)
+        push.push_back({15.0 * i, 500e3 + 1500e3 * i / 100.0 * (2 - i / 100.0), 0});
+    const Air air(worldwide(5000, kg / kEarthM2, 8000, 1800, 7200), push, 24 * 3600);
+    const AirBudget &b = air.budget();
+    balanced("whole day: energy", b);
+    const Pulse p = average(air);
+    double peak = 0, windiest = 0;
+    for (double t = 0; t <= air.until(); t += 60)
+    {
+        const World w = *air.worldAt(t);
+        peak = std::max(peak, w.groundFluxWm2), windiest = std::max(windiest, w.windMps);
+    }
+    const World end = *air.worldAt(air.until());
+    std::printf("whole day after 40 km of debris: heat at the ground up to %.1f kW/m2, air %.0f K at the end, wind up to %.0f m/s\n", peak / 1e3, end.airK, windiest);
+    truth("whole day: hot air adds a little to the heat from the sky", peak > 0.97 * p.peak && peak < 1.4 * p.peak);
+    near("whole day: mean air temperature holds the air's energy", end.airK, b.airEndJ / b.airEndKg / 1004.675, 0.01);
+    near("whole day: rock fallen", end.rockKgM2, kg / kEarthM2, 0.02);
+
+    const Outlook o = air.outlookAt(8e6, 1);
+    double pressure = 0, wind = 0, first = 0;
+    for (double t = 0; t <= air.until(); t += 10)
+    {
+        const AirRing r = *air.airAt(8e6, t);
+        pressure = std::max(pressure, r.overpressurePa), wind = std::max(wind, std::abs(r.windMps));
+        if (first == 0 && std::abs(r.overpressurePa) > 1000)
+            first = t;
+    }
+    near("one place: highest pressure", o.overpressurePa.value, pressure, 0.02);
+    near("one place: strongest wind", o.windMps.value, wind, 0.02);
+    truth("one place: when the blast arrives", std::abs(o.blastSeconds - first) < 250);
+    near("one place: rock fallen", o.rockKgM2, air.skyAt(8e6, 1, air.until())->rockKgM2, 1e-6);
+    truth("one place: nothing buries it", o.buriedSeconds == 0);
+    truth("one place: the flying rock buries it", air.outlookAt(1e6, 1).buriedSeconds > 0);
+
+    // The debris is cold after half a day, and from then on the air only radiates.
+    double kelvin = air.worldAt(12 * 3600)->airK;
+    const double before = kelvin;
+    for (int i = 0; i < 12 * 3600; ++i)
+        kelvin -= 2 * 0.78 * 5.670374e-8 * (std::pow(kelvin, 4) - std::pow(273.4, 4)) / (101325 / 9.81 * 1004.675);
+    std::printf("  hot air: %.0f K after 12 hours, %.0f K after 24, exact %.0f\n", before, end.airK, kelvin);
+    near("hot air cools as it radiates", end.airK, kelvin, 0.02);
+}
+
 // Far more rock than the air can stop.
 static void giants()
 {
@@ -534,7 +583,7 @@ int main(int argc, char **argv)
         const char *name;
         void (*run)();
     } groups[] = {{"still", stillAir},    {"sod", sod},        {"piston", planarPiston}, {"sedov", sedov},
-                  {"antipode", antipode}, {"blast", bigBlast}, {"chicxulub", chicxulub}, {"giants", giants},
+                  {"antipode", antipode}, {"blast", bigBlast}, {"chicxulub", chicxulub}, {"giants", giants}, {"summaries", summaries},
                   {"few", fewLandings},   {"soon", notTooSoon},   {"odd", oddInputs},  {"speed", speed}};
     for (const auto &g : groups)
         if (argc < 2 || std::string(argv[1]) == g.name)

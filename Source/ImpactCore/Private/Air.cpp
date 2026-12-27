@@ -3,7 +3,9 @@
 // [C05] Collins, Melosh & Marcus (2005), Meteoritics & Planetary Science 40(6), 817-840.
 // [G09] Goldin & Melosh (2009), Lunar and Planetary Science Conference 40, abstract 2342, and the paper that
 //       followed it in Geology 37(12), 1135-1138. https://www.lpi.usra.edu/meetings/lpsc2009/pdf/2342.pdf
+// [H16] Hartmann (2016), Global Physical Climatology, 2nd edition, chapter 2.
 // [M90] Melosh, Schneider, Zahnle & Latham (1990), Nature 343, 251-254.
+// [P86] Pittock et al. (1986), Environmental Consequences of Nuclear War (SCOPE 28), volume 1, chapter 1.
 // [R95] Robertson & Hemingway (1995), USGS Open-File Report 95-622. https://pubs.usgs.gov/of/1995/0622/report.pdf
 // [S01] Sleep, Zahnle & Neuhoff (2001), PNAS 98(7), 3666-3672. https://www.pnas.org/doi/10.1073/pnas.071045698
 // [T16] Toon, Bardeen & Garcia (2016), Atmospheric Chemistry and Physics 16, 13185-13212.
@@ -26,8 +28,13 @@ constexpr double kStefan = 5.670374e-8;          // W/m2/K4
 constexpr double kGas = 287.05;                             // J/kg/K, dry air
 constexpr double kHeatCapacity = 3.5 * kGas;                // at constant pressure, two-atom gas
 constexpr double kAirKgM2 = 101325.0 / kGravity;            // weight of the standard atmosphere
-constexpr double kAirK = kGravity * 8000.0 / kGas;          // 273 K
+constexpr double kAirK = kCalmAirK;
 constexpr double kColumnGamma = 1.0 + kGas / kHeatCapacity; // 9/7, see blow()
+// How much of the heat radiation a black body would give off comes from a whole column of air. This is what a single
+// layer needs to keep the ground at 288 K under today's sunshine [H16]. Steam and dust would make it higher.
+constexpr double kAirShine = 0.78;
+// Air hotter than this is wrapped in a skin that lets no more light out, as in nuclear fireballs: 7500 C [P86].
+constexpr double kAirBrightestK = 7800.0;
 
 // Debris
 constexpr double kRockDensity = 2700.0; // of spherules and of the lumps [T16]
@@ -47,6 +54,13 @@ double fourth(double x)
 double glow(double temperatureK)
 {
     return kStefan * (fourth(std::min(temperatureK, kRockVapourK)) - fourth(kAirK));
+}
+
+// The same for the air itself, from either face. Thinner air shines less.
+double airGlow(double temperatureK, double kgM2)
+{
+    return -std::expm1(std::log(1 - kAirShine) * kgM2 / kAirKgM2) * kStefan *
+           (fourth(std::min(temperatureK, kAirBrightestK)) - fourth(kAirK));
 }
 
 // Share of a lump that has arrived x half-widths after its middle: a smooth hump from -1 to 1.
@@ -76,6 +90,19 @@ Air::Air(const std::vector<Landing> &landings, const std::vector<Piston> &piston
     m_settings.dropletM = std::max(settings.dropletM, 1e-9);
     fallBack(landings);
     blow(pistons);
+    average();
+}
+
+// Steps grow in proportion to the square root of time, because debris comes thick and fast at first.
+double Air::skyTime(double step) const
+{
+    const double x = step / m_settings.skySteps;
+    return m_until * x * x;
+}
+
+double Air::skyStep(double seconds) const
+{
+    return m_until > 0 ? std::sqrt(std::clamp(seconds / m_until, 0.0, 1.0)) * m_settings.skySteps : 0.0;
 }
 
 // Debris falling back in turns its kinetic energy into heat radiation high in the atmosphere [M90]. This follows it
@@ -83,7 +110,7 @@ Air::Air(const std::vector<Landing> &landings, const std::vector<Piston> &piston
 void Air::fallBack(std::vector<Landing> landings)
 {
     const int distances = m_settings.skyDistances, bearings = m_settings.skyBearings, steps = m_settings.skySteps;
-    const double cell = kHalfWay / distances, dt = m_until / steps;
+    const double cell = kHalfWay / distances;
     m_firstDistance = std::clamp(static_cast<int>(std::ceil(m_settings.patchRadiusM / cell - 0.5)), 0, distances - 1);
 
     landings.erase(std::remove_if(landings.begin(), landings.end(),
@@ -193,12 +220,12 @@ void Air::fallBack(std::vector<Landing> landings)
         const double inTime = arrived((m_until - l.seconds) / half);
         m_budget.landedJ += l.energyJ * inTime;
         m_budget.laterJ += l.energyJ * (1 - inTime);
-        const int begin = static_cast<int>(std::clamp((l.seconds - half) / dt, 0.0, steps - 1.0));
-        const int end = static_cast<int>(std::clamp((l.seconds + half) / dt, 0.0, steps - 1.0));
+        const int begin = std::min(static_cast<int>(skyStep(l.seconds - half)), steps - 1);
+        const int end = std::min(static_cast<int>(skyStep(l.seconds + half)), steps - 1);
         double before = 0;
         for (int k = begin; k <= end && inTime > 0; ++k)
         {
-            const double after = k == end ? inTime : arrived(((k + 1) * dt - l.seconds) / half);
+            const double after = k == end ? inTime : arrived((skyTime(k + 1) - l.seconds) / half);
             for (const auto &[c, weight] : under)
             {
                 Fall &f = falls[c * static_cast<size_t>(steps) + static_cast<size_t>(k)];
@@ -221,6 +248,7 @@ void Air::fallBack(std::vector<Landing> landings)
         for (size_t k = 0; k < static_cast<size_t>(steps); ++k)
         {
             const Fall &f = falls[c * static_cast<size_t>(steps) + k];
+            const double dt = skyTime(static_cast<double>(k) + 1) - skyTime(static_cast<double>(k));
             const double old = rock;
             rock += f.kg;
             if (rock <= 0)
@@ -308,7 +336,8 @@ void Air::fallBack(std::vector<Landing> landings)
 // It pushes sideways with a force m R T per metre of front. Those are the equations of an ordinary gas in two
 // dimensions with a heat-capacity ratio of 1 + R / Cp = 9/7. Pressure at the ground is the weight of the column.
 // Weak waves then travel at 318 m/s, like the pressure waves of real eruptions, and air that is heated in place
-// rises instead of pressing harder on the ground.
+// rises instead of pressing harder on the ground. Hot air also radiates, up to space and down to the ground, which
+// is taken to soak it all up as the sea does.
 void Air::blow(const std::vector<Piston> &pistons)
 {
     // The wall follows the radius. Its speed is the slope of the radius, not the speed quoted with each sample,
@@ -339,7 +368,7 @@ void Air::blow(const std::vector<Piston> &pistons)
     save();
 
     const int distances = m_settings.skyDistances;
-    const double cell = kHalfWay / distances, skyStep = m_until / m_settings.skySteps;
+    const double cell = kHalfWay / distances;
     std::vector<double> heating(static_cast<size_t>(cells));
     size_t next = 0;
     for (int count = 1; now < m_until; ++count)
@@ -353,7 +382,7 @@ void Air::blow(const std::vector<Piston> &pistons)
             if (next > 0)
                 speed = (path[next].radiusM - air.wall()) / (path[next].seconds - now);
         }
-        const int k = std::min(static_cast<int>(now / skyStep), m_settings.skySteps - 1);
+        const int k = std::min(static_cast<int>(skyStep(now)), m_settings.skySteps - 1);
         const double *rates = &m_airHeating[static_cast<size_t>(k * distances)];
         for (int i = 0; i < cells; ++i)
         {
@@ -365,6 +394,19 @@ void Air::blow(const std::vector<Piston> &pistons)
                 ((1 - f) * rates[a] + f * rates[a + 1]) * std::min(1.0, air.gas(i).density / kAirKgM2);
         }
         const double taken = air.step(longest, speed, heating);
+        for (int i = 0; i < cells; ++i)
+        {
+            // The heat above normal fades exponentially within a step, so that it cannot overshoot.
+            GasRings::Gas g = air.gas(i);
+            const double kelvin = g.pressure / (g.density * kGas);
+            const double extra = kelvin - kAirK, holds = g.density * kHeatCapacity;
+            if (std::abs(extra) < 1e-6)
+                continue;
+            const double cooler = kAirK + extra * std::exp(-2 * airGlow(kelvin, g.density) * taken / (holds * extra));
+            g.pressure = g.density * kGas * cooler;
+            air.set(i, g);
+            m_budget.airGlowJ += holds * (kelvin - cooler) * air.areaOf(i);
+        }
         now = taken < longest ? now + taken : (longest == m_until - now ? m_until : path[next].seconds);
         if (count % 4 == 0 || now >= m_until)
             save();
@@ -374,6 +416,95 @@ void Air::blow(const std::vector<Piston> &pistons)
     m_budget.airEndJ = air.energy();
     m_budget.airEndKg = air.mass();
     m_airHeating = {};
+}
+
+void Air::average()
+{
+    const int distances = m_settings.skyDistances, bearings = m_settings.skyBearings, steps = m_settings.skySteps;
+    double airHeat = 0; // reaching the ground, J/m2
+    for (int k = 0; k <= steps; ++k)
+    {
+        World w;
+        w.seconds = skyTime(k);
+        double area = 0, mass = 0, airFlux = 0;
+        const std::vector<AirRing> all = rings(w.seconds);
+        const Moment m = moment(w.seconds);
+        const double wide = (kHalfWay - m.wallM) / static_cast<double>(all.size());
+        for (const AirRing &r : all)
+        {
+            const double ground = std::sin(r.distanceM / kEarthRadiusM) * wide;
+            const double kg = ground * (kAirKgM2 + r.overpressurePa / kGravity);
+            area += ground, mass += kg;
+            w.airK += kg * r.temperatureK, airFlux += ground * r.groundFluxWm2;
+            w.hottestAirK = std::max(w.hottestAirK, r.temperatureK);
+            if (std::abs(r.windMps) > w.windMps)
+                w.windMps = std::abs(r.windMps), w.windDistanceM = r.distanceM;
+        }
+        w.airK /= mass, airFlux /= area;
+        area = 0;
+        for (int i = m_firstDistance; i < distances; ++i)
+        {
+            const double ground = std::sin((i + 0.5) / distances * kPi);
+            for (int j = 0; j < bearings; ++j)
+            {
+                const SkyCell &s = m_sky[static_cast<size_t>((i * bearings + j) * (steps + 1) + k)];
+                area += ground;
+                w.groundFluxWm2 += ground * s.groundFluxWm2, w.groundHeatJm2 += ground * s.groundHeatJm2;
+                w.rockKgM2 += ground * s.rockKgM2;
+            }
+        }
+        if (k > 0)
+            airHeat += airFlux * (w.seconds - m_world.back().seconds);
+        w.groundFluxWm2 = w.groundFluxWm2 / area + airFlux;
+        w.groundHeatJm2 = w.groundHeatJm2 / area + airHeat;
+        w.rockKgM2 /= area;
+        m_world.push_back(w);
+    }
+}
+
+std::optional<World> Air::worldAt(double seconds) const
+{
+    if (!(seconds >= 0 && seconds <= m_until))
+        return std::nullopt;
+    const double step = skyStep(seconds);
+    const size_t k = std::min(static_cast<size_t>(step), m_world.size() - 2);
+    const double f = step - static_cast<double>(k);
+    const World &a = m_world[k], &b = m_world[k + 1];
+    const auto mix = [f](double from, double to) { return from + f * (to - from); };
+    return World{seconds, mix(a.airK, b.airK), mix(a.hottestAirK, b.hottestAirK), mix(a.windMps, b.windMps),
+                 (f < 0.5 ? a : b).windDistanceM, mix(a.groundFluxWm2, b.groundFluxWm2),
+                 mix(a.groundHeatJm2, b.groundHeatJm2), mix(a.rockKgM2, b.rockKgM2)};
+}
+
+Outlook Air::outlookAt(double distanceM, double bearingRad) const
+{
+    Outlook o;
+    const auto raise = [](Outlook::Peak &peak, double value, double seconds) {
+        if (value > peak.value)
+            peak = {value, seconds};
+    };
+    double before = 0;
+    for (const Snapshot &s : m_snapshots)
+    {
+        const std::optional<AirRing> air = airAt(distanceM, s.seconds);
+        if (!air)
+        {
+            o.buriedSeconds = s.seconds;
+            break;
+        }
+        raise(o.overpressurePa, air->overpressurePa, s.seconds);
+        raise(o.windMps, std::abs(air->windMps), s.seconds);
+        raise(o.airK, air->temperatureK, s.seconds);
+        if (o.blastSeconds == 0 && std::abs(air->overpressurePa) > 1000)
+            o.blastSeconds = s.seconds;
+        o.groundHeatJm2 += air->groundFluxWm2 * (s.seconds - before);
+        before = s.seconds;
+        if (const std::optional<Sky> sky = skyAt(distanceM, bearingRad, s.seconds))
+            raise(o.groundFluxWm2, sky->groundFluxWm2 + air->groundFluxWm2, s.seconds);
+    }
+    if (const std::optional<Sky> sky = skyAt(distanceM, bearingRad, before))
+        o.groundHeatJm2 += sky->groundHeatJm2, o.rockKgM2 = sky->rockKgM2;
+    return o;
 }
 
 Air::Moment Air::moment(double seconds) const
@@ -406,6 +537,7 @@ AirRing Air::blend(double distanceM, const Moment &m) const
             r.windMps += weight * g.windMps;
             r.temperatureK += weight * g.temperatureK;
         }
+    r.groundFluxWm2 = std::max(0.0, airGlow(r.temperatureK, kAirKgM2 + r.overpressurePa / kGravity));
     return r;
 }
 
@@ -439,7 +571,7 @@ std::optional<Sky> Air::skyAt(double distanceM, double bearingRad, double second
     const double up = std::clamp(distanceM / kHalfWay * distances - 0.5, double(m_firstDistance), distances - 1.0);
     const double turn = bearingRad / (2 * kPi);
     const double round = (turn - std::floor(turn)) * bearings;
-    const double time = m_until > 0 ? seconds / m_until * steps : 0.0;
+    const double time = skyStep(seconds);
     const int i = static_cast<int>(up), j = static_cast<int>(round), k = std::min(static_cast<int>(time), steps - 1);
     Sky s;
     for (int a = 0; a < 2; ++a)

@@ -167,20 +167,6 @@ std::pair<double, double> ejectaPosition(double travelM, double seconds)
     return {turned * kEarthRadiusM, std::max(0.0, a * (1 - e * std::cos(eccentric)) - kEarthRadiusM)};
 }
 
-const char *blastText(double pa) // Table 4, with the two lowest levels from Gi et al. (2018), arXiv:1802.07299
-{
-    if (pa >= 426000) return "Vehicles thrown and crushed; almost nothing left standing";
-    if (pa >= 273000) return "Steel-framed office buildings close to collapse; vehicles overturned";
-    if (pa >= 121000) return "Highway truss bridges collapse";
-    if (pa >= 42600) return "Multistorey brick buildings collapse";
-    if (pa >= 26800) return "Wood-framed buildings collapse; up to 90% of trees blown down";
-    if (pa >= 22900) return "Roofs and interior walls of wood-framed buildings fail";
-    if (pa >= 6900) return "Most windows shatter";
-    if (pa >= 3000) return "Many windows break";
-    if (pa >= kWindowBreakPa) return "Some windows break";
-    return "No structural damage expected";
-}
-
 const char *thermalText(double exposure, double energyMt) // Table 1 with Eq. 39
 {
     const double scaled = exposure / 1e6 / std::pow(energyMt, 1.0 / 6.0);
@@ -203,6 +189,18 @@ const char *shakingText(double magnitude) // Tables 2 and 3
     if (magnitude >= 3) return "III-IV: felt indoors";
     if (magnitude >= 2) return "I-II: barely felt";
     return "Not felt";
+}
+
+// The middle of each row of Table 3, with straight lines between.
+double shakingIntensity(double magnitude)
+{
+    constexpr double from[] = {0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5}, to[] = {1, 1, 1.5, 3.5, 4.5, 6.5, 7.5, 9.5, 10.5, 12};
+    if (magnitude <= from[0])
+        return to[0];
+    for (int i = 1; i < 10; ++i)
+        if (magnitude < from[i])
+            return to[i - 1] + (to[i] - to[i - 1]) * (magnitude - from[i - 1]) / (from[i] - from[i - 1]);
+    return to[9];
 }
 } // namespace
 
@@ -233,6 +231,18 @@ const std::vector<Preset> &presets()
     return list;
 }
 
+const std::vector<Material> &materials()
+{
+    // Densities and speeds suggested by the Earth Impact Effects Program, https://impact.ese.ic.ac.uk/ImpactEarth.
+    static const std::vector<Material> list = {
+        {"stone", "Stone", "Solid rock, like most asteroids that cross Earth's path", 3000, 17000},
+        {"rubble", "Loose rock", "A pile of rubble and dust with gaps inside. Breaks up easily", 1500, 17000},
+        {"iron", "Iron", "Rare, dense and tough. Small ones still reach the ground", 8000, 17000},
+        {"ice", "Ice", "A comet. Light, but much faster than an asteroid", 1000, 51000},
+    };
+    return list;
+}
+
 Colour glowColour(double temperatureK)
 {
     if (temperatureK <= 800)
@@ -256,6 +266,33 @@ double cloudSkinTemperature(double insideK, double seconds)
     return seenK * std::pow(1 + 1.5 * kOpacity * kStefan * std::pow(seenK, 4) * std::max(0.0, seconds) / lost, -0.125);
 }
 
+const char *blastDamage(double pa) // Table 4, with the two lowest levels from Gi et al. (2018), arXiv:1802.07299
+{
+    if (pa >= 426000) return "Vehicles thrown and crushed; almost nothing left standing";
+    if (pa >= 273000) return "Steel-framed office buildings close to collapse; vehicles overturned";
+    if (pa >= 121000) return "Highway truss bridges collapse";
+    if (pa >= 42600) return "Multistorey brick buildings collapse";
+    if (pa >= 26800) return "Wood-framed buildings collapse; up to 90% of trees blown down";
+    if (pa >= 22900) return "Roofs and interior walls of wood-framed buildings fail";
+    if (pa >= 6900) return "Most windows shatter";
+    if (pa >= 3000) return "Many windows break";
+    if (pa >= kWindowBreakPa) return "Some windows break";
+    return "No structural damage expected";
+}
+
+std::optional<double> secondsToBurn(double fluxWm2)
+{
+    // Second-degree burns to bare skin: FEMA, US DOT & US EPA (1988), Handbook of Chemical Hazard Analysis Procedures,
+    // as given by NOAA, https://response.restoration.noaa.gov/node/370. Straight lines between on log scales.
+    constexpr double flux[] = {1e3, 2e3, 3e3, 4e3, 5e3, 6e3, 8e3, 10e3, 12e3}, seconds[] = {663, 187, 92, 57, 40, 30, 20, 14, 11};
+    if (fluxWm2 < flux[0])
+        return std::nullopt;
+    for (int i = 1; i < 9; ++i)
+        if (fluxWm2 < flux[i])
+            return seconds[i - 1] * std::pow(seconds[i] / seconds[i - 1], std::log(fluxWm2 / flux[i - 1]) / std::log(flux[i] / flux[i - 1]));
+    return seconds[8];
+}
+
 const char *toString(Outcome outcome) { return outcome == Outcome::Airburst ? "airburst" : "crater"; }
 
 Simulation::Simulation(const Scenario &scenario) : m_scenario(scenario)
@@ -264,6 +301,8 @@ Simulation::Simulation(const Scenario &scenario) : m_scenario(scenario)
     m_summary.massKg = m_scenario.densityKgM3 * kPi / 6 * std::pow(m_scenario.diameterM, 3);
     m_summary.entryEnergyJ = 0.5 * m_summary.massKg * m_scenario.speedMps * m_scenario.speedMps;
     m_summary.entryEnergyMt = m_summary.entryEnergyJ / kJoulesPerMt;
+    // 5.148e18 kg of air (Trenberth & Smith 2005, J. Climate 18, 864) at 1005 J/kg/K.
+    m_summary.mostAirWarmingK = m_summary.entryEnergyJ / (5.148e18 * 1005);
     m_summary.recurrenceYears = 109 * std::pow(m_summary.entryEnergyMt, 0.78); // Eq. 3
 
     solveEntry();
@@ -537,7 +576,7 @@ Effects Simulation::effectsAt(double distanceM) const
     e.windMps = 5 * e.overpressurePa / (7 * kAmbientPa) * kSoundSpeed /
                 std::sqrt(1 + 6 * e.overpressurePa / (7 * kAmbientPa)); // Eq. 59
     e.blastArrivalSeconds = blastArrival(r);
-    e.blastDamage = blastText(e.overpressurePa);
+    e.blastDamage = blastDamage(e.overpressurePa);
 
     e.thermalDamage = "No fireball modelled";
     if (m.fireballRadiusM > 0)
@@ -571,6 +610,11 @@ Effects Simulation::effectsAt(double distanceM) const
         e.effectiveMagnitude = std::max(0.0, magnitude);
         e.seismicArrivalSeconds = r / kSeismicSpeed; // Eq. 42
         e.shaking = shakingText(e.effectiveMagnitude);
+        // Worden et al. (2012), Bull. Seismol. Soc. Am. 102(1), 204-221, turned round. They had little data above
+        // intensity 9, so stronger shaking is an extrapolation.
+        const double i = e.shakingIntensity = shakingIntensity(e.effectiveMagnitude);
+        e.groundAccelerationMps2 = 0.01 * std::pow(10, i < 4.22 ? (i - 1.78) / 1.55 : (i + 1.60) / 3.70);
+        e.groundSpeedMps = 0.01 * std::pow(10, i < 4.56 ? (i - 3.78) / 1.47 : (i - 2.89) / 3.16);
     }
 
     const double rim = m.craterDiameterM.best / 2;

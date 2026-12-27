@@ -71,6 +71,30 @@ Approach approach(const Scenario &s, double heightM)
     return {};
 }
 
+std::vector<Approach> pathBefore(const Approach &at, double heightM)
+{
+    std::vector<Approach> out = {at};
+    const double pull = kGravity * kEarthRadiusM * kEarthRadiusM;
+    double x = at.x, up = at.z + kEarthRadiusM, vx = -at.vx, vz = -at.vz, seconds = at.seconds;
+    for (int i = 0; i < 4000 && x * vx + up * vz > 0; ++i)
+    {
+        const double r = std::hypot(x, up), height = r - kEarthRadiusM;
+        if (height >= heightM)
+            break;
+        // Steps of about a fiftieth of the height, shorter where it is nearly standing still and at the end.
+        const double climb = (x * vx + up * vz) / r, g = pull / (r * r * r), speed = std::hypot(vx, vz);
+        const double dt = std::min({0.02 * std::max(height, 5000.0) / speed, 0.02 * (speed + 50) / (g * r), 1.001 * (heightM - height) / climb + 1e-3});
+        const double hx = vx - 0.5 * dt * g * x, hz = vz - 0.5 * dt * g * up;
+        x += dt * hx, up += dt * hz;
+        const double r2 = std::hypot(x, up), g2 = pull / (r2 * r2 * r2);
+        vx = hx - 0.5 * dt * g2 * x, vz = hz - 0.5 * dt * g2 * up;
+        seconds -= dt;
+        out.push_back({seconds, x, up - kEarthRadiusM, -vx, -vz});
+    }
+    std::reverse(out.begin(), out.end());
+    return out;
+}
+
 double contactHeight(const Scenario &scenario, double spacingM) { return 0.5 * scenario.diameterM + 0.5 * spacingM; }
 
 double Tillotson::pressure(double density, double energy) const

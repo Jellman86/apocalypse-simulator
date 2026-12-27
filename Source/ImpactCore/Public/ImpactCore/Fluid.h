@@ -39,6 +39,9 @@ struct Approach
     double vx, vz;
 };
 IMPACTCORE_API Approach approach(const Scenario &scenario, double heightM); // of its middle above the ground
+// The way it came, back along its orbit from any point to a height above the ground, or to the top of its orbit if that
+// is lower. Farthest first, ending with the point given. Here the seconds are a clock: earlier points have smaller ones.
+IMPACTCORE_API std::vector<Approach> pathBefore(const Approach &at, double heightM);
 IMPACTCORE_API double contactHeight(const Scenario &scenario, double spacingM); // at first contact in Fluid
 
 struct FluidSettings

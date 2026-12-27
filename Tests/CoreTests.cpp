@@ -401,15 +401,56 @@ static void reports()
           std::count(header.begin(), header.end(), ',') == std::count(last.begin(), last.end(), ','));
     const std::string json = toJson(s, distances);
     truth("report: JSON braces balance", std::count(json.begin(), json.end(), '{') == std::count(json.begin(), json.end(), '}'));
-    const Place place{-33.9, 18.4, 250};
+    const Site place{-33.9, 18.4, 250};
     truth("report: JSON names the place only when given one", toJson(s, distances, &place).find("\"latitude_deg\": -33.9, \"longitude_deg\": 18.4, \"heading_deg\": 250") != std::string::npos &&
                                                                   json.find("latitude") == std::string::npos);
     truth("report: JSON has no NaN", json.find("nan") == std::string::npos && json.find("inf") == std::string::npos);
 }
 
+// Felt at a place: the published relations, and that the numbers agree with the words beside them.
+void damage()
+{
+    Scenario giant = presets()[4].scenario;
+    const Simulation s(giant);
+    double lastG = 1e9, lastSpeed = 1e9;
+    bool falling = true, words = true;
+    const char *numerals[] = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"};
+    for (const double d : logDistances(200e3, 2e7, 60))
+    {
+        const Effects e = s.effectsAt(d);
+        falling = falling && e.groundAccelerationMps2 <= lastG && e.groundSpeedMps <= lastSpeed && e.groundAccelerationMps2 > 0;
+        lastG = e.groundAccelerationMps2, lastSpeed = e.groundSpeedMps;
+        // "VII-VIII: ..." must bracket the number, give or take the half step where two rows meet.
+        const std::string text = e.shaking, range = text.substr(0, text.find(':'));
+        const std::string from = range.substr(0, range.find('-')), to = range.substr(range.find('-') + 1);
+        int low = 0, high = 0;
+        for (int i = 1; i <= 12; ++i)
+            low = from == numerals[i] ? i : low, high = to == numerals[i] ? i : high;
+        words = words && low > 0 && e.shakingIntensity >= low - 1 && e.shakingIntensity <= high + 1;
+    }
+    truth("shaking: weaker further away", falling);
+    truth("shaking: the number fits the description", words);
+    // Worden et al. (2012): intensity 6 goes with 0.12 g and 10 cm/s, to the two figures they print.
+    const Effects *six = nullptr;
+    std::vector<Effects> all;
+    for (const double d : logDistances(200e3, 2e7, 4000))
+        all.push_back(s.effectsAt(d));
+    for (const Effects &e : all)
+        if (!six || std::abs(e.shakingIntensity - 6) < std::abs(six->shakingIntensity - 6))
+            six = &e;
+    near("shaking: acceleration at intensity 6", six->groundAccelerationMps2 / 9.81, 0.115, 0.03);
+    near("shaking: speed at intensity 6", six->groundSpeedMps, 0.098, 0.05);
+
+    truth("burns: none from sunshine", !secondsToBurn(999));
+    near("burns: 5 kW/m2", *secondsToBurn(5000), 40, 1e-9);
+    truth("burns: between two rows", *secondsToBurn(7000) > 20 && *secondsToBurn(7000) < 30);
+    near("burns: far off the table", *secondsToBurn(1e6), 11, 1e-9);
+}
+
 int main()
 {
     table6();
+    damage();
     paperAirburst();
     entryMatchesIntegration();
     breakupBalance();

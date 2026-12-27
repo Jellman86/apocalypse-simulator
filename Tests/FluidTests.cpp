@@ -146,6 +146,31 @@ static void aim()
         }
 }
 
+// The way in from space must be one orbit: the same energy and spin all along, and in step with the clock.
+static void comingIn()
+{
+    for (const double speed : {5000.0, 17000.0, 72000.0})
+        for (const double angle : {5.0, 45.0, 90.0})
+        {
+            const double lean = angle / 57.29578;
+            const Approach end{-3, 0, 1e5, speed * std::cos(lean), -speed * std::sin(lean)};
+            const std::vector<Approach> path = pathBefore(end, 1.2e7);
+            double off = 0, clock = 0;
+            const auto energy = [](const Approach &a) { return 0.5 * (a.vx * a.vx + a.vz * a.vz) - kGravity * kEarthRadiusM * kEarthRadiusM / std::hypot(a.x, a.z + kEarthRadiusM); };
+            const auto spin = [](const Approach &a) { return a.x * a.vz - (a.z + kEarthRadiusM) * a.vx; };
+            for (size_t i = 0; i < path.size(); ++i)
+            {
+                off = std::max(off, std::abs(energy(path[i]) - energy(end)) / (0.5 * speed * speed) + std::abs(spin(path[i]) - spin(end)) / (kEarthRadiusM * speed));
+                if (i)
+                    clock = std::max(clock, std::abs(std::hypot(path[i].x - path[i - 1].x, path[i].z - path[i - 1].z) / (path[i].seconds - path[i - 1].seconds) - std::hypot(path[i].vx, path[i].vz)) / speed);
+            }
+            const double top = std::hypot(path[0].x, path[0].z + kEarthRadiusM) - kEarthRadiusM;
+            char text[200];
+            std::snprintf(text, sizeof text, "* %.0f km/s at %.0f degrees comes from %.0f km up, %.0f s before, in %zu steps; orbit off by %.1e, clock by %.1e", speed / 1000, angle, top / 1000, end.seconds - path[0].seconds, path.size(), off, clock);
+            check(off < 2e-3 && clock < 0.02 && path.back().seconds == -3 && (speed < 11000 ? top < 1.2e7 : std::abs(top - 1.2e7) < 1e5), text);
+        }
+}
+
 // Fast and shallow, the hardest case for the solver.
 static void extremes()
 {
@@ -271,6 +296,7 @@ static void impacts()
 
 int main()
 {
+    comingIn();
     shocks();
     stillGround();
     aim();

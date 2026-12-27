@@ -5,6 +5,7 @@
 // All quantities are SI unless the name says otherwise.
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -40,6 +41,17 @@ struct Preset
     double longitudeDeg;
 };
 IMPACTCORE_API const std::vector<Preset> &presets();
+
+// What asteroids and comets are made of, with typical speeds.
+struct Material
+{
+    const char *id;
+    const char *name;
+    const char *about;
+    double densityKgM3;
+    double speedMps;
+};
+IMPACTCORE_API const std::vector<Material> &materials();
 
 // Best estimate with the spread quoted in the paper for the least certain constant.
 struct Range
@@ -84,6 +96,7 @@ struct Summary
     bool complexCrater = false;
     bool craterField = false; // fragments are spread wider than the crater they would dig
     double waterCraterDiameterM = 0.0;
+    double mostAirWarmingK = 0.0; // of the whole atmosphere on average, if it took up all of the energy
     double excavationSeconds = 0.0; // order-of-magnitude timescale, used for animation
     double settledSeconds = 0.0;
 
@@ -112,7 +125,10 @@ struct Effects
     const char *thermalDamage = "";
 
     double seismicArrivalSeconds = 0.0;
-    double effectiveMagnitude = 0.0;
+    double effectiveMagnitude = 0.0; // of an earthquake right here that would shake as hard
+    double shakingIntensity = 0.0;   // Modified Mercalli, 1 to 12
+    double groundAccelerationMps2 = 0.0;
+    double groundSpeedMps = 0.0;
     const char *shaking = ""; // Modified Mercalli Intensity
 
     double ejectaThicknessM = 0.0;
@@ -121,6 +137,12 @@ struct Effects
 
     bool insideCrater = false;
 };
+
+// What an air blast does to buildings.
+IMPACTCORE_API const char *blastDamage(double overpressurePa);
+// How long bare skin takes to blister under steady heat radiation. Nothing below 1 kW/m2, about as much as midday
+// sunshine. Above 12 kW/m2 the time is an upper limit.
+IMPACTCORE_API std::optional<double> secondsToBurn(double fluxWm2);
 
 struct EntryPoint
 {
