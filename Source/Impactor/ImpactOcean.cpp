@@ -1,0 +1,183 @@
+#include "ImpactOcean.h"
+
+#include "Async/Async.h"
+#include "Engine/Texture2D.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+
+namespace
+{
+std::shared_ptr<const impact::Relief> LoadedRelief;
+std::atomic<bool> bReliefReady{false};
+
+// Large ports, spread around the oceans.
+struct FPort
+{
+	const TCHAR* Name;
+	double LatitudeDeg, LongitudeDeg;
+};
+constexpr FPort Ports[] = {{TEXT("New York"), 40.6, -74.0}, {TEXT("Miami"), 25.8, -80.1}, {TEXT("Rio de Janeiro"), -23.0, -43.2}, {TEXT("Lisbon"), 38.7, -9.4}, {TEXT("Reykjavik"), 64.2, -22.0}, {TEXT("Lagos"), 6.4, 3.4},
+	{TEXT("Cape Town"), -33.9, 18.4}, {TEXT("Mumbai"), 19.0, 72.8}, {TEXT("Singapore"), 1.25, 103.8}, {TEXT("Hong Kong"), 22.2, 114.2}, {TEXT("Tokyo"), 35.5, 139.8}, {TEXT("Sydney"), -33.9, 151.3}, {TEXT("Honolulu"), 21.3, -157.9},
+	{TEXT("San Francisco"), 37.8, -122.5}, {TEXT("Lima"), -12.1, -77.1}};
+} // namespace
+
+void UImpactOcean::Load()
+{
+	static bool bAsked = false;
+	if (bAsked)
+		return;
+	bAsked = true;
+	Async(EAsyncExecution::ThreadPool, [] {
+		TArray<uint8> Raw;
+		const FString Path = FPaths::ProjectContentDir() / TEXT("Data/Relief.bin");
+		std::optional<impact::Relief> Read;
+		if (FFileHelper::LoadFileToArray(Raw, *Path))
+			Read = impact::Relief::read(Raw.GetData(), Raw.Num());
+		if (!Read)
+		{
+			UE_LOG(LogTemp, Error, TEXT("Missing or damaged %s. Run Art/relief.py."), *Path);
+			return;
+		}
+		LoadedRelief = std::make_shared<const impact::Relief>(std::move(*Read));
+		bReliefReady = true;
+	});
+}
+
+std::shared_ptr<const impact::Relief> UImpactOcean::Relief() { return bReliefReady ? LoadedRelief : nullptr; }
+
+double UImpactOcean::DepthAt(double LatitudeDeg, double LongitudeDeg)
+{
+	const std::shared_ptr<const impact::Relief> Floor = Relief();
+	if (!Floor)
+		return 0;
+	const impact::Place Here = Floor->at(LatitudeDeg, LongitudeDeg);
+	return Here.ocean ? FMath::Clamp(FMath::RoundToDouble(-Here.heightM / 10) * 10, 10.0, 11000.0) : 0; // the map is no finer
+}
+
+// Anything that lands in the sea. From land, only a blast strong enough to move it: below some 10,000 megatons that
+// comes to centimetres.
+bool UImpactOcean::CanRaise(const impact::Simulation& Impact)
+{
+	const impact::Summary& S = Impact.summary();
+	return (S.outcome == impact::Outcome::Crater && Impact.scenario().waterDepthM > 0) || S.entryEnergyMt > 1e4;
+}
+
+void UImpactOcean::Stop()
+{
+	// Ending it waits for the step under way, so leave that to another thread.
+	if (Sea)
+	{
+		Sea->cancel();
+		Async(EAsyncExecution::ThreadPool, [Old = MoveTemp(Sea)]() mutable { Old.reset(); });
+	}
+	Sea = nullptr;
+	Known.Reset();
+	AskedSeconds = -1;
+	DrawnSeconds = -1;
+	bShown = bHasPicture = false;
+	bStarted = false;
+}
+
+void UImpactOcean::BeginDestroy()
+{
+	if (Sea)
+		Sea->cancel();
+	Sea = nullptr;
+	Super::BeginDestroy();
+}
+
+void UImpactOcean::Follow(const FCause& Cause)
+{
+	const double Clock = FPlatformTime::Seconds();
+	if ((Cause.Impact != nullptr) != (Now.Impact != nullptr) || Cause.Number != Now.Number || Cause.LatitudeDeg != Now.LatitudeDeg || Cause.LongitudeDeg != Now.LongitudeDeg || Cause.Air != Now.Air)
+	{
+		Now = Cause;
+		Since = Clock;
+		Stop();
+	}
+	if (!bStarted && Cause.Impact && Relief() && Clock - Since > 0.5)
+	{
+		bStarted = true;
+		Sea = std::make_shared<impact::Sea>(Cause.Impact->scenario(), Now.LatitudeDeg, Now.LongitudeDeg, Relief(), impact::SeaSource::fromLaws(*Cause.Impact, Now.Air));
+	}
+
+	if (Asking.IsValid() && Asking.IsReady())
+	{
+		TArray<FPlace> Answer = Asking.Consume();
+		if (Sea && AskedSeconds >= 0)
+			Known = MoveTemp(Answer);
+	}
+	if (!Sea || Asking.IsValid())
+		return;
+	const impact::SeaProgress P = Sea->progress();
+	if (P.seconds > 0 && (HomeAt != AskedHome || (P.seconds != AskedSeconds && (P.finished || Clock - AskedAt > 1))))
+	{
+		AskedHome = HomeAt;
+		AskedSeconds = P.seconds;
+		AskedAt = Clock;
+		Asking = Async(EAsyncExecution::ThreadPool, [Of = Sea, Mine = HomeAt] {
+			TArray<FPlace> Out;
+			for (const FPort& Port : Ports)
+				Out.Add({Port.Name, Port.LatitudeDeg, Port.LongitudeDeg, Of->at(Port.LatitudeDeg, Port.LongitudeDeg)});
+			Out.Add({FString(), Mine.X, Mine.Y, Of->at(Mine.X, Mine.Y)});
+			return Out;
+		});
+	}
+}
+
+void UImpactOcean::SetHome(double LatitudeDeg, double LongitudeDeg) { HomeAt = FVector2D(LatitudeDeg, LongitudeDeg); }
+
+void UImpactOcean::Show(double Seconds, bool bOn)
+{
+	bShown = bOn && Sea && Seconds > 0 && bHasPicture;
+	WantedSeconds = Seconds;
+	if (Drawing.IsValid() && Drawing.IsReady())
+	{
+		const TArray<FFloat16> Picture = Drawing.Consume();
+		if (DrawingOf == Sea && Sea)
+		{
+			if (!Heights)
+			{
+				Heights = UTexture2D::CreateTransient(Columns, Rows, PF_R16F);
+				Heights->SRGB = false;
+				Heights->CompressionSettings = TC_HalfFloat;
+				Heights->Filter = TF_Bilinear;
+				Heights->AddressX = TA_Wrap;
+				Heights->AddressY = TA_Clamp;
+				Heights->NeverStream = true;
+				Heights->UpdateResource();
+			}
+			uint8* Copy = static_cast<uint8*>(FMemory::Malloc(Picture.Num() * sizeof(FFloat16)));
+			FMemory::Memcpy(Copy, Picture.GetData(), Picture.Num() * sizeof(FFloat16));
+			FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, Columns, Rows);
+			Heights->UpdateTextureRegions(0, 1, Region, Columns * sizeof(FFloat16), sizeof(FFloat16), Copy, [](uint8* Data, const FUpdateTextureRegion2D* Regions) {
+				FMemory::Free(Data);
+				delete Regions;
+			});
+			DrawnSeconds = DrawnKnownTo;
+			bHasPicture = true;
+		}
+		DrawingOf = nullptr;
+	}
+	if (!bOn || !Sea || Seconds <= 0 || Drawing.IsValid() || Seconds == DrawnSeconds || Sea->progress().seconds <= 0)
+		return;
+	DrawingOf = Sea;
+	DrawnKnownTo = Seconds <= Sea->progress().seconds || Sea->progress().finished ? Seconds : -0.5; // to be drawn again when it has got further
+	Drawing = Async(EAsyncExecution::ThreadPool, [Of = Sea, Seconds] {
+		std::vector<float> Metres;
+		Of->heights(Seconds, Columns, Rows, Metres);
+		TArray<FFloat16> Out;
+		Out.SetNumUninitialized(static_cast<int32>(Metres.size()));
+		for (int32 i = 0; i < Out.Num(); ++i)
+			Out[i] = Metres[i];
+		return Out;
+	});
+}
+
+void UImpactOcean::Apply(UMaterialInstanceDynamic* Material) const
+{
+	if (Heights)
+		Material->SetTextureParameterValue(TEXT("Waves"), Heights);
+	Material->SetVectorParameterValue(TEXT("Tide"), FLinearColor(bShown ? 1.f : 0.f, 0, 0, 0));
+}

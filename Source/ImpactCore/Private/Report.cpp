@@ -171,6 +171,112 @@ std::string effectsCsv(const Simulation &simulation, const std::vector<double> &
     return out;
 }
 
+std::string toJson(const Strike &strike, const Strike::Reach &reach, double latitudeDeg, double longitudeDeg)
+{
+    const auto list = [](const std::vector<std::string> &items) {
+        std::string out = "[";
+        for (const std::string &item : items)
+            out += (out.size() > 1 ? ", " : "") + item;
+        return out + "]";
+    };
+    JsonObject all;
+    all.add("weapons", static_cast<double>(strike.bursts().size()));
+    all.add("yield_mt", strike.yieldMt());
+    JsonObject toll;
+    toll.add("within_1_psi", reach.toll.exposed);
+    toll.add("killed", reach.toll.killed);
+    toll.add("injured", reach.toll.injured);
+    all.raw("people_harmed_by_blast_alone", toll.str());
+    std::vector<std::string> rings;
+    for (const StrikeRing &r : reach.rings)
+    {
+        JsonObject ring;
+        ring.add("name", r.zone.name);
+        ring.add("limit", r.zone.limit);
+        ring.add("kind", toString(r.zone.kind));
+        ring.add("furthest_m", r.zone.radiusM);
+        ring.add("seconds_after_burst", r.zone.seconds);
+        ring.add("people_inside", r.people);
+        rings.push_back(ring.str());
+    }
+    all.raw("reach", list(rings));
+    std::vector<std::string> fallout;
+    for (const StrikeFallout &f : reach.fallout)
+    {
+        JsonObject level;
+        level.add("name", f.name);
+        level.add("dose_gy_first_24_h_outdoors", f.doseGy);
+        level.add("furthest_m", f.reachM);
+        level.add("people_inside", f.people);
+        fallout.push_back(level.str());
+    }
+    all.raw("fallout", list(fallout));
+
+    const StrikeHere at = strike.at(latitudeDeg, longitudeDeg);
+    JsonObject here;
+    here.add("latitude_deg", latitudeDeg);
+    here.add("longitude_deg", longitudeDeg);
+    here.add("nearest_burst_m", at.nearestM);
+    if (at.blastFrom >= 0)
+    {
+        JsonObject blast;
+        blast.add("overpressure_pa", at.blast.overpressurePa);
+        blast.add("wind_m_s", at.blast.windMps);
+        blast.add("arrival_s", at.blastSeconds);
+        blast.add("damage", at.blast.damage);
+        here.raw("blast", blast.str());
+    }
+    if (at.heatFrom >= 0)
+    {
+        JsonObject heat;
+        heat.add("exposure_j_m2", at.heat.exposureJm2);
+        heat.add("burn", toString(at.heat.burn));
+        here.raw("heat", heat.str());
+    }
+    here.add("radiation_first_minute_gy", at.promptGy);
+    if (!at.fallout.empty())
+    {
+        JsonObject dose;
+        dose.add("arrival_s", at.falloutSeconds);
+        dose.add("outdoors_first_24_h_gy", at.falloutGy(0, 86400));
+        dose.add("outdoors_first_week_gy", at.falloutGy(0, 7 * 86400));
+        dose.add("outdoors_first_year_gy", at.falloutGy(0, 365 * 86400.0));
+        here.raw("fallout", dose.str());
+    }
+    all.raw("your_location", here.str());
+    return all.str() + "\n";
+}
+
+std::string burstsCsv(const Strike &strike)
+{
+    std::string out = "place,latitude_deg,longitude_deg,yield_kt,burst_height_m,time_s\n";
+    for (const Burst &b : strike.bursts())
+        out += quoted(b.place) + "," + number(b.latitudeDeg) + "," + number(b.longitudeDeg) + "," + number(b.weapon.yieldKt) + "," + number(b.weapon.burstHeightM) + "," + number(b.seconds) + "\n";
+    return out;
+}
+
+std::string effectsCsv(const Nuclear &bomb, const std::vector<double> &distancesM)
+{
+    std::string out = "distance_m,overpressure_pa,wind_m_s,blast_arrival_s,blast_duration_s,heat_j_m2,heat_duration_s,radiation_low_gy,radiation_best_gy,radiation_high_gy\n";
+    const auto cell = [&out](bool present, double value) { out += "," + (present ? number(value) : std::string()); };
+    for (const double distance : distancesM)
+    {
+        const NuclearEffects e = bomb.effectsAt(distance);
+        out += number(distance);
+        cell(e.blast.has_value(), e.blast ? e.blast->overpressurePa : 0);
+        cell(e.blast.has_value(), e.blast ? e.blast->windMps : 0);
+        cell(e.blast.has_value(), e.blast ? e.blast->arrivalSeconds : 0);
+        cell(e.blast.has_value(), e.blast ? e.blast->seconds : 0);
+        cell(true, e.heat.exposureJm2);
+        cell(true, e.heat.seconds);
+        cell(e.dose.has_value(), e.dose ? e.dose->totalGy.low : 0);
+        cell(e.dose.has_value(), e.dose ? e.dose->totalGy.best : 0);
+        cell(e.dose.has_value(), e.dose ? e.dose->totalGy.high : 0);
+        out += "\n";
+    }
+    return out;
+}
+
 std::string entryCsv(const Simulation &simulation)
 {
     std::string out = "time_s,altitude_m,downrange_m,speed_m_s,width_m,energy_j,deposition_j_per_m\n";
@@ -266,6 +372,20 @@ std::string placeCsv(const Air &air, double distanceM, double bearingRad)
     std::string out = std::string("time_s,") + kAirColumns;
     for (double t = 0; t <= air.until(); t += 300)
         out += number(t) + "," + airRow(air, t, distanceM, bearingRad);
+    return out;
+}
+
+std::string seaCsv(const std::vector<SeaPlace> &places)
+{
+    std::string out = "place,latitude_deg,longitude_deg,ground_height_m,distance_to_coast_m,first_wave_s,highest_wave_s,wave_at_sea_low_m,wave_at_sea_best_m,wave_at_sea_high_m,wave_on_shore_best_m,runs_inland_m,water_over_the_place_m\n";
+    for (const SeaPlace &p : places)
+    {
+        const bool wave = p.sea.arrivalSeconds >= 0;
+        out += quoted(p.name) + "," + number(p.latitudeDeg) + "," + number(p.longitudeDeg) + "," + number(p.sea.place.heightM) + "," + number(1000 * p.sea.coastKm);
+        for (const double v : {p.sea.arrivalSeconds, p.sea.peakSeconds, p.sea.peakM.low, p.sea.peakM.best, p.sea.peakM.high, p.sea.shoreM.best, 1000 * p.sea.inlandKm, p.sea.floodM})
+            out += "," + (wave ? number(v) : std::string()); // blank if none has come
+        out += "\n";
+    }
     return out;
 }
 } // namespace impact

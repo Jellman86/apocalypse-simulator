@@ -31,6 +31,9 @@ private:
 	void PlanCloseUp();
 	void PlanPlaces();
 	void PlanMap();
+	void PlanNuclear();
+	void PlanWar();
+	void PlanSea();
 	void PlanExport();
 	void PlanFluid();
 

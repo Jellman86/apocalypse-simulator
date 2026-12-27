@@ -27,14 +27,14 @@ come first; the look of things is polished last.
 
 | # | Part | Done when |
 |---|---|---|
-| 7 | The real map: satellite ground, borders, towns, and a place of your own | A search or a click sets either place, and the view from yours can be shown |
-| 8 | World and local numbers: air temperature, winds, heat, shaking, debris | Panel and exports give each now and at its worst, with its time |
-| 8b | A step-by-step start: what it is, what it is made of, size and mass, speed, angle and direction with the path drawn as a dotted line, where it hits, where you are, then Simulate. Typical values recommended at each step | An automated run goes through every step |
-| 9 | Impacts into water: real sea depths, tsunami height and arrival at any coast | Matches published tsunami tests |
+| 7 | Done. The real map: satellite ground, borders, towns, and a place of your own | A search or a click sets either place, and the view from yours can be shown |
+| 8 | Done. World and local numbers: air temperature, winds, heat, shaking, debris | Panel and exports give each now and at its worst, with its time |
+| 8b | Done. A step-by-step start: what it is, what it is made of, size and mass, speed, angle and direction with the path drawn as a dotted line, where it hits, where you are, then Simulate. Typical values recommended at each step | An automated run goes through every step |
+| 9 | Done. Impacts into water: real sea depths, tsunami height and arrival at any coast | Matches published tsunami tests |
 | 10 | Rock with strength, so that craters settle and smaller asteroids can be simulated | Craters match a published strength model |
-| 11 | Phase two: nuclear explosions. Choose the yield, place and height of burst; get the blast, heat, prompt radiation and fallout at your place | Matches the published effects tables |
-| 11b | Rings on the map for every effect, for nuclear explosions and asteroids alike: where buildings fall, skin burns, windows break. Each is named, can be switched off, and says how many people live inside | A ring's edge agrees with the numbers at a town standing on it |
-| 11c | Several warheads on one place, and war plans that have been published by governments and historians, each with its source and with what is guesswork marked as such | Blast comes from the strongest at each place, and radiation and fallout add up |
+| 11 | Done. Phase two: nuclear explosions. Choose the yield, place and height of burst; get the blast, heat, prompt radiation and fallout at your place | Matches the published effects tables |
+| 11b | Done. Rings on the map for every effect, for nuclear explosions and asteroids alike: where buildings fall, skin burns, windows break. Each is named, can be switched off, and says how many people live inside | A ring's edge agrees with the numbers at a town standing on it |
+| 11c | Done. Several warheads on one place, and war plans that have been published by governments and historians, each with its source and with what is guesswork marked as such | Blast comes from the strongest at each place, and radiation and fallout add up |
 | 11d | A check of the whole thing: every distance against independent published figures, and a walk through every screen | Differences are listed in the docs with their reasons |
 | 11e | Effects, as good as Unreal can make them. The model still sets every size, time, heat and brightness | Each effect says which number drives it |
 | 12 | Full documentation with pictures | A newcomer can install it, use it and see how good the numbers are |

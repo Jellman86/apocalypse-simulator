@@ -445,6 +445,15 @@ double furthestReachBurstHeight(double yieldKt, double overpressurePa)
     return std::min(0.5 * (low + high) * std::cbrt(yieldKt), kNuclearMaxBurstM);
 }
 
+double Nuclear::groundHeight(double distanceM) const
+{
+    if (m.craterRadiusM.best <= 0)
+        return 0;
+    const double x = distanceM / m.craterRadiusM.best;
+    const double shape = x < 1.1 ? x * x - 1 : 0.21 * std::pow(1.1 / x, 4);
+    return m.craterDepthM.best * shape;
+}
+
 const std::vector<NuclearPreset> &nuclearPresets()
 {
     // Sources of every number are in Docs/NUCLEAR.md.
@@ -463,10 +472,17 @@ const std::vector<NuclearPreset> &nuclearPresets()
             {"nagasaki", "Nagasaki 1945", event(21, 503, 1.0), 32.7738, 129.8633},
             {"castle_bravo", "Castle Bravo 1954", event(15000, 2.1, 0.67, 10), 11.6972, 165.2719},
             {"tsar_bomba", "Tsar Bomba 1961", event(50000, 4000, 0.03), 73.85, 54.50},
-            {"8kt", "8 kt, smallest US submarine warhead", typical(8), std::nullopt, std::nullopt},
-            {"90kt", "90 kt, common US submarine warhead", typical(90), std::nullopt, std::nullopt},
-            {"300kt", "300 kt, US land-based missile warhead", typical(300), std::nullopt, std::nullopt},
-            {"455kt", "455 kt, largest US submarine warhead", typical(455), std::nullopt, std::nullopt},
+            {"ru100", "Russia: Yars or Bulava, 100 kt", typical(100), std::nullopt, std::nullopt},
+            {"ru800", "Russia: Topol-M, 800 kt", typical(800), std::nullopt, std::nullopt},
+            {"us8", "US: Trident, 8 kt", typical(8), std::nullopt, std::nullopt},
+            {"us90", "US: Trident, 90 kt", typical(90), std::nullopt, std::nullopt},
+            {"us300", "US: Minuteman, 300 kt", typical(300), std::nullopt, std::nullopt},
+            {"us455", "US: Trident, 455 kt", typical(455), std::nullopt, std::nullopt},
+            {"uk100", "UK: Trident, 100 kt", typical(100), std::nullopt, std::nullopt},
+            {"fr100", "France: M51, 100 kt", typical(100), std::nullopt, std::nullopt},
+            {"cn425", "China: DF-41, 425 kt", typical(425), std::nullopt, std::nullopt},
+            {"cn4500", "China: DF-5, 4.5 Mt", typical(4500), std::nullopt, std::nullopt},
+            {"kp250", "North Korea: 2017 test, 250 kt", typical(250), std::nullopt, std::nullopt},
         };
     }();
     return list;

@@ -2,6 +2,7 @@
 
 #include "ImpactFluid.h"
 #include "ImpactMap.h"
+#include "ImpactOcean.h"
 #include "ImpactMarkers.h"
 #include "ImpactMode.h"
 #include "ImpactScene.h"
@@ -19,6 +20,7 @@
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScrollBar.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -105,10 +107,20 @@ void SImpactPanel::Construct(const FArguments& Args)
 	SetVisibility(EVisibility::SelfHitTestInvisible);
 	const auto Setting = [this] { return IsSettingUp() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; };
 	const auto Running = [this] { return IsSettingUp() ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; };
-	const TSharedRef<SWidget> Left = SNew(SBox).WidthOverride(300).Visibility_Lambda(Running)[ Card(SNew(SScrollBox) + SScrollBox::Slot()[ Inputs() ]) ];
-	const TSharedRef<SWidget> Right = SNew(SBox).WidthOverride(350).Visibility_Lambda(Running)[ Card(SNew(SScrollBox) + SScrollBox::Slot()[ Results() ]) ];
+	// The scroll bar lies beside the content instead of pushing it aside, which could make it wrap to more lines, need
+	// the bar no longer, and so on for ever.
+	const auto Scrolling = [](TSharedRef<SWidget> Content) -> TSharedRef<SWidget> {
+		const TSharedRef<SScrollBar> Bar = SNew(SScrollBar).Thickness(FVector2D(5, 5)).Padding(0);
+		return SNew(SOverlay)
+			+ SOverlay::Slot()[ SNew(SScrollBox).ExternalScrollbar(Bar) + SScrollBox::Slot()[ Content ] ]
+			+ SOverlay::Slot().HAlign(HAlign_Right).Padding(0, 0, -11, 0)[ Bar ];
+	};
+	const TSharedRef<SWidget> Left = SNew(SBox).WidthOverride(300).Visibility_Lambda(Running)[ Card(Scrolling(Inputs())) ];
+	const TSharedRef<SWidget> Right = SNew(SBox).WidthOverride(350).Visibility_Lambda(Running)[ Card(Scrolling(Results())) ];
 	const TSharedRef<SWidget> Bottom = SNew(SBox).WidthOverride(910).Visibility_Lambda(Running)[ Card(Timeline()) ];
-	const TSharedRef<SWidget> First = SNew(SBox).WidthOverride(400).Visibility_Lambda(Setting)[ Card(SNew(SScrollBox) + SScrollBox::Slot()[ Wizard() ]) ];
+	const TSharedRef<SWidget> First = SNew(SBox).WidthOverride(400).Visibility_Lambda(Setting)[ Card(SNew(SVerticalBox)
+		+ SVerticalBox::Slot().FillHeight(1)[ Scrolling(Wizard()) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 14, 0, 0)[ WizardButtons() ]) ];
 	ChildSlot
 	[
 		SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
@@ -127,7 +139,7 @@ void SImpactPanel::Construct(const FArguments& Args)
 		[
 			SNew(SBox).Visibility_Lambda([this] { return IsPicking() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 			[ Card(SNew(STextBlock).Font(Font(10)).ColorAndOpacity(Ink).Text_Lambda([this] {
-				return FText::FromString(FString(Scene.IsValid() && Scene->bPickingHome ? TEXT("Click where you are.") : TEXT("Click where it should hit.")) + TEXT("  Drag to turn, scroll to zoom, Esc to cancel."));
+				return FText::FromString(FString(Scene.IsValid() && Scene->bPickingHome ? TEXT("Click where you are.") : IsWar() ? TEXT("Click near the explosion to look at.") : IsNuclear() ? TEXT("Click where it should explode.") : TEXT("Click where it should hit.")) + TEXT("  Drag to turn, scroll to zoom, Esc to cancel."));
 			})) ]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(16, 16, 16, 100)
@@ -138,6 +150,8 @@ void SImpactPanel::Construct(const FArguments& Args)
 		[ Right ]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(16)
 		[ Bottom ]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(16)
+		[ When([this] { return Scene.IsValid() && !IsSettingUp() && Scene->GetOcean()->IsShown() && !(Rig() && Rig()->IsAtHome()); }, Card(SeaKey())) ]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(16, 0, 16, 6)
 		[
 			// The licence asks for this wherever the pictures are shown.
@@ -161,6 +175,16 @@ TSharedRef<SWidget> SImpactPanel::Button(TAttribute<FText> Label, TFunction<void
 					.ColorAndOpacity_Lambda([Active] { return FSlateColor(Active && Active() ? Accent : Ink); })
 			]
 		];
+}
+
+TSharedRef<SWidget> SImpactPanel::When(TFunction<bool()> Shown, TSharedRef<SWidget> Content)
+{
+	return SNew(SBox).Visibility_Lambda([Shown] { return Shown() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[ Content ];
+}
+
+TSharedRef<SWidget> SImpactPanel::Paragraph(const TCHAR* Text)
+{
+	return SNew(STextBlock).Font(Font(9)).ColorAndOpacity(Muted).AutoWrapText(true).Text(FText::FromString(Text));
 }
 
 AImpactController* SImpactPanel::Controller() const
@@ -466,6 +490,7 @@ TSharedRef<SWidget> SImpactPanel::FluidButtons()
 TSharedRef<SWidget> SImpactPanel::Inputs()
 {
 	using impact::Scenario;
+	const auto Asteroid = [this] { return !IsNuclear(); };
 	const TSharedRef<SWrapBox> Presets = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5, 5));
 	for (const impact::Preset& Preset : impact::presets())
 		Presets->AddSlot()[ Button(FText::FromString(UTF8_TO_TCHAR(Preset.name)), [this, &Preset] {
@@ -476,24 +501,23 @@ TSharedRef<SWidget> SImpactPanel::Inputs()
 
 	const TArray<TPair<const TCHAR*, double>> Metre = {{TEXT("m"), 1}, {TEXT("km"), 1000}};
 	const TSharedRef<SWrapBox> Layers = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5, 5));
-	const auto Layer = [&](const TCHAR* Label, bool AImpactScene::*Flag) {
-		Layers->AddSlot()[ Button(FText::FromString(Label), [this, Flag] { if (Scene.IsValid()) Scene.Get()->*Flag = !(Scene.Get()->*Flag); },
-			[this, Flag] { return Scene.IsValid() && Scene.Get()->*Flag; }) ];
+	const auto Layer = [&](const TCHAR* Label, bool AImpactScene::*Flag, bool bBoth = true) {
+		Layers->AddSlot()[ When([Asteroid, bBoth] { return bBoth || Asteroid(); }, Button(FText::FromString(Label), [this, Flag] { if (Scene.IsValid()) Scene.Get()->*Flag = !(Scene.Get()->*Flag); },
+			[this, Flag] { return Scene.IsValid() && Scene.Get()->*Flag; })) ];
 	};
 	Layer(TEXT("Fireball"), &AImpactScene::bShowFireball);
-	Layer(TEXT("Debris"), &AImpactScene::bShowDebris);
+	Layer(TEXT("Debris"), &AImpactScene::bShowDebris, false);
 	Layer(TEXT("Blast"), &AImpactScene::bShowBlast);
 	Layer(TEXT("Damage"), &AImpactScene::bShowDamage);
 	Layer(TEXT("Clouds"), &AImpactScene::bShowClouds);
-	Layer(TEXT("Cutaway"), &AImpactScene::bCutaway);
-	Layer(TEXT("Glowing sky"), &AImpactScene::bShowSky);
+	Layer(TEXT("Waves"), &AImpactScene::bShowWaves, false);
+	Layer(TEXT("Cutaway"), &AImpactScene::bCutaway, false);
+	Layer(TEXT("Glowing sky"), &AImpactScene::bShowSky, false);
 	Layer(TEXT("Rings"), &AImpactScene::bShowRings);
 	Layer(TEXT("Places"), &AImpactScene::bShowPlaces);
 	Layer(TEXT("Satellite"), &AImpactScene::bSatellite);
 
-	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ SNew(STextBlock).Text(FText::FromString(TEXT("Apocalypse Simulator"))).Font(Font(18, true)).ColorAndOpacity(Ink) ]
-		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 8, 0, 0)[ Button(FText::FromString(TEXT("New simulation")), [this] { GoTo(0); }) ]
+	const TSharedRef<SWidget> Rock = SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 6)[ Heading(TEXT("Start from")) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Presets ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 14, 0, 6)[ Heading(TEXT("Asteroid")) ]
@@ -507,17 +531,13 @@ TSharedRef<SWidget> SImpactPanel::Inputs()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 6)[ Heading(TEXT("Ground")) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Control({.Label = TEXT("Rock density"), .Low = 1000, .High = 4000, .Step = 10, .Units = DensityUnit, .Format = Density}, &Scenario::targetDensityKgM3) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Control({.Label = TEXT("Water depth"), .Low = 0, .High = 11000, .Step = 10, .Units = Metre, .Format = Length,
-			.Note = [this] { return FString(Scene.IsValid() && Scene->GetScenario().waterDepthM > 0 ? TEXT("showing the seafloor") : TEXT("land")); }}, &Scenario::waterDepthM) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 6)[ Heading(TEXT("Impact point")) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
-		[ Search(TEXT("Impact place"), TEXT("Town or coordinates"), [this](const FString&, double Latitude, double Longitude) { SetImpactPlace(Latitude, Longitude); }) ]
-		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 6)[ PickButton(false, TEXT("Pick on globe")) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 7)
-		[ SNew(STextBlock).Font(Font(9)).ColorAndOpacity(Ink).AutoWrapText(true).Text_Lambda([this] { return Scene.IsValid() ? FText::FromString(ImpactPlaceName()) : FText(); }) ]
+			.Note = [this] { return FString(Scene.IsValid() && Scene->GetScenario().waterDepthM > 0 ? TEXT("follows the place") : TEXT("land")); }}, &Scenario::waterDepthM) ];
+	const TSharedRef<SWidget> Coordinates = SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Control({.Label = TEXT("Latitude"), .Low = -90, .High = 90, .Step = 0.1, .Units = {{TEXT(""), 1}, {TEXT("n"), 1}, {TEXT("s"), -1}}, .Format = Latitude},
 			&AImpactScene::LatitudeDeg, TEXT("Latitude must be between 90° S and 90° N.")) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Control({.Label = TEXT("Longitude"), .Low = -180, .High = 180, .Step = 0.1, .Units = {{TEXT(""), 1}, {TEXT("e"), 1}, {TEXT("w"), -1}}, .Format = Longitude},
-			&AImpactScene::LongitudeDeg, TEXT("Longitude must be between 180° W and 180° E.")) ]
+			&AImpactScene::LongitudeDeg, TEXT("Longitude must be between 180° W and 180° E.")) ];
+	const TSharedRef<SWidget> Rest = SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ HeadingControl() ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 6)[ Heading(TEXT("Fluid simulation")) ]
 		+ SVerticalBox::Slot().AutoHeight()[ FluidButtons() ]
@@ -529,7 +549,31 @@ TSharedRef<SWidget> SImpactPanel::Inputs()
 			const impact::FluidProgress P = Scene->GetFluid()->Progress();
 			const FString Size = Num(static_cast<double>(P.particles)) + TEXT(" particles, ") + Metres(P.spacingM) + TEXT(" apart");
 			return FText::FromString(P.finished ? Size : FString::Printf(TEXT("Working: %.0f%%. "), 100 * P.seconds / P.until) + Size);
-		}) ]
+		}) ];
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ SNew(STextBlock).Text(FText::FromString(TEXT("Apocalypse Simulator"))).Font(Font(18, true)).ColorAndOpacity(Ink) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
+		[ SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth()[ Button(FText::FromString(TEXT("New simulation")), [this] { GoTo(0); }) ]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(6, 0, 0, 0)[ Button(FText::FromString(TEXT("Export data")), [this] {
+				if (!Scene.IsValid())
+					return;
+				const FString Folder = Scene->Export();
+				ExportStatus = Folder.IsEmpty() ? TEXT("Could not write the files") : TEXT("Saved to ") + Folder;
+				ExportShownUntil = FSlateApplication::Get().GetCurrentTime() + 20;
+			}) ] ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Note([this] { return FSlateApplication::Get().GetCurrentTime() < ExportShownUntil ? ExportStatus : FString(); }) ]
+		+ SVerticalBox::Slot().AutoHeight()[ When(Asteroid, Rock) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 14, 0, 0)[ When([this] { return IsNuclear(); }, AttackInputs()) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 6)
+		[ SNew(STextBlock).Font(Font(10, true)).ColorAndOpacity(Accent).Text_Lambda([this] { return FText::FromString(IsWar() ? TEXT("Look at") : IsNuclear() ? TEXT("Ground zero") : TEXT("Impact point")); }) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
+		[ Search(TEXT("Impact place"), TEXT("Town or coordinates"), [this](const FString&, double Latitude, double Longitude) { SetImpactPlace(Latitude, Longitude); }) ]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 6)[ PickButton(false, TEXT("Pick on globe")) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 7)
+		[ SNew(STextBlock).Font(Font(9)).ColorAndOpacity(Ink).AutoWrapText(true).Text_Lambda([this] { return Scene.IsValid() ? FText::FromString(ImpactPlaceName()) : FText(); }) ]
+		+ SVerticalBox::Slot().AutoHeight()[ When([this] { return !IsWar(); }, Coordinates) ]
+		+ SVerticalBox::Slot().AutoHeight()[ When(Asteroid, Rest) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 6)[ Heading(TEXT("Show")) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Layers ];
 }
@@ -537,8 +581,8 @@ TSharedRef<SWidget> SImpactPanel::Inputs()
 TSharedRef<SWidget> SImpactPanel::Timeline()
 {
 	// The fall takes the first fifth of the bar. After impact, early moments get more room, above all in a whole day.
-	constexpr double Fall = 0.2;
-	const auto Bend = [this] { return Scene->IsFluid() ? 4.0 : 2.5; };
+	const auto Fall = [this] { return IsNuclear() ? 0.04 : 0.2; };
+	const auto Bend = [this] { return Scene->EndTime() > 5 * 3600 ? 4.0 : 2.5; };
 	const TSharedRef<SHorizontalBox> Buttons = SNew(SHorizontalBox);
 	const auto Add = [&](TSharedRef<SWidget> Widget) { Buttons->AddSlot().AutoWidth().Padding(0, 0, 6, 0)[ Widget ]; };
 	Add(Button(TAttribute<FText>::CreateLambda([this] { return FText::FromString(Scene.IsValid() && Scene->bPlaying ? TEXT("Pause") : TEXT("Play")); }), [this] { if (Controller()) Controller()->TogglePlay(); }));
@@ -571,25 +615,25 @@ TSharedRef<SWidget> SImpactPanel::Timeline()
 			if (!Scene.IsValid())
 				return FText();
 			const double T = Scene->GetTime();
-			const bool bBurst = Scene->Sim().summary().outcome == impact::Outcome::Airburst;
-			return FText::FromString(FString::Printf(TEXT("%s %s %s"), *Clock(FMath::Abs(T)), T < 0 ? TEXT("before") : TEXT("after"), bBurst ? TEXT("burst") : TEXT("impact")));
+			const TCHAR* What = IsNuclear() ? Scene->Attack().Strike().lastSeconds() > 0 ? TEXT("the first") : TEXT("explosion") : Scene->Sim().summary().outcome == impact::Outcome::Airburst ? TEXT("burst") : TEXT("impact");
+			return FText::FromString(FString::Printf(TEXT("%s %s %s"), *Clock(FMath::Abs(T)), T < 0 ? TEXT("before") : TEXT("after"), What));
 		}) ];
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Buttons ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
 		[
 			SNew(SBox).HeightOverride(17)[ SNew(SSlider).Tag("Timeline").Style(&SliderStyle).IsFocusable(false).SliderHandleColor(Accent).SliderBarColor(Muted)
-			.Value_Lambda([this, Bend] {
+			.Value_Lambda([this, Bend, Fall] {
 				if (!Scene.IsValid())
 					return 0.f;
 				const double T = Scene->GetTime();
-				return static_cast<float>(T < 0 ? Fall * (1 - FMath::Pow(T / Scene->StartTime(), 1 / 3.0)) : Fall + (1 - Fall) * FMath::Pow(T / Scene->EndTime(), 1 / Bend()));
+				return static_cast<float>(T < 0 ? Fall() * (1 - FMath::Pow(T / Scene->StartTime(), 1 / 3.0)) : Fall() + (1 - Fall()) * FMath::Pow(T / Scene->EndTime(), 1 / Bend()));
 			})
-			.OnValueChanged_Lambda([this, Bend](float V) {
+			.OnValueChanged_Lambda([this, Bend, Fall](float V) {
 				if (!Scene.IsValid())
 					return;
 				Scene->bPlaying = false;
-				Scene->SetTime(V < Fall ? Scene->StartTime() * FMath::Cube(1 - V / Fall) : Scene->EndTime() * FMath::Pow((V - Fall) / (1 - Fall), Bend()));
+				Scene->SetTime(V < Fall() ? Scene->StartTime() * FMath::Cube(1 - V / Fall()) : Scene->EndTime() * FMath::Pow((V - Fall()) / (1 - Fall()), Bend()));
 			}) ]
 		];
 }

@@ -3,6 +3,7 @@
 
 #include "ImpactFluid.h"
 #include "ImpactMap.h"
+#include "ImpactOcean.h"
 #include "ImpactMode.h"
 #include "ImpactScene.h"
 #include "ImpactText.h"
@@ -87,7 +88,7 @@ public:
 		for (int32 i = 0; i <= 140; ++i)
 		{
 			const double LogR = Near + (Far - Near) * i / 140;
-			const double LogP = FMath::LogX(10, FMath::Max(1.0, Source->Sim().overpressureAt(FMath::Pow(10, LogR))));
+			const double LogP = FMath::LogX(10, FMath::Max(1.0, Source->OverpressureAt(FMath::Pow(10, LogR))));
 			if (LogP > High)
 				continue; // off the top of the chart
 			Curve.Add(Plot.At(X(LogR), Y(LogP)));
@@ -254,6 +255,12 @@ const TArray<SImpactPanel::FEvent>& SImpactPanel::Story() const
 		return Events;
 	StoryFrame = GFrameCounter;
 	Events.Reset();
+	if (IsNuclear())
+	{
+		TellAttack([this](double Seconds, const TCHAR* Title, const FString& Detail) { Events.Add({Seconds, Title, Detail}); });
+		Events.Sort([](const FEvent& A, const FEvent& B) { return A.Seconds < B.Seconds; });
+		return Events;
+	}
 	const Summary& S = Scene->Sim().summary();
 	const Effects E = Scene->Sim().effectsAt(Scene->ObserverM);
 	const std::shared_ptr<const Air> Around = Scene->IsFluid() ? Scene->GetFluid()->Air() : nullptr;
@@ -294,33 +301,28 @@ const TArray<SImpactPanel::FEvent>& SImpactPanel::Story() const
 		if (!E.insideCrater && E.ejectaThicknessM > 0.0001)
 			Add(E.ejectaArrivalSeconds, TEXT("Falling debris"), Metres(E.ejectaThicknessM) + TEXT(" deep"));
 	}
+	TellSea(Add);
 	Events.Sort([](const FEvent& A, const FEvent& B) { return A.Seconds < B.Seconds; });
 	return Events;
 }
 
-// In towns, as counted by GeoNames. The countryside is left out.
-int64 SImpactPanel::PeopleWithin(double DistanceM) const
+// The wave at the coast nearest to the observer, if they are near enough to care.
+void SImpactPanel::TellSea(TFunctionRef<void(double Seconds, const TCHAR* Title, const FString& Detail)> Add) const
 {
-	const FImpactPlaces* Places = FImpactPlaces::Get();
-	if (!Places || DistanceM <= 0)
-		return 0;
-	const FVector2D At(Scene->LatitudeDeg, Scene->LongitudeDeg);
-	if (At != TownsAt)
-		TownCounts.Reset();
-	TownsAt = At;
-	for (const FTownCount& Known : TownCounts)
-		if (Known.WithinM == DistanceM)
-			return Known.People;
-	const FVector3f Out(FRotator(At.X, At.Y, 0).Vector());
-	const float Close = static_cast<float>(FMath::Cos(FMath::Min(DistanceM / kEarthRadiusM, UE_DOUBLE_PI)));
-	int64 People = 0;
-	for (const FImpactPlaces::FPlace& P : Places->All())
-		if (FVector3f::DotProduct(P.Out, Out) >= Close)
-			People += P.People;
-	if (TownCounts.Num() > 48)
-		TownCounts.Reset(); // the rings of a running simulation keep growing
-	TownCounts.Add({DistanceM, People});
-	return People;
+	const SeaAt* At = Scene->GetOcean()->Home();
+	if (!At || At->arrivalSeconds < 0 || At->peakM.best < 0.05 || At->coastKm > FMath::Max(50.0, 1.5 * At->inlandKm))
+		return;
+	const bool bAtSea = At->coastKm <= 0;
+	const auto Between = [](const Range& R) { return R.high > 1.05 * R.low ? Spread(R, Metres) : Metres(R.best); };
+	Add(At->arrivalSeconds, TEXT("Tsunami arrives"), bAtSea ? FString(TEXT("The first wave gets here")) : FString::Printf(TEXT("The first wave reaches the nearest coast, %s from you"), *Metres(1000 * At->coastKm)));
+	FString Detail = Between(At->peakM) + TEXT(" above normal in the sea ") + (bAtSea ? TEXT("here") : TEXT("there"));
+	if (!bAtSea)
+	{
+		Detail += FString::Printf(TEXT(", about %s as it runs ashore\nCould run %s inland over flat ground. "), *Metres(At->shoreM.best), *Metres(1000 * At->inlandKm));
+		Detail += At->floodM > 0.1 ? TEXT("Water ") + Metres(At->floodM) + TEXT(" deep covers the land here") :
+			FString(At->place.heightM > At->shoreM.best ? TEXT("You are higher up than that wave") : At->coastKm > At->inlandKm ? TEXT("You are further inland than that") : TEXT("It could reach you"));
+	}
+	Add(FMath::Max(At->peakSeconds, At->arrivalSeconds + 1), TEXT("Highest wave"), Detail);
 }
 
 // Every ring with its distance and the people inside it. A click takes it off the map or puts it on.
@@ -357,12 +359,13 @@ TSharedRef<SWidget> SImpactPanel::RingList()
 				[ SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight()[ SNew(STextBlock).Font(Font(9)).AutoWrapText(true).ColorAndOpacity_Lambda([On] { return FSlateColor(On() ? Ink : Muted); })
 						.Text_Lambda([Ring] { return Ring() ? FText::FromString(UTF8_TO_TCHAR(Ring()->name)) : FText(); }) ]
-					+ SVerticalBox::Slot().AutoHeight()[ SNew(STextBlock).Font(Font(8)).ColorAndOpacity(Muted).AutoWrapText(true).Text_Lambda([this, Ring] {
-						if (!Ring() || !FImpactPlaces::Get())
+					+ SVerticalBox::Slot().AutoHeight()[ SNew(STextBlock).Font(Font(8)).ColorAndOpacity(Muted).AutoWrapText(true).Text_Lambda([this, Ring, i] {
+						const TOptional<double> People = Ring() ? Scene->PeopleIn(i) : TOptional<double>();
+						if (!People)
 							return FText();
-						const int64 People = PeopleWithin(Ring()->radiusM);
-						const bool bYou = !Scene->GetHome().Name.IsEmpty() && Scene->ObserverM <= Ring()->radiusM;
-						return FText::FromString((People > 0 ? Many(static_cast<double>(People)) + TEXT(" people") : FString(TEXT("no towns"))) + (bYou ? TEXT(", and you") : TEXT("")));
+						const bool bFallout = Ring()->kind == ZoneKind::Fallout;
+						const bool bYou = !Scene->GetHome().Name.IsEmpty() && (IsNuclear() ? IsHit(*Ring()) : Scene->ObserverM <= Ring()->radiusM);
+						return FText::FromString((*People < 1 ? FString(TEXT("nobody lives there")) : Many(*People < 1000 ? *People : ThreeFigures(*People)) + TEXT(" people")) + (bYou ? TEXT(", and you") : TEXT("")) + (bFallout ? FString::Printf(TEXT(". Over %hs"), Ring()->limit) : FString()));
 					}) ] ]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)
 				[ SNew(SVerticalBox)
@@ -405,13 +408,26 @@ TSharedRef<SWidget> SImpactPanel::Results()
 {
 	const TSharedRef<SWrapBox> Tabs = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5, 5));
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox) + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)[ Tabs ];
-	const TPair<const TCHAR*, TSharedRef<SWidget>> Pages[] = {{TEXT("Impact"), ImpactPage()}, {TEXT("Whole world"), WorldPage()}, {TEXT("Your location"), HomePage()}};
-	for (int32 i = 0; i < UE_ARRAY_COUNT(Pages); ++i)
+	// The whole world has little to say about a few explosions.
+	struct FPage
 	{
-		Tabs->AddSlot()[ Button(FText::FromString(Pages[i].Key), [this, i] { Page = i; }, [this, i] { return Page == i; }) ];
-		Box->AddSlot().AutoHeight()
-			[ SNew(SBox).Visibility_Lambda([this, i] { return Page == i ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[ Pages[i].Value ] ];
+		const TCHAR* Name;
+		int32 Index;
+		TSharedRef<SWidget> Content;
+		TFunction<bool()> Fits;
+	};
+	const auto Asteroid = [this] { return !IsNuclear(); };
+	const auto Nuclear = [this] { return IsNuclear(); };
+	const FPage Pages[] = {{TEXT("Impact"), 0, ImpactPage(), Asteroid}, {TEXT("Attack"), 0, AttackPage(), Nuclear}, {TEXT("Whole world"), 1, WorldPage(), Asteroid}, {TEXT("Your location"), 2, HomePage(), [] { return true; }}};
+	const auto Shown = [this] { return IsNuclear() && Page == 1 ? 0 : Page; };
+	for (const FPage& P : Pages)
+	{
+		Tabs->AddSlot()[ When(P.Fits, Button(FText::FromString(P.Name), [this, i = P.Index] { Page = i; }, [Shown, i = P.Index] { return Shown() == i; })) ];
+		Box->AddSlot().AutoHeight()[ When([Fits = P.Fits, Shown, i = P.Index] { return Fits() && Shown() == i; }, P.Content) ];
 	}
+	Box->AddSlot().AutoHeight()[ When([this, Shown] { return Shown() == 0 && Scene.IsValid() && !Scene->IsFluid() && !IsWar(); }, SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 4)[ Heading(TEXT("Blast pressure by distance")) ]
+		+ SVerticalBox::Slot().AutoHeight()[ SNew(SBlastChart).Scene(Scene) ]) ];
 	return Box;
 }
 
@@ -435,6 +451,10 @@ TSharedRef<SWidget> SImpactPanel::ImpactPage()
 	Add(Row(TEXT("Happens"), [S] { return S().recurrenceYears > 4.5e9 ? FString(TEXT("less than once in Earth's lifetime")) : TEXT("about every ") + Years(S().recurrenceYears); }));
 	Add(Row(TEXT("Breaks up"), [S] { return S().breaksUp ? TEXT("at ") + Metres(S().breakupAltitudeM) : FString(); }));
 	Add(Row(TEXT("Hits at"), [S] { return S().outcome == Outcome::Crater ? Num(S().finalSpeedMps / 1000) + TEXT(" km/s") : FString(); }));
+	Add(Row(TEXT("Sea there"), [this, S] {
+		const double Depth = Scene->GetScenario().waterDepthM;
+		return Depth <= 0 ? FString() : Metres(Depth) + TEXT(" deep") + (S().waterCraterDiameterM > 0 ? TEXT(". Opens a hole in it ") + Metres(S().waterCraterDiameterM) + TEXT(" wide") : FString());
+	}));
 	Add(Row(TEXT("Crater"), Quick([S] { return S().craterDiameterM.best > 0 ? Spread(S().craterDiameterM, Metres) : FString(); })));
 	Add(Row(TEXT("Depth"), Quick([S] { return S().craterDepthM > 0 ? Metres(S().craterDepthM) + (S().complexCrater ? TEXT(", complex") : TEXT(", simple bowl")) : FString(); })));
 	Add(Row(TEXT("Rock melted"), Quick([S] { return S().meltVolumeM3 > 0 ? Num(S().meltVolumeM3 / 1e9) + TEXT(" km³") : FString(); })));
@@ -462,12 +482,8 @@ TSharedRef<SWidget> SImpactPanel::ImpactPage()
 
 	Add(SNew(SVerticalBox).Visibility_Lambda([this] { return Scene.IsValid() && !Scene->Zones().empty() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 		+ SVerticalBox::Slot().AutoHeight()[ Heading(TEXT("How far it reaches")) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 4)[ Note([this] { return FString(TEXT("Click one to put it on the map or take it off. People are those living in towns.")); }) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 4)[ Note([this] { return FString(TEXT("Click one to put it on the map or take it off.")); }) ]
 		+ SVerticalBox::Slot().AutoHeight()[ RingList() ], 8);
-
-	Add(SNew(SVerticalBox).Visibility_Lambda([this] { return Scene.IsValid() && Scene->IsFluid() ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; })
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 4)[ Heading(TEXT("Blast pressure by distance")) ]
-		+ SVerticalBox::Slot().AutoHeight()[ SNew(SBlastChart).Scene(Scene) ]);
 
 	Add(Note([this, S] {
 		if (Scene->IsFluid())
@@ -477,14 +493,6 @@ TSharedRef<SWidget> SImpactPanel::ImpactPage()
 			Text += (Text.IsEmpty() ? TEXT("") : TEXT("\n")) + FString(UTF8_TO_TCHAR(Line.c_str()));
 		return Text;
 	}), 8);
-	Add(SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth()[ Button(FText::FromString(TEXT("Export data")), [this] {
-			if (!Scene.IsValid())
-				return;
-			const FString Folder = Scene->Export();
-			ExportStatus = Folder.IsEmpty() ? TEXT("Could not write the files") : TEXT("Saved to ") + Folder;
-		}) ], 10);
-	Add(Note([this] { return ExportStatus; }), 4);
 	return Box;
 }
 
@@ -560,6 +568,45 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 	}
 	Add(Grid, 6);
 
+	// Tsunamis at the ports of the world, in the order they get there.
+	const auto Sorted = [this] {
+		TArray<const UImpactOcean::FPlace*> Out;
+		if (Scene.IsValid())
+			for (const UImpactOcean::FPlace& P : Scene->GetOcean()->Places())
+				if (!P.Name.IsEmpty() && P.Sea.arrivalSeconds >= 0 && P.Sea.peakM.best >= 0.05)
+					Out.Add(&P);
+		Out.Sort([](const UImpactOcean::FPlace& A, const UImpactOcean::FPlace& B) { return A.Sea.arrivalSeconds < B.Sea.arrivalSeconds; });
+		return Out;
+	};
+	const TSharedRef<SGridPanel> Coasts = SNew(SGridPanel).FillColumn(0, 1.3f).FillColumn(1, 1).FillColumn(2, 1).FillColumn(3, 1.2f);
+	for (int32 Line = 0; Line <= 15; ++Line)
+		for (int32 Column = 0; Column < 4; ++Column)
+			Coasts->AddSlot(Column, Line)
+				[ SNew(STextBlock).Font(Font(8)).Margin(FMargin(0, 0, 4, 4)).ColorAndOpacity(Line == 0 || Column == 0 ? Muted : Ink)
+					.Visibility_Lambda([Sorted, Line] { return Line <= Sorted().Num() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+					.Text_Lambda([Sorted, Line, Column] {
+						static const TCHAR* Titles[] = {TEXT("Port"), TEXT("First wave"), TEXT("At sea"), TEXT("On the shore")};
+						if (Line == 0)
+							return FText::FromString(Titles[Column]);
+						const TArray<const UImpactOcean::FPlace*> All = Sorted();
+						if (Line > All.Num())
+							return FText();
+						const UImpactOcean::FPlace& P = *All[Line - 1];
+						return FText::FromString(Column == 0 ? P.Name : Column == 1 ? Seconds(P.Sea.arrivalSeconds) : Metres(Column == 2 ? P.Sea.peakM.best : P.Sea.shoreM.best));
+					}) ];
+	const auto Waves = [this] { return Scene.IsValid() && Scene->GetOcean()->IsRunning(); };
+	Add(When(Waves, SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Heading(TEXT("Tsunamis")) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ When([Sorted] { return !Sorted().IsEmpty(); }, Coasts) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Note([this, Waves, Sorted] {
+			if (!Waves())
+				return FString();
+			const SeaProgress P = Scene->GetOcean()->Progress();
+			const FString How = P.craterWave == CraterWave::Estimated ? TEXT(" Such a small crater is too narrow to simulate, so these come from a published estimate, which could be several times too high or too low.") : TEXT(" Heights are good to a factor of about two at best.");
+			return P.finished ? (Sorted().IsEmpty() ? FString(TEXT("No wave higher than 5 cm reaches the ports.")) : TEXT("The highest wave of the first day, above the normal level of the sea.") + How)
+							  : FString::Printf(TEXT("Working out the waves: %.0f of %.0f hours"), P.seconds / 3600, FMath::Max(P.until, 1.0) / 3600);
+		}) ]), 8);
+
 	const TSharedRef<SWrapBox> Choices = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5, 5));
 	const TCHAR* Names[] = {TEXT("Average air"), TEXT("Strongest wind"), TEXT("Heat at ground")};
 	for (int32 i = 0; i < UE_ARRAY_COUNT(Names); ++i)
@@ -591,14 +638,14 @@ TSharedRef<SWidget> SImpactPanel::HomePage()
 
 	Add(Title([this] { return Scene->GetHome().Name.IsEmpty() ? Metres(Scene->ObserverM) + TEXT(" away") : Scene->GetHome().Name; }), 12);
 	Add(Row(TEXT("Distance"), [this] {
-		return Scene->GetHome().Name.IsEmpty() ? FString() : Metres(Scene->ObserverM) + TEXT(" away. You are ") + Compass(Scene->HeadingDeg + FMath::RadiansToDegrees(Scene->ObserverBearing())) + TEXT(" of it");
+		return Scene->GetHome().Name.IsEmpty() ? FString() : Metres(Scene->ObserverM) + TEXT(" away. You are ") + Compass(Scene->HeadingDeg + FMath::RadiansToDegrees(Scene->ObserverBearing())) + (IsWar() ? TEXT(" of the nearest explosion") : TEXT(" of it"));
 	}), 4);
 	Add(SNew(SBox).HeightOverride(17)[ SNew(SSlider).Tag("Observer").Style(&SliderStyle).IsFocusable(false).SliderHandleColor(Accent).SliderBarColor(Muted)
 		.Value_Lambda([this] { return Scene.IsValid() ? static_cast<float>(FMath::Clamp(FMath::LogX(10, FMath::Max(Scene->ObserverM, 1.0) / 100) / FarthestLog, 0.0, 1.0)) : 0.f; })
 		.OnValueChanged_Lambda([this](float V) { if (Scene.IsValid()) Scene->SetObserver(100 * FMath::Pow(10, FarthestLog * V)); }) ], 2);
 
 	Add(Heading(TEXT("What happens, in order")), 8);
-	for (int32 i = 0; i < 8; ++i)
+	for (int32 i = 0; i < 10; ++i)
 	{
 		const auto Event = [this, i]() -> const FEvent* { return Scene.IsValid() && Story().IsValidIndex(i) ? &Story()[i] : nullptr; };
 		// Dimmed until it happens.
@@ -615,6 +662,7 @@ TSharedRef<SWidget> SImpactPanel::HomePage()
 				+ SVerticalBox::Slot().AutoHeight()[ SNew(STextBlock).Font(Font(9)).ColorAndOpacity(Ink).AutoWrapText(true).Text_Lambda([Event] { return Event() ? FText::FromString(Event()->Detail) : FText(); }) ] ], 6);
 	}
 	Add(Note([this] { return Story().IsEmpty() ? FString(Scene->IsFluid() ? TEXT("Working it out…") : TEXT("Nothing you would notice")) : FString(); }), 6);
+	Add(DoseTable(), 10);
 
 	// What the simulated air and sky are doing overhead at the moment shown.
 	const auto Around = [this] { return Scene.IsValid() && Scene->IsFluid() ? Scene->GetFluid()->Air() : nullptr; };
@@ -664,5 +712,17 @@ TSharedRef<SWidget> SImpactPanel::HomePage()
 				return Which == 0 ? GroundC(A->temperatureK) : Which == 1 ? FMath::Abs(static_cast<double>(A->windMps)) : Which == 2 ? A->overpressurePa : A->groundFluxWm2 + (Above ? Above->groundFluxWm2 : 0);
 			}, [Which](double V) { return Which == 0 ? Num(V) + TEXT(" °C") : Which == 1 ? Num(V) + TEXT(" m/s") : Which == 2 ? (V < 0 ? TEXT("-") : TEXT("")) + Pressure(FMath::Abs(V)) : Heat(V); }};
 		}) ]);
+	return Box;
+}
+
+// What the colours of the sea mean.
+TSharedRef<SWidget> SImpactPanel::SeaKey()
+{
+	const TSharedRef<SHorizontalBox> Box = SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[ SNew(STextBlock).Font(Font(9)).ColorAndOpacity(Ink).Text(FText::FromString(TEXT("Sea level"))) ];
+	for (const double Height : {-100.0, -10.0, -1.0, 1.0, 10.0, 100.0})
+		Box->AddSlot().AutoWidth().Padding(0, 0, 3, 0)
+			[ SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).WidthOverride(36).HeightOverride(8)[ SNew(SImage).Image(FCoreStyle::Get().GetBrush("GenericWhiteBox")).ColorAndOpacity(SeaColour(Height)) ] ]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[ SNew(STextBlock).Font(Font(7)).ColorAndOpacity(Muted).Text(FText::FromString((Height > 0 ? TEXT("+") : TEXT("−")) + Num(FMath::Abs(Height)) + TEXT(" m"))) ] ];
 	return Box;
 }

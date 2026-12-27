@@ -159,6 +159,8 @@ public:
     const NuclearSummary &summary() const { return m; }
     NuclearEffects effectsAt(double groundDistanceM) const;
     NuclearFrame frameAt(double seconds) const;
+    // Of the ground after the explosion. The crater's size is the model's, its shape is for drawing: a bowl with a rim.
+    double groundHeight(double distanceM) const;
 
     // Ground distance out to which a value is reached. 0 when it is reached nowhere.
     double radiusOfOverpressure(double pa) const;

@@ -63,12 +63,11 @@ Known mismatches with the paper's own table:
 
 ## Not modelled
 
-- Tsunamis, because published estimates disagree widely
 - Heat and ground shaking from airbursts
 - Ablation, so bodies under about 10 m are unreliable
 - Separate craters from separate fragments
 - Rock strength, so craters under a few hundred metres are unreliable
-- Climate effects, casualties, terrain and weather
+- Climate effects, deaths and injuries, terrain and weather
 - Air resistance on debris, and heating when debris falls back into the atmosphere (the fluid simulation covers the heating)
 
 Quantities the model does not cover are blank or `null` in exports, never zero.
@@ -89,7 +88,7 @@ Every ring is the distance at which the numbers above fall below a published lim
 
 - A ring within 2% of a worse one of the same kind is left out, because the two could not be told apart.
 - Two pale rings also move across the map: where the air blast and the first shaking are now.
-- The number of people adds up the towns whose centre lies inside. It leaves out the countryside, and it counts a town wholly in or wholly out.
+- The number of people comes from a map of where everybody lives, in squares of about 1 km. See [PEOPLE.md](PEOPLE.md).
 
 ## How the visuals are calculated
 
@@ -115,5 +114,6 @@ Choices about display only:
 - Glow colours follow Planck's law, but brightness is compressed, because the true range is billions to one.
 - The fireball is drawn see-through. A real one would hide the crater.
 - Small asteroids get a marker so they can be seen from a distance.
+- The colours of waves on the sea stand for heights from the [tsunami model](SEA.md). The light on their slopes is drawn, because real ones are far too flat to see from space.
 - Clouds, streaks in the debris, ground texture, and the asteroid's shape and colour are decoration.
 - Time slows down for the impact and speeds up afterwards, until you choose a speed yourself. The speed is always shown.

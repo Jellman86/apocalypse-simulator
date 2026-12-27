@@ -23,6 +23,16 @@ inline FLinearColor RingColour(impact::ZoneKind Kind)
 	return FLinearColor::FromSRGBColor(Colours[static_cast<int32>(Kind)]);
 }
 
+// For a height of the sea in metres above its normal level. The same as in the ground's material: see SEA in
+// Art/materials.py.
+inline FLinearColor SeaColour(double Metres)
+{
+	const float S = static_cast<float>(FMath::Clamp(FMath::LogX(10, FMath::Max(FMath::Abs(Metres), 0.1) / 0.1) / 3.48, 0.0, 1.0));
+	if (Metres < 0)
+		return FMath::Lerp(FLinearColor(0.01f, 0.10f, 0.34f), FLinearColor(0.015f, 0.01f, 0.07f), S);
+	return FMath::Lerp(FMath::Lerp(FLinearColor(0.02f, 0.30f, 0.42f), FLinearColor(0.20f, 0.85f, 0.80f), FMath::Clamp(S * 2, 0.f, 1.f)), FLinearColor(1, 1, 0.94f), FMath::Clamp(S * 2 - 1, 0.f, 1.f));
+}
+
 inline FSlateFontInfo Font(int32 Size, bool bBold = false) { return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size); }
 
 inline double ThreeFigures(double V)

@@ -1,7 +1,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include <memory>
 #include "ImpactMap.generated.h"
+
+namespace impact
+{
+class People;
+}
 
 class UMaterialInstanceDynamic;
 class UTexture2D;
@@ -22,6 +28,7 @@ public:
 
 	static void Load(); // on another thread
 	static const FImpactPlaces* Get(); // null until loaded
+	static std::shared_ptr<const impact::People> People(); // everybody on Earth, not only in towns. Null until loaded
 
 	const TArray<FPlace>& All() const { return Places; }
 	FString FullName(const FPlace& Place) const

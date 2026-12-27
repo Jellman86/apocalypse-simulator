@@ -2,7 +2,10 @@
 
 #include "ImpactFluid.h"
 #include "ImpactMap.h"
+#include "ImpactOcean.h"
+#include "ImpactText.h"
 
+#include "ImpactCore/People.h"
 #include "ImpactCore/Report.h"
 
 #include "Components/DirectionalLightComponent.h"
@@ -155,7 +158,9 @@ void AImpactScene::BeginPlay()
 {
 	Super::BeginPlay();
 	FImpactPlaces::Load();
+	UImpactOcean::Load();
 	Imagery = NewObject<UImpactImagery>(this);
+	Ocean = NewObject<UImpactOcean>(this);
 
 	const auto Instance = [this](const TCHAR* Path) {
 		UMaterialInterface* Parent = LoadObject<UMaterialInterface>(nullptr, Path);
@@ -248,9 +253,11 @@ void AImpactScene::BuildRock()
 
 void AImpactScene::LoadPreset(const impact::Preset& Preset)
 {
+	SetNuclear(false);
 	LatitudeDeg = Preset.latitudeDeg;
 	LongitudeDeg = Preset.longitudeDeg;
 	HeadingDeg = 90;
+	DepthOf = FVector2D(LatitudeDeg, LongitudeDeg); // it brings its own, from the time that it happened
 	SetScenario(Preset.scenario, true);
 }
 
@@ -307,14 +314,57 @@ FVector AImpactScene::ObserverOut() const
 double AImpactScene::ObserverEyeM() const
 {
 	const double Edge = FMath::Min(6 * Scenario.diameterM, 1.2 * impact::kEarthRadiusM);
-	return 30 + (Fluid->IsRunning() ? ObserverM < Edge ? FluidSpacing() : 0.0 : FMath::Max(0.0, Simulation->groundHeight(ObserverM, Time)));
+	return 30 + (Fluid->IsRunning() ? ObserverM < Edge ? FluidSpacing() : 0.0 : FMath::Max(0.0, GroundHeight(ObserverM)));
+}
+
+double AImpactScene::GroundHeight(double DistanceM) const
+{
+	return !bNuclear ? Simulation->groundHeight(DistanceM, Time) : SinceBurst() > 0 ? Bombs.Bomb().groundHeight(DistanceM) : 0;
 }
 
 void AImpactScene::SetGroundZero(double Latitude, double Longitude)
 {
 	LatitudeDeg = Latitude;
 	LongitudeDeg = Longitude;
+	if (!bNuclear || !Bombs.War())
+		ChosenPlace = FVector2D(Latitude, Longitude);
+	if (bNuclear)
+		LayBombs(Bombs.Plan(), Latitude, Longitude);
+	SetDepth();
 	Restart();
+}
+
+// To that of the real sea at ground zero.
+void AImpactScene::SetDepth()
+{
+	const FVector2D Here(LatitudeDeg, LongitudeDeg);
+	if (bNuclear || Here == DepthOf || !UImpactOcean::Relief())
+		return;
+	DepthOf = Here;
+	impact::Scenario Next = Scenario;
+	Next.waterDepthM = UImpactOcean::DepthAt(LatitudeDeg, LongitudeDeg);
+	if (Next.waterDepthM != Scenario.waterDepthM)
+		SetScenario(Next, false);
+}
+
+void AImpactScene::FollowSea()
+{
+	// The sliders move the place many times a second.
+	const FVector2D Here(LatitudeDeg, LongitudeDeg);
+	if (Here != DepthNext)
+	{
+		DepthNext = Here;
+		DepthSince = FPlatformTime::Seconds();
+	}
+	else if (FPlatformTime::Seconds() - DepthSince > 0.3)
+		SetDepth();
+
+	// After the simulation of the rock, which knows better than a formula how strong the blast is.
+	const bool bReady = !bNuclear && Setup == ESetup::None && !bEditing && UImpactOcean::CanRaise(*Simulation) && (!Fluid->IsRunning() || (Fluid->Progress().finished && Fluid->Air()));
+	Ocean->Follow({bReady ? Simulation.Get() : nullptr, ScenarioNumber, LatitudeDeg, LongitudeDeg, bReady && Fluid->IsRunning() ? Fluid->Air() : nullptr});
+	const FVector2D You = ObserverPlace();
+	Ocean->SetHome(You.X, You.Y);
+	Ocean->Show(Time, bShowWaves);
 }
 
 FString AImpactScene::NameOf(double Latitude, double Longitude)
@@ -355,7 +405,19 @@ FVector AImpactScene::FromEarth(const FVector& EarthDirection) const { return Ea
 
 const std::vector<impact::Zone>& AImpactScene::Zones() const
 {
-	if (Fluid->IsRunning())
+	if (bNuclear)
+	{
+		if (ZonesFrame != GFrameCounter)
+		{
+			KnownZones.clear();
+			if (const FImpactAttack::FReach* Reach = Bombs.Reach())
+				for (const FImpactAttack::FEdge& Edge : Reach->Edges)
+					KnownZones.push_back(Edge.Zone);
+		}
+		ZonesFrame = GFrameCounter;
+		bZonesOld = true;
+	}
+	else if (Fluid->IsRunning())
 	{
 		if (ZonesFrame != GFrameCounter)
 			KnownZones = Fluid->Zones(); // they grow as the simulation goes on
@@ -383,13 +445,45 @@ bool AImpactScene::IsRingOn(const impact::Zone& Zone) const
 
 void AImpactScene::SwitchRing(const impact::Zone& Zone) { RingSwitches.Add(FName(UTF8_TO_TCHAR(Zone.name)), !IsRingOn(Zone)); }
 
-double AImpactScene::MapReach() const
+TOptional<double> AImpactScene::PeopleIn(int32 Zone) const
 {
-	double Reach = 3 * Scenario.diameterM;
+	const std::vector<impact::Zone>& All = Zones();
+	if (Zone < 0 || Zone >= static_cast<int32>(All.size()))
+		return {};
+	if (bNuclear)
+		return Bombs.Reach()->bPeople ? Bombs.Reach()->Edges[Zone].People : TOptional<double>();
+	const std::shared_ptr<const impact::People> People = FImpactPlaces::People();
+	if (!People)
+		return {};
+	if (PeopleAt != FVector2D(LatitudeDeg, LongitudeDeg) || PeopleKnown.Num() > 200)
+		PeopleKnown.Reset();
+	PeopleAt = FVector2D(LatitudeDeg, LongitudeDeg);
+	// In steps, because the rings of a running simulation keep growing.
+	const double Radius = ImpactText::ThreeFigures(All[Zone].radiusM);
+	double* Known = PeopleKnown.Find(Radius);
+	return Known ? *Known : PeopleKnown.Add(Radius, People->within(LatitudeDeg, LongitudeDeg, Radius));
+}
+
+double AImpactScene::OverpressureAt(double Metres) const
+{
+	if (!bNuclear)
+		return Simulation->overpressureAt(Metres);
+	const std::optional<impact::NuclearBlast> There = Bombs.Bomb().effectsAt(Metres).blast;
+	return There ? There->overpressurePa : 0;
+}
+
+FVector2D AImpactScene::MapMiddle(double& ReachM) const
+{
+	const FVector Middle = bNuclear ? FromEarth(Bombs.Middle()) : FVector::UpVector;
+	double Rings = bNuclear ? 1000 : 3 * Scenario.diameterM;
 	for (const impact::Zone& Zone : Zones())
-		if (IsRingOn(Zone))
-			Reach = FMath::Max(Reach, Zone.radiusM);
-	return !Home.Name.IsEmpty() && ObserverM < 8 * Reach ? FMath::Max(Reach, ObserverM) : Reach;
+		if (IsRingOn(Zone) && Zone.kind != impact::ZoneKind::Fallout) // which goes on far beyond the rest
+			Rings = FMath::Max(Rings, Zone.radiusM);
+	ReachM = Rings + (bNuclear ? Bombs.SpreadM() : 0);
+	const double ToHome = impact::kEarthRadiusM * FMath::Acos(FMath::Clamp(FVector::DotProduct(ObserverOut(), Middle), -1.0, 1.0));
+	if (!Home.Name.IsEmpty() && ToHome < 8 * ReachM)
+		ReachM = FMath::Max(ReachM, ToHome);
+	return bNuclear ? PlaceOf(Bombs.Middle()) : FVector2D(LatitudeDeg, LongitudeDeg);
 }
 
 double AImpactScene::FindPlace(const FVector& EyeM, const FVector& Ray, double& Latitude, double& Longitude) const
@@ -400,9 +494,9 @@ double AImpactScene::FindPlace(const FVector& EyeM, const FVector& Ray, double& 
 	const double Distance = Inside < 0 ? -1 : Along - FMath::Sqrt(Inside);
 	if (Distance < 0)
 		return -1;
-	const FVector Earth = ToEarth((Eye + Ray * Distance).GetSafeNormal());
-	Latitude = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Earth.Z, -1.0, 1.0)));
-	Longitude = FMath::RadiansToDegrees(FMath::Atan2(Earth.Y, Earth.X));
+	const FVector2D Place = PlaceOf(ToEarth((Eye + Ray * Distance).GetSafeNormal()));
+	Latitude = Place.X;
+	Longitude = Place.Y;
 	return Distance;
 }
 
@@ -413,6 +507,7 @@ void AImpactScene::SetScenario(const impact::Scenario& NewScenario, bool bRestar
 	const bool bAtEnd = Simulation && Time >= EndTime() - 0.01;
 	Scenario = NewScenario;
 	Simulation = MakeUnique<impact::Simulation>(Scenario);
+	++ScenarioNumber;
 	bZonesOld = true;
 	const impact::Summary& S = Simulation->summary();
 
@@ -436,11 +531,11 @@ void AImpactScene::SetScenario(const impact::Scenario& NewScenario, bool bRestar
 
 void AImpactScene::LayRings()
 {
-	const impact::Summary& S = Simulation->summary();
+	const double CraterM = bNuclear ? 3 * Bombs.Bomb().summary().craterRadiusM.best : 1.1 * Simulation->summary().craterDiameterM.best;
 	// Fine, even rings across the crater, then logarithmic spacing, then even rings round to the antipode.
 	// The fluid simulation draws its own patch of ground, so there the rings start just inside its edge.
 	const double Hole = Fluid->IsRunning() ? FMath::Min(6 * Scenario.diameterM, 1.2 * impact::kEarthRadiusM) - 4.6 * FluidSpacing() : 0;
-	const double Inner = Hole > 0 ? Hole + 6 * FluidSpacing() : FMath::Max(S.craterDiameterM.best * 1.1, 100.0);
+	const double Inner = Hole > 0 ? Hole + 6 * FluidSpacing() : FMath::Max(CraterM, 100.0);
 	const double Outer = FMath::Max(Inner * 1.3, impact::kEarthRadiusM * 0.12);
 	RingM.resize(InnerRings + OuterRings + GlobeRings);
 	for (int32 i = 0; i < GlobeRings; ++i)
@@ -464,7 +559,7 @@ bool AImpactScene::IsFluid() const { return Fluid->IsRunning(); }
 void AImpactScene::RestartFluid()
 {
 	const bool bWas = Fluid->IsRunning();
-	if (Setup == ESetup::None && bFluid && impact::FluidRun::suits(Scenario))
+	if (!bNuclear && Setup == ESetup::None && bFluid && impact::FluidRun::suits(Scenario))
 	{
 		Fluid->Start(Scenario, Detail);
 		Contact = impact::approach(Scenario, impact::contactHeight(Scenario, FluidSpacing()));
@@ -501,6 +596,8 @@ double AImpactScene::SuggestedRate() const
 // takes to move its own width if that is longer.
 double AImpactScene::BestRate() const
 {
+	if (bNuclear)
+		return NuclearRate();
 	const double Touch = Fluid->IsRunning() ? -Contact.seconds : Simulation->summary().outcome == impact::Outcome::Airburst ? 0 : SurfaceContactTime();
 	const double Steady = FMath::Max(1.0, Scenario.diameterM / Scenario.speedMps), Left = Touch - Time;
 	if (Left > 0)
@@ -510,7 +607,7 @@ double AImpactScene::BestRate() const
 	return FMath::RoundToDouble(FMath::Clamp(Steady - Left / 2, 1.0, FMath::Max3(Steady, SuggestedRate(), -Left / 15)));
 }
 
-double AImpactScene::StartTime() const { return Orbit.front().seconds; }
+double AImpactScene::StartTime() const { return bNuclear ? -3 : Orbit.front().seconds; }
 
 // From as far away as Earth is wide.
 void AImpactScene::LayPath()
@@ -570,6 +667,7 @@ void AImpactScene::SetSetup(ESetup Stage)
 void AImpactScene::Begin()
 {
 	Setup = ESetup::None;
+	SetDepth();
 	Restart();
 	RestartFluid();
 }
@@ -582,6 +680,8 @@ double AImpactScene::SurfaceContactTime() const
 
 double AImpactScene::EndTime() const
 {
+	if (bNuclear)
+		return NuclearEnd();
 	if (Fluid->IsRunning())
 		return 24 * 3600; // as far as the air is worked out
 	const impact::Summary& S = Simulation->summary();
@@ -589,6 +689,8 @@ double AImpactScene::EndTime() const
 	for (const impact::Zone& Zone : Zones())
 		if (Zone.main)
 			Seen = FMath::Max(Seen, Zone.seconds * 1.1);
+	if (UImpactOcean::CanRaise(*Simulation))
+		return 24 * 3600; // waves cross the oceans in a day
 	return FMath::Clamp(Seen, 60.0, 4 * 3600.0);
 }
 
@@ -606,6 +708,9 @@ void AImpactScene::Restart()
 
 double AImpactScene::SuggestedDistance() const
 {
+	FVector Target;
+	if (bNuclear)
+		return NuclearDistance(Target);
 	const impact::Summary& S = Simulation->summary();
 	const impact::Frame Frame = Simulation->frameAt(Time);
 	if (Setup == ESetup::Asteroid)
@@ -622,6 +727,12 @@ double AImpactScene::SuggestedDistance() const
 
 FVector AImpactScene::SuggestedTarget() const
 {
+	FVector Target;
+	if (bNuclear)
+	{
+		NuclearDistance(Target);
+		return Target;
+	}
 	const impact::Summary& S = Simulation->summary();
 	if (Setup == ESetup::Asteroid)
 		return Hovering();
@@ -639,6 +750,8 @@ double AImpactScene::FireballDrawnM(const impact::Frame& Frame) const
 void AImpactScene::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (bNuclear)
+		TickNuclear();
 	FollowHome();
 	bWaiting = false;
 	if (bPlaying && Setup == ESetup::None)
@@ -679,7 +792,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	Sun->SetDynamicShadowDistanceMovableLight(FMath::Min(ViewM * 3, 2e6) * Cm);
 
 	const double Settled = Simulation->summary().settledSeconds;
-	const double Shown = Fluid->IsRunning() ? 0.0 : FMath::Clamp(Time, 0.0, Settled);
+	const double Shown = bNuclear ? (SinceBurst() > 0 ? 1.0 : 0.0) : Fluid->IsRunning() ? 0.0 : FMath::Clamp(Time, 0.0, Settled);
 	if (bGroundDirty || Shown != GroundTime)
 	{
 		GroundTime = Shown;
@@ -689,9 +802,13 @@ void AImpactScene::Tick(float DeltaSeconds)
 	UpdateHomeGround();
 	UpdateTrail(Frame, Eye, ViewM);
 	UpdateCurtain();
-	UpdateSpheres(Frame, Eye, ViewM);
+	const impact::NuclearFrame Explosion = bNuclear ? Bombs.Bomb().frameAt(SinceBurst()) : impact::NuclearFrame();
+	bNuclear ? UpdateExplosion(Explosion) : UpdateSpheres(Frame, Eye, ViewM);
 	Imagery->Show(ToEarth(bLookFromHome ? ObserverOut() : FVector::UpVector), bSatellite && !bPicking);
+	FollowSea();
 	UpdateMaterials(Frame);
+	if (bNuclear)
+		PaintNuclear(Explosion);
 	// Slightly behind first contact there is nothing to simulate, only undisturbed ground.
 	Fluid->Show(FluidSeconds(), Eye / Cm, bShowDebris, bShowSky && !bCutaway, bCutaway);
 }
@@ -707,9 +824,15 @@ void AImpactScene::UpdateGround()
 		Before.push_back(FMath::Max(0.0, R - Step));
 		After.push_back(R + Step);
 	}
-	std::vector<double> Heights = Simulation->groundProfile(RingM, GroundTime);
-	std::vector<double> Low = Simulation->groundProfile(Before, GroundTime);
-	std::vector<double> High = Simulation->groundProfile(After, GroundTime);
+	const auto Profile = [this](const std::vector<double>& Distances) {
+		if (!bNuclear)
+			return Simulation->groundProfile(Distances, GroundTime);
+		std::vector<double> Out;
+		for (const double R : Distances)
+			Out.push_back(GroundTime > 0 ? Bombs.Bomb().groundHeight(R) : 0);
+		return Out;
+	};
+	std::vector<double> Heights = Profile(RingM), Low = Profile(Before), High = Profile(After);
 	if (Fluid->IsRunning())
 	{
 		// Level, and tucked just under the edge of the simulated patch where the two overlap.
@@ -769,6 +892,9 @@ void AImpactScene::UpdateHomeGround()
 
 void AImpactScene::UpdateTrail(const impact::Frame& Frame, const FVector& Eye, double ViewM)
 {
+	Trail->SetVisibility(!bNuclear);
+	if (bNuclear)
+		return;
 	const std::vector<impact::EntryPoint>& Entry = Simulation->entry();
 	const double Now = FMath::Min(Time, 0.0);
 	TArray<FVector> Points;
@@ -794,7 +920,7 @@ void AImpactScene::UpdateTrail(const impact::Frame& Frame, const FVector& Eye, d
 
 void AImpactScene::UpdateCurtain()
 {
-	const std::vector<impact::Debris> Sheet = bShowDebris && !bFromAbove && !Fluid->IsRunning() ? Simulation->debrisAt(Time) : std::vector<impact::Debris>();
+	const std::vector<impact::Debris> Sheet = bShowDebris && !bNuclear && !bFromAbove && !Fluid->IsRunning() ? Simulation->debrisAt(Time) : std::vector<impact::Debris>();
 	Curtain->SetVisibility(Sheet.size() >= 2);
 	if (Sheet.size() < 2)
 		return;
@@ -887,7 +1013,7 @@ static double BlastFront(const impact::Air* Air, double Seconds)
 	return Front;
 }
 
-double AImpactScene::BlastNowM() const { return Fluid->IsRunning() ? BlastFront(Fluid->Air().get(), FluidSeconds()) : Simulation->frameAt(Time).blastRadiusM; }
+double AImpactScene::BlastNowM() const { return bNuclear ? Bombs.Bomb().frameAt(SinceBurst()).blastRadiusM.value_or(0) : Fluid->IsRunning() ? BlastFront(Fluid->Air().get(), FluidSeconds()) : Simulation->frameAt(Time).blastRadiusM; }
 double AImpactScene::ShakingNowM() const { return Simulation->frameAt(Time).seismicRadiusM; }
 
 void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
@@ -931,6 +1057,7 @@ void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
 		Material->SetVectorParameterValue(TEXT("North"), FLinearColor(ToEarth(FVector(0, -1, 0))));
 		Material->SetVectorParameterValue(TEXT("Up"), FLinearColor(ToEarth(FVector(0, 0, 1))));
 		Imagery->Apply(Material, [this](const FVector& Direction) { return FromEarth(Direction); });
+		Ocean->Apply(Material);
 	}
 }
 
@@ -941,6 +1068,15 @@ FString AImpactScene::Export() const
 	const auto Save = [&Folder](const TCHAR* Name, const std::string& Text) {
 		return FFileHelper::SaveStringToFile(FString(UTF8_TO_TCHAR(Text.c_str())), *(Folder / Name), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 	};
+	if (bNuclear)
+	{
+		const std::shared_ptr<const impact::People> People = FImpactPlaces::People();
+		const FVector2D Here = ObserverPlace();
+		return Save(TEXT("summary.json"), impact::toJson(Bombs.Strike(), Bombs.Strike().reach(People.get()), Here.X, Here.Y)) && Save(TEXT("explosions.csv"), impact::burstsCsv(Bombs.Strike())) &&
+					   Save(TEXT("effects_by_distance.csv"), impact::effectsCsv(Bombs.Bomb(), impact::logDistances(100, 1e6, 201)))
+				   ? Folder
+				   : FString();
+	}
 	const impact::Site Place{LatitudeDeg, LongitudeDeg, HeadingDeg};
 	const bool bSaved = Save(TEXT("summary.json"), impact::toJson(*Simulation, {ObserverM}, &Place)) &&
 						Save(TEXT("effects_by_distance.csv"), impact::effectsCsv(*Simulation, Distances)) &&
@@ -955,6 +1091,13 @@ FString AImpactScene::Export() const
 			Save(TEXT("whole_world.csv"), impact::worldCsv(*Air));
 			Save(TEXT("your_location.csv"), impact::placeCsv(*Air, ObserverM, ObserverBearing()));
 		}
+	}
+	if (bSaved && !Ocean->Places().IsEmpty())
+	{
+		std::vector<impact::SeaPlace> Places;
+		for (const UImpactOcean::FPlace& P : Ocean->Places())
+			Places.push_back({P.Name.IsEmpty() ? "your location" : TCHAR_TO_UTF8(*P.Name), P.LatitudeDeg, P.LongitudeDeg, P.Sea});
+		Save(TEXT("tsunamis.csv"), impact::seaCsv(Places));
 	}
 	return bSaved ? Folder : FString();
 }

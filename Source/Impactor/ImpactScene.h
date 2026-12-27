@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "ImpactAttack.h"
 #include "ImpactCore/Fluid.h"
 #include "ImpactCore/Zones.h"
 #include "ImpactScene.generated.h"
@@ -9,13 +10,14 @@
 class UDirectionalLightComponent;
 class UImpactFluid;
 class UImpactImagery;
+class UImpactOcean;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
 class USkyLightComponent;
 
-// Holds the current scenario and draws it. Everything it shows is read from impact::Simulation, at true
-// scale: one Unreal unit is one centimetre, with ground zero at the origin and the asteroid arriving
-// from -X.
+// Holds what is being simulated, an asteroid or a nuclear attack, and draws it. Everything it shows is read from the
+// physics core, at true scale: one Unreal unit is one centimetre, with ground zero at the origin and the asteroid
+// arriving from -X.
 UCLASS()
 class AImpactScene : public AActor
 {
@@ -34,12 +36,23 @@ public:
 
 	// OnScenarioChanged fires at every change to the scenario, so many times while a slider is dragged.
 	// OnEditFinished fires once the change is complete: when the slider is let go, or at once for anything
-	// else. Moving ground zero or the heading fires neither, because the physics does not depend on them.
+	// else. Turning the heading fires neither, and nor does moving ground zero from land to land.
 	FSimpleMulticastDelegate OnScenarioChanged;
 	FSimpleMulticastDelegate OnEditFinished;
 	void BeginEdit() { bEditing = true; }
 	void EndEdit();
 	bool IsEditing() const { return bEditing; }
+
+	// Nuclear weapons instead of the asteroid. Both are kept, so that one can go back to either. In ImpactNuclear.cpp.
+	bool IsNuclear() const { return bNuclear; }
+	void SetNuclear(bool bOn);
+	const FImpactAttack& Attack() const { return Bombs; }
+	void SetPlan(const FImpactAttack::FPlan& Plan, bool bRestart); // ignored when it cannot be used
+	void LoadExplosion(const impact::NuclearPreset& Preset);	   // with its place, if it has one
+	double SinceBurst() const { return Time - Bombs.Burst().seconds; } // the main one
+	// Where the observer is, whether a place was chosen or only a distance.
+	FVector2D ObserverPlace() const; // latitude and longitude
+	static FVector2D PlaceOf(const FVector& EarthDirection);
 
 	// Large impacts are worked out by the fluid simulation in the background and drawn from it. It restarts when
 	// the scenario changes, but not while a slider is still being dragged.
@@ -72,6 +85,7 @@ public:
 		None,
 		Asteroid,
 		Path,
+		Weapon, // seen on the map
 	};
 	void SetSetup(ESetup Stage);
 	ESetup GetSetup() const { return Setup; }
@@ -96,13 +110,14 @@ public:
 	FVector ObserverOut() const; // from Earth's centre, in the scene's axes
 	double ObserverEyeM() const; // height of their eyes above the undisturbed ground
 
-	// Where on Earth it happens, and the compass direction the asteroid travels. Only the map uses these: the
-	// scene always has it arriving from -X, and the physics does not depend on them.
+	// Where on Earth it happens, and the compass direction the asteroid travels. The scene always has it arriving from
+	// -X. Moving the place sets the depth of the water to that of the sea there.
 	double LatitudeDeg = 0.0;
 	double LongitudeDeg = 0.0;
 	double HeadingDeg = 90.0;
 
 	void SetGroundZero(double Latitude, double Longitude); // and starts again
+	FVector2D ChosenPlace = FVector2D(37.1, -116.05); // the last one, or the Nevada Test Site until then
 
 	// The nearest town, or the coordinates where there is none.
 	static FString NameOf(double Latitude, double Longitude);
@@ -118,12 +133,17 @@ public:
 	// How far each kind of harm reaches: from the simulation where it runs, otherwise from the formulas. Empty until the
 	// simulation has got far enough to say.
 	const std::vector<impact::Zone>& Zones() const;
+	TOptional<double> PeopleIn(int32 Zone) const; // of those. Unset until they have been counted
+	double OverpressureAt(double Metres) const;	  // from the formulas, at its peak
+	bool HasShaking() const { return !bNuclear && Simulation->summary().hasSeismic; }
 	// How far the air blast and the first shaking have got by now, or 0.
 	double BlastNowM() const;
 	double ShakingNowM() const;
 	bool IsRingOn(const impact::Zone& Zone) const;
 	void SwitchRing(const impact::Zone& Zone);
-	double MapReach() const; // from ground zero to the edge of a map with every ring on it, and the observer if not much further
+	// What a map has to show: the latitude and longitude of its middle, and how far it is from there to the edge. That
+	// takes in every ring that is on, all explosions, and the observer if not much further.
+	FVector2D MapMiddle(double& ReachM) const;
 	bool bShowRings = true;
 
 	// Set while a place is being picked. Lights the side of Earth facing the viewer and hides the clouds.
@@ -139,6 +159,8 @@ public:
 	bool bShowPlaces = true; // borders and town names
 	bool bSatellite = true;  // fetch detailed pictures of the ground
 	const UImpactImagery* GetImagery() const { return Imagery; }
+	bool bShowWaves = true;
+	const UImpactOcean* GetOcean() const { return Ocean; }
 
 	// Where the ground should be sharp: ground zero, or the observer's place while looking from there.
 	bool bLookFromHome = false;
@@ -150,6 +172,18 @@ public:
 	FString Export() const;
 
 private:
+	bool bNuclear = false;
+	FImpactAttack Bombs;
+	FVector2D BombsAt = FVector2D::ZeroVector; // where they were laid out
+	void LayBombs(const FImpactAttack::FPlan& Plan, double Latitude, double Longitude);
+	double NuclearEnd() const;
+	double NuclearRate() const;
+	double NuclearDistance(FVector& Target) const;
+	void TickNuclear();
+	void UpdateExplosion(const impact::NuclearFrame& Frame);
+	void PaintNuclear(const impact::NuclearFrame& Frame);
+	double GroundHeight(double DistanceM) const; // now, by whichever formulas apply
+
 	double FireballDrawnM(const impact::Frame& Frame) const; // 0 when hidden or outside the model
 	double SuggestedRate() const;
 	double BestRate() const; // for the moment shown
@@ -169,6 +203,11 @@ private:
 
 	impact::Scenario Scenario;
 	TUniquePtr<impact::Simulation> Simulation;
+	uint32 ScenarioNumber = 0; // of changes to it
+	void SetDepth();
+	FVector2D DepthOf = FVector2D(1e9), DepthNext = FVector2D(1e9); // the place whose depth of water is set, and the next
+	double DepthSince = 0;
+	void FollowSea();
 	double Time = 0.0;
 	double GroundTime = -1.0;
 	bool bGroundDirty = true;
@@ -179,6 +218,8 @@ private:
 	mutable std::vector<impact::Zone> KnownZones;
 	mutable bool bZonesOld = true;
 	mutable uint64 ZonesFrame = 0;
+	mutable TMap<double, double> PeopleKnown; // within each distance of PeopleAt
+	mutable FVector2D PeopleAt = FVector2D(1e9);
 	TMap<FName, bool> RingSwitches; // those changed by hand
 	bool IsBare() const { return bPicking || bFromAbove; }
 	FHome Home;
@@ -198,6 +239,7 @@ private:
 
 	UPROPERTY() TObjectPtr<UImpactFluid> Fluid;
 	UPROPERTY() TObjectPtr<UImpactImagery> Imagery;
+	UPROPERTY() TObjectPtr<UImpactOcean> Ocean;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Ground;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> HomeGround;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Trail;

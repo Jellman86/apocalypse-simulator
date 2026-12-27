@@ -955,7 +955,7 @@ void Simulation::addNotes()
             add("Borderline case: enough debris may reach the ground at speed to dig craters as well.");
     }
     if (m_scenario.waterDepthM > 0)
-        add("Tsunamis are not modelled: published estimates of impact-generated waves disagree widely.");
+        add("Tsunamis are worked out separately, by a model of the oceans. Published estimates of how high they get disagree widely.");
     if (m.craterField)
         add("The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.");
     if (m.outcome == Outcome::Crater && m.transientDiameterM.best < 200)

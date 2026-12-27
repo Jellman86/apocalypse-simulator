@@ -2,6 +2,7 @@
 
 #include "ImpactFluid.h"
 #include "ImpactMap.h"
+#include "ImpactOcean.h"
 #include "ImpactMode.h"
 #include "ImpactPanel.h"
 #include "ImpactScene.h"
@@ -406,7 +407,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("playback"), &FImpactControls::PlanPresetsAndPlayback}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("picking"), &FImpactControls::PlanPicking}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces}, {TEXT("map"), &FImpactControls::PlanMap},
-		{TEXT("export"), &FImpactControls::PlanExport}, {TEXT("fluid"), &FImpactControls::PlanFluid},
+		{TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("war"), &FImpactControls::PlanWar}, {TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("export"), &FImpactControls::PlanExport}, {TEXT("fluid"), &FImpactControls::PlanFluid},
 	};
 	FString Only;
 	FParse::Value(FCommandLine::Get(), TEXT("-ControlsOnly="), Only);
@@ -433,10 +434,10 @@ void FImpactControls::PlanStart()
 	const auto At = [this](ESetup Stage) { return True(TEXT("Right view"), Scene().GetSetup() == Stage) + Same(TEXT("Nothing moves"), Scene().GetTime(), Scene().StartTime(), 1e-3) + True(TEXT("Nothing is simulated"), !Scene().IsFluid()); };
 	Do([this] { Scene().SetFluid(true, 5); });
 	Click(TEXT("New simulation"));
-	Check(TEXT("New simulation asks what it is"), [this, At] { return At(ESetup::Asteroid) + True(TEXT("First step"), Text(TEXT("What hits the Earth?")).IsValid()) + True(TEXT("The results are out of the way"), !Text(TEXT("Your location")).IsValid()); });
+	Check(TEXT("New simulation asks what it is"), [this, At] { return At(ESetup::Asteroid) + True(TEXT("First step"), Text(TEXT("What happens?")).IsValid()) + True(TEXT("The results are out of the way"), !Text(TEXT("Your location")).IsValid()); });
 	Wait(1);
 	Shot(TEXT("start_1_what"));
-	Click(TEXT("An asteroid or comet"));
+	Click(TEXT("An asteroid or comet hits"));
 	Click(TEXT("Ice"));
 	Check(TEXT("Ice sets a comet's density and speed"), [this] { return Same(TEXT("Density"), Now().densityKgM3, 1000) + Same(TEXT("Speed"), Now().speedMps, 51000); });
 	Shot(TEXT("start_2_ice"));
@@ -1017,6 +1018,214 @@ void FImpactControls::PlanMap()
 	Until(20, [this] { return !Scene().GetImagery()->IsLoading(); });
 	Shot(TEXT("map_tunguska"));
 	Click(TEXT("Close-up"));
+}
+
+// One nuclear explosion, then several, from the questions to the results.
+void FImpactControls::PlanNuclear()
+{
+	using ESetup = AImpactScene::ESetup;
+	const auto Attack = [this]() -> const FImpactAttack& { return Scene().Attack(); };
+	const auto Weapon = [this]() -> const impact::NuclearScenario& { return Scene().Attack().Plan().Weapon; };
+	const auto Counted = [this] { return Scene().Attack().IsReachCurrent(); };
+	Click(TEXT("New simulation"));
+	Click(TEXT("Nuclear weapons explode"));
+	Check(TEXT("A weapon starts at the last place chosen, on the map"), [this] {
+		return True(TEXT("Nuclear"), Scene().IsNuclear()) + True(TEXT("Asking"), Scene().GetSetup() == ESetup::Weapon) + True(TEXT("Map"), Rig().IsMap()) + Same(TEXT("Latitude"), Scene().LatitudeDeg, Scene().ChosenPlace.X) + True(TEXT("No asteroid fluid"), !Scene().IsFluid());
+	});
+	Enter(TEXT("Impact place"), TEXT("lyon"));
+	Enter(TEXT("Your place"), TEXT("vienne"));
+	Check(TEXT("Over one town, seen from another"), [this] { return Same(TEXT("Latitude"), Scene().LatitudeDeg, 45.75, 0.1) + Same(TEXT("Burst"), Scene().Attack().Burst().latitudeDeg, Scene().LatitudeDeg) + True(TEXT("Observer near"), Scene().ObserverM < 60000); });
+	Until(20, Counted);
+	Do([this] { Rig().Snap(); });
+	Wait(1);
+	Shot(TEXT("nuclear_1_where"));
+	Click(TEXT("Next"));
+	Click(TEXT("US: Trident, 90 kt"));
+	Check(TEXT("A weapon to choose from"), [this, Weapon, Attack] { return Same(TEXT("Yield"), Weapon().yieldKt, 90) + True(TEXT("In the air"), Weapon().burstHeightM > 500 && !Attack().HasFallout()); });
+	Enter(TEXT("Yield"), TEXT("0.3 Mt"));
+	Check(TEXT("Or any yield"), [Weapon] { return Same(TEXT("Yield"), Weapon().yieldKt, 300) + Same(TEXT("Best height"), Weapon().burstHeightM, std::round(impact::furthestReachBurstHeight(300)), 5); });
+	Enter(TEXT("Yield"), TEXT("5000 Mt"));
+	Check(TEXT("Beyond the model is refused"), [this, Weapon] { return Same(TEXT("Yield"), Weapon().yieldKt, 300) + True(TEXT("Explains why"), !ErrorShown(TEXT("Yield")).IsEmpty()); });
+	Until(20, Counted);
+	Wait(1);
+	Shot(TEXT("nuclear_2_weapon"));
+	Click(TEXT("Next"));
+	Click(TEXT("On the ground"));
+	Check(TEXT("On the ground there is fallout"), [Weapon, Attack] { return Same(TEXT("Height"), Weapon().burstHeightM, 0) + True(TEXT("Fallout"), Attack().HasFallout()); });
+	Enter(TEXT("Wind direction"), TEXT("170"));
+	Check(TEXT("The wind can be turned"), [Weapon] { return Same(TEXT("Direction"), Weapon().windToDeg, 170); });
+	Until(20, Counted);
+	Do([this] { Rig().Snap(); });
+	Wait(1);
+	Shot(TEXT("nuclear_3_ground"));
+	Click(TEXT("Next"));
+	Click(TEXT("10"));
+	Check(TEXT("Ten of them"), [Attack] { return Same(TEXT("Bursts"), static_cast<double>(Attack().Strike().bursts().size()), 10) + True(TEXT("Apart"), Attack().SpacingM() > 1000); });
+	Until(20, Counted);
+	Do([this] { Rig().Snap(); });
+	Wait(1);
+	Shot(TEXT("nuclear_4_ten"));
+	Click(TEXT("Just one"));
+	Click(TEXT("Next"));
+	Until(20, Counted);
+	Do([this] { Rig().Snap(); });
+	Wait(1);
+	Shot(TEXT("nuclear_5_ready"));
+	Click(TEXT("Simulate"));
+	Check(TEXT("Simulate sets it off"), [this] { return True(TEXT("Running"), Scene().GetSetup() == ESetup::None && Scene().bPlaying) + True(TEXT("About to explode"), Scene().GetTime() < 0) + True(TEXT("Results"), Text(TEXT("How far it reaches")).IsValid()) + True(TEXT("No asteroid settings"), !Text(TEXT("Diameter")).IsValid()); });
+	Until(10, [this] { return Scene().GetTime() > 1; });
+	Check(TEXT("It explodes by itself"), [this] { return True(TEXT("After"), Scene().GetTime() > 0); });
+	const auto At = [this](double Seconds, const TCHAR* Name) {
+		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); Rig().Snap(); });
+		Wait(0.5);
+		Shot(Name);
+	};
+	At(0.02, TEXT("nuclear_6_flash"));
+	At(1, TEXT("nuclear_6_one_second"));
+	At(10, TEXT("nuclear_6_ten_seconds"));
+	At(60, TEXT("nuclear_6_minute"));
+	At(600, TEXT("nuclear_6_ten_minutes"));
+	Click(TEXT("Map"));
+	At(8 * 3600, TEXT("nuclear_7_map"));
+	Click(TEXT("Your location"));
+	Shot(TEXT("nuclear_8_you"));
+	Click(TEXT("Look from here"));
+	At(1, TEXT("nuclear_9_from_here"));
+	Click(TEXT("Attack"));
+	Do([this] { OldExports = ExportFolders(); });
+	Click(TEXT("Export data"));
+	Check(TEXT("Its numbers can be exported"), [this] {
+		TArray<FString> New = ExportFolders().FilterByPredicate([this](const FString& Folder) { return !OldExports.Contains(Folder); });
+		if (New.Num() != 1)
+			return FString::Printf(TEXT("%d new folders"), New.Num());
+		const FString Folder = ExportRoot() / New[0];
+		FString Problem, Summary;
+		TArray<FString> Files;
+		IFileManager::Get().FindFiles(Files, *(Folder / TEXT("*")), true, false);
+		for (const FString& Name : Files)
+		{
+			Problem += True(*Name, IFileManager::Get().FileSize(*(Folder / Name)) > 60);
+			if (Name == TEXT("summary.json"))
+				FFileHelper::LoadFileToString(Summary, *(Folder / Name));
+			IFileManager::Get().Delete(*(Folder / Name));
+		}
+		Problem += True(TEXT("Three files"), Files.Num() == 3) + True(TEXT("The summary is this explosion"), Summary.Contains(TEXT("killed")) && Summary.Contains(TEXT("\"yield_mt\": 0.3")));
+		IFileManager::Get().DeleteDirectory(*Folder, false, false); // only when empty
+		return Problem;
+	});
+	Click(TEXT("New simulation"));
+	Check(TEXT("The questions start with the asteroid again"), [this] { return True(TEXT("Asteroid"), !Scene().IsNuclear() && Scene().GetSetup() == ESetup::Asteroid); });
+	Click(TEXT("Hiroshima 1945"));
+	Check(TEXT("One that happened, at its place"), [this, Weapon] { return Same(TEXT("Yield"), Weapon().yieldKt, 16) + Same(TEXT("Latitude"), Scene().LatitudeDeg, 34.3946) + Same(TEXT("Height"), Weapon().burstHeightM, 600); });
+	Until(20, Counted);
+	Do([this] { Rig().Snap(); });
+	Wait(1);
+	Until(20, [this] { return !Scene().GetImagery()->IsLoading(); });
+	Shot(TEXT("nuclear_10_hiroshima"));
+	Click(TEXT("Simulate"));
+}
+
+// A published war plan, whose places are fixed.
+void FImpactControls::PlanWar()
+{
+	const auto War = [this] { return Scene().Attack().War(); };
+	Click(TEXT("New simulation"));
+	Click(TEXT("A nuclear war plan is carried out"));
+	Click(TEXT("Britain, exercise Square Leg, 1980"));
+	Check(TEXT("A plan to choose from"), [this, War] { return True(TEXT("Chosen"), War() && War()->id == "squareleg") + True(TEXT("Map"), Rig().IsMap()); });
+	Until(60, [this] { return Scene().Attack().IsReachCurrent(); });
+	Do([this] { Rig().Snap(); });
+	Wait(1);
+	Shot(TEXT("war_1_which"));
+	Click(TEXT("Next"));
+	Enter(TEXT("Your place"), TEXT("york"));
+	Check(TEXT("Looks at the explosion nearest to you"), [this] {
+		const FVector2D You = Scene().ObserverPlace();
+		double Nearest = 1e12;
+		for (const impact::Burst& B : Scene().Attack().Strike().bursts())
+			Nearest = FMath::Min(Nearest, impact::bearingTo(B.latitudeDeg, B.longitudeDeg, You.X, You.Y).distanceM);
+		return Same(TEXT("Distance"), Scene().ObserverM, Nearest, 1) + True(TEXT("Plan still there"), Scene().Attack().War() != nullptr);
+	});
+	Shot(TEXT("war_2_where"));
+	Click(TEXT("Next"));
+	Shot(TEXT("war_3_ready"));
+	Click(TEXT("Simulate"));
+	Click(TEXT("Map"));
+	Wait(6);
+	Shot(TEXT("war_4_running"));
+	Do([this] { Scene().bPlaying = false; Scene().SetTime(Scene().Attack().Strike().lastSeconds() + 6 * 3600); Rig().Snap(); });
+	Wait(1);
+	Shot(TEXT("war_5_fallout"));
+	Click(TEXT("Your location"));
+	Shot(TEXT("war_6_you"));
+	Do([this] {
+		FImpactAttack::FPlan Plan = Scene().Attack().Plan();
+		for (Plan.War = 0; FImpactAttack::Wars()[Plan.War].id != "sac1956";)
+			++Plan.War;
+		Saved = FPlatformTime::Seconds();
+		Scene().SetPlan(Plan, true);
+		Saved = FPlatformTime::Seconds() - Saved;
+	});
+	Check(TEXT("The largest plan does not hold up the picture"), [this] { return True(*FString::Printf(TEXT("%.2f s"), Saved), Saved < 0.5); });
+	Until(240, [this] { return Scene().Attack().IsReachCurrent(); });
+	Check(TEXT("And is worked out in the end"), [this] { return True(TEXT("Done"), Scene().Attack().IsReachCurrent()); });
+	Click(TEXT("Attack"));
+	Do([this] { Scene().bPlaying = false; Scene().SetTime(Scene().EndTime()); Rig().Snap(); });
+	Wait(1);
+	Shot(TEXT("war_7_largest"));
+	Do([this] { Scene().LoadPreset(impact::presets()[0]); }); // for the sections after this one
+}
+
+// Impacts into water, and the waves they raise around the world.
+void FImpactControls::PlanSea()
+{
+	const auto Ocean = [this] { return Scene().GetOcean(); };
+	const auto Done = [Ocean] { return Ocean()->IsRunning() && Ocean()->Progress().finished && Ocean()->Home(); };
+	const auto At = [this, Ocean](double Seconds, const TCHAR* Name) {
+		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); Rig().Snap(); });
+		Until(10, [Ocean] { return Ocean()->IsPictureCurrent(); });
+		Wait(0.5);
+		Shot(Name);
+	};
+	Do([this] { Scene().LoadPreset(impact::presets()[4]); Scene().SetGroundZero(45.75, 4.85); });
+	Enter(TEXT("Diameter"), TEXT("1 km"));
+	Click(TEXT("Your location"));
+	Enter(TEXT("Your place"), TEXT("lisbon"));
+	Check(TEXT("No water inland"), [this] { return Same(TEXT("Depth"), Now().waterDepthM, 0); });
+	Do([this] { Scene().SetGroundZero(38, -30.5); });
+	Check(TEXT("The sea has its real depth"), [this] { return True(*FString::Printf(TEXT("%.0f m in the mid-Atlantic"), Now().waterDepthM), Now().waterDepthM > 800 && Now().waterDepthM < 4500); });
+	Check(TEXT("The timeline covers a day"), [this] { return Same(TEXT("Hours"), Scene().EndTime() / 3600, 24); });
+	Until(90, Done);
+	Check(TEXT("Waves are worked out"), [this, Ocean, Done] {
+		if (!Done())
+			return FString(TEXT("not finished"));
+		const impact::SeaAt& Here = *Ocean()->Home();
+		return True(*FString::Printf(TEXT("Lisbon after %.0f min"), Here.arrivalSeconds / 60), Here.arrivalSeconds > 3600 && Here.arrivalSeconds < 5 * 3600) + True(*FString::Printf(TEXT("%.1f m"), Here.peakM.best), Here.peakM.best > 0.3 && Here.peakM.best < 100) +
+			True(TEXT("In the list"), Text(TEXT("Tsunami arrives")).IsValid());
+	});
+	Click(TEXT("Planet"));
+	At(3600, TEXT("sea_1_hour"));
+	At(3 * 3600, TEXT("sea_1_three_hours"));
+	Click(TEXT("Whole world"));
+	Check(TEXT("Ports are listed"), [this] { return True(TEXT("New York"), Text(TEXT("New York")).IsValid()); });
+	At(7 * 3600, TEXT("sea_1_seven_hours"));
+	Click(TEXT("Waves"));
+	Check(TEXT("Waves can be hidden"), [this, Ocean] { return True(TEXT("Hidden"), !Ocean()->IsShown()); });
+	Click(TEXT("Waves"));
+
+	Do([this] { Scene().SetFluid(false, 5); });
+	Do([this] { Scene().SetGroundZero(10, -150); });
+	Enter(TEXT("Diameter"), TEXT("18 km"));
+	Click(TEXT("Your location"));
+	Enter(TEXT("Your place"), TEXT("los angeles"));
+	Until(120, Done);
+	At(1200, TEXT("sea_2_twenty_minutes"));
+	At(3 * 3600, TEXT("sea_2_three_hours"));
+	At(10 * 3600, TEXT("sea_2_ten_hours"));
+	Click(TEXT("Whole world"));
+	Click(TEXT("Map"));
+	At(4 * 3600, TEXT("sea_2_map"));
+	Do([this] { Scene().LoadPreset(impact::presets()[0]); }); // for the sections after this one
 }
 
 void FImpactControls::PlanExport()

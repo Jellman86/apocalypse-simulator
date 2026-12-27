@@ -1,6 +1,6 @@
 #include "ImpactMap.h"
 
-#include "ImpactCore/Simulation.h"
+#include "ImpactCore/People.h"
 
 #include "Async/Async.h"
 #include "Async/ParallelFor.h"
@@ -23,6 +23,8 @@ namespace
 constexpr double R = impact::kEarthRadiusM;
 TUniquePtr<FImpactPlaces> LoadedPlaces;
 std::atomic<const FImpactPlaces*> ReadyPlaces{nullptr};
+std::shared_ptr<const impact::People> LoadedPeople;
+std::atomic<bool> bPeopleReady{false};
 
 FVector Direction(double LatitudeDeg, double LongitudeDeg) { return FRotator(LatitudeDeg, LongitudeDeg, 0).Vector(); }
 
@@ -93,7 +95,23 @@ void FImpactPlaces::Load()
 		}
 		ReadyPlaces = Out;
 	});
+	Async(EAsyncExecution::ThreadPool, [] {
+		TArray<uint8> Raw;
+		const FString Path = FPaths::ProjectContentDir() / TEXT("Data/People.bin");
+		std::optional<impact::People> Read;
+		if (FFileHelper::LoadFileToArray(Raw, *Path))
+			Read = impact::People::read(Raw.GetData(), Raw.Num());
+		if (!Read)
+		{
+			UE_LOG(LogTemp, Error, TEXT("Missing or damaged %s. Run Art/people.py."), *Path);
+			return;
+		}
+		LoadedPeople = std::make_shared<const impact::People>(std::move(*Read));
+		bPeopleReady = true;
+	});
 }
+
+std::shared_ptr<const impact::People> FImpactPlaces::People() { return bPeopleReady ? LoadedPeople : nullptr; }
 
 const FImpactPlaces* FImpactPlaces::Get() { return ReadyPlaces; }
 

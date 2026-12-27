@@ -118,15 +118,19 @@ void AImpactPawn::Tick(float DeltaSeconds)
 	if (View == EView::Map && bFit)
 	{
 		// Half of the screen's height shows this much ground.
-		const double Reach = FMath::Clamp(1.15 * Scene->MapReach(), 1000.0, 0.55 * R);
+		double Reach;
+		FVector2D Middle = Scene->MapMiddle(Reach);
+		Middle.X = FMath::Clamp(Middle.X, -85.0, 85.0);
+		const double Margin = Scene->GetSetup() == AImpactScene::ESetup::None ? 1.35 : 1.15; // the timeline covers the bottom
+		Reach = FMath::Clamp(Margin * Reach, 1000.0, (Scene->IsNuclear() ? 0.8 : 0.55) * R);
 		const double Away = Reach / HalfHeight + R * (1 - FMath::Cos(Reach / R));
 		// Fly there when the place changes or the rings have grown by a lot.
-		if (bMoved || MiddleLatitude != FMath::Clamp(Scene->LatitudeDeg, -85.0, 85.0) || MiddleLongitude != Scene->LongitudeDeg || FMath::Abs(Away / GlobeHeightM - 1) > 0.02)
+		if (bMoved || MiddleLatitude != Middle.X || MiddleLongitude != Middle.Y || FMath::Abs(Away / GlobeHeightM - 1) > 0.02)
 		{
 			bMoved = true;
 			GlobeHeightM = Away;
-			MiddleLatitude = FMath::Clamp(Scene->LatitudeDeg, -85.0, 85.0);
-			MiddleLongitude = Scene->LongitudeDeg;
+			MiddleLatitude = Middle.X;
+			MiddleLongitude = Middle.Y;
 		}
 	}
 	if (bMoved && !bSnap)

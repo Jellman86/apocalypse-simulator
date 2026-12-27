@@ -1,6 +1,8 @@
 #pragma once
 
 #include "ImpactCore/FluidRun.h"
+#include "ImpactCore/Sea.h"
+#include "ImpactCore/Strike.h"
 
 namespace impact
 {
@@ -18,6 +20,11 @@ IMPACTCORE_API std::string toJson(const Simulation &simulation, const std::vecto
 IMPACTCORE_API std::string effectsCsv(const Simulation &simulation, const std::vector<double> &distancesM);
 IMPACTCORE_API std::string entryCsv(const Simulation &simulation);
 
+// Of a nuclear attack: what goes off, how far it reaches together, and what happens at one place.
+IMPACTCORE_API std::string toJson(const Strike &strike, const Strike::Reach &reach, double latitudeDeg, double longitudeDeg);
+IMPACTCORE_API std::string burstsCsv(const Strike &strike);
+IMPACTCORE_API std::string effectsCsv(const Nuclear &bomb, const std::vector<double> &distancesM);
+
 // Results of the fluid simulation, with its resolution and error so that they can be judged.
 IMPACTCORE_API std::string fluidJson(const Scenario &scenario, const FluidSettings &settings, const FluidProgress &progress, const Air *air);
 // The air and sky every ten minutes at the given distances, straight ahead of the asteroid's path (bearing 0),
@@ -27,4 +34,13 @@ IMPACTCORE_API std::string airCsv(const Air &air, const std::vector<double> &dis
 IMPACTCORE_API std::string worldCsv(const Air &air);
 // One place, every five minutes. The bearing is measured from the asteroid's direction of travel, towards +y.
 IMPACTCORE_API std::string placeCsv(const Air &air, double distanceM, double bearingRad);
+
+// Tsunamis at the coast nearest to each of these places.
+struct SeaPlace
+{
+    std::string name;
+    double latitudeDeg = 0.0, longitudeDeg = 0.0;
+    SeaAt sea;
+};
+IMPACTCORE_API std::string seaCsv(const std::vector<SeaPlace> &places);
 } // namespace impact

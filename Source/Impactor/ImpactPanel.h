@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ImpactAttack.h"
 #include "ImpactCore/Air.h"
 #include "Styling/SlateTypes.h"
 #include "Widgets/SCompoundWidget.h"
@@ -20,7 +21,14 @@ public:
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args);
+	enum class EWay // in: what the questions are about
+	{
+		Asteroid,
+		Weapon,
+		War,
+	};
 	void GoTo(int32 Step); // of the questions asked first
+	void Take(EWay Which);
 	void ShowPage(int32 Index) { Page = Index; } // Impact, Whole world, Your location
 	static constexpr double FarthestLog = 5.301; // the distance slider ends at the far side of the world, 100 m x 10^this
 
@@ -38,12 +46,48 @@ private:
 
 	// In ImpactWizard.cpp
 	TSharedRef<SWidget> Wizard();
+	TSharedRef<SWidget> WizardButtons(); // stay in view below a long page
 	TSharedRef<SWidget> Choice(const FString& Name, const FString& About, TFunction<void()> Action, TFunction<bool()> Active);
 	void Simulate();
 	bool IsSettingUp() const;
 	int32 Step = 0;
+	EWay Way = EWay::Asteroid;
+	enum class EQuestion
+	{
+		What, Made, Size, Path, Where, Ready,		  // an asteroid
+		Weapon, Height, Many, Plans, ReadyAttack, // nuclear weapons
+	};
+	TConstArrayView<EQuestion> Asked() const; // in this order
+
+	// In ImpactAttackPanel.cpp
+	bool IsNuclear() const;
+	bool IsWar() const;
+	void ChangePlan(TFunctionRef<void(FImpactAttack::FPlan&)> Change);
+	TSharedRef<SWidget> WeaponPage();
+	TSharedRef<SWidget> HeightPage();
+	TSharedRef<SWidget> ManyPage();
+	TSharedRef<SWidget> PlansPage();
+	TSharedRef<SWidget> ReadyAttackPage();
+	TSharedRef<SWidget> ExpectAttack();
+	TSharedRef<SWidget> AttackInputs();
+	TSharedRef<SWidget> AttackPage();
+	TSharedRef<SWidget> DoseTable();
+	TSharedRef<SWidget> YieldControl();
+	TSharedRef<SWidget> HeightControl();
+	TSharedRef<SWidget> CountControl();
+	TSharedRef<SWidget> SpacingControl();
+	TSharedRef<SWidget> WindControls();
+	TSharedRef<SWidget> WeaponButtons();
+	void TellAttack(TFunctionRef<void(double Seconds, const TCHAR* Title, const FString& Detail)> Add) const;
+	const impact::StrikeHere& HereAttacked() const;
+	bool IsHit(const impact::Zone& Zone) const; // whether that reaches the observer
+	mutable uint32 AttackedBy = 0;
+	mutable FVector2D AttackedAt = FVector2D(1e9);
+	mutable impact::StrikeHere Attacked;
 
 	// In ImpactResults.cpp
+	void TellSea(TFunctionRef<void(double Seconds, const TCHAR* Title, const FString& Detail)> Add) const;
+	TSharedRef<SWidget> SeaKey();
 	TSharedRef<SWidget> Results();
 	TSharedRef<SWidget> ImpactPage();
 	TSharedRef<SWidget> WorldPage();
@@ -74,6 +118,8 @@ private:
 	TSharedRef<SWidget> Search(const TCHAR* Label, const TCHAR* Hint, TFunction<void(const FString& Name, double Latitude, double Longitude)> Chosen);
 	TSharedRef<SWidget> Row(const TCHAR* Label, TFunction<FString()> Value);
 	TSharedRef<SWidget> Title(TFunction<FString()> Value);
+	TSharedRef<SWidget> Paragraph(const TCHAR* Text);
+	static TSharedRef<SWidget> When(TFunction<bool()> Shown, TSharedRef<SWidget> Content); // hidden otherwise
 	TSharedRef<SWidget> Note(TFunction<FString()> Value);
 	TSharedRef<SWidget> Button(TAttribute<FText> Label, TFunction<void()> Action, TFunction<bool()> Active = nullptr);
 
@@ -113,21 +159,14 @@ private:
 	mutable TArray<FEvent> Events;
 	mutable uint64 StoryFrame = 0;
 
-	int64 PeopleWithin(double DistanceM) const;
-	struct FTownCount
-	{
-		double WithinM;
-		int64 People;
-	};
 	TSharedRef<SWidget> RingList();
-	mutable TArray<FTownCount> TownCounts;
-	mutable FVector2D TownsAt = FVector2D(1e9);
 
 	int32 Page = 0;
 	int32 WorldChart = 0, HomeChart = 0;
 
 	TWeakObjectPtr<AImpactScene> Scene;
 	FString ExportStatus;
+	double ExportShownUntil = 0;
 	// What is wrong with the text typed last, and the control it is shown under until something is changed. It does
 	// not time out, because that would move the controls below from under the cursor.
 	FString Mistake, MistakeLabel;

@@ -94,6 +94,7 @@ void SPlaceMarkers::Construct(const FArguments& Args)
 	ShowGroundZero = Args._ShowGroundZero;
 	ShowObserver = Args._ShowObserver;
 	LabelBrush = FSlateRoundedBoxBrush(FLinearColor(0.012f, 0.016f, 0.024f, 0.86f), 4.0f);
+	FlashBrush = FSlateRoundedBoxBrush(FLinearColor::White, 14.0f);
 	DotBrush = FSlateRoundedBoxBrush(FLinearColor::White, 2.5f, FLinearColor(0, 0, 0, 0.7f), 1.0f);
 	Above = Args._Above;
 	SetCanTick(false);
@@ -120,11 +121,13 @@ int32 SPlaceMarkers::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 	const bool bRings = Source->bShowRings && (Rig->IsMap() || Rig->IsPlanet());
 	if (bRings)
 		DrawRings(Canvas);
+	if (Source->IsNuclear() && (Rig->IsMap() || Rig->IsPlanet()))
+		DrawBombs(Canvas);
 	if (ShowGroundZero.Get(false))
 		DrawGroundZero(Canvas);
 	if (ShowObserver.Get(false) || Rig->IsAtHome())
 		DrawObserver(Canvas);
-	if (Source->GetSetup() == AImpactScene::ESetup::Path || (Source->GetSetup() == AImpactScene::ESetup::None && Source->GetTime() < 0 && !Rig->IsAtHome()))
+	if (!Source->IsNuclear() && (Source->GetSetup() == AImpactScene::ESetup::Path || (Source->GetSetup() == AImpactScene::ESetup::None && Source->GetTime() < 0 && !Rig->IsAtHome())))
 		DrawWayIn(Canvas);
 	DrawCursor(Canvas);
 	if (bRings)
@@ -155,38 +158,86 @@ static FVector Around(double DistanceM, double Turn)
 	return FVector(FMath::Sin(Angle) * FMath::Cos(Turn), FMath::Sin(Angle) * FMath::Sin(Turn), FMath::Cos(Angle));
 }
 
-// How far each effect reaches in the end.
+// The edges of everywhere an effect reaches in the end, as directions from Earth's centre in the scene's axes. Around
+// one place that is a circle.
+static void ForEachEdge(const AImpactScene& Scene, TFunctionRef<void(const impact::Zone&, TConstArrayView<TArray<FVector3f>>)> Use)
+{
+	const std::vector<impact::Zone>& Zones = Scene.Zones();
+	for (int32 i = 0; i < static_cast<int32>(Zones.size()); ++i)
+	{
+		if (!Scene.IsRingOn(Zones[i]))
+			continue;
+		if (Scene.IsNuclear())
+		{
+			const FMatrix44f ToScene(FMatrix(Scene.FromEarth(FVector(1, 0, 0)), Scene.FromEarth(FVector(0, 1, 0)), Scene.FromEarth(FVector(0, 0, 1)), FVector::ZeroVector));
+			TArray<TArray<FVector3f>> Lines = Scene.Attack().Reach()->Edges[i].Lines;
+			for (TArray<FVector3f>& Line : Lines)
+				for (FVector3f& Point : Line)
+					Point = ToScene.TransformVector(Point);
+			Use(Zones[i], Lines);
+			continue;
+		}
+		constexpr int32 Steps = 360;
+		TArray<FVector3f> Circle;
+		for (int32 k = 0; k <= Steps; ++k)
+			Circle.Add(FVector3f(Around(Zones[i].radiusM, UE_DOUBLE_TWO_PI * (k % Steps) / Steps)));
+		Use(Zones[i], MakeArrayView(&Circle, 1));
+	}
+}
+
 void SPlaceMarkers::DrawRings(const FCanvas& Canvas) const
 {
-	const AImpactScene& S = Canvas.Scene;
 	const FBox2D Screen(FVector2D::ZeroVector, Canvas.Size);
-	for (const impact::Zone& Zone : S.Zones())
-	{
-		if (!S.IsRingOn(Zone))
-			continue;
-		constexpr int32 Steps = 360;
+	ForEachEdge(Canvas.Scene, [&](const impact::Zone& Zone, TConstArrayView<TArray<FVector3f>> Lines) {
 		TArray<FVector2D> Points;
 		const auto Finish = [&] {
 			if (Points.Num() > 1)
 				Canvas.Line(Points, RingColour(Zone.kind));
 			Points.Reset();
 		};
-		for (int32 i = 0; i <= Steps; ++i)
+		for (const TArray<FVector3f>& Line : Lines)
 		{
-			FVector2D At;
-			if (!Canvas.OnGround(Around(Zone.radiusM, UE_DOUBLE_TWO_PI * (i % Steps) / Steps), At))
+			for (int32 i = 0; i < Line.Num(); ++i)
 			{
-				Finish(); // over the horizon
-				continue;
+				FVector2D At;
+				if (!Canvas.OnGround(FVector(Line[i]), At))
+				{
+					Finish(); // over the horizon
+					continue;
+				}
+				if (Points.Num() > 0 && i + 1 < Line.Num() && FVector2D::DistSquared(Points.Last(), At) < 2.25)
+					continue; // too close to see
+				// Only the stretches that cross the screen, because the rest can be very far off it.
+				if (Points.Num() > 0 && !FBox2D(FVector2D::Min(Points.Last(), At), FVector2D::Max(Points.Last(), At)).Intersect(Screen))
+					Finish();
+				Points.Add(At);
 			}
-			// Only the stretches that cross the screen, because the rest can be very far off it.
-			if (Points.Num() > 0 && !FBox2D(FVector2D::Min(Points.Last(), At), FVector2D::Max(Points.Last(), At)).Intersect(Screen))
-				Finish();
-			Points.Add(At);
+			Finish();
 		}
-		Finish();
-	}
+	});
 	Canvas.Layer += 2;
+}
+
+// A dot for every explosion, lit once it has gone off.
+void SPlaceMarkers::DrawBombs(const FCanvas& Canvas) const
+{
+	const AImpactScene& S = Canvas.Scene;
+	const std::vector<impact::Burst>& Bursts = S.Attack().Strike().bursts();
+	const bool bMany = Bursts.size() > 1;
+	const FBox2D Screen(FVector2D(-20, -20), Canvas.Size + 20);
+	const bool bRunning = S.GetSetup() == AImpactScene::ESetup::None;
+	for (int32 i = 0; bMany && i < static_cast<int32>(Bursts.size()); ++i)
+	{
+		FVector2D At;
+		if (!Canvas.OnGround(S.FromEarth(FVector(S.Attack().Places()[i])), At) || !Screen.IsInside(At))
+			continue;
+		// A flash that takes about two seconds to fade, however fast time is running.
+		const double Since = S.GetTime() - Bursts[i].seconds, Flash = bRunning && Since >= 0 ? FMath::Exp(-Since / FMath::Max(1.0, S.Rate)) : 0;
+		const FVector2D Dot(FVector2D(5) + 22 * Flash);
+		const FLinearColor Colour = !bRunning || Since >= 0 ? FMath::Lerp(Accent, FLinearColor(1, 0.97f, 0.85f), static_cast<float>(Flash)) : FLinearColor(0.75f, 0.75f, 0.75f, 0.8f);
+		FSlateDrawElement::MakeBox(Canvas.Out, Canvas.Layer, Canvas.Geometry.ToPaintGeometry(Dot, FSlateLayoutTransform(At - Dot / 2)), Flash > 0.05 ? &FlashBrush : &DotBrush, ESlateDrawEffect::None, Colour);
+	}
+	Canvas.Layer += 1;
 }
 
 // Each at the top of its ring, or at the nearest place around it with room. On the map the waves on their way have a
@@ -201,24 +252,29 @@ void SPlaceMarkers::DrawRingNames(const FCanvas& Canvas) const
 	Full.Append(Cards(Canvas.Geometry));
 	const FBox2D Screen(FVector2D(4, 4), Canvas.Size - 4);
 	const FSlateFontInfo Used = Font(9);
-	const auto Name = [&](double RadiusM, const FString& Text, const FLinearColor& Colour) {
-		constexpr int32 Steps = 72;
-		struct FSpot
-		{
-			FVector2D At;
-			double Off; // from straight up, in turns
-		};
+	struct FSpot
+	{
+		FVector2D At;
+		double Off; // how badly it suits, from straight up in turns
+	};
+	const auto Name = [&](TConstArrayView<TArray<FVector3f>> Lines, const FString& Text, const FLinearColor& Colour) {
 		TArray<FSpot> Spots;
 		double Widest = 0;
-		for (int32 i = 0; i < Steps; ++i)
-		{
-			FVector2D At;
-			if (!Canvas.OnGround(Around(RadiusM, UE_DOUBLE_TWO_PI * i / Steps), At))
-				continue;
-			const FVector2D Way = At - Middle;
-			Widest = FMath::Max(Widest, Way.Size());
-			Spots.Add({At, FMath::Abs(FMath::Atan2(Way.X, -Way.Y))});
-		}
+		int32 All = 0;
+		for (const TArray<FVector3f>& Line : Lines)
+			All += Line.Num();
+		const int32 Step = FMath::Max(1, All / 300);
+		int32 Count = 0;
+		for (const TArray<FVector3f>& Line : Lines)
+			for (const FVector3f& Point : Line)
+			{
+				FVector2D At;
+				if (Count++ % Step != 0 || !Canvas.OnGround(FVector(Point), At))
+					continue;
+				const FVector2D Way = At - Middle;
+				Widest = FMath::Max(Widest, Way.Size());
+				Spots.Add({At, FMath::Abs(FMath::Atan2(Way.X, -Way.Y))});
+			}
 		if (Widest < 12)
 			return; // too small to see
 		Spots.Sort([](const FSpot& A, const FSpot& B) { return A.Off < B.Off; });
@@ -237,15 +293,23 @@ void SPlaceMarkers::DrawRingNames(const FCanvas& Canvas) const
 			break;
 		}
 	};
-	for (const impact::Zone& Zone : S.Zones())
-		if (S.IsRingOn(Zone))
-			Name(Zone.radiusM, FString(UTF8_TO_TCHAR(Zone.name)) + TEXT("  ") + Metres(Zone.radiusM), RingColour(Zone.kind));
+	// The furthest for many explosions of different sizes says little about any of them.
+	const bool bFar = !S.IsNuclear() || !S.Attack().War();
+	ForEachEdge(S, [&](const impact::Zone& Zone, TConstArrayView<TArray<FVector3f>> Lines) {
+		Name(Lines, FString(UTF8_TO_TCHAR(Zone.name)) + (bFar ? TEXT("  ") + Metres(Zone.radiusM) : FString()), RingColour(Zone.kind));
+	});
 	if (Canvas.Rig.IsMap() && S.GetSetup() == AImpactScene::ESetup::None && S.GetTime() > 0)
 	{
+		const auto Moving = [&](double RadiusM, const TCHAR* Text) {
+			TArray<FVector3f> Circle;
+			for (int32 k = 0; k < 72; ++k)
+				Circle.Add(FVector3f(Around(RadiusM, UE_DOUBLE_TWO_PI * k / 72)));
+			Name(MakeArrayView(&Circle, 1), Text, Ink);
+		};
 		if (S.bShowBlast && S.BlastNowM() > 0)
-			Name(S.BlastNowM(), TEXT("Air blast now"), Ink);
-		if (S.Sim().summary().hasSeismic && S.ShakingNowM() < 3.1 * R)
-			Name(S.ShakingNowM(), TEXT("Shaking now"), Ink);
+			Moving(S.BlastNowM(), TEXT("Air blast now"));
+		if (S.HasShaking() && S.ShakingNowM() < 3.1 * R)
+			Moving(S.ShakingNowM(), TEXT("Shaking now"));
 	}
 	Canvas.Layer += 2;
 }
@@ -264,11 +328,11 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 	const float Horizon = static_cast<float>(FMath::Cos(0.93 * FMath::Acos(FMath::Min(1.0, R / Height))));
 	const FVector X = S.FromEarth(FVector(1, 0, 0)), Y = S.FromEarth(FVector(0, 1, 0)), Z = S.FromEarth(FVector(0, 0, 1));
 	// Gone once the crater reaches them.
-	const double CraterM = S.GetTime() <= 0 ? 0 : (S.IsFluid() ? S.GetFluid()->Progress().widestCavityM : S.Sim().summary().craterDiameterM.best) / 2;
+	const double CraterM = S.IsNuclear() ? (S.SinceBurst() <= 0 ? 0 : S.Attack().Bomb().summary().craterRadiusM.best) : S.GetTime() <= 0 ? 0 : (S.IsFluid() ? S.GetFluid()->Progress().widestCavityM : S.Sim().summary().craterDiameterM.best) / 2;
 	const double Crater = CraterM > 0 ? FMath::Cos(CraterM / R) : 2;
 	// Nor in front of the asteroid.
 	const FVector Rock = S.AsteroidAt(FMath::Min(S.GetTime(), 0.0)) - Centre;
-	const bool bRock = S.GetSetup() == AImpactScene::ESetup::Asteroid || S.GetTime() < 0;
+	const bool bRock = !S.IsNuclear() && (S.GetSetup() == AImpactScene::ESetup::Asteroid || S.GetTime() < 0);
 	const FVector ToRock = (S.GetSetup() == AImpactScene::ESetup::Asteroid ? S.SuggestedTarget() - Centre : Rock) - Canvas.Eye;
 	const double RockM = 0.55 * S.GetScenario().diameterM;
 	const auto Behind = [&](const FVector& FromCentre) {
@@ -309,7 +373,7 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 void SPlaceMarkers::DrawGroundZero(const FCanvas& Canvas) const
 {
 	TArray<FVector2D> Path;
-	for (int32 i = 0; i <= 24; ++i)
+	for (int32 i = Canvas.Scene.IsNuclear() ? 24 : 0; i <= 24; ++i)
 	{
 		const double Angle = 2.0e6 / R * (1 - i / 24.0);
 		FVector2D At;
@@ -327,7 +391,8 @@ void SPlaceMarkers::DrawGroundZero(const FCanvas& Canvas) const
 	if (Path.Num() > 0)
 	{
 		Canvas.Ring(Path.Last(), 9, Accent);
-		Canvas.Label(Path.Last(), TEXT("Ground zero  ") + Latitude(Canvas.Scene.LatitudeDeg) + TEXT("  ") + Longitude(Canvas.Scene.LongitudeDeg), true);
+		const FString Name = Canvas.Scene.IsNuclear() ? UTF8_TO_TCHAR(Canvas.Scene.Attack().Burst().place.c_str()) : FString();
+		Canvas.Label(Path.Last(), Name.IsEmpty() ? TEXT("Ground zero  ") + Latitude(Canvas.Scene.LatitudeDeg) + TEXT("  ") + Longitude(Canvas.Scene.LongitudeDeg) : TEXT("Looking at ") + Name, true);
 	}
 	Canvas.Layer += 4;
 }
@@ -399,7 +464,7 @@ void SPlaceMarkers::DrawObserver(const FCanvas& Canvas) const
 		{
 			Canvas.Line({At + FVector2D(0, 34), At + FVector2D(0, 10)}, Accent);
 			Canvas.Line({At + FVector2D(-6, 17), At + FVector2D(0, 10), At + FVector2D(6, 17)}, Accent);
-			Canvas.Label(At + FVector2D(0, 20), TEXT("Impact, ") + Metres(S.ObserverM) + TEXT(" that way"), true);
+			Canvas.Label(At + FVector2D(0, 20), (S.IsNuclear() ? TEXT("Explosion, ") : TEXT("Impact, ")) + Metres(S.ObserverM) + TEXT(" that way"), true);
 		}
 	}
 	Canvas.Layer += 4;

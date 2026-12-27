@@ -192,6 +192,11 @@ Fireball temperature later than about 19 times the flash peak carries on the las
 | Nagasaki | 21 kt [DS02] | 503 m [DS02] | [DS02] map grid, converted by us |
 | Castle Bravo | 15 Mt [GD] | 7 ft [GD] | crater, [Wikipedia](https://en.wikipedia.org/wiki/Castle_Bravo) |
 | Tsar Bomba | 50 Mt | 4,000 m | [Nuclear Weapon Archive](https://nuclearweaponarchive.org/Russia/TsarBomba.html) |
-| 8, 90, 300, 455 kt | [FAS] | best for 5 psi | none |
+| US: 8, 90, 300, 455 kt | [FAS] | best for 5 psi | none |
+| Russia: 100 kt (1,300 warheads on Yars and Bulava missiles), 800 kt (Topol-M) | [Bulletin 2026, Table 1](https://thebulletin.org/wp-content/uploads/2026/05/rbul_a_2659527_t0001-full.pdf) | best for 5 psi | none |
+| China: 425 kt (DF-41), 4.5 Mt (DF-5A) | [Bulletin 2026, Table 1](https://thebulletin.org/wp-content/uploads/2026/07/rbul_a_2691662_t0001.pdf) | best for 5 psi | none |
+| UK: 100 kt | [SIPRI 2022](https://sipri.org/sites/default/files/SIPRIYB22c10sIII.pdf) | best for 5 psi | none |
+| France: 100 kt. Estimates go up to 150 kt | [RECNA 2021](https://www.recna.nagasaki-u.ac.jp/recna/bd/files/04_france2021_list_en.pdf) | best for 5 psi | none |
+| North Korea: 250 kt, for the test of 2017. Estimates run from 50 to 400 kt | [UC Santa Cruz 2019](https://news.ucsc.edu/2019/06/nuclear-test/) | best for 5 psi | none |
 
 These rest on secondary sources only: the position of Castle Bravo, its fission share (10 of 15 Mt, [Restricted Data](https://blog.nuclearsecrecy.com/?p=4299)), its observed cloud and crater, and everything about Tsar Bomba, including its fission share of 3%. The 10 m/s wind for Castle Bravo is our choice, because it gives the reported arrival time.

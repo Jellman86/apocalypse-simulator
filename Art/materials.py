@@ -78,6 +78,8 @@ def vector(mat, name):
 #   East, North, Up = Earth's axes seen from the impact site, for looking up the map
 #   Near0 to Near2 = satellite pictures 24, 192 and 1536 km wide around one place, from UImpactImagery
 #   Sharp  = how much of each picture to show
+#   Waves  = height of the sea above its normal level in metres, over the whole world, from UImpactOcean
+#   Tide   = waves shown (0 or 1)
 #   SharpAt, SharpEast, SharpNorth = that place in metres, and the pictures' axes, as seen in the scene
 NOISE = """
 struct Noise {
@@ -100,7 +102,19 @@ struct Noise {
 };
 Noise n;
 """
-code = NOISE + """
+# SeaColour() in ImpactText.h draws the key to these colours, so change both together.
+SEA = """
+struct Sea {
+ // 0 at 10 cm, 1 at 300 m and more, a third for every factor of ten or so. Negative below the normal level.
+ float strength(float metres) { return sign(metres)*saturate(log10(max(abs(metres),.1)/.1)/3.48); }
+ float3 colour(float s) {
+  return s<0. ? lerp(float3(.01,.10,.34),float3(.015,.01,.07),-s)
+              : lerp(lerp(float3(.02,.30,.42),float3(.20,.85,.80),saturate(s*2.)),float3(1.,1.,.94),saturate(s*2.-1.));
+ }
+};
+Sea tide;
+"""
+code = NOISE + SEA + """
 const float R=6371000.;
 float3 p=Where/100.;
 float3 out3=float3(p.xy,p.z+R);
@@ -142,6 +156,17 @@ map=lerp(map,s.rgb*match,seen), finest=lerp(finest,11.7,seen);
 float far=smoothstep(150.,2500.,pixel);
 float3 c=(map*1.15+.004)*lerp(.62+.76*grain,1.,smoothstep(.05*finest,.6*finest,pixel));
 
+// The waves of a tsunami. How high they stand and where they are comes from the simulation. Colours and the light on
+// their slopes are drawn, because even a wave of 100 m is far too flat to see from space.
+float swell=0.;
+if(Tide.x>0.) {
+ float2 sea=float2(uv.x,1.-uv.y), cell=float2(1./1152.,1./576.);
+ #define SWELL(X,Y) tide.strength(Texture2DSampleLevel(Waves,WavesSampler,sea+float2(X,Y)*cell,0.).r)
+ swell=SWELL(0.,0.);
+ float slope=SWELL(-1.,0.)-SWELL(1.,0.)+SWELL(0.,1.)-SWELL(0.,-1.);
+ c=lerp(c,tide.colour(swell)*clamp(1.+1.6*slope,.35,1.9),saturate(abs(swell)*2.6)*.85);
+}
+
 // Borders and coasts, from how far away the nearest one is.
 float2 border=Texture2DSampleLevel(Borders,BordersSampler,uv,max(0.,log2(pixel/4892.))).rg*40000.;
 border=(1.-smoothstep(max(pixel*.6,250.),max(pixel*1.7,900.),border))*Look.x;
@@ -176,6 +201,7 @@ c=lerp(c,c*float3(1.5,.72,.55),inWood*.55);
 c=lerp(c,c*float3(1.25,1.1,.72),inGlass*(1.-inWood)*.45);
 
 float3 lines=0.;
+lines+=c*abs(swell)*.05; // so that they can be made out at night
 lines+=float3(.45,.75,1.)*n.ring(r,Fronts.x,pixel*2.,pixel)*1.2;
 lines+=float3(.55,.95,.5)*n.ring(r,Fronts.y,pixel*1.,pixel)*.4;
 lines+=float3(1.,.42,.1)*n.ring(r,Fronts.z,pixel*1.,pixel)*.9*step(.5,frac(atan2(p.y,p.x)*19.1));
@@ -206,9 +232,9 @@ def import_texture(file, **properties):
 
 
 def map_inputs(mat):
-    result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Look", "Melt", "Sharp")}
+    result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Look", "Melt", "Sharp", "Tide")}
     result |= {name: (vector(mat, name), "RGB") for name in ("East", "North", "Up", "SharpAt", "SharpEast", "SharpNorth")}
-    for name, texture in {"Earth": earth, "Borders": borders, "Near0": earth, "Near1": earth, "Near2": earth}.items():
+    for name, texture in {"Earth": earth, "Borders": borders, "Near0": earth, "Near1": earth, "Near2": earth, "Waves": borders}.items():
         result[name] = (node(mat, "TextureObjectParameter", parameter_name=name, texture=texture, sampler_type=KINDS[texture]), "")
     return result
 
@@ -279,7 +305,7 @@ lines+=lerp(float3(.05,.25,.9),float3(.75,.95,1.),shock)*shock*1.6;
 lines+=h.glow(skin)*(1.-.8*shock);""",
     ),
     # Fronts run over the ground, not through the rock.
-    ("n.ring(r,Fronts.x", "(1.-smoothstep(.75,1.3,Rock.x))*n.ring(r,Fronts.x"),
+    ("lines+=float3(.45,.75,1.)*n.ring(r,Fronts.x", "lines+=float3(.45,.75,1.)*(1.-smoothstep(.75,1.3,Rock.x))*n.ring(r,Fronts.x"),
     ("n.ring(r,Fronts.y", "(1.-smoothstep(.75,1.3,Rock.x))*n.ring(r,Fronts.y"),
 ):
     assert fluid_code.count(old) == 1, old
