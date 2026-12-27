@@ -3,6 +3,7 @@
 #pragma once
 
 #include "ImpactCore/Fluid.h"
+#include "ImpactCore/Zones.h"
 
 #include <atomic>
 #include <memory>
@@ -81,6 +82,7 @@ class IMPACTCORE_API FluidRun
     FluidProgress progress() const;
     // The air above the rock, rebuilt a few times as the run goes on. Null until the first time.
     std::shared_ptr<const Air> air() const;
+    std::vector<Zone> zones() const; // for the same air
 
     // The rock at any time already simulated; later times give the latest one. Once the run has finished, spray
     // keeps following its orbit after the end. Negative times show the ground before the asteroid arrives. Takes
@@ -102,6 +104,7 @@ class IMPACTCORE_API FluidRun
     mutable std::mutex m_lock; // guards the rest
     std::vector<std::shared_ptr<const Snapshot>> m_snapshots;
     std::shared_ptr<const Air> m_air;
+    std::vector<Zone> m_zones;
     FluidProgress m_progress;
 
     std::atomic<bool> m_cancel{false};

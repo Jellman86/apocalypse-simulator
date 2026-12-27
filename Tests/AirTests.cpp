@@ -1,4 +1,5 @@
 #include "ImpactCore/Air.h"
+#include "ImpactCore/Zones.h"
 
 #include <algorithm>
 #include <cmath>
@@ -444,6 +445,25 @@ static void summaries()
     near("one place: rock fallen", o.rockKgM2, air.skyAt(8e6, 1, air.until())->rockKgM2, 1e-6);
     truth("one place: nothing buries it", o.buriedSeconds == 0);
     truth("one place: the flying rock buries it", air.outlookAt(1e6, 1).buriedSeconds > 0);
+
+    Scenario big;
+    big.diameterM = 40e3;
+    const auto begin = std::clock();
+    const std::vector<Zone> rings = zones(Simulation(big), air, 300e3);
+    std::printf("  rings worked out in %.0f ms:", 1e3 * double(std::clock() - begin) / CLOCKS_PER_SEC);
+    for (const Zone &z : rings)
+        std::printf(" %s %.0f km after %.0f s;", z.name, z.radiusM / 1000, z.seconds);
+    std::printf("\n");
+    truth("rings: some of blast and heat", std::any_of(rings.begin(), rings.end(), [](const Zone &z) { return z.kind == ZoneKind::Blast; }) &&
+                                              std::any_of(rings.begin(), rings.end(), [](const Zone &z) { return z.kind == ZoneKind::Heat; }));
+    for (const Zone &z : rings)
+        if (z.kind == ZoneKind::Blast && z.radiusM < 1.9e7)
+        {
+            const double least = z.name == std::string("Most windows shatter") ? 6900 : z.name == std::string("Some windows break") ? 700 : 0;
+            const auto pressure = [&](double d) { return air.outlookAt(d, 0).overpressurePa.value; };
+            if (least > 0)
+                near("rings: pressure at the edge", pressure(z.radiusM), least, 0.06);
+        }
 
     // The debris is cold after half a day, and from then on the air only radiates.
     double kelvin = air.worldAt(12 * 3600)->airK;

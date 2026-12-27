@@ -1,0 +1,197 @@
+# Nuclear explosion model
+
+The model answers "what would happen to me ten miles away?" for a chosen yield, place and burst height. It covers effects on people and places only. It says nothing about how weapons work.
+
+It uses published fits and charts, not a simulation. A full solve takes about 10 to 20 microseconds and one place about 1 to 2, so it can follow a slider.
+
+It is for education and exploration. Do not use it for emergency planning.
+
+## Sources
+
+- **[GD]** Glasstone & Dolan (1977), *The Effects of Nuclear Weapons*, 3rd edition. [Whole book](https://archive.org/details/effectsofnuclear1977unit).
+- **[B87]** Brode (1987), *Airblast from Nuclear Bursts: Analytic Approximations*, Pacific-Sierra Research Report 1419-3. [Report](https://archive.org/details/airblastfromnucl00brod).
+- **[H80]** Hanifen (1980), *Documentation and Analysis of the WSEG-10 Fallout Prediction Model*, AFIT/GNE/PH/80M-2. [Thesis](https://archive.org/details/DTIC_ADA083515).
+
+Used only to check the model, or for the presets:
+
+- **[MED]** Manhattan Engineer District (1946), *The Atomic Bombings of Hiroshima and Nagasaki*. [Text](https://www.gutenberg.org/ebooks/685).
+- **[RERF]** Radiation Effects Research Foundation, [gamma dose by distance](https://www.rerf.or.jp/en/glossary/kermat4-en).
+- **[DS02]** *Reassessment of the Atomic Bomb Radiation Dosimetry*, [summary](https://www.rerf.or.jp/library/scidata/scids/ds02/pdf/executive-summary/executive-summary.pdf) and [chapter 1](https://www.rerf.or.jp/library/scidata/scids/ds02/pdf/chapter01/cha01-p42-61.pdf).
+- **[FAS]** Federation of American Scientists, *United States nuclear forces, 2026*, [Table 1](https://thebulletin.org/wp-content/uploads/2026/03/rbul%5Fa%5F2633029%5Ft0001.pdf).
+
+## Where each number comes from
+
+"Read off" means we measured the printed curve on a scan. Reading errors are 1 to 3%.
+
+| Quantity | Origin |
+|---|---|
+| Peak overpressure, down to 1 psi | [B87] Eq. 62. Includes the Mach stem |
+| Peak overpressure below 1 psi | [B87] Eq. 33 with twice the energy, joined on by us (see below) |
+| Dynamic pressure | [B87] Eq. 64, then [GD] Eq. 3.55.1 below 1 psi |
+| Wind behind the front | [GD] Sec. 3.55 |
+| Blast arrival and duration | [B87] Eq. 63 |
+| Structural damage | `blastDamage` from the asteroid model |
+| Fireball radius | [GD] Eqs. 2.127.1 and 2.127.2; growth read off Fig. 2.121 |
+| Fireball temperature | Read off [GD] Fig. 2.123 |
+| Time of the flash | [B87] Eqs. 76 and 91; above 15,000 ft [GD] Sec. 7.85 |
+| Heat against time | [B87] Eqs. 75 and 78, with 80% by ten peak times ([GD] Sec. 7.86) |
+| Share of the yield sent as heat | [GD] Tables 7.88 and 7.101 |
+| Heat at a distance | [GD] Eq. 7.96.1 |
+| Loss in haze | Read off [GD] Fig. 7.98 |
+| Burns to bare skin | Read off [GD] Fig. 12.65, for an even chance of a burn |
+| Things that catch fire | [GD] Tables 7.35 and 7.40 |
+| Neutron dose | Read off [GD] Figs. 8.123a and b; bursts near the ground Sec. 8.124 |
+| Gamma dose | Read off [GD] Figs. 8.127a and b, 8.130a and b, 8.132 |
+| Health effects | [GD] Table 12.108, Secs. 8.31 and 12.219 |
+| Crater | Read off [GD] Figs. 6.72a and b; vanishes at the height in Sec. 2.21 |
+| Cloud top and base | Read off [GD] Fig. 9.96 |
+| Cloud radius | Read off [GD] Fig. 2.16 |
+| Cloud's climb | [GD] Table 2.12 |
+| Highest burst with heavy local fallout | [GD] Eq. 2.128.1, good to 30% |
+| Fallout rate and arrival | [H80] Eqs. 1 to 26 |
+| Fallout decay | time^-1.2, [GD] Sec. 9.146 |
+
+Best burst height: `furthestReachBurstHeight` searches for the height at which a pressure reaches furthest. It is offered as the worst case for people on the ground.
+
+## Choices of our own
+
+No source gives these. They fill gaps between sources.
+
+1. **Pressure below 1 psi.** Eq. 62 goes wrong there. We continue with the curve of a burst on the ground. What the burst height gained or lost at 1 psi fades as 1/distance.
+2. **Haze.** Fig. 7.98 is a family of curves, one for each burst height. A haze layer that thins out exponentially over 6,200 ft puts all of them on one curve, within 3% in distance. For other visibilities the path is scaled by 12 miles over the visibility, the form of [B87] Eq. 86.
+3. **Heat near the ground.** Table 7.101 follows a straight line in burst height over yield^(1/3), within 0.03.
+4. **Between ground and air bursts** the fireball's size and flash time change in a straight line. The source gives only the ends.
+5. **Fission share.** All of the yield up to 20 kt, half from 100 kt, blended between. [GD] uses half for large yields. The user can set it.
+6. **Neutrons and gamma rays.** [GD] gives a lower and an upper curve for fission. We take the middle. Between full and half fission we blend the two sets of figures. For high bursts the thinner air on the way is allowed for.
+7. **The cloud climbs in the same time at every yield.** Table 2.12 is for 1 Mt only.
+8. **Cloud height above a high burst.** Counted from the burst up to 15 kt and from the ground from 150 kt, blended between.
+9. **Crosswind shear** defaults to 0.2 knots per 1000 ft. [H80] calls 0.1 to 0.6 typical.
+10. **A roentgen** is counted as 0.01 Gy.
+
+## Misprint in a source
+
+[H80] Eq. 26, the arrival time, is printed with a square in the wrong place. The thesis's own program listing (page 70) has it right, and we follow that. The listing (page 69) also limits one term of the cloud's sideways growth to a factor of 4, which Eq. 9 does not show.
+
+## Validation
+
+`Tests/NuclearTests.cpp` checks every row of these tables, with the error we found as the limit. No constant was changed to improve a result.
+
+### Blast
+
+| Check | Model | Reference | Error |
+|---|---|---|---|
+| 125 kt at 5,500 ft, reach of 4 psi | 12,660 ft | 13,000 ft [GD] | -3% |
+| 125 kt, best height for 4 psi | 5,050 ft | 5,500 ft [GD] | -8% |
+| 80 kt at 860 ft, reach of 1000 psi | 468 ft | 475 ft [GD] | -1% |
+| 160 kt at 3,000 ft, dynamic pressure at 6,000 ft | 3.3 psi | 3 psi [GD] | +11% |
+| 160 kt at 3,000 ft, duration at 4,000 ft | 1.14 s | 1.0 s [GD] | +13% |
+| 1 Mt at 5,000 ft, arrival at 10 miles | 40.9 s | 40 s [GD] | +2% |
+| Wind at 2 to 50 psi | | [GD] Table 3.07 | 1% |
+| 1 kt at the best height, reach of 15, 10, 4, 2, 1 psi | 1,021, 1,341, 2,553, 4,264, 7,568 ft | 1,180, 1,430, 2,600, 4,200, 7,030 ft, Fig. 3.73c | -13, -6, -2, +2, +8% |
+| 1 kt on the ground, reach of 15, 10, 4, 2 psi | 836, 1,030, 1,750, 2,802 ft | 790, 1,060, 1,650, 2,550 ft, Fig. 3.73c | +6, -3, +6, +10% |
+| 1 kt on the ground, reach of 1 psi | 4,677 ft | 3,820 ft, Fig. 3.73c | **+22%** |
+
+### Heat
+
+| Check | Model | Reference | Error |
+|---|---|---|---|
+| Distance for 3 to 50 cal/cm², 1 to 100 kt | | [GD] Fig. 7.42 | -4 to +5% |
+| The same, 1 Mt | 7.9 miles for 8 cal/cm² | 7.3 miles | +5 to +8% |
+| The same, 10 Mt | 18.5 miles for 8 cal/cm² | 15.6 miles | **+10 to +19%** |
+| 500 kt, heat sent after 1 s | 39% | 40% [GD] | -3% |
+| 500 kt, power after 1 s, over the peak | 0.70 | 0.59 [GD] | +19% |
+
+### Prompt radiation
+
+| Check | Model | Reference | Error |
+|---|---|---|---|
+| 1 Mt, half fission, 4,000 yards, neutrons | 0.12 rad | 0.12 rad [GD] | 0% |
+| The same, all radiation | 9.3 rad | 8.3 rad [GD] | +12% |
+| 20 kt on the ground, 1,000 yards, gamma | 4,020 rad | 3,675 rad [GD] | +9% |
+
+### Hiroshima and Nagasaki
+
+| Check | Model | Reference | Error |
+|---|---|---|---|
+| Hiroshima, brick buildings collapse (42.6 kPa) | 4,690 ft | 4,400 ft [MED] | +7% |
+| Nagasaki, the same | 4,840 ft | 5,300 ft [MED] | -9% |
+| Hiroshima, wooden homes collapse (26.8 kPa) | 6,250 ft | all seriously damaged to 6,500 ft [MED] | -4% |
+| Nagasaki, the same | 6,320 ft | 8,000 ft [MED] | -21% |
+| Hiroshima, heat at 3,200 ft | 32 cal/cm² | 45 [GD] | -30% |
+| Hiroshima, heat at 1 mile | 13.5 cal/cm² | 8 to 9 [GD] | **+59%** |
+| Hiroshima, heat at 9,000 ft | 4.7 cal/cm² | 3 [GD] | **+56%** |
+| Nagasaki, heat at 11,000 ft | 4.0 cal/cm² | 3.4 [GD] | +18% |
+| Nagasaki, heat at 1.17 miles | 13.5 cal/cm² | 5 to 6 [GD] | **2.5 times** |
+| Hiroshima, gamma at 1, 1.5, 2, 2.5 km | 9.4, 1.16, 0.145, 0.018 Gy | 3.9, 0.49, 0.071, 0.012 Gy [RERF] | **1.5 to 2.4 times** |
+| Nagasaki, the same | 16.4, 1.90, 0.23, 0.028 Gy | 7.8, 0.89, 0.13, 0.021 Gy [RERF] | **1.3 to 2.1 times** |
+
+### Fallout
+
+| Check | Model | Reference | Error |
+|---|---|---|---|
+| Four printed sample runs, distance of 20 contours | | [H80] pp. 72 to 75 | within the thesis's step of 0.05 nautical miles |
+| The same, highest rate | | [H80] | 0.1% |
+| 10 Mt, half fission, 30 mph, rate at 100, 200, 300 miles | 875, 400, 200 rad/h | 900, 310, 180 rad/h [GD] | -3, +29, +11% |
+| The same, arrival at 100, 200, 300 miles | 3.6, 7.0, 10.3 h | 2.6, 6.0, 9.3 h [GD] | **+40**, +16, +11% |
+| Castle Bravo, dose 100 miles away, 96 hours from arrival | 27 Gy | 33 Gy at the worst place [GD] | -19%, with that wind |
+| Castle Bravo, arrival there | 4.9 h | 4 to 6 h [GD] | not a test: we chose the wind to fit |
+| Decay from 2 to 1,000 hours | | [GD] Table 9.19 | within 9% |
+
+### Cloud, crater and fireball
+
+| Check | Model | Reference | Error |
+|---|---|---|---|
+| 10 kt cloud top and base | 19,000 and 10,700 ft | 19,000 and 10,000 ft [GD] | 0, +7% |
+| 10 kt cloud radius | 3,380 ft | 5,000 ft [GD] | -32% |
+| Castle Bravo cloud top | 105,000 ft | about 130,000 ft | -19% |
+| Castle Bravo crater, radius and depth | 1,380 and 540 ft | about 3,000 and 250 ft | **half as wide, twice as deep** |
+| 1 Mt fireball radius at 10 s | 3,490 ft | 2,850 ft, [GD] Sec. 2.05 | +22% |
+| 1 Mt fireball goes dark | 72 s | by 50 s, [GD] Sec. 2.32 | +44% |
+
+## Known mismatches
+
+- **Weak blast from a burst on the ground reaches too far**, by 22% at 1 psi. Eqs. 62 and 33 of [B87] agree with each other there, and both give more than [GD].
+- **Heat at Hiroshima is too high in the middle distance.** [GD] worked with 12.5 kt. With that yield the model gives 10.9 cal/cm² at 1 mile, 29% too much. The estimate for Nagasaki at 1.17 miles does not fit the one at 11,000 ft: spreading alone would make it three times larger, not 1.6.
+- **Heat from very large yields reaches too far.** We follow [GD]'s equation and haze chart. At 1 Mt and above, those disagree with its own Fig. 7.42.
+- **Prompt radiation is too high.** At Hiroshima the gamma dose is up to 2.4 times the modern value, which is just outside the spread we show. Neutrons are worse: [RERF] says they were a tenth or less of the gamma dose, but the model gives half at 1 km. Doses fall so fast that the distance for a given dose is only about 20% too large.
+- **Low fallout rates do not reach far enough.** Against [GD] Table 9.93 (15 mph, all fission), the distance for 100 rad/h is 8 to 41% short from 10 kt to 10 Mt, and for 1 rad/h it runs from 12% too far to 67% short. The highest rates are missing: the model never gives 3,000 rad/h at 1 Mt or less.
+- **Fallout to the side of the wind.** 115 miles from Castle Bravo and about 25 miles to the side, 2.2 Gy was measured in 96 hours. The model gives 6.3 Gy there.
+- **Craters in soaked coral** are wider and shallower than the charts say.
+- **Fireball size.** [GD] gives two different sizes for 1 Mt. We use the formula, which gives the larger.
+
+## Limits
+
+- Burst heights stop at 12 km. Above that the thin air changes the blast. Bursts in space are a different subject.
+- Prompt radiation is empty above 20 Mt, where the charts end. Beyond 6,000 yards it is extrapolated.
+- Blast is empty below 0.01 psi, where the fit ends.
+- Fallout is empty below 1 kt and for bursts too high to make it. For low bursts just above the ground it is that of a ground burst, which is an upper limit. For Tsar Bomba, right at the limit, the model shows fallout although the fireball hardly met the ground.
+- Fallout assumes one steady wind, flat open land and no rain. Real patterns have hot spots. It covers the outside dose from the ground, not breathing or eating.
+- Fallout decay is good to 25% for about 200 days ([GD] Sec. 9.25). After that the real rate falls faster. A dose added up from the first minute is 22% above [GD].
+- Clouds below 1 kt and above 30 Mt are extrapolated. So are burn limits above 10 Mt. `NuclearSummary::notes` says so when it applies.
+- Flat ground everywhere. No hills, no shelter from buildings, no city fires, no bursts under or over water, no electromagnetic pulse.
+- Heat assumes a clear sky. [GD] Sec. 7.100 says snow or a cloud layer above the burst each add about half.
+- Burns are to bare skin facing the fireball. Skin colour changes the limits by about a third ([GD] Sec. 12.64). Eye damage is left out.
+- The spread in dose is the source's reliability factor. It is not a full error analysis. Other quantities carry no spread.
+
+**The curve of the Earth** hides heat. The share of the fireball above the horizon is worked out as in the asteroid model, extended to fireballs above the ground. Bending of light and glow scattered from beyond the horizon are left out. Prompt radiation needs no such step: it has faded away long before the horizon.
+
+## How visuals are calculated
+
+`frameAt` gives one moment.
+
+- **From data:** fireball radius and surface temperature, light output, blast radius on the ground, cloud top, and the final cloud base and radius.
+- **For looks only:** height of the fireball's centre, how the cloud swells before it is stable (ten minutes), and the stem. The stem's width against the cloud follows [GD] Sec. 2.17, but the source gives no history for it.
+
+Fireball temperature later than about 19 times the flash peak carries on the last slope of the chart and stops at 288 K. Use `glowColour` for its colour.
+
+## Presets
+
+| Preset | Yield | Burst height | Position |
+|---|---|---|---|
+| Hiroshima | 16 kt [DS02] | 600 m [DS02] | [DS02] map grid, converted by us |
+| Nagasaki | 21 kt [DS02] | 503 m [DS02] | [DS02] map grid, converted by us |
+| Castle Bravo | 15 Mt [GD] | 7 ft [GD] | crater, [Wikipedia](https://en.wikipedia.org/wiki/Castle_Bravo) |
+| Tsar Bomba | 50 Mt | 4,000 m | [Nuclear Weapon Archive](https://nuclearweaponarchive.org/Russia/TsarBomba.html) |
+| 8, 90, 300, 455 kt | [FAS] | best for 5 psi | none |
+
+These rest on secondary sources only: the position of Castle Bravo, its fission share (10 of 15 Mt, [Restricted Data](https://blog.nuclearsecrecy.com/?p=4299)), its observed cloud and crater, and everything about Tsar Bomba, including its fission share of 3%. The 10 m/s wind for Castle Bravo is our choice, because it gives the reported arrival time.

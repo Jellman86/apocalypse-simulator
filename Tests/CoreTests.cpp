@@ -1,4 +1,5 @@
 #include "ImpactCore/Report.h"
+#include "ImpactCore/Zones.h"
 
 #include <algorithm>
 #include <cmath>
@@ -447,9 +448,48 @@ void damage()
     near("burns: far off the table", *secondsToBurn(1e6), 11, 1e-9);
 }
 
+// The rings on the map must agree with the numbers for a place standing on them.
+static void rings()
+{
+    for (const Preset &p : presets())
+    {
+        const Simulation sim(p.scenario);
+        const std::vector<Zone> all = zones(sim);
+        std::printf("%s:", p.id);
+        double before = 0;
+        ZoneKind kind = ZoneKind::Ground;
+        for (const Zone &z : all)
+        {
+            std::printf(" %s %.3g km after %.3g s;", z.name, z.radiusM / 1000, z.seconds);
+            truth("ring has a size and a time", z.radiusM > 0 && z.seconds > 0 && *z.name);
+            truth("milder harm reaches further", z.kind != kind || z.kind == ZoneKind::Ground || z.radiusM >= before);
+            kind = z.kind, before = z.radiusM;
+            const Effects in = sim.effectsAt(0.999 * z.radiusM), out = sim.effectsAt(1.001 * z.radiusM);
+            const bool everywhere = z.radiusM > 2e7;
+            const std::string name = z.name;
+            if (name == "Most windows shatter")
+                truth("windows", in.overpressurePa >= 6900 && (everywhere || out.overpressurePa < 6900));
+            if (name == "Second-degree burns")
+                truth("burns", !std::string(in.thermalDamage).starts_with("First") && std::string(out.thermalDamage).starts_with("First"));
+            if (name == "Everybody feels it, slight damage")
+                truth("shaking", in.shakingIntensity >= 6 && (everywhere || out.shakingIntensity < 6));
+            if (name == "Debris 10 cm deep")
+                truth("debris", in.ejectaThicknessM >= 0.1 && out.ejectaThicknessM < 0.1);
+            if (name == "Crater")
+                truth("crater", in.insideCrater && !out.insideCrater);
+        }
+        std::printf("\n");
+        truth("something reaches somewhere", !all.empty());
+    }
+    near("reach of a simple law", reach([](double d) { return 1e6 / d; }, 10), 1e5, 1e-5);
+    truth("reach everywhere", reach([](double) { return 1.0; }, 0.5) > 2e7);
+    truth("reach nowhere", reach([](double) { return 1.0; }, 2) == 0);
+}
+
 int main()
 {
     table6();
+    rings();
     damage();
     paperAirburst();
     entryMatchesIntegration();

@@ -14,7 +14,9 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Report.cpp
   Source/ImpactCore/Private/Air.cpp
   Source/ImpactCore/Private/Fluid.cpp
-  Source/ImpactCore/Private/FluidRun.cpp)
+  Source/ImpactCore/Private/FluidRun.cpp
+  Source/ImpactCore/Private/Zones.cpp
+  Source/ImpactCore/Private/Nuclear.cpp)
 find_package(Threads REQUIRED)
 target_link_libraries(ImpactCore PUBLIC Threads::Threads)
 target_include_directories(ImpactCore PUBLIC Source/ImpactCore/Public)
@@ -39,5 +41,8 @@ foreach(name Air Fluid FluidRun)
   add_test(NAME ${test} COMMAND ${test}_tests)
 endforeach()
 
-add_executable(fluid_probe Tools/fluid_probe.cpp)
-target_link_libraries(fluid_probe PRIVATE ImpactCore)
+add_executable(nuclear_tests Tests/NuclearTests.cpp)
+target_link_libraries(nuclear_tests PRIVATE ImpactCore)
+add_test(NAME nuclear COMMAND nuclear_tests)
+add_executable(nuclear_probe Tools/nuclear_probe.cpp)
+target_link_libraries(nuclear_probe PRIVATE ImpactCore)
