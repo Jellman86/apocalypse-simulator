@@ -104,16 +104,16 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	const auto Toll = [this](TFunction<FString(const Quake::Deaths&)> Text) { return [this, Text] { return !IsQuake() ? FString() : Scene->Tremor().IsReachCurrent() ? Text(Scene->Tremor().Reach()->Deaths) : Say(TEXT("counting…")); }; };
 	Put(Tremor, Fact(Say(TEXT("Killed")), Toll([](const Quake::Deaths& D) { return D.killed.best < 1 ? About(D.killed.best) : Say(TEXT("{0} by the shaking, or anything from {1} to {2}"), {About(D.killed.best), Many(TwoFigures(D.killed.low)), Many(TwoFigures(D.killed.high))}); })));
 	Put(Tremor, Fact(FString(), Felt([](const FImpactQuake& Q) { return Q.MovesSea() ? Say(TEXT("The tsunami would kill more. How many depends on who gets to high ground in time.")) : Say(TEXT("Fires and landslides could kill more.")); })));
-	Put(Tremor, Fact(Say(TEXT("Shaken hard")), Toll([](const Quake::Deaths& D) { return Say(TEXT("{0}, at strength 6 or more"), {About(D.shaken)}); })));
+	Put(Tremor, Fact(Say(TEXT("Shaken hard")), Toll([](const Quake::Deaths& D) { return Say(TEXT("{0}, at strength 6 or more out of 12"), {About(D.shaken)}); })));
 	Put(Tremor, Fact(Say(TEXT("Energy")), Felt([](const FImpactQuake& Q) { return Tnt(Q.Quake().energyJ() / 4.184e15); })));
-	Put(Tremor, Fact(Say(TEXT("What breaks")), Felt([](const FImpactQuake& Q) { return Say(TEXT("a fault {0} long and {1} wide, in {2}"), {Rough(Q.Quake().lengthM()), Rough(Q.Quake().widthM()), Seconds(Q.Quake().seconds())}); })));
+	Put(Tremor, Fact(Say(TEXT("What breaks")), Felt([](const FImpactQuake& Q) { return Say(TEXT("a fault {0} long and {1} wide, within {2}"), {Rough(Q.Quake().lengthM()), Rough(Q.Quake().widthM()), Seconds(Q.Quake().seconds())}); })));
 	Put(Tremor, Fact(Say(TEXT("It slips by")), Felt([](const FImpactQuake& Q) { return Say(TEXT("{0} on average, {1} at most"), {Rough(Q.Quake().slipM()), Rough(Q.Quake().mostSlipM())}); })));
 	Put(Tremor, Fact(Say(TEXT("Starts")), Felt([](const FImpactQuake& Q) { return Say(TEXT("{0} down"), {Rough(Q.Quake().depthM())}); })));
 	Put(Tremor, Fact(Say(TEXT("Sea floor")), Felt([](const FImpactQuake& Q) { return Q.MovesSea() ? Say(TEXT("rises or sinks by up to {0}"), {Rough(Q.Reach()->SeaFloorM)}) : FString(); })));
 	Put(Tremor, Fact(Say(TEXT("Aftershocks")), Felt([](const FImpactQuake& Q) {
 		// Down to a magnitude that people notice.
 		const double Main = Q.Scenario().magnitude, Least = Main >= 7 ? 5 : 4, Day = aftershocks(Main, Least, 0, 86400), Year = aftershocks(Main, Least, 0, 365 * 86400.0);
-		return Year < 1 ? FString() : Say(TEXT("about {0} of magnitude {1} or more on the first day, and {2} within a year"), {Num(FMath::RoundToDouble(TwoFigures(Day))), Num(Least), Num(FMath::RoundToDouble(TwoFigures(Year)))});
+		return Year < 1 ? FString() : Say(TEXT("about {0} of magnitude {1} or more on the first day, and {2} in all within a year"), {Num(FMath::RoundToDouble(TwoFigures(Day))), Num(Least), Num(FMath::RoundToDouble(TwoFigures(Year)))});
 	})));
 
 	Put(Box, When([this] { return IsRock(); }, Rock));
@@ -129,7 +129,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 		if (!Scene.IsValid() || Screen != EScreen::Results || IsWar())
 			return FString();
 		if (IsQuake())
-			return Say(TEXT("Real shaking changes from street to street with the soil, and one earthquake can be several times deadlier than another of the same strength."));
+			return Say(TEXT("Real shaking changes from street to street with the soil, and houses are only known as an average for each country. One earthquake can be several times deadlier than another of the same magnitude."));
 		if (IsRock() && Scene->IsFluid())
 			return Say(TEXT("The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable."), {Metres(TwoFigures(2 * Scene->GetFluid()->Progress().spacingM))});
 		FString Text;
@@ -307,7 +307,7 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 			if (Sorted().IsEmpty())
 				return Say(TEXT("No wave higher than 5 cm reaches any of the listed ports."));
 			return Then(Say(TEXT("The highest wave of the first day, above normal sea level.")), P.craterWave == CraterWave::Estimated ? Say(TEXT("Wave heights from an impact this small are rough estimates, and could be several times too high or too low."))
-				: IsQuake() ? Say(TEXT("Tested against eight real tsunamis, far coasts were within a factor of two of the measurements for most of them. Close to the earthquake, the real waves were two to three times as high as shown here."))
+				: IsQuake() ? Say(TEXT("In tests against eight real tsunamis, heights on far coasts were mostly between half and twice those measured. Close to the earthquake, the real waves were two to three times as high as shown here."))
 				: Say(TEXT("Tested against the 2011 Japan tsunami, open-coast heights were within about 60%, while waves in harbours were less than half as high as shown here. Wave heights from an impact are even less certain.")));
 		}, 14, false, Soft) ]), 24);
 	return Whole;

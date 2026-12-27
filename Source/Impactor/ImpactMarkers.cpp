@@ -271,6 +271,13 @@ void SPlaceMarkers::DrawFault(const FCanvas& Canvas) const
 	for (FVector3f& Point : Edge)
 		Point = ToScene.TransformVector(Point);
 	DrawOnGround(Canvas, Edge, Ink);
+	// Named at its lowest corner on the screen: the names of the rings are at the top of theirs.
+	FVector2D Lowest(0, -UE_BIG_NUMBER);
+	for (const FVector3f& Point : Edge)
+		if (FVector2D At; Canvas.OnGround(FVector(Point), At) && Canvas.Area.IsInside(At) && At.Y > Lowest.Y)
+			Lowest = At;
+	if (Lowest.Y > Canvas.Area.Min.Y)
+		Canvas.Label(Lowest, ImpactText::Say(TEXT("The part that breaks")), 8);
 	if (S.GetSetup() == AImpactScene::ESetup::None && S.GetTime() > 0)
 		for (const bool bStrong : {false, true})
 			DrawOnGround(Canvas, Front(S, bStrong), bStrong ? Ink : Ink.CopyWithNewOpacity(0.55f));
@@ -374,7 +381,7 @@ void SPlaceMarkers::DrawRingNames(const FCanvas& Canvas, bool bRings) const
 	if (S.IsQuake() && S.GetSetup() == AImpactScene::ESetup::None && S.GetTime() > 0)
 		for (const bool bStrong : {false, true})
 			if (const TArray<FVector3f> Line = Front(S, bStrong); !Line.IsEmpty())
-				Name(MakeArrayView(&Line, 1), bStrong ? Say(TEXT("The strong shaking is here now")) : Say(TEXT("The first waves are here now")), Ink);
+				Name(MakeArrayView(&Line, 1), bStrong ? Say(TEXT("The strong shaking is here now")) : Say(TEXT("The first tremors are here now")), Ink);
 	if (Canvas.Rig.IsMap() && S.GetSetup() == AImpactScene::ESetup::None && S.GetTime() > 0)
 	{
 		const auto Moving = [&](double RadiusM, const FString& Text) {
@@ -506,7 +513,7 @@ void SPlaceMarkers::DrawGroundZero(const FCanvas& Canvas) const
 		return;
 	Canvas.Ring(At, 5.5, Ink);
 	const FString Name = S.IsNuclear() ? UTF8_TO_TCHAR(S.Attack().Burst().place.c_str()) : FString();
-	Canvas.Label(At, !Name.IsEmpty() ? Name : S.IsNuclear() ? Say(TEXT("Explosion")) : S.IsQuake() ? Say(TEXT("Epicentre")) : S.Sim().summary().outcome == impact::Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
+	Canvas.Label(At, !Name.IsEmpty() ? Name : S.IsNuclear() ? Say(TEXT("Explosion")) : S.IsQuake() ? Say(TEXT("Where it starts")) : S.Sim().summary().outcome == impact::Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
 	Canvas.Layer += 4;
 }
 
@@ -591,7 +598,7 @@ void SPlaceMarkers::DrawObserver(const FCanvas& Canvas) const
 		{
 			Canvas.Line({At + FVector2D(0, 34), At + FVector2D(0, 10)}, Ink);
 			Canvas.Line({At + FVector2D(-6, 17), At + FVector2D(0, 10), At + FVector2D(6, 17)}, Ink);
-			Canvas.Label(At + FVector2D(0, 24), S.IsNuclear() ? Say(TEXT("The explosion is {0} that way"), {Metres(S.ObserverM)}) : S.IsQuake() ? Say(TEXT("The epicentre is {0} that way"), {Metres(S.ObserverM)}) : Say(TEXT("The impact is {0} that way"), {Metres(S.ObserverM)}));
+			Canvas.Label(At + FVector2D(0, 24), S.IsNuclear() ? Say(TEXT("The explosion is {0} that way"), {Metres(S.ObserverM)}) : S.IsQuake() ? Say(TEXT("The earthquake starts {0} that way"), {Metres(S.ObserverM)}) : Say(TEXT("The impact is {0} that way"), {Metres(S.ObserverM)}));
 		}
 	}
 	Canvas.Layer += 4;

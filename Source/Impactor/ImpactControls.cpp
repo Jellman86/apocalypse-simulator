@@ -37,6 +37,8 @@
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Text/STextBlock.h"
 
+#include <algorithm>
+
 namespace
 {
 // Empty when the two agree, otherwise a note of the difference.
@@ -1901,7 +1903,7 @@ void FImpactControls::PlanQuake()
 	});
 	Enter(TEXT("Impact"), TEXT("lyon"));
 	Enter(TEXT("Home"), TEXT("vienne"));
-	Check(TEXT("Far from any plate that slides under another"), [this, Chosen] { return Same(TEXT("Latitude"), Scene().LatitudeDeg, 45.75, 0.1) + True(TEXT("Sideways"), Chosen().kind == FaultKind::StrikeSlip) + True(TEXT("No plate to choose"), !Tagged(TEXT("Plate slips"))); });
+	Check(TEXT("Far from any plate that slides under another"), [this, Chosen] { return Same(TEXT("Latitude"), Scene().LatitudeDeg, 45.75, 0.1) + True(TEXT("Sideways"), Chosen().kind == FaultKind::StrikeSlip) + True(TEXT("No plate to choose"), !Tagged(TEXT("Plates"))); });
 	Enter(TEXT("Magnitude"), TEXT("6.5"));
 	Settled();
 	Check(TEXT("A magnitude can be typed"), [Chosen, Tremor] { return Same(TEXT("Magnitude"), Chosen().magnitude, 6.5) + True(TEXT("People die"), Tremor().Reach()->Deaths.killed.best > 10) + True(TEXT("No tsunami"), !Tremor().MovesSea()); });

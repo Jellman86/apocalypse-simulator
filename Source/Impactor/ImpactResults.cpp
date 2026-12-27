@@ -38,7 +38,7 @@ TSharedRef<SWidget> SImpactPanel::ResultsScreen()
 			+ SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Start again")), [this] { GoTo(EScreen::Start); }, "Start again") ] ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 18, 0, 16)
 		[ Tabs({{Say(TEXT("Your place")), To(EPage::Place), On(EPage::Place)}, {Say(TEXT("Damage")), To(EPage::Damage), On(EPage::Damage)},
-			{Say(TEXT("Whole world")), To(EPage::World), On(EPage::World), [this] { return HasWorld(); }}, {Say(TEXT("In reality")), To(EPage::Real), On(EPage::Real), [this] { return IsReal(); }}}) ]
+			{Say(TEXT("Whole world")), To(EPage::World), On(EPage::World), [this] { return HasWorld(); }}, {Say(TEXT("In reality")), To(EPage::Real), On(EPage::Real), [this] { return IsReal() && !IsForecast(); }}, {Say(TEXT("The forecast")), To(EPage::Real), On(EPage::Real), [this] { return IsForecast(); }}}) ]
 		+ SVerticalBox::Slot().FillHeight(1)[ Scrolling(Box) ]
 		+ SVerticalBox::Slot().AutoHeight()[ WorkList() ]
 		+ SVerticalBox::Slot().AutoHeight()[ Rule() ]
@@ -192,16 +192,23 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 		.Read = [this] { return Scene.IsValid() ? Scene->ObserverM : 1000.0; }, .Write = [this](double V) { Scene->SetObserver(V); },
 		.Problem = [](double V) { return V >= 1 && V <= 2.0015e7 ? FString() : Say(TEXT("Nowhere on Earth is further than 20,000 km away.")); }})), 8);
 	Put(Box, Words([this, Known, Home] {
-		return !Known() ? FString() : Join(Home(false), Say(IsWar() ? TEXT("{0} {1} of the nearest explosion") : IsNuclear() ? TEXT("{0} {1} of the explosion") : IsQuake() ? TEXT("{0} {1} of the epicentre") : TEXT("{0} {1} of the impact"),
+		return !Known() ? FString() : Join(Home(false), Say(IsWar() ? TEXT("{0} {1} of the nearest explosion") : IsNuclear() ? TEXT("{0} {1} of the explosion") : IsQuake() ? TEXT("{0} {1} of where it starts") : TEXT("{0} {1} of the impact"),
 			{Metres(Scene->ObserverM), Compass(Scene->HeadingDeg + FMath::RadiansToDegrees(Scene->ObserverBearing()))}));
 	}, 15, false, Soft), 3);
+	// A long fault can break right under a town that is far from where it starts.
+	Put(Box, Words([this, Known] {
+		if (!Known() || !IsQuake() || Screen != EScreen::Results)
+			return FString();
+		const double FaultM = Scene->QuakeAtHome().faultM;
+		return FaultM < 0.7 * Scene->ObserverM ? Say(TEXT("The nearest part that breaks is {0} away."), {Rough(FaultM)}) : FString();
+	}, 15, false, Soft), 1);
 	Put(Box, SNew(SRichTextBlock).TextStyle(&VerdictStyle().GetWidgetStyle<FTextBlockStyle>("plain")).AutoWrapText(true).DecoratorStyleSet(&VerdictStyle()).Visibility(EVisibility::HitTestInvisible).Tag("Verdict")
 		.Text_Lambda([this] { return Scene.IsValid() && Screen == EScreen::Results ? FText::FromString(Verdict()) : FText(); }), 12);
 	Put(Box, Words([this] {
 		if (!Scene.IsValid() || Screen != EScreen::Results || IsRock())
 			return FString();
 		if (IsQuake())
-			return WaveHere() ? Say(TEXT("That counts only the shaking. The tsunami is not in it.")) : FString();
+			return WaveHere() ? Say(TEXT("That counts only the shaking, not the tsunami.")) : FString();
 		const StrikeHere& H = HereAttacked();
 		return !H.fallout.empty() && H.falloutGy(0, H.falloutSeconds + 86400) > 0.1 ? Say(TEXT("That does not count the fallout, which comes later and kills more slowly.")) : FString();
 	}, 15, false, Soft), 4);

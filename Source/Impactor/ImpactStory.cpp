@@ -211,16 +211,16 @@ void SImpactPanel::TellQuake(TFunctionRef<void(FEvent)> Add) const
 	if (H.intensity.best < 1.5)
 		return;
 	if (H.strongSeconds - H.firstSeconds >= 2)
-		Add({H.firstSeconds, Say(TEXT("first waves")), Say(TEXT("The first waves arrive")), Say(TEXT("Quick and weak. They leave {0} until the shaking that does the harm"), {ImpactText::Seconds(H.strongSeconds - H.firstSeconds)})});
+		Add({H.firstSeconds, Say(TEXT("first tremors")), Say(TEXT("The first tremors arrive")), Say(TEXT("Quick and weak. They arrive {0} before the strong shaking"), {ImpactText::Seconds(H.strongSeconds - H.firstSeconds)})});
 	Add({H.strongSeconds, Say(TEXT("shaking")), Say(TEXT("The ground shakes")), Join(Say(shakingText(H.intensity.best)), Say(TEXT("Strength {0} on a scale of 1 to 12"), {FString::Printf(TEXT("%.0f"), H.intensity.best)}))});
 	const double Aside = std::hypot(H.moved.eastM, H.moved.northM), Up = H.moved.upM;
 	if (FMath::Max(Aside, FMath::Abs(Up)) >= 0.01)
 	{
 		const FString Way = Say(TEXT("{0} {1}"), {Rough(Aside), Compass(FMath::RadiansToDegrees(std::atan2(H.moved.eastM, H.moved.northM)))});
-		Add({H.strongSeconds + 1, Say(TEXT("moved ground")), Say(TEXT("The ground moves, and stays there")), FMath::Abs(Up) < 0.01 ? Way : Say(Up > 0 ? TEXT("{0} and {1} up") : TEXT("{0} and {1} down"), {Way, Rough(FMath::Abs(Up))})});
+		Add({H.strongSeconds + 1, Say(TEXT("ground shift")), Say(TEXT("The ground moves, and stays there")), FMath::Abs(Up) < 0.01 ? Way : Say(Up > 0 ? TEXT("{0} and {1} up") : TEXT("{0} and {1} down"), {Way, Rough(FMath::Abs(Up))})});
 	}
 	if (H.endSeconds - H.strongSeconds >= 5)
-		Add({H.endSeconds, Say(TEXT("it eases")), Say(TEXT("The shaking begins to ease")), Say(TEXT("Strong waves kept coming for {0}, because that is how long the fault took to break. Aftershocks follow"), {ImpactText::Seconds(H.endSeconds - H.strongSeconds)})});
+		Add({H.endSeconds, Say(TEXT("shaking eases")), Say(TEXT("The shaking begins to ease")), Say(TEXT("It lasted {0}, because that is how long the fault took to break. Aftershocks follow"), {ImpactText::Seconds(H.endSeconds - H.strongSeconds)})});
 }
 
 void SImpactPanel::TellAttack(TFunctionRef<void(FEvent)> Add) const

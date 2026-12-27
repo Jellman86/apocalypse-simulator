@@ -156,6 +156,7 @@ private:
 	// ---- ImpactHistory.cpp
 	TSharedRef<SWidget> RealPage(); // the event itself beside its simulation
 	bool IsReal() const;
+	bool IsForecast() const; // of something that has not happened yet
 	FString RealPlace() const; // what to call the place of an event of the past			// whether that is what is being shown
 
 	// ---- ImpactColumn.cpp

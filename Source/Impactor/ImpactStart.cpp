@@ -25,7 +25,7 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 		{"nepal2015", TEXT("2015"), TEXT("Nepal"), TEXT("It lifted the hills around Kathmandu by a metre")},
 		{"chelyabinsk", TEXT("2013"), TEXT("Chelyabinsk, Russia"), TEXT("A 20 m stone that broke windows in six cities")},
 		{"tohoku2011", TEXT("2011"), TEXT("Japan"), TEXT("Magnitude 9.1 under the sea, then a tsunami")},
-		{"haiti2010", TEXT("2010"), TEXT("Haiti"), TEXT("One of the deadliest earthquakes ever, and not even a strong one")},
+		{"haiti2010", TEXT("2010"), TEXT("Haiti"), TEXT("One of the deadliest ever, though not one of the strongest")},
 		{"sumatra2004", TEXT("2004"), TEXT("Indian Ocean"), TEXT("Its tsunami killed people all around the Indian Ocean")},
 		{"alaska1964", TEXT("1964"), TEXT("Alaska"), TEXT("The strongest in North America, magnitude 9.2")},
 		{"tsar_bomba", TEXT("1961"), TEXT("Tsar Bomba, Arctic Ocean"), TEXT("The largest bomb ever tested, 50 megatons")},
@@ -52,7 +52,7 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 	Put(Box, Words(Say(TEXT("Common Apocalypse Simulator")), 30, true));
 	Put(Box, Words(Say(TEXT("Set off an asteroid impact, an earthquake or a nuclear explosion anywhere on Earth. See what it does, and whether you would live through it.")), 16, false, Soft), 6);
 	Put(Box, Choice(Say(TEXT("An asteroid or comet")), Say(TEXT("From the size of a car to a small moon")), [this] { Take(EKind::Asteroid); }, "Start asteroid"), 20);
-	Put(Box, Choice(Say(TEXT("An earthquake")), Say(TEXT("With the tsunami, if it starts at sea")), [this] { Take(EKind::Quake); }, "Start quake"), 9);
+	Put(Box, Choice(Say(TEXT("An earthquake")), Say(TEXT("With a tsunami, if it moves the sea floor")), [this] { Take(EKind::Quake); }, "Start quake"), 9);
 	Put(Box, Choice(Say(TEXT("A nuclear weapon")), Say(TEXT("One bomb, or hundreds")), [this] { Take(EKind::Weapon); }, "Start weapon"), 9);
 	Put(Box, Choice(Say(TEXT("A nuclear war")), Say(TEXT("Cold War exercises, plans and studies")), [this] { Take(EKind::War); }, "Start war"), 9);
 

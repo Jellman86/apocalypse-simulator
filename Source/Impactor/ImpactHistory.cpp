@@ -11,6 +11,7 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
 
+#include <algorithm>
 #include <cmath>
 
 using namespace impact;
@@ -224,7 +225,7 @@ const TArray<FHappening>& Happenings()
 		{"haiti2010", TEXT("Haiti"), TEXT("12 January 2010. It struck beside the capital, where few buildings could withstand it."),
 			{{TEXT("Killed"), TEXT("316,000, says the government. Others say far fewer"), &Shaken}},
 			TEXT("NOAA Significant Earthquake Database.")},
-		{"sumatra2004", TEXT("the Indian Ocean"), TEXT("26 December 2004. The fault broke for 1,300 km, and the tsunami crossed the Indian Ocean without a warning."),
+		{"sumatra2004", TEXT("the Indian Ocean"), TEXT("26 December 2004. The fault broke for 1,300 km, and the tsunami crossed the Indian Ocean without warning."),
 			{{TEXT("Killed"), TEXT("227,899, nearly all by the tsunami"), &Shaken}},
 			TEXT("NOAA Significant Earthquake Database.")},
 		{"alaska1964", TEXT("Alaska"), TEXT("27 March 1964. The second strongest ever measured, in a place with few people."),
@@ -236,18 +237,18 @@ const TArray<FHappening>& Happenings()
 				{TEXT("Guamblin Island"), TEXT("rose by 5.7 m"), &MovedAt<-44850, -75080>}},
 			TEXT("NOAA Significant Earthquake Database. US Geological Survey.")},
 		{"sanfrancisco1906", TEXT("San Francisco"), TEXT("18 April 1906, 5:12 in the morning. Fires burnt for days afterwards and did more harm than the shaking."),
-			{{TEXT("Killed"), TEXT("700 in the count of the time. Later ones are higher"), &Shaken},
+			{{TEXT("Killed"), TEXT("700 in the count at the time. Later estimates are higher"), &Shaken},
 				{TEXT("The fault slipped by"), TEXT("up to 6.4 m"), &MostSlip}},
 			TEXT("NOAA Significant Earthquake Database. US Geological Survey.")},
-		{"cascadia", TEXT("the Pacific Northwest"), TEXT("The last one was on 26 January 1700, and Japan wrote down when its tsunami came in. The US Geological Survey gives about 15% for one like it in the next 50 years."),
+		{"cascadia", TEXT("the Pacific Northwest"), TEXT("The last one was on 26 January 1700, and Japan wrote down when its tsunami came in. The US Geological Survey gives about a 15% chance of one like it in the next 50 years."),
 			{{TEXT("Magnitude"), TEXT("8.7 to 9.2 in 1700"), &Strength},
 				{TEXT("Killed"), TEXT("3,000 to over 10,000 in official scenarios, most by the tsunami"), &Shaken}},
 			TEXT("US Geological Survey, Fact Sheet 2025-3050. NOAA JetStream.")},
-		{"shakeout", TEXT("Southern California"), TEXT("The scenario behind the yearly ShakeOut drills. This part of the San Andreas Fault has not broken for about 300 years."),
+		{"shakeout", TEXT("Southern California"), TEXT("The scenario behind the yearly ShakeOut earthquake drills. This part of the San Andreas Fault has not broken for about 300 years."),
 			{{TEXT("Magnitude"), TEXT("7.8 in the scenario"), &Strength},
 				{TEXT("Killed"), TEXT("about 1,800 in the scenario"), &Shaken}},
 			TEXT("Jones et al. 2008, USGS Open-File Report 2008-1150.")},
-		{"nankai", TEXT("southern Japan"), TEXT("Earthquakes strike this trench every 100 to 150 years, the last ones in 1944 and 1946. This is the worst case that the Japanese government plans for."),
+		{"nankai", TEXT("southern Japan"), TEXT("Earthquakes strike off this coast every 100 to 150 years, the last ones in 1944 and 1946. This is the worst case that the Japanese government plans for."),
 			{{TEXT("Magnitude"), TEXT("9 in the worst case"), &Strength},
 				{TEXT("Killed"), TEXT("up to 298,000 in the worst case, most by the tsunami"), &Shaken}},
 			TEXT("Cabinet Office of Japan, March 2025.")},
@@ -290,6 +291,12 @@ const FHappening* HappeningNow(const AImpactScene* S)
 
 bool SImpactPanel::IsReal() const { return HappeningNow(Scene.Get()) != nullptr; }
 
+bool SImpactPanel::IsForecast() const
+{
+	const FHappening* Now = IsQuake() ? HappeningNow(Scene.Get()) : nullptr;
+	return Now && std::any_of(famousQuakes().begin(), famousQuakes().end(), [Now](const FamousQuake& Q) { return Q.year == 0 && !FCStringAnsi::Strcmp(Q.id, Now->Id); });
+}
+
 FString SImpactPanel::RealPlace() const
 {
 	const FHappening* Now = HappeningNow(Scene.Get());
@@ -309,7 +316,7 @@ TSharedRef<SWidget> SImpactPanel::RealPage()
 		return SNew(SHorizontalBox) + SHorizontalBox::Slot().FillWidth(1).Padding(0, 0, 12, 0)[ Known ] + SHorizontalBox::Slot().FillWidth(1)[ Here ];
 	};
 	Put(Box, Text(Ink, false, [](const FHappening& H) { return Say(H.About); }));
-	Put(Box, Line(Words(Say(TEXT("What is known")), 14, true, Soft), Words(Say(TEXT("What this simulation says")), 14, true, Soft)), 18);
+	Put(Box, Line(Words([this] { return IsForecast() ? Say(TEXT("What experts expect")) : Say(TEXT("What is known")); }, 14, true, Soft), Words(Say(TEXT("What this simulation says")), 14, true, Soft)), 18);
 	Put(Box, SNew(SBox), 8);
 	int32 Most = 0;
 	for (const FHappening& H : Happenings())

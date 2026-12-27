@@ -54,9 +54,9 @@ FString SImpactPanel::Expectation() const
 	if (IsQuake())
 	{
 		const FImpactQuake& Tremor = Scene->Tremor();
-		FString Text = Say(TEXT("Rock breaks along {0} and slips by {1}."), {Rough(Tremor.Quake().lengthM()), Rough(Tremor.Quake().slipM())});
+		FString Text = Say(TEXT("Rock breaks for {0} and slips by {1}."), {Rough(Tremor.Quake().lengthM()), Rough(Tremor.Quake().slipM())});
 		if (Tremor.MovesSea())
-			Text = Then(Text, Say(TEXT("It lifts the sea floor and sends out a tsunami.")));
+			Text = Then(Text, Say(TEXT("It moves the sea floor and sends out a tsunami.")));
 		if (Tremor.IsReachCurrent())
 			Text = Then(Text, Tremor.Reach()->Deaths.killed.best < 1 ? Say(TEXT("The shaking would kill nobody.")) : Say(TEXT("The shaking would kill {0}."), {About(Tremor.Reach()->Deaths.killed.best)}));
 		return Text;
@@ -238,12 +238,13 @@ TSharedRef<SWidget> SImpactPanel::QuakeSettings()
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	const auto Most = [this, Now] { return Scene.IsValid() ? greatestMagnitude(Now().kind) : 9.6; };
 	const TSharedRef<SWidget> Magnitude = Control({.Label = Say(TEXT("Magnitude")), .Tag = "Magnitude", .Low = 5, .High = greatestMagnitude(FaultKind::Subduction), .Step = 0.1, .Units = kPlain, .Format = [](double V) { return Fixed(V, 1); },
-		.Note = [this, Now, Most] { return Scene.IsValid() && Now().magnitude > Most() - 0.05 ? Say(TEXT("as strong as it gets here")) : FString(); },
+		.Note = [this, Now, Most] { return Scene.IsValid() && Now().magnitude > Most() - 0.05 ? Say(TEXT("highest for this kind")) : FString(); },
 		.Marks = {{Say(TEXT("Kobe")), 6.9}, {Say(TEXT("San Francisco")), 7.9}, {Say(TEXT("Japan 2011")), 9.1}},
 		.Read = [this, Now] { return Scene.IsValid() ? Now().magnitude : 7.0; },
 		.Write = [this, Most](double V) { ChangeQuake([V, Most](QuakeScenario& S) { S.magnitude = FMath::Min(V, Most()), S.lengthM.reset(); }); },
-		.Problem = [Most](double V) { return V >= 5 && V <= Most() + 1e-9 ? FString() : Say(TEXT("Between {0} and {1} on this kind of fault."), {Fixed(5, 1), Fixed(Most(), 1)}); }});
+		.Problem = [Most](double V) { return V >= 5 && V <= Most() + 1e-9 ? FString() : Say(TEXT("Between {0} and {1} for this kind of earthquake."), {Fixed(5, 1), Fixed(Most(), 1)}); }});
 	Put(Box, Magnitude, 18);
+	Put(Box, Words(Say(TEXT("One more, from 6 to 7 for example, is 32 times the energy.")), 14, false, Soft), 2);
 	Put(Box, PlaceSettings(), 16);
 
 	const auto Is = [this, Now](FaultKind Kind) { return [this, Now, Kind] { return Scene.IsValid() && Now().kind == Kind; }; };
@@ -257,17 +258,17 @@ TSharedRef<SWidget> SImpactPanel::QuakeSettings()
 		};
 	};
 	Put(Box, Words(Say(TEXT("How the ground breaks")), 15, true), 16);
-	Put(Box, Switch({{Say(TEXT("Plate slips")), Make(FaultKind::Subduction), Is(FaultKind::Subduction), [this] { return Scene.IsValid() && Scene->HasPlate(); }}, {Say(TEXT("Sideways")), Make(FaultKind::StrikeSlip), Is(FaultKind::StrikeSlip)},
+	Put(Box, Switch({{Say(TEXT("Plates")), Make(FaultKind::Subduction), Is(FaultKind::Subduction), [this] { return Scene.IsValid() && Scene->HasPlate(); }}, {Say(TEXT("Sideways")), Make(FaultKind::StrikeSlip), Is(FaultKind::StrikeSlip)},
 		{Say(TEXT("Up")), Make(FaultKind::Reverse), Is(FaultKind::Reverse)}, {Say(TEXT("Down")), Make(FaultKind::Normal), Is(FaultKind::Normal)}}), 8);
 	Put(Box, Words([this, Now] {
 		if (!Scene.IsValid())
 			return FString();
 		switch (Now().kind)
 		{
-		case FaultKind::Subduction: return Say(TEXT("One plate slides under another here. The strongest earthquakes on Earth are of this kind, and so are most that cause tsunamis."));
+		case FaultKind::Subduction: return Say(TEXT("The Earth's surface is made of huge plates of rock, and one slides under another here. The strongest earthquakes are of this kind, and so are most that cause tsunamis."));
 		case FaultKind::StrikeSlip: return Say(TEXT("The two sides slide past each other, as along the San Andreas Fault."));
 		case FaultKind::Reverse: return Say(TEXT("One side is pushed up over the other, as under mountains that are still growing."));
-		default: return Say(TEXT("One side drops, as where the land is being pulled apart."));
+		default: return Say(TEXT("One side drops, as in places where the land is being pulled apart."));
 		}
 	}, 14, false, Soft), 6);
 
@@ -280,10 +281,10 @@ TSharedRef<SWidget> SImpactPanel::QuakeSettings()
 		.Note = [this, Now] { return Compass(Scene.IsValid() ? Now().strikeDeg : 0); },
 		.Marks = {{Say(TEXT("N")), 0}, {Say(TEXT("E")), 90}, {Say(TEXT("S")), 180}, {Say(TEXT("W")), 270}, {Say(TEXT("N")), 360}}},
 		[](const QuakeScenario& S) { return S.strikeDeg; }, [](QuakeScenario& S, double V) { S.strikeDeg = V; }), 12);
-	Put(Shape, QuakeControl({.Label = Say(TEXT("Slope of the fault")), .Tag = "Dip", .Low = 1, .High = 90, .Step = 1, .Units = kPlain, .Format = AngleOf, .Marks = {{Say(TEXT("nearly flat")), 10}, {Say(TEXT("upright")), 90}}},
+	Put(Shape, QuakeControl({.Label = Say(TEXT("Slope of the fault")), .Tag = "Dip", .Low = 1, .High = 90, .Step = 1, .Units = kPlain, .Format = AngleOf, .Marks = {{Say(TEXT("nearly flat")), 10}, {Say(TEXT("straight down")), 90}}},
 		[](const QuakeScenario& S) { return S.dipDeg; }, [](QuakeScenario& S, double V) { S.dipDeg = V; }), 12);
 	Put(More, When(Free, Shape));
-	Put(More, Words([this, Plate] { return Plate() ? Say(TEXT("The plate is {0} below this place. Its shape, as mapped by the US Geological Survey, sets how the fault runs and slopes."), {Rough(Scene->Tremor().Quake().depthM())}) : FString(); }, 14, false, Soft), 12);
+	Put(More, Words([this, Plate] { return Plate() ? Say(TEXT("The plate is {0} below this place. Its shape, as mapped by the US Geological Survey, sets which way the fault runs and how steeply it slopes."), {Rough(Scene->Tremor().Quake().depthM())}) : FString(); }, 14, false, Soft), 12);
 	Put(More, QuakeControl({.Label = Say(TEXT("Length that breaks")), .Tag = "Fault length", .Low = 1000, .High = 1600000, .bZero = true, .Units = kLength,
 		.Format = [this](double V) { return Rough(V > 0 || !Scene.IsValid() ? V : Scene->Tremor().Quake().lengthM()); },
 		.Note = [this, Now] { return Scene.IsValid() && Now().lengthM ? FString() : Say(TEXT("usual for its magnitude")); }},
