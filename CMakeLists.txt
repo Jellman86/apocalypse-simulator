@@ -31,6 +31,7 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Strike.cpp
   Source/ImpactCore/Private/Quake.cpp
   Source/ImpactCore/Private/QuakeList.cpp
+  Source/ImpactCore/Private/Star.cpp
   Source/ImpactCore/Private/Deaths.cpp)
 find_package(Threads REQUIRED)
 target_link_libraries(ImpactCore PUBLIC Threads::Threads)
@@ -97,6 +98,9 @@ add_test(NAME deaths COMMAND death_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURC
 # Reads Content/Data/Faults.bin, Countries.bin and People.bin.
 add_executable(quake_tests Tests/QuakeTests.cpp)
 target_link_libraries(quake_tests PRIVATE ImpactCore)
+add_executable(star_tests Tests/StarTests.cpp)
+target_link_libraries(star_tests PRIVATE ImpactCore)
+add_test(NAME star COMMAND star_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 foreach(group ground sizes waves plates deaths)
   add_test(NAME quake_${group} COMMAND quake_tests ${group} WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 endforeach()
