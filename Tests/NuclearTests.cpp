@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <string>
+#include <tuple>
 #include <utility>
 
 using namespace impact;
@@ -57,13 +58,29 @@ static void blast()
     near("160 kt at 3000 ft: blast lasts 1.0 s at 4000 ft", mid.effectsAt(4000 * kFt).blast->seconds, 1.0, 0.15);
     near("1 Mt at 5000 ft: arrives after 40 s at 10 miles", Nuclear(burst(1000, 5000 * kFt)).effectsAt(10 * kMile).blast->arrivalSeconds, 40, 0.04);
 
-    // [GD] Fig. 3.73c, 1 kt. The distance at 1 psi from a ground burst is the largest error we know of.
+    // [GD] Fig. 3.73c, 1 kt. Its 1 psi for a burst on the ground is closer in than every later source, see below.
     const Nuclear onGround(burst(1, 0));
     near("1 kt on the ground, 15 psi", onGround.radiusOfOverpressure(15 * kPsi), 790 * kFt, 0.08);
     near("1 kt on the ground, 10 psi", onGround.radiusOfOverpressure(10 * kPsi), 1060 * kFt, 0.05);
     near("1 kt on the ground, 4 psi", onGround.radiusOfOverpressure(4 * kPsi), 1650 * kFt, 0.08);
     near("1 kt on the ground, 2 psi", onGround.radiusOfOverpressure(2 * kPsi), 2550 * kFt, 0.12);
     near("1 kt on the ground, 1 psi", onGround.radiusOfOverpressure(kPsi), 3820 * kFt, 0.24);
+    // The same against three sources that do not depend on it. The standard explosion of the Defense Nuclear Agency
+    // (1984), free air, with twice the energy for the ground:
+    const auto standard = [](double r) {
+        const double s = r / 445.42;
+        return 3.04e11 / (r * r * r) + 1.13e9 / (r * r) + 7.9e6 / (r * std::sqrt(std::log(s + 3 * std::exp(-std::sqrt(s) / 3))));
+    };
+    for (const double psi : {15.0, 10.0, 5.0, 4.0, 2.0, 1.0, 0.5})
+        near("DNA standard at " + std::to_string(psi) + " psi", standard(onGround.radiusOfOverpressure(psi * kPsi) / std::cbrt(2.0)), psi * kPsi, 0.05);
+    // The US rules for storing explosives, DESR 6055.09. About half of a nuclear explosion goes into blast ([GD] Sec. 1.24),
+    // so for half the weight in TNT:
+    const double pounds = 0.5e6 * 2.2046226;
+    for (const auto &[factor, psi] : {std::pair{18.0, 3.5}, {24.0, 2.3}, {30.0, 1.7}, {50.0, 0.9}})
+        near("DESR 6055.09 at " + std::to_string(psi) + " psi", onGround.radiusOfOverpressure(psi * kPsi), factor * std::cbrt(pounds) * kFt, 0.03);
+    // A Soviet handbook of 1987, read from its chart:
+    for (const auto &[psi, feet, error] : {std::tuple{10.0, 1137.0, 0.10}, {5.0, 1651.0, 0.08}, {2.0, 2955.0, 0.06}, {1.0, 4990.0, 0.07}})
+        near("Soviet handbook at " + std::to_string(psi) + " psi", onGround.radiusOfOverpressure(psi * kPsi), feet * kFt, error);
     const auto furthest = [](double psi) { return Nuclear(burst(1, furthestReachBurstHeight(1, psi * kPsi))).radiusOfOverpressure(psi * kPsi); };
     near("1 kt at the best height, 15 psi", furthest(15), 1180 * kFt, 0.14);
     near("1 kt at the best height, 10 psi", furthest(10), 1430 * kFt, 0.08);

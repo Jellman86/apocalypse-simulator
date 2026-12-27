@@ -17,6 +17,8 @@ Used only to check the model, or for the presets:
 - **[MED]** Manhattan Engineer District (1946), *The Atomic Bombings of Hiroshima and Nagasaki*. [Text](https://www.gutenberg.org/ebooks/685).
 - **[RERF]** Radiation Effects Research Foundation, [gamma dose by distance](https://www.rerf.or.jp/en/glossary/kermat4-en).
 - **[DS02]** *Reassessment of the Atomic Bomb Radiation Dosimetry*, [summary](https://www.rerf.or.jp/library/scidata/scids/ds02/pdf/executive-summary/executive-summary.pdf) and [chapter 1](https://www.rerf.or.jp/library/scidata/scids/ds02/pdf/chapter01/cha01-p42-61.pdf).
+- **[DNA84]** The Defense Nuclear Agency's 1 kt free-air standard, as in its computer program BLAST of 1984. We have it from the [source code of the glasstone library](https://github.com/GOFAI/glasstone/blob/master/glasstone/overpressure.py), which also has the chart for a ground burst from **[USSR87]**, *Yadernoye oruzhiye: posobiye dlya ofitserov* (1987).
+- **[DESR]** US Department of Defense, [*Explosives Safety Regulation* 6055.09](https://denix.osd.mil/ddes/denix-files/sites/32/2021/08/DESR-6055.09-Edition1.pdf), distances to buildings and roads.
 - **[FAS]** Federation of American Scientists, *United States nuclear forces, 2026*, [Table 1](https://thebulletin.org/wp-content/uploads/2026/03/rbul%5Fa%5F2633029%5Ft0001.pdf).
 
 ## Where each number comes from
@@ -89,7 +91,10 @@ No source gives these. They fill gaps between sources.
 | Wind at 2 to 50 psi | | [GD] Table 3.07 | 1% |
 | 1 kt at the best height, reach of 15, 10, 4, 2, 1 psi | 1,021, 1,341, 2,553, 4,264, 7,568 ft | 1,180, 1,430, 2,600, 4,200, 7,030 ft, Fig. 3.73c | -13, -6, -2, +2, +8% |
 | 1 kt on the ground, reach of 15, 10, 4, 2 psi | 836, 1,030, 1,750, 2,802 ft | 790, 1,060, 1,650, 2,550 ft, Fig. 3.73c | +6, -3, +6, +10% |
-| 1 kt on the ground, reach of 1 psi | 4,677 ft | 3,820 ft, Fig. 3.73c | **+22%** |
+| 1 kt on the ground, reach of 1 psi | 4,677 ft | 3,820 ft, Fig. 3.73c | **+22%**, but see below |
+| 1 kt on the ground, pressure from 15 to 0.5 psi | | standard explosion of [DNA84] | within 5% |
+| 1 kt on the ground, reach of 3.5, 2.3, 1.7, 0.9 psi | 1,907, 2,537, 3,153, 5,079 ft | 1,859, 2,479, 3,099, 5,165 ft [DESR], for 0.5 kt of TNT | +3, +2, +2, -2% |
+| 1 kt on the ground, reach of 10, 5, 2, 1 psi | 1,030, 1,525, 2,802, 4,677 ft | 1,137, 1,651, 2,955, 4,990 ft [USSR87] | -9, -8, -5, -6% |
 
 ### Heat
 
@@ -150,7 +155,7 @@ No source gives these. They fill gaps between sources.
 
 ## Known mismatches
 
-- **Weak blast from a burst on the ground reaches too far**, by 22% at 1 psi. Eqs. 62 and 33 of [B87] agree with each other there, and both give more than [GD].
+- **Weak blast from a burst on the ground reaches 22% further than [GD] says** at 1 psi. Here we think the book is off, not the model. Three sources that do not depend on it agree with the model within 6%: the standard explosion that the US Defense Nuclear Agency adopted later, the US rules for storing explosives, and a Soviet officers' handbook. Studies and websites that use the 1977 book, such as [OTA], draw this ring at 4 miles for 160 kt where ours is at 4.8.
 - **Heat at Hiroshima is too high in the middle distance.** [GD] worked with 12.5 kt. With that yield the model gives 10.9 cal/cm² at 1 mile, 29% too much. The estimate for Nagasaki at 1.17 miles does not fit the one at 11,000 ft: spreading alone would make it three times larger, not 1.6.
 - **Heat from very large yields reaches too far.** We follow [GD]'s equation and haze chart. At 1 Mt and above, those disagree with its own Fig. 7.42.
 - **Prompt radiation is too high.** At Hiroshima the gamma dose is up to 2.4 times the modern value, which is just outside the spread we show. Neutrons are worse: [RERF] says they were a tenth or less of the gamma dose, but the model gives half at 1 km. Doses fall so fast that the distance for a given dose is only about 20% too large.
