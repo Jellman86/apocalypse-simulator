@@ -12,11 +12,13 @@ endif()
 add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Simulation.cpp
   Source/ImpactCore/Private/Report.cpp
+  Source/ImpactCore/Private/People.cpp
   Source/ImpactCore/Private/Air.cpp
   Source/ImpactCore/Private/Fluid.cpp
   Source/ImpactCore/Private/FluidRun.cpp
   Source/ImpactCore/Private/Zones.cpp
-  Source/ImpactCore/Private/Nuclear.cpp)
+  Source/ImpactCore/Private/Nuclear.cpp
+  Source/ImpactCore/Private/Strike.cpp)
 find_package(Threads REQUIRED)
 target_link_libraries(ImpactCore PUBLIC Threads::Threads)
 target_include_directories(ImpactCore PUBLIC Source/ImpactCore/Public)
@@ -41,8 +43,21 @@ foreach(name Air Fluid FluidRun)
   add_test(NAME ${test} COMMAND ${test}_tests)
 endforeach()
 
+# Reads Content/Data/People.bin, so it runs in the project folder.
+add_executable(people_tests Tests/PeopleTests.cpp)
+target_link_libraries(people_tests PRIVATE ImpactCore)
+add_test(NAME people COMMAND people_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
+add_executable(fluid_probe Tools/fluid_probe.cpp)
+target_link_libraries(fluid_probe PRIVATE ImpactCore)
+
 add_executable(nuclear_tests Tests/NuclearTests.cpp)
 target_link_libraries(nuclear_tests PRIVATE ImpactCore)
 add_test(NAME nuclear COMMAND nuclear_tests)
 add_executable(nuclear_probe Tools/nuclear_probe.cpp)
 target_link_libraries(nuclear_probe PRIVATE ImpactCore)
+
+# Reads Content/Data/People.bin and Wars.tsv.
+add_executable(strike_tests Tests/StrikeTests.cpp)
+target_link_libraries(strike_tests PRIVATE ImpactCore)
+add_test(NAME strike COMMAND strike_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})

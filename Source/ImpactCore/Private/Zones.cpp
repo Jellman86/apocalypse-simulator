@@ -1,5 +1,7 @@
 #include "ImpactCore/Zones.h"
 
+#include "ImpactCore/Strike.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -45,6 +47,12 @@ constexpr Level kDebrisM[] = {
     {1.0, "Debris a metre deep", "1 m", false},
     {0.1, "Debris 10 cm deep", "10 cm", true},
     {0.01, "Debris 1 cm deep", "1 cm", false},
+};
+
+// [GD] Table 12.108. What the nuclear radiation of the first minute does, without medical care.
+constexpr Level kDoseGy[] = {
+    {5, "Radiation kills most people within weeks", "5 Gy", true},
+    {1, "Radiation makes people ill", "1 Gy", false},
 };
 
 // Two rings on top of each other cannot be told apart, so only the worse one is kept.
@@ -194,6 +202,38 @@ std::vector<Zone> zones(const Simulation &impact, const Air &air, double craterM
     addAll(ZoneKind::Heat, 1, kHeatWm2);
     addShaking(out, impact);
     addAll(ZoneKind::Debris, 2, kDebrisM);
+    return out;
+}
+
+std::vector<Zone> zones(const Nuclear &bomb)
+{
+    const NuclearSummary &m = bomb.summary();
+    std::vector<Zone> out;
+    if (m.craterRadiusM.best > 0)
+        out.push_back({ZoneKind::Ground, "Crater", "rim", m.craterRadiusM.best, 1.0, true});
+    if (m.fireballTouchesGround)
+        out.push_back({ZoneKind::Ground, "Fireball", "at its widest", m.fireballRadiusM, m.brightestSeconds, true});
+    const auto blast = [&](const Level &l) {
+        const double r = bomb.radiusOfOverpressure(l.least);
+        const std::optional<NuclearBlast> there = bomb.effectsAt(r).blast;
+        add(out, ZoneKind::Blast, l, r, there ? there->arrivalSeconds : 0);
+    };
+    // [OTA] chapter II: at 20 psi even multistorey buildings of reinforced concrete are demolished.
+    blast({20 * kPascalPerPsi, "Concrete buildings destroyed", "20 psi", false});
+    for (const Level &l : kBlastPa)
+        blast(l);
+    struct Burns
+    {
+        NuclearBurn burn;
+        Level level;
+    };
+    for (const Burns &b : {Burns{NuclearBurn::Third, {0, "Third-degree burns", "", true}}, Burns{NuclearBurn::Second, {0, "Second-degree burns", "", false}}, Burns{NuclearBurn::First, {0, "First-degree burns", "", true}}})
+    {
+        const double r = bomb.radiusOfBurn(b.burn);
+        add(out, ZoneKind::Heat, b.level, r, bomb.effectsAt(r).heat.seconds);
+    }
+    for (const Level &l : kDoseGy)
+        add(out, ZoneKind::Radiation, l, bomb.radiusOfDose(l.least).value_or(0), 60);
     return out;
 }
 } // namespace impact
