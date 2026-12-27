@@ -22,7 +22,9 @@ Tools/unreal.sh materials   # regenerate Content/Materials from Art/materials.py
 Tools/unreal.sh controls    # drive the interface and check what it does
 Tools/unreal.sh controls fluid+sliders   # only some sections
 Tools/unreal.sh shots       # render fixed moments to Saved/Shots, with frame times and shader errors
-Tools/unreal.sh shots giant # only one preset
+Tools/unreal.sh shots ries+14   # only some presets or shot numbers
 ```
+
+After `materials`, run `shots` twice before trusting it: the first run compiles the shaders, the second reads them back from the cache.
 
 `shots` renders offscreen and is the check for anything visual. `Tools/sheet.py` tiles the results into one image.

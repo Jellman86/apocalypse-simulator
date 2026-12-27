@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Build, generate materials, render the test moments, or test the controls.
-# Usage: Tools/unreal.sh build|materials|shots [preset]|controls [sections]
+# Usage: Tools/unreal.sh build|materials|shots [presets or numbers]|controls [sections]
 # Sections of controls, joined with +: playback sliders typing timeline picking closeup export fluid. All of them by default.
 set -u
 cd "${0:A:h}/.."

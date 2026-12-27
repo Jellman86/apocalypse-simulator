@@ -100,6 +100,11 @@ void UImpactFluid::Hide()
 			Mesh->SetVisibility(false);
 }
 
+bool UImpactFluid::IsFresh(double Seconds) const
+{
+	return Run && bHasPicture && FMath::IsNearlyEqual(ShownSeconds, Seconds, 1e-3) && ShownAir == Run->air() && !(bShownShort && Run->progress().seconds > ShownKnownTo);
+}
+
 void UImpactFluid::Show(double Seconds, const FVector& EyeM, bool bSpray, bool bSky, bool bCutaway)
 {
 	WantedSeconds = Seconds;
@@ -117,7 +122,7 @@ void UImpactFluid::Show(double Seconds, const FVector& EyeM, bool bSpray, bool b
 	if (!Run)
 		return;
 	const bool bMoved = FVector::Dist(EyeM, ShownEyeM) > 0.05 * EyeM.Size();
-	if (bHasPicture && FMath::IsNearlyEqual(ShownSeconds, Seconds, 1e-3) && bShownSpray == bSpray && bShownSky == bSky && bShownCutaway == bCutaway && !(bMoved && bSpray))
+	if (IsFresh(Seconds) && bShownSpray == bSpray && bShownSky == bSky && bShownCutaway == bCutaway && !(bMoved && bSpray))
 		return;
 	bShownSpray = bSpray;
 	bShownSky = bSky;
@@ -131,11 +136,16 @@ void UImpactFluid::Show(double Seconds, const FVector& EyeM, bool bSpray, bool b
 
 TSharedPtr<UImpactFluid::FPicture> UImpactFluid::Build(const impact::FluidRun& Run, double Seconds, FVector EyeM, bool bSpray, bool bSky, bool bCutaway)
 {
+	const impact::FluidProgress Progress = Run.progress();
+	const std::shared_ptr<const impact::Air> Air = Run.air();
 	impact::FluidMesh Mesh;
 	if (Run.mesh(Seconds, Mesh, 3, {.cutaway = bCutaway}) < 0)
 		return nullptr;
 	TSharedPtr<FPicture> Out = MakeShared<FPicture>();
 	Out->Seconds = Seconds;
+	Out->KnownTo = Progress.seconds;
+	Out->bShort = !Progress.finished && Progress.seconds < Seconds;
+	Out->Air = Air;
 
 	const int32 Count = static_cast<int32>(Mesh.vertices.size());
 	Out->Points.Reserve(Count);
@@ -201,8 +211,7 @@ TSharedPtr<UImpactFluid::FPicture> UImpactFluid::Build(const impact::FluidRun& R
 		}
 	}
 
-	const std::shared_ptr<const impact::Air> Air = bSky ? Run.air() : nullptr;
-	if (Air)
+	if (bSky && Air)
 	{
 		// Cover, and temperature times cover, softened over about one cell of the calculated sky so that its cells do
 		// not show as blocks.
@@ -253,6 +262,9 @@ void UImpactFluid::Take(const FPicture& P)
 {
 	bHasPicture = true;
 	ShownSeconds = P.Seconds;
+	ShownKnownTo = P.KnownTo;
+	bShownShort = P.bShort;
+	ShownAir = P.Air;
 	Surface->CreateMeshSection(0, P.Points, P.Triangles, P.Normals, P.From, P.Rock, {}, {}, P.Glow, {}, false);
 	Surface->SetMaterial(0, SurfaceMaterial);
 	Surface->SetVisibility(P.Triangles.Num() > 0);

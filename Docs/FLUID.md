@@ -50,12 +50,14 @@ The air is thinner than one particle, so it is a separate layer that the rock dr
 
 **Falling debris.** Each lump follows its orbit back to the atmosphere, where its motion turns into heat radiation. This is the mechanism of Melosh et al. (1990). Earlier debris shades the ground from later debris, as in Goldin & Melosh (2009).
 
+A lump stands for a cloud of fragments, so it is spread as far as its nearest neighbours, but by no more than half the distance and half the time it has travelled. Rock high up in the crater's rising wall does not count until it has come apart, which is where it fills less than half of the space.
+
 | Check (`Tests/AirTests.cpp`) | Result | Reference |
 |---|---|---|
 | Energy budget | Closes to 1e-9 | exact |
 | Shock tube and piston | Pressure and speed within 0.2% | exact |
 | Speed of weak waves | 318.1 m/s | 318.2 ± 6 m/s, [Hunga Tonga 2022](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9492537/) |
-| Chicxulub heat at the ground, peak | 9.5 kW/m² | about 6, [Goldin & Melosh 2009](https://www.lpi.usra.edu/meetings/lpsc2009/pdf/2342.pdf) |
+| Chicxulub heat at the ground, peak | 9.4 kW/m² | about 6, [Goldin & Melosh 2009](https://www.lpi.usra.edu/meetings/lpsc2009/pdf/2342.pdf) |
 | Chicxulub heat above 1.4 kW/m² | 36 minutes | 25 minutes, same source |
 
 The heat is higher than the reference because nearly all the incoming energy is radiated here, against about a third in their run. This was not tuned away.

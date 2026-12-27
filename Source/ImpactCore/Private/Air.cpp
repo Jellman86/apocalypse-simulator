@@ -33,6 +33,9 @@ constexpr double kColumnGamma = 1.0 + kGas / kHeatCapacity; // 9/7, see blow()
 constexpr double kRockDensity = 2700.0; // of spherules and of the lumps [T16]
 constexpr double kRockHeat = 1100.0;    // J/kg/K, granite and basalt near 800 K [R95]
 constexpr double kWidestM = 3000e3;     // our limit on spreading, so that a stray lump cannot blanket the globe
+// Fragments that set off together drift apart in proportion to how far and how long they fly. Half of each allows for
+// launch speeds that differ by a quarter either way (our limit). It also keeps debris from arriving before it can.
+constexpr double kWidestShare = 0.5;
 constexpr double kAirAbsorbs = 0.5;     // of the heat radiation on its way down [G09]
 
 double fourth(double x)
@@ -152,7 +155,7 @@ void Air::fallBack(std::vector<Landing> landings)
         const double halfCell = 0.5 * std::hypot(cell, 2 * kPi * kEarthRadiusM * std::sin(angle) / bearings);
         double reach = std::max(halfCell, std::cbrt(l.massKg / kRockDensity));
         if (nearest.back() < 1e300) // otherwise there are too few others to go by
-            reach = std::max(reach, std::min(std::sqrt(nearest.back()), kWidestM));
+            reach = std::max(reach, std::min({std::sqrt(nearest.back()), kWidestM, kWidestShare * l.distanceM}));
 
         const double wide = 2 * std::asin(std::min(1.0, reach / (2 * kEarthRadiusM))) * kEarthRadiusM;
         const int first = std::max(m_firstDistance, static_cast<int>((angle * kEarthRadiusM - wide) / cell));
@@ -181,7 +184,7 @@ void Air::fallBack(std::vector<Landing> landings)
             total = 1.0;
         }
 
-        const double half = reach / speed;
+        const double half = std::min(reach / speed, kWidestShare * std::max(l.seconds, 1.0));
         const double inTime = arrived((m_until - l.seconds) / half);
         m_budget.landedJ += l.energyJ * inTime;
         m_budget.laterJ += l.energyJ * (1 - inTime);

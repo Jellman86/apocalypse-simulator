@@ -12,13 +12,14 @@ QUIET = u.PropertyAccessChangeNotifyMode.NEVER
 
 def material(name, **properties):
     path = "/Game/Materials/" + name
+    # Always a new asset. Unreal finds compiled shaders by an ID that belongs to the asset, so new code in an old
+    # asset would keep showing the old shader from the cache.
     if assets.does_asset_exist(path):
-        mat = assets.load_asset(path)
-        lib.delete_all_material_expressions(mat)
-    else:
-        mat = u.AssetToolsHelpers.get_asset_tools().create_asset(
-            name, "/Game/Materials", u.Material, u.MaterialFactoryNew()
-        )
+        assert assets.delete_asset(path), path
+    mat = u.AssetToolsHelpers.get_asset_tools().create_asset(
+        name, "/Game/Materials", u.Material, u.MaterialFactoryNew()
+    )
+    assert mat, path
     for key, value in properties.items():
         mat.set_editor_property(key, value, QUIET)
     return mat

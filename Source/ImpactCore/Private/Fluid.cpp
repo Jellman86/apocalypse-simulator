@@ -151,7 +151,7 @@ struct Fluid::State
     std::vector<double> topLayers() const;
     std::vector<double> fullLayers;
     void trackSheet();
-    void follow(double nearestM, double furthestM, std::vector<Landing> &out) const;
+    std::vector<std::pair<std::uint32_t, Landing>> follow() const;
     std::vector<Piston> sheet;
 };
 
@@ -714,20 +714,29 @@ std::vector<Landing> Fluid::landings(bool airborne) const
 {
     std::vector<Landing> out = m->landed;
     if (airborne)
-        m->follow(m->halfWidth, kPiF * kEarthRadiusM, out);
+        for (const auto &[id, landing] : m->follow())
+            if (landing.distanceM >= m->halfWidth)
+                out.push_back(landing);
     return out;
 }
 
-std::vector<Landing> Fluid::landingsWithin(double nearestM) const
+std::vector<std::pair<std::uint32_t, Landing>> Fluid::falling() const
 {
-    std::vector<Landing> out;
-    m->follow(nearestM, m->halfWidth, out);
+    std::vector<std::pair<std::uint32_t, Landing>> out;
+    const State &s = *m;
+    std::vector<char> clear(s.rock.size()); // by id, and ids are not reused when rock has landed
+    for (size_t i = 0; i < s.id.size(); ++i)
+        clear[s.id[i]] = s.f[State::Density][i] < 0.5 * s.model[static_cast<int>(s.rock[s.id[i]])].density0;
+    for (const auto &fall : s.follow())
+        if (clear[fall.first])
+            out.push_back(fall);
     return out;
 }
 
 // Where and when everything in flight will come down, from its orbit.
-void Fluid::State::follow(double nearestM, double furthestM, std::vector<Landing> &out) const
+std::vector<std::pair<std::uint32_t, Landing>> Fluid::State::follow() const
 {
+    std::vector<std::pair<std::uint32_t, Landing>> out;
     const State &s = *this;
     using S = State;
     const double gm = kGravity * kEarthRadiusM * kEarthRadiusM;
@@ -758,8 +767,6 @@ void Fluid::State::follow(double nearestM, double furthestM, std::vector<Landing
         const double turn = end - here;
         const double lx = ux * std::cos(turn) + tx * std::sin(turn), ly = uy * std::cos(turn) + ty * std::sin(turn), lz = uz * std::cos(turn) + tz * std::sin(turn);
         const double distance = kEarthRadiusM * std::acos(std::clamp(lz, -1.0, 1.0));
-        if (distance < nearestM || distance > furthestM)
-            continue;
         // Kepler's equation gives the time of flight.
         const double axis = -gm / (2 * energy);
         const double rate = std::sqrt(gm / (axis * axis * axis));
@@ -770,8 +777,9 @@ void Fluid::State::follow(double nearestM, double furthestM, std::vector<Landing
             return E - e * std::sin(E);
         };
         const double mass = s.f[S::Mass][i];
-        out.push_back({s.time + (mean(end) - mean(here)) / rate, distance, std::atan2(ly, lx), mass, mass * (energy + gm / kEarthRadiusM)});
+        out.push_back({s.id[i], {s.time + (mean(end) - mean(here)) / rate, distance, std::atan2(ly, lx), mass, mass * (energy + gm / kEarthRadiusM)}});
     }
+    return out;
 }
 
 std::vector<Piston> Fluid::pistons() const

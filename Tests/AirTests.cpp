@@ -294,6 +294,26 @@ static std::vector<Landing> worldwide(int count, double kgM2, double speed, doub
     return all;
 }
 
+// Twenty lumps, all with few neighbours, that come down 2000 km away or more after at least 200 s. Spread out as
+// they are, none may arrive in less than half its time or at less than half its distance.
+static void notTooSoon()
+{
+    std::vector<Landing> all;
+    for (int i = 0; i < 20; ++i)
+        all.push_back({200.0 + 60 * i, 2e6 + 0.8e6 * i, 2.4 * i, 1e15, 0.5e15 * 25e6});
+    const Air air(all, {}, 1440); // sky worked out every 6 s
+    double early = 0, close = 0, later = 0;
+    for (int b = 0; b < 48; ++b)
+        for (double d = 0; d < 19e6; d += 0.25e6)
+        {
+            early = std::max(early, double(air.skyAt(d, b * kPi / 24, 90)->rockKgM2));
+            const double end = air.skyAt(d, b * kPi / 24, 1440)->rockKgM2;
+            (d < 0.6e6 ? close : later) = std::max(d < 0.6e6 ? close : later, end);
+        }
+    truth("few lumps: none before half its time", early == 0);
+    truth("few lumps: none closer than half its distance", close == 0 && later > 0);
+}
+
 struct Pulse
 {
     double peak = 0, when = 0, above5 = 0, aboveSun = 0, heat = 0, sky = 0, speckle = 0;
@@ -490,7 +510,7 @@ int main(int argc, char **argv)
         void (*run)();
     } groups[] = {{"still", stillAir},    {"sod", sod},        {"piston", planarPiston}, {"sedov", sedov},
                   {"antipode", antipode}, {"blast", bigBlast}, {"chicxulub", chicxulub}, {"giants", giants},
-                  {"few", fewLandings},   {"odd", oddInputs},  {"speed", speed}};
+                  {"few", fewLandings},   {"soon", notTooSoon},   {"odd", oddInputs},  {"speed", speed}};
     for (const auto &g : groups)
         if (argc < 2 || std::string(argv[1]) == g.name)
             g.run();

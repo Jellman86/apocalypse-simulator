@@ -815,6 +815,17 @@ void FImpactControls::PlanFluid()
 	Click(TEXT("Cutaway"));
 	Click(TEXT("Glowing sky"));
 
+	// Look ahead of the simulation while paused.
+	Until(60, [Simulated] { return Simulated() > 0; });
+	Do([this] { Scene().bPlaying = false; Scene().SetTime(150); });
+	Until(20, [Fluid] { return Fluid().HasPicture() && Fluid().IsPictureEarlier(); });
+	Check(TEXT("A moment not worked out yet shows the latest one meanwhile"), [Fluid] { return True(TEXT("Earlier moment"), Fluid().HasPicture() && Fluid().IsPictureEarlier()); });
+	Until(200, [this, Simulated] { return Simulated() > Scene().FluidSeconds(); });
+	Until(20, [Fluid] { return Fluid().IsPictureCurrent(); });
+	Check(TEXT("It appears once the simulation gets there"), [this, Fluid, Simulated] {
+		return True(TEXT("Worked out"), Simulated() > Scene().FluidSeconds()) + True(TEXT("Drawn"), Fluid().IsPictureCurrent() && !Fluid().IsPictureEarlier());
+	});
+
 	Until(240, [Fluid] { return Fluid().Progress().finished; });
 	Check(TEXT("The simulation finishes and keeps its energy"), [Fluid] {
 		const impact::FluidProgress P = Fluid().Progress();

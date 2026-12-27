@@ -65,9 +65,12 @@ int main()
     FluidMesh mesh;
     int looks = 0;
     bool sane = true;
+    std::vector<std::pair<double, std::shared_ptr<const Air>>> skies; // every version, with how far the run had got
     const auto begin = std::chrono::steady_clock::now();
     while (!run.progress().finished)
     {
+        if (const auto air = run.air(); air && (skies.empty() || skies.back().second != air))
+            skies.emplace_back(run.progress().seconds, air);
         const double at = run.mesh(run.progress().seconds * 0.7, mesh, 2);
         for (const FluidMesh::Vertex &v : mesh.vertices)
             sane = sane && std::isfinite(v.x + v.y + v.z + v.nx + v.temperatureK + v.shockPa + v.depth);
@@ -83,6 +86,30 @@ int main()
     check(std::abs(p.energyDrift) < 0.02, "energy is conserved");
     check(p.widestCavityM > 600e3 && p.widestCavityM < 1700e3 && p.fallingKg > 0 && p.vaporisedKg > 0, "the results are filled in");
     check(run.air() && run.air()->budget().landedJ > 0, "debris heats the air");
+
+    // A sky worked out early on and the final one must agree about when debris came down. The amount grows a
+    // hundredfold in minutes, so compare the times at which each amount is reached, not the amounts at one time.
+    const auto fallen = [](const Air &air, double seconds) {
+        double sum = 0;
+        for (double d = 1e6; d < 5e6; d += 0.25e6)
+            for (int b = 0; b < 12; ++b)
+                if (const auto s = air.skyAt(d, b * 0.5236, seconds))
+                    sum += s->rockKgM2 * std::sin(d / kEarthRadiusM);
+        return sum;
+    };
+    double worst = 0;
+    int compared = 0;
+    for (const auto &[known, air] : skies)
+        if (const double early = fallen(*air, known); early > 1000)
+        {
+            double when = 0;
+            while (when < 4 * known && fallen(*run.air(), when) < early)
+                when += 2;
+            std::printf("      %.3g had fallen by %.0f s, and by %.0f s in the final sky\n", early, known, when);
+            worst = std::max(worst, std::abs(when / known - 1));
+            ++compared;
+        }
+    check(compared > 1 && worst < 0.25, "the sky at a given moment does not depend on when it is worked out");
 
     const std::string json = fluidJson(c, f, p, run.air().get());
     const std::string table = airCsv(*run.air(), {1e6, 5e6, 1e7});

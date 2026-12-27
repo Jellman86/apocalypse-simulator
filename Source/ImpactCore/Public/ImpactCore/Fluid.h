@@ -83,9 +83,10 @@ class IMPACTCORE_API Fluid
     double cavityDiameter() const; // at the original ground level
     // Everything that has landed outside the patch, and with airborne set, everything that will, from orbits.
     std::vector<Landing> landings(bool airborne) const;
-    // Rock now in flight that will come down within the patch, further out than this. The simulation follows it
-    // to the ground. This is for the sky it lights up on the way.
-    std::vector<Landing> landingsWithin(double nearestM) const;
+    // Where each particle now in flight will come down, inside the patch or not, with its id. The simulation follows
+    // rock that falls within the patch to the ground. This is for the sky it lights up on the way. Leaves out rock
+    // that is high up but still part of a wave, which is where it fills more than half of the space.
+    std::vector<std::pair<std::uint32_t, Landing>> falling() const;
     // Where the sheet of flying rock cuts through the lower atmosphere, averaged over all directions.
     std::vector<Piston> pistons() const;
     double escapedKg() const; // airborne and faster than escape velocity

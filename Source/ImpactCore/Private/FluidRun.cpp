@@ -144,7 +144,7 @@ void FluidRun::work()
     // Moments worth keeping get further apart as things slow down.
     const double shortest = 0.12 * m_scenario.diameterM / m_scenario.speedMps;
     double nextRecord = shortest, nextAir = 0.15 * m_opening, widest = 0;
-    std::vector<Landing> nearby;
+    std::vector<Landing> course(m_start.size(), Landing{}); // by id: where each particle was last heading while in flight
     while (!m_cancel && sim.time() < m_until)
     {
         sim.step();
@@ -153,6 +153,8 @@ void FluidRun::work()
         {
             nextRecord = sim.time() + std::max(shortest, 0.03 * sim.time());
             record(sim);
+            for (const auto &[id, landing] : sim.falling())
+                course[id] = landing;
             const double cavity = sim.cavityDiameter();
             if (sim.time() < 1.5 * m_opening)
                 widest = std::max(widest, cavity);
@@ -174,19 +176,12 @@ void FluidRun::work()
         {
             nextAir = sim.time() * 1.8;
             AirSettings settings;
-            // Debris that comes down within the patch lights the sky there too. What was in flight when the most
-            // was up stands for all of it: the rest leaves too slowly to heat the air much.
+            // Debris that comes down within the patch lights the sky there too.
             const double inner = 0.55 * widest;
-            std::vector<Landing> within = sim.landingsWithin(inner), all = sim.landings(true);
-            const auto energy = [](const std::vector<Landing> &some) {
-                double sum = 0;
-                for (const Landing &l : some)
-                    sum += l.energyJ;
-                return sum;
-            };
-            if (energy(within) > energy(nearby))
-                nearby = std::move(within);
-            all.insert(all.end(), nearby.begin(), nearby.end());
+            std::vector<Landing> all = sim.landings(true);
+            for (const Landing &l : course)
+                if (l.massKg > 0 && l.distanceM >= inner && l.distanceM < sim.patchRadius())
+                    all.push_back(l);
             settings.patchRadiusM = inner;
             auto air = std::make_shared<const Air>(all, sim.pistons(), 4 * 3600.0, settings);
             const std::lock_guard<std::mutex> hold(m_lock);

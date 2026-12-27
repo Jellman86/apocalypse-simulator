@@ -315,7 +315,9 @@ void AImpactMode::TickCaptures()
 		{"giant", 1100, false, 5000}, {"giant", 3600, false, 5000, true}, {"giant", 9000, false, 5000, true},
 	};
 	static const FString Only = [] { FString Name; FParse::Value(FCommandLine::Get(), TEXT("ShotsOnly="), Name); return Name; }();
-	while (!Only.IsEmpty() && Shot < UE_ARRAY_COUNT(Moments) && Only != Moments[Shot].Preset)
+	// Presets or shot numbers, joined with +.
+	static const TArray<FString> Chosen = [] { TArray<FString> Parts; Only.ParseIntoArray(Parts, TEXT("+")); return Parts; }();
+	while (!Chosen.IsEmpty() && Shot < UE_ARRAY_COUNT(Moments) && !Chosen.Contains(FString(Moments[Shot].Preset)) && !Chosen.Contains(FString::FromInt(Shot)))
 		++Shot;
 	if (Shot >= UE_ARRAY_COUNT(Moments))
 	{
@@ -350,8 +352,8 @@ void AImpactMode::TickCaptures()
 		ShotSeconds = GetWorld()->GetRealTimeSeconds();
 	if (Scene->IsFluid())
 	{
-		const impact::FluidProgress Progress = Scene->GetFluid()->Progress();
-		if ((!Progress.finished && Progress.seconds < Scene->FluidSeconds()) || !Scene->GetFluid()->IsPictureCurrent())
+		// The whole run, so that every capture has the final sky and results.
+		if (!Scene->GetFluid()->Progress().finished || !Scene->GetFluid()->IsPictureCurrent())
 			ShotSeconds = GetWorld()->GetRealTimeSeconds();
 	}
 	const bool bReady = ShotFrames > 40 && GetWorld()->GetRealTimeSeconds() - ShotSeconds > 1.5;

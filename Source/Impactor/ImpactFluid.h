@@ -33,8 +33,9 @@ public:
 	// Shows the moment Seconds after first contact. EyeM is the camera, for sorting the spray.
 	void Show(double Seconds, const FVector& EyeM, bool bSpray, bool bSky, bool bCutaway);
 	bool HasPicture() const { return bHasPicture; }
+	bool IsPictureEarlier() const { return bShownShort; } // shows an earlier moment, because the simulation had not got further
 	// Waits for the picture of the last requested moment. For automated captures only.
-	bool IsPictureCurrent() const { return bHasPicture && !Pending.IsValid() && FMath::IsNearlyEqual(ShownSeconds, WantedSeconds, 0.01); }
+	bool IsPictureCurrent() const { return !Pending.IsValid() && IsFresh(WantedSeconds); }
 
 	// The surface shares its map lookup with the ground, so the scene sets the same parameters on both.
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SurfaceMaterial;
@@ -43,6 +44,9 @@ private:
 	struct FPicture
 	{
 		double Seconds = 0;
+		double KnownTo = 0;  // how far the simulation had got
+		bool bShort = false; // that was not far enough, so this shows an earlier moment
+		std::shared_ptr<const impact::Air> Air;
 		TArray<FVector> Points, Normals;
 		TArray<int32> Triangles;
 		TArray<FVector2D> From, Rock; // where it came from; depth and shock pressure
@@ -58,12 +62,16 @@ private:
 	static TSharedPtr<FPicture> Build(const impact::FluidRun& Run, double Seconds, FVector EyeM, bool bSpray, bool bSky, bool bCutaway);
 	void Take(const FPicture& Picture);
 	void Hide();
+	bool IsFresh(double Seconds) const; // the picture shows this moment as well as is known by now
 
 	TSharedPtr<impact::FluidRun> Run;
 	impact::FluidSettings Used;
 	TFuture<TSharedPtr<FPicture>> Pending;
 	int32 Generation = 0, PendingGeneration = 0;
 	double ShownSeconds = -1, WantedSeconds = -1, PendingSince = 0;
+	double ShownKnownTo = 0;
+	bool bShownShort = false;
+	std::shared_ptr<const impact::Air> ShownAir;
 	bool bHasPicture = false, bShownSpray = false, bShownSky = false, bShownCutaway = false;
 	FVector ShownEyeM = FVector::ZeroVector;
 
