@@ -136,7 +136,7 @@ TSharedRef<SWidget> SImpactPanel::Wizard()
 	Add(Pages[What], Choice(TEXT("An asteroid or comet hits"), TEXT("Rock, iron or ice from space, from the size of a car to a small moon"), [this] { Take(EWay::Asteroid); }, [this] { return Way == EWay::Asteroid; }), 10);
 	Add(Pages[What], Choice(TEXT("Nuclear weapons explode"), TEXT("One or hundreds, of any size, over any place"), [this] { Take(EWay::Weapon); }, [this] { return Way == EWay::Weapon; }), 8);
 	Add(Pages[What], Choice(TEXT("A nuclear war plan is carried out"), TEXT("Real plans, exercises and studies from the Cold War that have been made public"), [this] { Take(EWay::War); }, [this] { return Way == EWay::War; }), 8);
-	Add(Pages[What], Heading(TEXT("Or start from an impact")), 16);
+	Add(Pages[What], Heading(TEXT("Or replay an impact that happened")), 16);
 	const TSharedRef<SWrapBox> Impacts = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5, 5));
 	for (const Preset& P : presets())
 		Impacts->AddSlot()[ Button(FText::FromString(UTF8_TO_TCHAR(P.name)), [this, &P] {
@@ -145,8 +145,8 @@ TSharedRef<SWidget> SImpactPanel::Wizard()
 			GoTo(Asked().Num() - 1);
 		}) ];
 	Add(Pages[What], Impacts, 6);
-	Add(Pages[What], Paragraph(TEXT("The 500 km giant is made up, to see what one of that size would do.")), 6);
-	Add(Pages[What], Heading(TEXT("Or from an explosion")), 12);
+	Add(Pages[What], Paragraph(TEXT("Two of these did not. 2024 YR4 will miss, although for some weeks in 2025 it looked as if it might hit in 2032. The 500 km giant is made up.")), 6);
+	Add(Pages[What], Heading(TEXT("Or an explosion that happened")), 12);
 	const TSharedRef<SWrapBox> Explosions = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5, 5));
 	for (const NuclearPreset& P : nuclearPresets())
 		if (P.latitudeDeg)
@@ -247,6 +247,10 @@ TSharedRef<SWidget> SImpactPanel::Wizard()
 			if (Depth > 0 && Out.waterCraterDiameterM > 0)
 				return TEXT("a hole ") + Metres(Out.waterCraterDiameterM) + TEXT(" wide in the sea, and tsunamis");
 			return Out.outcome == Outcome::Airburst ? TEXT("no crater. It bursts ") + Metres(Out.burstAltitudeM) + TEXT(" up") : Out.craterDiameterM.best > 0 ? TEXT("a crater ") + Metres(Out.craterDiameterM.best) + TEXT(" wide") : FString();
+		}) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Row(TEXT("Kills"), [this] {
+			const TOptional<FImpactShare> All = Scene->KilledInAll();
+			return !All ? FString() : All->Killed < 1 ? FString(TEXT("nobody")) : TEXT("about ") + ImpactText::Many(ThreeFigures(All->Killed)) + TEXT(" people on the first day");
 		}) ]), 16);
 
 	return Box;

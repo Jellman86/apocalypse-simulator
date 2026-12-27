@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Async/Future.h"
 #include "ImpactCore/Strike.h"
+#include "ImpactDeaths.h"
 
 // One or more nuclear explosions: what the user chose, the bursts that makes, and everywhere they reach together.
 class FImpactAttack
@@ -45,6 +46,7 @@ public:
 		impact::Zone Zone;
 		TArray<TArray<FVector3f>> Lines;
 		double People = 0;
+		TOptional<FImpactShare> Share; // killed. Unset for fallout
 	};
 	struct FReach
 	{

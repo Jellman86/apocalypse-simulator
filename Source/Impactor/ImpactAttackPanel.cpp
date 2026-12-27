@@ -23,6 +23,8 @@ constexpr double HiroshimaKt = 16;
 FString Yield(double Kt) { return Kt >= 1000 ? Exact(Kt / 1000) + TEXT(" Mt") : Exact(Kt) + TEXT(" kt"); }
 FString Dose(double Gray) { return Gray >= 0.1 ? Num(Gray) + TEXT(" Gy") : Num(Gray * 1000) + TEXT(" mGy"); }
 FString Dead(double People) { return People < 1 ? FString(TEXT("nobody")) : TEXT("about ") + Many(ThreeFigures(People)); }
+// At night, and by day where that is noticeably more.
+FString Killed(const Toll& T) { return T.killedByDay > 1.05 * T.killed + 1 ? Many(ThreeFigures(T.killed)) + TEXT(" to ") + Many(ThreeFigures(T.killedByDay)) : Dead(T.killed); }
 
 // "50 × 100 kt", or its name.
 FString Described(const FImpactAttack& A)
@@ -72,7 +74,7 @@ TSharedRef<SWidget> SImpactPanel::HeightControl()
 {
 	return Control({.Label = TEXT("Height of burst"), .Low = 10, .High = kNuclearMaxBurstM, .bZero = true, .Units = {{TEXT("m"), 1}, {TEXT("km"), 1000}},
 		.Format = [](double V) { return V <= 0 ? FString(TEXT("0 m")) : V >= 1000 ? Exact(V / 1000) + TEXT(" km") : Exact(V) + TEXT(" m"); },
-		.Note = [this] { return FString(Scene.IsValid() && Scene->Attack().Plan().bBestHeight ? TEXT("flattens the most houses") : TEXT("")); },
+		.Note = [this] { return FString(Scene.IsValid() && Scene->Attack().Plan().bBestHeight ? TEXT("widest damage") : TEXT("")); },
 		.Read = [this] { return Scene.IsValid() ? Scene->Attack().Plan().Weapon.burstHeightM : 0.0; },
 		.Write = [this](double V) { ChangePlan([V](FImpactAttack::FPlan& P) { P.Weapon.burstHeightM = V, P.bBestHeight = false; }); },
 		.Problem = [this](double V) {
@@ -124,7 +126,7 @@ TSharedRef<SWidget> SImpactPanel::WindControls()
 		+ SVerticalBox::Slot().AutoHeight()[ Wind(TEXT("Wind"), 50, 0.1, {{TEXT("km/h"), 1 / 3.6}, {TEXT("m/s"), 1}, {TEXT("mph"), 0.44704}}, [](double V) { return Exact(V * 3.6, 0) + TEXT(" km/h"); },
 			[] { return FString(TEXT("average up to the cloud")); }, &NuclearScenario::windMps) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Wind(TEXT("Wind direction"), 360, 1, {{TEXT(""), 1}}, [](double V) { return Exact(V, 0) + TEXT("°"); },
-			[this] { return TEXT("blows towards the ") + Compass(Scene.IsValid() ? Scene->Attack().Plan().Weapon.windToDeg : 0); }, &NuclearScenario::windToDeg) ];
+			[this] { return TEXT("to the ") + Compass(Scene.IsValid() ? Scene->Attack().Plan().Weapon.windToDeg : 0); }, &NuclearScenario::windToDeg) ];
 }
 
 // The warheads of today and the bombs of the past, as buttons.
@@ -255,12 +257,12 @@ TSharedRef<SWidget> SImpactPanel::ReadyAttackPage()
 
 TSharedRef<SWidget> SImpactPanel::ExpectAttack()
 {
-	const auto Counted = [this](TFunction<double(const Toll&)> Which) {
+	const auto Counted = [this](TFunction<FString(const Toll&)> Which) {
 		return [this, Which] {
 			if (!IsNuclear())
 				return FString();
 			const FImpactAttack::FReach* Reach = Scene->Attack().Reach();
-			return Reach && Reach->bPeople ? Dead(Which(Reach->Toll)) : FString(TEXT("counting…"));
+			return Reach && Reach->bPeople ? Which(Reach->Toll) : FString(TEXT("counting…"));
 		};
 	};
 	return SNew(SVerticalBox)
@@ -269,9 +271,9 @@ TSharedRef<SWidget> SImpactPanel::ExpectAttack()
 			const double Kt = IsNuclear() ? 1000 * Scene->Attack().Strike().yieldMt() : 0;
 			return Energy(Kt / 1000) + TEXT(" of TNT") + (Kt >= 1.5 * HiroshimaKt ? TEXT(", ") + Num(Kt / HiroshimaKt) + TEXT(" times Hiroshima") : FString());
 		}) ]
-		+ SVerticalBox::Slot().AutoHeight()[ Row(TEXT("Killed"), Counted([](const Toll& T) { return T.killed; })) ]
-		+ SVerticalBox::Slot().AutoHeight()[ Row(TEXT("Injured"), Counted([](const Toll& T) { return T.injured; })) ]
-		+ SVerticalBox::Slot().AutoHeight()[ Note([] { return FString(TEXT("By the blast alone.")); }) ];
+		+ SVerticalBox::Slot().AutoHeight()[ Row(TEXT("Killed"), Counted(&Killed)) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Row(TEXT("Injured"), Counted([](const Toll& T) { return Dead(T.injured); })) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Note([] { return FString(TEXT("On the first day, without fallout and fires.")); }) ];
 }
 
 // ---- Results -------------------------------------------------------------------------------------------------
@@ -288,7 +290,7 @@ TSharedRef<SWidget> SImpactPanel::AttackPage()
 	AddTo(Box, When([this] { return IsWar(); }, SNew(STextBlock).Font(Font(9)).ColorAndOpacity(Ink).AutoWrapText(true).Text_Lambda([this, A] { return IsWar() ? FText::FromString(UTF8_TO_TCHAR(A().War()->about.c_str())) : FText(); })), 6);
 	AddTo(Box, Row(TEXT("Energy"), [this, A] {
 		const double Kt = IsNuclear() ? 1000 * A().Strike().yieldMt() : 0;
-		return Kt <= 0 ? FString() : Energy(Kt / 1000) + TEXT(" of TNT, ") + Num(Kt / HiroshimaKt) + TEXT(" times Hiroshima");
+		return Kt <= 0 ? FString() : Energy(Kt / 1000) + TEXT(" of TNT") + (FMath::Abs(Kt / HiroshimaKt - 1) < 0.02 ? FString() : TEXT(", ") + Num(Kt / HiroshimaKt) + TEXT(" times Hiroshima"));
 	}), 8);
 	AddTo(Box, Row(TEXT("Weapons"), [this, A] {
 		const int32 Count = IsNuclear() ? static_cast<int32>(A().Strike().bursts().size()) : 1;
@@ -300,17 +302,18 @@ TSharedRef<SWidget> SImpactPanel::AttackPage()
 	AddTo(Box, Row(TEXT("Cloud"), Each([](const NuclearSummary& M) { return TEXT("rises ") + Metres(M.cloudTopM) + TEXT(" and spreads ") + Metres(2 * M.cloudRadiusM) + TEXT(" wide in ") + Seconds(M.cloudStableSeconds); })));
 	AddTo(Box, Row(TEXT("Fallout"), Each([](const NuclearSummary& M) { return FString(M.makesFallout ? TEXT("heavy, downwind") : TEXT("little, because the fireball stays clear of the ground")); })));
 
-	const auto Counted = [this, A](TFunction<double(const Toll&)> Which) {
+	const auto Counted = [this, A](TFunction<FString(const Toll&)> Which) {
 		return [this, A, Which] {
 			const FImpactAttack::FReach* Reach = IsNuclear() ? A().Reach() : nullptr;
-			return Reach && Reach->bPeople ? Dead(Which(Reach->Toll)) : FString(TEXT("counting…"));
+			return Reach && Reach->bPeople ? Which(Reach->Toll) : FString(TEXT("counting…"));
 		};
 	};
 	AddTo(Box, Heading(TEXT("People")), 8);
-	AddTo(Box, Row(TEXT("Killed"), Counted([](const Toll& T) { return T.killed; })), 6);
-	AddTo(Box, Row(TEXT("Injured"), Counted([](const Toll& T) { return T.injured; })));
-	AddTo(Box, Note([] { return FString(TEXT("By the blast alone, with everybody at home and no warning, as the US Congress counted in 1979. Burns, radiation, fallout and fires come on top.")); }));
+	AddTo(Box, Row(TEXT("Killed"), Counted(&Killed)), 6);
+	AddTo(Box, Row(TEXT("Injured"), Counted([](const Toll& T) { return Dead(T.injured); })));
+	AddTo(Box, Note([] { return FString(TEXT("On the first day and without warning. The lower number is at night, with everybody at home. The higher one is on a sunny afternoon, with a quarter of them outdoors in sight of the fireball. Fallout and fires come on top.")); }));
 
+	AddTo(Box, History(), 10);
 	AddTo(Box, Heading(TEXT("How far it reaches")), 10);
 	AddTo(Box, Note([] { return FString(TEXT("Click one to put it on the map or take it off.")); }), 4);
 	AddTo(Box, RingList(), 4);

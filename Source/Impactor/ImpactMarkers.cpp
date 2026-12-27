@@ -94,6 +94,7 @@ void SPlaceMarkers::Construct(const FArguments& Args)
 	ShowGroundZero = Args._ShowGroundZero;
 	ShowObserver = Args._ShowObserver;
 	LabelBrush = FSlateRoundedBoxBrush(FLinearColor(0.012f, 0.016f, 0.024f, 0.86f), 4.0f);
+	TagBrush = FSlateRoundedBoxBrush(FLinearColor(0.38f, 0.018f, 0.012f, 0.95f), 3.0f);
 	FlashBrush = FSlateRoundedBoxBrush(FLinearColor::White, 14.0f);
 	DotBrush = FSlateRoundedBoxBrush(FLinearColor::White, 2.5f, FLinearColor(0, 0, 0, 0.7f), 1.0f);
 	Above = Args._Above;
@@ -257,7 +258,8 @@ void SPlaceMarkers::DrawRingNames(const FCanvas& Canvas) const
 		FVector2D At;
 		double Off; // how badly it suits, from straight up in turns
 	};
-	const auto Name = [&](TConstArrayView<TArray<FVector3f>> Lines, const FString& Text, const FLinearColor& Colour) {
+	const FSlateFontInfo Small = Font(8, true);
+	const auto Name = [&](TConstArrayView<TArray<FVector3f>> Lines, const FString& Text, const FLinearColor& Colour, const FString& Tag = FString()) {
 		TArray<FSpot> Spots;
 		double Widest = 0;
 		int32 All = 0;
@@ -278,7 +280,8 @@ void SPlaceMarkers::DrawRingNames(const FCanvas& Canvas) const
 		if (Widest < 12)
 			return; // too small to see
 		Spots.Sort([](const FSpot& A, const FSpot& B) { return A.Off < B.Off; });
-		const FVector2D Words = Canvas.Measure(Text, Used), Size = Words + FVector2D(20, 6);
+		const FVector2D Words = Canvas.Measure(Text, Used), Said = Tag.IsEmpty() ? FVector2D::ZeroVector : Canvas.Measure(Tag, Small) + FVector2D(10, 0);
+		const FVector2D Size = Words + FVector2D(20 + (Tag.IsEmpty() ? 0 : Said.X + 4), 6);
 		for (const FSpot& Spot : Spots)
 		{
 			const FBox2D Box(Spot.At - Size / 2, Spot.At + Size / 2);
@@ -290,13 +293,21 @@ void SPlaceMarkers::DrawRingNames(const FCanvas& Canvas) const
 			const FVector2D Dot(8, 8);
 			FSlateDrawElement::MakeBox(Canvas.Out, Canvas.Layer + 1, Canvas.Geometry.ToPaintGeometry(Dot, FSlateLayoutTransform(FVector2D(Box.Min.X + 5, Spot.At.Y - Dot.Y / 2))), &DotBrush, ESlateDrawEffect::None, Colour);
 			FSlateDrawElement::MakeText(Canvas.Out, Canvas.Layer + 1, Canvas.Geometry.ToPaintGeometry(Words, FSlateLayoutTransform(Box.Min + FVector2D(16, 3))), Text, Used, ESlateDrawEffect::None, Ink);
+			if (!Tag.IsEmpty())
+			{
+				const FVector2D Chip(Said.X, Size.Y - 4), Corner(Box.Max.X - Said.X - 2, Box.Min.Y + 2);
+				FSlateDrawElement::MakeBox(Canvas.Out, Canvas.Layer + 1, Canvas.Geometry.ToPaintGeometry(Chip, FSlateLayoutTransform(Corner)), &TagBrush, ESlateDrawEffect::None, TagBrush.GetTint(FWidgetStyle()));
+				FSlateDrawElement::MakeText(Canvas.Out, Canvas.Layer + 2, Canvas.Geometry.ToPaintGeometry(Chip, FSlateLayoutTransform(Corner + FVector2D(5, (Chip.Y - Said.Y) / 2))), Tag, Small, ESlateDrawEffect::None, FLinearColor::White);
+			}
 			break;
 		}
 	};
 	// The furthest for many explosions of different sizes says little about any of them.
 	const bool bFar = !S.IsNuclear() || !S.Attack().War();
 	ForEachEdge(S, [&](const impact::Zone& Zone, TConstArrayView<TArray<FVector3f>> Lines) {
-		Name(Lines, FString(UTF8_TO_TCHAR(Zone.name)) + (bFar ? TEXT("  ") + Metres(Zone.radiusM) : FString()), RingColour(Zone.kind));
+		const TOptional<FImpactShare> Killed = S.KilledIn(static_cast<int32>(&Zone - S.Zones().data()));
+		const FString Share = Killed ? Killed->Text() : FString();
+		Name(Lines, FString(UTF8_TO_TCHAR(Zone.name)) + (bFar ? TEXT("  ") + Metres(Zone.radiusM) : FString()), RingColour(Zone.kind), Share.IsEmpty() ? FString() : Share + TEXT("  die"));
 	});
 	if (Canvas.Rig.IsMap() && S.GetSetup() == AImpactScene::ESetup::None && S.GetTime() > 0)
 	{

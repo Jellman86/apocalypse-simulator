@@ -365,7 +365,9 @@ TSharedRef<SWidget> SImpactPanel::RingList()
 							return FText();
 						const bool bFallout = Ring()->kind == ZoneKind::Fallout;
 						const bool bYou = !Scene->GetHome().Name.IsEmpty() && (IsNuclear() ? IsHit(*Ring()) : Scene->ObserverM <= Ring()->radiusM);
-						return FText::FromString((*People < 1 ? FString(TEXT("nobody lives there")) : Many(*People < 1000 ? *People : ThreeFigures(*People)) + TEXT(" people")) + (bYou ? TEXT(", and you") : TEXT("")) + (bFallout ? FString::Printf(TEXT(". Over %hs"), Ring()->limit) : FString()));
+						const TOptional<FImpactShare> Killed = Scene->KilledIn(i);
+						const FString Die = !Killed || *People < 1 ? FString() : Killed->Text().IsEmpty() ? FString(TEXT(", nobody dies")) : TEXT(", ") + Killed->Text() + TEXT(" die");
+						return FText::FromString((*People < 1 ? FString(TEXT("nobody lives there")) : Many(*People < 1000 ? *People : ThreeFigures(*People)) + TEXT(" people")) + (bYou ? TEXT(" and you") : TEXT("")) + Die + (bFallout ? FString::Printf(TEXT(". Over %hs"), Ring()->limit) : FString()));
 					}) ] ]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)
 				[ SNew(SVerticalBox)
@@ -480,6 +482,19 @@ TSharedRef<SWidget> SImpactPanel::ImpactPage()
 	Add(Row(TEXT("Fireball"), Quick([S] { return S().fireballRadiusM > 0 ? Metres(S().fireballRadiusM) + TEXT(" radius") : FString(); })));
 	Add(Row(TEXT("Earthquake"), [S] { return S().hasSeismic ? TEXT("magnitude ") + Spread(S().seismicMagnitude, [](double V) { return FString::Printf(TEXT("%.1f"), V); }) : FString(); }));
 
+	Add(Row(TEXT("Killed"), [this] {
+		const TOptional<FImpactShare> All = Scene->KilledInAll();
+		return !All ? FString() : All->Killed < 1 ? FString(TEXT("nobody")) : TEXT("about ") + Many(ThreeFigures(All->Killed)) + TEXT(" on the first day");
+	}));
+	Add(Note([this] {
+		const TOptional<FImpactShare> All = Scene->KilledInAll();
+		if (!All || All->Killed < 1)
+			return FString();
+		const bool bSky = !Scene->IsFluid() && Scene->Sim().summary().outcome == Outcome::Crater;
+		return FString(Scene->GetScenario().waterDepthM > 0 ? TEXT("Tsunamis, fires, hunger and cold") : TEXT("Fires, hunger and cold")) + TEXT(" come on top") + (bSky ? TEXT(". So does the heat of debris falling back from space, after the largest impacts.") : TEXT("."));
+	}));
+
+	Add(History(), 8);
 	Add(SNew(SVerticalBox).Visibility_Lambda([this] { return Scene.IsValid() && !Scene->Zones().empty() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 		+ SVerticalBox::Slot().AutoHeight()[ Heading(TEXT("How far it reaches")) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 4)[ Note([this] { return FString(TEXT("Click one to put it on the map or take it off.")); }) ]
@@ -643,6 +658,15 @@ TSharedRef<SWidget> SImpactPanel::HomePage()
 	Add(SNew(SBox).HeightOverride(17)[ SNew(SSlider).Tag("Observer").Style(&SliderStyle).IsFocusable(false).SliderHandleColor(Accent).SliderBarColor(Muted)
 		.Value_Lambda([this] { return Scene.IsValid() ? static_cast<float>(FMath::Clamp(FMath::LogX(10, FMath::Max(Scene->ObserverM, 1.0) / 100) / FarthestLog, 0.0, 1.0)) : 0.f; })
 		.OnValueChanged_Lambda([this](float V) { if (Scene.IsValid()) Scene->SetObserver(100 * FMath::Pow(10, FarthestLog * V)); }) ], 2);
+
+	Add(Row(TEXT("Killed"), [this] {
+		TOptional<FImpactShare> Here;
+		if (!IsNuclear())
+			Here = Scene->KilledHere(Scene->ObserverM);
+		else
+			Here = FImpactShare{HereAttacked().risk().all(), HereAttacked().risk(BombRisk::kOutdoors).all()};
+		return !Here ? FString() : Here->Text().IsEmpty() ? FString(TEXT("nobody here on the first day")) : Here->Text() + TEXT(" of the people here");
+	}));
 
 	Add(Heading(TEXT("What happens, in order")), 8);
 	for (int32 i = 0; i < 10; ++i)

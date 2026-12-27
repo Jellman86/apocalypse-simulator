@@ -1,0 +1,98 @@
+# How many are killed
+
+`Deaths` works out the chance that somebody who lives at a place is killed on the first day, from what [the asteroid model](PHYSICS.md) or [the nuclear model](NUCLEAR.md) says happens there. Together with [where people live](PEOPLE.md) that gives the share of the people inside each ring, which the map shows as a red tag, and the total.
+
+A tag of "33% die" on a ring means: of everybody who lives inside it, about a third are killed, by all effects together. It does not mean that a third are killed at the ring itself. There it is fewer.
+
+## Putting effects together
+
+Somebody lives only if they live through every effect. So the chances of surviving each are multiplied (Eq. 4 of [R17]). Nobody is counted twice.
+
+## Asteroids
+
+From [R17], for a mix of people indoors and outdoors:
+
+| Effect | Chance of being killed | Based on |
+|---|---|---|
+| In the crater | 100% | |
+| Wind, from falling houses and flying things | 0.15% at 44 m/s, 1.3% at 55, 10% at 67, 17% at 82, 26% at 89, then half at 112 m/s | Tornadoes in the US |
+| Pressure on the body | half at 440 kPa | [GD] Table 12.38 |
+| Flash of heat | Half at 0.73 MJ/m² for those it can reach, which is 47% of people: 22% outdoors, and 25% by a window | [GD] Fig. 12.65 and US burn patients |
+| Shaking | Half where it is as strong as at the centre of a magnitude 8.7 earthquake | Earthquakes in China |
+| Debris on roofs | 7.8% at most, half of that at about 0.3 m | Volcanic ash |
+
+What we changed:
+
+- **Weak effects kill nobody.** The paper draws smooth curves that never reach zero. Taken as they are, 0.2% of people would die in still air, and 0.8% where there is no heat at all. We start each where its source says harm begins: 29 m/s for wind, 12 psi for pressure and second-degree burns for heat. For winds below 89 m/s we use the paper's six points instead of its curve, which is 3 to 300 times higher below 60 m/s.
+- **Longer flashes.** The amount of heat grows with the sixth root of the energy, as for all other burns in this model. The paper uses the figures for 1 Mt throughout.
+
+For the giants in [the fluid simulation](FLUID.md), heat comes from the whole sky for minutes to hours. There we use the heat dose of [HSL], in (kW/m²)^(4/3) times seconds: 2,000 kills half of those it can reach, and 1,000 kills 1 to 5%. The curve through those two points is ours. People buried by the rock thrown out are dead. Hot air is not counted.
+
+## Nuclear weapons
+
+From [OTA]:
+
+| Effect | Chance of being killed |
+|---|---|
+| Blast, indoors | 98% above 12 psi, 50% from 5 to 12, 5% from 2 to 5 |
+| Radiation of the first minute | 10% at 3 Gy, half at 4.5, 90% at 6 |
+| Heat | All those in sight of the fireball who get second-degree burns or worse |
+
+How many people have nothing between them and the fireball? [OTA] says under 1% on a winter night, and over 25% on a clear summer weekend afternoon. The game shows both, which is why it says "28 to 41%".
+
+- Second-degree burns over 30% of the body are "probably" fatal without special care ([OTA] page 21). After an attack there is none.
+- Radiation counts as if everybody were in the open. Inside a strong building it would be a half to a fifth ([OTA] page 31).
+- The injured are those hurt by the blast and still alive.
+- With several bursts, the worst blast, the worst heat and the worst dose at each place count.
+
+## How well it does
+
+`Tests/DeathTests.cpp` checks these.
+
+**Hiroshima and Nagasaki.** Killed, of the people in each zone. The facts are from [GD] Table 12.09. Both bombs fell on a sunny morning.
+
+| Zone | Model, night | Model, sunny afternoon | In fact |
+|---|---|---|---|
+| Hiroshima, to 0.6 miles | 100% | 100% | 86% |
+| Hiroshima, 0.6 to 1.6 miles | 25% | 43% | 27% |
+| Hiroshima, 1.6 to 3.1 miles | 0.5% | 1.3% | 2.1% |
+| Nagasaki, to 0.6 miles | 100% | 100% | 88% |
+| Nagasaki, 0.6 to 1.6 miles | 29% | 46% | 34% |
+| Nagasaki, 1.6 to 3.1 miles | 0.8% | 4.0% | 1.1% |
+
+The model leaves no survivors close in, because its radiation is [known to be too strong](NUCLEAR.md#known-mismatches) and it ignores thick walls and cellars.
+
+**Leningrad, as in [OTA].** Its blast alone, with 10,000 people per square kilometre: 894,000 dead against 890,000.
+
+**Berlin and London, as in [R17] Table 7.** Asteroids of 3,100 kg/m³ at 20 km/s and 45°:
+
+| | Model | [R17] | |
+|---|---|---|---|
+| Berlin, 50 m | 1.87 million | 1.18 million | +58% |
+| Berlin, 200 m | 4.25 million | 3.51 million | +21% |
+| London, 50 m | 3.44 million | 2.82 million | +22% |
+| London, 200 m | 10.6 million | 8.76 million | +21% |
+
+They used an older map of people with cells 25 times larger. This shows that we put the paper's rules into practice properly. It does not show that the rules are right, because no asteroid has ever hit a city.
+
+**Chelyabinsk, 2013.** Nobody was killed, and the model kills nobody.
+
+## What is left out
+
+All of this comes on top:
+
+- **Tsunamis.** The game shows how high they get and when, not how many they drown.
+- **Fallout.** The map shows where it is deadly for people who stay outdoors. How many die depends on shelter and escape.
+- **City fires.** At Hiroshima they burnt out most of the city.
+- **Hunger, cold, disease and the loss of hospitals.** After a large impact or a nuclear war these would probably kill more people than everything above.
+- **Heat from debris falling back from space** when the formulas are used. It matters for impacts like Chicxulub. The simulation has it.
+- **Warning and escape.** Nobody takes cover.
+
+Treat these numbers as a rough guide. For a single city they can easily be off by half.
+
+## Sources
+
+- **[R17]** Rumpf, Lewis & Atkinson (2017), *Population vulnerability models for asteroid impact risk assessment*, Meteoritics & Planetary Science 52. [Preprint](https://arxiv.org/abs/1702.05798).
+- **[OTA]** US Congress, Office of Technology Assessment (1979), *The Effects of Nuclear War*, [chapter II](https://atomicarchive.com/resources/documents/pdfs/7906.pdf), pages 19 to 32.
+- **[GD]** Glasstone & Dolan (1977), *The Effects of Nuclear Weapons*, 3rd edition. [Whole book](https://archive.org/details/effectsofnuclear1977unit).
+- **[HSL]** UK Health and Safety Laboratory (2004), HSL/2004/04. We have the figure for half from [its summary](https://www.fabig.com/external-publications/hse-hsl200404/), and the lower one from papers that cite it.

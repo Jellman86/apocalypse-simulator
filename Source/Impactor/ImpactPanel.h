@@ -92,6 +92,7 @@ private:
 	TSharedRef<SWidget> ImpactPage();
 	TSharedRef<SWidget> WorldPage();
 	TSharedRef<SWidget> HomePage();
+	TSharedRef<SWidget> History(); // of a real event, while it is the one shown
 	TSharedRef<SWidget> Timeline();
 
 	// One quantity the user can set: a value that can be typed over, above a slider.

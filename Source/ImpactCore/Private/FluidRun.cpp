@@ -131,6 +131,12 @@ std::vector<Zone> FluidRun::zones() const
     return m_zones;
 }
 
+std::vector<RiskRing> FluidRun::risks() const
+{
+    const std::lock_guard<std::mutex> hold(m_lock);
+    return m_risks;
+}
+
 void FluidRun::work()
 {
     using Clock = std::chrono::steady_clock;
@@ -196,10 +202,13 @@ void FluidRun::work()
                     all.push_back(l);
             settings.patchRadiusM = inner;
             auto air = std::make_shared<const Air>(all, sim.pistons(), kDay, settings);
-            std::vector<Zone> rings = impact::zones(Simulation(m_scenario), *air, widest);
+            const Simulation laws(m_scenario);
+            std::vector<Zone> rings = impact::zones(laws, *air, widest);
+            std::vector<RiskRing> risks = impact::risks(laws, *air, widest);
             const std::lock_guard<std::mutex> hold(m_lock);
             m_air = std::move(air);
             m_zones = std::move(rings);
+            m_risks = std::move(risks);
         }
     }
     const std::lock_guard<std::mutex> hold(m_lock);

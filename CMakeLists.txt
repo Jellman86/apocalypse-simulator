@@ -21,7 +21,8 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/FluidRun.cpp
   Source/ImpactCore/Private/Zones.cpp
   Source/ImpactCore/Private/Nuclear.cpp
-  Source/ImpactCore/Private/Strike.cpp)
+  Source/ImpactCore/Private/Strike.cpp
+  Source/ImpactCore/Private/Deaths.cpp)
 find_package(Threads REQUIRED)
 target_link_libraries(ImpactCore PUBLIC Threads::Threads)
 target_include_directories(ImpactCore PUBLIC Source/ImpactCore/Public)
@@ -64,6 +65,15 @@ target_link_libraries(nuclear_probe PRIVATE ImpactCore)
 add_executable(strike_tests Tests/StrikeTests.cpp)
 target_link_libraries(strike_tests PRIVATE ImpactCore)
 add_test(NAME strike COMMAND strike_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
+add_executable(death_tests Tests/DeathTests.cpp)
+target_link_libraries(death_tests PRIVATE ImpactCore)
+add_test(NAME deaths COMMAND death_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
+# The model against real events and other studies. Docs/EVIDENCE.md explains every case.
+add_executable(evidence_tests Tests/EvidenceTests.cpp)
+target_link_libraries(evidence_tests PRIVATE ImpactCore)
+add_test(NAME evidence COMMAND evidence_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 
 add_executable(sea_tests Tests/SeaTests.cpp)
 target_link_libraries(sea_tests PRIVATE ImpactCore)

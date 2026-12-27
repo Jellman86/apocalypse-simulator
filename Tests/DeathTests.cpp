@@ -1,0 +1,176 @@
+// Checks of who dies where, against counts from real events and published estimates. Docs/DEATHS.md lists the results.
+// Needs Content/Data/People.bin, so run it from the project folder.
+#include "ImpactCore/Deaths.h"
+
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+using namespace impact;
+
+static int failures = 0, checks = 0;
+
+static void near(const std::string &what, double got, double want, double relative)
+{
+    ++checks;
+    if (!(std::abs(got - want) <= std::abs(want) * relative))
+    {
+        ++failures;
+        std::printf("FAIL %s: got %.6g, wanted %.6g within %.1f%%\n", what.c_str(), got, want, relative * 100);
+    }
+}
+
+static void between(const std::string &what, double got, double low, double high)
+{
+    ++checks;
+    if (!(got >= low && got <= high))
+    {
+        ++failures;
+        std::printf("FAIL %s: got %.6g, wanted %.6g to %.6g\n", what.c_str(), got, low, high);
+    }
+}
+
+constexpr double kMile = 1609.344;
+static const double kFarSide = std::acos(-1.0) * kEarthRadiusM;
+
+static Scenario rock(double diameterM)
+{
+    Scenario s;
+    s.diameterM = diameterM;
+    s.densityKgM3 = 3100;
+    s.speedMps = 20000;
+    s.angleDeg = 45;
+    return s;
+}
+
+static void bombs()
+{
+    // [OTA] pages 19 and 20.
+    near("3 Gy", killedByDose(3), 0.1, 1e-9);
+    near("4.5 Gy", killedByDose(4.5), 0.5, 1e-9);
+    near("6 Gy", killedByDose(6), 0.9, 1e-9);
+    between("2 Gy", killedByDose(2), 0, 0);
+    between("20 Gy", killedByDose(20), 1, 1);
+
+    // [GD] Table 12.09: of the civilians in three zones around ground zero, how many were killed. It was a sunny morning
+    // with many people outdoors, so the truth should lie near the figure for the day.
+    struct Zone
+    {
+        double toMiles, people, killed, day, tolerance;
+    };
+    const struct
+    {
+        const char *name;
+        NuclearScenario weapon;
+        Zone zones[3];
+    } cities[] = {{"Hiroshima", nuclearPresets()[0].scenario, {{0.6, 31200, 26700, 1, 0.18}, {1.6, 144800, 39600, 1, 0.60}, {3.1, 80300, 1700, 1, 0.60}}},
+                  {"Nagasaki", nuclearPresets()[1].scenario, {{0.6, 30900, 27300, 1, 0.16}, {1.6, 27700, 9500, 1, 0.55}, {3.1, 115200, 1300, 1, 3.0}}}};
+    for (const auto &city : cities)
+    {
+        const BombRisk risk = bombRisk(Nuclear(city.weapon));
+        double from = 0;
+        for (const Zone &zone : city.zones)
+        {
+            // By area between the two circles.
+            const auto share = [&](double exposed) {
+                double killed = 0, area = 0;
+                for (int i = 0; i < 2000; ++i)
+                {
+                    const double d = (from + (zone.toMiles - from) * (i + 0.5) / 2000) * kMile;
+                    area += d, killed += d * risk.at(d, exposed).all();
+                }
+                return killed / area;
+            };
+            const double truth = zone.killed / zone.people;
+            std::printf("%s, %.1f to %.1f miles: %4.1f%% killed at night, %4.1f%% by day; in fact %4.1f%%\n", city.name, from, zone.toMiles, 100 * share(BombRisk::kNight), 100 * share(BombRisk::kOutdoors), 100 * truth);
+            near(std::string(city.name) + " to " + std::to_string(zone.toMiles), share(BombRisk::kOutdoors), truth, zone.tolerance);
+            from = zone.toMiles;
+        }
+    }
+
+    // Small weapons kill by radiation further out than by blast, large ones by burns.
+    NuclearScenario w;
+    w.yieldKt = 1, w.burstHeightM = 0;
+    const BombRisk small = bombRisk(Nuclear(w));
+    between("radiation of 1 kt goes further than 5 psi", small.doseM[4], small.blast[1].radiusM, 3 * small.blast[1].radiusM);
+    w.yieldKt = 1000, w.burstHeightM = furthestReachBurstHeight(1000);
+    const BombRisk large = bombRisk(Nuclear(w));
+    between("burns of 1 Mt go further than 2 psi", large.burnM, large.blast[2].radiusM, 3 * large.blast[2].radiusM);
+}
+
+static void asteroids(const People &people)
+{
+    // Nobody was killed at Chelyabinsk, and the curves must not kill anybody where nothing happens.
+    for (const Preset &preset : presets())
+        if (std::string(preset.id) == "chelyabinsk")
+        {
+            const Simulation event(preset.scenario);
+            const Crowd crowd(people, preset.latitudeDeg, preset.longitudeDeg);
+            const Crowd::Loss all = crowd.losses([&](double d) { return riskAt(event, d).all(); }, {kFarSide}).front();
+            between("nobody dies at Chelyabinsk", all.killed, 0, 0);
+            near("everybody is on Earth", all.people, people.total(), 1e-3);
+        }
+
+    // Rumpf et al. (2017), Table 7: bodies of 50 and 200 m over two cities. They used an older and coarser map of
+    // people, and the wind curve that we take lower for weak winds.
+    const struct
+    {
+        const char *name;
+        double latitude, longitude, diameter, killed, tolerance;
+    } cases[] = {{"Berlin, 50 m", 52.51, 13.40, 50, 1180450, 0.60}, {"Berlin, 200 m", 52.51, 13.40, 200, 3511397, 0.22}, {"London, 50 m", 51.50, -0.10, 50, 2818507, 0.23}, {"London, 200 m", 51.50, -0.10, 200, 8761812, 0.22}};
+    for (const auto &c : cases)
+    {
+        const Simulation event(rock(c.diameter));
+        const double killed = Crowd(people, c.latitude, c.longitude).losses([&](double d) { return riskAt(event, d).all(); }, {kFarSide}).front().killed;
+        std::printf("%s: %.2f million killed, %.2f in the paper\n", c.name, killed / 1e6, c.killed / 1e6);
+        near(c.name, killed, c.killed, c.tolerance);
+    }
+
+    // Always a chance, and never better closer in, but for the blast of an airburst, which is strongest a little way off.
+    for (const double diameter : {30.0, 100.0, 400.0, 2000.0, 15000.0})
+    {
+        const Simulation event(rock(diameter));
+        double last = 1;
+        for (double d = 100; d < kFarSide; d *= 1.05)
+        {
+            const double here = riskAt(event, d).all();
+            between("chance of " + std::to_string(diameter) + " m at " + std::to_string(d), here, 0, event.summary().outcome == Outcome::Crater ? last + 1e-9 : 1);
+            last = here;
+        }
+    }
+}
+
+static void crowds(const People &people)
+{
+    const Crowd london(people, 51.5, -0.1), nowhere;
+    for (const double r : {300.0, 2500.0, 17000.0, 1.3e5, 2e6, 1.4e7})
+        near("counted once, " + std::to_string(r), london.within(r), people.within(51.5, -0.1, r), r < 1000 ? 0.25 : 0.03);
+    // Half of the people inside 10 km, and nobody outside.
+    const auto half = [](double d) { return d < 1e4 ? 0.5 : 0.0; };
+    const std::vector<Crowd::Loss> some = london.losses(half, {2e4, 1e4, 5e3});
+    near("half inside", some[1].share, 0.5, 1e-6);
+    near("half of those further in", some[2].share, 0.5, 1e-6);
+    near("the same dead inside twice the distance", some[0].killed, some[1].killed, 0.02);
+    near("of more people", some[0].share, 0.5 * london.within(1e4) / london.within(2e4), 0.02);
+    // Where nobody lives it goes by area: a quarter of the circle.
+    near("by area", nowhere.losses(half, {2e4}).front().share, 0.125, 0.02);
+    between("nobody there", nowhere.losses(half, {2e4}).front().people, 0, 0);
+    const Crowd pacific(people, -48.9, -123.4); // Point Nemo
+    near("by area at sea", pacific.losses(half, {2e4}).front().share, 0.125, 0.02);
+}
+
+int main()
+{
+    const std::optional<People> people = People::load("Content/Data/People.bin");
+    if (!people)
+    {
+        std::printf("FAIL cannot read Content/Data/People.bin\n");
+        return 1;
+    }
+    bombs();
+    asteroids(*people);
+    crowds(*people);
+    std::printf("%d checks, %d failed\n", checks, failures);
+    return failures > 0;
+}

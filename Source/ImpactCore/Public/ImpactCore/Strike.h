@@ -4,6 +4,7 @@
 // has the reasons, the sources and the limits.
 #pragma once
 
+#include "ImpactCore/Deaths.h"
 #include "ImpactCore/Nuclear.h"
 #include "ImpactCore/People.h"
 #include "ImpactCore/Zones.h"
@@ -80,6 +81,8 @@ struct StrikeHere
     double falloutSeconds = 0.0;        // the first to arrive, after the start
     IMPACTCORE_API double falloutGyH(double seconds) const;
     IMPACTCORE_API double falloutGy(double fromSeconds, double toSeconds, double protectionFactor = 1) const;
+    // Of being killed here, without fallout. Exposed is the share of people in sight of the fireball, as in BombRisk.
+    IMPACTCORE_API Risk risk(double exposed = BombRisk::kNight) const;
 };
 
 using Line = std::vector<Position>; // closed when it ends where it began
@@ -90,6 +93,8 @@ struct StrikeRing
     Zone zone;
     std::vector<Line> edge; // the outside of all circles together
     double people = 0.0;    // inside
+    double killed = 0.0, killedByDay = 0.0; // of those, as in Toll
+    double share = 0.0, shareByDay = 0.0;   // killed of everybody inside, 0 to 1. By area where nobody lives.
 };
 
 // Where the fallout of all bursts together adds up to this dose for someone outdoors over the first 24 hours.
@@ -105,9 +110,10 @@ struct StrikeFallout
 
 struct Toll
 {
-    double exposed = 0.0; // people where windows break or worse, 1 psi
-    double killed = 0.0;
-    double injured = 0.0;
+    double exposed = 0.0;     // people where windows break or worse, 1 psi
+    double killed = 0.0;      // at night, with everybody at home
+    double killedByDay = 0.0; // on a sunny afternoon, with a quarter of them in sight of the fireball
+    double injured = 0.0;     // by the blast, of those who are left
 };
 
 class IMPACTCORE_API Strike
@@ -122,8 +128,8 @@ public:
     double lastSeconds() const; // when the last one goes off
     StrikeHere at(double latitudeDeg, double longitudeDeg) const;
 
-    // Dead and injured from the blast alone, by the shares in the US Congress study of 1979. Where circles overlap the
-    // strongest blast counts, so nobody is counted twice. Takes milliseconds for one burst, and up to a second for a
+    // Dead and injured from blast, burns and the radiation of the first minute, by BombRisk. Where circles overlap the
+    // worst of each counts, so nobody is counted twice. Takes milliseconds for one burst, and up to a second for a
     // thousand.
     Toll toll(const People &people) const;
 
@@ -145,7 +151,7 @@ private:
     // How many people are in at least one circle, for each set of radii, and what the blast does to them.
     struct Count
     {
-        std::vector<double> inside;
+        std::vector<double> inside, killed, killedByDay;
         Toll toll;
     };
     Count count(const People &people, const std::vector<Radii> &rings) const;

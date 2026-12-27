@@ -67,7 +67,7 @@ Known mismatches with the paper's own table:
 - Ablation, so bodies under about 10 m are unreliable
 - Separate craters from separate fragments
 - Rock strength, so craters under a few hundred metres are unreliable
-- Climate effects, deaths and injuries, terrain and weather
+- Climate effects, injuries, terrain and weather. [DEATHS.md](DEATHS.md) covers how many people are killed
 - Air resistance on debris, and heating when debris falls back into the atmosphere (the fluid simulation covers the heating)
 
 Quantities the model does not cover are blank or `null` in exports, never zero.

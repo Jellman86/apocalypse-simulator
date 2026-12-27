@@ -226,6 +226,11 @@ const std::vector<Preset> &presets()
         {"barringer", "Meteor Crater", {40, 8000, 20000, 45, 2500, 0, 0}, 35.0, -111.0},
         {"ries", "Ries", {1750, 2700, 20000, 45, 2750, 0, 0}, 48.9, 10.6},
         {"chicxulub", "Chicxulub", {18000, 2700, 20000, 45, 2750, 0, 0}, 21.4, -89.5},
+        // 1 to 2 km across, in Shuvalov & Gersonde (2014). The place is from https://en.wikipedia.org/wiki/Eltanin_impact.
+        {"eltanin", "Eltanin, in the sea", {1500, 3300, 20000, 45, 2750, 4500, 0}, -57.783, -90.783},
+        // It will miss. Size: 53 to 67 m, https://science.nasa.gov/solar-system/asteroids/2024-yr4-facts. Speed: NASA's
+        // Sentry, by way of https://en.wikipedia.org/wiki/2024_YR4, which also has Nigeria on its possible path.
+        {"2024yr4", "2024 YR4, had it hit", {60, 2600, 17200, 45, 2500, 0, 0}, 6.45, 3.4},
         {"giant", "500 km giant", {500000, 2700, 20000, 45, 2750, 0, 0}, 25.0, 20.0},
     };
     return list;

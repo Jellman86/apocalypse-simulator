@@ -17,14 +17,6 @@ constexpr double kStrikePi = 3.14159265358979323846;
 constexpr double kStrikeRad = kStrikePi / 180;
 constexpr double kPsi5 = 5 * kPascalPerPsi;
 
-// [OTA] US Congress, Office of Technology Assessment (1979), The Effects of Nuclear War, figure 1 on page 19: the share
-// of people killed and injured by the blast between two circles.
-struct Band
-{
-    double psi, killed, injured;
-};
-constexpr Band kBands[] = {{12, 0.98, 0.02}, {5, 0.50, 0.40}, {2, 0.05, 0.45}, {1, 0.00, 0.25}};
-
 using Key = std::tuple<double, double, double, double, double, double, double>;
 Key keyOf(const NuclearScenario &s)
 {
@@ -241,6 +233,15 @@ StrikeHere Strike::at(double latitudeDeg, double longitudeDeg) const
     return out;
 }
 
+Risk StrikeHere::risk(double exposed) const
+{
+    Risk out;
+    out.pressure = blastFrom < 0 ? 0 : killedByBlast(blast.overpressurePa);
+    out.heat = heat.burn == NuclearBurn::Second || heat.burn == NuclearBurn::Third ? exposed : 0;
+    out.radiation = killedByDose(promptGy.best);
+    return out;
+}
+
 Strike::Radii Strike::radii(const std::function<double(const Nuclear &)> &of) const
 {
     std::map<const Nuclear *, double> known;
@@ -260,12 +261,22 @@ Strike::Count Strike::count(const People &people, const std::vector<Radii> &ring
     // Which circles each cell of the grid is in. A cell is about 900 m wide, wider than the inner circles of small
     // weapons, so each is looked at in nine parts.
     std::vector<Radii> all = rings;
-    for (const Band &band : kBands)
-        all.push_back(radii([&](const Nuclear &bomb) { return bomb.radiusOfOverpressure(band.psi * kPascalPerPsi); }));
+    std::map<const Nuclear *, BombRisk> risks;
+    for (const auto &weapon : m_weapons)
+        if (const auto [found, isNew] = risks.try_emplace(weapon.get()); isNew)
+            found->second = bombRisk(*weapon);
+    const BombRisk any; // for the shares, which are the same for every weapon
+    const std::size_t blasts = all.size(), burns = blasts + any.blast.size(), doses = burns + 1;
+    for (std::size_t k = 0; k < any.blast.size(); ++k)
+        all.push_back(radii([&](const Nuclear &bomb) { return risks[&bomb].blast[k].radiusM; }));
+    all.push_back(radii([&](const Nuclear &bomb) { return risks[&bomb].burnM; }));
+    for (std::size_t k = 0; k < any.doseM.size(); ++k)
+        all.push_back(radii([&](const Nuclear &bomb) { return risks[&bomb].doseM[k]; }));
+    const std::array<BombRisk::Band, 4> bands = risks.empty() ? any.blast : risks.begin()->second.blast;
     struct Cell
     {
         double people = 0;
-        std::array<std::uint32_t, 9> in{}; // one bit for each set of radii
+        std::array<std::uint64_t, 9> in{}; // one bit for each set of radii
     };
     std::unordered_map<std::uint64_t, Cell> cells;
     constexpr double part = 1.0 / 360 * kStrikeRad * kEarthRadiusM; // a third of a cell of 30 arc seconds
@@ -288,27 +299,37 @@ Strike::Count Strike::count(const People &people, const std::vector<Radii> &ring
                 const double d = std::hypot(east + (p % 3 - 1) * across, north + (p / 3 - 1) * part);
                 for (std::size_t k = 0; k < reach.size(); ++k)
                     if (d <= reach[k])
-                        cell.in[static_cast<std::size_t>(p)] |= 1u << k;
+                        cell.in[static_cast<std::size_t>(p)] |= std::uint64_t{1} << k;
             }
         });
     }
     Count out;
-    out.inside.assign(rings.size(), 0);
+    out.inside.assign(rings.size(), 0), out.killed = out.killedByDay = out.inside;
     for (const auto &[key, cell] : cells)
-        for (const std::uint32_t in : cell.in)
+        for (const std::uint64_t in : cell.in)
         {
             const double number = cell.people / 9;
-            for (std::size_t k = 0; k < rings.size(); ++k)
-                if (in >> k & 1)
-                    out.inside[k] += number;
-            for (std::size_t k = 0; k < std::size(kBands); ++k)
-                if (in >> (rings.size() + k) & 1)
+            Risk risk;
+            double injured = 0;
+            for (std::size_t k = 0; k < bands.size(); ++k)
+                if (in >> (blasts + k) & 1)
                 {
                     out.toll.exposed += number;
-                    out.toll.killed += number * kBands[k].killed;
-                    out.toll.injured += number * kBands[k].injured;
+                    risk.pressure = bands[k].killed, injured = bands[k].injured;
                     break; // the strongest one
                 }
+            for (std::size_t k = 0; k < any.doseM.size(); ++k)
+                risk.radiation += in >> (doses + k) & 1 ? 1.0 / static_cast<double>(any.doseM.size()) : 0;
+            const bool burnt = in >> burns & 1;
+            risk.heat = burnt ? BombRisk::kNight : 0;
+            const double killed = number * risk.all();
+            out.toll.injured += number * injured * (1 - risk.heat) * (1 - risk.radiation);
+            risk.heat = burnt ? BombRisk::kOutdoors : 0;
+            const double killedByDay = number * risk.all();
+            out.toll.killed += killed, out.toll.killedByDay += killedByDay;
+            for (std::size_t k = 0; k < rings.size(); ++k)
+                if (in >> k & 1)
+                    out.inside[k] += number, out.killed[k] += killed, out.killedByDay[k] += killedByDay;
         }
     return out;
 }
@@ -566,14 +587,24 @@ Strike::Reach Strike::reach(const People *people) const
             out.rings.back().zone.main |= zone.main;
             continue;
         }
-        out.rings.push_back({zone, edge(radii), 0});
+        StrikeRing ring{zone, edge(radii)};
+        // For places where nobody lives: the weapon that reaches furthest, on empty ground.
+        const BombRisk risk = bombRisk(*m_weapons[static_cast<std::size_t>(std::max_element(radii.begin(), radii.end()) - radii.begin())]);
+        ring.share = Crowd().losses([&](double d) { return risk.at(d).all(); }, {zone.radiusM}).front().share;
+        ring.shareByDay = Crowd().losses([&](double d) { return risk.at(d, BombRisk::kOutdoors).all(); }, {zone.radiusM}).front().share;
+        out.rings.push_back(std::move(ring));
         rings.push_back(std::move(radii));
     }
     if (people)
     {
         const Count counted = count(*people, rings);
         for (std::size_t k = 0; k < rings.size(); ++k)
-            out.rings[k].people = counted.inside[k];
+        {
+            StrikeRing &ring = out.rings[k];
+            ring.people = counted.inside[k], ring.killed = counted.killed[k], ring.killedByDay = counted.killedByDay[k];
+            if (ring.people >= 1)
+                ring.share = ring.killed / ring.people, ring.shareByDay = ring.killedByDay / ring.people;
+        }
         out.toll = counted.toll;
     }
     out.fallout = fallout(people);

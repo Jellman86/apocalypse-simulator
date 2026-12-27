@@ -18,23 +18,23 @@ Each burst is worked out as if the others were not there. In reality the first e
 
 ## Dead and injured
 
-From figure 1 of [OTA], for people indoors without warning:
+[DEATHS.md](DEATHS.md) has the shares for blast, burns and radiation, and how well they match Hiroshima and Nagasaki.
 
-| Blast | Killed | Injured | Unhurt |
-|---|---|---|---|
-| Over 12 psi | 98% | 2% | 0% |
-| 5 to 12 psi | 50% | 40% | 10% |
-| 2 to 5 psi | 5% | 45% | 50% |
-| 1 to 2 psi | 0% | 25% | 75% |
+The people come from the [population grid](PEOPLE.md). Each cell counts once, by the worst that reaches it from any burst, so overlapping circles count nobody twice. Cells are looked at in nine parts, about 300 m wide.
 
-The people come from the [population grid](PEOPLE.md). Each cell counts once, by the strongest blast that reaches it, so overlapping circles count nobody twice. Cells are looked at in nine parts, about 300 m wide.
+### Against the study of 1979
 
-**Blast only.** Burns, radiation, fallout, fires, hunger and the lack of doctors come on top, and could multiply the number. [OTA] itself puts deaths from burns by 1 Mt over Detroit anywhere between 1,000 and 190,000, depending on the weather and how many people are outdoors.
+[OTA] counts the blast alone. Our numbers are for the people who live there now, by all effects of the first day at night.
 
-### Against the study
+| | Killed, [OTA] | Killed, now |
+|---|---|---|
+| Leningrad, 1 Mt in the air | 890,000 | 900,000 |
+| Leningrad, 9 Mt in the air | 2,460,000 | 2,700,000 |
+| Leningrad, ten of 40 kt | 1,020,000 | 1,100,000 |
+| Detroit, 1 Mt in the air | 470,000 | 161,000 |
+| Detroit, 1 Mt on the ground | 220,000 | 89,000 |
 
-- **Leningrad, 1 Mt at 6,000 ft.** The study assumes 10,000 people per square kilometre and gets 890,000 dead. The same density with our blast gives 894,000.
-- **Detroit, 1 Mt on the ground.** The study gets 220,000 dead and 420,000 injured, we get 84,000 and 323,000. The difference is the city: within 2.7 miles the study counted 320,000 people, and the grid for 2025 has about 100,000.
+Detroit has changed: within 2.7 miles the study counted 320,000 people, and the grid for 2025 has about 100,000.
 
 ## Fallout outlines
 

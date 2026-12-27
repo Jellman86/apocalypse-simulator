@@ -112,9 +112,9 @@ void FImpactAttack::Tick()
 		Out->bPeople = People != nullptr;
 		Out->Toll = Found.toll;
 		for (const impact::StrikeRing& Ring : Found.rings)
-			Out->Edges.Add({Ring.zone, OnGlobe(Ring.edge), Ring.people});
+			Out->Edges.Add({Ring.zone, OnGlobe(Ring.edge), Ring.people, FImpactShare{Ring.share, Ring.shareByDay, Ring.killed, Ring.killedByDay}});
 		for (const impact::StrikeFallout& F : Found.fallout)
-			Out->Edges.Add({{impact::ZoneKind::Fallout, F.name, F.doseGy == 5 ? "5 Gy" : F.doseGy == 1 ? "1 Gy" : "0.1 Gy", F.reachM, 0, F.main}, OnGlobe(F.edge), F.people});
+			Out->Edges.Add({{impact::ZoneKind::Fallout, F.name, F.doseGy == 5 ? "5 Gy" : F.doseGy == 1 ? "1 Gy" : "0.1 Gy", F.reachM, 0, F.main}, OnGlobe(F.edge), F.people, {}});
 		return Out;
 	});
 }

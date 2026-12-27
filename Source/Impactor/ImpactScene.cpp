@@ -357,7 +357,11 @@ void AImpactScene::FollowSea()
 		DepthSince = FPlatformTime::Seconds();
 	}
 	else if (FPlatformTime::Seconds() - DepthSince > 0.3)
+	{
 		SetDepth();
+		if (!bNuclear)
+			Deaths.Follow(LatitudeDeg, LongitudeDeg);
+	}
 
 	// After the simulation of the rock, which knows better than a formula how strong the blast is.
 	const bool bReady = !bNuclear && Setup == ESetup::None && !bEditing && UImpactOcean::CanRaise(*Simulation) && (!Fluid->IsRunning() || (Fluid->Progress().finished && Fluid->Air()));
@@ -462,6 +466,63 @@ TOptional<double> AImpactScene::PeopleIn(int32 Zone) const
 	const double Radius = ImpactText::ThreeFigures(All[Zone].radiusM);
 	double* Known = PeopleKnown.Find(Radius);
 	return Known ? *Known : PeopleKnown.Add(Radius, People->within(LatitudeDeg, LongitudeDeg, Radius));
+}
+
+double AImpactScene::ChanceAt(double DistanceM) const
+{
+	if (!Fluid->IsRunning())
+		return impact::riskAt(*Simulation, DistanceM).all();
+	// Between the distances it was worked out for. Closer in than the first of them everything is over anyway.
+	if (KnownRisks.empty())
+		return 0;
+	size_t i = 0;
+	while (i < KnownRisks.size() && KnownRisks[i].distanceM < DistanceM)
+		++i;
+	if (i == 0 || i == KnownRisks.size())
+		return KnownRisks[i == 0 ? 0 : i - 1].risk.all();
+	const impact::RiskRing &A = KnownRisks[i - 1], &B = KnownRisks[i];
+	return FMath::Lerp(A.risk.all(), B.risk.all(), FMath::Loge(DistanceM / A.distanceM) / FMath::Loge(B.distanceM / A.distanceM));
+}
+
+const TArray<FImpactShare>* AImpactScene::Shares() const
+{
+	const std::vector<impact::Zone>& All = Zones();
+	if (bNuclear || All.empty() || !Deaths.IsReady(LatitudeDeg, LongitudeDeg))
+		return nullptr;
+	uint64 Of = GetTypeHash(FVector2D(LatitudeDeg, LongitudeDeg)) ^ (static_cast<uint64>(ScenarioNumber) << 32);
+	for (const impact::Zone& Zone : All)
+		Of = HashCombineFast(static_cast<uint32>(Of), GetTypeHash(Zone.radiusM)) | (Of & 0xFFFFFFFF00000000ull);
+	if (Of != SharesOf || KnownShares.IsEmpty())
+	{
+		SharesOf = Of;
+		KnownRisks = Fluid->Risks();
+		KnownShares = Deaths.Inside(All, [this](double DistanceM) { return ChanceAt(DistanceM); });
+	}
+	return &KnownShares;
+}
+
+TOptional<FImpactShare> AImpactScene::KilledIn(int32 Zone) const
+{
+	if (Zone < 0 || Zone >= static_cast<int32>(Zones().size()))
+		return {};
+	if (bNuclear)
+		return Bombs.Reach()->bPeople ? Bombs.Reach()->Edges[Zone].Share : TOptional<FImpactShare>();
+	const TArray<FImpactShare>* All = Shares();
+	return All ? (*All)[Zone] : TOptional<FImpactShare>();
+}
+
+TOptional<FImpactShare> AImpactScene::KilledInAll() const
+{
+	const TArray<FImpactShare>* All = Shares();
+	return All ? All->Last() : TOptional<FImpactShare>();
+}
+
+TOptional<FImpactShare> AImpactScene::KilledHere(double DistanceM) const
+{
+	if (!Shares())
+		return {};
+	const double Share = ChanceAt(DistanceM);
+	return FImpactShare{Share, Share};
 }
 
 double AImpactScene::OverpressureAt(double Metres) const

@@ -38,7 +38,7 @@ private:
 
 	TWeakObjectPtr<AImpactScene> Scene;
 	TAttribute<bool> ShowGroundZero, ShowObserver;
-	FSlateBrush LabelBrush, DotBrush, FlashBrush;
+	FSlateBrush LabelBrush, DotBrush, FlashBrush, TagBrush;
 	TArray<TWeakPtr<SWidget>> Above;
 	TArray<FBox2D> Cards(const FGeometry& Geometry) const; // where those are
 };

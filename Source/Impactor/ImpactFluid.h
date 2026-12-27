@@ -30,6 +30,7 @@ public:
 	impact::FluidProgress Progress() const { return Run ? Run->progress() : impact::FluidProgress(); }
 	std::shared_ptr<const impact::Air> Air() const { return Run ? Run->air() : nullptr; }
 	std::vector<impact::Zone> Zones() const { return Run ? Run->zones() : std::vector<impact::Zone>(); }
+	std::vector<impact::RiskRing> Risks() const { return Run ? Run->risks() : std::vector<impact::RiskRing>(); }
 
 	// Shows the moment Seconds after first contact. EyeM is the camera, for sorting the spray.
 	void Show(double Seconds, const FVector& EyeM, bool bSpray, bool bSky, bool bCutaway);

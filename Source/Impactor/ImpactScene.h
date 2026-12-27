@@ -134,6 +134,10 @@ public:
 	// simulation has got far enough to say.
 	const std::vector<impact::Zone>& Zones() const;
 	TOptional<double> PeopleIn(int32 Zone) const; // of those. Unset until they have been counted
+	// How many are killed inside it. Unset until that is known, and for fallout.
+	TOptional<FImpactShare> KilledIn(int32 Zone) const;
+	TOptional<FImpactShare> KilledInAll() const; // in the whole world
+	TOptional<FImpactShare> KilledHere(double DistanceM) const; // by an asteroid, of the people this far away
 	double OverpressureAt(double Metres) const;	  // from the formulas, at its peak
 	bool HasShaking() const { return !bNuclear && Simulation->summary().hasSeismic; }
 	// How far the air blast and the first shaking have got by now, or 0.
@@ -220,6 +224,13 @@ private:
 	mutable uint64 ZonesFrame = 0;
 	mutable TMap<double, double> PeopleKnown; // within each distance of PeopleAt
 	mutable FVector2D PeopleAt = FVector2D(1e9);
+	// Shares for the rings they were worked out for. The last one is the whole world.
+	FImpactDeaths Deaths;
+	mutable TArray<FImpactShare> KnownShares;
+	mutable std::vector<impact::RiskRing> KnownRisks;
+	mutable uint64 SharesOf = 0;
+	const TArray<FImpactShare>* Shares() const;
+	double ChanceAt(double DistanceM) const;
 	TMap<FName, bool> RingSwitches; // those changed by hand
 	bool IsBare() const { return bPicking || bFromAbove; }
 	FHome Home;

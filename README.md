@@ -8,7 +8,7 @@ A simulator of asteroid impacts and nuclear explosions for Unreal Engine 5.9. Ch
 
 Asteroids of 30 km or more run as a real fluid simulation: the rock splashes, rebounds and rains back down around the globe, and the sky heats up as it falls. Smaller ones use published impact formulas. Nuclear explosions use the fits to test data that the US government published.
 
-Each model has a page with its sources, how well it matches measurements, and its limits: [asteroids](Docs/PHYSICS.md), [the fluid simulation](Docs/FLUID.md), [nuclear explosions](Docs/NUCLEAR.md), [tsunamis](Docs/SEA.md), [several explosions and war plans](Docs/STRIKE.md), [the war plans themselves](Docs/SCENARIOS.md) and [people](Docs/PEOPLE.md). It is for education and exploration, not emergency planning. [The plan](Docs/PLAN.md) says what comes next.
+Each model has a page with its sources, how well it matches measurements, and its limits: [asteroids](Docs/PHYSICS.md), [the fluid simulation](Docs/FLUID.md), [nuclear explosions](Docs/NUCLEAR.md), [tsunamis](Docs/SEA.md), [several explosions and war plans](Docs/STRIKE.md), [the war plans themselves](Docs/SCENARIOS.md), [where people live](Docs/PEOPLE.md) and [how many are killed](Docs/DEATHS.md). [How far to trust each number](Docs/EVIDENCE.md) compares all of it with real events and other studies. It is for education and exploration, not emergency planning. [The plan](Docs/PLAN.md) says what comes next.
 
 ## Run it
 

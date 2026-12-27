@@ -184,9 +184,10 @@ std::string toJson(const Strike &strike, const Strike::Reach &reach, double lati
     all.add("yield_mt", strike.yieldMt());
     JsonObject toll;
     toll.add("within_1_psi", reach.toll.exposed);
-    toll.add("killed", reach.toll.killed);
-    toll.add("injured", reach.toll.injured);
-    all.raw("people_harmed_by_blast_alone", toll.str());
+    toll.add("killed_at_night", reach.toll.killed);
+    toll.add("killed_on_a_sunny_afternoon", reach.toll.killedByDay);
+    toll.add("injured_by_blast", reach.toll.injured);
+    all.raw("people_harmed_on_the_first_day_without_fallout_and_fires", toll.str());
     std::vector<std::string> rings;
     for (const StrikeRing &r : reach.rings)
     {
@@ -197,6 +198,8 @@ std::string toJson(const Strike &strike, const Strike::Reach &reach, double lati
         ring.add("furthest_m", r.zone.radiusM);
         ring.add("seconds_after_burst", r.zone.seconds);
         ring.add("people_inside", r.people);
+        ring.add("share_killed_at_night", r.share);
+        ring.add("share_killed_on_a_sunny_afternoon", r.shareByDay);
         rings.push_back(ring.str());
     }
     all.raw("reach", list(rings));

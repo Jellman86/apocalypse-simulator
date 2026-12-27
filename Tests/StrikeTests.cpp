@@ -240,27 +240,40 @@ static void together(const People &people)
         near("Leningrad 1979", 0.01 * (0.98 * area(12) + 0.5 * (area(5) - area(12)) + 0.05 * (area(2) - area(5))), 890e3, 0.05);
     }
 
-    // One burst over a big city against the sums of the rings.
+    // One burst over a big city against the same counted outwards in narrow rings.
     const double lat = 42.355, lon = -83.06; // Detroit
-    constexpr double psi[] = {12, 5, 2, 1}, killed[] = {0.98, 0.5, 0.05, 0}, injured[] = {0.02, 0.4, 0.45, 0.25};
+    const Crowd crowd(people, lat, lon);
     for (const NuclearScenario &w : {weapon(1000, 0), weapon(1000, 1829), weapon(15, 580), weapon(100, 0), weapon(1, 0)})
     {
         const Nuclear bomb(w);
         Burst b;
         b.latitudeDeg = lat, b.longitudeDeg = lon, b.weapon = w;
         const Toll toll = Strike({b}).toll(people);
-        double dead = 0, hurt = 0, inner = 0;
-        for (int i = 0; i < 4; ++i)
-        {
-            const double all = people.within(lat, lon, bomb.radiusOfOverpressure(psi[i] * kPascalPerPsi));
-            dead += (all - inner) * killed[i], hurt += (all - inner) * injured[i];
-            inner = all;
-        }
+        const BombRisk risk = bombRisk(bomb);
+        const double far = 3 * std::max(risk.blast[3].radiusM, risk.burnM);
+        const auto count = [&](const std::function<double(double)> &chance) { return crowd.losses(chance, {far}).front().killed; };
         const double slack = w.yieldKt < 50 ? 0.06 : 0.015; // the inner circles of small weapons are a few cells wide
-        near("killed", toll.killed, dead, slack);
-        near("injured", toll.injured, hurt, slack);
-        near("exposed", toll.exposed, inner, slack);
-        std::printf("Detroit now, %5.0f kt at %4.0f m: %4.0f thousand killed, %4.0f thousand injured\n", w.yieldKt, w.burstHeightM, toll.killed / 1e3, toll.injured / 1e3);
+        near("killed", toll.killed, count([&](double d) { return risk.at(d).all(); }), slack);
+        near("killed by day", toll.killedByDay, count([&](double d) { return risk.at(d, BombRisk::kOutdoors).all(); }), slack);
+        near("injured", toll.injured, count([&](double d) {
+            const Risk here = risk.at(d);
+            for (const BombRisk::Band &band : risk.blast)
+                if (d <= band.radiusM)
+                    return band.injured * (1 - here.heat) * (1 - here.radiation);
+            return 0.0;
+        }), slack);
+        near("exposed", toll.exposed, people.within(lat, lon, risk.blast[3].radiusM), slack);
+        std::printf("Detroit now, %5.0f kt at %4.0f m: %4.0f thousand killed at night, %4.0f by day, %4.0f thousand injured\n", w.yieldKt, w.burstHeightM, toll.killed / 1e3, toll.killedByDay / 1e3, toll.injured / 1e3);
+        // The share inside each ring, over the city and where nobody lives.
+        const std::vector<StrikeRing> rings = Strike({b}).reach(&people).rings, empty = Strike({b}).reach(nullptr).rings;
+        for (std::size_t i = 0; i < rings.size(); ++i)
+        {
+            between("share", rings[i].share, 0, rings[i].shareByDay + 1e-12);
+            between("share by day", rings[i].shareByDay, 0, 1 + 1e-12);
+            if (rings[i].zone.radiusM > 3000)
+                near((std::string("share within ") + rings[i].zone.name).c_str(), rings[i].share, crowd.losses([&](double d) { return risk.at(d).all(); }, {rings[i].zone.radiusM}).front().share, 0.05);
+            between("share of empty ground", empty[i].share, 0, 1 + 1e-12);
+        }
 
         // The same place twice kills nobody twice.
         const Toll twice = Strike({b, b}).toll(people);

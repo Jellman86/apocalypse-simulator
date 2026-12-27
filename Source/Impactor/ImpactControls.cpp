@@ -601,11 +601,13 @@ void FImpactControls::PlanSliders()
 		Drag(Label, 0);
 		Check(FString::Printf(TEXT("%s slider reaches its minimum"), Label), [this, Label, Field, Low] { return Same(Label, Scene().*Field, Low); });
 	};
-	Do([this] { Changes = 0; });
+	Do([this] { Before = Now(); });
 	Place(TEXT("Latitude"), &AImpactScene::LatitudeDeg, -90, 90);
 	Place(TEXT("Longitude"), &AImpactScene::LongitudeDeg, -180, 180);
 	Place(TEXT("Heading"), &AImpactScene::HeadingDeg, 0, 360);
-	Check(TEXT("Moving ground zero does not touch the physics"), [this] { return Same(TEXT("OnScenarioChanged count"), Changes, 0); });
+	Check(TEXT("Moving ground zero changes nothing but the depth of the water"), [this] {
+		return Same(TEXT("Diameter"), Now().diameterM, Before.diameterM) + Same(TEXT("Density"), Now().densityKgM3, Before.densityKgM3) + Same(TEXT("Speed"), Now().speedMps, Before.speedMps) + Same(TEXT("Angle"), Now().angleDeg, Before.angleDeg) + Same(TEXT("Rock"), Now().targetDensityKgM3, Before.targetDensityKgM3);
+	});
 
 	Do([this] {
 		// How long one step of a drag takes to calculate.
@@ -711,7 +713,7 @@ void FImpactControls::PlanTimeline()
 	Click(TEXT("Chicxulub"));
 	Drag(TEXT("Timeline"), 0.6);
 	Check(TEXT("Dragging the timeline pauses at that moment"), [this] {
-		return True(TEXT("Paused"), !Scene().bPlaying) + Same(TEXT("Share of the event"), Scene().GetTime() / Scene().EndTime(), FMath::Pow(0.5, 2.5), 0.01);
+		return True(TEXT("Paused"), !Scene().bPlaying) + Same(TEXT("Share of the event"), Scene().GetTime() / Scene().EndTime(), FMath::Pow(0.5, Scene().EndTime() > 5 * 3600 ? 4 : 2.5), 0.01);
 	});
 	Drag(TEXT("Timeline"), 0);
 	Check(TEXT("The timeline starts at the start"), [this] { return Same(TEXT("Time"), Scene().GetTime(), Scene().StartTime(), 1e-3); });
@@ -961,6 +963,20 @@ void FImpactControls::PlanMap()
 			}
 		return Wrong;
 	});
+	Until(30, [this] { return Scene().KilledInAll().IsSet(); });
+	Check(TEXT("Each ring says how many die inside it"), [this, Ring] {
+		FString Wrong;
+		const TOptional<FImpactShare> All = Scene().KilledInAll();
+		Wrong += True(TEXT("Counted"), All.IsSet() && All->Killed > 1e6);
+		for (int32 i = 0; All && i < static_cast<int32>(Scene().Zones().size()); ++i)
+		{
+			const TOptional<FImpactShare> In = Scene().KilledIn(i);
+			const TOptional<double> People = Scene().PeopleIn(i);
+			// The dead are people of that ring, and no more than all of them.
+			Wrong += True(UTF8_TO_TCHAR(Scene().Zones()[i].name), In && People && In->Night >= 0 && In->Night <= 1 && FMath::Abs(In->Killed - In->Night * *People) < 0.03 * *People + 100 && In->Killed <= 1.0001 * All->Killed);
+		}
+		return Wrong;
+	});
 	CheckRing(TEXT("The ring for windows is where the numbers say, to the north-west"), Windows, 300, true);
 	CheckRing(TEXT("And to the west"), Windows, 262, true);
 	Check(TEXT("A ring for burning clothes is off to begin with"), [On, Clothes, Ring] { return True(TEXT("Known"), Ring(Clothes) != nullptr) + True(TEXT("Off"), !On(Clothes)); });
@@ -1123,6 +1139,25 @@ void FImpactControls::PlanNuclear()
 	Until(20, [this] { return !Scene().GetImagery()->IsLoading(); });
 	Shot(TEXT("nuclear_10_hiroshima"));
 	Click(TEXT("Simulate"));
+	Check(TEXT("What really happened stands beside the numbers"), [this] { return True(TEXT("Hiroshima"), Text(TEXT("What really happened")).IsValid() && Text(TEXT("Wooden homes ruined")).IsValid()); });
+	Shot(TEXT("nuclear_11_really_happened"));
+	Do([this] { Scene().LoadPreset(impact::presets()[0]); }); // for the sections after this one
+	Click(TEXT("Impact"));
+	Check(TEXT("Also for an asteroid"), [this] { return True(TEXT("Chelyabinsk"), Text(TEXT("In the city, 40 km away")).IsValid() && !Text(TEXT("Wooden homes ruined")).IsValid()); });
+	Until(20, [this] { return Scene().KilledInAll().IsSet(); });
+	Wait(0.5);
+	Shot(TEXT("chelyabinsk_really_happened"));
+	Do([this] { Scene().LoadPreset(impact::presets()[1]); });
+	Until(20, [this] { return Scene().KilledInAll().IsSet(); });
+	Wait(0.5);
+	Shot(TEXT("tunguska_really_happened"));
+	Do([this] {
+		impact::Scenario Other = Now();
+		Other.diameterM = 61;
+		Scene().SetScenario(Other, true);
+	});
+	Check(TEXT("But not for one that is a little different"), [this] { return True(TEXT("Gone"), !Text(TEXT("What really happened")).IsValid()); });
+	Do([this] { Scene().LoadPreset(impact::presets()[0]); });
 }
 
 // A published war plan, whose places are fixed.
@@ -1263,6 +1298,7 @@ void FImpactControls::PlanFluid()
 	const auto Shown = [this](const TCHAR* Label) { return Text(Label).IsValid(); };
 	const auto Simulated = [Fluid] { return Fluid().Progress().seconds; };
 
+	Click(TEXT("Impact")); // its numbers, whichever page was open before
 	Click(TEXT("500 km giant"));
 	Click(TEXT("Draft"));
 	Do([this] { FluidLead = -1e30; });
