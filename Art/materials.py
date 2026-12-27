@@ -81,7 +81,8 @@ def vector(mat, name):
 #   Blast  = an asteroid's blast by direction, from ahead (+X) round to behind, and distance. The logarithm of its
 #            overpressure in pascals, and by how many seconds it lags behind sound along the ground. From UImpactBlast
 #   Since  = whether to use that rather than Fronts.x and circles (0 or 1), seconds since the burst or impact
-#   Look   = borders shown (0 or 1), debris front, how far out the air has become too warm for clouds
+#   Look   = borders shown (0 or 1), debris front, how far out the air has become too warm for clouds, directions in Buried
+#   Buried = by direction and distance, the share of the ground that simulated debris hides, on land and at sea
 #   Melt   = temperature inside the molten rock on the crater floor, seconds since the impact, nothing, and its radius
 #   East, North, Up = Earth's axes seen from the impact site, for looking up the map
 #   Near0 to Near2 = satellite pictures 24, 192 and 1536 km wide around one place, from UImpactImagery
@@ -96,6 +97,7 @@ def vector(mat, name):
 #            directions, or half the width in metres; then the number of stops on the scale; then how many distances
 #   Field  = where each place is on the scale, from 0 to 1, and whether it has a value at all. From UImpactOverlay
 #   Ramp   = the colours of that scale, as they are on the screen
+#   Lights = the lights of towns at night, and Sun = towards the sun
 #   SheetUp, SheetEast, SheetNorth = that place and its axes, as seen in the scene
 #   Mist, MistSize, MistLean, MistSun = Matter, Size, Lean and SunDirection of the mushroom cloud at ground zero, for its
 #            shadow. See M_Cloud. The last number of MistLean is how much of the cloud there is (0 to 1)
@@ -225,7 +227,7 @@ if(Tide.x>0.) {
  #define SWELL(X,Y) tide.strength(Texture2DSampleLevel(Waves,WavesSampler,sea+float2(X,Y)*cell,0.).r+tide.crest(Crest,sea+float2(X,Y)*cell,Tide.y,Tide.z))
  swell=SWELL(0.,0.);
  float slope=SWELL(-1.,0.)-SWELL(1.,0.)+SWELL(0.,1.)-SWELL(0.,-1.);
- c=lerp(c,tide.colour(swell)*clamp(1.+1.6*slope,.35,1.9),saturate(abs(swell)*2.6)*.85);
+ c=lerp(c,tide.colour(swell)*clamp(1.+1.6*slope,.35,1.9),saturate(abs(swell)*2.6)*lerp(.3,.85,smoothstep(60.,1500.,pixel))); // close up, the waves can be seen as they are
 }
 
 // Borders and coasts, from how far away the nearest one is.
@@ -271,18 +273,33 @@ if(D>0.) {
   lava=h.glow(h.melt(Melt.x,Melt.y*h.younger(rough)))*pool;
  }
 }
+// The same for debris that was simulated.
+float buried=0.;
+if(Look.w>0.) {
+ float2 share=Texture2DSampleLevel(Buried,BuriedSampler,float2(atan2(p.y,p.x)/6.2831853+.5/Look.w,(log(1.+r/2000.)/9.2592*95.+.5)/96.),0.).rg;
+ buried=lerp(share.r,share.g,water);
+ c=lerp(c,lerp(float3(.085,.072,.062),float3(.24,.205,.165),grain),buried);
+}
 // The sea around the hole that an asteroid makes in it: white where the water from it has come down, where the surface
 // is steep, and where the hole has fallen in. How steep and where comes from the model. How white that is, how it
 // breaks up and how long it lasts is drawn.
 if(Foam.x>0.) {
  float x=Foam.x/max(r,1.), late=Foam.z/max(Foam.w,1.);
- float fallen=(1.-exp(-Foam.x*x*x*x/11.2))*step(.5*Foam.x,r)*step(r,Foam.y);
+ // As thick as the debris of a crater that wide. A metre of falling water beats the sea white. Less comes down in rays,
+ // like the curtain that it falls from.
+ float2 ray=p.xy/max(length(p.xy),1.);
+ float rays=.6*n.at(float3(ray*9.,3.))+.4*n.at(float3(ray*31.,8.));
+ float fallen=(1.-exp(-Foam.x*x*x*x/112.*exp(5.*(rays-.5))))*step(.5*Foam.x,r)*step(r,Foam.y);
  float shut=smoothstep(1.5,3.,late)*(1.-smoothstep(.45*Foam.x,.6*Foam.x,r));
  float steep=smoothstep(.06,.35,length(cross(normalize(Normal),d)));
  float lace=.45*n.at(p/(Foam.x*.03))+.3*n.at(p/(Foam.x*.009)+7.)+.25*n.at(p/(Foam.x*.0025)+13.);
  float white=max(max(fallen,shut)*exp(-max(late-3.,0.)*.09),steep);
  c=lerp(c,lerp(float3(.30,.42,.50),float3(.82,.86,.89),lace),smoothstep(.0,.5,white*1.35-lace*.75));
 }
+// Lights of towns at night, from a real picture. They go out where the blast has wrecked wooden houses, and under debris.
+// How bright they look is drawn.
+float3 town=0.;
+float dark=1.-smoothstep(-.14,.04,dot(d,Sun));
 // Dry foliage burnt by the fireball, then blast damage tints. None of that at sea.
 float3 calm=c;
 c*=lerp(1.,.42,(1.-smoothstep(Zones.z*.97,Zones.z*1.01,r))*step(1.,Zones.z));
@@ -292,9 +309,15 @@ inWood*=step(1.,Zones.x)*step(r,front), inGlass*=step(1.,Zones.y)*step(r,front);
 c=lerp(c,c*float3(1.5,.72,.55),inWood*.55);
 c=lerp(c,c*float3(1.25,1.1,.72),inGlass*(1.-inWood)*.45);
 c=lerp(c,calm,water);
+if(dark>0.) {
+ float lamps=Texture2DSampleLevel(Lights,LightsSampler,uv,max(0.,log2(pixel/4892.))).r;
+ float thrown=D>0. ? D*D*D*D/(112.*max(r*r*r,1.))*step(r,max(Melt.w,Look.y)) : 0.;
+ town=float3(1.,.66,.30)*lamps*(.25+1.6*lamps)*dark*(1.-inWood)*exp(-thrown/.02)*(1.-buried)*(1.-.75*cloud*Zones.w);
+}
 
 float3 lines=0.;
 lines+=c*abs(swell)*.05; // so that they can be made out at night
+lines+=town;
 lines+=float3(.45,.75,1.)*n.ring(r,front,pixel*2.,pixel)*1.2;
 lines+=float3(.55,.95,.5)*n.ring(r,Fronts.y,pixel*1.,pixel)*.4;
 lines+=float3(1.,.645,.014)*n.ring(r,Fronts.z,pixel*1.,pixel)*.9*step(.5,frac(atan2(p.y,p.x)*19.1));
@@ -351,7 +374,7 @@ return Part<.5 ? float4(c,1.) : float4(lines+lava,1.);
 
 def import_texture(file, **properties):
     name = os.path.splitext(file)[0]
-    if WANTED:
+    if WANTED and assets.does_asset_exist("/Game/Materials/T_" + name):
         return assets.load_asset("/Game/Materials/T_" + name)
     task = u.AssetImportTask()
     for key, value in {
@@ -375,8 +398,8 @@ def import_texture(file, **properties):
 
 def map_inputs(mat):
     result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Since", "Look", "Melt", "Sharp", "Tide", "Paint", "MistSize", "MistLean", "Foam")}
-    result |= {name: (vector(mat, name), "RGB") for name in ("MistSun", "East", "North", "Up", "SharpAt", "SharpEast", "SharpNorth", "SheetUp", "SheetEast", "SheetNorth")}
-    for name, texture in {"Earth": earth, "Borders": borders, "Near0": earth, "Near1": earth, "Near2": earth, "Waves": borders, "Crest": borders, "Blast": borders, "Field": borders, "Ramp": borders}.items():
+    result |= {name: (vector(mat, name), "RGB") for name in ("MistSun", "Sun", "East", "North", "Up", "SharpAt", "SharpEast", "SharpNorth", "SheetUp", "SheetEast", "SheetNorth")}
+    for name, texture in {"Earth": earth, "Lights": lights, "Borders": borders, "Near0": earth, "Near1": earth, "Near2": earth, "Waves": borders, "Crest": borders, "Blast": borders, "Field": borders, "Ramp": borders, "Buried": borders}.items():
         result[name] = (node(mat, "TextureObjectParameter", parameter_name=name, texture=texture, sampler_type=KINDS[texture]), "")
     result["Mist"] = volume(mat, "Mist")
     result["Normal"] = (node(mat, "VertexNormalWS"), "")
@@ -392,7 +415,8 @@ def volume(mat, name):
 # Never streamed: the first thing on the screen is the whole Earth, which would start as a blur.
 earth = import_texture("Earth.jpg", never_stream=True)
 borders = import_texture("Borders.png", never_stream=True, srgb=False, compression_settings=u.TextureCompressionSettings.TC_MASKS)
-KINDS = {earth: u.MaterialSamplerType.SAMPLERTYPE_COLOR, borders: u.MaterialSamplerType.SAMPLERTYPE_MASKS}
+lights = import_texture("Lights.jpg", never_stream=True)
+KINDS = {earth: u.MaterialSamplerType.SAMPLERTYPE_COLOR, lights: u.MaterialSamplerType.SAMPLERTYPE_COLOR, borders: u.MaterialSamplerType.SAMPLERTYPE_MASKS}
 ground = material("M_Ground")
 where = node(ground, "WorldPosition")
 params = map_inputs(ground)
@@ -432,7 +456,8 @@ float shock=saturate(log2(max(Rock.y,1.))/8.2)*View.x;
 lines+=lerp(float3(.05,.25,.9),float3(.75,.95,1.),shock)*shock*1.6;
 lines+=h.glow(skin)*(1.-.8*shock);""",
     ),
-    # Fronts run over the ground, not through the rock.
+    # Fronts run over the ground, not through the rock, and lamps stand on it.
+    ("lines+=town;", "lines+=town*(1.-smoothstep(.75,1.3,Rock.x));"),
     ("lines+=float3(.45,.75,1.)*n.ring(r,front", "lines+=float3(.45,.75,1.)*(1.-smoothstep(.75,1.3,Rock.x))*n.ring(r,front"),
     ("n.ring(r,Fronts.y", "(1.-smoothstep(.75,1.3,Rock.x))*n.ring(r,Fronts.y"),
 ):
@@ -580,7 +605,8 @@ finish(stars)
 
 # Additive light. Rim = 0 is brightest in the middle (fireballs); Rim = 1 is brightest at the edge (shells).
 # Ribbon = 1 takes colour and fade from the vertices instead (the entry trail). Boil = seconds since a fireball was
-# born, or 0 for none. It mottles the surface with hotter and cooler gas, which is drawn: the model has one temperature.
+# born, or 0 for none. It covers the surface with cells of hot gas and cooler gaps between them, which are drawn: the
+# model has one temperature. So is the soft edge where the ball meets the ground.
 glow = material(
     "M_Glow",
     blend_mode=u.BlendMode.BLEND_ADDITIVE,
@@ -588,6 +614,8 @@ glow = material(
     two_sided=False,
 )
 glow_vertex = node(glow, "VertexColor")
+meets = node(glow, "DepthFade")
+assert lib.connect_material_expressions(node(glow, "ScalarParameter", parameter_name="Soft", default_value=100), "", meets, "FadeDistance")
 light = custom(
     glow,
     NOISE
@@ -601,11 +629,19 @@ float altitude=length(float3(p.xy,p.z+6371000.))-6371000.;
 shell*=exp(-max(0.,altitude)/8000.);
 float shape=lerp(body,shell,Rim);
 if(Boil>0.) {
- float3 q=normalize(Up)*5.;
+ // Every octave is turned against the last, so that the grid of the noise does not show.
+ float3x3 turn=float3x3(0.,.8,.6,-.8,.36,-.48,-.6,-.48,.64);
+ float3 q=mul(turn,normalize(Up)*3.1);
  float age=log(Boil);
- float churn=.5*n.at(q+age*1.1)+.3*n.at(q*2.7-age*1.9+9.)+.2*n.at(q*7.3+age*2.6+21.);
- shape*=lerp(.4,1.6,smoothstep(.28,.72,churn));
+ q+=1.1*(float3(n.at(q*1.3+age*.7),n.at(q*1.3+31.-age*.6),n.at(q*1.3+57.+age*.5))-.5);
+ float churn=0., weight=.5;
+ for(int i=0;i<5;i++) {
+  churn+=weight*(1.-abs(2.*n.at(q+age*(i%2?-1.:1.)*(1.+.4*i))-1.));
+  q=mul(turn,q)*2.13+7.7; weight*=.55;
+ }
+ shape*=lerp(.3,1.7,smoothstep(.38,.86,churn));
 }
+shape*=lerp(1.,Meet,step(1e-6,Boil));
 return float4(Color.rgb*lerp(shape.xxx,Tint*Fade*9.,Ribbon),1.);
 """,
     {
@@ -621,6 +657,7 @@ return float4(Color.rgb*lerp(shape.xxx,Tint*Fade*9.,Ribbon),1.);
         ),
         "Rim": (node(glow, "ScalarParameter", parameter_name="Rim", default_value=0), ""),
         "Boil": (node(glow, "ScalarParameter", parameter_name="Boil", default_value=0), ""),
+        "Meet": (meets, ""),
     },
 )
 output(mask(glow, light, "rgb"), "", "EMISSIVE_COLOR")
@@ -748,9 +785,10 @@ for(int i=0;i<110 && t<to;i++) {
  // In whole strides, or all pixels would end up at the same distances from it and show as contour lines.
  if(gap>stride) { t+=stride*max(1.,floor(gap*.75/(1.+length(lean))/stride)); continue; }
  float2 side=p.xy/max(r,1.);
- float e=.025*R;
- float2 n=float2(mist.at(Motion,MotionSampler,float3(side*(r+e),p.z),Size).w,mist.at(Motion,MotionSampler,p+float3(0,0,e),Size).w)-m0.w;
- n/=max(length(n),1e-5);
+ float e=.05*R;
+ // Outwards, and shorter in a crease between two bulges, where it turns around.
+ float2 n=(float2(mist.at(Motion,MotionSampler,float3(side*(r+e),p.z),Size).w,mist.at(Motion,MotionSampler,p+float3(0,0,e),Size).w)-m0.w)*(R/e);
+ n/=max(length(n),1.);
  float3 out3=float3(side*n.x,n.y)*swell;
  float rise=(p.z-Size.y)/(Size.z-Size.y);
  float3 v=float3(side*(m0.x-r*Grow.x),m0.y-lerp(Grow.y,Grow.z,rise))/scale;

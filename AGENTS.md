@@ -26,7 +26,7 @@ Common Apocalypse Simulator shows asteroid impacts and nuclear explosions on the
 ## Commands
 
 ```sh
-cmake -S . -B out && cmake --build out && ctest --test-dir out --output-on-failure
+cmake -S . -B out && cmake --build out && ctest --test-dir out --output-on-failure   # add -LE slow for all but the two longest
 ./out/impactor --preset tunguska --distance 40
 ./out/blast_probe 60 3000 20 35   # simulate the blast of one airburst: m, kg/m3, km/s, degrees
 Tools/unreal.sh build       # compile the Unreal project

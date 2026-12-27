@@ -41,6 +41,7 @@ private:
 	void PlanSave();
 	void PlanFluid();
 	void PlanLanguages();
+	void PlanTouch();
 	void PlanArt();
 	FString CutOff() const; // text on the screen that does not fit where it is
 	void Watch(const TCHAR* Id);  // an event from the list on the first screen
@@ -77,6 +78,8 @@ private:
 	// Input, in viewport pixels.
 	void Move(const FVector2D& To);
 	void Button(bool bDown);
+	void Finger(int32 Which, const FVector2D& At, ETouchType::Type What); // on a touch screen
+	void Tap(TFunction<FVector2D()> Where);
 	void Key(FKey Which, TCHAR Character = 0);
 
 	TSharedPtr<SWidget> Find(TFunctionRef<bool(SWidget&)> Wanted) const;

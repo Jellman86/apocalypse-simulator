@@ -157,7 +157,6 @@ Chicxulub, Mexico
 China: DF-41, 425 kt
 China: DF-5, 4.5 Mt
 Choose the speed for me
-Click one to go to that moment.
 Click where you are. Press Esc to cancel.
 Close the list
 Close up
@@ -405,6 +404,8 @@ Or watch a real event
 Or watch an imagined impact
 Ordinary buildings partly collapse, chimneys fall
 Outdoors
+Pick one to go to that moment.
+Pick your place on the map.
 Place names
 Poorly built houses are badly damaged, others slightly
 Popova et al. 2013, Science 342, 1069. Brown et al. 2013, Nature 503, 238.
@@ -495,6 +496,7 @@ The blast is here now
 The blast numbers come from simulations of asteroids up to 3 km wide, so at this size they are estimated beyond that data.
 The close-up shows a rougher one until it is done.
 The close-up shows it once there is a first version.
+The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.
 The explosion is {0} that way
 The explosive power and the air burst.
 The explosive power of the other 119 weapons, set to 1.5 megatons so that the total is close to the published 200 megatons.
@@ -520,7 +522,7 @@ The number of deaths appears when it is done.
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.
 The numbers are quick estimates until it is done.
 The numbers come from a rougher run until it is done.
-The numbers come from published research and from simulations that run on your computer. They are estimates. A real event could easily be half or twice as bad.
+The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad.
 The only asteroid known to have hit the deep sea
 The picture and the numbers follow as it runs.
 The places, explosive powers and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.
@@ -529,7 +531,6 @@ The places, the usual attack of four 500 kiloton air bursts, and ten weapons tot
 The places, their order of priority, the number of aim points in each city, ground bursts on airfields and bursts at 1,200 feet (365 m) over cities.
 The places, whether each burst was in the air or on the ground, the explosive power of ten weapons, and the times of the two waves.
 The position, set to the city centre. The height is not given.
-The rock is simulated as a fluid with no solid strength, so the crater's final shape is not a prediction. Details smaller than {0} are not reliable.
 The rock moves as a fluid, and the crater, debris and blast come out of that. Higher detail shows more, but takes longer.
 The shaking is here now
 The simulation has not got that far yet.
@@ -690,7 +691,8 @@ on average, {0} after the impact. That makes {1} where it is usually 15 °C.
 on the ground
 one
 opens to {0} wide
-or click the map
+opens to {0} wide, then settles at {1}
+or pick it on the map
 out to 1.34 km
 out to 1.62 km
 out to 120 km
@@ -728,7 +730,7 @@ year
 {0} above the normal level of the sea
 {0} after {1}
 {0} at night, {1} on a sunny afternoon
-{0} away. Remembered on this computer only.
+{0} away. Remembered on this device only.
 {0} billion
 {0} billion tonnes
 {0} billion years
@@ -748,7 +750,7 @@ year
 {0} explodes near {1}
 {0} explodes on the ground in {1}
 {0} explodes over {1}
-{0} from the nearest explosion. Remembered on this computer only.
+{0} from the nearest explosion. Remembered on this device only.
 {0} hits near {1} at {2}
 {0} hits the sea at {1}, at {2}
 {0} hits {1} at {2}

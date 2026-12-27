@@ -46,12 +46,12 @@ English	Français
 400 to 600 kilotons	400 à 600 kilotonnes
 50,000 years ago	Il y a 50 000 ans
 53 to 67 m	53 à 67 m
-6 August 1945, 8:15 in the morning.	6 août 1945, 8 h 15 du matin.
+6 August 1945, 8:15 in the morning.	6 août 1945, 8 h 15 du matin.
 64 km up	à 64 km d’altitude
 66 million years ago	Il y a 66 millions d’années
 66 million years ago, Mexico. The dinosaurs died out after it.	Il y a 66 millions d’années, au Mexique. Les dinosaures ont disparu à la suite de cet impact.
 66,000 in the 1946 count. Later estimates are higher	66 000 selon le décompte de 1946. Les estimations ultérieures sont plus élevées
-9 August 1945, 11:02 in the morning. Hills sheltered part of the city, which the model leaves out.	9 août 1945, 11 h 02 du matin. Des collines ont protégé une partie de la ville, ce dont le modèle ne tient pas compte.
+9 August 1945, 11:02 in the morning. Hills sheltered part of the city, which the model leaves out.	9 août 1945, 11 h 02 du matin. Des collines ont protégé une partie de la ville, ce dont le modèle ne tient pas compte.
 9 megatons	9 mégatonnes
 A 20 m stone that broke windows in six cities	Un rocher de 20 m qui a brisé des vitres dans six villes
 A 40 m iron asteroid	Un astéroïde en fer de 40 m
@@ -68,7 +68,7 @@ A light breeze	Une légère brise
 A nuclear test whose fallout made islanders ill	Un essai nucléaire dont les retombées ont rendu des insulaires malades
 A nuclear war	Une guerre nucléaire
 A nuclear weapon	Une arme nucléaire
-A pile of rubble and dust with gaps inside. Breaks up easily	Un amas de gravats et de poussière, avec des vides à l’intérieur. Se brise facilement
+A pile of rubble and dust with gaps inside. Breaks up easily	Un amas de roches et de poussière, avec des vides à l’intérieur. Se brise facilement
 A secret list by British defence chiefs of the 106 places they thought the Soviet Union would probably attack.	Une liste secrète des 106 lieux que l’Union soviétique attaquerait probablement, selon les chefs militaires britanniques.
 A thin layer	Une mince couche
 A town now stands in its crater	Une ville occupe aujourd’hui son cratère
@@ -76,7 +76,7 @@ A village 55 km away	Un village à 55 km
 A {0} comet	une comète de {0}
 A {0} iron asteroid	un astéroïde en fer de {0}
 A {0} nuclear bomb	une bombe nucléaire de {0}
-A {0} rubble asteroid	un astéroïde en gravats de {0}
+A {0} rubble asteroid	un astéroïde friable de {0}
 A {0} stone asteroid	un astéroïde rocheux de {0}
 About	À propos
 About 15 million years ago, southern Germany. The town of Nördlingen stands inside the crater.	Il y a environ 15 millions d’années, dans le sud de l’Allemagne. La ville de Nördlingen se trouve à l’intérieur du cratère.
@@ -101,11 +101,11 @@ An asteroid or comet	Un astéroïde ou une comète
 An asteroid that flattened 2,000 km² of forest	Un astéroïde qui a couché 2 000 km² de forêt
 An attack on one city	Une attaque contre une seule ville
 An earlier British intelligence list of probable Soviet targets, with four weapons for most places and ten for London.	Une liste antérieure du renseignement britannique : les cibles probables des Soviétiques, avec quatre armes pour la plupart des lieux et dix pour Londres.
-An impact this big or bigger happens about every {0}.	Un impact de cette ampleur ou plus se produit environ une fois en {0}.
+An impact this big or bigger happens about every {0}.	Un impact de cette ampleur ou plus se produit environ {0}.
 An {0} comet	une comète de {0}
 An {0} iron asteroid	un astéroïde en fer de {0}
 An {0} nuclear bomb	une bombe nucléaire de {0}
-An {0} rubble asteroid	un astéroïde en gravats de {0}
+An {0} rubble asteroid	un astéroïde friable de {0}
 An {0} stone asteroid	un astéroïde rocheux de {0}
 Angle	Angle
 Angle must be between 5 and 90 degrees.	L’angle doit être compris entre 5 et 90 degrés.
@@ -154,7 +154,7 @@ Britain, intelligence list of targets	Grande-Bretagne, liste de cibles du rensei
 Britain, list of probable targets	Grande-Bretagne, liste des cibles probables
 Buried by flying rock	Enseveli sous les roches projetées
 Buries houses	Ensevelit les maisons
-Burning away in the air is not included, which matters for asteroids this small.	L’astéroïde se consume en partie dans l’air. Le calcul n’en tient pas compte, alors que cela pèse à cette taille.
+Burning away in the air is not included, which matters for asteroids this small.	L’astéroïde se consume en partie dans l’air. Le calcul n’en tient pas compte, alors que cela compte à cette taille.
 Burst	Explosion
 Burst height	Altitude de l’explosion
 Cancel	Annuler
@@ -168,8 +168,9 @@ Chicxulub, Mexico	Chicxulub, Mexique
 China: DF-41, 425 kt	Chine : DF-41, 425 kt
 China: DF-5, 4.5 Mt	Chine : DF-5, 4,5 Mt
 Choose the speed for me	Vitesse automatique
-Click one to go to that moment.	Cliquez sur un événement pour aller à ce moment.
+Pick one to go to that moment.	Choisissez un événement pour aller à ce moment.
 Click where you are. Press Esc to cancel.	Cliquez là où vous êtes. Échap pour annuler.
+Pick your place on the map.	Choisissez votre lieu sur la carte.
 Close the list	Fermer la liste
 Close up	De près
 Clothing catches fire	Les vêtements prennent feu
@@ -222,7 +223,7 @@ Eltanin, off Cape Horn	Eltanin, au large du cap Horn
 Energy	Énergie
 Energy reaching the ground	Énergie arrivée au sol
 Everybody dies here	Tout le monde meurt ici
-Everybody feels it, slight damage	Tout le monde le sent, dégâts légers
+Everybody feels it, slight damage	Tout le monde le ressent, dégâts légers
 Exact explosive powers are secret. These are estimates by the Federation of American Scientists and others.	Les puissances exactes sont secrètes. Ces estimations viennent, entre autres, de la Federation of American Scientists.
 Explodes	Explosion
 Explosion	Explosion
@@ -265,7 +266,7 @@ From your place	De chez vous
 Gersonde et al. 1997, Nature 390, 357. Shuvalov and Gersonde 2014, Meteoritics & Planetary Science 49, 1171. Speed and angle are our choice.	Gersonde et al. 1997, Nature 390, 357. Shuvalov et Gersonde 2014, Meteoritics & Planetary Science 49, 1171. La vitesse et l’angle sont notre choix.
 Glowing sky	Ciel rougeoyant
 Ground	Sol
-Hardly anybody here lives through the first day. About {0} die.	Presque personne ici ne survit au premier jour. Environ {0} meurent.
+Hardly anybody here lives through the first day. About {0} die.	Presque personne ici ne survit au premier jour. Le risque de mourir est d’environ {0}.
 Heat	Chaleur
 Heat and ground shaking from an airburst are not simulated yet, so they are left out.	La chaleur et les secousses d’une explosion en altitude ne sont pas encore simulées : elles ne sont donc pas comptées.
 Heat flash	Flash de chaleur
@@ -329,11 +330,11 @@ Less than a year of natural background radiation	Moins qu’une année de radioa
 Loading satellite pictures	Chargement des images satellite
 Longitude	Longitude
 Longitude must be between 180° W and 180° E.	La longitude doit être comprise entre 180° O et 180° E.
-Loose rock	Gravats
+Loose rock	Roche friable
 Low	Basse
 Made of	Composition
 Manhattan Engineer District 1946. Glasstone and Dolan 1977, Table 12.09.	Manhattan Engineer District 1946. Glasstone et Dolan 1977, tableau 12.09.
-Many people feel it indoors	Beaucoup de gens le sentent à l’intérieur
+Many people feel it indoors	Beaucoup de gens le ressentent à l’intérieur
 Many windows break	Beaucoup de vitres se brisent
 Map	Carte
 Maps and data	Cartes et données
@@ -345,7 +346,7 @@ More rock melts than the crater could hold, leaving a vast layer of molten rock 
 More settings	Plus de réglages
 Most brick, stone and framed buildings are destroyed	La plupart des bâtiments en brique, en pierre ou à ossature sont détruits
 Most people here die on the first day, about {0}.	La plupart des gens ici meurent le premier jour, environ {0}.
-Most people here live through the first day. About {0} die.	La plupart des gens ici survivent au premier jour. Environ {0} meurt.
+Most people here live through the first day. About {0} die.	La plupart des gens ici survivent au premier jour. Le risque de mourir est d’environ {0}.
 Most windows shatter	La plupart des vitres volent en éclats
 Moves large branches	Agite les grosses branches
 Moves small branches	Agite les petites branches
@@ -356,7 +357,7 @@ NASA Planetary Defense, 2025. Density and angle are our choice.	NASA Planetary D
 NASA/TM-220174, 2018. Boyarkina et al. 1964. Jenniskens et al. 2019, Icarus 327, 4.	NASA/TM-220174, 2018. Boyarkina et al. 1964. Jenniskens et al. 2019, Icarus 327, 4.
 Nagasaki, Japan	Nagasaki, Japon
 Near {0}	Vers {0}
-Nearly everybody feels it, some windows break	Presque tout le monde le sent, quelques vitres se brisent
+Nearly everybody feels it, some windows break	Presque tout le monde le ressent, quelques vitres se brisent
 Nearly everything is destroyed	Presque tout est détruit
 Never	Jamais
 Newspaper and dry leaves catch fire	Le papier journal et les feuilles mortes prennent feu
@@ -431,9 +432,9 @@ Rock lost to space	Roche perdue dans l’espace
 Rock melted	Roche fondue
 Rock vaporised	Roche vaporisée
 Roofs and inside walls of wood-framed buildings give way	Les toits et les murs intérieurs des maisons à ossature en bois cèdent
-Rubble	Gravats
+Rubble	Roche friable
 Russia: Topol-M, 800 kt	Russie : Topol-M, 800 kt
-Russia: Yars or Bulava, 100 kt	Russie : Yars ou Bulava, 100 kt
+Russia: Yars or Bulava, 100 kt	Russie : Yars ou Boulava, 100 kt
 Satellite pictures	Images satellite
 Save the numbers	Enregistrer les chiffres
 Saved. Show the folder	Enregistré. Ouvrir le dossier
@@ -453,7 +454,7 @@ Simulating the blast in 3D	Simulation du souffle en 3D
 Simulating the impact	Simulation de l’impact
 Simulating the mushroom cloud	Simulation du nuage en champignon
 Simulating the tsunami	Simulation du tsunami
-Simulating the tsunami: {0} of {1} hours done.	Simulation du tsunami : {0} heures sur {1}.
+Simulating the tsunami: {0} of {1} hours done.	Simulation du tsunami : {0} h sur {1}.
 Size	Taille
 Size must be between 1 m and 500 km.	La taille doit être comprise entre 1 m et 500 km.
 Skin blisters within 11 seconds	Cloques sur la peau en 11 secondes
@@ -484,13 +485,13 @@ Temperature	Température
 Ten small warheads spread over one city. Together they are less than half a megaton, but the study expects about as many deaths as from one of 1 megaton.	Dix petites ogives réparties sur une ville. Ensemble, elles font moins d’une demi-mégatonne, mais l’étude prévoit à peu près autant de morts qu’avec une seule de 1 mégatonne.
 Tested against the 2011 Japan tsunami, open-coast heights were within about 60%, while waves in harbours were less than half as high as shown here. Wave heights from an impact are even less certain.	Par rapport au tsunami de 2011 au Japon, les hauteurs sur les côtes ouvertes étaient justes à environ 60 % près, mais dans les ports, les vagues réelles faisaient moins de la moitié de ce qui est affiché ici. Après un impact, leur hauteur est encore plus incertaine.
 That does not count the fallout, which comes later and kills more slowly.	Sans compter les retombées, qui arrivent plus tard et tuent plus lentement.
-That the usual attack applies to every place except London, and that London's ten weapons are equal.	Que l’attaque habituelle vaut pour tous les lieux sauf Londres, et que les dix armes de Londres sont égales.
+That the usual attack applies to every place except London, and that London's ten weapons are equal.	Que l’attaque habituelle vaut pour tous les lieux sauf Londres, et que les dix armes de Londres sont identiques.
 That would make it smaller than 1 m or larger than 500 km.	L’astéroïde ferait alors moins de 1 m ou plus de 500 km.
 The 106 places, and the size and kind of attack expected on each type of place. Three weapons would be sent at each aim point, and at least one would arrive.	Les 106 lieux, avec l’ampleur et la nature de l’attaque prévue pour chaque type de lieu. Trois armes seraient envoyées sur chaque point visé, et au moins une l’atteindrait.
 The air all over the world	L’air dans le monde entier
 The air here gets no warmer.	Ici, l’air ne se réchauffe pas.
 The air is at its hottest	L’air est au plus chaud
-The asteroid that ended the dinosaurs	L’astéroïde qui a mis fin aux dinosaures
+The asteroid that ended the dinosaurs	L’astéroïde qui a tué les dinosaures
 The blast hits	Le souffle arrive
 The blast is here now	Le souffle est arrivé ici
 The blast numbers come from simulations of asteroids up to 3 km wide, so at this size they are estimated beyond that data.	Les chiffres du souffle viennent de simulations d’astéroïdes allant jusqu’à 3 km : à cette taille, ils sont extrapolés.
@@ -521,7 +522,7 @@ The number of deaths appears when it is done.	Le nombre de morts s’affichera �
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	Le nombre, la puissance, les explosions en altitude, et un espacement où les cercles du souffle qui rase les maisons (5 psi, 34 kPa) se touchent tout juste.
 The numbers are quick estimates until it is done.	En attendant, les chiffres sont des estimations rapides.
 The numbers come from a rougher run until it is done.	En attendant, les chiffres viennent d’un calcul plus grossier.
-The numbers come from published research and from simulations that run on your computer. They are estimates. A real event could easily be half or twice as bad.	Les chiffres viennent de travaux de recherche publiés et de simulations qui tournent sur votre ordinateur. Ce sont des estimations. Un événement réel pourrait facilement être deux fois moins grave, ou deux fois plus.
+The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad.	Les chiffres viennent de travaux de recherche publiés et de simulations qui tournent sur votre appareil. Ce sont des estimations. Un événement réel pourrait facilement être deux fois moins grave, ou deux fois plus.
 The only asteroid known to have hit the deep sea	Le seul astéroïde connu qui soit tombé en eaux profondes
 The picture and the numbers follow as it runs.	L’image et les chiffres suivent au fur et à mesure.
 The places, explosive powers and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.	Les lieux, les puissances et les heures de 13 armes. Le document en compte 30, mais les autres visaient des troupes dont il ne donne pas la position.
@@ -530,7 +531,7 @@ The places, the usual attack of four 500 kiloton air bursts, and ten weapons tot
 The places, their order of priority, the number of aim points in each city, ground bursts on airfields and bursts at 1,200 feet (365 m) over cities.	Les lieux, leur ordre de priorité, le nombre de points visés dans chaque ville, des explosions au sol sur les bases aériennes et à 1 200 pieds (365 m) au-dessus des villes.
 The places, whether each burst was in the air or on the ground, the explosive power of ten weapons, and the times of the two waves.	Les lieux, en altitude ou au sol pour chaque explosion, la puissance de dix armes et l’heure des deux vagues.
 The position, set to the city centre. The height is not given.	La position, fixée au centre-ville. L’altitude n’est pas indiquée.
-The rock is simulated as a fluid with no solid strength, so the crater's final shape is not a prediction. Details smaller than {0} are not reliable.	La roche est simulée comme un fluide, sans aucune solidité : la forme finale du cratère n’est donc pas une prédiction. Les détails de moins de {0} ne sont pas fiables.
+The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.	La forme finale du cratère vient elle aussi de la simulation. Les détails de moins de {0} ne sont pas fiables.
 The rock moves as a fluid, and the crater, debris and blast come out of that. Higher detail shows more, but takes longer.	La roche se comporte comme un fluide : le cratère, les débris et le souffle en découlent. Une précision plus haute montre davantage, mais prend plus de temps.
 The shaking is here now	Les secousses sont arrivées ici
 The simulation has not got that far yet.	La simulation n’en est pas encore là.
@@ -574,7 +575,7 @@ Visibility must be between 1 and 100 km.	La visibilité doit être comprise entr
 War plan	Plan de guerre
 Warming	Air
 Water {0} deep covers the land here	Ici, la terre est recouverte de {0} d’eau
-Wave heights from an impact this small are rough estimates, and could be several times too high or too low.	Pour un impact aussi petit, la hauteur des vagues est une estimation grossière, qui peut être plusieurs fois trop forte ou trop faible.
+Wave heights from an impact this small are rough estimates, and could be several times too high or too low.	Pour un impact aussi petit, la hauteur des vagues est une estimation grossière, qui peut être plusieurs fois trop haute ou trop basse.
 Weapons	Armes
 Weapons in service today	Armes en service aujourd’hui
 Well-built buildings are badly damaged	Les bâtiments solides sont gravement endommagés
@@ -604,13 +605,13 @@ Wind shear must be between 0 and 5 m/s per km.	Le cisaillement du vent doit êtr
 Wind speed must be between 0 and 180 km/h (50 m/s).	La vitesse du vent doit être comprise entre 0 et 180 km/h (50 m/s).
 Windows break	Vitres brisées
 Within the first minute.	Dans la première minute.
-Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.	Sans soins médicaux, 5 Gy (grays) tuent la plupart des gens et 1 Gy rend certains malades. Le vent réel change de direction : les retombées sont irrégulières et peuvent tomber ailleurs.
+Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.	Sans soins médicaux, 5 Gy (grays) tuent la plupart des gens et 1 Gy en rend certains malades. Le vent réel change de direction : les retombées sont irrégulières et peuvent tomber ailleurs.
 Wood-framed buildings collapse, and up to 90% of trees are blown down	Les maisons à ossature en bois s’effondrent, et jusqu’à 90 % des arbres sont couchés
 Wooden homes ruined	Maisons en bois détruites
 Wooden houses and most trees fall	Maisons en bois détruites, arbres couchés
 Working out how hot the air gets	Calcul du réchauffement de l’air
 Working out what happens here…	Calcul de ce qui se passe ici…
-Working out who lives and who dies here…	Calcul de qui survit et qui meurt ici…
+Working out who lives and who dies here…	On calcule qui survit et qui meurt ici…
 World map	Carte du monde
 Worst effects by distance	Effets maximaux selon la distance
 Wulf et al. 2014, EGU2014-6040.	Wulf et al. 2014, EGU2014-6040.
@@ -633,7 +634,7 @@ after the explosion	après l’explosion
 after the first explosion	après la 1re explosion
 after the impact	après l’impact
 all buildings destroyed	tous les bâtiments détruits
-an impact this big or bigger about every {0}, somewhere on Earth	un impact de cette ampleur ou plus environ une fois en {0}, quelque part sur Terre
+an impact this big or bigger about every {0}, somewhere on Earth	un impact de cette ampleur ou plus environ {0}, quelque part sur Terre
 asteroids	astéroïdes
 at least 3	au moins 3
 at most, if all the impact's energy went into the air.	au plus, si toute l’énergie de l’impact passait dans l’air.
@@ -690,7 +691,8 @@ on average, {0} after the impact. That makes {1} where it is usually 15 °C.	en 
 on the ground	au sol
 one	une
 opens to {0} wide	s’ouvre jusqu’à {0} de diamètre
-or click the map	ou cliquez sur la carte
+opens to {0} wide, then settles at {1}	s’ouvre jusqu’à {0} de diamètre, puis se stabilise à {1}
+or pick it on the map	ou choisissez sur la carte
 out to 1.34 km	jusqu’à 1,34 km
 out to 1.62 km	jusqu’à 1,62 km
 out to 120 km	jusqu’à 120 km
@@ -721,17 +723,17 @@ tsunami	tsunami
 under 1%	moins de 1 %
 up to 121 m deep	jusqu’à 121 m d’épaisseur
 waiting for the simulation	attente de la simulation
-week	une semaine
+week	une fois par semaine
 west	ouest
-year	un an
+year	une fois par an
 {0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland.	{0} au-dessus de la normale en mer, et environ {1} en remontant une plage. En terrain plat, elle pourrait aller jusqu’à {2} dans les terres.
 {0} above the normal level of the sea	{0} au-dessus du niveau normal de la mer
 {0} after {1}	{0} après {1}
 {0} at night, {1} on a sunny afternoon	{0} la nuit, {1} par un après-midi ensoleillé
-{0} away. Remembered on this computer only.	À {0} de distance. Enregistré seulement sur cet ordinateur.
+{0} away. Remembered on this device only.	À {0} de distance. Enregistré seulement sur cet appareil.
 {0} billion	{0} milliard de|{0} milliards de
 {0} billion tonnes	{0} milliard de tonnes|{0} milliards de tonnes
-{0} billion years	{0} milliard d’années|{0} milliards d’années
+{0} billion years	une fois en {0} milliard d’années|tous les {0} milliards d’années
 {0} bursts {2} above the sea at {1}	{1} : {0} explose à {2} au-dessus de la mer
 {0} bursts {2} above {1}	{1} : {0} explose à {2} d’altitude
 {0} bursts {2} up, at {1}	{1} : {0} explose à {2} d’altitude
@@ -748,7 +750,7 @@ year	un an
 {0} explodes near {1}	Vers {1} : {0} explose
 {0} explodes on the ground in {1}	{1} : {0} explose au sol
 {0} explodes over {1}	{1} : {0} explose en altitude
-{0} from the nearest explosion. Remembered on this computer only.	À {0} de l’explosion la plus proche. Enregistré seulement sur cet ordinateur.
+{0} from the nearest explosion. Remembered on this device only.	À {0} de l’explosion la plus proche. Enregistré seulement sur cet appareil.
 {0} hits near {1} at {2}	Vers {1} : {0} s’écrase à {2}
 {0} hits the sea at {1}, at {2}	{1} : {0} s’écrase en mer à {2}
 {0} hits {1} at {2}	{1} : {0} s’écrase à {2}
@@ -760,7 +762,7 @@ year	un an
 {0} million	{0} million de|{0} millions de
 {0} million megatons	{0} million de mégatonnes|{0} millions de mégatonnes
 {0} million tonnes	{0} million de tonnes|{0} millions de tonnes
-{0} million years	{0} million d’années|{0} millions d’années
+{0} million years	une fois en {0} million d’années|tous les {0} millions d’années
 {0} nuclear bombs of {1} each	{0} bombes nucléaires de {1} chacune
 {0} of TNT	{0} de TNT
 {0} of TNT, {1} times the Hiroshima bomb	{0} de TNT, {1} fois la bombe d’Hiroshima
@@ -779,7 +781,7 @@ year	un an
 {0} people live there.	{0} personnes y vivent.
 {0} times the asteroid's own weight	{0} fois la masse de l’astéroïde
 {0} to {1}	{0} à {1}
-{0} to {1} km²	{0} à {1} km²
+{0} to {1} km²	{0} à {1} km²
 {0} to {1} of today's people	{0} à {1} parmi les habitants actuels
 {0} to {1}%	{0} à {1} %
 {0} tonnes	{0} tonne|{0} tonnes
@@ -791,13 +793,13 @@ year	un an
 {0} warmer at its peak, {1} after the impact	Jusqu’à {0} de plus, {1} après l’impact
 {0} warmer than before	{0} de plus qu’avant
 {0} weapons, {1} in all.	{0} armes, {1} au total.
-{0} weeks	{0} semaines
+{0} weeks	toutes les {0} semaines
 {0} when first formed	{0} à sa formation
 {0} wide	{0} de diamètre
 {0} wide, and glows for {1}	{0} de diamètre, brille pendant {1}
 {0} wide, {1} deep	{0} de diamètre, {1} de profondeur
 {0} wide, {1} deep, in dry soil	{0} de diamètre, {1} de profondeur, dans un sol sec
-{0} years	{0} an|{0} ans
+{0} years	une fois en {0} an|tous les {0} ans
 {0} {1} of the explosion	À {0} de l’explosion, côté {1}
 {0} {1} of the impact	À {0} de l’impact, côté {1}
 {0} {1} of the nearest explosion	À {0} de l’explosion la plus proche, côté {1}

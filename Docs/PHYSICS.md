@@ -7,7 +7,7 @@ Two things are then simulated in the background and replace the formulas when th
 - the [air blast](#the-air-blast) of an asteroid that bursts in the air
 - the [hot sky](#debris-heats-the-sky) after a large impact, when the debris falls back
 
-Asteroids of 30 km or more can also be simulated as a fluid. [FLUID.md](FLUID.md) covers that model.
+Asteroids of 10 km or more can also have the rock itself simulated. [FLUID.md](FLUID.md) covers that model.
 
 It is for education and exploration. Do not use it for emergency planning.
 

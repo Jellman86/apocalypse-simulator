@@ -4,7 +4,8 @@
 # ///
 """Download the world map and place names. Run with "uv run Art/map.py", then "Tools/unreal.sh materials".
 
-Writes Art/Source/Earth.jpg, Art/Source/Borders.png and Content/Data/Places.tsv.gz. See Art/Source/CREDITS.md.
+Writes Art/Source/Earth.jpg, Lights.jpg and Borders.png, and Content/Data/Places.tsv.gz. See Art/Source/CREDITS.md.
+To make only some of them: uv run Art/map.py lights places
 """
 
 import concurrent.futures
@@ -12,6 +13,7 @@ import gzip
 import io
 import os
 import struct
+import sys
 import unicodedata
 import urllib.request
 import zipfile
@@ -34,7 +36,8 @@ def fetch(url):
         return reply.read()
 
 
-def world():
+def picture(layer):
+    """The whole world from one layer of NASA's Global Imagery Browse Services."""
     tile = 1024
     image = Image.new("RGB", (WIDE, HIGH))
 
@@ -44,7 +47,7 @@ def world():
         west, north = -180 + x * step, 90 - y * step
         return at, fetch(
             "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1"
-            "&LAYERS=BlueMarble_ShadedRelief_Bathymetry&STYLES=&FORMAT=image/png&SRS=EPSG:4326"
+            f"&LAYERS={layer}&STYLES=&FORMAT=image/png&SRS=EPSG:4326"
             f"&BBOX={west},{north - step},{west + step},{north}&WIDTH={tile}&HEIGHT={tile}"
         )
 
@@ -52,7 +55,18 @@ def world():
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         for (x, y), png in pool.map(part, places):
             image.paste(Image.open(io.BytesIO(png)).convert("RGB"), (x * tile, y * tile))
-    image.save(os.path.join(source, "Earth.jpg"), quality=86, optimize=True)
+    return image
+
+
+def world():
+    picture("BlueMarble_ShadedRelief_Bathymetry").save(os.path.join(source, "Earth.jpg"), quality=86, optimize=True)
+
+
+def lights():
+    """The lights at night. The picture has them over land in blue moonlight, which has to go: it is twice as blue as red."""
+    red, _, blue = np.moveaxis(np.asarray(picture("VIIRS_Black_Marble&TIME=2016-01-01")).astype(np.float32), 2, 0)
+    light = np.clip((red - 0.52 * blue - 2) / 130, 0, 1)
+    Image.fromarray(np.rint(255 * light).astype(np.uint8)).convert("RGB").save(os.path.join(source, "Lights.jpg"), quality=88, optimize=True)
 
 
 def lines(name):
@@ -137,6 +151,6 @@ def places():
     print(len(out), "places")
 
 
-world()
-borders()
-places()
+everything = {"world": world, "lights": lights, "borders": borders, "places": places}
+for name in sys.argv[1:] or everything:
+    everything[name]()

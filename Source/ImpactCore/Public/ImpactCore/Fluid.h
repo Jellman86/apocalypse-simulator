@@ -2,8 +2,9 @@
 // state for rock and gravity towards Earth's centre. Unlike Simulation, nothing here is told how big the
 // crater is or where the debris goes. Those come out of the motion.
 //
-// Rock has no strength in this model. That is a fair approximation only for impacts large enough that
-// gravity, not strength, decides the shape of the crater. See Docs/PHYSICS.md for assumptions and limits.
+// With strength switched on, rock also resists being sheared: like a pile of broken stone, the more the harder it is
+// squeezed, and less as it heats up. The shaking that the shock leaves behind lets it flow for a while, which is what
+// turns a deep bowl into a wide, shallow crater. See Docs/FLUID.md for assumptions and limits.
 #pragma once
 
 #include "ImpactCore/Air.h"
@@ -50,6 +51,7 @@ struct FluidSettings
     double halfWidth = 7;   // of the simulated patch of ground, in asteroid diameters
     double depth = 5;       // likewise
     int threads = 0;        // 0 = all but two cores
+    bool strength = true;   // of broken rock
     bool asteroid = true;   // off = undisturbed ground, to check that it stays still
 };
 
@@ -66,6 +68,8 @@ struct FluidParticle
     float temperatureK = 0;
     float boiledK = 0;   // heat that went into turning rock to vapour, as the temperature it would have added
     float molten = 0, vapour = 0; // shares of its mass
+    float shear[5] = {};  // stress that changes its shape, Pa: xx, yy, xy, xz, yz. zz makes the first two sum to zero.
+    float shaking = 0;    // left behind by the shock, m/s
     std::uint32_t id = 0; // stays the same for the whole run
     Rock rock = Rock::Crust;
     bool fixed = false; // outer shell that holds the patch in place
@@ -85,7 +89,7 @@ class IMPACTCORE_API Fluid
   public:
     Fluid(const Scenario &scenario, const FluidSettings &settings);
     // Any set of particles, without gravity or edges. Used to check the solver against exact solutions.
-    Fluid(std::vector<FluidParticle> particles, double spacingM, double density, int threads);
+    Fluid(std::vector<FluidParticle> particles, double spacingM, double density, int threads, bool strength = false, double friction = 0.8, bool gravity = false);
     ~Fluid();
     Fluid(const Fluid &) = delete;
     Fluid &operator=(const Fluid &) = delete;

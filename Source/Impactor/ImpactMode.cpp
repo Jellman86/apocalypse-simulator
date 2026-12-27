@@ -222,7 +222,7 @@ void AImpactController::BeginPlay()
 void AImpactController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
-	InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &AImpactController::StartDrag);
+	InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &AImpactController::PressMouse);
 	InputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, this, &AImpactController::StopDrag);
 	InputComponent->BindKey(EKeys::MouseScrollUp, IE_Pressed, this, &AImpactController::ZoomIn);
 	InputComponent->BindKey(EKeys::MouseScrollDown, IE_Pressed, this, &AImpactController::ZoomOut);
@@ -244,7 +244,7 @@ void AImpactController::PlayerTick(float DeltaSeconds)
 	if (!bDragging || !Rig())
 		return;
 	FVector2D Mouse;
-	if (!GetMousePosition(Mouse.X, Mouse.Y) || FVector2D::Distance(Mouse, PressedAt) > 4)
+	if (!Pointer(Mouse) || FVector2D::Distance(Mouse, PressedAt) > (bTouched ? 12 : 4)) // a fingertip is never quite still
 		bClick = false;
 	if (bClick)
 		return; // may still turn out to be a click, so hold the view still
@@ -253,16 +253,74 @@ void AImpactController::PlayerTick(float DeltaSeconds)
 		TurnGlobe();
 		return;
 	}
+	if (bTouched)
+	{
+		Rig()->Orbit((Mouse.X - DraggedTo.X) * 0.21, (Mouse.Y - DraggedTo.Y) * 0.21);
+		DraggedTo = Mouse;
+		return;
+	}
 	double X = 0, Y = 0;
 	GetInputMouseDelta(X, Y); // 0.07 per pixel
 	Rig()->Orbit(X * 3, -Y * 3);
+}
+
+bool AImpactController::Pointer(FVector2D& At) const
+{
+	if (!bTouched)
+		return GetMousePosition(At.X, At.Y);
+	At = Finger[0];
+	return true;
+}
+
+bool AImpactController::InputTouch(const FTouchId Touch, const ETouchType::Type Type, const FVector2D& At, const float Force, const uint64 Timestamp)
+{
+	const int32 Which = static_cast<int32>(Touch.GetIndex());
+	if (Which < 0 || Which > 1 || !Rig())
+		return true;
+	bTouched = true;
+	const FVector2D Was = Finger[Which];
+	Finger[Which] = At;
+	if (Type == ETouchType::Began)
+	{
+		bDown[Which] = true;
+		if (bDown[0] && bDown[1])
+			bDragging = bClick = false;
+		else if (Which == 0)
+			StartDrag();
+	}
+	else if (Type == ETouchType::Ended)
+	{
+		const bool bBoth = bDown[0] && bDown[1];
+		bDown[Which] = false;
+		if (Which == 0 && !bBoth && bDragging)
+			StopDrag();
+	}
+	else if (Type == ETouchType::Moved && bDown[0] && bDown[1])
+	{
+		// Each finger reports on its own, and moves the middle between the two by half as much as itself.
+		const FVector2D Other = Finger[1 - Which], Middle = (At + Other) / 2, Before = (Was + Other) / 2;
+		const double Wide = FVector2D::Distance(At, Other), Narrow = FVector2D::Distance(Was, Other);
+		if (Wide > 1 && Narrow > 1)
+			Rig()->Zoom(FMath::Loge(Wide / Narrow) / -FMath::Loge(0.88));
+		Rig()->Orbit((Middle.X - Before.X) * 0.21, (Middle.Y - Before.Y) * 0.21);
+	}
+	return true;
+}
+
+// Two fingers on the trackpad of a Mac.
+bool AImpactController::InputGesture(const FInputDeviceId Device, EGestureEvent Gesture, EGesturePhase Phase, const FVector2D& Delta, bool bInverted, const uint64 Timestamp)
+{
+	if (Gesture != EGestureEvent::Magnify || !Rig())
+		return Super::InputGesture(Device, Gesture, Phase, Delta, bInverted, Timestamp);
+	Rig()->Zoom(FMath::Loge(FMath::Max(1 + Delta.X, 0.1)) / -FMath::Loge(0.88)); // by what share of its size
+	return true;
 }
 
 // Goes by where the cursor is, because the movements that Unreal reports are smoothed over time.
 void AImpactController::TurnGlobe()
 {
 	FVector2D Mouse;
-	if (!GetMousePosition(Mouse.X, Mouse.Y))
+	if (!Pointer(Mouse))
 		return;
 	double Latitude, Longitude;
 	if (bHeld && !Rig()->IsFlying() && PlaceAt(Mouse, Latitude, Longitude))
@@ -272,10 +330,16 @@ void AImpactController::TurnGlobe()
 	DraggedTo = Mouse;
 }
 
+void AImpactController::PressMouse()
+{
+	bTouched = false;
+	StartDrag();
+}
+
 void AImpactController::StartDrag()
 {
 	bDragging = true;
-	bClick = GetMousePosition(PressedAt.X, PressedAt.Y);
+	bClick = Pointer(PressedAt);
 	DraggedTo = PressedAt;
 	bHeld = PlaceAt(PressedAt, HeldLatitude, HeldLongitude);
 }
@@ -316,7 +380,7 @@ bool AImpactController::PlaceUnderCursor(double& Latitude, double& Longitude) co
 {
 	FVector2D Mouse;
 	double PixelM = 0;
-	if (!GetMousePosition(Mouse.X, Mouse.Y) || !PlaceAt(Mouse, Latitude, Longitude, &PixelM))
+	if (!Pointer(Mouse) || !PlaceAt(Mouse, Latitude, Longitude, &PixelM))
 		return false;
 	// Keep only the decimals that a pixel can tell apart.
 	const double Pixel = FMath::RadiansToDegrees(PixelM / impact::kEarthRadiusM);

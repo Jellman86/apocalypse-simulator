@@ -2,7 +2,8 @@
 # Make the app for macOS and a disk image to install it from: Tools/package.sh [version]
 #
 # Set SIGN_IDENTITY to the name of a "Developer ID Application" certificate to sign it, and NOTARY_PROFILE to the name that
-# `xcrun notarytool store-credentials` was given to have Apple check it. Without the first, the app only opens on this Mac.
+# `xcrun notarytool store-credentials` was given to have Apple check it. Without the first, macOS warns against the app on
+# any computer that downloaded it.
 set -euo pipefail
 cd "${0:A:h}/.."
 version="${1:-$(git describe --tags --always)}"
@@ -23,14 +24,21 @@ app="$out/Mac/$name.app"
 [[ "${built[1]}" == "$app" ]] || mv "${built[1]}" "$app"
 plist="$app/Contents/Info.plist"
 plutil -replace CFBundleDisplayName -string "$name" "$plist"
+plutil -replace CFBundleName -string "$name" "$plist"
 plutil -replace CFBundleShortVersionString -string "${version#v}" "$plist"
 
-if [[ -n "${SIGN_IDENTITY:-}" ]]; then
-  # From the inside out: whatever is signed later covers what it contains.
-  find "$app/Contents" \( -name '*.dylib' -o -name '*.framework' \) -print0 | xargs -0 -n1 codesign --force --timestamp --options runtime --sign "$SIGN_IDENTITY"
-  codesign --force --timestamp --options runtime --entitlements Build/Mac/Resources/App.entitlements --sign "$SIGN_IDENTITY" "$app"
-  codesign --verify --deep --strict "$app"
-fi
+# The program remembers where its source code was, which names whoever built it. Keep the length, or nothing would fit.
+program="$app/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$plist")"
+strip -S "$program" 2> /dev/null
+WAS="$PWD" LC_ALL=C perl -0777 -pi -e 'BEGIN { $was = $ENV{WAS}; $now = "/src" . "/" x (length($was) - 4) } s/\Q$was\E/$now/g' "$program"
+! LC_ALL=C grep -rlaF "$HOME" "$app" || { echo "These still say where they were built"; exit 1; }
+
+sign=(--force --sign -)
+[[ -z "${SIGN_IDENTITY:-}" ]] || sign=(--force --timestamp --options runtime --sign "$SIGN_IDENTITY")
+# From the inside out: whatever is signed later covers what it contains.
+find "$app/Contents" \( -name '*.dylib' -o -name '*.framework' \) -print0 | xargs -0 -n1 codesign "${sign[@]}"
+codesign "${sign[@]}" --entitlements Build/Mac/Resources/App.entitlements "$app"
+codesign --verify --deep --strict "$app"
 
 image="$out/Common-Apocalypse-Simulator-${version#v}.dmg"
 stage="$(mktemp -d)"

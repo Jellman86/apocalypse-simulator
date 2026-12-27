@@ -65,7 +65,7 @@ English	Polski
 A 20 m stone that broke windows in six cities	Kamień o średnicy 20 m, który wybił szyby w sześciu miastach
 A 40 m iron asteroid	Żelazna asteroida o średnicy 40 m
 A 500 km asteroid	Asteroida o średnicy 500 km
-A British civil defence exercise planned for autumn 1982 and then cancelled. Its 54 weapons mostly missed the big cities, which critics called unrealistic.	Brytyjskie ćwiczenia obrony cywilnej, zaplanowane na jesień 1982 r., a potem odwołane. Ich 54 ładunki w większości nie trafiały w duże miasta, co krytycy uznali za nierealistyczne.
+A British civil defence exercise planned for autumn 1982 and then cancelled. Its 54 weapons mostly missed the big cities, which critics called unrealistic.	Brytyjskie ćwiczenia obrony cywilnej, zaplanowane na jesień 1982 r., a potem odwołane. Te 54 ładunki w większości nie trafiały w duże miasta, co krytycy uznali za nierealistyczne.
 A British government exercise in September 1980 that imagined about 130 nuclear weapons falling on Britain within about three hours.	Ćwiczenia brytyjskiego rządu z września 1980 r. Zakładały, że w ciągu około trzech godzin na Wielką Brytanię spadnie mniej więcej 130 ładunków jądrowych.
 A Hungarian army war game of June 1965 that opened with nuclear strikes on Vienna, Munich and northern Italy.	Gra wojenna węgierskiej armii z czerwca 1965 r. Zaczynała się od ataków jądrowych na Wiedeń, Monachium i północne Włochy.
 A US Strategic Air Command study of 1956 that listed the airfields and cities it wanted to destroy in a war in 1959.	Studium amerykańskiego dowództwa Strategic Air Command z 1956 r. Wymienia lotniska i miasta, które miały zostać zniszczone w wojnie w 1959 r.
@@ -98,7 +98,7 @@ About {0} minutes left.	Jeszcze około {0} minut.
 About {0} people here die on the first day.	Pierwszego dnia ginie tu około {0} mieszkańców.
 About {0} seconds left.	Jeszcze około {0} sekund.
 Above 10 Mt, the heat needed to cause burns is estimated beyond the test data.	Powyżej 10 Mt dane o oparzeniach wykraczają poza wyniki prób i są szacunkowe.
-Above 20 Mt, there are no published figures for radiation in the first minute, so it is left out. Blast and heat reach much further.	Powyżej 20 Mt nie ma opublikowanych danych o promieniowaniu w pierwszej minucie, więc tu go brakuje. Fala uderzeniowa i ciepło sięgają znacznie dalej.
+Above 20 Mt, there are no published figures for radiation in the first minute, so it is left out. Blast and heat reach much further.	Powyżej 20 Mt nie ma opublikowanych danych o promieniowaniu w pierwszej minucie, więc je pominięto. Fala uderzeniowa i ciepło sięgają znacznie dalej.
 Above 30 Mt, the size of the mushroom cloud is estimated beyond the test data.	Powyżej 30 Mt rozmiar chmury grzybowej wykracza poza wyniki prób i jest szacunkowy.
 After {0}	Po {0}
 After {0}.	Po {0}.
@@ -129,7 +129,7 @@ Back	Wstecz
 Back to the start	Wróć na początek
 Bare skin blisters in less than a second	Na odsłoniętej skórze pęcherze w niecałą sekundę
 Bare skin blisters in {0}	Na odsłoniętej skórze pęcherze po {0}
-Bare skin feels warm	Odsłonięta skóra czuje ciepło
+Bare skin feels warm	Na odsłoniętej skórze czuć ciepło
 Barely felt	Ledwo wyczuwalne
 Bavaria, Germany	Bawaria, Niemcy
 Below 1 kt, the cloud width is estimated beyond the test data, burn levels use the 1 kt figures, and fallout is not simulated.	Poniżej 1 kt szerokość chmury wykracza poza wyniki prób i jest szacunkowa, oparzenia liczone są jak dla 1 kt, a opad nie jest symulowany.
@@ -177,8 +177,9 @@ Chicxulub, Mexico	Chicxulub, Meksyk
 China: DF-41, 425 kt	Chiny: DF-41, 425 kt
 China: DF-5, 4.5 Mt	Chiny: DF-5, 4,5 Mt
 Choose the speed for me	Dobierz prędkość za mnie
-Click one to go to that moment.	Kliknij wpis, aby przejść do tej chwili.
+Pick one to go to that moment.	Wybierz wpis, aby przejść do tej chwili.
 Click where you are. Press Esc to cancel.	Kliknij miejsce, w którym jesteś. Esc anuluje.
+Pick your place on the map.	Wskaż na mapie miejsce, w którym jesteś.
 Close the list	Zamknij listę
 Close up	Z bliska
 Clothing catches fire	Zapalają się ubrania
@@ -246,7 +247,7 @@ Fallout comes down	Zaczyna się opad radioaktywny
 Fallout deadly after a day outdoors	Opad śmiertelny po dobie na zewnątrz
 Fallout dose 160 km downwind	Dawka od opadu 160 km z wiatrem
 Fallout makes some ill after a day	Od opadu niektórzy chorują po dobie
-Fallout shown here is for a burst on the ground. From this height there would be less, and almost none if the fireball barely reaches the ground.	Pokazany opad dotyczy wybuchu na ziemi. Z tej wysokości byłby mniejszy, a prawie żaden, gdyby kula ognia ledwo sięgała ziemi.
+Fallout shown here is for a burst on the ground. From this height there would be less, and almost none if the fireball barely reaches the ground.	Pokazany opad dotyczy wybuchu na ziemi. Przy tej wysokości byłby mniejszy, a prawie żaden, gdyby kula ognia ledwo sięgała ziemi.
 Fallout worth sheltering from	Opad, przed którym warto się schronić
 Far beyond the data: the formulas treat the Earth as flat and were never tested at this size. Treat the numbers as very rough estimates only.	Daleko poza zakresem danych: wzory traktują Ziemię jak płaską i nigdy nie sprawdzano ich dla takiej wielkości. Liczby to tylko bardzo zgrubne szacunki.
 Faster	Szybciej
@@ -276,7 +277,7 @@ Glowing sky	Żarzące się niebo
 Ground	Podłoże
 Hardly anybody here lives through the first day. About {0} die.	Prawie nikt tu nie przeżywa pierwszego dnia. Ginie około {0} mieszkańców.
 Heat	Ciepło
-Heat and ground shaking from an airburst are not simulated yet, so they are left out.	Ciepło i wstrząsy po wybuchu w powietrzu nie są jeszcze symulowane, więc tu ich brakuje.
+Heat and ground shaking from an airburst are not simulated yet, so they are left out.	Ciepło i wstrząsy po wybuchu w powietrzu nie są jeszcze symulowane, więc je pominięto.
 Heat flash	Błysk cieplny
 Heat from debris glowing as it falls back into the atmosphere. Strong sunshine is 1 kW/m²	Ciepło od odłamków, które żarzą się, spadając z powrotem w atmosferę. Ostre słońce to 1 kW/m²
 Heat from glowing debris and hot air overhead, at this moment	Ciepło od żarzących się odłamków i gorącego powietrza w górze, w tej chwili
@@ -321,7 +322,7 @@ It feels no hotter than strong sunshine	Nie grzeje mocniej niż ostre słońce
 It leaves a crater {0} wide.	Zostawia krater o średnicy {0}.
 It opens a hole {0} wide in the sea and sends out tsunamis.	Otwiera w morzu dziurę o średnicy {0} i wywołuje tsunami.
 It was thrown out by the impact, and buries everything	Wyrzuciło ją uderzenie, a teraz zasypuje wszystko
-It will miss Earth. In February 2025 it had a 3.1% chance of hitting on 22 December 2032, the highest ever for an asteroid of its size, until better measurements ruled that out. Nigeria lay on its possible path, so here it falls on Lagos.	Ominie Ziemię. W lutym 2025 r. szansa na uderzenie 22 grudnia 2032 r. wynosiła 3,1%, najwięcej w historii dla asteroidy tej wielkości. Potem wykluczyły je dokładniejsze pomiary. Nigeria leżała na możliwym torze, dlatego tutaj asteroida spada na Lagos.
+It will miss Earth. In February 2025 it had a 3.1% chance of hitting on 22 December 2032, the highest ever for an asteroid of its size, until better measurements ruled that out. Nigeria lay on its possible path, so here it falls on Lagos.	Ominie Ziemię. W lutym 2025 r. szansa na uderzenie 22 grudnia 2032 r. wynosiła 3,1%, najwięcej w historii dla asteroidy tej wielkości. Potem wykluczyły to dokładniejsze pomiary. Nigeria leżała na możliwym torze, dlatego tutaj asteroida spada na Lagos.
 It will miss, but for a while nobody could be sure	Ominie Ziemię, ale przez pewien czas nikt nie miał pewności
 It would kill {0} and injure {1} on the first day.	Zabici pierwszego dnia: {0}. Ranni: {1}.
 Killed	Zabici
@@ -431,7 +432,7 @@ Radiation from the fallout	Promieniowanie z opadu
 Radiation from the fireball	Promieniowanie z kuli ognia
 Radiation kills most people within weeks	Promieniowanie zabija większość w kilka tygodni
 Radiation makes some people ill	Od promieniowania niektórzy chorują
-Radiation sickness, with few to nine in ten dying within 2 to 12 weeks	Choroba popromienna. W ciągu 2–12 tygodni umiera od nielicznych do dziewięciu osób na dziesięć
+Radiation sickness, with few to nine in ten dying within 2 to 12 weeks	Choroba popromienna. W ciągu 2–12 tygodni umiera od nielicznych do dziewięciu na dziesięć osób
 Read the source	Przeczytaj źródło
 Ries	Ries
 Ries, Germany	Ries, Niemcy
@@ -442,7 +443,7 @@ Rock vaporised	Odparowane skały
 Roofs and inside walls of wood-framed buildings give way	Walą się dachy i ściany wewnętrzne drewnianych domów
 Rubble	Gruz
 Russia: Topol-M, 800 kt	Rosja: Topol-M, 800 kt
-Russia: Yars or Bulava, 100 kt	Rosja: Yars lub Bulava, 100 kt
+Russia: Yars or Bulava, 100 kt	Rosja: Jars lub Buława, 100 kt
 Satellite pictures	Zdjęcia satelitarne
 Save the numbers	Zapisz liczby
 Saved. Show the folder	Zapisano. Pokaż folder
@@ -455,14 +456,14 @@ Severe radiation sickness, and nine in ten or more die within weeks	Ciężka cho
 Shaking	Wstrząsy
 Shaking felt by all, slight damage	Wstrząsy czują wszyscy, lekkie szkody
 Shaking felt indoors	Wstrząsy wyczuwalne w domach
-Shaking is on a scale from 1, which nobody feels, to 12, which leaves nothing standing.	Skala wstrząsów zaczyna się od 1, czego nikt nie czuje, a kończy na 12, po czym nic już nie stoi.
+Shaking is on a scale from 1, which nobody feels, to 12, which leaves nothing standing.	Skala wstrząsów sięga od 1, gdy nikt ich nie czuje, do 12, gdy wali się wszystko.
 Shaking partly collapses buildings	Wstrząsy częściowo burzą budynki
 Simulate	Symuluj
 Simulating the blast in 3D	Symulacja fali uderzeniowej w 3D
 Simulating the impact	Symulacja uderzenia
 Simulating the mushroom cloud	Symulacja chmury grzybowej
 Simulating the tsunami	Symulacja tsunami
-Simulating the tsunami: {0} of {1} hours done.	Symulacja tsunami: gotowe {0} z {1} godzin.
+Simulating the tsunami: {0} of {1} hours done.	Symulacja tsunami: ukończono {0} z {1} godzin.
 Size	Wielkość
 Size must be between 1 m and 500 km.	Wielkość musi wynosić od 1 m do 500 km.
 Skin blisters within 11 seconds	Pęcherze na skórze w 11 sekund
@@ -508,12 +509,12 @@ The close-up shows it once there is a first version.	Widok z bliska pokaże ją,
 The explosion is {0} that way	Wybuch: {0} w tę stronę
 The explosive power and the air burst.	Moc wybuchu i to, że nastąpił w powietrzu.
 The explosive power of the other 119 weapons, set to 1.5 megatons so that the total is close to the published 200 megatons.	Moc pozostałych 119 ładunków. Przyjęto po 1,5 megatony, by suma była bliska opublikowanym 200 megatonom.
-The explosive power of the other 53 weapons, which share out the rest of the total equally. Positions of the bombs that missed their town are read off a small map, to within about 5 km.	Moc pozostałych 53 ładunków, które dzielą po równo resztę sumy. Położenie bomb, które chybiły miast, odczytano z małej mapy z dokładnością do około 5 km.
+The explosive power of the other 53 weapons, which share out the rest of the total equally. Positions of the bombs that missed their town are read off a small map, to within about 5 km.	Moc pozostałych 53 ładunków, na które po równo podzielono resztę. Położenie bomb, które nie trafiły w miasta, odczytano z małej mapy z dokładnością do około 5 km.
 The explosive power, the ground burst and the place, a motorway junction near the centre.	Moc, wybuch na ziemi i miejsce: węzeł autostrad blisko centrum.
 The explosive power, the height of 17,500 feet (5.3 km) and the place.	Moc, wysokość 17 500 stóp (5,3 km) i miejsce.
 The explosive power, the height of 6,000 feet (1.8 km) and the place.	Moc, wysokość 6000 stóp (1,8 km) i miejsce.
 The fireball formula gives a size comparable to Earth itself, where the formula stops making sense, so the fireball is not drawn.	Według wzoru kula ognia byłaby wielkości porównywalnej z samą Ziemią. Wzór traci wtedy sens, dlatego nie jest ona rysowana.
-The first nuclear bomb used in war, 16 kilotons	Pierwsza bomba jądrowa użyta w wojnie, 16 kiloton
+The first nuclear bomb used in war, 16 kilotons	Pierwsza bomba jądrowa użyta podczas wojny, 16 kiloton
 The first wave gets here	Dociera pierwsza fala
 The first wave reaches the nearest coast, {0} from you	Pierwsza fala dociera do najbliższego wybrzeża, {0} od ciebie
 The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.	Odłamki są rozrzucone szerzej niż krater, który by wybiły. Można się spodziewać pola mniejszych kraterów.
@@ -522,25 +523,25 @@ The highest wave	Najwyższa fala
 The highest wave of the first day, above normal sea level.	Najwyższa fala pierwszego dnia, licząc od normalnego poziomu morza.
 The impact is {0} that way	Uderzenie: {0} w tę stronę
 The inside of the Earth	Wnętrze Ziemi
-The largest bomb ever tested, 50 megatons	Największa wypróbowana bomba, 50 megaton
-The last nuclear bomb used in war	Ostatnia bomba jądrowa użyta w wojnie
+The largest bomb ever tested, 50 megatons	Największa przetestowana bomba, 50 megaton
+The last nuclear bomb used in war	Ostatnia bomba jądrowa użyta podczas wojny
 The map is blurred until then.	Do tego czasu mapa jest rozmyta.
 The number and type of weapons are blacked out. One weapon per aim point is assumed, with 160 kilotons for cities and 1.7 megatons for airfields. Only the first 300 cities and 100 airfields are used.	Liczba i typ ładunków są zaczernione. Przyjęto jeden ładunek na punkt celowania: 160 kiloton dla miast i 1,7 megatony dla lotnisk. Użyto tylko pierwszych 300 miast i 100 lotnisk.
 The number of deaths appears when it is done.	Potem pojawi się liczba zabitych.
-The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	Liczba, moc, wybuchy w powietrzu i odstęp, przy którym kręgi zburzonych domów (5 psi, 34 kPa) właśnie się stykają.
+The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	Liczba, moc, wybuchy w powietrzu i odstęp, przy którym kręgi zburzonych domów (5 psi, 34 kPa) akurat się stykają.
 The numbers are quick estimates until it is done.	Do tego czasu liczby są szybkimi szacunkami.
 The numbers come from a rougher run until it is done.	Do tego czasu liczby pochodzą z mniej dokładnych obliczeń.
-The numbers come from published research and from simulations that run on your computer. They are estimates. A real event could easily be half or twice as bad.	Liczby pochodzą z opublikowanych badań i z symulacji, które działają na twoim komputerze. To szacunki. Prawdziwe zdarzenie mogłoby równie dobrze być o połowę łagodniejsze albo dwa razy gorsze.
+The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad.	Liczby pochodzą z opublikowanych badań i z symulacji, które działają na twoim urządzeniu. To szacunki. Prawdziwe zdarzenie mogłoby równie dobrze być o połowę łagodniejsze albo dwa razy gorsze.
 The only asteroid known to have hit the deep sea	Jedyna znana asteroida, która wpadła do głębokiego oceanu
 The picture and the numbers follow as it runs.	Obraz i liczby pojawiają się stopniowo.
-The places, explosive powers and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.	Miejsca, moc i godziny wybuchu 13 ładunków. Dokument mówi o 30, ale pozostałe były przeznaczone dla wojsk, których położenia nie podaje.
+The places, explosive powers and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.	Miejsca, moc i godziny wybuchu 13 ładunków. Dokument mówi o 30, ale pozostałe były wymierzone w wojska, których położenia nie podaje.
 The places, the kind of burst, the total of about 48 megatons, the power of one weapon and four times.	Miejsca, rodzaj wybuchu, łączna moc około 48 megaton, moc jednego ładunku i cztery godziny wybuchu.
 The places, the usual attack of four 500 kiloton air bursts, and ten weapons totalling 9 megatons on London.	Miejsca, typowy atak czterema wybuchami w powietrzu po 500 kiloton i dziesięć ładunków o łącznej mocy 9 megaton na Londyn.
 The places, their order of priority, the number of aim points in each city, ground bursts on airfields and bursts at 1,200 feet (365 m) over cities.	Miejsca, ich kolejność według ważności, liczba punktów celowania w każdym mieście, wybuchy na ziemi na lotniskach i na wysokości 1200 stóp (365 m) nad miastami.
 The places, whether each burst was in the air or on the ground, the explosive power of ten weapons, and the times of the two waves.	Miejsca, informacja, czy wybuch nastąpił w powietrzu, czy na ziemi, moc dziesięciu ładunków i godziny obu fal.
 The position, set to the city centre. The height is not given.	Położenie, przyjęte w centrum miasta. Wysokości nie podano.
-The rock is simulated as a fluid with no solid strength, so the crater's final shape is not a prediction. Details smaller than {0} are not reliable.	Skała jest symulowana jako płyn bez wytrzymałości, więc ostateczny kształt krateru nie jest prognozą. Szczegóły mniejsze niż {0} nie są wiarygodne.
-The rock moves as a fluid, and the crater, debris and blast come out of that. Higher detail shows more, but takes longer.	Skała porusza się jak płyn i z tego wynikają krater, odłamki oraz fala uderzeniowa. Większa dokładność pokazuje więcej, ale trwa dłużej.
+The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.	Ostateczny kształt krateru też pochodzi z symulacji. Szczegóły mniejsze niż {0} nie są wiarygodne.
+The rock moves as a fluid, and the crater, debris and blast come out of that. Higher detail shows more, but takes longer.	Skała porusza się jak płyn i z tego wynikają krater, odłamki oraz fala uderzeniowa. Większa dokładność pokazuje więcej, ale wymaga więcej czasu.
 The shaking is here now	Wstrząsy są teraz tutaj
 The simulation has not got that far yet.	Symulacja jeszcze do tego nie doszła.
 The sky glows	Niebo się żarzy
@@ -556,19 +557,19 @@ This impact is too small to warm the air here for more than a moment.	To uderzen
 This impact is too small to warm the world's air.	To uderzenie jest za małe, by ogrzać powietrze na całym świecie.
 Tick what to show on the map.	Zaznacz, co pokazać na mapie.
 Time until the blast arrives	Czas, po którym dociera fala uderzeniowa
-Too weak to break windows. {0} of extra air pressure	Zbyt słabo, by wybić okna. {0} dodatkowego ciśnienia
-Too weak to set dry leaves alight	Zbyt słabo, by zapalić suche liście
-Total heat from the fireball per square metre	Całe ciepło od kuli ognia na metr kwadratowy
+Too weak to break windows. {0} of extra air pressure	Za mało, by wybić okna. {0} dodatkowego ciśnienia
+Too weak to set dry leaves alight	Za mało, by zapalić suche liście
+Total heat from the fireball per square metre	Łączne ciepło z kuli ognia na metr kwadratowy
 Town or coordinates	Miejscowość lub współrzędne
 Towns	Miejscowości
-Tsar Bomba	Tsar Bomba
-Tsar Bomba, Arctic Ocean	Tsar Bomba, Ocean Arktyczny
+Tsar Bomba	Car-bomba
+Tsar Bomba, Arctic Ocean	Car-bomba, Ocean Arktyczny
 Tsunami	Tsunami
 Tsunamis	Tsunami
-Tsunamis are worked out separately, by a model of the oceans. Published estimates of how high they get disagree widely.	Tsunami są obliczane osobno, na modelu oceanów. Opublikowane szacunki ich wysokości bardzo się różnią.
+Tsunamis are worked out separately, by a model of the oceans. Published estimates of how high they get disagree widely.	Fale tsunami są obliczane osobno w modelu oceanów. Opublikowane szacunki ich wysokości bardzo się różnią.
 Tsunamis, fires, hunger and cold would kill more later.	Później tsunami, pożary, głód i zimno zabiłyby kolejnych ludzi.
-Tunguska	Tunguska
-Tunguska, Siberia	Tunguska, Syberia
+Tunguska	Tunguzka
+Tunguska, Siberia	Tunguzka, Syberia
 Type something like {0}	Wpisz na przykład {0}
 Typeface	Krój pisma
 UK: Trident, 100 kt	Wielka Brytania: Trident, 100 kt
@@ -628,9 +629,9 @@ You are further inland than that	Jesteś dalej od brzegu
 You are in	Twoje miejsce
 You are inside the crater	Jesteś wewnątrz krateru
 You hear a boom	Słychać huk
-You would not notice a thing.	Niczego nie da się tu zauważyć.
+You would not notice a thing.	Niczego tu nie zauważysz.
 Your ground is higher than the wave	Twoje miejsce leży wyżej niż fala
-Your place	Twoje miejsce
+Your place	U ciebie
 Your town	Twoje miasto
 Your town, to see what happens there	Twoje miasto, by zobaczyć, co się tam stanie
 a few people	kilka osób
@@ -699,7 +700,8 @@ on average, {0} after the impact. That makes {1} where it is usually 15 °C.	śr
 on the ground	na ziemi
 one	jedna
 opens to {0} wide	otwiera się do średnicy {0}
-or click the map	albo kliknij mapę
+opens to {0} wide, then settles at {1}	otwiera się do średnicy {0}, w końcu ma {1}
+or pick it on the map	albo wskaż na mapie
 out to 1.34 km	do 1,34 km
 out to 1.62 km	do 1,62 km
 out to 120 km	do 120 km
@@ -729,7 +731,7 @@ the sea off Cape Horn	Morze koło przylądka Horn
 tsunami	tsunami
 under 1%	poniżej 1%
 up to 121 m deep	grubość do 121 m
-waiting for the simulation	czeka na symulację
+waiting for the simulation	oczekiwanie na symulację
 week	tygodnia
 west	zachód
 year	roku
@@ -737,7 +739,7 @@ year	roku
 {0} above the normal level of the sea	{0} ponad normalny poziom morza
 {0} after {1}	{0} po {1}
 {0} at night, {1} on a sunny afternoon	w nocy {0}, w słoneczne popołudnie {1}
-{0} away. Remembered on this computer only.	Odległość: {0}. Zapisane tylko na tym komputerze.
+{0} away. Remembered on this device only.	Odległość: {0}. Zapisane tylko na tym urządzeniu.
 {0} billion	{0} mld
 {0} billion tonnes	{0} mld ton
 {0} billion years	{0} mld lat
@@ -757,7 +759,7 @@ year	roku
 {0} explodes near {1}	Koło miejscowości {1}: {0} wybucha
 {0} explodes on the ground in {1}	{1}: {0} wybucha na ziemi
 {0} explodes over {1}	{1}: {0} wybucha w powietrzu
-{0} from the nearest explosion. Remembered on this computer only.	Najbliższy wybuch: {0} stąd. Zapisane tylko na tym komputerze.
+{0} from the nearest explosion. Remembered on this device only.	Najbliższy wybuch: {0} stąd. Zapisane tylko na tym urządzeniu.
 {0} hits near {1} at {2}	Koło miejscowości {1}: {0} uderza z prędkością {2}
 {0} hits the sea at {1}, at {2}	Morze, {1}: {0} uderza z prędkością {2}
 {0} hits {1} at {2}	{1}: {0} uderza z prędkością {2}
@@ -783,7 +785,7 @@ year	roku
 {0} on the first day	{0} pierwszego dnia
 {0} out of 12	{0} na 12
 {0} outdoors in the first minute	{0} na zewnątrz w pierwszej minucie
-{0} people die	Ginie około {0} mieszkańców
+{0} people die	Ginie {0} mieszkańców
 {0} people live there, and you.	Mieszka tam około {0} osób, także ty.
 {0} people live there.	Mieszka tam około {0} osób.
 {0} times the asteroid's own weight	{0} × masa asteroidy
@@ -797,8 +799,8 @@ year	roku
 {0} up	na wysokości {0}
 {0} up, where it flattens the most houses	na wysokości {0}, z której burzy najwięcej domów
 {0} up, {1}	na wysokości {0}, {1}
-{0} warmer at its peak, {1} after the impact	Najwyżej {0} cieplej, {1} po uderzeniu
-{0} warmer than before	{0} cieplej niż przedtem
+{0} warmer at its peak, {1} after the impact	Najwyżej o {0} cieplej, {1} po uderzeniu
+{0} warmer than before	O {0} cieplej niż przedtem
 {0} weapons, {1} in all.	Liczba ładunków: {0}, łącznie {1}.
 {0} weeks	{0} tygodni
 {0} when first formed	{0} tuż po powstaniu
@@ -806,7 +808,7 @@ year	roku
 {0} wide, and glows for {1}	średnica {0}, świeci przez {1}
 {0} wide, {1} deep	średnica {0}, głębokość {1}
 {0} wide, {1} deep, in dry soil	średnica {0}, głębokość {1}, w suchym gruncie
-{0} years	{0} lat
+{0} years	{0} lat|{0} lat|{0} roku
 {0} {1} of the explosion	{0} na {1} od wybuchu
 {0} {1} of the impact	{0} na {1} od uderzenia
 {0} {1} of the nearest explosion	{0} na {1} od najbliższego wybuchu
@@ -828,8 +830,8 @@ S	S
 W	W
 {0} s	{0} s
 {0} min	{0} min
-{0} h	{0} godz.
-{0} h {1} min	{0} godz. {1} min
+{0} h	{0} h
+{0} h {1} min	{0} h {1} min
 {0} min {1} s	{0} min {1} s
 {0} {1}	{0} {1}
 {0}. {1}	{0}. {1}

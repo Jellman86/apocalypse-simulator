@@ -83,7 +83,12 @@ public:
 	virtual void BeginPlay() override;
 	virtual void SetupInputComponent() override;
 	virtual void PlayerTick(float DeltaSeconds) override;
+	virtual bool InputTouch(const FTouchId Touch, const ETouchType::Type Type, const FVector2D& At, const float Force, const uint64 Timestamp) override;
+	virtual bool InputGesture(const FInputDeviceId Device, EGestureEvent Gesture, EGesturePhase Phase, const FVector2D& Delta, bool bInverted, const uint64 Timestamp) override;
 
+	// Where the mouse is, or where a finger last was. False if neither is over the picture.
+	bool Pointer(FVector2D& At) const;
+	bool IsTouched() const { return bTouched; } // rather than worked with a mouse
 	// The next click on the map says where the observer is. Escape cancels.
 	void PickHome(bool bPick);
 	bool IsDragging() const { return bDragging && !bClick; }
@@ -93,6 +98,7 @@ public:
 
 private:
 	AImpactPawn* Rig() const { return Cast<AImpactPawn>(GetPawn()); }
+	void PressMouse();
 	void StartDrag();
 	void StopDrag();
 	void ZoomIn();
@@ -103,6 +109,10 @@ private:
 	void PlanetView();
 	void HomeView();
 	void MapView();
+	// One finger does what the mouse does with its button down. Two turn the view and zoom.
+	FVector2D Finger[2] = {FVector2D::ZeroVector, FVector2D::ZeroVector};
+	bool bDown[2] = {false, false};
+	bool bTouched = false;
 	bool bDragging = false;
 	bool bClick = false; // the button is down and the mouse has not moved since
 	FVector2D PressedAt = FVector2D::ZeroVector, DraggedTo = FVector2D::ZeroVector;

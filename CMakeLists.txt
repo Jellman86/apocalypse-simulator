@@ -47,11 +47,17 @@ add_executable(core_tests Tests/CoreTests.cpp)
 target_link_libraries(core_tests PRIVATE ImpactCore)
 add_test(NAME core COMMAND core_tests)
 
-foreach(name Air Blast Layer Fluid FluidRun)
+foreach(name Air Blast Layer FluidRun)
   string(TOLOWER ${name} test)
   add_executable(${test}_tests Tests/${name}Tests.cpp)
   target_link_libraries(${test}_tests PRIVATE ImpactCore)
   add_test(NAME ${test} COMMAND ${test}_tests)
+endforeach()
+
+add_executable(fluid_tests Tests/FluidTests.cpp)
+target_link_libraries(fluid_tests PRIVATE ImpactCore)
+foreach(group shocks ground impacts ripples heaps)
+  add_test(NAME fluid_${group} COMMAND fluid_tests ${group})
 endforeach()
 
 add_executable(cloud_tests Tests/CloudTests.cpp)
@@ -92,8 +98,8 @@ target_link_libraries(evidence_tests PRIVATE ImpactCore)
 foreach(group airbursts impacts nuclear clouds sea) # apart, so that they can run side by side
   add_test(NAME evidence_${group} COMMAND evidence_tests ${group} WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 endforeach()
-# These simulate whole blasts and clouds: minutes on a fast computer, far longer on a slow or busy one.
-set_tests_properties(evidence_airbursts evidence_clouds PROPERTIES TIMEOUT 5400)
+# These simulate whole blasts and clouds: minutes on a fast computer, far longer on a slow or busy one. `ctest -LE slow` leaves them out.
+set_tests_properties(evidence_airbursts evidence_clouds PROPERTIES TIMEOUT 5400 LABELS slow)
 
 add_executable(sea_tests Tests/SeaTests.cpp)
 target_link_libraries(sea_tests PRIVATE ImpactCore)

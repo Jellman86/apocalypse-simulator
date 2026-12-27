@@ -54,7 +54,17 @@ In the tables, "difference" is the simulator against the evidence. +20% means th
 | Chicxulub | Stone, 21 km, 12 km/s, 30° | 180 to 200 km wide | 146 km | -19% | same |
 | Carancas, Peru, 2007 | Stone, 1.5 m, 12 km/s, 45° | 13.5 m wide | none, it bursts high up | **misses it** | [Brown et al. 2008](https://doi.org/10.1029/2008JE003105) |
 
-The preset for Chicxulub gives 186 km, but only because it uses the inputs of the paper that the formulas come from. With the inputs of a newer and more detailed simulation, the crater is a sixth too narrow. The detailed simulation is more likely right.
+The preset for Chicxulub gives 186 km, but only because it uses the inputs of the paper that the formulas come from. With the inputs of a newer and more detailed simulation, the crater is a sixth too narrow. The detailed simulation is more likely right about that stone. Its authors ran 12 km/s first, and call the 20 km/s of our preset the more probable speed.
+
+The app also simulates the rock itself for asteroids of 10 km and more ([FLUID.md](FLUID.md)). That gives another width for the same three sets of inputs:
+
+| Chicxulub, 180 to 200 km wide | Formulas | Simulated rock | Against the nearer edge |
+|---|---|---|---|
+| 18 km, 20 km/s, 45° (the preset) | 186 km | 234 km | +17% |
+| 17 km, 12 km/s, 60° | 149 km | 167 km | -7% |
+| 21 km, 12 km/s, 30° | 146 km | 172 km | -4% |
+
+The particles are 3 to 4 km apart in these runs and the rims are low and broad, so a width can be off by about a tenth for that reason alone. The simulated stones weigh 2,700 kg/m³, against 2,630 for the formulas in the last two rows, which changes the width by about 1%.
 
 Real crater widths do not test the model as well as they seem to. Nobody saw the asteroids that made the large craters. Their size was worked out from the crater, often with formulas like ours. At Kamil it was done with the very formulas that we use, so that row only shows that we apply them properly.
 
@@ -132,15 +142,15 @@ Levels run from 1 to 12. How strongly people feel an earthquake of a known magni
 
 ## Debris
 
-Thickness of the layer thrown out by Chicxulub, from [Schulte et al. 2010](https://doi.org/10.1126/science.1177265), Table S1. The simulator ran a stone of 18 km at 20 km/s and 45°.
+Thickness of the layer thrown out by Chicxulub, from [Schulte et al. 2010](https://doi.org/10.1126/science.1177265), Table S1. The simulator ran a stone of 18 km at 20 km/s and 45°. The app shows the simulated rock for asteroids of this size, and the formulas for those under 10 km.
 
-| Distance | Found | Simulator | |
-|---|---|---|---|
-| about 300 km | 10 to 80 m | 35 m | inside |
-| about 700 km | 0.1 to 10 m | 2.7 m | inside |
-| about 2,250 km | 1 to 10 cm | 8 cm | inside |
-| about 4,500 km | 1 to 10 cm | 1.0 cm | at the lower edge |
-| about 9,500 km | millimetres | 1.1 mm | inside |
+| Distance | Found | Simulated rock | Formulas | |
+|---|---|---|---|---|
+| about 300 km | 10 to 80 m | 64 m | 35 m | both inside |
+| about 700 km | 0.1 to 10 m | 2.5 m | 2.7 m | both inside |
+| about 2,250 km | 1 to 10 cm | 6 cm | 8 cm | both inside |
+| about 4,500 km | 1 to 10 cm | 1.2 cm | 1.0 cm | at the lower edge |
+| about 9,500 km | millimetres | 4.9 mm | 1.1 mm | both inside |
 
 The bands are wide, so this test is easy to pass. Still, it covers a factor of 30,000 in thickness.
 
@@ -171,20 +181,20 @@ For these rows we took 2,600 kg/m³ and 20 km/s, except for Chelyabinsk and Tung
 
 ## Heat and air temperature of the whole world
 
-Asteroids of 30 km and more run as a fluid simulation. For smaller ones the app follows the debris that its crater formulas throw out. Both hand the falling debris to the same model of the sky and the air. No impact has left a record of its heat that we could test. The one check is another simulation, of Chicxulub:
+Asteroids of 10 km and more run as a simulation of the rock itself. For smaller ones the app follows the debris that its crater formulas throw out. Both hand the falling debris to the same model of the sky and the air. No impact has left a record of its heat that we could test. The one check is another simulation, of Chicxulub:
 
 | Case | Published | Simulator | Difference | Source |
 |---|---|---|---|---|
 | Heat at the ground from falling debris, peak | about 6 kW/m² | 9.4 kW/m² | +57% | [Goldin & Melosh 2009](https://www.lpi.usra.edu/meetings/lpsc2009/pdf/2342.pdf) |
 | Time above 1.4 kW/m² | 25 minutes | 36 minutes | +44% | same |
 
-These two rows use the study's own inputs, 5 kg of debris on every square metre within an hour. In the app's own Chicxulub less debris falls over a longer time, and 9,500 km away it peaks at 5.2 kW/m² and stays above 1.4 kW/m² for 42 minutes.
+These two rows use the study's own inputs, 5 kg of debris on every square metre within an hour. In the app's own Chicxulub, 9,500 km away, the simulated rock brings 13 kg/m². It arrives in separate streams, so the heat peaks at 14 kW/m² but stays above 1.4 kW/m² for only 18 minutes. With the formulas it is 4.5 kg/m², 5.2 kW/m² and 42 minutes.
 
 The simulator turns nearly all the energy of the falling debris into radiation. Their run turns about a third of it. Theirs treats the droplets in more detail, so the lower heat is more likely right.
 
 We found no published air temperature to test ours against. Treat it as an order of magnitude. Smoke, dust and the cold and dark that follow for months or years are left out. Schulte et al. (2010) name darkness and cooling as likely main causes of the dying after Chicxulub.
 
-**Near the crater the air would get hotter than the app says.** It leaves out what the blast, the fireball and the fires add there. For asteroids under 30 km the times are uncertain too: how long the debris takes to arrive is our own assumption.
+**Near the crater the air would get hotter than the app says.** It leaves out what the blast, the fireball and the fires add there. For asteroids under 10 km the times are uncertain too: how long the debris takes to arrive is our own assumption.
 
 ## Tsunamis
 

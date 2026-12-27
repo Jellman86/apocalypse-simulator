@@ -1192,6 +1192,7 @@ void AImpactScene::UpdateSpheres(const impact::Frame& Frame, const FVector& Eye,
 	const impact::Colour Hot = impact::glowColour(3000);
 	FireballMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(Hot.r, Hot.g, Hot.b) * static_cast<float>(1.6 * Frame.fireballHeat * (1 - CloudShare(Time > 0 ? 1 - Frame.fireballHeat : 0))));
 	FireballMaterial->SetScalarParameterValue(TEXT("Boil"), static_cast<float>(FMath::Max(Time, 1e-3)));
+	FireballMaterial->SetScalarParameterValue(TEXT("Soft"), static_cast<float>(8 * Frame.fireballRadiusM)); // centimetres
 
 	// A sphere that meets the ground at the blast front. It shows how strongly the shock compresses the air
 	// and thins out with the atmosphere above it.
@@ -1245,7 +1246,7 @@ void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
 		{
 			Material->SetVectorParameterValue(TEXT("Fronts"), Fronts);
 			Material->SetVectorParameterValue(TEXT("Zones"), Zones);
-			Material->SetVectorParameterValue(TEXT("Look"), FLinearColor(bShowPlaces ? 1.f : 0.f, 0, Metres(ClearedM()), 0));
+			Material->SetVectorParameterValue(TEXT("Look"), FLinearColor(bShowPlaces ? 1.f : 0.f, 0, Metres(ClearedM()), bFromAbove ? 0.f : static_cast<float>(Fluid->Bury(Material))));
 			Material->SetVectorParameterValue(TEXT("Melt"), FLinearColor(0, 0, 0, 0));
 		}
 		Fluid->SurfaceMaterial->SetVectorParameterValue(TEXT("View"), FLinearColor(bCutaway ? 1.f : 0.f, FMath::Max(0.f, Metres(FluidSeconds())), 0, 0));
@@ -1256,6 +1257,7 @@ void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
 	// because that is what they are when the asteroid travels east.
 	for (UMaterialInstanceDynamic* Material : {GroundMaterial.Get(), Fluid->SurfaceMaterial.Get()})
 	{
+		Material->SetVectorParameterValue(TEXT("Sun"), FLinearColor(-Sun->GetForwardVector()));
 		Material->SetVectorParameterValue(TEXT("East"), FLinearColor(ToEarth(FVector(1, 0, 0))));
 		Material->SetVectorParameterValue(TEXT("North"), FLinearColor(ToEarth(FVector(0, -1, 0))));
 		Material->SetVectorParameterValue(TEXT("Up"), FLinearColor(ToEarth(FVector(0, 0, 1))));

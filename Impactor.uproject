@@ -1,7 +1,7 @@
 {
 	"FileVersion": 3,
 	"EngineAssociation": "5.9",
-	"Description": "Asteroid impact simulator",
+	"Description": "Asteroid impacts and nuclear explosions, simulated",
 	"Modules": [
 		{ "Name": "ImpactCore", "Type": "Runtime", "LoadingPhase": "Default" },
 		{ "Name": "Impactor", "Type": "Runtime", "LoadingPhase": "Default" }
@@ -9,6 +9,7 @@
 	"Plugins": [
 		{ "Name": "ProceduralMeshComponent", "Enabled": true },
 		{ "Name": "PythonScriptPlugin", "Enabled": true, "TargetAllowList": [ "Editor" ] },
-		{ "Name": "AndroidFileServer", "Enabled": false }
+		{ "Name": "AndroidFileServer", "Enabled": false },
+		{ "Name": "NNEDenoiser", "Enabled": false }
 	]
 }

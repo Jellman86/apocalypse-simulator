@@ -27,7 +27,7 @@ English	简体中文
 11.5 km up (best estimate)	离地 11.5 km（最佳估计）
 15 February 2013, southern Russia. The largest asteroid to hit Earth since Tunguska, caught on dashboard and security cameras.	2013 年 2 月 15 日，俄罗斯南部。这是通古斯事件以来撞向地球的最大一颗小行星，被行车记录仪和监控摄像头拍下。
 15 million years ago	1500 万年前
-170 m today, partly filled	如今为 170 m，已被部分填埋
+170 m today, partly filled	如今为 170 m，已部分填充
 180 to 200 km wide	直径 180 至 200 km
 2,150 km²	2,150 km²
 2.5 megatons	2.5 兆吨
@@ -89,8 +89,8 @@ About {0} seconds left.	大约还剩 {0} 秒。
 Above 10 Mt, the heat needed to cause burns is estimated beyond the test data.	超过 10 Mt 时，造成烧伤所需的热量是超出试验数据范围的推算值。
 Above 20 Mt, there are no published figures for radiation in the first minute, so it is left out. Blast and heat reach much further.	超过 20 Mt 时，没有公开的第一分钟核辐射数据，因此没有计入。冲击波和热辐射的影响范围要远得多。
 Above 30 Mt, the size of the mushroom cloud is estimated beyond the test data.	超过 30 Mt 时，蘑菇云的大小是超出试验数据范围的推算值。
-After {0}	{0} 后
-After {0}.	发生在 {0} 后。
+After {0}	{0}后
+After {0}.	发生在 {0}后。
 Air pressure here	这里的气压
 Air temperature	气温
 Air temperature here	这里的气温
@@ -117,7 +117,7 @@ Averaged through the whole height of the atmosphere, and all around at this dist
 Back	返回
 Back to the start	返回首页
 Bare skin blisters in less than a second	裸露的皮肤不到一秒就会起水泡
-Bare skin blisters in {0}	裸露的皮肤在 {0} 内起水泡
+Bare skin blisters in {0}	裸露的皮肤在 {0}内起水泡
 Bare skin feels warm	裸露的皮肤感到温热
 Barely felt	几乎感觉不到
 Bavaria, Germany	德国巴伐利亚
@@ -156,7 +156,7 @@ Burning away in the air is not included, which matters for asteroids this small.
 Burst	空中爆炸
 Burst height	爆炸高度
 Cancel	取消
-Castle Bravo, Bikini Atoll	布拉沃城堡，比基尼环礁
+Castle Bravo, Bikini Atoll	“布拉沃”核试验，比基尼环礁
 Chance of dying	死亡概率
 Change	更改
 Change settings	更改设置
@@ -166,8 +166,9 @@ Chicxulub, Mexico	墨西哥希克苏鲁伯
 China: DF-41, 425 kt	中国：DF-41，425 kt
 China: DF-5, 4.5 Mt	中国：DF-5，4.5 Mt
 Choose the speed for me	自动调节速度
-Click one to go to that moment.	点击任意一项，跳到那一刻。
+Pick one to go to that moment.	选择任意一项，跳到那一刻。
 Click where you are. Press Esc to cancel.	点击你所在的位置。按 Esc 取消。
+Pick your place on the map.	在地图上选择你所在的位置。
 Close the list	收起列表
 Close up	近景
 Clothing catches fire	衣物起火
@@ -256,7 +257,7 @@ France: M51, 100 kt	法国：M51，100 kt
 From 1 to 2.6 km	1 至 2.6 km 内的死亡率
 From 2.6 to 5 km	2.6 至 5 km 内的死亡率
 From debris falling back into the atmosphere all over the world. The fireball and blast also warm the air near the impact, which this chart leaves out.	来自世界各地落回大气层的碎屑。火球和冲击波也会加热撞击点附近的空气，本图没有计入。
-From the bomb on {0}, {1} away	来自 {0} 的核弹，距离 {1}
+From the bomb on {0}, {1} away	来自落在 {0} 的核弹，距离 {1}
 From the bomb {0} away	来自 {0} 外的核弹
 From the size of a car to a small moon	小到一辆汽车，大到一颗小月亮
 From your place	从你的位置看
@@ -341,7 +342,7 @@ Melosh and Collins 2005, Nature 434, 157, for the energy. The crater can be meas
 Meteor Crater, Arizona	美国亚利桑那陨石坑
 More rock melts than the crater could hold, leaving a vast layer of molten rock instead of a lasting crater.	熔化的岩石多到坑里装不下，最终留下的是一大片熔岩，而不是一个坑。
 More settings	更多设置
-Most brick, stone and framed buildings are destroyed	大多数砖石建筑和框架建筑被毁
+Most brick, stone and framed buildings are destroyed	大多数砖石和木结构建筑被毁
 Most people here die on the first day, about {0}.	这里大多数人在第一天死亡，大约每 {0}。
 Most people here live through the first day. About {0} die.	这里大多数人能活过第一天，大约每 {0}死亡。
 Most windows shatter	大部分窗户破碎
@@ -459,7 +460,7 @@ Skin blisters within 3 minutes	皮肤在 3 分钟内起水泡
 Skin blisters within 40 seconds	皮肤在 40 秒内起水泡
 Slower	放慢
 Solid rock, like most asteroids that cross Earth's path	坚硬的岩石，穿越地球轨道的小行星大多如此
-Some nausea and vomiting, with recovery expected	有些人恶心、呕吐，预计可以康复
+Some nausea and vomiting, with recovery expected	会有恶心、呕吐，预计可以康复
 Some windows break	部分窗户破碎
 Sources: {0}	资料来源：{0}
 Soviet bloc and China, US Air Force study	苏联集团和中国，美国空军研究
@@ -519,16 +520,16 @@ The number of deaths appears when it is done.	完成后会显示死亡人数。
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	数量、当量、采用空中爆炸，以及间距：能夷平房屋的冲击波（5 psi，34 kPa）范围圈刚好相接。
 The numbers are quick estimates until it is done.	完成之前，数字是快速估算。
 The numbers come from a rougher run until it is done.	完成之前，数字来自较粗略的模拟。
-The numbers come from published research and from simulations that run on your computer. They are estimates. A real event could easily be half or twice as bad.	这些数字来自已发表的研究和在你的电脑上运行的模拟，都是估计值。真实事件的后果很可能只有一半，也可能是两倍。
+The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad.	这些数字来自已发表的研究和在你的设备上运行的模拟，都是估计值。真实事件的后果很可能只有一半，也可能是两倍。
 The only asteroid known to have hit the deep sea	已知唯一一颗撞入深海的小行星
 The picture and the numbers follow as it runs.	画面和数字会随模拟进展更新。
 The places, explosive powers and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.	13 枚核武器的地点、当量和时间。文件中共有 30 枚，但其余的瞄准部队，文件没有给出部队位置。
-The places, the kind of burst, the total of about 48 megatons, the power of one weapon and four times.	地点、空中还是地面爆炸、约 48 兆吨的总当量、其中一枚的当量和四个时间。
+The places, the kind of burst, the total of about 48 megatons, the power of one weapon and four times.	地点、空中还是地面爆炸、约 48 兆吨的总当量、其中一枚的当量和四个爆炸时间。
 The places, the usual attack of four 500 kiloton air bursts, and ten weapons totalling 9 megatons on London.	地点、标准攻击（四枚 500 千吨，空中爆炸），以及针对伦敦的十枚，共 9 兆吨。
 The places, their order of priority, the number of aim points in each city, ground bursts on airfields and bursts at 1,200 feet (365 m) over cities.	地点及其优先顺序、每座城市的瞄准点数量；机场采用地面爆炸，城市上空的爆炸高度为 1,200 英尺（365 m）。
 The places, whether each burst was in the air or on the ground, the explosive power of ten weapons, and the times of the two waves.	地点、每次爆炸在空中还是地面、十枚核武器的当量，以及两波攻击的时间。
 The position, set to the city centre. The height is not given.	位置，设为市中心。文件没有给出高度。
-The rock is simulated as a fluid with no solid strength, so the crater's final shape is not a prediction. Details smaller than {0} are not reliable.	岩石按没有固体强度的流体来模拟，因此坑的最终形状不能当作预测。小于 {0} 的细节不可靠。
+The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.	坑的最终形状同样来自模拟。小于 {0} 的细节不可靠。
 The rock moves as a fluid, and the crater, debris and blast come out of that. Higher detail shows more, but takes longer.	岩石像流体一样运动，大坑、碎屑和冲击波都由此产生。精细度越高，看到的越多，但耗时更长。
 The shaking is here now	震动此刻的位置
 The simulation has not got that far yet.	模拟还没有进行到那一步。
@@ -684,11 +685,12 @@ north	北
 north-east	东北
 north-west	西北
 not once since the Earth was young	自地球形成初期以来一次也没有
-on average, {0} after the impact. That makes {1} where it is usually 15 °C.	为撞击后 {0} 的平均值。平时 15 °C 的地方会变成 {1}。
+on average, {0} after the impact. That makes {1} where it is usually 15 °C.	为撞击后 {0}的平均值。平时 15 °C 的地方会变成 {1}。
 on the ground	地面
 one	1 枚
-opens to {0} wide	张开到直径 {0}
-or click the map	或点击地图
+opens to {0} wide	扩大到直径 {0}
+opens to {0} wide, then settles at {1}	扩大到直径 {0}，最后稳定在 {1}
+or pick it on the map	或在地图上选择
 out to 1.34 km	1.34 km 以内
 out to 1.62 km	1.62 km 以内
 out to 120 km	120 km 以内
@@ -700,7 +702,7 @@ over 99%	超过 99%
 pick on map	在地图上选
 radiation	核辐射
 real time	实时
-rises to {0}, and is {1} wide after {2}	升至 {0}，{2} 后宽 {1}
+rises to {0}, and is {1} wide after {2}	升至 {0}，{2}后宽 {1}
 sea, {0} deep	海洋，深 {0}
 shaking	震动
 shallow	低角度
@@ -724,31 +726,31 @@ west	西
 year	1 年
 {0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland.	在海上比平时海面高 {0}，冲上海岸时约高 {1}。在平坦地带可能深入内陆 {2}。
 {0} above the normal level of the sea	比平时海面高 {0}
-{0} after {1}	{1} 后：{0}
+{0} after {1}	{1}后：{0}
 {0} at night, {1} on a sunny afternoon	夜间{0}，晴朗的下午{1}
-{0} away. Remembered on this computer only.	距离 {0}。位置只保存在这台电脑上。
+{0} away. Remembered on this device only.	距离 {0}。位置只保存在这台设备上。
 {0} billion	{0} 十亿
 {0} billion tonnes	{0} 十亿吨
 {0} billion years	{0} 十亿年
-{0} bursts {2} above the sea at {1}	{0}在 {1} 的海面上空 {2} 处爆炸
+{0} bursts {2} above the sea at {1}	{0}在{1} 的海面上空 {2} 处爆炸
 {0} bursts {2} above {1}	{0}在{1}上空 {2} 处爆炸
-{0} bursts {2} up, at {1}	{0}在 {1} 上空 {2} 处爆炸
+{0} bursts {2} up, at {1}	{0}在{1} 上空 {2} 处爆炸
 {0} bursts {2} up, near {1}	{0}在 {1} 附近上空 {2} 处爆炸
 {0} deep	深 {0}
 {0} deep by the end. {1}	最终厚 {0}。{1}
 {0} die	{0} 死亡
 {0} die.	{0} 的人死亡。
-{0} explode at {1}	{0}在 {1} 爆炸
+{0} explode at {1}	{0}在{1} 爆炸
 {0} explode near {1}	{0}在 {1} 附近爆炸
 {0} explode on the ground in {1}	{0}在{1}地面爆炸
 {0} explode over {1}	{0}在{1}上空爆炸
-{0} explodes at {1}	{0}在 {1} 爆炸
+{0} explodes at {1}	{0}在{1} 爆炸
 {0} explodes near {1}	{0}在 {1} 附近爆炸
 {0} explodes on the ground in {1}	{0}在{1}地面爆炸
 {0} explodes over {1}	{0}在{1}上空爆炸
-{0} from the nearest explosion. Remembered on this computer only.	距最近的爆炸点 {0}。位置只保存在这台电脑上。
+{0} from the nearest explosion. Remembered on this device only.	距最近的爆炸点 {0}。位置只保存在这台设备上。
 {0} hits near {1} at {2}	{0}以 {2} 撞击 {1} 附近
-{0} hits the sea at {1}, at {2}	{0}以 {2} 撞入 {1} 的海面
+{0} hits the sea at {1}, at {2}	{0}以 {2} 撞入{1} 的海面
 {0} hits {1} at {2}	{0}以 {2} 撞击{1}
 {0} hours	{0} 小时
 {0} if you stay outdoors for the next day, {1} in a basement	之后一天留在户外为 {0}，在地下室为 {1}
@@ -765,8 +767,8 @@ year	1 年
 {0} of TNT, {1} times the Hiroshima bomb.	{0} TNT 当量，是广岛原子弹的 {1}倍。
 {0} of TNT.	{0} TNT 当量。
 {0} of fallen rock. {1}	岩石堆积 {0} 厚。{1}
-{0} of heat over {1}	{1} 内共 {0} 的热量
-{0} of heat within {1}	{1} 内有 {0} 的热量
+{0} of heat over {1}	{1}内共 {0} 的热量
+{0} of heat within {1}	{1}内有 {0} 的热量
 {0} of today's people	按如今的人口为 {0}人
 {0} on bare skin outdoors	户外裸露的皮肤{0}
 {0} on the first day	{0}（第一天）
@@ -810,7 +812,7 @@ First week	第一周
 First month	第一个月
 First year	第一年
 Rare, dense and tough. Small ones still reach the ground	罕见、致密而坚韧。个头小的也能到达地面
-No burns expected	预计不会灼伤
+No burns expected	预计不会烧伤
 N	北
 E	东
 S	南

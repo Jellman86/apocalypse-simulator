@@ -89,7 +89,7 @@ About a minute left.	Falta cerca de um minuto.
 About and credits	Informações e créditos
 About {0} hours left.	Faltam cerca de {0} horas.
 About {0} minutes left.	Faltam cerca de {0} minutos.
-About {0} people here die on the first day.	Aqui morre cerca de {0} pessoas no primeiro dia.
+About {0} people here die on the first day.	Aqui, cerca de {0} pessoas morrem no primeiro dia.
 About {0} seconds left.	Faltam cerca de {0} segundos.
 Above 10 Mt, the heat needed to cause burns is estimated beyond the test data.	Acima de 10 Mt não há dados de testes: o calor que causa queimaduras é uma estimativa.
 Above 20 Mt, there are no published figures for radiation in the first minute, so it is left out. Blast and heat reach much further.	Acima de 20 Mt, não há números publicados sobre a radiação do primeiro minuto, por isso ela não é incluída. A onda de choque e o calor vão muito mais longe.
@@ -114,7 +114,7 @@ Angle	Ângulo
 Angle must be between 5 and 90 degrees.	O ângulo deve estar entre 5 e 90 graus.
 Asteroid	Asteroide
 Asteroid 2024 YR4, if it hit	Asteroide 2024 YR4, se caísse
-Asteroids of 1 km or more are assumed to pass through the atmosphere without slowing down.	Supõe-se que asteroides de 1 km ou mais atravessam a atmosfera sem perder velocidade.
+Asteroids of 1 km or more are assumed to pass through the atmosphere without slowing down.	Supõe-se que asteroides de 1 km ou mais atravessem a atmosfera sem perder velocidade.
 At its worst	Máximo
 At sea	No mar
 Austria, Italy and Bavaria, Warsaw Pact exercise	Áustria, Itália e Baviera, exercício do Pacto de Varsóvia
@@ -145,7 +145,7 @@ Blows trees down	Derruba árvores
 Blue denim clothing, dry leaves and paper catch fire	Roupas de brim azul, folhas secas e papel pegam fogo
 Borderline case: enough debris may reach the ground at speed to dig craters as well.	Caso limite: talvez fragmentos suficientes cheguem ao solo em alta velocidade e também abram crateras.
 Borders and coasts	Fronteiras e costas
-Breaks twigs off, hard to walk against	Arranca galhinhos; é difícil andar contra ele
+Breaks twigs off, hard to walk against	Arranca galhinhos; é difícil andar contra o vento
 Breaks up	Fragmenta-se
 Brick buildings collapse	Prédios de tijolo desabam
 Brick buildings fall	Prédios de tijolo caem
@@ -171,8 +171,9 @@ Chicxulub, Mexico	Chicxulub, México
 China: DF-41, 425 kt	China: DF-41, 425 kt
 China: DF-5, 4.5 Mt	China: DF-5, 4,5 Mt
 Choose the speed for me	Velocidade automática
-Click one to go to that moment.	Clique em um deles para ir a esse momento.
+Pick one to go to that moment.	Escolha um evento para ir a esse momento.
 Click where you are. Press Esc to cancel.	Clique no seu local. Pressione Esc para cancelar.
+Pick your place on the map.	Escolha no mapa o seu local.
 Close the list	Fechar a lista
 Close up	De perto
 Clothing catches fire	As roupas pegam fogo
@@ -240,9 +241,9 @@ Fallout comes down	Cai a chuva radioativa
 Fallout deadly after a day outdoors	Chuva radioativa fatal após um dia ao ar livre
 Fallout dose 160 km downwind	Dose da chuva radioativa a 160 km, na direção do vento
 Fallout makes some ill after a day	Chuva radioativa que deixa alguns doentes em um dia
-Fallout shown here is for a burst on the ground. From this height there would be less, and almost none if the fireball barely reaches the ground.	A chuva radioativa mostrada aqui é a de uma explosão no solo. A partir desta altura haveria menos, e quase nenhuma se a bola de fogo mal chegar ao solo.
+Fallout shown here is for a burst on the ground. From this height there would be less, and almost none if the fireball barely reaches the ground.	A chuva radioativa mostrada aqui é a de uma explosão no solo. Com esta altura, haveria menos, e quase nenhuma se a bola de fogo mal chegasse ao solo.
 Fallout worth sheltering from	Chuva radioativa: convém se abrigar
-Far beyond the data: the formulas treat the Earth as flat and were never tested at this size. Treat the numbers as very rough estimates only.	Muito além dos dados: as fórmulas tratam a Terra como se fosse plana e nunca foram testadas com este tamanho. Os números são apenas estimativas muito aproximadas.
+Far beyond the data: the formulas treat the Earth as flat and were never tested at this size. Treat the numbers as very rough estimates only.	Muito além dos dados: as fórmulas tratam a Terra como se fosse plana e nunca foram testadas com este tamanho. Os números são apenas estimativas muito grosseiras.
 Faster	Mais rápido
 Fatal within two days	Fatal em dois dias
 Fatal within two weeks	Fatal em duas semanas
@@ -252,7 +253,7 @@ Fireball	Bola de fogo
 Fires, hunger and cold would kill more later.	Incêndios, fome e frio matariam mais gente depois.
 First wave	Primeira onda
 First-degree burns	Queimaduras de primeiro grau
-Fission share must be between 0 and 1.	A parte de fissão deve estar entre 0 e 1.
+Fission share must be between 0 and 1.	A fração de fissão deve estar entre 0 e 1.
 Flattens well-built houses	Arrasa casas bem construídas
 Flying debris	Detritos no ar
 Fog, because the air cools behind the blast	Neblina, porque o ar esfria depois da onda de choque
@@ -391,7 +392,7 @@ Nowhere on Earth is further than 20,000 km away.	Nenhum lugar da Terra fica a ma
 Nuclear Weapon Archive. It rests on Russian accounts, which nobody else could check.	Nuclear Weapon Archive. Baseia-se em relatos russos que mais ninguém pôde verificar.
 Nuclear weapon	Arma nuclear
 Off	Não
-On a sunny afternoon, with more people outdoors, about {0} die.	Em uma tarde de sol, com mais gente ao ar livre, os mortos seriam cerca de {0}.
+On a sunny afternoon, with more people outdoors, about {0} die.	Em uma tarde de sol, com mais gente ao ar livre, cerca de {0} pessoas morrem.
 On shore	Na costa
 On the first day	No primeiro dia
 On the first day, if it happens at night	No primeiro dia, se acontecer à noite
@@ -472,7 +473,7 @@ Speed	Velocidade
 Speed must be between 5 and 72 km/s.	A velocidade deve estar entre 5 e 72 km/s.
 Start again	Recomeçar
 Steel road bridges collapse	Pontes rodoviárias de aço desabam
-Steel-framed office buildings close to collapse, and vehicles overturned	Prédios de escritórios de aço quase desabam e veículos capotam
+Steel-framed office buildings close to collapse, and vehicles overturned	Prédios comerciais com estrutura de aço quase desabam e veículos capotam
 Stone	Pedra
 Strength	Resistência
 Strength must be between 0 and 1,000 MPa.	A resistência deve estar entre 0 e 1.000 MPa.
@@ -480,7 +481,7 @@ Strength of the earthquake, on a scale from 1 to 12	Intensidade do terremoto, em
 Strength {0} on a scale of 1 to 12	Intensidade {0} em uma escala de 1 a 12
 Strongest wind	Vento mais forte
 Strongest wind on the first day	Vento mais forte do primeiro dia
-Sweeps well-built houses away	Varre casas bem construídas
+Sweeps well-built houses away	Arranca do chão casas bem construídas
 Tears roofs off, snaps large trees	Arranca telhados, quebra árvores grandes
 Tears the upper floors off houses	Arranca os andares de cima das casas
 Temperature	Temperatura
@@ -510,7 +511,7 @@ The fireball formula gives a size comparable to Earth itself, where the formula 
 The first nuclear bomb used in war, 16 kilotons	A primeira bomba nuclear usada em uma guerra, 16 quilotons
 The first wave gets here	Chega a primeira onda
 The first wave reaches the nearest coast, {0} from you	A primeira onda chega à costa mais próxima, a {0} do seu local
-The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.	Os fragmentos se espalham por uma área maior que a cratera que abririam, por isso é de esperar um campo de crateras menores.
+The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.	Os fragmentos se espalham por uma área maior que a cratera que abririam, por isso é de se esperar um campo de crateras menores.
 The ground shakes	O solo treme
 The highest wave	A onda mais alta
 The highest wave of the first day, above normal sea level.	A onda mais alta do primeiro dia, acima do nível normal do mar.
@@ -524,7 +525,7 @@ The number of deaths appears when it is done.	O número de mortes aparece no fin
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	O número, a potência, as explosões no ar e uma distância com a qual os círculos em que a onda de choque derruba casas (5 psi, 34 kPa) apenas se tocam.
 The numbers are quick estimates until it is done.	Os números são estimativas rápidas até terminar.
 The numbers come from a rougher run until it is done.	Os números são de uma versão menos detalhada até terminar.
-The numbers come from published research and from simulations that run on your computer. They are estimates. A real event could easily be half or twice as bad.	Os números vêm de pesquisas publicadas e de simulações executadas neste computador. São estimativas. Um evento real poderia facilmente ter a metade ou o dobro da gravidade.
+The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad.	Os números vêm de pesquisas publicadas e de simulações executadas neste dispositivo. São estimativas. Um evento real poderia facilmente ter a metade ou o dobro da gravidade.
 The only asteroid known to have hit the deep sea	O único asteroide que se sabe ter caído em mar profundo
 The picture and the numbers follow as it runs.	A imagem e os números se atualizam ao longo da simulação.
 The places, explosive powers and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.	Os lugares, as potências e os horários de 13 armas. O documento conta 30, mas o resto visava tropas cuja posição ele não informa.
@@ -533,7 +534,7 @@ The places, the usual attack of four 500 kiloton air bursts, and ten weapons tot
 The places, their order of priority, the number of aim points in each city, ground bursts on airfields and bursts at 1,200 feet (365 m) over cities.	Os lugares, a ordem de prioridade, o número de alvos em cada cidade, as explosões no solo nos aeródromos e a 1.200 pés (365 m) sobre as cidades.
 The places, whether each burst was in the air or on the ground, the explosive power of ten weapons, and the times of the two waves.	Os lugares, se cada explosão foi no ar ou no solo, a potência de dez armas e os horários das duas ondas de ataque.
 The position, set to the city centre. The height is not given.	A posição, fixada no centro da cidade. A altura não é informada.
-The rock is simulated as a fluid with no solid strength, so the crater's final shape is not a prediction. Details smaller than {0} are not reliable.	A rocha é simulada como um fluido sem resistência própria, por isso a forma final da cratera não é uma previsão. Detalhes menores que {0} não são confiáveis.
+The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.	A forma final da cratera também vem da simulação. Detalhes menores que {0} não são confiáveis.
 The rock moves as a fluid, and the crater, debris and blast come out of that. Higher detail shows more, but takes longer.	A rocha se move como um fluido, e daí saem a cratera, os detritos e a onda de choque. Com mais detalhe, vê-se mais, mas demora mais.
 The shaking is here now	O tremor está aqui agora
 The simulation has not got that far yet.	A simulação ainda não chegou a esse ponto.
@@ -542,7 +543,7 @@ The temperatures appear when it is done.	As temperaturas aparecem no final.
 The tsunami arrives	Chega o tsunami
 The wall of rock gets here	Chega o muro de rocha
 The waves reach further as it runs.	As ondas vão mais longe à medida que a simulação avança.
-There is no air left to measure: the flying rock sweeps it away.	Não resta ar para medir: a rocha lançada o varre.
+There is no air left to measure: the flying rock sweeps it away.	Não resta ar para medir: a rocha lançada o leva embora.
 Third-degree burns	Queimaduras de terceiro grau
 Third-degree burns, and grass and paper catch fire	Queimaduras de terceiro grau; grama e papel pegam fogo
 Third-degree burns, and plywood catches fire	Queimaduras de terceiro grau; madeira compensada pega fogo
@@ -550,7 +551,7 @@ This impact is too small to warm the air here for more than a moment.	Este impac
 This impact is too small to warm the world's air.	Este impacto é pequeno demais para aquecer o ar do mundo.
 Tick what to show on the map.	Marque o que deve aparecer no mapa.
 Time until the blast arrives	Tempo até a chegada da onda de choque
-Too weak to break windows. {0} of extra air pressure	Fraca demais para quebrar janelas. {0} de pressão adicional do ar
+Too weak to break windows. {0} of extra air pressure	Fraco demais para quebrar janelas. {0} de pressão adicional do ar
 Too weak to set dry leaves alight	Fraco demais para incendiar folhas secas
 Total heat from the fireball per square metre	Calor total da bola de fogo por metro quadrado
 Town or coordinates	Cidade ou coordenadas
@@ -575,7 +576,7 @@ Vehicles thrown and crushed, with almost nothing left standing	Veículos lançad
 Very shallow angles are less reliable: the path is treated as a straight line, ignoring the curve of the Earth.	Ângulos muito rasantes são menos confiáveis: a trajetória é tratada como uma linha reta, sem considerar a curvatura da Terra.
 Visibility must be between 1 and 100 km.	A visibilidade deve estar entre 1 e 100 km.
 War plan	Plano de guerra
-Warming	Mais calor
+Warming	Aquecimento
 Water {0} deep covers the land here	Aqui a água cobre a terra com {0} de profundidade
 Wave heights from an impact this small are rough estimates, and could be several times too high or too low.	A altura das ondas de um impacto tão pequeno é uma estimativa aproximada e poderia ser várias vezes maior ou menor.
 Weapons	Armas
@@ -693,7 +694,8 @@ on average, {0} after the impact. That makes {1} where it is usually 15 °C.	em 
 on the ground	no solo
 one	uma
 opens to {0} wide	chega a {0} de largura
-or click the map	ou clique no mapa
+opens to {0} wide, then settles at {1}	chega a {0} de largura e se estabiliza em {1}
+or pick it on the map	ou escolha no mapa
 out to 1.34 km	até 1,34 km
 out to 1.62 km	até 1,62 km
 out to 120 km	até 120 km
@@ -731,11 +733,11 @@ year	ano
 {0} above the normal level of the sea	{0} acima do nível normal do mar
 {0} after {1}	{0} após {1}
 {0} at night, {1} on a sunny afternoon	{0} à noite, {1} em uma tarde de sol
-{0} away. Remembered on this computer only.	A {0}. Fica salvo só neste computador.
+{0} away. Remembered on this device only.	A {0}. Fica salvo só neste dispositivo.
 {0} billion	{0} bilhão de|{0} bilhões de
 {0} billion tonnes	{0} bilhão de toneladas|{0} bilhões de toneladas
 {0} billion years	{0} bilhão de anos|{0} bilhões de anos
-{0} bursts {2} above the sea at {1}	{0} explode a {2} sobre o mar, em {1}
+{0} bursts {2} above the sea at {1}	{0} explode a {2} de altura sobre o mar, em {1}
 {0} bursts {2} above {1}	{0} explode a {2} de altura sobre {1}
 {0} bursts {2} up, at {1}	{0} explode a {2} de altura, em {1}
 {0} bursts {2} up, near {1}	{0} explode a {2} de altura, perto de {1}
@@ -751,7 +753,7 @@ year	ano
 {0} explodes near {1}	{0} explode perto de {1}
 {0} explodes on the ground in {1}	{0} explode no solo em {1}
 {0} explodes over {1}	{0} explode sobre {1}
-{0} from the nearest explosion. Remembered on this computer only.	A {0} da explosão mais próxima. Fica salvo só neste computador.
+{0} from the nearest explosion. Remembered on this device only.	A {0} da explosão mais próxima. Fica salvo só neste dispositivo.
 {0} hits near {1} at {2}	{0} cai perto de {1}, a {2}
 {0} hits the sea at {1}, at {2}	{0} cai no mar em {1}, a {2}
 {0} hits {1} at {2}	{0} atinge {1}, a {2}

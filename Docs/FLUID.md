@@ -1,6 +1,6 @@
 # Fluid simulation of large impacts
 
-For asteroids of 30 km or more, on land or under water shallower than a fifth of their diameter, the program simulates the rock as a fluid. The crater, splash, shock wave, rebound and debris come out of the motion. No crater formula is used.
+For asteroids of 10 km or more, on land or under water shallower than a fifth of their diameter, the program simulates the rock itself. Under such a blow it flows like a fluid, then stiffens again. The crater, splash, shock wave, rebound and debris come out of the motion, and so does the final shape of the crater. No crater formula is used.
 
 It is a coarse simulation meant to be watched and explored. The large features are meaningful. Anything smaller than a few particles is not, and the particles are a fifth to a tenth of the asteroid's diameter.
 
@@ -11,10 +11,12 @@ It is a coarse simulation meant to be watched and explored. The large features a
 | Motion | Smoothed particle hydrodynamics (SPH) in three dimensions, Wendland C2 kernel, smoothing length 1.3 particle spacings |
 | Shocks | Monaghan's artificial viscosity, 1.5 and 3, as used for planetary impacts in [arXiv:2512.15136](https://arxiv.org/abs/2512.15136) |
 | Rock | Tillotson equation of state. Granite for the crust and stony asteroids, olivine for the mantle, iron for asteroids denser than 6000 kg/m³. Parameters from Table A1 of Reinhardt & Stadel (2017), [arXiv:1701.08296](https://arxiv.org/abs/1701.08296), with the density at rest changed to suit the scenario, and the stiffness of the crust and asteroid with it |
+| Strength | Broken rock rubs like a heap of sand, the harder the more it is squeezed: friction 0.8, levelling off at 3.5 GPa and fading towards the melting point, as in [Collins et al. (2004)](https://doi.org/10.1111/j.1945-5100.2004.tb00337.x) with the values of [Meier et al. (2026)](https://arxiv.org/abs/2603.19764). The stress turns with the rock |
+| Flow after the shock | Rock that shakes hard enough slips under its own weight for a while: the block model of acoustic fluidisation, with the values [Hay et al. (2024)](https://doi.org/10.1029/2024JE008544) recommend for craters on Earth. Without it a large crater would stay a deep bowl |
 | Heat | Each particle does its own share of the squeezing work, as in Price (2012), so none can be cooled below zero |
 | Ground | 35 km of crust, or one layer of particles if that is thicker, over mantle of 3300 kg/m³, squeezed by its own weight without extra heat, following Earth's curve |
 | Gravity | Towards Earth's centre: constant below the surface, inverse square above |
-| Edges | A round patch 12 asteroid diameters wide and 4 deep, limited to 45% of Earth's radius. Waves are damped in its outer part |
+| Edges | A round patch 12 to 19 asteroid diameters wide, enough for the finished crater and its rim, and 4 deep, limited to 45% of Earth's radius. Waves are damped in its outer part |
 | Time steps | Velocity Verlet, 0.3 of the time a sound wave takes to cross a smoothing length |
 
 **Aim.** The middle of the asteroid is sent through the chosen point at the chosen speed and angle, following its orbit back to where it first touches the ground. A crater opens one to two diameters beyond that first contact. An asteroid that comes in very flat would touch down far short of the point and skip off again, so contact is never allowed to be more than two diameters short. Craters of stony asteroids of 30 to 500 km at 5 to 60 degrees then open within a diameter of the point.
@@ -31,24 +33,55 @@ It is a coarse simulation meant to be watched and explored. The large features a
 | Shock density | Within 5%, or 5.03% for olivine at 12 km/s |
 | Shock heating | Up to 19% high within four particles of a sudden contact, a known weakness of artificial viscosity. It falls to about 5% by six particles away |
 | Energy | Drifts by less than 0.1% of the impact energy over a whole event |
-| Undisturbed ground | Moves at 5 m/s or less at a 500 km scale |
+| Undisturbed ground | Moves at 10 m/s at a 500 km scale and at 2 m/s at a 50 km scale, once the start has settled |
 | Aim, 5 to 90 degrees, 30 and 500 km | Heads for the chosen point, or touches down two diameters short of it |
 | 72 km/s, 5 degrees, iron into light ground | No particle ends up with less than no heat, and energy still closes |
-| Debris orbits | Predicted and actual landings agree within the scatter of single particles |
+| Debris orbits | 19 lumps came down within 2 s, 0.3% of the distance and 0.7% of the energy predicted. None was missed |
+| Ripples across the ground | A quarter of a swing takes 4% longer than the exact answer |
+| Heaps | Columns of sand 0.8, 1.5 and 2.5 radii tall slump to 1.75, 2.6 and 3.5 radii. Experiments give 1.99, 2.86 and 3.53 ([Lube et al. 2004](https://www.cambridge.org/core/journals/journal-of-fluid-mechanics/article/axisymmetric-collapses-of-granular-columns/63A4EB819D115C4BD6123708E454BBE7)) |
 | Number of threads | Does not change the result at all |
 
-**Crater size.** The transient cavity was compared with Collins et al. (2005), Eq. 21, for asteroids of 30 to 500 km at 15 to 40 km/s and 20 to 45 degrees. It is 1.2 to 1.4 times the size the paper gives for rock. This rock has no friction, so the paper's coefficient for liquid water (1.365 in place of 1.161, a factor of 1.18) is the closer comparison. Against that, the simulation is 1 to 18% wide. More particles make it slightly wider: 1612, 1791 and 1880 km with 5, 7 and 9 particles across a 500 km asteroid.
+**Crater size.** The hole is widest some tens of seconds after the impact. The laws are Eqs. 21 and 27 of [Collins et al. (2005)](https://doi.org/10.1111/j.1945-5100.2005.tb00157.x), for rock.
+
+| Asteroid | Hole at its widest | Law | Finished crater | Law |
+|---|---|---|---|---|
+| 10 km, 20 km/s, 45 degrees | 64 km | 64 km | 118 km | 111 km |
+| 14.4 km, 12 km/s, straight down | 71 km | 76 km | 147 km | 135 km |
+| 18 km, 20 km/s, 45 degrees (Chicxulub) | 109 km | 101 km | 234 km | 186 km |
+| 30 km, 20 km/s, 45 degrees | 178 km | 151 km | 354 km | 291 km |
+| 150 km, 20 km/s, 45 degrees | 599 km | 529 km | 1,410 km | 1,203 km |
+| 300 km, 20 km/s, 30 degrees | 936 km | 810 km | not followed that far | |
+| 300 km, 20 km/s, straight down | 1,085 km | 1,020 km | not followed that far | |
+
+Then the floor rises, the walls slide in and a rim stands up around it. Chicxulub settles within seven minutes to 234 km from crest to crest. The real one is 180 to 200 km wide ([Schulte et al. 2010](https://doi.org/10.1126/science.1177265)). The particles are 3.6 km apart and the rim is low and broad, so the place of its crest can be off by about a tenth, and its height is not to be trusted. In a narrower patch of ground the rim runs into the edge.
+
+The 14.4 km asteroid settles at 147 km. A finer simulation of the same impact gave 143.6 km ([Hay et al. 2024](https://doi.org/10.1029/2024JE008544)), and the law of Collins et al. gives 135 km. Our numbers for shaken rock come from that paper, so this checks that the method works and not that the numbers are right.
+
+A 30 km comet of ice that comes in at 5 degrees only grazes the ground and digs 0.9 diameters wide, where the law has 1.6. The law was fitted to steeper impacts.
+
+**Debris.** The same Chicxulub, against what has been found and against the formulas that smaller asteroids use:
+
+| Distance | Found ([Schulte et al. 2010](https://doi.org/10.1126/science.1177265)) | Simulated | Formulas |
+|---|---|---|---|
+| 300 km | 10 to 80 m | 64 m | 35 m |
+| 700 km | 0.1 to 10 m | 2.5 m | 2.7 m |
+| 2,250 km | 1 to 10 cm | 6 cm | 8 cm |
+| 4,500 km | 1 to 10 cm | 1.2 cm | 1.0 cm |
+| 9,500 km | millimetres | 4.9 mm | 1.1 mm |
+
+Rock of 2,700 kg/m³ is assumed here to turn weight into thickness.
 
 ### Limits
 
-- **No strength or friction.** The crater keeps sloshing and flattens out in the end. A real one would freeze part way, so the final shape is not a prediction. This is why the simulation is limited to large impacts.
+- **How long shaken rock flows is not known from first principles.** The values come from matching craters on Earth and the Moon, and nobody has measured the shaking itself. The final shape rests on them, and the first minutes do not.
+- **Rock is broken from the start.** The strength of unbroken rock is left out, which would matter only for craters much smaller than these.
 - **No heat lost to the sky or by conduction** inside the simulation. The cooling skin described under "How hot it looks" is added when drawing.
 - **Vapour keeps its heat as it spreads out.** Real vapour turns part of it into speed, so the spray stays bright for longer than it should.
 - **Temperature is approximate:** heat above the undisturbed state divided by 1200 J/kg/K, held steady while rock boils (449 for iron). Single particles at the first contact read far too hot.
 - **No ocean.** Water depth does not change the simulated rock.
 - **Earth does not react as a whole.** The core, global seismic waves and any change in Earth's rotation are left out.
 - **Porous rock is not crushed.** A light asteroid is simply lighter rock.
-- **Artificial viscosity also acts on shear,** so the late sloshing warms the rock a little more than it should.
+- **Artificial viscosity** is held back where rock only slides past itself ([Balsara 1995](https://doi.org/10.1016/S0021-9991(95)90221-X)), but still warms it a little more than it should.
 - **Gravity is Earth's alone.** Rock does not attract rock, so nothing orbiting can gather into a moon.
 
 ## Air (`Air`)
@@ -95,11 +128,12 @@ The heat is higher than the reference because nearly all the incoming energy is 
 
 | Visual | Calculation |
 |---|---|
-| Rock surface | Where rock fills half of the space around a point |
+| Rock surface | Where rock fills half of the space around a point. Where the ground has come to rest, its height is averaged over one and a half particle spacings, or every single particle that landed would stand there as a hill |
 | Map on the rock | Looked up where each piece of rock came from, so the continents are carried along and torn apart |
 | Glow | Planck's law as the eye sees it, at the temperature of the skin (below), with brightness compressed as described in [PHYSICS.md](PHYSICS.md) |
 | Spray | Each particle in flight, spread half way to its neighbours and drawn as seven streaks along its path. It keeps to its orbit after the rock simulation ends |
 | Cutaway | Ground on the near side of the path is left out. The cut face shows pressure above the weight of the rock overhead, 1 to 300 GPa on a logarithmic scale, and the heat inside |
+| Buried ground | Debris that has come down there by then: 5 cm hide the land, 60 m the sea. Inside the simulated patch, as much as at its edge |
 | Glowing sky | Temperature and cover of the falling debris, drawn half as opaque as calculated so the ground stays visible |
 | Blast ring | The furthest place where the air pressure has changed by 1 kPa |
 

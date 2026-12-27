@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Build, generate materials, render the test moments, or test the controls.
 # Usage: Tools/unreal.sh build|materials [names joined with +]|shots [presets or numbers]|controls [sections]
-# Sections of controls, joined with +: start events sliders typing timeline placing closeup places rings colours heat nuclear cloud war sea save fluid languages. All of them by default.
+# Sections of controls, joined with +: start events sliders typing timeline placing closeup places rings colours heat nuclear cloud war sea save fluid languages touch. All of them by default.
 # One more, art, takes pictures without the panels for icons and documentation: SIZE=2048x2048 Tools/unreal.sh controls art
 set -u
 cd "${0:A:h}/.."
@@ -36,6 +36,8 @@ case "$1" in
     ;;
   *) echo "Usage: $0 build|materials|shots|controls"; exit 2 ;;
 esac
+# The next run writes over the log, and a crash may not come back.
+! grep -q 'Critical error' "$log" || cp "$log" "$logs/crash-$(date +%m%d-%H%M%S).log"
 grep -E 'error:|LogPython: Error|Failed to compile Material|Fatal error|Ensure condition failed|Assertion failed' "$log" | sort -u | head -30
 echo "$1: exit $code (log: $log)"
 exit $code

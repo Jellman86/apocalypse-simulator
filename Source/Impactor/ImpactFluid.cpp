@@ -1,5 +1,6 @@
 #include "ImpactFluid.h"
 
+#include "ImpactPicture.h"
 #include "ImpactWork.h"
 
 #include "HAL/PlatformMisc.h"
@@ -13,12 +14,29 @@ constexpr double Cm = 100.0;
 constexpr double SkyM = 80000.0; // where most falling debris stops and glows
 constexpr int32 SkyRings = 120;   // twice the detail of the calculated sky
 constexpr int32 SkySegments = 144; // three times
+// Distances from ground zero to the far side of Earth, closer together near the middle. The ground's code in
+// Art/materials.py has the same numbers.
+constexpr int32 BuriedRows = 96, BuriedColumns = 72;
+constexpr double InnerM = 2000, FurthestM = 2.1e7;
 
 // Temperature in steps of 10 K up to that of rock vapour, then 100 K, and how much is hidden behind. The materials
 // work out the colour.
 FColor Heat(double Kelvin, double Alpha)
 {
 	return FColor(static_cast<uint8>(FMath::Clamp(Kelvin, 0.0, impact::kRockVapourK) / 10), static_cast<uint8>(FMath::Clamp((Kelvin - impact::kRockVapourK) / 100, 0.0, 255.0)), 0, static_cast<uint8>(255 * FMath::Clamp(Alpha, 0.0, 1.0)));
+}
+
+// Softens a picture of the surroundings over about one place each way. The first direction follows the last.
+void Soften(TArray<FVector2f>& Values, int32 Columns)
+{
+	const TArray<FVector2f> Was = Values;
+	const int32 Rows = Values.Num() / Columns;
+	for (int32 Row = 0; Row < Rows; ++Row)
+		for (int32 Column = 0; Column < Columns; ++Column)
+		{
+			const auto At = [&](int32 Up, int32 Round) { return Was[FMath::Clamp(Row + Up, 0, Rows - 1) * Columns + (Column + Round + Columns) % Columns]; };
+			Values[Row * Columns + Column] = 0.25f * At(0, 0) + 0.125f * (At(1, 0) + At(-1, 0) + At(0, 1) + At(0, -1)) + 0.0625f * (At(1, 1) + At(1, -1) + At(-1, 1) + At(-1, -1));
+		}
 }
 
 // Leaves two fast cores for drawing.
@@ -62,10 +80,7 @@ void UImpactFluid::EndPlay(const EEndPlayReason::Type Reason)
 void UImpactFluid::Start(const impact::Scenario& Scenario, double Detail)
 {
 	Stop();
-	Used = impact::FluidSettings();
-	Used.cellsAcross = Detail;
-	Used.halfWidth = 6;
-	Used.depth = 4;
+	Used = impact::FluidRun::settings(Scenario, Detail);
 	Used.threads = SolverThreads();
 	Run = MakeShared<impact::FluidRun>(Scenario, Used);
 	UE_LOG(LogTemp, Display, TEXT("Fluid simulation started: %g km at %g km/s, %g particles across"), Scenario.diameterM / 1000, Scenario.speedMps / 1000, Detail);
@@ -216,7 +231,7 @@ TSharedPtr<UImpactFluid::FPicture> UImpactFluid::Build(const impact::FluidRun& R
 	{
 		// Cover, and temperature times cover, softened over about one cell of the calculated sky so that its cells do
 		// not show as blocks.
-		TArray<FVector2D> Seen, Before;
+		TArray<FVector2f> Seen;
 		Seen.SetNumUninitialized(SkyRings * SkySegments);
 		for (int32 Ring = 0; Ring < SkyRings; ++Ring)
 			for (int32 Segment = 0; Segment < SkySegments; ++Segment)
@@ -224,18 +239,10 @@ TSharedPtr<UImpactFluid::FPicture> UImpactFluid::Build(const impact::FluidRun& R
 				const std::optional<impact::Sky> S = Air->skyAt(UE_DOUBLE_PI * (Ring + 0.5) / SkyRings * impact::kEarthRadiusM, UE_DOUBLE_TWO_PI * Segment / SkySegments, Seconds);
 				// Droplets of 0.25 mm hide what is below them once there is about a kilogram per square metre.
 				const double Cover = S ? 1 - FMath::Exp(-1.5 * S->rockKgM2 / (2700 * 250e-6)) : 0;
-				Seen[Ring * SkySegments + Segment] = FVector2D(Cover, S ? Cover * S->temperatureK : 0);
+				Seen[Ring * SkySegments + Segment] = FVector2f(static_cast<float>(Cover), static_cast<float>(S ? Cover * S->temperatureK : 0));
 			}
-		for (int32 Pass = 0; Pass < 2; ++Pass)
-		{
-			Before = Seen;
-			for (int32 Ring = 0; Ring < SkyRings; ++Ring)
-				for (int32 Segment = 0; Segment < SkySegments; ++Segment)
-				{
-					const auto At = [&](int32 Up, int32 Round) { return Before[FMath::Clamp(Ring + Up, 0, SkyRings - 1) * SkySegments + (Segment + Round + SkySegments) % SkySegments]; };
-					Seen[Ring * SkySegments + Segment] = 0.25 * At(0, 0) + 0.125 * (At(1, 0) + At(-1, 0) + At(0, 1) + At(0, -1)) + 0.0625 * (At(1, 1) + At(1, -1) + At(-1, 1) + At(-1, -1));
-				}
-		}
+		Soften(Seen, SkySegments);
+		Soften(Seen, SkySegments);
 		bool bAny = false;
 		for (int32 Ring = 0; Ring < SkyRings; ++Ring)
 			for (int32 Segment = 0; Segment <= SkySegments; ++Segment)
@@ -244,7 +251,7 @@ TSharedPtr<UImpactFluid::FPicture> UImpactFluid::Build(const impact::FluidRun& R
 				const double Around = UE_DOUBLE_TWO_PI * (Segment % SkySegments) / SkySegments;
 				const double R = impact::kEarthRadiusM + SkyM;
 				Out->SkyPoints.Add(FVector(R * FMath::Sin(Angle) * FMath::Cos(Around), R * FMath::Sin(Angle) * FMath::Sin(Around), R * FMath::Cos(Angle) - impact::kEarthRadiusM) * Cm);
-				const FVector2D& Here = Seen[Ring * SkySegments + Segment % SkySegments];
+				const FVector2f& Here = Seen[Ring * SkySegments + Segment % SkySegments];
 				bAny |= Here.X > 0.004;
 				Out->SkyGlow.Add(Heat(Here.X > 0 ? Here.Y / Here.X : 0, Here.X));
 			}
@@ -255,6 +262,27 @@ TSharedPtr<UImpactFluid::FPicture> UImpactFluid::Build(const impact::FluidRun& R
 					const int32 A = Ring * (SkySegments + 1) + Segment, B = A + SkySegments + 1;
 					Out->SkyTriangles.Append({A, A + 1, B, A + 1, B + 1, B});
 				}
+	}
+
+	if (Air)
+	{
+		// A few centimetres hide the ground. In the sea debris sinks, until it has filled that: 60 m stands for the depth
+		// of a sea near land. The air is not followed inside the patch of simulated rock. More comes down there than
+		// anywhere outside, and earlier, so it gets the values of its edge.
+		Out->Buried.Init(FVector2f::ZeroVector, BuriedRows * BuriedColumns);
+		for (int32 Column = 0; Column < BuriedColumns; ++Column)
+			for (int32 Row = BuriedRows - 1; Row >= 0; --Row)
+			{
+				const double Metres = FMath::Min(InnerM * (FMath::Pow(1 + FurthestM / InnerM, static_cast<double>(Row) / (BuriedRows - 1)) - 1), 0.9999 * UE_DOUBLE_PI * impact::kEarthRadiusM);
+				const std::optional<impact::Sky> S = Air->skyAt(Metres, UE_DOUBLE_TWO_PI * Column / BuriedColumns, FMath::Min(Seconds, Air->until()));
+				FVector2f& Here = Out->Buried[Row * BuriedColumns + Column];
+				if (S)
+					Here = FVector2f(static_cast<float>(1 - FMath::Exp(-S->rockKgM2 / (2700 * 0.05))), static_cast<float>(1 - FMath::Exp(-S->rockKgM2 / (2700 * 60.0))));
+				else if (Row + 1 < BuriedRows)
+					Here = Out->Buried[(Row + 1) * BuriedColumns + Column];
+			}
+		Soften(Out->Buried, BuriedColumns);
+		Soften(Out->Buried, BuriedColumns);
 	}
 	return Out;
 }
@@ -275,10 +303,29 @@ void UImpactFluid::Take(const FPicture& P)
 		Spray->CreateMeshSection(0, P.SprayPoints, P.SprayTriangles, {}, P.SprayCorners, P.SpraySeeds, {}, {}, P.SprayGlow, {}, false);
 		Spray->SetMaterial(0, SprayMaterial);
 	}
+	bBuried = P.Buried.Num() > 0;
+	if (bBuried)
+	{
+		if (!Buried)
+			Buried = ImpactPicture::Make(BuriedColumns, BuriedRows, PF_G16R16F, true);
+		TArray<FFloat16> Values;
+		Values.Reserve(2 * P.Buried.Num());
+		for (const FVector2f& V : P.Buried)
+			Values.Append({FFloat16(V.X), FFloat16(V.Y)});
+		ImpactPicture::Send(Buried, Values);
+	}
 	Sky->SetVisibility(P.SkyTriangles.Num() > 0);
 	if (P.SkyTriangles.Num() > 0)
 	{
 		Sky->CreateMeshSection(0, P.SkyPoints, P.SkyTriangles, {}, {}, P.SkyGlow, {}, false);
 		Sky->SetMaterial(0, SkyMaterial);
 	}
+}
+
+int32 UImpactFluid::Bury(UMaterialInstanceDynamic* Material) const
+{
+	if (!bHasPicture || !bBuried)
+		return 0;
+	Material->SetTextureParameterValue(TEXT("Buried"), Buried);
+	return BuriedColumns;
 }

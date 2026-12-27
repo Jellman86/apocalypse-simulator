@@ -22,3 +22,5 @@ __pycache__/
 # Local exports and captures
 /Exports/
 /*.png
+# Who signs the app, see Tools/ipad.sh
+/Config/User*.ini

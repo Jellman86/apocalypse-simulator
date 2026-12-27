@@ -88,6 +88,7 @@ FString Percent(int32 V);
 FString Latitude(double V);
 FString Longitude(double V);
 FString Coordinates(double LatitudeDeg, double LongitudeDeg); // to two decimals
+TArray<FString> SideNames(const TCHAR* English);              // how the language of the interface writes N, S, E or W beside an angle, in lower case: "東経" and "東"
 bool IsSide(const FString& Letter, const TCHAR* English);   // whether it stands for N, S, E or W, in English or in the language of the interface
 FString OneIn(double Share); // "1 in 40"
 FString Dose(double Gray);

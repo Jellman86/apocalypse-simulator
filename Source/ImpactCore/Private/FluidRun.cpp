@@ -3,6 +3,7 @@
 #include "Parallel.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 
@@ -95,13 +96,22 @@ bool FluidRun::suits(const Scenario &s)
     return validate(s).empty() && s.diameterM >= kSmallestM && s.waterDepthM < 0.2 * s.diameterM;
 }
 
+FluidSettings FluidRun::settings(const Scenario &scenario, double cellsAcross)
+{
+    FluidSettings s;
+    s.cellsAcross = cellsAcross;
+    s.halfWidth = std::clamp(0.9 * Simulation(scenario).summary().craterDiameterM.best / scenario.diameterM, 6.0, 9.5);
+    s.depth = 4;
+    return s;
+}
+
 FluidRun::FluidRun(const Scenario &scenario, const FluidSettings &settings) : m_scenario(scenario), m_settings(settings)
 {
     const Summary law = Simulation(scenario).summary();
     // A slow one that comes in flat touches the ground long before it really digs in.
     const double arrival = approach(scenario, contactHeight(scenario, scenario.diameterM / settings.cellsAcross)).seconds;
     m_opening = arrival + 1.5 * law.excavationSeconds;
-    m_until = arrival + 4 * law.excavationSeconds;
+    m_until = arrival + 5 * law.excavationSeconds; // it has settled by then
     m_impactJ = 0.5 * law.massKg * scenario.speedMps * scenario.speedMps;
     m_progress.until = m_until;
     m_thread = std::thread([this] { work(); });
@@ -160,6 +170,12 @@ void FluidRun::work()
     const double shortest = 0.12 * m_scenario.diameterM / m_scenario.speedMps;
     double nextRecord = shortest, nextAir = 0.1 * m_opening, widest = 0;
     std::vector<Landing> course(m_start.size(), Landing{}); // by id: where each particle was last heading while in flight
+    // What comes down outside the patch, without what came down inside it first and then slid over the edge.
+    const auto beyond = [&] {
+        std::vector<Landing> out = sim.landings(true);
+        std::erase_if(out, [&](const Landing &l) { return course[l.id].massKg > 0 && course[l.id].distanceM < sim.patchRadius(); });
+        return out;
+    };
     while (!m_cancel && sim.time() < m_until)
     {
         sim.step();
@@ -172,13 +188,14 @@ void FluidRun::work()
                 nextRecord = m_until;
             record(sim);
             for (const auto &[id, landing] : sim.falling())
-                course[id] = landing;
+                if (const Landing &known = course[id]; !(known.massKg > 0 && known.seconds < sim.time())) // or it slides on
+                    course[id] = landing;
             const double cavity = sim.cavityDiameter();
             if (sim.time() < m_opening)
                 widest = std::max(widest, cavity);
             const double drift = (sim.totals().sum() - before) / m_impactJ;
             double falling = 0;
-            for (const Landing &l : sim.landings(true))
+            for (const Landing &l : beyond())
                 falling += l.massKg;
             const double escaped = sim.escapedKg();
             const std::lock_guard<std::mutex> hold(m_lock);
@@ -196,7 +213,7 @@ void FluidRun::work()
             AirSettings settings;
             // Debris that comes down within the patch lights the sky there too.
             const double inner = 0.55 * widest;
-            std::vector<Landing> all = sim.landings(true);
+            std::vector<Landing> all = beyond();
             for (const Landing &l : course)
                 if (l.massKg > 0 && l.distanceM >= inner && l.distanceM < sim.patchRadius())
                     all.push_back(l);
@@ -211,8 +228,49 @@ void FluidRun::work()
             m_risks = std::move(risks);
         }
     }
+    const double rim = m_cancel ? 0 : rimDiameter();
     const std::lock_guard<std::mutex> hold(m_lock);
+    m_progress.rimDiameterM = rim;
     m_progress.finished = !m_cancel;
+}
+
+// The highest ground around the finished crater, averaged over all directions, further out than the hole once reached:
+// what stands higher inside is a peak in the middle. The largest impacts leave several rings of much the same height,
+// and then there is no one answer.
+double FluidRun::rimDiameter() const
+{
+    FluidMesh ground;
+    const double widest = progress().widestCavityM, ring = progress().spacingM, patch = 0.92 * progress().patchRadiusM;
+    if (widest <= 0 || mesh(m_until, ground, m_settings.threads) < 0)
+        return 0;
+    const auto height = [](const FluidMesh::Vertex &v) { return std::hypot(double(v.x), double(v.y), double(v.z) + kEarthRadiusM) - kEarthRadiusM; };
+    // One that came in at an angle digs its crater to one side of the point it was aimed at.
+    double x = 0, y = 0, low = 0;
+    for (const FluidMesh::Vertex &v : ground.vertices)
+        if (const double h = height(v); h < 0 && v.nz > 0.5f && std::hypot(v.x, v.y) < 0.8 * patch)
+            x -= h * v.x, y -= h * v.y, low -= h;
+    if (low <= 0)
+        return 0;
+    x /= low, y /= low;
+    const size_t rings = static_cast<size_t>((patch - std::hypot(x, y)) / ring);
+    std::vector<double> sum(rings, 0), count(rings, 0), level(rings, 0);
+    for (const FluidMesh::Vertex &v : ground.vertices)
+        if (const size_t k = static_cast<size_t>(std::hypot(v.x - x, v.y - y) / ring); k < rings && v.nz > 0.5f)
+            sum[k] += height(v), ++count[k];
+    // A single ring of particles is uneven, so take three together.
+    for (size_t k = 1; k + 1 < rings; ++k)
+        level[k] = (sum[k - 1] + sum[k] + sum[k + 1]) / std::max(1.0, count[k - 1] + count[k] + count[k + 1]);
+    const size_t first = std::max<size_t>(1, static_cast<size_t>(0.5 * widest / ring));
+    size_t best = 0;
+    for (size_t k = first; k + 1 < rings; ++k)
+        if (level[k] > level[best])
+            best = k;
+    if (best == 0 || best + 2 >= rings)
+        return 0;
+    for (size_t k = first + 1; k + 2 < rings; ++k)
+        if (level[k] > level[k - 1] && level[k] >= level[k + 1] && level[k] > 0.8 * level[best] && std::max(k, best) - std::min(k, best) > 3)
+            return 0;
+    return 2 * (static_cast<double>(best) + 0.5) * ring;
 }
 
 void FluidRun::record(const Fluid &sim)
@@ -256,6 +314,96 @@ void FluidRun::record(const Fluid &sim)
     m_progress.meltedKg = melted;
     m_progress.vaporisedKg = std::max(m_progress.vaporisedKg, vaporised);
 }
+
+namespace
+{
+// A particle that lands stands for a sheet of rubble, not for a hill as wide and high as itself. So where rock lies still,
+// spread what sticks out over the ground around it, by one and a half particles, which is finer than anything the simulation
+// can tell. The ground becomes a map of heights for that, `side` cells of `cell` metres each way from (x0, x0).
+void settle(FluidMesh &mesh, const std::vector<float> &calm, float x0, float cell, int side, double spacing)
+{
+    constexpr size_t kValues = 7; // how still it is, then times that: the height, and what the rock is like
+    using Values = std::array<float, kValues>;
+    const size_t wide = static_cast<size_t>(side);
+    std::vector<Values> map(wide * wide, Values{});
+    std::vector<float> top(wide * wide, -1e30f);
+    // Which way it lies from Earth's centre, as for where it came from.
+    const auto outward = [](const FluidMesh::Vertex &v) {
+        const double up = double(v.z) + kEarthRadiusM, r = std::sqrt(double(v.x) * v.x + double(v.y) * v.y + up * up);
+        return std::array<float, 2>{static_cast<float>(v.x / r), static_cast<float>(v.y / r)};
+    };
+    const auto cellOf = [&](float v) { return std::clamp(static_cast<int>((v - x0) / cell), 0, side - 1); };
+    for (size_t i = 0; i < mesh.vertices.size(); ++i)
+    {
+        const FluidMesh::Vertex &v = mesh.vertices[i];
+        const size_t at = static_cast<size_t>(cellOf(v.y)) * wide + static_cast<size_t>(cellOf(v.x));
+        const float height = static_cast<float>(heightAbove({v.x, v.y, v.z})), c = calm[i];
+        if (c <= 0 || height <= top[at])
+            continue;
+        top[at] = height;
+        // How far it has moved, not where it came from: that rises from one side to the other, so next to the edge of the
+        // patch, with neighbours on one side only, the average would be off.
+        const auto [x, y] = outward(v);
+        map[at] = {c, c * height, c * (v.fromX - x), c * (v.fromY - y), c * v.depth, c * v.temperatureK, c * v.shockPa};
+    }
+    // A Gaussian, along one axis and then along the other.
+    const double sigma = 1.5 * spacing / cell;
+    const int reach = static_cast<int>(3 * sigma) + 1;
+    std::vector<float> weight(static_cast<size_t>(reach) + 1);
+    for (int k = 0; k <= reach; ++k)
+        weight[static_cast<size_t>(k)] = static_cast<float>(std::exp(-0.5 * k * k / (sigma * sigma)));
+    std::vector<Values> blurred(map.size());
+    for (const bool across : {true, false})
+    {
+        for (int y = 0; y < side; ++y)
+            for (int x = 0; x < side; ++x)
+            {
+                Values sum{};
+                for (int k = -reach; k <= reach; ++k)
+                {
+                    const int a = across ? x + k : x, b = across ? y : y + k;
+                    if (a < 0 || b < 0 || a >= side || b >= side)
+                        continue;
+                    const Values &from = map[static_cast<size_t>(b) * wide + static_cast<size_t>(a)];
+                    const float w = weight[static_cast<size_t>(std::abs(k))];
+                    for (size_t n = 0; n < kValues; ++n)
+                        sum[n] += w * from[n];
+                }
+                blurred[static_cast<size_t>(y) * wide + static_cast<size_t>(x)] = sum;
+            }
+        map.swap(blurred);
+    }
+    for (size_t i = 0; i < mesh.vertices.size(); ++i)
+    {
+        FluidMesh::Vertex &v = mesh.vertices[i];
+        const float t = calm[i];
+        if (t <= 0)
+            continue;
+        const float fx = (v.x - x0) / cell - 0.5f, fy = (v.y - x0) / cell - 0.5f;
+        const int x = std::clamp(static_cast<int>(fx), 0, side - 2), y = std::clamp(static_cast<int>(fy), 0, side - 2);
+        const float px = fx - static_cast<float>(x), py = fy - static_cast<float>(y);
+        const auto near = [&](int a, int b) { return map[static_cast<size_t>(y + b) * wide + static_cast<size_t>(x + a)]; };
+        const Values q[4] = {near(0, 0), near(1, 0), near(0, 1), near(1, 1)};
+        if (std::min({q[0][0], q[1][0], q[2][0], q[3][0]}) < 1e-3f)
+            continue;
+        Values is{};
+        for (size_t n = 1; n < kValues; ++n)
+            is[n] = (q[0][n] / q[0][0] * (1 - px) + q[1][n] / q[1][0] * px) * (1 - py) + (q[2][n] / q[2][0] * (1 - px) + q[3][n] / q[3][0] * px) * py;
+        const auto height = [&](int k) { return q[k][1] / q[k][0]; };
+        const float slopeX = ((height(1) - height(0)) * (1 - py) + (height(3) - height(2)) * py) / cell, slopeY = ((height(2) - height(0)) * (1 - px) + (height(3) - height(1)) * px) / cell;
+        const double up = double(v.z) + kEarthRadiusM, r = std::sqrt(double(v.x) * v.x + double(v.y) * v.y + up * up);
+        const float nx = static_cast<float>(v.x / r) - slopeX, ny = static_cast<float>(v.y / r) - slopeY, nz = static_cast<float>(up / r), whole = std::sqrt(nx * nx + ny * ny + nz * nz);
+        const float mx = v.nx + t * (nx / whole - v.nx), my = v.ny + t * (ny / whole - v.ny), mz = v.nz + t * (nz / whole - v.nz), length = std::sqrt(mx * mx + my * my + mz * mz);
+        if (length > 0)
+            v.nx = mx / length, v.ny = my / length, v.nz = mz / length;
+        const double lift = t * (is[1] - heightAbove({v.x, v.y, v.z})) / r;
+        v.x += static_cast<float>(v.x * lift), v.y += static_cast<float>(v.y * lift), v.z += static_cast<float>(up * lift);
+        const auto [ox, oy] = outward(v);
+        v.fromX += t * (ox + is[2] - v.fromX), v.fromY += t * (oy + is[3] - v.fromY), v.depth += t * (is[4] - v.depth);
+        v.temperatureK += t * (is[5] - v.temperatureK), v.shockPa += t * (is[6] - v.shockPa);
+    }
+}
+} // namespace
 
 double FluidRun::mesh(double seconds, FluidMesh &out, int threads, const FluidLook &look) const
 {
@@ -511,13 +659,16 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, const FluidLo
                     quad(id(0, 0, 0), id(1, 0, 0), id(1, 1, 0), id(0, 1, 0), !in);
             }
 
-    // What the rock at each vertex is like, averaged over the particles around it.
+    // What the rock at each vertex is like, averaged over the particles around it, and how still it lies: from 1 down to 0 at
+    // half the speed of rock that has fallen one particle deep.
+    std::vector<float> calm(out.vertices.size(), 0.f);
+    const double restless = 0.5 * std::sqrt(2 * kGravity * dx);
     parallel(threads, static_cast<int>(out.vertices.size()), [&](int first, int last) {
         for (int n = first; n < last; ++n)
         {
             FluidMesh::Vertex &v = out.vertices[static_cast<size_t>(n)];
             const int cx = static_cast<int>((v.x - x0) / reach), cy = static_cast<int>((v.y - x0) / reach), cz = static_cast<int>((v.z - floorZ) / reach);
-            double sum = 0, fromX = 0, fromY = 0, depth = 0, heating = 0, rest = 0, shock = 0, gxs = 0, gys = 0, gzs = 0;
+            double sum = 0, fromX = 0, fromY = 0, depth = 0, heating = 0, rest = 0, shock = 0, gxs = 0, gys = 0, gzs = 0, vx = 0, vy = 0, vz = 0;
             for (int z = std::max(0, cz - 1); z <= std::min(nz - 1, cz + 1); ++z)
                 for (int y = std::max(0, cy - 1); y <= std::min(nx - 1, cy + 1); ++y)
                     for (int k = start[cellAt(std::max(0, cx - 1), y, z)]; k < start[cellAt(std::min(nx - 1, cx + 1), y, z) + 1]; ++k)
@@ -539,6 +690,8 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, const FluidLo
                         rest += w * origin.temperatureK;
                         shock += w * mix(s[1]->pressure[q.id], s[2]->pressure[q.id]);
                         gxs += pull * x, gys += pull * y1, gzs += pull * z1;
+                        const Point b = s[1]->at(q.id), c = s[2]->at(q.id);
+                        vx += w * (c.x - b.x), vy += w * (c.y - b.y), vz += w * (c.z - b.z);
                     }
             if (sum <= 0)
                 continue;
@@ -552,8 +705,13 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, const FluidLo
             v.shockPa = static_cast<float>(share * share * kPressureScale);
             const double length = std::sqrt(gxs * gxs + gys * gys + gzs * gzs) + 1e-30;
             v.nx = static_cast<float>(gxs / length), v.ny = static_cast<float>(gys / length), v.nz = static_cast<float>(gzs / length);
+            const double speed = span > 0 ? std::sqrt(vx * vx + vy * vy + vz * vz) / (sum * span) : 0;
+            calm[static_cast<size_t>(n)] = static_cast<float>(std::clamp(1 - speed / restless, 0.0, 1.0));
+            if (look.cutaway) // its wall is no ground
+                calm[static_cast<size_t>(n)] *= static_cast<float>(std::clamp(-v.y / (2 * dx) - 1, 0.0, 1.0));
         }
     });
+    settle(out, calm, x0, s1, gx, dx);
 
     // Spray: particles where rock fills too little of the space for the surface above to include them.
     const float ball = static_cast<float>(dx * std::cbrt(3 / (4 * kPiR)));

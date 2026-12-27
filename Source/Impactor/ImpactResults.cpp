@@ -280,7 +280,7 @@ TSharedRef<SWidget> SImpactPanel::EventList()
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 1, 0, 0)[ Words([Event] { return Event() ? Event()->Detail : FString(); }, 14, false, Soft) ] ] ] ]));
 	}
 	Put(Box, Rule());
-	Put(Box, Words([this] { return Scene.IsValid() && Screen == EScreen::Results && !Story().IsEmpty() ? Say(TEXT("Click one to go to that moment.")) : FString(); }, 14, false, Soft), 8);
+	Put(Box, Words([this] { return Scene.IsValid() && Screen == EScreen::Results && !Story().IsEmpty() ? Say(TEXT("Pick one to go to that moment.")) : FString(); }, 14, false, Soft), 8);
 	Put(Box, Words([this] {
 		return !Scene.IsValid() || Screen != EScreen::Results || !Story().IsEmpty() ? FString() : !IsNuclear() && Scene->IsFluid() ? Say(TEXT("Working out what happens here…")) : Say(TEXT("You would not notice a thing."));
 	}, 15), 10);

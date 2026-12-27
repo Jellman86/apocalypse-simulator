@@ -5,6 +5,7 @@ All of them may be used in an app that is sold, as long as it shows these credit
 `Art/map.py` downloads the world map, borders and towns, `Art/people.py` the population and `Art/relief.py` the height of the ground and sea floor. The app itself fetches the satellite pictures while it runs.
 
 - **World map** (`Earth.jpg`): NASA Blue Marble Next Generation with shaded relief and bathymetry, from [NASA Global Imagery Browse Services](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api). Free to use with credit.
+- **City lights** (`Lights.jpg`): NASA Black Marble 2016, NASA Earth Observatory images by Joshua Stevens, using Suomi NPP VIIRS data from Miguel Román, NASA GSFC, from the same service. Free to use with credit. The moonlit land around the lights was taken out.
 - **Borders and coasts** (`Borders.png`): made with [Natural Earth](https://www.naturalearthdata.com). Public domain.
 - **Towns** (`Content/Data/Places.tsv.gz`): [GeoNames](https://www.geonames.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Shortened to names, positions, populations and regions, and a few letters that Unreal's font lacks were simplified.
 - **Satellite pictures**: [EOxCloudless](https://cloudless.eox.at) by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Only the pictures of 2016 have that licence, those of later years may not be sold. Their brightness is matched to the world map.

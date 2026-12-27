@@ -193,7 +193,7 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 		+ SVerticalBox::Slot().AutoHeight()
 		[ SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Slower")), [Change] { Change(-1); }, "Slower", 14) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ SNew(SBox).WidthOverride(92).HAlign(HAlign_Center)[ SNew(STextBlock).Font(Font(14, true)).ColorAndOpacity(Ink).Text_Lambda([this] { return !Scene.IsValid() ? FText() : FText::FromString(Scene->Rate == 1 ? Say(TEXT("real time")) : Num(TwoFigures(Scene->Rate)) + TEXT("×")); }) ] ]
+			+ SHorizontalBox::Slot().AutoWidth()[ SNew(SBox).MinDesiredWidth(92).Padding(FMargin(8, 0)).HAlign(HAlign_Center)[ SNew(STextBlock).Font(Font(14, true)).ColorAndOpacity(Ink).Text_Lambda([this] { return !Scene.IsValid() ? FText() : FText::FromString(Scene->Rate == 1 ? Say(TEXT("real time")) : Num(TwoFigures(Scene->Rate)) + TEXT("×")); }) ] ]
 			+ SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Faster")), [Change] { Change(1); }, "Faster", 14) ] ]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 7, 0, 0)
 		[ SNew(SOverlay)

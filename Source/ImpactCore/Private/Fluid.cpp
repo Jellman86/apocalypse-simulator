@@ -26,6 +26,15 @@ constexpr double kViscosityA = 1.5, kViscosityB = 3.0; // Monaghan (1992)
 constexpr double kSmoothing = 1.3; // smoothing length over particle spacing
 constexpr double kCourant = 0.3;
 
+// Strength of broken rock: friction that levels off at a ceiling and fades towards the melting point (Collins et al.
+// 2004, with the values Meier et al. 2026 use for fractured silicate targets, arXiv:2603.19764). Its stiffness against shear
+// follows from that against squeezing and a Poisson ratio of 0.25, as in the same paper.
+constexpr double kFriction = 0.8, kStrongestPa = 3.5e9, kSoftening = 1.2, kShearShare = 0.6;
+// Rock that shakes hard enough slips under its own weight for a moment at a time, so that on average it flows like
+// thick mud: the block model of acoustic fluidisation, with the values recommended for craters on Earth (Table 1 of
+// Hay et al. 2024, doi:10.1029/2024JE008544).
+constexpr double kShakenShare = 0.1, kMostShakingMps = 200, kShakingSound = 5000, kShakingLasts = 115, kShakingMud = 0.008;
+
 // Rough temperature of undisturbed rock: a steady rise to the 1600 K base of the plates, then nearly even.
 double restTemperature(double depthM) { return 288 + (1600 - 288) * std::min(1.0, std::max(0.0, depthM) / 100000); }
 } // namespace
@@ -162,12 +171,21 @@ struct Isentrope
     }
 };
 
+// Where chondritic rock starts to melt: the fit of Manske et al. (2025), arXiv:2506.18718, Table 1.
+double solidus(double pressurePa)
+{
+    const double p = pressurePa / 1e9;
+    return p < 27.5 ? 1337.159 * std::pow(p + 0.9717, 0.1663) : 520.735 * std::pow(p + 9.6535, 0.4155);
+}
+
 double gravityAt(double r) { return kGravity * (r > kEarthRadiusM ? (kEarthRadiusM / r) * (kEarthRadiusM / r) : 1.0); }
 } // namespace
 
 struct Fluid::State
 {
-    enum Field { X, Y, Z, VX, VY, VZ, Density, Energy, Mass, Peak, AX, AY, AZ, HeatRate, DensityRate, Fields };
+    enum Field { X, Y, Z, VX, VY, VZ, Density, Energy, Mass, Peak, AX, AY, AZ, HeatRate, DensityRate, Plain, SXX = Plain, SYY, SXY, SXZ, SYZ, SXXRate, SYYRate, SXYRate, SXZRate, SYZRate, Shaking, Shocked, Fields };
+    static constexpr int kRates = 10; // the last five only with strength
+    static constexpr int rateField(int k) { return k < 5 ? AX + k : SXXRate + k - 5; }
     std::vector<float> f[Fields], spare[Fields];
     std::vector<std::uint32_t> id, spareId;
     std::vector<float> pressure;
@@ -175,8 +193,21 @@ struct Fluid::State
     struct Packed
     {
         float x, y, z, vx, vy, vz, mass, squeeze, sound, density; // squeeze = pressure / density^2
+        float shocked; // 1 where rock is squeezed together, 0 where it only slides past itself
     };
     std::vector<Packed> packed;
+    struct Stress
+    {
+        float xx, yy, xy, xz, yz; // over density^2
+    };
+    std::vector<Stress> stress;
+    std::vector<float> limit, shearing; // most shear it bears, Pa, and how fast it is being sheared, 1/s
+    bool strength = false;
+    double friction = kFriction, impactorRadius = 0, shakenUntil = 0;
+    int fields() const { return strength ? Fields : Plain; }
+    int rates() const { return strength ? kRates : 5; }
+    double bears(size_t i) const;
+    void yield(size_t i);
 
     // By particle id
     std::vector<Rock> rock;
@@ -199,7 +230,7 @@ struct Fluid::State
     void setUp(int wantedThreads);
     void fill(const Scenario &scenario, const FluidSettings &settings);
     void sort();
-    void forces(std::vector<float> (&rate)[5]);
+    void forces(std::vector<float> (&rate)[kRates]);
     void land();
     double heat(size_t i) const; // J/kg beyond what squeezing alone gives
     double boiled(size_t i) const;
@@ -215,9 +246,9 @@ struct Fluid::State
 
 void Fluid::State::add(const FluidParticle &p, float spongeRate, float rest)
 {
-    const float values[Fields] = {p.x, p.y, p.z, p.vx, p.vy, p.vz, p.density, p.energy, p.mass, 0, 0, 0, 0, 0, 0};
-    for (int i = 0; i < Fields; ++i)
-        f[i].push_back(values[i]);
+    const float values[Fields] = {p.x, p.y, p.z, p.vx, p.vy, p.vz, p.density, p.energy, p.mass};
+    for (int i = 0; i < fields(); ++i)
+        f[i].push_back(i == Shocked ? 1.f : values[i]);
     id.push_back(static_cast<std::uint32_t>(id.size()));
     rock.push_back(p.rock);
     fixed.push_back(p.fixed);
@@ -240,9 +271,13 @@ Fluid::Fluid(const Scenario &scenario, const FluidSettings &settings) : m(std::m
     m->model[1] = rockModel(Rock::Mantle, kMantleDensity);
     m->model[2] = rockModel(Rock::Asteroid, scenario.densityKgM3);
     m->dx = scenario.diameterM / settings.cellsAcross;
+    m->strength = settings.strength;
+    m->impactorRadius = scenario.diameterM / 2;
     m->setUp(settings.threads);
     m->fill(scenario, settings);
     m->fullLayers = m->topLayers();
+    // By convention rock starts to shake only until the shock has reached the edge.
+    m->shakenUntil = m->halfWidth / kShakingSound;
 
     const double drop = kEarthRadiusM * (1 - std::cos(m->halfWidth / kEarthRadiusM));
     m->ox = m->oy = static_cast<float>(-2 * m->halfWidth);
@@ -252,15 +287,17 @@ Fluid::Fluid(const Scenario &scenario, const FluidSettings &settings) : m(std::m
     m->nz = static_cast<int>((m->depth + drop + 1.5 * m->halfWidth) / m->cell) + 2;
 
     m->sort();
-    std::vector<float> rate[5];
+    std::vector<float> rate[State::kRates];
     m->forces(rate);
-    for (int i = 0; i < 5; ++i)
-        m->f[State::AX + i].swap(rate[i]);
+    for (int i = 0; i < m->rates(); ++i)
+        m->f[State::rateField(i)].swap(rate[i]);
 }
 
-Fluid::Fluid(std::vector<FluidParticle> particles, double spacingM, double density, int threads) : m(std::make_unique<State>())
+Fluid::Fluid(std::vector<FluidParticle> particles, double spacingM, double density, int threads, bool strength, double friction, bool gravity) : m(std::make_unique<State>())
 {
-    m->gravity = false;
+    m->gravity = gravity;
+    m->strength = strength;
+    m->friction = friction;
     for (int i = 0; i < 3; ++i)
         m->model[i] = rockModel(static_cast<Rock>(i), density);
     m->dx = spacingM;
@@ -280,10 +317,10 @@ Fluid::Fluid(std::vector<FluidParticle> particles, double spacingM, double densi
     m->halfWidth = 1e30;
 
     m->sort();
-    std::vector<float> rate[5];
+    std::vector<float> rate[State::kRates];
     m->forces(rate);
-    for (int i = 0; i < 5; ++i)
-        m->f[State::AX + i].swap(rate[i]);
+    for (int i = 0; i < m->rates(); ++i)
+        m->f[State::rateField(i)].swap(rate[i]);
 }
 
 Fluid::~Fluid() = default;
@@ -347,8 +384,8 @@ void Fluid::State::fill(const Scenario &scenario, const FluidSettings &settings)
                 q.rock = kind;
                 q.fixed = across > halfWidth - 3 * dx || k >= deep - 3;
                 const double inside = std::min(halfWidth - across, depth - below) / zone;
-                const double strength = inside < 1 ? (1 - inside) * (1 - inside) : 0;
-                add(q, static_cast<float>(3 * strength * speed / zone), static_cast<float>(restTemperature(below)));
+                const double damping = inside < 1 ? (1 - inside) * (1 - inside) : 0;
+                add(q, static_cast<float>(3 * damping * speed / zone), static_cast<float>(restTemperature(below)));
             }
     }
 
@@ -420,7 +457,7 @@ void Fluid::State::sort()
     const size_t kept = static_cast<size_t>(cellStart[static_cast<size_t>(cells) + 1]);
     std::atomic<int> job{0};
     const auto move = [&] {
-        for (int k = job++; k <= Fields; k = job++)
+        for (int k = job++; k <= fields(); k = job++)
         {
             const auto shuffle = [&](auto &from, auto &to) {
                 to.resize(from.size());
@@ -429,7 +466,7 @@ void Fluid::State::sort()
                 to.resize(kept);
                 from.swap(to);
             };
-            if (k < Fields)
+            if (k < fields())
                 shuffle(f[k], spare[k]);
             else
                 shuffle(id, spareId);
@@ -443,13 +480,45 @@ void Fluid::State::sort()
         t.join();
 }
 
-void Fluid::State::forces(std::vector<float> (&rate)[5])
+// The most shear that broken rock bears, by its pressure and heat.
+double Fluid::State::bears(size_t i) const
+{
+    const double p = pressure[i];
+    if (p <= 0)
+        return 0;
+    const Tillotson &t = model[static_cast<int>(rock[id[i]])];
+    const double melts = solidus(p), warm = temperature(i) * std::max(1.0, f[Density][i] / t.density0);
+    return warm < melts ? friction * p / (1 + friction * p / kStrongestPa) * std::tanh(kSoftening * (melts / warm - 1)) : 0;
+}
+
+// Takes back the shear beyond what the rock bears. The work done on it stays behind as heat.
+void Fluid::State::yield(size_t i)
+{
+    const float xx = f[SXX][i], yy = f[SYY][i], xy = f[SXY][i], xz = f[SXZ][i], yz = f[SYZ][i], zz = -xx - yy;
+    const float now = std::sqrt(0.5f * (xx * xx + yy * yy + zz * zz) + xy * xy + xz * xz + yz * yz);
+    float most = limit[i];
+    if (f[Shaking][i] > 0.01f)
+    {
+        const double rho = f[Density][i];
+        const double loose = std::max(0.0, friction * (pressure[i] - rho * kShakingSound * f[Shaking][i])) + kShakingMud * impactorRadius * kShakingSound * rho * shearing[i];
+        most = std::min(most, static_cast<float>(loose));
+    }
+    if (now <= most)
+        return;
+    const float keep = most / now;
+    for (int k = SXX; k <= SYZ; ++k)
+        f[k][i] *= keep;
+}
+
+void Fluid::State::forces(std::vector<float> (&rate)[kRates])
 {
     const size_t total = id.size();
     const int n = count();
     pressure.resize(total), packed.resize(total);
-    for (std::vector<float> &r : rate)
-        r.resize(total);
+    for (int i = 0; i < rates(); ++i)
+        rate[i].resize(total);
+    if (strength)
+        stress.resize(total), limit.resize(total), shearing.resize(total);
     parallel(threads, n, [&](int from, int to) {
         for (size_t i = static_cast<size_t>(from); i < static_cast<size_t>(to); ++i)
         {
@@ -458,8 +527,15 @@ void Fluid::State::forces(std::vector<float> (&rate)[5])
             // Broken rock cannot be pulled, so there is no tension.
             pressure[i] = static_cast<float>(std::max(0.0, t.pressure(rho, u)));
             packed[i] = {f[X][i], f[Y][i], f[Z][i], f[VX][i], f[VY][i], f[VZ][i], f[Mass][i], static_cast<float>(pressure[i] / (rho * rho)),
-                         static_cast<float>(t.soundSpeed(rho, u)), f[Density][i]};
+                         static_cast<float>(t.soundSpeed(rho, u)), f[Density][i], strength ? f[Shocked][i] : 1.f};
             f[Peak][i] = std::max(f[Peak][i], pressure[i]);
+            if (!strength)
+                continue;
+            limit[i] = static_cast<float>(bears(i));
+            if (limit[i] > 0)
+                packed[i].sound = static_cast<float>(std::sqrt(double(packed[i].sound) * packed[i].sound + 4.0 / 3 * kShearShare * t.A / rho));
+            const float thin = static_cast<float>(1 / (rho * rho));
+            stress[i] = {f[SXX][i] * thin, f[SYY][i] * thin, f[SXY][i] * thin, f[SXZ][i] * thin, f[SYZ][i] * thin};
         }
     });
 
@@ -473,13 +549,13 @@ void Fluid::State::forces(std::vector<float> (&rate)[5])
     parallel(threads, n, [&](int from, int to) {
         std::vector<int> near(4096);
         std::vector<float> distance(4096), gathered;
-        // Eleven columns in one block. The odd spacing stops them from competing for the same cache slots.
+        // Seventeen columns in one block. The odd spacing stops them from competing for the same cache slots.
         size_t column = 0;
         const auto makeRoom = [&](size_t room) {
             near.resize(room);
             distance.resize(room);
             column = room + 80;
-            gathered.resize(column * 11);
+            gathered.resize(column * 17);
         };
         makeRoom(4096);
         float quickest = 0;
@@ -515,14 +591,14 @@ void Fluid::State::forces(std::vector<float> (&rate)[5])
             }
             const int *list = near.data();
             float *gx = gathered.data(), *gy = gx + column, *gz = gx + 2 * column, *gu = gx + 3 * column, *gv = gx + 4 * column, *gw = gx + 5 * column;
-            float *gm = gx + 6 * column, *gs = gx + 7 * column, *gc = gx + 8 * column, *gr = gx + 9 * column, *quick = gx + 10 * column;
+            float *gm = gx + 6 * column, *gs = gx + 7 * column, *gc = gx + 8 * column, *gr = gx + 9 * column, *quick = gx + 10 * column, *gb = gx + 16 * column;
             for (int k = 0; k < found; ++k)
             {
                 const Packed &o = packed[static_cast<size_t>(list[k])];
                 gx[k] = o.x, gy[k] = o.y, gz[k] = o.z, gu[k] = o.vx, gv[k] = o.vy, gw[k] = o.vz;
-                gm[k] = o.mass, gs[k] = o.squeeze, gc[k] = o.sound, gr[k] = o.density;
+                gm[k] = o.mass, gs[k] = o.squeeze, gc[k] = o.sound, gr[k] = o.density, gb[k] = o.shocked;
             }
-            const float u0 = f[VX][i], v0 = f[VY][i], w0 = f[VZ][i], s0 = packed[i].squeeze, c0 = packed[i].sound, r0 = f[Density][i];
+            const float u0 = f[VX][i], v0 = f[VY][i], w0 = f[VZ][i], s0 = packed[i].squeeze, c0 = packed[i].sound, r0 = f[Density][i], b0 = packed[i].shocked;
             float ax = 0, ay = 0, az = 0, heat = 0, thicken = 0, signal = c0;
             {
                 IMPACT_VECTOR_LOOP
@@ -536,7 +612,7 @@ void Fluid::State::forces(std::vector<float> (&rate)[5])
                     // Monaghan's artificial viscosity, which turns shocks into heat.
                     const float mean = 0.5f * (c0 + gc[k]);
                     const float mu = hf * (closing < 0 ? closing : 0.f) / (r2 + soft);
-                    const float rub = (vb * mu - va * mean) * mu * 2 / (r0 + gr[k]);
+                    const float rub = (vb * mu - va * mean) * mu * (b0 + gb[k]) / (r0 + gr[k]);
                     const float pull = (s0 + gs[k] + rub) * grad;
                     ax -= pull * x;
                     ay -= pull * y;
@@ -548,6 +624,68 @@ void Fluid::State::forces(std::vector<float> (&rate)[5])
             }
             for (int k = 0; k < found; ++k)
                 signal = std::max(signal, quick[k]);
+            if (strength)
+            {
+                float *txx = gx + 11 * column, *tyy = gx + 12 * column, *txy = gx + 13 * column, *txz = gx + 14 * column, *tyz = gx + 15 * column;
+                for (int k = 0; k < found; ++k)
+                {
+                    const Stress &o = stress[static_cast<size_t>(list[k])];
+                    txx[k] = o.xx, tyy[k] = o.yy, txy[k] = o.xy, txz[k] = o.xz, tyz[k] = o.yz;
+                }
+                const Stress own = stress[i];
+                float hxx = 0, hxy = 0, hxz = 0, hyx = 0, hyy = 0, hyz = 0, hzx = 0, hzy = 0, hzz = 0; // how speed changes with place
+                float cxx = 0, cyy = 0, czz = 0, cxy = 0, cxz = 0, cyz = 0; // and how evenly the neighbours sample it
+                {
+                IMPACT_VECTOR_LOOP
+                for (int k = 0; k < found; ++k)
+                {
+                    const float x = x0 - gx[k], y = y0 - gy[k], z = z0 - gz[k];
+                    const float s = 1 - perH * std::sqrt(x * x + y * y + z * z);
+                    const float grad = gm[k] * slope * s * s * s;
+                    const float wx = grad * x, wy = grad * y, wz = grad * z;
+                    const float xx = own.xx + txx[k], yy = own.yy + tyy[k], xy = own.xy + txy[k], xz = own.xz + txz[k], yz = own.yz + tyz[k];
+                    ax += xx * wx + xy * wy + xz * wz;
+                    ay += xy * wx + yy * wy + yz * wz;
+                    az += xz * wx + yz * wy - (xx + yy) * wz;
+                    const float u = u0 - gu[k], v = v0 - gv[k], w = w0 - gw[k];
+                    hxx += u * wx, hxy += u * wy, hxz += u * wz;
+                    hyx += v * wx, hyy += v * wy, hyz += v * wz;
+                    hzx += w * wx, hzy += w * wy, hzz += w * wz;
+                    cxx += x * wx, cyy += y * wy, czz += z * wz, cxy += x * wy, cxz += x * wz, cyz += y * wz;
+                }
+                }
+                heat -= 2 * (own.xx * hxx + own.yy * hyy - (own.xx + own.yy) * hzz + own.xy * (hxy + hyx) + own.xz * (hxz + hzx) + own.yz * (hyz + hzy));
+                // The gradient of speed is H C^-1, which is exact for any steady turning or stretching.
+                const float ixx = cyy * czz - cyz * cyz, ixy = cxz * cyz - cxy * czz, ixz = cxy * cyz - cxz * cyy;
+                const float iyy = cxx * czz - cxz * cxz, iyz = cxy * cxz - cxx * cyz, izz = cxx * cyy - cxy * cxy;
+                const float whole = cxx * ixx + cxy * ixy + cxz * ixz; // about -density^3 inside a body of rock
+                shearing[i] = 0, f[Shocked][i] = 1;
+                for (int k = 5; k < kRates; ++k)
+                    rate[k][i] = 0;
+                if (limit[i] > 0 && whole < -0.05f * r0 * r0 * r0)
+                {
+                    const float per = 1 / whole;
+                    const float gxx = per * (hxx * ixx + hxy * ixy + hxz * ixz), gxy = per * (hxx * ixy + hxy * iyy + hxz * iyz), gxz = per * (hxx * ixz + hxy * iyz + hxz * izz);
+                    const float gyx = per * (hyx * ixx + hyy * ixy + hyz * ixz), gyy = per * (hyx * ixy + hyy * iyy + hyz * iyz), gyz = per * (hyx * ixz + hyy * iyz + hyz * izz);
+                    const float gzx = per * (hzx * ixx + hzy * ixy + hzz * ixz), gzy = per * (hzx * ixy + hzy * iyy + hzz * iyz), gzz = per * (hzx * ixz + hzy * iyz + hzz * izz);
+                    const float third = (gxx + gyy + gzz) / 3;
+                    const float exx = gxx - third, eyy = gyy - third, ezz = gzz - third, exy = 0.5f * (gxy + gyx), exz = 0.5f * (gxz + gzx), eyz = 0.5f * (gyz + gzy);
+                    // Rock that only slides past itself is spared the viscosity meant for shocks (Balsara 1995,
+                    // doi:10.1016/S0021-9991(95)90221-X), which would otherwise be thicker than the shaken rock is.
+                    const float spin = std::sqrt((gzy - gyz) * (gzy - gyz) + (gxz - gzx) * (gxz - gzx) + (gyx - gxy) * (gyx - gxy)), squash = std::abs(3 * third);
+                    f[Shocked][i] = squash / (squash + spin + 1e-4f * c0 / hf);
+                    const float turnXY = 0.5f * (gxy - gyx), turnXZ = 0.5f * (gxz - gzx), turnYZ = 0.5f * (gyz - gzy);
+                    shearing[i] = std::sqrt(0.5f * (exx * exx + eyy * eyy + ezz * ezz) + exy * exy + exz * exz + eyz * eyz);
+                    const float stiff = static_cast<float>(2 * kShearShare * model[static_cast<int>(rock[id[i]])].A);
+                    const float xx = f[SXX][i], yy = f[SYY][i], xy = f[SXY][i], xz = f[SXZ][i], yz = f[SYZ][i], zz = -xx - yy;
+                    // Stress turns with the rock (Jaumann): dS/dt = 2 G e + W S - S W
+                    rate[5][i] = stiff * exx + 2 * (turnXY * xy + turnXZ * xz);
+                    rate[6][i] = stiff * eyy + 2 * (turnYZ * yz - turnXY * xy);
+                    rate[7][i] = stiff * exy + turnXY * (yy - xx) + turnXZ * yz + turnYZ * xz;
+                    rate[8][i] = stiff * exz + turnXZ * (zz - xx) + turnXY * yz - turnYZ * xy;
+                    rate[9][i] = stiff * eyz + turnYZ * (zz - yy) - turnXY * xz - turnXZ * xy;
+                }
+            }
             if (gravity)
             {
                 const double up = kEarthRadiusM + z0;
@@ -591,13 +729,20 @@ double Fluid::step()
             }
             s.f[S::Energy][i] += dt * s.f[S::HeatRate][i];
             s.f[S::Density][i] = std::max(alone * s.f[S::Mass][i], s.f[S::Density][i] + dt * s.f[S::DensityRate][i]);
+            if (s.strength)
+            {
+                for (int k = 0; k < 5; ++k)
+                    s.f[S::SXX + k][i] += dt * s.f[S::SXXRate + k][i];
+                s.yield(i);
+            }
         }
     });
     s.time += dt;
     s.sort();
-    std::vector<float> rate[5];
+    std::vector<float> rate[S::kRates];
     s.forces(rate);
     std::vector<double> lost(static_cast<size_t>(s.count()), 0.0);
+    const float fade = s.impactorRadius > 0 ? static_cast<float>(std::exp(-dt * kShakingSound / (kShakingLasts * s.impactorRadius))) : 0.f;
     parallel(s.threads, s.count(), [&](int from, int to) {
         for (size_t i = static_cast<size_t>(from); i < static_cast<size_t>(to); ++i)
         {
@@ -612,12 +757,25 @@ double Fluid::step()
             }
             s.f[S::Energy][i] += half * (rate[3][i] - s.f[S::HeatRate][i]);
             s.f[S::Density][i] = std::max(alone * s.f[S::Mass][i], s.f[S::Density][i] + half * (rate[4][i] - s.f[S::DensityRate][i]));
+            if (s.strength)
+            {
+                for (int k = 0; k < 5; ++k)
+                    s.f[S::SXX + k][i] += half * (rate[5 + k][i] - s.f[S::SXXRate + k][i]);
+                float &shaking = s.f[S::Shaking][i];
+                shaking *= fade;
+                if (s.time < s.shakenUntil)
+                {
+                    const double speed = std::sqrt(double(s.f[S::VX][i]) * s.f[S::VX][i] + double(s.f[S::VY][i]) * s.f[S::VY][i] + double(s.f[S::VZ][i]) * s.f[S::VZ][i]);
+                    shaking = std::max(shaking, static_cast<float>(std::min(kMostShakingMps, kShakenShare * speed)));
+                }
+                s.yield(i);
+            }
         }
     });
     for (double e : lost)
         s.removedJ += e;
-    for (int i = 0; i < 5; ++i)
-        s.f[S::AX + i].swap(rate[i]);
+    for (int i = 0; i < s.rates(); ++i)
+        s.f[S::rateField(i)].swap(rate[i]);
     if (s.gravity)
     {
         s.land();
@@ -639,7 +797,7 @@ void Fluid::State::land()
         if (r > kEarthRadiusM || up / r > edge)
             continue;
         const double v2 = double(f[VX][i]) * f[VX][i] + double(f[VY][i]) * f[VY][i] + double(f[VZ][i]) * f[VZ][i];
-        landed.push_back({time, kEarthRadiusM * std::acos(std::clamp(up / r, -1.0, 1.0)), std::atan2(y, x), f[Mass][i], 0.5 * f[Mass][i] * v2});
+        landed.push_back({time, kEarthRadiusM * std::acos(std::clamp(up / r, -1.0, 1.0)), std::atan2(y, x), f[Mass][i], 0.5 * f[Mass][i] * v2, id[i]});
         removedJ += f[Mass][i] * (0.5 * v2 + f[Energy][i] + kGravity * (r - kEarthRadiusM));
         f[Mass][i] = 0; // dropped at the next sort
     }
@@ -703,7 +861,7 @@ double Fluid::State::molten(size_t i) const
     constexpr double kFusion = 4e5; // J/kg, typical of mantle rock
     const Tillotson &t = model[static_cast<int>(rock[id[i]])];
     const double p = pressure[i] / 1e9;
-    const double starts = p < 27.5 ? 1337.159 * std::pow(p + 0.9717, 0.1663) : 520.735 * std::pow(p + 9.6535, 0.4155);
+    const double starts = solidus(pressure[i]);
     const double ends = 310.317 * std::pow(p + 29.102, 0.5337);
     // Squeezing warms rock in step with its density (a Grueneisen parameter of 1), which temperature() leaves out.
     const double warm = temperature(i) * std::max(1.0, f[Density][i] / t.density0);
@@ -733,7 +891,13 @@ std::vector<FluidParticle> Fluid::particles() const
             using S = State;
             out[i] = {f[S::X][i], f[S::Y][i], f[S::Z][i], f[S::VX][i], f[S::VY][i], f[S::VZ][i], f[S::Density][i], f[S::Energy][i], f[S::Mass][i],
                       s.pressure[i], f[S::Peak][i], static_cast<float>(s.temperature(i)), static_cast<float>(s.boiled(i) / s.model[static_cast<int>(s.rock[s.id[i]])].heatCapacity),
-                      static_cast<float>(s.molten(i)), static_cast<float>(s.vapour(i)), s.id[i], s.rock[s.id[i]], s.fixed[s.id[i]] != 0};
+                      static_cast<float>(s.molten(i)), static_cast<float>(s.vapour(i)), {}, 0, s.id[i], s.rock[s.id[i]], s.fixed[s.id[i]] != 0};
+            if (s.strength)
+            {
+                for (int k = 0; k < 5; ++k)
+                    out[i].shear[k] = f[S::SXX + k][i];
+                out[i].shaking = f[S::Shaking][i];
+            }
         }
     });
     return out;
@@ -879,7 +1043,7 @@ std::vector<std::pair<std::uint32_t, Landing>> Fluid::State::follow() const
             return E - e * std::sin(E);
         };
         const double mass = s.f[S::Mass][i];
-        out.push_back({s.id[i], {s.time + (mean(end) - mean(here)) / rate, distance, std::atan2(ly, lx), mass, mass * (energy + gm / kEarthRadiusM)}});
+        out.push_back({s.id[i], {s.time + (mean(end) - mean(here)) / rate, distance, std::atan2(ly, lx), mass, mass * (energy + gm / kEarthRadiusM), s.id[i]}});
     }
     return out;
 }

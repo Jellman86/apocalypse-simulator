@@ -66,8 +66,11 @@ const TArray<FLanguage>& Languages()
 		IFileManager::Get().FindFiles(Files, *(LanguageFolder() / TEXT("*.tsv")), true, false);
 		Files.Sort();
 		for (const FString& File : Files)
-			if (const FString* Name = ReadLanguage(FPaths::GetBaseFilename(File)).Find(TEXT("English"))) // what it calls itself
+		{
+			const FTranslations Known = ReadLanguage(FPaths::GetBaseFilename(File));
+			if (const FString* Name = Known.Find(TEXT("English"))) // what it calls itself
 				Out.Add({FPaths::GetBaseFilename(File), *Name});
+		}
 		return Out;
 	}();
 	return All;
@@ -194,7 +197,7 @@ FString Lower(const FString& Text)
 		return Text;
 	return Text.Left(1).ToLower() + Text.Mid(1);
 }
-FString Upper(const FString& Text) { return Text.Left(1).ToUpper() + Text.Mid(1); }
+FString Upper(const FString& Text) { return FText::FromString(Text.Left(1)).ToUpper().ToString() + Text.Mid(1); } // the one of FString leaves umlauts as they are
 
 // ---- Numbers -------------------------------------------------------------------------------------------------
 
@@ -207,7 +210,15 @@ double ThreeFigures(double V) { return Figures(V, 3); }
 double TwoFigures(double V) { return Figures(V, 2); }
 
 // French puts a narrow space between thousands, which the font lacks.
-static FString Written(double V, const FNumberFormattingOptions& Options) { return FText::AsNumber(V, &Options).ToString().Replace(TEXT("\u202F"), TEXT("\u00A0")); }
+static FString Written(double V, const FNumberFormattingOptions& Options)
+{
+	FString Out = FText::AsNumber(V, &Options).ToString().Replace(TEXT("\u202F"), TEXT("\u00A0"));
+	// Polish leaves out the gap when there is only one digit before it: 2150, but 21 500.
+	int32 First, Last;
+	if (Language().Code == TEXT("pl") && Out.FindChar(TEXT('\u00A0'), First) && Out.FindLastChar(TEXT('\u00A0'), Last) && First == Last && First == (V < 0 ? 2 : 1))
+		Out.RemoveAt(First);
+	return Out;
+}
 static FString Whole(double V)
 {
 	FNumberFormattingOptions Options;
@@ -301,7 +312,7 @@ static TOptional<FString> InMyriads(double V)
 static FString Scaled(double V, const TCHAR* Plain, std::initializer_list<TPair<const TCHAR*, double>> Steps)
 {
 	if (const TOptional<FString> Text = InMyriads(V))
-		return Say(Plain, {*Text});
+		return Say(Plain, {*Text}).Replace(*(*Text + TEXT(" ")), **Text); // "7万亿吨", though it is "7 吨"
 	for (const TPair<const TCHAR*, double>& Step : Steps)
 		if (V >= Step.Value)
 			return Some(V / Step.Value, nullptr, Step.Key);
@@ -340,11 +351,19 @@ static FString EastOrWest(double V, const FString& Angle) { return V < 0 ? Say(T
 FString Latitude(double V) { return NorthOrSouth(V, Exact(FMath::Abs(V), 4)); }
 FString Longitude(double V) { return EastOrWest(V, Exact(FMath::Abs(V), 4)); }
 FString Coordinates(double LatitudeDeg, double LongitudeDeg) { return NorthOrSouth(LatitudeDeg, Fixed(FMath::Abs(LatitudeDeg), 2)) + TEXT(", ") + EastOrWest(LongitudeDeg, Fixed(FMath::Abs(LongitudeDeg), 2)); }
+TArray<FString> SideNames(const TCHAR* English)
+{
+	TArray<FString> Out = UnitsIn(*FString::Printf(TEXT("{0}° %s"), English));
+	for (FString& Name : Out)
+		Name.ReplaceInline(TEXT("°"), TEXT(""));
+	Out.AddUnique(Say(English).ToLower());
+	return Out;
+}
 bool IsSide(const FString& Letter, const TCHAR* English)
 {
 	// "O" is east in German and west in Spanish, so the language goes first.
 	for (const TCHAR* Other : {TEXT("N"), TEXT("S"), TEXT("E"), TEXT("W")})
-		if (Letter.Equals(Say(Other), ESearchCase::IgnoreCase))
+		if (SideNames(Other).Contains(Letter.ToLower()))
 			return FCString::Strcmp(Other, English) == 0;
 	return Letter.Equals(English, ESearchCase::IgnoreCase);
 }

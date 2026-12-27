@@ -46,8 +46,9 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	Put(Rock, Fact(Say(TEXT("Crater")), [this, S] {
 		if (Scene->IsFluid())
 		{
-			const double Widest = Scene->GetFluid()->Progress().widestCavityM;
-			return Widest > 0 ? Say(TEXT("opens to {0} wide"), {Metres(TwoFigures(Widest))}) : FString();
+			const FluidProgress P = Scene->GetFluid()->Progress();
+			const FString Widest = Metres(TwoFigures(P.widestCavityM));
+			return P.widestCavityM <= 0 ? FString() : P.rimDiameterM > 0 ? Say(TEXT("opens to {0} wide, then settles at {1}"), {Widest, Metres(TwoFigures(P.rimDiameterM))}) : Say(TEXT("opens to {0} wide"), {Widest});
 		}
 		return S().craterDiameterM.best <= 0 ? Say(TEXT("none")) : Say(TEXT("{0} wide, {1} deep"), {Between(S().craterDiameterM, [](double V) { return Metres(TwoFigures(V)); }), Metres(TwoFigures(S().craterDepthM))});
 	}));
@@ -110,7 +111,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 		if (!Scene.IsValid() || Screen != EScreen::Results || IsWar())
 			return FString();
 		if (!IsNuclear() && Scene->IsFluid())
-			return Say(TEXT("The rock is simulated as a fluid with no solid strength, so the crater's final shape is not a prediction. Details smaller than {0} are not reliable."), {Metres(TwoFigures(2 * Scene->GetFluid()->Progress().spacingM))});
+			return Say(TEXT("The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable."), {Metres(TwoFigures(2 * Scene->GetFluid()->Progress().spacingM))});
 		FString Text;
 		for (const std::string& Line : IsNuclear() ? Scene->Attack().Bomb().summary().notes : S().notes)
 			Text += (Text.IsEmpty() ? TEXT("") : TEXT("\n")) + Say(Line.c_str());
@@ -144,7 +145,7 @@ TSharedRef<SWidget> SImpactPanel::RingList()
 					if (Rig() && !Rig()->IsMap())
 						Rig()->ShowMap();
 				}, [this, Ring] { return Ring() && Scene->bShowRings && Scene->IsRingOn(*Ring()); }, FName(FString::Printf(TEXT("Ring %d"), i + 1)), [Ring] { return Ring() ? RingColour(Ring()->kind) : Ink; }) ]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0, 0, 0)[ Words([this, Ring] { return Ring() ? Scene->ReachOf(*Ring()) : FString(); }, 15, true) ] ]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0, 0, 0)[ SNew(STextBlock).Font(Font(15, true)).ColorAndOpacity(Ink).Visibility(EVisibility::HitTestInvisible).Text_Lambda([this, Ring] { return FText::FromString(Ring() ? Scene->ReachOf(*Ring()) : FString()); }) ] ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(27, 0, 0, 8)
 			[ Words([this, Ring, i] {
 				const TOptional<double> People = Ring() ? Scene->PeopleIn(i) : TOptional<double>();
@@ -220,9 +221,9 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 
 	// The same impact felt from further and further away.
 	Put(Box, Words(Say(TEXT("Worst effects by distance")), 17, true), 24);
-	const TSharedRef<SGridPanel> Grid = SNew(SGridPanel).FillColumn(0, 1.02f).FillColumn(1, 0.95f).FillColumn(2, 1.18f).FillColumn(3, 1.02f).FillColumn(4, 0.78f);
+	const TSharedRef<SGridPanel> Grid = SNew(SGridPanel).FillColumn(4, 1); // each as wide as what is in it, because the words differ in length between languages
 	const auto Cell = [&](int32 Column, int32 Line, FWords Text) {
-		Grid->AddSlot(Column, Line).Padding(0, 0, 4, 6)[ Words([this, Text] { return Scene.IsValid() && Page == EPage::World && !IsNuclear() ? Text() : FString(); }, 13, false, Line == 0 || Column == 0 ? Soft : Ink) ];
+		Grid->AddSlot(Column, Line).Padding(0, 0, Column < 4 ? 8 : 0, 6)[ Words([this, Text] { return Scene.IsValid() && Page == EPage::World && !IsNuclear() ? Text() : FString(); }, 13, false, Line == 0 || Column == 0 ? Soft : Ink) ];
 	};
 	const TCHAR* Heads[] = {TEXT("Distance"), TEXT("Pressure"), TEXT("Wind"), TEXT("Warming"), TEXT("Shaking")};
 	for (int32 i = 0; i < UE_ARRAY_COUNT(Heads); ++i)
@@ -231,16 +232,16 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 	{
 		const double Far = TableM[i];
 		// From the simulated air when there is some, otherwise from the formulas.
-		const auto Either = [this, Around, i, Far](TFunction<FString(const Outlook&)> Simulated, TFunction<FString(const Effects&)> Quick) {
-			return [this, Around, i, Far, Simulated, Quick] {
+		const auto Either = [this, Around, i, Far](TFunction<FString(const Outlook&)> Simulated, TFunction<FString(const Effects&)> Quick, bool bFirst = false) {
+			return [this, Around, i, Far, Simulated, Quick, bFirst] {
 				if (!Scene->IsFluid())
 					return Quick(Scene->Sim().effectsAt(Far));
 				const std::shared_ptr<const Air> A = Around();
-				return !A ? FString(TEXT("…")) : Planet(A).Far[i].airK.value == 0 ? Say(TEXT("buried")) : Simulated(Planet(A).Far[i]);
+				return !A ? FString(TEXT("…")) : Planet(A).Far[i].airK.value == 0 ? bFirst ? Say(TEXT("buried")) : FString(TEXT("–")) : Simulated(Planet(A).Far[i]);
 			};
 		};
 		Cell(0, i + 1, [Far] { return Kilometres(Far); });
-		Cell(1, i + 1, Either([](const Outlook& O) { return Pressure(O.overpressurePa.value); }, [](const Effects& E) { return Pressure(E.overpressurePa); }));
+		Cell(1, i + 1, Either([](const Outlook& O) { return Pressure(O.overpressurePa.value); }, [](const Effects& E) { return Pressure(E.overpressurePa); }, true));
 		Cell(2, i + 1, Either([](const Outlook& O) { return Wind(O.windMps.value); }, [](const Effects& E) { return Wind(E.windMps); }));
 		Cell(3, i + 1, Either([](const Outlook& O) { return Degrees(O.airK.value - kCalmAirK); }, [](const Effects& E) { return E.airWarmingK > 0 ? Degrees(E.airWarmingK) : FString(TEXT("–")); }));
 		Cell(4, i + 1, [this, Far] { return Scene->Sim().summary().hasSeismic ? FString::Printf(TEXT("%.0f"), Scene->Sim().effectsAt(Far).shakingIntensity) : FString(TEXT("–")); });

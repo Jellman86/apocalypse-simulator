@@ -53,6 +53,7 @@ struct FluidProgress
     double energyDrift = 0.0; // unexplained change in total energy, as a share of the impact energy
     double cavityDiameterM = 0.0;    // now
     double widestCavityM = 0.0;      // during the opening phase
+    double rimDiameterM = 0.0;       // of the finished crater, from crest to crest. 0 until then, or if there is no one crest
     double fallingKg = 0.0;  // debris that has come down or will come down outside the patch
     double escapedKg = 0.0;  // rock leaving Earth for good
     double peakPressurePa = 0.0;
@@ -70,9 +71,11 @@ struct FluidLook
 class IMPACTCORE_API FluidRun
 {
   public:
-    // Large enough for gravity to outweigh the strength of rock many times over.
-    static constexpr double kSmallestM = 30000.0;
+    // Large enough to come through the air, and through cold crust, as if they were hardly there.
+    static constexpr double kSmallestM = 10000.0;
     static bool suits(const Scenario &scenario); // big enough, on land or shallow water
+    // A patch of ground wide enough for the finished crater, at a detail of so many particles across the asteroid.
+    static FluidSettings settings(const Scenario &scenario, double cellsAcross);
 
     FluidRun(const Scenario &scenario, const FluidSettings &settings);
     ~FluidRun(); // stops the work and waits for the current step to end
@@ -94,6 +97,7 @@ class IMPACTCORE_API FluidRun
   private:
     struct Snapshot;
     void work();
+    double rimDiameter() const;
     void record(const Fluid &sim);
 
     Scenario m_scenario;

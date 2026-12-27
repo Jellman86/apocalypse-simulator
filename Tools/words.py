@@ -11,6 +11,7 @@ text once, and `update` adds the ones from the last run (Saved/Logs/controls.log
 """
 import pathlib
 import re
+import struct
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -124,6 +125,26 @@ def slots(text):
     return sorted(set(re.findall(r"\{\d\}", text)))
 
 
+def drawn(font):
+    """Every character that a font file can draw, from its table of characters (formats 4 and 12)."""
+    data, out = font.read_bytes(), set()
+    count = struct.unpack_from(">H", data, 4)[0]
+    table = next(struct.unpack_from(">I", data, 12 + 16 * i + 8)[0] for i in range(count) if data[12 + 16 * i:16 + 16 * i] == b"cmap")
+    for i in range(struct.unpack_from(">H", data, table + 2)[0]):
+        at = table + struct.unpack_from(">I", data, table + 4 + 8 * i + 4)[0]
+        form = struct.unpack_from(">H", data, at)[0]
+        if form == 12:
+            for k in range(struct.unpack_from(">I", data, at + 12)[0]):
+                first, last = struct.unpack_from(">II", data, at + 16 + 12 * k)
+                out.update(range(first, last + 1))
+        elif form == 4:
+            twice = struct.unpack_from(">H", data, at + 6)[0]
+            for k in range(0, twice, 2):
+                last, first = struct.unpack_from(">H", data, at + 14 + k)[0], struct.unpack_from(">H", data, at + 16 + twice + k)[0]
+                out.update(range(first, last + 1))
+    return {chr(c) for c in out}
+
+
 def check(folder):
     known, wrong = set(LIST.read_text(encoding="utf-8").splitlines()), 0
     for text in sorted(filter(worth, (set(front()) | wars() | tables()) - known)):
@@ -141,6 +162,11 @@ def check(folder):
                 if slots(form) != slots(english):
                     print(f"{path.name}: other numbers in: {english}  ->  {theirs}")
                     wrong += 1
+        for font in sorted((ROOT / "Content/Fonts").glob(f"NotoSans-{path.stem}-*.ttf")):
+            blank = {c for c in "".join(words.values()) if ord(c) >= 0x2E80} - drawn(font)
+            if blank:
+                print(f"{font.name} cannot draw {''.join(sorted(blank))}: run Art/font.py")
+                wrong += 1
         wrong += len(lacks) + len(extra)
         print(f"{path.name}: {len(words)} texts, {len(lacks)} missing")
     return wrong

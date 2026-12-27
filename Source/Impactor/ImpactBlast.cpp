@@ -1,5 +1,6 @@
 #include "ImpactBlast.h"
 
+#include "ImpactPicture.h"
 #include "ImpactWork.h"
 
 #include "Engine/Texture2D.h"
@@ -86,18 +87,10 @@ void UImpactBlast::Apply(UMaterialInstanceDynamic* Material, const impact::Simul
 		Drawn = Now;
 		DrawnMap = Impact.simulatedBlast();
 		if (!Picture)
-		{
-			Picture = UTexture2D::CreateTransient(Columns, Rows, PF_G16R16F);
-			Picture->SRGB = false;
-			Picture->CompressionSettings = TC_HDR;
-			Picture->Filter = TF_Bilinear;
-			Picture->AddressX = TA_Clamp;
-			Picture->AddressY = TA_Clamp;
-			Picture->NeverStream = true;
-			Picture->UpdateResource();
-		}
+			Picture = ImpactPicture::Make(Columns, Rows, PF_G16R16F, false);
 		// The logarithm of the pressure, and how much later the blast comes than sound along the ground would.
-		FFloat16* Copy = static_cast<FFloat16*>(FMemory::Malloc(Columns * Rows * 2 * sizeof(FFloat16)));
+		TArray<FFloat16> Copy;
+		Copy.SetNumUninitialized(2 * Rows * Columns);
 		for (int32 Row = 0; Row < Rows; ++Row)
 		{
 			const double Metres = InnerM * (FMath::Pow(1 + FurthestM / InnerM, static_cast<double>(Row) / (Rows - 1)) - 1);
@@ -108,11 +101,7 @@ void UImpactBlast::Apply(UMaterialInstanceDynamic* Material, const impact::Simul
 				Copy[2 * (Row * Columns + Column) + 1] = static_cast<float>(Impact.blastArrival(Metres, Bearing) - Metres / SoundMps);
 			}
 		}
-		FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, Columns, Rows);
-		Picture->UpdateTextureRegions(0, 1, Region, Columns * 2 * sizeof(FFloat16), 2 * sizeof(FFloat16), reinterpret_cast<uint8*>(Copy), [](uint8* Data, const FUpdateTextureRegion2D* Regions) {
-			FMemory::Free(Data);
-			delete Regions;
-		});
+		ImpactPicture::Send(Picture, Copy);
 	}
 	if (Picture)
 		Material->SetTextureParameterValue(TEXT("Blast"), Picture);

@@ -24,44 +24,48 @@ using namespace ImpactUi;
 
 namespace
 {
-// Splits "1,250.5 km" into a number and a unit, in lower case without spaces or degree signs.
+// Splits "1,250.5 km" into a number and a unit, in lower case without spaces or degree signs. Some languages write part of
+// the unit in front ("東経13.4°"), and some have a full stop in it ("2,5 Mio. Tonnen").
 bool ReadNumber(const FString& Text, double& Number, FString& Unit)
 {
 	const FDecimalNumberFormattingRules& Rules = FInternationalization::Get().GetCurrentLocale()->GetDecimalNumberFormattingRules();
 	FString Plain;
-	for (TCHAR C : Text)
+	const auto IsDigit = [&Text](int32 At) { return Text.IsValidIndex(At) && FChar::IsDigit(Text[At]); };
+	for (int32 i = 0; i < Text.Len(); ++i)
 	{
-		C = C == Rules.DecimalSeparatorCharacter ? TEXT('.') : C == Rules.GroupingSeparatorCharacter ? TEXT(',') : C == TEXT('³') ? TEXT('3') : FChar::ToLower(C);
+		TCHAR C = Text[i];
+		C = C == Rules.DecimalSeparatorCharacter && (IsDigit(i - 1) || IsDigit(i + 1)) ? TEXT('.') : C == Rules.GroupingSeparatorCharacter && IsDigit(i - 1) && IsDigit(i + 1) ? TEXT(',') : C == TEXT('³') ? TEXT('3') : FChar::ToLower(C);
 		if (!FChar::IsWhitespace(C) && C != TEXT('°') && C != TEXT('\u00A0'))
 			Plain += C;
 	}
-	static const FRegexPattern Pattern(TEXT("^([+-]?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d*)?|[+-]?\\.\\d+)([^\\d.,].*)?$"));
+	static const FRegexPattern Pattern(TEXT("^([^\\d.,+-]*)([+-]?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d*)?|[+-]?\\.\\d+)([^\\d.,].*)?$"));
 	// "12,5" typed in English and "12.5" in German can only be decimals.
-	static const FRegexPattern Other(TEXT("^[+-]?\\d+,(?!\\d{3}(?:\\D|$))\\d+(?:[^\\d.,].*)?$"));
+	static const FRegexPattern Other(TEXT("^[^\\d.,+-]*[+-]?\\d+,(?!\\d{3}(?:\\D|$))\\d+(?:[^\\d.,].*)?$"));
 	if (FRegexMatcher(Other, Plain).FindNext())
 		Plain.ReplaceInline(TEXT(","), TEXT("."));
 	FRegexMatcher Matcher(Pattern, Plain);
 	if (!Matcher.FindNext())
 		return false;
-	Number = FCString::Atod(*Matcher.GetCaptureGroup(1).Replace(TEXT(","), TEXT("")));
-	Unit = Matcher.GetCaptureGroup(2);
+	Number = FCString::Atod(*Matcher.GetCaptureGroup(2).Replace(TEXT(","), TEXT("")));
+	Unit = Matcher.GetCaptureGroup(1) + Matcher.GetCaptureGroup(3);
 	return true;
 }
 
-// "51.5, -0.12", "51.5 N 0.12 W" and the like.
+// "51.5, -0.12", "51.5 N 0.12 W", "N 51.5, W 0.12", "北緯35.7°, 東経139.7°" and the like.
 bool ReadCoordinates(const FString& Text, double& Latitude, double& Longitude)
 {
-	static const FRegexPattern Pattern(TEXT("^\\s*([+-]?\\d+(?:[.,]\\d+)?)\\s*°?\\s*(\\p{L}?)(?:\\s*[;,]\\s*|\\s+)([+-]?\\d+(?:[.,]\\d+)?)\\s*°?\\s*(\\p{L}?)\\s*$"));
-	FRegexMatcher Matcher(Pattern, Text);
+	static const FRegexPattern Behind(TEXT("^\\s*()([+-]?\\d+(?:[.,]\\d+)?)\\s*°?\\s*(\\p{L}*)(?:\\s*[;,、，]\\s*|\\s+)()([+-]?\\d+(?:[.,]\\d+)?)\\s*°?\\s*(\\p{L}*)\\s*$"));
+	static const FRegexPattern InFront(TEXT("^\\s*(\\p{L}+)\\s*([+-]?\\d+(?:[.,]\\d+)?)\\s*°?()(?:\\s*[;,、，]\\s*|\\s*)(\\p{L}+)\\s*([+-]?\\d+(?:[.,]\\d+)?)\\s*°?()\\s*$"));
+	FRegexMatcher Matcher(FRegexMatcher(Behind, Text).FindNext() ? Behind : InFront, Text);
 	if (!Matcher.FindNext())
 		return false;
 	// "51,5, -0,12" where decimals have a comma.
 	const auto Read = [&Matcher](int32 Group) { return FCString::Atod(*Matcher.GetCaptureGroup(Group).Replace(TEXT(","), TEXT("."))); };
-	const FString Up = Matcher.GetCaptureGroup(2), Across = Matcher.GetCaptureGroup(4);
+	const FString Up = Matcher.GetCaptureGroup(1) + Matcher.GetCaptureGroup(3), Across = Matcher.GetCaptureGroup(4) + Matcher.GetCaptureGroup(6);
 	if ((!Up.IsEmpty() && !IsSide(Up, TEXT("N")) && !IsSide(Up, TEXT("S"))) || (!Across.IsEmpty() && !IsSide(Across, TEXT("E")) && !IsSide(Across, TEXT("W"))))
 		return false;
-	Latitude = Read(1) * (IsSide(Up, TEXT("S")) ? -1 : 1);
-	Longitude = Read(3) * (IsSide(Across, TEXT("W")) ? -1 : 1);
+	Latitude = Read(2) * (IsSide(Up, TEXT("S")) ? -1 : 1);
+	Longitude = Read(5) * (IsSide(Across, TEXT("W")) ? -1 : 1);
 	return FMath::Abs(Latitude) <= 90 && FMath::Abs(Longitude) <= 180;
 }
 
@@ -98,7 +102,7 @@ void SImpactPanel::Build()
 	const TSharedRef<SWidget> Right = Column();
 	const TSharedRef<SWidget> Help = SNew(SBorder).BorderImage(&Look.White).BorderBackgroundColor(Ink).Padding(FMargin(14, 8))
 		.Visibility_Lambda([this] { return Scene.IsValid() && Scene->bPickingHome ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-		[ SNew(STextBlock).Font(Font(15, true)).ColorAndOpacity(Hex(0x111111)).Text(FText::FromString(Say(TEXT("Click where you are. Press Esc to cancel.")))) ];
+		[ SNew(STextBlock).Font(Font(15, true)).ColorAndOpacity(Hex(0x111111)).Text(FText::FromString(PLATFORM_IOS ? Say(TEXT("Pick your place on the map.")) : Say(TEXT("Click where you are. Press Esc to cancel.")))) ];
 
 	ChildSlot
 	[

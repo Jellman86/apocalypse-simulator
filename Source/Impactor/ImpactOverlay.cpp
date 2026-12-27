@@ -1,6 +1,7 @@
 #include "ImpactOverlay.h"
 
 #include "ImpactOcean.h"
+#include "ImpactPicture.h"
 #include "ImpactScene.h"
 #include "ImpactWork.h"
 
@@ -65,31 +66,6 @@ FVector3f RampAt(Layer Of, double Place)
 	const int32 First = FMath::Min(static_cast<int32>(At), Colours.Num() - 2);
 	const auto Of3 = [](uint32 Hex) { return FVector3f(Hex >> 16 & 255, Hex >> 8 & 255, Hex & 255) / 255; };
 	return FMath::Lerp(Of3(Colours[First]), Of3(Colours[First + 1]), static_cast<float>(At - First));
-}
-
-UTexture2D* MakePicture(int32 Columns, int32 Rows, EPixelFormat Format, bool bWrap)
-{
-	UTexture2D* Out = UTexture2D::CreateTransient(Columns, Rows, Format);
-	Out->SRGB = false;
-	Out->CompressionSettings = TC_HDR;
-	Out->Filter = TF_Bilinear;
-	Out->AddressX = bWrap ? TA_Wrap : TA_Clamp;
-	Out->AddressY = TA_Clamp;
-	Out->NeverStream = true;
-	Out->UpdateResource();
-	return Out;
-}
-
-void Send(UTexture2D* To, TConstArrayView<FFloat16> Values, int32 Each)
-{
-	const int32 Columns = To->GetSizeX(), Rows = To->GetSizeY(), Bytes = Each * sizeof(FFloat16);
-	uint8* Copy = static_cast<uint8*>(FMemory::Malloc(Values.Num() * sizeof(FFloat16)));
-	FMemory::Memcpy(Copy, Values.GetData(), Values.Num() * sizeof(FFloat16));
-	FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, Columns, Rows);
-	To->UpdateTextureRegions(0, 1, Region, Columns * Bytes, Bytes, Copy, [](uint8* Data, const FUpdateTextureRegion2D* Regions) {
-		FMemory::Free(Data);
-		delete Regions;
-	});
 }
 
 FVector Outward(double LatitudeDeg, double LongitudeDeg) { return FRotator(LatitudeDeg, LongitudeDeg, 0).Vector(); }
@@ -171,6 +147,21 @@ void UImpactOverlay::Mend(FField& Field)
 			if (Count > 0)
 				Here.X = Sum / Count;
 		}
+	if (!bAround || !Field.bGiant)
+		return;
+	// The fluid simulation has a value for every 7 degrees or so around ground zero. Averaging whether there is one with
+	// the neighbours rounds off the corners that would leave along the edge of an area.
+	TArray<FVector2f> Is = Field.Values;
+	for (int32 Row = 1; Row + 1 < Field.Rows; ++Row)
+		for (int32 Column = 0; Column < Field.Columns; ++Column)
+		{
+			float Sum = 0;
+			for (int32 Up = -1; Up <= 1; ++Up)
+				for (int32 Side = -1; Side <= 1; ++Side)
+					Sum += Field.Values[(Row + Up) * Field.Columns + (Column + Side + Field.Columns) % Field.Columns].Y * (Up ? 0.25f : 0.5f) * (Side ? 0.25f : 0.5f);
+			Is[Row * Field.Columns + Column].Y = Sum;
+		}
+	Field.Values = MoveTemp(Is);
 }
 
 void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, double ReachM)
@@ -344,23 +335,23 @@ void UImpactOverlay::Show()
 		return;
 	const bool bWrap = Shown->Kind != EKind::Sheet;
 	if (!Picture || Picture->GetSizeX() != Shown->Columns || Picture->GetSizeY() != Shown->Rows || (Picture->AddressX == TA_Wrap) != bWrap)
-		Picture = MakePicture(Shown->Columns, Shown->Rows, PF_G16R16F, bWrap);
+		Picture = ImpactPicture::Make(Shown->Columns, Shown->Rows, PF_G16R16F, bWrap);
 	TArray<FFloat16> Values;
 	Values.Reserve(2 * Shown->Values.Num());
 	for (const FVector2f& V : Shown->Values)
 		Values.Append({FFloat16(V.X), FFloat16(V.Y)});
-	Send(Picture, Values, 2);
+	ImpactPicture::Send(Picture, Values);
 
 	constexpr int32 Steps = 256;
 	if (!Ramp)
-		Ramp = MakePicture(Steps, 1, PF_FloatRGBA, false);
+		Ramp = ImpactPicture::Make(Steps, 1, PF_FloatRGBA, false);
 	TArray<FFloat16> Colours;
 	for (int32 i = 0; i < Steps; ++i)
 	{
 		const FVector3f C = RampAt(Shown->Layer, static_cast<double>(i) / (Steps - 1));
 		Colours.Append({FFloat16(C.X), FFloat16(C.Y), FFloat16(C.Z), FFloat16(1.f)});
 	}
-	Send(Ramp, Colours, 4);
+	ImpactPicture::Send(Ramp, Colours);
 	bDrawn = true;
 }
 

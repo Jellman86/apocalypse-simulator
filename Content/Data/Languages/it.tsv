@@ -130,7 +130,7 @@ Big enough to scorch the whole planet	Abbastanza grande da bruciare l’intero p
 Bikini Atoll	l’atollo di Bikini
 Blast	Onda d’urto
 Blast in the city, 40 km off the path	Onda d’urto in città, a 40 km dalla traiettoria
-Blast pressure	Pressione d’urto
+Blast pressure	Sovrapressione
 Blast wave	Onda d’urto
 Blisters bare skin at once	Vesciche immediate sulla pelle nuda
 Blisters bare skin in {0} minutes	Vesciche sulla pelle nuda in {0} minuti
@@ -166,8 +166,9 @@ Chicxulub, Mexico	Chicxulub, Messico
 China: DF-41, 425 kt	Cina: DF-41, 425 kt
 China: DF-5, 4.5 Mt	Cina: DF-5, 4,5 Mt
 Choose the speed for me	Velocità automatica
-Click one to go to that moment.	Fai clic su un evento per andare a quel momento.
+Pick one to go to that moment.	Scegli un evento per andare a quel momento.
 Click where you are. Press Esc to cancel.	Fai clic dove ti trovi. Esc per annullare.
+Pick your place on the map.	Scegli sulla mappa dove ti trovi.
 Close the list	Chiudi l’elenco
 Close up	Da vicino
 Clothing catches fire	I vestiti prendono fuoco
@@ -183,7 +184,7 @@ Counting the people in the area	Conteggio degli abitanti della zona
 Covers everything, like ash from a volcano	Copre tutto, come la cenere di un vulcano
 Crater	Cratere
 Crater in the seabed	Cratere sul fondale
-DASA 1251, 1964. Glasstone and Dolan 1977, sections 9.104 to 9.120.	DASA 1251, 1964. Glasstone e Dolan 1977, sezioni da 9.104 a 9.120.
+DASA 1251, 1964. Glasstone and Dolan 1977, sections 9.104 to 9.120.	DASA 1251, 1964. Glasstone e Dolan 1977, sezioni 9.104-9.120.
 Damage	Danni
 Damage rings	Cerchi dei danni
 Damaged ground	Terreno danneggiato
@@ -247,7 +248,7 @@ Fireball	Palla di fuoco
 Fires, hunger and cold would kill more later.	Incendi, fame e freddo farebbero altri morti in seguito.
 First wave	Prima onda
 First-degree burns	Ustioni di primo grado
-Fission share must be between 0 and 1.	La quota di fissione deve essere compresa tra 0 e 1.
+Fission share must be between 0 and 1.	La frazione di fissione deve essere compresa tra 0 e 1.
 Flattens well-built houses	Rade al suolo le case solide
 Flying debris	Detriti in volo
 Fog, because the air cools behind the blast	Nebbia: l’aria si raffredda dietro l’onda d’urto
@@ -274,12 +275,12 @@ Heat from the sky here	Calore dal cielo qui
 Heat reaching the ground from glowing debris and hot air. Day-and-night sunshine averages 0.2 kW/m² across Earth.	Calore che arriva al suolo dai detriti incandescenti e dall’aria rovente. In media, tra giorno e notte, il sole dà 0,2 kW/m² sulla Terra.
 Height of the explosion	Quota dell’esplosione
 Height of the explosion must be between 0 m and 12 km.	La quota dell’esplosione deve essere compresa tra 0 m e 12 km.
-Height of the sea above normal, at this moment	Altezza del mare sopra il normale, in questo momento
+Height of the sea above normal, at this moment	Altezza del mare sopra la norma, in questo momento
 Height of the sea now	Altezza attuale del mare
 Hide this list	Nascondi l’elenco
 High	Alta
 Highest extra air pressure from the blast	Massimo aumento della pressione dell’aria per l’onda d’urto
-Highest sea level above normal	Livello massimo del mare sopra il normale
+Highest sea level above normal	Livello massimo del mare sopra la norma
 Hiroshima	Hiroshima
 Hiroshima, Japan	Hiroshima, Giappone
 Hits	Punto d’impatto
@@ -343,7 +344,7 @@ More rock melts than the crater could hold, leaving a vast layer of molten rock 
 More settings	Altre impostazioni
 Most brick, stone and framed buildings are destroyed	La maggior parte degli edifici in mattoni, in pietra o a telaio è distrutta
 Most people here die on the first day, about {0}.	Qui la maggior parte delle persone muore il primo giorno, circa {0}.
-Most people here live through the first day. About {0} die.	Qui quasi tutti superano il primo giorno. Ne muore circa {0}.
+Most people here live through the first day. About {0} die.	Qui la maggior parte delle persone supera il primo giorno. Ne muore circa {0}.
 Most windows shatter	Gran parte dei vetri va in frantumi
 Moves large branches	Muove i rami grossi
 Moves small branches	Muove i rami piccoli
@@ -394,9 +395,9 @@ On the first day, without warning. Fallout and fires would kill more.	Il primo g
 On the ground	Al suolo
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	Un’arma americana sopra una città sovietica grande più o meno come Detroit, oggi San Pietroburgo.
 One bomb, or hundreds	Una bomba, o centinaia
-One large weapon over Leningrad, now Saint Petersburg, 9 times the size of the study's usual example.	Un’arma potente sopra Leningrado, oggi San Pietroburgo, con 9 volte la potenza dell’esempio usuale dello studio.
+One large weapon over Leningrad, now Saint Petersburg, 9 times the size of the study's usual example.	Un’arma potente sopra Leningrado, oggi San Pietroburgo, con 9 volte la potenza dell’esempio tipico dello studio.
 One of the cases the US Congress was shown to explain what a single weapon would do to a city.	Uno dei casi presentati al Congresso degli Stati Uniti per spiegare che cosa farebbe una sola arma a una città.
-One very large weapon over the middle of Detroit, 25 times the size of the study's usual example.	Un’arma molto potente sopra il centro di Detroit, con 25 volte la potenza dell’esempio usuale dello studio.
+One very large weapon over the middle of Detroit, 25 times the size of the study's usual example.	Un’arma molto potente sopra il centro di Detroit, con 25 volte la potenza dell’esempio tipico dello studio.
 One weapon arrives at each place and two at London, the lowest numbers in the paper. Where it gives 1 to 5 megatons, 1 is used.	Un’arma arriva su ogni luogo e due su Londra, i numeri più bassi del documento. Dove indica da 1 a 5 megatoni, si usa 1.
 One weapon of {0}.	Un’arma da {0}.
 One weapon over the middle of Detroit, set off high enough to knock down more of the city than on the ground.	Un’arma sopra il centro di Detroit, fatta esplodere abbastanza in alto da distruggere una parte di città più ampia che al suolo.
@@ -451,7 +452,7 @@ Simulating the blast in 3D	Simulazione dell’onda d’urto in 3D
 Simulating the impact	Simulazione dell’impatto
 Simulating the mushroom cloud	Simulazione della nube a fungo
 Simulating the tsunami	Simulazione dello tsunami
-Simulating the tsunami: {0} of {1} hours done.	Simulazione dello tsunami: {0} ore su {1}.
+Simulating the tsunami: {0} of {1} hours done.	Simulazione dello tsunami: {0} h su {1}.
 Size	Dimensioni
 Size must be between 1 m and 500 km.	Le dimensioni devono essere comprese tra 1 m e 500 km.
 Skin blisters within 11 seconds	Vesciche sulla pelle in 11 secondi
@@ -462,7 +463,7 @@ Solid rock, like most asteroids that cross Earth's path	Roccia compatta, come la
 Some nausea and vomiting, with recovery expected	Nausea e vomito in alcuni casi, poi di norma si guarisce
 Some windows break	Alcuni vetri si rompono
 Sources: {0}	Fonti: {0}
-Soviet bloc and China, US Air Force study	Blocco sovietico e Cina, studio dell’US Air Force
+Soviet bloc and China, US Air Force study	Blocco sovietico e Cina, studio della US Air Force
 Speed	Velocità
 Speed must be between 5 and 72 km/s.	La velocità deve essere compresa tra 5 e 72 km/s.
 Start again	Ricomincia
@@ -480,15 +481,15 @@ Tears roofs off, snaps large trees	Scoperchia le case, spezza i grandi alberi
 Tears the upper floors off houses	Strappa i piani superiori delle case
 Temperature	Temperatura
 Ten small warheads spread over one city. Together they are less than half a megaton, but the study expects about as many deaths as from one of 1 megaton.	Dieci piccole testate distribuite su una città. Insieme non arrivano a mezzo megatone, ma lo studio prevede più o meno gli stessi morti di una sola da 1 megatone.
-Tested against the 2011 Japan tsunami, open-coast heights were within about 60%, while waves in harbours were less than half as high as shown here. Wave heights from an impact are even less certain.	Nel confronto con lo tsunami del 2011 in Giappone, le altezze sulle coste aperte erano giuste entro il 60% circa, mentre nei porti le onde reali erano meno della metà di quelle mostrate qui. Dopo un impatto, la loro altezza è ancora più incerta.
+Tested against the 2011 Japan tsunami, open-coast heights were within about 60%, while waves in harbours were less than half as high as shown here. Wave heights from an impact are even less certain.	Nel confronto con lo tsunami del 2011 in Giappone, le altezze sulle coste aperte differivano entro il 60% circa, mentre nei porti le onde reali erano meno della metà di quelle mostrate qui. Dopo un impatto, la loro altezza è ancora più incerta.
 That does not count the fallout, which comes later and kills more slowly.	Senza contare il fallout, che arriva dopo e uccide più lentamente.
 That the usual attack applies to every place except London, and that London's ten weapons are equal.	Che l’attacco tipico valga per ogni luogo tranne Londra, e che le dieci armi su Londra siano uguali.
 That would make it smaller than 1 m or larger than 500 km.	Così risulterebbe più piccolo di 1 m o più grande di 500 km.
-The 106 places, and the size and kind of attack expected on each type of place. Three weapons would be sent at each aim point, and at least one would arrive.	I 106 luoghi, con l’entità e il tipo di attacco previsto per ogni genere di luogo. Su ogni punto mirato verrebbero lanciate tre armi, e almeno una arriverebbe.
+The 106 places, and the size and kind of attack expected on each type of place. Three weapons would be sent at each aim point, and at least one would arrive.	I 106 luoghi, con l’entità e il tipo di attacco previsto per ogni genere di luogo. Su ogni punto di mira verrebbero lanciate tre armi, e almeno una arriverebbe.
 The air all over the world	L’aria in tutto il mondo
 The air here gets no warmer.	Qui l’aria non si scalda.
 The air is at its hottest	Il momento più caldo
-The asteroid that ended the dinosaurs	L’asteroide che mise fine ai dinosauri
+The asteroid that ended the dinosaurs	L’asteroide che spazzò via i dinosauri
 The blast hits	Arriva l’onda d’urto
 The blast is here now	L’onda d’urto è arrivata qui
 The blast numbers come from simulations of asteroids up to 3 km wide, so at this size they are estimated beyond that data.	I numeri dell’onda d’urto vengono da simulazioni di asteroidi fino a 3 km: a queste dimensioni sono estrapolati.
@@ -497,7 +498,7 @@ The close-up shows it once there is a first version.	La vista da vicino la mostr
 The explosion is {0} that way	L’esplosione è da quella parte, a {0}
 The explosive power and the air burst.	La potenza e l’esplosione in aria.
 The explosive power of the other 119 weapons, set to 1.5 megatons so that the total is close to the published 200 megatons.	La potenza delle altre 119 armi, fissata a 1,5 megatoni perché il totale si avvicini ai 200 megatoni pubblicati.
-The explosive power of the other 53 weapons, which share out the rest of the total equally. Positions of the bombs that missed their town are read off a small map, to within about 5 km.	La potenza delle altre 53 armi, che si dividono in parti uguali il resto del totale. La posizione delle bombe che hanno mancato la loro città è letta da una piccola mappa, con un’approssimazione di circa 5 km.
+The explosive power of the other 53 weapons, which share out the rest of the total equally. Positions of the bombs that missed their town are read off a small map, to within about 5 km.	La potenza delle altre 53 armi, che si dividono in parti uguali il resto del totale. La posizione delle bombe che hanno mancato la loro città è ricavata da una piccola mappa, con un’approssimazione di circa 5 km.
 The explosive power, the ground burst and the place, a motorway junction near the centre.	La potenza, l’esplosione al suolo e il luogo, uno svincolo autostradale vicino al centro.
 The explosive power, the height of 17,500 feet (5.3 km) and the place.	La potenza, la quota di 17.500 piedi (5,3 km) e il luogo.
 The explosive power, the height of 6,000 feet (1.8 km) and the place.	La potenza, la quota di 6.000 piedi (1,8 km) e il luogo.
@@ -514,21 +515,21 @@ The inside of the Earth	L’interno della Terra
 The largest bomb ever tested, 50 megatons	La bomba più potente mai testata, 50 megatoni
 The last nuclear bomb used in war	L’ultima bomba nucleare usata in guerra
 The map is blurred until then.	Nel frattempo la mappa è sfocata.
-The number and type of weapons are blacked out. One weapon per aim point is assumed, with 160 kilotons for cities and 1.7 megatons for airfields. Only the first 300 cities and 100 airfields are used.	Numero e tipo di armi sono oscurati. Si presume un’arma per ogni punto mirato, da 160 chilotoni per le città e da 1,7 megatoni per le basi aeree. Sono considerate solo le prime 300 città e le prime 100 basi aeree.
+The number and type of weapons are blacked out. One weapon per aim point is assumed, with 160 kilotons for cities and 1.7 megatons for airfields. Only the first 300 cities and 100 airfields are used.	Numero e tipo di armi sono oscurati. Si presume un’arma per ogni punto di mira, da 160 chilotoni per le città e da 1,7 megatoni per le basi aeree. Sono considerate solo le prime 300 città e le prime 100 basi aeree.
 The number of deaths appears when it is done.	Il numero dei morti comparirà alla fine.
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	Il numero, la potenza, le esplosioni in aria e una distanza alla quale i cerchi dell’onda d’urto che abbatte le case (5 psi, 34 kPa) si toccano appena.
 The numbers are quick estimates until it is done.	Nel frattempo i numeri sono stime rapide.
 The numbers come from a rougher run until it is done.	Nel frattempo i numeri vengono da un calcolo più approssimativo.
-The numbers come from published research and from simulations that run on your computer. They are estimates. A real event could easily be half or twice as bad.	I numeri vengono da ricerche pubblicate e da simulazioni che girano sul tuo computer. Sono stime. Un evento reale potrebbe facilmente essere grave la metà, o il doppio.
+The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad.	I numeri vengono da ricerche pubblicate e da simulazioni che girano sul tuo dispositivo. Sono stime. Un evento reale potrebbe facilmente essere grave la metà, o il doppio.
 The only asteroid known to have hit the deep sea	L’unico asteroide noto caduto in acque profonde
 The picture and the numbers follow as it runs.	Immagine e numeri si aggiornano man mano.
 The places, explosive powers and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.	I luoghi, le potenze e gli orari di 13 armi. Il documento ne conta 30, ma le altre erano dirette contro truppe di cui non indica la posizione.
 The places, the kind of burst, the total of about 48 megatons, the power of one weapon and four times.	I luoghi, il tipo di esplosione, il totale di circa 48 megatoni, la potenza di un’arma e l’ora di quattro esplosioni.
 The places, the usual attack of four 500 kiloton air bursts, and ten weapons totalling 9 megatons on London.	I luoghi, l’attacco tipico con quattro esplosioni in aria da 500 chilotoni, e dieci armi per un totale di 9 megatoni su Londra.
-The places, their order of priority, the number of aim points in each city, ground bursts on airfields and bursts at 1,200 feet (365 m) over cities.	I luoghi, il loro ordine di priorità, il numero di punti mirati in ogni città, esplosioni al suolo sulle basi aeree e a 1.200 piedi (365 m) sopra le città.
+The places, their order of priority, the number of aim points in each city, ground bursts on airfields and bursts at 1,200 feet (365 m) over cities.	I luoghi, il loro ordine di priorità, il numero di punti di mira in ogni città, esplosioni al suolo sulle basi aeree e a 1.200 piedi (365 m) sopra le città.
 The places, whether each burst was in the air or on the ground, the explosive power of ten weapons, and the times of the two waves.	I luoghi, se ogni esplosione era in aria o al suolo, la potenza di dieci armi e gli orari delle due ondate.
 The position, set to the city centre. The height is not given.	La posizione, fissata al centro della città. La quota non è indicata.
-The rock is simulated as a fluid with no solid strength, so the crater's final shape is not a prediction. Details smaller than {0} are not reliable.	La roccia è simulata come un fluido, senza alcuna solidità: la forma finale del cratere quindi non è una previsione. I dettagli più piccoli di {0} non sono affidabili.
+The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.	Anche la forma finale del cratere viene dalla simulazione. I dettagli più piccoli di {0} non sono affidabili.
 The rock moves as a fluid, and the crater, debris and blast come out of that. Higher detail shows more, but takes longer.	La roccia si muove come un fluido, e ne derivano cratere, detriti e onda d’urto. Una precisione più alta mostra di più, ma richiede più tempo.
 The shaking is here now	Le scosse sono arrivate qui
 The simulation has not got that far yet.	La simulazione non è ancora arrivata a questo punto.
@@ -550,8 +551,8 @@ Too weak to set dry leaves alight	Troppo debole per incendiare foglie secche
 Total heat from the fireball per square metre	Calore totale della palla di fuoco per metro quadrato
 Town or coordinates	Città o coordinate
 Towns	Città
-Tsar Bomba	Tsar Bomba
-Tsar Bomba, Arctic Ocean	Tsar Bomba, Mar Glaciale Artico
+Tsar Bomba	Bomba Zar
+Tsar Bomba, Arctic Ocean	Bomba Zar, Mar Glaciale Artico
 Tsunami	Tsunami
 Tsunamis	Tsunami
 Tsunamis are worked out separately, by a model of the oceans. Published estimates of how high they get disagree widely.	Gli tsunami sono calcolati a parte, con un modello degli oceani. Le stime pubblicate della loro altezza sono molto discordanti.
@@ -602,13 +603,13 @@ Wind shear must be between 0 and 5 m/s per km.	Il gradiente del vento deve esser
 Wind speed must be between 0 and 180 km/h (50 m/s).	La velocità del vento deve essere compresa tra 0 e 180 km/h (50 m/s).
 Windows break	Vetri rotti
 Within the first minute.	Entro il primo minuto.
-Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.	Senza cure mediche, 5 Gy (gray) uccidono la maggior parte delle persone e 1 Gy fa ammalare alcuni. Il vento reale cambia direzione: il fallout è irregolare e può cadere altrove.
+Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.	Senza cure mediche, 5 Gy (gray) uccidono la maggior parte delle persone e 1 Gy ne fa ammalare alcuni. Il vento reale cambia direzione: il fallout è irregolare e può cadere altrove.
 Wood-framed buildings collapse, and up to 90% of trees are blown down	Crollano gli edifici con struttura in legno, e fino al 90% degli alberi è abbattuto
 Wooden homes ruined	Case di legno distrutte
 Wooden houses and most trees fall	Case di legno distrutte, alberi abbattuti
 Working out how hot the air gets	Calcolo del riscaldamento dell’aria
-Working out what happens here…	Calcolo di ciò che succede qui…
-Working out who lives and who dies here…	Calcolo di chi sopravvive e chi muore qui…
+Working out what happens here…	Calcoliamo che cosa succede qui…
+Working out who lives and who dies here…	Calcoliamo chi sopravvive e chi muore qui…
 World map	Mappa del mondo
 Worst effects by distance	Effetti massimi in base alla distanza
 Wulf et al. 2014, EGU2014-6040.	Wulf et al. 2014, EGU2014-6040.
@@ -688,7 +689,8 @@ on average, {0} after the impact. That makes {1} where it is usually 15 °C.	in 
 on the ground	al suolo
 one	una
 opens to {0} wide	si apre fino a {0} di diametro
-or click the map	o fai clic sulla mappa
+opens to {0} wide, then settles at {1}	si apre fino a {0} di diametro, poi si assesta a {1}
+or pick it on the map	o scegli sulla mappa
 out to 1.34 km	fino a 1,34 km
 out to 1.62 km	fino a 1,62 km
 out to 120 km	fino a 120 km
@@ -722,11 +724,11 @@ waiting for the simulation	in attesa dei calcoli
 week	settimana
 west	ovest
 year	anno
-{0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland.	In mare {0} sopra il normale, e circa {1} quando risale una spiaggia. Su terreno piatto potrebbe arrivare a {2} nell’entroterra.
+{0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland.	In mare {0} sopra la norma, e circa {1} quando risale una spiaggia. Su terreno piatto potrebbe arrivare a {2} nell’entroterra.
 {0} above the normal level of the sea	Altezza: {0} sopra il livello normale del mare
 {0} after {1}	{0} dopo {1}
 {0} at night, {1} on a sunny afternoon	{0} di notte, {1} in un pomeriggio di sole
-{0} away. Remembered on this computer only.	A {0} di distanza. Salvato solo su questo computer.
+{0} away. Remembered on this device only.	A {0} di distanza. Salvato solo su questo dispositivo.
 {0} billion	{0} miliardo di|{0} miliardi di
 {0} billion tonnes	{0} miliardo di tonnellate|{0} miliardi di tonnellate
 {0} billion years	{0} miliardo di anni|{0} miliardi di anni
@@ -746,7 +748,7 @@ year	anno
 {0} explodes near {1}	{0} esplode nei pressi di {1}
 {0} explodes on the ground in {1}	{0} esplode al suolo a {1}
 {0} explodes over {1}	{0} esplode sopra {1}
-{0} from the nearest explosion. Remembered on this computer only.	A {0} dall’esplosione più vicina. Salvato solo su questo computer.
+{0} from the nearest explosion. Remembered on this device only.	A {0} dall’esplosione più vicina. Salvato solo su questo dispositivo.
 {0} hits near {1} at {2}	{0} cade nei pressi di {1} a {2}
 {0} hits the sea at {1}, at {2}	{0} cade in mare a {1}, alla velocità di {2}
 {0} hits {1} at {2}	{0} colpisce {1} a {2}
@@ -777,7 +779,7 @@ year	anno
 {0} people live there.	Ci vivono {0} persone.
 {0} times the asteroid's own weight	{0} volte la massa dell’asteroide
 {0} to {1}	da {0} a {1}
-{0} to {1} km²	da {0} a {1} km²
+{0} to {1} km²	da {0} a {1} km²
 {0} to {1} of today's people	da {0} a {1} tra gli abitanti di oggi
 {0} to {1}%	{0}-{1}%
 {0} tonnes	{0} tonnellate

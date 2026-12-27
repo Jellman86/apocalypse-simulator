@@ -17,6 +17,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
+#include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "GenericPlatform/ICursor.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
@@ -246,6 +247,25 @@ void FImpactControls::Move(const FVector2D& To)
 	FSlateApplication& Slate = FSlateApplication::Get();
 	Slate.GetPlatformCursor()->SetPosition(FMath::RoundToInt32(To.X), FMath::RoundToInt32(To.Y));
 	Slate.OnMouseMove();
+}
+
+void FImpactControls::Finger(int32 Which, const FVector2D& At, ETouchType::Type What)
+{
+	FSlateApplication& Slate = FSlateApplication::Get();
+	const FPlatformUserId User = FPlatformMisc::GetPlatformUserForUserIndex(0);
+	const FInputDeviceId Device = IPlatformInputDeviceMapper::Get().GetPrimaryInputDeviceForUser(User);
+	if (What == ETouchType::Began)
+		Slate.OnTouchStarted(Mode.GetWorld()->GetGameViewport()->GetWindow()->GetNativeWindow(), At, 1, Which, User, Device);
+	else if (What == ETouchType::Moved)
+		Slate.OnTouchMoved(At, 1, Which, User, Device);
+	else
+		Slate.OnTouchEnded(At, Which, User, Device);
+}
+
+void FImpactControls::Tap(TFunction<FVector2D()> Where)
+{
+	Do([this, Where] { Finger(0, Where(), ETouchType::Began); });
+	Do([this, Where] { Finger(0, Where(), ETouchType::Ended); });
 }
 
 void FImpactControls::Button(bool bDown)
@@ -628,7 +648,7 @@ void FImpactControls::Plan()
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
 		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
-		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("art"), &FImpactControls::PlanArt},
+		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("art"), &FImpactControls::PlanArt},
 	};
 	FString Asked;
 	FParse::Value(FCommandLine::Get(), TEXT("-ControlsOnly="), Asked);
@@ -655,30 +675,35 @@ FString FImpactControls::CutOff() const
 {
 	struct FSeen
 	{
-		TSharedRef<SWidget> Widget;
+		FArrangedWidget Widget;
 		FSlateRect Room;
+		FSlateRect Window; // the part of a scrolled list that is on screen
 	};
 	FString Problem;
-	TArray<FSeen> Queue = {{Mode.Panel.ToSharedRef(), Mode.Panel->GetTickSpaceGeometry().GetLayoutBoundingRect()}};
+	const FGeometry& All = Mode.Panel->GetTickSpaceGeometry();
+	const FSlateRect Whole = All.GetLayoutBoundingRect();
+	TArray<FSeen> Queue = {{FArrangedWidget(Mode.Panel.ToSharedRef(), All), Whole, Whole}};
 	for (int32 i = 0; i < Queue.Num(); ++i)
 	{
 		const FSeen Seen = Queue[i];
-		if (!Seen.Widget->GetVisibility().IsVisible())
-			continue;
-		const FGeometry& Shape = Seen.Widget->GetTickSpaceGeometry();
+		SWidget& Widget = *Seen.Widget.Widget;
+		const FGeometry& Shape = Seen.Widget.Geometry;
 		const FSlateRect Box = Shape.GetLayoutBoundingRect();
-		if (Seen.Widget->GetType() == TEXT("STextBlock"))
+		if (Widget.GetType() == TEXT("STextBlock") && FSlateRect::DoRectanglesIntersect(Box, Seen.Window))
 		{
-			const FString Shown = static_cast<STextBlock&>(*Seen.Widget).GetText().ToString();
-			const double Needs = Seen.Widget->GetDesiredSize().X, Has = Shape.GetLocalSize().X;
+			const FString Shown = static_cast<STextBlock&>(Widget).GetText().ToString();
+			const double Needs = Widget.GetDesiredSize().X, Has = Shape.GetLocalSize().X;
 			if (!Shown.IsEmpty() && Has > 0 && (Needs > Has + 4 || Box.Right > Seen.Room.Right + 1.5))
 				Problem += FString::Printf(TEXT("\"%s\" needs %.0f and has %.0f. "), *Shown, Needs, Has - FMath::Max(0.f, Box.Right - Seen.Room.Right));
 		}
 		// Every coloured panel has to hold what is on it.
-		const FSlateRect Room = Seen.Widget->GetType() == TEXT("SPane") ? Box : Seen.Room;
-		FChildren* Children = Seen.Widget->GetAllChildren();
-		for (int32 Child = 0; Child < Children->Num(); ++Child)
-			Queue.Add({Children->GetChildAt(Child), Room});
+		const FSlateRect Room = Widget.GetType() == TEXT("SPane") ? Box : Seen.Room;
+		const FSlateRect Window = Widget.GetType() == TEXT("SScrollBox") ? Seen.Window.IntersectionWith(Box) : Seen.Window;
+		// Ask where the children go. What they remember themselves can be from an earlier screen when they are scrolled out of view.
+		FArrangedChildren Children(EVisibility::Visible);
+		Widget.ArrangeChildren(Shape, Children);
+		for (int32 Child = 0; Child < Children.Num(); ++Child)
+			Queue.Add({Children[Child], Room, Window});
 	}
 	return Problem;
 }
@@ -691,6 +716,12 @@ void FImpactControls::PlanLanguages()
 	Wait(0.3);
 	Shot(TEXT("languages"));
 	Click(TEXT("Language back"));
+	Check(TEXT("Every language is called what it calls itself"), [] {
+		FString Names;
+		for (const ImpactText::FLanguage& L : ImpactText::Languages())
+			Names += L.Name + TEXT(" ");
+		return True(*Names, Names == TEXT("English Deutsch Español Français Italiano 日本語 Polski Português 简体中文 "));
+	});
 	Check(TEXT("One can look at the languages and go back"), [this] { return True(TEXT("The start"), Tagged(TEXT("Start asteroid")).IsValid()); });
 	Click(TEXT("About"));
 	Wait(0.3);
@@ -1141,6 +1172,68 @@ void FImpactControls::PlanTimeline()
 }
 
 // Putting ground zero on the map with the mouse, and turning it.
+// The same with fingers, as on an iPad.
+void FImpactControls::PlanTouch()
+{
+	const FVector2D Middle(980, 430), Aside(1130, 520), Left = Middle - FVector2D(100, 0), Right = Middle + FVector2D(100, 0);
+	Take(TEXT("asteroid"));
+	Wait(1);
+	Do([this] { Rig().Snap(); });
+	Wait(0.2);
+	Do([this] { SavedLatitude = Scene().LatitudeDeg; SavedLongitude = Scene().LongitudeDeg; });
+	Do([this, Middle] { double Unused; Player().PlaceAt(Middle, Saved, Unused); Finger(0, Middle, ETouchType::Began); });
+	for (const double Share : {0.3, 0.6, 1.0})
+		Do([this, Middle, Aside, Share] { Finger(0, FMath::Lerp(Middle, Aside, Share), ETouchType::Moved); });
+	Do([this, Aside] { Finger(0, Aside, ETouchType::Ended); });
+	Check(TEXT("A finger turns the globe and moves nothing"), [this, Aside] {
+		double Latitude = 1e9, Unused;
+		Player().PlaceAt(Aside, Latitude, Unused);
+		return Same(TEXT("Latitude under the finger"), Latitude, Saved, 1) + Same(TEXT("Latitude"), Scene().LatitudeDeg, SavedLatitude) + Same(TEXT("Longitude"), Scene().LongitudeDeg, SavedLongitude);
+	});
+	Do([this, Left, Right] {
+		Saved = Rig().GetActorLocation().Size();
+		double Longitude, Other, Unused;
+		Player().PlaceAt(Left, Unused, Longitude);
+		Player().PlaceAt(Right, Unused, Other);
+		SavedLongitude = FMath::UnwindDegrees(Other - Longitude);
+		Finger(0, Left, ETouchType::Began);
+		Finger(1, Right, ETouchType::Began);
+	});
+	for (const double Apart : {130.0, 160.0, 200.0})
+		Do([this, Middle, Apart] {
+			Finger(0, Middle - FVector2D(Apart, 0), ETouchType::Moved);
+			Finger(1, Middle + FVector2D(Apart, 0), ETouchType::Moved);
+		});
+	Do([this, Middle] {
+		Finger(1, Middle + FVector2D(200, 0), ETouchType::Ended);
+		Finger(0, Middle - FVector2D(200, 0), ETouchType::Ended);
+	});
+	Wait(0.2);
+	Check(TEXT("Two fingers moved twice as far apart make everything twice as large"), [this, Left, Right] {
+		double Longitude, Other, Unused;
+		Player().PlaceAt(Left, Unused, Longitude);
+		Player().PlaceAt(Right, Unused, Other);
+		return Same(TEXT("Degrees across the same pixels"), FMath::UnwindDegrees(Other - Longitude), SavedLongitude / 2, 0.15 * SavedLongitude);
+	});
+	Do([this, Middle] { Player().PlaceAt(Middle, SavedLatitude, SavedLongitude); });
+	Tap([Middle] { return Middle; });
+	Check(TEXT("A tap puts the impact there"), [this] { return Same(TEXT("Latitude"), Scene().LatitudeDeg, SavedLatitude, 0.5) + Same(TEXT("Longitude"), Scene().LongitudeDeg, SavedLongitude, 0.5); });
+	Shot(TEXT("touch_place"));
+	Reveal([this] { return Text(TEXT("Simulate")); });
+	Tap([this] { return Centre(Text(TEXT("Simulate"))); });
+	Wait(0.5);
+	Check(TEXT("A tap presses a button"), [this] { return True(TEXT("Simulating"), Scene().GetSetup() == AImpactScene::ESetup::None); });
+	Tap([this] { return Centre(Tagged(TEXT("Colour wind"))); });
+	Wait(0.5);
+	Press(EKeys::M);
+	Do([this] { Rig().Snap(); });
+	Wait(0.2);
+	Tap([Middle] { return Middle + FVector2D(30, 30); });
+	Shot(TEXT("touch_value"));
+	ClickAt([] { return FVector2D(1390, 40); }); // back to the mouse
+	Do([this] { Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });
+}
+
 void FImpactControls::PlanPlacing()
 {
 	struct FKnown
@@ -1925,9 +2018,9 @@ void FImpactControls::PlanFluid()
 
 	Click(TEXT("Change it"));
 	Check(TEXT("The settings go by the formulas"), [this] { return True(TEXT("Stopped"), !Scene().IsFluid()) + True(TEXT("Still wanted"), Scene().WantsFluid()); });
-	Enter(TEXT("Diameter"), TEXT("29 km"));
+	Enter(TEXT("Diameter"), TEXT("9 km"));
 	Click(TEXT("Simulate"));
-	Check(TEXT("Below 30 km so do the results"), [this] { return True(TEXT("Not running"), !Scene().IsFluid()); });
+	Check(TEXT("Below 10 km so do the results"), [this] { return True(TEXT("Not running"), !Scene().IsFluid()); });
 	Click(TEXT("Change it"));
 	Click(TEXT("More"));
 	Check(TEXT("Which need no choice of detail"), [this] { return True(TEXT("Hidden"), !Tagged(TEXT("Low"))); });
@@ -1965,7 +2058,7 @@ void FImpactControls::PlanFluid()
 		return True(TEXT("Worked out"), Simulated() > Scene().FluidSeconds()) + True(TEXT("Drawn"), Fluid().IsPictureCurrent() && !Fluid().IsPictureEarlier());
 	});
 
-	Until(240, [Fluid] { return Fluid().Progress().finished; });
+	Until(600, [Fluid] { return Fluid().Progress().finished; });
 	Check(TEXT("The simulation finishes and keeps its energy"), [Fluid] {
 		const impact::FluidProgress P = Fluid().Progress();
 		UE_LOG(LogTemp, Display, TEXT("CHECK    %d particles in %.0f s, crater %.0f km, energy off by %.3f%%"), static_cast<int32>(P.particles), P.workSeconds, P.widestCavityM / 1000, 100 * P.energyDrift);
@@ -1977,6 +2070,7 @@ void FImpactControls::PlanFluid()
 	Check(TEXT("The timeline runs to a day after"), [this, Fluid] { return Same(TEXT("Time"), Scene().GetTime(), 86400, 1) + True(TEXT("Drawn"), Fluid().IsPictureCurrent()); });
 	Click(TEXT("Whole world"));
 	Shot(TEXT("rock_end_world"));
+	Check(TEXT("The largest numbers fit too"), [this] { return CutOff(); });
 	Click(TEXT("Your place"));
 	Until(60, [this] { return Scene().KilledHere().IsSet(); });
 	Reveal([this] { return Tagged(TEXT("Day here")); });

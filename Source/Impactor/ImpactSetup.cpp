@@ -155,7 +155,7 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 		return SNew(SHorizontalBox) + SHorizontalBox::Slot().VAlign(VAlign_Center)[ Left ] + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Right ];
 	};
 	Put(Box, When([this] { return !IsWar(); }, SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Head(Words([this] { return IsNuclear() ? Say(TEXT("Where it explodes")) : Say(TEXT("Hits")); }, 15, true), Words(Say(TEXT("or click the map")), 14, false, Soft)) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Head(Words([this] { return IsNuclear() ? Say(TEXT("Where it explodes")) : Say(TEXT("Hits")); }, 15, true), Words(Say(TEXT("or pick it on the map")), 14, false, Soft)) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 18)
 		[ Search("Impact", [this] { return Scene.IsValid() ? ImpactPlace() : FString(); }, Say(TEXT("Town or coordinates")), [this](const FString&, double Latitude, double Longitude) { SetImpactPlace(Latitude, Longitude); },
 			[this] { return !Scene.IsValid() || IsNuclear() ? FString() : Scene->GetScenario().waterDepthM > 0 ? Say(TEXT("sea, {0} deep"), {Metres(TwoFigures(Scene->GetScenario().waterDepthM))}) : Say(TEXT("land")); }) ]));
@@ -164,12 +164,22 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 		+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words(Say(TEXT("You are in")), 15, true) ],
 		Link([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("cancel")) : Say(TEXT("pick on map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to home", 14)));
 	Put(Box, HomeSearch(Say(TEXT("Your town, to see what happens there"))), 8);
-	Put(Box, Words([this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(IsWar() ? TEXT("{0} from the nearest explosion. Remembered on this computer only.") : TEXT("{0} away. Remembered on this computer only."), {Metres(Scene->ObserverM)}) : FString(); }, 14, false, Soft), 6);
+	Put(Box, Words([this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(IsWar() ? TEXT("{0} from the nearest explosion. Remembered on this device only.") : TEXT("{0} away. Remembered on this device only."), {Metres(Scene->ObserverM)}) : FString(); }, 14, false, Soft), 6);
 	return Box;
 }
 
 TSharedRef<SWidget> SImpactPanel::Coordinates()
 {
+	// The language goes before English: "O" is east in German and west in Spanish.
+	const auto Sides = [](const TCHAR* Plus, const TCHAR* Minus) {
+		TArray<TPair<FString, double>> Out = {{FString(), 1}};
+		for (const FString& Name : SideNames(Plus))
+			Out.Add({Name, 1});
+		for (const FString& Name : SideNames(Minus))
+			Out.Add({Name, -1});
+		Out.Append({{FString(Plus).ToLower(), 1}, {FString(Minus).ToLower(), -1}});
+		return Out;
+	};
 	const auto One = [this](const FString& Label, FName Tag, double Most, TArray<TPair<FString, double>> Units, TFunction<FString(double)> Format, double AImpactScene::*Field, const FString& Wrong) {
 		return Control({.Label = Label, .Tag = Tag, .Low = -Most, .High = Most, .Step = 0.1, .Units = MoveTemp(Units), .Format = MoveTemp(Format),
 			.Read = [this, Field] { return Scene.IsValid() ? Scene.Get()->*Field : 0.0; },
@@ -177,8 +187,8 @@ TSharedRef<SWidget> SImpactPanel::Coordinates()
 			.Problem = [Most, Wrong](double V) { return FMath::Abs(V) <= Most ? FString() : Wrong; }});
 	};
 	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ One(Say(TEXT("Latitude")), "Latitude", 90, {{TEXT(""), 1}, {Say(TEXT("N")).ToLower(), 1}, {Say(TEXT("S")).ToLower(), -1}, {TEXT("n"), 1}, {TEXT("s"), -1}}, Latitude, &AImpactScene::LatitudeDeg, Say(TEXT("Latitude must be between 90° S and 90° N."))) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ One(Say(TEXT("Longitude")), "Longitude", 180, {{TEXT(""), 1}, {Say(TEXT("E")).ToLower(), 1}, {Say(TEXT("W")).ToLower(), -1}, {TEXT("e"), 1}, {TEXT("w"), -1}}, Longitude, &AImpactScene::LongitudeDeg, Say(TEXT("Longitude must be between 180° W and 180° E."))) ];
+		+ SVerticalBox::Slot().AutoHeight()[ One(Say(TEXT("Latitude")), "Latitude", 90, Sides(TEXT("N"), TEXT("S")), Latitude, &AImpactScene::LatitudeDeg, Say(TEXT("Latitude must be between 90° S and 90° N."))) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ One(Say(TEXT("Longitude")), "Longitude", 180, Sides(TEXT("E"), TEXT("W")), Longitude, &AImpactScene::LongitudeDeg, Say(TEXT("Longitude must be between 180° W and 180° E."))) ];
 }
 
 // ---- Nuclear weapons -----------------------------------------------------------------------------------------

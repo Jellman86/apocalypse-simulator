@@ -101,7 +101,7 @@ TSharedRef<SWidget> SImpactPanel::AboutScreen()
 		Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Link(Text, [Address] { FPlatformProcess::LaunchURL(Address, nullptr, nullptr); }, Tag) ], 8);
 	};
 	Put(Box, Words(Say(TEXT("About")), 24, true));
-	Put(Box, Words(Say(TEXT("The numbers come from published research and from simulations that run on your computer. They are estimates. A real event could easily be half or twice as bad.")), 15, false, Soft), 10);
+	Put(Box, Words(Say(TEXT("The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad.")), 15, false, Soft), 10);
 	Open(Say(TEXT("How it compares with real events")), TEXT("https://github.com/Jellman86/common-apocalypse-simulator/blob/main/Docs/EVIDENCE.md"), "About evidence");
 	Open(Say(TEXT("How it works")), TEXT("https://github.com/Jellman86/common-apocalypse-simulator"), "About source");
 
@@ -109,7 +109,7 @@ TSharedRef<SWidget> SImpactPanel::AboutScreen()
 	// The licences ask for these, in the words of their owners.
 	static constexpr TPair<const TCHAR*, const TCHAR*> Credits[] = {
 		{TEXT("Satellite pictures"), TEXT("EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), CC BY 4.0")},
-		{TEXT("World map"), TEXT("NASA Blue Marble Next Generation, from NASA Global Imagery Browse Services")},
+		{TEXT("World map"), TEXT("NASA Blue Marble Next Generation, and Black Marble 2016 for the lights at night (Joshua Stevens, Miguel Román), from NASA Global Imagery Browse Services")},
 		{TEXT("Towns"), TEXT("GeoNames, https://www.geonames.org, CC BY 4.0, shortened")},
 		{TEXT("Population"), TEXT("GHS-POP R2023A, European Commission, Joint Research Centre. © European Union, CC BY 4.0, rounded")},
 		{TEXT("Land and sea floor"), TEXT("ETOPO 2022, NOAA National Centers for Environmental Information")},

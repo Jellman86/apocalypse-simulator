@@ -7,6 +7,7 @@
 
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
+class UTexture2D;
 
 // Runs the fluid simulation in the background and draws the rock, the spray and the glowing sky it produces.
 // The simulation and the meshes are worked out on other threads; the game thread only hands them over.
@@ -39,6 +40,10 @@ public:
 	// Waits for the picture of the last requested moment. For automated captures only.
 	bool IsPictureCurrent() const { return !Pending.IsValid() && IsFresh(WantedSeconds); }
 
+	// How much of the ground the debris that has come down so far hides. Returns how many directions the picture has, or 0
+	// if there is none.
+	int32 Bury(UMaterialInstanceDynamic* Material) const;
+
 	// The surface shares its map lookup with the ground, so the scene sets the same parameters on both.
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SurfaceMaterial;
 
@@ -60,6 +65,7 @@ private:
 		TArray<FVector> SkyPoints;
 		TArray<int32> SkyTriangles;
 		TArray<FColor> SkyGlow;
+		TArray<FVector2f> Buried; // by direction and distance: the share of it that is hidden, on land and at sea
 	};
 	static TSharedPtr<FPicture> Build(const impact::FluidRun& Run, double Seconds, FVector EyeM, bool bSpray, bool bSky, bool bCutaway);
 	void Take(const FPicture& Picture);
@@ -74,7 +80,7 @@ private:
 	double ShownKnownTo = 0;
 	bool bShownShort = false;
 	std::shared_ptr<const impact::Air> ShownAir;
-	bool bHasPicture = false, bShownSpray = false, bShownSky = false, bShownCutaway = false;
+	bool bHasPicture = false, bBuried = false, bShownSpray = false, bShownSky = false, bShownCutaway = false;
 	FVector ShownEyeM = FVector::ZeroVector;
 
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Surface;
@@ -82,4 +88,5 @@ private:
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Sky;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SprayMaterial;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SkyMaterial;
+	UPROPERTY() TObjectPtr<UTexture2D> Buried;
 };

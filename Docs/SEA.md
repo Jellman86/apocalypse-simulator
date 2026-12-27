@@ -140,7 +140,7 @@ GCC only makes full use of the processor in `ShallowWater.cpp` with `-fno-math-e
 - **Short waves are not followed.** Real waves from a small crater spread into a train of shorter ones (dispersion) and lose height faster. Shallow-water equations keep them as one front. This matters most for the smallest simulated craters and the longest distances.
 - **Breaking** happens only as bores: steep fronts that lose energy. The turbulence of a wave curling over is left out.
 - **Treat heights as an order of magnitude**, above all where the wave is estimated. The range given there covers the spread of one paper's formulas, not every published view. Simulated waves come without a range.
-- **The hole in the water is a law, not a simulation.** From 30 km up, the crater on screen comes from the fluid simulation, but the one that moves the sea still comes from the formulas.
+- **The hole in the water is a law, not a simulation.** From 10 km up, the crater on screen comes from the fluid simulation, but the one that moves the sea still comes from the formulas.
 - **Debris pushing the sea** and its loss of speed in the air are our own simple model.
 - **Small seas.** Straits narrower than a cell are closed. Gibraltar is, so the Mediterranean and the Black Sea only feel the blast. Islands smaller than about 18 km are under water.
 - **Coasts.** Bays, harbours, reefs and beaches are smaller than a cell. A bay can raise a wave several times over.

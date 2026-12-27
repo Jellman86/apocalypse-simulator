@@ -323,6 +323,8 @@ std::string fluidJson(const Scenario &scenario, const FluidSettings &settings, c
     const double mass = scenario.densityKgM3 * 3.14159265358979 / 6 * scenario.diameterM * scenario.diameterM * scenario.diameterM;
     JsonObject result;
     result.add("widest_cavity_diameter_m", p.widestCavityM);
+    if (p.rimDiameterM > 0)
+        result.add("final_rim_diameter_m", p.rimDiameterM);
     result.add("peak_pressure_pa", p.peakPressurePa);
     result.add("melted_kg", p.meltedKg);
     result.add("vaporised_kg", p.vaporisedKg);

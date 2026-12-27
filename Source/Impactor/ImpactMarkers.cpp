@@ -573,7 +573,7 @@ void SPlaceMarkers::DrawPointer(const FCanvas& Canvas) const
 	FVector2D Mouse;
 	double Latitude, Longitude;
 	const bool bChoosing = S.bPlacing || S.bPickingHome;
-	if (!Canvas.Rig.IsMap() || !(bChoosing || S.IsOverlayOn()) || Canvas.Player.IsDragging() || !View || !View->IsDirectlyHovered() || !Canvas.Player.GetMousePosition(Mouse.X, Mouse.Y) || !Canvas.Player.PlaceUnderCursor(Latitude, Longitude))
+	if (!Canvas.Rig.IsMap() || !(bChoosing || S.IsOverlayOn()) || Canvas.Player.IsDragging() || !View || !(View->IsDirectlyHovered() || Canvas.Player.IsTouched()) || !Canvas.Player.Pointer(Mouse) || !Canvas.Player.PlaceUnderCursor(Latitude, Longitude))
 		return;
 	FString Loud, Rest;
 	if (bChoosing)
@@ -595,7 +595,8 @@ void SPlaceMarkers::DrawPointer(const FCanvas& Canvas) const
 	const FVector2D First = Canvas.Measure(Loud, Bold), Second = Rest.IsEmpty() ? FVector2D::ZeroVector : Canvas.Measure(Rest, Plain);
 	const FVector2D Size(First.X + Second.X + 20, First.Y + 12), At = Canvas.Local(Mouse);
 	FVector2D Corner = At + FVector2D(16, 14);
-	if (Corner.X + Size.X > Canvas.Area.Max.X - 4)
+	const FBox2D Usual(Corner, Corner + Size);
+	if (Usual.Max.X > Canvas.Area.Max.X - 4 || Cards(Canvas.Geometry).ContainsByPredicate([&Usual](const FBox2D& Card) { return Card.Intersect(Usual); }))
 		Corner.X = FMath::Max(Canvas.Area.Min.X + 4, At.X - 12 - Size.X);
 	if (Corner.Y + Size.Y > Canvas.Area.Max.Y - 4)
 		Corner.Y = At.Y - 10 - Size.Y;

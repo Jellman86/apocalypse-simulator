@@ -1,0 +1,31 @@
+#!/bin/zsh
+# Make the app for iPads with an M1 or newer: Tools/ipad.sh [Development|Shipping]
+#
+# TEAM=<the ten letters of an Apple developer team> signs it, and lets Xcode register the app with that team. Without it the
+# app is only built, to see that it can be. With DEVICE=<name of an iPad connected to this Mac> it is installed there too.
+set -euo pipefail
+cd "${0:A:h}/.."
+kind="${1:-Development}"
+engine="${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}/Engine"
+out="$PWD/Saved/Package"
+log="$PWD/Saved/Logs/ipad.log"
+mkdir -p "$out" "${log:h}"
+
+options=(-xcodebuildoptions="CODE_SIGNING_ALLOWED=NO")
+if [[ -n "${TEAM:-}" ]]; then
+  # Unreal reads the team from this file, which git ignores. It names whoever signs, so it does not stay.
+  mine=Config/UserEngine.ini
+  [[ ! -e "$mine" ]] || { echo "$mine is in the way"; exit 1; }
+  trap 'rm -f "$mine"' EXIT
+  printf '[/Script/MacTargetPlatform.XcodeProjectSettings]\nbUseAutomaticCodeSigning=True\nCodeSigningTeam=%s\n' "$TEAM" > "$mine"
+  options=()
+fi
+
+rm -rf "$out/IOS"
+"$engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$PWD/Impactor.uproject" -target=Impactor -platform=IOS \
+  -clientconfig="$kind" -build -cook -stage -pak -iostore -compressed -package -archive -archivedirectory="$out" \
+  -nop4 -utf8output -unattended "${options[@]}" > "$log" 2>&1 || { grep -E 'ERROR|error:|Error:' "$log" | sort -u | head -20; exit 1; }
+built=("$out"/IOS/*.app(N) "$PWD"/Binaries/IOS/*.app(N))
+(( ${#built} )) || { echo "Unreal finished without making an app (log: $log)"; exit 1; }
+echo "${built[1]}"
+[[ -z "${DEVICE:-}" ]] || xcrun devicectl device install app --device "$DEVICE" "${built[1]}"

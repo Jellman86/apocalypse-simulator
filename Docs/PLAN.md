@@ -15,8 +15,8 @@ speed and watch the result.
 
 Limits accepted from the start:
 
-- Rock has no strength, so this is for impacts large enough that gravity dominates. Smaller impacts keep the
-  scaling-law model.
+- Rock had no strength at first, so it was for impacts large enough that gravity dominates. Step 10 changed that.
+  Impacts by asteroids under 10 km keep the scaling-law model, because the air and cold crust matter to them.
 - Particles are a sixth to a tenth of the asteroid's diameter. Large features are meaningful; fine ones are not.
 - The air is only 8 km deep, thinner than one particle, so it is a separate layer driven by the rock.
 
@@ -34,13 +34,13 @@ come first; the look of things is polished last.
 | 8d | Done. How much the falling debris heats the air, everywhere on Earth | Agrees with the published study within what its inputs allow |
 | 8e | Done. A simpler interface: three screens in place of the step-by-step start, and maps coloured by wind, pressure, air temperature and more | An automated run works every control, and the colours under the pointer match the numbers |
 | 8f | Done. Everything that takes longer than a moment shows a progress bar with a percentage, about how long is left, and what the picture and numbers are until then | An automated run follows the bars: they appear, never go back, move evenly and go away |
-| 8g | Splash of an asteroid in a deep sea: the hole, the column of water, rings and spray | Water and energy are kept, and waves are as high as published ones |
+| 8g | Done. Splash of an asteroid in a deep sea: the hole, the column of water, rings and spray | Water and energy are kept, and waves are as high as published ones |
 | 9 | Done. Impacts into water: real sea depths, tsunami height and arrival at any coast | Matches published tsunami tests |
-| 10 | Rock with strength, so that craters settle and smaller asteroids can be simulated | Craters match a published strength model |
+| 10 | Done. Rock with strength, so that craters settle and smaller asteroids can be simulated | Craters match a published strength model |
 | 11 | Done. Phase two: nuclear explosions. Choose the yield, place and height of burst; get the blast, heat, prompt radiation and fallout at your place | Matches the published effects tables |
 | 11b | Done. Rings on the map for every effect, for nuclear explosions and asteroids alike: where buildings fall, skin burns, windows break. Each is named, can be switched off, and says how many people live inside | A ring's edge agrees with the numbers at a town standing on it |
 | 11c | Done. Several warheads on one place, and war plans that have been published by governments and historians, each with its source and with what is guesswork marked as such | Blast comes from the strongest at each place, and radiation and fallout add up |
-| 11d | A check of the whole thing: every distance against independent published figures, and a walk through every screen | Differences are listed in the docs with their reasons |
+| 11d | Done. A check of the whole thing: every distance against independent published figures, and a walk through every screen | Differences are listed in the docs with their reasons |
 | 11e | In part. The mushroom cloud is simulated, for bombs and for asteroids that turn rock into hot gas. Effects, as good as Unreal can make them. The model still sets every size, time, heat and brightness | Each effect says which number drives it |
 | 12 | Full documentation with pictures | A newcomer can install it, use it and see how good the numbers are |
 | 13 | A Mac app and a Windows installer, built whenever a release is published | Each opens on a computer without Unreal |

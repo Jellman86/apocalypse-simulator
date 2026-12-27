@@ -4,6 +4,7 @@
 #include "ImpactCore/Blast.h"
 #include "ImpactCore/Deaths.h"
 #include "ImpactBlast.h"
+#include "ImpactFluid.h"
 #include "ImpactScene.h"
 #include "ImpactText.h"
 
@@ -39,9 +40,33 @@ FString OutTo(double M) { return Say(TEXT("out to {0}"), {Rough(M)}); }
 FString None(const AImpactScene&) { return Say(TEXT("none")); }
 FString Power(const AImpactScene& S) { return Energy(Rock(S).entryEnergyMt); }
 FString BurstAt(const AImpactScene& S) { return Up(Rock(S).burstAltitudeM); }
-FString Wide(const AImpactScene& S) { return Rock(S).craterDiameterM.best > 0 ? Say(TEXT("{0} wide"), {Rough(Rock(S).craterDiameterM.best)}) : Say(TEXT("none")); }
+FString Wide(const AImpactScene& S)
+{
+	double M = Rock(S).craterDiameterM.best;
+	if (S.IsFluid())
+	{
+		const FluidProgress P = S.GetFluid()->Progress();
+		if (!P.finished)
+			return Say(TEXT("still simulating…"));
+		M = P.rimDiameterM > 0 ? P.rimDiameterM : P.widestCavityM;
+	}
+	return M > 0 ? Say(TEXT("{0} wide"), {Rough(M)}) : Say(TEXT("none"));
+}
 FString Across(const AImpactScene& S) { return Say(TEXT("{0}, assumed here"), {Metres(S.GetScenario().diameterM)}); }
-template <int32 Km> FString Debris(const AImpactScene& S) { return Rough(S.Sim().effectsAt(Km * 1000.0).ejectaThicknessM); }
+template <int32 Km> FString Debris(const AImpactScene& S)
+{
+	if (!S.IsFluid())
+		return Rough(S.Sim().effectsAt(Km * 1000.0).ejectaThicknessM);
+	const std::shared_ptr<const Air> Around = S.GetAir();
+	if (!Around || !S.GetFluid()->Progress().finished)
+		return Say(TEXT("still simulating…"));
+	// It falls thicker on one side than on the other.
+	double Kg = 0;
+	constexpr int32 Sides = 6;
+	for (int32 I = 0; I < Sides; ++I)
+		Kg += Around->outlookAt(Km * 1000.0, UE_DOUBLE_TWO_PI * I / Sides).rockKgM2 / Sides;
+	return Rough(Kg / 2700);
+}
 
 FString Victims(const AImpactScene& S)
 {
@@ -226,21 +251,28 @@ TSharedRef<SWidget> SImpactPanel::RealPage()
 	{
 		const FHappening* Of = nullptr;
 		double Seconds = 0;
+		bool bDone = false;
 		FString Text;
 	};
 	for (int32 i = 0; i < Most; ++i)
 	{
+		const auto Known = [i](const FHappening& H) {
+			const FString Fact = i < H.All.Num() ? H.All[i].Known : FString();
+			const FString Share = Fact.LeftChop(1);
+			return Fact.EndsWith(TEXT("%")) && Share.IsNumeric() ? Percent(FCString::Atoi(*Share)) : Say(*Fact); // languages write a bare share in their own way
+		};
 		// Some take a millisecond to work out, so not every frame.
 		const auto Simulated = [this, i, Last = MakeShared<FLast>()](const FHappening& H) {
 			const double Now = FPlatformTime::Seconds();
-			if (Last->Of != &H || Now - Last->Seconds > 0.3)
-				*Last = {&H, Now, i >= H.All.Num() ? FString() : H.All[i].bBlast && Scene->GetBlast()->IsWorking() ? Say(TEXT("still simulating…")) : H.All[i].Here(*Scene)};
+			const bool bDone = Scene->IsFluid() && Scene->GetFluid()->Progress().finished;
+			if (Last->Of != &H || Last->bDone != bDone || (!bDone && Now - Last->Seconds > 0.3))
+				*Last = {&H, Now, bDone, i >= H.All.Num() ? FString() : H.All[i].bBlast && Scene->GetBlast()->IsWorking() ? Say(TEXT("still simulating…")) : H.All[i].Here(*Scene)};
 			return Last->Text;
 		};
 		Put(Box, When([this, i] { const FHappening* Now = HappeningNow(Scene.Get()); return Now && i < Now->All.Num(); }, SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight()[ Rule() ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 2)[ Text(Soft, false, [i](const FHappening& H) { return i < H.All.Num() ? Say(H.All[i].What) : FString(); }, 14) ]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[ Line(Text(Ink, false, [i](const FHappening& H) { return i < H.All.Num() ? Say(H.All[i].Known) : FString(); }), Text(Ink, true, Simulated)) ]));
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[ Line(Text(Ink, false, Known), Text(Ink, true, Simulated)) ]));
 	}
 	Put(Box, Rule());
 	Put(Box, Text(Soft, false, [](const FHappening& H) { return Say(TEXT("Sources: {0}"), {Say(H.Source)}); }, 14), 10);

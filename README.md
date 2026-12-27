@@ -8,7 +8,7 @@ A simulator of asteroid impacts and nuclear explosions for Unreal Engine 5.9. Ch
 - **Nuclear weapons**, one or hundreds: blast, burns, radiation and fallout, and how many people live within reach.
 - **Nuclear war plans** that have been made public, such as the targets the US Air Force listed in 1956 or the exercises Britain held in the 1980s, each with its source.
 
-Asteroids of 30 km or more run as a real fluid simulation: the rock splashes, rebounds and rains back down around the globe, and the sky heats up as it falls. Smaller ones use published impact formulas, and the blast of those that burst in the air is simulated in three dimensions, so the fallen forest at Tunguska takes the shape of a butterfly without anybody drawing one. Nuclear explosions use the fits to test data that the US government published, and their mushroom clouds are simulated: hot air rises, and the shape follows.
+Asteroids of 10 km or more run as a real simulation of the rock: it splashes, rebounds, settles into a crater and rains back down around the globe, and the sky heats up as it falls. Smaller ones use published impact formulas, and the blast of those that burst in the air is simulated in three dimensions, so the fallen forest at Tunguska takes the shape of a butterfly without anybody drawing one. Nuclear explosions use the fits to test data that the US government published, and their mushroom clouds are simulated: hot air rises, and the shape follows.
 
 Each model has a page with its sources, how well it matches measurements, and its limits: [asteroids](Docs/PHYSICS.md), [the fluid simulation](Docs/FLUID.md), [nuclear explosions](Docs/NUCLEAR.md), [tsunamis](Docs/SEA.md), [several explosions and war plans](Docs/STRIKE.md), [the war plans themselves](Docs/SCENARIOS.md), [where people live](Docs/PEOPLE.md) and [how many are killed](Docs/DEATHS.md). [How far to trust each number](Docs/EVIDENCE.md) compares all of it with real events and other studies. It is for education and exploration, not emergency planning. [The plan](Docs/PLAN.md) says what comes next, and [the roadmap](Docs/ROADMAP.md) which other apocalypses may follow, from a great earthquake to an exploding star.
 
@@ -34,7 +34,7 @@ The bar at the bottom has the time. Drag it, or click a mark to go to that momen
 
 Click any number to type an exact value with its unit, such as `12.5 km` or `3 Mt`.
 
-Asteroids that burst in the air have their blast simulated in three dimensions, and those of 30 km or more have the rock itself simulated. Both run in the background while you watch. The first numbers come from quick formulas, and a line under the headline says so until the simulation has replaced them.
+Asteroids that burst in the air have their blast simulated in three dimensions, and those of 10 km or more have the rock itself simulated. Both run in the background while you watch. The first numbers come from quick formulas, and a line under the headline says so until the simulation has replaced them.
 
 **Save the numbers** writes a JSON summary and tables to `Exports/`, or to a folder called Common Apocalypse Simulator in your Documents once the app is installed. For a simulated asteroid it adds the simulation's own results, the state of the air and sky, and the whole planet and your own place over time.
 
@@ -47,11 +47,13 @@ Your place is remembered on your computer only. The app downloads satellite pict
 The physics is plain C++ and builds on its own with CMake:
 
 ```sh
-cmake -S . -B out && cmake --build out && ctest --test-dir out --output-on-failure
+cmake -S . -B out && cmake --build out && ctest --test-dir out --output-on-failure -LE slow
 ./out/impactor --preset tunguska --distance 40
 ./out/impactor --diameter 300 --speed 18 --format effects-csv > effects.csv
-./out/fluid_probe 500 20 45 7        # fluid simulation: diameter km, speed km/s, angle, particles across
+./out/fluid_probe 500 20 45 7        # rock simulation: diameter km, speed km/s, angle, particles across
 ```
+
+`-LE slow` leaves out two comparisons with real events that simulate many blasts and clouds. They take ten minutes or more.
 
 ## Credits
 

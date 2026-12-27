@@ -7,6 +7,7 @@
 #include "ImpactCore/Work.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <vector>
 
@@ -20,6 +21,7 @@ struct Landing
     double bearingRad; // from +x towards +y
     double massKg;
     double energyJ; // kinetic, relative to the ground
+    std::uint32_t id = 0; // of the lump, where it comes from the fluid simulation
 };
 
 // Debris that comes down evenly all the way around ground zero, between two distances and two moments.

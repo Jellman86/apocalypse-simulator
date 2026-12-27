@@ -68,7 +68,7 @@ A nuclear test whose fallout made islanders ill	放射性降下物で島の住�
 A nuclear war	核戦争
 A nuclear weapon	核兵器
 A pile of rubble and dust with gaps inside. Breaks up easily	すき間の多い、がれきとちりの集まり。壊れやすい
-A secret list by British defence chiefs of the 106 places they thought the Soviet Union would probably attack.	イギリス軍の首脳部が、ソ連の攻撃を受けそうだと考えた106か所の秘密のリスト。
+A secret list by British defence chiefs of the 106 places they thought the Soviet Union would probably attack.	イギリス軍の首脳部が、ソ連の攻撃を受けそうだと考えた106か所の秘密のリストです。
 A thin layer	薄く積もる
 A town now stands in its crater	クレーターの中に今は町がある
 A village 55 km away	55 km離れた村
@@ -85,7 +85,7 @@ About a minute left.	残り約1分です。
 About and credits	このアプリと出典について
 About {0} hours left.	残り約{0}時間です。
 About {0} minutes left.	残り約{0}分です。
-About {0} people here die on the first day.	ここでは約{0}が1日目に死亡します。
+About {0} people here die on the first day.	ここではおよそ{0}が1日目に死亡します。
 About {0} seconds left.	残り約{0}秒です。
 Above 10 Mt, the heat needed to cause burns is estimated beyond the test data.	10 Mtを超える爆発では、やけどを起こす熱量は実験データの範囲外の推定値です。
 Above 20 Mt, there are no published figures for radiation in the first minute, so it is left out. Blast and heat reach much further.	20 Mtを超える爆発では、最初の1分間の放射線について公表された数値がないため、省いています。爆風と熱線はそれよりずっと遠くまで届きます。
@@ -139,7 +139,7 @@ Blisters bare skin in {0} seconds	素肌が{0}秒で水ぶくれになる
 Blows towards	風下の方角
 Blows trees down	木が倒れる
 Blue denim clothing, dry leaves and paper catch fire	青いデニムの服、枯れ葉、紙に火がつく
-Borderline case: enough debris may reach the ground at speed to dig craters as well.	空中爆発と衝突の境目にあたります。多くの破片が速い速度のまま地面に達し、クレーターもできる可能性があります。
+Borderline case: enough debris may reach the ground at speed to dig craters as well.	空中爆発と衝突の境目にあたります。多くの破片が高速のまま地面に達し、クレーターもできる可能性があります。
 Borders and coasts	国境と海岸線
 Breaks twigs off, hard to walk against	小枝が折れ、風に向かって歩きにくい
 Breaks up	分裂高度
@@ -167,8 +167,9 @@ Chicxulub, Mexico	メキシコ・チクシュルーブ
 China: DF-41, 425 kt	中国：DF-41、425 kt
 China: DF-5, 4.5 Mt	中国：DF-5、4.5 Mt
 Choose the speed for me	速さを自動にする
-Click one to go to that moment.	クリックすると、その時点に移動します。
+Pick one to go to that moment.	項目を選ぶと、その時点に移動します。
 Click where you are. Press Esc to cancel.	あなたのいる場所をクリックしてください。Escキーでキャンセルします。
+Pick your place on the map.	あなたのいる場所を地図で選んでください。
 Close the list	一覧を閉じる
 Close up	近景
 Clothing catches fire	服に火がつく
@@ -215,7 +216,7 @@ Digs a crater, and the dust falls back as radioactive fallout	クレーターが
 Distance	距離
 Distance between them	爆弾の間隔
 Dry leaves and rotten wood catch fire	枯れ葉や朽ち木に火がつく
-Dry pine needles, leaves and paper catch fire	乾いた松葉、葉、紙に火がつく
+Dry pine needles, leaves and paper catch fire	乾いた松葉、枯れ葉、紙に火がつく
 Earthquake	地震
 Eltanin, off Cape Horn	エルタニン（ホーン岬沖）
 Energy	エネルギー
@@ -257,14 +258,14 @@ France: M51, 100 kt	フランス：M51、100 kt
 From 1 to 2.6 km	1〜2.6 kmでの死亡率
 From 2.6 to 5 km	2.6〜5 kmでの死亡率
 From debris falling back into the atmosphere all over the world. The fireball and blast also warm the air near the impact, which this chart leaves out.	世界中で大気に落ちてくる破片による変化です。衝突地点の近くでは火球と爆風も空気を暖めますが、このグラフには含まれていません。
-From the bomb on {0}, {1} away	{1}離れた{0}の爆弾による
-From the bomb {0} away	{0}離れた爆弾による
+From the bomb on {0}, {1} away	{1}離れた{0}への爆弾によるもの
+From the bomb {0} away	{0}離れた爆弾によるもの
 From the size of a car to a small moon	車ほどのものから、小さな月ほどのものまで
 From your place	あなたの町から
 Gersonde et al. 1997, Nature 390, 357. Shuvalov and Gersonde 2014, Meteoritics & Planetary Science 49, 1171. Speed and angle are our choice.	Gersonde et al. 1997, Nature 390, 357. Shuvalov and Gersonde 2014, Meteoritics & Planetary Science 49, 1171. 速度と角度はこのアプリで決めた値です。
 Glowing sky	光る空
 Ground	地面
-Hardly anybody here lives through the first day. About {0} die.	ここで1日目を生き延びる人はほとんどいません。約{0}が死亡します。
+Hardly anybody here lives through the first day. About {0} die.	ここで1日目を生き延びる人はほとんどいません。およそ{0}が死亡します。
 Heat	熱
 Heat and ground shaking from an airburst are not simulated yet, so they are left out.	空中爆発による熱と地面の揺れは、まだ計算できないため省いています。
 Heat flash	熱線
@@ -338,19 +339,19 @@ Map	地図
 Maps and data	地図とデータ
 Mass	質量
 Medium	中
-Melosh and Collins 2005, Nature 434, 157, for the energy. The crater can be measured.	エネルギーはMelosh and Collins 2005, Nature 434, 157による。クレーターは実測できます。
+Melosh and Collins 2005, Nature 434, 157, for the energy. The crater can be measured.	エネルギーはMelosh and Collins 2005, Nature 434, 157によります。クレーターは実測できます。
 Meteor Crater, Arizona	メテオ・クレーター（アリゾナ州）
 More rock melts than the crater could hold, leaving a vast layer of molten rock instead of a lasting crater.	クレーターに収まりきらないほどの岩が溶けます。クレーターは残らず、溶けた岩が広大な層になります。
 More settings	詳しい設定
-Most brick, stone and framed buildings are destroyed	れんが、石、骨組み構造の建物の大半が壊れる
-Most people here die on the first day, about {0}.	ここでは大半の人（約{0}）が1日目に死亡します。
-Most people here live through the first day. About {0} die.	ここでは大半の人が1日目を生き延びます。約{0}が死亡します。
+Most brick, stone and framed buildings are destroyed	れんが、石、木造の建物の大半が壊れる
+Most people here die on the first day, about {0}.	ここでは大半の人（およそ{0}）が1日目に死亡します。
+Most people here live through the first day. About {0} die.	ここでは大半の人が1日目を生き延びます。およそ{0}が死亡します。
 Most windows shatter	窓ガラスの大半が割れる
 Moves large branches	大枝が揺れる
 Moves small branches	小枝が揺れる
 Multistorey brick buildings collapse	数階建てのれんが造りの建物が倒壊する
 Mushroom cloud	きのこ雲
-Mushroom cloud top	きのこ雲の頂上
+Mushroom cloud top	きのこ雲の頂部
 NASA Planetary Defense, 2025. Density and angle are our choice.	NASA Planetary Defense, 2025. 密度と角度はこのアプリで決めた値です。
 NASA/TM-220174, 2018. Boyarkina et al. 1964. Jenniskens et al. 2019, Icarus 327, 4.	NASA/TM-220174, 2018. Boyarkina et al. 1964. Jenniskens et al. 2019, Icarus 327, 4.
 Nagasaki, Japan	長崎
@@ -387,11 +388,11 @@ Nowhere on Earth is further than 20,000 km away.	地球上に20,000 kmより遠�
 Nuclear Weapon Archive. It rests on Russian accounts, which nobody else could check.	Nuclear Weapon Archive. ロシア側の記録に基づくもので、第三者は確認できていません。
 Nuclear weapon	核兵器
 Off	オフ
-On a sunny afternoon, with more people outdoors, about {0} die.	晴れた午後なら屋外にいる人が多く、約{0}が死亡します。
+On a sunny afternoon, with more people outdoors, about {0} die.	晴れた午後なら屋外にいる人が多く、およそ{0}が死亡します。
 On shore	海岸
 On the first day	1日目に死亡する確率
 On the first day, if it happens at night	夜に起きた場合に、1日目に死亡する確率
-On the first day, without warning. Fallout and fires would kill more.	警告がなかった場合の、1日目の人数です。放射性降下物と火災で、死者はさらに増えます。
+On the first day, without warning. Fallout and fires would kill more.	警報がなかった場合の、1日目の人数です。放射性降下物と火災で、死者はさらに増えます。
 On the ground	地上
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	デトロイトとほぼ同じ規模のソ連の都市（現在のサンクトペテルブルク）の上空で、アメリカの核兵器1発が爆発します。
 One bomb, or hundreds	1発から数百発まで
@@ -460,7 +461,7 @@ Skin blisters within 3 minutes	皮膚が3分以内に水ぶくれになる
 Skin blisters within 40 seconds	皮膚が40秒以内に水ぶくれになる
 Slower	遅く
 Solid rock, like most asteroids that cross Earth's path	かたい岩。地球の軌道を横切る小惑星の多くがこの種類
-Some nausea and vomiting, with recovery expected	一部の人に吐き気や嘔吐が出るが、回復する見込み
+Some nausea and vomiting, with recovery expected	軽い吐き気や嘔吐が出るが、回復する見込み
 Some windows break	一部の窓ガラスが割れる
 Sources: {0}	出典：{0}
 Soviet bloc and China, US Air Force study	ソ連圏と中国、米空軍の研究
@@ -512,7 +513,7 @@ The highest wave	最も高い波
 The highest wave of the first day, above normal sea level.	1日目の最も高い波の、平常時の海面からの高さです。
 The impact is {0} that way	衝突地点はこの方向、{0}先
 The inside of the Earth	地球の内部
-The largest bomb ever tested, 50 megatons	実験で爆発した史上最大の爆弾、50メガトン
+The largest bomb ever tested, 50 megatons	実験で爆発させた史上最大の爆弾、50メガトン
 The last nuclear bomb used in war	戦争で使われた最後の核爆弾
 The map is blurred until then.	それまで地図はぼやけて表示されます。
 The number and type of weapons are blacked out. One weapon per aim point is assumed, with 160 kilotons for cities and 1.7 megatons for airfields. Only the first 300 cities and 100 airfields are used.	核兵器の数と種類は黒塗りされています。照準点ごとに1発とし、都市には160キロトン、飛行場には1.7メガトンとしました。使ったのは上位300の都市と100の飛行場だけです。
@@ -520,7 +521,7 @@ The number of deaths appears when it is done.	終わると死者数が表示さ�
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	数、威力、空中での爆発であること、間隔。家を倒壊させる爆風（5 psi、34 kPa）の円がちょうど接する間隔です。
 The numbers are quick estimates until it is done.	終わるまで、数値は簡易計算による推定です。
 The numbers come from a rougher run until it is done.	終わるまで、数値は粗い計算によるものです。
-The numbers come from published research and from simulations that run on your computer. They are estimates. A real event could easily be half or twice as bad.	数値は、公表された研究と、お使いのコンピューターで行うシミュレーションに基づく推定です。実際の被害が半分や2倍になることも十分にありえます。
+The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad.	数値は、公表された研究と、お使いの端末で行うシミュレーションに基づく推定です。実際の被害が半分や2倍になることも十分にありえます。
 The only asteroid known to have hit the deep sea	深海に落ちたことが知られている唯一の小惑星
 The picture and the numbers follow as it runs.	計算が進むにつれて、映像と数値が更新されます。
 The places, explosive powers and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.	13発の場所、威力、時刻。文書では30発とされていますが、残りは部隊を狙ったもので、その位置は書かれていません。
@@ -529,7 +530,7 @@ The places, the usual attack of four 500 kiloton air bursts, and ten weapons tot
 The places, their order of priority, the number of aim points in each city, ground bursts on airfields and bursts at 1,200 feet (365 m) over cities.	場所とその優先順位、都市ごとの照準点の数、飛行場では地上、都市では高さ1,200フィート（365 m）での爆発であること。
 The places, whether each burst was in the air or on the ground, the explosive power of ten weapons, and the times of the two waves.	場所、それぞれが空中と地上のどちらで爆発したか、10発の威力、2回に分かれた攻撃の時刻。
 The position, set to the city centre. The height is not given.	位置。市の中心部としました。高さは書かれていません。
-The rock is simulated as a fluid with no solid strength, so the crater's final shape is not a prediction. Details smaller than {0} are not reliable.	岩は強度のない流体として計算しているため、クレーターの最終的な形は予測ではありません。{0}より細かい部分はあてになりません。
+The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.	クレーターの最終的な形もシミュレーションの結果です。{0}より細かい部分はあてになりません。
 The rock moves as a fluid, and the crater, debris and blast come out of that. Higher detail shows more, but takes longer.	岩を流体として動かし、そこからクレーター、破片、爆風を求めます。精度を上げるほど細かく見えますが、時間がかかります。
 The shaking is here now	現在の揺れの位置
 The simulation has not got that far yet.	シミュレーションはまだそこまで進んでいません。
@@ -618,11 +619,11 @@ You are further inland than that	あなたのいる場所はそれより内陸�
 You are in	あなたのいる町
 You are inside the crater	あなたはクレーターの中にいる
 You hear a boom	衝撃音が聞こえる
-You would not notice a thing.	何も気づかないでしょう。
+You would not notice a thing.	まったく気づかないでしょう。
 Your ground is higher than the wave	あなたのいる場所は波より高い位置にあります
 Your place	あなたの町
 Your town	あなたの町（ローマ字）
-Your town, to see what happens there	あなたの町（ローマ字）の様子を見る
+Your town, to see what happens there	あなたの町（ローマ字）で何が起こるか
 a few people	数人
 a missile's load	ミサイル1基分
 about 8 megatons	約8メガトン
@@ -689,7 +690,8 @@ on average, {0} after the impact. That makes {1} where it is usually 15 °C.	衝
 on the ground	地上
 one	1発
 opens to {0} wide	直径{0}まで広がる
-or click the map	または地図をクリック
+opens to {0} wide, then settles at {1}	直径{0}まで広がり、最後は{1}になる
+or pick it on the map	または地図で選ぶ
 out to 1.34 km	1.34 kmまで
 out to 1.62 km	1.62 kmまで
 out to 120 km	120 kmまで
@@ -727,7 +729,7 @@ year	1年
 {0} above the normal level of the sea	平常時の海面より{0}高い
 {0} after {1}	{1}後に{0}
 {0} at night, {1} on a sunny afternoon	夜なら{0}、晴れた午後なら{1}
-{0} away. Remembered on this computer only.	距離{0}。この場所は、このコンピューターだけに保存されます。
+{0} away. Remembered on this device only.	距離{0}。この場所は、この端末だけに保存されます。
 {0} billion	{0}十億
 {0} billion tonnes	{0}十億トン
 {0} billion years	{0}十億年
@@ -747,7 +749,7 @@ year	1年
 {0} explodes near {1}	{0}が{1}付近で爆発
 {0} explodes on the ground in {1}	{0}が{1}の地上で爆発
 {0} explodes over {1}	{0}が{1}の上空で爆発
-{0} from the nearest explosion. Remembered on this computer only.	最も近い爆発から{0}。この場所は、このコンピューターだけに保存されます。
+{0} from the nearest explosion. Remembered on this device only.	最も近い爆発から{0}。この場所は、この端末だけに保存されます。
 {0} hits near {1} at {2}	{0}が{1}付近に{2}で衝突
 {0} hits the sea at {1}, at {2}	{0}が{1}の海に{2}で衝突
 {0} hits {1} at {2}	{0}が{1}に{2}で衝突
