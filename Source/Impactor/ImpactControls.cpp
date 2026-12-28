@@ -739,7 +739,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("hand")};
@@ -2642,7 +2642,7 @@ FString FImpactControls::AtRandom(FRandomStream& Dice)
 	{
 		// An event that need not be simulated for minutes.
 		const TCHAR* const Events[] = {TEXT("tunguska"), TEXT("chelyabinsk"), TEXT("hiroshima"), TEXT("carrington"), TEXT("tohoku2011"), TEXT("pinatubo"), TEXT("wr104"), TEXT("toba")};
-		const TCHAR* const Kinds[] = {TEXT("weapon"), TEXT("asteroid"), TEXT("quake"), TEXT("volcano"), TEXT("star"), TEXT("solar"), TEXT("pass"), TEXT("still"), TEXT("war")};
+		const TCHAR* const Kinds[] = {TEXT("weapon"), TEXT("asteroid"), TEXT("quake"), TEXT("volcano"), TEXT("star"), TEXT("solar"), TEXT("pass"), TEXT("still"), TEXT("sunlight"), TEXT("moon"), TEXT("war")};
 		Mode.Panel->GoTo(SImpactPanel::EScreen::Start);
 		if (Dice.FRand() < 0.5f)
 		{
@@ -3390,6 +3390,120 @@ void FImpactControls::PlanDark()
 	Check(TEXT("One of sixty metres does not"), [this, Known] { return True(TEXT("Worked out"), Known() != nullptr) + True(TEXT("No winter"), !Scene().GetsDark()) + True(TEXT("Nothing about it in the panel"), !Tagged(TEXT("Years after everywhere")).IsValid()) + True(TEXT("Not on the map"), !Scene().GetOverlay()->Happens(Scene(), impact::Layer::Cooling)); });
 	Click(TEXT("Your place"));
 	Do([this] { Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });
+}
+
+void FImpactControls::PlanMoon()
+{
+	using ESetup = AImpactScene::ESetup;
+	constexpr double Hour = 3600, Day = 86400;
+	const auto Sea = [this] { return Scene().Nearing().Sea(); };
+	const auto Ready = [this, Sea] { Until(120, [this, Sea] { return Sea() && Sea()->progress().finished && Scene().Nearing().Toll() && Scene().GetProgress().Tasks().IsEmpty(); }); };
+	const auto At = [this](double Seconds, const TCHAR* Name) {
+		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(FMath::Clamp(Seconds, Scene().StartTime(), Scene().EndTime())); Rig().Snap(); });
+		Wait(1.2);
+		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Shot(Name);
+	};
+	const auto Name = [this] { return FString(Scene().Nearing().Imagined() ? Scene().Nearing().Imagined() : "none"); };
+	for (const TCHAR* Which : {TEXT("near"), TEXT("hangs"), TEXT("quarter")})
+	{
+		Watch(Which);
+		Ready();
+		Check(FString::Printf(TEXT("\"%s\" in the list"), Which), [this, Which, Name] {
+			return True(TEXT("The one that was picked"), Name() == Which) + True(TEXT("A Moon that comes closer"), Scene().IsMoon() && !Scene().IsFluid()) + True(TEXT("Seen from space"), Rig().GetView() == AImpactPawn::EView::Planet) + CutOff();
+		});
+		At(0, *FString::Printf(TEXT("moon_1_%s_a"), Which));
+		At(1.8 * Day, *FString::Printf(TEXT("moon_1_%s_b"), Which));
+		for (const double Hours : {60.0, 66.0, 72.0, 90.0, 120.0})
+			At(Hours * Hour, *FString::Printf(TEXT("moon_1_%s_%03.0f"), Which, Hours));
+		Click(TEXT("Damage"));
+		Shot(FString::Printf(TEXT("moon_2_%s_damage"), Which));
+		Check(FString::Printf(TEXT("\"%s\": the page fits"), Which), [this] { return CutOff(); });
+		Click(TEXT("Your place"));
+		Shot(FString::Printf(TEXT("moon_2_%s_place"), Which));
+		Reveal([this] { return Tagged(TEXT("Tide here")); });
+		Shot(FString::Printf(TEXT("moon_2_%s_tide"), Which));
+	}
+	// The one at 100,000 km, which is the last of them.
+	Check(TEXT("Its tides"), [this, Sea] {
+		if (!Sea() || !Sea()->extremes() || !Scene().Nearing().Toll())
+			return FString(TEXT("Not worked out"));
+		const impact::Tides::Toll& Wet = *Scene().Nearing().Toll();
+		return True(*FString::Printf(TEXT("%.0f million people"), Wet.flooded / 1e6), Wet.flooded > 2e7 && Wet.flooded < 2e9) + True(*FString::Printf(TEXT("%.2f%% of the land"), 100 * Wet.land), Wet.land > 0.002 && Wet.land < 0.06);
+	});
+	At(90 * Hour, TEXT("moon_3_space"));
+	CheckLit(TEXT("The Earth is lit, seen from space"));
+	Click(TEXT("Map"));
+	At(90 * Hour, TEXT("moon_3_map"));
+	ColourBy(TEXT("A Moon that comes closer"), {impact::Layer::Level, impact::Layer::Flood, impact::Layer::Height});
+	Click(TEXT("Colour nothing"));
+	Shot(TEXT("moon_3_coasts"));
+
+	// From the ground, with the near one: a day and a night of it, and the Moon in front of the Sun.
+	Watch(TEXT("near"));
+	Ready();
+	Do([this] { Scene().SetHome({TEXT("Singapore"), 1.29, 103.85}); });
+	Wait(1);
+	Click(TEXT("From your place"));
+	for (const double Hours : {0.0, 40.0, 60.0, 72.0, 74.0, 76.0, 78.0, 80.0, 82.0, 84.0, 86.0, 88.0, 90.0, 92.0, 94.0, 96.0})
+		At(Hours * Hour, *FString::Printf(TEXT("moon_4_ground_%03.0f"), Hours));
+	Do([this] {
+		// The first time that the Moon stands before the Sun there.
+		const FVector2D Place = Scene().ObserverPlace();
+		Saved = -1;
+		for (double T = 0; T < Scene().EndTime() && Saved < 0; T += 240)
+			if (Scene().Nearing().Moon().hides(Place.X, Place.Y, T) > 0.999)
+				Saved = T;
+	});
+	Check(TEXT("The Moon hides the Sun there"), [this] { return True(TEXT("It does"), Saved > 0); });
+	for (const double Later : {-1800.0, -600.0, 300.0, 1200.0})
+	{
+		Do([this, Later] { Scene().SetTime(FMath::Max(0.0, Saved + Later)); Rig().Snap(); });
+		Wait(1.5);
+		Shot(FString::Printf(TEXT("moon_5_eclipse_%05.0f"), Later + 1800));
+	}
+	Click(TEXT("From space"));
+	Do([this] { Scene().SetTime(FMath::Max(0.0, Saved + 300)); Rig().Snap(); });
+	Wait(1.5);
+	Shot(TEXT("moon_5_eclipse_space"));
+	Do([this] { Scene().bAutoRate = true; Scene().SetTime(0); Scene().bPlaying = true; Saved = FPlatformTime::Seconds(); });
+	Until(150, [this] { return !Scene().bPlaying; });
+	Check(TEXT("It takes a minute or so to watch"), [this] { const double Took = FPlatformTime::Seconds() - Saved; return True(*FString::Printf(TEXT("%.0f seconds"), Took), Took > 45 && Took < 100); });
+	Do([this] { OldExports = ExportFolders(); });
+	Click(TEXT("Save"));
+	Check(TEXT("The numbers of a near Moon can be saved"), [this] {
+		TArray<FString> New = ExportFolders().FilterByPredicate([this](const FString& Folder) { return !OldExports.Contains(Folder); });
+		if (New.Num() != 1)
+			return FString::Printf(TEXT("%d new folders"), New.Num());
+		FString Problem;
+		for (const TCHAR* File : {TEXT("summary.json"), TEXT("hours.csv")})
+			Problem += True(File, IFileManager::Get().FileSize(*(ExportRoot() / New[0] / File)) > 60);
+		IFileManager::Get().DeleteDirectory(*(ExportRoot() / New[0]), false, true);
+		return Problem;
+	});
+
+	// One of the user's own.
+	Take(TEXT("moon"));
+	Check(TEXT("Its settings, beside the map"), [this] { return True(TEXT("Moon"), Scene().IsMoon()) + True(TEXT("Settings"), Scene().GetSetup() == ESetup::Map) + True(TEXT("No place to pick for it"), !Scene().bPlacing) + CutOff(); });
+	Shot(TEXT("moon_6_setup"));
+	Enter(TEXT("Moon distance"), TEXT("60000"));
+	Check(TEXT("How far away can be typed"), [this] { return Same(TEXT("Metres"), Scene().Nearing().Moon().distanceM, 6e7, 1); });
+	Enter(TEXT("Moon distance"), TEXT("9000"));
+	Check(TEXT("Not so near that it breaks"), [this] { return True(TEXT("Said so"), !ErrorShown(TEXT("Moon distance")).IsEmpty()) + Same(TEXT("Metres"), Scene().Nearing().Moon().distanceM, 6e7, 1); });
+	Enter(TEXT("Moon comes"), TEXT("1"));
+	Check(TEXT("How long it takes can be typed"), [this] { return Same(TEXT("Days"), Scene().Nearing().Moon().comesDays, 1); });
+	Enter(TEXT("Home"), TEXT("mumbai"));
+	Wait(1);
+	Shot(TEXT("moon_6_sixty"));
+	Click(TEXT("Simulate"));
+	Trace("tides", 120, [Sea] { return Sea() && Sea()->progress().finished; });
+	CheckTrace(TEXT("The tides have a progress bar"));
+	Ready();
+	At(60 * Hour, TEXT("moon_7_mumbai"));
+	Check(TEXT("The sea comes to Mumbai"), [this, Sea] { const impact::Tides::Story Here = Sea()->story(19.08, 72.88); return True(*FString::Printf(TEXT("%.0f m"), Here.deepestM), Here.deepestM > 20) + Same(TEXT("It lasts ten days"), Scene().EndTime() / Day, 10) + CutOff(); });
+	Take(TEXT("quake"));
+	Check(TEXT("The Moon is gone for an earthquake"), [this] { return True(TEXT("Quake"), Scene().IsQuake()) + True(TEXT("Not of the Moon"), !Scene().IsMoon()); });
+	Do([this] { Scene().SetHome({}); Scene().SetObserver(50000); });
 }
 
 void FImpactControls::PlanSunlight()

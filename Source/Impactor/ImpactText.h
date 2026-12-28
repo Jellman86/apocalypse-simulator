@@ -20,6 +20,7 @@ enum class EImpactEvent : uint8
 	Pass,  // a star passes through the solar system
 	Still, // the Earth turns more and more slowly
 	Sunlight,
+	Moon, // it comes closer
 };
 
 // How the interface looks, and how it writes numbers and words.

@@ -150,6 +150,8 @@ const LayerScale &scale(Layer layer, bool giant)
         {"change", {-60, -30, -10, -3, 3, 10, 30, 60}, true, true},
         {"height", {-4000, -2000, -500, 0, 500, 1500, 3000, 5000}, true, true},
         {"breath", {30e3, 40e3, 50e3, 60e3, 70e3, 80e3, 90e3, 100e3}, true, true},
+        {"level", {-1000, -100, -30, 0, 30, 100, 1000}, true, true},
+        {"flood", {1, 3, 10, 30, 100, 300, 1000}},
     };
     return scales[static_cast<int>(layer)];
 }
@@ -627,6 +629,20 @@ std::optional<Reading> read(Layer layer, const SuddenStop &stop, double latitude
     if (layer == Layer::Wind && worst)
         return wind(worst->strongestMps(latitudeDeg, longitudeDeg));
     return std::nullopt;
+}
+
+std::optional<Reading> read(Layer layer, const Tides &tides, double latitudeDeg, double longitudeDeg, double seconds)
+{
+    const Tides::Here here = tides.at(latitudeDeg, longitudeDeg, seconds);
+    if (layer == Layer::Height)
+        return Reading{here.waterM > 1 ? -here.waterM : here.groundM, ""};
+    if (layer == Layer::Level) // no water, no level
+        return here.waterM > (here.groundM < 0 ? 0 : 0.5) ? std::optional(Reading{here.groundM + here.waterM, ""}) : std::nullopt;
+    const auto worst = tides.extremes();
+    if (layer != Layer::Flood || !worst || here.groundM < 0)
+        return std::nullopt;
+    const double deep = worst->deepestM(latitudeDeg, longitudeDeg, here.groundM);
+    return deep < 0.1 ? std::nullopt : std::optional(Reading{deep, deep < 0.5 ? "Up to the knees" : deep < 2 ? "Deep enough to drown in" : deep < 8 ? "Up to the upper floors of houses" : "Over the roofs of most houses"});
 }
 
 std::optional<Reading> read(Layer layer, const StillEarth &earth, double latitudeDeg, double longitudeDeg, double turning)

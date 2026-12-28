@@ -64,6 +64,7 @@ public:
 		Pass,
 		Still,
 		Sunlight,
+		Moon,
 	};
 	enum class EPage // of the results
 	{
@@ -85,6 +86,7 @@ public:
 	void Watch(const impact::ImaginedPass& Event);
 	void Watch(const impact::ImaginedStop& Event);
 	void Watch(const impact::ImaginedSun& Event);
+	void Watch(const impact::ImaginedMoon& Event);
 	void Simulate();
 	void Cancel(); // what is being worked out, and back to where it came from
 	void ShowPage(EPage Which) { Page = Which; }
@@ -111,8 +113,9 @@ private:
 	bool IsPass() const;
 	bool IsStill() const;
 	bool IsSunlight() const;
+	bool IsMoon() const;
 	bool IsWarmth() const { return IsPass() || IsSunlight(); }
-	bool IsEverywhere() const { return IsWarmth() || IsStill(); }
+	bool IsEverywhere() const { return IsWarmth() || IsStill() || IsMoon(); }
 	bool HasPlace() const { return !IsWar() && !IsSolar() && !IsEverywhere(); } // or it happens to the whole Earth
 	bool IsDark() const; // an asteroid that dims the sun for years
 	bool HasWorld() const; // whether the whole world notices enough of it for a page of its own
@@ -249,6 +252,20 @@ private:
 	void TellStill(TFunctionRef<void(FEvent)> Add) const;
 	TSharedRef<SWidget> ShoreChart();
 	TSharedRef<SWidget> StillPage();
+
+	// ---- ImpactMoonPage.cpp: a Moon that comes closer
+	TSharedRef<SWidget> MoonSettings();
+	void ChangeMoon(TFunctionRef<void(impact::NearMoon&)> Change);
+	FString MoonExpectation() const;
+	FString MoonHeadline() const;
+	FString MoonVerdict() const;
+	void TellMoon(TFunctionRef<void(FEvent)> Add) const;
+	TSharedRef<SWidget> TideChart();
+	int32 TideLine = 0;
+	TSharedRef<SWidget> MoonPage();
+	double HidesAt() const; // when the Moon first hides all of the Sun here, or -1
+	mutable TPair<uint32, FVector2D> HidesFor = {0, FVector2D(1e9)};
+	mutable double HidesS = -1;
 
 	// ---- ImpactWaiting.cpp: until everything is worked out
 	TSharedRef<SWidget> WaitingScreen();

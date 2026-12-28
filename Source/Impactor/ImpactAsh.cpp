@@ -192,9 +192,9 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 		V.ash.veil(Since, Aloft);
 		VeilPoints.SetNumUninitialized(Rows * Columns);
 		VeilCover.SetNumUninitialized(Rows * Columns);
-		TArray<uint8, TInlineAllocator<64>> Haze; // by latitude
+		TArray<uint8, TInlineAllocator<64>> Dimmed; // by latitude
 		for (int32 i = 0; i <= 36; ++i)
-			Haze.Add(static_cast<uint8>(FMath::RoundToInt32(255 * (1 - FMath::Exp(-V.eruption.hazeDepth(5 * i - 90, Time))))));
+			Dimmed.Add(static_cast<uint8>(FMath::RoundToInt32(255 * (1 - FMath::Exp(-V.eruption.hazeDepth(5 * i - 90, Time))))));
 		for (int32 Row = 0; Row < Rows; ++Row)
 		{
 			const double Metres = VeilRings()[Row], Ring = FMath::Clamp(AshFall::ringAt(FMath::Max(Metres, 1.0)), 0.0, AshFall::kRings - 1.001);
@@ -212,7 +212,7 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 				const int32 At = Row * Columns + Column;
 				VeilPoints[At] = (Out * Radius - FVector(0, 0, impact::kEarthRadiusM)) * 100;
 				const double Latitude = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(ToEarth(Out).Z, -1.0, 1.0)));
-				VeilCover[At] = FColor(Haze[FMath::RoundToInt32((Latitude + 90) / 5)], static_cast<uint8>(FMath::RoundToInt32(255 * FMath::Min(FMath::Log2(1 + Deep) / 16, 1.f))), 0, static_cast<uint8>(FMath::RoundToInt32(255 * (1 - FMath::Exp(-Deep)))));
+				VeilCover[At] = FColor(Dimmed[FMath::RoundToInt32((Latitude + 90) / 5)], static_cast<uint8>(FMath::RoundToInt32(255 * FMath::Min(FMath::Log2(1 + Deep) / 16, 1.f))), 0, static_cast<uint8>(FMath::RoundToInt32(255 * (1 - FMath::Exp(-Deep)))));
 			}
 		}
 		Veil->UpdateMeshSection(0, VeilPoints, {}, {}, VeilCover, {});

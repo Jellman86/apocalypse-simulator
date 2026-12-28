@@ -82,6 +82,8 @@ double AImpactScene::SpinDeg() const
 {
 	if (IsStill())
 		return StillSpin();
+	if (IsMoon())
+		return MoonSpin();
 	if (!IsSolar() || Setup != ESetup::None)
 		return 0;
 	const impact::SolarStorm& S = Gale.Storm();

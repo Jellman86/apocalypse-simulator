@@ -730,7 +730,7 @@ void SPlaceMarkers::DrawObserver(const FCanvas& Canvas) const
 			return;
 		}
 		// The lights cannot be missed, and by day there is nothing to look for. Nor is there when the sea comes from all sides.
-		if (S.IsSolar() || S.IsStill())
+		if (S.IsSolar() || S.IsStill() || S.IsMoon())
 			return;
 		const FVector Way = FVector::VectorPlaneProject(FVector::UpVector - Up, Up).GetSafeNormal();
 		if (!Way.IsZero() && Canvas.Project(Canvas.Eye + Way * 1000, At) && Canvas.Area.IsInside(At))

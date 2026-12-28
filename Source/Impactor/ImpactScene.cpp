@@ -138,6 +138,8 @@ AImpactScene::AImpactScene()
 	Veil = MakeProcedural(TEXT("Veil"), false);
 	Streaks = MakeProcedural(TEXT("Streaks"), false);
 	Streaks->SetVisibility(false);
+	Luna = MakeProcedural(TEXT("Luna"), false);
+	Luna->SetVisibility(false);
 
 	Fluid = CreateDefaultSubobject<UImpactFluid>(TEXT("Fluid"));
 	Fluid->SetupAttachment(RootComponent);
@@ -242,7 +244,7 @@ void AImpactScene::BeginPlay()
 	FireballMaterial = Instance(GlowPath);
 	BlastMaterial = Instance(GlowPath);
 	BlastMaterial->SetScalarParameterValue(TEXT("Rim"), 1);
-	for (UProceduralMeshComponent* Ball : {Glow.Get(), Fireball.Get()})
+	for (UProceduralMeshComponent* Ball : {Glow.Get(), Fireball.Get(), Luna.Get()})
 		BuildBall(Ball, [](const FVector& D) { return D; });
 	for (UProceduralMeshComponent* Ball : {Stars.Get(), Blast.Get(), Lights.Get(), Streaks.Get()}) // which can be around the viewer
 		BuildBall(Ball, [](const FVector& D) { return D; }, true);
@@ -251,6 +253,10 @@ void AImpactScene::BeginPlay()
 	Blast->SetMaterial(0, BlastMaterial);
 	StarMaterial = Instance(TEXT("/Game/Materials/M_Stars.M_Stars"));
 	Stars->SetMaterial(0, StarMaterial);
+	Stars->SetTranslucentSortPriority(-20); // everything else is in front of them
+	MoonMaterial = Instance(TEXT("/Game/Materials/M_Moon.M_Moon"));
+	Luna->SetMaterial(0, MoonMaterial);
+	Luna->SetTranslucentSortPriority(-10);
 	StreakMaterial = Instance(TEXT("/Game/Materials/M_Gale.M_Gale"));
 	Streaks->SetMaterial(0, StreakMaterial);
 	LightsMaterial = Instance(TEXT("/Game/Materials/M_Aurora.M_Aurora"));
@@ -949,6 +955,8 @@ double AImpactScene::BestRate() const
 		return SunlightRate();
 	if (IsStill())
 		return StillRate();
+	if (IsMoon())
+		return MoonRate();
 	const double Touch = Fluid->IsRunning() ? -Contact.seconds : Simulation->summary().outcome == impact::Outcome::Airburst ? 0 : SurfaceContactTime();
 	const double Steady = FMath::Max(1.0, Scenario.diameterM / Scenario.speedMps), Left = Touch - Time;
 	if (Left > 0)
@@ -958,7 +966,7 @@ double AImpactScene::BestRate() const
 	return FMath::RoundToDouble(FMath::Clamp(Steady - Left / 2, 1.0, FMath::Max3(Steady, SuggestedRate(), -Left / 15)));
 }
 
-double AImpactScene::StartTime() const { return IsRock() ? Orbit.front().seconds : IsSolar() ? -600 : IsPass() ? PassStart() : (IsStill() && !Brake.Slowing().sudden) || (IsSunlight() && Dimmer.Change().years > 0) ? 0 : -3; } // a flare takes some minutes to brighten
+double AImpactScene::StartTime() const { return IsRock() ? Orbit.front().seconds : IsSolar() ? -600 : IsPass() ? PassStart() : (IsStill() && !Brake.Slowing().sudden) || IsMoon() || (IsSunlight() && Dimmer.Change().years > 0) ? 0 : -3; } // a flare takes some minutes to brighten
 
 // From as far away as Earth is wide.
 void AImpactScene::LayPath()
@@ -1023,6 +1031,7 @@ void AImpactScene::Begin()
 	SetDepth();
 	Restart();
 	Brake.Renew();
+	Orbiter.Renew();
 	Shock->Renew();
 	Cloud->Renew();
 	RestartFluid();
@@ -1038,12 +1047,12 @@ void AImpactScene::Play()
 
 bool AImpactScene::CanStop() const
 {
-	return Setup == ESetup::None && ((Fluid->IsRunning() && !Fluid->Progress().finished) || (IsRock() && Shock->IsWorking()) || Cloud->IsWorking() || (IsStill() && Brake.Rush() && !Brake.Rush()->progress().finished));
+	return Setup == ESetup::None && ((Fluid->IsRunning() && !Fluid->Progress().finished) || (IsRock() && Shock->IsWorking()) || Cloud->IsWorking() || (IsStill() && Brake.Rush() && !Brake.Rush()->progress().finished) || (IsMoon() && Orbiter.Sea() && !Orbiter.Sea()->progress().finished));
 }
 
 bool AImpactScene::WasCut() const
 {
-	return Setup == ESetup::None && ((Fluid->IsRunning() && Fluid->Progress().cut) || (IsRock() && Shock->IsCut()) || Cloud->IsCut() || (IsStill() && Brake.Rush() && Brake.Rush()->progress().cut));
+	return Setup == ESetup::None && ((Fluid->IsRunning() && Fluid->Progress().cut) || (IsRock() && Shock->IsCut()) || Cloud->IsCut() || (IsStill() && Brake.Rush() && Brake.Rush()->progress().cut) || (IsMoon() && Orbiter.Sea() && Orbiter.Sea()->progress().cut));
 }
 
 void AImpactScene::StopWorking()
@@ -1051,6 +1060,8 @@ void AImpactScene::StopWorking()
 	Fluid->Finish();
 	if (IsStill())
 		Brake.Finish();
+	if (IsMoon())
+		Orbiter.Finish();
 	Shock->Settle();
 	Cloud->Settle();
 	Ready.Stop();
@@ -1080,6 +1091,8 @@ double AImpactScene::EndTime() const
 		return SunlightEnd();
 	if (IsStill())
 		return StillEnd();
+	if (IsMoon())
+		return MoonEnd();
 	if (Fluid->IsRunning())
 		return Fluid->Progress().cut ? Fluid->Progress().until - Contact.seconds : 24 * 3600; // as far as the air is worked out
 	const impact::Summary& S = Simulation->summary();
@@ -1121,7 +1134,7 @@ double AImpactScene::SuggestedDistance() const
 		return SolarDistance(Target);
 	if (IsWarmth())
 		return PassDistance(Target);
-	if (IsStill())
+	if (IsStill() || IsMoon())
 		return StillDistance(Target);
 	const impact::Summary& S = Simulation->summary();
 	const impact::Frame Frame = Simulation->frameAt(Time);
@@ -1143,7 +1156,7 @@ FVector AImpactScene::SuggestedTarget() const
 	FVector Target;
 	if (!IsRock())
 	{
-		IsNuclear() ? NuclearDistance(Target) : IsQuake() ? QuakeDistance(Target) : IsVolcano() ? VolcanoDistance(Target) : IsSolar() ? SolarDistance(Target) : IsWarmth() ? PassDistance(Target) : IsStill() ? StillDistance(Target) : StarDistance(Target);
+		IsNuclear() ? NuclearDistance(Target) : IsQuake() ? QuakeDistance(Target) : IsVolcano() ? VolcanoDistance(Target) : IsSolar() ? SolarDistance(Target) : IsWarmth() ? PassDistance(Target) : IsStill() || IsMoon() ? StillDistance(Target) : StarDistance(Target);
 		return Target;
 	}
 	const impact::Summary& S = Simulation->summary();
@@ -1177,6 +1190,8 @@ void AImpactScene::Tick(float DeltaSeconds)
 		TickSunlight();
 	if (IsStill())
 		TickStill();
+	if (IsMoon())
+		TickMoon();
 	FollowHome();
 	bWaiting = false;
 	const bool bWasStopping = Ready.GetState() == FImpactReady::EState::Stopping;
@@ -1202,7 +1217,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 				Next = FMath::Max(Time, Known);
 			}
 		}
-		if ((IsPass() && !Wanderer.IsCurrent()) || (IsSunlight() && !Dimmer.IsCurrent()) || (IsStill() && (!Brake.Known() || (Brake.Slowing().sudden && (!Brake.Rush() || (!Brake.Rush()->progress().finished && Next > Brake.Rush()->progress().seconds))))))
+		if ((IsPass() && !Wanderer.IsCurrent()) || (IsSunlight() && !Dimmer.IsCurrent()) || (IsStill() && (!Brake.Known() || (Brake.Slowing().sudden && (!Brake.Rush() || (!Brake.Rush()->progress().finished && Next > Brake.Rush()->progress().seconds))))) || (IsMoon() && (!Orbiter.Sea() || (!Orbiter.Sea()->progress().finished && Next > Orbiter.Sea()->progress().seconds))))
 		{
 			bWaiting = true;
 			Next = Time;
@@ -1225,11 +1240,11 @@ void AImpactScene::Tick(float DeltaSeconds)
 	const double AltitudeM = (Eye / Cm + FVector(0, 0, impact::kEarthRadiusM)).Size() - impact::kEarthRadiusM;
 	const double Space = FMath::SmoothStep(40000.0, 900000.0, AltitudeM);
 	SkyLight->SetIntensity(static_cast<float>(FMath::Lerp(1.0, 0.03, Space)));
-	// By night they can be seen from the ground too. Only a storm from the Sun has real nights.
+	// By night they can be seen from the ground too. Only a storm from the Sun and a Moon that comes closer have real nights.
 	const FVector Overhead = (Eye / Cm + FVector(0, 0, impact::kEarthRadiusM)).GetSafeNormal();
-	const double Night = IsSolar() ? 0.5 * FMath::SmoothStep(0.1, 0.25, -FVector::DotProduct(Overhead, ToSun())) : 0;
+	const double Night = IsSolar() ? 0.5 * FMath::SmoothStep(0.1, 0.25, -FVector::DotProduct(Overhead, ToSun())) : IsMoon() && bLookFromHome ? 0.5 * FMath::SmoothStep(3.0, 5.0, -FMath::LogX(10, FMath::Max(MoonlightAtHome().Sun, 1e-9))) : 0;
 	StarMaterial->SetScalarParameterValue(TEXT("Strength"), static_cast<float>(FMath::Max(Night, FMath::SmoothStep(60000.0, 250000.0, AltitudeM))));
-	SetSphere(Stars, Eye / Cm, FVector(2e8));
+	SetSphere(Stars, Eye / Cm, FVector(IsMoon() ? 1e9 : 2e8)); // behind the Moon
 	// The map is lit from behind the viewer's left shoulder, wherever on Earth it is.
 	const FQuat Behind = Look.Quaternion() * FRotator(-28, 32, 0).Quaternion(), Usual = FRotator(-28, 20, 0).Quaternion();
 	const double Later = IsVolcano() && !bLookFromHome ? VolcanoLater() : 0;
@@ -1293,6 +1308,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	UpdateSolar(Space);
 	UpdateWarmth(Space);
 	UpdateStill(Eye);
+	UpdateMoon();
 	// Slightly behind first contact there is nothing to simulate, only undisturbed ground.
 	const bool bMeasured = IsOverlayOn();
 	Fluid->Show(FluidSeconds(), Eye / Cm, bShowDebris && !bMeasured, bShowSky && !bCutaway && !bMeasured, bCutaway);
@@ -1687,6 +1703,11 @@ FString AImpactScene::Export() const
 		const FVector2D Here = ObserverPlace();
 		return Known && (!Brake.Slowing().sudden || Brake.Rush()) && Save(TEXT("summary.json"), impact::toJson(*Known->Earth, Brake.Slowing(), FImpactPlaces::People().get(), Here.X, Here.Y)) && Save(Brake.Slowing().sudden ? TEXT("first_days.json") : TEXT("years.csv"), Brake.Slowing().sudden ? impact::toJson(*Brake.Rush(), Brake.Toll() ? &*Brake.Toll() : nullptr, Brake.Slowing().turning, Here.X, Here.Y) : impact::yearsCsv(*Known->Earth, Brake.Slowing(), Here.X, Here.Y)) &&
 					   (!Brake.Slowing().sudden || Save(TEXT("hours.csv"), impact::hoursCsv(*Brake.Rush(), Here.X, Here.Y))) ? Folder : FString();
+	}
+	if (IsMoon())
+	{
+		const FVector2D Here = ObserverPlace();
+		return Orbiter.Sea() && Orbiter.Sea()->extremes() && Save(TEXT("summary.json"), impact::toJson(*Orbiter.Sea(), Orbiter.Toll() ? &*Orbiter.Toll() : nullptr, Here.X, Here.Y)) && Save(TEXT("hours.csv"), impact::hoursCsv(*Orbiter.Sea(), Here.X, Here.Y)) ? Folder : FString();
 	}
 	const impact::Site Place{LatitudeDeg, LongitudeDeg, HeadingDeg, ObserverBearing()};
 	const bool bSaved = Save(TEXT("summary.json"), impact::toJson(*Simulation, {ObserverM}, &Place)) &&

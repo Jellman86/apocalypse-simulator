@@ -262,6 +262,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	Put(Box, When([this] { return IsPass(); }, PassPage()));
 	Put(Box, When([this] { return IsStill(); }, StillPage()));
 	Put(Box, When([this] { return IsSunlight(); }, SunlightPage()));
+	Put(Box, When([this] { return IsMoon(); }, MoonPage()));
 	Put(Box, When([this] { return IsRock(); }, Rock));
 	Put(Box, When([this] { return IsNuclear(); }, Bomb));
 	Put(Box, When([this] { return IsStar(); }, Shine));

@@ -9,6 +9,7 @@
 #include "ImpactCore/SunYears.h"
 #include "ImpactCore/StillEarth.h"
 #include "ImpactCore/SuddenStop.h"
+#include "ImpactCore/Tides.h"
 #include "ImpactCore/Sea.h"
 #include "ImpactCore/Strike.h"
 #include "ImpactCore/Veil.h"
@@ -59,6 +60,9 @@ IMPACTCORE_API std::string yearsCsv(const StillEarth &earth, const Slowing &slow
 // Of the first days after a sudden stop. The toll may be null.
 IMPACTCORE_API std::string toJson(const SuddenStop &stop, const SuddenStop::Toll *toll, double turning, double latitudeDeg, double longitudeDeg);
 IMPACTCORE_API std::string hoursCsv(const SuddenStop &stop, double latitudeDeg, double longitudeDeg);
+// Of a Moon that has come closer. The toll may be null.
+IMPACTCORE_API std::string toJson(const Tides &tides, const Tides::Toll *toll, double latitudeDeg, double longitudeDeg);
+IMPACTCORE_API std::string hoursCsv(const Tides &tides, double latitudeDeg, double longitudeDeg);
 // Of an eruption, for somebody at this place. The toll may be null.
 IMPACTCORE_API std::string toJson(const Volcano &volcano, const Weather &weather, const VolcanoToll *toll, double latitudeDeg, double longitudeDeg);
 IMPACTCORE_API std::string monthsCsv(const Volcano &volcano, const Weather &weather, double latitudeDeg, double longitudeDeg);

@@ -10,6 +10,7 @@
 #include "ImpactCore/Zones.h"
 #include "ImpactPass.h"
 #include "ImpactSunlight.h"
+#include "ImpactMoon.h"
 #include "ImpactStill.h"
 #include "ImpactProgress.h"
 #include "ImpactDark.h"
@@ -83,7 +84,8 @@ public:
 	bool IsWarmth() const { return IsPass() || IsSunlight(); } // the years after a change of the light that the Earth gets
 	bool IsStill() const { return Event == EEvent::Still; }
 	bool IsFast() const { return IsFluid() || (IsStill() && Brake.Slowing().sudden); } // the winds need the scale that goes up to thousands of km/h
-	bool IsEverywhere() const { return IsWarmth() || IsStill(); } // it happens to the whole Earth, and ground zero is the observer's place
+	bool IsMoon() const { return Event == EEvent::Moon; }
+	bool IsEverywhere() const { return IsWarmth() || IsStill() || IsMoon(); } // it happens to the whole Earth, and ground zero is the observer's place
 
 	// Nuclear weapons. In ImpactNuclear.cpp.
 	const FImpactAttack& Attack() const { return Bombs; }
@@ -155,6 +157,21 @@ public:
 	void LoadStill(const impact::ImaginedStop& Stop);
 	double Turning() const; // how fast it turns at the moment shown, as a share of today's speed
 	double FloodM() const;  // how deep the observer's place is under the sea by then
+
+	// A Moon that comes closer. In ImpactNearing.cpp. Time counts from when it sets out.
+	const FImpactMoon& Nearing() const { return Orbiter; }
+	void SetMoon(const impact::NearMoon& Moon, bool bRestart); // ignored when it cannot be used
+	void LoadMoon(const impact::ImaginedMoon& One);
+	double MoonAway() const; // from the middle of the Earth at the moment shown
+	FVector ToMoon() const;	 // from there, in the scene's axes
+	// What the observer sees by, as shares of the light that reaches the Earth from the Sun: at the ground from the Sun and from the Moon,
+	// and that of the Moon above the air.
+	struct FMoonlight
+	{
+		double Sun = 0, Moon = 0, Above = 0, Hidden = 0; // the last is how much of the Sun the Moon hides
+		FVector ToMoon = FVector::UpVector;				 // from the observer
+	};
+	FMoonlight MoonlightAtHome() const;
 
 	double SpinDeg() const; // how far the view from space has gone around the Earth, to the east
 
@@ -397,12 +414,23 @@ private:
 	uint32 SnowedBy = 0;
 	double SnowedAt = -1e9;
 	UPROPERTY() TObjectPtr<UTexture2D> Snow; // on land, and ice on the sea
+	FImpactMoon Orbiter;
+	double MoonEnd() const;
+	double MoonRate() const;
+	double MoonSpin() const;
+	void TickMoon();
+	void UpdateTides();
+	void UpdateMoon();
+	bool bMoonlit = false; // the last picture was of this
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Luna;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> MoonMaterial;
+	UPROPERTY() TObjectPtr<UTexture2D> SeaFloor;
 	FImpactStill Brake;
 	double StillEnd() const;
 	double StillRate() const;
 	double StillDistance(FVector& Target) const;
 	double StillSpin() const;
-	double SeaComesS() const; // to the observer's place after a sudden stop, or -1
+	double SeaComesS() const; // to the observer's place after a sudden stop or with the Moon, or -1
 	void UpdateDust(const FVector& Eye);
 	void TickStill();
 	void UpdateStill(const FVector& Eye);

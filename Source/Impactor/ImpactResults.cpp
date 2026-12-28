@@ -120,6 +120,8 @@ FString SImpactPanel::Headline() const
 		return StillHeadline();
 	if (IsSunlight())
 		return SunlightHeadline();
+	if (IsMoon())
+		return MoonHeadline();
 	if (IsVolcano())
 		return Scene->Vent().Famous() ? Say(TEXT("{0} erupts"), {Place}) : Say(Suits(TEXT("A volcano in {1} throws out {0} of rock"), TEXT("A volcano near {1} throws out {0} of rock"), TEXT("A volcano at {1} throws out {0} of rock"), TEXT("A volcano in the sea at {1} throws out {0} of rock")),
 			{Num(Scene->Vent().Scenario().magmaKm3) + TEXT("\u00A0km³"), Place});
@@ -213,6 +215,8 @@ FString SImpactPanel::Verdict() const
 		return StillVerdict();
 	if (IsSunlight())
 		return SunlightVerdict();
+	if (IsMoon())
+		return MoonVerdict();
 	double Share = 0, Outdoors = 0;
 	if (IsNuclear())
 		Share = HereAttacked().risk().all(), Outdoors = HereAttacked().risk(BombRisk::kOutdoors).all();
@@ -323,6 +327,8 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			return Say(TEXT("A bunker does not help: it stops with the ground, and the people in it do not."));
 		if (IsStill()) // three days
 			return StillEarth::turning(72) > Scene->Slowed().Slowing().turning ? Say(TEXT("Such long days and nights would ruin harvests everywhere. How many would die of hunger is not simulated.")) : FString();
+		if (IsMoon())
+			return FString();
 		if (IsVolcano())
 		{
 			const VolcanoHere* H = Scene->VolcanoAtHome();
@@ -339,6 +345,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	Put(Box, When([this] { return IsSolar(); }, LightsChart()), 24);
 	Put(Box, When([this] { return IsWarmth(); }, WarmthChart()), 24);
 	Put(Box, When([this] { return IsStill(); }, ShoreChart()), 24);
+	Put(Box, When([this] { return IsMoon(); }, TideChart()), 24);
 	Put(Box, When([this] { const VolcanoHere* H = IsVolcano() ? Scene->VolcanoAtHome() : nullptr; return H && H->colder.best >= 0.1; }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("How much colder it gets here")), 15, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ ColdChart(false, "Cold here") ]

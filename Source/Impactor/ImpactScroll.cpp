@@ -98,7 +98,7 @@ void SImpactScroll::Begin(const AImpactScene& Scene, bool bSolemn)
 		Jokes = SomeJokes();
 	Dice.Initialize(static_cast<int32>(FPlatformTime::Cycles()));
 	Began = FPlatformTime::Seconds();
-	What = Scene.IsSolar() ? EWhat::Storm : Scene.IsStill() ? EWhat::Stops : Scene.IsPass() || Scene.IsSunlight() ? EWhat::Everywhere : Scene.IsRock() ? EWhat::FromSpace : EWhat::Place;
+	What = Scene.IsSolar() ? EWhat::Storm : Scene.IsStill() ? EWhat::Stops : Scene.IsPass() || Scene.IsSunlight() || Scene.IsMoon() ? EWhat::Everywhere : Scene.IsRock() ? EWhat::FromSpace : EWhat::Place;
 	Where = {Scene.LatitudeDeg, Scene.LongitudeDeg}, Heading = Scene.HeadingDeg;
 	Accent = Hex(bSolemn ? 0xb9c6cf : Scene.IsRock() ? 0xff9d52 : Scene.IsNuclear() ? 0xffbf5e : Scene.IsQuake() ? 0x6fd6bd : Scene.IsVolcano() ? 0xff7d4d : Scene.IsSolar() ? 0x74f0a4 : Scene.IsStar() ? 0x8fb6ff : Scene.IsPass() || Scene.IsSunlight() ? 0xffd48a : 0x74c0ff);
 

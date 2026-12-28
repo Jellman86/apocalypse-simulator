@@ -151,6 +151,18 @@ def places():
     print(len(out), "places")
 
 
-everything = {"world": world, "lights": lights, "borders": borders, "places": places}
+def moon():
+    """The whole Moon: its colours, and in the fourth channel how high the ground lies, from 10 km below to 10.5 km above the mean.
+    NASA's Scientific Visualization Studio, CGI Moon Kit, https://svs.gsfc.nasa.gov/4720"""
+    kit = "https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720/"
+    colour = Image.open(io.BytesIO(fetch(kit + "lroc_color_poles_2k.tif"))).convert("RGB")
+    half_metres = np.asarray(Image.open(io.BytesIO(fetch(kit + "ldem_4_uint.tif")))).astype(np.float32)  # above 1727.4 km from its middle
+    height = Image.fromarray((half_metres / 2 - 10000) / 1000).resize(colour.size, Image.BICUBIC)
+    share = np.clip((np.asarray(height) + 10) / 20.5, 0, 1)
+    colour.putalpha(Image.fromarray(np.rint(255 * share).astype(np.uint8)))
+    colour.save(os.path.join(source, "Moon.png"), optimize=True)
+
+
+everything = {"world": world, "lights": lights, "borders": borders, "places": places, "moon": moon}
 for name in sys.argv[1:] or everything:
     everything[name]()

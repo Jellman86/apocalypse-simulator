@@ -48,6 +48,8 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Veil.cpp
   Source/ImpactCore/Private/Shell.cpp
   Source/ImpactCore/Private/SuddenStop.cpp
+  Source/ImpactCore/Private/Tides.cpp
+  Source/ImpactCore/Private/OwnPull.cpp
   Source/ImpactCore/Private/StillEarth.cpp
   Source/ImpactCore/Private/Deaths.cpp
   Source/ImpactCore/Private/Houses.cpp
@@ -92,6 +94,13 @@ endforeach()
 add_executable(people_tests Tests/PeopleTests.cpp)
 target_link_libraries(people_tests PRIVATE ImpactCore)
 add_test(NAME people COMMAND people_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
+# Reads Content/Data/Relief.bin as well, and Tests/tides.tsv.
+add_executable(tide_tests Tests/TideTests.cpp)
+target_link_libraries(tide_tests PRIVATE ImpactCore)
+foreach(group today near)
+  add_test(NAME tides_${group} COMMAND tide_tests ${group} WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+endforeach()
 
 add_executable(fluid_probe Tools/fluid_probe.cpp)
 target_link_libraries(fluid_probe PRIVATE ImpactCore)

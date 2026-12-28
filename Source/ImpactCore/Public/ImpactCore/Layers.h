@@ -12,6 +12,7 @@
 #include "ImpactCore/StillEarth.h"
 #include "ImpactCore/SuddenStop.h"
 #include "ImpactCore/Strike.h"
+#include "ImpactCore/Tides.h"
 
 #include <optional>
 #include <string>
@@ -45,8 +46,10 @@ enum class Layer
     Change,    // of that against what is usual for the time of the year, degrees
     Height,    // of the ground above the sea, and below zero under it, m
     Breath,    // air pressure at the ground, or at the sea above it, Pa
+    Level,     // of the sea, against today's, at sea and where it has run over land, m
+    Flood,     // the deepest that water has stood on land so far, m
 };
-inline constexpr int kLayers = 24;
+inline constexpr int kLayers = 26;
 
 // A map has a colour for each stop and changes evenly from one to the next, on a logarithmic scale between them, or on an even one.
 struct LayerScale
@@ -95,6 +98,8 @@ IMPACTCORE_API std::optional<Reading> read(Layer layer, const WarmYears &years, 
 IMPACTCORE_API std::optional<Reading> read(Layer layer, const StillEarth &earth, double latitudeDeg, double longitudeDeg, double turning);
 // Of a sudden stop: the strongest wind so far, or how deep the water stands at a moment, below zero, over ground of that height.
 IMPACTCORE_API std::optional<Reading> read(Layer layer, const SuddenStop &stop, double latitudeDeg, double longitudeDeg, double seconds);
+// Height at this moment, and Tsunami for how deep the water has stood on land at most.
+IMPACTCORE_API std::optional<Reading> read(Layer layer, const Tides &tides, double latitudeDeg, double longitudeDeg, double seconds);
 
 // Whether there is anything of the kind anywhere.
 IMPACTCORE_API bool happens(Layer layer, const Simulation &impact);

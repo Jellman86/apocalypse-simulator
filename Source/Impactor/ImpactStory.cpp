@@ -124,6 +124,8 @@ const TArray<SImpactPanel::FEvent>& SImpactPanel::Story() const
 		TellStill(Add);
 	else if (IsSunlight())
 		TellSunlight(Add);
+	else if (IsMoon())
+		TellMoon(Add);
 	else
 		TellRock(Add);
 	if (!IsNuclear() && !IsEverywhere())

@@ -633,6 +633,19 @@ FImpactSums FImpactSums::About(const AImpactScene& Scene)
 		D.Add(Spreading(TEXT("\\frac{L}{4πr^2}")));
 		D.Add(Curve(TEXT("t"), TEXT("T"), [](double X) { return 0.1 + 0.85 * FMath::Exp(-3 * X); }));
 	}
+	else if (Scene.IsMoon())
+	{
+		F.Add(TEXT("d = ") + In(Scene.Nearing().Moon().distanceM, TEXT("m")));
+		F.Add(TEXT("W = \\frac{GMR^2}{d^3}\\par{\\frac{3}{2}\\cos^2ψ − \\frac{1}{2}}"));
+		F.Add(TEXT("T = 2π\\sqrt{\\frac{d^3}{G(M + m)}}"));
+		F.Add(TEXT("L = Iω + μ\\sqrt{G(M + m)d}"));
+		F.Add(TEXT("d_R = 2.44R\\par{\\frac{ρ_E}{ρ_M}}^{1/3}"));
+		F.Add(TEXT("m = 7.35×10^{22}\\text{ kg}"));
+		for (const TCHAR* One : Water)
+			F.Add(One);
+		D.Add(Wave());
+		D.Add(Orbit());
+	}
 	else if (Scene.IsStill())
 	{
 		F.Add(TEXT("v = ωR\\cos φ = ") + In(465.1 * FMath::Cos(FMath::DegreesToRadians(Scene.LatitudeDeg)), TEXT("m/s")));

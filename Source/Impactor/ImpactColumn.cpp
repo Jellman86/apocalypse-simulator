@@ -59,7 +59,7 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 		return RingColour(Kinds[FMath::Clamp(static_cast<int32>(X * 3), 0, 2)]);
 	}), [this] { return !IsStar() && !IsSolar() && !IsEverywhere(); }, Always, Plain(true), PickPlain(true), SNew(SBox).Padding(FMargin(0, 0, 0, 10))[ Words(Say(TEXT("How far each kind of harm reaches. The Damage tab has the full list.")), 14, false, Soft) ]);
 
-	for (const Layer L : {Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Moved, Layer::Debris, Layer::Tsunami, Layer::Radiation, Layer::Fallout, Layer::Sunburn, Layer::Ozone, Layer::Ash, Layer::Cooling, Layer::Lights, Layer::Power, Layer::Radio, Layer::Celsius, Layer::Change, Layer::Height, Layer::Breath, Layer::Death, Layer::Arrival})
+	for (const Layer L : {Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Moved, Layer::Debris, Layer::Tsunami, Layer::Radiation, Layer::Fallout, Layer::Sunburn, Layer::Ozone, Layer::Ash, Layer::Cooling, Layer::Lights, Layer::Power, Layer::Radio, Layer::Celsius, Layer::Change, Layer::Level, Layer::Flood, Layer::Height, Layer::Breath, Layer::Death, Layer::Arrival})
 	{
 		const auto Happens = [this, L] { return Scene.IsValid() && UImpactOverlay::Happens(*Scene, L); };
 		const auto HasNow = [this, L] { return Scene.IsValid() && UImpactOverlay::HasNow(*Scene, L); };
@@ -222,8 +222,8 @@ TSharedRef<SWidget> SImpactPanel::Aftermath()
 TSharedRef<SWidget> SImpactPanel::Bar()
 {
 	// The fall takes the first fifth of the line. After the impact, early moments get more room, above all in a whole day.
-	const auto Fall = [this] { return IsRock() ? 0.2 : IsPass() ? 0.3 : IsStill() || IsSunlight() ? 0.0 : 0.04; };
-	const auto Bend = [this] { return IsStill() && !IsRush() ? 1.0 : Scene->EndTime() > 5 * 3600 ? 4.0 : 2.5; };
+	const auto Fall = [this] { return IsRock() ? 0.2 : IsPass() ? 0.3 : IsStill() || IsSunlight() || IsMoon() ? 0.0 : 0.04; };
+	const auto Bend = [this] { return (IsStill() && !IsRush()) || IsMoon() ? 1.0 : Scene->EndTime() > 5 * 3600 ? 4.0 : 2.5; };
 	const auto PlaceOf = [this, Fall, Bend](double T) {
 		return T < 0 ? Fall() * (1 - FMath::Pow(FMath::Min(1.0, T / Scene->StartTime()), 1 / 3.0)) : Fall() + (1 - Fall()) * FMath::Pow(FMath::Min(1.0, T / Scene->EndTime()), 1 / Bend());
 	};
@@ -246,6 +246,8 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 			return Scene->Sunlight().Change().share > 0 || Scene->Sunlight().Change().years > 0 ? Say(TEXT("after it begins")) : Say(bBefore ? TEXT("before the Sun goes dark") : TEXT("after the Sun went dark"));
 		if (IsStill())
 			return Say(TEXT("one day lasts {0}"), {DayLong(StillEarth::dayHours(Scene->Turning()))});
+		if (IsMoon())
+			return Say(TEXT("the Moon is {0} away"), {Metres(ThreeFigures(Scene->MoonAway()))});
 		if (IsSolar())
 			return Say(bBefore ? TEXT("before the flare peaks") : TEXT("after the flare"));
 		if (Scene->Sim().summary().outcome == Outcome::Airburst)
@@ -310,7 +312,7 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 				if (!Scene.IsValid() || Screen != EScreen::Results)
 					return Out;
 				const auto Mark = [&](double Seconds, const FString& Name) { Out.Add({PlaceOf(Seconds), Name, [this, Seconds] { Scene->SetTime(Seconds); }}); };
-				Mark(0, IsNuclear() ? Say(TEXT("Explosion")) : IsQuake() ? Say(TEXT("Earthquake")) : IsStar() ? Say(TEXT("Rays")) : IsVolcano() ? Say(TEXT("Eruption")) : IsSolar() ? Say(TEXT("Flare")) : IsPass() ? Say(TEXT("Closest to the Sun")) : IsRush() ? Say(TEXT("Stop")) : IsStill() ? Say(TEXT("Slows down")) : IsSunlight() ? (Scene->Sunlight().Change().share > 0 || Scene->Sunlight().Change().years > 0 ? Upper(Say(TEXT("start"))) : Upper(Say(TEXT("dark")))) : Scene->Sim().summary().outcome == Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
+				Mark(0, IsNuclear() ? Say(TEXT("Explosion")) : IsQuake() ? Say(TEXT("Earthquake")) : IsStar() ? Say(TEXT("Rays")) : IsVolcano() ? Say(TEXT("Eruption")) : IsSolar() ? Say(TEXT("Flare")) : IsPass() ? Say(TEXT("Closest to the Sun")) : IsRush() ? Say(TEXT("Stop")) : IsStill() ? Say(TEXT("Slows down")) : IsMoon() ? Upper(Say(TEXT("start"))) : IsSunlight() ? (Scene->Sunlight().Change().share > 0 || Scene->Sunlight().Change().years > 0 ? Upper(Say(TEXT("start"))) : Upper(Say(TEXT("dark")))) : Scene->Sim().summary().outcome == Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
 				const double Clock0 = StoryStart();
 				for (const FEvent& E : Story())
 					if (E.Seconds + Clock0 <= Scene->EndTime())

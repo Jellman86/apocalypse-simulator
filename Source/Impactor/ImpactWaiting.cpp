@@ -59,6 +59,8 @@ TArray<FString> SImpactPanel::Remarks() const
 		Own(TEXT("The star did not look where it was going."));
 	else if (IsSunlight())
 		Own(TEXT("Looking for the light switch."));
+	else if (IsMoon())
+		Own(TEXT("Asking the Moon to keep its distance. It is not listening."));
 	else if (IsStill())
 		Own(TEXT("Everybody please hold on to something."));
 	else if (IsStar())

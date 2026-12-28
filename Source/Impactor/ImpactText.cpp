@@ -459,6 +459,8 @@ FString NameOf(Layer Of, EImpactEvent Event)
 	case Layer::Change: return Say(TEXT("Warmer or colder"));
 	case Layer::Height: return Say(TEXT("Height and depth"));
 	case Layer::Breath: return Say(TEXT("Air to breathe"));
+	case Layer::Level: return Say(TEXT("Level of the sea"));
+	case Layer::Flood: return Say(TEXT("Floods"));
 	default: return Event == EImpactEvent::Quake ? Say(TEXT("When shaking starts")) : Event == EImpactEvent::Volcano ? Say(TEXT("When the ash arrives")) : Say(TEXT("When the blast arrives"));
 	}
 }
@@ -489,6 +491,8 @@ FString About(Layer Of, bool bNow, EImpactEvent Event)
 	case Layer::Change: return Say(TEXT("Against what is usual there at this time of the year"));
 	case Layer::Height: return Say(TEXT("How high the ground lies above the sea at this moment, or how deep under it"));
 	case Layer::Breath: return Say(TEXT("Air pressure on the ground at this moment. By the sea it is 101 kPa today"));
+	case Layer::Level: return Say(TEXT("How much higher or lower the sea stands at this moment than it does today"));
+	case Layer::Flood: return Say(TEXT("The deepest that water has stood on land so far"));
 	case Layer::Death: return Event == EImpactEvent::Volcano ? Say(TEXT("By the eruption itself, if nobody leaves")) : Event == EImpactEvent::Quake ? Say(TEXT("From the shaking alone, not from tsunamis, fires or landslides")) : Event == EImpactEvent::Weapon ? Say(TEXT("On the first day, if it happens at night")) : Say(TEXT("On the first day"));
 	default: return Event == EImpactEvent::Quake ? Say(TEXT("Time until the strong shaking arrives")) : Event == EImpactEvent::Volcano ? Say(TEXT("Time until ash begins to fall")) : Say(TEXT("Time until the blast arrives"));
 	}
@@ -518,6 +522,8 @@ FString Write(Layer Of, double V)
 	case Layer::Radio: return V < 1 ? Say(TEXT("Radio works")) : With(TwoFigures(V), TEXT("MHz"));
 	case Layer::Power: return With(TwoFigures(V), TEXT("V/km"));
 	case Layer::Celsius: return Warmth(V);
+	case Layer::Flood: return Rough(V);
+	case Layer::Level:
 	case Layer::Height: return (V < 0 ? TEXT("−") : TEXT("")) + Rough(FMath::Abs(V));
 	case Layer::Breath: return AirKPa(V);
 	case Layer::Change: return FMath::Abs(V) < 0.05 ? Say(TEXT("as usual")) : Degrees(V);

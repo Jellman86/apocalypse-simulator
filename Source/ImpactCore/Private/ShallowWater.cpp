@@ -148,6 +148,16 @@ void ShallowWater::setSpin(const std::vector<float> &perSecond)
     }
 }
 
+void ShallowWater::setLoss(const std::vector<float> &perSecond)
+{
+    m_loss.assign(m_rest.size(), 0.F);
+    for (int j = 0; j < rows(); ++j)
+    {
+        std::copy_n(&perSecond[static_cast<std::size_t>(j) * static_cast<std::size_t>(columns())], columns(), &m_loss[at(0, j)]);
+        wrap(m_loss, j);
+    }
+}
+
 void ShallowWater::wrap(Floats &values, int row) const
 {
     if (!m_grid.round)
@@ -295,6 +305,8 @@ void ShallowWater::accelerate(int row, bool west, float dt)
         for (int k = t; k < end && m_drag > 0; ++k)
             if (m_tiles[tile(k, row)].shallow)
                 rub(speeds, flows, row, k * kTile, std::min((k + 1) * kTile, columns()), dt);
+        if (!m_loss.empty())
+            fade(speeds, flows, row, t * kTile, std::min(end * kTile, columns()), west, dt);
     }
     gather(speeds, &flows, row, west ? 1 : 0, west ? 0 : 1);
     wrap(speeds, row);
@@ -475,6 +487,19 @@ void ShallowWater::rub(Floats &speeds, Floats &flows, int row, int from, int to,
         const float fast = std::abs(speed[i]);
         const float root = inverseCubeRoot(std::max(std::abs(flow[i]) / (fast + 1e-20F), kDryM)); // of the depth
         const float kept = 1 / (0.5F + std::sqrt(0.25F + drag * fast * root * root * root * root));
+        speed[i] *= kept;
+        flow[i] *= kept;
+    }
+}
+
+void ShallowWater::fade(Floats &speeds, Floats &flows, int row, int from, int to, bool west, float dt)
+{
+    float *__restrict speed = &speeds[at(0, row)], *__restrict flow = &flows[at(0, row)];
+    const float *__restrict here = &m_loss[at(0, row)], *__restrict beside = west ? here - 1 : here - m_stride;
+    SEPARATE_ARRAYS
+    for (int i = from; i < to; ++i)
+    {
+        const float kept = 1 / (1 + 0.5F * dt * (here[i] + beside[i]));
         speed[i] *= kept;
         flow[i] *= kept;
     }

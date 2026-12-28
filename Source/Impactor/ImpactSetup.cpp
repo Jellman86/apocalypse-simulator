@@ -33,13 +33,14 @@ TSharedRef<SWidget> SImpactPanel::Seasons(TFunction<int()> Read, TFunction<void(
 TSharedRef<SWidget> SImpactPanel::SetupScreen()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, Words([this] { return IsQuake() ? Say(TEXT("How strong, and where?")) : IsStar() ? Say(TEXT("What explodes, and how far away?")) : IsVolcano() ? Say(TEXT("How large, and where?")) : IsSolar() ? Say(TEXT("How strong is the storm?")) : IsPass() ? Say(TEXT("What passes, and how close?")) : IsStill() ? Say(TEXT("How slowly does it turn?")) : IsSunlight() ? Say(TEXT("How much sunlight is left?")) : IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
+	Put(Box, Words([this] { return IsQuake() ? Say(TEXT("How strong, and where?")) : IsStar() ? Say(TEXT("What explodes, and how far away?")) : IsVolcano() ? Say(TEXT("How large, and where?")) : IsSolar() ? Say(TEXT("How strong is the storm?")) : IsPass() ? Say(TEXT("What passes, and how close?")) : IsStill() ? Say(TEXT("How slowly does it turn?")) : IsSunlight() ? Say(TEXT("How much sunlight is left?")) : IsMoon() ? Say(TEXT("How close does it come?")) : IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
 	const auto Of = [this](EKind Which) { return [this, Which] { return Kind() == Which; }; };
 	// Two in a row where possible: the words are long in most languages.
 	Put(Box, Switch({{Say(TEXT("Asteroid")), [this] { Take(EKind::Asteroid); }, Of(EKind::Asteroid)}, {Say(TEXT("Earthquake")), [this] { Take(EKind::Quake); }, Of(EKind::Quake)}}), 14);
 	Put(Box, Switch({{Say(TEXT("Volcano")), [this] { Take(EKind::Volcano); }, Of(EKind::Volcano)}, {Say(TEXT("Earth stops")), [this] { Take(EKind::Still); }, Of(EKind::Still)}}), -1);
 	Put(Box, Switch({{Say(TEXT("Exploding star")), [this] { Take(EKind::Star); }, Of(EKind::Star)}, {Say(TEXT("Passing star")), [this] { Take(EKind::Pass); }, Of(EKind::Pass)}}), -1);
 	Put(Box, Switch({{Say(TEXT("Solar storm")), [this] { Take(EKind::Solar); }, Of(EKind::Solar)}, {Say(TEXT("Sun goes out")), [this] { Take(EKind::Sunlight); }, Of(EKind::Sunlight)}}), -1);
+	Put(Box, Switch({{Say(TEXT("Moon comes closer")), [this] { Take(EKind::Moon); }, Of(EKind::Moon)}}), -1);
 	Put(Box, Switch({{Say(TEXT("Nuclear bomb")), [this] { Take(EKind::Weapon); }, Of(EKind::Weapon)}, {Say(TEXT("War plan")), [this] { Take(EKind::War); }, Of(EKind::War)}}), -1);
 	Put(Box, When(Of(EKind::Asteroid), AsteroidSettings()));
 	Put(Box, When(Of(EKind::Quake), QuakeSettings()));
@@ -49,6 +50,7 @@ TSharedRef<SWidget> SImpactPanel::SetupScreen()
 	Put(Box, When(Of(EKind::Pass), PassSettings()));
 	Put(Box, When(Of(EKind::Still), StillSettings()));
 	Put(Box, When(Of(EKind::Sunlight), SunlightSettings()));
+	Put(Box, When(Of(EKind::Moon), MoonSettings()));
 	Put(Box, When(Of(EKind::Weapon), WeaponSettings()));
 	Put(Box, When(Of(EKind::War), WarSettings()));
 
@@ -115,6 +117,8 @@ FString SImpactPanel::Expectation() const
 		return StillExpectation();
 	if (IsSunlight())
 		return SunlightExpectation();
+	if (IsMoon())
+		return MoonExpectation();
 	const Summary& S = Scene->Sim().summary();
 	FString Text = S.outcome == Outcome::Airburst ? Say(TEXT("It bursts {0} above the ground and leaves no crater."), {Metres(S.burstAltitudeM)})
 				   : Scene->GetScenario().waterDepthM > 0 && S.waterCraterDiameterM > 0 ? Say(TEXT("It opens a hole {0} wide in the sea and sends out tsunamis."), {Metres(TwoFigures(S.waterCraterDiameterM))})

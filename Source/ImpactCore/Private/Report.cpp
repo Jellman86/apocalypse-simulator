@@ -534,6 +534,57 @@ std::string hoursCsv(const SuddenStop &stop, double latitudeDeg, double longitud
     return out;
 }
 
+std::string toJson(const Tides &tides, const Tides::Toll *toll, double latitudeDeg, double longitudeDeg)
+{
+    JsonObject all, moon, world, people, here;
+    const NearMoon &m = tides.moon();
+    const Tides::Progress p = tides.progress();
+    all.add("days_simulated", p.seconds / 86400);
+    moon.add("distance_in_the_end_m", m.distanceM), moon.add("comes_in_days", m.comesDays), moon.add("once_round_hours", NearMoon::monthS(m.distanceM) / 3600);
+    moon.add("width_in_the_sky_deg", NearMoon::widthDeg(m.distanceM)), moon.add("light_of_a_full_moon_against_today", NearMoon::brighter(m.distanceM));
+    if (const double passes = m.passesS(); std::abs(passes) < 1e8)
+        moon.add("in_the_south_again_after_hours", std::abs(passes) / 3600), moon.flag("rises_in_the_west", passes < 0);
+    moon.add("ground_rises_and_falls_by_m", NearMoon::rockM(m.distanceM)), moon.add("level_of_a_sea_in_balance_highest_m", NearMoon::pull(m.distanceM).highM), moon.add("level_of_a_sea_in_balance_lowest_m", NearMoon::pull(m.distanceM).lowM);
+    all.raw("moon", moon.str());
+    if (const auto worst = tides.extremes())
+    {
+        if (toll)
+            world.add("land_under_water_at_some_time_share", toll->land);
+        world.add("work_of_the_moon_on_the_sea_w", worst->watts);
+        const Tides::Braking b = Tides::braking(worst->watts, m.distanceM);
+        world.add("day_longer_after_a_year_s", b.dayLongerS), world.add("moon_farther_after_a_year_m", b.moonAwayM), world.add("sea_warmer_after_a_year_if_no_heat_got_away_c", b.seaWarmerC);
+    }
+    all.raw("world", world.str());
+    if (toll)
+        people.add("live_where_the_water_gets_2_m_deep", toll->flooded), people.add("live_where_it_gets_1_m_deep", toll->wet), all.raw("people", people.str());
+    const Tides::Story s = tides.story(latitudeDeg, longitudeDeg);
+    here.add("latitude_deg", latitudeDeg), here.add("longitude_deg", longitudeDeg), here.add("ground_above_the_sea_of_today_m", tides.at(latitudeDeg, longitudeDeg, 0).groundM);
+    if (s.comesS >= 0)
+        here.add("sea_comes_after_hours", s.comesS / 3600), here.add("water_at_its_deepest_m", s.deepestM), here.add("deepest_after_hours", s.deepestS / 3600), here.add("comes_times", s.floods), here.add("under_water_share_of_the_time", s.under);
+    if (s.highestM > s.lowestM)
+        here.add("nearest_sea_at_its_highest_m", s.highestM), here.add("nearest_sea_at_its_lowest_m", s.lowestM);
+    all.raw("your_location", here.str());
+    return all.str() + "\n";
+}
+
+std::string hoursCsv(const Tides &tides, double latitudeDeg, double longitudeDeg)
+{
+    std::string out = "hours,moon_distance_m,moon_overhead_latitude_deg,moon_overhead_longitude_deg,nearest_sea_above_today_m,water_here_m,water_here_east_m_per_s,water_here_north_m_per_s,land_under_water_share\n";
+    const double until = tides.progress().seconds;
+    for (double t = 0; t <= until; t += 1800)
+    {
+        const Tides::Here h = tides.at(latitudeDeg, longitudeDeg, t);
+        const NearMoon::Overhead o = tides.moon().moon(t);
+        for (const double v : {t / 3600, tides.moon().distance(t), o.latitudeDeg, o.longitudeDeg})
+            out += number(v) + ",";
+        out += (h.wet ? number(h.seaM) : std::string()) + ","; // blank where no sea is near
+        for (const double v : {h.waterM, h.eastMps, h.northMps})
+            out += number(v) + ",";
+        out += number(tides.whole(t).landWet) + "\n";
+    }
+    return out;
+}
+
 std::string yearsCsv(const StillEarth &earth, const Slowing &slowing, double latitudeDeg, double longitudeDeg)
 {
     std::string out = "years,day_hours,here_above_the_sea_m,here_under_the_sea,air_pressure_here_pa\n";

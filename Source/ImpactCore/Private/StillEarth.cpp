@@ -1,6 +1,7 @@
 #include "ImpactCore/StillEarth.h"
 
 #include "ImpactCore/People.h"
+#include "OwnPull.h"
 #include "Parallel.h"
 
 #include <algorithm>
@@ -18,7 +19,6 @@ constexpr double kPi = std::numbers::pi, kRad = kPi / 180;
 constexpr double kRadius = 6371000;
 constexpr double kSpin = 7.292115e-5;                 // turns against the stars, in radians per second
 constexpr double kYearHours = 365.25636 * 24;         // against the stars
-constexpr double kSeaWater = 1025, kEarth = 5514;     // kg/m3
 constexpr int kDegrees = 60;
 constexpr double kStillYearS = 365.25 * 86400;
 
@@ -109,85 +109,12 @@ std::shared_ptr<const StillEarth> StillEarth::make(const Relief &relief, Work *w
         for (int x = 0; x < columns; ++x)
             e->m_ground[e->index(x, y)] = relief.cell(x, y);
 
-    // Spherical harmonics on a grid of one degree, normalized so that the average of their squares is 1.
-    constexpr int terms = (kDegrees + 1) * (kDegrees + 2) / 2;
-    const auto term = [](int n, int m) { return static_cast<std::size_t>(n * (n + 1) / 2 + m); };
     const auto cell = [](int x, int y) { return static_cast<std::size_t>(y * kWide + x); };
-    std::vector<double> legendre(static_cast<std::size_t>(kHigh * terms)), turns(static_cast<std::size_t>(2 * kWide * (kDegrees + 1)));
-    for (int y = 0; y < kHigh; ++y)
-    {
-        double *const p = &legendre[static_cast<std::size_t>(y * terms)];
-        const double sine = std::sin((y + 0.5 - 90) * kRad), cosine = std::sqrt(1 - sine * sine);
-        p[0] = 1;
-        for (int m = 1; m <= kDegrees; ++m)
-            p[term(m, m)] = std::sqrt((2.0 * m + 1) / (2.0 * m) * (m == 1 ? 2 : 1)) * cosine * p[term(m - 1, m - 1)];
-        for (int m = 0; m < kDegrees; ++m)
-            p[term(m + 1, m)] = std::sqrt(2.0 * m + 3) * sine * p[term(m, m)];
-        for (int m = 0; m <= kDegrees; ++m)
-            for (int n = m + 2; n <= kDegrees; ++n)
-            {
-                const double a = std::sqrt((2.0 * n + 1) * (2.0 * n - 1) / ((n - m) * static_cast<double>(n + m)));
-                const double b = std::sqrt((2.0 * n + 1) * (n + m - 1.0) * (n - m - 1.0) / ((n - m) * static_cast<double>(n + m) * (2.0 * n - 3)));
-                p[term(n, m)] = a * sine * p[term(n - 1, m)] - b * p[term(n - 2, m)];
-            }
-    }
-    for (int m = 0; m <= kDegrees; ++m)
-        for (int x = 0; x < kWide; ++x)
-        {
-            const double angle = m * (x + 0.5) * 2 * kPi / kWide;
-            turns[static_cast<std::size_t>(2 * (m * kWide + x))] = std::cos(angle);
-            turns[static_cast<std::size_t>(2 * (m * kWide + x) + 1)] = std::sin(angle);
-        }
     double area = 0;
     for (int y = 0; y < kHigh; ++y)
         area += kWide * std::cos((y + 0.5 - 90) * kRad);
-    // How far the moved water lifts the sea by its own pull, seen from the ground that it presses down: Farrell and Clark 1976.
-    const auto pull = [&](const std::vector<double> &water, std::vector<double> &rise) {
-        std::vector<double> parts(static_cast<std::size_t>(2 * terms), 0.0);
-        std::vector<double> rowParts(static_cast<std::size_t>(2 * kHigh * (kDegrees + 1)));
-        parallel(crew(), kHigh, [&](int from, int to) {
-            for (int y = from; y < to; ++y)
-                for (int m = 0; m <= kDegrees; ++m)
-                {
-                    double c = 0, s = 0;
-                    const double *turn = &turns[static_cast<std::size_t>(2 * m * kWide)];
-                    for (int x = 0; x < kWide; ++x)
-                        c += water[cell(x, y)] * turn[2 * x], s += water[cell(x, y)] * turn[2 * x + 1];
-                    rowParts[static_cast<std::size_t>(2 * (y * (kDegrees + 1) + m))] = c;
-                    rowParts[static_cast<std::size_t>(2 * (y * (kDegrees + 1) + m) + 1)] = s;
-                }
-        }, 4);
-        for (int y = 0; y < kHigh; ++y)
-        {
-            const double share = std::cos((y + 0.5 - 90) * kRad) / area;
-            const double *const p = &legendre[static_cast<std::size_t>(y * terms)];
-            for (int n = 1; n <= kDegrees; ++n)
-                for (int m = 0; m <= n; ++m)
-                    for (int k = 0; k < 2; ++k)
-                        parts[2 * term(n, m) + static_cast<std::size_t>(k)] += share * p[term(n, m)] * rowParts[static_cast<std::size_t>(2 * (y * (kDegrees + 1) + m) + k)];
-        }
-        for (int n = 1; n <= kDegrees; ++n)
-            for (int m = 0; m <= n; ++m)
-                for (int k = 0; k < 2; ++k)
-                    parts[2 * term(n, m) + static_cast<std::size_t>(k)] *= 3 * kSeaWater / (kEarth * (2 * n + 1)) * (rock.rigid ? 1 : loadFactor(n));
-        parallel(crew(), kHigh, [&](int from, int to) {
-            for (int y = from; y < to; ++y)
-            {
-                const double *const p = &legendre[static_cast<std::size_t>(y * terms)];
-                for (int x = 0; x < kWide; ++x)
-                    rise[cell(x, y)] = 0;
-                for (int m = 0; m <= kDegrees; ++m)
-                {
-                    double c = 0, s = 0;
-                    for (int n = std::max(m, 1); n <= kDegrees; ++n)
-                        c += parts[2 * term(n, m)] * p[term(n, m)], s += parts[2 * term(n, m) + 1] * p[term(n, m)];
-                    const double *turn = &turns[static_cast<std::size_t>(2 * m * kWide)];
-                    for (int x = 0; x < kWide; ++x)
-                        rise[cell(x, y)] += c * turn[2 * x] + s * turn[2 * x + 1];
-                }
-            }
-        }, 4);
-    };
+    const OwnPull own(kWide, kHigh, kDegrees, rock.rigid);
+    const auto pull = [&](const std::vector<double> &water, std::vector<double> &rise) { own.rise(water, rise, crew()); };
 
     // The water on each cell of one degree, from the finer relief.
     const int fine = std::max(1, columns / kWide);

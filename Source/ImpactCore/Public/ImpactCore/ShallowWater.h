@@ -52,6 +52,9 @@ class IMPACTCORE_API ShallowWater
     // Twice the planet's rate of turning times the sine of latitude, for each cell, 1/s.
     void setSpin(const std::vector<float> &perSecond);
 
+    // The share of its speed that the water in each cell loses in a second to waves inside the sea. None unless set.
+    void setLoss(const std::vector<float> &perSecond);
+
     // Takes one stable step, no longer than asked for, and returns its length. Going back and forth between long and
     // short steps makes the shortest waves grow, so do not cut steps to meet a timetable.
     double step(double longestSeconds);
@@ -128,6 +131,7 @@ class IMPACTCORE_API ShallowWater
     void accelerate(int row, bool west, float dt);
     template <bool Lively> void accelerate(int row, int fromTile, int toTile, bool west, float dt);
     void rub(Floats &speeds, Floats &flows, int row, int from, int to, float dt);
+    void fade(Floats &speeds, Floats &flows, int row, int from, int to, bool west, float dt);
     void gather(Floats &values, Floats *flows, int row, int west, int south);
     void limit(int row, float dt);
     void settle(int row, float dt);
@@ -144,7 +148,7 @@ class IMPACTCORE_API ShallowWater
     Floats m_rest;               // depth of still water
     Floats m_datum;              // height of the surface when the depth is m_rest: 0 at sea, the ground on dry land
     Floats m_change;             // depth less m_rest
-    Floats m_spin, m_pressure;
+    Floats m_spin, m_pressure, m_loss;
     // On the west and south faces of each cell: speed, and water passing per metre of face. Two of each, because a
     // step needs the old ones until it is done.
     Floats m_u, m_v, m_qu, m_qv, m_nextU, m_nextV, m_nextQu, m_nextQv;

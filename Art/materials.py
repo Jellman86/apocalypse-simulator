@@ -105,6 +105,8 @@ def vector(mat, name):
 #            above 0 Buried is by longitude and latitude too: when the sea comes to land and when it leaves its floor, on the same
 #            scale, how high the ground lies and how far the sea rises in the end, in kilometres. With the fourth at 1 it is all sea.
 #            With 2 more, Waves is by longitude and latitude and says how high the sea stands at this moment, in kilometres
+#            With yet 2 more it is a tide: the first number of Buried is then where there is sea today, and lakes stay as they are
+#   Eclipse = where the Moon is from the middle of the Earth, and how large it is, in radii of the Earth. 0 if it throws no shadow
 #   Drift  = how far the air has run round the Earth ahead of the ground, in radians
 #   Mist, MistSize, MistLean, MistSun = Matter, Size, Lean and SunDirection of the mushroom cloud at ground zero, for its
 #            shadow. See M_Cloud. The last number of MistLean is how much of the cloud there is (0 to 1), and that of
@@ -242,14 +244,14 @@ if(Dusty.z>0.) {
  float2 at4=float2(uv.x,1.-uv.y), cell4=float2(1./2160.,1./1080.);
  #define FLOOR(X,Y) Texture2DSampleLevel(Buried,BuriedSampler,at4+float2(X,Y)*cell4,0.)
  float4 sea4=FLOOR(0.,0.);
- bool rush=Dusty.w>1.5;
- float under=rush ? Dusty.w-2. : Dusty.w;
+ bool rush=Dusty.w>1.5, tide4=Dusty.w>3.5;
+ float under=tide4 ? Dusty.w-4. : rush ? Dusty.w-2. : Dusty.w;
  float comes=max(smoothstep(-.002,.002,Dusty.z-sea4.r),under), goes=smoothstep(-.002,.002,Dusty.z-sea4.g)*(1.-under);
  float deep4=max(Dusty.z*sea4.a-sea4.b,0.), mud=0.;
  if(rush) {
   float level=Texture2DSampleLevel(Waves,WavesSampler,at4,0.).r;
   deep4=max(level-sea4.b,0.);
-  comes=max(smoothstep(0.,.03,level-sea4.b),under), goes=1.-comes;
+  comes=max(smoothstep(0.,tide4 ? .004 : .03,level-sea4.b),under), goes=(1.-comes)*(tide4 ? sea4.r : 1.);
   // What the water has torn from the land makes it brown where it is shallow.
   mud=exp(-deep4/.7)*(1.-water);
  }
@@ -353,7 +355,16 @@ if(Foam.x>0.) {
 // Lights of towns at night, from a real picture. They go out where the blast has wrecked wooden houses, and under debris.
 // How bright they look is drawn.
 float3 town=0.;
-float dark=(1.-smoothstep(-.14,.04,dot(d,Sun.xyz)-Sun.w))*saturate(2.-Sun.w);
+// The shadow of the Moon: how much of the Sun it hides from here, as two discs that slide over each other. The Sun is 0.00465 wide on
+// each side of its middle, in radians. The lamps of the towns come on in it.
+float hidden=0.;
+if(Eclipse.w>0.) {
+ float3 there=Eclipse.xyz-d;
+ float wide=asin(saturate(Eclipse.w/length(there))), apart=acos(clamp(dot(normalize(there),normalize(Sun.xyz)),-1.,1.));
+ hidden=min(1.,wide*wide/(.00465*.00465))*(1.-smoothstep(abs(wide-.00465),wide+.00465,apart));
+ c*=1.-.985*hidden;
+}
+float dark=(1.-smoothstep(-.14,.04,dot(d,Sun.xyz)-Sun.w)*(1.-smoothstep(.9,1.,hidden)))*saturate(2.-Sun.w);
 // Dry foliage burnt by the fireball, then blast damage tints. None of that at sea.
 float3 calm=c;
 c*=lerp(1.,.42,(1.-smoothstep(Zones.z*.97,Zones.z*1.01,r))*step(1.,Zones.z));
@@ -452,7 +463,7 @@ def import_texture(file, **properties):
 
 
 def map_inputs(mat):
-    result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Since", "Look", "Melt", "Sharp", "Tide", "Paint", "MistSize", "MistLean", "MistSun", "Foam", "Dusty", "Sun")}
+    result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Since", "Look", "Melt", "Sharp", "Tide", "Paint", "MistSize", "MistLean", "MistSun", "Foam", "Dusty", "Sun", "Eclipse")}
     result |= {name: (vector(mat, name), "RGB") for name in ("East", "North", "Up", "SharpAt", "SharpEast", "SharpNorth", "SheetUp", "SheetEast", "SheetNorth")}
     for name, texture in {"Earth": earth, "Lights": lights, "Borders": borders, "Near0": earth, "Near1": earth, "Near2": earth, "Waves": borders, "Crest": borders, "Blast": borders, "Field": borders, "Ramp": borders, "Buried": borders}.items():
         result[name] = (node(mat, "TextureObjectParameter", parameter_name=name, texture=texture, sampler_type=KINDS[texture]), "")
@@ -472,7 +483,8 @@ def volume(mat, name):
 earth = import_texture("Earth.jpg", never_stream=True)
 borders = import_texture("Borders.png", never_stream=True, srgb=False, compression_settings=u.TextureCompressionSettings.TC_MASKS)
 lights = import_texture("Lights.jpg", never_stream=True)
-KINDS = {earth: u.MaterialSamplerType.SAMPLERTYPE_COLOR, lights: u.MaterialSamplerType.SAMPLERTYPE_COLOR, borders: u.MaterialSamplerType.SAMPLERTYPE_MASKS}
+moon = import_texture("Moon.png", never_stream=True)
+KINDS = {earth: u.MaterialSamplerType.SAMPLERTYPE_COLOR, lights: u.MaterialSamplerType.SAMPLERTYPE_COLOR, moon: u.MaterialSamplerType.SAMPLERTYPE_COLOR, borders: u.MaterialSamplerType.SAMPLERTYPE_MASKS}
 ground = material("M_Ground")
 where = node(ground, "WorldPosition")
 params = map_inputs(ground)
@@ -658,6 +670,62 @@ return float4(star*Strength*lerp(float3(1.,.86,.7),float3(.75,.85,1.),n.hash(id+
 )
 output(mask(stars, shade, "rgb"), "", "EMISSIVE_COLOR")
 finish(stars)
+
+# The Moon, on a ball of its true size at its true place. Its map and the heights that give it shadows near the edge of the day are NASA's.
+# Its ground sends light back by the law of Lommel and Seeliger, which makes the full Moon look flat and as bright at its edge as in the
+# middle. The shadow of the Earth on it follows from where the two stand.
+#   Towards = to the Earth, and how far away its middle is, in radii of the Earth
+#   North, East = of the Moon, and how large it is, in the same measure
+#   Sun = towards it, Strength = of a full Moon straight ahead, Earthlight = the same for what the Earth sends to its dark side
+#   Hides = how much of what is behind it one does not see: all at night, nothing by day, when the air in front of it is as bright
+luna = material(
+    "M_Moon",
+    blend_mode=u.BlendMode.BLEND_ALPHA_COMPOSITE,
+    shading_model=u.MaterialShadingModel.MSM_UNLIT,
+)
+shade = custom(
+    luna,
+    """
+float3 n=normalize(Normal), v=normalize(View), s=normalize(Sun);
+float3 face=float3(dot(n,Towards.xyz),dot(n,East),dot(n,North.xyz));
+float2 uv=float2(atan2(face.y,face.x)/6.2831853+.5,.5-asin(clamp(face.z,-1.,1.))/3.14159265);
+float texel=6.2831853/2048., level=max(0.,log2(max(length(fwidth(face)),1e-6)/texel));
+float4 map=Texture2DSampleLevel(Moon,MoonSampler,uv,level);
+// The slopes of its mountains, from heights in kilometres over 5.3 km to each side at the equator.
+#define HIGH(X,Y) (Texture2DSampleLevel(Moon,MoonSampler,uv+float2(X,Y)/float2(2048.,1024.),level).a*20.5)
+float wide=max(cos((uv.y-.5)*3.14159265),.15);
+float2 slope=float2(HIGH(1.,0.)-HIGH(-1.,0.),HIGH(0.,-1.)-HIGH(0.,1.))/(2.*5.33*float2(wide,1.));
+float3 east=normalize(cross(North.xyz,n)), up=cross(n,east);
+east*=sign(dot(east,East)*face.x+1e-6);
+float3 tilt=normalize(n-slope.x*east-slope.y*up*sign(dot(up,North.xyz)));
+float in0=saturate(dot(tilt,s))*smoothstep(-.03,.03,dot(n,s)), out0=max(dot(n,v),.02);
+float lit=2.*in0/(max(dot(n,s),0.)+out0+1e-4);
+// How much of the Sun the Earth hides from here. What its air bends into the shadow is red.
+float3 there=Towards.xyz*Towards.w-n*North.w;
+float broad=asin(saturate(1./length(there))), apart=acos(clamp(dot(normalize(there),s),-1.,1.));
+float shade=1.-smoothstep(broad-.00465,broad+.00465,apart);
+float3 light=lit*(1.-shade)*Strength+lit*shade*Strength*float3(3e-3,6e-4,2e-4)+Earthlight;
+// Against the mean of the side that faces us.
+float3 c=map.rgb/.224*light;
+float covers=max(Hides,smoothstep(.99997,.99999,dot(-v,s)));
+return float4(c,covers);
+""",
+    {
+        "Normal": (node(luna, "VertexNormalWS"), ""),
+        "View": (node(luna, "CameraVectorWS"), ""),
+        "Moon": (node(luna, "TextureObjectParameter", parameter_name="Moon", texture=moon, sampler_type=KINDS[moon]), ""),
+        "Towards": (vector(luna, "Towards"), "RGBA"),
+        "North": (vector(luna, "North"), "RGBA"),
+        "East": (vector(luna, "East"), "RGB"),
+        "Sun": (vector(luna, "Sun"), "RGB"),
+        "Strength": (node(luna, "ScalarParameter", parameter_name="Strength", default_value=0), ""),
+        "Earthlight": (node(luna, "ScalarParameter", parameter_name="Earthlight", default_value=0), ""),
+        "Hides": (node(luna, "ScalarParameter", parameter_name="Hides", default_value=1), ""),
+    },
+)
+output(mask(luna, shade, "rgb"), "", "EMISSIVE_COLOR")
+output(mask(luna, shade, "a"), "", "OPACITY")
+finish(luna)
 
 # Dust and splinters that fly past somebody who stands in a storm, on a ball around the viewer. How thick the dust is, its colour
 # and how fast it goes come from the model. Which of it is thicker and where the splinters are is drawn: three layers of streaks

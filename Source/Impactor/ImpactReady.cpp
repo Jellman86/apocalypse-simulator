@@ -66,7 +66,7 @@ void FImpactReady::Follow(const AImpactScene& Scene)
 		Part->Share = FMath::Max(Part->bDone ? 0 : Part->Share, Task.Share); // the same kind of work can come twice
 		Part->bDone = false;
 		const bool bPicture = Task.Kind == "map" || Task.Kind == "houses";
-		if (State == EState::Working || Task.Kind == "rock" || Task.Kind == "rush")
+		if (State == EState::Working || Task.Kind == "rock" || Task.Kind == "rush" || Task.Kind == "tides")
 			Busy = Clock;
 		if (!bPicture)
 		{

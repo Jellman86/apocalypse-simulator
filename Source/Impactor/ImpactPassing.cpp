@@ -106,6 +106,11 @@ double AImpactScene::PeopleLeft() const { return IsWarmth() && Setup == ESetup::
 FVector AImpactScene::ToLamp(Orb Which) const
 {
 	constexpr double Hour = 15;
+	if (IsMoon())
+	{
+		const impact::NearMoon::Overhead At = Orbiter.Moon().sunAt(Setup == ESetup::None ? Time : 0);
+		return FromEarth(FRotator(At.latitudeDeg, At.longitudeDeg, 0).Vector());
+	}
 	FVector Sunny = FVector::ForwardVector, Other = Sunny, Both = Sunny;
 	if (const FImpactPass::FKnown* Known = IsPass() ? Wanderer.Known() : nullptr)
 	{

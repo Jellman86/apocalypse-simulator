@@ -70,10 +70,19 @@ double AImpactScene::StillRate() const
 
 double AImpactScene::SeaComesS() const
 {
+	const FVector2D Here = ObserverPlace();
+	if (IsMoon())
+	{
+		const impact::Tides* Sea = Orbiter.Sea();
+		if (!Sea)
+			return -1;
+		if (const double By = Sea->progress().seconds; ComesOf != Sea || ComesBy != By || ComesAt != Here)
+			ComesOf = Sea, ComesBy = By, ComesAt = Here, ComesS = Sea->story(Here.X, Here.Y).comesS;
+		return ComesS;
+	}
 	const impact::SuddenStop* Rush = Brake.Rush();
 	if (!Rush)
 		return -1;
-	const FVector2D Here = ObserverPlace();
 	if (const double By = Rush->progress().seconds; ComesOf != Rush || ComesBy != By || ComesAt != Here)
 		ComesOf = Rush, ComesBy = By, ComesAt = Here, ComesS = Rush->story(Here.X, Here.Y).comesS;
 	return ComesS;
@@ -87,6 +96,11 @@ double AImpactScene::StillDistance(FVector& Target) const
 
 double AImpactScene::FloodM() const
 {
+	if (IsMoon())
+	{
+		const FVector2D At = ObserverPlace();
+		return Setup == ESetup::None && Orbiter.Sea() && !UImpactOcean::Relief()->at(At.X, At.Y).ocean ? Orbiter.Sea()->at(At.X, At.Y, Time).waterM : 0;
+	}
 	if (!IsStill() || Setup != ESetup::None || !Brake.Known())
 		return 0;
 	const FVector2D Here = ObserverPlace();
@@ -98,7 +112,7 @@ double AImpactScene::FloodM() const
 
 void AImpactScene::UpdateStill(const FVector& Eye)
 {
-	if (!IsStill())
+	if (!IsStill() && !IsMoon())
 	{
 		Rushed = {}, RushedOf = nullptr, bRushShown = false;
 		if (bStilled)
@@ -111,6 +125,11 @@ void AImpactScene::UpdateStill(const FVector& Eye)
 		return;
 	}
 	bStilled = true;
+	if (IsMoon())
+	{
+		UpdateTides();
+		return;
+	}
 	const FImpactStill::FKnown* Known = Brake.Known();
 	if (Known && !NewSea)
 	{
@@ -224,8 +243,8 @@ void AImpactScene::UpdateDust(const FVector& Eye)
 	// the same in all directions but for the glow around the Sun: Henyey & Greenstein (1941) with 0.6, as in M_Cloud.
 	const FLinearColor Shine = FLinearColor(Daylight->LightColor) * 5;
 	const auto Through = [&](double White) { return static_cast<float>(White * High * impact::lightThrough(Depth, White) / UE_DOUBLE_PI); };
-	const FLinearColor Haze = Shine * FLinearColor(Through(0.97), Through(0.94), Through(0.88));
-	Dust->SetFogInscatteringColor(Haze);
+	const FLinearColor Murk = Shine * FLinearColor(Through(0.97), Through(0.94), Through(0.88));
+	Dust->SetFogInscatteringColor(Murk);
 	// It flies as fast as the wind near the ground, on the clock of whoever watches.
 	const FVector2D Place = ObserverPlace();
 	const impact::SuddenStop::Here Blows = Brake.Rush()->at(Place.X, Place.Y, Time);
@@ -235,7 +254,7 @@ void AImpactScene::UpdateDust(const FVector& Eye)
 		StreakM = FMath::Fmod(StreakM + Blows.nearGround * FMath::Sqrt(FMath::Square(Blows.windEastMps) + FMath::Square(Blows.windNorthMps)) * GetWorld()->GetDeltaSeconds(), 1e5);
 	Streaks->SetRelativeTransform(FTransform(FQuat::Identity, Eye, FVector(2500)));
 	StreakMaterial->SetVectorParameterValue(TEXT("Wind"), FLinearColor(Towards.X, Towards.Y, Towards.Z, Here.perM));
-	StreakMaterial->SetVectorParameterValue(TEXT("Tint"), Haze);
+	StreakMaterial->SetVectorParameterValue(TEXT("Tint"), Murk);
 	StreakMaterial->SetScalarParameterValue(TEXT("Moved"), static_cast<float>(StreakM));
 	Dust->SetDirectionalInscatteringColor(Shine * FLinearColor(0.97f, 0.94f, 0.88f) * static_cast<float>(0.8 * Straight));
 	// The Sun lights the ground through the dust, but the sky above it as brightly as before.
