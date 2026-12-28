@@ -50,7 +50,7 @@ void AImpactPawn::Show(EView Which)
 
 void AImpactPawn::ShowPlanet()
 {
-	bFollow = bMoved = bMoonward = true;
+	bFollow = bMoved = bByItself = true;
 	View = EView::Planet;
 	YawDeg = -90;
 	// Low over the horizon to see what rises from an impact, and nearly from above to see all of the lights.
@@ -66,7 +66,7 @@ void AImpactPawn::ShowOrbits()
 
 void AImpactPawn::LookFromHome()
 {
-	bMoved = bMoonward = true;
+	bMoved = bByItself = true;
 	View = EView::Home;
 	const AImpactScene* Scene = FindScene(this);
 	UpDeg = Scene && Scene->IsQuake() ? 5 : 14; // there is nothing in the sky to see
@@ -92,7 +92,7 @@ void AImpactPawn::Orbit(double Yaw, double Pitch)
 		TurnMap(Pitch * Turn, -Yaw * Turn / FMath::Cos(FMath::DegreesToRadians(MiddleLatitude)));
 		return;
 	}
-	bMoonward = false;
+	bByItself = false;
 	if (View == EView::Home)
 	{
 		TurnDeg -= Yaw * FieldDeg / 150;
@@ -158,7 +158,7 @@ void AImpactPawn::Zoom(double Steps)
 	}
 	if (View == EView::Home)
 	{
-		bMoonward = false;
+		bByItself = false;
 		FieldDeg = FMath::Clamp(FieldDeg * FMath::Pow(0.88, Steps), 2.0, 100.0); // like binoculars
 		return;
 	}
@@ -166,14 +166,29 @@ void AImpactPawn::Zoom(double Steps)
 	DistanceM = FMath::Clamp(DistanceM * FMath::Pow(0.88, Steps), 50.0, 6.0e7);
 }
 
+bool AImpactPawn::HasJumped(const AImpactScene& Scene)
+{
+	const bool bNew = bSnap || bMoved || !(Scene.bPlaying || bRan || Scene.GetTime() == SeenS);
+	SeenS = Scene.GetTime(), bRan = Scene.bPlaying;
+	return bNew;
+}
+
+void AImpactPawn::FollowCloud(const AImpactScene& Scene, float DeltaSeconds)
+{
+	const double Ease = HasJumped(Scene) ? 1 : 1 - FMath::Exp(-2 * DeltaSeconds), High = Scene.HighFromHomeDeg();
+	if (!bByItself)
+		return;
+	const double Field = WideDeg + 20 * FMath::SmoothStep(35.0, 50.0, High), Half = FMath::RadiansToDegrees(FMath::Atan(FMath::Tan(FMath::DegreesToRadians(Field / 2)) * 0.625)); // up and down
+	UpDeg += Ease * (FMath::Clamp(High + 2 - Half, 14.0, Half - 4) - UpDeg), FieldDeg += Ease * (Field - FieldDeg);
+}
+
 // Whoever watches a Moon that comes closer wants to see it. When they go to a moment, or while it moves slowly on the clock of the viewer, the
 // eye turns to it. When it races round, the eye keeps still: from space on the day side, and at home where the Moon is highest or comes up.
 // Whoever stops the clock then sees the picture turn as far as it takes to bring the Moon in.
 void AImpactPawn::FollowMoon(const AImpactScene& Scene, float DeltaSeconds)
 {
-	const bool bNew = bSnap || bMoved || !(Scene.bPlaying || bMoonRan || Scene.GetTime() == MoonSeenS);
-	MoonSeenS = Scene.GetTime(), bMoonRan = Scene.bPlaying;
-	if (!bMoonward)
+	const bool bNew = HasJumped(Scene);
+	if (!bByItself)
 		return;
 	const bool bRests = !bNew && !Scene.bPlaying;
 	const double Ease = bNew ? 1 : 1 - FMath::Exp((bRests ? -2.5 : -4) * DeltaSeconds), Radii = Scene.MoonAway() / impact::kEarthRadiusM, Month = Scene.MoonMonthS();
@@ -248,7 +263,11 @@ void AImpactPawn::Tick(float DeltaSeconds)
 	if (Scene->IsMoon() && Scene->GetSetup() == AImpactScene::ESetup::None && (View == EView::Home || View == EView::Planet))
 		FollowMoon(*Scene, DeltaSeconds);
 	else
+	{
 		BesideDeg = 0;
+		if (View == EView::Home && Scene->GetSetup() == AImpactScene::ESetup::None && (Scene->IsRock() || Scene->IsNuclear() || Scene->IsVolcano()))
+			FollowCloud(*Scene, DeltaSeconds);
+	}
 	Camera->SetFieldOfView(static_cast<float>(View == EView::Home ? FieldDeg : 60.0));
 	constexpr double R = impact::kEarthRadiusM;
 	const FVector Centre(0, 0, -R);

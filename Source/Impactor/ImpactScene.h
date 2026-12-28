@@ -284,6 +284,9 @@ public:
 	double ObserverBearing() const; // radians from the asteroid's direction of travel, towards the right
 	FVector ObserverOut() const; // from Earth's centre, in the scene's axes
 	double ObserverEyeM() const; // height of their eyes above the undisturbed ground
+	// How high above their horizon the top of the cloud stands, or the place where an asteroid bursts. Less if it is about to be overhead, where
+	// nobody could look at it and at the horizon as well.
+	double HighFromHomeDeg() const;
 	double MoonEyeRadii() const; // how far from the Earth's centre it is seen from in space, so that the Moon gets into the picture
 	FVector ObserverEye() const;  // where they are, in metres from the Earth's centre: on a roof nearby if houses stand in the way
 	FVector ToLight(bool bAsh = false) const; // the sun that lights them, or the cloud of a volcano, which works out for itself what gets through

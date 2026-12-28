@@ -198,6 +198,21 @@ impact::CloudFilm::Frame AImpactScene::CloudNow() const
 	return Film && HasCloud() ? Film->between(Film->frameAt(SinceCloud())) : impact::CloudFilm::Frame();
 }
 
+double AImpactScene::HighFromHomeDeg() const
+{
+	impact::CloudFilm::Frame Picture = CloudNow();
+	if (const FImpactVolcano::FKnown* Known = IsVolcano() ? Mountain.Known() : nullptr; Known && Known->Film && !Known->Film->frames.empty() && Time > 0)
+		Picture = Known->Film->between(Known->Film->frameAt(Time));
+	FVector Top(0, 0, Bombs.War() && IsNuclear() ? 0 : 1.05 * Picture.cloudTopM);
+	if (const impact::Summary& S = Simulation->summary(); IsRock() && S.outcome == impact::Outcome::Airburst && 1.1 * S.burstAltitudeM > Top.Z)
+		Top = FVector(AsteroidAt(0).X, 0, 1.1 * S.burstAltitudeM);
+	if (Top.Z <= 0)
+		return 0;
+	const FVector Up = ObserverOut(), To = Top + FVector(0, 0, impact::kEarthRadiusM) - ObserverEye();
+	const double Climb = FVector::DotProduct(Up, To), Away = (To - Climb * Up).Size();
+	return FMath::Max(0.0, FMath::RadiansToDegrees(FMath::Atan2(Climb, Away))) * (1 - FMath::SmoothStep(0.5, 1.0, Picture.cloudRadiusM / FMath::Max(Away, 1.0)));
+}
+
 std::optional<impact::CloudCause> AImpactScene::Digging() const
 {
 	return !IsRock() || Fluid->IsRunning() ? std::nullopt : impact::CloudCause::fromImpact(*Simulation);

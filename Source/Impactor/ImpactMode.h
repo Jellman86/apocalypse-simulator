@@ -68,8 +68,12 @@ private:
 	// A Moon that comes closer stays in the picture, until the user turns it. From space the eye goes round the Earth by `BesideDeg`, and
 	// looks from `AboveDeg` over the equator. The Moon is then `AsideDeg` further east than the eye.
 	void FollowMoon(const class AImpactScene& Scene, float DeltaSeconds);
-	bool bMoonward = false, bMoonRan = false;
-	double BesideDeg = 0, AboveDeg = 8, AsideDeg = 0, MoonSeenS = 0;
+	double BesideDeg = 0, AboveDeg = 8, AsideDeg = 0;
+	// And at home it looks up as a cloud rises, or to where an asteroid bursts, without losing the horizon.
+	void FollowCloud(const AImpactScene& Scene, float DeltaSeconds);
+	bool HasJumped(const AImpactScene& Scene); // to another view or another moment, so nothing has to ease in
+	bool bByItself = false, bRan = false;
+	double SeenS = 0;
 
 	// Straight down. The map fits itself to what is on it until it is moved.
 	bool bFit = false;
