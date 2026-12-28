@@ -1175,6 +1175,7 @@ void FImpactControls::PlanSlips()
 	using ESetup = AImpactScene::ESetup;
 	Do([this] { Mode.Panel->GoTo(EScreen::Start); });
 	Click(TEXT("Choose your place"));
+	Until(3, [this] { return Tagged(TEXT("First home")).IsValid(); });
 	Check(TEXT("The town can be typed in before anything else"), [this] { return True(TEXT("A field for it"), Tagged(TEXT("First home")).IsValid()); });
 	Enter(TEXT("First home"), TEXT("lisbon"));
 	Check(TEXT("And that is where one is"), [this] { return True(TEXT("Lisbon"), Scene().GetHome().Name.StartsWith(TEXT("Lisbon"))); });
