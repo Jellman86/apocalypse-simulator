@@ -26,7 +26,7 @@ IMPACTCORE_API double usualSulphurMt(double magmaKm3);
 struct FamousEruption
 {
     const char *id, *name, *about;
-    int year = 0;
+    int year = 0; // 0 when it has not happened
     double latitudeDeg = 0.0, longitudeDeg = 0.0;
     VolcanoScenario scenario;
 };

@@ -3,6 +3,7 @@
 
 #include "ImpactChart.h"
 #include "ImpactFluid.h"
+#include "ImpactMap.h"
 #include "ImpactMode.h"
 #include "ImpactOcean.h"
 #include "ImpactOverlay.h"
@@ -25,7 +26,7 @@ static FString Tnt(double Mt)
 TSharedRef<SWidget> SImpactPanel::DamagePage()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	const TSharedRef<SVerticalBox> Rock = SNew(SVerticalBox), Bomb = SNew(SVerticalBox), Tremor = SNew(SVerticalBox), Shine = SNew(SVerticalBox);
+	const TSharedRef<SVerticalBox> Rock = SNew(SVerticalBox), Bomb = SNew(SVerticalBox), Tremor = SNew(SVerticalBox), Shine = SNew(SVerticalBox), Fire = SNew(SVerticalBox);
 
 	// ---- An asteroid. The formulas give way to the fluid simulation when it is running.
 	const auto S = [this]() -> const Summary& { return Scene->Sim().summary(); };
@@ -135,6 +136,67 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	Put(Shine, SNew(SBox), 8);
 	Put(Shine, Words(Say(TEXT("What it does to the ozone layer was worked out in detail for bursts of three strengths by a team at the University of Kansas. This app reads off their results, and fills in what lies between. Acid rain and the brown haze that follows are left out.")), 14, false, Soft), 6);
 
+	// ---- Volcanoes
+	using FVent = FImpactVolcano::FKnown;
+	const auto Vented = [this](TFunction<FString(const FVent&)> Text) { return [this, Text] { return IsVolcano() && Scene->Vent().Known() ? Text(*Scene->Vent().Known()) : FString(); }; };
+	const auto Counts = [this](TFunction<FString(const VolcanoToll&)> Text) { return [this, Text] { return !IsVolcano() ? FString() : Scene->Vent().Known() && Scene->Vent().Known()->bPeople ? Text(Scene->Vent().Known()->Toll) : Say(TEXT("counting…")); }; };
+	const auto Km2 = [](double M2) { return Many(TwoFigures(M2 / 1e6)) + TEXT("\u00A0km²"); };
+	Put(Fire, Fact(Say(TEXT("Killed")), Counts([](const VolcanoToll& T) { return T.killed.high < 1 ? Say(TEXT("nobody")) : Say(TEXT("{0} if nobody leaves, or anything from {1} to {2}"), {About(T.killed.best), Many(TwoFigures(T.killed.low)), Many(TwoFigures(T.killed.high))}); })));
+	Put(Fire, Fact(FString(), Counts([](const VolcanoToll& T) { return T.killed.best < 1 ? FString() : Say(TEXT("{0} of them in the glowing flows, and {1} under roofs that fall in"), {Many(TwoFigures(T.inFlows)), Many(TwoFigures(T.underRoofs))}); })));
+	Put(Fire, Fact(FString(), Vented([](const FVent& V) { return Then(Say(TEXT("Volcanoes usually give warning signs before a large eruption, so that people can get away.")), V.Volcano->eruption.coldestWorld().best >= 0.5 ? Say(TEXT("Hunger after lost harvests could kill far more.")) : FString()); })));
+	Put(Fire, Fact(Say(TEXT("Rock")), Vented([](const FVent& V) {
+		const double Km3 = V.Volcano->eruption.scenario().magmaKm3, Times = Km3 / famousEruptions().front().scenario.magmaKm3;
+		const FString Size = Num(ThreeFigures(Km3)) + TEXT("\u00A0km³");
+		return Times < 1.5 ? Size : Say(TEXT("{0}, {1} times as much as Pinatubo in 1991"), {Size, Num(TwoFigures(Times))});
+	})));
+	Put(Fire, Fact(Say(TEXT("Ash cloud")), Vented([](const FVent& V) { return Say(TEXT("rises to {0}"), {Rough(V.Volcano->eruption.columnM())}); })));
+	Put(Fire, Fact(Say(TEXT("Ash")), Vented([Km2](const FVent& V) { const double M2 = V.Volcano->ash.areaM2(10); return M2 <= 0 ? FString() : Say(TEXT("1 cm or more on {0}"), {Km2(M2)}); })));
+	Put(Fire, Fact(FString(), Counts([](const VolcanoToll& T) { return T.ashPeople < 1 ? FString() : Say(TEXT("where {0} live"), {About(T.ashPeople)}); })));
+	Put(Fire, Fact(Say(TEXT("Glowing flows")), Vented([Km2](const FVent& V) { const Eruption& E = V.Volcano->eruption; return E.flowsM2().best <= 0 ? Say(TEXT("none")) : Say(TEXT("bury {0}, and run for up to {1}"), {Km2(E.flowsM2().best), Rough(E.flowsReachM().best)}); })));
+	Put(Fire, Fact(Say(TEXT("Haze")), Vented([](const FVent& V) { const double Mt = V.Volcano->eruption.scenario().sulphurMt; return Mt <= 0 ? FString() : Say(TEXT("from {0} of sulphur dioxide"), {Tonnes(TwoFigures(Mt) * 1e9)}); })));
+	Put(Fire, Fact(Say(TEXT("Cold")), Vented([](const FVent& V) { const Eruption& E = V.Volcano->eruption; return E.coldestWorld().best < 0.05 ? Say(TEXT("too little to notice")) : Say(TEXT("{0} colder all over the world on average, after {1}"), {Degrees(E.coldestWorld().best, false), Seconds(E.coldestSeconds())}); })));
+
+	// The largest cities that get ash, those with the most of it first.
+	struct FDusty
+	{
+		FString Name;
+		double Metres, Begins;
+	};
+	struct FDustyAll
+	{
+		uint32 Of = 0;
+		TArray<FDusty> All;
+	};
+	constexpr int32 MostCities = 12;
+	const auto Cities = [this, Kept = MakeShared<FDustyAll>()]() -> const TArray<FDusty>& {
+		const FVent* Known = IsVolcano() && Screen == EScreen::Results && Page == EPage::Damage ? Scene->Vent().Known() : nullptr;
+		const FImpactPlaces* Places = FImpactPlaces::Get();
+		if (Known && Places && Kept->Of != Known->Of)
+		{
+			Kept->Of = Known->Of;
+			Kept->All.Reset();
+			for (const FImpactPlaces::FPlace& P : Places->All()) // the largest come first
+				if (const double Deep = Known->Volcano->ash.kgPerM2(P.LatitudeDeg, P.LongitudeDeg).best / AshFall::kDensity; Deep >= 0.001)
+					if (Kept->All.Add({P.Name, Deep, Known->Volcano->ash.secondsAt(P.LatitudeDeg, P.LongitudeDeg, 0.02)}) == MostCities - 1)
+						break;
+			Kept->All.Sort([](const FDusty& A, const FDusty& B) { return A.Metres > B.Metres; });
+		}
+		return Kept->All;
+	};
+	const TSharedRef<SGridPanel> Dusty = SNew(SGridPanel).FillColumn(0, 1.5f).FillColumn(1, 1).FillColumn(2, 1.1f);
+	for (int32 Line = 0; Line <= MostCities; ++Line)
+		for (int32 Column = 0; Column < 3; ++Column)
+			Dusty->AddSlot(Column, Line).Padding(0, 0, 4, Line == 0 ? 6 : 0)[ Words([Cities, Line, Column] {
+				if (Line == 0)
+					return Column == 0 ? Say(TEXT("City")) : Column == 1 ? Say(TEXT("Depth of ash")) : Say(TEXT("Begins after"));
+				const TArray<FDusty>& All = Cities();
+				return !All.IsValidIndex(Line - 1) ? FString() : Column == 0 ? All[Line - 1].Name : Column == 1 ? Rough(All[Line - 1].Metres) : Seconds(All[Line - 1].Begins);
+			}, 14, false, Line == 0 || Column == 0 ? Soft : Ink) ];
+	Put(Fire, When([Cities] { return !Cities().IsEmpty(); }, SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Ash on large cities")), 17, true) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Dusty ]), 16);
+
+	Put(Box, When([this] { return IsVolcano(); }, Fire));
 	Put(Box, When([this] { return IsRock(); }, Rock));
 	Put(Box, When([this] { return IsNuclear(); }, Bomb));
 	Put(Box, When([this] { return IsStar(); }, Shine));
@@ -148,6 +210,8 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	Put(Box, Words([this, S] {
 		if (!Scene.IsValid() || Screen != EScreen::Results || IsWar() || IsStar())
 			return FString();
+		if (IsVolcano())
+			return Say(TEXT("The ash is spread by the usual winds of that month, as an average of many days. On any one day it would come down in a narrower strip, and lie deeper there."));
 		if (IsQuake())
 			return Say(TEXT("Real shaking changes from street to street with the soil, and houses are only known as an average for each country. One earthquake can be several times deadlier than another of the same magnitude."));
 		if (IsRock() && Scene->IsFluid())
@@ -292,6 +356,7 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 	Put(Box, Grid, 10);
 	Put(Box, Words(Say(TEXT("Shaking is on a scale from 1, which nobody feels, to 12, which leaves nothing standing.")), 14, false, Soft), 2);
 	Put(Whole, When([this] { return IsRock(); }, Box));
+	Put(Whole, When([this] { return IsVolcano(); }, ColdPage()));
 
 	// Tsunamis at the ports of the world, in the order they get there.
 	const auto Sorted = [this] {
@@ -334,4 +399,31 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 				: Say(TEXT("Tested against the 2011 Japan tsunami, open-coast heights were within about 60%, while waves in harbours were less than half as high as shown here. Wave heights from an impact are even less certain.")));
 		}, 14, false, Soft) ]), 24);
 	return Whole;
+}
+
+// The haze of a volcano dims the sun everywhere for years.
+TSharedRef<SWidget> SImpactPanel::ColdPage()
+{
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	const auto Known = [this](TFunction<FString(const Eruption&)> Text) { return [this, Text] { return IsVolcano() && Page == EPage::World && Scene->Vent().Known() ? Text(Scene->Vent().Known()->Volcano->eruption) : FString(); }; };
+	Put(Box, Words(Say(TEXT("The air all over the world")), 15, true));
+	Put(Box, Words(Known([](const Eruption& E) { return Degrees(-E.coldestWorld().best); }), 34, true), 2);
+	Put(Box, Words(Known([](const Eruption& E) { return Say(TEXT("on average, {0} after the eruption begins. Other estimates go from {1} to {2}."), {Seconds(E.coldestSeconds()), Degrees(-E.coldestWorld().low), Degrees(-E.coldestWorld().high)}); }), 15, false, Soft), 2);
+	Put(Box, ColdChart(true, "Cold everywhere"), 14);
+	Put(Box, Words(Known([](const Eruption& E) {
+		double Land = 0;
+		for (double T = 0; T < 5 * 365.25 * 86400; T += 30 * 86400)
+			Land = FMath::Max(Land, E.overLand(T));
+		return Say(TEXT("Sulphur dioxide turns into a haze high above the weather. It spreads around the world and keeps out some of the sunlight until it has rained out. The land cools more than the sea, by up to {0}."), {Degrees(Land, false)});
+	}), 14, false, Soft), 8);
+	Put(Box, Link(Say(TEXT("See where it gets coldest")), [this] {
+		Scene->GetOverlay()->Chosen = Layer::Cooling;
+		Scene->GetOverlay()->bNow = false;
+		if (Rig())
+			Rig()->ShowMap();
+	}, "Coldest"), 12);
+	Put(Box, Words(Say(TEXT("What that means")), 17, true), 24);
+	Put(Box, Words(Say(TEXT("After Tambora erupted in 1815, much of the northern half of the world cooled by less than a degree. That was enough to ruin harvests in Europe and North America.")), 15, false, Soft), 4);
+	Put(Box, Words(Known([](const Eruption& E) { return E.coldestWorld().best < 1.5 ? FString() : Say(TEXT("At the height of the last ice age, the whole world was about 6 °C colder than before the age of industry.")); }), 15, false, Soft), 8);
+	return Box;
 }

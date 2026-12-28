@@ -6,6 +6,7 @@
 #include "ImpactCloud.h"
 #include "ImpactMode.h"
 #include "ImpactOcean.h"
+#include "ImpactOverlay.h"
 #include "ImpactScene.h"
 
 #include "HAL/PlatformProcess.h"
@@ -87,6 +88,9 @@ FString SImpactPanel::Headline() const
 				return Say(TEXT("{0}, {1} away"), {Say(F.name), Away});
 		return Say(S.kind == StarKind::Burst ? TEXT("A gamma-ray burst {0} away") : S.kind == StarKind::Flare ? TEXT("A neutron star flares {0} away") : TEXT("A star explodes {0} away"), {Away});
 	}
+	if (IsVolcano())
+		return Scene->Vent().Famous() ? Say(TEXT("{0} erupts"), {Place}) : Say(Suits(TEXT("A volcano in {1} throws out {0} of rock"), TEXT("A volcano near {1} throws out {0} of rock"), TEXT("A volcano at {1} throws out {0} of rock"), TEXT("A volcano in the sea at {1} throws out {0} of rock")),
+			{Num(Scene->Vent().Scenario().magmaKm3) + TEXT("\u00A0km³"), Place});
 	if (IsNuclear())
 	{
 		const FImpactAttack::FPlan& Plan = Scene->Attack().Plan();
@@ -148,6 +152,13 @@ FString SImpactPanel::Verdict() const
 			return Shine.Star().fullMoons() ? Say(TEXT("It does nobody any harm.")) : Say(TEXT("You would not notice a thing."));
 		const Sunburn& Worst = Scene->StarAtHome().worst;
 		return Worst.index < 3 ? Say(TEXT("The sun here stays too low to do much harm.")) : Say(TEXT("At its worst, the midday sun burns fair skin here in {0} instead of {1}."), {Red(Seconds(burnSeconds(Worst.index))), Seconds(burnSeconds(FMath::Max(Worst.usualIndex, 0.1)))});
+	}
+	if (IsVolcano())
+	{
+		const VolcanoHere* H = Scene->VolcanoAtHome();
+		return !H ? Say(TEXT("Working out who lives and who dies here…")) : H->flows ? Red(Say(TEXT("Nobody who stays here lives.")))
+			: H->killed.best >= 0.0005 ? Say(TEXT("If nobody leaves, about {0} people here die under roofs that fall in."), {Red(OneIn(H->killed.best))})
+			: H->ashKgM2.best >= 0.1 ? Say(TEXT("The ash does harm here, but hardly anybody dies of it.")) : H->colder.best >= 0.1 ? Say(TEXT("No ash falls here. All you notice is the cold.")) : Say(TEXT("You would not notice a thing."));
 	}
 	double Share = 0, Outdoors = 0;
 	if (IsNuclear())
@@ -217,7 +228,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 				: Up > 0 ? Say(TEXT("The star stands {0}° above your horizon when its rays arrive."), {Num(FMath::RoundToDouble(Up))}) : Say(TEXT("The star is below your horizon when its rays arrive."));
 			return Known() ? Then(Home(false).IsEmpty() ? FString() : Home(false) + TEXT("."), Where) : Say(TEXT("Until you say, this is for the place right under the star."));
 		}
-		return !Known() ? FString() : Join(Home(false), Say(IsWar() ? TEXT("{0} {1} of the nearest explosion") : IsNuclear() ? TEXT("{0} {1} of the explosion") : IsQuake() ? TEXT("{0} {1} of where it starts") : TEXT("{0} {1} of the impact"),
+		return !Known() ? FString() : Join(Home(false), Say(IsWar() ? TEXT("{0} {1} of the nearest explosion") : IsNuclear() ? TEXT("{0} {1} of the explosion") : IsQuake() ? TEXT("{0} {1} of where it starts") : IsVolcano() ? TEXT("{0} {1} of the volcano") : TEXT("{0} {1} of the impact"),
 			{Metres(Scene->ObserverM), Compass(Scene->HeadingDeg + FMath::RadiansToDegrees(Scene->ObserverBearing()))}));
 	}, 15, false, Soft), 3);
 	// A long fault can break right under a town that is far from where it starts.
@@ -234,6 +245,11 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			return FString();
 		if (IsStar())
 			return Scene->Shine().Harms() ? Say(TEXT("Nobody can say how many would die. For years the sun would harm people, crops and life in the sea, and hunger could follow.")) : FString();
+		if (IsVolcano())
+		{
+			const VolcanoHere* H = Scene->VolcanoAtHome();
+			return !H || H->flows ? FString() : H->colder.best >= 1 ? Say(TEXT("Harvests would fail in the cold years that follow. How many would die of hunger is not simulated.")) : H->maybeFlows ? Say(TEXT("But you are close enough that glowing ash flows might get here.")) : FString();
+		}
 		if (IsQuake())
 			return WaveHere() ? Say(TEXT("That counts only the shaking, not the tsunami.")) : FString();
 		const StrikeHere& H = HereAttacked();
@@ -242,6 +258,10 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	Put(Box, EventList(), 16);
 	Put(Box, DoseTable(), 22);
 	Put(Box, When([this] { return IsStar() && Scene->Shine().Harms(); }, SunChart()), 24);
+	Put(Box, When([this] { const VolcanoHere* H = IsVolcano() ? Scene->VolcanoAtHome() : nullptr; return H && H->colder.best >= 0.1; }, SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("How much colder it gets here")), 15, true) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ ColdChart(false, "Cold here") ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Compared with a usual year, month by month. Single days can be much warmer or colder than that.")), 14, false, Soft) ]), 24);
 
 	const auto Around = [this] { return Scene.IsValid() ? Scene->GetAir() : nullptr; };
 	const auto Fluid = [this] { return Scene.IsValid() && Scene->IsFluid(); };
@@ -323,6 +343,19 @@ TSharedRef<SWidget> SImpactPanel::SunChart()
 	}), 10);
 	Put(Box, Words([this] { return SunLine == 0 ? Say(TEXT("The UV index at noon under a clear sky. The fainter line is what it would have been.")) : Say(TEXT("The ozone layer keeps most of the sun's ultraviolet light away from the ground.")); }, 14, false, Soft), 8);
 	return Box;
+}
+
+TSharedRef<SWidget> SImpactPanel::ColdChart(bool bWorld, FName Tag)
+{
+	return SNew(SDayChart).Tag(Tag).Scene(Scene).Series([this, bWorld]() -> SDayChart::FSeries {
+		const FImpactVolcano::FKnown* Known = IsVolcano() && Screen == EScreen::Results ? Scene->Vent().Known() : nullptr;
+		if (!Known)
+			return {};
+		const FVector2D At = Scene->ObserverPlace();
+		return {HashCombine(GetTypeHash(Known->Of), GetTypeHash(At)), Scene->EndTime(),
+			[Of = Known->Volcano, At, bWorld](double T) { return -(bWorld ? Of->eruption.colderWorld(T) : Of->eruption.colder(At.X, At.Y, T)).best; },
+			[](double V) { return FMath::Abs(V) < 0.005 ? Say(TEXT("as usual")) : FMath::Abs(V) < 0.1 ? TEXT("−") + Fixed(FMath::Abs(V), 2) + TEXT("\u00A0°C") : Degrees(V); }};
+	});
 }
 
 TSharedRef<SWidget> SImpactPanel::EventList()

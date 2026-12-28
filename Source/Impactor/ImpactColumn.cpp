@@ -93,7 +93,7 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 		return RingColour(Kinds[FMath::Clamp(static_cast<int32>(X * 3), 0, 2)]);
 	}), [this] { return !IsStar(); }, Always, Plain(true), PickPlain(true), SNew(SBox).Padding(FMargin(0, 0, 0, 10))[ Words(Say(TEXT("How far each kind of harm reaches. The Damage tab has the full list.")), 14, false, Soft) ]);
 
-	for (const Layer L : {Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Moved, Layer::Debris, Layer::Tsunami, Layer::Radiation, Layer::Fallout, Layer::Death, Layer::Arrival})
+	for (const Layer L : {Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Moved, Layer::Debris, Layer::Tsunami, Layer::Radiation, Layer::Fallout, Layer::Sunburn, Layer::Ozone, Layer::Ash, Layer::Cooling, Layer::Death, Layer::Arrival})
 	{
 		const auto Happens = [this, L] { return Scene.IsValid() && UImpactOverlay::Happens(*Scene, L); };
 		const auto HasNow = [this, L] { return Scene.IsValid() && UImpactOverlay::HasNow(*Scene, L); };
@@ -117,7 +117,7 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 		Put(More, Words([this, L, Over, HasNow] { return Over() ? About(L, Over()->bNow && HasNow(), Scene->GetEvent()) : FString(); }, 14, false, Soft), 6);
 		Put(More, When(HasNow, Switch({{Say(TEXT("At its worst")), [Over] { if (Over()) Over()->bNow = false; }, [Over] { return Over() && !Over()->bNow; }}, {Say(TEXT("Now")), [Over] { if (Over()) Over()->bNow = true; }, [Over] { return Over() && Over()->bNow; }}}, false)), 8);
 		Put(More, SNew(SBox).HeightOverride(12));
-		Add([this, L] { return NameOf(L, IsQuake()); }, FName(FString(TEXT("Colour ")) + scale(L).id), Swatch(Colour, Happens), [this, L] { return Scene.IsValid() && UImpactOverlay::All(*Scene).Contains(L); }, Happens,
+		Add([this, L] { return NameOf(L, Scene.IsValid() ? Scene->GetEvent() : EImpactEvent::Asteroid); }, FName(FString(TEXT("Colour ")) + scale(L).id), Swatch(Colour, Happens), [this, L] { return Scene.IsValid() && UImpactOverlay::All(*Scene).Contains(L); }, Happens,
 			[Over, L] { return Over() && Over()->Chosen == L; }, [Over, L] { if (Over()) Over()->Chosen = L; }, More);
 	}
 	Add([] { return Say(TEXT("Nothing")); }, "Colour nothing", SNew(SBox).WidthOverride(18).HeightOverride(18)[ SNew(SBorder).BorderImage(&FLook::Get().Edge) ], Always, Always, Plain(false), PickPlain(false), SNew(SBox));
@@ -149,6 +149,7 @@ TSharedRef<SWidget> SImpactPanel::ShowList()
 	Add(TEXT("Tsunami"), "Show waves", &AImpactScene::bShowWaves, [this] { return !IsNuclear() && Scene->GetOcean()->IsRunning(); });
 	Add(TEXT("Fireball"), "Show fireball", &AImpactScene::bShowFireball, [NotMap, Blast] { return NotMap() && Blast(); });
 	Add(TEXT("Mushroom cloud"), "Show mushroom", &AImpactScene::bShowMushroom, [this, NotMap] { return NotMap() && Scene->HasCloud(); });
+	Add(TEXT("Ash cloud"), "Show ash", &AImpactScene::bShowMushroom, [this, NotMap] { return NotMap() && IsVolcano(); });
 	Add(TEXT("Flying debris"), "Show debris", &AImpactScene::bShowDebris, Rock);
 	Add(TEXT("Glowing sky"), "Show sky", &AImpactScene::bShowSky, Rock);
 	Add(TEXT("Clouds"), "Show clouds", &AImpactScene::bShowClouds, NotMap);
@@ -177,6 +178,8 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 			return Say(bBefore ? TEXT("before the earthquake") : TEXT("after the earthquake starts"));
 		if (IsStar())
 			return Say(bBefore ? TEXT("before its rays arrive") : TEXT("after its rays arrive"));
+		if (IsVolcano())
+			return Say(bBefore ? TEXT("before the eruption") : TEXT("after the eruption begins"));
 		if (Scene->Sim().summary().outcome == Outcome::Airburst)
 			return Say(bBefore ? TEXT("before the asteroid bursts") : TEXT("after the burst"));
 		return Say(bBefore ? TEXT("before the impact") : TEXT("after the impact"));
@@ -238,7 +241,7 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 				if (!Scene.IsValid() || Screen != EScreen::Results)
 					return Out;
 				const auto Mark = [&](double Seconds, const FString& Name) { Out.Add({PlaceOf(Seconds), Name, [this, Seconds] { Scene->SetTime(Seconds); }}); };
-				Mark(0, IsNuclear() ? Say(TEXT("Explosion")) : IsQuake() ? Say(TEXT("Earthquake")) : IsStar() ? Say(TEXT("Rays")) : Scene->Sim().summary().outcome == Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
+				Mark(0, IsNuclear() ? Say(TEXT("Explosion")) : IsQuake() ? Say(TEXT("Earthquake")) : IsStar() ? Say(TEXT("Rays")) : IsVolcano() ? Say(TEXT("Eruption")) : Scene->Sim().summary().outcome == Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
 				const double Clock0 = StoryStart();
 				for (const FEvent& E : Story())
 					if (E.Seconds + Clock0 <= Scene->EndTime())

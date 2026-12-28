@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <tuple>
 #include <vector>
 
 namespace impact
@@ -34,6 +35,12 @@ double Volcano::harmlessSeconds() const
     return last;
 }
 
+namespace
+{
+// Civil twilight ends at 3.4 lux, when it is too dark to read outdoors, and a bright day has 100,000.
+constexpr double kDusk = 3.4 / 100000;
+}
+
 VolcanoHere volcanoAt(const Eruption &eruption, const AshFall &ash, const Weather &weather, double ventLatitude, double ventLongitude,
     double latitudeDeg, double longitudeDeg)
 {
@@ -43,6 +50,7 @@ VolcanoHere volcanoAt(const Eruption &eruption, const AshFall &ash, const Weathe
     here.flows = here.distanceM < circleM(flows.best), here.maybeFlows = here.distanceM < circleM(flows.high);
     here.ashKgM2 = ash.kgPerM2(latitudeDeg, longitudeDeg);
     here.begins = ash.secondsAt(latitudeDeg, longitudeDeg, 0.02), here.half = ash.secondsAt(latitudeDeg, longitudeDeg, 0.5), here.ends = ash.secondsAt(latitudeDeg, longitudeDeg, 0.98);
+    std::tie(here.darkFrom, here.darkUntil) = ash.darkness(latitudeDeg, longitudeDeg, kDusk);
     here.killed = {here.distanceM < circleM(flows.low) ? 1 : killedByRoofs(here.ashKgM2.low), here.flows ? 1 : killedByRoofs(here.ashKgM2.best), here.maybeFlows ? 1 : killedByRoofs(here.ashKgM2.high)};
 
     const int months = static_cast<int>(Eruption::kYears * 12);

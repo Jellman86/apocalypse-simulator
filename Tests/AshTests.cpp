@@ -234,10 +234,11 @@ int main(int argc, char **argv)
                 const VolcanoHere h = volcanoAt(e, fall, *weather, f.latitudeDeg, f.longitudeDeg, t.latitude, t.longitude);
                 truth(std::string(f.name) + ", " + t.name + ": the ash comes in order", h.begins <= h.half && h.half <= h.ends);
                 truth(std::string(f.name) + ", " + t.name + ": no year gets longer", h.months <= h.usualMonths && h.colder.best >= before);
+                truth(std::string(f.name) + ", " + t.name + ": it is dark only under ash", h.darkFrom <= h.darkUntil && (h.darkUntil <= 0 || h.ashKgM2.best > 1));
                 truth(std::string(f.name) + ", " + t.name + ": shares", h.killed.low >= 0 && h.killed.low <= h.killed.best && h.killed.best <= h.killed.high && h.killed.high <= 1);
                 if (table)
-                    std::printf("  %-15s %6.0f km, flows %d/%d, ash %.3g kg/m2 (%.3g to %.3g) from %.1f h to %.1f h, killed %.1f%%, colder by %.1f (%.1f to %.1f) after %.1f years, %d of %d growing months\n", t.name, h.distanceM / 1000, h.flows, h.maybeFlows,
-                        h.ashKgM2.best, h.ashKgM2.low, h.ashKgM2.high, h.begins / 3600, h.ends / 3600, 100 * h.killed.best, h.colder.best, h.colder.low, h.colder.high, h.coldestSeconds / kYearSeconds, h.months, h.usualMonths);
+                    std::printf("  %-15s %6.0f km, flows %d/%d, ash %.3g kg/m2 (%.3g to %.3g) from %.1f h to %.1f h, killed %.1f%%, colder by %.1f (%.1f to %.1f) after %.1f years, %d of %d growing months, dark from %.1f to %.1f h\n", t.name, h.distanceM / 1000, h.flows, h.maybeFlows,
+                        h.ashKgM2.best, h.ashKgM2.low, h.ashKgM2.high, h.begins / 3600, h.ends / 3600, 100 * h.killed.best, h.colder.best, h.colder.low, h.colder.high, h.coldestSeconds / kYearSeconds, h.months, h.usualMonths, h.darkFrom / 3600, h.darkUntil / 3600);
             }
             const VolcanoHere there = volcanoAt(e, fall, *weather, f.latitudeDeg, f.longitudeDeg, f.latitudeDeg, f.longitudeDeg);
             truth(std::string(f.name) + ": nobody at the volcano lives", there.flows && there.killed.low == 1);

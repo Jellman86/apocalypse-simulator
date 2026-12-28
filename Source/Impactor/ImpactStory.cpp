@@ -68,6 +68,12 @@ const StrikeHere& SImpactPanel::HereAttacked() const
 
 bool SImpactPanel::IsHit(const Zone& Zone) const
 {
+	if (IsVolcano())
+	{
+		const VolcanoHere* H = Scene->VolcanoAtHome();
+		const double Limit = FCStringAnsi::Atof(Zone.limit) * (FCStringAnsi::Strstr(Zone.limit, "mm") ? 0.001 : 0.01) * AshFall::kDensity; // "10 cm of ash"
+		return H && (Zone.kind == ZoneKind::Ground ? H->flows : H->ashKgM2.best >= Limit);
+	}
 	if (IsQuake())
 		return Scene->QuakeAtHome().intensity.best >= FCStringAnsi::Atof(FCStringAnsi::Strchr(Zone.limit, ' ')); // "intensity 8 of 12"
 	const FImpactAttack& A = Scene->Attack();
@@ -108,6 +114,8 @@ const TArray<SImpactPanel::FEvent>& SImpactPanel::Story() const
 		TellQuake(Add);
 	else if (IsStar())
 		TellStar(Add);
+	else if (IsVolcano())
+		TellVolcano(Add);
 	else
 		TellRock(Add);
 	if (!IsNuclear())
@@ -251,6 +259,38 @@ void SImpactPanel::TellStar(TFunctionRef<void(FEvent)> Add) const
 	if (H.worst.index >= 3)
 		Add({H.worst.seconds, Say(TEXT("strongest sun")), Say(TEXT("The sun is at its strongest")), Join(Say(TEXT("UV index {0} at noon, where {1} is usual for the day"), {FString::Printf(TEXT("%.0f"), H.worst.index), FString::Printf(TEXT("%.0f"), H.worst.usualIndex)}), H.worst.index >= 11 ? Say(TEXT("Above 11 is called extreme")) : FString())});
 	Add({S.recoveredSeconds(), Say(TEXT("ozone back")), Say(TEXT("The ozone layer has recovered")), Say(TEXT("All but a hundredth of it is back, as an average of the whole world"))});
+}
+
+void SImpactPanel::TellVolcano(TFunctionRef<void(FEvent)> Add) const
+{
+	const VolcanoHere* H = Scene->VolcanoAtHome();
+	const FImpactVolcano::FKnown* Known = Scene->Vent().Known();
+	if (!H || !Known)
+		return;
+	const Eruption& E = Known->Volcano->eruption;
+	const double AshM = H->ashKgM2.best / AshFall::kDensity;
+	if (H->flows || H->maybeFlows)
+		Add({E.scenario().hours * 3600 / 2, Say(TEXT("glowing flows")), H->flows ? Say(TEXT("Glowing ash flows bury the place")) : Say(TEXT("Glowing ash flows could get this far")),
+			H->flows ? Say(TEXT("Hot ash and gas rush down from the volcano, as fast as a car. The hour is a guess: it can happen at any time of the eruption")) : Say(TEXT("They are hot ash and gas that rush down from the volcano, as fast as a car. Some eruptions of this size have buried three times as much ground as is usual"))});
+	if (H->darkUntil - H->darkFrom > 1800)
+	{
+		Add({H->darkFrom, Say(TEXT("dark")), Say(TEXT("Day turns to night")), Say(TEXT("The cloud lets less light through than there is after dusk"))});
+		Add({H->darkUntil, Say(TEXT("light again")), Say(TEXT("It gets light again")), Say(TEXT("After {0} in the dark"), {Seconds(H->darkUntil - H->darkFrom)})});
+	}
+	if (AshM >= 1e-4)
+	{
+		Add({H->begins, Say(TEXT("ash")), Say(TEXT("Ash begins to fall")), Say(TEXT("It is ground rock and glass, as fine as sand or flour. It gets into eyes, lungs, engines and drinking water"))});
+		const std::optional<Reading> There = H->flows ? std::nullopt : read(Layer::Ash, *Known->Volcano, Scene->ObserverPlace().X, Scene->ObserverPlace().Y, {});
+		Add({H->ends, Say(TEXT("ash stops")), Say(TEXT("The last of the ash is down")), Join(Say(TEXT("It lies {0} deep"), {Rough(AshM)}), There && *There->meaning ? Say(There->meaning) : FString())});
+	}
+	if (H->colder.best >= 0.1)
+	{
+		const FString Growing = H->months >= H->usualMonths ? FString() : H->months < 1 ? Say(TEXT("No month of that year is warm enough for crops to grow"))
+			: Say(TEXT("Only {0} of the {1} months that crops usually have to grow are warm enough"), {H->months, H->usualMonths});
+		Add({H->coldestSeconds, Say(TEXT("coldest")), Say(TEXT("The coldest time")), Join(H->colder.high - H->colder.low < 0.15 ? Say(TEXT("{0} colder than usual"), {Degrees(H->colder.best, false)})
+			: Say(TEXT("{0} colder than usual. Other estimates go from {1} to {2}"), {Degrees(H->colder.best, false), Degrees(H->colder.low, false), Degrees(H->colder.high, false)}), Growing)});
+		Add({Known->Volcano->harmlessSeconds(), Say(TEXT("warm again")), Say(TEXT("The cold is over")), Say(TEXT("The haze has rained out, and nine tenths of the cold are gone, as an average of the whole world"))});
+	}
 }
 
 void SImpactPanel::TellAttack(TFunctionRef<void(FEvent)> Add) const

@@ -557,6 +557,30 @@ void between(const std::vector<float> &pictures, double seconds, double last, st
 void AshFall::veil(double seconds, std::vector<float> &depth) const { between(m_aloft, seconds, m_last, kRings * kWays, depth); }
 void AshFall::side(double seconds, std::vector<float> &perMetre) const { between(m_side, seconds, m_last, kRings * kLevels, perMetre); }
 
+double lightThrough(double depth) { return 2 / (2 + 0.2 * depth) * std::exp(-0.21 * depth); }
+
+std::pair<double, double> AshFall::darkness(double latitudeDeg, double longitudeDeg, double share) const
+{
+    const Spot spot = spotOf(latitudeDeg, longitudeDeg);
+    const Pair ring = along(spot.ring, kRings), way = around(spot.way, kWays);
+    std::pair<double, double> out{0, 0};
+    std::vector<float> depth;
+    for (double t = 600; t < m_last; t *= 1.05)
+    {
+        veil(t, depth);
+        double here = 0;
+        for (int corner = 0; corner < 4; ++corner)
+            here += (corner & 1 ? ring.share : 1 - ring.share) * (corner & 2 ? way.share : 1 - way.share) *
+                    static_cast<double>(depth[static_cast<std::size_t>((corner & 1 ? ring.second : ring.first) * kWays + (corner & 2 ? way.second : way.first))]);
+        if (lightThrough(here) >= share)
+            continue;
+        if (out.second <= 0)
+            out.first = t;
+        out.second = t;
+    }
+    return out;
+}
+
 double AshFall::furthestM(double kgPerM2) const
 {
     for (int ring = kRings - 1; ring >= 0; --ring)

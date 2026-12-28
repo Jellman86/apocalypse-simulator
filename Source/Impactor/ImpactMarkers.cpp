@@ -488,7 +488,7 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 	const float Horizon = static_cast<float>(FMath::Cos(0.93 * FMath::Acos(FMath::Min(1.0, R / Height))));
 	const FVector X = S.FromEarth(FVector(1, 0, 0)), Y = S.FromEarth(FVector(0, 1, 0)), Z = S.FromEarth(FVector(0, 0, 1));
 	// Gone once the crater reaches them.
-	const double CraterM = S.IsQuake() || S.IsStar() ? 0 : S.IsNuclear() ? (S.SinceBurst() <= 0 ? 0 : S.Attack().Bomb().summary().craterRadiusM.best) : S.GetTime() <= 0 ? 0 : (S.IsFluid() ? S.GetFluid()->Progress().widestCavityM : S.Sim().summary().craterDiameterM.best) / 2;
+	const double CraterM = S.IsQuake() || S.IsStar() || S.IsVolcano() ? 0 : S.IsNuclear() ? (S.SinceBurst() <= 0 ? 0 : S.Attack().Bomb().summary().craterRadiusM.best) : S.GetTime() <= 0 ? 0 : (S.IsFluid() ? S.GetFluid()->Progress().widestCavityM : S.Sim().summary().craterDiameterM.best) / 2;
 	const double Crater = CraterM > 0 ? FMath::Cos(CraterM / R) : 2;
 	// Nor in front of the asteroid.
 	const FVector Rock = S.AsteroidAt(FMath::Min(S.GetTime(), 0.0)) - Centre;
@@ -534,7 +534,7 @@ void SPlaceMarkers::DrawGroundZero(const FCanvas& Canvas) const
 		return;
 	Canvas.Ring(At, 5.5, Ink);
 	const FString Name = S.IsNuclear() ? UTF8_TO_TCHAR(S.Attack().Burst().place.c_str()) : FString();
-	Canvas.Label(At, !Name.IsEmpty() ? Name : S.IsNuclear() ? Say(TEXT("Explosion")) : S.IsQuake() ? Say(TEXT("Where it starts")) : S.IsStar() ? Say(TEXT("Right under the star")) : S.Sim().summary().outcome == impact::Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
+	Canvas.Label(At, !Name.IsEmpty() ? Name : S.IsNuclear() ? Say(TEXT("Explosion")) : S.IsQuake() ? Say(TEXT("Where it starts")) : S.IsStar() ? Say(TEXT("Right under the star")) : S.IsVolcano() ? Say(TEXT("Volcano")) : S.Sim().summary().outcome == impact::Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
 	Canvas.Layer += 4;
 }
 
@@ -627,7 +627,7 @@ void SPlaceMarkers::DrawObserver(const FCanvas& Canvas) const
 		{
 			Canvas.Line({At + FVector2D(0, 34), At + FVector2D(0, 10)}, Ink);
 			Canvas.Line({At + FVector2D(-6, 17), At + FVector2D(0, 10), At + FVector2D(6, 17)}, Ink);
-			Canvas.Label(At + FVector2D(0, 24), S.IsNuclear() ? Say(TEXT("The explosion is {0} that way"), {Metres(S.ObserverM)}) : S.IsQuake() ? Say(TEXT("The earthquake starts {0} that way"), {Metres(S.ObserverM)}) : Say(TEXT("The impact is {0} that way"), {Metres(S.ObserverM)}));
+			Canvas.Label(At + FVector2D(0, 24), S.IsNuclear() ? Say(TEXT("The explosion is {0} that way"), {Metres(S.ObserverM)}) : S.IsQuake() ? Say(TEXT("The earthquake starts {0} that way"), {Metres(S.ObserverM)}) : S.IsVolcano() ? Say(TEXT("The volcano is {0} that way"), {Metres(S.ObserverM)}) : Say(TEXT("The impact is {0} that way"), {Metres(S.ObserverM)}));
 		}
 	}
 	Canvas.Layer += 4;

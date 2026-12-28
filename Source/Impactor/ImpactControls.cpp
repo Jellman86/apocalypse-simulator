@@ -655,7 +655,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("art"), &FImpactControls::PlanArt},
 	};
 	FString Asked;
@@ -1556,7 +1556,7 @@ void FImpactControls::ColourBy(const TCHAR* What, std::initializer_list<impact::
 {
 	for (const impact::Layer Layer : Layers)
 	{
-		const FString Name = ImpactText::NameOf(Layer, false), Id = UTF8_TO_TCHAR(impact::scale(Layer).id);
+		const FString Name = ImpactText::NameOf(Layer, Scene().GetEvent()), Id = UTF8_TO_TCHAR(impact::scale(Layer).id);
 		Click(TEXT("Colour ") + Id);
 		Until(90, [this] { return Scene().GetOverlay()->IsReady(); });
 		Check(FString::Printf(TEXT("%s: the map coloured by %s"), What, *ImpactText::Lower(Name)), [this, Layer] {
@@ -2040,6 +2040,108 @@ void FImpactControls::PlanStar()
 	Shot(TEXT("star_7_you"));
 	Take(TEXT("quake"));
 	Check(TEXT("An earthquake has a place of its own"), [this] { return True(TEXT("Quake"), Scene().IsQuake()) + True(TEXT("Not in Lyon"), FMath::Abs(Scene().LatitudeDeg - 45.75) > 0.5); });
+}
+
+// Volcanoes: the real ones and the one that people wonder about, then one of the user's own.
+void FImpactControls::PlanVolcano()
+{
+	using ESetup = AImpactScene::ESetup;
+	const auto Chosen = [this]() -> const impact::VolcanoScenario& { return Scene().Vent().Scenario(); };
+	const auto Known = [this] { return Scene().Vent().Known(); };
+	const auto Ready = [this] { Until(40, [this] { return Scene().Vent().IsCurrent() && Scene().GetProgress().Tasks().IsEmpty(); }); };
+	const auto At = [this](double Seconds, const TCHAR* Name) {
+		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); Rig().Snap(); });
+		Wait(0.7);
+		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Shot(Name);
+	};
+	for (const char* Id : {"tambora", "yellowstone", "toba", "pinatubo"})
+	{
+		Watch(UTF8_TO_TCHAR(Id));
+		Ready();
+		Check(FString::Printf(TEXT("\"%s\" in the list"), UTF8_TO_TCHAR(Id)), [this, Id, Chosen, Known] {
+			const std::vector<impact::FamousEruption>& All = impact::famousEruptions();
+			const auto Of = std::find_if(All.begin(), All.end(), [Id](const impact::FamousEruption& E) { return !FCStringAnsi::Strcmp(E.id, Id); });
+			if (Of == All.end())
+				return FString(TEXT("Not known"));
+			return Same(TEXT("Rock"), Chosen().magmaKm3, Of->scenario.magmaKm3) + Same(TEXT("Latitude"), Scene().LatitudeDeg, Of->latitudeDeg) + Same(TEXT("Longitude"), Scene().LongitudeDeg, Of->longitudeDeg) +
+				True(TEXT("A volcano"), Scene().IsVolcano() && !Scene().IsFluid()) + True(TEXT("Playing"), Scene().bPlaying) + True(TEXT("What is known about it"), Tagged(Of->year ? TEXT("In reality") : TEXT("The forecast")).IsValid()) +
+				True(TEXT("Worked out"), Known() && Known()->Film && Known()->Edges.Num() >= 4) + True(TEXT("People counted"), Known() && Known()->Toll.killed.best > 100) + True(TEXT("The whole world notices"), Tagged(TEXT("Whole world")).IsValid());
+		});
+		Click(FCStringAnsi::Strcmp(Id, "yellowstone") ? TEXT("In reality") : TEXT("The forecast"));
+		Shot(FString::Printf(TEXT("volcano_%s"), UTF8_TO_TCHAR(Id)));
+		Click(TEXT("Damage"));
+		At(FCStringAnsi::Strcmp(Id, "pinatubo") ? 20 * 3600.0 : 3 * 3600.0, *FString::Printf(TEXT("volcano_%s_damage"), UTF8_TO_TCHAR(Id)));
+	}
+	// Pinatubo, from the first minute to years later.
+	Click(TEXT("Your place"));
+	Click(TEXT("Close up"));
+	At(60, TEXT("volcano_1_minute"));
+	At(400, TEXT("volcano_2_column"));
+	At(1800, TEXT("volcano_3_half_hour"));
+	At(3 * 3600.0, TEXT("volcano_4_three_hours"));
+	At(9 * 3600.0, TEXT("volcano_5_nine_hours"));
+	At(86400, TEXT("volcano_6_day"));
+	At(60 * 86400.0, TEXT("volcano_7_months"));
+	Do([this] { Scene().SetHome({TEXT("Angeles"), 15.15, 120.59}); });
+	Click(TEXT("From your place"));
+	At(300, TEXT("volcano_8_there"));
+	Check(TEXT("The place near the volcano gets ash"), [this] {
+		const impact::VolcanoHere* H = Scene().VolcanoAtHome();
+		return True(TEXT("Ash"), H && H->ashKgM2.best > 20) + True(TEXT("Dark for hours"), H && H->darkUntil - H->darkFrom > 3 * 3600) + True(TEXT("Nothing at its worst before it starts"), H && H->begins > 0);
+	});
+	At(6 * 3600.0, TEXT("volcano_9_dark"));
+	Click(TEXT("Map"));
+	ColourBy(TEXT("A volcano"), {impact::Layer::Ash, impact::Layer::Cooling, impact::Layer::Death, impact::Layer::Arrival});
+	Click(TEXT("Whole world"));
+	Shot(TEXT("volcano_10_world"));
+	Click(TEXT("Coldest"));
+	Check(TEXT("The button shows the cold on the map"), [this] { return True(TEXT("Cold"), Scene().GetOverlay()->Chosen == impact::Layer::Cooling) + True(TEXT("Map"), Rig().IsMap()); });
+	Click(TEXT("Your place"));
+	Do([this] { Scene().bAutoRate = true; Scene().SetTime(-1); Scene().bPlaying = true; });
+	Until(60, [this] { return !Scene().bPlaying || Scene().GetTime() > 2 * impact::kYearS; });
+	Check(TEXT("The years go by in under a minute"), [this] { return True(TEXT("Two years"), Scene().GetTime() > 2 * impact::kYearS); });
+	Do([this] { OldExports = ExportFolders(); });
+	Click(TEXT("Save"));
+	Check(TEXT("The numbers of a volcano can be saved"), [this] {
+		TArray<FString> New = ExportFolders().FilterByPredicate([this](const FString& Folder) { return !OldExports.Contains(Folder); });
+		if (New.Num() != 1)
+			return FString::Printf(TEXT("%d new folders"), New.Num());
+		FString Problem;
+		for (const TCHAR* Name : {TEXT("summary.json"), TEXT("months.csv")})
+			Problem += True(Name, IFileManager::Get().FileSize(*(ExportRoot() / New[0] / Name)) > 60);
+		IFileManager::Get().DeleteDirectory(*(ExportRoot() / New[0]), false, true);
+		return Problem;
+	});
+
+	// One of the user's own.
+	Take(TEXT("volcano"));
+	Check(TEXT("A volcano, on the map"), [this] { return True(TEXT("Volcano"), Scene().IsVolcano()) + True(TEXT("Settings"), Scene().GetSetup() == ESetup::Map) + True(TEXT("Map"), Rig().IsMap()); });
+	Click(TEXT("Volcanoes"));
+	Click(TEXT("Vesuvius, Italy"));
+	Check(TEXT("A known volcano can be picked"), [this] { return Same(TEXT("Latitude"), Scene().LatitudeDeg, 40.821) + Same(TEXT("Longitude"), Scene().LongitudeDeg, 14.426); });
+	Enter(TEXT("Magma"), TEXT("20"));
+	Check(TEXT("Its size can be typed, and the sulphur follows"), [this, Chosen] { return Same(TEXT("Cubic kilometres"), Chosen().magmaKm3, 20) + Same(TEXT("Sulphur"), Chosen().sulphurMt, impact::usualSulphurMt(20), 0.05); });
+	Enter(TEXT("Hours"), TEXT("2 days"));
+	Check(TEXT("How long it lasts can be typed in days"), [this, Chosen] { return Same(TEXT("Hours"), Chosen().hours, 48); });
+	Click(TEXT("Nov"));
+	Check(TEXT("The month"), [this, Chosen] { return Same(TEXT("Month"), Chosen().month, 10); });
+	Ready();
+	Shot(TEXT("volcano_11_settings"));
+	Enter(TEXT("Magma"), TEXT("0"));
+	Check(TEXT("No rock at all is refused"), [this, Chosen] { return Same(TEXT("Cubic kilometres"), Chosen().magmaKm3, 20) + True(TEXT("Explains why"), !ErrorShown(TEXT("Magma")).IsEmpty()); });
+	Click(TEXT("More volcano"));
+	Enter(TEXT("Sulphur"), TEXT("100"));
+	Enter(TEXT("Ash share"), TEXT("80%"));
+	Check(TEXT("The sulphur and the share of ash"), [this, Chosen] { return Same(TEXT("Sulphur"), Chosen().sulphurMt, 100) + Same(TEXT("Ash"), Chosen().ashShare, 0.8); });
+	Shot(TEXT("volcano_12_more"));
+	Click(TEXT("Simulate"));
+	Until(20, [this] { return Scene().GetTime() > 0.5; });
+	Check(TEXT("It starts by itself"), [this] { return True(TEXT("Running"), Scene().GetSetup() == ESetup::None && Scene().GetTime() > 0); });
+	Ready();
+	Shot(TEXT("volcano_13_you"));
+	Take(TEXT("asteroid"));
+	Check(TEXT("The asteroid is where it was"), [this] { return True(TEXT("Asteroid"), Scene().IsRock()) + True(TEXT("Not at Vesuvius"), FMath::Abs(Scene().LongitudeDeg - 14.426) > 0.5); });
 }
 
 // A published war plan, whose places are fixed.

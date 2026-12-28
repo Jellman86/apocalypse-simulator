@@ -91,6 +91,7 @@ const std::vector<FamousEruption> &famousEruptions()
         {"pinatubo", "Pinatubo, Philippines", "The largest eruption that satellites have watched from start to end", 1991, 15.14, 120.35, {5, 9, 18, 5, 0.4}},
         {"tambora", "Tambora, Indonesia", "The year without a summer came after it", 1815, -8.25, 118.0, {41, 24, 56, 3, 0.56}},
         {"toba", "Toba, Indonesia", "The largest eruption of the last two million years", -72000, 2.6, 98.8, {5300, 15, 1300, 6, 0.72}},
+        {"yellowstone", "Yellowstone, United States", "As large as the last great one, 640,000 years ago", 0, 44.43, -110.67, {1000, 72, 460, 3, 0.33}},
     };
     return list;
 }

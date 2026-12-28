@@ -16,6 +16,13 @@ void FImpactProgress::Follow(const AImpactScene& Scene)
 		Now.Add({"people", Say(TEXT("Counting the people in the area")), Say(TEXT("The number of deaths appears when it is done.")), Scene.Attack().GetProgress()});
 	if (Scene.IsQuake() && !Scene.Tremor().IsReachCurrent())
 		Now.Add({"people", Say(TEXT("Counting the people in the area")), Say(TEXT("The number of deaths appears when it is done.")), Scene.Tremor().GetProgress()});
+	if (Scene.IsVolcano() && !Scene.Vent().IsCurrent())
+	{
+		if (Scene.Vent().IsCounting())
+			Now.Add({"people", Say(TEXT("Counting the people in the area")), Say(TEXT("The number of deaths appears when it is done.")), Scene.Vent().GetProgress()});
+		else
+			Now.Add({"ash", Say(TEXT("Following the ash through the wind")), Say(TEXT("The map and the numbers appear when it is done.")), Scene.Vent().GetProgress()});
+	}
 	const bool bRuns = Scene.GetSetup() == AImpactScene::ESetup::None;
 	if (bRuns && Scene.IsFluid() && Scene.GetFluidProgress() < 1)
 		Now.Add({"rock", Say(TEXT("Simulating the impact")), Say(TEXT("The picture and the numbers follow as it runs.")), Scene.GetFluidProgress()});

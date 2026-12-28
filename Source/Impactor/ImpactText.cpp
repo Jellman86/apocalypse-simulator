@@ -404,7 +404,7 @@ FString Yield(double Kt) { return Kt >= 1000 ? Exact(Kt / 1000) + TEXT("\u00A0Mt
 
 using impact::Layer;
 
-FString NameOf(Layer Of, bool bQuake)
+FString NameOf(Layer Of, EImpactEvent Event)
 {
 	switch (Of)
 	{
@@ -422,7 +422,9 @@ FString NameOf(Layer Of, bool bQuake)
 	case Layer::Moved: return Say(TEXT("Ground shift"));
 	case Layer::Ozone: return Say(TEXT("Ozone lost"));
 	case Layer::Sunburn: return Say(TEXT("Burning sun"));
-	default: return bQuake ? Say(TEXT("When the shaking arrives")) : Say(TEXT("When the blast arrives"));
+	case Layer::Ash: return Say(TEXT("Volcanic ash"));
+	case Layer::Cooling: return Say(TEXT("Cold"));
+	default: return Event == EImpactEvent::Quake ? Say(TEXT("When the shaking arrives")) : Event == EImpactEvent::Volcano ? Say(TEXT("When the ash arrives")) : Say(TEXT("When the blast arrives"));
 	}
 }
 
@@ -443,8 +445,10 @@ FString About(Layer Of, bool bNow, EImpactEvent Event)
 	case Layer::Moved: return Say(TEXT("How far the ground shifts for good, sideways, up or down"));
 	case Layer::Ozone: return bNow ? Say(TEXT("Share of the ozone layer that is gone at this moment")) : Say(TEXT("Share of the ozone layer that is gone at the worst time"));
 	case Layer::Sunburn: return bNow ? Say(TEXT("UV index at noon under a clear sky, at this moment. Above 11 is called extreme")) : Say(TEXT("UV index at noon on the worst day, under a clear sky. Above 11 is called extreme"));
-	case Layer::Death: return Event == EImpactEvent::Quake ? Say(TEXT("From the shaking alone, not from tsunamis, fires or landslides")) : Event == EImpactEvent::Weapon ? Say(TEXT("On the first day, if it happens at night")) : Say(TEXT("On the first day"));
-	default: return Event == EImpactEvent::Quake ? Say(TEXT("Time until the strong shaking arrives")) : Say(TEXT("Time until the blast arrives"));
+	case Layer::Ash: return bNow ? Say(TEXT("Depth of volcanic ash on the ground right now")) : Say(TEXT("Depth of volcanic ash once all of it is down"));
+	case Layer::Cooling: return bNow ? Say(TEXT("How much colder it is than usual, this month")) : Say(TEXT("How much colder it is than usual, in the coldest month"));
+	case Layer::Death: return Event == EImpactEvent::Volcano ? Say(TEXT("By the eruption itself, if nobody leaves")) : Event == EImpactEvent::Quake ? Say(TEXT("From the shaking alone, not from tsunamis, fires or landslides")) : Event == EImpactEvent::Weapon ? Say(TEXT("On the first day, if it happens at night")) : Say(TEXT("On the first day"));
+	default: return Event == EImpactEvent::Quake ? Say(TEXT("Time until the strong shaking arrives")) : Event == EImpactEvent::Volcano ? Say(TEXT("Time until ash begins to fall")) : Say(TEXT("Time until the blast arrives"));
 	}
 }
 
@@ -458,6 +462,7 @@ FString Write(Layer Of, double V)
 	case Layer::Flash: V = TwoFigures(V); return V >= 1e6 ? With(V / 1e6, TEXT("MJ/m²")) : With(V / 1000, TEXT("kJ/m²"));
 	case Layer::SkyHeat: return Heat(V);
 	case Layer::Shaking: return Say(TEXT("{0} out of 12"), {FString::Printf(TEXT("%.0f"), V)});
+	case Layer::Ash:
 	case Layer::Debris:
 	case Layer::Moved:
 	case Layer::Tsunami: return Rough(V);
@@ -466,6 +471,7 @@ FString Write(Layer Of, double V)
 	case Layer::Death: return V < 0.0005 ? Say(TEXT("Nobody dies here")) : V > 0.995 ? Say(TEXT("Everybody dies here")) : Say(TEXT("{0} people die"), {OneIn(V)});
 	case Layer::Ozone: return V < 0.005 ? Say(TEXT("Hardly any")) : Percent(FMath::RoundToInt32(100 * V));
 	case Layer::Sunburn: return FString::Printf(TEXT("%.0f"), V);
+	case Layer::Cooling: return V < 0.05 ? Say(TEXT("No colder")) : Degrees(-V);
 	default: return Say(TEXT("After {0}"), {Seconds(V)});
 	}
 }

@@ -33,6 +33,7 @@ struct VolcanoHere
     bool flows = false, maybeFlows = false; // inside the ground they bury, and inside three times as much
     Range ashKgM2;
     double begins = 0.0, half = 0.0, ends = 0.0; // of the ash, seconds. When 2, 50 and 98 percent are down
+    double darkFrom = 0.0, darkUntil = 0.0;      // seconds. While less light gets through the ash than there is once dusk has ended
     Range killed;                                // the share of the people there
     Range colder;                                // at the worst time, degrees
     double coldestSeconds = 0.0;

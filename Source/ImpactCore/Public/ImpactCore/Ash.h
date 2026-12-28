@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace impact
@@ -53,6 +54,11 @@ struct IMPACTCORE_API Umbrella
     double thicknessM(double at) const;
 };
 
+// The share of daylight that gets through a cloud of ash this deep optically. It bounces about between the grains, gets as deep as
+// Bohren (1987), American Journal of Physics 55, 524, works out for clouds, and is swallowed a little at every bounce, by dust as
+// Art/materials.py has it.
+IMPACTCORE_API double lightThrough(double depth);
+
 class IMPACTCORE_API AshFall
 {
   public:
@@ -85,6 +91,8 @@ class IMPACTCORE_API AshFall
     // for each ring, from the ground to the top of the column.
     static constexpr int kLevels = 48;
     void side(double seconds, std::vector<float> &perMetre) const;
+    // From when until when less light than this share gets through to the ground. Both are 0 if there is always more.
+    std::pair<double, double> darkness(double latitudeDeg, double longitudeDeg, double share) const;
     double shadeM2Kg() const { return m_shade; } // of a kilogram of ash as it leaves the volcano
     static double momentAt(int i); // seconds. Ash is counted up to each of these
 

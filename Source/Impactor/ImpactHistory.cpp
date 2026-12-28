@@ -121,6 +121,14 @@ FString Rays(const AImpactScene& S) { return FString::Printf(TEXT("%s\u00A0mJ/m�
 FString OzoneGone(const AImpactScene& S) { return S.Shine().Star().worstAnywhere() < 0.0005 ? Say(TEXT("nothing that could be measured")) : Percent(FMath::RoundToInt32(100 * S.Shine().Star().worstAnywhere())); }
 FString Harm(const AImpactScene& S) { return S.Shine().Harms() ? Say(TEXT("sunburn and poorer harvests")) : Say(TEXT("none")); }
 
+const FImpactVolcano::FKnown* Vent(const AImpactScene& S) { return S.Vent().Known(); }
+FString AshTop(const AImpactScene& S) { return !Vent(S) ? Say(TEXT("still simulating…")) : Up(Vent(S)->Volcano->eruption.columnM()); }
+FString Buried(const AImpactScene& S) { return !Vent(S) ? Say(TEXT("still simulating…")) : Say(TEXT("bury {0} km²"), {Many(TwoFigures(Vent(S)->Volcano->eruption.flowsM2().best / 1e6))}); }
+FString Colder(const AImpactScene& S) { return !Vent(S) ? Say(TEXT("still simulating…")) : Say(TEXT("{0} colder on average"), {Degrees(Vent(S)->Volcano->eruption.coldestWorld().best, false)}); }
+FString Unwarned(const AImpactScene& S) { return !Vent(S) || !Vent(S)->bPeople ? Say(TEXT("counting…")) : Say(TEXT("{0} of today's people, if nobody left"), {Many(TwoFigures(Vent(S)->Toll.killed.best))}); }
+// How deep the ash lies somewhere. In thousandths of a degree.
+template <int32 Latitude, int32 Longitude> FString AshAt(const AImpactScene& S) { return !Vent(S) ? Say(TEXT("still simulating…")) : Rough(Vent(S)->Volcano->ash.kgPerM2(Latitude / 1000.0, Longitude / 1000.0).best / AshFall::kDensity); }
+
 const TArray<FHappening>& Happenings()
 {
 	static const TArray<FHappening> List = {
@@ -272,6 +280,28 @@ const TArray<FHappening>& Happenings()
 			{{TEXT("Brightness"), TEXT("like a half moon, for more than three months"), [](const AImpactScene& S) { return Say(TEXT("{0} of the full moon, at its brightest"), {Percent(FMath::RoundToInt32(100 * S.Shine().Star().fullMoons().value_or(0)))}); }},
 				{TEXT("Harm"), TEXT("none. It is too far away"), &Harm}},
 			TEXT("Goldberg, Bauer & Howell 2020, Research Notes of the AAS 4, 35. Joyce et al. 2020, Astrophysical Journal 902, 63.")},
+		{"pinatubo", TEXT("Pinatubo"), TEXT("15 June 1991, Philippines. Scientists saw it coming, and 200,000 people got away in time."),
+			{{TEXT("Ash cloud"), TEXT("35 km up"), &AshTop},
+				{TEXT("Glowing flows"), TEXT("buried 400 km²"), &Buried},
+				{TEXT("The whole world"), TEXT("0.5 °C colder"), &Colder},
+				{TEXT("Killed"), TEXT("189 under roofs that fell in"), &Unwarned}},
+			TEXT("Newhall, Hendley and Stauffer 1997, USGS Fact Sheet 113-97. Newhall and Punongbayan 1996, Fire and Mud.")},
+		{"tambora", TEXT("Tambora"), TEXT("10 April 1815, Indonesia. The largest eruption that people have written about. In the cold summer that followed, harvests failed in Europe and North America."),
+			{{TEXT("Ash cloud"), TEXT("43 km up"), &AshTop},
+				{TEXT("The whole world"), TEXT("0.4 to 0.8 °C colder in the tropics and the north"), &Colder},
+				{TEXT("Killed"), TEXT("over 71,000, most of them by hunger and disease"), &Unwarned}},
+			TEXT("Oppenheimer 2003, Progress in Physical Geography 27, 230. Raible et al. 2016, WIREs Climate Change 7, 569.")},
+		{"toba", TEXT("Toba"), TEXT("About 74,000 years ago, Indonesia. A lake about 100 km long fills the hole that it left."),
+			{{TEXT("Glowing flows"), TEXT("buried 20,000 to 30,000 km²"), &Buried},
+				{TEXT("Ash in central India"), TEXT("up to 10 cm"), &AshAt<24500, 82000>},
+				{TEXT("The whole world"), TEXT("3.5 to 10.7 °C colder, say large climate models"), &Colder},
+				{TEXT("Killed"), TEXT("nobody knows"), &Unwarned}},
+			TEXT("Costa et al. 2014, Frontiers in Earth Science 2, 16. Enger et al. 2024, arXiv:2404.01675.")},
+		{"yellowstone", TEXT("Yellowstone"), TEXT("The last great one was 640,000 years ago. The US Geological Survey puts the chance of another at about 1 in 730,000 a year. Smaller eruptions are far more likely."),
+			{{TEXT("Ash in Billings, Montana"), TEXT("from a few cm to over 1 m"), &AshAt<45783, -108501>},
+				{TEXT("Ash in Des Moines, Iowa"), TEXT("a few cm"), &AshAt<41600, -93609>},
+				{TEXT("Ash in New York"), TEXT("a few mm or less"), &AshAt<40713, -74006>}},
+			TEXT("US Geological Survey. Mastin, Van Eaton and Lowenstern 2014, Geochemistry, Geophysics, Geosystems 15, 3459.")},
 	};
 	return List;
 }
@@ -297,6 +327,8 @@ const char* IdNow(const AImpactScene& S)
 	}
 	if (S.IsStar())
 		return S.Shine().Famous();
+	if (S.IsVolcano())
+		return S.Vent().Famous();
 	const Scenario& Now = S.GetScenario();
 	for (const Preset& P : presets())
 		if (Now.diameterM == P.scenario.diameterM && Now.densityKgM3 == P.scenario.densityKgM3 && Now.speedMps == P.scenario.speedMps && Now.angleDeg == P.scenario.angleDeg && Now.strengthPa == P.scenario.strengthPa && Placed(P.latitudeDeg, P.longitudeDeg))
@@ -315,7 +347,9 @@ bool SImpactPanel::IsReal() const { return HappeningNow(Scene.Get()) != nullptr;
 
 bool SImpactPanel::IsForecast() const
 {
-	const FHappening* Now = IsQuake() || IsStar() ? HappeningNow(Scene.Get()) : nullptr;
+	const FHappening* Now = IsQuake() || IsStar() || IsVolcano() ? HappeningNow(Scene.Get()) : nullptr;
+	if (Now && std::any_of(famousEruptions().begin(), famousEruptions().end(), [Now](const FamousEruption& E) { return E.year == 0 && !FCStringAnsi::Strcmp(E.id, Now->Id); }))
+		return true;
 	if (Now && std::any_of(famousStars().begin(), famousStars().end(), [Now](const FamousStar& S) { return S.year == 0 && !FCStringAnsi::Strcmp(S.id, Now->Id); }))
 		return true;
 	return Now && std::any_of(famousQuakes().begin(), famousQuakes().end(), [Now](const FamousQuake& Q) { return Q.year == 0 && !FCStringAnsi::Strcmp(Q.id, Now->Id); });

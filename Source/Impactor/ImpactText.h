@@ -112,7 +112,7 @@ inline constexpr double HiroshimaKt = 16; // as in nuclearPresets()
 inline double GroundC(double ColumnK) { return 15 + ColumnK - impact::kCalmAirK; }
 
 // ---- What a map can be coloured by
-FString NameOf(impact::Layer Layer, bool bQuake);
+FString NameOf(impact::Layer Layer, EImpactEvent Event);
 FString About(impact::Layer Layer, bool bNow, EImpactEvent Event); // one line under the key
 FString Write(impact::Layer Layer, double Value);
 FString Stop(impact::Layer Layer, double Value); // shorter, for the key

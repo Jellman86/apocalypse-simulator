@@ -35,6 +35,7 @@ public:
 	// Null until it has been worked out for this place. While a slider is moved, that of a moment ago.
 	const FKnown* Known() const { return Latest.Get(); }
 	bool IsCurrent() const { return Latest && Latest->Of == Changes && Latest->bPeople; }
+	bool IsCounting() const { return Latest && Latest->Of == Changes && !Latest->bPeople; }
 	uint32 Version() const { return Latest ? Latest->Of * 2 + (Latest->bPeople ? 1 : 0) : 0; } // changes with what is known
 	double GetProgress() const { return Work.IsValid() ? Done->load() : 0; }
 	const char* Famous() const; // the id of the real one that this is, or null

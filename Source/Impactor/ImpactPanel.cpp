@@ -148,8 +148,9 @@ bool SImpactPanel::IsNuclear() const { return Scene.IsValid() && Scene->IsNuclea
 bool SImpactPanel::IsWar() const { return IsNuclear() && Scene->Attack().War(); }
 bool SImpactPanel::IsQuake() const { return Scene.IsValid() && Scene->IsQuake(); }
 bool SImpactPanel::IsStar() const { return Scene.IsValid() && Scene->IsStar(); }
-bool SImpactPanel::HasWorld() const { return IsRock() || (IsQuake() && Scene->Tremor().MovesSea()); }
-SImpactPanel::EKind SImpactPanel::Kind() const { return IsQuake() ? EKind::Quake : IsStar() ? EKind::Star : IsWar() ? EKind::War : IsNuclear() ? EKind::Weapon : EKind::Asteroid; }
+bool SImpactPanel::IsVolcano() const { return Scene.IsValid() && Scene->IsVolcano(); }
+bool SImpactPanel::HasWorld() const { return IsRock() || (IsQuake() && Scene->Tremor().MovesSea()) || (IsVolcano() && Scene->Vent().Known() && Scene->Vent().Known()->Volcano->eruption.coldestWorld().best >= 0.05); }
+SImpactPanel::EKind SImpactPanel::Kind() const { return IsQuake() ? EKind::Quake : IsStar() ? EKind::Star : IsVolcano() ? EKind::Volcano : IsWar() ? EKind::War : IsNuclear() ? EKind::Weapon : EKind::Asteroid; }
 
 void SImpactPanel::Tell(const FString& Code)
 {
@@ -197,6 +198,14 @@ void SImpactPanel::GoTo(EScreen Which)
 			if (Rig())
 				Rig()->ShowMap();
 		}
+		else if (IsVolcano())
+		{
+			// The cloud first, and the ash once somebody turns to the map.
+			Scene->GetOverlay()->Chosen = impact::Layer::Ash;
+			Scene->GetOverlay()->bNow = true;
+			if (Rig())
+				Rig()->Follow();
+		}
 		else if (Rig())
 			Rig()->Follow();
 		return;
@@ -211,7 +220,7 @@ void SImpactPanel::Take(EKind Which)
 	if (!Scene.IsValid())
 		return;
 	using EEvent = AImpactScene::EEvent;
-	Scene->SetEvent(Which == EKind::Asteroid ? EEvent::Asteroid : Which == EKind::Quake ? EEvent::Quake : Which == EKind::Star ? EEvent::Star : EEvent::Weapon);
+	Scene->SetEvent(Which == EKind::Asteroid ? EEvent::Asteroid : Which == EKind::Quake ? EEvent::Quake : Which == EKind::Star ? EEvent::Star : Which == EKind::Volcano ? EEvent::Volcano : EEvent::Weapon);
 	if (Which == EKind::Weapon && Scene->Attack().War())
 	{
 		// Leave the places of published plans to them.
@@ -249,6 +258,13 @@ void SImpactPanel::Watch(const impact::FamousStar& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadStar(Event);
+	GoTo(EScreen::Results);
+}
+
+void SImpactPanel::Watch(const impact::FamousEruption& Event)
+{
+	Scene->SetSetup(AImpactScene::ESetup::Map);
+	Scene->LoadVolcano(Event);
 	GoTo(EScreen::Results);
 }
 
@@ -509,5 +525,5 @@ SImpactPanel::EPlaceIs SImpactPanel::PlaceIs(FString& Name) const
 	TArray<FString> Parts;
 	TownName.ParseIntoArray(Parts, TEXT(", "));
 	Name = Whole.Contains(TEXT("°")) || Parts.Num() < 3 ? TownName : Parts[0] + TEXT(", ") + Parts.Last();
-	return bPlaceNear ? EPlaceIs::Near : !Whole.Contains(TEXT("°")) ? EPlaceIs::In : (IsQuake() ? UImpactOcean::DepthAt(Scene->LatitudeDeg, Scene->LongitudeDeg) : IsRock() ? Scene->GetScenario().waterDepthM : 0) > 0 ? EPlaceIs::Sea : EPlaceIs::Land;
+	return bPlaceNear ? EPlaceIs::Near : !Whole.Contains(TEXT("°")) ? EPlaceIs::In : (IsQuake() || IsVolcano() ? UImpactOcean::DepthAt(Scene->LatitudeDeg, Scene->LongitudeDeg) : IsRock() ? Scene->GetScenario().waterDepthM : 0) > 0 ? EPlaceIs::Sea : EPlaceIs::Land;
 }

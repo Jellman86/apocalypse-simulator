@@ -3,6 +3,7 @@
 
 #include "ImpactCore/FluidRun.h"
 #include "ImpactCore/Nuclear.h"
+#include "ImpactCore/Volcano.h"
 #include "ImpactMode.h"
 #include "ImpactOcean.h"
 #include "ImpactScene.h"
@@ -22,13 +23,14 @@ static FString AngleOf(double V) { return Exact(V, 1) + TEXT("°"); }
 TSharedRef<SWidget> SImpactPanel::SetupScreen()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, Words([this] { return IsQuake() ? Say(TEXT("How strong, and where?")) : IsStar() ? Say(TEXT("What explodes, and how far away?")) : IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
+	Put(Box, Words([this] { return IsQuake() ? Say(TEXT("How strong, and where?")) : IsStar() ? Say(TEXT("What explodes, and how far away?")) : IsVolcano() ? Say(TEXT("How large, and where?")) : IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
 	const auto Of = [this](EKind Which) { return [this, Which] { return Kind() == Which; }; };
-	Put(Box, Switch({{Say(TEXT("Asteroid")), [this] { Take(EKind::Asteroid); }, Of(EKind::Asteroid)}, {Say(TEXT("Earthquake")), [this] { Take(EKind::Quake); }, Of(EKind::Quake)}, {Say(TEXT("Exploding star")), [this] { Take(EKind::Star); }, Of(EKind::Star)}}), 14);
-	Put(Box, Switch({{Say(TEXT("Nuclear bomb")), [this] { Take(EKind::Weapon); }, Of(EKind::Weapon)}, {Say(TEXT("War plan")), [this] { Take(EKind::War); }, Of(EKind::War)}}), -1);
+	Put(Box, Switch({{Say(TEXT("Asteroid")), [this] { Take(EKind::Asteroid); }, Of(EKind::Asteroid)}, {Say(TEXT("Earthquake")), [this] { Take(EKind::Quake); }, Of(EKind::Quake)}, {Say(TEXT("Volcano")), [this] { Take(EKind::Volcano); }, Of(EKind::Volcano)}}), 14);
+	Put(Box, Switch({{Say(TEXT("Exploding star")), [this] { Take(EKind::Star); }, Of(EKind::Star)}, {Say(TEXT("Nuclear bomb")), [this] { Take(EKind::Weapon); }, Of(EKind::Weapon)}, {Say(TEXT("War plan")), [this] { Take(EKind::War); }, Of(EKind::War)}}), -1);
 	Put(Box, When(Of(EKind::Asteroid), AsteroidSettings()));
 	Put(Box, When(Of(EKind::Quake), QuakeSettings()));
 	Put(Box, When(Of(EKind::Star), StarSettings()));
+	Put(Box, When(Of(EKind::Volcano), VolcanoSettings()));
 	Put(Box, When(Of(EKind::Weapon), WeaponSettings()));
 	Put(Box, When(Of(EKind::War), WarSettings()));
 
@@ -69,6 +71,17 @@ FString SImpactPanel::Expectation() const
 		const FString Text = Shine.Harms() ? Say(TEXT("It would take {0} of the world's ozone layer."), {Percent(FMath::Max(1, FMath::RoundToInt32(100 * Shine.Star().worstOfWorld())))}) : Say(TEXT("It would do no harm from there."));
 		const double Every = Shine.Star().yearsBetween();
 		return Then(Text, Every <= 0 ? FString() : Every > 4.5e9 ? Say(TEXT("Nothing like it this near is to be expected in the life of the Earth.")) : Say(TEXT("One this near or nearer happens about every {0}."), {Years(Every)}));
+	}
+	if (IsVolcano())
+	{
+		const FImpactVolcano::FKnown* Known = Scene->Vent().Known();
+		if (!Known)
+			return FString();
+		const double Colder = Known->Volcano->eruption.coldestWorld().best;
+		FString Text = Say(TEXT("Its ash rises {0} into the air."), {Rough(Known->Volcano->eruption.columnM())});
+		if (Known->bPeople)
+			Text = Then(Text, Known->Toll.killed.best < 1 ? Say(TEXT("It would kill nobody.")) : Say(TEXT("It would kill {0}, if nobody left."), {About(Known->Toll.killed.best)}));
+		return Then(Text, Colder < 0.05 ? FString() : Say(TEXT("The whole world would get {0} colder."), {Degrees(Colder, false)}));
 	}
 	const Summary& S = Scene->Sim().summary();
 	FString Text = S.outcome == Outcome::Airburst ? Say(TEXT("It bursts {0} above the ground and leaves no crater."), {Metres(S.burstAltitudeM)})
@@ -176,13 +189,13 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 		return SNew(SHorizontalBox) + SHorizontalBox::Slot().VAlign(VAlign_Center)[ Left ] + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Right ];
 	};
 	Put(Box, When([this] { return !IsWar(); }, SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Head(Words([this] { return IsNuclear() ? Say(TEXT("Where it explodes")) : IsQuake() ? Say(TEXT("Starts under")) : IsStar() ? Say(TEXT("Stands right above")) : Say(TEXT("Hits")); }, 15, true), Words(Say(TEXT("or pick it on the map")), 14, false, Soft)) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Head(Words([this] { return IsNuclear() ? Say(TEXT("Where it explodes")) : IsQuake() ? Say(TEXT("Starts under")) : IsStar() ? Say(TEXT("Stands right above")) : IsVolcano() ? Say(TEXT("Erupts at")) : Say(TEXT("Hits")); }, 15, true), Words(Say(TEXT("or pick it on the map")), 14, false, Soft)) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 18)
 		[ Search("Impact", [this] { return Scene.IsValid() ? ImpactPlace() : FString(); }, Say(TEXT("Town or coordinates")), [this](const FString&, double Latitude, double Longitude) { SetImpactPlace(Latitude, Longitude); },
 			[this] {
 				if (!Scene.IsValid() || IsNuclear() || IsStar())
 					return FString();
-				const double Deep = IsQuake() ? UImpactOcean::DepthAt(Scene->LatitudeDeg, Scene->LongitudeDeg) : Scene->GetScenario().waterDepthM;
+				const double Deep = IsQuake() || IsVolcano() ? UImpactOcean::DepthAt(Scene->LatitudeDeg, Scene->LongitudeDeg) : Scene->GetScenario().waterDepthM;
 				return Deep > 0 ? Say(TEXT("sea, {0} deep"), {Metres(TwoFigures(Deep))}) : Say(TEXT("land"));
 			}) ]));
 	Put(Box, Head(SNew(SHorizontalBox)
@@ -293,6 +306,91 @@ TSharedRef<SWidget> SImpactPanel::StarSettings()
 	Put(More, Words(Say(TEXT("It decides where the ozone layer suffers most.")), 14, false, Soft), 6);
 	Put(Box, PlaceSettings(), 16);
 	Put(Box, Expander(Say(TEXT("More settings")), Say(TEXT("Fewer settings")), "More star", More), 14);
+	return Box;
+}
+
+// ---- Volcanoes -----------------------------------------------------------------------------------------------
+
+void SImpactPanel::ChangeVolcano(TFunctionRef<void(VolcanoScenario&)> Change)
+{
+	if (!Scene.IsValid())
+		return;
+	Mistake.Empty();
+	VolcanoScenario Next = Scene->Vent().Scenario();
+	Change(Next);
+	Scene->SetVolcano(Next, false);
+}
+
+TSharedRef<SWidget> SImpactPanel::VolcanoControl(FControl Settings, TFunction<double(const VolcanoScenario&)> Read, TFunction<void(VolcanoScenario&, double)> Write)
+{
+	Settings.Read = [this, Read] { return Scene.IsValid() ? Read(Scene->Vent().Scenario()) : 1.0; };
+	Settings.Write = [this, Write](double V) { ChangeVolcano([&Write, V](VolcanoScenario& S) { Write(S, V); }); };
+	Settings.Problem = [this, Write](double V) {
+		VolcanoScenario Next = Scene->Vent().Scenario();
+		Write(Next, V);
+		return FImpactVolcano::Problem(Next);
+	};
+	return Control(MoveTemp(Settings));
+}
+
+TSharedRef<SWidget> SImpactPanel::VolcanoSettings()
+{
+	const auto Now = [this]() -> const VolcanoScenario& { return Scene->Vent().Scenario(); };
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	Put(Box, VolcanoControl({.Label = Say(TEXT("Molten rock")), .Tag = "Magma", .Low = 0.1, .High = 6000, .Units = {{TEXT("km³"), 1}, {TEXT("km3"), 1}}, .Format = [](double V) { return Exact(V) + TEXT("\u00A0km³"); },
+		.Marks = {{Say(TEXT("Pinatubo")), 5}, {Say(TEXT("Tambora")), 41}, {Say(TEXT("Toba")), 5300}}},
+		[](const VolcanoScenario& S) { return S.magmaKm3; }, [](VolcanoScenario& S, double V) { S.magmaKm3 = V, S.sulphurMt = TwoFigures(usualSulphurMt(FMath::Max(V, 0.01))); }), 18);
+	Put(Box, Words([this, Now] { return Scene.IsValid() ? Say(TEXT("As much as a cube {0} high. It comes out as ash and glowing flows."), {Rough(1000 * FMath::Pow(Now().magmaKm3, 1.0 / 3))}) : FString(); }, 14, false, Soft), 2);
+
+	TArray<TPair<FString, double>> Lengths = {{TEXT("h"), 1}};
+	for (const FString& Form : UnitsIn(TEXT("{0} hours")))
+		Lengths.Add({Form, 1});
+	for (const FString& Form : UnitsIn(TEXT("{0} days")))
+		Lengths.Add({Form, 24});
+	Put(Box, VolcanoControl({.Label = Say(TEXT("Lasts")), .Tag = "Hours", .Low = 1, .High = 1000, .Units = MoveTemp(Lengths), .Format = [](double V) { return V < 72 ? Some(ThreeFigures(V), TEXT("1 hour"), TEXT("{0} hours")) : Some(ThreeFigures(V / 24), TEXT("1 day"), TEXT("{0} days")); },
+		.Marks = {{Say(TEXT("Pinatubo")), 9}, {Say(TEXT("a week")), 168}}},
+		[](const VolcanoScenario& S) { return S.hours; }, [](VolcanoScenario& S, double V) { S.hours = V; }), 14);
+
+	Put(Box, Words(Say(TEXT("Erupts in")), 15, true), 16);
+	static const TCHAR* Months[] = {TEXT("Jan"), TEXT("Feb"), TEXT("Mar"), TEXT("Apr"), TEXT("May"), TEXT("Jun"), TEXT("Jul"), TEXT("Aug"), TEXT("Sep"), TEXT("Oct"), TEXT("Nov"), TEXT("Dec")};
+	for (int32 Half = 0; Half < 2; ++Half)
+	{
+		TArray<FOption> Row;
+		for (int32 i = 6 * Half; i < 6 * Half + 6; ++i)
+			Row.Add({Say(Months[i]), [this, i] { ChangeVolcano([i](VolcanoScenario& S) { S.month = i; }); }, [this, Now, i] { return Scene.IsValid() && Now().month == i; }});
+		Put(Box, Switch(Row), Half ? -1 : 8);
+	}
+	Put(Box, Words(Say(TEXT("The usual winds of that month carry the ash away.")), 14, false, Soft), 6);
+
+	// Towns can be searched for, and a volcano hardly ever has the name of one. Smithsonian Institution, Global Volcanism Program.
+	struct FKnownOne
+	{
+		const TCHAR* Name;
+		double LatitudeDeg, LongitudeDeg;
+	};
+	static constexpr FKnownOne Known[] = {{TEXT("Campi Flegrei, Italy"), 40.827, 14.139}, {TEXT("Etna, Italy"), 37.748, 14.999}, {TEXT("Fuji, Japan"), 35.361, 138.728}, {TEXT("Krakatoa, Indonesia"), -6.102, 105.423}, {TEXT("Laacher See, Germany"), 50.41, 7.27},
+		{TEXT("Mount Rainier, United States"), 46.853, -121.76}, {TEXT("Popocatépetl, Mexico"), 19.023, -98.622}, {TEXT("Santorini, Greece"), 36.404, 25.396}, {TEXT("Taupo, New Zealand"), -38.82, 176}, {TEXT("Vesuvius, Italy"), 40.821, 14.426}, {TEXT("Yellowstone, United States"), 44.43, -110.67}};
+	const TSharedRef<SVerticalBox> Real = SNew(SVerticalBox);
+	for (const FKnownOne& One : Known)
+		Put(Real, SNew(SButton).ButtonStyle(&FLook::Get().Row).IsFocusable(false).ContentPadding(FMargin(0, 7)).HAlign(HAlign_Fill).Cursor(EMouseCursor::Hand).Tag(FName(One.Name))
+			.OnClicked_Lambda([this, &One] { SetImpactPlace(One.LatitudeDeg, One.LongitudeDeg); return FReply::Handled(); })
+			[ SNew(STextBlock).Text(FText::FromString(Say(One.Name))).ColorAndOpacity(Ink)
+				.Font_Lambda([this, &One] { return Font(15, Scene.IsValid() && FMath::Abs(Scene->LatitudeDeg - One.LatitudeDeg) < 0.01 && FMath::Abs(Scene->LongitudeDeg - One.LongitudeDeg) < 0.01); }) ]);
+	Put(Box, PlaceSettings(), 16);
+	Put(Box, Words([this] { return IsVolcano() && UImpactOcean::DepthAt(Scene->LatitudeDeg, Scene->LongitudeDeg) > 0 ? Say(TEXT("The sea would hold back some of the ash. The simulation leaves that out.")) : FString(); }, 14, false, Soft), 6);
+	Put(Box, Expander(Say(TEXT("Well-known volcanoes")), Say(TEXT("Close the list")), "Volcanoes", Real), 12);
+
+	const TSharedRef<SVerticalBox> More = SNew(SVerticalBox);
+	Put(More, VolcanoControl({.Label = Say(TEXT("Sulphur dioxide")), .Tag = "Sulphur", .Low = 0.1, .High = 5000, .bZero = true, .Units = {{TEXT("Mt"), 1}, {TEXT("mt"), 1}}, .Format = [](double V) { return Exact(V) + TEXT("\u00A0Mt"); },
+		.Note = [this, Now] { return Scene.IsValid() && Now().sulphurMt == TwoFigures(usualSulphurMt(Now().magmaKm3)) ? Say(TEXT("usual for its size")) : FString(); }},
+		[](const VolcanoScenario& S) { return S.sulphurMt; }, [](VolcanoScenario& S, double V) { S.sulphurMt = V; }), 12);
+	Put(More, Words(Say(TEXT("Millions of tonnes that rise above the weather. There they turn into a haze that dims the sun.")), 14, false, Soft), 2);
+	Put(More, VolcanoControl({.Label = Say(TEXT("Blown out as ash")), .Tag = "Ash share", .Low = 0.05, .High = 1, .Step = 0.01, .Units = {{TEXT("%"), 0.01}, {TEXT(""), 0.01}}, .Format = [](double V) { return Percent(FMath::RoundToInt32(100 * V)); }},
+		[](const VolcanoScenario& S) { return S.ashShare; }, [](VolcanoScenario& S, double V) { S.ashShare = V; }), 12);
+	Put(More, Words(Say(TEXT("The rest runs over the ground as glowing flows.")), 14, false, Soft), 2);
+	Put(More, Coordinates(), 12);
+	Put(Box, Expander(Say(TEXT("More settings")), Say(TEXT("Fewer settings")), "More volcano", More), 14);
+	Put(Box, SNew(SBox), 20);
 	return Box;
 }
 

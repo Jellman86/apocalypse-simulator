@@ -167,7 +167,7 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 	GroundMaterial->SetVectorParameterValue(TEXT("Dusty"), FLinearColor(1, 0, 0, 0));
 	if (bSeen)
 		GroundMaterial->SetVectorParameterValue(TEXT("Look"), FLinearColor(bShowPlaces ? 1.f : 0.f, 0, 0, AshFall::kWays));
-	// Somebody under it is in the dark. How much light a cloud lets through that swallows a little at every bounce: see M_Cloud.
+	// Somebody under it is in the dark.
 	double Above = 0;
 	if (bSeen && bLookFromHome)
 	{
@@ -177,7 +177,7 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 		const double Turned = (FMath::Atan2(Out.Y, Out.X) + FMath::DegreesToRadians(HeadingDeg)) / UE_DOUBLE_TWO_PI * AshFall::kWays;
 		Above = Aloft[FMath::Clamp(FMath::RoundToInt32(Ring), 0, AshFall::kRings - 1) * AshFall::kWays + (FMath::RoundToInt32(Turned) % AshFall::kWays + AshFall::kWays) % AshFall::kWays];
 	}
-	const double Through = 2 / (2 + 0.2 * Above) * FMath::Exp(-0.21 * Above);
+	const double Through = impact::lightThrough(Above);
 	Sun->SetIntensity(static_cast<float>(5 * Through));
 	if (bLookFromHome)
 		SkyLight->SetIntensity(static_cast<float>(FMath::Max(Through, 0.002)));
