@@ -1090,6 +1090,11 @@ void FImpactControls::PlanGuide()
 		return Best;
 	}, TEXT("two-suns"));
 
+	Watch(TEXT("sunout"));
+	Until(60, [this] { return Scene().Sunlight().IsCurrent(); });
+	Click(TEXT("From your place"));
+	At(Is(60 * Day), TEXT("sun-out"));
+
 	Do([this] { Scene().SetHome({TEXT("Ulaanbaatar, Mongolia"), 47.92, 106.92}); }); // with a view of Indonesia, where the sea gives way to land
 	Watch(TEXT("still"));
 	Until(120, [this] { return Scene().Slowed().Known() && Scene().Slowed().Lives(0); });
