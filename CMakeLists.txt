@@ -32,6 +32,7 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Quake.cpp
   Source/ImpactCore/Private/QuakeList.cpp
   Source/ImpactCore/Private/Star.cpp
+  Source/ImpactCore/Private/Aftermath.cpp
   Source/ImpactCore/Private/Ash.cpp
   Source/ImpactCore/Private/Climate.cpp
   Source/ImpactCore/Private/Volcano.cpp

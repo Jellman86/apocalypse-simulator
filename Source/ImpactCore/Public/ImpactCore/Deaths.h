@@ -33,6 +33,8 @@ struct Risk
 
 // Rumpf et al. (2017), from the scaling laws. The bearing is that of Simulation::effectsAt().
 IMPACTCORE_API Risk riskAt(const Simulation &impact, double distanceM, Simulation::Bearing bearing = {});
+// The share of the people who are killed by their roofs under rock or ash of this weight, kg/m2. From past eruptions.
+IMPACTCORE_API double killedByRoofs(double kgPerM2);
 // The same for the simulated rock and air, averaged over four directions, at distances of its own.
 struct RiskRing
 {

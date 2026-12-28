@@ -13,13 +13,24 @@ namespace impact
 {
 struct VolcanoScenario
 {
-    double magmaKm3 = 0.0;   // thrown up as ash, as solid rock without bubbles
+    double magmaKm3 = 0.0;   // in all, as solid rock without bubbles
     double hours = 0.0;      // that it goes on
     double sulphurMt = 0.0;  // sulphur dioxide that gets into the stratosphere, millions of tonnes
     int month = 0;           // that it begins in, from 0
+    double ashShare = 0.5;   // of the magma that rises as ash. The rest runs over the ground as glowing flows
 };
 IMPACTCORE_API std::string validate(const VolcanoScenario &scenario); // empty when it is valid
 IMPACTCORE_API double usualSulphurMt(double magmaKm3);
+
+// Real ones. The years before our era are negative.
+struct FamousEruption
+{
+    const char *id, *name, *about;
+    int year = 0;
+    double latitudeDeg = 0.0, longitudeDeg = 0.0;
+    VolcanoScenario scenario;
+};
+IMPACTCORE_API const std::vector<FamousEruption> &famousEruptions();
 
 // Sulphur dioxide turns into droplets of acid that drift from the tropics towards the poles and rain out. [EVA]
 class IMPACTCORE_API Haze
@@ -50,6 +61,10 @@ class IMPACTCORE_API Eruption
     double ashKg() const;
     double kgPerSecond() const;
     double columnM() const; // the top of the ash
+    // The ground that the glowing flows bury, and how far the longest gets. By 41 real ones, which scatter by three times
+    // for the area and by six tenths for the reach. Zero if there are none. [FD]
+    Range flowsM2() const;
+    Range flowsReachM() const;
 
     // Heat from the sun that is lost at the worst time, as an average of the whole world. W/m2
     const Range &darkening() const { return m_dark; }

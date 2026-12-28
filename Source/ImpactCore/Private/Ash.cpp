@@ -387,6 +387,30 @@ AshFall::AshFall(const Eruption &eruption, double latitudeDeg, double longitudeD
     const int workers = threads > 0 ? threads : static_cast<int>(std::clamp(std::thread::hardware_concurrency(), 2u, 9u)) - 1;
     parallel(workers, grains, follow, std::max(128, grains / 40));
     m_landed = static_cast<double>(landed) / grains;
+    // The cells around the vent are so small that a few grains more or less make mountains. There the ash is spread evenly over
+    // as many rings as it takes to have this many grains.
+    constexpr double enough = 600;
+    int inner = 0;
+    for (double count = 0; inner < kRings && count < enough; ++inner)
+        for (const std::vector<float> &v : m_down)
+            for (int moment = 0; moment < kMoments; ++moment)
+                for (int way = 0; way < kWays; ++way)
+                    count += static_cast<double>(v[static_cast<std::size_t>((moment * kRings + inner) * kWays + way)] / each);
+    double disc = 0;
+    for (int ring = 0; ring < inner; ++ring)
+        disc += areaOfRing(ring);
+    if (inner < kRings)
+        for (std::vector<float> &v : m_down)
+            for (int moment = 0; moment < kMoments; ++moment)
+            {
+                const std::size_t first = static_cast<std::size_t>(moment * kRings * kWays);
+                double kg = 0;
+                for (std::size_t i = first; i < first + static_cast<std::size_t>(inner * kWays); ++i)
+                    kg += static_cast<double>(v[i]);
+                for (int ring = 0; ring < inner; ++ring)
+                    for (int way = 0; way < kWays; ++way)
+                        v[first + static_cast<std::size_t>(ring * kWays + way)] = static_cast<float>(kg * areaOfRing(ring) / disc / kWays);
+            }
     // From kilograms in each cell and stretch of time to kilograms a square metre up to each moment.
     for (std::vector<float> &v : m_down)
         for (int moment = 0; moment < kMoments; ++moment)
@@ -435,18 +459,30 @@ Range AshFall::kgPerM2(double latitudeDeg, double longitudeDeg, double seconds) 
     return {std::min(v[0], v[1]), (v[0] + v[1]) / 2, std::max(v[0], v[1])};
 }
 
-double AshFall::middleSeconds(double latitudeDeg, double longitudeDeg) const
+double AshFall::secondsAt(double latitudeDeg, double longitudeDeg, double share) const
 {
     const Spot spot = spotOf(latitudeDeg, longitudeDeg);
     const auto sum = [&](int moment) { return read(0, moment, spot) + read(1, moment, spot); };
-    const double half = sum(kMoments - 1) / 2;
-    if (half <= 0)
+    const double wanted = sum(kMoments - 1) * share;
+    if (wanted <= 0)
         return 0;
     for (int i = 0; i < kMoments; ++i)
-        if (const double now = sum(i); now >= half)
+        if (const double now = sum(i); now >= wanted)
         {
             const double before = i ? sum(i - 1) : 0, from = i ? momentAt(i - 1) : 0;
-            return from + (momentAt(i) - from) * (half - before) / (now - before);
+            return from + (momentAt(i) - from) * (wanted - before) / (now - before);
+        }
+    return 0;
+}
+
+double AshFall::furthestM(double kgPerM2) const
+{
+    for (int ring = kRings - 1; ring >= 0; --ring)
+        for (int way = 0; way < kWays; ++way)
+        {
+            const std::size_t i = static_cast<std::size_t>(((kMoments - 1) * kRings + ring) * kWays + way);
+            if (static_cast<double>(m_down[0][i] + m_down[1][i]) / 2 >= kgPerM2)
+                return edgeOfRing(ring + 1);
         }
     return 0;
 }

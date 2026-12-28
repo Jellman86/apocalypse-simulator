@@ -69,8 +69,9 @@ class IMPACTCORE_API AshFall
     // clumps of ash fall. kg/m2
     Range kgPerM2(double latitudeDeg, double longitudeDeg) const { return kgPerM2(latitudeDeg, longitudeDeg, 1e12); }
     Range kgPerM2(double latitudeDeg, double longitudeDeg, double seconds) const;
-    // When half of it has come down.
-    double middleSeconds(double latitudeDeg, double longitudeDeg) const;
+    // When this share of it has come down.
+    double secondsAt(double latitudeDeg, double longitudeDeg, double share) const;
+    double furthestM(double kgPerM2) const; // the furthest place with at least as much as this
     double areaM2(double kgPerM2) const; // with at least as much as this
     double landedShare() const { return m_landed; }
     static double momentAt(int i); // seconds. Ash is counted up to each of these

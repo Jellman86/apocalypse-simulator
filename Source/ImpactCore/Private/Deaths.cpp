@@ -37,8 +37,6 @@ double killedByWind(double mps)
 }
 // Table 5. The magnitude of an earthquake right there that shakes as hard.
 double killedByShaking(double magnitude) { return magnitude <= 0 ? 0 : rise(magnitude, 8.686, 2.516); }
-// Eq. 34. The load on the roof in kPa. Houses of medium strength.
-double killedByDebris(double kPa) { return kPa <= 0 ? 0 : 0.078 * std::pow(1 + std::exp(-1.37 * (kPa - 3.14)), -4.6); }
 
 // 22% are outdoors, and a third of the others sit where the light comes in through a window.
 constexpr double kInTheLight = 0.47;
@@ -98,6 +96,13 @@ double killedByDose(double gray)
     return 1;
 }
 
+// Eq. 34. Houses of medium strength.
+double killedByRoofs(double kgPerM2)
+{
+    const double kPa = kgPerM2 * 9.80665 / 1000;
+    return kPa <= 0 ? 0 : 0.078 * std::pow(1 + std::exp(-1.37 * (kPa - 3.14)), -4.6);
+}
+
 Risk riskAt(const Simulation &impact, double distanceM, Simulation::Bearing bearing)
 {
     const Effects e = impact.effectsAt(distanceM, bearing);
@@ -107,7 +112,7 @@ Risk riskAt(const Simulation &impact, double distanceM, Simulation::Bearing bear
     r.wind = killedByWind(e.windMps);
     r.heat = 1 - (1 - killedByFlash(e.thermalExposureJm2.best, impact.summary().surfaceEnergyJ)) * (1 - killedByGlow(e.skyFluxWm2, e.skyHeatJm2));
     r.shaking = impact.summary().hasSeismic ? killedByShaking(e.effectiveMagnitude) : 0;
-    r.debris = killedByDebris(e.ejectaThicknessM * 1600 * 9.80665 / 1000); // the density in Eq. 33
+    r.debris = killedByRoofs(e.ejectaThicknessM * 1600); // the density in Eq. 33
     return r;
 }
 
@@ -132,7 +137,7 @@ std::vector<RiskRing> risks(const Simulation &impact, const Air &air, double cra
             r.pressure += killedByPressure(o.overpressurePa.value) / 4;
             r.wind += killedByWind(o.windMps.value) / 4;
             r.heat += killedByGlow(o.groundFluxWm2.value, o.groundHeatJm2) / 4;
-            r.debris += killedByDebris(o.rockKgM2 * 9.80665 / 1000) / 4;
+            r.debris += killedByRoofs(o.rockKgM2) / 4;
         }
         if (ring.distanceM < craterM / 2)
             r.buried = 1;

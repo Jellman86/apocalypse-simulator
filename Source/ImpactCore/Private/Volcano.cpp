@@ -4,6 +4,7 @@
 // [C14] Costa et al. (2014), Frontiers in Earth Science 2, 16: the ash of Toba, 74,000 years ago.
 // [E24] Enger et al. (2024), arXiv:2404.01675: eruptions of 26 to 3000 million tonnes in a large climate model.
 // [EVA] Toohey et al. (2016), Geoscientific Model Development 9, 4049: where the haze goes and how long it stays.
+// [FD]  FlowDat, US Geological Survey, https://doi.org/10.5066/P13CMDC2: volume, area and reach of ash flows.
 // [N15] Niemeier & Timmreck (2015), Atmospheric Chemistry and Physics 15, 9129, as written in [E24] Eq. 1.
 #include "ImpactCore/Volcano.h"
 
@@ -72,11 +73,27 @@ std::string validate(const VolcanoScenario &s)
         return "The sulphur dioxide must be between 0 and 10,000 million tonnes.";
     if (!(s.month >= 0 && s.month <= 11))
         return "The month must be between 0 and 11.";
+    if (!(s.ashShare >= 0.05 && s.ashShare <= 1))
+        return "The share of ash must be between 5 and 100 percent.";
     return "";
 }
 
-// Pinatubo 1991 sent up 18 million tonnes with 5 km3 of magma, Tambora 1815 about 55 with 30 to 40, Samalas 1257 119 with 40.
-double usualSulphurMt(double magmaKm3) { return 2.5 * magmaKm3; }
+// Our own line through Pinatubo (5 km3 and 18 million tonnes) and Toba (5300 km3). For Toba the ice at the South Pole has 470
+// [Crick et al. 2021, Climate of the Past 17, 2119] and the crystals in the rock up to 3500 [C14], and we take the middle as a
+// ratio. Between them lie Tambora with 41 km3 and 56 million tonnes, and Samalas with 40 km3 and 119 [Toohey & Sigl 2017, Earth
+// System Science Data 9, 809]. The line gives 64 for both.
+double usualSulphurMt(double magmaKm3) { return 6.7 * std::pow(magmaKm3, 0.612); }
+
+const std::vector<FamousEruption> &famousEruptions()
+{
+    // Docs/VOLCANOES.md says where each number is from.
+    static const std::vector<FamousEruption> list = {
+        {"pinatubo", "Pinatubo, Philippines", "The largest eruption that satellites have watched from start to end", 1991, 15.14, 120.35, {5, 9, 18, 5, 0.4}},
+        {"tambora", "Tambora, Indonesia", "The year without a summer came after it", 1815, -8.25, 118.0, {41, 24, 56, 3, 0.56}},
+        {"toba", "Toba, Indonesia", "The largest eruption of the last two million years", -72000, 2.6, 98.8, {5300, 15, 1300, 6, 0.72}},
+    };
+    return list;
+}
 
 Haze::Haze(double sulphurMt, double latitudeDeg, int month, double years)
 {
@@ -177,7 +194,20 @@ Eruption::Eruption(const VolcanoScenario &scenario, double latitudeDeg, const st
     m_coldest = colderWorld(m_when);
 }
 
-double Eruption::ashKg() const { return m_scenario.magmaKm3 * 1e9 * 2500; }
+double Eruption::ashKg() const { return m_scenario.ashShare * m_scenario.magmaKm3 * 1e9 * 2500; }
+
+// Our own fits to the 41 flows in [FD] of 0.05 km3 and more that have a volume and an area, without those of collapsing
+// domes and sideways blasts, and to the 38 of 1 km3 and more that have a reach.
+Range Eruption::flowsM2() const
+{
+    const double km3 = (1 - m_scenario.ashShare) * m_scenario.magmaKm3, best = 409e6 * std::pow(km3, 0.483);
+    return km3 <= 0 ? Range{} : Range{best / 3, best, best * 3};
+}
+Range Eruption::flowsReachM() const
+{
+    const double km3 = (1 - m_scenario.ashShare) * m_scenario.magmaKm3, best = 27e3 * std::pow(km3, 0.158);
+    return km3 <= 0 ? Range{} : Range{best / 1.6, best, best * 1.6};
+}
 double Eruption::kgPerSecond() const { return ashKg() / (m_scenario.hours * 3600); }
 // [A23], up to the height that fits the ash of Toba best. [C14]
 double Eruption::columnM() const { return std::min(345 * std::pow(kgPerSecond(), 0.226), 42000.0); }
