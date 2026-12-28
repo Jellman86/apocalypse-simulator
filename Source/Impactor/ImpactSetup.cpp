@@ -52,7 +52,7 @@ TSharedRef<SWidget> SImpactPanel::SetupScreen()
 
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().FillHeight(1)[ Scrolling(Box) ]
-		+ SVerticalBox::Slot().AutoHeight()[ WorkList() ]
+		+ SVerticalBox::Slot().AutoHeight()[ WorkList(false) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Rule() ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 13, 0, 0)[ Words([this] { return Scene.IsValid() ? Expectation() : FString(); }) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ Button([] { return FImpactReady::IsWanted() ? Say(TEXT("Work it out")) : Say(TEXT("Simulate")); }, [this] { Simulate(); }, "Simulate", true, [] { return !FImpactReady::IsWanted(); }) ]

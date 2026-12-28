@@ -132,14 +132,14 @@ FString SImpactPanel::Headline() const
 	return Say(Suits(TEXT("{0} hits {1} at {2}"), TEXT("{0} hits near {1} at {2}"), TEXT("{0} hits {1} at {2}"), TEXT("{0} hits the sea at {1}, at {2}")), {What, Place, Num(C.speedMps / 1000) + TEXT("\u00A0km/s")});
 }
 
-TSharedRef<SWidget> SImpactPanel::WorkList()
+TSharedRef<SWidget> SImpactPanel::WorkList(bool bPictures)
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	for (int32 i = 0; i < FImpactProgress::Most; ++i)
 	{
 		const auto Task = [this, i]() -> const FImpactProgress::FTask* { return Scene.IsValid() && Scene->GetProgress().Tasks().IsValidIndex(i) ? &Scene->GetProgress().Tasks()[i] : nullptr; };
 		const auto Share = [Task] { return Task() ? Task()->Share : 0; };
-		Put(Box, When([Task] { return Task() != nullptr; }, SNew(SVerticalBox).Tag(FName(FString::Printf(TEXT("Progress %d"), i + 1)))
+		Put(Box, When([Task, bPictures] { return Task() && (bPictures || Task()->Kind != "map"); }, SNew(SVerticalBox).Tag(FName(FString::Printf(TEXT("Progress %d"), i + 1)))
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, i ? 14 : 12, 0, 6)
 			[ SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().FillWidth(1)[ Words([Task] { return Task() ? Task()->Name : FString(); }, 14, true) ]
@@ -158,7 +158,7 @@ TSharedRef<SWidget> SImpactPanel::WorkList()
 	Put(Box, When([this] { return Scene.IsValid() && Scene->WasCut(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[ Words(Say(TEXT("You stopped the simulation early, so some numbers are missing or less exact.")), 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Small(Say(TEXT("Work out the rest")), [this] { Simulate(); }, "Work out the rest") ]), 12);
-	Put(Box, When([this] { return Scene.IsValid() && (Scene->WasCut() || !Scene->GetProgress().Tasks().IsEmpty()); }, SNew(SBox).HeightOverride(14)));
+	Put(Box, When([this, bPictures] { return Scene.IsValid() && (Scene->WasCut() || Scene->GetProgress().Tasks().ContainsByPredicate([bPictures](const FImpactProgress::FTask& T) { return bPictures || T.Kind != "map"; })); }, SNew(SBox).HeightOverride(14)));
 	return Box;
 }
 

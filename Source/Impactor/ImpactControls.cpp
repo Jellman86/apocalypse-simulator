@@ -2499,6 +2499,7 @@ void FImpactControls::PlanMap()
 	Check(TEXT("A first bomb goes off 10 km from them"), [this] { return Same(TEXT("Distance"), Scene().ObserverM, 10000, 50) + Same(TEXT("Longitude"), Scene().LongitudeDeg, 36.91, 0.01); });
 	Wait(2.5);
 	Shot(TEXT("map_first_bomb"));
+	Check(TEXT("The panel gives up no room to the pictures of the map"), [this] { return True(TEXT("No bar in it"), !Tagged(TEXT("Progress 1"))); });
 	Enter(TEXT("Impact"), TEXT("lyon"));
 	Enter(TEXT("Home"), TEXT("villeurbanne"));
 	const TSharedRef<FVector2D> Held = MakeShared<FVector2D>(FVector2D::ZeroVector);

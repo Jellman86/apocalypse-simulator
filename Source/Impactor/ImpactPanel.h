@@ -248,7 +248,7 @@ private:
 	TSharedRef<SWidget> ColdChart(bool bWorld, FName Tag); // after a volcano, year by year
 	TSharedRef<SWidget> DoseTable();
 	FString Headline() const;
-	TSharedRef<SWidget> WorkList(); // what is still being worked out, with how far it has got
+	TSharedRef<SWidget> WorkList(bool bPictures = true); // what is still being worked out, with how far it has got. With the map's pictures, too
 	FString Verdict() const; // whether people here live, with the number marked up
 	TSharedRef<SWidget> Fact(const FString& Label, FWords Value);
 

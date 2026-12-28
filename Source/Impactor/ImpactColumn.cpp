@@ -165,6 +165,7 @@ void SImpactPanel::ShowTarget()
 TSharedRef<SWidget> SImpactPanel::MapButtons()
 {
 	const auto Known = [this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty(); };
+	const auto Pictures = [this]() -> const FImpactProgress::FTask* { return Scene.IsValid() ? Scene->GetProgress().Tasks().FindByPredicate([](const FImpactProgress::FTask& T) { return T.Kind == "map"; }) : nullptr; };
 	const auto One = [](const TSharedRef<SWidget>& Button) { return SNew(SBorder).Padding(1).BorderImage(&FLook::Get().White).BorderBackgroundColor(Hex(0x111111))[ Button ]; };
 	return SNew(SHorizontalBox)
 		.Visibility_Lambda([this] { return Rig() && Rig()->IsMap() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
@@ -176,7 +177,10 @@ TSharedRef<SWidget> SImpactPanel::MapButtons()
 		}, "Go home", 15)) ]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)[ When([this] { return Screen != EScreen::Start && HasPlace(); }, One(Small(FWords([this] { return Scene.IsValid() ? Say(TEXT("Go to: {0}"), {Scene->PlaceWord()}) : FString(); }), [this] { ShowTarget(); }, "Go to target", 15))) ]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)[ One(Small(TEXT("\u2212"), [this] { if (Rig()) Rig()->Zoom(-4); }, "Zoom out", 15)) ]
-		+ SHorizontalBox::Slot().AutoWidth().Padding(1, 0, 0, 0)[ One(Small(TEXT("+"), [this] { if (Rig()) Rig()->Zoom(4); }, "Zoom in", 15)) ];
+		+ SHorizontalBox::Slot().AutoWidth().Padding(1, 0, 0, 0)[ One(Small(TEXT("+"), [this] { if (Rig()) Rig()->Zoom(4); }, "Zoom in", 15)) ]
+		// While somebody sets it up, the panel has no room to spare for this.
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12, 0, 0, 0)[ When([this, Pictures] { return Screen != EScreen::Results && Pictures() != nullptr; }, SNew(SBorder).Tag("Map loading").Padding(FMargin(10, 6)).BorderImage(&FLook::Get().Panel)
+			[ Words([Pictures] { return Pictures() ? Pictures()->Name + TEXT("  ") + Percent(FMath::Min(99, FMath::FloorToInt32(100 * Pictures()->Share))) : FString(); }, 14, false, Soft) ]) ];
 }
 
 TSharedRef<SWidget> SImpactPanel::Aftermath()
