@@ -598,7 +598,7 @@ double lightThrough(double depth) { return 2 / (2 + 0.2 * depth) * std::exp(-0.2
 // Under a cloud one still sees the sky beyond its edge. A flat piece of ground gets h^2 / (a^2 + h^2) of the light of an even sky
 // from beyond an edge at the distance a and the height h, on average over all ways round. That is geometry. The rest is our own
 // estimate: 15% of daylight comes from the sky and not from the sun, and air dims light by 63% every 37 km. The latter gives the 5 lux
-// or so of a total eclipse, in the middle of a shadow of 100 km. Ash that falls through the air near the ground dims it much more.
+// or so of a total eclipse, 100 km from the edge of its shadow. Ash that falls through the air near the ground dims it much more.
 namespace
 {
 constexpr double kFromSky = 0.15, kSeesM = 37e3, kNearGroundM = 3000;

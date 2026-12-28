@@ -173,7 +173,7 @@ static void craters()
 
     // Meteor Crater, 1.2 km wide. Of 9.0 Mt above the air, 2.5 Mt reached the ground: Melosh & Collins (2005), as given
     // by Boslough & Crawford (2008), Int. J. Impact Eng. 35, 1441.
-    const Summary &barringer = rock(40, 8000, 20, 45).summary();
+    const Summary barringer = rock(40, 8000, 20, 45).summary();
     near("Meteor Crater: width, m", barringer.craterDiameterM.best, 1200, 0.03);
     near("Meteor Crater: share of the energy that lands", barringer.surfaceEnergyJ / barringer.entryEnergyJ, 2.5 / 9.0, 0.12);
     // Shoemaker (1959), USGS Open-File Report 59-108, had 63,000 tons at 15 km/s. Slowed and torn apart by the air, that

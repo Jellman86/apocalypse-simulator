@@ -52,7 +52,7 @@ Against measurements:
 | Toba, ground with 5 mm or more | 32 million km² | 40 million km² | Costa et al. 2014 |
 | St Helens 1980, thickest at 290 km | a middle of 10 kg/m² on single days, from 3 to 19 | 5 cm, loose | [USGS](https://pubs.usgs.gov/gip/msh/ash.html) |
 | Pinatubo, radius of the cloud after 3, 6 and 9 hours | 178, 283 and 371 km | 275, 309 and 550 km | [USGS](https://pubs.usgs.gov/pinatubo/self/) |
-| Yellowstone, ash in Billings | 31 to 105 cm by month | a few cm to over 1 m | [Mastin et al. 2014](https://news.agu.org/press-release/yellowstone-supereruption-would-send-ash-across-north-america/) |
+| Yellowstone, ash in Billings | 31 to 115 cm by month | a few cm to over 1 m | [Mastin et al. 2014](https://news.agu.org/press-release/yellowstone-supereruption-would-send-ash-across-north-america/) |
 | the same in Minneapolis and Des Moines | 3 to 6 cm | a few cm | same |
 | the same in New York and Washington | 0.3 to 17 mm | mm or less | same |
 
@@ -144,5 +144,6 @@ At the height of the last ice age the world was about 6 °C colder than before i
 | The cloud over the volcano | The column and the flat cloud from the equations above, and the ash inside it from the grains |
 | The veil of ash downwind, and the ash on the ground | The same grains, wherever they are at that moment |
 | Darkness under it | Light that bounces about between grains, and is swallowed a little each time ([Bohren 1987](https://doi.org/10.1119/1.15109)). "Dark" means less light than when dusk has ended |
+| Light from beyond its edge | How much of the sky is still open, from the height of the cloud and the distance to its edge. That 15% of daylight comes from the sky, and that air dims light by 63% every 37 km, is **our own estimate**. It gives about 5 lux in the middle of an eclipse whose shadow is 200 km wide |
 | The haze | From its optical depth |
 | Billows, colours, the glow at the foot of the column | **Drawn** |

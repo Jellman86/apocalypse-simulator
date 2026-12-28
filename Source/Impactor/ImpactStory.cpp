@@ -319,7 +319,7 @@ void SImpactPanel::TellVolcano(TFunctionRef<void(FEvent)> Add) const
 			H->flows ? Say(TEXT("Hot ash and gas rush down from the volcano, as fast as a car. The hour is a guess: it can happen at any time of the eruption")) : Say(TEXT("They are hot ash and gas that rush down from the volcano, as fast as a car. Some eruptions of this size have buried three times as much ground as is usual"))});
 	if (H->darkUntil - H->darkFrom > 1800)
 	{
-		Add({H->darkFrom, Say(TEXT("dark")), Say(TEXT("Day turns to night")), Say(TEXT("The cloud lets less light through than there is after dusk"))});
+		Add({H->darkFrom, Say(TEXT("dark")), Say(TEXT("Day turns to night")), Say(TEXT("Under the ash it is darker than after dusk"))});
 		Add({H->darkUntil, Say(TEXT("light again")), Say(TEXT("It gets light again")), Say(TEXT("After {0} in the dark"), {Seconds(H->darkUntil - H->darkFrom)})});
 	}
 	if (AshM >= 1e-4)
