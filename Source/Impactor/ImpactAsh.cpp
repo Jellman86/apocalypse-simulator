@@ -110,12 +110,15 @@ bool AImpactScene::IsUnderAsh(const FVector& From, const FVector& Place) const
 	if (!Veil->IsVisible() || !Mountain.Known())
 		return false;
 	const impact::Volcano& V = *Mountain.Known()->Volcano;
-	const double High = impact::kEarthRadiusM + impact::Umbrella(V.eruption, V.latitudeDeg).heightM;
+	const impact::Umbrella Flat(V.eruption, V.latitudeDeg);
+	const double High = impact::kEarthRadiusM + Flat.heightM;
 	if (From.Size() < High)
 		return false;
 	const FVector Ray = Place - From;
 	const double A = Ray.SizeSquared(), B = FVector::DotProduct(From, Ray), C = From.SizeSquared() - High * High;
-	return AshOver((From + Ray * ((-B - FMath::Sqrt(FMath::Max(B * B - A * C, 0.0))) / A)).GetSafeNormal()) > 1;
+	const FVector Out = (From + Ray * ((-B - FMath::Sqrt(FMath::Max(B * B - A * C, 0.0))) / A)).GetSafeNormal();
+	const bool bFilm = Time < Mountain.Scenario().hours * 3600 && Out.Z > FMath::Cos(1.1 * Flat.radiusM(Time) / impact::kEarthRadiusM);
+	return bFilm || AshOver(Out) > 1;
 }
 
 // Follows the cloud as it spreads, until there is only the haze around the whole Earth.
@@ -130,7 +133,7 @@ double AImpactScene::VolcanoDistance(FVector& Target) const
 		High = Picture.cloudTopM, Wide = Picture.cloudRadiusM;
 	}
 	const double Later = VolcanoLater();
-	const double Near = FMath::Min(FMath::Max(2.6 * High, 2.4 * Wide), Whole);
+	const double Near = FMath::Min(FMath::Max(2.6 * High, 3 * Wide), Whole);
 	Target = FMath::Lerp(FVector(0, 0, 0.45 * High), FVector(0, 0, -impact::kEarthRadiusM), FMath::Max(Later, FMath::SmoothStep(0.3, 1.0, Near / Whole)));
 	return FMath::Lerp(Near, Whole, Later);
 }

@@ -510,6 +510,29 @@ AshFall::AshFall(const Eruption &eruption, double latitudeDeg, double longitudeD
                     if (moment)
                         v[i] += v[i - kRings * kWays];
                 }
+    // The first few grains to come down in a ring would show as spots. Until there are enough of them, they are taken to lie as
+    // all of the ash in that ring does in the end.
+    constexpr double kPattern = 1500;
+    for (std::vector<float> &v : m_down)
+        for (int ring = 0; ring < kRings; ++ring)
+        {
+            const auto whole = [&](int moment) {
+                double out = 0;
+                for (int way = 0; way < kWays; ++way)
+                    out += static_cast<double>(v[static_cast<std::size_t>((moment * kRings + ring) * kWays + way)]);
+                return out;
+            };
+            const double ends = whole(kMoments - 1), cell = areaOfRing(ring) / kWays / static_cast<double>(each);
+            for (int moment = 0; moment + 1 < kMoments && ends > 0; ++moment)
+            {
+                const double so = whole(moment), own = std::min(1.0, so * cell / std::min(kPattern, ends * cell));
+                for (int way = 0; way < kWays; ++way)
+                {
+                    float &here = v[static_cast<std::size_t>((moment * kRings + ring) * kWays + way)];
+                    here = static_cast<float>(own * static_cast<double>(here) + (1 - own) * so / ends * static_cast<double>(v[static_cast<std::size_t>(((kMoments - 1) * kRings + ring) * kWays + way)]));
+                }
+            }
+        }
 }
 
 AshFall::Spot AshFall::spotOf(double latitudeDeg, double longitudeDeg) const

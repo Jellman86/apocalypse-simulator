@@ -901,6 +901,7 @@ CLOUD = """
 struct Mist {
  float power;
  float flat; // 1 for the wide cloud of a volcano, 0 for a mushroom cloud
+ float ring; // how wide the picture of the lumps is, as a share of the radius of the cloud
  float4 at(Texture3D t,SamplerState s,float3 p,float4 size) {
   float2 q=float2(pow(length(p.xy)/size.x,power),(p.z-size.y)/(size.z-size.y));
   return t.SampleLevel(s,float3(q,size.w),0)*float4((step(q.x,1.)*step(abs(q.y-.5),.5)).xxx,1.);
@@ -913,18 +914,19 @@ struct Mist {
  // Lumps in the air at q, which has been moving at v for some time. Two sets take turns, so that neither is ever
  // pulled far out of shape.
  float lumps(Texture3D t,SamplerState s,float3 q,float3 v,float4 turn,float3 seed) {
-  float big=0.;
+  float big=0., calm=1.;
   if(flat>0.) {
    // The picture repeats, which shows across a cloud that is much wider than its lumps. So larger ones, turned, push these
-   // about and lie under them.
+   // about and lie under them. Further out the air has had more time to calm down.
    float3 far=float3(.8*q.x-.6*q.y,.6*q.x+.8*q.y,q.z);
-   float4 w=t.SampleLevel(s,far*.171+seed.zxy,0), m=t.SampleLevel(s,far.yxz*.43+1.1*(w.rgb-.5)+seed.yzx,0);
-   q+=1.2*(w.gbr-.5)+.35*(m.gbr-.5);
-   big=.62*(m.r+.4*m.a-.63)+.5*(w.a-.5);
+   float4 w=t.SampleLevel(s,far*min(.171,1.5*ring)+seed.zxy,0), m=t.SampleLevel(s,far.yxz*.43+seed.yzx,0);
+   calm=1.-.6*saturate(1.2*length(q.xy)*ring);
+   q+=.5*(w.gbr-.5);
+   big=.55*calm*(m.r+.4*m.a-.63)+.8*(w.a-.5);
   }
   float4 a=t.SampleLevel(s,q-v*turn.x+seed,0), b=t.SampleLevel(s,q-v*turn.y+seed.yzx+.37,0);
   float bump=((a.r+.4*a.a-.63)*turn.z+(b.r+.4*b.a-.63)*turn.w)/length(turn.zw);
-  if(flat>0.) bump=.62*bump+big;
+  if(flat>0.) bump=.75*calm*bump+big;
   return bump<0. ? .6*bump : bump; // or the creases would turn into holes
  }
  float3 stops(float4 m) { return m.rrr+m.ggg+m.b*float3(.030,.244,1.); } // per km, in red, green and blue
@@ -932,6 +934,7 @@ struct Mist {
 Mist mist;
 mist.power=Turn.z;
 mist.flat=1.-step(.9,Turn.w);
+mist.ring=1.3*min(Size.x,1.05*Smoke.z)/Size.x;
 float3 up=normalize(Axis.xyz);
 float3 ex=normalize(cross(up,abs(up.z)<.9 ? float3(0,0,1) : float3(0,1,0))), ey=cross(up,ex);
 float3x3 turned=float3x3(ex,ey,up);
@@ -985,7 +988,8 @@ for(int i=0;i<140 && t<to;i++) {
  float3 stop=mist.stops(m)*.001*Base.w+hot*20./L;
  if(stop.g*L>.02) {
   float3 deep=0.;
-  float reach=0., part=.025*L;
+  // All the way up through the cloud where that is wide, for hardly any light comes in from the side.
+  float reach=0., part=.025*max(L,mist.flat*(Size.z-p.z)/max(sun.z,.2));
   for(int k=0;k<5;k++) {
    float3 q=p+sun*(reach+.5*part);
    deep+=mist.stops(mist.at(Matter,MatterSampler,q-out3*mist.lumps(Billows,BillowsSampler,(q-low)/scale,v,turn,seed),Size))*(.001*Base.w*part);
