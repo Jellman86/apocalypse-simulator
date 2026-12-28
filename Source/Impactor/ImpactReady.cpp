@@ -55,7 +55,7 @@ void FImpactReady::Follow(const AImpactScene& Scene)
 	const double Clock = FPlatformTime::Seconds(), Passed = Clock - Last;
 	Last = Clock;
 	const TArray<FImpactProgress::FTask>& Tasks = Scene.GetProgress().Everything();
-	double Longest = 0;
+	double Longest = 0, Least = 1;
 	bool bKnown = true;
 	for (const FImpactProgress::FTask& Task : Tasks)
 	{
@@ -72,7 +72,7 @@ void FImpactReady::Follow(const AImpactScene& Scene)
 		{
 			BusyFor = Clock;
 			bKnown &= Task.LeftSeconds >= 0;
-			Longest = FMath::Max(Longest, Task.LeftSeconds);
+			Longest = FMath::Max(Longest, Task.LeftSeconds), Least = FMath::Min(Least, Task.Share);
 		}
 	}
 	for (FPart& Part : All)
@@ -81,7 +81,7 @@ void FImpactReady::Follow(const AImpactScene& Scene)
 
 	// By the time that has passed and the time that is left, which is what somebody waiting wants to know. All of it runs side by side.
 	Left = bKnown && BusyFor == Clock ? Longest : -1;
-	const double Now = Left >= 0 ? Seconds() / (Seconds() + Left + Quiet) : FMath::Min(0.1, Shown + 0.01 * Passed);
+	const double Now = Left >= 0 ? Seconds() / (Seconds() + Left + Quiet) : BusyFor == Clock ? 0.9 * Least : Shown;
 	Shown = FMath::Max(Shown, FMath::Min(0.99, FMath::Lerp(Shown, Now, FMath::Min(1.0, 3 * Passed))));
 
 	if (State == EState::Stopping ? Clock - Busy > 0.1 : Clock - Busy > Quiet || Clock - BusyFor > Patience)

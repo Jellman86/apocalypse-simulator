@@ -723,7 +723,7 @@ void FImpactControls::Plan()
 		if (Only.IsEmpty() ? !OnlyWhenNamed.Contains(FString(Part.Key)) : Only.Contains(FString(Part.Key)))
 		{
 			// Only these run the simulation of the rock. The rest would each start it and wait.
-			const bool bFluid = Part.Value == &FImpactControls::PlanFluid || Part.Value == &FImpactControls::PlanStart || Part.Value == &FImpactControls::PlanEvents;
+			const bool bFluid = Part.Value == &FImpactControls::PlanFluid || Part.Value == &FImpactControls::PlanStart || Part.Value == &FImpactControls::PlanEvents || Part.Value == &FImpactControls::PlanWaiting;
 			Do([this, bFluid] { Scene().SetFluid(bFluid, 5); });
 			(this->*Part.Value)();
 		}

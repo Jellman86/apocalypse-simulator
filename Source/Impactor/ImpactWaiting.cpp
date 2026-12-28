@@ -3,7 +3,7 @@
 
 #include "ImpactMode.h"
 #include "ImpactScene.h"
-#include "ImpactThinker.h"
+#include "ImpactScroll.h"
 
 #include "Algo/RandomShuffle.h"
 #include "Widgets/Images/SImage.h"
@@ -36,7 +36,7 @@ TArray<FString> SImpactPanel::Remarks() const
 		Say(TEXT("Taking the derivative of a very bad day.")),
 		Say(TEXT("Showing all the working, as the teacher always asked.")),
 		Say(TEXT("Solving for x. It is always x.")),
-		Say(TEXT("The maths is real. The dinosaur is not.")),
+		Say(TEXT("Most of these formulas are real. A few are not trying.")),
 		Say(TEXT("Looking for the off switch. There is none.")),
 		Say(TEXT("Asking the insurance company. They have stopped answering.")),
 		Say(TEXT("Checking whether your fridge would do as a shelter. It would not.")),
@@ -121,7 +121,7 @@ TSharedRef<SWidget> SImpactPanel::WaitingScreen()
 	return SAssignNew(Waiting, SPane).BorderImage(&FLook::Get().Panel).Padding(0)
 		.Visibility_Lambda([this, Ready] { return Ready().IsOn() ? EVisibility::Visible : GoneAt > 0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 		[ SNew(SVerticalBox)
-			+ SVerticalBox::Slot().FillHeight(1)[ SAssignNew(Thinker, SImpactThinker).Clipping(EWidgetClipping::ClipToBounds) ]
+			+ SVerticalBox::Slot().FillHeight(1)[ SAssignNew(Sheet, SImpactScroll).Clipping(EWidgetClipping::ClipToBounds) ]
 			+ SVerticalBox::Slot().AutoHeight()[ Rule() ]
 			+ SVerticalBox::Slot().AutoHeight()
 			[ SNew(SBorder).BorderImage(&FLook::Get().Panel).Padding(FMargin(32, 20, 32, 20))
@@ -142,18 +142,20 @@ void SImpactPanel::TickWaiting()
 		{
 			GoneAt = -1;
 			Said = Remarks();
-			Thinker->Begin(*Scene, !IsSolemn());
+			Sheet->Begin(*Scene, IsSolemn());
 		}
 		if (Is == EState::Done)
-			Thinker->Rest();
+			Sheet->Rest();
 		if (Is == EState::Off)
 			GoneAt = Screen == EScreen::Results ? Clock : Clock - Fades; // at once when it was called off
 		Was = Is;
 	}
+	if (Is != EState::Off)
+		Sheet->SetShare(Scene->Readying().Share());
 	if (GoneAt > 0 && Clock - GoneAt >= Fades)
 	{
 		GoneAt = -1;
-		Thinker->End();
+		Sheet->End();
 	}
 	Waiting->SetRenderOpacity(GoneAt > 0 ? static_cast<float>(1 - (Clock - GoneAt) / Fades) : 1.f);
 }

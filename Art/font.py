@@ -35,7 +35,7 @@ for name, weight in WEIGHTS.items():
 # The formulas of ImpactSums.cpp: slanted letters from one font, everything else from the other. Their lines get the same height, because
 # that of a font for mathematics leaves room for signs as tall as a page.
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzαβγδεζηθικλμνξπρστυφχψωΓΔΘΛΞΠΣΦΨΩ"
-SIGNS = LETTERS + "0123456789+−=<>≤≥≈≠±×·/()[]{}|,.;:!%°′″∞∂∇∑∏∫√→∝⊗∈′ⁿ"
+SIGNS = LETTERS + "àâäãáåæçéèêëíìîïñóòôöõúùûüýąćęłńśźżœß" + "0123456789+−=<>≤≥≈≠±×·/()[]{}|,.;:!?%°′″∞∂∇∑∏∫√→∝⊗∈′ⁿ∴"
 for name, file, wanted in (("Slanted", "STIXTwoText-Italic.ttf", LETTERS), ("Upright", "STIXTwoMath.ttf", SIGNS)):
     if not (FOLDER / file).exists():
         continue

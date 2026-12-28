@@ -230,7 +230,7 @@ private:
 	bool IsSolemn() const; // where jokes have no place
 	TArray<FString> Remarks() const;
 	TArray<FString> Said; // one after another
-	TSharedPtr<class SImpactThinker> Thinker;
+	TSharedPtr<class SImpactScroll> Sheet;
 	TSharedPtr<SWidget> Waiting;
 	FImpactReady::EState Was = FImpactReady::EState::Off;
 	double GoneAt = -1;

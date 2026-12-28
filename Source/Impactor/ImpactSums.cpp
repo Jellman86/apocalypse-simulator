@@ -556,7 +556,7 @@ FImpactSums FImpactSums::About(const AImpactScene& Scene)
 	{
 		const impact::StarScenario& S = Scene.Shine().Scenario();
 		F.Add(TEXT("F = \\frac{E}{4πd^2} = ") + In(Scene.Shine().Star().raysJm2(), TEXT("J/m²")).Replace(TEXT("²"), TEXT("^2")));
-		F.Add(TEXT("d = ") + Num(S.distanceLy) + TEXT("·c·1\\text{ year} = ") + In(S.distanceLy * 9.4607e15, TEXT("m")));
+		F.Add(TEXT("d = ") + Num(S.distanceLy) + TEXT("·c·1\\text{ yr} = ") + In(S.distanceLy * 9.4607e15, TEXT("m")));
 		F.Add(TEXT("UVI = 12.5μ_0^{2.42}\\par{\\frac{Ω}{300}}^{−1.23}"));
 		F.Add(TEXT("Ω = 235 + (150 + 40\\sin 0.9865(D − 30) + 20\\sin 3λ)\\sin^2 1.28φ"));
 		F.Add(TEXT("\\text{NO} + \\text{O}_3 → \\text{NO}_2 + \\text{O}_2"));
@@ -618,7 +618,7 @@ FImpactSums FImpactSums::About(const AImpactScene& Scene)
 		F.Add(TEXT("W = Φ + \\frac{1}{2}ω^2r^2\\cos^2φ"));
 		F.Add(TEXT("p = p_0\\par{1 − \\frac{h}{44331}}^{5.256}"));
 		F.Add(TEXT("ω = 7.292×10^{−5}\\text{ s}^{−1}"));
-		F.Add(TEXT("1\\text{ day} = \\frac{2π}{ω − n}"));
+		F.Add(TEXT("1\\text{ d} = \\frac{2π}{ω − n}"));
 		if (Scene.Slowed().Slowing().sudden)
 		{
 			for (const TCHAR* One : Water)
