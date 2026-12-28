@@ -78,23 +78,37 @@ void UImpactSmoke::Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2
 		// Briggs (1975): hot smoke in a wind rises 1.6 F^1/3 x^2/3 / u, with the flux of buoyancy F = g Q / (pi cp rho T). It gets
 		// wider by 0.6 of what it rises, and about 0.4 of that looks solid.
 		const double Flux = 9.81 * Heat * kHouseWatts / (UE_DOUBLE_PI * 1005 * 1.2 * 288), Lift = 1.6 * FMath::Pow(Flux, 1.0 / 3) / Wind;
+		constexpr int32 Parts = 20;
+		const auto Reached = [](double k) { return 900 * FMath::Pow(k / Parts, 2.2); };
+		const auto MiddleAt = [&](double X) { return FVector(Block.Middle + Out * X, Foot + Lift * FMath::Pow(X, 2.0 / 3)); };
+		// How long it looks from where the observer stands, 10 m up: a metre that points at them looks like next to nothing.
+		TArray<double, TInlineAllocator<Parts + 1>> Looks = {0}, Shown = {1};
+		double Whole = 0;
+		for (int32 k = 1; k <= Parts; ++k)
+		{
+			const FVector A = MiddleAt(Reached(k - 1)), B = MiddleAt(Reached(k)), See = (0.5 * (A + B) - FVector(0, 0, 10)).GetSafeNormal();
+			Shown.Add(FMath::Max(FVector::CrossProduct((B - A).GetSafeNormal(), See).Size(), 0.18));
+			Looks.Add(Looks.Last() + Shown.Last() * (B - A).Size()), Whole += (B - A).Size();
+		}
+		Shown[0] = Shown[1];
+		const double Average = FMath::RoundToDouble(100 * Looks.Last() / Whole) / 100;
 		const auto Strip = [&](bool bFlames) {
-			const int32 Steps = bFlames ? 3 : 20;
+			const int32 Steps = bFlames ? 3 : Parts;
 			const int32 First = Points.Num();
 			for (int32 k = 0; k <= Steps; ++k)
 			{
-				const double X = bFlames ? 0.8 * k : 900 * FMath::Pow(static_cast<double>(k) / Steps, 2.2), Up = bFlames ? (5 + 7 * Flames) * k / Steps : Lift * FMath::Pow(X, 2.0 / 3);
+				const double X = bFlames ? 0.8 * k : Reached(k), Up = bFlames ? (5 + 7 * Flames) * k / Steps : Lift * FMath::Pow(X, 2.0 / 3);
 				const double Wide = bFlames ? 2 + 2.4 * Flames : FMath::Clamp(0.3 * FMath::Sqrt(Area), 4.0, 15.0) + 0.6 * 0.7 * Up;
 				const double Slope = bFlames ? 6 : Lift * 2 / 3 / FMath::Pow(FMath::Max(X, 1.0), 1.0 / 3);
-				const double Stops = kSmokeM2S * Heat / (Wind * 2 * Wide); // through the middle
+				const double Stops = kSmokeM2S * Heat / (Wind * 2 * Wide) / Shown[bFlames ? 0 : k]; // through the middle, and further if one looks along it
 				for (const double Side : {-1.0, 1.0})
 				{
 					Points.Add(FVector(Block.Middle + Out * X, Foot + Up) * 100);
 					Normals.Add(FVector::UpVector);
 					Across.Add(FVector2D(Side, Wide));
 					Along.Add(FVector2D(bFlames ? 12.0 * k / Steps : FMath::Sqrt(X * X + Up * Up), bFlames ? -1 : Stops));
-					Own.Add(FVector2D(Seed, Rank));
-					Way.Add(FVector2D(1, Slope).GetSafeNormal());
+					Own.Add(FVector2D(100 * Average + FMath::Clamp(Seed, 0.02, 0.98), Rank));
+					Way.Add(FVector2D(FMath::Atan(Slope), bFlames ? 0 : Looks[k] / Average));
 				}
 				if (k)
 				{

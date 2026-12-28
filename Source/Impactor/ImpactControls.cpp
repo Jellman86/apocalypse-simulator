@@ -2354,7 +2354,7 @@ void FImpactControls::PlanSky()
 	Take(TEXT("weapon"));
 	Enter(TEXT("Impact"), TEXT("45.76, 4.95"));
 	Enter(TEXT("Yield"), TEXT("0.3 Mt"));
-	Reveal([this] { return Tagged(TEXT("Sky there")); });
+	Until(5, [this] { return Tagged(TEXT("Sky there")).IsValid(); });
 	Click(TEXT("Sky there"));
 	Wait(0.3);
 	Reveal([this] { return Tagged(TEXT("Hour value")); });

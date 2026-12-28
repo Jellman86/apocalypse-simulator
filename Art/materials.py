@@ -1447,8 +1447,10 @@ finish(houses)
 # (ImpactSmoke.cpp). Its billows and the flames are drawn.
 #   Side   = -1 to 1 across the strip, and half its width in metres
 #   Along  = metres from the fire, and the depth of the smoke through the middle. For flames 0 to 12 from their foot to their tip, and -1
-#   Own    = a number from 0 to 1 for each fire, and its rank: it burns while a larger share of the houses does
-#   Tilt   = the way of the strip, with the wind and upwards
+#   Own    = a number from 0 to 1 for each fire, plus 100 times how long a metre of its smoke looks on average to the eye, against a metre
+#            across it; and its rank: it burns while a larger share of the houses does
+#   Tilt   = how steeply the strip goes up, in radians, and metres from the fire as they look to the eye, all of them divided by that
+#            average. For the trail of an asteroid it is the way of the strip instead, with the wind and upwards
 #   Wind   = where it blows to, and metres per second
 #   Upward = away from the ground, and seconds
 #   Sun    = towards it, and the share of the houses that burn
@@ -1474,7 +1476,8 @@ turned = custom(
     smoke,
     """
 // Each strip turns its flat side to the eye.
-float3 way=normalize(Wind.xyz*Tilt.x+Upward.xyz*Tilt.y), seen=normalize(Where-Eye), out1=cross(way,seen);
+float2 tilt=Wake>.5 ? Tilt.xy : float2(cos(Tilt.x),sin(Tilt.x));
+float3 way=normalize(Wind.xyz*tilt.x+Upward.xyz*tilt.y), seen=normalize(Where-Eye), out1=cross(way,seen);
 out1/=max(length(out1),.15);
 if(Wake>.5) {
  // It swells within seconds, then spreads slowly, and rises by about its own width.
@@ -1526,20 +1529,24 @@ if(Along.y<0.) {
  // Flames: tongues that rise and tear off.
  float h=Along.x/12.;
  float2 q=float2(x*.09,Along.x*.05-t*.55);
- float n=Dice.SampleLevel(DiceSampler,float3(q+Own.x*7.,t*.11),0).r*.6+Dice.SampleLevel(DiceSampler,float3(q*2.3+Own.x*3.,t*.23+.4),0).r*.4;
+ float n=Dice.SampleLevel(DiceSampler,float3(q+frac(Own.x)*7.,t*.11),0).r*.6+Dice.SampleLevel(DiceSampler,float3(q*2.3+frac(Own.x)*3.,t*.23+.4),0).r*.4;
  float body=saturate((1.-abs(Side.x))*1.7)*saturate(1.25-h);
  float f=smoothstep(.62,1.,n+body*.75-.35*h)*grow;
  return float4(lerp(float3(5.,1.0,.08),float3(9.,4.6,1.1),smoothstep(.3,1.,f))*f,.25*f);
 }
 // Eddies carried along by the wind, larger ones further out. Those too small to be seen are left out.
 // Their sizes are fixed steps that take over from one another, or those that grow on the way would be drawn out into fringes.
-float size=max(log2(max(.75*Side.y,7.)/7.),0.), pixel=max(length(fwidth(float2(x,Along.x))),.01), n=0., all=0.;
-float2 q=float2(x,Along.x-t*max(Wind.w,1.)*1.2);
+// Smoke that drifts away from the eye, or towards it, looks shorter than it is, but its billows are as round from there as from the side.
+// So whatever is squeezed one way is made as narrow the other way.
+float squeezed=max(floor(Own.x)*.01,.1), own1=frac(Own.x), size=max(log2(max(.75*Side.y/squeezed,7.)/7.),0.), n=0., all=0.;
+float2 q=float2(x/squeezed,Tilt.y);
+float pixel=max(length(fwidth(q)),.01);
+q.y-=t*max(Wind.w,1.)*1.2;
 for(int k=0;k<5;k++) {
  float d=frac(size)+k, j=floor(size)+1.-k, s=7.*exp2(j), c1=cos(1.8-1.1*j), s1=sin(1.8-1.1*j);
  float share=(d<1. ? d : pow(.6,d-1.))*saturate(5.-d)*smoothstep(1.,4.,s/pixel);
  // A random number every s metres, in directions of its own, and smooth between them.
- float3 p=float3(q.x*c1+q.y*s1,q.y*c1-q.x*s1,1.5*t)/s+64.*(Own.x*float3(3.1,3.1,9.)+j*float3(.37,.21,.41)), whole=floor(p);
+ float3 p=float3(q.x*c1+q.y*s1,q.y*c1-q.x*s1,1.5*t)/s+64.*(own1*float3(3.1,3.1,9.)+j*float3(.37,.21,.41)), whole=floor(p);
  p-=whole; p=whole+p*p*(3.-2.*p)+.5;
  n+=share*Dice.SampleLevel(DiceSampler,p/64.,0).r; all+=share;
 }
@@ -1553,7 +1560,7 @@ depth*=smoothstep(0.,6.,Along.x+3.)*(1.-smoothstep(.55,1.,ragged/Reach));
 float hides=(1.-exp(-depth))*(1.-smoothstep(350.,880.,ragged));
 // Brown and black at first, paler where it is thin. Lit from the Sun's side, and by the fire from below.
 float3 own=lerp(float3(.055,.048,.043),float3(.17,.155,.14),exp(-.6*depth));
-float3 way=normalize(Wind.xyz*Tilt.x+Upward.xyz*Tilt.y), seen=normalize(Where-Eye), out1=normalize(cross(way,seen));
+float3 way=normalize(Wind.xyz*cos(Tilt.x)+Upward.xyz*sin(Tilt.x)), seen=normalize(Where-Eye), out1=normalize(cross(way,seen));
 float3 face=normalize(out1*Side.x+(-seen)*max(round1,.2)+Upward.xyz*(n-.45)*1.6);
 float light=saturate(.35+.65*dot(face,normalize(Sun.xyz)));
 float3 c=own*(3.0*float3(.95,.88,.78)*day*light+float3(.28,.34,.44)*day*(.6+.4*dot(face,normalize(Upward.xyz)))+.004);
