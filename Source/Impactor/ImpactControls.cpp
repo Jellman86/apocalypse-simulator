@@ -3830,6 +3830,8 @@ void FImpactControls::PlanMoon()
 		Do([this] { Scene().bAutoRate = true; Scene().SetTime(72 * Hour); Scene().bPlaying = true; Saved = FPlatformTime::Seconds(); Shares = {0, 0}; });
 		Until(30, [this, Seen] { Shares.X += Seen(), Shares.Y += 1; return FPlatformTime::Seconds() > Saved + 12; });
 		Check(FString::Printf(TEXT("\"%s\": the Moon is in the picture most of the time while it runs"), Which), [this] { Scene().bPlaying = false; return True(*FString::Printf(TEXT("%.0f%%"), 100 * Shares.X / Shares.Y), Shares.X > 0.6 * Shares.Y); });
+		Wait(3);
+		Check(FString::Printf(TEXT("\"%s\": whoever stops the clock sees the Moon"), Which), [this, Seen] { return True(TEXT("In the picture"), Seen()); });
 		Click(TEXT("Damage"));
 		Shot(FString::Printf(TEXT("moon_2_%s_damage"), Which));
 		Check(FString::Printf(TEXT("\"%s\": the page fits"), Which), [this] { return CutOff(); });

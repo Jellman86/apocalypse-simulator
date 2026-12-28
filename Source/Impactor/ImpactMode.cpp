@@ -168,13 +168,15 @@ void AImpactPawn::Zoom(double Steps)
 
 // Whoever watches a Moon that comes closer wants to see it. When they go to a moment, or while it moves slowly on the clock of the viewer, the
 // eye turns to it. When it races round, the eye keeps still: from space on the day side, and at home where the Moon is highest or comes up.
+// Whoever stops the clock then sees the picture turn as far as it takes to bring the Moon in.
 void AImpactPawn::FollowMoon(const AImpactScene& Scene, float DeltaSeconds)
 {
 	const bool bNew = bSnap || bMoved || !(Scene.bPlaying || bMoonRan || Scene.GetTime() == MoonSeenS);
 	MoonSeenS = Scene.GetTime(), bMoonRan = Scene.bPlaying;
-	if (!bMoonward || !(bNew || Scene.bPlaying))
+	if (!bMoonward)
 		return;
-	const double Ease = bNew ? 1 : 1 - FMath::Exp(-4 * DeltaSeconds), Radii = Scene.MoonAway() / impact::kEarthRadiusM, Month = Scene.MoonMonthS();
+	const bool bRests = !bNew && !Scene.bPlaying;
+	const double Ease = bNew ? 1 : 1 - FMath::Exp((bRests ? -2.5 : -4) * DeltaSeconds), Radii = Scene.MoonAway() / impact::kEarthRadiusM, Month = Scene.MoonMonthS();
 	const auto Slow = [&](double RoundS) { return Scene.bPlaying ? 1 - FMath::SmoothStep(8.0, 20.0, 360 / RoundS * Scene.Rate) : 1.0; };
 	if (View == EView::Planet)
 	{
@@ -182,7 +184,9 @@ void AImpactPawn::FollowMoon(const AImpactScene& Scene, float DeltaSeconds)
 		constexpr double Wide = 18; // degrees from the middle of the picture
 		const double Away = Scene.MoonEyeRadii(), Eastward = Scene.MoonFromEyeDeg(), Now = FMath::Abs(FMath::UnwindDegrees(Eastward - BesideDeg)), Best = FMath::Abs(Eastward);
 		const auto Seen = [&](double Degrees) { return FMath::RadiansToDegrees(FMath::Asin(FMath::Min(1.0, Away * FMath::Sin(FMath::DegreesToRadians(Degrees)) / Radii))); };
-		const double Hidden = FMath::RadiansToDegrees(FMath::Asin(1 / Away)) + 4;
+		const double Hidden = FMath::RadiansToDegrees(FMath::Asin(1 / Away)) + 4, Angle = FMath::DegreesToRadians(Now), Aside = FMath::RadiansToDegrees(FMath::Atan2(Radii * FMath::Sin(Angle), Away - Radii * FMath::Cos(Angle)));
+		if (bRests && Aside < Wide + 1 && (Now < 90 || Aside > Hidden - 1))
+			return;
 		const double Beyond = FMath::Clamp(Best, 180 - Wide - Seen(Wide), 180 - Hidden - Seen(Hidden)), Before = FMath::Min(Best, Seen(Wide) - Wide);
 		const bool bBefore = Radii < 0.9 * Away && FMath::Abs(Best - Before) + (Now < 90 ? 0 : 30) < FMath::Abs(Best - Beyond) + (Now < 90 ? 30 : 0);
 		const double Wanted = Slow(Month) * FMath::UnwindDegrees(Eastward - (Eastward < 0 ? -1 : 1) * (bBefore ? Before : Beyond));
@@ -200,6 +204,13 @@ void AImpactPawn::FollowMoon(const AImpactScene& Scene, float DeltaSeconds)
 		Turn = TurnTo(Scene.FromEarth(FRotator(0, Scene.ObserverPlace().Y + (Month > 86164 ? 90 : -90), 0).Vector())), High = 30;
 	if (const double Now = HighOf(There); Now > -3 && Slow(Scene.MoonSkyS()) > 0.5)
 		Turn = TurnTo(There), High = Now;
+	if (bRests)
+	{
+		const FVector Flat = Level.RotateAngleAxis(TurnDeg, Up), Ahead = Flat * FMath::Cos(FMath::DegreesToRadians(UpDeg)) + Up * FMath::Sin(FMath::DegreesToRadians(UpDeg));
+		const double Deep = FVector::DotProduct(There, Ahead), Reach = 0.8 * FMath::Tan(FMath::DegreesToRadians(FieldDeg / 2)) * Deep;
+		if (HighOf(There) < 0 || (Deep > 0 && FMath::Abs(FVector::DotProduct(There, FVector::CrossProduct(Up, Flat))) < Reach && FMath::Abs(FVector::DotProduct(There, FVector::CrossProduct(Ahead, FVector::CrossProduct(Up, Flat)))) < 0.625 * Reach))
+			return;
+	}
 	const double Field = WideDeg + 20 * FMath::SmoothStep(35.0, 50.0, High), Half = FMath::RadiansToDegrees(FMath::Atan(FMath::Tan(FMath::DegreesToRadians(Field / 2)) * 0.625)); // up and down
 	const double Raise = FMath::Max(FMath::Clamp(0.6 * High + 6, 14.0, Half - 4), High + 9 - Half); // with the horizon, as long as that is possible
 	TurnDeg += Ease * FMath::UnwindDegrees(Turn - TurnDeg), UpDeg += Ease * (Raise - UpDeg), FieldDeg += Ease * (Field - FieldDeg);

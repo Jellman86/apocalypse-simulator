@@ -45,6 +45,8 @@ An asteroid of some kilometres throws rock out of the atmosphere, and it falls b
 2. **A sky that glows.** A grain that comes in at 7.5 km/s gets as hot as 1,570 K, when what it radiates is as much as the air heats it. How brightly the sky glows follows from the heat that reaches the ground and from how much of it can be seen at that temperature.
 3. **Darkness.** Most of the grains are droplets of glass a quarter of a millimetre wide. They sink for three hours. Until then they take away the sunlight: by the area of all of them together, of which three tenths bounce light on. The three tenths are ours.
 
+Rock thrown at 45 degrees rises to a quarter of the distance it covers. So what lands nearer than about 200 km from the crater never gets as high as those droplets, and there the app draws the sheet of rock that flies past instead.
+
 For the asteroid that ended the dinosaurs, 8,600 km from where it hit:
 
 | After | Light from the glowing sky | Sunlight that is left |
