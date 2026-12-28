@@ -422,6 +422,7 @@ private:
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Fireball;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Blast;
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Sun;
+	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Daylight; // on the ground, in views of the whole globe
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GroundMaterial;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GlowMaterial;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> LightsMaterial;

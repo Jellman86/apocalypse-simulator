@@ -97,6 +97,7 @@ private:
 	FVector2D OnTrack(const FString& Slider, double Share, bool bName = false) const;
 	FVector2D PlaceOnScreen(double Latitude, double Longitude) const;
 	FString CompareWithMap(int32 Width, int32 Height, const TArray<FColor>& Pixels) const;
+	void CheckLit(const FString& Name); // that the ground in the middle of the picture is not dark
 	FString CompareWithKey(int32 Width, int32 Height, const TArray<FColor>& Pixels) const;
 
 	AImpactScene& Scene() const;

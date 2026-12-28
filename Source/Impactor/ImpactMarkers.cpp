@@ -329,7 +329,7 @@ void SPlaceMarkers::DrawStorm(const FCanvas& Canvas) const
 			if (FVector2D At; Canvas.OnGround(FVector(Point), At) && Canvas.Area.IsInside(At) && At.Y > Lowest.Y)
 				Lowest = At;
 		if (FVector2D At; bInside && Canvas.OnGround(Middle, At) && Canvas.Area.IsInside(At))
-			Canvas.Label(At, Name, 8);
+			Canvas.Label(FVector2D(At.X, FMath::Min(At.Y, Canvas.Area.Max.Y - 150)), Name, 8); // clear of the way of the cloud
 		else if (Lowest.Y > Canvas.Area.Min.Y)
 			Canvas.Label(Lowest, Name, 8);
 	};

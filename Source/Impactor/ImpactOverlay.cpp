@@ -45,7 +45,7 @@ TConstArrayView<uint32> RampColours(Layer Of)
 	static constexpr uint32 Ash[] = {0x26221f, 0x57504a, 0x8c837a, 0xc0b7ac, 0xf4efe8};
 	static constexpr uint32 Cooling[] = {0x0c2036, 0x1c5078, 0x3e8fb0, 0x8fcbd9, 0xe6fbff};
 	static constexpr uint32 Lights[] = {0x06251a, 0x0b4a31, 0x147a4c, 0x2fb571, 0x7eeaa6};
-	static constexpr uint32 Radio[] = {0x1f1233, 0x47307a, 0x7d5fc0, 0xb9a2ea, 0xf0e8ff};
+	static constexpr uint32 Radio[] = {0x1f1233, 0x3a2769, 0x5b429c, 0x8268cf, 0xb49bf5};
 	static constexpr uint32 Power[] = {0x332204, 0x6b4708, 0xa87410, 0xd99f22, 0xffd36b};
 	static constexpr uint32 Arrival[] = {0xf0f0ee, 0xb0b0ae, 0x7a7a78, 0x4a4a48, 0x222221}; // the first is the brightest
 	switch (Of)

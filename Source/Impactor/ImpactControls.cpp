@@ -538,6 +538,28 @@ void FImpactControls::CheckColours(const FString& Name)
 	Render(30);
 }
 
+void FImpactControls::CheckLit(const FString& Name)
+{
+	Render(100);
+	Wait(0.5);
+	Do([this] {
+		MapProblem = TEXT("no frame was captured");
+		const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
+		*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [this, Handle](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
+			UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+			// Land is redder than the haze above it, which is all that is left of ground without light.
+			int32 Land = 0, All = 0;
+			for (int32 Y = Height / 5; Y < 3 * Height / 4; Y += 7)
+				for (int32 X = Width / 3; X < 4 * Width / 5; X += 7, ++All)
+					Land += Pixels[Y * Width + X].R > 70;
+			MapProblem = True(*FString::Printf(TEXT("%d of %d places are land in daylight"), Land, All), Land > All / 12);
+		});
+		FScreenshotRequest::RequestScreenshot(false);
+	});
+	Check(Name, [this] { return MapProblem; });
+	Render(30);
+}
+
 // Takes a picture with the mushroom cloud and one without. Where they differ there is a cloud, which has to be as high
 // and as wide as the simulated one would look from here.
 bool FImpactControls::FogAt(double Seconds)
@@ -2104,6 +2126,7 @@ void FImpactControls::PlanSolar()
 	}
 	Do([this] { Mode.Panel->ShowPage(SImpactPanel::EPage::Place); });
 	At([] { return 60.0; }, TEXT("solar_1_flare"));
+	CheckLit(TEXT("The day side is lit, seen from space"));
 	At([Storm] { return 0.6 * Storm().arrivalSeconds(); }, TEXT("solar_2_way"));
 	At([Storm] { return Storm().strongestSeconds(); }, TEXT("solar_3_height"));
 	Click(TEXT("From your place"));
@@ -2113,6 +2136,10 @@ void FImpactControls::PlanSolar()
 	ColourBy(TEXT("A storm from the Sun"), {impact::Layer::Lights, impact::Layer::Power, impact::Layer::Radio});
 	Click(TEXT("Colour nothing"));
 	At([Storm] { return Storm().strongestSeconds(); }, TEXT("solar_5_edge"));
+	Do([this] { Rig().TurnMap(-30, 160); Rig().Snap(); });
+	Wait(0.7);
+	Shot(TEXT("solar_5_far"));
+	CheckLit(TEXT("The map has daylight on the far side of the Earth"));
 	Click(TEXT("Damage"));
 	Shot(TEXT("solar_6_damage"));
 	Click(TEXT("From space"));

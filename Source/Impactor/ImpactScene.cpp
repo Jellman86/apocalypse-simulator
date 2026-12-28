@@ -145,6 +145,16 @@ AImpactScene::AImpactScene()
 	Sun->bAtmosphereSunLight = true;
 	Sun->DynamicShadowCascades = 3;
 
+	// Unreal dims the Sun for the whole Earth by how low it stands over ground zero. Where the far side is in view as well, the
+	// ground gets a light of its own that is not dimmed, and the Sun only lights the air. The colour is what is left of
+	// sunlight below the air with the Sun halfway up.
+	Daylight = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Daylight"));
+	Daylight->SetupAttachment(RootComponent);
+	Daylight->SetVisibility(false);
+	Daylight->bAtmosphereSunLight = false;
+	Daylight->DynamicShadowCascades = 3;
+	Daylight->LightColor = FLinearColor(0.92f, 0.85f, 0.70f).ToFColorSRGB();
+
 	Sky = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Sky"));
 	Sky->SetupAttachment(RootComponent);
 	Sky->BottomRadius = impact::kEarthRadiusM / 1000;
@@ -1075,6 +1085,15 @@ void AImpactScene::Tick(float DeltaSeconds)
 	const impact::Frame Frame = Simulation->frameAt(Time);
 
 	Sun->SetDynamicShadowDistanceMovableLight(FMath::Min(ViewM * 3, 2e6) * Cm);
+	if (const bool bWhole = bFromAbove || IsSolar(); bWhole != Daylight->IsVisible())
+	{
+		Daylight->SetVisibility(bWhole);
+		Sun->SetLightingChannels(!bWhole, false, bWhole); // nothing is on the last one
+		Sun->SetCastShadows(!bWhole);
+	}
+	Daylight->SetRelativeRotation(Sun->GetRelativeRotation());
+	Daylight->SetDynamicShadowDistanceMovableLight(Sun->DynamicShadowDistanceMovableLight);
+	Daylight->SetIntensity(Sun->Intensity);
 
 	const double Settled = Simulation->splash() ? Simulation->splash()->calmSeconds() : Simulation->summary().settledSeconds;
 	const double Shown = IsNuclear() ? FMath::Clamp(SinceBurst(), 0.0, Bombs.Bomb().summary().craterSeconds) : !IsRock() || Fluid->IsRunning() ? 0.0 : FMath::Clamp(Time, 0.0, Settled);
