@@ -1068,6 +1068,7 @@ void FImpactControls::PlanGuide()
 	Click(TEXT("Damage"));
 	Click(TEXT("Solar system"));
 	At(Is(365.25 * Day), TEXT("passing-star"));
+	Do([this] { Scene().SetHome({TEXT("Cape Town, South Africa"), -33.93, 18.42}); }); // further north they are never close together and low
 	Click(TEXT("From your place"));
 	At([this] {
 		// When both stand low in the sky, not far from each other.

@@ -163,7 +163,7 @@ While you change them, the solar system on the right shows where everything goes
 
 ![The solar system a year after a star took the Earth along. A blue line shows the new orbit of the Earth around the other star, and Saturn drifts away.](images/passing-star.jpg)
 
-![Two suns in the sky above Beijing, on the day the star is closest.](images/two-suns.jpg)
+![Two suns in the sky above Cape Town, some days after the star was closest.](images/two-suns.jpg)
 
 In both pictures a star as heavy as the Sun has passed through and taken the Earth with it.
 
@@ -179,11 +179,11 @@ It is the least likely of all the disasters here. A star that passes this close 
 
 The sea bulges around the equator because the Earth turns. When it slows, the sea runs to the far north and south. Look at it from space or on the map, where you can colour the world by the height above the new sea and by the air pressure. **From your place** shows the water coming, if it comes to you.
 
-![The Earth from space after it has come to rest. A belt of new land runs around the equator, and the sea covers northern Europe, Canada and Russia.](images/earth-stops.jpg)
+![The Earth from space after it has come to rest. Between Asia and Australia the sea has given way to land.](images/earth-stops.jpg)
 
 If it stops **at once**, only the rock stops. People, houses, the air and the sea go on to the east, as fast as a jet plane or faster. The app works out where the sea and the air go for five days. Hardly anybody lives through the first second. **From your place** shows the dust that such a wind takes off the ground, and then the sea.
 
-![The Earth from space three hours after a sudden stop. Brown water from the Atlantic covers much of Africa.](images/sudden-stop.jpg)
+![The Earth from space three hours after a sudden stop. Water covers all of Africa, and only the outlines of its countries are left to see.](images/sudden-stop.jpg)
 
 Nothing we know of could do this. [How it is worked out](STILL.md) says what is left out, above all the weather.
 
@@ -267,7 +267,7 @@ The number of dead is for the first day and is only a rough guide. It leaves out
 
 Click **Map**. At the top right you see **Colour the map by**. It starts with **Damage rings**. Click another name to colour the map by one thing, for example **Blast pressure**, **Wind**, **Shaking**, **Tsunami**, **Fallout** or **Chance of dying**. **Nothing** gives you the plain map.
 
-![The Atlantic coloured by the height of the tsunami, brightest around the impact. A label at the pointer says 8.4 m, and the scale at the top right has a mark at the same value.](images/map-colours.jpg)
+![The Atlantic coloured by the height of the tsunami, brightest around the impact. A label at the pointer says 5.8 m, and the scale at the top right has a mark at the same value.](images/map-colours.jpg)
 
 - **Read the scale.** It appears below the name you chose. Brighter colours mean more. In **When the blast arrives**, brighter means sooner.
 - **Point at a place.** Move the pointer over the map, and a label says the value there and often what it does. In the picture, the highest water at the pointer is 8.4 m above normal. This does not work with **Damage rings**.
@@ -331,7 +331,7 @@ Below the real events are fifteen that have not happened. Some will one day, suc
 
 ## 8. Saving, languages and privacy
 
-![The bottom of the results after a click on Save the numbers. Below the button it says Saved. Show the folder. A bar above it says that the blast is still being simulated.](images/saved.jpg)
+![The bottom of the results after a click on Save the numbers. Below the button it says Saved. Show the folder.](images/saved.jpg)
 
 **Save the numbers** writes files that you can open in other programs. Then click **Saved. Show the folder** to see them. They are in a folder called Common Apocalypse Simulator in your Documents, or in `Exports` if you run the app from its source code. Wait until the bars above the button are gone. Before that, you save the first estimates.
 
