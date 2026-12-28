@@ -2929,7 +2929,7 @@ void FImpactControls::PlanFluid()
 	Reveal([this] { return Tagged(TEXT("Day here")); });
 	Shot(TEXT("rock_end_here"));
 	Click(TEXT("Map"));
-	Do([this] { Rig().Snap(); });
+	Do([this] { Rig().Snap(), Scene().SetTime(2 * 3600); }); // while the blast is on its way
 	ColourBy(TEXT("rock"), {impact::Layer::Pressure, impact::Layer::Wind, impact::Layer::Warming, impact::Layer::SkyHeat, impact::Layer::Debris});
 
 	Do([this] { OldExports = ExportFolders(); });
