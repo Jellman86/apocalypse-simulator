@@ -4,7 +4,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 namespace impact
@@ -167,20 +169,43 @@ VolcanoToll volcanoToll(const Eruption &eruption, const AshFall &ash, const Peop
         }
     const Range flows = eruption.flowsM2();
     const double least = circleM(flows.low), usual = circleM(flows.best), most = circleM(flows.high);
+    struct Load
+    {
+        Range kg, killed;
+    };
+    const auto loadAt = [&ash](double latitude, double longitude) {
+        const Range kg = ash.kgPerM2(latitude, longitude);
+        return Load{kg, {killedByRoofs(kg.low), killedByRoofs(kg.best), killedByRoofs(kg.high)}};
+    };
+    // Far away the ash hardly changes from one kilometre to the next, so all people within a twentieth of a degree share one value.
+    constexpr double kNear = 300e3, kBlocks = 20;
+    constexpr std::size_t kKept = 1 << 14;
+    std::vector<std::pair<std::int64_t, Load>> kept(kKept, {-1, {}});
     people.visit(ventLatitude, ventLongitude, std::max(ash.furthestM(rings ? 1 : kCentimetre), most), [&](double latitude, double longitude, double distance, double living) {
         if (stop && *stop)
             return;
-        const Range kg = ash.kgPerM2(latitude, longitude);
-        out.killed.low += living * (distance < least ? 1 : killedByRoofs(kg.low));
-        out.killed.high += living * (distance < most ? 1 : killedByRoofs(kg.high));
+        Load load;
+        if (distance < kNear)
+            load = loadAt(latitude, longitude);
+        else
+        {
+            const auto row = static_cast<std::int64_t>((latitude + 90) * kBlocks), column = static_cast<std::int64_t>((longitude + 180) * kBlocks), key = row * 10000 + column;
+            auto &known = kept[static_cast<std::size_t>((row % 128) * 128 + column % 128)];
+            if (known.first != key)
+                known = {key, loadAt((static_cast<double>(row) + 0.5) / kBlocks - 90, (static_cast<double>(column) + 0.5) / kBlocks - 180)};
+            load = known.second;
+        }
+        const Range &kg = load.kg;
+        out.killed.low += living * (distance < least ? 1 : load.killed.low);
+        out.killed.high += living * (distance < most ? 1 : load.killed.high);
         if (distance < usual)
             out.inFlows += living;
         else
-            out.underRoofs += living * killedByRoofs(kg.best);
+            out.underRoofs += living * load.killed.best;
         out.ashPeople += kg.best >= kCentimetre ? living : 0;
         for (std::size_t i = 0; i < limits.size(); ++i)
             if (limits[i] > 0 ? kg.best >= limits[i] : distance < usual)
-                (*rings)[i].people += living, (*rings)[i].killed += living * (distance < usual ? 1 : killedByRoofs(kg.best));
+                (*rings)[i].people += living, (*rings)[i].killed += living * (distance < usual ? 1 : load.killed.best);
     });
     if (rings)
         for (StrikeRing &ring : *rings)
