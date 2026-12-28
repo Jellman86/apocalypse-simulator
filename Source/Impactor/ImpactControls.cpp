@@ -3825,13 +3825,19 @@ void FImpactControls::PlanMoon()
 		for (const double Hours : {60.0, 72.0, 74.0, 76.0, 78.0, 90.0, 120.0})
 		{
 			At(Hours * Hour, *FString::Printf(TEXT("moon_1_%s_%03.0f"), Which, Hours));
-			Check(FString::Printf(TEXT("\"%s\": the Moon is in the picture after %.0f hours"), Which, Hours), [this, Seen] { return True(TEXT("Beside the Earth"), Seen()); });
+			Check(FString::Printf(TEXT("\"%s\": the Moon is in the picture after %.0f hours, or new"), Which, Hours), [this, Seen] {
+				const double Now = Scene().GetTime(), Apart = FMath::Abs(FMath::UnwindDegrees(Scene().Nearing().Moon().moon(Now).longitudeDeg - Scene().Nearing().Moon().sunAt(Now).longitudeDeg));
+				return True(*FString::Printf(TEXT("Beside the Earth, or %.0f degrees from the Sun"), Apart), Seen() || Apart < 60);
+			});
 		}
 		Do([this] { Scene().bAutoRate = true; Scene().SetTime(72 * Hour); Scene().bPlaying = true; Saved = FPlatformTime::Seconds(); Shares = {0, 0}; });
 		Until(30, [this, Seen] { Shares.X += Seen(), Shares.Y += 1; return FPlatformTime::Seconds() > Saved + 12; });
 		Check(FString::Printf(TEXT("\"%s\": the Moon is in the picture most of the time while it runs"), Which), [this] { Scene().bPlaying = false; return True(*FString::Printf(TEXT("%.0f%%"), 100 * Shares.X / Shares.Y), Shares.X > 0.6 * Shares.Y); });
 		Wait(3);
-		Check(FString::Printf(TEXT("\"%s\": whoever stops the clock sees the Moon"), Which), [this, Seen] { return True(TEXT("In the picture"), Seen()); });
+		Check(FString::Printf(TEXT("\"%s\": whoever stops the clock sees the Moon, if it is not new"), Which), [this, Seen] {
+			const double Now = Scene().GetTime(), Apart = FMath::Abs(FMath::UnwindDegrees(Scene().Nearing().Moon().moon(Now).longitudeDeg - Scene().Nearing().Moon().sunAt(Now).longitudeDeg));
+			return True(*FString::Printf(TEXT("In the picture, or %.0f degrees from the Sun"), Apart), Seen() || Apart < 60);
+		});
 		Click(TEXT("Damage"));
 		Shot(FString::Printf(TEXT("moon_2_%s_damage"), Which));
 		Check(FString::Printf(TEXT("\"%s\": the page fits"), Which), [this] { return CutOff(); });

@@ -181,16 +181,29 @@ void AImpactPawn::FollowMoon(const AImpactScene& Scene, float DeltaSeconds)
 	if (View == EView::Planet)
 	{
 		// As near to the day side as it can be with the Moon in the picture: beside the Earth beyond it, or in front of it if the eye is farther away.
-		constexpr double Wide = 18; // degrees from the middle of the picture
-		const double Away = Scene.MoonEyeRadii(), Eastward = Scene.MoonFromEyeDeg(), Now = FMath::Abs(FMath::UnwindDegrees(Eastward - BesideDeg)), Best = FMath::Abs(Eastward);
+		// A Moon that would often be behind the eye takes the eye along when it races, so that day and night go over the Earth.
+		constexpr double Wide = 18, High = 10; // degrees from the middle of the picture
+		const double Away = Scene.MoonEyeRadii(), Eastward = Scene.MoonFromEyeDeg(), Now = FMath::Abs(AsideDeg);
 		const auto Seen = [&](double Degrees) { return FMath::RadiansToDegrees(FMath::Asin(FMath::Min(1.0, Away * FMath::Sin(FMath::DegreesToRadians(Degrees)) / Radii))); };
-		const double Hidden = FMath::RadiansToDegrees(FMath::Asin(1 / Away)) + 4, Angle = FMath::DegreesToRadians(Now), Aside = FMath::RadiansToDegrees(FMath::Atan2(Radii * FMath::Sin(Angle), Away - Radii * FMath::Cos(Angle)));
-		if (bRests && Aside < Wide + 1 && (Now < 90 || Aside > Hidden - 1))
+		const double Hidden = FMath::RadiansToDegrees(FMath::Asin(1 / Away)) + 4, Angle = FMath::DegreesToRadians(Now), Off = FMath::RadiansToDegrees(FMath::Atan2(Radii * FMath::Sin(Angle), Away - Radii * FMath::Cos(Angle)));
+		if (bRests && Off < Wide + 1 && (Now < 90 || Off > Hidden - 1))
 			return;
+		const bool bStays = Slow(Month) < 0.5, bAlong = bStays && Radii > 0.5 * Away;
+		const double Best = bAlong ? 180 : FMath::Abs(Eastward), Side = (bAlong ? AsideDeg : Eastward) < 0 ? -1 : 1;
 		const double Beyond = FMath::Clamp(Best, 180 - Wide - Seen(Wide), 180 - Hidden - Seen(Hidden)), Before = FMath::Min(Best, Seen(Wide) - Wide);
 		const bool bBefore = Radii < 0.9 * Away && FMath::Abs(Best - Before) + (Now < 90 ? 0 : 30) < FMath::Abs(Best - Beyond) + (Now < 90 ? 30 : 0);
-		const double Wanted = Slow(Month) * FMath::UnwindDegrees(Eastward - (Eastward < 0 ? -1 : 1) * (bBefore ? Before : Beyond));
-		BesideDeg = FMath::UnwindDegrees(BesideDeg + Ease * FMath::UnwindDegrees(Wanted - BesideDeg));
+		// A new Moon beyond the Earth is as dark as the side of the Earth that one would see with it, so then the day side is the better view.
+		const double Dark = FMath::Abs(FMath::UnwindDegrees(Eastward - Side * (bBefore ? Before : Beyond) + AImpactScene::MoonAside));
+		const bool bDay = bStays ? !bAlong : Dark > 125;
+		if (bDay)
+			AsideDeg = FMath::UnwindDegrees(Eastward - (1 - Ease) * BesideDeg);
+		else
+			AsideDeg = FMath::UnwindDegrees(AsideDeg + Ease * FMath::UnwindDegrees(Side * (bBefore ? Before : Beyond) - AsideDeg));
+		BesideDeg = FMath::UnwindDegrees(Eastward - AsideDeg);
+		// It goes up to 28 degrees to the north and to the south of the equator.
+		const double North = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Scene.ToMoon(), Scene.FromEarth(FVector::UpVector)), -1.0, 1.0)));
+		const double Level = bDay ? 8 : Now > 90 ? -North : North, Give = bDay ? 0 : High * FMath::Max(Now > 90 ? Away + Radii : Away - Radii, 0.0) / Radii;
+		AboveDeg += Ease * (FMath::Clamp(8.0, Level - Give, Level + Give) - AboveDeg);
 		return;
 	}
 	const FVector Up = Scene.ObserverOut(), Level = Scene.ObserverLook(), There = (Scene.ToMoon() * Radii - Up).GetSafeNormal(), Pole = Scene.FromEarth(FVector::UpVector);
@@ -204,6 +217,8 @@ void AImpactPawn::FollowMoon(const AImpactScene& Scene, float DeltaSeconds)
 		Turn = TurnTo(Scene.FromEarth(FRotator(0, Scene.ObserverPlace().Y + (Month > 86164 ? 90 : -90), 0).Vector())), High = 30;
 	if (const double Now = HighOf(There); Now > -3 && Slow(Scene.MoonSkyS()) > 0.5)
 		Turn = TurnTo(There), High = Now;
+	else if (!Scene.bPlaying) // the town, as on any other day
+		Turn = High = 0;
 	if (bRests)
 	{
 		const FVector Flat = Level.RotateAngleAxis(TurnDeg, Up), Ahead = Flat * FMath::Cos(FMath::DegreesToRadians(UpDeg)) + Up * FMath::Sin(FMath::DegreesToRadians(UpDeg));
@@ -310,7 +325,7 @@ void AImpactPawn::Tick(float DeltaSeconds)
 				TargetM += (Target - TargetM) * Ease;
 			}
 			if (Scene->IsMoon() && View == EView::Planet)
-				PitchDeg = 90 + 8 - Scene->LatitudeDeg; // from a little above the way of the Moon, so that it passes in front and behind
+				PitchDeg = 90 + AboveDeg - Scene->LatitudeDeg; // from a little above the way of the Moon, so that it passes in front and behind
 			if (Scene->IsVolcano() && View != EView::Planet) // its cloud gets so wide that it has to be seen from higher up
 				PitchDeg += (FMath::Max(PitchDeg, FMath::GetMappedRangeValueClamped(FVector2D(FMath::Loge(2e5), FMath::Loge(3e6)), FVector2D(24, 60), FMath::Loge(Distance))) - PitchDeg) * Ease;
 		}
@@ -322,7 +337,8 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		// The lowest view that stays above the curved ground, from the triangle of Earth's centre, target and eye.
 		const double Side = R + TargetM.Z, Clear = R + 0.035 * DistanceM;
 		const double Lowest = FMath::Asin(FMath::Clamp((Clear * Clear - Side * Side - DistanceM * DistanceM) / (2 * Side * DistanceM), -1.0, 1.0));
-		PitchDeg = FMath::Clamp(PitchDeg, FMath::Clamp(FMath::RadiansToDegrees(Lowest), -88.0, 88.0), 88.0);
+		// Nobody looks at a place when the Moon comes, so there the eye may go on to the other side of it, as far as 75 degrees north.
+		PitchDeg = FMath::Clamp(PitchDeg, FMath::Clamp(FMath::RadiansToDegrees(Lowest), -88.0, 88.0), Scene->IsMoon() && View == EView::Planet ? FMath::Max(165 - Scene->LatitudeDeg, 88.0) : 88.0);
 		// The planet stays north up whichever way the asteroid travels.
 		Look = FRotator(-PitchDeg, View == EView::Planet || View == EView::Orbits ? YawDeg + 90 - Scene->HeadingDeg : YawDeg, 0).Quaternion();
 		Eye = TargetM - Look.Vector() * DistanceM;

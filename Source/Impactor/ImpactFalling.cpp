@@ -30,11 +30,10 @@ double AImpactScene::DebrisGrainM() const
 // Thrown out through the air and back into it, they lose their speed high up and sink from there.
 double AImpactScene::DebrisSinksFor() const { return IsRock() && impact::Reentry::suits(*Simulation) ? impact::debrisFallSeconds(DebrisGrainM()) : 0; }
 
-AImpactScene::FDebris AImpactScene::DebrisAt(double DistanceM, double Bearing, double GrainM, double Sinks) const
+AImpactScene::FDebris AImpactScene::DebrisAt(double DistanceM, double Bearing, double GrainM, double Sinks, double Now) const
 {
 	FDebris Out;
 	const std::shared_ptr<const impact::Air> Air = GetAir();
-	const double Now = FluidSeconds();
 	if (!Air || Now <= 0)
 		return Out;
 	const std::optional<impact::Sky> S = Air->skyAt(DistanceM, Bearing, FMath::Min(Now, Air->until())), Was = Now > Sinks ? Air->skyAt(DistanceM, Bearing, FMath::Min(Now - Sinks, Air->until())) : std::nullopt;
@@ -54,11 +53,35 @@ const AImpactScene::FDebris& AImpactScene::DebrisAtHome() const
 	{
 		FallenOf = Asked, FallenBy = Air.get();
 		const impact::Effects& E = EffectsHere();
-		Fallen = IsRock() ? DebrisAt(ObserverM, ObserverBearing(), DebrisGrainM(), DebrisSinksFor()) : FDebris();
+		Fallen = IsRock() ? DebrisAt(ObserverM, ObserverBearing(), DebrisGrainM(), DebrisSinksFor(), FluidSeconds()) : FDebris();
 		if (IsRock() && !Air && E.ejectaThicknessM > 0 && Time > E.ejectaArrivalSeconds)
 			Fallen.DownKgM2 = E.ejectaThicknessM * 1600; // the density in Eq. 33 of Rumpf et al. (2017)
 	}
 	return Fallen;
+}
+
+FVector2D AImpactScene::DebrisDark() const
+{
+	const std::shared_ptr<const impact::Air> Air = GetAir();
+	const double Sinks = DebrisSinksFor(), Grain = DebrisGrainM();
+	if (!Air || Sinks <= 0)
+		return FVector2D::ZeroVector;
+	constexpr double Dusk = 3.4 / 100000, Step = 120; // as under the ash of a volcano, in Aftermath.cpp
+	const double End = FMath::Min(Air->until(), 86400.0);
+	if (const FVector4 Asked(ObserverM, ObserverBearing(), ScenarioNumber, End); DarkenedOf != Asked || DarkenedBy != Air.get())
+	{
+		DarkenedOf = Asked, DarkenedBy = Air.get(), Darkened = FVector2D::ZeroVector;
+		for (double T = Step; T <= End; T += Step)
+			if (DebrisAt(ObserverM, ObserverBearing(), Grain, Sinks, T).Through < Dusk)
+				Darkened = FVector2D(Darkened.X > 0 ? Darkened.X : T, T + Step);
+			else if (Darkened.X > 0)
+				break;
+		if (Darkened.Y > End) // nobody knows yet
+			Darkened.Y = 0;
+	}
+	// Dust and soot stay up for longer.
+	const bool bSoot = Darkened.Y > 0 && GetsDark() && DarkYears()->Years.best && DarkYears()->Years.best->light(Darkened.Y / 86400) < Dusk;
+	return FVector2D(Darkened.X, bSoot ? 0 : Darkened.Y);
 }
 
 void AImpactScene::BuildFalling(TFunctionRef<UMaterialInstanceDynamic*(const TCHAR*)> Instance)
@@ -112,7 +135,7 @@ void AImpactScene::UpdateFalling(double Light, double Gain)
 		{
 			const FVector D = (Away * P.X + Across * P.Y + Out * (P.Z + impact::kEarthRadiusM * 100)).GetSafeNormal();
 			const double Far = FMath::Acos(FMath::Clamp(D.Z, -1.0, 1.0)) * impact::kEarthRadiusM;
-			FDebris There = DebrisAt(Far, FMath::Atan2(D.Y, D.X), Grain, Sinks);
+			FDebris There = DebrisAt(Far, FMath::Atan2(D.Y, D.X), Grain, Sinks, FluidSeconds());
 			// Thrown at 45 degrees it rises to a quarter of the way that it goes. What lands near the crater never gets up here.
 			const double Above = FMath::SmoothStep(0.8, 1.6, Far / 4 / SpentM);
 			There.AloftKgM2 *= Above;

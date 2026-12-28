@@ -68,8 +68,7 @@ double AImpactScene::MoonSpin() const
 {
 	if (Setup != ESetup::None || bLookFromHome || bFromAbove)
 		return 0;
-	constexpr double Aside = 38; // degrees from the middle of the day
-	return FMath::UnwindDegrees(Orbiter.Moon().sunAt(Time).longitudeDeg + Aside - LongitudeDeg);
+	return FMath::UnwindDegrees(Orbiter.Moon().sunAt(Time).longitudeDeg + MoonAside - LongitudeDeg);
 }
 
 double AImpactScene::MoonEyeRadii() const

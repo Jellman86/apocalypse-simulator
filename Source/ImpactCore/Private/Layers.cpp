@@ -153,7 +153,7 @@ const LayerScale &scale(Layer layer, bool giant, bool slow)
         {"change", {-60, -30, -10, -3, 3, 10, 30, 60}, true, true},
         {"height", {-4000, -2000, -500, 0, 500, 1500, 3000, 5000}, true, true},
         {"breath", {30e3, 40e3, 50e3, 60e3, 70e3, 80e3, 90e3, 100e3}, true, true},
-        {"level", {-1000, -100, -30, 0, 30, 100, 1000}, true, true},
+        {"level", {-1000, -100, -10, 0, 10, 100, 1000}, true, true},
         {"flood", {1, 3, 10, 30, 100, 300, 1000}},
     };
     return scales[static_cast<int>(layer)];

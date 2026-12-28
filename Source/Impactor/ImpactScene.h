@@ -168,6 +168,7 @@ public:
 	const FImpactMoon& Nearing() const { return Orbiter; }
 	void SetMoon(const impact::NearMoon& Moon, bool bRestart); // ignored when it cannot be used
 	void LoadMoon(const impact::ImaginedMoon& One);
+	static constexpr double MoonAside = 38; // how many degrees from the middle of the day it is seen from in space
 	double MoonAway() const; // from the middle of the Earth at the moment shown
 	double MoonMonthS() const; // how long it takes to go round from there
 	double MoonSkyS() const;   // and until it stands over the same place again, on an Earth that turns
@@ -375,6 +376,7 @@ public:
 	UImpactOverlay* GetOverlay() const { return Overlay; }
 	UImpactHouses* GetHouses() const { return Houses; }
 	double PowerAgainstQuebec() const;
+	FVector2D DebrisDark() const;  // from when to when it is darker below it than once dusk has ended, seconds on the clock of the air. 0 for never
 	double DebrisSinksFor() const; // from high up in the air to the ground at the observer's place, seconds. In ImpactFalling.cpp
 	bool IsFlashing() const { return bFlashing; } // lightning over a volcano
 	UImpactHouses::FFate HousesAtHome() const; // what happens to those around the observer. In ImpactHouses.cpp
@@ -408,13 +410,16 @@ private:
 		double CandelaM2 = 0, Kelvin = 0;   // how bright the sky glows, and how hot the grains are that do it
 	};
 	double DebrisGrainM() const;
-	FDebris DebrisAt(double DistanceM, double Bearing, double GrainM, double Sinks) const;
+	FDebris DebrisAt(double DistanceM, double Bearing, double GrainM, double Sinks, double Now) const; // so many seconds after it hit
 	const FDebris& DebrisAtHome() const;
 	void BuildFalling(TFunctionRef<UMaterialInstanceDynamic*(const TCHAR*)> Instance);
 	void UpdateFalling(double Light, double Gain);
 	mutable FDebris Fallen;
 	mutable FVector4 FallenOf = FVector4(-1, 0, 0, 0);
 	mutable const void* FallenBy = nullptr;
+	mutable FVector4 DarkenedOf = FVector4(-1, 0, 0, 0);
+	mutable const void* DarkenedBy = nullptr;
+	mutable FVector2D Darkened = FVector2D::ZeroVector;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Falling;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> FallingMaterial;
 	TArray<FVector> FallPoints;

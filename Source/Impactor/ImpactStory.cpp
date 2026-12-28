@@ -165,6 +165,12 @@ void SImpactPanel::TellRock(TFunctionRef<void(FEvent)> Add) const
 		if (WarmerK >= 0.5)
 			Add({Seconds, Say(TEXT("hottest air")), Say(TEXT("The air is at its hottest")), Say(TEXT("{0} warmer than before"), {Degrees(WarmerK, false)})});
 	};
+	if (const FVector2D Night = Scene->DebrisDark(); Night.X > 0)
+	{
+		Add({Night.X, Say(TEXT("dark")), Say(TEXT("Day turns to night")), Say(TEXT("Tiny glass beads high in the air shut out the Sun. It is darker than after dusk"))});
+		if (Night.Y > 0)
+			Add({Night.Y, Say(TEXT("light again")), Say(TEXT("It gets light again")), Say(TEXT("After {0} in the dark"), {ImpactText::Seconds(Night.Y - Night.X)})});
+	}
 	const auto Depth = [](double M) {
 		Outlook Only;
 		Only.airK.value = kCalmAirK;
