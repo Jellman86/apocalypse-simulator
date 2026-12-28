@@ -1,0 +1,130 @@
+#include "ImpactCore/Comet.h"
+#include "ImpactCore/Strike.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <string>
+
+using namespace impact;
+
+static int failures = 0, checks = 0;
+
+static void near(const char *what, double got, double want, double off)
+{
+    ++checks;
+    if (!(std::abs(got - want) <= off))
+        ++failures, std::printf("FAIL %s: %.6g, not %.6g\n", what, got, want);
+}
+
+static void truth(const char *what, bool ok)
+{
+    ++checks;
+    if (!ok)
+        ++failures, std::printf("FAIL %s\n", what);
+}
+
+int main(int argc, char **argv)
+{
+    const bool table = argc > 1 && !std::strcmp(argv[1], "table");
+    constexpr double day = 86400, km = 1000;
+
+    // The real one: a comet about 1.5 km wide [Asphaug & Benz 1994] that went round Jupiter in 2 years, 71,400 km above its clouds at
+    // the closest [NASA]. Its pieces took 5.5 days to hit. Nothing is fitted.
+    {
+        const Breakup real{1.26687e17, 71400 * km + 71492 * km, 2 * 365.25 * day, 1500};
+        if (table)
+            std::printf("Shoemaker-Levy 9: a string of %.1f days, really 5.5\n", real.stringSeconds() / day);
+        near("the string of Shoemaker-Levy 9, days", real.stringSeconds() / day, 5.5, 3);
+        const Breakup back = Breakup::toLast(real.stringSeconds(), 1500, real.closestM);
+        Breakup same = back;
+        near("an orbit for a string, and the string of that orbit", same.stringSeconds() / real.stringSeconds(), 1, 1e-9);
+    }
+
+    CometScenario s;
+    s.piece = {700, 1000, 11100, 45, 2500, 0, 0};
+    s.latitudeDeg = 40, s.longitudeDeg = -100, s.headingDeg = 120;
+    // Round the Earth: always the same latitude, and further west by the turning of the Earth.
+    {
+        const std::vector<CometPiece> p = cometPieces(s);
+        truth("all of them", p.size() == 20);
+        near("the first at once", p.front().seconds, 0, 0);
+        near("the last at the end", p.back().seconds, s.seconds, 1);
+        for (const CometPiece &one : p)
+        {
+            near("the same latitude", one.latitudeDeg, 40, 1e-9), near("the same way down", one.angleDeg, 45, 1e-9), near("the same way", one.headingDeg, 120, 1e-9);
+            near("as far as the Earth has turned", std::remainder(one.longitudeDeg + 100 + 360 * one.seconds / 86164.1, 360.0), 0, 1e-6);
+        }
+        near("the second as on Jupiter, hours", p[1].seconds / 3600 * (131.908 * 3600 / s.seconds), 6.65, 0.01);
+        s.pieces = 2;
+        truth("two of them", cometPieces(s).size() == 2);
+        s.pieces = 60;
+        const std::vector<CometPiece> many = cometPieces(s);
+        truth("in order", std::is_sorted(many.begin(), many.end(), [](const CometPiece &a, const CometPiece &b) { return a.seconds < b.seconds; }));
+    }
+
+    // Straight from its way round the Sun: a line across one face of the Earth within minutes.
+    s.circling = false, s.pieces = 13, s.piece.speedMps = 51000;
+    {
+        const std::vector<CometPiece> p = cometPieces(s);
+        near("the first where it was wanted", p.front().latitudeDeg + p.front().longitudeDeg, -60, 1e-9);
+        double steepest = 0, latest = 0;
+        for (const CometPiece &one : p)
+        {
+            steepest = std::max(steepest, one.angleDeg), latest = std::max(latest, one.seconds);
+            truth("not too shallow", one.angleDeg >= 4.99);
+            if (table)
+                std::printf("%6.0f s: %6.1f %7.1f, %4.1f degrees, towards %3.0f\n", one.seconds, one.latitudeDeg, one.longitudeDeg, one.angleDeg, one.headingDeg);
+        }
+        truth("one of them nearly straight down", steepest > 75);
+        truth("within minutes", latest > 120 && latest < 900);
+        truth("the last comes the other way", std::cos((p.back().headingDeg - p.front().headingDeg) * 3.14159265 / 180) < -0.2);
+        near("and just skims it", p.back().angleDeg, 5, 0.1);
+        // Without the pull of the Earth, 45 degrees is 45 degrees away from the place below them. It draws them in, so it is more.
+        const double across = bearingTo(p.front().latitudeDeg, p.front().longitudeDeg, p.back().latitudeDeg, p.back().longitudeDeg).distanceM / kEarthRadiusM * 180 / 3.14159265;
+        truth("more than a straight line would", across > 45 + 85 && across < 145);
+        // The slower they are the more it bends them.
+        s.piece.speedMps = 20000;
+        const std::vector<CometPiece> slow = cometPieces(s);
+        const double wider = bearingTo(slow.front().latitudeDeg, slow.front().longitudeDeg, slow.back().latitudeDeg, slow.back().longitudeDeg).distanceM / kEarthRadiusM * 180 / 3.14159265;
+        if (table)
+            std::printf("They cover %.0f degrees at 51 km/s and %.0f at 20 km/s, in %.0f and %.0f s\n", across, wider, latest, slow.back().seconds);
+        truth("further round if they are slow", wider > across + 10);
+        for (const double speed : {16600.0, 25000.0, 35000.0, 45000.0, 60000.0, 72000.0})
+        {
+            s.piece.speedMps = speed;
+            truth("can be used", validate(s).empty());
+            const std::vector<CometPiece> q = cometPieces(s);
+            if (table)
+                std::printf("%.1f km/s: %.0f s, the earliest after %.0f s\n", speed / km, q.back().seconds, q[1].seconds);
+            truth("all of them come after the first, or almost", q[1].seconds > -60);
+        }
+        s.piece.speedMps = 12000;
+        truth("a comet cannot come this slowly", !validate(s).empty());
+    }
+
+    // What one place gets is the worst that any of them does there.
+    {
+        s.circling = true, s.pieces = 20, s.piece.speedMps = 11100, s.seconds = 5.5 * day;
+        const Comet comet(s, [](double, double longitude) { return longitude < -120 ? 4000.0 : 0.0; });
+        near("twenty times the energy", comet.energyJ() / comet.hit(0).summary().entryEnergyJ, 20, 1e-9);
+        truth("sea and land", comet.hit(0).scenario().waterDepthM == 0 && std::any_of(comet.pieces().begin(), comet.pieces().end(), [](const CometPiece &p) { return p.longitudeDeg < -120; }));
+        for (const std::size_t i : {std::size_t{0}, std::size_t{4}, std::size_t{19}})
+        {
+            const CometPiece &p = comet.pieces()[i];
+            const Position by = positionAt(p.latitudeDeg, p.longitudeDeg, 30 * km, 10);
+            const Comet::Here here = comet.at(by.latitudeDeg, by.longitudeDeg);
+            truth("it is the one next to it", here.pressure.piece == static_cast<int>(i));
+            near("closest", here.closestM, 30 * km, 1);
+            truth("after it has come", here.pressure.seconds > p.seconds && here.pressure.seconds < p.seconds + 200);
+            truth("no less than from that one alone", here.killed >= 0.01 && here.killed <= 1);
+        }
+        const Comet::Here far = comet.at(-80, 0);
+        near("nobody dies at the South Pole", far.killed, 0, 0.01);
+        near("the comet before it broke up, m", wholeCometM(s), 1900, 1);
+    }
+
+    std::printf("%d checks, %d failures\n", checks, failures);
+    return failures != 0;
+}

@@ -30,6 +30,7 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Zones.cpp
   Source/ImpactCore/Private/Nuclear.cpp
   Source/ImpactCore/Private/Strike.cpp
+  Source/ImpactCore/Private/Comet.cpp
   Source/ImpactCore/Private/Quake.cpp
   Source/ImpactCore/Private/QuakeList.cpp
   Source/ImpactCore/Private/SolarStorm.cpp
@@ -71,7 +72,7 @@ add_executable(core_tests Tests/CoreTests.cpp)
 target_link_libraries(core_tests PRIVATE ImpactCore)
 add_test(NAME core COMMAND core_tests)
 
-foreach(name Air Blast Layer FluidRun)
+foreach(name Air Blast Layer FluidRun Comet)
   string(TOLOWER ${name} test)
   add_executable(${test}_tests Tests/${name}Tests.cpp)
   target_link_libraries(${test}_tests PRIVATE ImpactCore)
