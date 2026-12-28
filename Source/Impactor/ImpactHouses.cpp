@@ -1,5 +1,6 @@
 #include "ImpactHouses.h"
 
+#include "ImpactFluid.h"
 #include "ImpactMap.h"
 #include "ImpactOcean.h"
 #include "ImpactQuake.h"
@@ -110,7 +111,7 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 	Set(TEXT("Load"), Fate.Cover, Fate.Roofs, Fate.SwayM, Fate.SwayHertz);
 	Set(TEXT("Clock"), Fate.Clock, Fate.Spread, Fate.Strong, Fate.Lit);
 	Set(TEXT("Fire"), To.X, To.Y, Fate.Snow, 0);
-	Set(TEXT("Harm"), Fate.Broken, Fate.Ablaze, 0, 0);
+	Set(TEXT("Harm"), Fate.Broken, Fate.Ablaze, Fate.Lamps, Fate.Panes);
 	Raised = Fate.Dusty, Burning = Fate.Ablaze;
 	Smoke->Show(Blocks, *Mesh, Fate.WindTo.IsZero() ? FVector2D(0, 1) : Level(Fate.WindTo), Fate.WindMps, Looked, Fate.Ablaze, Place.Sun);
 }
@@ -231,8 +232,12 @@ UImpactHouses::FFate AImpactScene::HousesAtHome() const
 		const double Since = Time - Solar().Storm().strongestSeconds();
 		Fate.Lit = PowerAgainstQuebec() >= 0.95 && Since >= 0 && Since < 9 * 3600 ? 0 : 0.5 * FMath::SmoothStep(-0.05, 0.10, -FVector::DotProduct(Out, ToSun()));
 	}
-	if (HasHours() && Fate.Down <= 0) // where houses have fallen the power is off
-		Fate.Lit = 0.5 * DaytimeAtHome().Night;
+	if (HasHours()) // where houses have fallen the power is off
+		Fate.Lit = 0.5 * DaytimeAtHome().Night * (Fate.Seconds > 0 ? 1 - FMath::SmoothStep(0.0, 0.15, Fate.Down) : 1);
+	// A street sends some 0.4 cd/m2 to the eye below its lamps, and a lit window about 50. Sunlight of 100,000 lux is SunLit here, so that is by
+	// how much both are dimmer, and an eye that is used to the dark makes up for it. EN 13201-2 asks for 0.3 to 2 on streets.
+	const double Widened = bHours ? Opened : 10000;
+	Fate.Lamps = 0.4 * 5.0 / 1e5 * Widened * Fate.Lit / 0.5, Fate.Panes = FMath::Min(1.0, 50 * 5.0 / 1e5 * Widened);
 	if (IsNuclear() || IsRock())
 	{
 		// In Hiroshima the single fires had grown together after some twenty minutes, were at their worst after two to three hours and
@@ -294,6 +299,8 @@ void AImpactScene::UpdateHouses()
 	// here for the square root of it, so that the sky turns dark while the ground is glaring. That and the limit are our own.
 	const double Suns = FMath::Min(Fate.Suns, 150.0);
 	Shone = Fate.ToFire.GetSafeNormal(1e-6, Out), ShoneSuns = Fate.Suns;
+	for (UMaterialInstanceDynamic* Material : {GroundMaterial.Get(), Fluid->SurfaceMaterial.Get()})
+		Material->SetVectorParameterValue(TEXT("Street"), FLinearColor(bThere ? 1.f : 0.f, static_cast<float>(0.5 * Fate.Lamps), 0, 0)); // on average
 	DazzledStops = 0;
 	if (IsEverywhere()) // which has another use for this light
 		return;

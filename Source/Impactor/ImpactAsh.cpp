@@ -182,7 +182,7 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 		}
 		bFlashing = S.Bolt.W > 0;
 	}
-	Cloud->Show(Stands, -Sun->GetForwardVector(), GroundMaterial);
+	Cloud->Show(Stands, ToLight(), GroundMaterial);
 
 	constexpr int32 Columns = AshFall::kWays + 1, Texels = 96;
 	const int32 Rows = VeilRings().Num();

@@ -108,6 +108,7 @@ def vector(mat, name):
 #            With yet 2 more it is a tide: the first number of Buried is then where there is sea today, and lakes stay as they are
 #   Eclipse = where the Moon is from the middle of the Earth, and how large it is, in radii of the Earth. 0 if it throws no shadow
 #   Drift  = how far the air has run round the Earth ahead of the ground, in radians
+#   Street = whether the viewer stands in a town (0 or 1), and how bright the ground is there on average by the light of its lamps
 #   Mist, MistSize, MistLean, MistSun = Matter, Size, Lean and SunDirection of the mushroom cloud at ground zero, for its
 #            shadow. See M_Cloud. The last number of MistLean is how much of the cloud there is (0 to 1), and that of
 #            MistSun is the power of the distance from the axis, the third of Turn there
@@ -377,7 +378,14 @@ c=lerp(c,calm,water);
 if(dark>0.) {
  float lamps=Texture2DSampleLevel(Lights,LightsSampler,uv,max(0.,log2(pixel/4892.))).r;
  float thrown=D>0. ? D*D*D*D/(112.*max(r*r*r,1.))*step(r,max(Melt.w,Look.y)) : 0.;
- town=float3(1.,.66,.30)*lamps*(.25+1.6*lamps)*dark*(1.-inWood)*(1.-drowned)*exp(-thrown/.02)*(1.-buried)*(1.-.75*cloud*Zones.w);
+ float shone=lamps*(.25+1.6*lamps);
+ if(Street.x>0.) {
+  // From within a town the lamps stand along the streets, which M_Houses draws. Little of that gets to the ground between them, and what
+  // is farther away than those streets has patches of light and dark.
+  float beyond=smoothstep(.7,3.,min(length(acrossX),length(acrossY)));
+  shone=Street.y*pow(max(lamps,1e-4),.5)*lerp(.15,.5+n.at(p/1500.),beyond);
+ }
+ town=float3(1.,.66,.30)*shone*dark*(1.-inWood)*(1.-drowned)*exp(-thrown/.02)*(1.-buried)*(1.-.75*cloud*Zones.w);
 }
 
 float3 lines=0.;
@@ -463,7 +471,7 @@ def import_texture(file, **properties):
 
 
 def map_inputs(mat):
-    result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Since", "Look", "Melt", "Sharp", "Tide", "Paint", "MistSize", "MistLean", "MistSun", "Foam", "Dusty", "Sun", "Eclipse")}
+    result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Since", "Look", "Melt", "Sharp", "Tide", "Paint", "MistSize", "MistLean", "MistSun", "Foam", "Dusty", "Sun", "Eclipse", "Street")}
     result |= {name: (vector(mat, name), "RGB") for name in ("East", "North", "Up", "SharpAt", "SharpEast", "SharpNorth", "SheetUp", "SheetEast", "SheetNorth")}
     for name, texture in {"Earth": earth, "Lights": lights, "Borders": borders, "Near0": earth, "Near1": earth, "Near2": earth, "Waves": borders, "Crest": borders, "Blast": borders, "Field": borders, "Ramp": borders, "Buried": borders}.items():
         result[name] = (node(mat, "TextureObjectParameter", parameter_name=name, texture=texture, sampler_type=KINDS[texture]), "")
@@ -867,18 +875,20 @@ sheet = custom(
 float2 turn=float2(cos(At.x*6.2831853),sin(At.x*6.2831853));
 float from=log(max(At.y,.01));
 float strand=.5*n.at(float3(turn*11.,from*2.+20.))+.3*n.at(float3(turn*34.,from*3.+60.))+.2*n.at(float3(turn*110.,from*4.+150.));
-float clump=.6*n.at(float3(turn*27.,from*19.+5.))+.4*n.at(float3(turn*70.,from*55.+9.));
+float clump=.6*n.at(float3(turn*27.,from*6.+5.))+.4*n.at(float3(turn*70.,from*16.+9.)); // long the way they fly, or they would show as rings
 float fold=n.at(float3(turn*4.,from*1.3+33.));
 float body=.25*fold+.45*strand+.3*clump-.5;
 // The same rock, only spread unevenly. It is thicker by far than the eye can tell.
 float deep=(exp(Cover*3.6109)-1.)*exp(9.*body-.4);
 // The model stops at the fastest ring, but the rock does not: it ends in rags.
-deep*=smoothstep(0.,.5,from-log(max(Inner,.01))+.9*(strand-.62));
-float hides=1.-exp(-deep);
+float rags=smoothstep(0.,.55,from-log(max(Inner,.01))-.85*(.86-strand));
+deep*=rags*rags;
+// Where it comes down it runs out over the ground as dust.
+float hides=(1.-exp(-deep))*smoothstep(0.,.25,rags)*smoothstep(0.,.07+.20*fold,log(max(Outer,.01))-from+.03*(clump-.5));
 float3 facing=normalize(cross(ddx(Where),ddy(Where)));
 facing*=sign(dot(facing,View)+1e-6);
 float lit=dot(facing,normalize(Sun))+body*.5;
-float3 own=lerp(float3(.33,.27,.20)*(.8+.9*(body+.5)),float3(.80,.84,.88),Wet);
+float3 own=lerp(float3(.33,.27,.20)*(.50+1.4*(body+.5)),float3(.80,.84,.88),Wet);
 // Lit in front, or shining through where it is thin. In the shade there is the light of the sky from above and of the ground from below.
 float3 light=1.45*float3(.95,.88,.78)*(saturate(lit)+.55*saturate(-lit)*exp(-.6*deep))+lerp(float3(.20,.17,.13),float3(.17,.22,.30),.5+.5*facing.z);
 light*=length(Sun);
@@ -903,6 +913,7 @@ return float4(own*light+Hot*(.35+2.4*saturate(body+.5)),hides);
         "Sun": (vector(dust, "SunDirection"), "RGB"),
         "Wet": (node(dust, "ScalarParameter", parameter_name="Wet", default_value=0), ""),
         "Inner": (node(dust, "ScalarParameter", parameter_name="Inner", default_value=0), ""),
+        "Outer": (node(dust, "ScalarParameter", parameter_name="Outer", default_value=1), ""),
         "Eye": (node(dust, "CameraPositionWS"), ""),
         "Fire": (vector(dust, "Fire"), "RGBA"),
         "Shines": (node(dust, "ScalarParameter", parameter_name="Shines", default_value=0), ""),
@@ -1180,7 +1191,8 @@ finish(weather)
 #   Load   = how much of everything ash covers, the share of roofs that fall in, and metres and hertz of the shaking
 #   Clock  = seconds for the shaking, over how many of them things fall, the share of strong houses that fall, and that of lit windows
 #   Fire   = the way to the fireball, and how white with snow everything is
-#   Harm   = the share of windows that the blast breaks, and the share of houses that are on fire
+#   Harm   = the share of windows that the blast breaks, the share of houses that are on fire, how bright the street is below a lamp, and how
+#            bright lit windows are against how they look at night
 FATE = """
 struct Fate {
  float hash(float n) { return frac(sin(n)*43758.5453); }
@@ -1310,7 +1322,7 @@ if(Kind.x<1.5) {
   c=lerp(c,lerp(room,float3(.55,.55,.53),bar*(1.-broken)*step(kind,.62)*.8),glass*(1.-k)*.94);
   rough=lerp(rough,.07,pane*.9);
   float lit=dice<Clock.w*(.25+.9*kind)*(1.-broken) ? 1. : 0.;
-  shine=glass*(1.-k)*lit*float3(1.,.66,.32)*(.5+.9*fate.hash(one.x*7.7+one.y*3.3+mine.x*.8));
+  shine=glass*(1.-k)*lit*float3(1.,.66,.32)*(.5+.9*fate.hash(one.x*7.7+one.y*3.3+mine.x*.8))*Harm.w;
   // Pieces of the wall have come off, more of them high up. Behind are dark rooms between the floors.
   float2 spot=wall+mine*3.7+17.*floor(side*2.+.5);
   float gap=.62*fate.patch(spot*float2(.21,.33))+.27*fate.patch(spot*float2(.63,.9))+.11*fate.patch(spot*float2(2.3,2.9));
@@ -1341,6 +1353,13 @@ else if(Kind.x>3.5 && Kind.x<4.5) {
  c=Kind.y<3.5 ? float3(.085,.085,.09) : Kind.y<4.5 ? float3(.34,.30,.24) : float3(.17,.145,.125);
  c=lerp(lerp(c,float3(.27,.265,.255),walk),float3(.6,.6,.58),dash);
  if(Kind.y>4.5) c=lerp(c,float3(.30,.27,.25),(1.-smoothstep(.02,.02+wide,abs(x-.46)))*saturate(.05/wide));
+ // A lamp every 35 metres, on one side and then on the other, 8 metres up. On a flat street its light falls off with the cube of the way.
+ // Where they are too far off to be told apart, a third of that is left on average.
+ if(Kind.y<3.5) {
+  float turn=Luck.y/35., nth=floor(turn), along2=(turn-nth-.5)*35., off2=(Luck.x-(frac(nth*.5)>.25 ? .8 : -.8))*5.;
+  float pool=pow(64./(64.+along2*along2+off2*off2),1.5);
+  shine=float3(1.,.70,.38)*Harm.z*lerp(pool,.34,saturate(fwidth(Luck.y)/12.-.4));
+ }
 } else if(Kind.x>4.5 && Kind.x<5.5) {
  float2 g=At.xy/100.;
  c*=.86+.10*sin(g.x*.21+2.*sin(g.y*.13))+.08*fate.hash(dot(floor(g/1.7),float2(12.9,78.2)));

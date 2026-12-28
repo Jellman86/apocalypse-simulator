@@ -2376,7 +2376,7 @@ void FImpactControls::PlanSky()
 	At(-1, 14, ECover::Clear, TEXT("sky_far_before"));
 	CheckLit(TEXT("Light at home, whatever the time at the impact"));
 	Until(150, [this] { return Scene().GetFluid()->Progress().finished; });
-	for (const double T : {1800.0, 3000.0, 5400.0})
+	for (const double T : {1800.0, 2100.0, 2500.0, 5400.0})
 	{
 		At(T, 14, ECover::Clear, *FString::Printf(TEXT("sky_far_day_%05.0f"), T));
 		At(T, 0, ECover::Clear, *FString::Printf(TEXT("sky_far_night_%05.0f"), T));

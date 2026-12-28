@@ -404,6 +404,7 @@ private:
 	FVector Lamp = FVector::UpVector;  // towards what lights the smoke at home, as long as that is bright against the full Sun
 	FVector Shone = FVector::UpVector; // towards the fireball, and its light in suns
 	double ShoneSuns = 0;
+	double Opened = 1; // how many times brighter than by day everything is shown at the observer's place
 	FImpactSky Heavens = FImpactSky::Remembered();
 	bool bOwnHour = false; // picked by the user for this event
 	bool bHours = false;   // the lights are set by it

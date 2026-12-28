@@ -211,6 +211,15 @@ CloudFilm filmOf(const Eruption &eruption, const AshFall &ash, double latitudeDe
         smooth(1, AshFall::kLevels, times);
         smooth(AshFall::kLevels, AshFall::kRings, std::min(times, 3) - 1);
         const double grows = (flat.radiusM(later + 30) - flat.radiusM(later)) / 30;
+        // The flat cloud lies around the height where the ash is as heavy as the air, as thick as its volume makes it. AshFall lets the
+        // ash go at every height up to the tip of the column, so what it has within the cloud is pressed together or pulled apart to fit.
+        // That the cloud is thickest in the middle, round at its edge, and domed around the tip of the column is drawn.
+        const double thick = flat.thicknessM(later), low = std::max(flat.heightM - 0.5 * thick, 0.3 * high);
+        const auto lies = [&](double r) {
+            const double x = std::min(r / (1.1 * spread), 1.0), half = 0.5 * thick * 1.25 * std::sqrt(1 - x * x), dome = r / std::max(1.6 * widest.radiusM, 0.12 * spread);
+            const double up = std::min(flat.heightM + half, high);
+            return std::pair<double, double>{std::max(flat.heightM - half, low), up + (front - up) * std::exp(-dome * dome)};
+        };
         for (int row = 0; row < CloudFilm::kRows; ++row)
         {
             const double z = f.topM * (row + 0.5) / CloudFilm::kRows;
@@ -219,7 +228,6 @@ CloudFilm filmOf(const Eruption &eruption, const AshFall &ash, double latitudeDe
             // The front of a new column is round.
             const double cap = std::max(body, 1.0), below = (front - z) / cap;
             const double radius = z > front || z < foot ? 0 : s.radiusM * (below < 1 && front < plume.levelM * tall ? std::sqrt(below * (2 - below)) : 1);
-            const double level = z / high * AshFall::kLevels - 0.5;
             for (int i = 0; i < CloudFilm::kColumns; ++i)
             {
                 const double r = f.radiusM * film.columnAt(i);
@@ -227,17 +235,25 @@ CloudFilm filmOf(const Eruption &eruption, const AshFall &ash, double latitudeDe
                 // Light stopped in a metre, by the ash of the column and by the grains that have left it.
                 const double column = within * s.kgM3 * s.ash * ash.shadeM2Kg();
                 double loose = 0;
-                if (level < AshFall::kLevels - 0.5 && z < front)
+                const auto [bottom, top] = lies(r);
+                // Below the cloud what falls from it is as high as it is. Within, `bottom` to `top` stands for `low` to `high`.
+                const double press = z < low ? 1 : (high - low) / std::max(top - bottom, 0.03 * high);
+                const double level = (z < low ? z : z < bottom ? low : low + (z - bottom) * press) / high * AshFall::kLevels - 0.5;
+                const double soft1 = std::max(0.12 * (top - bottom), 0.6 * f.topM / CloudFilm::kRows);
+                if (level < AshFall::kLevels - 0.5 && z < front && z < top)
                 {
                     const double ring = AshFall::ringAt(r);
                     const int a = std::clamp(static_cast<int>(ring), 0, AshFall::kRings - 2), b = std::clamp(static_cast<int>(level), 0, AshFall::kLevels - 2);
                     const double x = std::clamp(ring - a, 0.0, 1.0), y = std::clamp(level - b, 0.0, 1.0);
                     const auto at = [&](int q, int l) { return static_cast<double>(grains[static_cast<std::size_t>(q * AshFall::kLevels + l)]); };
                     loose = (at(a, b) * (1 - x) + at(a + 1, b) * x) * (1 - y) + (at(a, b + 1) * (1 - x) + at(a + 1, b + 1) * x) * y;
+                    loose *= std::min(press, 4.0) * std::clamp((top - z) / soft1, 0.0, 1.0);
                 }
                 // The film is the same on every side. What the winds have carried out from under the flat cloud is left to AshFall::veil.
                 // So is all of it in the hours after the eruption is over.
-                loose *= std::clamp((1.15 * spread - r) / ((0.15 + 0.8 * gone) * spread), 0.0, 1.0) * (1 - gone);
+                // What falls has left the cloud when that was smaller, and half a millimetre of ash falls at some 5 m/s.
+                const double was = z < bottom ? std::max(flat.radiusM(std::max(later - (bottom - z) / 5, 0.0)), 1.3 * s.radiusM) : spread;
+                loose *= std::clamp((1.15 * was - r) / ((0.15 + 0.8 * gone) * was), 0.0, 1.0) * (1 - gone);
                 const double kelvin = air + within * (s.kelvin - air), dust = std::max(column, loose) * std::clamp((kWidest - r) / (0.2 * kWidest), 0.0, 1.0), frozen = kelvin < 253 ? ice : 0;
                 film.matter.push_back({static_cast<float>(dust / CloudFilm::kDustM2Kg), static_cast<float>(dust * frozen / CloudFilm::kDropsM2Kg), 0.0F, static_cast<float>(kelvin)});
                 film.motion.push_back({static_cast<float>(r < radius ? 0 : grows * std::min(1.0, r / spread)), static_cast<float>(within * s.upMps), 0.0F, 0.0F});

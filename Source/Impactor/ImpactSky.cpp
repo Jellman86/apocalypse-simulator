@@ -132,7 +132,7 @@ TOptional<double> FImpactSky::DayOf(const char* Id)
 {
 	static const TPair<const char*, double> Known[] = {
 		{"chelyabinsk", DayAt(46, 3, 20)}, {"tunguska", DayAt(182, 0, 14)},
-		{"hiroshima", DayAt(217, 23, 15)}, {"nagasaki", DayAt(221, 2, 2)}, {"castle_bravo", DayAt(59, 18, 45)}, {"tsar_bomba", DayAt(303, 8, 33)},
+		{"hiroshima", DayAt(217, 23, 15)}, {"nagasaki", DayAt(221, 2, 2)}, {"castle_bravo", DayAt(59, 18, 45)}, {"tsar_bomba", DayAt(303, 8, 32)},
 		{"tohoku2011", DayAt(70, 5, 46)}, {"sumatra2004", DayAt(361, 0, 59)}, {"valdivia1960", DayAt(143, 19, 11)}, {"alaska1964", DayAt(88, 3, 36)}, {"sanfrancisco1906", DayAt(108, 13, 12)},
 		{"turkey2023", DayAt(37, 1, 17)}, {"haiti2010", DayAt(12, 21, 53)}, {"nepal2015", DayAt(115, 6, 11)}, {"sichuan2008", DayAt(133, 6, 28)}, {"kobe1995", DayAt(16, 20, 47)},
 		{"pinatubo", DayAt(166, 5, 42)},
@@ -210,6 +210,7 @@ void AImpactScene::UpdateHours()
 			Flare->SetVisibility(false);
 			Flare->SetAtmosphereSunLight(false);
 			Flare->SetLightColor(FLinearColor(1, 0.93f, 0.82f));
+			Flare->SetAtmosphereSunDiskColorScale(FLinearColor::White);
 			for (UProceduralMeshComponent* Mesh : Clouds)
 				Mesh->SetVisibility(false);
 		}
@@ -240,7 +241,8 @@ void AImpactScene::UpdateHours()
 			}
 	const double Embers = Glowing.GetLuminance() / SunLit;
 
-	const double Gain = FMath::Pow(FMath::Clamp((Now.Sun * Dim + Now.Moon) * Through + Fire + Embers, 1e-6, 1.0), -0.7), SunGain = FMath::Min(Gain, 30.0);
+	const double Gain = FMath::Pow(FMath::Clamp((Now.Sun * Dim + Now.Moon) * Through + Fire + Embers, 1e-6, 1.0), -0.78), SunGain = FMath::Min(Gain, 30.0);
+	Opened = Gain;
 	Sun->SetIntensity(static_cast<float>(SunLit * Dim * SunGain)); // which lights the air
 	FVector Beam = LeftOf(Now.SunHighDeg);
 	const double Most = FMath::Max(Beam.GetMax(), 1e-6);
@@ -277,6 +279,8 @@ void AImpactScene::UpdateHours()
 		Flare->SetLightColor(FLinearColor(1, 0.96f, 0.88f));
 		Flare->SetLightSourceAngle(0.52f);
 	}
+	// The Moon's face against the glare that its light would make of so small a disc, as an eye sees it. A fireball is there to be seen itself.
+	Flare->SetAtmosphereSunDiskColorScale(Best == Moonlit ? FLinearColor(0.004f, 0.004f, 0.004f) : FLinearColor::Black);
 	Flare->SetIntensity(static_cast<float>(Best));
 	Flare->SetDynamicShadowDistanceMovableLight(Sun->DynamicShadowDistanceMovableLight);
 	Flare->SetVisibility(Best > 1e-4);
@@ -314,7 +318,11 @@ void AImpactScene::UpdateClouds(const FDaytime& Now, double Share, double SunGai
 	const FVector Out = ObserverOut(), North = FVector::VectorPlaneProject(FromEarth(FVector::UpVector), Out).GetSafeNormal(1e-9, FVector::ForwardVector), Eye = ObserverEye() - FVector(0, 0, impact::kEarthRadiusM);
 	const auto Pack = [](const FVector& V, double A) { FLinearColor C(V); C.A = static_cast<float>(A); return C; };
 	const bool bAt = !IsStar() && ObserverM < 140e3; // beyond that, all of the clouds that can be seen are nearer
-	const FVector Beam = LeftOf(Now.SunHighDeg + 1) * (SunLit * SunGain); // up there the Sun sets later
+	// Up there the Sun sets later. A cloud stands upright in its light when it is low, while the ground gets next to nothing, so an eye that
+	// looks at the clouds is not opened as wide.
+	const FVector Late = LeftOf(Now.SunHighDeg + 1);
+	const double Upright = FLinearColor(Late).GetLuminance();
+	const FVector Beam = Late * (SunLit * FMath::Min(SunGain, FMath::Pow(FMath::Max(Upright, 1e-6), -0.78)));
 	// The blue of the sky, or what is left of it at dusk, and the full Moon's at night.
 	const FVector Blue = FVector(0.55, 0.78, 1.15) * (SunLit * SunGain * FMath::Min(0.35 * Now.Sun, 0.16)) + FVector(0.55, 0.75, 1.1) * (SunLit * 0.1 * Now.Moon * Gain) + FVector(Glowing) * Gain;
 	for (int32 i = 0; i < 2; ++i)

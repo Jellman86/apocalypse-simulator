@@ -251,7 +251,7 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 	}
 	for (UImpactCloud::FStand& S : Stands)
 		S.Glare = FMath::Pow(2, DazzledStops);
-	Cloud->Show(Stands, -Sun->GetForwardVector(), GroundMaterial);
+	Cloud->Show(Stands, ToLight(), GroundMaterial);
 }
 
 bool AImpactScene::IsBehindCloud(const FVector& EyeM, const FVector& PlaceM) const { return IsNuclear() && Cloud->Hides(EyeM, PlaceM); }

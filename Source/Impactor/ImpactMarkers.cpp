@@ -761,7 +761,7 @@ void SPlaceMarkers::DrawFog(const FCanvas& Canvas) const
 	const impact::CloudFilm* Film = Canvas.Scene.GetCloud()->GetFilm();
 	const impact::CloudFilm::Frame Frame = Film ? Film->between(Film->frameAt(Canvas.Scene.SinceCloud())) : impact::CloudFilm::Frame();
 	FVector2D At;
-	if (Frame.fogRadiusM <= 0)
+	if (Frame.fogRadiusM <= 0 || (Canvas.Scene.bLookFromHome && Canvas.Scene.bShowClouds && Canvas.Scene.GetCover() == FImpactSky::ECover::Overcast)) // which hides it
 		return;
 	const FString Words = Say(TEXT("Fog, because the air cools behind the blast"));
 	// Whoever stands in it sees nothing but white.

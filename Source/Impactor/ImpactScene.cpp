@@ -1634,6 +1634,7 @@ void AImpactScene::UpdateCurtain(const impact::Frame& Frame)
 	// Melosh (1989), Impact Cratering. So much of what flies is water.
 	DustMaterial->SetScalarParameterValue(TEXT("Wet"), Splash ? 1.f : static_cast<float>(FMath::Clamp(Scenario.waterDepthM / (0.1 * 2 * Edge), 0.0, 1.0)));
 	DustMaterial->SetScalarParameterValue(TEXT("Inner"), static_cast<float>(Sheet.back().launchM / Edge));
+	DustMaterial->SetScalarParameterValue(TEXT("Outer"), static_cast<float>(Sheet.front().launchM / Edge));
 	FLinearColor Fire = FireballLight(Frame);
 	Fire.A = static_cast<float>(Frame.fireballHeat > 0 ? FireballDrawnM(Frame) * Cm : 0);
 	DustMaterial->SetVectorParameterValue(TEXT("Fire"), Fire);

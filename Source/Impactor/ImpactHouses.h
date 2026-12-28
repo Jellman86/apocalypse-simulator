@@ -35,6 +35,7 @@ public:
 		double Suns = 0;			 // light of the fireball on a surface that faces it, against that of the sun
 		FVector ToFire = FVector::ZeroVector; // from the observer
 		double Lit = 0;				 // share of windows with light in them
+		double Lamps = 0, Panes = 1; // how bright the street is below a lamp, and a lit window against how it looks at night
 		double Broken = 0;			 // share of windows that the blast breaks
 		double Ablaze = 0;			 // share of the houses that are on fire
 		double WindMps = 5;			 // which carries the smoke off
