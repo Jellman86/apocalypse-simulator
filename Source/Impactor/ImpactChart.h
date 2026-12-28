@@ -16,6 +16,7 @@ public:
 		double Until = 0; // seconds. 0 = nothing to draw
 		TFunction<double(double Seconds)> Value; // NaN where there is none
 		TFunction<FString(double)> Write;
+		double Least = 1e-6; // between two lines across, or both could read the same
 		TFunction<double(double Seconds)> Usual = nullptr; // what it would have been without all this, as a fainter line
 	};
 	SLATE_BEGIN_ARGS(SDayChart) {}

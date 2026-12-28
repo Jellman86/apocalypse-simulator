@@ -521,7 +521,7 @@ The number of deaths appears when it is done.	終わると死者数が表示さ�
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	数、威力、空中での爆発であること、間隔。家を倒壊させる爆風（5 psi、34 kPa）の円がちょうど接する間隔です。
 The numbers are quick estimates until it is done.	終わるまで、数値は簡易計算による推定です。
 The numbers come from a rougher run until it is done.	終わるまで、数値は粗い計算によるものです。
-The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad.	数値は、公表された研究と、お使いの端末で行うシミュレーションに基づく推定です。実際の被害が半分や2倍になることも十分にありえます。
+The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad, and a few of the numbers can be much further off.	数値は、公表された研究と、お使いの端末で行うシミュレーションに基づく推定です。実際の被害が半分や2倍になることも十分にありえます。なかには、さらに大きく外れる数値もあります。
 The only asteroid known to have hit the deep sea	深海に落ちたことが知られている唯一の小惑星
 The picture and the numbers follow as it runs.	計算が進むにつれて、映像と数値が更新されます。
 The places, explosive powers and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.	13発の場所、威力、時刻。文書では30発とされていますが、残りは部隊を狙ったもので、その位置は書かれていません。
@@ -545,7 +545,7 @@ Third-degree burns, and grass and paper catch fire	3度のやけどを負い、�
 Third-degree burns, and plywood catches fire	3度のやけどを負い、合板に火がつく
 This impact is too small to warm the air here for more than a moment.	この衝突は小さく、ここの空気が暖まるとしても一瞬だけです。
 This impact is too small to warm the world's air.	この衝突は小さく、世界の気温は上がりません。
-Tick what to show on the map.	地図に表示するものを選んでください。
+Tick what to show on the map. Distances are from the middle.	地図に表示するものを選んでください。距離は中心から測ったものです。
 Time until the blast arrives	爆風が届くまでの時間
 Too weak to break windows. {0} of extra air pressure	窓ガラスを割るほど強くない。気圧の上昇は{0}
 Too weak to set dry leaves alight	枯れ葉に火をつけるほど強くない
@@ -553,7 +553,7 @@ Total heat from the fireball per square metre	火球から届く1平方メート
 Town or coordinates	町の名前（ローマ字）か座標
 Towns	町
 Tsar Bomba	ツァーリ・ボンバ
-Tsar Bomba, Arctic Ocean	ツァーリ・ボンバ（北極海）
+Tsar Bomba, Novaya Zemlya	ツァーリ・ボンバ（ノバヤゼムリャ）
 Tsunami	津波
 Tsunamis	津波
 Tsunamis are worked out separately, by a model of the oceans. Published estimates of how high they get disagree widely.	津波は、海のモデルで別に計算しています。津波の高さについて公表された推定値には、大きなばらつきがあります。
@@ -739,7 +739,7 @@ year	1年
 {0} bursts {2} up, near {1}	{0}が{1}付近の上空{2}で爆発
 {0} deep	深さ{0}
 {0} deep by the end. {1}	最終的な厚さは{0}。{1}
-{0} die	{0}が死亡
+Inside: {0} die	この内側で{0}が死亡
 {0} die.	{0}が死亡します。
 {0} explode at {1}	{0}が{1}で爆発
 {0} explode near {1}	{0}が{1}付近で爆発
@@ -831,3 +831,9 @@ W	西
 {0}° S	南緯{0}°
 {0}° W	西経{0}°
 {0}%	{0}%
+That does not count people who drown in the tsunami.	この数に津波で溺れる人は含まれていません。
+The files say where your place is.	ファイルにはあなたの町の位置が含まれています。
+Planet	地球
+Your privacy	プライバシー
+Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX. Its server can see which areas you look at.	あなたの町は、この端末にだけ保存されます。衛星写真は、EOXという会社からインターネット経由で届きます。そのサーバーには、どの地域を見ているかがわかります。
+Load satellite pictures	衛星写真を読み込む

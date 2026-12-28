@@ -225,6 +225,7 @@ public:
 	bool bShowPlaces = true; // borders and town names
 	bool bShakeView = true;	 // with the ground, when looking from the observer's place
 	bool bSatellite = true;  // fetch detailed pictures of the ground
+	void ShowSatellite(bool bOn); // and remember it
 	const UImpactImagery* GetImagery() const { return Imagery; }
 	bool bShowWaves = true;
 	const UImpactOcean* GetOcean() const { return Ocean; }

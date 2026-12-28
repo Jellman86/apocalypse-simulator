@@ -530,7 +530,7 @@ The number of deaths appears when it is done.	Danach erscheint die Zahl der Tote
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	Die Anzahl, die Sprengkraft, die Explosionen in der Luft und ein Abstand, bei dem sich die Kreise, in denen die Druckwelle Häuser zerstört (5 psi, 34 kPa), gerade berühren.
 The numbers are quick estimates until it is done.	Bis dahin sind die Zahlen schnelle Schätzungen.
 The numbers come from a rougher run until it is done.	Bis dahin stammen die Zahlen aus einem gröberen Durchlauf.
-The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad.	Die Zahlen stammen aus veröffentlichter Forschung und aus Simulationen, die auf Ihrem Gerät laufen. Es sind Schätzungen. Ein echtes Ereignis könnte leicht nur halb oder auch doppelt so schlimm sein.
+The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad, and a few of the numbers can be much further off.	Die Zahlen stammen aus veröffentlichter Forschung und aus Simulationen, die auf Ihrem Gerät laufen. Es sind Schätzungen. Ein echtes Ereignis könnte leicht nur halb oder auch doppelt so schlimm sein, und einige Zahlen können noch viel weiter danebenliegen.
 The only asteroid known to have hit the deep sea	Der einzige bekannte Asteroid, der in die Tiefsee stürzte
 The picture and the numbers follow as it runs.	Bild und Zahlen kommen nach und nach.
 The places, explosive powers and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.	Orte, Sprengkraft und Zeiten von 13 Waffen. Das Dokument zählt 30, aber die übrigen galten Truppen, deren Standorte es nicht nennt.
@@ -554,7 +554,7 @@ Third-degree burns, and grass and paper catch fire	Verbrennungen 3. Grades, Gra
 Third-degree burns, and plywood catches fire	Verbrennungen 3. Grades, Sperrholz fängt Feuer
 This impact is too small to warm the air here for more than a moment.	Dieser Einschlag ist zu klein, um die Luft hier länger als einen Moment zu erwärmen.
 This impact is too small to warm the world's air.	Dieser Einschlag ist zu klein, um die Luft weltweit zu erwärmen.
-Tick what to show on the map.	Kreuzen Sie an, was die Karte zeigen soll.
+Tick what to show on the map. Distances are from the middle.	Kreuzen Sie an, was die Karte zeigen soll. Entfernungen zählen ab der Mitte.
 Time until the blast arrives	Zeit, bis die Druckwelle eintrifft
 Too weak to break windows. {0} of extra air pressure	Zu schwach, um Fenster zu zerstören. {0} Überdruck
 Too weak to set dry leaves alight	Zu schwach, um trockenes Laub zu entzünden
@@ -562,7 +562,7 @@ Total heat from the fireball per square metre	Gesamte Wärme vom Feuerball pro Q
 Town or coordinates	Ort oder Koordinaten
 Towns	Orte
 Tsar Bomba	Zar-Bombe
-Tsar Bomba, Arctic Ocean	Zar-Bombe, Nordpolarmeer
+Tsar Bomba, Novaya Zemlya	Zar-Bombe, Nowaja Semlja
 Tsunami	Tsunami
 Tsunamis	Tsunamis
 Tsunamis are worked out separately, by a model of the oceans. Published estimates of how high they get disagree widely.	Tsunamis werden gesondert berechnet, mit einem Modell der Ozeane. Veröffentlichte Schätzungen ihrer Höhe gehen weit auseinander.
@@ -748,7 +748,7 @@ year	einem Jahr
 {0} bursts {2} up, near {1}	{0} explodiert in {2} Höhe nahe {1}
 {0} deep	{0} tief
 {0} deep by the end. {1}	Am Ende {0} hoch. {1}
-{0} die	{0} sterben
+Inside: {0} die	Innerhalb: {0} sterben
 {0} die.	{0} sterben.
 {0} explode at {1}	{0} explodieren bei {1}
 {0} explode near {1}	{0} explodieren nahe {1}
@@ -840,3 +840,9 @@ W	W
 {0}° S	{0}° S
 {0}° W	{0}° W
 {0}%	{0} %
+That does not count people who drown in the tsunami.	Menschen, die im Tsunami ertrinken, sind nicht mitgezählt.
+The files say where your place is.	In den Dateien steht, wo Ihr Ort liegt.
+Planet	Planet
+Your privacy	Datenschutz
+Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX. Its server can see which areas you look at.	Ihr Ort wird nur auf diesem Gerät gespeichert. Die Satellitenbilder kommen aus dem Internet, von einer Firma namens EOX. Deren Server kann sehen, welche Gegenden Sie betrachten.
+Load satellite pictures	Satellitenbilder laden

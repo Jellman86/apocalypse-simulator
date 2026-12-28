@@ -113,15 +113,10 @@ TSharedRef<SWidget> SImpactPanel::AsteroidSettings()
 		for (const Material& M : materials())
 			if (!FCStringAnsi::Strcmp(M.id, Name.Key))
 				Rocks.Add({Say(Name.Value), [this, &M] { ChangeRock([&M](Scenario& S) { S.densityKgM3 = M.densityKgM3, S.speedMps = M.speedMps, S.strengthPa = 0; }); },
-					[this, &M] { return Scene.IsValid() && Scene->GetScenario().densityKgM3 == M.densityKgM3; }});
+					[this, &M] { return Scene.IsValid() && &madeOf(Scene->GetScenario().densityKgM3) == &M; }});
 	Put(Box, Words(Say(TEXT("Made of")), 15, true), 8);
 	Put(Box, Switch(Rocks), 8);
-	Put(Box, Words([this] {
-		for (const Material& M : materials())
-			if (Scene.IsValid() && Scene->GetScenario().densityKgM3 == M.densityKgM3)
-				return Say(M.about);
-		return FString();
-	}, 14, false, Soft), 6);
+	Put(Box, Words([this] { return Scene.IsValid() ? Say(madeOf(Scene->GetScenario().densityKgM3).about) : FString(); }, 14, false, Soft), 6);
 
 	Put(Box, Control({.Label = Say(TEXT("Speed")), .Tag = "Speed", .Low = 11000, .High = 72000, .Step = 100, .Units = {{TEXT("km/s"), 1000}, {TEXT("m/s"), 1}},
 		.Format = [](double V) { return Exact(V / 1000) + TEXT("\u00A0km/s"); }, .Marks = {{Say(TEXT("asteroids")), 17000}, {Say(TEXT("comets")), 51000}, {Say(TEXT("fastest")), 72000}}}, &Scenario::speedMps), 16);

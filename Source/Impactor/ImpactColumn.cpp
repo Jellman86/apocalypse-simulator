@@ -136,7 +136,12 @@ TSharedRef<SWidget> SImpactPanel::ShowList()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	const auto Add = [&](const TCHAR* Name, FName Tag, bool AImpactScene::*Field, FTest Fits = nullptr) {
-		Put(Box, When([this, Fits] { return Scene.IsValid() && (!Fits || Fits()); }, ImpactUi::Tick([Text = Say(Name)] { return Text; }, [this, Field] { Scene.Get()->*Field = !(Scene.Get()->*Field); }, [this, Field] { return Scene.IsValid() && Scene.Get()->*Field; }, Tag)));
+		Put(Box, When([this, Fits] { return Scene.IsValid() && (!Fits || Fits()); }, ImpactUi::Tick([Text = Say(Name)] { return Text; }, [this, Field] {
+			if (Field == &AImpactScene::bSatellite)
+				Scene->ShowSatellite(!Scene->bSatellite);
+			else
+				Scene.Get()->*Field = !(Scene.Get()->*Field);
+		}, [this, Field] { return Scene.IsValid() && Scene.Get()->*Field; }, Tag)));
 	};
 	const auto NotMap = [this] { return Rig() && !Rig()->IsMap(); };
 	const auto Rock = [this, NotMap] { return NotMap() && IsRock(); };
@@ -250,5 +255,5 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 			}) ]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 2, 24, 0)[ SNew(SBox).MinDesiredWidth(196)[ Speed ] ]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, 3, 0, 0)
-		[ Switch({{Say(TEXT("Map")), Go(EView::Map), View(EView::Map)}, {Say(TEXT("Close up")), Go(EView::CloseUp), View(EView::CloseUp), [this] { return !IsStar(); }}, {Say(TEXT("From space")), Go(EView::CloseUp), View(EView::CloseUp), [this] { return IsStar(); }}, {Say(TEXT("From your place")), Go(EView::Home), View(EView::Home)}}, false) ];
+		[ Switch({{Say(TEXT("Map")), Go(EView::Map), View(EView::Map)}, {Say(TEXT("Planet")), Go(EView::Planet), View(EView::Planet), [this] { return Scene.IsValid() && IsRock() && Scene->GetScenario().diameterM >= 1000; }}, {Say(TEXT("Close up")), Go(EView::CloseUp), View(EView::CloseUp), [this] { return !IsStar(); }}, {Say(TEXT("From space")), Go(EView::CloseUp), View(EView::CloseUp), [this] { return IsStar(); }}, {Say(TEXT("From your place")), Go(EView::Home), View(EView::Home)}}, false) ];
 }

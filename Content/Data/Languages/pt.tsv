@@ -525,7 +525,7 @@ The number of deaths appears when it is done.	O número de mortes aparece no fin
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	O número, a potência, as explosões no ar e uma distância com a qual os círculos em que a onda de choque derruba casas (5 psi, 34 kPa) apenas se tocam.
 The numbers are quick estimates until it is done.	Os números são estimativas rápidas até terminar.
 The numbers come from a rougher run until it is done.	Os números são de uma versão menos detalhada até terminar.
-The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad.	Os números vêm de pesquisas publicadas e de simulações executadas neste dispositivo. São estimativas. Um evento real poderia facilmente ter a metade ou o dobro da gravidade.
+The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad, and a few of the numbers can be much further off.	Os números vêm de pesquisas publicadas e de simulações executadas neste dispositivo. São estimativas. Um evento real poderia facilmente ter a metade ou o dobro da gravidade, e alguns números podem estar muito mais longe da realidade.
 The only asteroid known to have hit the deep sea	O único asteroide que se sabe ter caído em mar profundo
 The picture and the numbers follow as it runs.	A imagem e os números se atualizam ao longo da simulação.
 The places, explosive powers and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.	Os lugares, as potências e os horários de 13 armas. O documento conta 30, mas o resto visava tropas cuja posição ele não informa.
@@ -549,7 +549,7 @@ Third-degree burns, and grass and paper catch fire	Queimaduras de terceiro grau;
 Third-degree burns, and plywood catches fire	Queimaduras de terceiro grau; madeira compensada pega fogo
 This impact is too small to warm the air here for more than a moment.	Este impacto é pequeno demais para aquecer o ar daqui por mais do que um momento.
 This impact is too small to warm the world's air.	Este impacto é pequeno demais para aquecer o ar do mundo.
-Tick what to show on the map.	Marque o que deve aparecer no mapa.
+Tick what to show on the map. Distances are from the middle.	Marque o que deve aparecer no mapa. As distâncias são a partir do centro.
 Time until the blast arrives	Tempo até a chegada da onda de choque
 Too weak to break windows. {0} of extra air pressure	Fraco demais para quebrar janelas. {0} de pressão adicional do ar
 Too weak to set dry leaves alight	Fraco demais para incendiar folhas secas
@@ -557,7 +557,7 @@ Total heat from the fireball per square metre	Calor total da bola de fogo por me
 Town or coordinates	Cidade ou coordenadas
 Towns	Cidades
 Tsar Bomba	Tsar Bomba
-Tsar Bomba, Arctic Ocean	Tsar Bomba, oceano Ártico
+Tsar Bomba, Novaya Zemlya	Tsar Bomba, Nova Zembla
 Tsunami	Tsunami
 Tsunamis	Tsunamis
 Tsunamis are worked out separately, by a model of the oceans. Published estimates of how high they get disagree widely.	Os tsunamis são calculados à parte, com um modelo dos oceanos. As estimativas publicadas de sua altura divergem muito.
@@ -743,7 +743,7 @@ year	ano
 {0} bursts {2} up, near {1}	{0} explode a {2} de altura, perto de {1}
 {0} deep	{0} de profundidade
 {0} deep by the end. {1}	{0} de espessura no final. {1}
-{0} die	{0} de mortes
+Inside: {0} die	Dentro: {0} de mortes
 {0} die.	{0} de mortes.
 {0} explode at {1}	{0} explodem em {1}
 {0} explode near {1}	{0} explodem perto de {1}
@@ -835,3 +835,9 @@ W	O
 {0}° S	{0}° S
 {0}° W	{0}° O
 {0}%	{0}%
+That does not count people who drown in the tsunami.	Isso não inclui quem se afoga no tsunami.
+The files say where your place is.	Os arquivos mostram onde fica o seu local.
+Planet	Planeta
+Your privacy	Sua privacidade
+Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX. Its server can see which areas you look at.	Seu local fica guardado só neste dispositivo. As imagens de satélite vêm da internet, de uma empresa chamada EOX. O servidor dela pode ver que áreas você olha.
+Load satellite pictures	Carregar imagens de satélite

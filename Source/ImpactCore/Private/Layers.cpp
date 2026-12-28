@@ -109,7 +109,7 @@ const LayerScale &scale(Layer layer, bool giant)
         {"radiation", {0.1, 0.25, 1, 2, 6, 10, 50, 200}},
         {"fallout", {0.1, 0.25, 1, 2, 6, 10, 50, 200}},
         {"death", {0.001, 0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 0.95}},
-        {"arrival", {10, 60, 300, 900, 3600, 3 * 3600.0, 8 * 3600.0, 16 * 3600.0}, true},
+        {"arrival", {2, 10, 60, 300, 1200, 3600, 4 * 3600.0, 12 * 3600.0}, true},
         {"moved", {0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30}},
         {"ozone", {0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6, 0.8}},
         {"sunburn", {3, 6, 8, 11, 15, 20, 30, 50}}, // up to 11 the bounds of the World Health Organization, where "extreme" begins

@@ -87,7 +87,6 @@ All of this comes on top:
 - **Fallout.** The map shows where it is deadly for people who stay outdoors. How many die depends on shelter and escape.
 - **City fires.** At Hiroshima they burnt out most of the city.
 - **Hunger, cold, disease and the loss of hospitals.** After a large impact or a nuclear war these would probably kill more people than everything above.
-- **Heat from debris falling back from space** when the formulas are used. It matters for impacts like Chicxulub. The simulation has it.
 - **Warning and escape.** Nobody takes cover.
 
 Treat these numbers as a rough guide. For a single city they can easily be off by half.

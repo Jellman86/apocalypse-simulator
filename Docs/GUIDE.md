@@ -1,0 +1,268 @@
+# Guide to the Common Apocalypse Simulator
+
+This guide is for you if you have the app and know no physics. The words in **bold** are written on the screen exactly like that.
+
+1. [What it is](#1-what-it-is)
+2. [Your first simulation](#2-your-first-simulation)
+3. [The settings](#3-the-settings)
+4. [Reading the results](#4-reading-the-results)
+5. [The colours of the map](#5-the-colours-of-the-map)
+6. [Time, views and keys](#6-time-views-and-keys)
+7. [Real events](#7-real-events)
+8. [Saving, languages and privacy](#8-saving-languages-and-privacy)
+9. [Questions](#9-questions)
+
+## 1. What it is
+
+The app shows what happens when an asteroid hits the Earth or a nuclear weapon explodes. You choose what comes down, where on the real Earth, and where you are. It then says what reaches your place, when, and how many people die.
+
+It is for learning and exploring. **Do not use it to plan for an emergency.** Some numbers are good to about a quarter, and others are guesses. [How far to trust each number](EVIDENCE.md) compares them with real events.
+
+<p>
+  <img src="images/dinosaur-asteroid.jpg" width="49%" alt="Earth seen from space. A wide cone of glowing rock rises from the place where an asteroid has hit.">
+  <img src="images/mushroom-cloud.jpg" width="49%" alt="A white mushroom cloud over a brown desert. The ground below it is dark and red in circles.">
+</p>
+
+*Left: the asteroid that ended the dinosaurs, some minutes after it hit. Right: a nuclear bomb in a desert, five minutes after it exploded on the ground.*
+
+## 2. Your first simulation
+
+You will drop an asteroid 1 km wide into the Atlantic Ocean and see what happens in Lisbon.
+
+![The first screen. On the left are three large buttons, An asteroid or comet, A nuclear weapon and A nuclear war, above a list of real events. On the right is the Earth.](images/start.jpg)
+
+1. Start the app and click **An asteroid or comet**. The settings begin with the asteroid that ended the dinosaurs.
+2. Click the number beside **Size**, type `1 km` and press Enter. You can also drag the slider below it.
+3. Click the box under **Hits**, type `38, -30.5` and press Enter. This is a place in the Atlantic, given as latitude and longitude. The box now says that the sea is 1.8 km deep there. You can also type the name of a town, or click the map.
+4. Click the box under **You are in**, type `Lisbon` and press Enter. A yellow dot marks your place.
+5. Read the lines above the **Simulate** button. They say what to expect while you change things.
+
+![The settings of an asteroid of 1 km that comes from the west at 20 km/s. A dotted line shows its way to a place in the Atlantic, and a yellow dot marks Lisbon.](images/settings-asteroid.jpg)
+
+6. Click **Simulate**. You see the asteroid come in from close up.
+7. Click **Map** at the bottom right to see everything from above.
+
+![The results one hour after the impact. A white circle labelled The blast is here now has spread over the Atlantic but has not reached Lisbon. The list on the left says what happens in Lisbon and when.](images/results-place.jpg)
+
+The list on the left tells the story of your place. In Lisbon you hear a boom after 1 hour and 31 minutes. The tsunami, a series of long and powerful waves, arrives after 3 hours. Click a line in the list to go to that moment.
+
+The line in large letters says that nobody in Lisbon dies on the first day. The line below it adds that this does not count people who drown in the tsunami. The app shows how high a tsunami is, but not how many people it kills. So read the lines about the waves as well.
+
+**Change settings** takes you back to try something else. **Start again** takes you to the first screen.
+
+## 3. The settings
+
+There are three kinds: **Asteroid**, **Nuclear weapon** and **War plan**. You can change between them at the top of the settings.
+
+You can drag every slider, click a word below it, or click the number and type. Type the unit too, for example `300 m` or `12.5 km`. If the app cannot read what you typed, it shows an example in red.
+
+### An asteroid
+
+| Setting | What it changes |
+|---|---|
+| **Size** | This matters most. An asteroid twice as wide weighs eight times as much and brings eight times the energy. |
+| **Made of** | **Ice**, **Rubble**, **Stone** or **Iron**. Weak material breaks up high in the air. Iron is heavy and tough, so even small pieces reach the ground. The choice also sets a typical speed. |
+| **Speed** | In kilometres per second (km/s). Twice the speed means four times the energy. |
+| **Angle** | 90° is straight down. A small asteroid that comes in at a shallow angle bursts higher up. A large one digs a smaller crater, and its blast reaches further to some sides than to others. |
+| **Comes from** | The direction it comes from. It turns the shape of the damage on the map. |
+| **Hits** | Where it comes down. On land it can leave a crater. In the sea it opens a hole in the water and sends out tsunamis. |
+| **You are in** | Your place. It changes nothing about the impact, only what the app tells you about. |
+
+Here is an example of what the material does. A stone 60 m wide that comes in at 17 km/s and 45° bursts about 5 km above the ground and leaves no crater. One of iron reaches the ground and digs a crater almost 2 km wide.
+
+**More settings** has the mass, the density (how heavy it is for its size), the strength, the ground, the depth of the water and the exact position. You can leave all of them alone. For asteroids of 10 km or more, on land or in shallow water, you also find **Detailed impact simulation**. Higher detail shows more but takes longer.
+
+### A nuclear weapon
+
+![The settings of a weapon of 800 kilotons that explodes on the ground in Lyon. Rings on the map show how far each effect reaches, and yellow lines show the fallout blowing east.](images/settings-weapon.jpg)
+
+| Setting | What it changes |
+|---|---|
+| **Explosive power** | How much energy the bomb sets free. It is compared with the explosive TNT: 1 kiloton (kt) is as much as 1,000 tonnes of TNT, and 1 megaton (Mt) is 1,000 kilotons. The Hiroshima bomb had 16 kt. |
+| **Weapons in service today** | A list of real weapons. Click one to use its power. The exact figures are secret, so these are estimates. |
+| **Explodes** | **In the air** flattens the most houses and usually makes little fallout. **On the ground** digs a crater and makes heavy fallout. |
+| **Wind** and **Blows towards** | Where the fallout goes, and how fast. You only see them when there is fallout. |
+| **How many bombs** | From 1 to 500 of the same kind. The app spreads them out over the place you chose. |
+| **Where it explodes** | A town, coordinates or a click on the map. |
+
+Fallout is radioactive dust that comes down with the wind for hours after an explosion. It can kill people far away from the bomb.
+
+### A war plan
+
+![The list of war plans. Britain, exercise Square Leg, 1980 is chosen, with 129 weapons. The map of Britain is covered with small rings, and yellow outlines of fallout reach over the sea to the east.](images/settings-war.jpg)
+
+These are twelve attacks that governments imagined on paper between 1956 and 1982. None of them happened. Six of them are attacks on one city.
+
+A plan already says which bombs fall where, so you choose only the plan and your place. The number of dead is for the people who live there today, not at the time of the plan. After you click **Simulate**, the **Damage** page also says what the plan contains, what we had to assume, and where it comes from.
+
+## 4. Reading the results
+
+The results have up to four pages. Click their names below the headline.
+
+**Your place** begins with the most important sentence: how many of the people around you die on the first day. Below it is a list of what you notice, in order, with the time of each. After a nuclear explosion that makes fallout there is also a table of the radiation you get outdoors and in a basement. After a large impact there is a chart of the air temperature.
+
+**Damage** is about the event itself: how many people are killed, its energy, the crater, and below that, how far each effect reaches.
+
+**Whole world** is only for asteroids. It shows how much warmer the air gets on average, the worst effects at several distances, and when a tsunami reaches ports around the world.
+
+**In reality** is only for real events. See [part 7](#7-real-events).
+
+![The Damage page for a bomb of 300 kilotons on the ground in Lyon. A list with boxes to tick stands on the left, and the same effects are rings on the map, each with a red label for the share of people who die.](images/results-damage.jpg)
+
+### The rings
+
+A ring shows how far one kind of damage reaches. Outside the ring labelled **Most windows shatter, 9.5 km**, fewer windows break. The number is the distance from the middle. So a crater that is 210 m wide is in the list with about 100 m.
+
+| Colour | Kind of damage |
+|---|---|
+| White | The crater and the fireball |
+| Blue | Blast: a wall of pressed air that breaks windows and houses |
+| Red | Heat that burns skin |
+| Pink | Radiation in the first minute of a nuclear explosion |
+| Green | Shaking of the ground |
+| Yellow | Fallen debris after an impact, or fallout after a nuclear explosion |
+
+Fallout is not a ring but a long shape, on the side that the wind blows to. Its number is how far it reaches.
+
+Some rings of an asteroid have two numbers, such as **250 to 470 km**. The blast of an asteroid that comes in at an angle is an oval, and these are its shortest and its longest reach.
+
+The **Damage** page lists more rings than the map shows. Tick a box to see one.
+
+### The red labels
+
+**Inside: 28 to 41% die** on a ring means: of all the people who live inside this ring, between 28 and 41 in 100 are killed, by all effects together.
+
+- It does not mean that this many die at the ring itself. Most of them die closer to the middle.
+- It does not mean that this one effect kills them. Broken windows did not kill 28% of these people.
+- The low number is for a night, when most people are indoors. The high number is for a sunny afternoon, when many are outdoors and in sight of the fireball. For asteroids there is one number, for a mix of people indoors and outdoors.
+
+The number of dead is for the first day and is only a rough guide. It leaves out tsunamis, fallout, city fires, hunger and disease. Nobody is warned, and nobody takes cover. [How many are killed](DEATHS.md) has the details.
+
+### Units
+
+| Unit | What it measures |
+|---|---|
+| kPa (kilopascal) | The extra pressure of the air in a blast. Small windows begin to break at 0.7 kPa. Most windows shatter at 6.9 kPa, and wooden houses fall at 26.8 kPa. |
+| Gy (gray) | The dose of radiation. Without medical care, 5 Gy kills most people and 1 Gy makes some ill. 1 Gy is 1,000 mGy. |
+| kW/m² (kilowatts per square metre) | How strong heat is. Strong sunshine is 1 kW/m². |
+| kJ/m² and MJ/m² (kilojoules and megajoules per square metre) | How much heat arrives in all. 1 MJ is 1,000 kJ. |
+| Strength 1 to 12 | How hard the ground shakes. Nobody feels 1, and 12 leaves nothing standing. |
+
+## 5. The colours of the map
+
+Click **Map**. At the top right you see **Colour the map by**. It starts with **Damage rings**. Click another name to colour the map by one thing, for example **Blast pressure**, **Wind**, **Shaking**, **Tsunami**, **Fallout** or **Chance of dying**. **Nothing** gives you the plain map.
+
+![The Atlantic coloured by the height of the tsunami, brightest around the impact. A label at the pointer says 8.4 m, and the scale at the top right has a mark at the same value.](images/map-colours.jpg)
+
+- **Read the scale.** It appears below the name you chose. Brighter colours mean more. In **When the blast arrives**, brighter means sooner.
+- **Point at a place.** Move the pointer over the map, and a label says the value there and often what it does. In the picture, the highest water at the pointer is 8.4 m above normal. This does not work with **Damage rings**.
+- **At its worst** shows the highest value at each place during the first day. Different places can have it at different times.
+- **Now** shows the moment on the clock. Press play and watch the colours move.
+
+You see **At its worst** and **Now** only when the app knows how a value changes with time. The tsunami has them. Nuclear explosions do not.
+
+A grey name means that this does not happen, or that the app does not work it out for this event.
+
+## 6. Time, views and keys
+
+![A mushroom cloud above Lyon, ten minutes after a bomb exploded on the ground. The bar at the bottom has the clock, the timeline and the views.](images/close-up.jpg)
+
+The bar at the bottom has, from left to right:
+
+- **Play and pause**, the round white button.
+- **The clock**, which says how long before or after the event you are.
+- **The timeline.** Drag the white dot to any moment, or click a mark to go there. The early moments have more room, because more happens then.
+- **The speed of time.** The app chooses it and slows down when a lot happens. **170×** means 170 times as fast as real time. Click **Slower** or **Faster** to choose it yourself. **Choose the speed for me** gives it back to the app.
+- **The view.** **Map** looks down from above. **Planet** shows the whole Earth from the side, for asteroids of 1 km and more. **Close up** shows the event from the side. **From your place** shows what you would see from where you are.
+
+Under **What to show** at the top right you can hide things, such as the place names or the mushroom cloud.
+
+| Mouse or key | What it does |
+|---|---|
+| Drag | Turns or moves the view |
+| Scroll | Zooms in and out |
+| Space | Plays or pauses |
+| R | Plays everything again from the start |
+| M | Map |
+| F | Close up |
+| P | The whole planet |
+| H | From your place |
+| Esc | Stops choosing a place on the map |
+
+## 7. Real events
+
+The first screen has a list called **Or watch a real event**. It has ten events, from the asteroid over Chelyabinsk in 2013 to the one that ended the dinosaurs 66 million years ago. Click one, and it starts at once.
+
+Then click the page **In reality**. On the left is what is known, and on the right is what the app says about the same thing.
+
+![The page In reality for Hiroshima. Two columns compare what is known with what the simulation says, for example 86% and over 99% killed within 1 km.](images/in-reality.jpg)
+
+At Hiroshima the app says that brick buildings fall out to 1.4 km. In fact it was 1.34 km. But the app says that over 99% of the people within 1 km die, and in fact it was 86%. It makes the radiation too strong, and it does not know about thick walls and cellars that saved people.
+
+You cannot compare the total number of dead directly. The app counts the people who live in Hiroshima today.
+
+If you change a setting, the page **In reality** goes away, because it is no longer the same event.
+
+Below the real events are two that never happened: the asteroid 2024 YR4, which will miss the Earth, and an asteroid 500 km wide. 2024 YR4 has a page **In reality** too, with what is known about the asteroid.
+
+## 8. Saving, languages and privacy
+
+![The bottom of the results after a click on Save the numbers. Below the button it says Saved. Show the folder. A bar above it says that the blast is still being simulated.](images/saved.jpg)
+
+**Save the numbers** writes files that you can open in other programs. Then click **Saved. Show the folder** to see them. They are in a folder called Common Apocalypse Simulator in your Documents, or in `Exports` if you run the app from its source code. Wait until the bars above the button are gone. Before that, you save the first estimates.
+
+| File | What is in it |
+|---|---|
+| `summary.json` | The settings and the most important results |
+| `effects_by_distance.csv` | Blast, heat and more, from near to far. You can open it as a table. |
+| `explosions.csv` | Nuclear weapons: every bomb with its place |
+| `entry.csv` | Asteroids: the way down through the air |
+| `tsunamis.csv` | Impacts that raise waves: when they reach each port, and how high they are |
+
+For an asteroid of 10 km or more there can be four more files from the detailed simulation.
+
+**Look at the files before you share them.** They say where your place is.
+
+**Languages.** The app speaks English, German, Spanish, French, Italian, Portuguese, Polish, Japanese and Chinese. It starts in the language of your computer. To change it, click the name of the language at the bottom left of the first screen. An AI model made the translations, and nobody who grew up with those languages has checked them yet.
+
+**Your place** stays on your computer. The app remembers it for the next time.
+
+**Satellite pictures** come from the internet, from a company called [EOX](https://cloudless.eox.at). Its server can see which areas you look at. To stop this, click **About and credits** at the bottom of the first screen and then **Load satellite pictures**, so that it is no longer ticked. The app remembers it. The map is then less sharp. In the results you find the same switch under **What to show**.
+
+## 9. Questions
+
+### Why does it say "still simulating"?
+
+Some things take the app from a few seconds to several minutes to work out. A bar at the bottom left says what it is doing and about how long is left. You can keep using the app. The words **still simulating…** stand where a number will appear.
+
+### Why do the numbers change after a while?
+
+First you see quick estimates from formulas. A slower and better simulation runs in the background and replaces them. The change can be large. For the asteroid of Tunguska, the formula says that windows break out to 175 km. The simulation says 369 km, and in fact it was 300 to 400 km.
+
+### Why is a value blank or missing?
+
+Because the app does not know it. It never writes zero when it means "not worked out". For example, an asteroid that bursts in the air also sends out heat, but the app cannot simulate that yet. So **Heat flash** is grey, although people near Chelyabinsk did get mild sunburn.
+
+### Why does Tunguska look like a butterfly?
+
+In 1908 an asteroid burst above a forest in Siberia. It came in at an angle, so it gave its energy to the air along a sloping line and not at one point. The blast was strongest on both sides of that line. The fallen forest had the shape of a butterfly, and the strongest wind in the simulation has two wings as well. Nobody drew that shape. It comes out of the simulated air.
+
+![The strongest wind at Tunguska. Two bright green areas lie on both sides of the white line that marks the asteroid's path, like the wings of a butterfly.](images/tunguska.jpg)
+
+### How accurate is it?
+
+It depends on what you ask. These five rows are from [the page about the evidence](EVIDENCE.md), which has many more.
+
+| What | Known | The app | Difference |
+|---|---|---|---|
+| Width of Meteor Crater in Arizona | 1,200 m | 1,176 m | 2% less |
+| Blast in the city of Chelyabinsk, 2013 | 3.2 kPa, give or take 0.6 | 2.4 kPa | 26% less |
+| Forest felled at Tunguska, 1908 | 2,150 km² | 1,770 km², if trees fall in a wind of 35 m/s (126 km/h) | 18% less |
+| Radiation 1 km from the bomb at Hiroshima | 3.9 Gy | 9.4 Gy | 2.4 times as much |
+| Waves of the 2011 tsunami in harbours far from Japan | measured at 185 places | | 2.4 times as high, on average |
+
+Trust these most: the width of craters on land, the blast of nuclear weapons where it damages houses, and when a blast or a tsunami arrives. Trust these least: the blast and the burns from asteroids that reach the ground, waves in harbours, where fallout lands, the heat all over the world, and the number of dead.
+
+---
+
+The ground in the pictures is from EOxCloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016) and from NASA. See [all credits](../Art/Source/CREDITS.md).

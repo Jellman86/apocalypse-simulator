@@ -33,7 +33,7 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 		{"flare2004", TEXT("2004"), TEXT("The flare of a dead star"), TEXT("The strongest flash ever to reach us from outside the solar system")},
 		{"pinatubo", TEXT("1991"), TEXT("Pinatubo, Philippines"), TEXT("A volcano that made the whole world colder for two years")},
 		{"alaska1964", TEXT("1964"), TEXT("Alaska"), TEXT("The strongest in North America, magnitude 9.2")},
-		{"tsar_bomba", TEXT("1961"), TEXT("Tsar Bomba, Arctic Ocean"), TEXT("The largest bomb ever tested, 50 megatons")},
+		{"tsar_bomba", TEXT("1961"), TEXT("Tsar Bomba, Novaya Zemlya"), TEXT("The largest bomb ever tested, 50 megatons")},
 		{"valdivia1960", TEXT("1960"), TEXT("Chile"), TEXT("The strongest ever measured, magnitude 9.5")},
 		{"castle_bravo", TEXT("1954"), TEXT("Castle Bravo, Bikini Atoll"), TEXT("A nuclear test whose fallout made islanders ill")},
 		{"nagasaki", TEXT("1945"), TEXT("Nagasaki, Japan"), TEXT("The last nuclear bomb used in war")},
@@ -135,9 +135,13 @@ TSharedRef<SWidget> SImpactPanel::AboutScreen()
 		Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Link(Text, [Address] { FPlatformProcess::LaunchURL(Address, nullptr, nullptr); }, Tag) ], 8);
 	};
 	Put(Box, Words(Say(TEXT("About")), 24, true));
-	Put(Box, Words(Say(TEXT("The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad.")), 15, false, Soft), 10);
+	Put(Box, Words(Say(TEXT("The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad, and a few of the numbers can be much further off.")), 15, false, Soft), 10);
 	Open(Say(TEXT("How it compares with real events")), TEXT("https://github.com/Jellman86/common-apocalypse-simulator/blob/main/Docs/EVIDENCE.md"), "About evidence");
 	Open(Say(TEXT("How it works")), TEXT("https://github.com/Jellman86/common-apocalypse-simulator"), "About source");
+
+	Lead(Say(TEXT("Your privacy")));
+	Put(Box, Words(Say(TEXT("Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX. Its server can see which areas you look at.")), 15, false, Soft), 6);
+	Put(Box, ImpactUi::Tick([Text = Say(TEXT("Load satellite pictures"))] { return Text; }, [this] { if (Scene.IsValid()) Scene->ShowSatellite(!Scene->bSatellite); }, [this] { return Scene.IsValid() && Scene->bSatellite; }, "Load satellite"), 6);
 
 	Lead(Say(TEXT("Maps and data")));
 	// The licences ask for these, in the words of their owners.

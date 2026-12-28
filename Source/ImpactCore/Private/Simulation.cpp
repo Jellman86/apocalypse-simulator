@@ -308,6 +308,16 @@ const std::vector<Material> &materials()
     return list;
 }
 
+const Material &madeOf(double densityKgM3)
+{
+    // The middles between them, as ratios.
+    const Material *closest = &materials().front();
+    for (const Material &m : materials())
+        if (std::abs(std::log(m.densityKgM3 / densityKgM3)) < std::abs(std::log(closest->densityKgM3 / densityKgM3)))
+            closest = &m;
+    return *closest;
+}
+
 Colour glowColour(double temperatureK)
 {
     if (temperatureK <= 800)

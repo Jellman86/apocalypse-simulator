@@ -520,7 +520,7 @@ The number of deaths appears when it is done.	完成后会显示死亡人数。
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	数量、当量、采用空中爆炸，以及间距：能夷平房屋的冲击波（5 psi，34 kPa）范围圈刚好相接。
 The numbers are quick estimates until it is done.	完成之前，数字是快速估算。
 The numbers come from a rougher run until it is done.	完成之前，数字来自较粗略的模拟。
-The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad.	这些数字来自已发表的研究和在你的设备上运行的模拟，都是估计值。真实事件的后果很可能只有一半，也可能是两倍。
+The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad, and a few of the numbers can be much further off.	这些数字来自已发表的研究和在你的设备上运行的模拟，都是估计值。真实事件的后果很可能只有一半，也可能是两倍，个别数字的误差可能还要大得多。
 The only asteroid known to have hit the deep sea	已知唯一一颗撞入深海的小行星
 The picture and the numbers follow as it runs.	画面和数字会随模拟进展更新。
 The places, explosive powers and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.	13 枚核武器的地点、当量和时间。文件中共有 30 枚，但其余的瞄准部队，文件没有给出部队位置。
@@ -544,7 +544,7 @@ Third-degree burns, and grass and paper catch fire	三度烧伤，草和纸张�
 Third-degree burns, and plywood catches fire	三度烧伤，胶合板起火
 This impact is too small to warm the air here for more than a moment.	这次撞击太小，最多只能让这里的空气短暂升温。
 This impact is too small to warm the world's air.	这次撞击太小，不会使全球气温升高。
-Tick what to show on the map.	勾选要在地图上显示的内容。
+Tick what to show on the map. Distances are from the middle.	勾选要在地图上显示的内容。距离从中心算起。
 Time until the blast arrives	冲击波到达所需的时间
 Too weak to break windows. {0} of extra air pressure	太弱，震不碎窗户。气压升高 {0}
 Too weak to set dry leaves alight	太弱，点不燃干树叶
@@ -552,7 +552,7 @@ Total heat from the fireball per square metre	每平方米接收到的火球总�
 Town or coordinates	城镇名（拼音或英文）或坐标
 Towns	城镇
 Tsar Bomba	沙皇炸弹
-Tsar Bomba, Arctic Ocean	沙皇炸弹，北冰洋
+Tsar Bomba, Novaya Zemlya	沙皇炸弹，新地岛
 Tsunami	海啸
 Tsunamis	海啸
 Tsunamis are worked out separately, by a model of the oceans. Published estimates of how high they get disagree widely.	海啸由海洋模型单独计算。已发表的浪高估计相差很大。
@@ -738,7 +738,7 @@ year	1 年
 {0} bursts {2} up, near {1}	{0}在 {1} 附近上空 {2} 处爆炸
 {0} deep	深 {0}
 {0} deep by the end. {1}	最终厚 {0}。{1}
-{0} die	{0} 死亡
+Inside: {0} die	圈内 {0} 死亡
 {0} die.	{0} 的人死亡。
 {0} explode at {1}	{0}在{1} 爆炸
 {0} explode near {1}	{0}在 {1} 附近爆炸
@@ -830,3 +830,9 @@ W	西
 {0}° S	南纬 {0}°
 {0}° W	西经 {0}°
 {0}%	{0}%
+That does not count people who drown in the tsunami.	这不包括在海啸中溺亡的人。
+The files say where your place is.	文件中包含你的位置。
+Planet	地球
+Your privacy	你的隐私
+Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX. Its server can see which areas you look at.	你的位置只保存在这台设备上。卫星图像来自互联网，由一家名为 EOX 的公司提供。它的服务器可以看到你在查看哪些区域。
+Load satellite pictures	加载卫星图像

@@ -54,6 +54,7 @@ TSharedRef<SWidget> SImpactPanel::ResultsScreen()
 			+ SHorizontalBox::Slot() ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words([this] { return bSaved && !Saved.IsEmpty() ? FString() : Saved; }, 14, false, Bad) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Link([this] { return bSaved && !Saved.IsEmpty() ? Say(TEXT("Saved. Show the folder")) : FString(); }, [this] { FPlatformProcess::ExploreFolder(*Saved); }, "Show folder", 14) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Words([this] { return bSaved && !Saved.IsEmpty() && Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(TEXT("The files say where your place is.")) : FString(); }, 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).HeightOverride(16) ];
 }
 
@@ -107,8 +108,9 @@ FString SImpactPanel::Headline() const
 	const Scenario& C = Scene->GetScenario();
 	const FString Size = Metres(C.diameterM);
 	const bool bAn = NeedsAn(Size);
-	const FString What = C.densityKgM3 >= 6000 ? Say(bAn ? TEXT("An {0} iron asteroid") : TEXT("A {0} iron asteroid"), {Size}) : C.densityKgM3 > 2200 ? Say(bAn ? TEXT("An {0} stone asteroid") : TEXT("A {0} stone asteroid"), {Size})
-		: C.densityKgM3 > 1250 ? Say(bAn ? TEXT("An {0} rubble asteroid") : TEXT("A {0} rubble asteroid"), {Size}) : Say(bAn ? TEXT("An {0} comet") : TEXT("A {0} comet"), {Size});
+	const std::string Rock = madeOf(C.densityKgM3).id;
+	const FString What = Rock == "iron" ? Say(bAn ? TEXT("An {0} iron asteroid") : TEXT("A {0} iron asteroid"), {Size}) : Rock == "stone" ? Say(bAn ? TEXT("An {0} stone asteroid") : TEXT("A {0} stone asteroid"), {Size})
+		: Rock == "rubble" ? Say(bAn ? TEXT("An {0} rubble asteroid") : TEXT("A {0} rubble asteroid"), {Size}) : Say(bAn ? TEXT("An {0} comet") : TEXT("A {0} comet"), {Size});
 	const Summary& S = Scene->Sim().summary();
 	if (S.outcome == Outcome::Airburst)
 		return Say(Suits(TEXT("{0} bursts {2} above {1}"), TEXT("{0} bursts {2} up, near {1}"), TEXT("{0} bursts {2} up, at {1}"), TEXT("{0} bursts {2} above the sea at {1}")), {What, Place, Rough(S.burstAltitudeM)});
@@ -241,8 +243,15 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	Put(Box, SNew(SRichTextBlock).TextStyle(&VerdictStyle().GetWidgetStyle<FTextBlockStyle>("plain")).AutoWrapText(true).DecoratorStyleSet(&VerdictStyle()).Visibility(EVisibility::HitTestInvisible).Tag("Verdict")
 		.Text_Lambda([this] { return Scene.IsValid() && Screen == EScreen::Results ? FText::FromString(Verdict()) : FText(); }), 12);
 	Put(Box, Words([this] {
-		if (!Scene.IsValid() || Screen != EScreen::Results || IsRock())
+		if (!Scene.IsValid() || Screen != EScreen::Results)
 			return FString();
+		if (IsRock())
+		{
+			bool bSea = false;
+			TellSea([&bSea](const FEvent&) { bSea = true; });
+			// Lower waves than this only make the currents at the shore stronger.
+			return bSea && Scene->GetOcean()->Home()->peakM.high >= 0.3 ? Say(TEXT("That does not count people who drown in the tsunami.")) : FString();
+		}
 		if (IsStar())
 			return Scene->Shine().Harms() ? Say(TEXT("Nobody can say how many would die. For years the sun would harm people, crops and life in the sea, and hunger could follow.")) : FString();
 		if (IsVolcano())
@@ -294,7 +303,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 				return std::numeric_limits<double>::quiet_NaN();
 			const std::optional<Sky> Above = Which == 3 ? Of->skyAt(Away, Bearing, At) : std::nullopt;
 			return Which == 0 ? A->temperatureK - kCalmAirK : Which == 1 ? FMath::Abs(A->windMps) * 3.6 : Which == 2 ? A->overpressurePa : A->groundFluxWm2 + (Above ? Above->groundFluxWm2 : 0);
-		}, [Which](double V) { return Which == 0 ? (V == 0 ? Say(TEXT("before")) : Degrees(V)) : Which == 1 ? Num(V) + TEXT("\u00A0km/h") : Which == 2 ? (V < 0 ? TEXT("−") : TEXT("")) + Pressure(FMath::Abs(V)) : Heat(V); }};
+		}, [Which](double V) { return Which == 0 ? (V == 0 ? Say(TEXT("before")) : Degrees(V)) : Which == 1 ? Num(V) + TEXT("\u00A0km/h") : Which == 2 ? (V < 0 ? TEXT("−") : TEXT("")) + Pressure(FMath::Abs(V)) : Heat(V); }, Which == 0 ? 0.1 : 1e-6};
 	}), 10);
 	Put(Air, Words([this, Around] {
 		// It is only as good as this for large impacts, and leaves out what the blast does nearby.
@@ -338,7 +347,7 @@ TSharedRef<SWidget> SImpactPanel::SunChart()
 		const std::shared_ptr<const impact::Star> Star = Scene->Shine().Shared();
 		return {HashCombine(HashCombine(GetTypeHash(SunLine), Scene->Shine().Version()), GetTypeHash(At)), Scene->EndTime(),
 			[Star, At, Which = SunLine](double T) { return Which == 0 ? Star->sun(At.X, At.Y, T).index : 100 * (Which == 1 ? Star->lost(At.X, T) : Star->worldLost(T)); },
-			[Which = SunLine](double V) { return Which == 0 ? FString::Printf(TEXT("%.0f"), V) : Percent(FMath::RoundToInt32(V)); },
+			[Which = SunLine](double V) { return Which == 0 ? FString::Printf(TEXT("%.0f"), V) : Percent(FMath::RoundToInt32(V)); }, 1,
 			SunLine == 0 ? TFunction<double(double)>([Star, At](double T) { return Star->sun(At.X, At.Y, T).usualIndex; }) : nullptr};
 	}), 10);
 	Put(Box, Words([this] { return SunLine == 0 ? Say(TEXT("The UV index at noon under a clear sky. The fainter line is what it would have been.")) : Say(TEXT("The ozone layer keeps most of the sun's ultraviolet light away from the ground.")); }, 14, false, Soft), 8);
@@ -354,7 +363,7 @@ TSharedRef<SWidget> SImpactPanel::ColdChart(bool bWorld, FName Tag)
 		const FVector2D At = Scene->ObserverPlace();
 		return {HashCombine(GetTypeHash(Known->Of), GetTypeHash(At)), Scene->EndTime(),
 			[Of = Known->Volcano, At, bWorld](double T) { return -(bWorld ? Of->eruption.colderWorld(T) : Of->eruption.colder(At.X, At.Y, T)).best; },
-			[](double V) { return FMath::Abs(V) < 0.005 ? Say(TEXT("as usual")) : FMath::Abs(V) < 0.1 ? TEXT("−") + Fixed(FMath::Abs(V), 2) + TEXT("\u00A0°C") : Degrees(V); }};
+			[](double V) { return FMath::Abs(V) < 0.005 ? Say(TEXT("as usual")) : FMath::Abs(V) < 0.1 ? TEXT("−") + Fixed(FMath::Abs(V), 2) + TEXT("\u00A0°C") : Degrees(V); }, 0.01};
 	});
 }
 

@@ -58,6 +58,7 @@ struct Material
     double speedMps;
 };
 IMPACTCORE_API const std::vector<Material> &materials();
+IMPACTCORE_API const Material &madeOf(double densityKgM3); // the closest of them
 
 // Best estimate with the spread quoted in the paper for the least certain constant.
 struct Range

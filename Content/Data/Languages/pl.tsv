@@ -531,7 +531,7 @@ The number of deaths appears when it is done.	Potem pojawi się liczba zabitych.
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	Liczba, moc, wybuchy w powietrzu i odstęp, przy którym kręgi zburzonych domów (5 psi, 34 kPa) akurat się stykają.
 The numbers are quick estimates until it is done.	Do tego czasu liczby są szybkimi szacunkami.
 The numbers come from a rougher run until it is done.	Do tego czasu liczby pochodzą z mniej dokładnych obliczeń.
-The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad.	Liczby pochodzą z opublikowanych badań i z symulacji, które działają na twoim urządzeniu. To szacunki. Prawdziwe zdarzenie mogłoby równie dobrze być o połowę łagodniejsze albo dwa razy gorsze.
+The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad, and a few of the numbers can be much further off.	Liczby pochodzą z opublikowanych badań i z symulacji, które działają na twoim urządzeniu. To szacunki. Prawdziwe zdarzenie mogłoby równie dobrze być o połowę łagodniejsze albo dwa razy gorsze, a niektóre liczby mogą być obarczone jeszcze dużo większym błędem.
 The only asteroid known to have hit the deep sea	Jedyna znana asteroida, która wpadła do głębokiego oceanu
 The picture and the numbers follow as it runs.	Obraz i liczby pojawiają się stopniowo.
 The places, explosive powers and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.	Miejsca, moc i godziny wybuchu 13 ładunków. Dokument mówi o 30, ale pozostałe były wymierzone w wojska, których położenia nie podaje.
@@ -555,7 +555,7 @@ Third-degree burns, and grass and paper catch fire	Oparzenia 3. stopnia, zapala
 Third-degree burns, and plywood catches fire	Oparzenia 3. stopnia, zapala się sklejka
 This impact is too small to warm the air here for more than a moment.	To uderzenie jest za małe, by ogrzać tu powietrze na dłużej niż chwilę.
 This impact is too small to warm the world's air.	To uderzenie jest za małe, by ogrzać powietrze na całym świecie.
-Tick what to show on the map.	Zaznacz, co pokazać na mapie.
+Tick what to show on the map. Distances are from the middle.	Zaznacz, co pokazać na mapie. Odległości są liczone od środka.
 Time until the blast arrives	Czas, po którym dociera fala uderzeniowa
 Too weak to break windows. {0} of extra air pressure	Za mało, by wybić okna. {0} dodatkowego ciśnienia
 Too weak to set dry leaves alight	Za mało, by zapalić suche liście
@@ -563,7 +563,7 @@ Total heat from the fireball per square metre	Łączne ciepło z kuli ognia na m
 Town or coordinates	Miejscowość lub współrzędne
 Towns	Miejscowości
 Tsar Bomba	Car-bomba
-Tsar Bomba, Arctic Ocean	Car-bomba, Ocean Arktyczny
+Tsar Bomba, Novaya Zemlya	Car-bomba, Nowa Ziemia
 Tsunami	Tsunami
 Tsunamis	Tsunami
 Tsunamis are worked out separately, by a model of the oceans. Published estimates of how high they get disagree widely.	Fale tsunami są obliczane osobno w modelu oceanów. Opublikowane szacunki ich wysokości bardzo się różnią.
@@ -749,7 +749,7 @@ year	roku
 {0} bursts {2} up, near {1}	Koło miejscowości {1}: {0} wybucha na wysokości {2}
 {0} deep	głębokość {0}
 {0} deep by the end. {1}	Na koniec warstwa {0}. {1}
-{0} die	ginie {0}
+Inside: {0} die	Wewnątrz: ginie {0}
 {0} die.	{0} z nich ginie.
 {0} explode at {1}	{1}: {0} wybuchają
 {0} explode near {1}	Koło miejscowości {1}: {0} wybuchają
@@ -841,3 +841,9 @@ W	W
 {0}° S	{0}° S
 {0}° W	{0}° W
 {0}%	{0}%
+That does not count people who drown in the tsunami.	Nie licząc osób, które utoną w tsunami.
+The files say where your place is.	Pliki zawierają położenie twojego miejsca.
+Planet	Planeta
+Your privacy	Twoja prywatność
+Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX. Its server can see which areas you look at.	Twoje miejsce jest zapisane tylko na tym urządzeniu. Zdjęcia satelitarne pochodzą z internetu, od firmy EOX. Jej serwer może widzieć, które okolice oglądasz.
+Load satellite pictures	Wczytuj zdjęcia satelitarne

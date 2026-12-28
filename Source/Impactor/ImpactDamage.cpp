@@ -204,7 +204,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 
 	Put(Box, When([this] { return Scene.IsValid() && Screen == EScreen::Results && !Scene->Zones().empty(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("How far it reaches")), 17, true) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 8)[ Words(Say(TEXT("Tick what to show on the map.")), 14, false, Soft) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 8)[ Words(Say(TEXT("Tick what to show on the map. Distances are from the middle.")), 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight()[ RingList() ]), 22);
 	Put(Box, WarNotes());
 	Put(Box, Words([this, S] {
@@ -321,7 +321,7 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 		return {HashCombine(GetTypeHash(Which), GetTypeHash(Of.get())), Of->until(), [Which, Of](double At) {
 			const std::optional<World> W = Of->worldAt(At);
 			return !W ? std::numeric_limits<double>::quiet_NaN() : Which == 0 ? W->airK - kCalmAirK : Which == 1 ? W->windMps * 3.6 : W->groundFluxWm2;
-		}, [Which](double V) { return Which == 0 ? (V == 0 ? Say(TEXT("before")) : Degrees(V)) : Which == 1 ? Num(V) + TEXT("\u00A0km/h") : Heat(V); }};
+		}, [Which](double V) { return Which == 0 ? (V == 0 ? Say(TEXT("before")) : Degrees(V)) : Which == 1 ? Num(V) + TEXT("\u00A0km/h") : Heat(V); }, Which == 0 ? 0.1 : 1e-6};
 	}), 10);
 	Put(Day, Words([this] { return WorldChart == 2 ? Say(TEXT("Heat reaching the ground from glowing debris and hot air. Day-and-night sunshine averages 0.2 kW/m² across Earth.")) : Say(TEXT("In the years afterwards, dust and soot blocking the sun can make the world colder than before. That is not simulated here.")); }, 14, false, Soft), 8);
 	Put(Box, When([Around] { return Around() != nullptr; }, Day), 14);

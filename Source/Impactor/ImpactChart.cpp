@@ -38,7 +38,7 @@ void SDayChart::Fill(const FSeries& S) const
 			Usual[i] = S.Usual(S.Until * i / ChartSteps), High = FMath::Max(High, Usual[i]);
 	}
 	// Round numbers for the lines across.
-	const double Raw = FMath::Max((High - Low) / 2.5, 1e-6), Unit = FMath::Pow(10, FMath::FloorToDouble(FMath::LogX(10, Raw)));
+	const double Raw = FMath::Max((High - Low) / 2.5, S.Least), Unit = FMath::Pow(10, FMath::FloorToDouble(FMath::LogX(10, Raw)));
 	Step = Unit * (Raw <= 1.001 * Unit ? 1 : Raw <= 2 * Unit ? 2 : Raw <= 5 * Unit ? 5 : 10);
 	Low = FMath::FloorToDouble(Low / Step + 0.05) * Step;
 	High = FMath::Max(Low + Step, FMath::CeilToDouble(High / Step - 0.05) * Step);
