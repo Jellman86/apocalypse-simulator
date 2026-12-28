@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Build, generate materials, render the test moments, or test the controls.
 # Usage: Tools/unreal.sh build|materials [names joined with +]|shots [presets or numbers]|controls [sections]
-# Sections of controls, joined with +: start events sliders typing timeline placing closeup places rings colours heat nuclear quake star volcano homes solar cloud war sea save fluid languages touch. All of them by default.
+# Sections of controls, joined with +: start events sliders typing timeline placing closeup places rings colours heat nuclear quake star volcano homes solar pass cloud war sea save fluid languages touch. All of them by default.
 # Two more take pictures without checking anything: art, without the panels, for icons and documentation, and lights, of the
 # northern lights. For a larger picture: SIZE=2048x2048 Tools/unreal.sh controls art
 set -u

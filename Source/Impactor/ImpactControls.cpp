@@ -678,7 +678,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("lights"), &FImpactControls::PlanLights},
 	};
 	FString Asked;
@@ -2278,6 +2278,119 @@ void FImpactControls::PlanSolar()
 	Shot(TEXT("solar_9_chart"));
 	Take(TEXT("quake"));
 	Check(TEXT("An earthquake has a place of its own"), [this] { return True(TEXT("Quake"), Scene().IsQuake()); });
+	Do([this] { Scene().SetObserver(50000); });
+}
+
+// A star that passes: the imagined ones, then one of the user's own.
+void FImpactControls::PlanPass()
+{
+	using ESetup = AImpactScene::ESetup;
+	constexpr double Year = 365.25 * 86400;
+	const auto Pass = [this]() -> const FImpactPass& { return Scene().Passing(); };
+	const auto Ready = [this, Pass] { Until(60, [this, Pass] { return Pass().IsCurrent() && Scene().GetProgress().Tasks().IsEmpty(); }); };
+	const auto At = [this](double Years, const TCHAR* Name) {
+		Do([this, Years] { Scene().bPlaying = false; Scene().SetTime(FMath::Clamp(Years * Year, Scene().StartTime(), Scene().EndTime())); Rig().Snap(); });
+		Wait(1.2);
+		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Shot(Name);
+	};
+	using EFate = impact::Fate;
+	const TPair<const char*, EFate> Fates[] = {{"taken", EFate::WithTheStar}, {"oval", EFate::WithTheSun}, {"furnace", EFate::WithTheSun}, {"moon", EFate::WithTheSun}, {"planet", EFate::WithTheSun}, {"dark", EFate::Alone}};
+	for (const TPair<const char*, EFate>& One : Fates)
+	{
+		Watch(UTF8_TO_TCHAR(One.Key));
+		Ready();
+		Check(FString::Printf(TEXT("\"%s\" in the list"), UTF8_TO_TCHAR(One.Key)), [this, One, Pass] {
+			if (!Pass().Known())
+				return FString(TEXT("Not worked out"));
+			const impact::StarPass& P = *Pass().Known()->Pass;
+			const bool bMoon = !FCStringAnsi::Strcmp(One.Key, "moon");
+			return True(TEXT("The one that was picked"), Pass().Imagined() && !FCStringAnsi::Strcmp(Pass().Imagined(), One.Key)) + True(TEXT("A passing star"), Scene().IsPass() && !Scene().IsFluid()) + True(TEXT("The solar system"), Rig().IsOrbits()) +
+				(bMoon ? True(TEXT("The Moon hits"), P.passage().hit() == impact::Orb::Moon) : True(TEXT("The Earth goes where it should"), P.fate() == One.Value && P.passage().hit() == impact::Orb::Earth));
+		});
+		At(FCStringAnsi::Strcmp(One.Key, "moon") ? 1.5 : 1, *FString::Printf(TEXT("pass_%s"), UTF8_TO_TCHAR(One.Key)));
+		Click(TEXT("Damage"));
+		Shot(FString::Printf(TEXT("pass_%s_damage"), UTF8_TO_TCHAR(One.Key)));
+	}
+	// The dark one, from start to end and from everywhere.
+	Click(TEXT("Your place"));
+	At(-3, TEXT("pass_1_before"));
+	At(0, TEXT("pass_2_closest"));
+	At(0.2, TEXT("pass_2_after"));
+	At(40, TEXT("pass_3_far"));
+	Click(TEXT("Map"));
+	At(0.5, TEXT("pass_4_map"));
+	ColourBy(TEXT("A passing star"), {impact::Layer::Celsius, impact::Layer::Change});
+	At(10, TEXT("pass_4_years"));
+	Click(TEXT("Colour nothing"));
+	Shot(TEXT("pass_4_snow"));
+	Click(TEXT("From space"));
+	At(0, TEXT("pass_5_two_suns"));
+	CheckLit(TEXT("The Earth is lit, seen from space"));
+	At(1, TEXT("pass_5_year"));
+	At(8, TEXT("pass_5_ice"));
+	Click(TEXT("From your place"));
+	At(0, TEXT("pass_6_two_suns"));
+	At(0.15, TEXT("pass_6_weeks"));
+	At(2, TEXT("pass_6_winter"));
+	At(20, TEXT("pass_6_dark"));
+	Click(TEXT("Solar system"));
+	Do([this] { Scene().bAutoRate = true; Scene().SetTime(Scene().StartTime()); Scene().bPlaying = true; Saved = FPlatformTime::Seconds(); });
+	Until(200, [this] { return !Scene().bPlaying; });
+	Check(TEXT("The whole passage goes by in half a minute to two and a half minutes"), [this] { const double Took = FPlatformTime::Seconds() - Saved; return True(*FString::Printf(TEXT("%.0f seconds"), Took), Took > 30 && Took < 150); });
+	Do([this] { OldExports = ExportFolders(); });
+	Click(TEXT("Save"));
+	Check(TEXT("The numbers of a passage can be saved"), [this] {
+		TArray<FString> New = ExportFolders().FilterByPredicate([this](const FString& Folder) { return !OldExports.Contains(Folder); });
+		if (New.Num() != 1)
+			return FString::Printf(TEXT("%d new folders"), New.Num());
+		FString Problem;
+		for (const TCHAR* Name : {TEXT("summary.json"), TEXT("months.csv")})
+			Problem += True(Name, IFileManager::Get().FileSize(*(ExportRoot() / New[0] / Name)) > 60);
+		IFileManager::Get().DeleteDirectory(*(ExportRoot() / New[0]), false, true);
+		return Problem;
+	});
+
+	// One of the user's own.
+	Take(TEXT("pass"));
+	Check(TEXT("A passing star, with the solar system beside its settings"), [this] { return True(TEXT("Star"), Scene().IsPass()) + True(TEXT("Settings"), Scene().GetSetup() == ESetup::Map) + True(TEXT("The solar system"), Rig().IsOrbits()) + True(TEXT("No place to pick for it"), !Scene().bPlacing); });
+	Enter(TEXT("Home"), TEXT("lyon"));
+	Enter(TEXT("Star mass"), TEXT("0.5"));
+	Check(TEXT("The mass can be typed"), [this, Pass] { return Same(TEXT("Mass"), Pass().Star().massSuns, 0.5, 1e-6); });
+	Enter(TEXT("Star mass"), TEXT("20 × Jupiter"));
+	Check(TEXT("Also in planets"), [this, Pass] { return Same(TEXT("Mass"), Pass().Star().massSuns, 20 / 1047.35, 1e-4); });
+	Enter(TEXT("Star mass"), TEXT("2 × Sun"));
+	Enter(TEXT("Star closest"), TEXT("300 million km"));
+	Check(TEXT("How close it comes can be typed"), [this, Pass] { return Same(TEXT("Mass"), Pass().Star().massSuns, 2, 1e-6) + Same(TEXT("Distance"), Pass().Star().closestAu, 300e9 / impact::kAuM, 1e-3); });
+	Enter(TEXT("Star speed"), TEXT("20"));
+	Ready();
+	Until(60, [Pass] { return Pass().Odds() != nullptr; });
+	Shot(TEXT("pass_7_settings"));
+	Do([this, Pass] { Saved = Pass().Star().fromLongitudeDeg + 1000 * Pass().Star().day; });
+	Click(TEXT("Another side"));
+	Check(TEXT("Another side and day"), [this, Pass] { return True(TEXT("Moved"), Saved != Pass().Star().fromLongitudeDeg + 1000 * Pass().Star().day) + Same(TEXT("The rest stays"), Pass().Star().speedKmS, 20); });
+	Click(TEXT("Dark star"));
+	Check(TEXT("It can be dark"), [this, Pass] { return True(TEXT("Dark"), !Pass().Star().shines); });
+	Click(TEXT("Dark star"));
+	Click(TEXT("More star pass"));
+	Enter(TEXT("Star year"), TEXT("2060"));
+	Click(TEXT("June"));
+	Check(TEXT("The date"), [this, Pass] { const double Day = Pass().Star().day - 60 * 365.25; return True(*FString::Printf(TEXT("June 2060: day %.0f"), Day), Day > 150 && Day < 190); });
+	Enter(TEXT("Star from"), TEXT("52"));
+	Enter(TEXT("Star height"), TEXT("-40"));
+	Enter(TEXT("Star turn"), TEXT("250"));
+	Check(TEXT("The direction"), [this, Pass] { return Same(TEXT("Side"), Pass().Star().fromLongitudeDeg, 52) + Same(TEXT("Height"), Pass().Star().fromLatitudeDeg, -40) + Same(TEXT("Turn"), Pass().Star().turnDeg, 250); });
+	Ready();
+	Shot(TEXT("pass_8_more"));
+	Click(TEXT("Point to home"));
+	Check(TEXT("Picking a place turns to the map"), [this] { return True(TEXT("Map"), Rig().IsMap()) + True(TEXT("Picking"), Scene().bPickingHome); });
+	Click(TEXT("Point to home"));
+	Check(TEXT("And back"), [this] { return True(TEXT("The solar system"), Rig().IsOrbits()); });
+	Click(TEXT("Simulate"));
+	Check(TEXT("It starts by itself"), [this] { return True(TEXT("Running"), Scene().GetSetup() == ESetup::None && Scene().bPlaying); });
+	At(1, TEXT("pass_9_lyon"));
+	Take(TEXT("quake"));
+	Check(TEXT("One sun again for an earthquake"), [this] { return True(TEXT("Quake"), Scene().IsQuake()) + True(TEXT("On the map"), Rig().IsMap()); });
 	Do([this] { Scene().SetObserver(50000); });
 }
 
