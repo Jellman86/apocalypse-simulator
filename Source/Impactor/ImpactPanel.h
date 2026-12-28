@@ -138,8 +138,9 @@ private:
 	// ---- ImpactStart.cpp
 	TSharedRef<SWidget> StartScreen();
 	// In its place while one is open:
-	enum class EPart { Whole, Languages, About } Part = EPart::Whole;
+	enum class EPart { Whole, Languages, Picture, About } Part = EPart::Whole;
 	TSharedRef<SWidget> LanguageScreen();
+	TSharedRef<SWidget> PictureScreen();
 	TSharedRef<SWidget> AboutScreen();
 
 	// ---- ImpactSetup.cpp

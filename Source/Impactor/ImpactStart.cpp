@@ -1,4 +1,5 @@
 // The first screen: what should happen, or which event of the past to watch.
+#include "ImpactPace.h"
 #include "ImpactPanel.h"
 
 #include "ImpactCore/Nuclear.h"
@@ -12,6 +13,7 @@
 
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SWrapBox.h"
 
 using namespace impact;
 using namespace ImpactText;
@@ -130,10 +132,11 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 		+ SVerticalBox::Slot().FillHeight(1)[ Scrolling(Box) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Rule() ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 13, 0, 15)
-		[ SNew(SHorizontalBox)
+		[ SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(20, 7))
 			// In its own words, for somebody who cannot read the rest.
-			+ SHorizontalBox::Slot().AutoWidth()[ Link(Language().Name, [this] { Part = EPart::Languages; }, "Language") ]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(20, 0, 0, 0)[ Link(Say(TEXT("About and credits")), [this] { Part = EPart::About; }, "About") ] ];
+			+ SWrapBox::Slot()[ Link(Language().Name, [this] { Part = EPart::Languages; }, "Language") ]
+			+ SWrapBox::Slot()[ Link(Say(TEXT("Picture")), [this] { Part = EPart::Picture; }, "Picture") ]
+			+ SWrapBox::Slot()[ Link(Say(TEXT("About and credits")), [this] { Part = EPart::About; }, "About") ] ];
 }
 
 TSharedRef<SWidget> SImpactPanel::LanguageScreen()
@@ -144,6 +147,24 @@ TSharedRef<SWidget> SImpactPanel::LanguageScreen()
 	for (const FLanguage& L : Languages())
 		Put(Box, Choice(L.Name, FString(), [this, Code = L.Code] { Tell(Code); }, FName(TEXT("Language ") + L.Code), [Code = L.Code] { return Language().Code == Code; }), 9);
 	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Back")), [this] { Part = EPart::Whole; }, "Language back") ], 18);
+	return Scrolling(Box);
+}
+
+// How finely to draw. Most people never need this.
+TSharedRef<SWidget> SImpactPanel::PictureScreen()
+{
+	using EWish = FImpactPace::EWish;
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	const auto Offer = [&](const FString& Name, const FString& About, EWish Wish, FName Tag) {
+		Put(Box, Choice(Name, About, [Wish] { FImpactPace::Choose(Wish); }, Tag, [Wish] { return FImpactPace::Wish() == Wish; }), 9);
+	};
+	Put(Box, Words(Say(TEXT("Picture")), 24, true));
+	Put(Box, Words(Say(TEXT("How finely the pictures are drawn. The numbers stay the same.")), 15, false, Soft), 6);
+	Put(Box, SNew(SBox), 10);
+	Offer(Say(TEXT("Automatic")), Say(TEXT("As fine as this device can draw without stuttering")), EWish::Automatic, "Picture automatic");
+	Offer(Say(TEXT("Save power")), Say(TEXT("Coarser, so that the battery lasts longer")), EWish::Light, "Picture light");
+	Offer(Say(TEXT("Finest")), Say(TEXT("Everything in full, even if it stutters")), EWish::Fine, "Picture fine");
+	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Back")), [this] { Part = EPart::Whole; }, "Picture back") ], 18);
 	return Scrolling(Box);
 }
 

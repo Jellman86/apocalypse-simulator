@@ -791,6 +791,9 @@ void FImpactControls::PlanLanguages()
 		Wait(0.3);
 		Check(FString::Printf(TEXT("%s: spoken after a click"), *Code), [Code] { return True(TEXT("Language"), ImpactText::Language().Code == Code); });
 		Look(TEXT("start"));
+		Click(TEXT("Picture"));
+		Look(TEXT("picture"));
+		Click(TEXT("Picture back"));
 		Do([this] { Scene().SetHome({TEXT("Geneva, Switzerland"), 46.2, 6.15}); });
 		Take(TEXT("asteroid"));
 		Click(TEXT("More"));
@@ -906,6 +909,13 @@ void FImpactControls::PlanStart()
 	Check(TEXT("It opens with what there is to choose"), [this, Quiet] { return Quiet() + True(TEXT("Start"), Mode.Panel->GetScreen() == EScreen::Start) + True(TEXT("Three ways to begin"), Tagged(TEXT("Start asteroid")) && Tagged(TEXT("Start weapon")) && Tagged(TEXT("Start war"))) + True(TEXT("No timeline yet"), !Tagged(TEXT("Timeline"))); });
 	Wait(1);
 	Shot(TEXT("start_1"));
+	Click(TEXT("Picture"));
+	Shot(TEXT("start_2_picture"));
+	Click(TEXT("Picture fine"));
+	Check(TEXT("The finest pictures"), [] { return True(TEXT("Chosen"), FImpactPace::Wish() == FImpactPace::EWish::Fine) + True(TEXT("Shorter steps"), FImpactPace::Strides() < 0.7); });
+	Click(TEXT("Picture automatic"));
+	Check(TEXT("And back"), [] { return Same(TEXT("As usual"), FImpactPace::Effort(), 1); });
+	Click(TEXT("Picture back"));
 	Click(TEXT("Start asteroid"));
 	Do([this] { Rig().Snap(); });
 	Check(TEXT("The settings, beside the whole Earth"), [this, Quiet] { return Quiet() + True(TEXT("Settings"), Mode.Panel->GetScreen() == EScreen::Setup && Scene().GetSetup() == ESetup::Path) + True(TEXT("Map"), Rig().IsMap()) + True(TEXT("Ready to be clicked"), Scene().bPlacing); });

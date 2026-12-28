@@ -94,6 +94,7 @@ void SImpactPanel::Build()
 			[ SNew(SOverlay)
 				+ SOverlay::Slot()[ When([this] { return Screen == EScreen::Start && Part == EPart::Whole; }, StartScreen()) ]
 				+ SOverlay::Slot()[ When([this] { return Screen == EScreen::Start && Part == EPart::Languages; }, LanguageScreen()) ]
+				+ SOverlay::Slot()[ When([this] { return Screen == EScreen::Start && Part == EPart::Picture; }, PictureScreen()) ]
 				+ SOverlay::Slot()[ When([this] { return Screen == EScreen::Start && Part == EPart::About; }, AboutScreen()) ]
 				+ SOverlay::Slot()[ When(On(EScreen::Setup), SetupScreen()) ]
 				+ SOverlay::Slot()[ When(On(EScreen::Results), ResultsScreen()) ] ] ];

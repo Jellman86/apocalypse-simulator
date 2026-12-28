@@ -64,8 +64,11 @@ void FImpactPace::Open()
 void FImpactPace::Choose(EWish To)
 {
 	Chosen = To;
-	GConfig->SetString(Section, TEXT("Wish"), To == EWish::Light ? TEXT("Light") : To == EWish::Fine ? TEXT("Fine") : TEXT("Automatic"), GGameUserSettingsIni);
-	GConfig->Flush(false, GGameUserSettingsIni);
+	if (!IsTest())
+	{
+		GConfig->SetString(Section, TEXT("Wish"), To == EWish::Light ? TEXT("Light") : To == EWish::Fine ? TEXT("Fine") : TEXT("Automatic"), GGameUserSettingsIni);
+		GConfig->Flush(false, GGameUserSettingsIni);
+	}
 	Now = To == EWish::Fine ? Most : FMath::Min(Now, 1.f);
 	Apply();
 }
