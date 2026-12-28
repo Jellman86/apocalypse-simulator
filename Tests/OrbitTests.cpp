@@ -1,0 +1,241 @@
+// Checks the paths of the planets and of a passing star, and the freezing afterwards, against published numbers.
+//   orbit_tests [planets|passages|frost] [table]
+#include "ImpactCore/Frost.h"
+#include "ImpactCore/Orbits.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <thread>
+#include <vector>
+
+using namespace impact;
+
+static int failures = 0, checks = 0;
+static bool table = false;
+static void inside(const std::string &what, double got, double low, double high)
+{
+    ++checks;
+    if (table)
+        std::printf("%-60s %.6g (%g to %g)\n", what.c_str(), got, low, high);
+    if (!(got >= low && got <= high))
+        ++failures, std::printf("FAIL %s: %g, not between %g and %g\n", what.c_str(), got, low, high);
+}
+static double now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+static const Space &placeOf(const Bodies &b, World world) { return b.at[static_cast<std::size_t>(world)]; }
+
+// Seen from the Sun, Mercury to Neptune and the Moon: JPL Horizons, https://ssd.jpl.nasa.gov/horizons/, read on 28 December 2026.
+struct Known
+{
+    double day;
+    Space at[9];
+};
+static const Known kKnown[] = {
+    {10000, {{-0.33115707, 0.13174755, 0.04113874}, {0.72437336, 0.03427482, -0.04132480}, {-0.53722621, -0.85718648, 0.00005996}, {-1.61532620, -0.27151589, 0.03391214}, {-4.61940509, 2.74555971, 0.09194852},
+        {8.86074351, 3.00577601, -0.40506157}, {8.10829023, 17.62333430, -0.03967775}, {29.78946296, 2.10598050, -0.72987534}, {-0.53901280, -0.85907735, -0.00016802}}},
+    {18262.5, {{-0.17951404, 0.26781177, 0.03834830}, {0.14178222, -0.71338422, -0.01802567}, {-0.17161217, 0.96825882, -0.00010997}, {-1.54323169, -0.50358952, 0.02720193}, {-2.39104634, 4.66407405, 0.03396564},
+        {4.76622542, -8.77371993, -0.03787677}, {-17.82323642, 4.07148302, 0.24585034}, {17.39819881, 24.19778399, -0.89924181}, {-0.16920852, 0.96903808, 0.00003968}}},
+    {-36525, {{-0.38972476, -0.15022407, 0.02361993}, {0.69714273, -0.20336348, -0.04301997}, {-0.18830745, 0.96506898, 0.00021484}, {0.42843271, -1.35523558, -0.03896475}, {-3.01912383, -4.45825505, 0.08586572},
+        {-0.36960326, -10.05823896, 0.19168722}, {-6.48109382, -17.85267983, 0.01779084}, {1.51644973, 29.82548275, -0.64914861}, {-0.18845047, 0.96259660, 0.00023423}}},
+};
+
+static void planets()
+{
+    for (const Known &k : kKnown)
+    {
+        const Bodies b = solarSystem(k.day);
+        for (int i = 0; i < 9; ++i)
+        {
+            const World world = static_cast<World>(i + 1);
+            const double off = length(placeOf(b, world) - placeOf(b, World::Sun) - k.at[i]) / length(k.at[i]) * 206265;
+            inside(std::string(factsOf(world).name) + " after " + std::to_string(static_cast<int>(k.day)) + " days, arc seconds", off, 0, std::abs(k.day) > 20000 ? 30 : i ? 10 : 40);
+        }
+    }
+    // Mars at its nearest for 60,000 years, 27 August 2003 at 9:51: 0.37272 au.
+    const Bodies mars = solarSystem(1334.911);
+    inside("Mars in August 2003, au", length(placeOf(mars, World::Mars) - placeOf(mars, World::Earth)), 0.3727, 0.3729);
+    const OrbitShape earth = orbitOf(solarSystem(0), World::Earth, World::Sun), moon = orbitOf(solarSystem(0), World::Moon, World::Earth);
+    inside("a year", earth.years, 0.99, 1.01);
+    inside("the oval of the Earth", earth.oval, 0.013, 0.021);
+    inside("a month in days", moon.years * 365.25, 26.5, 28.5);
+
+    Bodies b = solarSystem(0);
+    const double before = energy(b), start = now();
+    Gravity gravity;
+    for (double left = 36525; left > 0;)
+        left -= gravity.step(b, left);
+    inside("a century keeps its energy", std::abs(energy(b) / before - 1), 0, 1e-11);
+    inside("a century in seconds", now() - start, 0, 2);
+}
+
+// The same starts, followed with the program REBOUND 4 and its method IAS15 (https://rebound.readthedocs.io): the Earth and Jupiter at the end.
+struct Followed
+{
+    PassingStar star;
+    double days;
+    Fate fate;
+    Space earth, jupiter;
+};
+static const Followed kFollowed[] = {
+    {{1, 30, 0.8, 40, 20, 60, 9000, true}, 4058.2975762255742, Fate::Alone, {4.851507635, 42.775147499, 14.454648695}, {-11.218194738, 14.821827115, 11.858888428}},
+    {{0.3, 20, 0.5, 200, -35, 300, 15000, true}, 5788.8247643714994, Fate::WithTheSun, {14.493799796, 0.575771410, -1.287650805}, {15.855152673, -15.514726873, -13.964965232}},
+    {{2, 60, 1.2, 310, 5, 180, 20000, true}, 2780.0350132551844, Fate::WithTheSun, {18.396580857, -20.415941101, -20.931475782}, {33.962925069, -22.766758211, -1.230487660}},
+    {{0.05, 15, 0.9, 120, 60, 10, 12000, false}, 7390.249942407233, Fate::WithTheSun, {1.223300946, -0.935302997, 0.444628935}, {-3.587964219, -6.678967722, 0.202447294}},
+};
+
+static void passages()
+{
+    for (const Followed &f : kFollowed)
+    {
+        const std::string name = std::to_string(f.star.massSuns).substr(0, 4) + " suns: ";
+        Passage p(f.star);
+        inside(name + "how long it takes, days", p.overDays(), f.days - 1e-3, f.days + 1e-3);
+        p.reach(f.days);
+        inside(name + "the fate of the Earth", static_cast<double>(p.fate(p.reached())), static_cast<double>(f.fate), static_cast<double>(f.fate));
+        const Bodies b = p.at(f.days);
+        inside(name + "the Earth, au off", length(placeOf(b, World::Earth) - f.earth), 0, 2e-6);
+        inside(name + "Jupiter, au off", length(placeOf(b, World::Jupiter) - f.jupiter), 0, 2e-6);
+        double least = 1e9, at = 0;
+        for (double day = p.closestDays() - 200; day < p.closestDays() + 200; day += 0.5)
+        {
+            const Bodies m = p.at(day);
+            const double far = length(placeOf(m, World::Visitor) - placeOf(m, World::Sun));
+            if (far < least)
+                least = far, at = day;
+        }
+        inside(name + "passes as close as asked", least / f.star.closestAu, 0.97, 1.03);
+        inside(name + "and when", at - p.closestDays(), -4, 4);
+    }
+    // The same moment, whether it was reached in one go or in many, and between two steps.
+    Passage once(kFollowed[0].star), often(kFollowed[0].star);
+    once.reach(once.overDays());
+    for (double day = 0; day < often.overDays(); day += 37.7)
+        often.reach(day);
+    often.reach(often.overDays());
+    inside("in one go or in many", length(placeOf(once.at(2500.123), World::Earth) - placeOf(often.at(2500.123), World::Earth)), 0, 1e-7);
+
+    // From every side: a star like the Sun has to come within about 2.5 au.
+    PassageOdds near, far;
+    PassingStar close, distant;
+    close.closestAu = 0.8, distant.closestAu = 3.4;
+    const double start = now();
+    std::thread other([&] { far = oddsOf(distant, 150); });
+    near = oddsOf(close, 300);
+    other.join();
+    inside("300 cases in seconds", now() - start, 0, 20);
+    inside("at 0.8 au, thrown out or taken along", near.away + near.taken, 0.27, 0.45);
+    inside("at 3.4 au", far.away + far.taken + far.burnt, 0, 0.007);
+    inside("at 3.4 au the orbit hardly changes", far.oval, 0.03, 0.09);
+}
+
+static void frost()
+{
+    const auto relief = Relief::load("Content/Data/Relief.bin");
+    const auto weather = Weather::load("Content/Data/Weather.bin");
+    if (!relief || !weather)
+    {
+        ++failures, std::printf("FAIL Content/Data is missing: run this from the folder of the project\n");
+        return;
+    }
+    struct Year
+    {
+        double world, ice;
+    };
+    const auto year = [](Frost &f, double share, double step = 365.25 / 36) {
+        Year y{0, 0};
+        const int steps = static_cast<int>(std::lround(365.25 / step));
+        for (int n = 0; n < steps; ++n)
+        {
+            f.step(step, {share, 23.44 * std::sin(2 * 3.14159265358979 * (f.day() - 80) / 365.25)});
+            y.world += f.world() / steps, y.ice += f.frozenSea() / steps;
+        }
+        return y;
+    };
+    const auto months = [&](Frost &f, bool north) {
+        double least = 1e9, most = 0;
+        for (int n = 0; n < 36; ++n)
+        {
+            f.step(365.25 / 36, {1.0, 23.44 * std::sin(2 * 3.14159265358979 * (f.day() - 80) / 365.25)});
+            double area = 0;
+            for (std::size_t i = 0; i < Climate::kCells; ++i)
+            {
+                const double latitude = Climate::latitudeOf(static_cast<int>(i) / Climate::kColumns);
+                if ((latitude > 0) == north && f.ice()[i] > 0)
+                    area += f.sea()[i] * std::cos(latitude * 0.0174533) * std::pow(5 * 0.0174533 * 6.371, 2);
+            }
+            least = std::min(least, area), most = std::max(most, area);
+        }
+        return std::pair{least, most};
+    };
+    // Today stays today. The sea ice of the satellites, million km2: 5 to 15 in the north, 3 to 18 in the south.
+    Frost today(*relief, *weather, 80);
+    const auto north = months(today, true), south = months(today, false);
+    inside("Arctic ice, least", north.first, 2, 8);
+    inside("Arctic ice, most", north.second, 12, 22);
+    inside("Antarctic ice, least", south.first, 2, 11);
+    inside("Antarctic ice, most", south.second, 14, 24);
+    Year y{};
+    double first = 0;
+    for (int n = 0; n < 200; ++n)
+    {
+        y = year(today, 1);
+        first = n ? first : y.world;
+    }
+    inside("200 years of today's sunlight, degrees", y.world - first, -1, 1);
+
+    // How long until the whole sea is frozen, with a little less sunlight. Large climate models: never at 96%, 1330 years at 94% and about 150
+    // at 91% in MIROC4m (https://doi.org/10.5194/cp-22-845-2026), and at 91 to 92% in CCSM4 (https://doi.org/10.5194/cp-8-907-2012).
+    const auto freezes = [&](double share, int most) {
+        Frost f(*relief, *weather, 80);
+        for (int n = 1; n <= most; ++n)
+            if (year(f, share, 365.25 / 24).ice > 0.995)
+                return n;
+        return 100000;
+    };
+    int at98 = 0, at94 = 0, at91 = 0;
+    std::vector<std::thread> threads;
+    threads.emplace_back([&] { at98 = freezes(0.98, 400); });
+    threads.emplace_back([&] { at94 = freezes(0.94, 1500); });
+    at91 = freezes(0.91, 400);
+    for (std::thread &t : threads)
+        t.join();
+    inside("years until all is ice at 98%", at98, 100000, 100000);
+    inside("at 94%", at94, 60, 1500);
+    inside("at 91%", at91, 40, 200);
+
+    // No Sun at all.
+    Frost dark(*relief, *weather, 80);
+    const double start = now();
+    double month = 0, frozen = 0;
+    for (int day = 1; day <= 40 * 365; ++day)
+    {
+        dark.step(1, {0, 0});
+        if (day == 30)
+            month = dark.celsius(55.7, 37.6);
+        if (!frozen && dark.frozenSea() > 0.999)
+            frozen = day / 365.25;
+    }
+    inside("Moscow a month after the Sun is gone", month, -40, -10);
+    inside("the last open sea, years", frozen, 5, 30);
+    inside("the world after 40 years", dark.world(), -200, -150);
+    inside("ice after 40 years, m", dark.iceM(0, -150), 30, 70);
+    inside("40 years in seconds", now() - start, 0, 10);
+}
+
+int main(int count, char **words)
+{
+    const auto asked = [&](const char *word) { return std::any_of(words + 1, words + count, [&](const char *w) { return !std::strcmp(w, word); }); };
+    table = asked("table");
+    const bool all = !asked("planets") && !asked("passages") && !asked("frost");
+    if (all || asked("planets"))
+        planets();
+    if (all || asked("passages"))
+        passages();
+    if (all || asked("frost"))
+        frost();
+    std::printf("%d checks, %d failed\n", checks, failures);
+    return failures > 0;
+}

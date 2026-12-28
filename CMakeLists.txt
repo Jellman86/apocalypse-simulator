@@ -39,6 +39,8 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Climate.cpp
   Source/ImpactCore/Private/Volcano.cpp
   Source/ImpactCore/Private/Winter.cpp
+  Source/ImpactCore/Private/Orbits.cpp
+  Source/ImpactCore/Private/Frost.cpp
   Source/ImpactCore/Private/Deaths.cpp
   Source/ImpactCore/Private/Houses.cpp
   Source/ImpactCore/Private/StreetMap.cpp)
@@ -107,6 +109,13 @@ add_test(NAME deaths COMMAND death_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURC
 add_executable(street_tests Tests/StreetTests.cpp)
 target_link_libraries(street_tests PRIVATE ImpactCore)
 add_test(NAME streets COMMAND street_tests)
+
+# Reads Content/Data/Relief.bin and Weather.bin.
+add_executable(orbit_tests Tests/OrbitTests.cpp)
+target_link_libraries(orbit_tests PRIVATE ImpactCore)
+foreach(group planets passages frost)
+  add_test(NAME orbit_${group} COMMAND orbit_tests ${group} WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+endforeach()
 
 # Reads Content/Data/Faults.bin, Countries.bin and People.bin.
 add_executable(quake_tests Tests/QuakeTests.cpp)
