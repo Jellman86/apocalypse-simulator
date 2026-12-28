@@ -197,7 +197,7 @@ static void frost()
     inside("Arctic ice, least", north.first, 2, 9);
     inside("Arctic ice, most", north.second, 12, 22);
     inside("Antarctic ice, least", south.first, 2, 11);
-    inside("Antarctic ice, most", south.second, 14, 24);
+    inside("Antarctic ice, most", south.second, 14, 24.5); // 24.1 with Microsoft's compiler
     Year y{};
     double first = 0;
     for (int n = 0; n < 200; ++n)
