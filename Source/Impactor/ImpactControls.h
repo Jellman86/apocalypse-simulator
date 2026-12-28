@@ -137,6 +137,7 @@ private:
 	int32 Changes = 0, Finishes = 0; // how often the scene's two delegates fired
 	impact::Scenario Before;
 	double Saved = 0, SavedLatitude = 0, SavedLongitude = 0;
+	FVector2D Shares = FVector2D::ZeroVector; // how often something was seen, and how often it was looked for
 	bool bSaved = false;
 	TArray<FString> OldExports;
 	FString MapProblem;

@@ -1137,6 +1137,26 @@ void FImpactControls::PlanGuide()
 	Click(TEXT("From your place"));
 	At(Is(60 * Day), TEXT("sun-out"));
 
+	Watch(TEXT("near"));
+	Until(200, [this] { return Scene().Nearing().Sea() && Scene().Nearing().Sea()->progress().finished && Scene().Nearing().Toll(); });
+	Click(TEXT("From space"));
+	At(Is(78 * Hour), TEXT("moon-tides"));
+	Click(TEXT("From your place"));
+	At([this] {
+		// Low over the land, by day.
+		double Best = 0, Least = UE_BIG_NUMBER;
+		for (double Seconds = 72 * Hour; Seconds < 200 * Hour; Seconds += 600)
+		{
+			Scene().SetTime(Seconds);
+			const FVector Up = Scene().ObserverOut(), Moon = (Scene().ToMoon() * Scene().MoonAway() - Up * impact::kEarthRadiusM).GetSafeNormal(), Sun = Scene().FromEarth(FRotator(Scene().Nearing().Moon().sunAt(Seconds).latitudeDeg, Scene().Nearing().Moon().sunAt(Seconds).longitudeDeg, 0).Vector());
+			const double High = FMath::RadiansToDegrees(FMath::Asin(Moon | Up)), SunHigh = FMath::RadiansToDegrees(FMath::Asin(Sun | Up)), Apart = FMath::RadiansToDegrees(FMath::Acos(Moon | Sun));
+			// Mostly lit, and not in the full light of the day.
+			if (const double Off = FMath::Abs(High - 15) + FMath::Abs(SunHigh - 6) + FMath::Max(0.0, 100 - Apart); Off < Least)
+				Least = Off, Best = Seconds;
+		}
+		return Best;
+	}, TEXT("moon-rises"));
+
 	Do([this] { Scene().SetHome({TEXT("Ulaanbaatar, Mongolia"), 47.92, 106.92}); }); // with a view of Indonesia, where the sea gives way to land
 	Watch(TEXT("still"));
 	Until(120, [this] { return Scene().Slowed().Known() && Scene().Slowed().Lives(0); });
@@ -3782,6 +3802,18 @@ void FImpactControls::PlanMoon()
 		Shot(Name);
 	};
 	const auto Name = [this] { return FString(Scene().Nearing().Imagined() ? Scene().Nearing().Imagined() : "none"); };
+	// Whether the middle of the Moon is in the picture, beside the panel, and not behind the Earth.
+	const auto Seen = [this] {
+		const FVector Middle(0, 0, -impact::kEarthRadiusM), There = Middle + Scene().ToMoon() * Scene().MoonAway(), Eye = Player().PlayerCameraManager->GetCameraLocation() / 100;
+		FVector2D Pixel;
+		int32 Wide = 0, High = 0;
+		Player().GetViewportSize(Wide, High);
+		if (!Player().ProjectWorldLocationToScreen(There * 100, Pixel) || Pixel.X < 404.0 / 1600 * Wide || Pixel.X > Wide || Pixel.Y < 0 || Pixel.Y > High)
+			return false;
+		const FVector To = (There - Eye).GetSafeNormal(), Down = Middle - Eye;
+		const double Along = FVector::DotProduct(Down, To);
+		return Along < 0 || (Down - To * Along).Size() > impact::kEarthRadiusM || Along > FVector::Dist(There, Eye);
+	};
 	for (const TCHAR* Which : {TEXT("near"), TEXT("hangs"), TEXT("quarter")})
 	{
 		Watch(Which);
@@ -3791,7 +3823,13 @@ void FImpactControls::PlanMoon()
 		});
 		At(0, *FString::Printf(TEXT("moon_1_%s_a"), Which));
 		for (const double Hours : {60.0, 72.0, 74.0, 76.0, 78.0, 90.0, 120.0})
+		{
 			At(Hours * Hour, *FString::Printf(TEXT("moon_1_%s_%03.0f"), Which, Hours));
+			Check(FString::Printf(TEXT("\"%s\": the Moon is in the picture after %.0f hours"), Which, Hours), [this, Seen] { return True(TEXT("Beside the Earth"), Seen()); });
+		}
+		Do([this] { Scene().bAutoRate = true; Scene().SetTime(72 * Hour); Scene().bPlaying = true; Saved = FPlatformTime::Seconds(); Shares = {0, 0}; });
+		Until(30, [this, Seen] { Shares.X += Seen(), Shares.Y += 1; return FPlatformTime::Seconds() > Saved + 12; });
+		Check(FString::Printf(TEXT("\"%s\": the Moon is in the picture most of the time while it runs"), Which), [this] { Scene().bPlaying = false; return True(*FString::Printf(TEXT("%.0f%%"), 100 * Shares.X / Shares.Y), Shares.X > 0.6 * Shares.Y); });
 		Click(TEXT("Damage"));
 		Shot(FString::Printf(TEXT("moon_2_%s_damage"), Which));
 		Check(FString::Printf(TEXT("\"%s\": the page fits"), Which), [this] { return CutOff(); });
@@ -3825,7 +3863,13 @@ void FImpactControls::PlanMoon()
 	Wait(1);
 	Click(TEXT("From your place"));
 	for (const double Hours : {0.0, 40.0, 60.0, 72.0, 73.0, 74.0, 75.0, 76.0, 77.0, 78.0, 80.0, 82.0, 84.0, 86.0, 88.0, 90.0})
+	{
 		At(Hours * Hour, *FString::Printf(TEXT("moon_4_ground_%03.0f"), Hours));
+		Check(FString::Printf(TEXT("From the ground after %.0f hours"), Hours), [this, Seen] {
+			const FVector Up = Scene().ObserverOut();
+			return True(TEXT("The Moon is in the picture if it is up"), Seen() || FVector::DotProduct(Scene().ToMoon() * Scene().MoonAway() - Up * impact::kEarthRadiusM, Up) < 0);
+		});
+	}
 	// Seen from Madrid it passes below the Sun, so near is it. Not from Cairo.
 	Do([this] { Scene().SetHome({TEXT("Cairo, Egypt"), 30.06, 31.25}); });
 	Wait(1);

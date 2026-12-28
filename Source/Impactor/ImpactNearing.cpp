@@ -49,8 +49,8 @@ double AImpactScene::MoonEnd() const { return Orbiter.Sea() && Orbiter.Sea()->pr
 // Evenly, but not so fast that the Moon is a blur, and whoever stands on the ground wants to see the sea come.
 double AImpactScene::MoonRate() const
 {
-	constexpr double RoundS = 4; // that it takes to go round once
-	const double Usual = FMath::Min(Orbiter.Moon().days * 86400 / WholeS, NearMoon::monthS(MoonAway()) / RoundS);
+	constexpr double RoundS = 6, PassS = 12; // that it takes to go round once, and that it or the Sun takes to come back to the same place in the sky
+	const double Usual = FMath::Min(Orbiter.Moon().days * 86400 / WholeS, bLookFromHome ? FMath::Min(MoonSkyS(), 86400.0) / PassS : MoonMonthS() / RoundS);
 	const double Comes = bLookFromHome ? SeaComesS() : -1;
 	return Comes < 0 ? Usual : FMath::Clamp(FMath::Abs(Time - Comes) / 3, 900.0, Usual);
 }
@@ -75,8 +75,19 @@ double AImpactScene::MoonSpin() const
 double AImpactScene::MoonEyeRadii() const
 {
 	const double Radii = MoonAway() / impact::kEarthRadiusM;
-	return FMath::Lerp(FMath::Min(1.2 * Radii + 0.8, 7.5), 3.4, FMath::SmoothStep(8.0, 14.0, Radii));
+	return FMath::Lerp(FMath::Clamp(2.4 * Radii, 5.0, 7.5), 5.0, FMath::SmoothStep(5.0, 10.0, Radii));
 }
+
+double AImpactScene::MoonMonthS() const { return NearMoon::monthS(MoonAway()); }
+
+double AImpactScene::MoonSkyS() const
+{
+	constexpr double TurnS = 86164.1; // the Earth, against the stars
+	return 1 / FMath::Max(FMath::Abs(1 / MoonMonthS() - 1 / TurnS), 1e-9);
+}
+
+// How far east of the eye that looks from space the Moon stands.
+double AImpactScene::MoonFromEyeDeg() const { return FMath::UnwindDegrees(Orbiter.Moon().moon(Time).longitudeDeg - LongitudeDeg - MoonSpin()); }
 
 // What the observer sees by: sunlight or what is left of it at dusk, less what the Moon hides, and the light of the Moon. As shares of
 // the light that reaches the Earth from the Sun.

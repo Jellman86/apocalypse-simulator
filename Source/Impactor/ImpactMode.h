@@ -65,6 +65,11 @@ private:
 	static constexpr double WideDeg = 75;
 	double TurnDeg = 0, UpDeg = 0, FieldDeg = WideDeg, ShakenS = 0;
 
+	// A Moon that comes closer stays in the picture, until the user turns it. From space the eye goes round the Earth by `BesideDeg`.
+	void FollowMoon(const class AImpactScene& Scene, float DeltaSeconds);
+	bool bMoonward = false, bMoonRan = false;
+	double BesideDeg = 0, MoonSeenS = 0;
+
 	// Straight down. The map fits itself to what is on it until it is moved.
 	bool bFit = false;
 	double GlobeHeightM = 0;

@@ -50,7 +50,7 @@ void AImpactPawn::Show(EView Which)
 
 void AImpactPawn::ShowPlanet()
 {
-	bFollow = bMoved = true;
+	bFollow = bMoved = bMoonward = true;
 	View = EView::Planet;
 	YawDeg = -90;
 	// Low over the horizon to see what rises from an impact, and nearly from above to see all of the lights.
@@ -66,7 +66,7 @@ void AImpactPawn::ShowOrbits()
 
 void AImpactPawn::LookFromHome()
 {
-	bMoved = true;
+	bMoved = bMoonward = true;
 	View = EView::Home;
 	const AImpactScene* Scene = FindScene(this);
 	UpDeg = Scene && Scene->IsQuake() ? 5 : 14; // there is nothing in the sky to see
@@ -92,6 +92,7 @@ void AImpactPawn::Orbit(double Yaw, double Pitch)
 		TurnMap(Pitch * Turn, -Yaw * Turn / FMath::Cos(FMath::DegreesToRadians(MiddleLatitude)));
 		return;
 	}
+	bMoonward = false;
 	if (View == EView::Home)
 	{
 		TurnDeg -= Yaw * FieldDeg / 150;
@@ -157,11 +158,51 @@ void AImpactPawn::Zoom(double Steps)
 	}
 	if (View == EView::Home)
 	{
+		bMoonward = false;
 		FieldDeg = FMath::Clamp(FieldDeg * FMath::Pow(0.88, Steps), 2.0, 100.0); // like binoculars
 		return;
 	}
 	bFollow = false;
 	DistanceM = FMath::Clamp(DistanceM * FMath::Pow(0.88, Steps), 50.0, 6.0e7);
+}
+
+// Whoever watches a Moon that comes closer wants to see it. When they go to a moment, or while it moves slowly on the clock of the viewer, the
+// eye turns to it. When it races round, the eye keeps still: from space on the day side, and at home where the Moon is highest or comes up.
+void AImpactPawn::FollowMoon(const AImpactScene& Scene, float DeltaSeconds)
+{
+	const bool bNew = bSnap || bMoved || !(Scene.bPlaying || bMoonRan || Scene.GetTime() == MoonSeenS);
+	MoonSeenS = Scene.GetTime(), bMoonRan = Scene.bPlaying;
+	if (!bMoonward || !(bNew || Scene.bPlaying))
+		return;
+	const double Ease = bNew ? 1 : 1 - FMath::Exp(-4 * DeltaSeconds), Radii = Scene.MoonAway() / impact::kEarthRadiusM, Month = Scene.MoonMonthS();
+	const auto Slow = [&](double RoundS) { return Scene.bPlaying ? 1 - FMath::SmoothStep(8.0, 20.0, 360 / RoundS * Scene.Rate) : 1.0; };
+	if (View == EView::Planet)
+	{
+		// As near to the day side as it can be with the Moon in the picture: beside the Earth beyond it, or in front of it if the eye is farther away.
+		constexpr double Wide = 18; // degrees from the middle of the picture
+		const double Away = Scene.MoonEyeRadii(), Eastward = Scene.MoonFromEyeDeg(), Now = FMath::Abs(FMath::UnwindDegrees(Eastward - BesideDeg)), Best = FMath::Abs(Eastward);
+		const auto Seen = [&](double Degrees) { return FMath::RadiansToDegrees(FMath::Asin(FMath::Min(1.0, Away * FMath::Sin(FMath::DegreesToRadians(Degrees)) / Radii))); };
+		const double Hidden = FMath::RadiansToDegrees(FMath::Asin(1 / Away)) + 4;
+		const double Beyond = FMath::Clamp(Best, 180 - Wide - Seen(Wide), 180 - Hidden - Seen(Hidden)), Before = FMath::Min(Best, Seen(Wide) - Wide);
+		const bool bBefore = Radii < 0.9 * Away && FMath::Abs(Best - Before) + (Now < 90 ? 0 : 30) < FMath::Abs(Best - Beyond) + (Now < 90 ? 30 : 0);
+		const double Wanted = Slow(Month) * FMath::UnwindDegrees(Eastward - (Eastward < 0 ? -1 : 1) * (bBefore ? Before : Beyond));
+		BesideDeg = FMath::UnwindDegrees(BesideDeg + Ease * FMath::UnwindDegrees(Wanted - BesideDeg));
+		return;
+	}
+	const FVector Up = Scene.ObserverOut(), Level = Scene.ObserverLook(), There = (Scene.ToMoon() * Radii - Up).GetSafeNormal(), Pole = Scene.FromEarth(FVector::UpVector);
+	const auto HighOf = [&Up](const FVector& To) { return FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, To), -1.0, 1.0))); };
+	const auto TurnTo = [&](const FVector& To) { return FMath::RadiansToDegrees(FMath::Atan2(FVector::DotProduct(To, FVector::CrossProduct(Up, Level)), FVector::DotProduct(To, Level))); };
+	// How high it gets above the equator. Where it goes overhead, it is only in the picture as it comes up: in the east, or in the west if it
+	// goes round faster than the Earth turns.
+	const double Across = FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, Pole), -1.0, 1.0)), Highest = FMath::RadiansToDegrees(FMath::Atan2(FMath::Cos(Across) * Radii - 1, FMath::Abs(FMath::Sin(Across)) * Radii));
+	double Turn = 0, High = Highest;
+	if (Highest > 58)
+		Turn = TurnTo(Scene.FromEarth(FRotator(0, Scene.ObserverPlace().Y + (Month > 86164 ? 90 : -90), 0).Vector())), High = 30;
+	if (const double Now = HighOf(There); Now > -3 && Slow(Scene.MoonSkyS()) > 0.5)
+		Turn = TurnTo(There), High = Now;
+	const double Field = WideDeg + 20 * FMath::SmoothStep(35.0, 50.0, High), Half = FMath::RadiansToDegrees(FMath::Atan(FMath::Tan(FMath::DegreesToRadians(Field / 2)) * 0.625)); // up and down
+	const double Raise = FMath::Max(FMath::Clamp(0.6 * High + 6, 14.0, Half - 4), High + 9 - Half); // with the horizon, as long as that is possible
+	TurnDeg += Ease * FMath::UnwindDegrees(Turn - TurnDeg), UpDeg += Ease * (Raise - UpDeg), FieldDeg += Ease * (Field - FieldDeg);
 }
 
 void AImpactPawn::Tick(float DeltaSeconds)
@@ -172,6 +213,10 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		return;
 	Scene->bLookFromHome = View == EView::Home;
 	Scene->bFromAbove = View == EView::Map;
+	if (Scene->IsMoon() && Scene->GetSetup() == AImpactScene::ESetup::None && (View == EView::Home || View == EView::Planet))
+		FollowMoon(*Scene, DeltaSeconds);
+	else
+		BesideDeg = 0;
 	Camera->SetFieldOfView(static_cast<float>(View == EView::Home ? FieldDeg : 60.0));
 	constexpr double R = impact::kEarthRadiusM;
 	const FVector Centre(0, 0, -R);
@@ -223,7 +268,7 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		Eye = Centre + Scene->ObserverEye();
 		const FVector Level = Scene->ObserverLook().RotateAngleAxis(TurnDeg, Up);
 		// Up to a star or to the lights, but not so far that nothing of the ground is left to be seen.
-		const double Raised = FMath::DegreesToRadians(FMath::Min(89.0, UpDeg + (Scene->IsStar() ? FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, FVector::UpVector), -1.0, 1.0))) - 14, 0.0, 40.0) : Scene->IsSolar() ? FMath::Clamp(Scene->SolarAtHome().seenDeg - 14, 0.0, 3.0) : Scene->IsMoon() ? 5.0 : Scene->IsEverywhere() ? FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, Scene->ToLamp(impact::Orb::Earth)), -1.0, 1.0))) - 26, 0.0, 3.0) : 0)));
+		const double Raised = FMath::DegreesToRadians(FMath::Min(89.0, UpDeg + (Scene->IsStar() ? FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, FVector::UpVector), -1.0, 1.0))) - 14, 0.0, 40.0) : Scene->IsSolar() ? FMath::Clamp(Scene->SolarAtHome().seenDeg - 14, 0.0, 3.0) : Scene->IsMoon() ? 0.0 : Scene->IsEverywhere() ? FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, Scene->ToLamp(impact::Orb::Earth)), -1.0, 1.0))) - 26, 0.0, 3.0) : 0)));
 		Look = FRotationMatrix::MakeFromXZ(Level * FMath::Cos(Raised) + Up * FMath::Sin(Raised), Up).ToQuat();
 		// Like a camera on legs whose feet move with the ground while it stays where it is. The motion is drawn, out of a few
 		// swings around the main one, but how far and how fast it goes is that of the model.
@@ -270,7 +315,7 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		// The planet stays north up whichever way the asteroid travels.
 		Look = FRotator(-PitchDeg, View == EView::Planet || View == EView::Orbits ? YawDeg + 90 - Scene->HeadingDeg : YawDeg, 0).Quaternion();
 		Eye = TargetM - Look.Vector() * DistanceM;
-		if (const double Spin = View == EView::Planet ? Scene->SpinDeg() : 0; Spin != 0)
+		if (const double Spin = View == EView::Planet ? Scene->SpinDeg() + BesideDeg : 0; Spin != 0)
 		{
 			const auto Around = [&](const FVector& V) { return Scene->FromEarth(FRotator(0, Spin, 0).RotateVector(Scene->ToEarth(V))); };
 			Eye = Centre + Around(Eye - Centre);

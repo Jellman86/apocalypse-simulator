@@ -169,6 +169,9 @@ public:
 	void SetMoon(const impact::NearMoon& Moon, bool bRestart); // ignored when it cannot be used
 	void LoadMoon(const impact::ImaginedMoon& One);
 	double MoonAway() const; // from the middle of the Earth at the moment shown
+	double MoonMonthS() const; // how long it takes to go round from there
+	double MoonSkyS() const;   // and until it stands over the same place again, on an Earth that turns
+	double MoonFromEyeDeg() const; // how far east of the eye that looks from space it stands
 	FVector ToMoon() const;	 // from there, in the scene's axes
 	// What the observer sees by, as shares of the light that reaches the Earth from the Sun: at the ground from the Sun and from the Moon,
 	// and that of the Moon above the air.
