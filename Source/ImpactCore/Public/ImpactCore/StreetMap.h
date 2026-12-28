@@ -33,7 +33,7 @@ enum class RoadKind
     Path,
     Rail
 };
-struct MapRoad
+struct IMPACTCORE_API MapRoad
 {
     MapRing line;
     RoadKind kind = RoadKind::Street;
