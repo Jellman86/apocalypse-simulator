@@ -17,7 +17,25 @@ Nothing here was fitted to the earthquakes it is compared with. The formulas are
 | Energy | That of the waves: [Gutenberg & Richter 1956](https://doi.org/10.4401/ag-5590) |
 | Aftershocks | How many to expect of each magnitude: [Reasenberg & Jones 1989](https://doi.org/10.1126/science.243.4895.1173), with their average for California |
 
-Away from the edges of plates the program does not know where real faults are. It starts with one that slides sideways, because that kind needs the fewest guesses.
+### Which way a fault runs
+
+Faults near the edge of two plates mostly run along it and move the way the plates do. So the program looks for the nearest edge within 250 km in the map of [Bird 2003](https://doi.org/10.1029/2001GC000252) (made into a file by [Hugo Ahlenius](https://github.com/fraxen/tectonicplates)) and takes its direction and the way the plates move there. Where one side is pushed up over the other, it slopes down towards the higher land, which is what such faults pile up. The page with the settings says how far away the edge is, and you can change all of it.
+
+Nothing was fitted, so real earthquakes can test it. This is how far the direction is off:
+
+| Earthquake | Off by |
+|---|---|
+| San Francisco 1906 | 3° |
+| Nepal 2015 | 5° |
+| Kobe 1995 | 17° |
+| Haiti 2010 | 18° |
+| Sichuan 2008, 317 km from the edge | 19° |
+| ShakeOut, an exercise in southern California | 20° |
+| Turkey 2023 | 27° |
+
+Further than 250 km from any edge the direction is a guess, and the page says so. There it starts with a fault that slides sideways, because that kind needs the fewest guesses.
+
+How strong an earthquake can get also depends on the edge. [Bird & Kagan 2004](https://doi.org/10.1785/0120030107) give the magnitude above which earthquakes on each kind become very rare: 7.6 where a continent is torn apart, 8.0 where two slide past each other on land, 8.5 where two continents collide, and 9.6 where one plate dives under another. You can choose a stronger one, and the page tells you that it hardly ever happens.
 
 ## How hard the ground shakes
 
@@ -60,15 +78,15 @@ Twenty earthquakes since 1995, with the place, magnitude, depth and direction th
 | Chile 2010 | 8.8 | 402 | 2,200 | **500 to 9,600** |
 | Christchurch 2011 | 6.1 | 185 | 4 | **1 to 10** |
 | Tohoku 2011 | 9.1 | 1,474 without the tsunami | 2,400 | 550 to 10,000 |
-| Nepal 2015 | 7.8 | 8,957 | 8,200 | 750 to 94,000 |
+| Nepal 2015 | 7.8 | 8,957 | 26,000 | 2,200 to 300,000 |
 | Ecuador 2016 | 7.8 | 663 | 5,300 | **1,200 to 24,000** |
 | Kumamoto 2016 | 7.0 | 273 | 2,300 | **540 to 10,000** |
-| Kaikoura 2016 | 7.8 | 2 | 9 | **3 to 24** |
+| Kaikoura 2016 | 7.8 | 2 | 1 | 1 to 4 |
 | Sulawesi 2018 | 7.5 | 4,340, tsunami included | 2,500 | 450 to 14,000 |
 | Turkey and Syria 2023 | 7.8 | 56,697 in two earthquakes | 29,000 | 6,300 to 140,000 |
 | Morocco 2023 | 6.8 | 2,946 | 1,800 | 160 to 20,000 |
 
-On average the model is right (1.01 times the real number), but any single one is off by a factor of about 4. Fourteen of the twenty lie within the range that the program prints. The deaths are from [NOAA's list of significant earthquakes](https://doi.org/10.7289/V5TD9V7K).
+On average the model is right (0.97 times the real number), but any single one is off by a factor of about 4. Fifteen of the twenty lie within the range that the program prints. In Nepal and at Kaikoura the break ran away from where it began, along the fault to one side, and the program has it run that way too. The deaths are from [NOAA's list of significant earthquakes](https://doi.org/10.7289/V5TD9V7K).
 
 ## Tsunamis
 

@@ -234,7 +234,7 @@ UImpactHouses::FFate AImpactScene::HousesAtHome() const
 	if (IsNuclear() || IsRock())
 	{
 		// In Hiroshima the single fires had grown together after some twenty minutes, were at their worst after two to three hours and
-		// had burnt out after six: Glasstone & Dolan (1977), 7.71 to 7.73. Until then a few burn.
+		// the wind that they made had died down after six: Glasstone & Dolan (1977), 7.71. Until then a few burn.
 		const double Since = Time - (IsNuclear() ? AttackedHere().heatSeconds : 0.0);
 		Fate.Ablaze = Fate.Burnt * FMath::Lerp(0.12, 1.0, FMath::SmoothStep(60.0, 1800.0, Since)) * (1 - FMath::SmoothStep(3.0 * 3600, 8.0 * 3600, Since));
 		if (IsNuclear())

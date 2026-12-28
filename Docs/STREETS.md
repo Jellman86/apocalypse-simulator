@@ -22,6 +22,7 @@ The model gives the pressure, wind, shaking or ash at your place, and these form
 
 - **A blast and ordinary houses**: 5% fall at 1.7 psi (12 kPa) and 95% at 5 psi (34 kPa). In the tests in Nevada, wooden houses of two floors were badly damaged but still stood after 1.7 psi, and were destroyed at 5 psi **[B53]**, **[GD, chapter V]**. The two percentages are our own reading of that.
 - **A blast and big buildings** (over 12 m high or 900 m² wide): 5% at 42.6 kPa, where brick buildings of several floors collapse **[C05, Table 4]**, and 95% at 20 psi (138 kPa), where concrete ones do. The percentages are again ours.
+- **A blast and windows**: 5% break at 0.7 kPa and 95% at 6.9 kPa (1 psi). At 0.5 to 1 psi large and small panes usually shatter **[GD, Table 5.145]**, and single ones long before. The percentages are ours.
 - **Wind and trees**: 30% are blown over at 40 m/s and 90% at 62 m/s **[C05, Table 4]**.
 - **Ash and roofs**: the curve of **[R17, Eq. 34]**, without the share of people that it kills.
 - **Shaking and houses**: the share of people killed ([QUAKES.md](QUAKES.md)) divided by 10%. When a brick house with wooden floors collapses, 9 to 12% of the people in it die **[SP]**. In other kinds of house it is 2 to 60%, so this is only a rough guide.
@@ -30,9 +31,19 @@ A blast runs along the ground and reaches one house after the other. Its speed c
 
 **The fireball** lights the town like a second sun. How bright it is and how it fades come from the model. The picture gets darker at the same time, as in a camera, but only for part of it. How much is our own choice.
 
+**An asteroid that bursts in the air** lights the town too, and leaves a trail. See [PHYSICS.md](PHYSICS.md#the-light-and-the-trail-of-an-asteroid).
+
+**Fires** burn where the heat was enough to set houses alight, in the share of them that the model gives. When they burn is taken from Hiroshima, where the single fires had grown into one after about 20 minutes, the wind that they made was strongest after two to three hours, and it had died down after about six **[GD, 7.71]**. How the smoke looks is worked out from what burns:
+
+- A home has 780 MJ to burn on each square metre of floor (Eurocode 1, [EN 1991-1-2](https://ojs.cvut.cz/ojs/index.php/asfe/article/view/3286/3056), Table E.4). That it takes two and a half hours is our own choice.
+- 2% of what burns becomes soot, as in the [nuclear winter](WINTER.md) of Toon et al. 2007. A kilogram of soot takes away the light of 8,700 m² ([Mulholland & Croarkin 2000](https://doi.org/10.1002/1099-1018(200009/10)24:5%3C227::AID-FAM742%3E3.0.CO;2-9)).
+- The heat lifts the smoke and the wind bends it over: [Briggs's formula](https://repository.library.noaa.gov/view/noaa/33598/noaa_33598_DS1.pdf).
+
+Only 16 to 90 of the fires are drawn, depending on the device, most of them where you look.
+
 **Lit windows** in a storm from the Sun go out where it pulls on power lines as hard as it did in Quebec in 1989, for the nine hours that it took there. Whether that would really happen depends on the grid, so read it as an illustration.
 
-Everything else is drawn: which houses fall, how they fall, and that big ones sink into a heap. Fires are left out, though at Hiroshima they burnt out most of the city.
+**Only drawn**, with nothing worked out behind it: which houses fall and how, that big ones sink into a heap, the dust and the holes in walls that still stand (more of them the closer the house came to falling), which rooms burn, the shape of the flames, and the billows in smoke and dust. Looking out, you stand on a roof or a hill nearby with a clear view, not in the street.
 
 ## Sources
 

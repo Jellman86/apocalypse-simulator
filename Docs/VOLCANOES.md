@@ -137,6 +137,8 @@ There is no weather in this map, and no change in the winds or the sea currents.
 
 At the height of the last ice age the world was about 6 °C colder than before industry ([Tierney et al. 2020](https://doi.org/10.1038/s41586-020-2617-x)).
 
+**How long it lasts.** The cold counts as over when the world is less than 0.2 °C colder than usual. Two ordinary years can differ by as much: around the trend of 21 years, [NASA's temperatures](https://data.giss.nasa.gov/gistemp/) since 1880 scatter by 0.1 °C. The program gives 5.2 years for Pinatubo, 9.4 for Tambora, 12.6 for Yellowstone and 15 for Toba. That is too long. After Pinatubo it was [almost two years](https://science.nasa.gov/earth/earth-observer/global-effects-of-mount-pinatubo-1510/). The sea in the model takes too long to warm up again. The app says so under *In reality*.
+
 ## What you see
 
 | Part | Method |

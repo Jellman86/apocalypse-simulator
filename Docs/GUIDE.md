@@ -51,7 +51,7 @@ The line in large letters says that nobody in Lisbon dies on the first day. The 
 
 When it has all played out, a panel called **The aftermath** offers ways to look into it: on the map, from your place, or at any other place you pick. You can also drag the time back to any moment.
 
-**Change settings** takes you back to try something else. **Start again** takes you to the first screen.
+**Change settings** takes you back to try something else. **Start again** takes you to the first screen. It asks first whether to throw the results away.
 
 ### The loading screen
 
@@ -93,7 +93,7 @@ Here is an example of what the material does. A stone 60 m wide that comes in at
 | **Magnitude** | How much energy is set free. One more, say from 6 to 7, means 32 times the energy. |
 | **How the ground breaks** | **Plates** is the contact where one plate of the Earth's surface slides under another. The strongest earthquakes are of this kind, and most tsunamis. **Sideways**, **Up** and **Down** are the other ways in which the two sides of a fault can move. |
 | **Depth** | Where the break starts. A deep one shakes a wide area less strongly. |
-| **Fault runs towards** | The direction of the fault. For **Plates** you do not see it, because the app knows the real shape of the plates. |
+| **Fault runs towards** | The direction of the fault. It begins with the direction of the nearest edge between two plates, and the line below says how far away that is. Far from any edge it is a guess. For **Plates** you do not see it, because the app knows the real shape of the plates. |
 | **Starts under** | Where it starts. The fault breaks to both sides from there, over hundreds of kilometres in a large earthquake. |
 
 If the sea floor moves, a tsunami follows. The number of dead counts the shaking and not the tsunami.
@@ -284,7 +284,7 @@ The **Damage** page lists more rings than the map shows. Tick a box to see one.
 
 **Inside: 28 to 41% die** on a ring means: of all the people who live inside this ring, between 28 and 41 in 100 are killed, by all effects together.
 
-- It does not mean that this many die at the ring itself. Most of them die closer to the middle.
+- It does not mean that this many die at the ring itself. Most of them die closer to the middle. If the label goes on with **near the edge**, that is the share close to the ring.
 - It does not mean that this one effect kills them. Broken windows did not kill 28% of these people.
 - The low number is for a night, when most people are indoors. The high number is for a sunny afternoon, when many are outdoors and in sight of the fireball. For asteroids there is one number, for a mix of people indoors and outdoors.
 
@@ -362,9 +362,11 @@ At Hiroshima the app says that brick buildings fall out to 1.4 km. In fact it wa
 
 You cannot compare the total number of dead directly. The app counts the people who live in Hiroshima today.
 
-If you change a setting, the page **In reality** goes away, because it is no longer the same event.
+Where many people really died, the results open on this page.
 
-Below the real events are fifteen that have not happened. Some will one day, such as the next great earthquake off the Pacific Northwest or the explosion of the star Betelgeuse. Others just missed us, like the solar storm of July 2012. In six of them a star or a lost planet passes through the solar system, and each time something else becomes of the Earth. The last one, an asteroid 500 km wide, is far larger than any that comes near the Earth. Most of them have a page **In reality** too, with what is known.
+If you change a setting, the page **In reality** goes away, because it is no longer the same event. The settings say so, and **Back to what happened** undoes it.
+
+Below the real events are 24 that have not happened. Some will one day, such as the next great earthquake off the Pacific Northwest or the explosion of the star Betelgeuse. Others just missed us, like the solar storm of July 2012. In six of them a star or a lost planet passes through the solar system, and each time something else becomes of the Earth. In nine more the Earth stops turning, the Moon comes closer or the Sun changes. The last one, an asteroid 500 km wide, is far larger than any that comes near the Earth. Most of them have a page **In reality** too, with what is known.
 
 ## 8. Saving, languages and privacy
 
@@ -385,7 +387,7 @@ For an asteroid of 10 km or more there can be four more files from the detailed 
 
 **Look at the files before you share them.** They say where your place is.
 
-**Languages.** The app speaks English, German, Spanish, French, Italian, Portuguese, Polish, Japanese and Chinese. It starts in the language of your computer. To change it, click the name of the language at the bottom left of the first screen. An AI model made the translations, and nobody who grew up with those languages has checked them yet.
+**Languages.** The app speaks English, German, Spanish, French, Italian, Portuguese, Polish, Japanese and Chinese. It starts in the language of your computer. To change it, click the name of the language at the bottom left of the first screen. An AI model made the translations, and nobody who grew up with those languages has checked them yet. Towns have the names that each language gives them, as far as GeoNames knows them. You can search for München, Munich or ミュンヘン. The local name always works as well.
 
 **Your place** stays on your computer. The app remembers it for the next time.
 

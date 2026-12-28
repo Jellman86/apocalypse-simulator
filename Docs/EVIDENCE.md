@@ -96,7 +96,7 @@ Real crater widths do not test the model as well as they seem to. Nobody saw the
 
 The simulator takes 0.3% of the energy to become heat radiation, as in the 2005 paper it follows. That paper gives a range from 0.01 to 1%. So the heat could be 30 times less or 3 times more, and burns could reach much less far, or somewhat further. [NASA compared three models in 2023](https://ntrs.nasa.gov/citations/20230008711) and also took 0.3% as its middle value, but the three ranged from below 0.1% to about 2%. So we kept it.
 
-**Left out:** heat from asteroids that burst in the air. It is real. At Chelyabinsk somebody 30 km away was mildly sunburned, and 28% of the people outdoors felt it as hot. The app leaves it blank and does not show zero.
+**Left out:** burns from asteroids that burst in the air. They are real. At Chelyabinsk somebody 30 km away was mildly sunburned, and 28% of the people outdoors felt it as hot. The app leaves them blank and does not show zero. How bright it gets is worked out for the picture: 5.2 × 10¹⁴ J of light for Chelyabinsk, 37% more than [satellites measured](https://ssd-api.jpl.nasa.gov/doc/fireball.html). See [PHYSICS.md](PHYSICS.md#the-light-and-the-trail-of-an-asteroid).
 
 ## Air blast and wind of asteroids
 
@@ -254,7 +254,7 @@ For stones of less than about 14 km, the wave comes from a published estimate an
 | Case | Evidence | Simulator | Source |
 |---|---|---|---|
 | How a slipping fault moves the ground, two printed cases | to four digits | the same | [Okada 1985](https://doi.org/10.1785/BSSA0750041135), Table 2 |
-| Deaths from shaking in 20 earthquakes since 1995, on average | 1 | 1.01 times | [NOAA](https://doi.org/10.7289/V5TD9V7K) |
+| Deaths from shaking in 20 earthquakes since 1995, on average | 1 | 0.97 times | [NOAA](https://doi.org/10.7289/V5TD9V7K) |
 | Scatter of one earthquake around that | | 4.4 times | same |
 | How many of them lie within the range that the program prints | | 14 of 20 | same |
 
@@ -487,6 +487,18 @@ All of the evidence is other models. Nobody knows how much smoke really gets hig
 | All of it together | 24 and 27 °C in two other models | 13 °C | [Morgan et al. 2022](https://par.nsf.gov/servlets/purl/10349743) |
 
 Only Pinatubo was measured. The rest are other models, and they differ from each other by a factor of two.
+
+## Tides of a Moon that comes closer
+
+Nobody has seen this one, but the same model has to give today's tides with the Moon where it is. Nothing was adjusted for that.
+
+| What | Real | Here | Source |
+|---|---|---|---|
+| Height of the Moon's main tide at 278 gauges near the deep sea, on average | 1 | 0.87 times | [TICON](https://doi.org/10.1594/PANGAEA.896587) |
+| How much of the tide there it explains | all | 85% | same |
+| The same at all 709 gauges, with those in bays and rivers | 1 | 0.67 times | same |
+| Work that the Moon does on the sea | 2.4 to 2.5 TW | 3.0 TW | [Egbert & Ray 2001](https://ntrs.nasa.gov/citations/20020034755) |
+| The Moon moves away, in a year | 3.8 cm | 3.6 cm | [MOON.md](MOON.md) |
 
 ## What we could not check
 

@@ -70,8 +70,11 @@ What it says for asteroids at 20 km/s into the middle of France:
 
 With 2 km the middle is less cold than the least. More dust also holds back more of the Earth's heat.
 
+A study of an asteroid 500 m across ([Dai & Timmermann 2025](https://doi.org/10.1126/sciadv.adq5399)) found up to 4 °C with 400 million tonnes of dust in the air, the most that it tried. Here 500 m makes 0.4 to 1.8 °C, because less dust gets up. The app mentions that study next to its own number.
+
 ## Where it stops
 
+- **Nothing is worked out for impacts so large that the sea boils away.** Turning 5.15 × 10¹⁸ kg of sea water into steam, as much as the [whole air weighs](https://ui.adsabs.harvard.edu/abs/2005JCli...18..864T/abstract), takes 1.3 × 10²⁵ J. Above that energy the app says that the years afterwards are not simulated.
 - One column for the whole Earth. In truth the haze takes weeks to spread, and it is thicker in some places than in others.
 - The soot that the sun can reach is put at 40 to 70 km from the start, because the sun heats it and carries it up. The climb itself is not worked out.
 - No clouds, rain or winds that change. Large climate models find much less rain.

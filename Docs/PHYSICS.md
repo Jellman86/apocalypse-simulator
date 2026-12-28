@@ -96,6 +96,18 @@ Glazachev et al. ran many simulations of the air and fitted a formula to them. W
 - The paper covers comets and stones of 20 m to 3 km coming in at 15 degrees or more. Outside that, the shape is kept as it was at the edge.
 - It has no iron. For anything that reaches the ground, what is left of its energy makes a blast of its own there. At each place the stronger of the two counts.
 
+## The light and the trail of an asteroid
+
+*For the picture only.* The tables say nothing about burns from an asteroid that bursts in the air.
+
+- **How much light:** of the energy *E* of a fireball, the part *E₀* leaves as light, with E = 8.2508 E₀^0.885 in kilotons ([Brown et al. 2002](https://www.nature.com/articles/nature01238), as [quoted by NASA](https://cneos.jpl.nasa.gov/fireballs/intro.html)). That comes from fireballs of up to some kilotons. Larger ones get no more than a third, which is what a nuclear explosion sends out as heat.
+- **When:** in step with the energy that the asteroid loses to the air at that moment. After the burst the rest of it goes over the same stretch of air as at the moment of the burst.
+- **The trail:** air that takes up the rest of the heat grows until it has the pressure of the air around it, by (γ − 1)/γ · E/p for each metre. The asteroid's dust is spread along it in the same way as the energy.
+
+Chelyabinsk comes out with 5.2 × 10¹⁴ J of light, 37% more than the 3.75 × 10¹⁴ J that satellites [measured](https://ssd-api.jpl.nasa.gov/doc/fireball.html). At its brightest it gives 19 times as much light as the Sun, to somebody straight below. Its trail is 3 km wide and reaches down to 11 km.
+
+**A boom** is only mentioned from 20 Pa up, since a slow pressure wave below that is felt by instruments and not by people. With the formulas Tunguska is heard out to 1,200 km. In 1908 it was heard [some 1,000 to 1,200 km away](https://arxiv.org/abs/2206.13930).
+
 ## Debris heats the sky
 
 After a large impact, rock thrown out of the crater falls back into the atmosphere all over the world. It glows on the way down, heats the ground below and warms the air. For asteroids too small for the fluid simulation, `Reentry.cpp` works this out:
@@ -126,7 +138,7 @@ Known mismatch with the paper's own table: for the thickness of ejecta, Eq. 47 a
 
 ## Not modelled
 
-- Heat and ground shaking from airbursts
+- Burns and ground shaking from airbursts
 - Ablation, so bodies under about 10 m are unreliable
 - The blast of the flight itself, for asteroids that reach the ground, except through the formula above
 - Separate craters from separate fragments

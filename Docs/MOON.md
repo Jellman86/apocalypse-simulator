@@ -47,7 +47,34 @@ Tides in funnels such as the Bristol Channel or the Bay of Fundy are far too low
 
 ## What comes out
 
-TABLE
+Twelve days, with the Moon there after three of them, on cells of 70 km, as the app does it:
+
+| | 100,000 km | 60,000 km | 42,336 km | 20,000 km |
+|---|---|---|---|---|
+| Width in the sky (0.52° today) | 2.1° | 3.7° | 5.5° | 14.7° |
+| Once round | 87 hours | 40 hours | 23.9 hours | 7.8 hours |
+| Comes past every | 33 hours | 59 hours | never: it hangs still | 11.5 hours, rising in the west |
+| Pull on a sea that had time to follow | +15 / −7 m | +74 / −33 m | +223 / −93 m | +2,630 / −904 m |
+| The rock goes up and down by | 18 m | 85 m | 242 m | 2.3 km |
+| Land flooded at some time | 2.7% | 7.3% | 13.6% | 75% |
+| People where the water gets more than 2 m deep | 1.1 billion | 2.7 billion | 2.9 billion | 7.0 billion |
+| Friction in the sea | 8.7 PW | 63 PW | 160 PW | 21,600 PW |
+| Length of a day, after a year | +0.08 s | +1 s | no change | −66 s |
+| The Moon, after a year | 71 m further away | 715 m further away | no change | 28 km nearer |
+
+The highest water in some cities, and how often it came in those twelve days:
+
+| | 100,000 km | 60,000 km | 42,336 km | 20,000 km |
+|---|---|---|---|---|
+| London | dry | 42 m, 5 times | 46 m, 9 times | 586 m, once |
+| New York | 27 m, 12 times | 70 m, 9 times | 63 m, twice | 709 m, twice |
+| Tokyo | 1 m, twice | 132 m, 9 times | 240 m, 7 times | 1,008 m, 3 times |
+| Singapore | dry | 106 m, twice | 185 m, once | 1,000 m, once |
+| Sydney | dry | 33 m, 5 times | 136 m, 11 times | 1,045 m, 27 times |
+| Mumbai | 16 m, 7 times | 190 m, 3 times | 30 m, 8 times | 1,548 m, twice |
+| Rio de Janeiro | dry | dry | 176 m, 10 times | 796 m, twice |
+
+Madrid, Moscow, Berlin and Cairo stay dry down to 42,336 km.
 
 **A finer grid hardly changes the whole, but it does change single cities.** For a Moon at 60,000 km:
 
