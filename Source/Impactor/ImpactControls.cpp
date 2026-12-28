@@ -2181,12 +2181,12 @@ void FImpactControls::PlanSpeed()
 	{
 		const TCHAR* Name;
 		double Score;
-		int32 Wide, High;
+		int32 Size, Wide, High;
 		bool bPicture;
 	};
 	// https://benchmarks.ul.com, the middle one of all results, on 28 December 2026
-	static constexpr FDevice Devices[] = {{TEXT("iPhone 15"), 2887, 2556, 1179, true}, {TEXT("iPhone 17"), 4707, 2622, 1206, false}, {TEXT("iPad 2025"), 2651, 2360, 1640, true}, {TEXT("iPad Air 2022"), 4876, 2360, 1640, false},
-		{TEXT("iPad Air 2025"), 5766, 2360, 1640, true}, {TEXT("MacBook Air M5"), 8603, 2560, 1664, true}};
+	static constexpr FDevice Devices[] = {{TEXT("iPhone 15"), 2887, 0, 2556, 1179, true}, {TEXT("iPhone 17"), 4707, 0, 2622, 1206, false}, {TEXT("iPad 2025"), 2651, 0, 2360, 1640, true}, {TEXT("iPad Air 2022"), 4876, 1, 2360, 1640, false},
+		{TEXT("iPad Air 2025"), 5766, 1, 2360, 1640, true}, {TEXT("MacBook Air M5"), 8603, 2, 2560, 1664, true}};
 	const FString Given = FPlatformMisc::GetEnvironmentVariable(TEXT("IMPACT_SCORE"));
 	const double Mine = Given.IsEmpty() ? 8603 : FCString::Atod(*Given);
 	const auto Pixels = [this] {
@@ -2204,7 +2204,7 @@ void FImpactControls::PlanSpeed()
 		});
 	};
 	const auto Measure = [this, Mine, Pixels, Tell, Picture](const FString& Name) {
-		Do([] { FImpactPace::Pretend(0); });
+		Do([] { FImpactPace::Pretend(0, 3); });
 		Wait(2);
 		Tell(Name + TEXT(" whole"));
 		Picture(TEXT("speed_") + Name);
@@ -2215,13 +2215,13 @@ void FImpactControls::PlanSpeed()
 			return;
 		for (const FDevice& D : Devices)
 		{
-			Do([Pixels, Mine, &D] { FImpactPace::Pretend(Mine / D.Score * D.Wide * D.High / FMath::Max(1, Pixels().X * Pixels().Y)); });
+			Do([Pixels, Mine, &D] { FImpactPace::Pretend(Mine / D.Score * D.Wide * D.High / FMath::Max(1, Pixels().X * Pixels().Y), D.Size); });
 			Wait(5);
 			Tell(Name + TEXT(" as on ") + D.Name);
 			if (D.bPicture)
 				Picture(FString::Printf(TEXT("speed_%s_%s"), *Name, *FString(D.Name).Replace(TEXT(" "), TEXT("_"))));
 		}
-		Do([] { FImpactPace::Pretend(0); });
+		Do([] { FImpactPace::Pretend(0, 2); });
 	};
 	const auto At = [this](AImpactPawn::EView View, TFunction<double()> Seconds) {
 		Do([this, View, Seconds] { Scene().bPlaying = false, Scene().SetTime(Seconds()), Rig().Show(View), Rig().Snap(); });
@@ -2239,6 +2239,14 @@ void FImpactControls::PlanSpeed()
 	const auto Wants = [&](const TCHAR* Name) { return Only.IsEmpty() || Only.Contains(Name); };
 	if (Wants(TEXT("globe")))
 		Measure(TEXT("globe"));
+	if (Wants(TEXT("edges")))
+		for (int32 Size = 0; Size < 4; ++Size)
+		{
+			Do([Size] { FImpactPace::Pretend(0, Size); });
+			Wait(2);
+			Tell(FString::Printf(TEXT("edges %d"), Size));
+			Picture(FString::Printf(TEXT("speed_edges_%d"), Size));
+		}
 	if (Wants(TEXT("bomb")))
 	{
 		Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });

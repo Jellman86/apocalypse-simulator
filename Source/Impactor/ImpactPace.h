@@ -26,8 +26,8 @@ public:
 	static int32 Size() { return Card; }	   // 0 for a phone, 1 for a tablet, 2 for a laptop and 3 for a large graphics card
 	static double GpuMs() { return Busy; }	   // for one frame, on average over the last few
 
-	// For the tests: draw as on a machine that takes so many times as long, or 0 to leave it alone at the usual 1.
-	static void Pretend(double Times);
+	// For the tests: draw as on a machine of that size that takes so many times as long, or 0 to leave it alone at the usual 1.
+	static void Pretend(double Times, int32 OfSize);
 
 private:
 	static void Apply();

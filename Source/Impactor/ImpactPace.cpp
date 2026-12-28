@@ -73,9 +73,10 @@ void FImpactPace::Choose(EWish To)
 	Apply();
 }
 
-void FImpactPace::Pretend(double As)
+void FImpactPace::Pretend(double As, int32 OfSize)
 {
 	bRuns = As > 0;
+	Card = OfSize;
 	Times = bRuns ? As : 1;
 	Now = 1;
 	Since = 0;
@@ -93,6 +94,16 @@ void FImpactPace::Apply()
 	const float To = 5 * FMath::RoundToFloat(20 * Pixels());
 	if (Share && Share->GetFloat() != To)
 		Share->Set(To, ECVF_SetByCode);
+	// Smooth edges, and a sharp picture out of fewer pixels. Unreal's newest way does it best, and takes a third of all the time on
+	// a laptop, whatever share of the pixels is worked out. So the smaller ones get a plainer kind of it, or the older way.
+	static constexpr int32 Newest = 4, Older = 2;
+	static IConsoleVariable* Way = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod"));
+	static IConsoleVariable* Quality = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.AntiAliasingQuality"));
+	const int32 Kind = FMath::Clamp(Card + (Chosen == EWish::Fine ? 1 : Chosen == EWish::Light ? -1 : 0), 0, 3), Method = Kind == 0 ? Older : Newest;
+	if (Way && Way->GetInt() != Method)
+		Way->Set(Method, ECVF_SetByCode);
+	if (Quality && Quality->GetInt() != FMath::Max(Kind, 1))
+		Quality->Set(FMath::Max(Kind, 1), ECVF_SetByCode);
 }
 
 void FImpactPace::Tick(float DeltaSeconds)
