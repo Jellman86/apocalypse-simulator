@@ -987,7 +987,7 @@ void FImpactControls::PlanGuide()
 	Click(TEXT("Work first"));
 	Take1(TEXT("settings-asteroid"));
 	Click(TEXT("Simulate"));
-	Wait(7);
+	Until(30, [this] { return Scene().Readying().Share() > 0.5; });
 	Shot(TEXT("guide_loading"));
 	Until(120, [this] { return Scene().Readying().GetState() == FImpactReady::EState::Done; });
 	Click(TEXT("Play it"));
@@ -1070,14 +1070,14 @@ void FImpactControls::PlanGuide()
 	At(Is(365.25 * Day), TEXT("passing-star"));
 	Click(TEXT("From your place"));
 	At([this] {
-		// When both stand in the sky not far from each other, and the star is bright.
+		// When both stand low in the sky, not far from each other.
 		double Best = 0, Least = UE_BIG_NUMBER;
 		for (double Seconds = -100 * Day; Seconds < 300 * Day; Seconds += Hour)
 		{
 			Scene().SetTime(Seconds);
 			const FVector One = Scene().ToLamp(impact::Orb::Sun), Two = Scene().ToLamp(impact::Orb::Visitor), Up = Scene().ObserverOut();
-			const double Apart = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(One | Two, -1.0, 1.0))), Low = FMath::RadiansToDegrees(FMath::Asin(FMath::Min(One | Up, Two | Up)));
-			const double Off = FMath::Abs(Apart - 16) + 4 * FMath::Max(0.0, 12 - Low) + 0.5 * FMath::Max(0.0, Low - 30);
+			const double Apart = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(One | Two, -1.0, 1.0))), Low = FMath::RadiansToDegrees(FMath::Asin(FMath::Min(One | Up, Two | Up))), High = FMath::RadiansToDegrees(FMath::Asin(FMath::Max(One | Up, Two | Up)));
+			const double Off = FMath::Abs(Apart - 16) + 4 * FMath::Max(0.0, 5 - Low) + 4 * FMath::Max(0.0, High - 15);
 			if (Off < Least)
 				Least = Off, Best = Seconds;
 		}
