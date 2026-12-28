@@ -531,8 +531,8 @@ void SPlaceMarkers::DrawObserver(const FCanvas& Canvas) const
 		FString Town = S.GetHome().Name, Rest;
 		if (Town.Contains(TEXT("°")) || Town.IsEmpty())
 			Town = Say(TEXT("You"));
-		else if (Town.Split(TEXT(","), &Town, &Rest))
-			;
+		else
+			Town.Split(TEXT(","), &Town, &Rest);
 		// Somebody who has not said where they are is only shown where they are asked about it.
 		if ((!S.GetHome().Name.IsEmpty() || S.GetSetup() == AImpactScene::ESetup::None) && Canvas.OnGround(Up, At) && Canvas.Area.IsInside(At))
 		{

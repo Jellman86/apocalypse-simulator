@@ -241,8 +241,8 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 			continue;
 		const FStand& S = Stands[i];
 		using FFrame = impact::CloudFilm::Frame;
-		const double Frame = Film->frameAt(S.Seconds);
-		const FFrame F = Film->between(Frame);
+		const double Shown = Film->frameAt(S.Seconds);
+		const FFrame F = Film->between(Shown);
 		// How fast the picture itself moves and grows.
 		const double Step = 0.02 * FMath::Max(S.Seconds, 0.1);
 		const FFrame A = Film->between(Film->frameAt(S.Seconds - Step)), B = Film->between(Film->frameAt(S.Seconds + Step));
@@ -261,7 +261,7 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 		M->SetTextureParameterValue(TEXT("Billows"), Billows);
 		M->SetVectorParameterValue(TEXT("Base"), Pack(S.BaseM.X, S.BaseM.Y, S.BaseM.Z, Thin));
 		M->SetVectorParameterValue(TEXT("Axis"), Pack(S.Up.X, S.Up.Y, S.Up.Z, S.Seconds));
-		M->SetVectorParameterValue(TEXT("Size"), Pack(F.radiusM, F.baseM, F.topM, (Frame + 0.5) / impact::CloudFilm::kFrames));
+		M->SetVectorParameterValue(TEXT("Size"), Pack(F.radiusM, F.baseM, F.topM, (Shown + 0.5) / impact::CloudFilm::kFrames));
 		M->SetVectorParameterValue(TEXT("Grow"), Pack(Speed(&FFrame::radiusM) / F.radiusM, Speed(&FFrame::baseM), Speed(&FFrame::topM), S.Share));
 		M->SetVectorParameterValue(TEXT("Lean"), Pack(Lean.X, Lean.Y, Lean.Z, 0));
 		M->SetVectorParameterValue(TEXT("SunDirection"), Pack(ToSun.X, ToSun.Y, ToSun.Z, 0));
@@ -271,7 +271,7 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 		if (i == 0 && bShadow)
 		{
 			Ground->SetTextureParameterValue(TEXT("Mist"), Matter);
-			Ground->SetVectorParameterValue(TEXT("MistSize"), Pack(F.radiusM, F.baseM, F.topM, (Frame + 0.5) / impact::CloudFilm::kFrames));
+			Ground->SetVectorParameterValue(TEXT("MistSize"), Pack(F.radiusM, F.baseM, F.topM, (Shown + 0.5) / impact::CloudFilm::kFrames));
 			Ground->SetVectorParameterValue(TEXT("MistLean"), Pack(Lean.X, Lean.Y, 0, S.Share * Thin));
 			Ground->SetVectorParameterValue(TEXT("MistSun"), Pack(ToSun.X, ToSun.Y, ToSun.Z, 0));
 		}
