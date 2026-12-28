@@ -186,7 +186,14 @@ AImpactScene::FDaytime AImpactScene::DaytimeAtHome() const
 	Now.Sun = impact::clearAir(Now.SunHighDeg);
 	const double MoonHigh = High(-To); // always full, so that there is something to see by at night
 	Now.Moon = MoonHigh > -1 && !IsSolar() ? FullMoon * impact::clearAir(MoonHigh) : 0;
-	Now.Night = FMath::SmoothStep(2.5, 4.0, -FMath::LogX(10, FMath::Max(Now.Sun, 1e-9)));
+	if (IsRock() && bLookFromHome && Setup == ESetup::None)
+	{
+		// The droplets sink within hours. Dust and smoke go round the world and stay for months: they are there once the droplets have come.
+		const FDebris& Down = DebrisAtHome();
+		const double Come = Down.AloftKgM2 + Down.DownKgM2, All = EffectsHere().ejectaThicknessM * 2700;
+		Now.Veiled = Down.Through * (GetsDark() && DarkYears()->Years.best && Come > 0 ? FMath::Lerp(1.0, DarkYears()->Years.best->light(FMath::Max(Time, 0.0) / 86400), FMath::Clamp(Come / FMath::Max(All, 1e-3), 0.0, 1.0)) : 1);
+	}
+	Now.Night = FMath::SmoothStep(2.5, 4.0, -FMath::LogX(10, FMath::Max(Now.Sun * Now.Veiled * (IsVolcano() && bLookFromHome ? UnderAsh : 1.0), 1e-9)));
 	return Now;
 }
 
@@ -211,6 +218,8 @@ void AImpactScene::UpdateHours()
 			Flare->SetAtmosphereSunLight(false);
 			Flare->SetLightColor(FLinearColor(1, 0.93f, 0.82f));
 			Flare->SetAtmosphereSunDiskColorScale(FLinearColor::White);
+			Flare->SetShadowAmount(1);
+			Falling->SetVisibility(false);
 			for (UProceduralMeshComponent* Mesh : Clouds)
 				Mesh->SetVisibility(false);
 		}
@@ -218,8 +227,9 @@ void AImpactScene::UpdateHours()
 		return;
 	}
 	bHours = true;
-	const FDaytime Now = DaytimeAtHome();
-	const double Dim = Sun->Intensity / SunLit, DimHere = Daylight->Intensity / SunLit; // by the ash of a volcano
+	FDaytime Now = DaytimeAtHome();
+	Now.Moon *= Now.Veiled;
+	const double Dim = Sun->Intensity / SunLit * Now.Veiled, DimHere = Daylight->Intensity / SunLit * Now.Veiled; // by the ash of a volcano, or what a giant impact throws up
 	const bool bCovered = HasHours() && bShowClouds;
 	// Hot, dry air has no clouds in it.
 	const double Clear = ClearedM(), Left = bCovered ? 1 - FMath::SmoothStep(0.9 * ObserverM, 1.1 * ObserverM + 1, Clear) : 0, Share = Heavens.Share() * Left;
@@ -231,17 +241,18 @@ void AImpactScene::UpdateHours()
 	const double HighM = ObserverM * FMath::Max(FVector::DotProduct(Shone, Out), 0.0);
 	const double Fire = FMath::Min(ShoneSuns, 150.0) * (HighM > CloudBaseM ? Through : 1);
 	FLinearColor Glowing = FLinearColor::Black;
-	if (IsRock() && IsFluid() && bShowSky)
-		if (const std::shared_ptr<const impact::Air> Air = GetAir())
-			if (const std::optional<impact::Sky> S = Air->skyAt(ObserverM, ObserverBearing(), FluidSeconds()))
-			{
-				// As bright on the ground as that sky is drawn: pi times what comes from every direction.
-				const impact::Colour Hot = impact::glowColour(S->temperatureK);
-				Glowing = FLinearColor(Hot.r, Hot.g, Hot.b) * static_cast<float>(UE_DOUBLE_PI * (1 - FMath::Exp(-1.5 * S->rockKgM2 / (2700 * 250e-6))) * Through);
-			}
+	if (const FDebris& Down = DebrisAtHome(); IsRock() && bShowSky && Down.CandelaM2 > 0)
+	{
+		// Pi times what comes from every direction, in lux. The Sun gives 100,000.
+		const impact::Colour Hot = impact::glowColour(FMath::Max(Down.Kelvin, 1000.0));
+		const FLinearColor Shade(Hot.r, Hot.g, Hot.b);
+		Glowing = Shade * static_cast<float>(UE_DOUBLE_PI * Down.CandelaM2 / 1e5 * SunLit * Through / FMath::Max(Shade.GetLuminance(), 1e-3f));
+	}
 	const double Embers = Glowing.GetLuminance() / SunLit;
 
-	const double Gain = FMath::Pow(FMath::Clamp((Now.Sun * Dim + Now.Moon) * Through + Fire + Embers, 1e-6, 1.0), -0.78), SunGain = FMath::Min(Gain, 30.0);
+	// Under the ash of a volcano the sky can be bright at the horizon only, and eyes make up for some of that.
+	const double Open = IsVolcano() ? FMath::Clamp(UnderAsh, 0.2 * Dim, Dim) : Dim;
+	const double Gain = FMath::Pow(FMath::Clamp((Now.Sun * Open + Now.Moon) * Through + Fire + Embers, 1e-6, 1.0), -0.78), SunGain = FMath::Min(Gain, 30.0);
 	Opened = Gain;
 	Sun->SetIntensity(static_cast<float>(SunLit * Dim * SunGain)); // which lights the air
 	FVector Beam = LeftOf(Now.SunHighDeg);
@@ -270,8 +281,9 @@ void AImpactScene::UpdateHours()
 	}
 	else if (Best == Skylit)
 	{
-		Flare->SetWorldRotation((-Out).Rotation());
+		Flare->SetWorldRotation((-Out).Rotation()); // it comes from the whole sky
 		Flare->SetLightColor(Glowing / Glowing.GetMax());
+		Flare->SetShadowAmount(0.4f);
 	}
 	else
 	{
@@ -281,6 +293,8 @@ void AImpactScene::UpdateHours()
 	}
 	// The Moon's face against the glare that its light would make of so small a disc, as an eye sees it. A fireball is there to be seen itself.
 	Flare->SetAtmosphereSunDiskColorScale(Best == Moonlit ? FLinearColor(0.004f, 0.004f, 0.004f) : FLinearColor::Black);
+	if (Best != Skylit)
+		Flare->SetShadowAmount(1);
 	Flare->SetIntensity(static_cast<float>(Best));
 	Flare->SetDynamicShadowDistanceMovableLight(Sun->DynamicShadowDistanceMovableLight);
 	Flare->SetVisibility(Best > 1e-4);
@@ -291,11 +305,14 @@ void AImpactScene::UpdateHours()
 	}
 	// Smoke and dust are lit by whichever of the two there is.
 	const double BySun = Dim * SunGain * Most * Through;
-	Lamp = Moonlit / SunLit > BySun ? -Now.ToSun * (Moonlit / SunLit) : Now.ToSun * FMath::Max(BySun, 1e-4);
+	// Not next to nothing, though: where a graphics card works with short numbers, the square of that is zero, and to divide by it leaves things black.
+	Lamp = Moonlit / SunLit > BySun ? -Now.ToSun * FMath::Max(Moonlit / SunLit, 0.004) : Now.ToSun * FMath::Max(BySun, 0.004);
+	Lessened = IsVolcano() && Lamp.SizeSquared() > 0.0041 * 0.0041 && Moonlit / SunLit <= BySun ? FMath::Clamp(Dim, 0.01, 1.0) : 1;
+	UpdateFalling(SunLit * (Now.Sun * Dim / FMath::Max(Now.Veiled, 1e-30) + Now.Moon / FMath::Max(Now.Veiled, 1e-30)) * Gain, Gain);
 	UpdateClouds(Now, Share, SunGain * Dim, Best == Skylit ? FVector::ZeroVector : Best == Fiery ? Shone : -Now.ToSun, Best == Skylit ? 0.0 : Best, Glowing, Gain);
 }
 
-FVector AImpactScene::ToLight() const { return bHours ? Lamp : -Sun->GetForwardVector(); }
+FVector AImpactScene::ToLight(bool bAsh) const { return bHours ? Lamp / (bAsh ? Lessened : 1) : -Sun->GetForwardVector(); }
 
 // The clouds of the weather, seen from below: as a layer that the material looks through step by step, on a ball around the viewer. What
 // is nearer than the event hides it, and what is farther away does not.
@@ -322,7 +339,7 @@ void AImpactScene::UpdateClouds(const FDaytime& Now, double Share, double SunGai
 	// looks at the clouds is not opened as wide.
 	const FVector Late = LeftOf(Now.SunHighDeg + 1);
 	const double Upright = FLinearColor(Late).GetLuminance();
-	const FVector Beam = Late * (SunLit * FMath::Min(SunGain, FMath::Pow(FMath::Max(Upright, 1e-6), -0.78)));
+	const FVector Beam = Late * (SunLit * FMath::Min(SunGain, FMath::Max(1.1, 0.54 * FMath::Pow(FMath::Max(Upright, 1e-6), -0.78))));
 	// The blue of the sky, or what is left of it at dusk, and the full Moon's at night.
 	const FVector Blue = FVector(0.55, 0.78, 1.15) * (SunLit * SunGain * FMath::Min(0.35 * Now.Sun, 0.16)) + FVector(0.55, 0.75, 1.1) * (SunLit * 0.1 * Now.Moon * Gain) + FVector(Glowing) * Gain;
 	for (int32 i = 0; i < 2; ++i)

@@ -50,7 +50,7 @@ private:
 		uint64 Of = 0; // what it was worked out for
 		EKind Kind = EKind::Around;
 		impact::Layer Layer = impact::Layer::Pressure;
-		bool bGiant = false; // which scale it is on
+		bool bGiant = false, bSlow = false; // which scale it is on
 		int32 Columns = 0, Rows = 0;
 		double LatitudeDeg = 0, LongitudeDeg = 0, HalfM = 0; // of a sheet
 		uint8 Event = 0; // of the scene

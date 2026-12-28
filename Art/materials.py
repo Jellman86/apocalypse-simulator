@@ -631,6 +631,57 @@ output(mask(sky, veil, "rgb"), "", "EMISSIVE_COLOR")
 output(mask(sky, veil, "a"), "", "OPACITY")
 finish(sky)
 
+# The same debris from below, over the observer's place. How much light it stops and how brightly it glows comes from the model. The single
+# streaks at the beginning, which way they fly aside, and the unevenness of the rest are drawn.
+#   Much    = the share of daylight that it stops, and how bright it glows, cd/m2
+#   Place   = kilometres along the way that it flies and across, from the point above the observer
+#   Rate    = how many streaks there are, 0 to 1
+#   Ember   = colour and strength of a glow of 1 cd/m2, Through = the light of the Sun that gets through
+#   Streaks = how bright a streak is, Clock = seconds
+fall = material("M_Fall", blend_mode=u.BlendMode.BLEND_ALPHA_COMPOSITE, shading_model=u.MaterialShadingModel.MSM_UNLIT, two_sided=True)
+embers = custom(
+    fall,
+    NOISE
+    + """
+float uneven=.45*n.at(float3(Place/110.,1.))+.32*n.at(float3(Place/37.,5.))+.23*n.at(float3(Place/12.,9.));
+// It comes in along lines, so the glow is drawn out that way.
+float drawn=.6*n.at(float3(Place.x/240.,Place.y/13.,2.+Clock*.02))+.4*n.at(float3(Place.x/90.,Place.y/4.,7.+Clock*.05));
+float glow=Much.y*(.25+1.1*uneven*uneven*2.+.7*drawn*drawn);
+float3 light=Through.rgb*Much.x*(.65+.7*uneven)+Ember.rgb*glow;
+float shoot=0.;
+float2 grain=max(fwidth(Place),1e-3);
+if(Rate.x>0. && Streaks>.001) for(int k=0;k<4;k++) {
+ // One row of cells 5 to 11 km wide above the other. In each cell one of them passes now and then, 7 km further every second.
+ float wide=5.+2.*k, tall=130.;
+ float turn=(n.hash(float3(k,3.,1.))-.5)*.16;
+ float2 q=float2(Place.x+Place.y*turn,Place.y-Place.x*turn);
+ float row=floor(q.y/wide), shift=n.hash(float3(row,k,5.))*tall, cell=floor((q.x+shift)/tall);
+ float own=n.hash(float3(cell,row,k*7.+1.)), lasts=2.2+2.5*own, beat=(Clock+own*lasts)/lasts, nth=floor(beat), t=(beat-nth)*lasts;
+ float3 id=float3(cell+nth*13.,row,k*11.+3.);
+ if(n.hash(id)>Rate.x) continue;
+ float size=n.hash(id+31.), life=.5+1.3*size;
+ float head=15.+60.*n.hash(id+17.)+7.*t*(1.-.18*t/life), behind=head-((q.x+shift)-cell*tall), across=q.y-(row+.25+.5*n.hash(id+7.))*wide;
+ float thick=max(.10+.10*size,grain.y*.9);
+ float shines=smoothstep(0.,.15,t)*(1.-smoothstep(life*.7,life,t));
+ shoot+=shines*(.15+size*size*size*3.)*smoothstep(-grain.x,0.,behind)*exp(-max(behind,0.)/(2.+6.*size))*exp(-across*across/(thick*thick))*saturate(.18/thick);
+}
+light+=float3(1.,.80,.55)*shoot*Streaks;
+return float4(light,Much.x);
+""",
+    {
+        "Much": (coordinates(fall, 0), ""),
+        "Place": (coordinates(fall, 1), ""),
+        "Rate": (coordinates(fall, 2), ""),
+        "Ember": (vector(fall, "Ember"), "RGB"),
+        "Through": (vector(fall, "Through"), "RGB"),
+        "Streaks": (node(fall, "ScalarParameter", parameter_name="Streaks", default_value=0), ""),
+        "Clock": (node(fall, "ScalarParameter", parameter_name="Clock", default_value=0), ""),
+    },
+)
+output(mask(fall, embers, "rgb"), "", "EMISSIVE_COLOR")
+output(mask(fall, embers, "a"), "", "OPACITY")
+finish(fall)
+
 # The asteroid: dusty and mottled, in colours that suit what it is made of. These are for looks only.
 rock = material("M_Rock")
 shade = custom(
@@ -1681,7 +1732,8 @@ for(int i=0;i<140./Strides && t<to;i++) {
  float r=length(p.xy);
  float stride=(max(r/Smoke.x,p.z/Smoke.y)<1.35 ? fine : coarse)*lerp(Turn.w,1.,saturate(3.*(p.z-Size.y)/(Size.z-Size.y)))
   *lerp(2.,1.,through.g); // what is behind half the cloud need not be as sharp
- float swell=.40*min(S,.12*S+1.4*r)*(1.-.9*smoothstep(1.,1.3,max(r/Smoke.x,p.z/Smoke.y)));
+ // Where the stem of a cloud that hangs in the air ends, damp air turns to fog all at one height. That it frays there is drawn.
+ float swell=.40*min(S,(.12+(Size.y>1. ? .3*(1.-mist.flat)*smoothstep(.30,.08,(p.z-Size.y)/(Size.z-Size.y)) : 0.))*S+1.4*r)*(1.-.9*smoothstep(1.,1.3,max(r/Smoke.x,p.z/Smoke.y)));
  float gap=m0.w*R-.42*swell;
  // In whole strides, or all pixels would end up at the same distances from it and show as contour lines.
  if(gap>stride) { t+=stride*max(1.,floor(gap*.75/(1.+length(lean))/stride)); continue; }

@@ -64,7 +64,8 @@ struct LayerScale
     IMPACTCORE_API double value(double place) const; // the other way round
 };
 // A giant, one that has to be simulated as a fluid, is off the end of the usual scale nearly everywhere.
-IMPACTCORE_API const LayerScale &scale(Layer layer, bool giant = false);
+// Giant is for winds, pressures and temperatures beyond those of today's weather, and slow for ash, which goes with the wind.
+IMPACTCORE_API const LayerScale &scale(Layer layer, bool giant = false, bool slow = false);
 
 struct Reading
 {

@@ -511,7 +511,7 @@ void SPlaceMarkers::DrawStops(const FCanvas& Canvas) const
 	const AImpactScene& S = Canvas.Scene;
 	const UImpactOverlay& Over = *S.GetOverlay();
 	const impact::Layer Of = *Over.Chosen;
-	const std::vector<double>& Stops = impact::scale(Of, S.IsFast()).stops;
+	const std::vector<double>& Stops = S.ScaleOf(Of).stops;
 	FVector2D From;
 	if (!Over.IsReady() || !Canvas.OnGround(FVector::UpVector, From))
 		return;

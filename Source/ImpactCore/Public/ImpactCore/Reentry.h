@@ -16,6 +16,22 @@ namespace impact
 IMPACTCORE_API std::vector<RingFall> ringFalls(const Simulation &impact);
 
 // Takes a fraction of a second to work out, and never changes after that.
+// What the falling debris looks like from the ground. A sky that sends down so much heat would hardly glow if it were one hot sheet. But the
+// heat comes from grains that are far apart and much hotter than that, which makes a lot more light. `aloft` is what hangs in the air already.
+// It has cooled, and stops the light.
+struct DebrisGlow
+{
+    double candelaM2 = 0.0; // of the sky, all over
+    double kelvin = 0.0;    // of the grains
+};
+IMPACTCORE_API DebrisGlow debrisGlow(double groundFluxWm2, double aloftKgM2, double distanceM);
+IMPACTCORE_API double throughDebris(double aloftKgM2, double diameterM = 250e-6); // the share of daylight that gets through it
+IMPACTCORE_API double enteringGrainK(double speedMps);    // the hottest that a grain of 0.25 mm gets as it enters the air at 45 degrees
+IMPACTCORE_API double glowLuminance(double temperatureK);
+// How bright the heat of a surface at this temperature looks, against as much of it from the Sun. Below some 2000 K next to nothing of it is light.
+IMPACTCORE_API double seenOfHeat(double temperatureK); // of a black body, cd/m2
+IMPACTCORE_API double debrisFallSeconds(double diameterM); // from 70 km up, where it has lost its speed, to the ground
+
 class IMPACTCORE_API Reentry
 {
   public:

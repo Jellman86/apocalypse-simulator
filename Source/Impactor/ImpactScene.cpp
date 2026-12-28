@@ -130,6 +130,7 @@ AImpactScene::AImpactScene()
 	Trail = MakeProcedural(TEXT("Trail"), false);
 	Curtain = MakeProcedural(TEXT("Curtain"), false);
 	Clouds = {MakeProcedural(TEXT("NearClouds"), false), MakeProcedural(TEXT("FarClouds"), false)};
+	Falling = MakeProcedural(TEXT("Falling"), false);
 
 	Rock = MakeProcedural(TEXT("Rock"), true);
 	Stars = MakeProcedural(TEXT("Stars"), false);
@@ -266,6 +267,7 @@ void AImpactScene::BeginPlay()
 	LightsMaterial = Instance(TEXT("/Game/Materials/M_Aurora.M_Aurora"));
 	Lights->SetMaterial(0, LightsMaterial);
 	BuildClouds(Instance);
+	BuildFalling(Instance);
 	TArray<FFloat16> Dice; // for the folds of the curtains
 	FRandomStream Hand(1859);
 	for (int32 i = 0; i < 64 * 64 * 64; ++i)
@@ -1210,12 +1212,12 @@ double AImpactScene::SuggestedDistance() const
 	const impact::Summary& S = Simulation->summary();
 	const impact::Frame Frame = Simulation->frameAt(Time);
 	const FVector Asteroid = AsteroidAt(FMath::Min(Time, 0.0));
-	const double Falling = Time < 0 ? 2.6 * FMath::Max(Asteroid.Z, -Asteroid.X * 0.7) : 0;
+	const double Diving = Time < 0 ? 2.6 * FMath::Max(Asteroid.Z, -Asteroid.X * 0.7) : 0;
 	if (S.outcome == impact::Outcome::Airburst) // with its trail, which gets much wider than it is at first
-		return FMath::Max3(S.burstAltitudeM * 3.2, 12 * WakeWideM, Falling);
+		return FMath::Max3(S.burstAltitudeM * 3.2, 12 * WakeWideM, Diving);
 	const double Crater = Fluid->IsRunning() ? S.transientDiameterM.best * 3.4 : Simulation->splash() ? 5 * Simulation->splash()->radiusM() : FMath::Max(S.craterDiameterM.best * 2.4, 200.0);
 	if (Time < 0)
-		return FMath::Max(Crater * 2, Falling);
+		return FMath::Max(Crater * 2, Diving);
 	// Follows the cloud up, as far as it is in the picture.
 	const impact::CloudFilm::Frame Picture = CloudNow();
 	const double Rising = FMath::Max(2.3 * Picture.cloudTopM, 2.2 * Picture.cloudRadiusM);
@@ -1394,7 +1396,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	UpdateHours();
 	// Slightly behind first contact there is nothing to simulate, only undisturbed ground.
 	const bool bMeasured = IsOverlayOn();
-	Fluid->Show(FluidSeconds(), Eye / Cm, bShowDebris && !bMeasured, bShowSky && !bCutaway && !bMeasured, bCutaway);
+	Fluid->Show(FluidSeconds(), Eye / Cm, bShowDebris && !bMeasured, bShowSky && !bCutaway && !bMeasured && !bHours, bCutaway); // at home it is seen from below
 
 	// The colours of a measured map have to be those of its key, so nothing may come between them and the screen.
 	Overlay->Follow(*this, ViewMiddle, ViewReachM);
@@ -1601,7 +1603,7 @@ FLinearColor AImpactScene::FireballLight(const impact::Frame& Frame) const
 void AImpactScene::UpdateCurtain(const impact::Frame& Frame)
 {
 	const impact::Summary& S = Simulation->summary();
-	const std::vector<impact::Debris> Sheet = bShowDebris && IsRock() && !bFromAbove && !Fluid->IsRunning() ? Simulation->debrisAt(Time) : std::vector<impact::Debris>();
+	const std::vector<impact::Debris> Sheet = bShowDebris && IsRock() && !bFromAbove && !Fluid->IsRunning() && !(bHours && ObserverM > 2500e3) ? Simulation->debrisAt(Time) : std::vector<impact::Debris>();
 	Curtain->SetVisibility(Sheet.size() >= 2);
 	if (Sheet.size() < 2)
 		return;

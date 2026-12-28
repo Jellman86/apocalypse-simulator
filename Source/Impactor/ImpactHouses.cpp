@@ -138,8 +138,8 @@ UImpactHouses::FFate AImpactScene::HousesAtHome() const
 		Fate.Swept = FMath::SmoothStep(60e3, 200e3, Pa); // our own
 	};
 	// The full sun gives about 1000 W/m2. Leaves and thin wood catch fire at so many J/m2.
-	const auto Flash = [&](const FVector& Fire, double Wm2, double Jm2, double Sent, double Burns) {
-		Fate.Suns = Wm2 / 1000;
+	const auto Flash = [&](const FVector& Fire, double FireK, double Wm2, double Jm2, double Sent, double Burns) {
+		Fate.Suns = Wm2 / 1000 * impact::seenOfHeat(FireK);
 		Fate.ToFire = (Fire - (Out * impact::kEarthRadiusM - FVector(0, 0, impact::kEarthRadiusM))).GetSafeNormal();
 		Fate.Burnt = FMath::SmoothStep(0.5, 1.5, Jm2 / Burns) * Sent;
 	};
@@ -160,7 +160,7 @@ UImpactHouses::FFate AImpactScene::HousesAtHome() const
 			const impact::Burst& From = Bombs.Strike().bursts()[H.heatFrom];
 			const impact::NuclearFrame Shining = StruckBomb->frameAt(Time - H.heatSeconds);
 			const FVector Fire = FromEarth(FRotator(From.latitudeDeg, From.longitudeDeg, 0).Vector()) * (impact::kEarthRadiusM + Shining.fireballHeightM + 0.5 * Shining.fireballRadiusM) - FVector(0, 0, impact::kEarthRadiusM);
-			Flash(Fire, H.heat.peakWm2 * Shining.lightShare, H.heat.exposureJm2, Shining.heatSent, 10 * impact::kJm2PerCalCm2);
+			Flash(Fire, Shining.fireballK, H.heat.peakWm2 * Shining.lightShare, H.heat.exposureJm2, Shining.heatSent, 10 * impact::kJm2PerCalCm2);
 		}
 	}
 	else if (IsRock())
@@ -183,13 +183,13 @@ UImpactHouses::FFate AImpactScene::HousesAtHome() const
 			{
 				const impact::Frame Shining = Simulation->frameAt(Time);
 				const double Sent = FMath::Clamp((Time - S.fireballPeakSeconds) / FMath::Max(S.irradiationSeconds, 1e-6), 0.0, 1.0);
-				Flash(FVector(0, 0, 0.5 * Shining.fireballRadiusM), E.thermalExposureJm2.best / FMath::Max(S.irradiationSeconds, 1e-6) * Shining.fireballHeat, 1, Sent, ObserverM < Shining.ignitionRadiusM ? 0.1 : 1e30);
+				Flash(FVector(0, 0, 0.5 * Shining.fireballRadiusM), 3000, E.thermalExposureJm2.best / FMath::Max(S.irradiationSeconds, 1e-6) * Shining.fireballHeat, 1, Sent, ObserverM < Shining.ignitionRadiusM ? 0.1 : 1e30);
 			}
-			if (E.ejectaThicknessM > 0 && Time > E.ejectaArrivalSeconds)
-				Buried(E.ejectaThicknessM * 1600); // the density in Eq. 33 of Rumpf et al. (2017)
 			if (E.insideCrater && Time > 0)
 				Fate.Down = Fate.Strong = Fate.Felled = Fate.Swept = 1, Fate.Seconds = Time;
 		}
+		if (const double OnGround = DebrisAtHome().DownKgM2; OnGround > 0)
+			Buried(OnGround);
 		if (Country > Fate.Down && !E.insideCrater)
 			Fate.Down = Fate.Strong = Country, Fate.Seconds = Time - E.seismicArrivalSeconds, Fate.Way = FVector::ZeroVector, Fate.Spread = 20;
 	}

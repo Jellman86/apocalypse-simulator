@@ -179,7 +179,7 @@ void UImpactOverlay::BeginDestroy()
 
 void UImpactOverlay::Write(FField& Field, int32 Index, std::optional<double> Value)
 {
-	const impact::LayerScale& Scale = impact::scale(Field.Layer, Field.bGiant);
+	const impact::LayerScale& Scale = impact::scale(Field.Layer, Field.bGiant, Field.bSlow);
 	double Place = Value ? Scale.place(*Value) : -1;
 	if (Scale.whole && Value)
 		Place = FMath::Max(Place, 0.05); // the ground lets the colours fade out below this
@@ -294,7 +294,7 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 	const TSharedRef<FField> Field = MakeShared<FField>();
 	Field->Of = Key;
 	Field->Layer = Of;
-	Field->bGiant = Scene.IsFast();
+	Field->bGiant = Scene.IsFast(), Field->bSlow = Scene.IsVolcano();
 	Field->Event = static_cast<uint8>(Scene.GetEvent());
 	const auto Lay = [&Field](EKind Kind, int32 Columns, int32 Rows) {
 		Field->Kind = Kind;
@@ -616,7 +616,7 @@ std::optional<impact::Reading> UImpactOverlay::At(const AImpactScene& Scene, dou
 	{
 		// From the picture, because the sea keeps no numbers for single places at a moment.
 		const double Place = PlaceAt(Scene, LatitudeDeg, LongitudeDeg);
-		return Place >= 0 ? std::optional(impact::Reading{impact::scale(Of, Scene.IsFast()).value(Place)}) : std::nullopt;
+		return Place >= 0 ? std::optional(impact::Reading{Scene.ScaleOf(Of).value(Place)}) : std::nullopt;
 	}
 	if (Scene.IsQuake())
 	{

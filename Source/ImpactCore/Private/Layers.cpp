@@ -108,8 +108,11 @@ Reading wind(double mps) { return {mps, word(kWindWords, mps)}; }
 Reading debris(double metres) { return {metres, word(kDebrisWords, metres)}; }
 } // namespace
 
-const LayerScale &scale(Layer layer, bool giant)
+const LayerScale &scale(Layer layer, bool giant, bool slow)
 {
+    static const LayerScale drifting{"arrival", {600, 1800, 3600, 2 * 3600.0, 6 * 3600.0, 12 * 3600.0, 24 * 3600.0, 48 * 3600.0}, true};
+    if (slow && layer == Layer::Arrival)
+        return drifting;
     static const LayerScale pressure{"pressure", {2000, 7000, 20000, 70000, 200000, 700000, 2e6, 7e6}};
     static const LayerScale wind{"wind", {50 / 3.6, 150 / 3.6, 400 / 3.6, 700 / 3.6, 1500 / 3.6, 2500 / 3.6, 4000 / 3.6, 7000 / 3.6}};
     static const LayerScale warming{"warming", {5, 20, 50, 100, 200, 500, 1000, 2000}};

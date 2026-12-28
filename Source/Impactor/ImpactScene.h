@@ -86,6 +86,7 @@ public:
 	bool IsWarmth() const { return IsPass() || IsSunlight(); } // the years after a change of the light that the Earth gets
 	bool IsStill() const { return Event == EEvent::Still; }
 	bool IsFast() const { return IsFluid() || (IsStill() && Brake.Slowing().sudden); } // the winds need the scale that goes up to thousands of km/h
+	const impact::LayerScale& ScaleOf(impact::Layer Of) const { return impact::scale(Of, IsFast(), IsVolcano()); }
 	bool IsMoon() const { return Event == EEvent::Moon; }
 	bool IsEverywhere() const { return IsWarmth() || IsStill() || IsMoon(); } // it happens to the whole Earth, and ground zero is the observer's place
 
@@ -192,7 +193,8 @@ public:
 	struct FDaytime
 	{
 		FVector ToSun = FVector::UpVector; // in the scene's axes
-		double SunHighDeg = 90, Sun = 1, Moon = 0, Night = 0; // the light of both as in FMoonlight. The last goes from 0 at dusk to 1
+		double SunHighDeg = 90, Sun = 1, Moon = 0, Veiled = 1; // the light of both as in FMoonlight, and the share of it that debris and smoke in the air leave
+		double Night = 0; // goes from 0 at dusk to 1
 	};
 	FDaytime DaytimeAtHome() const;
 
@@ -280,7 +282,7 @@ public:
 	double ObserverEyeM() const; // height of their eyes above the undisturbed ground
 	double MoonEyeRadii() const; // how far from the Earth's centre it is seen from in space, so that the Moon gets into the picture
 	FVector ObserverEye() const;  // where they are, in metres from the Earth's centre: on a roof nearby if houses stand in the way
-	FVector ToLight() const;	  // the sun that lights them
+	FVector ToLight(bool bAsh = false) const; // the sun that lights them, or the cloud of a volcano, which works out for itself what gets through
 	FVector ObserverLook() const; // which way along the ground there is something to see
 
 	// Where on Earth it happens, and the compass direction the asteroid travels. The scene always has it arriving from
@@ -370,6 +372,7 @@ public:
 	UImpactOverlay* GetOverlay() const { return Overlay; }
 	UImpactHouses* GetHouses() const { return Houses; }
 	double PowerAgainstQuebec() const;
+	double DebrisSinksFor() const; // from high up in the air to the ground at the observer's place, seconds. In ImpactFalling.cpp
 	bool IsFlashing() const { return bFlashing; } // lightning over a volcano
 	UImpactHouses::FFate HousesAtHome() const; // what happens to those around the observer. In ImpactHouses.cpp
 	bool IsOverlayOn() const;
@@ -394,6 +397,28 @@ private:
 	double QuakeDistance(FVector& Target) const;
 	double SunkM = 0;
 	void UpdateHours();
+	// In ImpactFalling.cpp: what falls back from space over the observer.
+	struct FDebris
+	{
+		double AloftKgM2 = 0, DownKgM2 = 0; // still sinking, and on the ground
+		double Through = 1;		    // the share of daylight that gets through what is aloft
+		double CandelaM2 = 0, Kelvin = 0;   // how bright the sky glows, and how hot the grains are that do it
+	};
+	double DebrisGrainM() const;
+	FDebris DebrisAt(double DistanceM, double Bearing, double GrainM, double Sinks) const;
+	const FDebris& DebrisAtHome() const;
+	void BuildFalling(TFunctionRef<UMaterialInstanceDynamic*(const TCHAR*)> Instance);
+	void UpdateFalling(double Light, double Gain);
+	mutable FDebris Fallen;
+	mutable FVector4 FallenOf = FVector4(-1, 0, 0, 0);
+	mutable const void* FallenBy = nullptr;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Falling;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> FallingMaterial;
+	TArray<FVector> FallPoints;
+	double FallClock = 0;
+	FVector4 DrawnOf = FVector4(-1, 0, 0, 0); // what the sky above was last worked out for
+	const void* DrawnBy = nullptr;
+	bool bFalls = false;
 	void UpdateClouds(const FDaytime& Now, double Share, double SunGain, const FVector& ToLamp, double LampLit, const FLinearColor& Glowing, double Gain);
 	void BuildClouds(TFunctionRef<UMaterialInstanceDynamic*(const TCHAR*)> Instance);
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Clouds; // of the weather: those nearer than the event, and those farther away
@@ -401,9 +426,11 @@ private:
 	UPROPERTY() TObjectPtr<UVolumeTexture> Billowing;
 	TFuture<TArray<uint8>> Carving;
 	double Drifted = 0, DriftedAt = 0;
+	double Lessened = 1; // what of the light of Lamp the ash of a volcano leaves
 	FVector Lamp = FVector::UpVector;  // towards what lights the smoke at home, as long as that is bright against the full Sun
 	FVector Shone = FVector::UpVector; // towards the fireball, and its light in suns
 	double ShoneSuns = 0;
+	double UnderAsh = 1; // the share of daylight that a volcano's cloud leaves at home
 	double Opened = 1; // how many times brighter than by day everything is shown at the observer's place
 	FImpactSky Heavens = FImpactSky::Remembered();
 	bool bOwnHour = false; // picked by the user for this event

@@ -203,7 +203,7 @@ void SImpactPanel::TellRock(TFunctionRef<void(FEvent)> Add) const
 	Glow(E.skyFluxSeconds, E.skyFluxWm2);
 	Hottest(E.airWarmestSeconds, E.airWarmingK);
 	if (E.ejectaThicknessM > 0.0001)
-		Add({E.ejectaArrivalSeconds, Say(TEXT("debris")), Say(TEXT("Debris rains down")), Say(TEXT("{0} deep by the end. {1}"), {Rough(E.ejectaThicknessM), Depth(E.ejectaThicknessM)})});
+		Add({E.ejectaArrivalSeconds + Scene->DebrisSinksFor(), Say(TEXT("debris")), Say(TEXT("Debris rains down")), Say(TEXT("{0} deep by the end. {1}"), {Rough(E.ejectaThicknessM), Depth(E.ejectaThicknessM)})});
 }
 
 // Of the land within some 4 km: a town by the sea reaches from the harbour to the hills.

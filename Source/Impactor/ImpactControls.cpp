@@ -525,6 +525,7 @@ FString FImpactControls::CompareWithKey(int32 Width, int32 Height, const TArray<
 	if (!Over.Chosen)
 		return TEXT("nothing chosen. ");
 	TArray<FVector2D> Seen, Wanted; // red against green, and green against blue
+	TArray<FVector2D> Greys; // how bright, on the map and in the key
 	int32 Colourless = 0, Pale = 0, Wrong = 0;
 	for (int32 Y = 7; Y < Height; Y += 11)
 		for (int32 X = 7; X < Width; X += 11)
@@ -544,6 +545,7 @@ FString FImpactControls::CompareWithKey(int32 Width, int32 Height, const TArray<
 			if (Means.Size() < 20) // white or grey in the key: no colour to compare, but the map must not have one either
 			{
 				++Pale, Wrong += Shows.Size() > 50;
+				Greys.Add(FVector2D(Pixel.R + Pixel.G + Pixel.B, Key.R + Key.G + Key.B) / 3);
 				continue;
 			}
 			Seen.Add(Shows);
@@ -551,6 +553,19 @@ FString FImpactControls::CompareWithKey(int32 Width, int32 Height, const TArray<
 		}
 	if (Wrong > 0.05 * Pale)
 		return FString::Printf(TEXT("%d of %d places have a colour that should have none. "), Wrong, Pale);
+	if (Seen.Num() < 60 && Pale >= 300) // a key that goes from dark to pale, as for ash: the map has to do so too
+	{
+		FVector2D Mean = FVector2D::ZeroVector;
+		for (const FVector2D& One : Greys)
+			Mean += One / Greys.Num();
+		double XY = 0, XX = 0, YY = 0;
+		for (const FVector2D& One : Greys)
+			XY += (One.X - Mean.X) * (One.Y - Mean.Y), XX += FMath::Square(One.X - Mean.X), YY += FMath::Square(One.Y - Mean.Y);
+		const double Match = XY / FMath::Sqrt(FMath::Max(1e-9, XX * YY)), Varied = FMath::Sqrt(YY / Greys.Num());
+		const FString Scores = FString::Printf(TEXT("%d places in grey, whose brightness varies by %.0f in the key; match %.3f. "), Pale, Varied, Match);
+		UE_LOG(LogTemp, Display, TEXT("CHECK    colours: %s"), *Scores);
+		return Varied > 8 && Match > 0.85 ? FString() : Scores;
+	}
 	if (Seen.Num() < 60)
 		return FString::Printf(TEXT("only %d coloured places on the map, and %d pale ones. "), Seen.Num(), Pale);
 	double AB = 0, AA = 0, BB = 0, Off = 0;

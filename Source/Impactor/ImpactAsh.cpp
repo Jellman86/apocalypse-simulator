@@ -152,7 +152,8 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 		Light = Known->Volcano->ash.daylight(Here.X, Here.Y, Time - 0.7 * Known->ClimbSeconds);
 	}
 	// How bright the whole sky is there. Without sunshine that is all there is.
-	const double Around = FMath::Clamp(Light.all() / 0.15, 0.0, 1.0);
+	const double Around = FMath::Clamp(Light.all() / 0.15, 0.0, 1.0), Aside = Around * (bHours ? FMath::Min(DaytimeAtHome().Sun * Opened, 30.0) : 1.0);
+	UnderAsh = bSeen && bLookFromHome ? Light.all() : 1;
 	Cloud->Use(Known ? Known->Film : nullptr);
 	TArray<UImpactCloud::FStand, TInlineAllocator<1>> Stands;
 	if (bSeen && bShowMushroom && Cloud->IsReady() && Time < Cloud->GetFilm()->frames.back().seconds)
@@ -165,7 +166,7 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 		const double Feeds = Mountain.Scenario().hours * 3600;
 		S.Share = 1 - FMath::SmoothStep(Feeds, 1.2 * Feeds, Time);
 		if (bLookFromHome)
-			S.Aside = Around;
+			S.Aside = Aside;
 		// Grains of ash that rub against each other make lightning for as long as the eruption lasts. When and where it strikes is drawn. In
 		// the dark it dazzles, but not by all that the eyes have got used to.
 		if (bPlaying && Time > 15 && Time < Mountain.Scenario().hours * 3600)
@@ -182,7 +183,7 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 		}
 		bFlashing = S.Bolt.W > 0;
 	}
-	Cloud->Show(Stands, ToLight(), GroundMaterial);
+	Cloud->Show(Stands, ToLight(true), GroundMaterial);
 
 	constexpr int32 Columns = AshFall::kWays + 1, Texels = 96;
 	const int32 Rows = VeilRings().Num();
@@ -224,8 +225,8 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 		Veil->UpdateMeshSection(0, VeilPoints, {}, {}, VeilCover, {});
 		VeilMaterial->SetScalarParameterValue(TEXT("Spread"), static_cast<float>(FMath::Max(Flat.radiusM(Since), 20e3)));
 		VeilMaterial->SetScalarParameterValue(TEXT("Below"), (Eye / 100 + FVector(0, 0, impact::kEarthRadiusM)).Size() < impact::kEarthRadiusM + Flat.heightM ? 1 : 0);
-		VeilMaterial->SetScalarParameterValue(TEXT("Aside"), static_cast<float>(bLookFromHome ? Around : 0.0));
-		VeilMaterial->SetVectorParameterValue(TEXT("SunDirection"), FLinearColor(ToLight()));
+		VeilMaterial->SetScalarParameterValue(TEXT("Aside"), static_cast<float>(bLookFromHome ? Aside : 0.0));
+		VeilMaterial->SetVectorParameterValue(TEXT("SunDirection"), FLinearColor(ToLight(true)));
 
 		// How much of the ground it hides: a layer as deep as one of its grains is wide leaves a third of it to be seen.
 		if (LaidBy != Known->Of || FMath::Abs(FMath::Loge(FMath::Max(Time, 1.0) / FMath::Max(LaidAt, 1.0))) > 0.02)
@@ -257,6 +258,7 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 	{
 		SkyLight->SetIntensity(static_cast<float>(FMath::Clamp(Around / FMath::Max3(Light.horizon, Light.through, 1e-6), 1e-4, 1.0))); // of a sky that is dimmer already
 		// Eyes get used to the dark, but not all the way. The square root is our own.
-		EyeStops = FMath::Log2(FMath::Clamp(1 / FMath::Sqrt(FMath::Max3(Light.all(), 0.1 * Light.horizon, 1e-9)), 1.0, 30.0));
+		if (!HasHours()) // or UpdateHours does it
+			EyeStops = FMath::Log2(FMath::Clamp(1 / FMath::Sqrt(FMath::Max3(Light.all(), 0.1 * Light.horizon, 1e-9)), 1.0, 30.0));
 	}
 }

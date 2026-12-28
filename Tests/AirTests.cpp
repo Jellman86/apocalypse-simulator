@@ -514,6 +514,18 @@ static void reentry()
     std::printf("Chicxulub by the laws, 9500 km away: %.1f kg/m2, up to %.1f kW/m2, air up to %.1f K warmer. The world's air: %.1f K\n", sky->at(9.5e6).rockKgM2, far.skyFluxWm2 / 1000, far.airWarmingK, sky->air()->worldAt(86399)->airK - kCalmAirK);
     truth("Chicxulub: the sky far away within a factor of two of 6 kW/m2", far.skyFluxWm2 > 3000 && far.skyFluxWm2 < 12000);
     truth("Chicxulub: hotter closer in", close.skyFluxWm2 > far.skyFluxWm2 && close.airWarmingK > far.airWarmingK);
+    // What the falling debris looks like. Until 1979 the candela was a sixtieth of the light of a square centimetre of a black body at the
+    // freezing point of platinum, 2042 K.
+    near("a black body at 2042 K: 60 candela from a square centimetre", glowLuminance(2042), 6.0e5, 0.03);
+    truth("a black body: hotter is brighter", glowLuminance(900) > 0 && glowLuminance(1500) > 1000 * glowLuminance(900) && glowLuminance(299) == 0);
+    near("as much light as the Sun sends, from a surface as hot as the Sun", seenOfHeat(5772), 0.93, 0.05);
+    truth("little of the heat of a surface at 1500 K can be seen", seenOfHeat(3000) > 0.1 && seenOfHeat(3000) < 0.3 && seenOfHeat(1500) < 0.002 && seenOfHeat(1500) > 0);
+    truth("droplets of a quarter of a millimetre sink for some hours", debrisFallSeconds(250e-6) > 2 * 3600 && debrisFallSeconds(250e-6) < 5 * 3600 && debrisFallSeconds(0.05) < 600);
+    truth("grains that enter faster get hotter", enteringGrainK(9000) > enteringGrainK(7000) && enteringGrainK(7500) > 1300 && enteringGrainK(7500) < 1900);
+    const auto seen = [&](double seconds) { const Sky s = *sky->air()->skyAt(8.6e6, 0, seconds); return kPi * debrisGlow(s.groundFluxWm2, s.rockKgM2, 8.6e6).candelaM2; };
+    std::printf("Chicxulub, 8600 km away: the sky sends down %.0f lux after 28 minutes, %.0f after 35, %.2g after 50\n", seen(1700), seen(2100), seen(3000));
+    truth("Chicxulub: far away the sky glows brighter than any lamp, and goes out as more of it hangs in the air", seen(1000) == 0 && seen(1700) > 100 && seen(1700) < 5000 && seen(3000) < 1);
+    truth("Chicxulub: then it hides the Sun", throughDebris(0) == 1 && throughDebris(sky->air()->skyAt(8.6e6, 0, 5400)->rockKgM2) < 1e-4);
     truth("Chicxulub: debris reaches the far side", other.ejectaThicknessM > 5e-4 && other.ejectaThicknessM < 5e-3 && other.ejectaArrivalSeconds > 3600);
     truth("Chicxulub: the world's air warms, by less than if it took up everything", sky->air()->worldAt(86399)->airK > kCalmAirK + 1 && sky->air()->worldAt(86399)->airK < kCalmAirK + chicxulub.summary().mostAirWarmingK);
 }
