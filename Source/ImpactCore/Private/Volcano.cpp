@@ -1,6 +1,7 @@
 // Volcanic eruptions. Formulas of others carry their source, and assumptions of our own are marked as such.
 //
 // [A23] Aubry et al. (2023), Geophysical Research Letters 50, e2022GL102633: the height of 130 eruption columns.
+// [C14] Costa et al. (2014), Frontiers in Earth Science 2, 16: the ash of Toba, 74,000 years ago.
 // [E24] Enger et al. (2024), arXiv:2404.01675: eruptions of 26 to 3000 million tonnes in a large climate model.
 // [EVA] Toohey et al. (2016), Geoscientific Model Development 9, 4049: where the haze goes and how long it stays.
 // [N15] Niemeier & Timmreck (2015), Atmospheric Chemistry and Physics 15, 9129, as written in [E24] Eq. 1.
@@ -178,7 +179,8 @@ Eruption::Eruption(const VolcanoScenario &scenario, double latitudeDeg, const st
 
 double Eruption::ashKg() const { return m_scenario.magmaKm3 * 1e9 * 2500; }
 double Eruption::kgPerSecond() const { return ashKg() / (m_scenario.hours * 3600); }
-double Eruption::columnM() const { return 345 * std::pow(kgPerSecond(), 0.226); } // [A23]
+// [A23], up to the height that fits the ash of Toba best. [C14]
+double Eruption::columnM() const { return std::min(345 * std::pow(kgPerSecond(), 0.226), 42000.0); }
 
 double Eruption::unit(const std::vector<double> &series, double seconds) const
 {

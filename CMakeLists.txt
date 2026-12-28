@@ -32,6 +32,7 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Quake.cpp
   Source/ImpactCore/Private/QuakeList.cpp
   Source/ImpactCore/Private/Star.cpp
+  Source/ImpactCore/Private/Ash.cpp
   Source/ImpactCore/Private/Climate.cpp
   Source/ImpactCore/Private/Volcano.cpp
   Source/ImpactCore/Private/Deaths.cpp)
@@ -133,3 +134,7 @@ endif()
 add_executable(climate_tests Tests/ClimateTests.cpp)
 target_link_libraries(climate_tests PRIVATE ImpactCore)
 add_test(NAME climate COMMAND climate_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
+add_executable(ash_tests Tests/AshTests.cpp)
+target_link_libraries(ash_tests PRIVATE ImpactCore)
+add_test(NAME ash COMMAND ash_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})

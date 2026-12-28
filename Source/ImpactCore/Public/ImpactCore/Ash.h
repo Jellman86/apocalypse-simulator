@@ -1,0 +1,89 @@
+// Where the ash of a volcano comes down: carried up in a column, pushed out in all directions by its own weight as a flat
+// cloud, blown along by the winds and sinking all the while. Docs/VOLCANOES.md has the sources, the checks and the limits.
+#pragma once
+
+#include "ImpactCore/Volcano.h"
+
+#include <array>
+#include <atomic>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace impact
+{
+// The usual weather of each month. From Content/Data/Weather.bin.
+class IMPACTCORE_API Weather
+{
+  public:
+    static std::optional<Weather> load(const std::string &path);
+
+    struct Wind
+    {
+        double east = 0.0, north = 0.0; // m/s
+    };
+    // `month` is from 0, and its middle is at 0.5.
+    Wind wind(double month, double latitudeDeg, double longitudeDeg, double heightM) const;
+    Wind scatter(double month, double latitudeDeg, double heightM) const; // how far single days are from that, as a root mean square
+    double lastsHours() const { return m_hours; }                         // how long they stay so
+    double celsius(double month, double latitudeDeg, double longitudeDeg) const; // of the air near the ground
+
+  private:
+    int m_levels = 0;
+    double m_hours = 0.0;
+    std::vector<double> m_heights;
+    std::vector<std::int16_t> m_warmth;
+    std::vector<std::int8_t> m_east, m_north, m_eastScatter, m_northScatter;
+};
+
+// How fast a grain falls. `shape` is the thickness of the grain against its length, 1 for a ball. [WH]
+IMPACTCORE_API double fallSpeed(double diameterM, double densityKgM3, double shape, double heightM);
+
+// The flat cloud at the top of the column.
+struct IMPACTCORE_API Umbrella
+{
+    double m3PerSecond = 0.0; // of air and ash that arrive in it
+    double seconds = 0.0;     // that the eruption goes on
+    double turning = 0.0;     // of the Earth under it, 1/s, which stops it in the end
+    double heightM = 0.0;     // of its middle
+    Umbrella(const Eruption &eruption, double latitudeDeg);
+    double volumeM3(double at) const;
+    double radiusM(double at) const;
+    double thicknessM(double at) const;
+};
+
+class IMPACTCORE_API AshFall
+{
+  public:
+    static constexpr int kRings = 72, kWays = 72, kMoments = 28;
+    static constexpr double kNearestM = 2000, kDensity = 1000; // of ash that has just fallen, kg/m3
+
+    // Follows this many grains from the volcano to the ground. With `day` 0 every grain meets weather of its own, which gives the
+    // average over the many kinds of weather that a month can have. With any other number all share the weather of one day that
+    // could be, and the ash comes down in a narrower strip. `stop` ends it early.
+    AshFall(const Eruption &eruption, double latitudeDeg, double longitudeDeg, const Weather &weather, int day = 0, int grains = 160000, int threads = 0,
+        std::atomic<float> *progress = nullptr, const std::atomic<bool> *stop = nullptr);
+
+    // Ash on the ground at last, or after some time. The range is that of two sets of measurements, which differ on how fast
+    // clumps of ash fall. kg/m2
+    Range kgPerM2(double latitudeDeg, double longitudeDeg) const { return kgPerM2(latitudeDeg, longitudeDeg, 1e12); }
+    Range kgPerM2(double latitudeDeg, double longitudeDeg, double seconds) const;
+    // When half of it has come down.
+    double middleSeconds(double latitudeDeg, double longitudeDeg) const;
+    double areaM2(double kgPerM2) const; // with at least as much as this
+    double landedShare() const { return m_landed; }
+    static double momentAt(int i); // seconds. Ash is counted up to each of these
+
+  private:
+    double m_latitude = 0.0, m_longitude = 0.0, m_landed = 0.0;
+    // Ash that is down by each moment: by kind of clump, moment, ring and way.
+    std::array<std::vector<float>, 2> m_down;
+    struct Spot
+    {
+        double ring = 0.0, way = 0.0;
+    };
+    Spot spotOf(double latitudeDeg, double longitudeDeg) const;
+    double read(int kind, int moment, const Spot &spot) const;
+};
+} // namespace impact
