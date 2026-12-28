@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Make the app for iPads with an M1 or newer: Tools/ipad.sh [Development|Shipping]
+# Make the app for iPads with an A14, an M1 or anything newer: Tools/ipad.sh [Development|Shipping]
 #
 # TEAM=<the ten letters of an Apple developer team> signs it, and lets Xcode register the app with that team. Without it the
 # app is only built, to see that it can be. With DEVICE=<name of an iPad connected to this Mac> it is installed there too.
