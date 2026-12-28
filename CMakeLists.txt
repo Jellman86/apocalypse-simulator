@@ -43,6 +43,7 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Frost.cpp
   Source/ImpactCore/Private/StarPass.cpp
   Source/ImpactCore/Private/Shell.cpp
+  Source/ImpactCore/Private/SuddenStop.cpp
   Source/ImpactCore/Private/StillEarth.cpp
   Source/ImpactCore/Private/Deaths.cpp
   Source/ImpactCore/Private/Houses.cpp
