@@ -8,6 +8,7 @@
 // [R17] Rumpf, Lewis & Atkinson (2017), https://arxiv.org/abs/1702.05798.
 // [W10] Wuennemann, Collins & Weiss (2010), Reviews of Geophysics 48, RG4006.
 #include "ImpactCore/Sea.h"
+#include "Parallel.h"
 
 #include <algorithm>
 #include <atomic>
@@ -906,12 +907,21 @@ void Sea::work()
     const double until = m_progress.until, startM3 = water.volume();
 
     int count = 0;
+    std::vector<std::vector<float>> half(static_cast<std::size_t>(rows / 2), std::vector<float>(static_cast<std::size_t>(columns / 2)));
+    const auto each = [threads = std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 1)](int lines, const std::function<void(int)> &work) {
+        parallel(
+            threads, lines,
+            [&](int from, int to) {
+                for (int j = from; j < to; ++j)
+                    work(j);
+            },
+            8);
+    };
     const auto record = [&](bool last) {
         auto snapshot = std::make_shared<Snapshot>();
         snapshot->seconds = water.seconds();
-        std::vector<float> row(static_cast<std::size_t>(columns / 2));
-        for (int j = 0; j < rows / 2; ++j)
-        {
+        each(rows / 2, [&](int j) {
+            std::vector<float> &row = half[static_cast<std::size_t>(j)];
             for (int i = 0; i < columns / 2; ++i)
             {
                 double sum = 0;
@@ -922,8 +932,9 @@ void Sea::work()
                         sum += wet ? water.surface(x, y) : water.depth(x, y), ++cells;
                 row[static_cast<std::size_t>(i)] = static_cast<float>(sum / cells);
             }
+        });
+        for (const std::vector<float> &row : half)
             snapshot->add(row);
-        }
         snapshot->codes.shrink_to_fit();
         // Taking stock reads the whole globe, so not every time.
         const bool stock = count++ % 5 == 0 || last;
@@ -933,14 +944,16 @@ void Sea::work()
         {
             extremes = std::make_shared<Extremes>();
             for (std::vector<float> *f : {&extremes->peak, &extremes->peakTime, &extremes->arrival})
-                f->reserve(chart->sea.size());
-            for (int j = 0; j < rows; ++j)
+                f->resize(chart->sea.size());
+            each(rows, [&](int j) {
                 for (int i = 0; i < columns; ++i)
                 {
-                    extremes->peak.push_back(static_cast<float>(water.peak(i, j)));
-                    extremes->peakTime.push_back(static_cast<float>(water.peakSeconds(i, j)));
-                    extremes->arrival.push_back(static_cast<float>(water.arrival(i, j)));
+                    const std::size_t c = chart->index(i, j);
+                    extremes->peak[c] = static_cast<float>(water.peak(i, j));
+                    extremes->peakTime[c] = static_cast<float>(water.peakSeconds(i, j));
+                    extremes->arrival[c] = static_cast<float>(water.arrival(i, j));
                 }
+            });
             energyJ = water.energy().sum();
             errorM3 = water.volume() + source.aloftM3 - startM3;
         }

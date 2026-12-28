@@ -6,10 +6,12 @@
 //        shallow water flows, International Journal for Numerical Methods in Fluids 43, 1329-1354.
 // [Toro] Toro (2009), Riemann Solvers and Numerical Methods for Fluid Dynamics, 3rd edition.
 #include "ImpactCore/ShallowWater.h"
+#include "Parallel.h"
 
 #include <algorithm>
 #include <bit>
 #include <cmath>
+#include <thread>
 #include <utility>
 
 // Promises the compiler that the arrays in the next loop do not overlap, so that it can do four cells at a time
@@ -41,6 +43,7 @@ constexpr float kArrivalM = 0.01F, kFirstWaveS = 1800;
 // 0.78.
 constexpr double kStability = 0.75;
 constexpr float kDeepM = 50; // water in narrow cells is moved together where it is deeper than this
+constexpr int kBand = 32;    // rows that one thread takes at a time
 
 // Slope between neighbours that never creates a new high or low [Toro, van Leer's limiter].
 inline float gentle(float before, float after)
@@ -191,6 +194,7 @@ double ShallowWater::wake(double longestSeconds)
                         near.lively |= lively;
                     }
         }
+    m_awake = 0;
     double most = 1e-9; // widths crossed per second
     for (int j = 0; j < rows(); ++j)
     {
@@ -201,10 +205,13 @@ double ShallowWater::wake(double longestSeconds)
         };
         for (int t = 0; t < m_across; ++t)
             if (const Tile &a = m_tiles[tile(t, j)]; a.awake)
+            {
+                ++m_awake;
                 most =
                     std::max(most, a.fastest * (x + y) +
                                        std::max(wave(a.deepest, together),
                                                 wave(together > 1 ? std::min(a.deepest, 2 * kDeepM + a.moved) : 0, 1)));
+            }
     }
     return std::min(longestSeconds, kStability / most);
 }
@@ -213,31 +220,26 @@ double ShallowWater::step(double longestSeconds)
 {
     const double dt = wake(longestSeconds);
     const float seconds = static_cast<float>(dt);
-    // One sweep over the globe. Each stage follows as closely behind the one before it as it can, so that a row is
-    // still in the processor's cache when it is needed again.
-    for (int j = 0; j < rows() + 2; ++j)
-    {
-        if (j < rows())
-        {
-            for (int t = 0, end = 0; t < m_across; t = end)
-            {
-                const Tile &a = m_tiles[tile(t, j)];
-                for (end = t + 1; end < m_across && m_tiles[tile(end, j)].awake == a.awake &&
-                                  m_tiles[tile(end, j)].lively == a.lively;)
-                    ++end;
-                if (a.awake)
-                    a.lively ? accelerate<true>(j, t, end, seconds) : accelerate<false>(j, t, end, seconds);
-            }
-            gather(m_nextU, &m_nextQu, j, 1, 0);
-            gather(m_nextV, &m_nextQv, j, 0, 1);
-            for (Floats *f : {&m_nextU, &m_nextV, &m_nextQu, &m_nextQv})
-                wrap(*f, j);
-        }
-        if (j >= 1 && j <= rows())
-            limit(j - 1, seconds);
-        if (j >= 2)
-            settle(j - 2, seconds);
-    }
+    // Bands of rows, one per thread, and then the few rows on either side of each seam between two bands. It makes no
+    // difference to the result how many there are.
+    const int bands = std::max(rows() / kBand, 1);
+    const auto seam = [&](int band) { return band < bands ? band * kBand : rows(); };
+    const int most = m_threads > 0 ? m_threads : std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 1);
+    const int threads = m_awake < 1000 ? 1 : most; // not worth it for less
+    parallel(
+        threads, bands,
+        [&](int from, int to) {
+            for (int band = from; band < to; ++band)
+                sweep(seam(band), seam(band + 1), seconds);
+        },
+        1);
+    parallel(
+        threads, bands - 1,
+        [&](int from, int to) {
+            for (int band = from; band < to; ++band)
+                join(seam(band + 1), seconds);
+        },
+        1);
     std::swap(m_u, m_nextU);
     std::swap(m_v, m_nextV);
     std::swap(m_qu, m_nextQu);
@@ -246,9 +248,62 @@ double ShallowWater::step(double longestSeconds)
     return dt;
 }
 
-// New speeds on the west and south faces of a run of tiles, and the water they carry. Carrying momentum in step with
-// the mass that moves it makes breaking waves travel at the right speed [SD03, Eqs. 12-16].
-template <bool Lively> void ShallowWater::accelerate(int row, int fromTile, int toTile, float dt)
+// One sweep over a band of rows. Each stage follows as closely behind the one before it as it can, so that a row is
+// still in the processor's cache when it is needed again. Northward speeds need the new eastward speeds of the row
+// below, limits need the flows on both sides of a row, and new depths need the limits of the rows next to them, while
+// nobody may still need the old ones two rows away. What this leaves undone along a seam is for `join`.
+void ShallowWater::sweep(int first, int last, float dt)
+{
+    const bool start = first == 0, end = last == rows();
+    for (int j = first; j < last + 2; ++j)
+    {
+        if (j < last)
+        {
+            accelerate(j, true, dt);
+            if (start || j > first)
+                accelerate(j, false, dt);
+        }
+        if (const int k = j - 1; k >= first + (start ? 0 : 1) && k < last - (end ? 0 : 1))
+            limit(k, dt);
+        if (const int k = j - 2; k >= first + (start ? 0 : 2) && k < last - (end ? 0 : 2))
+            settle(k, dt);
+    }
+}
+
+void ShallowWater::join(int row, float dt)
+{
+    accelerate(row, false, dt);
+    limit(row - 1, dt);
+    limit(row, dt);
+    for (int j = row - 2; j < row + 2; ++j)
+        settle(j, dt);
+}
+
+// New speeds on the west or south faces of a row, and the water they carry.
+void ShallowWater::accelerate(int row, bool west, float dt)
+{
+    Floats &speeds = west ? m_nextU : m_nextV, &flows = west ? m_nextQu : m_nextQv;
+    for (int t = 0, end = 0; t < m_across; t = end)
+    {
+        const Tile &a = m_tiles[tile(t, row)];
+        for (end = t + 1; end < m_across && m_tiles[tile(end, row)].awake == a.awake &&
+                          m_tiles[tile(end, row)].lively == a.lively;)
+            ++end;
+        if (!a.awake)
+            continue;
+        a.lively ? accelerate<true>(row, t, end, west, dt) : accelerate<false>(row, t, end, west, dt);
+        for (int k = t; k < end && m_drag > 0; ++k)
+            if (m_tiles[tile(k, row)].shallow)
+                rub(speeds, flows, row, k * kTile, std::min((k + 1) * kTile, columns()), dt);
+    }
+    gather(speeds, &flows, row, west ? 1 : 0, west ? 0 : 1);
+    wrap(speeds, row);
+    wrap(flows, row);
+}
+
+// Carrying momentum in step with the mass that moves it makes breaking waves travel at the right speed [SD03,
+// Eqs. 12-16].
+template <bool Lively> void ShallowWater::accelerate(int row, int fromTile, int toTile, bool west, float dt)
 {
     const std::size_t j = static_cast<std::size_t>(row);
     const auto s = static_cast<std::ptrdiff_t>(m_stride);
@@ -285,6 +340,7 @@ template <bool Lively> void ShallowWater::accelerate(int row, int fromTile, int 
         return 0.5F * wet * std::sqrt(kG * wet) * std::max(left - right, 0.F);
     };
 
+    if (west)
     {
         const float dx = static_cast<float>(m_grid.middleM[j]);
         const float low = static_cast<float>(m_grid.edgeM[j]), high = static_cast<float>(m_grid.edgeM[j + 1]);
@@ -321,6 +377,7 @@ template <bool Lively> void ShallowWater::accelerate(int row, int fromTile, int 
         }
         if (!m_grid.round && first == 0)
             next[0] = flow[0] = 0;
+        return;
     }
     for (int t = fromTile, end = t; row > 0 && t < toTile; t = end)
     {
@@ -364,9 +421,6 @@ template <bool Lively> void ShallowWater::accelerate(int row, int fromTile, int 
             flow[i] = deep > kDryM ? speed * deep : 0.F;
         }
     }
-    for (int t = fromTile; t < toTile; ++t)
-        if (m_tiles[tile(t, row)].shallow && m_drag > 0)
-            rub(row, t * kTile, std::min((t + 1) * kTile, columns()), dt);
 }
 
 // Towards the poles of the grid, cells get so narrow that waves would cross them in much less time than anywhere else.
@@ -411,25 +465,23 @@ void ShallowWater::gather(Floats &values, Floats *flows, int row, int west, int 
 
 // Manning's law for friction on the bottom: g n2 |u| u / h^(4/3), worked out from the speed after rubbing so that it
 // can stop the water but never turn it round.
-void ShallowWater::rub(int row, int from, int to, float dt)
+void ShallowWater::rub(Floats &speeds, Floats &flows, int row, int from, int to, float dt)
 {
     const float drag = static_cast<float>(m_drag) * dt;
-    for (const auto &[speeds, flows] : {std::pair{&m_nextU, &m_nextQu}, std::pair{&m_nextV, &m_nextQv}})
+    float *__restrict speed = &speeds[at(0, row)], *__restrict flow = &flows[at(0, row)];
+    SEPARATE_ARRAYS
+    for (int i = from; i < to; ++i)
     {
-        float *__restrict speed = &(*speeds)[at(0, row)], *__restrict flow = &(*flows)[at(0, row)];
-        SEPARATE_ARRAYS
-        for (int i = from; i < to; ++i)
-        {
-            const float fast = std::abs(speed[i]);
-            const float root = inverseCubeRoot(std::max(std::abs(flow[i]) / (fast + 1e-20F), kDryM)); // of the depth
-            const float kept = 1 / (0.5F + std::sqrt(0.25F + drag * fast * root * root * root * root));
-            speed[i] *= kept;
-            flow[i] *= kept;
-        }
+        const float fast = std::abs(speed[i]);
+        const float root = inverseCubeRoot(std::max(std::abs(flow[i]) / (fast + 1e-20F), kDryM)); // of the depth
+        const float kept = 1 / (0.5F + std::sqrt(0.25F + drag * fast * root * root * root * root));
+        speed[i] *= kept;
+        flow[i] *= kept;
     }
 }
 
-// No cell may lose more water than it holds.
+// No cell may lose more water than it holds. Whatever crosses a face comes out of one cell only, so rows can go in any
+// order.
 void ShallowWater::limit(int row, float dt)
 {
     const auto s = static_cast<std::ptrdiff_t>(m_stride);

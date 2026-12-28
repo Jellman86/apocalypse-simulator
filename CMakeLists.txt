@@ -159,6 +159,8 @@ foreach(group places still dam budgets spin pressure measured tonga blast chicxu
 endforeach()
 add_executable(sea_probe Tools/sea_probe.cpp)
 target_link_libraries(sea_probe PRIVATE ImpactCore)
+add_executable(speed_probe Tools/speed_probe.cpp)
+target_link_libraries(speed_probe PRIVATE ImpactCore)
 if(NOT MSVC)
   # Without these GCC works through the water and the air one cell at a time, which takes twice as long.
   set_source_files_properties(Source/ImpactCore/Private/ShallowWater.cpp Source/ImpactCore/Private/Shock.cpp Source/ImpactCore/Private/Cloud.cpp PROPERTIES

@@ -44,6 +44,11 @@ class IMPACTCORE_API ShallowWater
     ShallowWater(WaterGrid grid, const std::vector<float> &groundM, const std::vector<float> &depthM,
                  double manning = 0.025);
 
+    void setThreads(int threads) // 0 to choose; the result is the same with any number
+    {
+        m_threads = threads;
+    }
+
     // Twice the planet's rate of turning times the sine of latitude, for each cell, 1/s.
     void setSpin(const std::vector<float> &perSecond);
 
@@ -118,8 +123,11 @@ class IMPACTCORE_API ShallowWater
     }
     bool awake(int across, int row) const;
     double wake(double longestSeconds);
-    template <bool Lively> void accelerate(int row, int fromTile, int toTile, float dt);
-    void rub(int row, int from, int to, float dt);
+    void sweep(int first, int last, float dt);
+    void join(int row, float dt);
+    void accelerate(int row, bool west, float dt);
+    template <bool Lively> void accelerate(int row, int fromTile, int toTile, bool west, float dt);
+    void rub(Floats &speeds, Floats &flows, int row, int from, int to, float dt);
     void gather(Floats &values, Floats *flows, int row, int west, int south);
     void limit(int row, float dt);
     void settle(int row, float dt);
@@ -128,6 +136,8 @@ class IMPACTCORE_API ShallowWater
     WaterGrid m_grid;
     std::size_t m_stride = 0;
     int m_across = 0; // tiles in a row
+    int m_awake = 0;  // tiles that the disturbance has reached
+    int m_threads = 0;
     double m_seconds = 0.0, m_drag = 0.0;
     std::vector<double> m_area;
     std::vector<int> m_together; // cells that move as one, row by row

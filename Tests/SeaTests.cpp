@@ -118,6 +118,27 @@ static void stillWater()
     truth("still water over the real sea floor stays exactly still", worst == 0 && water.volume() == before);
     // Charette & Smith (2010), Oceanography 23(2), 112-114.
     near("volume of the oceans", before, 1.3324e18, 0.03);
+
+    // A wave that breaks on real coasts, worked out by one thread and by seven.
+    ShallowWater other = water;
+    water.setThreads(1), other.setThreads(7);
+    for (ShallowWater *w : {&water, &other})
+    {
+        for (int j = 162; j < 190; ++j)
+            for (int i = 240; i < 300; ++i)
+                w->addWater(i, j, 200);
+        for (int k = 0; k < 200; ++k)
+            w->step(60);
+    }
+    double apart = 0, farthest = 0;
+    for (int j = 0; j < rows; ++j)
+        for (int i = 0; i < columns; ++i)
+        {
+            apart = std::max({apart, std::abs(water.change(i, j) - other.change(i, j)), std::abs(water.eastMps(i, j) - other.eastMps(i, j))});
+            farthest = std::max(farthest, water.peak(i, j) > 1 ? std::abs(j - 180.0) : 0);
+        }
+    truth("it makes no difference how many threads share the work", apart == 0 && water.seconds() == other.seconds());
+    truth("and the wave had crossed the seams between them, at rows 160 and 192", farthest > 21);
 }
 
 // A dam 10 m high breaks. Exact solutions: Stoker (1957), Water Waves, for water downstream, and Ritter (1892) for dry

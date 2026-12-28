@@ -88,7 +88,6 @@ class IMPACTCORE_API CloudFlow
     static constexpr int kGhosts = 2;
     static constexpr int kLongest = kMostLayers + 2 * kGhosts;
     struct Work;
-    struct Crew;
     void still();
     void sweep(bool up, float dt);
     float advance(Work &work, int block, bool up, float dt) const;
@@ -112,7 +111,7 @@ class IMPACTCORE_API CloudFlow
     std::vector<float> m_now[kQuantities];
     mutable std::vector<float> m_next[kQuantities];
     std::vector<float> m_out, m_up, m_heat, m_push, m_real, m_share[kQuantities]; // for stir()
-    std::unique_ptr<Crew> m_crew;
+    int m_threads = 1;
 };
 
 // What makes a cloud.

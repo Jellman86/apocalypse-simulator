@@ -456,29 +456,25 @@ void Fluid::State::sort()
     cellStart[0] = 0;
 
     const size_t kept = static_cast<size_t>(cellStart[static_cast<size_t>(cells) + 1]);
-    std::atomic<int> job{0};
-    const auto move = [&] {
-        for (int k = job++; k <= fields(); k = job++)
-        {
-            const auto shuffle = [&](auto &from, auto &to) {
-                to.resize(from.size());
-                for (size_t i = 0; i < from.size(); ++i)
-                    to[static_cast<size_t>(slot[i])] = from[i];
-                to.resize(kept);
-                from.swap(to);
-            };
-            if (k < fields())
-                shuffle(f[k], spare[k]);
-            else
-                shuffle(id, spareId);
-        }
-    };
-    std::vector<std::thread> pool;
-    for (int i = 1; i < std::min(threads, 6); ++i)
-        pool.emplace_back(move);
-    move();
-    for (std::thread &t : pool)
-        t.join();
+    parallel(
+        std::min(threads, 6), fields() + 1,
+        [&](int first, int last) {
+            for (int k = first; k < last; ++k)
+            {
+                const auto shuffle = [&](auto &from, auto &to) {
+                    to.resize(from.size());
+                    for (size_t i = 0; i < from.size(); ++i)
+                        to[static_cast<size_t>(slot[i])] = from[i];
+                    to.resize(kept);
+                    from.swap(to);
+                };
+                if (k < fields())
+                    shuffle(f[k], spare[k]);
+                else
+                    shuffle(id, spareId);
+            }
+        },
+        1);
 }
 
 // The most shear that broken rock bears, by its pressure and heat.

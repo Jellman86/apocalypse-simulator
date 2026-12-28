@@ -5,13 +5,14 @@
 
 #include "ImpactCore/Nuclear.h"
 #include "ImpactCore/Simulation.h"
+#include "Parallel.h"
 
 #include <algorithm>
-#include <barrier>
 #include <chrono>
 #include <cmath>
 #include <cstring>
 #include <functional>
+#include <thread>
 
 namespace impact
 {
@@ -38,51 +39,18 @@ inline float mostVapour(float kelvin, float pascals)
     const float share = std::clamp(1 + c / 23, 0.F, 1.F), push = std::min(icy + (wet - icy) * share, 0.5F * pascals);
     return kDry / kSteam * push / pascals;
 }
-} // namespace
 
-// Threads that stay, because a sweep is over in less time than it takes to start one.
-struct CloudFlow::Crew
+void share(int threads, int blocks, const std::function<void(int)> &work)
 {
-    explicit Crew(int threads) : gate(threads), size(threads)
-    {
-        for (int i = 1; i < threads; ++i)
-            hands.emplace_back([this] {
-                for (;;)
-                {
-                    gate.arrive_and_wait();
-                    if (done)
-                        return;
-                    turn();
-                    gate.arrive_and_wait();
-                }
-            });
-    }
-    ~Crew()
-    {
-        done = true;
-        gate.arrive_and_wait();
-        for (std::thread &t : hands)
-            t.join();
-    }
-    void run(int blocks, const std::function<void(int)> &work)
-    {
-        todo = &work, count = blocks, next = 0;
-        gate.arrive_and_wait();
-        turn();
-        gate.arrive_and_wait();
-    }
-    void turn()
-    {
-        for (int i = next.fetch_add(1); i < count; i = next.fetch_add(1))
-            (*todo)(i);
-    }
-    std::barrier<> gate;
-    int size, count = 0;
-    std::atomic<int> next{0};
-    std::atomic<bool> done{false};
-    const std::function<void(int)> *todo = nullptr;
-    std::vector<std::thread> hands;
-};
+    parallel(
+        threads, blocks,
+        [&](int from, int to) {
+            for (int i = from; i < to; ++i)
+                work(i);
+        },
+        1);
+}
+} // namespace
 
 struct CloudFlow::Work
 {
@@ -105,7 +73,7 @@ CloudFlow::CloudFlow(double cellM, int columns, double damp, int threads)
     still();
     for (int k = 0; k < m_layers; ++k)
         std::fill_n(&at(kWater, 0, k), m_columns, m_vapour[static_cast<size_t>(k)] * m_density[static_cast<size_t>(k)]);
-    m_crew = std::make_unique<Crew>(threads > 0 ? threads : std::clamp(static_cast<int>(std::thread::hardware_concurrency()) - 4, 1, 6));
+    m_threads = threads > 0 ? threads : std::clamp(static_cast<int>(std::thread::hardware_concurrency()) - 4, 1, 6); // more gain nothing
 }
 
 CloudFlow::~CloudFlow() = default;
@@ -197,7 +165,7 @@ void CloudFlow::sweep(bool up, float dt)
 {
     const int blocks = (up ? m_columns : m_layers) / kLanes;
     float fastest[kMostLayers / kLanes] = {};
-    m_crew->run(blocks, [&](int block) {
+    share(m_threads, blocks, [&](int block) {
         static thread_local Work work;
         fastest[block] = advance(work, block, up, dt);
     });
@@ -415,7 +383,7 @@ void CloudFlow::stir(float dt)
         m_share[q].resize(cells);
     const float cellM = static_cast<float>(m_cellM), per = 1 / cellM;
     const auto rows = [this](const auto &work) {
-        m_crew->run(m_layers / 8, [&work](int block) {
+        share(m_threads, m_layers / 8, [&work](int block) {
             for (int k = 8 * block; k < 8 * (block + 1); ++k)
                 work(k);
         });
@@ -488,7 +456,7 @@ void CloudFlow::stir(float dt)
 
 void CloudFlow::condense()
 {
-    m_crew->run(m_layers / 8, [this](int block) {
+    share(m_threads, m_layers / 8, [this](int block) {
         for (int k = 8 * block; k < 8 * (block + 1); ++k)
         {
             const float stillPa = m_pressure[static_cast<size_t>(k)], stillKg = m_density[static_cast<size_t>(k)];
