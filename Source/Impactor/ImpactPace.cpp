@@ -2,6 +2,7 @@
 
 #include "DynamicRHI.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "GenericPlatform/GenericPlatformSurvey.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/App.h"
@@ -27,6 +28,15 @@ bool HasWord(const TCHAR* Word) { return FParse::Param(FCommandLine::Get(), Word
 bool IsTest() { return GIsEditor || HasWord(TEXT("ImpactShots")) || HasWord(TEXT("ImpactControls")) || HasWord(TEXT("RenderOffscreen")); }
 
 int32 SizeOf(float Index) { return Index < 60 ? 0 : Index < 110 ? 1 : Index < 260 ? 2 : 3; }
+
+// Unreal's test of the card does not work on Apple's, where it finds an M5 to be 300 times as fast as an RTX 4070. Their names say it all.
+bool IsApple() { return GRHIAdapterName.StartsWith(TEXT("Apple")); }
+int32 SizeOfApple()
+{
+	if (GRHIAdapterName.Contains(TEXT("Max")) || GRHIAdapterName.Contains(TEXT("Ultra")))
+		return 3;
+	return !GRHIAdapterName.StartsWith(TEXT("Apple M")) ? 0 : PLATFORM_IOS ? 1 : 2;
+}
 } // namespace
 
 float FImpactPace::Measure()
@@ -45,7 +55,9 @@ void FImpactPace::Open()
 	GConfig->GetString(Section, TEXT("Wish"), Wished, GGameUserSettingsIni);
 	Chosen = Wished == TEXT("Light") ? EWish::Light : Wished == TEXT("Fine") ? EWish::Fine : EWish::Automatic;
 	float Index = 0;
-	if (!GConfig->GetString(Section, TEXT("Card"), Name, GGameUserSettingsIni) || Name != GRHIAdapterName || !GConfig->GetFloat(Section, TEXT("Speed"), Index, GGameUserSettingsIni))
+	if (IsApple())
+		Card = SizeOfApple();
+	else if (!GConfig->GetString(Section, TEXT("Card"), Name, GGameUserSettingsIni) || Name != GRHIAdapterName || !GConfig->GetFloat(Section, TEXT("Speed"), Index, GGameUserSettingsIni))
 	{
 		Index = Measure();
 		GConfig->SetString(Section, TEXT("Card"), *GRHIAdapterName, GGameUserSettingsIni);
@@ -53,13 +65,20 @@ void FImpactPace::Open()
 		GConfig->RemoveKey(Section, TEXT("Effort"), GGameUserSettingsIni);
 		GConfig->Flush(false, GGameUserSettingsIni);
 	}
-	Card = SizeOf(Index);
+	if (!IsApple())
+		Card = SizeOf(Index);
 	static constexpr int32 Shadows[] = {1024, 2048, 2048, 4096};
 	if (IConsoleVariable* Finest = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Shadow.MaxCSMResolution")))
 		Finest->Set(Shadows[Card], ECVF_SetByCode);
 	// Where it ended last time.
 	if (!GConfig->GetFloat(Section, TEXT("Effort"), Now, GGameUserSettingsIni))
-		Now = Card == 0 ? 0.4f : Card == 1 ? 0.7f : 1;
+	{
+		// Not far from where it will end, with this many million pixels in a sixtieth of a second.
+		static constexpr float Millions[] = {0.6f, 1.2f, 2.2f, 9};
+		const FViewport* View = GEngine->GameViewport ? GEngine->GameViewport->Viewport : nullptr;
+		const FIntPoint Screen = View ? View->GetSizeXY() : FIntPoint(1920, 1080);
+		Now = FMath::Min(1.f, 1e6f * Millions[Card] / FMath::Max(1, Screen.X * Screen.Y));
+	}
 	Now = FMath::Clamp(Now, Least, Most);
 	UE_LOG(LogTemp, Display, TEXT("Graphics: %s, speed %.0f, size %d, starting at %.2f"), *GRHIAdapterName, Index, Card, Now);
 	Apply();
@@ -99,15 +118,15 @@ void FImpactPace::Apply()
 	if (Share && Share->GetFloat() != To)
 		Share->Set(To, ECVF_SetByCode);
 	// Smooth edges, and a sharp picture out of fewer pixels. Unreal's newest way does it best, and takes a third of all the time on
-	// a laptop, whatever share of the pixels is worked out. So the smaller ones get a plainer kind of it, or the older way.
+	// a laptop. With the older way an M5 can work out 71% of the pixels along each side of its whole screen instead of 45%.
 	static constexpr int32 Newest = 4, Older = 2;
 	static IConsoleVariable* Way = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod"));
 	static IConsoleVariable* Quality = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.AntiAliasingQuality"));
-	const int32 Kind = FMath::Clamp(Card + (Chosen == EWish::Fine ? 1 : Chosen == EWish::Light ? -1 : 0), 0, 3), Method = Kind == 0 ? Older : Newest;
+	const int32 Kind = Card == 3 && Chosen != EWish::Light ? 3 : Chosen == EWish::Fine ? 2 : 1, Method = Kind == 1 ? Older : Newest;
 	if (Way && Way->GetInt() != Method)
 		Way->Set(Method, ECVF_SetByCode);
-	if (Quality && Quality->GetInt() != FMath::Max(Kind, 1))
-		Quality->Set(FMath::Max(Kind, 1), ECVF_SetByCode);
+	if (Quality && Quality->GetInt() != Kind)
+		Quality->Set(Kind, ECVF_SetByCode);
 }
 
 void FImpactPace::Tick(float DeltaSeconds)

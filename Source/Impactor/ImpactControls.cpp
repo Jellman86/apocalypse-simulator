@@ -2174,7 +2174,8 @@ void FImpactControls::PlanStar()
 
 // Storms from the Sun: the real ones, then one of the user's own.
 // How long the graphics card takes for each kind of picture, and what is left of it on slower machines. A computer is told apart by its
-// score in 3DMark Wild Life Extreme, which has to be given for this one: IMPACT_SCORE, or else that of an M5.
+// score in 3DMark Wild Life Extreme, which has to be given for this one: IMPACT_SCORE, or else that of an M5. An RTX 4070 took 4.2 times
+// less than an M5 for these pictures, on average, so it counts as 36,000.
 void FImpactControls::PlanSpeed()
 {
 	struct FDevice
