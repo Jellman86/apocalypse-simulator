@@ -24,7 +24,8 @@ IMPACTCORE_API const std::vector<ImaginedPass> &imaginedPasses();
 class IMPACTCORE_API StarPass
 {
   public:
-    static constexpr double kStepDays = 5, kAfterYears = 60; // how closely it is noted, and for how long after the star is closest
+    static constexpr double kStepDays = 5; // how closely it is noted, and for how long after the star is closest
+    static constexpr double kAfterYears = 60;
     // Takes about a second. `progress` goes from 0 to 1, and it gives up early when `stop` is set.
     StarPass(const PassingStar &star, const Relief &relief, const Weather &weather, std::atomic<float> *progress = nullptr, const std::atomic<bool> *stop = nullptr);
 

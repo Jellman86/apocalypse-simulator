@@ -62,8 +62,11 @@ IMPACTCORE_API double lightThrough(double depth);
 class IMPACTCORE_API AshFall
 {
   public:
-    static constexpr int kRings = 72, kWays = 72, kMoments = 28;
-    static constexpr double kNearestM = 2000, kDensity = 1000; // of ash that has just fallen, kg/m3
+    static constexpr int kRings = 72;
+    static constexpr int kWays = 72;
+    static constexpr int kMoments = 28;
+    static constexpr double kNearestM = 2000; // of ash that has just fallen, kg/m3
+    static constexpr double kDensity = 1000;
 
     // Follows this many grains from the volcano to the ground. With `day` 0 every grain meets weather of its own, which gives the
     // average over the many kinds of weather that a month can have. With any other number all share the weather of one day that

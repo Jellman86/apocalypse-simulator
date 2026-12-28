@@ -12,7 +12,9 @@ namespace impact
 class IMPACTCORE_API Climate
 {
   public:
-    static constexpr int kColumns = 72, kRows = 36, kCells = kColumns * kRows; // 5 degrees, from the south pole and 180 west
+    static constexpr int kColumns = 72; // 5 degrees, from the south pole and 180 west
+    static constexpr int kRows = 36;
+    static constexpr int kCells = kColumns * kRows;
     using ByLatitude = std::array<double, kRows>;
 
     // The share of each cell that is land.

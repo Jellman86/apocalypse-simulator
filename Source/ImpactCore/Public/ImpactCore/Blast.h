@@ -41,7 +41,8 @@ class IMPACTCORE_API BlastMap
     double shortM() const { return m_shortM; }   // how far the middle is short of where the path would meet the ground
 
   private:
-    static constexpr int kBearings = 61, kRings = 240;
+    static constexpr int kBearings = 61;
+    static constexpr int kRings = 240;
     static double ring(double distanceM); // number of the ring there, with a fraction
     static double distance(double ring);
     double m_cellM, m_reachM, m_shortM = 0.0;

@@ -9,7 +9,8 @@ namespace impact
 {
 struct IMPACTCORE_API AshColumn
 {
-    static constexpr double kMagmaK = 1100, kWater = 0.04; // usual for the magmas of great eruptions; the water is a share of the weight
+    static constexpr double kMagmaK = 1100; // usual for the magmas of great eruptions; the water is a share of the weight
+    static constexpr double kWater = 0.04;
 
     struct Slice
     {

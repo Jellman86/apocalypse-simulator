@@ -528,7 +528,7 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, const FluidLo
                     for (int c = -1; all && c <= 1; ++c)
                         for (int b = -1; all && b <= 1; ++b)
                             for (int a = -1; all && a <= 1; ++a)
-                                all = in[cellAt(x + a, y + b, z + c)];
+                                all = in[cellAt(x + a, y + b, z + c)] != 0;
                     result[cellAt(x, y, z)] = all;
                 }
     };

@@ -84,7 +84,9 @@ class IMPACTCORE_API CloudFlow
         kQuantities
     };
     static constexpr int kMarks = kSmoke; // from here on they only go along with the flow
-    static constexpr int kLanes = 32, kGhosts = 2, kLongest = kMostLayers + 2 * kGhosts;
+    static constexpr int kLanes = 32;
+    static constexpr int kGhosts = 2;
+    static constexpr int kLongest = kMostLayers + 2 * kGhosts;
     struct Work;
     struct Crew;
     void still();
@@ -136,13 +138,16 @@ struct IMPACTCORE_API CloudCause
 // The life of a cloud as a row of pictures, each with a size of its own that just holds the cloud at that moment.
 struct IMPACTCORE_API CloudFilm
 {
-    static constexpr int kColumns = 96, kRows = 128, kFrames = 48; // outwards, upwards, and in time
+    static constexpr int kColumns = 96; // outwards, upwards, and in time
+    static constexpr int kRows = 128;
+    static constexpr int kFrames = 48;
     // Column i of a picture is at ((i + 1/2) / kColumns)^(1 / power) of its radius: with less than 1 they are closer together
     // near the axis.
     double power = 1.0;
     double columnAt(double i) const { return std::pow((i + 0.5) / kColumns, 1 / power); }
     // How much light a kilogram stops, 3 / (2 r density), for dust grains and drops with a radius of 10 micrometres.
-    static constexpr double kDustM2Kg = 58, kDropsM2Kg = 150;
+    static constexpr double kDustM2Kg = 58;
+    static constexpr double kDropsM2Kg = 150;
     // And for the bomb's own smoke: grains of iron oxide, 0.5 micrometres across. [GD] Sec. 9.48 only has 0.01 to 20.
     static constexpr double kDebrisM2Kg = 1150;
     // The same for nitrogen dioxide in red, green and blue light: the averages over 600 to 700, 500 to 600 and 400 to
