@@ -27,7 +27,7 @@ static void inside(const std::string &what, double got, double low, double high)
         ++failures, std::printf("FAIL %s: %g, not between %g and %g\n", what.c_str(), got, low, high);
 }
 static double now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
-static const Space &placeOf(const Bodies &b, World world) { return b.at[static_cast<std::size_t>(world)]; }
+static const Space &placeOf(const Bodies &b, Orb world) { return b.at[static_cast<std::size_t>(world)]; }
 
 // Seen from the Sun, Mercury to Neptune and the Moon: JPL Horizons, https://ssd.jpl.nasa.gov/horizons/, read on 28 December 2026.
 struct Known
@@ -51,25 +51,25 @@ static void planets()
         const Bodies b = solarSystem(k.day);
         for (int i = 0; i < 9; ++i)
         {
-            const World world = static_cast<World>(i + 1);
-            const double off = length(placeOf(b, world) - placeOf(b, World::Sun) - k.at[i]) / length(k.at[i]) * 206265;
+            const Orb world = static_cast<Orb>(i + 1);
+            const double off = length(placeOf(b, world) - placeOf(b, Orb::Sun) - k.at[i]) / length(k.at[i]) * 206265;
             inside(std::string(factsOf(world).name) + " after " + std::to_string(static_cast<int>(k.day)) + " days, arc seconds", off, 0, std::abs(k.day) > 20000 ? 30 : i ? 10 : 40);
         }
     }
     // Mars at its nearest for 60,000 years, 27 August 2003 at 9:51: 0.37272 au.
     const Bodies mars = solarSystem(1334.911);
-    inside("Mars in August 2003, au", length(placeOf(mars, World::Mars) - placeOf(mars, World::Earth)), 0.3727, 0.3729);
-    const OrbitShape earth = orbitOf(solarSystem(0), World::Earth, World::Sun), moon = orbitOf(solarSystem(0), World::Moon, World::Earth);
+    inside("Mars in August 2003, au", length(placeOf(mars, Orb::Mars) - placeOf(mars, Orb::Earth)), 0.3727, 0.3729);
+    const OrbitShape earth = orbitOf(solarSystem(0), Orb::Earth, Orb::Sun), moon = orbitOf(solarSystem(0), Orb::Moon, Orb::Earth);
     inside("a year", earth.years, 0.99, 1.01);
     inside("the oval of the Earth", earth.oval, 0.013, 0.021);
     inside("a month in days", moon.years * 365.25, 26.5, 28.5);
 
     // The Sun stands over the tropics in June and December, and is weakest in July.
-    const Lamp june = lampOf(solarSystem(9668.0), World::Sun, 1), december = lampOf(solarSystem(9851.0), World::Sun, 1); // 21 June and 21 December 2026
+    const Lamp june = lampOf(solarSystem(9668.0), Orb::Sun, 1), december = lampOf(solarSystem(9851.0), Orb::Sun, 1); // 21 June and 21 December 2026
     inside("the Sun in June, degrees north", june.northDeg, 23.40, 23.45);
     inside("and in December", december.northDeg, -23.45, -23.40);
     inside("sunlight in December against June", december.share / june.share, 1.06, 1.07);
-    inside("the pull of the Sun on the sea", tideOf(solarSystem(0), World::Sun), 0.46, 0.50);
+    inside("the pull of the Sun on the sea", tideOf(solarSystem(0), Orb::Sun), 0.46, 0.50);
     // Measured: the Sun 1, Sirius 25 and Barnard's star 0.0035 times the light of the Sun.
     PassingStar star;
     inside("a star like the Sun", starOf(star).light, 0.95, 1.05);
@@ -115,13 +115,13 @@ static void passages()
         p.reach(f.days);
         inside(name + "the fate of the Earth", static_cast<double>(p.fate(p.reached())), static_cast<double>(f.fate), static_cast<double>(f.fate));
         const Bodies b = p.at(f.days);
-        inside(name + "the Earth, au off", length(placeOf(b, World::Earth) - f.earth), 0, 2e-6);
-        inside(name + "Jupiter, au off", length(placeOf(b, World::Jupiter) - f.jupiter), 0, 2e-6);
+        inside(name + "the Earth, au off", length(placeOf(b, Orb::Earth) - f.earth), 0, 2e-6);
+        inside(name + "Jupiter, au off", length(placeOf(b, Orb::Jupiter) - f.jupiter), 0, 2e-6);
         double least = 1e9, at = 0;
         for (double day = p.closestDays() - 200; day < p.closestDays() + 200; day += 0.5)
         {
             const Bodies m = p.at(day);
-            const double far = length(placeOf(m, World::Visitor) - placeOf(m, World::Sun));
+            const double far = length(placeOf(m, Orb::Visitor) - placeOf(m, Orb::Sun));
             if (far < least)
                 least = far, at = day;
         }
@@ -134,7 +134,7 @@ static void passages()
     for (double day = 0; day < often.overDays(); day += 37.7)
         often.reach(day);
     often.reach(often.overDays());
-    inside("in one go or in many", length(placeOf(once.at(2500.123), World::Earth) - placeOf(often.at(2500.123), World::Earth)), 0, 1e-7);
+    inside("in one go or in many", length(placeOf(once.at(2500.123), Orb::Earth) - placeOf(often.at(2500.123), Orb::Earth)), 0, 1e-7);
 
     // From every side: a star like the Sun has to come within about 2.5 au.
     PassageOdds near, far;
@@ -303,7 +303,7 @@ static void stories()
         }
         else if (id == "moon")
         {
-            inside(name + "what falls", static_cast<double>(p.passage().hit()), static_cast<double>(World::Moon), static_cast<double>(World::Moon));
+            inside(name + "what falls", static_cast<double>(p.passage().hit()), static_cast<double>(Orb::Moon), static_cast<double>(Orb::Moon));
             inside(name + "years after", (p.passage().hitDays() - closest) / 365.25, 1.8, 2.6);
         }
         else

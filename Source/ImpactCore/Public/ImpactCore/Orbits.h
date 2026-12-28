@@ -34,7 +34,7 @@ IMPACTCORE_API double length(const Space &a);
 inline constexpr double kAuM = 149597870700.0, kDayS = 86400.0;
 inline constexpr double kSunPull = 1.32712440041279419e20 * kDayS * kDayS / (kAuM * kAuM * kAuM); // G times the mass of the Sun (DE440). au3 a day2
 
-enum class World
+enum class Orb
 {
     Sun,
     Mercury,
@@ -48,19 +48,19 @@ enum class World
     Moon,
     Visitor
 };
-inline constexpr int kWorlds = 11;
+inline constexpr int kOrbs = 11;
 
-struct WorldFacts
+struct OrbFacts
 {
     const char *name;
     double massSuns, radiusKm;
 };
-IMPACTCORE_API const WorldFacts &factsOf(World world);
+IMPACTCORE_API const OrbFacts &factsOf(Orb world);
 
 struct Bodies
 {
-    std::array<Space, kWorlds> at, moves;
-    std::array<double, kWorlds> pull{}; // G times mass, zero for one that is not there
+    std::array<Space, kOrbs> at, moves;
+    std::array<double, kOrbs> pull{}; // G times mass, zero for one that is not there
 };
 
 // Where the planets and the Moon are, in days since noon on 1 January 2000. The middle of all mass is at rest at the origin.
@@ -90,7 +90,7 @@ struct OrbitShape
     double halfAxisAu = 0.0, oval = 0.0, closestAu = 0.0, farthestAu = 0.0, years = 0.0;
     bool closed = false;
 };
-IMPACTCORE_API OrbitShape orbitOf(const Bodies &bodies, World world, World around);
+IMPACTCORE_API OrbitShape orbitOf(const Bodies &bodies, Orb world, Orb around);
 
 // Moves everything by one step of its own choice, at most `most` days, and returns how long it was. The error of a step stays under
 // `error` as a share of the distances and speeds.
@@ -114,11 +114,11 @@ struct Lamp
     double share = 1.0;
     double northDeg = 0.0;
 };
-IMPACTCORE_API Lamp lampOf(const Bodies &bodies, World world, double light);
+IMPACTCORE_API Lamp lampOf(const Bodies &bodies, Orb world, double light);
 // How bright that looks, in magnitudes: the Sun is -26.7, a full Moon -12.7, the brightest star -1.5.
 IMPACTCORE_API double magnitudeOf(double share);
 // How strongly something pulls at the seas of the Earth, against the Moon as it is now.
-IMPACTCORE_API double tideOf(const Bodies &bodies, World world);
+IMPACTCORE_API double tideOf(const Bodies &bodies, Orb world);
 
 enum class Fate
 {
@@ -154,8 +154,8 @@ class IMPACTCORE_API Passage
     {
         return 2 * m_closest;
     }
-    // Which one the Earth hit, and when. World::Earth for none.
-    World hit() const
+    // Which one the Earth hit, and when. Orb::Earth for none.
+    Orb hit() const
     {
         return m_hit;
     }
@@ -173,15 +173,15 @@ class IMPACTCORE_API Passage
   private:
     struct Moment
     {
-        std::array<Space, kWorlds> at, moves;
+        std::array<Space, kOrbs> at, moves;
     };
     PassingStar m_star;
     double m_startDay = 0.0, m_closest = 0.0;
-    std::array<double, kWorlds> m_pull{};
+    std::array<double, kOrbs> m_pull{};
     std::vector<double> m_days;
     std::vector<Moment> m_moments;
     Gravity m_gravity;
-    World m_hit = World::Earth;
+    Orb m_hit = Orb::Earth;
     double m_hitDays = 0.0;
 };
 

@@ -16,7 +16,7 @@ constexpr double kKmSAuDay = 1000 * kDayS / kAuM; // au a day in one kilometre a
 // Masses from the pull of each on the others, with their moons: DE440, https://ssd.jpl.nasa.gov/astro_par.html. km3/s2
 constexpr double kSunKm3S2 = 132712440041.279419;
 // Mean radii: https://ssd.jpl.nasa.gov/planets/phys_par.html, and of the Sun: IAU 2015 resolution B3.
-constexpr WorldFacts kFacts[kWorlds] = {{"Sun", 1, 695700}, {"Mercury", 22031.868551 / kSunKm3S2, 2439.4}, {"Venus", 324858.592 / kSunKm3S2, 6051.8}, {"Earth", 398600.435507 / kSunKm3S2, 6371.0084},
+constexpr OrbFacts kFacts[kOrbs] = {{"Sun", 1, 695700}, {"Mercury", 22031.868551 / kSunKm3S2, 2439.4}, {"Venus", 324858.592 / kSunKm3S2, 6051.8}, {"Earth", 398600.435507 / kSunKm3S2, 6371.0084},
     {"Mars", 42828.375816 / kSunKm3S2, 3389.5}, {"Jupiter", 126712764.1 / kSunKm3S2, 69911}, {"Saturn", 37940584.8418 / kSunKm3S2, 58232}, {"Uranus", 5794556.4 / kSunKm3S2, 25362},
     {"Neptune", 6836527.10058 / kSunKm3S2, 24622}, {"Moon", 4902.800118 / kSunKm3S2, 1737.4}, {"Visitor", 0, 0}};
 
@@ -26,7 +26,7 @@ struct Motion
 };
 
 // Noon on 1 January 2000, seen from the middle of all mass: JPL Horizons, https://ssd.jpl.nasa.gov/horizons/, read on 28 December 2026.
-constexpr Motion kNoon2000[kWorlds - 1] = {
+constexpr Motion kNoon2000[kOrbs - 1] = {
     {{-0.007137179161607904, -0.002795997495567612, 0.0002062985061910257}, {5.378460339618783e-06, -7.406916207973516e-06, -9.43429343213747e-08}},
     {{-0.1372307845370601, -0.450083615630924, -0.02439200845186075}, {0.02137177412835578, -0.006455396660044872, -0.002487957757771483}},
     {{-0.7254394755069969, -0.03545030569537367, 0.04122048053303724}, {0.0008034959761149407, -0.02030262561844178, -0.0003235458586621571}},
@@ -38,15 +38,15 @@ constexpr Motion kNoon2000[kWorlds - 1] = {
     {{16.80490978889128, -24.99455888678026, 0.1274291784264387}, {0.002584652719387356, 0.001769493903808153, -9.600395792023743e-05}},
     {{-0.1862215600840044, 0.9626075632308897, 0.000444671198490556}, {-0.01683057613107253, -0.003588367637063646, -6.634893538849906e-06}}};
 
-int id(World world) { return static_cast<int>(world); }
+int id(Orb world) { return static_cast<int>(world); }
 
-using Vectors = std::array<Space, kWorlds>;
+using Vectors = std::array<Space, kOrbs>;
 
-void pulls(const Vectors &at, const std::array<double, kWorlds> &pull, Vectors &out)
+void pulls(const Vectors &at, const std::array<double, kOrbs> &pull, Vectors &out)
 {
     out = {};
-    for (int i = 0; i < kWorlds; ++i)
-        for (int j = i + 1; j < kWorlds; ++j)
+    for (int i = 0; i < kOrbs; ++i)
+        for (int j = i + 1; j < kOrbs; ++j)
         {
             if (pull[i] <= 0 || pull[j] <= 0) // not there
                 continue;
@@ -62,9 +62,9 @@ void settle(Bodies &b)
 {
     Space middle, drift;
     double all = 0;
-    for (int i = 0; i < kWorlds; ++i)
+    for (int i = 0; i < kOrbs; ++i)
         middle = middle + b.at[i] * b.pull[i], drift = drift + b.moves[i] * b.pull[i], all += b.pull[i];
-    for (int i = 0; i < kWorlds; ++i)
+    for (int i = 0; i < kOrbs; ++i)
         b.at[i] = b.at[i] - middle * (1 / all), b.moves[i] = b.moves[i] - drift * (1 / all);
 }
 
@@ -116,7 +116,7 @@ Motion visitorAt(const PassingStar &star, double days) // days after it is close
 
 double length(const Space &a) { return std::sqrt(dot(a, a)); }
 
-const WorldFacts &factsOf(World world) { return kFacts[id(world)]; }
+const OrbFacts &factsOf(Orb world) { return kFacts[id(world)]; }
 
 Bodies solarSystem(double day)
 {
@@ -130,9 +130,9 @@ Bodies solarSystem(double day)
         const std::lock_guard<std::mutex> lock(busy);
         if (known.empty())
         {
-            for (int i = 0; i < kWorlds - 1; ++i)
+            for (int i = 0; i < kOrbs - 1; ++i)
                 b.at[i] = kNoon2000[i].at, b.moves[i] = kNoon2000[i].moves;
-            for (int i = 0; i < kWorlds; ++i)
+            for (int i = 0; i < kOrbs; ++i)
                 b.pull[i] = kSunPull * kFacts[i].massSuns;
             settle(b);
             known[0] = b;
@@ -168,22 +168,22 @@ StarFacts starOf(const PassingStar &star)
     return s;
 }
 
-Lamp lampOf(const Bodies &b, World world, double light)
+Lamp lampOf(const Bodies &b, Orb world, double light)
 {
-    const Space to = b.at[id(world)] - b.at[id(World::Earth)];
+    const Space to = b.at[id(world)] - b.at[id(Orb::Earth)];
     const double far = length(to), tilt = 23.4392911 * kOrbitRad; // the axis leans away from longitude 270
     return {light / (far * far), std::asin(std::clamp((to.y * std::sin(tilt) + to.z * std::cos(tilt)) / far, -1.0, 1.0)) / kOrbitRad};
 }
 
 double magnitudeOf(double share) { return -26.74 - 2.5 * std::log10(share); }
 
-double tideOf(const Bodies &b, World world)
+double tideOf(const Bodies &b, Orb world)
 {
     const auto pull = [](double mass, double far) { return mass / (far * far * far); };
-    return pull(b.pull[id(world)], length(b.at[id(world)] - b.at[id(World::Earth)])) / pull(kSunPull * factsOf(World::Moon).massSuns, 384400e3 / kAuM);
+    return pull(b.pull[id(world)], length(b.at[id(world)] - b.at[id(Orb::Earth)])) / pull(kSunPull * factsOf(Orb::Moon).massSuns, 384400e3 / kAuM);
 }
 
-OrbitShape orbitOf(const Bodies &b, World world, World around)
+OrbitShape orbitOf(const Bodies &b, Orb world, Orb around)
 {
     const Space r = b.at[id(world)] - b.at[id(around)], v = b.moves[id(world)] - b.moves[id(around)];
     const double pull = b.pull[id(world)] + b.pull[id(around)], far = length(r), over = dot(v, v) / 2 - pull / far;
@@ -204,10 +204,10 @@ OrbitShape orbitOf(const Bodies &b, World world, World around)
 double energy(const Bodies &b)
 {
     double all = 0;
-    for (int i = 0; i < kWorlds; ++i)
+    for (int i = 0; i < kOrbs; ++i)
     {
         all += 0.5 * b.pull[i] * dot(b.moves[i], b.moves[i]);
-        for (int j = i + 1; j < kWorlds; ++j)
+        for (int j = i + 1; j < kOrbs; ++j)
             if (b.pull[i] > 0 && b.pull[j] > 0)
                 all -= b.pull[i] * b.pull[j] / length(b.at[i] - b.at[j]);
     }
@@ -234,10 +234,10 @@ double Gravity::step(Bodies &b, double most)
             Vectors at = b.at, moves = b.moves, pull = first;
             for (int n = 0; n < leaps; ++n)
             {
-                for (int i = 0; i < kWorlds; ++i)
+                for (int i = 0; i < kOrbs; ++i)
                     moves[i] = moves[i] + pull[i] * (dt / 2), at[i] = at[i] + moves[i] * dt;
                 pulls(at, b.pull, pull);
-                for (int i = 0; i < kWorlds; ++i)
+                for (int i = 0; i < kOrbs; ++i)
                     moves[i] = moves[i] + pull[i] * (dt / 2);
             }
             // Neville's scheme in the square of the leap, in place: table[k] holds the entry k columns to the right.
@@ -250,7 +250,7 @@ double Gravity::step(Bodies &b, double most)
                 const double ratio = static_cast<double>(leaps) / (2 * (row - k)), by = 1 / (ratio * ratio - 1);
                 const bool last = k == row - 1;
                 for (int part = 0; part < 2; ++part)
-                    for (int i = 0; i < kWorlds; ++i)
+                    for (int i = 0; i < kOrbs; ++i)
                     {
                         const Space change = (now[part][i] - before[part][i]) * by;
                         now[part][i] = now[part][i] + change;
@@ -282,7 +282,7 @@ Passage::Passage(const PassingStar &star)
     m_startDay = star.day - m_closest;
     Bodies b = solarSystem(m_startDay);
     const Motion m = visitorAt(star, -m_closest);
-    const int visitor = id(World::Visitor), sun = id(World::Sun);
+    const int visitor = id(Orb::Visitor), sun = id(Orb::Sun);
     b.pull[visitor] = kSunPull * star.massSuns;
     b.at[visitor] = b.at[sun] + m.at, b.moves[visitor] = b.moves[sun] + m.moves;
     settle(b);
@@ -296,7 +296,7 @@ void Passage::reach(double days)
     const double solid = 1000 / kAuM;
     // A dark visitor is a black hole, or a planet about as large as Jupiter.
     const double visitor = m_star.massSuns < 0.08 ? 69911 : m_star.shines ? 695700 * starOf(m_star).radiusSuns : 0;
-    while (reached() < days && m_hit == World::Earth)
+    while (reached() < days && m_hit == Orb::Earth)
     {
         Bodies b;
         b.at = m_moments.back().at, b.moves = m_moments.back().moves, b.pull = m_pull;
@@ -304,15 +304,15 @@ void Passage::reach(double days)
         const double took = m_gravity.step(b, std::max(1e-6, std::min(8.0, days - reached())));
         m_days.push_back(reached() + took);
         m_moments.push_back({b.at, b.moves});
-        for (int i = 0; i < kWorlds; ++i)
-            if (i != id(World::Earth) && m_pull[i] > 0)
+        for (int i = 0; i < kOrbs; ++i)
+            if (i != id(Orb::Earth) && m_pull[i] > 0)
             {
-                const double touch = ((i == id(World::Visitor) ? visitor : kFacts[i].radiusKm) + 6371) * solid;
+                const double touch = ((i == id(Orb::Visitor) ? visitor : kFacts[i].radiusKm) + 6371) * solid;
                 // It came nearer at the start of this step and goes away at its end, so the nearest point of the orbit lies between.
-                const int earth = id(World::Earth);
+                const int earth = id(Orb::Earth);
                 const auto parts = [&](const Bodies &of) { return dot(of.at[i] - of.at[earth], of.moves[i] - of.moves[earth]) > 0; };
-                if (length(b.at[i] - b.at[earth]) < touch || (!parts(before) && parts(b) && orbitOf(b, World::Earth, static_cast<World>(i)).closestAu < touch))
-                    m_hit = static_cast<World>(i), m_hitDays = reached();
+                if (length(b.at[i] - b.at[earth]) < touch || (!parts(before) && parts(b) && orbitOf(b, Orb::Earth, static_cast<Orb>(i)).closestAu < touch))
+                    m_hit = static_cast<Orb>(i), m_hitDays = reached();
             }
     }
 }
@@ -338,11 +338,11 @@ Bodies Passage::at(double days) const
 
 Fate Passage::fate(double days) const
 {
-    if (m_hit != World::Earth && days >= m_hitDays)
+    if (m_hit != Orb::Earth && days >= m_hitDays)
         return Fate::Burnt;
     const Bodies b = at(days);
     // Bound to whichever holds it more firmly.
-    const OrbitShape sun = orbitOf(b, World::Earth, World::Sun), other = orbitOf(b, World::Earth, World::Visitor);
+    const OrbitShape sun = orbitOf(b, Orb::Earth, Orb::Sun), other = orbitOf(b, Orb::Earth, Orb::Visitor);
     const double hold = sun.closed ? 1 / sun.halfAxisAu : 0, otherHold = other.closed && m_star.massSuns > 0 ? m_star.massSuns / other.halfAxisAu : 0;
     if (hold <= 0 && otherHold <= 0)
         return Fate::Alone;
@@ -370,7 +370,7 @@ PassageOdds oddsOf(const PassingStar &star, int cases, unsigned seed)
         case Fate::Alone: ++odds.away; break;
         case Fate::WithTheStar: ++odds.taken; break;
         case Fate::Burnt: ++odds.burnt; break;
-        case Fate::WithTheSun: ovals.push_back(orbitOf(passage.at(passage.reached()), World::Earth, World::Sun).oval); break;
+        case Fate::WithTheSun: ovals.push_back(orbitOf(passage.at(passage.reached()), Orb::Earth, Orb::Sun).oval); break;
         }
     }
     for (double *share : {&odds.away, &odds.taken, &odds.burnt})

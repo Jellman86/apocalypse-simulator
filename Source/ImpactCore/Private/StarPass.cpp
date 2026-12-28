@@ -42,11 +42,11 @@ StarPass::StarPass(const PassingStar &star, const Relief &relief, const Weather 
     for (double days = 0;; days += kStepDays)
     {
         Moment m;
-        const auto far = [&](World a) { return length(b.at[static_cast<std::size_t>(a)] - b.at[static_cast<std::size_t>(World::Earth)]); };
-        m.sun = lampOf(b, World::Sun, 1), m.star = lampOf(b, World::Visitor, light);
-        m.sunAu = far(World::Sun), m.starAu = far(World::Visitor), m.moonKm = far(World::Moon) * kAuM / 1000;
+        const auto far = [&](Orb a) { return length(b.at[static_cast<std::size_t>(a)] - b.at[static_cast<std::size_t>(Orb::Earth)]); };
+        m.sun = lampOf(b, Orb::Sun, 1), m.star = lampOf(b, Orb::Visitor, light);
+        m.sunAu = far(Orb::Sun), m.starAu = far(Orb::Visitor), m.moonKm = far(Orb::Moon) * kAuM / 1000;
         m.world = frost.world(), m.frozenSea = frost.frozenSea();
-        m.tide = tideOf(b, World::Visitor);
+        m.tide = tideOf(b, Orb::Visitor);
         m.fate = m_passage.fate(days);
         m_moments.push_back(m);
         // For good is what lasts until the end.
@@ -75,13 +75,13 @@ StarPass::StarPass(const PassingStar &star, const Relief &relief, const Weather 
         {
             m_passage.reach(days + kStepDays * (n + 1) / parts);
             b = m_passage.at(days + kStepDays * (n + 1) / parts);
-            frost.step(kStepDays / parts, lampOf(b, World::Sun, 1), lampOf(b, World::Visitor, light));
+            frost.step(kStepDays / parts, lampOf(b, Orb::Sun, 1), lampOf(b, Orb::Visitor, light));
         }
     }
     m_left = leaving;
     b = m_passage.at(lastDays());
-    m_orbit = orbitOf(b, World::Earth, fate() == Fate::WithTheStar ? World::Visitor : World::Sun);
-    const OrbitShape moon = orbitOf(b, World::Moon, World::Earth);
+    m_orbit = orbitOf(b, Orb::Earth, fate() == Fate::WithTheStar ? Orb::Visitor : Orb::Sun);
+    const OrbitShape moon = orbitOf(b, Orb::Moon, Orb::Earth);
     m_moon = moon.closed && moon.farthestAu < 0.01;
 }
 
