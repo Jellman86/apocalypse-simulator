@@ -27,7 +27,9 @@ Each model has a page with its sources, how well it matches measurements, and it
 
 ## Run it
 
-You need macOS, Xcode with the Metal toolchain, and Unreal Engine 5.9. Open `Play.command`. It builds the project first.
+You need Unreal Engine 5.9. On a Mac you also need Xcode with the Metal toolchain: open `Play.command`. On Windows you need Visual Studio 2022: open `Play.cmd`. Either builds the project first.
+
+It draws as finely as the machine can manage. [How fast it runs](Docs/SPEED.md) compares a phone, tablets, a laptop and a gaming PC.
 
 1. **Start.** Pick an asteroid, an earthquake, a volcano, an exploding star, a solar storm, a passing star, a nuclear weapon or a nuclear war, or watch a real event such as Chelyabinsk, the end of the dinosaurs, Japan in 2011 or Hiroshima. Real events have a page called **In reality** that sets what is known beside what the app says.
 2. **Set it up.** Size, material, speed, angle and direction, or the explosive power, the height and how many bombs. Type a town (in its usual spelling with Latin letters) or click the map to choose where it comes down and where you are. A line at the bottom says what to expect as you change things.

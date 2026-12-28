@@ -3,3 +3,4 @@
 *.umap binary
 *.png binary
 *.command text eol=lf
+*.cmd text eol=crlf

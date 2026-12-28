@@ -298,6 +298,10 @@ For an asteroid of 10 km or more there can be four more files from the detailed 
 
 Some things take the app from a few seconds to several minutes to work out. A bar at the bottom left says what it is doing and about how long is left. You can keep using the app. The words **still simulating…** stand where a number will appear.
 
+### Why does the picture get less sharp now and then?
+
+The app wants to draw sixty pictures a second. When a big cloud is more than your graphics card can do in that time, it works out fewer pixels, and more again as soon as it can. The writing always stays sharp. To choose for yourself, click **Picture** at the bottom of the first screen: **Save power** is kind to a battery, and **Finest** works out every pixel however long that takes. No number in the results depends on it. [How fast it runs on different machines](SPEED.md) has been measured.
+
 ### Why do the numbers change after a while?
 
 First you see quick estimates from formulas. A slower and better simulation runs in the background and replaces them. The change can be large. For the asteroid of Tunguska, the formula says that windows break out to 175 km. The simulation says 369 km, and in fact it was 300 to 400 km.
