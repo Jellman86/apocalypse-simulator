@@ -33,6 +33,7 @@ cmake -S . -B out && cmake --build out && ctest --test-dir out --output-on-failu
 ./out/blast_probe 60 3000 20 35   # simulate the blast of one airburst: m, kg/m3, km/s, degrees
 Tools/unreal.sh build       # compile the Unreal project
 Tools/unreal.sh materials   # regenerate Content/Materials from Art/materials.py
+python3 Tools/shaders.py    # check the shader code in it, in a second and without Unreal
 Tools/unreal.sh controls    # drive the interface and check what it does
 Tools/unreal.sh controls fluid+sliders   # only some sections
 uv run Art/map.py           # download the world map, borders and town names again

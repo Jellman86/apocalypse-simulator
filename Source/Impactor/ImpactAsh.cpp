@@ -163,6 +163,21 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 		S.bLasting = true;
 		if (bLookFromHome)
 			S.Aside = Around;
+		// Grains of ash that rub against each other make lightning for as long as the eruption lasts. When and where it strikes is drawn. In
+		// the dark it dazzles, but not by all that the eyes have got used to.
+		if (bPlaying && Time > 15 && Time < Mountain.Scenario().hours * 3600)
+		{
+			constexpr double Every = 0.45, Lasts = 0.28;
+			const double Clock = FMath::Fmod(FPlatformTime::Seconds(), 1e5), Since = FMath::Fmod(Clock, Every);
+			const FRandomStream Dice(static_cast<int32>(Clock / Every) * 7919);
+			const float Chance = Dice.FRand(), Toward = Dice.FRandRange(0.f, UE_TWO_PI), Start = Dice.FRandRange(0.25f, 0.8f), Long = Dice.FRandRange(0.15f, 0.4f);
+			if (Chance < 0.6 && Since < Lasts)
+			{
+				S.Bolt = FVector4(Toward, Start, FMath::Min(Long, Start - 0.04f), FMath::Pow(2, -0.8 * FMath::Max(EyeStops, 0.0)) * (Since < 0.06 || (Since > 0.11 && Since < 0.17) ? 1 : 0.45));
+				S.BoltSeed = 10 * Chance + 3 * Toward;
+			}
+		}
+		bFlashing = S.Bolt.W > 0;
 	}
 	Cloud->Show(Stands, -Sun->GetForwardVector(), GroundMaterial);
 

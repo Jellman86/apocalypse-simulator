@@ -29,7 +29,7 @@ It is for learning and exploring. **Do not use it to plan for an emergency.** So
 
 You will drop an asteroid 1 km wide into the Atlantic Ocean and see what happens in Lisbon.
 
-![The first screen. On the left are three large buttons, An asteroid or comet, A nuclear weapon and A nuclear war, above a list of real events. On the right is the Earth.](images/start.jpg)
+![The first screen. On the left is a button for every kind of disaster, above a list of real events. On the right is the Earth.](images/start.jpg)
 
 1. Start the app and click **An asteroid or comet**. The settings begin with the asteroid that ended the dinosaurs.
 2. Click the number beside **Size**, type `1 km` and press Enter. You can also drag the slider below it.

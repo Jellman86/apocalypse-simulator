@@ -147,3 +147,4 @@ At the height of the last ice age the world was about 6 °C colder than before i
 | Light from beyond its edge | How much of the sky is still open, from the height of the cloud and the distance to its edge. That 15% of daylight comes from the sky, and that air dims light by 63% every 37 km, is **our own estimate**. It gives about 5 lux in the middle of an eclipse whose shadow is 200 km wide |
 | The haze | From its optical depth |
 | Billows, colours, the glow at the foot of the column | **Drawn** |
+| Lightning in the ash | **Drawn**, at chance places and about 80 flashes a minute of your own time, however fast the clock runs. Real ash clouds do flash: over Hunga Tonga in 2022 more than 2,600 times a minute ([Van Eaton et al. 2023](https://doi.org/10.1029/2022GL102341)) |

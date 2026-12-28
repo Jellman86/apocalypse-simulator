@@ -260,6 +260,7 @@ public:
 	UImpactOverlay* GetOverlay() const { return Overlay; }
 	UImpactHouses* GetHouses() const { return Houses; }
 	double PowerAgainstQuebec() const;
+	bool IsFlashing() const { return bFlashing; } // lightning over a volcano
 	UImpactHouses::FFate HousesAtHome() const; // what happens to those around the observer. In ImpactHouses.cpp
 	bool IsOverlayOn() const;
 
@@ -300,6 +301,7 @@ private:
 	const impact::Effects& EffectsHere() const;
 	const impact::StrikeHere& AttackedHere() const;
 	void UpdateHouses();
+	bool bFlashing = false;
 	double DazzledStops = 0; // how far the picture is darkened because of the fireball, in steps of two
 	mutable const impact::Simulation* HitBy = nullptr;
 	mutable FVector2D HitAt = FVector2D(1e9);

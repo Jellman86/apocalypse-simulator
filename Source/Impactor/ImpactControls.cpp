@@ -2292,7 +2292,8 @@ void FImpactControls::PlanVolcano()
 		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); Rig().Snap(); });
 		Wait(0.7);
 		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
-		Shot(Name);
+		if (Name)
+			Shot(Name);
 	};
 	for (const char* Id : {"tambora", "yellowstone", "toba", "pinatubo"})
 	{
@@ -2330,6 +2331,18 @@ void FImpactControls::PlanVolcano()
 		const impact::VolcanoHere* H = Scene().VolcanoAtHome();
 		return True(TEXT("Ash"), H && H->ashKgM2.best > 20) + True(TEXT("Dark for hours"), H && H->darkUntil - H->darkFrom > 3 * 3600) + True(TEXT("Nothing at its worst before it starts"), H && H->begins > 0);
 	});
+	const auto Strike = [this, At](double Seconds, const TCHAR* Name) {
+		At(Seconds, nullptr);
+		Do([this] { Scene().bAutoRate = false; Scene().Rate = 1; Scene().bPlaying = true; });
+		Until(20, [this] { return Scene().IsFlashing(); });
+		Check(TEXT("Lightning in the ash"), [this] { return True(TEXT("Seen"), Scene().IsFlashing()); });
+		Shot(Name);
+	};
+	Strike(2700, TEXT("volcano_8_lightning"));
+	Strike(6 * 3600.0, TEXT("volcano_9_lightning"));
+	Click(TEXT("Close up"));
+	Strike(1800, TEXT("volcano_3_lightning"));
+	Click(TEXT("From your place"));
 	At(6 * 3600.0, TEXT("volcano_9_dark"));
 	Click(TEXT("Map"));
 	ColourBy(TEXT("A volcano"), {impact::Layer::Ash, impact::Layer::Death, impact::Layer::Arrival});

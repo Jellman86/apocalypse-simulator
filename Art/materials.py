@@ -1112,8 +1112,36 @@ float scale=1.3*L;
 // long gets as deep as Bohren (1987) works out for clouds, and dust swallows a little of it at every bounce.
 float phase1=.64/pow(max(1.+.36-1.2*facing,.01),1.5);
 float3 light=0., through=1.;
+// Lightning on the outside of the ash cloud: a jagged line from high up downwards, and the glow that it leaves in the ash around it.
+// Bolt = its direction from the axis, where it starts and how long it is as shares of the height, and how bright it is.
+float boltAt=1e12, veiled=1.;
+float3 bolt=0., heart=0.;
+if(Bolt.w>0.) {
+ float nearest=1e9;
+ float3 last=0.;
+ for(int n=0;n<=12;n++) {
+  float4 any=frac(sin((Seed+n)*float4(12.9898,78.233,39.425,54.731))*43758.5453)-.5;
+  float2 at=float2(.2*L,Size.z*(Bolt.y-Bolt.z*n/12.));
+  for(int k=0;k<2;k++) at.x=max(at.x-mist.at(Motion,MotionSampler,float3(at.x,0.,at.y),Size).w*R,.01*L);
+  float way=Bolt.x+.25*any.x;
+  float3 now=float3(float2(cos(way),sin(way))*(at.x+(.10+.06*any.y)*L),at.y+.3*any.z*Size.z*Bolt.z/12.);
+  if(n>0) {
+   float3 u=now-last, w=last-o;
+   float uu=dot(u,u), ud=dot(u,d), dd=dot(d,d), wd=dot(w,d), wu=dot(w,u);
+   float along=saturate((ud*wd-wu*dd)/max(uu*dd-ud*ud,1e-3));
+   float3 q=last+u*along;
+   float s=max(dot(q-o,d)/dd,1.), angle=length(o+d*s-q)/s;
+   if(angle<nearest) { nearest=angle; boltAt=s; }
+  }
+  last=now;
+  if(n==4) heart=now;
+ }
+ float pixel=length(ddx(ray));
+ bolt=float3(.80,.86,1.)*Bolt.w*(30.*smoothstep(1.9*pixel,.5*pixel,nearest)+1.2/(1.+pow(nearest/(7.*pixel),2.)));
+}
 float t=from+fine*grain;
 for(int i=0;i<140 && t<to;i++) {
+ if(t<boltAt) veiled=through.g;
  float3 p=mist.level(o+d*t);
  float4 m0=mist.at(Motion,MotionSampler,p,Size);
  float r=length(p.xy);
@@ -1153,6 +1181,7 @@ for(int i=0;i<140 && t<to;i++) {
   // Deep under a cloud as wide as that of a volcano hardly anything is left of the light from the sky and from all around.
   float3 dark=lerp(1.,Aside+(1.-Aside)*exp(-.06*deep),mist.flat);
   lit+=sheen*(float3(.16,.22,.32)*(2./(2.+.2*over))+.05)*dark;
+  if(Bolt.w>0.) lit+=Bolt.w*float3(.50,.60,1.)*1.6/pow(1.+dot(p-heart,p-heart)/(.03*L*L),2.);
   float3 part3=1.-exp(-stop*stride);
   float skin=min(m.a,Skin*(1.-.3*clamp(bump,-.6,.8)));
   light+=through*part3*(lit*(1.-hot*smoothstep(900.,1800.,skin))+h.glow(skin)*hot*Glare);
@@ -1161,6 +1190,7 @@ for(int i=0;i<140 && t<to;i++) {
  }
  t+=stride;
 }
+light+=bolt*veiled;
 return float4(light,1.-dot(through,float3(.3,.59,.11)))*Grow.w;
 """
 cloud = material(
@@ -1174,7 +1204,8 @@ seen = custom(
     HEAT + CLOUD,
     {
         **{name: volume(cloud, name) for name in ("Matter", "Motion", "Billows")},
-        **{name: (vector(cloud, name), "RGBA") for name in ("Base", "Axis", "Size", "Grow", "Lean", "Smoke", "Turn")},
+        **{name: (vector(cloud, name), "RGBA") for name in ("Base", "Axis", "Size", "Grow", "Lean", "Smoke", "Turn", "Bolt")},
+        "Seed": (node(cloud, "ScalarParameter", parameter_name="Seed", default_value=0), ""),
         "Sun": (vector(cloud, "SunDirection"), "RGB"),
         "Skin": (node(cloud, "ScalarParameter", parameter_name="Skin", default_value=0), ""),
         "Edge": (node(cloud, "ScalarParameter", parameter_name="Edge", default_value=0), ""),

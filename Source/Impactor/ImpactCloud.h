@@ -38,6 +38,8 @@ public:
 		double Share = 1;  // less while it takes over from the fireball
 		double Glare = 1; // how much brighter what glows has to be drawn, because the picture is darkened
 		double SkinK = 0; // how hot it looks from outside where it is hotter within
+		FVector4 Bolt = FVector4(0, 0, 0, 0); // of lightning: its direction, where it starts and how long it is as shares of the height, and how bright
+		double BoltSeed = 0;
 		bool bLasting = false; // it is fed for hours, so it neither ages nor thins out by itself
 	};
 	bool bShadow = true;
