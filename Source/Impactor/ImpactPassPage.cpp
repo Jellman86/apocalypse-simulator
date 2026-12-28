@@ -188,6 +188,14 @@ TSharedRef<SWidget> SImpactPanel::PassPage()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	const auto Of = [this](TFunction<FString(const FPassHere&, const StarPass&)> Text) { return [this, Text] { const FPassHere* H = PassHere(); return H ? Text(*H, *Scene->Passing().Known()->Pass) : FString(); }; };
+	const auto Story = [this] {
+		const char* Id = IsPass() ? Scene->Passing().Imagined() : nullptr;
+		for (const ImaginedPass& One : imaginedPasses())
+			if (Id && !FCStringAnsi::Strcmp(One.id, Id))
+				return Say(One.about);
+		return FString();
+	};
+	Put(Box, When([Story] { return !Story().IsEmpty(); }, SNew(SBox).Padding(FMargin(0, 0, 0, 12))[ Words(Story) ]));
 	Put(Box, Fact(Say(TEXT("Killed")), Of([](const FPassHere& H, const StarPass& P) {
 		return P.passage().hit() != Orb::Earth || H.WorldHot.C > 50 ? Say(TEXT("everybody")) : H.WorldCold.C < -60 ? Say(TEXT("everybody without a shelter that makes its own heat"))
 			: H.WorldCold.C < H.WorldNow - 3 || H.WorldHot.C > H.WorldNow + 3 ? Say(TEXT("not known. Harvests would fail, and hunger would follow")) : Say(TEXT("hardly anybody"));

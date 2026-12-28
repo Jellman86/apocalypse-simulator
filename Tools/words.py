@@ -93,8 +93,9 @@ def tables():
         out |= {plain(t) for t in LITERAL.findall(names)}
     out |= {plain(t) for t in re.findall(r'TEXT\("([^"]+, [A-Z][^"]+)"\)', settings)}
     out |= {plain(t) for t in re.findall(r'\tAdd\(TEXT\("([^"]+)"\)', source("ImpactColumn.cpp"))}
+    out |= {plain(t) for t in re.findall(r'\{Orb::\w+, TEXT\("(\w+)"\)', source("ImpactOrbits.cpp"))}
     core = set()
-    for name in ("Simulation", "Zones", "Nuclear", "Strike", "Deaths", "Sea", "Layers", "Aftermath", "Reentry", "Quake", "QuakeList", "Star", "Volcano", "SolarStorm"):
+    for name in ("Simulation", "Zones", "Nuclear", "Strike", "Deaths", "Sea", "Layers", "Aftermath", "Reentry", "Quake", "QuakeList", "Star", "Volcano", "SolarStorm", "StarPass", "Orbits"):
         source = (ROOT / f"Source/ImpactCore/Private/{name}.cpp").read_text(encoding="utf-8")
         source = re.sub(r"^\s*(#|//).*$", "", source, flags=re.M)
         source = re.sub(r'(?<!\\)"\s*\n\s*"', "", source)  # one text on two lines
@@ -104,7 +105,7 @@ def tables():
 
 
 # In the core for its own command-line tool.
-UNSEEN = {"Push", "Pull", "No fireball modelled", "No ground shaking modelled", "Eltanin, in the sea", "Meteor Crater"}
+UNSEEN = {"Push", "Pull", "Visitor", "No fireball modelled", "No ground shaking modelled", "Eltanin, in the sea", "Meteor Crater"}
 
 
 def wars():
@@ -194,6 +195,7 @@ if __name__ == "__main__":
         # One run does not show everything, so what earlier runs found stays for as long as it is in the source.
         source = "\n".join(plain(re.sub(r'"\s*\n\s*"', "", f.read_text(encoding="utf-8"))) for f in (ROOT / "Source").rglob("*.cpp"))
         texts |= {t for t in LIST.read_text(encoding="utf-8").splitlines() if t in source}
+        texts -= UNSEEN
         LIST.write_text("\n".join(sorted(filter(worth, texts))) + "\n", encoding="utf-8")
         print(f"{LIST.name}: {len(set(filter(worth, texts)))} texts")
     elif what == "missing":
