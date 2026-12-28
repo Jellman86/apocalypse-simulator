@@ -1,8 +1,10 @@
 %s mJ/m²
+0.1 Gy
 0.22 mJ/m²
 0.4 to 0.8 °C colder in the tropics and the north
 0.5 °C colder
 0.8 mJ/m²
+1 Gy
 1 March 1954, Bikini Atoll. The largest US nuclear test. Its fallout made people ill on islands far downwind.
 1 and 2 September 1859. The British astronomer Richard Carrington happened to be looking at the Sun when it flared. In the storm that followed, telegraph lines threw sparks that set fires.
 1 cm of ash
@@ -74,6 +76,7 @@
 41,000 years ago
 43 km up
 470 km of the San Andreas Fault broke in one go
+5 Gy
 50,000 years ago
 53 to 67 m
 56,697 by both
@@ -174,6 +177,7 @@ Above 20 Mt, there are no published figures for radiation in the first minute, s
 Above 30 Mt, the size of the mushroom cloud is estimated beyond the test data.
 Above or below the planets
 Above {0} here, on average over day and night
+Above {0} on average over day and night
 After Tambora erupted in 1815, much of the northern half of the world cooled by less than a degree. That was enough to ruin harvests in Europe and North America.
 After {0}
 After {0} in the dark
@@ -207,6 +211,7 @@ As bright as {0} full moons
 As cold as the Antarctic in winter
 As cold as the coldest towns on Earth in winter
 As dark as night under the ash
+As fine as this device can draw without stuttering
 As hot as the Sahara in summer
 As large as 640,000 years ago, with ash over most of North America
 As large as the last great one, 640,000 years ago
@@ -234,6 +239,7 @@ At the height of the last ice age, the whole world was about 6 °C colder than b
 At the height of the storm it is
 Aug
 Austria, Italy and Bavaria, Warsaw Pact exercise
+Automatic
 Averaged through the whole height of the atmosphere, and all around at this distance from the impact.
 Back
 Back after
@@ -318,6 +324,7 @@ Clothing catches fire
 Clothing catches fire, and widespread fires start
 Cloud
 Clouds
+Coarser, so that the battery lasts longer
 Cold
 Cold War exercises, plans and studies
 Cold after a nuclear war
@@ -341,6 +348,7 @@ Damage
 Damage rings
 Damaged ground
 Day
+Day 0
 Day turns to night
 Debris 1 cm deep
 Debris 10 cm deep
@@ -379,6 +387,7 @@ Distance between them
 Down
 Dry leaves and rotten wood catch fire
 Dry pine needles, leaves and paper catch fire
+Duncan Campbell, maps in New Statesman, 3 October 1980 and 6 March 1981
 E
 Earth
 Earthquake
@@ -393,6 +402,7 @@ Erupts in
 Etna, Italy
 Everybody dies here
 Everybody feels it, slight damage
+Everything in full, even if it stutters
 Exact explosive powers are secret. These are estimates by the Federation of American Scientists and others.
 Explodes
 Exploding star
@@ -421,6 +431,7 @@ Fault runs towards
 Feb
 Felt indoors, like a passing lorry
 Fewer settings
+Finest
 Fireball
 Fires and landslides could kill more.
 Fires, hunger and cold would kill more later.
@@ -514,6 +525,7 @@ How far away
 How far each kind of harm reaches. The Damage tab has the full list.
 How far it reaches
 How far the ground shifts for good, sideways, up or down
+How finely the pictures are drawn. The numbers stay the same.
 How heavy
 How high in the sky the northern and southern lights reach at the height of the storm, if it is dark
 How high in the sky the northern and southern lights reach at this moment, where it is dark
@@ -596,6 +608,7 @@ It moves the sea floor and sends out a tsunami.
 It opens a hole {0} wide in the sea and sends out tsunamis.
 It points
 It pulls at the sea {0} times as hard as the Moon
+It pulls on power lines here as hard as it did in Quebec in 1989, when the grid went down. The power could fail for hours or longer
 It pulls on power lines here {0} as hard as it did in Quebec in 1989, when the grid went down
 It pulls on power lines here {0} times as hard as it did in Quebec in 1989, when the grid went down. The power could fail for hours or longer
 It runs into gas around it
@@ -712,6 +725,7 @@ Nearly everything is destroyed
 Nepal
 Neptune
 Never
+New York
 Newhall, Hendley and Stauffer 1997, USGS Fact Sheet 113-97. Newhall and Punongbayan 1996, Fire and Mud.
 Newspaper and dry leaves catch fire
 Night
@@ -805,6 +819,7 @@ Palmer et al. 2005, Nature 434, 1107. Inan et al. 2007, Geophysical Research Let
 Passing star
 Pick one to go to that moment.
 Pick your place on the map.
+Picture
 Pinatubo
 Pinatubo, Philippines
 Place names
@@ -859,6 +874,7 @@ San Francisco
 Santorini, Greece
 Satellite pictures
 Saturn
+Save power
 Save the numbers
 Saved. Show the folder
 Schulte et al. 2010, Science 327, 1214. DePalma et al. 2019, PNAS 116, 8190.
@@ -1357,13 +1373,13 @@ about {0} of magnitude {1} or more on the first day, and {2} in all within a yea
 about {0} people
 above {0}
 after it begins
+after it was closest
 after its rays arrive
 after the burst
 after the explosion
 after the first explosion
 after the flare
 after the impact
-after the star was closest
 all buildings destroyed
 all over the world on average, {0} after the war
 an eruption this big or bigger about every {0}, somewhere on Earth
@@ -1387,7 +1403,8 @@ before the first explosion
 before the flare peaks
 before the impact
 best lights
-between {0} and {1} from the middle of the star
+between {0} and {1} from the Sun
+between {0} and {1} from the star
 blast
 boom
 buried
@@ -1401,6 +1418,7 @@ car
 carries the fallout
 class {0}
 close to us
+closest to the Sun
 cloud
 coldest
 comets
@@ -1562,7 +1580,7 @@ too little to notice
 tsunami
 typical
 under 1%
-until the star is closest
+until it is closest
 up to 10 cm
 up to 121 m deep
 up to 298,000 in the worst case, most by the tsunami
@@ -1663,6 +1681,8 @@ year
 {0} of today's people, by the shaking alone
 {0} of today's people, if nobody left
 {0} on average now, then down to {1}
+{0} on average now, then hotter than {1}
+{0} on average now, then hotter than {1}, and {2} later on
 {0} on average now, then up to {1}
 {0} on average now, then up to {1} and down to {2}
 {0} on average over day and night
