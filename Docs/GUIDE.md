@@ -65,7 +65,7 @@ To see it at once, untick **Work everything out before it starts** below the lar
 
 ## 3. The settings
 
-There are nine kinds: **Asteroid**, **Earthquake**, **Volcano**, **Exploding star**, **Solar storm**, **Passing star**, **Earth stops**, **Nuclear bomb** and **War plan**. You can change between them at the top of the settings.
+There are ten kinds: **Asteroid**, **Earthquake**, **Volcano**, **Exploding star**, **Solar storm**, **Sun goes out**, **Passing star**, **Earth stops**, **Nuclear bomb** and **War plan**. You can change between them at the top of the settings.
 
 You can drag every slider, click a word below it, or click the number and type. Type the unit too, for example `300 m` or `12.5 km`. If the app cannot read what you typed, it shows an example in red.
 
@@ -148,6 +148,22 @@ Nobody dies of the storm itself. The app says how hard it pulls on power lines a
 ![Green and red curtains of light fill the night sky above Quebec. The list on the left says that the power could fail for hours or longer.](images/solar-storm.jpg)
 
 This is the storm of 1859 as you would see it from Quebec on a clear night. They are green 100 to 150 km up, and red above 200 km.
+
+### The Sun goes out
+
+| Setting | What it changes |
+|---|---|
+| **Sunlight that is left** | From none to 110% of today's. The line below says when the Sun was that faint, or will be that bright. |
+| **How long that takes** | At once, or evenly over up to 200 years. |
+| **Begins in** | The season. It decides which half of the world still has the warmth of summer in the ground. |
+
+If the Sun went out, we would see it eight minutes later. The planets would follow one by one, because its last light has to reach them and come back. The stars would stay.
+
+![A town under a sky full of stars at noon, with snow on the roofs.](images/sun-out.jpg)
+
+It gets cold more slowly than you often read. The world is 4 °C colder after a week, 23 °C after a year and 95 °C after ten. The sea holds the heat back until it has frozen over, which takes 13 years. **Whole world** has the curve, and the map shows the ice spread.
+
+Try 90% as well. A tenth less light is enough to freeze the whole Earth, because ice reflects the light that is left. [How it is worked out](OLDSUN.md) compares this with large climate models.
 
 ### A passing star
 
