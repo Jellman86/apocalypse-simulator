@@ -2208,6 +2208,11 @@ void FImpactControls::PlanSpeed()
 		Wait(2);
 		Tell(Name + TEXT(" whole"));
 		Picture(TEXT("speed_") + Name);
+		// What it goes to, in the log.
+		Do([this] { GEngine->Exec(Mode.GetWorld(), TEXT("ProfileGPU")); });
+		Wait(0.5);
+		if (!FPlatformMisc::GetEnvironmentVariable(TEXT("IMPACT_DEVICES")).IsEmpty())
+			return;
 		for (const FDevice& D : Devices)
 		{
 			Do([Pixels, Mine, &D] { FImpactPace::Pretend(Mine / D.Score * D.Wide * D.High / FMath::Max(1, Pixels().X * Pixels().Y)); });
@@ -2228,38 +2233,55 @@ void FImpactControls::PlanSpeed()
 		Until(5, [this] { return Scene().GetCloud()->IsWorking(); });
 		Until(240, [this] { return Scene().GetCloud()->IsReady(); });
 	};
-	Measure(TEXT("globe"));
-	Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
-	Watch(TEXT("hiroshima"));
-	Do([this] {
-		impact::NuclearScenario Bomb;
-		Bomb.yieldKt = 300, Bomb.burstHeightM = 1500;
-		Scene().LoadExplosion({"", "", Bomb, 45.76, 4.85});
-	});
-	Clouded();
-	At(EView::Home, [] { return 0.3; });
-	Measure(TEXT("town"));
-	At(EView::Home, [] { return 60.0; });
-	Measure(TEXT("cloud_from_town"));
-	At(EView::CloseUp, [] { return 60.0; });
-	Measure(TEXT("cloud"));
-	At(EView::Map, [] { return 300.0; });
-	Measure(TEXT("map"));
-	Do([this] { Scene().SetHome({TEXT("Quebec, Canada"), 46.8, -71.2}); });
-	Watch(TEXT("carrington"));
-	At(EView::Home, [this] { return Scene().SolarAtHome().seenBest; });
-	Measure(TEXT("northern_lights"));
-	Watch(TEXT("pinatubo"));
-	Until(5, [this] { return !Scene().GetProgress().Tasks().IsEmpty(); });
-	Until(60, [this] { return Scene().GetProgress().Tasks().IsEmpty(); });
-	At(EView::CloseUp, [] { return 3 * 3600.0; });
-	Measure(TEXT("volcano"));
-	Do([this] { Scene().SetFluid(true, 5); });
-	Watch(TEXT("giant"));
-	Until(900, [this] { return Scene().GetFluidProgress() > 0.35; });
-	At(EView::Planet, [] { return 110.0; });
-	Until(20, [this] { return Scene().GetFluid()->IsPictureCurrent(); });
-	Measure(TEXT("giant"));
+	const FString Which = FPlatformMisc::GetEnvironmentVariable(TEXT("IMPACT_SCENES")); // joined with +, and all of them without
+	TArray<FString> Only;
+	Which.ParseIntoArray(Only, TEXT("+"));
+	const auto Wants = [&](const TCHAR* Name) { return Only.IsEmpty() || Only.Contains(Name); };
+	if (Wants(TEXT("globe")))
+		Measure(TEXT("globe"));
+	if (Wants(TEXT("bomb")))
+	{
+		Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
+		Watch(TEXT("hiroshima"));
+		Do([this] {
+			impact::NuclearScenario Bomb;
+			Bomb.yieldKt = 300, Bomb.burstHeightM = 1500;
+			Scene().LoadExplosion({"", "", Bomb, 45.76, 4.85});
+		});
+		Clouded();
+		At(EView::Home, [] { return 0.3; });
+		Measure(TEXT("town"));
+		At(EView::Home, [] { return 60.0; });
+		Measure(TEXT("cloud_from_town"));
+		At(EView::CloseUp, [] { return 60.0; });
+		Measure(TEXT("cloud"));
+		At(EView::Map, [] { return 300.0; });
+		Measure(TEXT("map"));
+	}
+	if (Wants(TEXT("lights")))
+	{
+		Do([this] { Scene().SetHome({TEXT("Quebec, Canada"), 46.8, -71.2}); });
+		Watch(TEXT("carrington"));
+		At(EView::Home, [this] { return Scene().SolarAtHome().seenBest; });
+		Measure(TEXT("northern_lights"));
+	}
+	if (Wants(TEXT("volcano")))
+	{
+		Watch(TEXT("pinatubo"));
+		Until(5, [this] { return !Scene().GetProgress().Tasks().IsEmpty(); });
+		Until(60, [this] { return Scene().GetProgress().Tasks().IsEmpty(); });
+		At(EView::CloseUp, [] { return 3 * 3600.0; });
+		Measure(TEXT("volcano"));
+	}
+	if (Wants(TEXT("giant")))
+	{
+		Do([this] { Scene().SetFluid(true, 5); });
+		Watch(TEXT("giant"));
+		Until(900, [this] { return Scene().GetFluidProgress() > 0.35; });
+		At(EView::Planet, [] { return 110.0; });
+		Until(20, [this] { return Scene().GetFluid()->IsPictureCurrent(); });
+		Measure(TEXT("giant"));
+	}
 	Check(TEXT("Something was measured"), [] { return True(TEXT("Graphics time"), FImpactPace::GpuMs() > 0); });
 }
 

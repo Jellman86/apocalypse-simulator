@@ -1,6 +1,7 @@
 #include "ImpactCloud.h"
 
 #include "ImpactPace.h"
+#include "ImpactPicture.h"
 #include "ImpactWork.h"
 
 #include "Async/ParallelFor.h"
@@ -47,23 +48,6 @@ TArray<FColor> CarveBillows()
 			}
 	});
 	return Out;
-}
-
-UVolumeTexture* MakeVolume(const FIntVector& Size, EPixelFormat Format, const void* Data, int64 Bytes, TextureAddress Address)
-{
-	UVolumeTexture* Texture = UVolumeTexture::CreateTransient(Size.X, Size.Y, Size.Z, Format);
-	Texture->SRGB = false;
-	Texture->CompressionSettings = Format == PF_FloatRGBA ? TC_HDR : TC_VectorDisplacementmap;
-	Texture->Filter = TF_Bilinear;
-	Texture->AddressMode = Address;
-	Texture->NeverStream = true;
-	FTexture2DMipMap& Mip = Texture->GetPlatformData()->Mips[0];
-	void* To = Mip.BulkData.Lock(LOCK_READ_WRITE);
-	check(Mip.BulkData.GetBulkDataSize() == Bytes);
-	FMemory::Memcpy(To, Data, Bytes);
-	Mip.BulkData.Unlock();
-	Texture->UpdateResource();
-	return Texture;
 }
 } // namespace
 
@@ -238,8 +222,8 @@ void UImpactCloud::Develop()
 		FPicture Picture = Preparing.Consume();
 		Film = MoveTemp(Picture.Film);
 		const FIntVector Size(impact::CloudFilm::kColumns, impact::CloudFilm::kRows, impact::CloudFilm::kFrames);
-		Matter = MakeVolume(Size, PF_FloatRGBA, Picture.Matter.GetData(), Picture.Matter.Num() * sizeof(FFloat16Color), TA_Clamp);
-		Motion = MakeVolume(Size, PF_FloatRGBA, Picture.Motion.GetData(), Picture.Motion.Num() * sizeof(FFloat16Color), TA_Clamp);
+		Matter = ImpactPicture::MakeVolume(Size, PF_FloatRGBA, Picture.Matter.GetData(), Picture.Matter.Num() * sizeof(FFloat16Color), TA_Clamp);
+		Motion = ImpactPicture::MakeVolume(Size, PF_FloatRGBA, Picture.Motion.GetData(), Picture.Motion.Num() * sizeof(FFloat16Color), TA_Clamp);
 	}
 	else if (!Preparing.IsValid() && Latest && Latest != Film)
 		Preparing = FImpactWork::Start([Of = Latest] { return Prepare(Of); });
@@ -250,7 +234,7 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 	if (Carving.IsValid() && Carving.IsReady())
 	{
 		const TArray<FColor> Made = Carving.Consume();
-		Billows = MakeVolume(FIntVector(BillowSize), PF_B8G8R8A8, Made.GetData(), Made.Num() * sizeof(FColor), TA_Wrap);
+		Billows = ImpactPicture::MakeVolume(FIntVector(BillowSize), PF_B8G8R8A8, Made.GetData(), Made.Num() * sizeof(FColor), TA_Wrap);
 	}
 	const auto Pack = [](double X, double Y, double Z, double W) { return FLinearColor(static_cast<float>(X), static_cast<float>(Y), static_cast<float>(Z), static_cast<float>(W)); };
 	Ground->SetVectorParameterValue(TEXT("MistLean"), FLinearColor(0, 0, 0, 0));

@@ -1,6 +1,7 @@
 #include "ImpactPicture.h"
 
 #include "Engine/Texture2D.h"
+#include "Engine/VolumeTexture.h"
 
 UTexture2D* ImpactPicture::Make(int32 Columns, int32 Rows, EPixelFormat Format, bool bAround)
 {
@@ -25,4 +26,21 @@ void ImpactPicture::Send(UTexture2D* To, TConstArrayView<FFloat16> Values)
 		FMemory::Free(Data);
 		delete Regions;
 	});
+}
+
+UVolumeTexture* ImpactPicture::MakeVolume(const FIntVector& Size, EPixelFormat Format, const void* Data, int64 Bytes, TextureAddress Address)
+{
+	UVolumeTexture* Texture = UVolumeTexture::CreateTransient(Size.X, Size.Y, Size.Z, Format);
+	Texture->SRGB = false;
+	Texture->CompressionSettings = Format == PF_FloatRGBA ? TC_HDR : TC_VectorDisplacementmap;
+	Texture->Filter = TF_Bilinear;
+	Texture->AddressMode = Address;
+	Texture->NeverStream = true;
+	FTexture2DMipMap& Mip = Texture->GetPlatformData()->Mips[0];
+	void* To = Mip.BulkData.Lock(LOCK_READ_WRITE);
+	check(Mip.BulkData.GetBulkDataSize() == Bytes);
+	FMemory::Memcpy(To, Data, Bytes);
+	Mip.BulkData.Unlock();
+	Texture->UpdateResource();
+	return Texture;
 }

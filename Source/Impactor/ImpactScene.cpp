@@ -29,6 +29,7 @@
 #include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
 #include "Algo/Reverse.h"
+#include "Engine/VolumeTexture.h"
 #include "Math/RandomStream.h"
 
 namespace
@@ -240,6 +241,11 @@ void AImpactScene::BeginPlay()
 	Stars->SetMaterial(0, StarMaterial);
 	LightsMaterial = Instance(TEXT("/Game/Materials/M_Aurora.M_Aurora"));
 	Lights->SetMaterial(0, LightsMaterial);
+	TArray<FFloat16> Dice; // for the folds of the curtains
+	FRandomStream Hand(1859);
+	for (int32 i = 0; i < 64 * 64 * 64; ++i)
+		Dice.Add(FFloat16(Hand.FRand()));
+	LightsMaterial->SetTextureParameterValue(TEXT("Dice"), ImpactPicture::MakeVolume(FIntVector(64), PF_R16F, Dice.GetData(), Dice.Num() * sizeof(FFloat16), TA_Wrap));
 	Lights->SetVisibility(false);
 	DustMaterial = Instance(TEXT("/Game/Materials/M_Dust.M_Dust"));
 	BuildRock();

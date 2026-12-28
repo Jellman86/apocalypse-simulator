@@ -747,8 +747,10 @@ finish(dust)
 AURORA = """
 struct Lights {
  float sheets(float x) { return floor(x)+.5+.5*tanh((frac(x)-.5)/.11); } // adds up curtains that stand 1 apart
+ float at(Texture3D t,SamplerState s,float3 p) { float3 i=floor(p), f=p-i; return t.SampleLevel(s,(i+f*f*(3.-2.*f)+.5)/64.,0).r; }
 };
 Lights a;
+#define NOISE_AT(p) a.at(Dice,DiceSampler,p)
 const float Re=6371., low=94., high=430.;
 float3 ray=normalize(Where-Eye), o=Eye*1e-5+float3(0,0,Re), pole=normalize(Axis.xyz);
 float3 ex=normalize(cross(pole,abs(pole.z)<.9 ? float3(0,0,1) : float3(0,1,0))), ey=cross(pole,ex);
@@ -756,31 +758,42 @@ float b=dot(o,ray), c=dot(o,o), top=b*b-c+(Re+high)*(Re+high);
 if(top<=0.) return 0.;
 top=sqrt(top);
 float from=max(-b-top,0.), to=min(-b+top,length(Where-Eye)*1e-5*SceneZ/max(PixelZ,1.));
-// Below the lights there is nothing to look at: up to there, and on from where the line of sight comes out again.
-float floor2=b*b-c+(Re+low)*(Re+low), ground=b*b-c+Re*Re, gapA=to, gapB=to;
+if(to<=from) return 0.;
+// Below the lights there is nothing to look at: up to there, and on from where the line of sight comes out again. Where it stays above, the
+// two parts meet at its lowest point.
+float floor2=b*b-c+(Re+low)*(Re+low), ground=b*b-c+Re*Re, gapA=clamp(-b,from,to), gapB=gapA;
 if(floor2>0.) { gapA=clamp(-b-sqrt(floor2),from,to); gapB=clamp(-b+sqrt(floor2),from,to); }
-if(ground>0. && -b-sqrt(ground)>0.) { to=min(to,gapA); gapA=gapB=to; }
-float total=(gapA-from)+(to-gapB);
-if(total<=0.) return 0.;
-const int steps=88;
-float stride=total/steps, grain=frac(52.9829189*frac(dot(Parameters.SvPosition.xy,float2(.06711056,.00583715)))+.618034*View.StateFrameIndexMod8);
+if(ground>0. && -b-sqrt(ground)>0.) to=gapB=gapA;
+float partA=gapA-from, partB=to-gapB;
+if(partA+partB<=0.) return 0.;
+// Shorter steps low down, where the lights are brightest and have an edge.
+float steps=round(clamp(52./Strides,30.,90.)), stepsA=round(clamp(steps*partA/(partA+partB),partA>0. ? 1. : 0.,partB>0. ? steps-1. : steps));
+float grain=frac(52.9829189*frac(dot(Parameters.SvPosition.xy,float2(.06711056,.00583715)))+.618034*View.StateFrameIndexMod8);
 float3 light=0.;
-float before=0., pixel=length(ddx(ray)); bool first=true;
-for(int i=0;i<=steps;i++) {
- float s=from+(i-1.+grain)*stride;
- if(s>gapA) { if(s-stride<=gapA) first=true; s+=gapB-gapA; }
- float3 p=o+ray*clamp(s,from,to);
- float r=length(p), h=r-Re, up=dot(p,pole)/r;
+float before=0., last=from, pixel=length(ddx(ray)); bool first=true, inA=true;
+for(float i=0.;i<=steps;i++) {
+ float look=clamp(i-1.+grain,0.,steps), s;
+ if(look<stepsA) s=gapA-partA*pow(1.-look/stepsA,1.6);
+ else {
+  if(inA) { inA=false; first=true; }
+  s=gapB+partB*pow((look-stepsA)/max(steps-stepsA,1.),1.6);
+ }
+ float stride=s-last;
+ last=s;
+ float3 p=o+ray*s;
+ float r=length(p), h=r-Re, up=dot(p,pole)/r, day=dot(p,Day.xyz)/r;
  // The foot of the field line through this point.
  float foot=acos(sqrt(saturate((1.-up*up)*Re/r)));
+ // Nothing to be seen by day, nor far outside the band. The folds move its edges by .032 at most.
+ if(h<low-.5 || day>.02 || foot<Band.x-.045 || foot>Band.y+.053) { first=true; continue; }
  float around=atan2(dot(p,ey),dot(p,ex));
  float2 turn=float2(cos(around),sin(around));
  // How far it is from one look to the next, going around the pole. Anything smaller than that would only flicker.
  float aside=stride*abs(dot(ray,cross(pole,p/r)))/max(sqrt(1.-up*up),.05)+pixel*s+.5;
  float fold=0., size=5200., amount=.085;
  float3 q=float3(turn*1.5,Axis.w*.004+(up>0. ? 0. : 40.));
- for(int k=0;k<6;k++) {
-  fold+=amount*smoothstep(1.,3.,size/aside)*(n.at(q)-.5);
+ for(int k=0;k<6 && size>aside;k++) {
+  fold+=amount*smoothstep(1.,3.,size/aside)*(NOISE_AT(q)-.5);
   q=float3(q.xy*2.9,q.z*1.9+7.); size/=2.9; amount*=.47;
  }
  // Curtains at uneven distances, and each of them brighter in some places than in others.
@@ -789,21 +802,21 @@ for(int i=0;i<=steps;i++) {
  before=where1;
  if(first) { first=false; continue; }
  float band=smoothstep(Band.x-.012,Band.x+.035,foot+.4*fold)*(1.-smoothstep(Band.y-.07,Band.y+.02,foot+.4*fold));
- band*=1.-smoothstep(-.17,.02,dot(p,Day.xyz)/r);
- if(band<=0. || h<low) continue;
- float patchy=.10+2.6*pow(smoothstep(.30,.85,n.at(float3(turn*2.4,which*.73))),1.6);
- float wide=.25+1.3*smoothstep(.25,.8,n.at(float3(turn*1.3+9.,foot*3.)));
+ band*=1.-smoothstep(-.17,.02,day);
+ if(band<=0.) continue;
+ float patchy=.10+2.6*pow(smoothstep(.30,.85,NOISE_AT(float3(turn*2.4,which*.73))),1.6);
+ float wide=.25+1.3*smoothstep(.25,.8,NOISE_AT(float3(turn*1.3+9.,foot*3.)));
  float stripes=1.;
  float3 w=float3(turn*70.,Axis.w*.05);
  float fine=2.*3.14159*Re*cos(foot)/70./6.;
- for(int j=0;j<4;j++) { stripes*=lerp(1.,.3+1.4*n.at(w),smoothstep(.7,2.5,fine/aside)); w=float3(w.xy*3.1,w.z*1.6+3.); fine/=3.1; }
+ for(int j=0;j<4 && fine>.7*aside;j++) { stripes*=lerp(1.,.3+1.4*NOISE_AT(w),smoothstep(.7,2.5,fine/aside)); w=float3(w.xy*3.1,w.z*1.6+3.); fine/=3.1; }
  float inward=smoothstep(Band.x,Band.x+.09,foot);
  float green=smoothstep(96.,108.,h)*exp(-max(0.,h-112.)/(20.+18.*stripes))*lerp(.15,1.,inward);
  float red=.5*smoothstep(150.,250.,h)*exp(-max(0.,h-270.)/75.)*Band.w;
  float pink=exp(-(h-97.)*(h-97.)/18.)*inward*saturate(Band.z-.5);
- light+=band*wide*(.05+.95*curtain*patchy)*stripes*(green*float3(.10,1.,.22)+red*float3(1.,.05,.07)*(.6+.4*stripes)+pink*float3(.9,.22,.8));
+ light+=stride*band*wide*(.05+.95*curtain*patchy)*stripes*(green*float3(.10,1.,.22)+red*float3(1.,.05,.07)*(.6+.4*stripes)+pink*float3(.9,.22,.8));
 }
-light*=stride/200.*Band.z*Strength;
+light*=Band.z*Strength/200.;
 // The brightest places keep their colour. Without this they would all turn white.
 float most=max(light.r,max(light.g,light.b));
 return float4(light*(1.-exp(-most/.55))*.55/max(most,1e-5),1.);
@@ -816,8 +829,10 @@ aurora = material(
 )
 seen = custom(
     aurora,
-    NOISE + AURORA,
+    AURORA,
     {
+        "Dice": volume(aurora, "Dice"),  # random numbers from 0 to 1, 64 along each side
+        "Strides": (node(aurora, "ScalarParameter", parameter_name="Strides", default_value=1), ""),
         "Axis": (vector(aurora, "Axis"), "RGBA"),
         "Band": (vector(aurora, "Band"), "RGBA"),
         "Day": (vector(aurora, "Day"), ""),
@@ -1186,7 +1201,9 @@ for(int i=0;i<140./Strides && t<to;i++) {
   float reach=0., part=.025*max(L,mist.flat*(Size.z-p.z)/max(sun.z,.2));
   for(int k=0;k<5;k++) {
    float3 q=p+sun*(reach+.5*part);
-   deep+=mist.stops(mist.at(Matter,MatterSampler,q-out3*mist.lumps(Billows,BillowsSampler,(q-low)/scale,v,turn,seed),Size))*(.001*Base.w*part);
+   // The lumps close by throw the shadows that are seen. Further on the ones of this place stand for all.
+   float there=k<2 ? mist.lumps(Billows,BillowsSampler,(q-low)/scale,v,turn,seed) : bump;
+   deep+=mist.stops(mist.at(Matter,MatterSampler,q-out3*there,Size))*(.001*Base.w*part);
    reach+=part;
    part*=2.1;
   }
@@ -1202,7 +1219,7 @@ for(int i=0;i<140./Strides && t<to;i++) {
   float skin=min(m.a,Skin*(1.-.3*clamp(bump,-.6,.8)));
   light+=through*part3*(lit*(1.-hot*smoothstep(900.,1800.,skin))+h.glow(skin)*hot*Glare);
   through*=1.-part3;
-  if(through.r<.01) break;
+  if(max(through.r,through.g)<.015) break;
  }
  t+=stride;
 }
