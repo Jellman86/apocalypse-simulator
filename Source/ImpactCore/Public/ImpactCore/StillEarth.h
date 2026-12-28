@@ -15,11 +15,12 @@ namespace impact
 {
 class People;
 
-// How the Earth slows down: as evenly as if somebody kept the same brake on all the time.
+// How the Earth slows down: as evenly as if somebody kept the same brake on all the time, or all at once.
 struct Slowing
 {
-    double turning = 0; // the share of today's speed that is left in the end
-    double years = 10;  // until then
+    double turning = 0;  // the share of today's speed that is left in the end
+    double years = 10;   // until then
+    bool sudden = false; // it takes no time, and the sea and the air run on: SuddenStop.h
     IMPACTCORE_API double at(double seconds) const;             // how fast it turns then, as a share of today's speed
     IMPACTCORE_API double secondsAt(double turningThen) const; // when it turns like that. Less than zero for never
     IMPACTCORE_API double turned(double seconds) const;         // how many times it has gone round by then

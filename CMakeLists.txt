@@ -125,6 +125,9 @@ endforeach()
 add_executable(still_tests Tests/StillTests.cpp)
 target_link_libraries(still_tests PRIVATE ImpactCore)
 add_test(NAME still COMMAND still_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+add_executable(shell_tests Tests/ShellTests.cpp)
+target_link_libraries(shell_tests PRIVATE ImpactCore)
+add_test(NAME shell COMMAND shell_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 
 # Reads Content/Data/Faults.bin, Countries.bin and People.bin.
 add_executable(quake_tests Tests/QuakeTests.cpp)

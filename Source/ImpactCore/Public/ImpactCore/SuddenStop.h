@@ -2,7 +2,9 @@
 // Works on its own threads and can be read while it does. Docs/STILL.md has the equations, their sources and the limits.
 #pragma once
 
+#include "ImpactCore/People.h"
 #include "ImpactCore/Relief.h"
+#include "ImpactCore/Shell.h"
 #include "ImpactCore/Simulation.h"
 #include "ImpactCore/StillEarth.h"
 
@@ -41,7 +43,7 @@ class IMPACTCORE_API SuddenStop
     // At one place. Later times than have been worked out give the latest.
     struct Here
     {
-        double waterM = 0;                      // deep, also at sea
+        double waterM = 0; // deep, over the ground of this place and not the average around it
         double waterEastMps = 0, waterNorthMps = 0;
         double windEastMps = 0, windNorthMps = 0; // of the air as a whole
         double nearGround = 1;                  // the share of that at 10 m above the ground
@@ -59,8 +61,9 @@ class IMPACTCORE_API SuddenStop
     };
     Story story(double latitudeDeg, double longitudeDeg) const;
 
-    // For a map: rows from the south pole, columns from 180 degrees west. Depths of water, and speeds of the wind.
-    void waters(double seconds, int columns, int rows, std::vector<float> &depthM) const;
+    // For a map: rows from the south pole, columns from 180 degrees west. How high the water stands over the sea level of
+    // today, which is less than the ground where there is none, and the speed of the wind.
+    void waters(double seconds, int columns, int rows, std::vector<float> &surfaceM) const;
     void winds(double seconds, int columns, int rows, std::vector<float> &eastMps, std::vector<float> &northMps) const;
 
     struct Whole
@@ -71,6 +74,27 @@ class IMPACTCORE_API SuddenStop
         double airWarmerC = 0;
     };
     Whole whole(double seconds) const;
+
+    // The worst so far, all over the world.
+    class IMPACTCORE_API Extremes
+    {
+      public:
+        double deepestM(double latitudeDeg, double longitudeDeg, double groundM) const; // over ground of that height
+        double strongestMps(double latitudeDeg, double longitudeDeg) const;             // 10 m above it
+      private:
+        friend class SuddenStop;
+        std::shared_ptr<const Shell> m_grid;
+        std::vector<float> m_highest, m_strongest;
+    };
+    std::shared_ptr<const Extremes> extremes() const; // null before the first
+    // People who live where the water has stood two metres deep or more, and others whose wind was stronger than in any
+    // tornado that has been measured.
+    struct Toll
+    {
+        double flooded = 0, blown = 0;
+    };
+    static Toll toll(const Extremes &extremes, const Relief &relief, const People &people);
+    static constexpr double kStrongestTornadoMps = 135; // Bridge Creek 1999, 60 m above the ground: Wurman et al. 2007
 
     static double groundSpeedMps(double latitudeDeg, double turning); // that is lost at once, eastwards
     static constexpr double kHurricaneMps = 33;
@@ -96,6 +120,7 @@ class IMPACTCORE_API SuddenStop
     mutable std::mutex m_lock; // guards the rest
     std::shared_ptr<const Net> m_cells; // the grid itself
     std::vector<std::shared_ptr<const Snapshot>> m_snapshots;
+    std::shared_ptr<const Extremes> m_extremes;
     mutable std::shared_ptr<const Net> m_net;
     Progress m_progress;
 

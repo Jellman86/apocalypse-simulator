@@ -37,17 +37,19 @@ std::string validate(const Slowing &s)
     // Written as "not inside" so that NaN is rejected too.
     if (!(s.turning >= 0 && s.turning <= 0.99))
         return "It must turn at between 0% and 99% of today's speed in the end.";
-    if (!(s.years >= 1 && s.years <= 200)) // the sea needs weeks to follow, and the rock begins to flow after centuries
+    if (!s.sudden && !(s.years >= 1 && s.years <= 200)) // the sea needs weeks to follow, and the rock begins to flow after centuries
         return "It must take between 1 and 200 years.";
     return "";
 }
 
-double Slowing::at(double seconds) const { return std::lerp(1.0, turning, std::clamp(seconds / (years * kStillYearS), 0.0, 1.0)); }
+double Slowing::at(double seconds) const { return sudden ? (seconds > 0 ? turning : 1.0) : std::lerp(1.0, turning, std::clamp(seconds / (years * kStillYearS), 0.0, 1.0)); }
 
-double Slowing::secondsAt(double then) const { return then >= 1 ? 0 : then < turning ? -1 : (1 - then) / (1 - turning) * years * kStillYearS; }
+double Slowing::secondsAt(double then) const { return then >= 1 || sudden ? 0 : then < turning ? -1 : (1 - then) / (1 - turning) * years * kStillYearS; }
 
 double Slowing::turned(double seconds) const
 {
+    if (sudden)
+        return kSpin / (2 * kPi) * turning * std::max(seconds, 0.0);
     const double all = years * kStillYearS, t = std::max(seconds, 0.0), slows = std::min(t, all);
     return kSpin / (2 * kPi) * (slows - (1 - turning) * slows * slows / (2 * all) + turning * (t - slows));
 }
@@ -57,6 +59,7 @@ const std::vector<ImaginedStop> &imaginedStops()
     static const std::vector<ImaginedStop> stops = {
         {"still", "The Earth stands still", "It turns more and more slowly for ten years, until one day lasts a whole year.", {0, 10}},
         {"slow", "A day of 30 hours", "The Earth turns only a fifth more slowly. The sea still leaves the equator and drowns land in the north.", {StillEarth::turning(30), 5}},
+        {"sudden", "The Earth stops at once", "The ground stands still from one moment to the next. The sea and the air go on, at 1,670 km/h on the equator.", {0, 10, true}},
     };
     return stops;
 }

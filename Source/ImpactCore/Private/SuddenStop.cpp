@@ -27,6 +27,26 @@ constexpr double kLandM = 0.5;    // roughness length of land with trees and hou
 constexpr double kSeaM = 0.0024;  // of the sea in a hurricane, where its drag at 10 m grows no more than to 0.0023: Donelan et al. 2004
 double againstMean(double roughM, double highM) { return kKarman / (std::log(highM / roughM) - 1); } // u* over the mean speed
 
+// The wind at 10 m as a share of that of all the air. The slow air near the ground grows upwards at 0.4 u*, until it is as
+// high as the air itself.
+double nearGround(double windMps, double seconds, bool wet)
+{
+    const double rough = wet ? kSeaM : kLandM;
+    const double high = std::clamp(kKarman * againstMean(rough, Shell::kAirM) * windMps * seconds, 10 * std::numbers::e, Shell::kAirM);
+    return std::min(1.0, std::log(10 / rough) / (std::log(high / rough) - 1));
+}
+
+constexpr float kDry = -1e6F; // where there is no water
+// Between the cells that have some.
+template <typename Get> double surface(const Shell::Between &at, const Get &get)
+{
+    double sum = 0, share = 0;
+    for (std::size_t k = 0; k < 3; ++k)
+        if (const float s = get(static_cast<std::size_t>(at.cell[k])); s > kDry)
+            sum += static_cast<double>(at.share[k]) * static_cast<double>(s), share += static_cast<double>(at.share[k]);
+    return share > 0.02 ? sum / share : static_cast<double>(kDry);
+}
+
 // 16 bits for each number: a tenth of a metre a second, and water to 4 mm where it is shallow and 3 m in the deep sea.
 std::int16_t packSpeed(double v) { return static_cast<std::int16_t>(std::clamp(std::lround(v * 40), -32767L, 32767L)); }
 double unpackSpeed(std::int16_t v) { return v / 40.0; }
@@ -40,7 +60,7 @@ struct SuddenStop::Net
     std::vector<Shell::Between> points;
     // Of the grid itself only
     std::vector<bool> land;
-    std::vector<float> area;
+    std::vector<float> ground; // average, above the sea of today
     std::shared_ptr<const Shell> grid;
 };
 
@@ -50,6 +70,11 @@ struct SuddenStop::Snapshot
     std::vector<std::uint16_t> depth;
     std::vector<std::int16_t> waterEast, waterNorth, windEast, windNorth;
     Whole whole;
+    float surface(std::size_t c, const std::vector<float> &ground) const
+    {
+        const float deep = unpackDepth(depth[c]);
+        return deep > 1 ? ground[c] + deep : kDry;
+    }
 };
 
 double SuddenStop::groundSpeedMps(double latitudeDeg, double turning) { return (1 - turning) * kSpin * kEarthRadiusM * std::cos(latitudeDeg * kDeg); }
@@ -81,7 +106,7 @@ void SuddenStop::work()
     Shell &sea = *grid, air(Shell::Kind::Air, m_settings.along);
     const int count = sea.cells();
     const auto cells = std::make_shared<Net>();
-    cells->land.resize(static_cast<std::size_t>(count)), cells->area.resize(static_cast<std::size_t>(count));
+    cells->land.resize(static_cast<std::size_t>(count)), cells->ground.resize(static_cast<std::size_t>(count));
     cells->grid = std::make_shared<const Shell>(Shell::Kind::Water, m_settings.along);
     sea.turn(m_turning * kSpin), air.turn(m_turning * kSpin);
     const double onLand = againstMean(kLandM, Shell::kAirM), onSea = againstMean(kSeaM, Shell::kAirM);
@@ -109,7 +134,7 @@ void SuddenStop::work()
         const double ground = land ? std::max(s[2] > 0 ? s[3] / s[2] : 0.0, 0.0) : std::min(s[1] / s[0], -1.0);
         const double level = -m_still->seaRiseM(la, lo, m_turning), lost = groundSpeedMps(la, m_turning);
         cells->land[static_cast<std::size_t>(c)] = land;
-        cells->area[static_cast<std::size_t>(c)] = static_cast<float>(sea.areaM2(c));
+        cells->ground[static_cast<std::size_t>(c)] = static_cast<float>(ground);
         landAll += land ? sea.areaM2(c) : 0;
         sea.lay(c, level + ground, std::max(-ground, 0.0));
         sea.push(c, lost, 0);
@@ -125,6 +150,21 @@ void SuddenStop::work()
         m_cells = cells;
     }
     const double seaAtFirst = sea.movingJ() + sea.liftedJ(), airAtFirst = air.movingJ(), seaKg = sea.total() * Shell::kSeaWater, airKg = air.total();
+    Extremes worst;
+    worst.m_grid = cells->grid;
+    worst.m_highest.assign(static_cast<std::size_t>(count), kDry), worst.m_strongest.assign(static_cast<std::size_t>(count), 0.F);
+    const auto watch = [&] {
+        for (int c = 0; c < count; ++c)
+        {
+            const std::size_t i = static_cast<std::size_t>(c);
+            const bool wet = sea.amount(c) > 1;
+            const double wind = air.speedMps(c);
+            if (wet)
+                worst.m_highest[i] = std::max(worst.m_highest[i], cells->ground[i] + static_cast<float>(sea.amount(c)));
+            worst.m_strongest[i] = std::max(worst.m_strongest[i], static_cast<float>(wind * nearGround(wind, sea.seconds(), wet)));
+        }
+    };
+    watch();
     const auto keep = [&] {
         const auto s = std::make_shared<Snapshot>();
         s->seconds = sea.seconds();
@@ -143,8 +183,10 @@ void SuddenStop::work()
         s->whole.seaMovingJ = sea.movingJ(), s->whole.airMovingJ = air.movingJ();
         s->whole.seaWarmerC = std::max(0.0, seaAtFirst - s->whole.seaMovingJ - sea.liftedJ()) / (seaKg * 3990); // J/kg/K, sea water
         s->whole.airWarmerC = std::max(0.0, airAtFirst - s->whole.airMovingJ) / (airKg * 1005);
+        const auto known = std::make_shared<const Extremes>(worst);
         const std::lock_guard hold(m_lock);
         m_snapshots.push_back(s);
+        m_extremes = known;
         m_progress.seconds = s->seconds;
         m_progress.workSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
     };
@@ -163,6 +205,7 @@ void SuddenStop::work()
         }
         while (!m_cancel && air.seconds() < sea.seconds())
             air.step(sea.seconds() - air.seconds() + 1e-3, threads);
+        watch();
         if (sea.seconds() >= next)
         {
             keep();
@@ -220,29 +263,28 @@ SuddenStop::Here SuddenStop::at(double latitudeDeg, double longitudeDeg, double 
     }
     if (!two.before || !cells)
         return {};
-    const std::size_t c = static_cast<std::size_t>(cells->grid->cellAt(latitudeDeg, longitudeDeg));
+    const Shell::Between spot = cells->grid->between(latitudeDeg, longitudeDeg);
+    const std::size_t c = static_cast<std::size_t>(spot.cell[0]);
     const auto mix = [&](auto member, auto unpack) { return std::lerp(static_cast<double>(unpack((two.before.get()->*member)[c])), static_cast<double>(unpack((two.after.get()->*member)[c])), two.part); };
     Here h;
-    h.waterM = mix(&Snapshot::depth, unpackDepth);
+    const Place place = m_relief->at(latitudeDeg, longitudeDeg);
+    const double ground = place.ocean ? place.heightM : std::max(place.heightM, 0.0);
+    const auto over = [&](const Snapshot &s) { return std::max(0.0, surface(spot, [&](std::size_t i) { return s.surface(i, cells->ground); }) - ground); };
+    h.waterM = std::lerp(over(*two.before), over(*two.after), two.part);
     h.waterEastMps = mix(&Snapshot::waterEast, unpackSpeed), h.waterNorthMps = mix(&Snapshot::waterNorth, unpackSpeed);
     h.windEastMps = mix(&Snapshot::windEast, unpackSpeed), h.windNorthMps = mix(&Snapshot::windNorth, unpackSpeed);
-    // The slow air near the ground grows upwards at 0.4 u*, until it is as high as the air itself.
-    const double rough = h.waterM > 1 ? kSeaM : kLandM;
-    const double wind = std::hypot(h.windEastMps, h.windNorthMps), high = std::clamp(kKarman * againstMean(rough, Shell::kAirM) * wind * seconds, 10 * std::numbers::e, Shell::kAirM);
-    h.nearGround = std::min(1.0, std::log(10 / rough) / (std::log(high / rough) - 1));
+    h.nearGround = nearGround(std::hypot(h.windEastMps, h.windNorthMps), seconds, h.waterM > 1);
     return h;
 }
 
 SuddenStop::Story SuddenStop::story(double latitudeDeg, double longitudeDeg) const
 {
     std::vector<double> times;
-    bool land = true;
+    const bool land = !m_relief->at(latitudeDeg, longitudeDeg).ocean;
     {
         const std::lock_guard hold(m_lock);
         for (const auto &s : m_snapshots)
             times.push_back(s->seconds);
-        if (m_cells)
-            land = m_cells->land[static_cast<std::size_t>(m_cells->grid->cellAt(latitudeDeg, longitudeDeg))];
     }
     Story out;
     bool wet = false;
@@ -267,21 +309,30 @@ SuddenStop::Story SuddenStop::story(double latitudeDeg, double longitudeDeg) con
     return out;
 }
 
-void SuddenStop::waters(double seconds, int columns, int rows, std::vector<float> &depthM) const
+void SuddenStop::waters(double seconds, int columns, int rows, std::vector<float> &surfaceM) const
 {
     const Pair two = around(seconds);
     const auto points = net(columns, rows);
-    depthM.assign(static_cast<std::size_t>(columns) * static_cast<std::size_t>(rows), 0.F);
-    if (!two.before || !points)
+    surfaceM.assign(static_cast<std::size_t>(columns) * static_cast<std::size_t>(rows), kDry);
+    std::shared_ptr<const Net> cells;
+    {
+        const std::lock_guard hold(m_lock);
+        cells = m_cells;
+    }
+    if (!two.before || !points || !cells)
         return;
+    // At this moment, in every cell. Where water has only just come or gone, it is taken to be there all the same.
+    const Snapshot &a = *two.before, &b = *two.after;
     const float part = static_cast<float>(two.part);
-    parallel(4, static_cast<int>(depthM.size()), [&](int from, int to) {
+    std::vector<float> now(a.depth.size());
+    for (std::size_t c = 0; c < now.size(); ++c)
+    {
+        const float x = a.surface(c, cells->ground), y = b.surface(c, cells->ground);
+        now[c] = x > kDry && y > kDry ? std::lerp(x, y, part) : (part < 0.5F ? x : y);
+    }
+    parallel(4, static_cast<int>(surfaceM.size()), [&](int from, int to) {
         for (std::size_t i = static_cast<std::size_t>(from); i < static_cast<std::size_t>(to); ++i)
-            for (std::size_t k = 0; k < 3; ++k)
-            {
-                const std::size_t c = static_cast<std::size_t>(points->points[i].cell[k]);
-                depthM[i] += points->points[i].share[k] * std::lerp(unpackDepth(two.before->depth[c]), unpackDepth(two.after->depth[c]), part);
-            }
+            surfaceM[i] = static_cast<float>(surface(points->points[i], [&](std::size_t c) { return now[c]; }));
     }, 4096);
 }
 
@@ -303,6 +354,39 @@ void SuddenStop::winds(double seconds, int columns, int rows, std::vector<float>
                 northMps[i] += static_cast<float>(share * std::lerp(unpackSpeed(two.before->windNorth[c]), unpackSpeed(two.after->windNorth[c]), two.part));
             }
     }, 4096);
+}
+
+std::shared_ptr<const SuddenStop::Extremes> SuddenStop::extremes() const
+{
+    const std::lock_guard hold(m_lock);
+    return m_extremes;
+}
+
+double SuddenStop::Extremes::deepestM(double latitudeDeg, double longitudeDeg, double groundM) const
+{
+    return std::max(0.0, surface(m_grid->between(latitudeDeg, longitudeDeg), [&](std::size_t c) { return m_highest[c]; }) - groundM);
+}
+
+double SuddenStop::Extremes::strongestMps(double latitudeDeg, double longitudeDeg) const
+{
+    const Shell::Between at = m_grid->between(latitudeDeg, longitudeDeg);
+    double wind = 0;
+    for (std::size_t k = 0; k < 3; ++k)
+        wind += static_cast<double>(at.share[k]) * static_cast<double>(m_strongest[static_cast<std::size_t>(at.cell[k])]);
+    return wind;
+}
+
+SuddenStop::Toll SuddenStop::toll(const Extremes &extremes, const Relief &relief, const People &people)
+{
+    Toll t;
+    people.visit(0, 0, std::numbers::pi * kEarthRadiusM * 1.01, [&](double latitude, double longitude, double, double count) {
+        const Place p = relief.at(latitude, longitude);
+        if (extremes.deepestM(latitude, longitude, p.ocean ? 0 : std::max(p.heightM, 0.0)) >= 2)
+            t.flooded += count;
+        else if (extremes.strongestMps(latitude, longitude) > kStrongestTornadoMps)
+            t.blown += count;
+    });
+    return t;
 }
 
 SuddenStop::Whole SuddenStop::whole(double seconds) const
