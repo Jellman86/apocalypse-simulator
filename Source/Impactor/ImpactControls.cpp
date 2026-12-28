@@ -909,7 +909,7 @@ void FImpactControls::PlanGuide()
 	constexpr double Hour = 3600, Day = 86400;
 	const auto Take1 = [this](const TCHAR* Name) {
 		Wait(1);
-		Until(300, [this] { return Scene().GetProgress().Tasks().IsEmpty() && Scene().GetOverlay()->IsReady(); });
+		Until(120, [this] { return Scene().GetProgress().Tasks().IsEmpty() && (!Scene().IsOverlayOn() || Scene().GetOverlay()->IsReady()); });
 		Wait(4); // for the satellite pictures
 		Shot(FString(TEXT("guide_")) + Name);
 	};
