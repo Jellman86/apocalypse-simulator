@@ -754,6 +754,26 @@ double AImpactScene::OverpressureAt(double Metres) const
 	return There ? There->overpressurePa : 0;
 }
 
+// Around where satellite pictures are needed. On the map that is wherever one looks, but as long as those of the ground zero, or
+// the ones there are already, cover it, nothing new is loaded.
+FVector AImpactScene::PicturesAt() const
+{
+	const FVector Middle = ToEarth(bLookFromHome ? ObserverOut() : FVector::UpVector);
+	const double HalfM = 0.5 * ViewReachM; // of the height of the screen
+	const double* const Widths = UImpactImagery::HalfWidthM;
+	if (!bFromAbove || HalfM > 2 * Widths[UImpactImagery::Levels - 1])
+		return Middle;
+	int32 Level = 0;
+	while (Level < UImpactImagery::Levels - 1 && Widths[Level] < 1.3 * HalfM)
+		++Level;
+	const double Room = FMath::Max(0.9 * Widths[Level] - 0.5 * HalfM, 0.25 * Widths[Level]);
+	const FVector Looks = FRotator(ViewMiddle.X, ViewMiddle.Y, 0).Vector();
+	for (const FVector& There : {Middle, Imagery->GetPlace()})
+		if (FMath::Acos(FMath::Clamp(There | Looks, -1.0, 1.0)) * impact::kEarthRadiusM < Room)
+			return There;
+	return Looks;
+}
+
 FVector2D AImpactScene::MapMiddle(double& ReachM) const
 {
 	if (bNothingYet && !Home.Name.IsEmpty())
@@ -1237,7 +1257,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 		UpdateExplosion(Explosion);
 	else if (IsRock())
 		UpdateSpheres(Frame, Eye, ViewM);
-	Imagery->Show(ToEarth(bLookFromHome ? ObserverOut() : FVector::UpVector), bSatellite && Setup != ESetup::Path);
+	Imagery->Show(PicturesAt(), bSatellite);
 	FollowBlast();
 	FollowSky();
 	FollowSea();

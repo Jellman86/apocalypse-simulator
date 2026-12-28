@@ -275,7 +275,7 @@ private:
 	bool bShowOpen = false;
 	TSharedRef<SWidget> MapButtons();
 	TSharedRef<SWidget> Aftermath(); // what there is to look into, once it has all happened
-	void ShowYou();	   // on the map
+	void ShowYou(double ReachM = 0); // on the map, with at least this much around it
 	void ShowTarget();
 	double Around() const; // how much of the ground there one would like to see
 

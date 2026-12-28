@@ -1072,7 +1072,7 @@ void FImpactControls::PlanGuide()
 	At([this] {
 		// When both stand in the sky not far from each other, and the star is bright.
 		double Best = 0, Least = UE_BIG_NUMBER;
-		for (double Seconds = -100 * Day; Seconds < 300 * Day; Seconds += Day)
+		for (double Seconds = -100 * Day; Seconds < 300 * Day; Seconds += Hour)
 		{
 			Scene().SetTime(Seconds);
 			const FVector One = Scene().ToLamp(impact::Orb::Sun), Two = Scene().ToLamp(impact::Orb::Visitor), Up = Scene().ObserverOut();
@@ -2615,10 +2615,21 @@ void FImpactControls::PlanMap()
 	Enter(TEXT("Home"), TEXT("tokyo"));
 	Wait(1.5);
 	Check(TEXT("The map turns to a new place of one's own"), [this, Over] { return Over(Scene().GetHome().LatitudeDeg, Scene().GetHome().LongitudeDeg, 0.1); });
+	const auto Sharp = [this](const TCHAR* Name) {
+		Wait(1);
+		Until(30, [this] { return !Scene().GetImagery()->IsLoading(); });
+		Wait(1);
+		Check(Name, [this] {
+			const FVector Looks = FRotator(Scene().ViewMiddle.X, Scene().ViewMiddle.Y, 0).Vector();
+			return True(TEXT("Shown"), Scene().GetImagery()->IsShown()) + Same(TEXT("Degrees off"), FMath::RadiansToDegrees(FMath::Acos(FMath::Min(1.0, Looks | Scene().GetImagery()->GetPlace()))), 0, 0.6);
+		});
+	};
+	Sharp(TEXT("With satellite pictures of it, though the bomb is far away"));
 	Shot(TEXT("map_home"));
 	Click(TEXT("Go to target"));
 	Wait(1.5);
 	Check(TEXT("And back to the bomb"), [this, Over] { return Over(Scene().LatitudeDeg, Scene().LongitudeDeg, 0.5); });
+	Sharp(TEXT("And with those of the bomb"));
 	Click(TEXT("Go home"));
 	Wait(1.5);
 	Check(TEXT("And to one's own place"), [this, Over] { return Over(Scene().GetHome().LatitudeDeg, Scene().GetHome().LongitudeDeg, 0.1); });

@@ -146,10 +146,10 @@ double SImpactPanel::Around() const
 	return IsNuclear() ? 40e3 : IsRock() ? FMath::Clamp(15 * Scene->GetScenario().diameterM, 60e3, 4e6) : IsQuake() ? 300e3 : IsVolcano() ? 400e3 : 3e6;
 }
 
-void SImpactPanel::ShowYou()
+void SImpactPanel::ShowYou(double ReachM)
 {
 	if (Rig() && Scene.IsValid() && !Scene->GetHome().Name.IsEmpty())
-		Rig()->LookDownOn(Scene->GetHome().LatitudeDeg, Scene->GetHome().LongitudeDeg, Around());
+		Rig()->LookDownOn(Scene->GetHome().LatitudeDeg, Scene->GetHome().LongitudeDeg, FMath::Max(Around(), ReachM));
 }
 
 void SImpactPanel::ShowTarget()

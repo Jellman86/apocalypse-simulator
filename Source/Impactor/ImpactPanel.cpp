@@ -581,9 +581,9 @@ TSharedRef<SWidget> SImpactPanel::HomeSearch(const FString& Hint)
 		Scene->SetHome({Name, Latitude, Longitude});
 		if (IsWar())
 			Scene->SetGroundZero(Latitude, Longitude); // the explosion nearest to it becomes the main one
-		// Both of them, if they are anywhere near each other, or else what has just been chosen.
+		// Both of them, if they are anywhere near each other, or else what has just been chosen. One bomb would be too small to see.
 		if (Rig() && Rig()->IsMap())
-			Scene->ObserverM < 3 * Around() && Scene->GetSetup() != AImpactScene::ESetup::Path ? Rig()->ShowMap() : ShowYou();
+			Scene->ObserverM < 3 * Around() && Scene->GetSetup() != AImpactScene::ESetup::Path ? Rig()->ShowMap() : ShowYou(!IsNuclear() && HasPlace() && Scene->ObserverM < 5e6 ? 1.25 * Scene->ObserverM : 0);
 	});
 }
 

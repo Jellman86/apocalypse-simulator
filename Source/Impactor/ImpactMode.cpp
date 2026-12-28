@@ -19,11 +19,8 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
-#include "Modules/ModuleManager.h"
 #include "ShaderCompiler.h"
 #include "UnrealClient.h"
-
-IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, Impactor, "Impactor");
 
 // Half of the screen's height over the distance. Unreal keeps this whatever the shape of the window, and takes the 60
 // degrees from side to side to be for one of 16 by 9.

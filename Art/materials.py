@@ -218,17 +218,18 @@ float2 at=float2(dot(apart,SharpEast),-dot(apart,SharpNorth))/24000.;
 float2 strip=sideways ? ddx(at) : ddy(at);
 float4 s;
 #define LOOK(T,Wide,Metres) { s=0.; for(int k=0;k<looks;k++) s+=Texture2DSampleLevel(T,T##Sampler,(at+strip*((k+.5)/looks-.5))/Wide+.5,log2(pixel/slant/Metres)); s/=looks; }
+float3 sharp=Sharp.rgb*step(0.,dot(d,SharpAt+float3(0.,0.,R))); // and not on the far side of the globe
 LOOK(Near2,64.,750.)
-float seen=s.a*Sharp.b*(1.-smoothstep(.40,.49,max(abs(at.x),abs(at.y))/64.));
+float seen=s.a*sharp.b*(1.-smoothstep(.40,.49,max(abs(at.x),abs(at.y))/64.));
 // They are brighter than the map in places, so give them its colours averaged over 48 km.
 float3 match=clamp((Texture2DSampleLevel(Earth,EarthSampler,uv,3.3).rgb+.01)/(Texture2DSampleLevel(Near2,Near2Sampler,at/64.+.5,6.).rgb+.01),.35,1.6);
 match=lerp(1.,match,seen);
 map=lerp(map,s.rgb*match,seen), finest=lerp(finest,750.,seen);
 LOOK(Near1,8.,94.)
-seen=s.a*Sharp.g*(1.-smoothstep(.40,.49,max(abs(at.x),abs(at.y))/8.));
+seen=s.a*sharp.g*(1.-smoothstep(.40,.49,max(abs(at.x),abs(at.y))/8.));
 map=lerp(map,s.rgb*match,seen), finest=lerp(finest,94.,seen);
 LOOK(Near0,1.,11.7)
-seen=s.a*Sharp.r*(1.-smoothstep(.40,.49,max(abs(at.x),abs(at.y))));
+seen=s.a*sharp.r*(1.-smoothstep(.40,.49,max(abs(at.x),abs(at.y))));
 map=lerp(map,s.rgb*match,seen), finest=lerp(finest,11.7,seen);
 
 // Below the detail of the pictures, noise stands in for texture.
@@ -277,7 +278,8 @@ if(Tide.x>0.) {
 // Borders and coasts, from how far away the nearest one is.
 float2 border=Texture2DSampleLevel(Borders,BordersSampler,uv,max(0.,log2(pixel/4892.))).rg*40000.;
 // At the edge of the globe one pixel covers more than the 40 km that the picture knows about, so they fade out before that.
-border=(1.-smoothstep(max(pixel*.2,250.),max(pixel*1.15,900.),border))*Look.x*(1.-smoothstep(14000.,26000.,pixel));
+// Close up they fade out too: between its points, 4.9 km apart, the picture no longer knows where the line itself runs.
+border=(1.-smoothstep(max(pixel*.2,250.),max(pixel*1.15,900.),border))*Look.x*(1.-smoothstep(14000.,26000.,pixel))*smoothstep(300.,900.,pixel);
 c=lerp(c,float3(.62,.72,.80),border.g*lerp(.30,.14,far));
 c=lerp(c,float3(.95,.80,.45),border.r*lerp(.65,.42,far));
 

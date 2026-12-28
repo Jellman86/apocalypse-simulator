@@ -238,9 +238,6 @@ void UImpactImagery::Show(const FVector& Out, bool bOn)
 		NextSince = Now;
 	}
 	const bool bMoved = !Middle.Equals(Next, 1e-9);
-	if (bMoved || !bOn)
-		for (float& Fade : Shown)
-			Fade = 0; // they show somewhere else
 	bWanted = bOn;
 	if (bOn && bMoved && Now - NextSince > 0.7)
 	{
@@ -250,9 +247,8 @@ void UImpactImagery::Show(const FVector& Out, bool bOn)
 		++Generation;
 		Load(Levels - 1);
 	}
-	if (bOn && !bMoved)
-		for (int32 i = Levels - Loaded; i < Levels; ++i)
-			Shown[i] = FMath::Min(1.f, Shown[i] + static_cast<float>(FApp::GetDeltaTime()) * 2);
+	for (int32 i = 0; i < Levels; ++i)
+		Shown[i] = !bOn || i < Levels - Usable ? 0.f : FMath::Min(1.f, Shown[i] + static_cast<float>(FApp::GetDeltaTime()) * 2);
 }
 
 double UImpactImagery::GetProgress() const
@@ -381,7 +377,13 @@ void UImpactImagery::Finish(int32 Level, TSharedRef<FPicture> Picture)
 	Texture->NeverStream = true;
 	Texture->UpdateResource();
 	Textures[Level] = Texture;
+	if (Level == Levels - 1)
+	{
+		ShownAt = Middle;
+		Usable = 0;
+	}
 	Shown[Level] = 0;
+	++Usable;
 	++Loaded;
 	if (Level > 0)
 		Load(Level - 1);
@@ -393,9 +395,9 @@ void UImpactImagery::Apply(UMaterialInstanceDynamic* Material, TFunctionRef<FVec
 	for (int32 i = 0; i < Levels; ++i)
 		if (Textures[i])
 			Material->SetTextureParameterValue(Names[i], Textures[i]);
-	const FVector East = FVector::CrossProduct(FVector::UpVector, Middle).GetSafeNormal(1e-12, FVector::RightVector);
+	const FVector East = FVector::CrossProduct(FVector::UpVector, ShownAt).GetSafeNormal(1e-12, FVector::RightVector);
 	Material->SetVectorParameterValue(TEXT("Sharp"), FLinearColor(Shown[0], Shown[1], Shown[2], 0));
-	Material->SetVectorParameterValue(TEXT("SharpAt"), FLinearColor(FromEarth(Middle) * R - FVector(0, 0, R)));
+	Material->SetVectorParameterValue(TEXT("SharpAt"), FLinearColor(FromEarth(ShownAt) * R - FVector(0, 0, R)));
 	Material->SetVectorParameterValue(TEXT("SharpEast"), FLinearColor(FromEarth(East)));
-	Material->SetVectorParameterValue(TEXT("SharpNorth"), FLinearColor(FromEarth(FVector::CrossProduct(Middle, East))));
+	Material->SetVectorParameterValue(TEXT("SharpNorth"), FLinearColor(FromEarth(FVector::CrossProduct(ShownAt, East))));
 }

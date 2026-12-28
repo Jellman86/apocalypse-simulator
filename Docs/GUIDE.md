@@ -355,6 +355,12 @@ For an asteroid of 10 km or more there can be four more files from the detailed 
 
 ## 9. Questions
 
+### How do I leave the full screen, or close the app?
+
+On a Mac, move the pointer to the top of the screen until the menu bar appears. The green button there switches between the full screen and a window, and the app opens the same way the next time. Cmd+Q closes the app.
+
+On Windows, F11 switches between the full screen and a window, and Alt+F4 closes the app.
+
 ### Why does it say "still simulating"?
 
 You see this when you have unticked **Work everything out before it starts**, and for the coldest years after a war. Some things take the app from a few seconds to several minutes to work out. A bar at the bottom left says what it is doing and about how long is left. You can keep using the app. The words **still simulating…** stand where a number will appear.

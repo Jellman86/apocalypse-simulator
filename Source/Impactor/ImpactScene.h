@@ -261,6 +261,7 @@ public:
 	// What a map has to show: the latitude and longitude of its middle, and how far it is from there to the edge. That
 	// takes in every ring that is on, all explosions, and the observer if not much further.
 	FVector2D MapMiddle(double& ReachM) const;
+	FVector PicturesAt() const;
 	bool bShowRings = true;
 
 	bool bNothingYet = false;  // nothing has been chosen, so there is only the Earth to show
