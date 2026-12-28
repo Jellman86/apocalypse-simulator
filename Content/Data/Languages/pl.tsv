@@ -1,4 +1,3 @@
-English	Polski
 # Terms, the same everywhere:
 # impact (asteroid): uderzenie, uderza
 # burst, explosion: wybuch. In the air: w powietrzu. On the ground: na ziemi
@@ -30,6 +29,7 @@ English	Polski
 # So every sentence takes the accusative: "co {0}", "przez {0}", "{0} później", "{0} po uderzeniu". No other text needs two forms.
 # "około" takes the same form after every number.
 # godz., kt, Mt, t, mln and mld never change.
+English	Polski
 %s mJ/m²	%s mJ/m²
 0.22 mJ/m²	0,22 mJ/m²
 0.4 to 0.8 °C colder in the tropics and the north	o 0,4–0,8 °C zimniej w tropikach i na północy
@@ -172,7 +172,7 @@ About {0} minutes left.	Jeszcze około {0} minut.
 About {0} people here die on the first day.	Pierwszego dnia ginie tu około {0} mieszkańców.
 About {0} seconds left.	Jeszcze około {0} sekund.
 Above 10 Mt, the heat needed to cause burns is estimated beyond the test data.	Powyżej 10 Mt dane o oparzeniach wykraczają poza wyniki prób i są szacunkowe.
-Above 11 is called extreme	Powyżej 11 to poziom ekstremalny
+11 or more is called extreme	Od 11 wzwyż to poziom ekstremalny
 Above 20 Mt, there are no published figures for radiation in the first minute, so it is left out. Blast and heat reach much further.	Powyżej 20 Mt nie ma opublikowanych danych o promieniowaniu w pierwszej minucie, więc je pominięto. Fala uderzeniowa i ciepło sięgają znacznie dalej.
 Above 30 Mt, the size of the mushroom cloud is estimated beyond the test data.	Powyżej 30 Mt rozmiar chmury grzybowej wykracza poza wyniki prób i jest szacunkowy.
 After Tambora erupted in 1815, much of the northern half of the world cooled by less than a degree. That was enough to ruin harvests in Europe and North America.	Po erupcji Tambory w 1815 r. znaczna część północnej półkuli ochłodziła się o niecały stopień. To wystarczyło, by w Europie i Ameryce Północnej zawiodły zbiory.
@@ -355,7 +355,6 @@ Direction of the fault must be between 0 and 360 degrees.	Kierunek uskoku musi w
 Direction of the slip must be between -180 and 180 degrees.	Kierunek przesunięcia musi wynosić od −180 do 180 stopni.
 Distance	Odległość
 Distance between them	Odstęp między nimi
-Distance must be between 1 and 10 billion light years.	Odległość musi wynosić od 1 roku świetlnego do 10 miliardów lat świetlnych.
 Down	W dół
 Dry leaves and rotten wood catch fire	Zapalają się suche liście i spróchniałe drewno
 Dry pine needles, leaves and paper catch fire	Zapalają się suche igły sosnowe, liście i papier
@@ -732,9 +731,7 @@ Port-au-Prince	Port-au-Prince
 Power lines	Linie energetyczne
 Power lines here hardly notice	Tutejsze linie prawie tego nie odczuwają
 Pressure	Ciśnienie
-Pull	Rozciąganie
-Pull on power lines	Napięcie w liniach energetycznych
-Push	Ściskanie
+Voltage on power lines	Napięcie w liniach energetycznych
 Quick and weak. They arrive {0} before the strong shaking	Szybkie i słabe. Docierają {0} przed silnymi wstrząsami
 Radiation	Promieniowanie
 Radiation dose outdoors in the first minute	Dawka promieniowania na zewnątrz w pierwszej minucie
@@ -947,7 +944,7 @@ The magnetic field of the cloud must be between -200 and 200 nanotesla.	Pole mag
 The map and the numbers appear when it is done.	Potem pojawią się mapa i liczby.
 The map is blurred until then.	Do tego czasu mapa jest rozmyta.
 The midday sun here	Słońce w południe tutaj
-The month must be between 0 and 11.	Miesiąc musi być liczbą od 0 do 11.
+The month must be between 1 and 12.	Miesiąc musi być liczbą od 1 do 12.
 The nearest part that breaks is {0} away.	Najbliższe miejsce pęknięcia jest {0} stąd.
 The northern lights appear	Pojawia się zorza polarna
 The northern lights do not get as far as here.	Zorza polarna tu nie sięga.
@@ -1002,7 +999,7 @@ The storm has died down	Burza ucichła
 The storm is at its height	Burza osiąga szczyt
 The storm is {0}.	Siła burzy: {0}.
 The strong shaking is here now	Silne wstrząsy są teraz tutaj
-The sulphur dioxide must be between 0 and 10,000 million tonnes.	Ilość dwutlenku siarki musi wynosić od 0 do 10 000 mln ton.
+The sulphur dioxide must be between 0 and 10 billion tonnes.	Ilość dwutlenku siarki musi wynosić od 0 do 10 mld ton.
 The sun here stays too low to do much harm.	Słońce stoi tu za nisko, by wyrządzić duże szkody.
 The sun is at its strongest	Słońce pali najmocniej
 The temperatures appear when it is done.	Potem pojawią się temperatury.
@@ -1055,7 +1052,7 @@ Tunguska	Tunguzka
 Tunguska, Siberia	Tunguzka, Syberia
 Turkey and Syria	Turcja i Syria
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.	Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
-Two huge stars that circle each other, 8,000 light years away. One of them will explode within some hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.	Dwie ogromne gwiazdy, które krążą wokół siebie, 8000 lat świetlnych stąd. Jedna z nich wybuchnie w ciągu kilkuset tysięcy lat. Nikt nie wie, czy wyśle przy tym błysk gamma.
+Two huge stars that circle each other, 8,000 light years away. One of them will explode within a few hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.	Dwie ogromne gwiazdy, które krążą wokół siebie, 8000 lat świetlnych stąd. Jedna z nich wybuchnie w ciągu kilkuset tysięcy lat. Nikt nie wie, czy wyśle przy tym błysk gamma.
 Type something like {0}	Wpisz na przykład {0}
 Typeface	Krój pisma
 UK: Trident, 100 kt	Wielka Brytania: Trident, 100 kt
@@ -1065,8 +1062,8 @@ US: Minuteman, 300 kt	USA: Minuteman, 300 kt
 US: Trident, 455 kt	USA: Trident, 455 kt
 US: Trident, 8 kt	USA: Trident, 8 kt
 US: Trident, 90 kt	USA: Trident, 90 kt
-UV index at noon on the worst day, under a clear sky. Above 11 is called extreme	Indeks UV w południe najgorszego dnia, przy czystym niebie. Powyżej 11 to poziom ekstremalny
-UV index at noon under a clear sky, at this moment. Above 11 is called extreme	Indeks UV w południe przy czystym niebie, w tej chwili. Powyżej 11 to poziom ekstremalny
+UV index at noon on the worst day, under a clear sky. 11 or more is called extreme	Indeks UV w południe najgorszego dnia, przy czystym niebie. Od 11 wzwyż to poziom ekstremalny
+UV index at noon under a clear sky, at this moment. 11 or more is called extreme	Indeks UV w południe przy czystym niebie, w tej chwili. Od 11 wzwyż to poziom ekstremalny
 UV index of {0} or more on {1} days in ten years, instead of {2}	Dni z indeksem UV co najmniej {0} w ciągu dziesięciu lat: {1} zamiast {2}
 UV index {0} at noon, where {1} is usual for the day	Indeks UV w południe: {0}, a zwykle tego dnia {1}
 Under glowing ash flows	Pod rozżarzonymi lawinami
@@ -1363,7 +1360,7 @@ west	zachód
 where it starts	tam, gdzie się zaczyna
 where you are. The lights can only be seen in the dark.	w twoim miejscu. Zorzę widać tylko po ciemku.
 where {0} live	mieszka tam {0}
-within 16° of us in one study, about 42° past us in a later one	według jednego badania do 16° od nas, według późniejszego około 42° obok nas
+within 16° of us in one study, about 42° away from us in a later one	według jednego badania do 16° od nas, według późniejszego około 42° obok nas
 year	rok
 {0} a second	{0} na sekundę
 {0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland.	{0} ponad normalny poziom na morzu i około {1}, gdy wdziera się na plażę. Na płaskim terenie może sięgnąć {2} w głąb lądu.

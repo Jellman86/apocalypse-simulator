@@ -366,6 +366,12 @@ FString Compass(double Degrees)
 	static const TCHAR* Names[] = {TEXT("north"), TEXT("north-east"), TEXT("east"), TEXT("south-east"), TEXT("south"), TEXT("south-west"), TEXT("west"), TEXT("north-west")};
 	return Say(Names[(FMath::RoundToInt32(Degrees / 45) % 8 + 8) % 8]);
 }
+FString Toward(double Metres, double Degrees)
+{
+	// Whole texts, because most languages need another form of the word here.
+	static const TCHAR* Names[] = {TEXT("{0} to the north"), TEXT("{0} to the north-east"), TEXT("{0} to the east"), TEXT("{0} to the south-east"), TEXT("{0} to the south"), TEXT("{0} to the south-west"), TEXT("{0} to the west"), TEXT("{0} to the north-west")};
+	return Say(Names[(FMath::RoundToInt32(Degrees / 45) % 8 + 8) % 8], {Rough(Metres)});
+}
 static FString NorthOrSouth(double V, const FString& Angle) { return V < 0 ? Say(TEXT("{0}° S"), {Angle}) : Say(TEXT("{0}° N"), {Angle}); }
 static FString EastOrWest(double V, const FString& Angle) { return V < 0 ? Say(TEXT("{0}° W"), {Angle}) : Say(TEXT("{0}° E"), {Angle}); }
 FString Latitude(double V) { return NorthOrSouth(V, Exact(FMath::Abs(V), 4)); }
@@ -432,7 +438,7 @@ FString NameOf(Layer Of, EImpactEvent Event)
 	case Layer::Cooling: return Say(TEXT("Cold"));
 	case Layer::Lights: return Say(TEXT("Northern lights"));
 	case Layer::Radio: return Say(TEXT("Radio silence"));
-	case Layer::Power: return Say(TEXT("Pull on power lines"));
+	case Layer::Power: return Say(TEXT("Voltage on power lines"));
 	default: return Event == EImpactEvent::Quake ? Say(TEXT("When shaking starts")) : Event == EImpactEvent::Volcano ? Say(TEXT("When the ash arrives")) : Say(TEXT("When the blast arrives"));
 	}
 }
@@ -453,7 +459,7 @@ FString About(Layer Of, bool bNow, EImpactEvent Event)
 	case Layer::Fallout: return Say(TEXT("Radiation dose outdoors over the first day"));
 	case Layer::Moved: return Say(TEXT("How far the ground shifts for good, sideways, up or down"));
 	case Layer::Ozone: return bNow ? Say(TEXT("Share of the ozone layer that is gone at this moment")) : Say(TEXT("Share of the ozone layer that is gone at the worst time"));
-	case Layer::Sunburn: return bNow ? Say(TEXT("UV index at noon under a clear sky, at this moment. Above 11 is called extreme")) : Say(TEXT("UV index at noon on the worst day, under a clear sky. Above 11 is called extreme"));
+	case Layer::Sunburn: return bNow ? Say(TEXT("UV index at noon under a clear sky, at this moment. 11 or more is called extreme")) : Say(TEXT("UV index at noon on the worst day, under a clear sky. 11 or more is called extreme"));
 	case Layer::Ash: return bNow ? Say(TEXT("Depth of volcanic ash on the ground right now")) : Say(TEXT("Depth of volcanic ash once all of it is down"));
 	case Layer::Cooling: return Event == EImpactEvent::Weapon ? Say(TEXT("How much colder the coldest month gets, if all of the smoke rises high")) : bNow ? Say(TEXT("How much colder it is than usual, this month")) : Say(TEXT("How much colder it is than usual, in the coldest month"));
 	case Layer::Lights: return bNow ? Say(TEXT("How high in the sky the northern and southern lights reach at this moment, where it is dark")) : Say(TEXT("How high in the sky the northern and southern lights reach at the height of the storm, if it is dark"));

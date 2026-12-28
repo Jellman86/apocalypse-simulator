@@ -73,9 +73,9 @@ std::string validate(const VolcanoScenario &s)
     if (!(s.hours >= 1 && s.hours <= 24 * 365))
         return "The eruption must last between an hour and a year.";
     if (!(s.sulphurMt >= 0 && s.sulphurMt <= 10000))
-        return "The sulphur dioxide must be between 0 and 10,000 million tonnes.";
+        return "The sulphur dioxide must be between 0 and 10 billion tonnes.";
     if (!(s.month >= 0 && s.month <= 11))
-        return "The month must be between 0 and 11.";
+        return "The month must be between 1 and 12.";
     if (!(s.ashShare >= 0.05 && s.ashShare <= 1))
         return "The share of ash must be between 5 and 100 percent.";
     return "";

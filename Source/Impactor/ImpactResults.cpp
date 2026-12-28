@@ -248,10 +248,10 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			const double Up = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Scene->StarAtHome().height, -1.0, 1.0)));
 			const FString Where = Scene->Shine().Scenario().seconds >= 86400 ? Scene->Shine().Star().everRises(Scene->ObserverPlace().X) ? FString() : Say(TEXT("The star never rises here."))
 				: Up > 0 ? Say(TEXT("The star stands {0}° above your horizon when its rays arrive."), {Num(FMath::RoundToDouble(Up))}) : Say(TEXT("The star is below your horizon when its rays arrive."));
-			return Known() ? Then(Home(false).IsEmpty() ? FString() : Home(false) + TEXT("."), Where) : Say(TEXT("Until you say, this is for the place right under the star."));
+			return Known() ? Join(Home(false), Where) : Say(TEXT("Until you say, this is for the place right under the star."));
 		}
 		if (IsSolar())
-			return Known() ? Then(Home(false).IsEmpty() ? FString() : Home(false) + TEXT("."), Screen == EScreen::Results ? Say(TEXT("{0}° from the magnetic equator. That decides how much you see of it."), {FMath::RoundToInt32(FMath::Abs(Scene->SolarAtHome().magneticDeg))}) : FString())
+			return Known() ? Join(Home(false), Screen == EScreen::Results ? Say(TEXT("{0}° from the magnetic equator. That decides how much you see of it."), {FMath::RoundToInt32(FMath::Abs(Scene->SolarAtHome().magneticDeg))}) : FString())
 				: Say(TEXT("Until you say, this is for a place in the far north where it is midnight at the height of the storm."));
 		if (const AImpactScene::FHome* Stand = Scene.IsValid() ? Scene->GetStand() : nullptr)
 			return Say(TEXT("Until you say, this is for {0}."), {Say(*Stand->Name)});

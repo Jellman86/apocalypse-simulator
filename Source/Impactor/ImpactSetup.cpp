@@ -303,10 +303,10 @@ TSharedRef<SWidget> SImpactPanel::StarSettings()
 		const FName Tag(FString::Printf(TEXT("Light years %d"), static_cast<int32>(Kind.Key)));
 		Put(Box, When(Is(Kind.Key), Control({.Label = Say(TEXT("How far away")), .Tag = Tag, .Low = Span.nearLy, .High = Span.farLy, .Units = MoveTemp(Units), .Format = LightYears, .Marks = MoveTemp(Marks),
 			.Read = [this, Now] { return Scene.IsValid() ? Now().distanceLy : 100.0; }, .Write = [this](double V) { ChangeStar([V](StarScenario& S) { S.distanceLy = V; }); },
-			.Problem = [](double V) { return V >= 1 && V <= 1e10 ? FString() : Say(TEXT("Distance must be between 1 and 10 billion light years.")); }})), 14);
+			.Problem = [](double V) { return V >= 1 && V <= 1e10 ? FString() : Say(TEXT("The distance must be from 1 light year to 10 billion light years.")); }})), 14);
 	}
 	const TSharedRef<SVerticalBox> More = SNew(SVerticalBox);
-	Put(More, Control({.Label = Say(TEXT("Strength")), .Tag = "Star strength", .Low = 0.01, .High = 100, .Units = {{TEXT("×"), 1}, {TEXT("x"), 1}}, .Format = [](double V) { return Num(TwoFigures(V)) + TEXT("×"); },
+	Put(More, Control({.Label = Say(TEXT("How strong it is")), .Tag = "Star strength", .Low = 0.01, .High = 100, .Units = {{TEXT("×"), 1}, {TEXT("x"), 1}}, .Format = [](double V) { return Num(TwoFigures(V)) + TEXT("×"); },
 		.Marks = {{Say(TEXT("typical")), 1}},
 		.Read = [this, Now] { return Scene.IsValid() ? Now().raysJ / typicalStar(Now().kind).raysJ : 1.0; }, .Write = [this](double V) { ChangeStar([V](StarScenario& S) { S.raysJ = V * typicalStar(S.kind).raysJ; }); },
 		.Problem = [](double V) { return V >= 0.01 && V <= 1000 ? FString() : Say(TEXT("Between 0.01 and 1,000 times a typical one.")); }}), 14);

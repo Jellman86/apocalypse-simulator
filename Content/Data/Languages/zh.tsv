@@ -154,7 +154,7 @@ About {0} minutes left.	大约还剩 {0} 分钟。
 About {0} people here die on the first day.	这里大约每 {0}在第一天死亡。
 About {0} seconds left.	大约还剩 {0} 秒。
 Above 10 Mt, the heat needed to cause burns is estimated beyond the test data.	超过 10 Mt 时，造成烧伤所需的热量是超出试验数据范围的推算值。
-Above 11 is called extreme	11 以上属于“极强”
+11 or more is called extreme	11 以上属于“极强”
 Above 20 Mt, there are no published figures for radiation in the first minute, so it is left out. Blast and heat reach much further.	超过 20 Mt 时，没有公开的第一分钟核辐射数据，因此没有计入。冲击波和热辐射的影响范围要远得多。
 Above 30 Mt, the size of the mushroom cloud is estimated beyond the test data.	超过 30 Mt 时，蘑菇云的大小是超出试验数据范围的推算值。
 After Tambora erupted in 1815, much of the northern half of the world cooled by less than a degree. That was enough to ruin harvests in Europe and North America.	1815 年坦博拉火山喷发后，北半球大部分地区降温不到 1 °C。仅仅这样，就足以使欧洲和北美洲庄稼歉收。
@@ -341,7 +341,6 @@ Direction of the fault must be between 0 and 360 degrees.	断层走向必须在 
 Direction of the slip must be between -180 and 180 degrees.	错动方向必须在 −180 至 180 度之间。
 Distance	距离
 Distance between them	核弹间距
-Distance must be between 1 and 10 billion light years.	距离必须在 1 光年至 100 亿光年之间。
 Down	下降
 Dry leaves and rotten wood catch fire	干树叶和朽木起火
 Dry pine needles, leaves and paper catch fire	干松针、树叶和纸张起火
@@ -703,9 +702,7 @@ Port-au-Prince	太子港
 Power lines	输电线
 Power lines here hardly notice	这里的输电线几乎不受影响
 Pressure	压力
-Pull	拉张
-Pull on power lines	输电线受到的冲击
-Push	挤压
+Voltage on power lines	输电线受到的冲击
 Quick and weak. They arrive {0} before the strong shaking	又快又弱，比强烈震动早到 {0}
 Radiation	核辐射
 Radiation dose outdoors in the first minute	第一分钟内户外的核辐射剂量
@@ -909,7 +906,7 @@ The magnetic field of the cloud must be between -200 and 200 nanotesla.	气体�
 The map and the numbers appear when it is done.	完成后会显示地图和数字。
 The map is blurred until then.	在此之前，地图会比较模糊。
 The midday sun here	这里正午的阳光
-The month must be between 0 and 11.	月份必须在 0 至 11 之间。
+The month must be between 1 and 12.	月份必须在 1 至 12 之间。
 The nearest part that breaks is {0} away.	离这里最近的断层破裂处相距 {0}。
 The northern lights appear	北极光出现
 The northern lights do not get as far as here.	北极光到不了这里。
@@ -969,7 +966,7 @@ The storm has died down	风暴平息
 The storm is at its height	风暴达到最强
 The storm is {0}.	这场风暴的{0}。
 The strong shaking is here now	强烈震动此刻的位置
-The sulphur dioxide must be between 0 and 10,000 million tonnes.	二氧化硫必须在 0 至 10,000 Mt（100 亿吨）之间。
+The sulphur dioxide must be between 0 and 10 billion tonnes.	二氧化硫必须在 0 至 10,000 Mt（100 亿吨）之间。
 The sun here stays too low to do much harm.	这里的太阳始终很低，危害不大。
 The sun is at its strongest	阳光最强
 The temperatures appear when it is done.	完成后会显示气温。
@@ -1022,7 +1019,7 @@ Tunguska	通古斯
 Tunguska, Siberia	西伯利亚通古斯
 Turkey and Syria	土耳其和叙利亚
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.	Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
-Two huge stars that circle each other, 8,000 light years away. One of them will explode within some hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.	两颗互相绕转的巨大恒星，距离 8,000 光年。其中一颗会在几十万年内爆炸，届时会不会射出伽马射线暴，没有人知道。
+Two huge stars that circle each other, 8,000 light years away. One of them will explode within a few hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.	两颗互相绕转的巨大恒星，距离 8,000 光年。其中一颗会在几十万年内爆炸，届时会不会射出伽马射线暴，没有人知道。
 Type something like {0}	请按这样的格式输入：{0}
 Typeface	字体
 UK: Trident, 100 kt	英国：Trident，100 kt
@@ -1032,8 +1029,8 @@ US: Minuteman, 300 kt	美国：Minuteman，300 kt
 US: Trident, 455 kt	美国：Trident，455 kt
 US: Trident, 8 kt	美国：Trident，8 kt
 US: Trident, 90 kt	美国：Trident，90 kt
-UV index at noon on the worst day, under a clear sky. Above 11 is called extreme	最严重那天晴天正午的紫外线指数。11 以上属于“极强”
-UV index at noon under a clear sky, at this moment. Above 11 is called extreme	此刻晴天正午的紫外线指数。11 以上属于“极强”
+UV index at noon on the worst day, under a clear sky. 11 or more is called extreme	最严重那天晴天正午的紫外线指数。11 以上属于“极强”
+UV index at noon under a clear sky, at this moment. 11 or more is called extreme	此刻晴天正午的紫外线指数。11 以上属于“极强”
 UV index of {0} or more on {1} days in ten years, instead of {2}	十年中有 {1} 天紫外线指数达到 {0} 以上，平时为 {2} 天
 UV index {0} at noon, where {1} is usual for the day	正午紫外线指数为 {0}，常年同日为 {1}
 Under glowing ash flows	被火山碎屑流掩埋
@@ -1328,7 +1325,7 @@ west	西
 where it starts	震源
 where you are. The lights can only be seen in the dark.	指你所在位置的时间。极光只有在黑暗中才看得见。
 where {0} live	那里住着{0}
-within 16° of us in one study, about 42° past us in a later one	一项研究认为偏离我们不到 16°，后来的一项认为约 42°
+within 16° of us in one study, about 42° away from us in a later one	一项研究认为偏离我们不到 16°，后来的一项认为约 42°
 year	1 年
 {0} a second	每秒 {0}
 {0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland.	在海上比平时海面高 {0}，冲上海岸时约高 {1}。在平坦地带可能深入内陆 {2}。

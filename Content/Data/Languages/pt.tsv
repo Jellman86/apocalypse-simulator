@@ -1,4 +1,3 @@
-English	Português
 # Terms, the same everywhere. Brazilian spelling. Nobody is addressed as você or tu: "you" is "seu local".
 # impact = impacto; hits = atinge, cai
 # burst of an asteroid, explosion of a bomb = explosão, explode; in the air = no ar; on the ground = no solo
@@ -28,6 +27,7 @@ English	Português
 # Headlines of earthquakes put the place first, "Japão: terremoto de magnitude 9,1", so that names need no article and also stand alone in the lists.
 # What the plus-minus sentences put in {1} and {2} can end in "de" (1,2 milhões de), so "pessoas" follows each of them.
 # "none" = não há, because it stands beside words of either gender.
+English	Português
 %s mJ/m²	%s mJ/m²
 0.22 mJ/m²	0,22 mJ/m²
 0.4 to 0.8 °C colder in the tropics and the north	0,4 a 0,8 °C a menos nos trópicos e no norte
@@ -170,7 +170,7 @@ About {0} minutes left.	Faltam cerca de {0} minutos.
 About {0} people here die on the first day.	Aqui, cerca de {0} pessoas morrem no primeiro dia.
 About {0} seconds left.	Faltam cerca de {0} segundos.
 Above 10 Mt, the heat needed to cause burns is estimated beyond the test data.	Acima de 10 Mt não há dados de testes: o calor que causa queimaduras é uma estimativa.
-Above 11 is called extreme	Acima de 11 é considerado extremo
+11 or more is called extreme	De 11 para cima é considerado extremo
 Above 20 Mt, there are no published figures for radiation in the first minute, so it is left out. Blast and heat reach much further.	Acima de 20 Mt, não há números publicados sobre a radiação do primeiro minuto, por isso ela não é incluída. A onda de choque e o calor vão muito mais longe.
 Above 30 Mt, the size of the mushroom cloud is estimated beyond the test data.	Acima de 30 Mt não há dados de testes: o tamanho da nuvem de cogumelo é uma estimativa.
 After Tambora erupted in 1815, much of the northern half of the world cooled by less than a degree. That was enough to ruin harvests in Europe and North America.	Depois da erupção do Tambora, em 1815, grande parte da metade norte do mundo esfriou menos de um grau. Foi o bastante para arruinar colheitas na Europa e na América do Norte.
@@ -353,7 +353,6 @@ Direction of the fault must be between 0 and 360 degrees.	A direção da falha d
 Direction of the slip must be between -180 and 180 degrees.	A direção do deslizamento deve estar entre -180 e 180 graus.
 Distance	Distância
 Distance between them	Distância entre as bombas
-Distance must be between 1 and 10 billion light years.	A distância deve estar entre 1 ano-luz e 10 bilhões de anos-luz.
 Down	Desce
 Dry leaves and rotten wood catch fire	Folhas secas e madeira podre pegam fogo
 Dry pine needles, leaves and paper catch fire	Agulhas de pinheiro secas, folhas e papel pegam fogo
@@ -730,9 +729,7 @@ Port-au-Prince	Porto Príncipe
 Power lines	Linhas elétricas
 Power lines here hardly notice	As linhas elétricas daqui quase não sentem
 Pressure	Pressão
-Pull	Puxão
-Pull on power lines	Voltagem nas linhas elétricas
-Push	Empurrão
+Voltage on power lines	Voltagem nas linhas elétricas
 Quick and weak. They arrive {0} before the strong shaking	Rápidos e fracos. Chegam {0} antes do tremor forte
 Radiation	Radiação
 Radiation dose outdoors in the first minute	Dose de radiação ao ar livre no primeiro minuto
@@ -945,7 +942,7 @@ The magnetic field of the cloud must be between -200 and 200 nanotesla.	O campo 
 The map and the numbers appear when it is done.	O mapa e os números aparecem no final.
 The map is blurred until then.	O mapa fica borrado até lá.
 The midday sun here	O sol do meio-dia aqui
-The month must be between 0 and 11.	O mês deve estar entre 0 e 11.
+The month must be between 1 and 12.	O mês deve estar entre 1 e 12.
 The nearest part that breaks is {0} away.	A parte mais próxima que se rompe fica a {0}.
 The northern lights appear	Aparece a aurora boreal
 The northern lights do not get as far as here.	A aurora boreal não chega até aqui.
@@ -1000,7 +997,7 @@ The storm has died down	A tempestade se acalmou
 The storm is at its height	A tempestade está no auge
 The storm is {0}.	A tempestade tem {0}.
 The strong shaking is here now	O tremor forte está aqui agora
-The sulphur dioxide must be between 0 and 10,000 million tonnes.	O dióxido de enxofre deve estar entre 0 e 10.000 milhões de toneladas.
+The sulphur dioxide must be between 0 and 10 billion tonnes.	O dióxido de enxofre deve estar entre 0 e 10 bilhões de toneladas.
 The sun here stays too low to do much harm.	Aqui o sol fica baixo demais para fazer muito mal.
 The sun is at its strongest	O sol está no ponto mais forte
 The temperatures appear when it is done.	As temperaturas aparecem no final.
@@ -1053,7 +1050,7 @@ Tunguska	Tunguska
 Tunguska, Siberia	Tunguska, Sibéria
 Turkey and Syria	Turquia e Síria
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.	Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
-Two huge stars that circle each other, 8,000 light years away. One of them will explode within some hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.	Duas estrelas enormes que giram uma ao redor da outra, a 8.000 anos-luz. Uma delas vai explodir em algumas centenas de milhares de anos. Ninguém sabe se então lançará uma explosão de raios gama.
+Two huge stars that circle each other, 8,000 light years away. One of them will explode within a few hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.	Duas estrelas enormes que giram uma ao redor da outra, a 8.000 anos-luz. Uma delas vai explodir em algumas centenas de milhares de anos. Ninguém sabe se então lançará uma explosão de raios gama.
 Type something like {0}	Digite algo como {0}
 Typeface	Tipografia
 UK: Trident, 100 kt	Reino Unido: Trident, 100 kt
@@ -1063,8 +1060,8 @@ US: Minuteman, 300 kt	EUA: Minuteman, 300 kt
 US: Trident, 455 kt	EUA: Trident, 455 kt
 US: Trident, 8 kt	EUA: Trident, 8 kt
 US: Trident, 90 kt	EUA: Trident, 90 kt
-UV index at noon on the worst day, under a clear sky. Above 11 is called extreme	Índice UV ao meio-dia do pior dia, com céu limpo. Acima de 11 é considerado extremo
-UV index at noon under a clear sky, at this moment. Above 11 is called extreme	Índice UV ao meio-dia com céu limpo, neste momento. Acima de 11 é considerado extremo
+UV index at noon on the worst day, under a clear sky. 11 or more is called extreme	Índice UV ao meio-dia do pior dia, com céu limpo. De 11 para cima é considerado extremo
+UV index at noon under a clear sky, at this moment. 11 or more is called extreme	Índice UV ao meio-dia com céu limpo, neste momento. De 11 para cima é considerado extremo
 UV index of {0} or more on {1} days in ten years, instead of {2}	Índice UV de {0} ou mais em {1} dias ao longo de dez anos, em vez de {2}
 UV index {0} at noon, where {1} is usual for the day	Índice UV de {0} ao meio-dia, quando o normal para esse dia é {1}
 Under glowing ash flows	Sob os fluxos ardentes
@@ -1361,7 +1358,7 @@ west	oeste
 where it starts	onde começa
 where you are. The lights can only be seen in the dark.	no seu local. A aurora só pode ser vista no escuro.
 where {0} live	onde vivem {0}
-within 16° of us in one study, about 42° past us in a later one	a menos de 16° de nós em um estudo, a cerca de 42° em outro posterior
+within 16° of us in one study, about 42° away from us in a later one	a menos de 16° de nós em um estudo, a cerca de 42° em outro posterior
 year	ano
 {0} a second	{0} por segundo
 {0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland.	{0} acima do normal em mar aberto e cerca de {1} ao subir por uma praia. Em terreno plano, poderia avançar {2} terra adentro.

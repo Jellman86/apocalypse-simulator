@@ -1,4 +1,3 @@
-English	Français
 # Vouvoiement. Un seul mot pour chaque chose :
 # impact = impact ; asteroid airburst, burst = explosion (en altitude) ; explosive power, yield = puissance
 # blast, blast wave = souffle ; extra air pressure = surpression ; fireball = boule de feu ; mushroom cloud = nuage en champignon
@@ -19,6 +18,7 @@ English	Français
 # power grid = réseau électrique ; power line = ligne électrique ; black-out = panne ; power cut = coupure de courant ; short waves = ondes courtes
 # colder : « {0} de moins » ; après « aujourd'hui », on compte les habitants actuels ; nobody leaves = personne ne part
 # {0} years sert aussi pour une durée (« Rétabli après 12 ans ») : c'est la phrase qui dit « une fois en {0} », jamais le nombre.
+English	Français
 %s mJ/m²	%s mJ/m²
 0.22 mJ/m²	0,22 mJ/m²
 0.4 to 0.8 °C colder in the tropics and the north	0,4 à 0,8 °C de moins sous les tropiques et dans l’hémisphère Nord
@@ -161,7 +161,7 @@ About {0} minutes left.	Il reste environ {0} minutes.
 About {0} people here die on the first day.	Ici, le risque de mourir le premier jour est d’environ {0}.
 About {0} seconds left.	Il reste environ {0} secondes.
 Above 10 Mt, the heat needed to cause burns is estimated beyond the test data.	Au-delà de 10 Mt, la chaleur nécessaire pour causer des brûlures est extrapolée à partir des essais.
-Above 11 is called extreme	Au-delà de 11, il est dit extrême
+11 or more is called extreme	À partir de 11, il est dit extrême
 Above 20 Mt, there are no published figures for radiation in the first minute, so it is left out. Blast and heat reach much further.	Au-delà de 20 Mt, aucun chiffre n’a été publié sur les radiations de la première minute : elles ne sont donc pas comptées. Le souffle et la chaleur portent bien plus loin.
 Above 30 Mt, the size of the mushroom cloud is estimated beyond the test data.	Au-delà de 30 Mt, la taille du nuage en champignon est extrapolée à partir des essais.
 After Tambora erupted in 1815, much of the northern half of the world cooled by less than a degree. That was enough to ruin harvests in Europe and North America.	Après l’éruption du Tambora en 1815, une grande partie de l’hémisphère Nord s’est refroidie de moins d’un degré. Cela a suffi à ruiner les récoltes en Europe et en Amérique du Nord.
@@ -344,7 +344,6 @@ Direction of the fault must be between 0 and 360 degrees.	La direction de la fai
 Direction of the slip must be between -180 and 180 degrees.	La direction du glissement doit être comprise entre −180 et 180 degrés.
 Distance	Distance
 Distance between them	Distance entre elles
-Distance must be between 1 and 10 billion light years.	La distance doit être comprise entre 1 année-lumière et 10 milliards d’années-lumière.
 Down	Vers le bas
 Dry leaves and rotten wood catch fire	Les feuilles mortes et le bois pourri prennent feu
 Dry pine needles, leaves and paper catch fire	Les aiguilles de pin sèches, les feuilles mortes et le papier prennent feu
@@ -721,9 +720,7 @@ Port-au-Prince	Port-au-Prince
 Power lines	Lignes électriques
 Power lines here hardly notice	Effet minime sur les lignes d’ici
 Pressure	Pression
-Pull	Étirement
-Pull on power lines	Effet sur les lignes électriques
-Push	Poussée
+Voltage on power lines	Effet sur les lignes électriques
 Quick and weak. They arrive {0} before the strong shaking	Rapides et faibles. Elles arrivent {0} avant les fortes secousses
 Radiation	Radiations
 Radiation dose outdoors in the first minute	Dose de radiations reçue dehors pendant la première minute
@@ -936,7 +933,7 @@ The magnetic field of the cloud must be between -200 and 200 nanotesla.	Le champ
 The map and the numbers appear when it is done.	La carte et les chiffres s’afficheront à la fin.
 The map is blurred until then.	En attendant, la carte est floue.
 The midday sun here	Le soleil de midi ici
-The month must be between 0 and 11.	Le mois doit être compris entre 0 et 11.
+The month must be between 1 and 12.	Le mois doit être compris entre 1 et 12.
 The nearest part that breaks is {0} away.	La partie rompue la plus proche est à {0}.
 The northern lights appear	Les aurores boréales apparaissent
 The northern lights do not get as far as here.	Les aurores boréales n’arrivent pas jusqu’ici.
@@ -991,7 +988,7 @@ The storm has died down	La tempête s’est calmée
 The storm is at its height	La tempête est à son maximum
 The storm is {0}.	La tempête est {0}.
 The strong shaking is here now	Les fortes secousses sont là
-The sulphur dioxide must be between 0 and 10,000 million tonnes.	Le dioxyde de soufre doit être compris entre 0 et 10 000 millions de tonnes.
+The sulphur dioxide must be between 0 and 10 billion tonnes.	Le dioxyde de soufre doit être compris entre 0 et 10 milliards de tonnes.
 The sun here stays too low to do much harm.	Ici, le soleil reste trop bas pour faire beaucoup de mal.
 The sun is at its strongest	Le soleil est au plus fort
 The temperatures appear when it is done.	Les températures s’afficheront à la fin.
@@ -1044,7 +1041,7 @@ Tunguska	Toungouska
 Tunguska, Siberia	Toungouska, Sibérie
 Turkey and Syria	Turquie et Syrie
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.	Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
-Two huge stars that circle each other, 8,000 light years away. One of them will explode within some hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.	Deux étoiles énormes qui tournent l’une autour de l’autre, à 8 000 années-lumière. L’une d’elles explosera d’ici quelques centaines de milliers d’années. Personne ne sait si elle lancera alors un sursaut gamma.
+Two huge stars that circle each other, 8,000 light years away. One of them will explode within a few hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.	Deux étoiles énormes qui tournent l’une autour de l’autre, à 8 000 années-lumière. L’une d’elles explosera d’ici quelques centaines de milliers d’années. Personne ne sait si elle lancera alors un sursaut gamma.
 Type something like {0}	Écrivez par exemple {0}
 Typeface	Police de caractères
 UK: Trident, 100 kt	Royaume-Uni : Trident, 100 kt
@@ -1054,8 +1051,8 @@ US: Minuteman, 300 kt	États-Unis : Minuteman, 300 kt
 US: Trident, 455 kt	États-Unis : Trident, 455 kt
 US: Trident, 8 kt	États-Unis : Trident, 8 kt
 US: Trident, 90 kt	États-Unis : Trident, 90 kt
-UV index at noon on the worst day, under a clear sky. Above 11 is called extreme	Indice UV à midi le pire jour, par ciel dégagé. Au-delà de 11, il est dit extrême
-UV index at noon under a clear sky, at this moment. Above 11 is called extreme	Indice UV à midi par ciel dégagé, en ce moment. Au-delà de 11, il est dit extrême
+UV index at noon on the worst day, under a clear sky. 11 or more is called extreme	Indice UV à midi le pire jour, par ciel dégagé. À partir de 11, il est dit extrême
+UV index at noon under a clear sky, at this moment. 11 or more is called extreme	Indice UV à midi par ciel dégagé, en ce moment. À partir de 11, il est dit extrême
 UV index of {0} or more on {1} days in ten years, instead of {2}	Indice UV de {0} ou plus : {1} jours en dix ans, au lieu de {2}
 UV index {0} at noon, where {1} is usual for the day	Indice UV de {0} à midi, au lieu de {1} d’habitude à cette date
 Under glowing ash flows	Sous des nuées ardentes
@@ -1352,7 +1349,7 @@ west	ouest
 where it starts	au point de départ
 where you are. The lights can only be seen in the dark.	là où vous êtes. Les aurores ne se voient que dans l’obscurité.
 where {0} live	où vivent {0}
-within 16° of us in one study, about 42° past us in a later one	à moins de 16° de nous selon une étude, à environ 42° selon une autre, plus récente
+within 16° of us in one study, about 42° away from us in a later one	à moins de 16° de nous selon une étude, à environ 42° selon une autre, plus récente
 year	un an
 {0} a second	{0} par seconde
 {0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland.	{0} au-dessus de la normale en mer, et environ {1} en remontant une plage. En terrain plat, elle pourrait aller jusqu’à {2} dans les terres.

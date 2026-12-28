@@ -155,7 +155,7 @@ About {0} minutes left.	残り約{0}分です。
 About {0} people here die on the first day.	ここではおよそ{0}が1日目に死亡します。
 About {0} seconds left.	残り約{0}秒です。
 Above 10 Mt, the heat needed to cause burns is estimated beyond the test data.	10 Mtを超える爆発では、やけどを起こす熱量は実験データの範囲外の推定値です。
-Above 11 is called extreme	11以上は「極端に強い」とされる
+11 or more is called extreme	11以上は「極端に強い」とされる
 Above 20 Mt, there are no published figures for radiation in the first minute, so it is left out. Blast and heat reach much further.	20 Mtを超える爆発では、最初の1分間の放射線について公表された数値がないため、省いています。爆風と熱線はそれよりずっと遠くまで届きます。
 Above 30 Mt, the size of the mushroom cloud is estimated beyond the test data.	30 Mtを超える爆発では、きのこ雲の大きさは実験データの範囲外の推定値です。
 After Tambora erupted in 1815, much of the northern half of the world cooled by less than a degree. That was enough to ruin harvests in Europe and North America.	1815年のタンボラ山の噴火のあと、北半球の広い範囲で気温が下がりました。低下は1 °Cに届きませんでしたが、それだけでヨーロッパと北アメリカは凶作になりました。
@@ -342,7 +342,6 @@ Direction of the fault must be between 0 and 360 degrees.	断層の方角は0〜
 Direction of the slip must be between -180 and 180 degrees.	ずれの向きは−180〜180度の範囲で入力してください。
 Distance	距離
 Distance between them	爆弾の間隔
-Distance must be between 1 and 10 billion light years.	距離は1光年〜100億光年の範囲で入力してください。
 Down	下へ
 Dry leaves and rotten wood catch fire	枯れ葉や朽ち木に火がつく
 Dry pine needles, leaves and paper catch fire	乾いた松葉、枯れ葉、紙に火がつく
@@ -704,9 +703,7 @@ Port-au-Prince	ポルトープランス
 Power lines	送電線
 Power lines here hardly notice	ここの送電線にはほとんど影響がない
 Pressure	圧力
-Pull	引っ張り合う
-Pull on power lines	送電線への負担
-Push	押し合う
+Voltage on power lines	送電線への負担
 Quick and weak. They arrive {0} before the strong shaking	小刻みな弱い揺れ。強い揺れの{0}前に届く
 Radiation	放射線
 Radiation dose outdoors in the first minute	最初の1分間に屋外で浴びる放射線量
@@ -910,7 +907,7 @@ The magnetic field of the cloud must be between -200 and 200 nanotesla.	雲の�
 The map and the numbers appear when it is done.	終わると地図と数値が表示されます。
 The map is blurred until then.	それまで地図はぼやけて表示されます。
 The midday sun here	ここの真昼の日差し
-The month must be between 0 and 11.	月は0〜11の範囲で入力してください。
+The month must be between 1 and 12.	月は1〜12の範囲で入力してください。
 The nearest part that breaks is {0} away.	断層の動く部分は、最も近いところで{0}先にあります。
 The northern lights appear	オーロラが現れる
 The northern lights do not get as far as here.	オーロラはここまで届きません。
@@ -970,7 +967,7 @@ The storm has died down	太陽嵐がおさまる
 The storm is at its height	太陽嵐が最盛期を迎える
 The storm is {0}.	この太陽嵐の{0}です。
 The strong shaking is here now	現在の強い揺れの位置
-The sulphur dioxide must be between 0 and 10,000 million tonnes.	二酸化硫黄は0〜10,000 Mt（100億トン）の範囲で入力してください。
+The sulphur dioxide must be between 0 and 10 billion tonnes.	二酸化硫黄は0〜10,000 Mt（100億トン）の範囲で入力してください。
 The sun here stays too low to do much harm.	ここでは太陽が低いままなので、大きな害はありません。
 The sun is at its strongest	日差しが最も強くなる
 The temperatures appear when it is done.	終わると気温が表示されます。
@@ -1023,7 +1020,7 @@ Tunguska	ツングースカ
 Tunguska, Siberia	シベリア・ツングースカ
 Turkey and Syria	トルコ・シリア
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.	Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
-Two huge stars that circle each other, 8,000 light years away. One of them will explode within some hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.	互いのまわりを回る2つの巨大な星で、8,000光年離れています。数十万年以内に、どちらかが爆発します。そのときガンマ線バーストを放つかどうかは、誰にもわかりません。
+Two huge stars that circle each other, 8,000 light years away. One of them will explode within a few hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.	互いのまわりを回る2つの巨大な星で、8,000光年離れています。数十万年以内に、どちらかが爆発します。そのときガンマ線バーストを放つかどうかは、誰にもわかりません。
 Type something like {0}	「{0}」のように入力してください
 Typeface	書体
 UK: Trident, 100 kt	イギリス：Trident、100 kt
@@ -1033,8 +1030,8 @@ US: Minuteman, 300 kt	アメリカ：Minuteman、300 kt
 US: Trident, 455 kt	アメリカ：Trident、455 kt
 US: Trident, 8 kt	アメリカ：Trident、8 kt
 US: Trident, 90 kt	アメリカ：Trident、90 kt
-UV index at noon on the worst day, under a clear sky. Above 11 is called extreme	最もひどい日の、晴れた正午のUVインデックス。11以上は「極端に強い」とされる
-UV index at noon under a clear sky, at this moment. Above 11 is called extreme	いまの時期の、晴れた正午のUVインデックス。11以上は「極端に強い」とされる
+UV index at noon on the worst day, under a clear sky. 11 or more is called extreme	最もひどい日の、晴れた正午のUVインデックス。11以上は「極端に強い」とされる
+UV index at noon under a clear sky, at this moment. 11 or more is called extreme	いまの時期の、晴れた正午のUVインデックス。11以上は「極端に強い」とされる
 UV index of {0} or more on {1} days in ten years, instead of {2}	UVインデックス{0}以上の日が10年で{1}日（普段は{2}日）
 UV index {0} at noon, where {1} is usual for the day	正午のUVインデックスは{0}（この日の普段の値は{1}）
 Under glowing ash flows	火砕流の下
@@ -1329,7 +1326,7 @@ west	西
 where it starts	震源
 where you are. The lights can only be seen in the dark.	あなたのいる場所での時間帯です。オーロラは暗いときにしか見えません。
 where {0} live	そこに住む人は{0}
-within 16° of us in one study, about 42° past us in a later one	ある研究では地球から16°以内、その後の研究では約42°外れている
+within 16° of us in one study, about 42° away from us in a later one	ある研究では地球から16°以内、その後の研究では約42°外れている
 year	1年
 {0} a second	1秒で{0}
 {0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland.	海上では平常時より{0}高く、海岸では約{1}の高さまで駆け上がります。平地では内陸{2}まで届く可能性があります。
