@@ -46,7 +46,7 @@ AImpactPawn::AImpactPawn()
 
 void AImpactPawn::Show(EView Which)
 {
-	Which == EView::Planet ? ShowPlanet() : Which == EView::Map ? ShowMap() : Which == EView::Home ? LookFromHome() : Follow();
+	Which == EView::Planet ? ShowPlanet() : Which == EView::Orbits ? ShowOrbits() : Which == EView::Map ? ShowMap() : Which == EView::Home ? LookFromHome() : Follow();
 }
 
 void AImpactPawn::ShowPlanet()
@@ -56,7 +56,13 @@ void AImpactPawn::ShowPlanet()
 	YawDeg = -90;
 	// Low over the horizon to see what rises from an impact, and nearly from above to see all of the lights.
 	const AImpactScene* Scene = FindScene(this);
-	PitchDeg = Scene && Scene->IsSolar() ? 68 : 24;
+	PitchDeg = Scene && Scene->IsSolar() ? 68 : Scene && Scene->IsPass() ? 40 : 24;
+}
+
+void AImpactPawn::ShowOrbits()
+{
+	ShowPlanet();
+	View = EView::Orbits;
 }
 
 void AImpactPawn::LookFromHome()
@@ -178,10 +184,10 @@ void AImpactPawn::Tick(float DeltaSeconds)
 	{
 		const FVector Up = Scene->ObserverOut();
 		Eye = Centre + Up * (R + Scene->ObserverEyeM());
-		const FVector Across = FVector::CrossProduct(Up, (Scene->IsSolar() ? Scene->ToLights() : FVector::UpVector) - Up).GetSafeNormal(1e-12, FVector::RightVector); // to the left of what there is to see
+		const FVector Across = FVector::CrossProduct(Up, (Scene->IsSolar() ? Scene->ToLights() : Scene->IsPass() ? Scene->ToLamp(impact::Orb::Earth) : FVector::UpVector) - Up).GetSafeNormal(1e-12, FVector::RightVector); // to the left of what there is to see
 		const FVector Level = FVector::CrossProduct(Across, Up).RotateAngleAxis(TurnDeg, Up);
 		// Up to a star or to the lights, but not so far that nothing of the ground is left to be seen.
-		const double Raised = FMath::DegreesToRadians(FMath::Min(89.0, UpDeg + (Scene->IsStar() ? FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, FVector::UpVector), -1.0, 1.0))) - 14, 0.0, 40.0) : Scene->IsSolar() ? FMath::Clamp(Scene->SolarAtHome().seenDeg - 14, 0.0, 8.0) : 0)));
+		const double Raised = FMath::DegreesToRadians(FMath::Min(89.0, UpDeg + (Scene->IsStar() ? FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, FVector::UpVector), -1.0, 1.0))) - 14, 0.0, 40.0) : Scene->IsSolar() ? FMath::Clamp(Scene->SolarAtHome().seenDeg - 14, 0.0, 8.0) : Scene->IsPass() ? FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, Scene->ToLamp(impact::Orb::Earth)), -1.0, 1.0))) - 26, 0.0, 6.0) : 0)));
 		Look = FRotationMatrix::MakeFromXZ(Level * FMath::Cos(Raised) + Up * FMath::Sin(Raised), Up).ToQuat();
 		// Like a camera on legs whose feet move with the ground while it stays where it is. The motion is drawn, out of a few
 		// swings around the main one, but how far and how fast it goes is that of the model.
@@ -203,8 +209,9 @@ void AImpactPawn::Tick(float DeltaSeconds)
 			// Zoom feels even when eased on a log scale. While its size is being chosen, the asteroid stays in view.
 			const double Ease = bMoved || bSnap ? 1.0 : 1 - FMath::Exp(-DeltaSeconds * 2.0);
 			const bool bWayIn = Scene->GetSetup() == AImpactScene::ESetup::Path;
-			const double Distance = View == EView::Planet ? (bWayIn ? 2.7 : Scene->IsSolar() ? 2.95 : 2.35) * R : Scene->SuggestedDistance();
-			const FVector Target = View == EView::Planet ? (bWayIn ? -0.08 : Scene->IsSolar() ? 0.98 : 0.42) * Centre : Scene->SuggestedTarget();
+			const bool bGlobe = View == EView::Planet || View == EView::Orbits, bWhole = Scene->IsSolar() || Scene->IsPass();
+			const double Distance = bGlobe ? (bWayIn ? 2.7 : bWhole ? 2.95 : 2.35) * R : Scene->SuggestedDistance();
+			const FVector Target = bGlobe ? (bWayIn ? -0.08 : bWhole ? 0.98 : 0.42) * Centre : Scene->SuggestedTarget();
 			DistanceM *= FMath::Pow(Distance / DistanceM, Ease);
 			TargetM += (Target - TargetM) * Ease;
 			if (Scene->IsVolcano() && View != EView::Planet) // its cloud gets so wide that it has to be seen from higher up
@@ -220,7 +227,7 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		const double Lowest = FMath::Asin(FMath::Clamp((Clear * Clear - Side * Side - DistanceM * DistanceM) / (2 * Side * DistanceM), -1.0, 1.0));
 		PitchDeg = FMath::Clamp(PitchDeg, FMath::Clamp(FMath::RadiansToDegrees(Lowest), -88.0, 88.0), 88.0);
 		// The planet stays north up whichever way the asteroid travels.
-		Look = FRotator(-PitchDeg, View == EView::Planet ? YawDeg + 90 - Scene->HeadingDeg : YawDeg, 0).Quaternion();
+		Look = FRotator(-PitchDeg, View == EView::Planet || View == EView::Orbits ? YawDeg + 90 - Scene->HeadingDeg : YawDeg, 0).Quaternion();
 		Eye = TargetM - Look.Vector() * DistanceM;
 		if (const double Spin = View == EView::Planet ? Scene->SpinDeg() : 0; Spin != 0)
 		{
@@ -439,6 +446,9 @@ void AImpactController::PickHome(bool bPick)
 	if (!Scene || !Rig())
 		return;
 	Scene->bPickingHome = bPick;
+	if (!bPick && bFromOrbits && Scene->IsPass() && Rig()->IsMap())
+		Rig()->ShowOrbits();
+	bFromOrbits = bPick && (bFromOrbits || Rig()->IsOrbits());
 	if (bPick && !Rig()->IsMap())
 		Rig()->ShowMap();
 }
@@ -446,7 +456,7 @@ void AImpactController::PickHome(bool bPick)
 void AImpactController::StopPicking() { PickHome(false); }
 void AImpactController::ZoomIn() { if (Rig()) Rig()->Zoom(1); }
 void AImpactController::ZoomOut() { if (Rig()) Rig()->Zoom(-1); }
-// Storms from the Sun are seen from far away only, and most other events from nearby.
+// Storms from the Sun and passing stars are seen from far away only, and most other events from nearby.
 void AImpactController::FollowAction() { PlanetOr(false); }
 void AImpactController::PlanetView() { PlanetOr(true); }
 void AImpactController::PlanetOr(bool bFar)
@@ -454,7 +464,9 @@ void AImpactController::PlanetOr(bool bFar)
 	const AImpactScene* Scene = FindScene(this);
 	if (!Scene || !Rig())
 		return;
-	if (Scene->IsSolar() || (bFar && Scene->IsRock()))
+	if (Scene->IsPass() && !bFar)
+		Rig()->ShowOrbits();
+	else if (Scene->IsSolar() || Scene->IsPass() || (bFar && Scene->IsRock()))
 		Rig()->ShowPlanet();
 	else
 		Rig()->Follow();

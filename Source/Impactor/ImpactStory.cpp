@@ -118,9 +118,11 @@ const TArray<SImpactPanel::FEvent>& SImpactPanel::Story() const
 		TellVolcano(Add);
 	else if (IsSolar())
 		TellSolar(Add);
+	else if (IsPass())
+		TellPass(Add);
 	else
 		TellRock(Add);
-	if (!IsNuclear())
+	if (!IsNuclear() && !IsPass())
 		TellSea(Add);
 	Events.StableSort([](const FEvent& A, const FEvent& B) { return A.Seconds < B.Seconds; });
 	return Events;

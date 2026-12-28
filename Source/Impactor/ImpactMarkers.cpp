@@ -134,6 +134,8 @@ int32 SPlaceMarkers::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 	const FIntRect View = Lens.GetConstrainedViewRect();
 	const FCanvas Canvas{*Source, *Player, *Rig, Geometry, Out, Layer + 3, *this, Scale, FBox2D(FVector2D(View.Min) * Scale, FVector2D(View.Max) * Scale), Lens.ComputeViewProjectionMatrix(), View, Eye / 100 - Centre, {}};
 	Canvas.Taken = Cards(Geometry);
+	if (Rig->IsOrbits()) // which shows something else in front of the Earth
+		return Layer;
 	const bool bGlobe = !Source->bNothingYet && (Rig->IsMap() || Rig->IsPlanet()), bRings = Source->bShowRings && bGlobe && !Source->IsOverlayOn();
 	if (bRings)
 		DrawRings(Canvas);
@@ -149,7 +151,7 @@ int32 SPlaceMarkers::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 		DrawStorm(Canvas);
 	}
 	const bool bFalling = !Source->bNothingYet && Source->IsRock() && !Rig->IsAtHome() && (Source->GetSetup() != AImpactScene::ESetup::None || Source->GetTime() < 0);
-	if (bGlobe && !Source->IsSolar())
+	if (bGlobe && !Source->IsSolar() && !Source->IsPass())
 		DrawGroundZero(Canvas);
 	if (bGlobe || Rig->IsAtHome())
 		DrawObserver(Canvas);
@@ -568,7 +570,7 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 	const float Horizon = static_cast<float>(FMath::Cos(0.93 * FMath::Acos(FMath::Min(1.0, R / Height))));
 	const FVector X = S.FromEarth(FVector(1, 0, 0)), Y = S.FromEarth(FVector(0, 1, 0)), Z = S.FromEarth(FVector(0, 0, 1));
 	// Gone once the crater reaches them.
-	const double CraterM = S.IsQuake() || S.IsStar() || S.IsVolcano() || S.IsSolar() ? 0 : S.IsNuclear() ? (S.SinceBurst() <= 0 ? 0 : S.Attack().Bomb().summary().craterRadiusM.best) : S.GetTime() <= 0 ? 0 : (S.IsFluid() ? S.GetFluid()->Progress().widestCavityM : S.Sim().summary().craterDiameterM.best) / 2;
+	const double CraterM = S.IsQuake() || S.IsStar() || S.IsVolcano() || S.IsSolar() || S.IsPass() ? 0 : S.IsNuclear() ? (S.SinceBurst() <= 0 ? 0 : S.Attack().Bomb().summary().craterRadiusM.best) : S.GetTime() <= 0 ? 0 : (S.IsFluid() ? S.GetFluid()->Progress().widestCavityM : S.Sim().summary().craterDiameterM.best) / 2;
 	const double Crater = CraterM > 0 ? FMath::Cos(CraterM / R) : 2;
 	// Nor in front of the asteroid.
 	const FVector Rock = S.AsteroidAt(FMath::Min(S.GetTime(), 0.0)) - Centre;
@@ -699,6 +701,21 @@ void SPlaceMarkers::DrawObserver(const FCanvas& Canvas) const
 			const double Fades = S.Shine().Scenario().seconds;
 			if (FVector::DotProduct(FVector::UpVector, Up) > 0 && S.GetTime() >= 0 && S.GetTime() < 3 * Fades + 3 && Canvas.Project(Canvas.Eye + FVector::UpVector * 1e7, At) && Canvas.Area.IsInside(At))
 				Canvas.Label(At, Say(TEXT("The star")), 22);
+			Canvas.Layer += 4;
+			return;
+		}
+		if (S.IsPass())
+		{
+			const TPair<impact::Orb, FString> Two[] = {{impact::Orb::Sun, Say(TEXT("Sun"))}, {impact::Orb::Visitor, Say(TEXT("The other star"))}};
+			const FImpactPass::FKnown* Known = S.Passing().Known();
+			const impact::StarPass::Moment Now = Known ? Known->Pass->at(S.PassDays()) : impact::StarPass::Moment();
+			for (const TPair<impact::Orb, FString>& One : Two)
+			{
+				const FVector Lamp = S.ToLamp(One.Key);
+				const double Share = One.Key == impact::Orb::Sun ? Now.sun.share : Now.star.share;
+				if (Known && Share > 1e-9 && FVector::DotProduct(Lamp, Up) > 0 && Canvas.Project(Canvas.Eye + Lamp * 1e7, At) && Canvas.Area.IsInside(At))
+					Canvas.Label(At, One.Value, 26);
+			}
 			Canvas.Layer += 4;
 			return;
 		}

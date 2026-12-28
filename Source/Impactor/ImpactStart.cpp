@@ -6,6 +6,7 @@
 #include "ImpactCore/Simulation.h"
 #include "ImpactCore/SolarStorm.h"
 #include "ImpactCore/Star.h"
+#include "ImpactCore/StarPass.h"
 #include "ImpactCore/Volcano.h"
 #include "ImpactScene.h"
 
@@ -60,17 +61,24 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 		{"wr104", TEXT("One day, perhaps"), TEXT("WR 104 points at us"), TEXT("A gamma-ray burst that strips a third of the ozone layer")},
 		{"yellowstone", TEXT("One day, perhaps"), TEXT("Yellowstone erupts again"), TEXT("As large as 640,000 years ago, with ash over most of North America")},
 		{"betelgeuse", TEXT("One day"), TEXT("Betelgeuse explodes"), TEXT("The star in Orion's shoulder. You could see it by day")},
+		{"dark", TEXT("Hardly ever"), TEXT("Alone in the dark"), TEXT("A passing star throws the Earth out of the solar system")},
+		{"taken", TEXT("Hardly ever"), TEXT("A new sun"), TEXT("A passing star takes the Earth along")},
+		{"oval", TEXT("Hardly ever"), TEXT("Years of extremes"), TEXT("A passing star leaves the Earth on an oval orbit")},
+		{"furnace", TEXT("Hardly ever"), TEXT("Too close to the Sun"), TEXT("A passing star pushes the Earth inwards")},
+		{"moon", TEXT("Hardly ever"), TEXT("The Moon falls"), TEXT("Two years after a star has passed")},
+		{"planet", TEXT("Hardly ever"), TEXT("A lost planet"), TEXT("Ten times as heavy as Jupiter, dark, and closer than Venus")},
 		{"giant", TEXT("Never"), TEXT("A 500 km asteroid"), TEXT("Big enough to scorch the whole planet")},
 	};
 
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	Put(Box, Words(Say(TEXT("Common Apocalypse Simulator")), 30, true));
-	Put(Box, Words(Say(TEXT("Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, or let the Sun throw a storm at us. See what it does, and whether you would live through it.")), 16, false, Soft), 6);
+	Put(Box, Words(Say(TEXT("Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, send one through the solar system, or let the Sun throw a storm at us. See what it does, and whether you would live through it.")), 16, false, Soft), 6);
 	Put(Box, Choice(Say(TEXT("An asteroid or comet")), Say(TEXT("From the size of a car to a small moon")), [this] { Take(EKind::Asteroid); }, "Start asteroid"), 20);
 	Put(Box, Choice(Say(TEXT("An earthquake")), Say(TEXT("With a tsunami, if it moves the sea floor")), [this] { Take(EKind::Quake); }, "Start quake"), 9);
 	Put(Box, Choice(Say(TEXT("A volcano")), Say(TEXT("Ash over whole countries, and years of cold")), [this] { Take(EKind::Volcano); }, "Start volcano"), 9);
 	Put(Box, Choice(Say(TEXT("An exploding star")), Say(TEXT("What its rays do to the ozone layer, and to you")), [this] { Take(EKind::Star); }, "Start star"), 9);
 	Put(Box, Choice(Say(TEXT("A storm from the Sun")), Say(TEXT("Northern lights far to the south, and power cuts")), [this] { Take(EKind::Solar); }, "Start solar"), 9);
+	Put(Box, Choice(Say(TEXT("A passing star")), Say(TEXT("It can pull the Earth away from the Sun")), [this] { Take(EKind::Pass); }, "Start pass"), 9);
 	Put(Box, Choice(Say(TEXT("A nuclear weapon")), Say(TEXT("One bomb, or hundreds")), [this] { Take(EKind::Weapon); }, "Start weapon"), 9);
 	Put(Box, Choice(Say(TEXT("A nuclear war")), Say(TEXT("Cold War exercises, plans and studies")), [this] { Take(EKind::War); }, "Start war"), 9);
 
@@ -91,6 +99,9 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 				if (!FCStringAnsi::Strcmp(P.id, One.Id))
 					Go = [this, &P] { Watch(P); };
 			for (const FamousSolarStorm& P : famousSolarStorms())
+				if (!FCStringAnsi::Strcmp(P.id, One.Id))
+					Go = [this, &P] { Watch(P); };
+			for (const ImaginedPass& P : imaginedPasses())
 				if (!FCStringAnsi::Strcmp(P.id, One.Id))
 					Go = [this, &P] { Watch(P); };
 			for (const FamousEruption& P : famousEruptions())
@@ -166,6 +177,7 @@ TSharedRef<SWidget> SImpactPanel::AboutScreen()
 		{TEXT("Ozone layer"), TEXT("After exploding stars: read from Fig. 6 of Thomas et al. 2005, Astrophysical Journal 634, 509")},
 		{TEXT("Volcanoes"), TEXT("FlowDat for the reach of ash flows, US Geological Survey")},
 		{TEXT("Storms from the Sun"), TEXT("International Geomagnetic Reference Field, 14th generation, IAGA. Radio blackouts after D-RAP, NOAA Space Weather Prediction Center")},
+		{TEXT("Planets"), TEXT("Horizons system, NASA Jet Propulsion Laboratory")},
 		{TEXT("Cold after a nuclear war"), TEXT("Xia et al. 2022, Nature Food 3, 586, CC BY 4.0")},
 		{TEXT("Humidity and winds"), TEXT("NCEP-NCAR Reanalysis 1, NOAA PSL, Boulder, Colorado, USA")},
 		{TEXT("Typeface"), TEXT("Libre Franklin and Noto Sans, SIL Open Font License 1.1")},

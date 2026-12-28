@@ -353,6 +353,8 @@ const char* IdNow(const AImpactScene& S)
 		return S.Vent().Famous();
 	if (S.IsSolar())
 		return S.Solar().Famous();
+	if (S.IsPass())
+		return nullptr;
 	const Scenario& Now = S.GetScenario();
 	for (const Preset& P : presets())
 		if (Now.diameterM == P.scenario.diameterM && Now.densityKgM3 == P.scenario.densityKgM3 && Now.speedMps == P.scenario.speedMps && Now.angleDeg == P.scenario.angleDeg && Now.strengthPa == P.scenario.strengthPa && Placed(P.latitudeDeg, P.longitudeDeg))

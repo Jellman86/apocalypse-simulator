@@ -23,6 +23,8 @@ void FImpactProgress::Follow(const AImpactScene& Scene)
 		else
 			Now.Add({"ash", Say(TEXT("Following the ash through the wind")), Say(TEXT("The map and the numbers appear when it is done.")), Scene.Vent().GetProgress()});
 	}
+	if (Scene.IsPass() && !Scene.Passing().IsCurrent())
+		Now.Add({"pass", Say(TEXT("Following the star and the planets")), Say(TEXT("The picture and the numbers appear when it is done.")), Scene.Passing().GetProgress()});
 	const bool bRuns = Scene.GetSetup() == AImpactScene::ESetup::None;
 	if (bRuns && Scene.IsFluid() && Scene.GetFluidProgress() < 1)
 		Now.Add({"rock", Say(TEXT("Simulating the impact")), Say(TEXT("The picture and the numbers follow as it runs.")), Scene.GetFluidProgress()});

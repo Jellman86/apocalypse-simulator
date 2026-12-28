@@ -22,6 +22,8 @@ struct FamousStar;
 struct StarScenario;
 struct SolarScenario;
 struct FamousSolarStorm;
+struct PassingStar;
+struct ImaginedPass;
 enum class StarKind;
 struct FamousEruption;
 struct VolcanoScenario;
@@ -54,6 +56,7 @@ public:
 		Star,
 		Volcano,
 		Solar,
+		Pass,
 	};
 	enum class EPage // of the results
 	{
@@ -72,6 +75,7 @@ public:
 	void Watch(const impact::FamousStar& Event);
 	void Watch(const impact::FamousEruption& Event);
 	void Watch(const impact::FamousSolarStorm& Event);
+	void Watch(const impact::ImaginedPass& Event);
 	void Simulate();
 	void ShowPage(EPage Which) { Page = Which; }
 	void Tell(const FString& Code); // in another language
@@ -94,6 +98,8 @@ private:
 	bool IsStar() const;
 	bool IsVolcano() const;
 	bool IsSolar() const;
+	bool IsPass() const;
+	bool HasPlace() const { return !IsWar() && !IsSolar() && !IsPass(); } // or it happens to the whole Earth
 	bool HasWorld() const; // whether the whole world notices enough of it for a page of its own
 	EKind Kind() const;
 	FString ImpactPlace() const;
@@ -145,6 +151,7 @@ private:
 	TSharedRef<SWidget> StarSettings();
 	TSharedRef<SWidget> VolcanoSettings();
 	TSharedRef<SWidget> SolarSettings();
+	static TSharedRef<SWidget> Seasons(TFunction<int()> Read, TFunction<void(int)> Pick);
 	TSharedRef<SWidget> PlaceSettings();
 	TSharedRef<SWidget> Expander(const FString& Name, const FString& Close, FName Tag, TSharedRef<SWidget> Content);
 	TSharedRef<SWidget> Coordinates();
@@ -160,6 +167,40 @@ private:
 	TSharedRef<SWidget> VolcanoControl(FControl Settings, TFunction<double(const impact::VolcanoScenario&)> Read, TFunction<void(impact::VolcanoScenario&, double)> Write);
 	TSharedRef<SWidget> QuakeControl(FControl Settings, TFunction<double(const impact::QuakeScenario&)> Read, TFunction<void(impact::QuakeScenario&, double)> Write);
 	TSharedRef<SWidget> PlanControl(FControl Settings, TFunction<double(const FImpactAttack::FPlan&)> Read, TFunction<void(FImpactAttack::FPlan&, double)> Write);
+
+	struct FEvent
+	{
+		double Seconds;
+		FString Short; // for the timeline
+		FString Title, Detail;
+	};
+
+	// ---- ImpactPassPage.cpp: a passing star
+	TSharedRef<SWidget> PassSettings();
+	void ChangePass(TFunctionRef<void(impact::PassingStar&)> Change);
+	FString PassExpectation() const;
+	FString PassHeadline() const;
+	FString PassVerdict() const;
+	void TellPass(TFunctionRef<void(FEvent)> Add) const;
+	TSharedRef<SWidget> WarmthChart();
+	TSharedRef<SWidget> PassPage();
+	// What it comes to where the observer is. All days are on the clock of impact::StarPass, and less than zero for never.
+	struct FPassHere
+	{
+		struct FPeak
+		{
+			double C, Days = 0;
+		};
+		uint32 Of = 0;
+		FVector2D At = FVector2D(1e9);
+		double Closest = 0, Last = 0;
+		FPeak Hot = {-1e9}, Cold = {1e9}, WorldHot = {-1e9}, WorldCold = {1e9}; // degrees Celsius
+		FPeak Near = {0};														 // au, from the Earth to the star
+		double UsualHot = -1e9, UsualCold = 1e9, WorldNow = 0, Most = 0, Brightest = 0, Tide = 0, Frozen = 0;
+		double Hotter = -1, Colder = -1, Deep = -1, Sealed = -1, Scorched = -1, Dead = -1;
+	};
+	const FPassHere* PassHere() const; // null until it has been worked out
+	mutable FPassHere Passed;
 
 	// ---- ImpactResults.cpp
 	TSharedRef<SWidget> ResultsScreen();
@@ -196,12 +237,6 @@ private:
 	bool bShowOpen = false;
 
 	// ---- ImpactStory.cpp: numbers worked out from the models, kept until something they depend on changes
-	struct FEvent
-	{
-		double Seconds;
-		FString Short; // for the timeline
-		FString Title, Detail;
-	};
 	const TArray<FEvent>& Story() const; // everything that reaches the observer, in the order that it does
 	void TellRock(TFunctionRef<void(FEvent)> Add) const;
 	void TellSea(TFunctionRef<void(FEvent)> Add) const;
@@ -243,7 +278,7 @@ private:
 	EScreen Screen = EScreen::Start;
 	bool bBegun = false; // once there is a camera to point
 	EPage Page = EPage::Place;
-	int32 HomeChart = 0, WorldChart = 0, SunLine = 0, LightsLine = 0;
+	int32 HomeChart = 0, WorldChart = 0, SunLine = 0, LightsLine = 0, WarmthLine = 0;
 	TWeakObjectPtr<AImpactScene> Scene;
 	FString Saved; // the folder with the numbers, or what went wrong
 	bool bSaved = false;

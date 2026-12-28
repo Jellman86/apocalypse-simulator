@@ -63,7 +63,7 @@ TSharedRef<SWidget> SImpactPanel::Column()
 		[ SNew(SPane).BorderImage(&FLook::Get().Panel).Padding(FMargin(0, 14, 0, 10))
 			[ SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()[ When(OnMap, ColourList()) ]
-				+ SVerticalBox::Slot().AutoHeight().Padding(14, 2, 14, 0)[ ShowList() ] ] ];
+				+ SVerticalBox::Slot().AutoHeight().Padding(14, 2, 14, 0)[ When([this] { return Rig() && !Rig()->IsOrbits(); }, ShowList()) ] ] ];
 }
 
 TSharedRef<SWidget> SImpactPanel::ColourList()
@@ -91,9 +91,9 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 	Add([] { return Say(TEXT("Damage rings")); }, "Colour rings", Swatch([](double X) {
 		constexpr ZoneKind Kinds[] = {ZoneKind::Heat, ZoneKind::Blast, ZoneKind::Shaking};
 		return RingColour(Kinds[FMath::Clamp(static_cast<int32>(X * 3), 0, 2)]);
-	}), [this] { return !IsStar() && !IsSolar(); }, Always, Plain(true), PickPlain(true), SNew(SBox).Padding(FMargin(0, 0, 0, 10))[ Words(Say(TEXT("How far each kind of harm reaches. The Damage tab has the full list.")), 14, false, Soft) ]);
+	}), [this] { return !IsStar() && !IsSolar() && !IsPass(); }, Always, Plain(true), PickPlain(true), SNew(SBox).Padding(FMargin(0, 0, 0, 10))[ Words(Say(TEXT("How far each kind of harm reaches. The Damage tab has the full list.")), 14, false, Soft) ]);
 
-	for (const Layer L : {Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Moved, Layer::Debris, Layer::Tsunami, Layer::Radiation, Layer::Fallout, Layer::Sunburn, Layer::Ozone, Layer::Ash, Layer::Cooling, Layer::Lights, Layer::Power, Layer::Radio, Layer::Death, Layer::Arrival})
+	for (const Layer L : {Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Moved, Layer::Debris, Layer::Tsunami, Layer::Radiation, Layer::Fallout, Layer::Sunburn, Layer::Ozone, Layer::Ash, Layer::Cooling, Layer::Lights, Layer::Power, Layer::Radio, Layer::Celsius, Layer::Change, Layer::Death, Layer::Arrival})
 	{
 		const auto Happens = [this, L] { return Scene.IsValid() && UImpactOverlay::Happens(*Scene, L); };
 		const auto HasNow = [this, L] { return Scene.IsValid() && UImpactOverlay::HasNow(*Scene, L); };
@@ -149,7 +149,7 @@ TSharedRef<SWidget> SImpactPanel::ShowList()
 				Scene.Get()->*Field = !(Scene.Get()->*Field);
 		}, [this, Field] { return Scene.IsValid() && Scene.Get()->*Field; }, Tag)));
 	};
-	const auto NotMap = [this] { return Rig() && !Rig()->IsMap(); };
+	const auto NotMap = [this] { return Rig() && !Rig()->IsMap() && !Rig()->IsOrbits(); };
 	const auto Rock = [this, NotMap] { return NotMap() && IsRock(); };
 	const auto Blast = [this] { return IsRock() || IsNuclear(); };
 	Put(Box, SNew(SBox), 6);
@@ -178,7 +178,7 @@ TSharedRef<SWidget> SImpactPanel::ShowList()
 TSharedRef<SWidget> SImpactPanel::Bar()
 {
 	// The fall takes the first fifth of the line. After the impact, early moments get more room, above all in a whole day.
-	const auto Fall = [this] { return IsRock() ? 0.2 : 0.04; };
+	const auto Fall = [this] { return IsRock() ? 0.2 : IsPass() ? 0.3 : 0.04; };
 	const auto Bend = [this] { return Scene->EndTime() > 5 * 3600 ? 4.0 : 2.5; };
 	const auto PlaceOf = [this, Fall, Bend](double T) {
 		return T < 0 ? Fall() * (1 - FMath::Pow(FMath::Min(1.0, T / Scene->StartTime()), 1 / 3.0)) : Fall() + (1 - Fall()) * FMath::Pow(FMath::Min(1.0, T / Scene->EndTime()), 1 / Bend());
@@ -193,6 +193,8 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 			return Say(bBefore ? TEXT("before its rays arrive") : TEXT("after its rays arrive"));
 		if (IsVolcano())
 			return Say(bBefore ? TEXT("before the eruption") : TEXT("after it begins"));
+		if (IsPass())
+			return Say(bBefore ? TEXT("until the star is closest") : TEXT("after the star was closest"));
 		if (IsSolar())
 			return Say(bBefore ? TEXT("before the flare peaks") : TEXT("after the flare"));
 		if (Scene->Sim().summary().outcome == Outcome::Airburst)
@@ -256,14 +258,14 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 				if (!Scene.IsValid() || Screen != EScreen::Results)
 					return Out;
 				const auto Mark = [&](double Seconds, const FString& Name) { Out.Add({PlaceOf(Seconds), Name, [this, Seconds] { Scene->SetTime(Seconds); }}); };
-				Mark(0, IsNuclear() ? Say(TEXT("Explosion")) : IsQuake() ? Say(TEXT("Earthquake")) : IsStar() ? Say(TEXT("Rays")) : IsVolcano() ? Say(TEXT("Eruption")) : IsSolar() ? Say(TEXT("Flare")) : Scene->Sim().summary().outcome == Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
+				Mark(0, IsNuclear() ? Say(TEXT("Explosion")) : IsQuake() ? Say(TEXT("Earthquake")) : IsStar() ? Say(TEXT("Rays")) : IsVolcano() ? Say(TEXT("Eruption")) : IsSolar() ? Say(TEXT("Flare")) : IsPass() ? Say(TEXT("Closest to the Sun")) : Scene->Sim().summary().outcome == Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
 				const double Clock0 = StoryStart();
 				for (const FEvent& E : Story())
 					if (E.Seconds + Clock0 <= Scene->EndTime())
-						Mark(FMath::Max(0.0, E.Seconds + Clock0), Upper(E.Short));
+						Mark(IsPass() ? E.Seconds : FMath::Max(0.0, E.Seconds + Clock0), Upper(E.Short));
 				return Out;
 			}) ]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 2, 24, 0)[ SNew(SBox).MinDesiredWidth(196)[ Speed ] ]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, 3, 0, 0)
-		[ Switch({{Say(TEXT("Map")), Go(EView::Map), View(EView::Map)}, {Say(TEXT("Planet")), Go(EView::Planet), View(EView::Planet), [this] { return Scene.IsValid() && IsRock() && Scene->GetScenario().diameterM >= 1000; }}, {Say(TEXT("Close up")), Go(EView::CloseUp), View(EView::CloseUp), [this] { return !IsStar() && !IsSolar(); }}, {Say(TEXT("From space")), Go(EView::CloseUp), View(EView::CloseUp), [this] { return IsStar(); }}, {Say(TEXT("From space")), Go(EView::Planet), View(EView::Planet), [this] { return IsSolar(); }}, {Say(TEXT("From your place")), Go(EView::Home), View(EView::Home)}}, false) ];
+		[ Switch({{Say(TEXT("Solar system")), Go(EView::Orbits), View(EView::Orbits), [this] { return IsPass(); }}, {Say(TEXT("Map")), Go(EView::Map), View(EView::Map)}, {Say(TEXT("Planet")), Go(EView::Planet), View(EView::Planet), [this] { return Scene.IsValid() && IsRock() && Scene->GetScenario().diameterM >= 1000; }}, {Say(TEXT("Close up")), Go(EView::CloseUp), View(EView::CloseUp), [this] { return !IsStar() && !IsSolar() && !IsPass(); }}, {Say(TEXT("From space")), Go(EView::CloseUp), View(EView::CloseUp), [this] { return IsStar(); }}, {Say(TEXT("From space")), Go(EView::Planet), View(EView::Planet), [this] { return IsSolar() || IsPass(); }}, {Say(TEXT("From your place")), Go(EView::Home), View(EView::Home)}}, false) ];
 }

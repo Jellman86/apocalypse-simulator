@@ -21,7 +21,7 @@ static FString DensityOf(double V) { return Exact(V) + TEXT("\u00A0kg/m³"); }
 static FString AngleOf(double V) { return Exact(V, 1) + TEXT("°"); }
 
 // A choice between four times of the year, by the day that each of them stands for.
-static TSharedRef<SWidget> Seasons(TFunction<int()> Read, TFunction<void(int)> Pick)
+TSharedRef<SWidget> SImpactPanel::Seasons(TFunction<int()> Read, TFunction<void(int)> Pick)
 {
 	TArray<FOption> All;
 	const TPair<const TCHAR*, int> Months[] = {{TEXT("March"), 80}, {TEXT("June"), 172}, {TEXT("September"), 266}, {TEXT("December"), 355}};
@@ -33,16 +33,17 @@ static TSharedRef<SWidget> Seasons(TFunction<int()> Read, TFunction<void(int)> P
 TSharedRef<SWidget> SImpactPanel::SetupScreen()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, Words([this] { return IsQuake() ? Say(TEXT("How strong, and where?")) : IsStar() ? Say(TEXT("What explodes, and how far away?")) : IsVolcano() ? Say(TEXT("How large, and where?")) : IsSolar() ? Say(TEXT("How strong is the storm?")) : IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
+	Put(Box, Words([this] { return IsQuake() ? Say(TEXT("How strong, and where?")) : IsStar() ? Say(TEXT("What explodes, and how far away?")) : IsVolcano() ? Say(TEXT("How large, and where?")) : IsSolar() ? Say(TEXT("How strong is the storm?")) : IsPass() ? Say(TEXT("What passes, and how close?")) : IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
 	const auto Of = [this](EKind Which) { return [this, Which] { return Kind() == Which; }; };
 	Put(Box, Switch({{Say(TEXT("Asteroid")), [this] { Take(EKind::Asteroid); }, Of(EKind::Asteroid)}, {Say(TEXT("Earthquake")), [this] { Take(EKind::Quake); }, Of(EKind::Quake)}, {Say(TEXT("Volcano")), [this] { Take(EKind::Volcano); }, Of(EKind::Volcano)}}), 14);
-	Put(Box, Switch({{Say(TEXT("Exploding star")), [this] { Take(EKind::Star); }, Of(EKind::Star)}, {Say(TEXT("Solar storm")), [this] { Take(EKind::Solar); }, Of(EKind::Solar)}}), -1);
+	Put(Box, Switch({{Say(TEXT("Exploding star")), [this] { Take(EKind::Star); }, Of(EKind::Star)}, {Say(TEXT("Solar storm")), [this] { Take(EKind::Solar); }, Of(EKind::Solar)}, {Say(TEXT("Passing star")), [this] { Take(EKind::Pass); }, Of(EKind::Pass)}}), -1);
 	Put(Box, Switch({{Say(TEXT("Nuclear bomb")), [this] { Take(EKind::Weapon); }, Of(EKind::Weapon)}, {Say(TEXT("War plan")), [this] { Take(EKind::War); }, Of(EKind::War)}}), -1);
 	Put(Box, When(Of(EKind::Asteroid), AsteroidSettings()));
 	Put(Box, When(Of(EKind::Quake), QuakeSettings()));
 	Put(Box, When(Of(EKind::Star), StarSettings()));
 	Put(Box, When(Of(EKind::Volcano), VolcanoSettings()));
 	Put(Box, When(Of(EKind::Solar), SolarSettings()));
+	Put(Box, When(Of(EKind::Pass), PassSettings()));
 	Put(Box, When(Of(EKind::Weapon), WeaponSettings()));
 	Put(Box, When(Of(EKind::War), WarSettings()));
 
@@ -102,6 +103,8 @@ FString SImpactPanel::Expectation() const
 		return Then(Storm.strongestNt().best > -5 ? Say(TEXT("The cloud points north, so there is no storm.")) : Say(TEXT("The storm is {0}."), {AsStrongAsQuebec(Storm.strongestNt().best / famousSolarStorms()[1].measuredNt)}),
 			Every <= 0 ? Say(TEXT("One like it comes every few years.")) : Say(TEXT("One this strong or stronger comes about every {0}."), {Years(Every)}));
 	}
+	if (IsPass())
+		return PassExpectation();
 	const Summary& S = Scene->Sim().summary();
 	FString Text = S.outcome == Outcome::Airburst ? Say(TEXT("It bursts {0} above the ground and leaves no crater."), {Metres(S.burstAltitudeM)})
 				   : Scene->GetScenario().waterDepthM > 0 && S.waterCraterDiameterM > 0 ? Say(TEXT("It opens a hole {0} wide in the sea and sends out tsunamis."), {Metres(TwoFigures(S.waterCraterDiameterM))})
@@ -202,7 +205,7 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 	const auto Head = [](TSharedRef<SWidget> Left, TSharedRef<SWidget> Right) {
 		return SNew(SHorizontalBox) + SHorizontalBox::Slot().VAlign(VAlign_Center)[ Left ] + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Right ];
 	};
-	Put(Box, When([this] { return !IsWar() && !IsSolar(); }, SNew(SVerticalBox)
+	Put(Box, When([this] { return HasPlace(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Head(Words([this] { return IsNuclear() ? Say(TEXT("Where it explodes")) : IsQuake() ? Say(TEXT("Starts under")) : IsStar() ? Say(TEXT("Stands right above")) : IsVolcano() ? Say(TEXT("Erupts at")) : Say(TEXT("Hits")); }, 15, true), Words(Say(TEXT("or pick it on the map")), 14, false, Soft)) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 18)
 		[ Search("Impact", [this] { return Scene.IsValid() ? ImpactPlace() : FString(); }, Say(TEXT("Town or coordinates")), [this](const FString&, double Latitude, double Longitude) { SetImpactPlace(Latitude, Longitude); },
@@ -217,7 +220,7 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 		+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words(Say(TEXT("You are in")), 15, true) ],
 		Link([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("cancel")) : Say(TEXT("pick on map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to home", 14)));
 	Put(Box, HomeSearch(Say(TEXT("Your town, to see what happens there"))), 8);
-	Put(Box, Words([this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(IsStar() || IsSolar() ? TEXT("Remembered on this device only.") : IsWar() ? TEXT("{0} from the nearest explosion. Remembered on this device only.") : TEXT("{0} away. Remembered on this device only."), {Metres(Scene->ObserverM)}) : FString(); }, 14, false, Soft), 6);
+	Put(Box, Words([this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(IsStar() || IsSolar() || IsPass() ? TEXT("Remembered on this device only.") : IsWar() ? TEXT("{0} from the nearest explosion. Remembered on this device only.") : TEXT("{0} away. Remembered on this device only."), {Metres(Scene->ObserverM)}) : FString(); }, 14, false, Soft), 6);
 	return Box;
 }
 

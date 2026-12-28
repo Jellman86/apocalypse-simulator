@@ -259,6 +259,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 
 	Put(Box, When([this] { return IsVolcano(); }, Fire));
 	Put(Box, When([this] { return IsSolar(); }, Gust));
+	Put(Box, When([this] { return IsPass(); }, PassPage()));
 	Put(Box, When([this] { return IsRock(); }, Rock));
 	Put(Box, When([this] { return IsNuclear(); }, Bomb));
 	Put(Box, When([this] { return IsStar(); }, Shine));
@@ -270,7 +271,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 		+ SVerticalBox::Slot().AutoHeight()[ RingList() ]), 22);
 	Put(Box, WarNotes());
 	Put(Box, Words([this, S] {
-		if (!Scene.IsValid() || Screen != EScreen::Results || IsWar() || IsStar() || IsSolar())
+		if (!Scene.IsValid() || Screen != EScreen::Results || IsWar() || IsStar() || IsSolar() || IsPass())
 			return FString();
 		if (IsVolcano())
 			return Say(TEXT("The ash is spread by the usual winds of that month, as an average of many days. On any one day it would come down in a narrower strip, and lie deeper there."));

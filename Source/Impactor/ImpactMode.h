@@ -31,10 +31,12 @@ public:
 		Planet,
 		Map,
 		Home,
+		Orbits, // the solar system, which SImpactOrbits draws. The camera behind it stays with the planet
 	};
 	EView GetView() const { return View; }
 	void Follow() { bFollow = bMoved = true; View = EView::CloseUp; YawDeg = -90; PitchDeg = 16; }
 	void ShowPlanet();
+	void ShowOrbits();
 	void ShowMap() { bFit = bMoved = true; View = EView::Map; } // of everywhere the rings reach, and the observer
 	void HoldMap() { bFit = false; } // as it is, whatever changes
 	void LookFromHome();
@@ -42,6 +44,7 @@ public:
 	bool IsPlanet() const { return View == EView::Planet; }
 	bool IsMap() const { return View == EView::Map; }
 	bool IsHome() const { return View == EView::Home; }
+	bool IsOrbits() const { return View == EView::Orbits; }
 	bool IsAtHome() const { return View == EView::Home; }
 	void Snap() { bSnap = true; }
 
@@ -109,6 +112,7 @@ private:
 	void FollowAction();
 	void PlanetView();
 	void PlanetOr(bool bFar);
+	bool bFromOrbits = false; // where to go back to once a place has been picked
 	void HomeView();
 	void MapView();
 	// One finger does what the mouse does with its button down. Two turn the view and zoom.

@@ -590,6 +590,8 @@ std::optional<Reading> read(Layer layer, const SolarStorm &storm, double latitud
 
 std::optional<Reading> read(Layer layer, const StarPass &pass, double latitudeDeg, double longitudeDeg, double days)
 {
+    if (pass.passage().hit() != Orb::Earth && days >= pass.passage().hitDays()) // nothing is known of the time after that
+        return std::nullopt;
     const double now = pass.celsius(latitudeDeg, longitudeDeg, days);
     if (layer == Layer::Celsius)
         return Reading{now, word(kWarmthWords, now)};

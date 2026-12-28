@@ -352,6 +352,11 @@ FString AsStrongAsQuebec(double Share)
 		: Share >= 0.85 ? Say(TEXT("about as strong as the one that blacked out Quebec in 1989")) : Say(TEXT("{0} as strong as the one that blacked out Quebec in 1989"), {Percent(FMath::RoundToInt32(100 * Share))});
 }
 FString LightYears(double V) { return Scaled(TwoFigures(V), TEXT("{0} light years"), {{TEXT("{0} billion light years"), 1e9}, {TEXT("{0} million light years"), 1e6}}); }
+FString MillionKm(double Au)
+{
+	const double Million = TwoFigures(Au * 149.5978707);
+	return Million >= 1000 ? Some(Million / 1000, nullptr, TEXT("{0} billion km")) : Some(Million, nullptr, TEXT("{0} million km"));
+}
 FString Speed(double Rate) { return Rate == 1 ? Say(TEXT("real time")) : Rate >= 86400 ? Say(TEXT("{0} a second"), {Seconds(Rate)}) : Num(TwoFigures(Rate)) + TEXT("×"); }
 FString Tonnes(double Kg)
 {
@@ -359,6 +364,8 @@ FString Tonnes(double Kg)
 	return T >= 1e5 ? Scaled(T, TEXT("{0} tonnes"), {{TEXT("{0} trillion tonnes"), 1e12}, {TEXT("{0} billion tonnes"), 1e9}, {TEXT("{0} million tonnes"), 1e6}}) : Some(T, TEXT("1 tonne"), TEXT("{0} tonnes"));
 }
 FString Degrees(double K, bool bPlus) { const double V = FMath::Abs(K) < 10 ? FMath::RoundToDouble(K * 10) / 10 : FMath::Abs(K) < 100 ? FMath::RoundToDouble(K) : TwoFigures(K); return (V > 0 && bPlus ? TEXT("+") : V < 0 ? TEXT("−") : TEXT("")) + Num(FMath::Abs(V)) + TEXT("\u00A0°C"); }
+// The model of a passing star knows nothing of the steam that comes after this.
+FString Warmth(double C) { return C > 60 ? Say(TEXT("above {0}"), {Celsius(60)}) : Celsius(C); }
 FString Celsius(double C) { const double V = FMath::RoundToDouble(C); return (V < 0 ? TEXT("−") : TEXT("")) + Num(FMath::Abs(V)) + TEXT("\u00A0°C"); }
 
 FString Compass(double Degrees)
@@ -439,6 +446,8 @@ FString NameOf(Layer Of, EImpactEvent Event)
 	case Layer::Lights: return Say(TEXT("Northern lights"));
 	case Layer::Radio: return Say(TEXT("Radio silence"));
 	case Layer::Power: return Say(TEXT("Voltage on power lines"));
+	case Layer::Celsius: return Say(TEXT("Temperature"));
+	case Layer::Change: return Say(TEXT("Warmer or colder"));
 	default: return Event == EImpactEvent::Quake ? Say(TEXT("When shaking starts")) : Event == EImpactEvent::Volcano ? Say(TEXT("When the ash arrives")) : Say(TEXT("When the blast arrives"));
 	}
 }
@@ -465,6 +474,8 @@ FString About(Layer Of, bool bNow, EImpactEvent Event)
 	case Layer::Lights: return bNow ? Say(TEXT("How high in the sky the northern and southern lights reach at this moment, where it is dark")) : Say(TEXT("How high in the sky the northern and southern lights reach at the height of the storm, if it is dark"));
 	case Layer::Radio: return bNow ? Say(TEXT("Short-wave radio below this frequency is dead at this moment")) : Say(TEXT("Short-wave radio below this frequency is dead when the flare is at its brightest"));
 	case Layer::Power: return Say(TEXT("Voltage that the storm sets up along each kilometre of a long power line, at its height. The ground beneath can make it three times as much, or a third"));
+	case Layer::Celsius: return Say(TEXT("Of the air near the ground at this moment, on average over day and night"));
+	case Layer::Change: return Say(TEXT("Against what is usual there at this time of the year"));
 	case Layer::Death: return Event == EImpactEvent::Volcano ? Say(TEXT("By the eruption itself, if nobody leaves")) : Event == EImpactEvent::Quake ? Say(TEXT("From the shaking alone, not from tsunamis, fires or landslides")) : Event == EImpactEvent::Weapon ? Say(TEXT("On the first day, if it happens at night")) : Say(TEXT("On the first day"));
 	default: return Event == EImpactEvent::Quake ? Say(TEXT("Time until the strong shaking arrives")) : Event == EImpactEvent::Volcano ? Say(TEXT("Time until ash begins to fall")) : Say(TEXT("Time until the blast arrives"));
 	}
@@ -493,6 +504,8 @@ FString Write(Layer Of, double V)
 	case Layer::Lights: return V < 0.5 ? Say(TEXT("Not to be seen")) : V > 89 ? Say(TEXT("Overhead")) : FString::Printf(TEXT("%.0f°"), V);
 	case Layer::Radio: return V < 1 ? Say(TEXT("Radio works")) : With(TwoFigures(V), TEXT("MHz"));
 	case Layer::Power: return With(TwoFigures(V), TEXT("V/km"));
+	case Layer::Celsius: return Warmth(V);
+	case Layer::Change: return FMath::Abs(V) < 0.05 ? Say(TEXT("as usual")) : Degrees(V);
 	default: return Say(TEXT("After {0}"), {Seconds(V)});
 	}
 }
@@ -501,6 +514,8 @@ FString Stop(Layer Of, double V)
 {
 	if (Of == Layer::Death && V < 0.01)
 		return Language().Code == TEXT("en") ? Say(TEXT("1 in {0}"), {Num(1 / V)}) : TEXT("1/") + Num(1 / V); // there is no room for "1 person in 1,000"
+	if (Of == Layer::Celsius || Of == Layer::Change)
+		return (V < 0 ? TEXT("−") : Of == Layer::Change ? TEXT("+") : TEXT("")) + Num(FMath::Abs(V)) + TEXT("°");
 	return Of == Layer::Shaking ? FString::Printf(TEXT("%.0f"), V) : Of == Layer::Death ? Percent(FMath::RoundToInt32(100 * V)) : Of == Layer::Arrival ? Seconds(V) : Write(Of, V);
 }
 } // namespace ImpactText
