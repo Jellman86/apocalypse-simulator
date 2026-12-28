@@ -845,7 +845,6 @@ void FImpactControls::PlanLanguages()
 				Look(*(FString(Name) + TEXT("_") + P.Key));
 			}
 		};
-		using EPage = SImpactPanel::EPage;
 		Do([this] { Mode.Panel->GoTo(EScreen::Start); });
 		Click(TEXT("Language"));
 		Click(TEXT("Language ") + Code);
