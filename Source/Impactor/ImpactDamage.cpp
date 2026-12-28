@@ -393,7 +393,9 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 	Put(Box, Words(Say(TEXT("Worst effects by distance")), 17, true), 24);
 	const TSharedRef<SGridPanel> Grid = SNew(SGridPanel).FillColumn(4, 1); // each as wide as what is in it, because the words differ in length between languages
 	const auto Cell = [&](int32 Column, int32 Line, FWords Text) {
-		Grid->AddSlot(Column, Line).Padding(0, 0, Column < 4 ? 8 : 0, 6)[ Words([this, Text] { return Scene.IsValid() && Page == EPage::World && IsRock() ? Text() : FString(); }, 13, false, Line == 0 || Column == 0 ? Soft : Ink) ];
+		const TSharedRef<STextBlock> Here = Words([this, Text] { return Scene.IsValid() && Page == EPage::World && IsRock() ? Text() : FString(); }, 13, false, Line == 0 || Column == 0 ? Soft : Ink);
+		Here->SetAutoWrapText(Line == 0); // or a line would end inside km/h
+		Grid->AddSlot(Column, Line).Padding(0, 0, Column < 4 ? 8 : 0, 6)[ Here ];
 	};
 	const TCHAR* Heads[] = {TEXT("Distance"), TEXT("Pressure"), TEXT("Wind"), TEXT("Warming"), TEXT("Shaking")};
 	for (int32 i = 0; i < UE_ARRAY_COUNT(Heads); ++i)

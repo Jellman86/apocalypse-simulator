@@ -1,6 +1,6 @@
 # A passing star, and the Earth without its Sun
 
-The physics is in `ImpactCore` (`Orbits`, `Frost`). The app does not show it yet.
+The physics is in `ImpactCore` (`Orbits`, `Frost`, `StarPass`).
 
 ## Paths (`Orbits`)
 

@@ -2,6 +2,7 @@
 #
 # Needs Unreal Engine 5.9 (set UE_ROOT if it is not where the launcher puts it) and Visual Studio 2022. SIZE sets the size of the pictures.
 param([Parameter(Mandatory)][ValidateSet("build", "materials", "shots", "controls")][string]$What, [string]$Only = "")
+[Console]::OutputEncoding = [Text.Encoding]::UTF8 # which Unreal writes, or every sign that is not English comes out wrong in the logs
 $repo = Split-Path -Parent $PSScriptRoot
 Set-Location $repo
 $engine = Join-Path $(if ($env:UE_ROOT) { $env:UE_ROOT } else { "C:\Program Files\Epic Games\UE_5.9" }) "Engine"

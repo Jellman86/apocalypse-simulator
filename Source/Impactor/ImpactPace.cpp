@@ -21,7 +21,7 @@ bool FImpactPace::bRuns = false;
 namespace
 {
 constexpr const TCHAR* Section = TEXT("CommonApocalypse.Picture");
-constexpr float Least = 0.2f, Most = 3; // of the effort
+constexpr float Least = 0.12f, Most = 3; // of the effort
 constexpr double FrameMs = 1000 / 60.0;
 
 bool HasWord(const TCHAR* Word) { return FParse::Param(FCommandLine::Get(), Word); }
@@ -106,9 +106,10 @@ void FImpactPace::Pretend(double As, int32 OfSize)
 	Apply();
 }
 
-float FImpactPace::Pixels() { return FMath::Clamp(FMath::Sqrt(FMath::Min(Now, 1.f)), 0.45f, 1.f); }
+// A phone's pixels are so small that fewer of them will do.
+float FImpactPace::Pixels() { return FMath::Clamp(FMath::Sqrt(FMath::Min(Now, 1.f)), Card == 0 ? 0.35f : 0.45f, 1.f); }
 
-float FImpactPace::Strides() { return Now < 1 ? FMath::Lerp(1.4f, 1.f, Now) : FMath::Pow(Now, -0.6f); }
+float FImpactPace::Strides() { return Now < 1 ? FMath::Lerp(Card < 2 ? 1.8f : 1.4f, 1.f, Now) : FMath::Pow(Now, -0.6f); }
 
 void FImpactPace::Apply()
 {
@@ -127,6 +128,11 @@ void FImpactPace::Apply()
 		Way->Set(Method, ECVF_SetByCode);
 	if (Quality && Quality->GetInt() != Kind)
 		Quality->Set(Kind, ECVF_SetByCode);
+	// Shade in corners, which only shows between houses.
+	static IConsoleVariable* Corners = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AmbientOcclusionLevels"));
+	const int32 Depth = Card < 2 ? 0 : -1; // -1 is Unreal's own choice
+	if (Corners && Corners->GetInt() != Depth)
+		Corners->Set(Depth, ECVF_SetByCode);
 }
 
 void FImpactPace::Tick(float DeltaSeconds)

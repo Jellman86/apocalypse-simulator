@@ -14,11 +14,11 @@ std::string validate(const PassingStar &s)
 {
     // Written as "not inside" so that NaN is rejected too.
     if (!(s.massSuns >= 0.001 && s.massSuns <= 20))
-        return "The star must have between 0.001 and 20 times the mass of the Sun.";
+        return "It must have between 0.001 and 20 times the mass of the Sun.";
     if (!(s.speedKmS >= 5 && s.speedKmS <= 200))
         return "The speed must be between 5 and 200 km/s.";
     if (!(s.closestAu >= 0.05 && s.closestAu <= 100))
-        return "The star must pass between 0.05 and 100 times as far from the Sun as the Earth is.";
+        return "It must pass between 7.5 million and 15 billion km from the Sun.";
     if (!(s.fromLongitudeDeg >= -360 && s.fromLongitudeDeg <= 360 && s.fromLatitudeDeg >= -90 && s.fromLatitudeDeg <= 90 && s.turnDeg >= -360 && s.turnDeg <= 360))
         return "The direction must be given in degrees.";
     if (!(s.day >= -36525 && s.day <= 109575))

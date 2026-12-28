@@ -138,7 +138,7 @@ void SImpactPanel::TellPass(TFunctionRef<void(FEvent)> Add) const
 	const auto When = [H](double Days) { return (Days - H->Closest) * DayS; };
 	const bool bShines = starOf(P.passage().star()).light > 0;
 	Add({When(H->Near.Days), Say(TEXT("close to us")), bShines ? Say(TEXT("The star is closest to us")) : Say(TEXT("It is closest to us")),
-		Join(Say(TEXT("{0} away"), {MillionKm(H->Near.C)}), Join(bShines ? Say(TEXT("Seen from here it is {0}"), {AsBright(H->Brightest)}) : FString(), H->Tide > 0.1 ? Say(TEXT("It pulls at the sea {0} times as hard as the Moon"), {Num(TwoFigures(H->Tide))}) : FString()))});
+		Join(Say(TEXT("{0} away"), {MillionKm(H->Near.C)}), Join(bShines ? Say(TEXT("Seen from here it is {0}"), {AsBright(H->Brightest)}) : FString(), H->Tide >= 1.5 ? Say(TEXT("Its tides are {0} times as strong as those of the Moon"), {Num(TwoFigures(H->Tide))}) : H->Tide > 0.1 ? Say(TEXT("Its tides are {0} as strong as those of the Moon"), {Percent(FMath::RoundToInt32(TwoFigures(100 * H->Tide)))}) : FString()))});
 	if (P.passage().hit() != Orb::Earth)
 		Add({When(P.passage().hitDays()), Say(TEXT("the end")), HitBy(P.passage().hit()), P.passage().hit() == Orb::Moon ? Say(TEXT("Such an impact melts the surface of the whole Earth")) : FString()});
 	else if (P.leftDays() >= 0)
@@ -206,13 +206,13 @@ TSharedRef<SWidget> SImpactPanel::PassPage()
 			return Say(TEXT("lost after {0}"), {Seconds(FMath::Max(0.0, P.passage().hitDays() - H.Closest) * DayS)});
 		return P.fate() == Fate::Alone ? Say(TEXT("leaves the Sun and drifts alone")) : P.fate() == Fate::WithTheStar ? Say(TEXT("goes with the star")) : SameOrbit(P.fate(), P.orbit()) ? Say(TEXT("stays on its orbit")) : Say(TEXT("stays with the Sun"));
 	})));
-	Put(Box, Fact(Say(TEXT("Its orbit")), Of([](const FPassHere&, const StarPass& P) {
+	Put(Box, Fact(Say(TEXT("New orbit")), Of([](const FPassHere&, const StarPass& P) {
 		return P.passage().hit() != Orb::Earth || !P.orbit().closed || SameOrbit(P.fate(), P.orbit()) ? FString()
 			: P.fate() == Fate::WithTheStar ? Say(TEXT("between {0} and {1} from the star"), {MillionKm(P.orbit().closestAu), MillionKm(P.orbit().farthestAu)}) : Say(TEXT("between {0} and {1} from the Sun"), {MillionKm(P.orbit().closestAu), MillionKm(P.orbit().farthestAu)});
 	})));
-	Put(Box, Fact(Say(TEXT("Its year")), Of([](const FPassHere&, const StarPass& P) { return P.passage().hit() != Orb::Earth || !P.orbit().closed || SameOrbit(P.fate(), P.orbit()) ? FString() : Say(TEXT("lasts {0}"), {Seconds(P.orbit().years * YearDays * DayS)}); })));
+	Put(Box, Fact(Say(TEXT("Length of a year")), Of([](const FPassHere&, const StarPass& P) { return P.passage().hit() != Orb::Earth || !P.orbit().closed || SameOrbit(P.fate(), P.orbit()) ? FString() : Seconds(P.orbit().years * YearDays * DayS); })));
 	Put(Box, Fact(Say(TEXT("The Moon")), Of([](const FPassHere&, const StarPass& P) { return P.passage().hit() == Orb::Moon ? Say(TEXT("hits the Earth")) : P.passage().hit() != Orb::Earth ? FString() : P.keepsMoon() ? Say(TEXT("stays with the Earth")) : Say(TEXT("is lost")); })));
-	Put(Box, Fact(Say(TEXT("World")), Of([](const FPassHere& H, const StarPass&) {
+	Put(Box, Fact(Say(TEXT("World temperature")), Of([](const FPassHere& H, const StarPass&) {
 		const bool bHot = H.WorldHot.C > H.WorldNow + 1, bCold = H.WorldCold.C < H.WorldNow - 1;
 		if (H.WorldHot.C > 60) // which is where the model ends
 			return bCold && H.WorldCold.Days > H.WorldHot.Days ? Say(TEXT("{0} on average now, then hotter than {1}, and {2} later on"), {Celsius(H.WorldNow), Celsius(60), Celsius(H.WorldCold.C)}) : Say(TEXT("{0} on average now, then hotter than {1}"), {Celsius(H.WorldNow), Celsius(60)});
@@ -220,7 +220,7 @@ TSharedRef<SWidget> SImpactPanel::PassPage()
 			: bHot ? Say(TEXT("{0} on average now, then up to {1}"), {Celsius(H.WorldNow), Celsius(H.WorldHot.C)}) : bCold ? Say(TEXT("{0} on average now, then down to {1}"), {Celsius(H.WorldNow), Celsius(H.WorldCold.C)}) : Say(TEXT("as warm as now"));
 	})));
 	Put(Box, Fact(Say(TEXT("Sea")), Of([](const FPassHere& H, const StarPass&) { return H.Sealed >= 0 ? Say(TEXT("frozen over after {0}"), {Seconds(FMath::Max(0.0, H.Sealed - H.Closest) * DayS)}) : H.Frozen > 0.2 ? Say(TEXT("up to {0} of it frozen"), {Percent(FMath::RoundToInt32(100 * H.Frozen))}) : FString(); })));
-	Put(Box, Fact(Say(TEXT("Tides")), Of([](const FPassHere& H, const StarPass&) { return H.Tide < 0.1 ? Say(TEXT("as usual")) : Say(TEXT("it pulls at the sea {0} times as hard as the Moon"), {Num(TwoFigures(H.Tide))}); })));
+	Put(Box, Fact(Say(TEXT("Tides")), Of([](const FPassHere& H, const StarPass&) { return H.Tide < 0.1 ? Say(TEXT("as usual")) : H.Tide < 1.5 ? Say(TEXT("{0} as strong as those of the Moon"), {Percent(FMath::RoundToInt32(TwoFigures(100 * H.Tide)))}) : Say(TEXT("{0} times as strong as those of the Moon"), {Num(TwoFigures(H.Tide))}); })));
 	Put(Box, Fact(Say(TEXT("How often")), Of([](const FPassHere&, const StarPass& P) {
 		const double Every = StarPass::yearsBetween(P.passage().star());
 		return Every <= 0 || starOf(P.passage().star()).light <= 0 ? Say(TEXT("nobody knows")) : Every > 1.5 * UniverseYears ? Say(TEXT("one this close in {0} times the age of the universe"), {Big(TwoFigures(Every / UniverseYears))}) : Say(TEXT("one this close about every {0}"), {Years(Every)});
@@ -230,8 +230,8 @@ TSharedRef<SWidget> SImpactPanel::PassPage()
 	const auto Odds = [this](TFunction<FString(const PassageOdds&)> Text) { return [this, Text] { const PassageOdds* O = IsPass() ? Scene->Passing().Odds() : nullptr; return O ? Text(*O) : FString(); }; };
 	const auto Share = [](double V) { return V > 0 && V < 0.01 ? Say(TEXT("less than 1%")) : Percent(FMath::RoundToInt32(100 * V)); };
 	Put(Box, When([this] { return IsPass() && Scene->Passing().Odds(); }, SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("If it came on another day")), 17, true) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 10)[ Words(Say(TEXT("How the same star would end for us if it came from any side, on any day of the year.")), 14, false, Soft) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("If it came from another side")), 17, true) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 10)[ Words(Say(TEXT("How the same passage would end for us from any side and on any day of the year.")), 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Fact(Say(TEXT("Thrown out")), Odds([Share](const PassageOdds& O) { return Share(O.away); })) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Fact(Say(TEXT("Taken along")), Odds([Share](const PassageOdds& O) { return Share(O.taken); })) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Fact(Say(TEXT("Collision")), Odds([Share](const PassageOdds& O) { return Share(O.burnt); })) ]
@@ -294,7 +294,7 @@ TSharedRef<SWidget> SImpactPanel::PassPage()
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Temperature in large cities")), 17, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)[ Words(Say(TEXT("On average over a whole year, counted from when the star is closest to the Sun.")), 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Table ]), 16);
-	Put(Box, Words(Say(TEXT("The ways of the star and the planets are exact, by Newton's law. The temperatures are a sketch. They leave out clouds that thicken or vanish, and the steam of a boiling sea.")), 14, false, Soft), 14);
+	Put(Box, Words(Say(TEXT("The paths of the star and the planets are exact, by Newton's law. The temperatures are a sketch. They leave out clouds that thicken or vanish, and the steam of a boiling sea.")), 14, false, Soft), 14);
 	return Box;
 }
 
@@ -316,7 +316,7 @@ FString SImpactPanel::PassExpectation() const
 		return FString();
 	const PassageOdds* Odds = Scene->Passing().Odds();
 	const double Leaves = Odds ? Odds->away + Odds->taken + Odds->burnt : -1;
-	return Then(FateOf(*Way), Leaves < 0 ? FString() : Leaves < 0.005 ? Say(TEXT("A star like this one never takes us from the Sun, whichever side it comes from.")) : Say(TEXT("If it came from another side or on another day, the Earth would be lost in {0} of all cases."), {Percent(FMath::Max(1, FMath::RoundToInt32(100 * Leaves)))}));
+	return Then(FateOf(*Way), Leaves < 0 ? FString() : Leaves < 0.005 ? Say(TEXT("One like this never takes us from the Sun, whichever side it comes from.")) : Say(TEXT("If it came from another side or on another day, the Earth would be lost in {0} of all cases."), {Percent(FMath::Max(1, FMath::RoundToInt32(100 * Leaves)))}));
 }
 
 // ---- The settings --------------------------------------------------------------------------------------------
@@ -363,17 +363,21 @@ TSharedRef<SWidget> SImpactPanel::PassSettings()
 		if (S.massSuns < BurnsSuns)
 			return Say(TEXT("Too heavy for a planet and too light to shine like a star."));
 		if (!S.shines)
-			return S.massSuns < 3 ? Say(TEXT("What is left of a star that has burnt out: as heavy as before, but tiny and dark.")) : Say(TEXT("A black hole. Nobody would see it coming."));
+			return S.massSuns < 3 ? Say(TEXT("What is left of a star that has burnt out. It is tiny and dark.")) : Say(TEXT("A black hole. Nobody would see it coming."));
 		const double Light = starOf(S).light;
 		return Light >= 0.75 && Light < 1.5 ? Say(TEXT("A star like the Sun.")) : Light < 0.75 ? Say(TEXT("A small star, {0}."), {AsBright(Light)}) : Say(TEXT("A large star, {0}."), {AsBright(Light)});
 	}, 14, false, Soft), 2);
 	Put(Box, When([this, Now] { return Scene.IsValid() && Now().massSuns >= BurnsSuns; }, ImpactUi::Tick([] { return Say(TEXT("It is dead and dark")); }, [this] { ChangePass([](PassingStar& S) { S.shines = !S.shines; }); }, [this, Now] { return Scene.IsValid() && !Now().shines; }, "Dark star")), 6);
 	constexpr double Au = impact::kAuM / 1e9; // in millions of kilometres
-	Put(Box, One({.Label = Say(TEXT("How close to the Sun")), .Tag = "Star closest", .Low = 0.05, .High = 100, .Units = Units({{TEXT("{0} million km"), 1 / Au}, {TEXT("{0} billion km"), 1000 / Au}}), .Format = MillionKm,
+	TArray<TPair<FString, double>> Lengths = Units({{TEXT("{0} million km"), 1 / Au}, {TEXT("{0} billion km"), 1000 / Au}});
+	Lengths.Add({TEXT("km"), 1e-6 / Au});
+	for (const TPair<const TCHAR*, double>& Step : Myriads())
+		Lengths.Add({FString(Step.Key) + TEXT("km"), 1e-6 / Au * Step.Value});
+	Put(Box, One({.Label = Say(TEXT("How close to the Sun")), .Tag = "Star closest", .Low = 0.05, .High = 100, .Units = MoveTemp(Lengths), .Format = MillionKm,
 		.Marks = {{Say(TEXT("Mercury")), 0.387}, {Say(TEXT("Earth")), 1}, {Say(TEXT("Jupiter")), 5.2}, {Say(TEXT("Neptune")), 30.1}}}, [](const PassingStar& S) { return S.closestAu; }, [](PassingStar& S, double V) { S.closestAu = V; }), 14);
 	Put(Box, One({.Label = Say(TEXT("Speed")), .Tag = "Star speed", .Low = 5, .High = 200, .Units = {{TEXT("km/s"), 1}}, .Format = [](double V) { return Exact(V) + TEXT("\u00A0km/s"); }, .Marks = {{Say(TEXT("typical")), 40}}},
 		[](const PassingStar& S) { return S.speedKmS; }, [](PassingStar& S, double V) { S.speedKmS = V; }), 14);
-	Put(Box, Words(Say(TEXT("Far from the Sun. The slower it is, the longer it pulls at us.")), 14, false, Soft), 2);
+	Put(Box, Words(Say(TEXT("Measured far from the Sun. The slower it is, the longer it pulls at us.")), 14, false, Soft), 2);
 	Put(Box, Words(Say(TEXT("Much depends on luck: on which side it passes, and where the Earth is just then.")), 14), 16);
 	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Try another side and day")), [this] {
 		ChangePass([](PassingStar& S) {
@@ -392,7 +396,7 @@ TSharedRef<SWidget> SImpactPanel::PassSettings()
 	const auto Angle = [](double V) { return Exact(V, 1) + TEXT("°"); };
 	const TArray<TPair<FString, double>> Deg = {{TEXT(""), 1}};
 	Put(More, One({.Label = Say(TEXT("Side it comes from")), .Tag = "Star from", .Low = 0, .High = 360, .Step = 1, .Units = Deg, .Format = Angle}, [](const PassingStar& S) { return S.fromLongitudeDeg; }, [](PassingStar& S, double V) { S.fromLongitudeDeg = V; }), 14);
-	Put(More, One({.Label = Say(TEXT("Above or below the planets")), .Tag = "Star height", .Low = -90, .High = 90, .Step = 1, .Units = Deg, .Format = [](double V) { return (V < 0 ? TEXT("−") : TEXT("")) + Exact(FMath::Abs(V), 1) + TEXT("°"); }}, [](const PassingStar& S) { return S.fromLatitudeDeg; }, [](PassingStar& S, double V) { S.fromLatitudeDeg = V; }), 14);
+	Put(More, One({.Label = Say(TEXT("Angle above the planets' orbits")), .Tag = "Star height", .Low = -90, .High = 90, .Step = 1, .Units = Deg, .Format = [](double V) { return (V < 0 ? TEXT("−") : TEXT("")) + Exact(FMath::Abs(V), 1) + TEXT("°"); }}, [](const PassingStar& S) { return S.fromLatitudeDeg; }, [](PassingStar& S, double V) { S.fromLatitudeDeg = V; }), 14);
 	Put(More, One({.Label = Say(TEXT("Side of the Sun it passes")), .Tag = "Star turn", .Low = 0, .High = 360, .Step = 1, .Units = Deg, .Format = Angle}, [](const PassingStar& S) { return S.turnDeg; }, [](PassingStar& S, double V) { S.turnDeg = V; }), 14);
 	Put(Box, Expander(Say(TEXT("More settings")), Say(TEXT("Fewer settings")), "More star pass", More), 14);
 	Put(Box, SNew(SBox), 20);
