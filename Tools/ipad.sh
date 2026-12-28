@@ -18,20 +18,20 @@ trap 'rm -rf "${passing[@]}"' EXIT
 mkdir -p "$screen"
 cp Build/IOS/LaunchScreen.storyboard "$screen/"
 
-options=(-xcodebuildoptions="CODE_SIGNING_ALLOWED=NO")
+signing=(-xcodebuildoptions="CODE_SIGNING_ALLOWED=NO")
 if [[ -n "${TEAM:-}" ]]; then
   # Unreal reads the team from this file, which git ignores. It names whoever signs, so it does not stay.
   mine=Config/UserEngine.ini
   [[ ! -e "$mine" ]] || { echo "$mine is in the way"; exit 1; }
   passing+=("$mine")
   printf '[/Script/MacTargetPlatform.XcodeProjectSettings]\nbUseAutomaticCodeSigning=True\nCodeSigningTeam=%s\n' "$TEAM" > "$mine"
-  options=()
+  signing=()
 fi
 
 rm -rf "$out/IOS"
 "$engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$PWD/Impactor.uproject" -target=Impactor -platform=IOS \
   -clientconfig="$kind" -build -cook -stage -pak -iostore -compressed -package -archive -archivedirectory="$out" \
-  -nop4 -utf8output -unattended "${options[@]}" > "$log" 2>&1 || { grep -E 'ERROR|error:|Error:' "$log" | sort -u | head -20; exit 1; }
+  -nop4 -utf8output -unattended "${signing[@]}" > "$log" 2>&1 || { grep -E 'ERROR|error:|Error:' "$log" | sort -u | head -20; exit 1; }
 built=("$out"/IOS/*.app(N) "$PWD"/Binaries/IOS/*.app(N))
 (( ${#built} )) || { echo "Unreal finished without making an app (log: $log)"; exit 1; }
 echo "${built[1]}"
