@@ -24,6 +24,7 @@ public:
 	// Detail is the number of particles across the asteroid. Replaces any run already going.
 	void Start(const impact::Scenario& Scenario, double Detail);
 	void Stop();
+	void Finish(); // with what is known by now
 	bool IsRunning() const { return Run.IsValid(); }
 
 	const impact::FluidSettings& Settings() const { return Used; }
@@ -72,8 +73,10 @@ private:
 	void Hide();
 	bool IsFresh(double Seconds) const; // the picture shows this moment as well as is known by now
 
-	TSharedPtr<impact::FluidRun> Run;
+	TSharedPtr<impact::FluidRun> Run, Kept; // the last one that came to its end, for when somebody wants to see it again
+	impact::Scenario Of, KeptOf;
 	impact::FluidSettings Used;
+	double Across = 0, KeptAcross = 0; // the detail
 	TFuture<TSharedPtr<FPicture>> Pending;
 	int32 Generation = 0, PendingGeneration = 0;
 	double ShownSeconds = -1, WantedSeconds = -1, PendingSince = 0;

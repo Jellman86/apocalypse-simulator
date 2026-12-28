@@ -46,7 +46,7 @@ void AImpactScene::TickStill()
 
 double AImpactScene::Turning() const { return IsStill() ? Brake.Slowing().at(Time) : 1; }
 
-double AImpactScene::StillEnd() const { return Brake.Slowing().sudden ? impact::StopSettings().hours * 3600 : 1.05 * Brake.Slowing().years * impact::kYearS; }
+double AImpactScene::StillEnd() const { return Brake.Slowing().sudden && Brake.Rush() && Brake.Rush()->progress().cut ? Brake.Rush()->progress().until : Brake.Slowing().sudden ? impact::StopSettings().hours * 3600 : 1.05 * Brake.Slowing().years * impact::kYearS; }
 
 // Evenly, but from the observer's place the days around the one on which the sea comes are the ones to see.
 double AImpactScene::StillRate() const

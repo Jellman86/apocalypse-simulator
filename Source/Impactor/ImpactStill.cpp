@@ -53,6 +53,18 @@ TOptional<impact::StillEarth::Lives> FImpactStill::Lives(double Turning) const
 	return impact::StillEarth::Lives{FMath::Lerp(Counted[i].drowned, Counted[i + 1].drowned, At - i), FMath::Lerp(Counted[i].noAir, Counted[i + 1].noAir, At - i)};
 }
 
+void FImpactStill::Finish()
+{
+	if (Rushing)
+		Rushing->finish();
+}
+
+void FImpactStill::Renew()
+{
+	if (Rushing && Rushing->progress().cut)
+		RushingTo = -1; // so it starts again
+}
+
 void FImpactStill::Tick(bool bShown)
 {
 	if (Rushing && (!Chosen.sudden || RushingTo != Chosen.turning))
@@ -61,7 +73,7 @@ void FImpactStill::Tick(bool bShown)
 	{
 		impact::StopSettings Settings;
 		Settings.along = FImpactPace::Size() < 2 ? 56 : 80; // tablets and phones have less memory and slower processors
-		Rushing = std::make_shared<const impact::SuddenStop>(UImpactOcean::Relief(), Latest->Earth, Chosen.turning, Settings);
+		Rushing = std::make_shared<impact::SuddenStop>(UImpactOcean::Relief(), Latest->Earth, Chosen.turning, Settings);
 		RushingTo = Chosen.turning;
 	}
 	if (Bury.IsValid() && Bury.IsReady())

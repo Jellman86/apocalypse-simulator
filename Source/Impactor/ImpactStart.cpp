@@ -208,7 +208,7 @@ TSharedRef<SWidget> SImpactPanel::AboutScreen()
 		{TEXT("Planets"), TEXT("Horizons system, NASA Jet Propulsion Laboratory")},
 		{TEXT("Cold after a nuclear war"), TEXT("Xia et al. 2022, Nature Food 3, 586, CC BY 4.0")},
 		{TEXT("Humidity and winds"), TEXT("NCEP-NCAR Reanalysis 1, NOAA PSL, Boulder, Colorado, USA")},
-		{TEXT("Typeface"), TEXT("Libre Franklin and Noto Sans, SIL Open Font License 1.1")},
+		{TEXT("Typeface"), TEXT("Libre Franklin, Noto Sans and STIX Two, SIL Open Font License 1.1")},
 	};
 	for (const auto& [What, Whom] : Credits)
 	{

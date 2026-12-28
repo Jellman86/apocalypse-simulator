@@ -16,7 +16,8 @@ public:
 		double LeftSeconds = -1; // unknown while less than 0
 	};
 	void Follow(const AImpactScene& Scene); // every frame
-	const TArray<FTask>& Tasks() const { return Shown; }
+	const TArray<FTask>& Tasks() const { return Shown; } // those that are worth telling somebody who watches
+	const TArray<FTask>& Everything() const { return All; }
 	static FString Left(double Seconds); // "About 20 seconds left", or empty
 
 	static constexpr int32 Most = 3; // that run at the same time
@@ -28,5 +29,5 @@ private:
 		double Speed = 0, Weight = 0;		   // of late, in shares a second
 	};
 	TMap<FName, FPace> Paces;
-	TArray<FTask> Shown;
+	TArray<FTask> Shown, All;
 };

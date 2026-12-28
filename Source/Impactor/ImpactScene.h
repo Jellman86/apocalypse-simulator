@@ -11,6 +11,7 @@
 #include "ImpactPass.h"
 #include "ImpactStill.h"
 #include "ImpactProgress.h"
+#include "ImpactReady.h"
 #include "ImpactQuake.h"
 #include "ImpactStar.h"
 #include "ImpactSun.h"
@@ -156,6 +157,12 @@ public:
 	std::vector<impact::RiskRing> FluidRisks() const; // the chance of dying at each distance, from the run
 	const FImpactProgress& GetProgress() const { return Progress; }
 	TOptional<double> GetSkyProgress() const { return SkyWork.IsValid() && SkyTask ? SkyTask->done.load() : TOptional<double>(); }
+	// Working everything out before it is played, and leaving it at what there is by now.
+	const FImpactReady& Readying() const { return Ready; }
+	void Play();		// once it is ready, or right now
+	void ShowTheEnd();	// without watching it happen
+	void StopWorking(); // on the simulations that take long. What they have shown so far is kept, and the timeline ends there
+	bool CanStop() const;
 	bool IsWaiting() const { return bWaiting; } // playback has caught up with the simulation
 	double FluidSeconds() const; // since first contact, at the moment shown
 
@@ -447,6 +454,7 @@ private:
 	TFuture<std::shared_ptr<const impact::Reentry>> SkyWork;
 	std::shared_ptr<impact::Work> SkyTask;
 	FImpactProgress Progress;
+	FImpactReady Ready;
 	uint32 SkyOf = 0, SkyNext = 0; // the scenario it is being worked out for, and the last one seen
 	double SkySince = 0;
 	void FollowSky();

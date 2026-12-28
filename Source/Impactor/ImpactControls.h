@@ -21,6 +21,7 @@ public:
 	void Tick();
 
 private:
+	void Smoothness();
 	// The script. Each step runs a few frames after the one before.
 	void Plan();
 	void PlanStart();
@@ -43,6 +44,7 @@ private:
 	void PlanLights();
 	void PlanGuide();
 	void PlanSpeed();
+	void PlanSmooth();
 	void PlanVolcano();
 	void PlanHomes();
 	void PlanCloud();
@@ -52,6 +54,7 @@ private:
 	void PlanFluid();
 	void PlanLanguages();
 	void PlanTouch();
+	void PlanWaiting();
 	void PlanArt();
 	FString CutOff() const; // text on the screen that does not fit where it is
 	FString CutBefore; // what it said a moment ago

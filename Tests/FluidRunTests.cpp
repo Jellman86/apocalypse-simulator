@@ -203,6 +203,19 @@ int main()
         check(!brief.progress().finished, "a run cut short does not count as finished");
     }
     check(std::chrono::duration<double>(std::chrono::steady_clock::now() - stop).count() < 5, "it can be stopped part way");
+    {
+        FluidRun brief(c, f);
+        for (int i = 0; i < 100 && brief.progress().seconds <= 0; ++i)
+            wait(0.1);
+        const double planned = brief.progress().until;
+        brief.finish();
+        for (int i = 0; i < 200 && !brief.progress().finished; ++i)
+            wait(0.1);
+        const FluidProgress q = brief.progress();
+        std::printf("      finished early at %.1f s of %.0f s\n", q.seconds, planned);
+        check(q.finished && q.cut && q.seconds > 0 && q.until == q.seconds && q.until < planned, "it can be told to finish with what it has");
+        check(brief.air() && !brief.zones().empty() && q.rimDiameterM == 0 && brief.mesh(q.until, mesh, 4) == q.until, "which includes the air and the ground so far, but no finished crater");
+    }
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }

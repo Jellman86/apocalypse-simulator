@@ -454,7 +454,15 @@ void AImpactController::PickHome(bool bPick)
 		Rig()->ShowMap();
 }
 
-void AImpactController::StopPicking() { PickHome(false); }
+void AImpactController::StopPicking()
+{
+	const AImpactScene* Scene = FindScene(this);
+	const AImpactMode* Mode = GetWorld()->GetAuthGameMode<AImpactMode>();
+	if (Scene && Scene->Readying().IsOn() && Mode && Mode->Panel)
+		Mode->Panel->Cancel();
+	else
+		PickHome(false);
+}
 void AImpactController::ZoomIn() { if (Rig()) Rig()->Zoom(1); }
 void AImpactController::ZoomOut() { if (Rig()) Rig()->Zoom(-1); }
 // Storms from the Sun and passing stars are seen from far away only, and most other events from nearby.
@@ -479,6 +487,12 @@ void AImpactController::TogglePlay()
 {
 	if (AImpactScene* Scene = FindScene(this))
 	{
+		if (Scene->Readying().IsOn())
+		{
+			if (!Scene->Readying().IsWorking())
+				Scene->Play();
+			return;
+		}
 		if (!Scene->bPlaying && Scene->GetTime() >= Scene->EndTime())
 			Scene->Restart();
 		else
@@ -488,7 +502,7 @@ void AImpactController::TogglePlay()
 
 void AImpactController::RestartEvent()
 {
-	if (AImpactScene* Scene = FindScene(this))
+	if (AImpactScene* Scene = FindScene(this); Scene && !Scene->Readying().IsOn())
 		Scene->Restart();
 }
 
@@ -515,7 +529,7 @@ void AImpactMode::StartPlay()
 void AImpactMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	FImpactPace::Tick(DeltaSeconds);
+	FImpactPace::Tick(DeltaSeconds, Scene && Scene->Readying().IsWorking());
 	if (Shot >= 0)
 		TickCaptures();
 	if (Controls)

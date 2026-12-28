@@ -48,6 +48,7 @@ public:
 	virtual void BeginDestroy() override;
 
 	void Stop();
+	void Settle(); // for what there is of it by now
 
 private:
 	struct FPicture
@@ -68,6 +69,7 @@ private:
 	TArray<FResult> Results; // the last few that were finished
 	TOptional<impact::CloudCause> Now;
 	double Since = 0; // when that last changed
+	bool bSettled = false;
 	double Turned = 0, TurnedAt = 0, TurnedClock = 0; // how often the billows of a lasting cloud have turned over, and when that was
 
 	TFuture<TArray<FColor>> Carving; // the billows, which are made once

@@ -32,6 +32,12 @@ void UImpactBlast::Stop()
 	bDone = false;
 }
 
+void UImpactBlast::Settle()
+{
+	Stop();
+	bDone = true;
+}
+
 void UImpactBlast::BeginDestroy()
 {
 	if (Run)

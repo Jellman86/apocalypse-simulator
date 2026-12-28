@@ -51,7 +51,7 @@ void FImpactProgress::Follow(const AImpactScene& Scene)
 	for (auto It = Paces.CreateIterator(); It; ++It)
 		if (!Now.ContainsByPredicate([&](const FTask& T) { return T.Kind == It.Key(); }))
 			It.RemoveCurrent();
-	Shown.Reset();
+	Shown.Reset(), All.Reset();
 	for (FTask& Task : Now)
 	{
 		FPace& Pace = Paces.FindOrAdd(Task.Kind);
@@ -70,6 +70,7 @@ void FImpactProgress::Follow(const AImpactScene& Scene)
 		Task.Share = Pace.Share;
 		if (Clock - Pace.Began > 3 && Pace.Share > 0.03 && Pace.Speed > 0)
 			Task.LeftSeconds = (1 - Pace.Share) * Pace.Weight / Pace.Speed;
+		All.Add(Task);
 		if (Clock - Pace.Began > (Task.Kind == "map" ? 2 : 0.5) && Shown.Num() < Most) // nobody needs to hear of less
 			Shown.Add(MoveTemp(Task));
 	}

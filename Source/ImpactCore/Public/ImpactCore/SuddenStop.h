@@ -36,9 +36,11 @@ class IMPACTCORE_API SuddenStop
     {
         double seconds = 0, until = 0; // worked out so far
         bool finished = false;
+        bool cut = false; // finished before its time, because somebody asked for that
         double workSeconds = 0;
     };
     Progress progress() const;
+    void finish() { m_finish = true; } // after the current step, with what is known by then
 
     // At one place. Later times than have been worked out give the latest.
     struct Here
@@ -143,7 +145,7 @@ class IMPACTCORE_API SuddenStop
     mutable std::shared_ptr<const Net> m_net;
     Progress m_progress;
 
-    std::atomic<bool> m_cancel{false};
+    std::atomic<bool> m_cancel{false}, m_finish{false};
     std::thread m_thread;
 };
 } // namespace impact

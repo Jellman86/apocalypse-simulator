@@ -153,6 +153,8 @@ TSharedRef<SWidget> SImpactPanel::WorkList()
 				return Then(Left, Task()->Note);
 			}, 13, false, Soft) ]));
 	}
+	Put(Box, When([this] { return Scene.IsValid() && Scene->CanStop() && !Scene->GetProgress().Tasks().IsEmpty(); }, SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth()[ Button(Say(TEXT("Stop here")), [this] { Scene->StopWorking(); }, "Stop working") ]), 12);
 	Put(Box, When([this] { return Scene.IsValid() && !Scene->GetProgress().Tasks().IsEmpty(); }, SNew(SBox).HeightOverride(14)));
 	return Box;
 }

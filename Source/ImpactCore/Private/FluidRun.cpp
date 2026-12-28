@@ -178,10 +178,12 @@ void FluidRun::work()
         std::erase_if(out, [&](const Landing &l) { return course[l.id].massKg > 0 && course[l.id].distanceM < sim.patchRadius(); });
         return out;
     };
-    while (!m_cancel && sim.time() < m_until)
+    bool cut = false;
+    while (!m_cancel && !cut && sim.time() < m_until)
     {
         sim.step();
-        const bool last = sim.time() >= m_until;
+        cut = m_finish && sim.time() < m_until;
+        const bool last = cut || sim.time() >= m_until;
         if (sim.time() >= nextRecord || last)
         {
             nextRecord = sim.time() + std::max(shortest, 0.03 * sim.time());
@@ -230,10 +232,13 @@ void FluidRun::work()
             m_risks = std::move(risks);
         }
     }
-    const double rim = m_cancel ? 0 : rimDiameter();
+    const double rim = m_cancel || cut ? 0 : rimDiameter(); // it takes shape at the very end
     const std::lock_guard<std::mutex> hold(m_lock);
     m_progress.rimDiameterM = rim;
     m_progress.finished = !m_cancel;
+    m_progress.cut = cut;
+    if (cut)
+        m_progress.until = sim.time();
 }
 
 // The highest ground around the finished crater, averaged over all directions, further out than the hole once reached:

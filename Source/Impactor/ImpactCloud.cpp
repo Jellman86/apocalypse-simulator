@@ -159,6 +159,12 @@ void UImpactCloud::Stop()
 	Run = nullptr;
 }
 
+void UImpactCloud::Settle()
+{
+	bSettled = Now.IsSet();
+	Stop();
+}
+
 void UImpactCloud::BeginDestroy()
 {
 	if (Run)
@@ -174,6 +180,7 @@ void UImpactCloud::Follow(const impact::CloudCause* Cause, bool bMayStart)
 	{
 		Now = Cause ? TOptional<impact::CloudCause>(*Cause) : TOptional<impact::CloudCause>();
 		Since = Clock;
+		bSettled = false;
 		Stop();
 		const FResult* Known = Cause ? Results.FindByPredicate([&](const FResult& R) { return R.Of == *Cause; }) : nullptr;
 		Film = nullptr;
@@ -196,7 +203,7 @@ void UImpactCloud::Follow(const impact::CloudCause* Cause, bool bMayStart)
 			Stop();
 		}
 	}
-	else if (!Latest && bMayStart && Clock - Since > 1)
+	else if (!Latest && !bSettled && bMayStart && Clock - Since > 1)
 		Run = std::make_shared<impact::CloudRun>(*Cause, 128, 4);
 
 	Develop();

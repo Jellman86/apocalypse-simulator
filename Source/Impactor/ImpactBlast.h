@@ -27,6 +27,7 @@ public:
 	virtual void BeginDestroy() override;
 
 	void Stop();
+	void Settle(); // for what is known by now
 
 private:
 	std::shared_ptr<impact::BlastRun> Run;

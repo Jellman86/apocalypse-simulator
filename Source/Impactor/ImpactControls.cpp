@@ -88,6 +88,7 @@ void FImpactControls::Tick()
 	}
 	FrameSeconds = FMath::Lerp(FrameSeconds, FApp::GetDeltaTime(), 0.05);
 	const double Clock = Mode.GetWorld()->GetRealTimeSeconds();
+	Smoothness();
 	if ((GShaderCompilingManager && GShaderCompilingManager->IsCompiling()) || FAssetCompilingManager::Get().GetNumRemainingAssets() > 0)
 		ResumeAt = FMath::Max(ResumeAt, Clock + 1);
 
@@ -109,6 +110,31 @@ void FImpactControls::Tick()
 	UE_LOG(LogTemp, Display, TEXT("CONTROLS %d checks, %d failed"), Checks, Failed);
 	FPlatformMisc::RequestExit(false);
 	Mode.SetActorTickEnabled(false);
+}
+
+// Behind -ImpactFrames: once a second, how many pictures there were, how long the worst took and on what.
+void FImpactControls::Smoothness()
+{
+	static const bool bAsked = FParse::Param(FCommandLine::Get(), TEXT("ImpactFrames"));
+	if (!bAsked)
+		return;
+	static double Began = FPlatformTime::Seconds(), Last = Began;
+	static int32 Pictures = 0;
+	static double Worst = 0, Game = 0, Drawing = 0, Sending = 0, Card = 0;
+	const double Real = FPlatformTime::Seconds();
+	++Pictures;
+	if (Real - Last > Worst)
+	{
+		Worst = Real - Last;
+		Game = FPlatformTime::ToMilliseconds(GGameThreadTime), Drawing = FPlatformTime::ToMilliseconds(GRenderThreadTime);
+		Sending = FPlatformTime::ToMilliseconds(GRHIThreadTime), Card = FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
+	}
+	Last = Real;
+	if (Real - Began < 1)
+		return;
+	const FPlatformMemoryStats Memory = FPlatformMemory::GetStats();
+	UE_LOG(LogTemp, Display, TEXT("FRAMES step %d, time %.1f s: %.1f a second, worst %.0f ms (game %.0f, drawing %.0f, sending %.0f, card %.0f), %.0f MB"), Next, Scene().GetTime(), Pictures / (Real - Began), 1000 * Worst, Game, Drawing, Sending, Card, Memory.UsedPhysical / 1048576.0);
+	Began = Real, Pictures = 0, Worst = 0;
 }
 
 // ---- Building blocks -------------------------------------------------------------------------------------
@@ -683,8 +709,9 @@ void FImpactControls::Plan()
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
 		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
-		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide},
+		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth},
 	};
+	const TArray<FString> OnlyWhenNamed = {TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide")};
 	FString Asked;
 	FParse::Value(FCommandLine::Get(), TEXT("-ControlsOnly="), Asked);
 	TArray<FString> Only;
@@ -693,7 +720,7 @@ void FImpactControls::Plan()
 	Wait(1);
 	Until(20, [] { return FImpactPlaces::Get() != nullptr; });
 	for (const auto& Part : Parts)
-		if (Only.IsEmpty() ? Part.Value != &FImpactControls::PlanArt && Part.Value != &FImpactControls::PlanLights && Part.Value != &FImpactControls::PlanSpeed && Part.Value != &FImpactControls::PlanGuide : Only.Contains(FString(Part.Key)))
+		if (Only.IsEmpty() ? !OnlyWhenNamed.Contains(FString(Part.Key)) : Only.Contains(FString(Part.Key)))
 		{
 			// Only these run the simulation of the rock. The rest would each start it and wait.
 			const bool bFluid = Part.Value == &FImpactControls::PlanFluid || Part.Value == &FImpactControls::PlanStart || Part.Value == &FImpactControls::PlanEvents;
@@ -2317,7 +2344,133 @@ void FImpactControls::PlanStar()
 	Check(TEXT("An earthquake has a place of its own"), [this] { return True(TEXT("Quake"), Scene().IsQuake()) + True(TEXT("Not in Lyon"), FMath::Abs(Scene().LatitudeDeg - 45.75) > 0.5); });
 }
 
-// Storms from the Sun: the real ones, then one of the user's own.
+// One bomb as somebody would try it, in real time, with the picture set by itself. Run it with EXTRA=-ImpactFrames.
+// Everything worked out first, and played afterwards.
+void FImpactControls::PlanWaiting()
+{
+	using EState = FImpactReady::EState;
+	const auto Is = [this](EState What) { return Scene().Readying().GetState() == What; };
+	const auto View = [this] { return Mode.GetWorld()->GetGameViewport(); };
+	// Before the first real choice, the one on the settings page.
+	Take(TEXT("weapon"));
+	Enter(TEXT("Impact"), TEXT("lyon"));
+	Enter(TEXT("Home"), TEXT("villeurbanne"));
+	Shot(TEXT("waiting_settings"));
+	Click(TEXT("Work first"));
+	Check(TEXT("Working everything out first can be chosen"), [] { return True(TEXT("Chosen"), FImpactReady::IsWanted()); });
+	Click(TEXT("Simulate"));
+	Wait(0.5);
+	Check(TEXT("The loading screen covers a clock that stands still"), [this, Is, View] {
+		Saved = Scene().GetTime();
+		return True(TEXT("Working"), Is(EState::Working)) + True(TEXT("The world is not drawn"), View()->bDisableWorldRendering) + True(TEXT("Cancel"), Tagged(TEXT("Cancel waiting")).IsValid()) + True(TEXT("No Play yet"), !Tagged(TEXT("Play it")));
+	});
+	Wait(1.5);
+	Shot(TEXT("waiting_bomb"));
+	Until(90, [Is] { return Is(EState::Done); });
+	Check(TEXT("Then it waits for Play"), [this, Is, View] {
+		return True(TEXT("Done"), Is(EState::Done)) + True(TEXT("Play"), Tagged(TEXT("Play it")).IsValid()) + Same(TEXT("Time"), Scene().GetTime(), Saved) + True(TEXT("The world is drawn again"), !View()->bDisableWorldRendering) + Same(TEXT("Share"), Scene().Readying().Share(), 1) + True(TEXT("Nothing left to do"), Scene().GetProgress().Tasks().IsEmpty());
+	});
+	Wait(1);
+	Shot(TEXT("waiting_done"));
+	Press(EKeys::SpaceBar);
+	Wait(0.6);
+	Check(TEXT("Space plays it"), [this, Is] { return True(TEXT("Off"), Is(EState::Off)) + True(TEXT("Playing"), Scene().bPlaying && Scene().GetTime() > Saved) + True(TEXT("The timeline is back"), Tagged(TEXT("Timeline")).IsValid()) + True(TEXT("No loading screen"), !Tagged(TEXT("Cancel waiting"))); });
+	Shot(TEXT("waiting_played"));
+
+	// Out of it again: to the settings from the settings, and to the list from the list.
+	Click(TEXT("Change it"));
+	Click(TEXT("Simulate"));
+	Wait(0.5);
+	Click(TEXT("Cancel waiting"));
+	Check(TEXT("Cancel goes back to the settings"), [this, Is] { return True(TEXT("Off"), Is(EState::Off)) + True(TEXT("Settings"), Mode.Panel->GetScreen() == EScreen::Setup) + True(TEXT("Nothing was set off"), Scene().GetSetup() != AImpactScene::ESetup::None); });
+	Watch(TEXT("giant"));
+	for (int32 i = 1; i <= 4; ++i)
+	{
+		Wait(i == 1 ? 2.5 : 3.7);
+		Shot(FString::Printf(TEXT("waiting_shot_%d"), i));
+	}
+	Press(EKeys::Escape);
+	Check(TEXT("Esc goes back to the list"), [this, Is] { return True(TEXT("Off"), Is(EState::Off)) + True(TEXT("Start"), Mode.Panel->GetScreen() == EScreen::Start) + True(TEXT("Stopped"), !Scene().IsFluid()); });
+
+	// Halfway through, with what there is by then.
+	Watch(TEXT("giant"));
+	Until(90, [this] { return Scene().GetFluid()->IsRunning() && Scene().GetFluid()->Progress().seconds > 100; });
+	Shot(TEXT("waiting_halfway"));
+	Click(TEXT("Stop here"));
+	Until(60, [Is] { return Is(EState::Off); });
+	Check(TEXT("Stopped halfway, it plays as far as it got"), [this, Is] {
+		const impact::FluidProgress P = Scene().GetFluid()->Progress();
+		return True(TEXT("Off"), Is(EState::Off)) + True(TEXT("Playing"), Scene().bPlaying) + True(TEXT("Finished, and cut"), P.finished && P.cut) + True(TEXT("Ends there"), Scene().EndTime() < 3 * P.seconds) + True(TEXT("After the impact"), P.seconds > 100);
+	});
+	Wait(4);
+	Shot(TEXT("waiting_cut"));
+	Do([this] { Scene().ShowTheEnd(); });
+	Wait(2);
+	Shot(TEXT("waiting_cut_end"));
+
+	// No jokes where people died.
+	Watch(TEXT("hiroshima"));
+	Wait(4);
+	Shot(TEXT("waiting_solemn"));
+	Until(90, [Is] { return Is(EState::Done); });
+	Click(TEXT("Aftermath"));
+	Wait(0.6);
+	Check(TEXT("The aftermath without the rest"), [this] { return Same(TEXT("Time"), Scene().GetTime(), Scene().EndTime()) + True(TEXT("Stands still"), !Scene().bPlaying); });
+	Shot(TEXT("waiting_aftermath"));
+	for (const TCHAR* Id : {TEXT("tunguska"), TEXT("carrington"), TEXT("tohoku2011")})
+	{
+		Watch(Id);
+		Wait(3);
+		Shot(FString::Printf(TEXT("waiting_%s"), Id));
+		Until(120, [Is] { return Is(EState::Done); });
+		Check(FString::Printf(TEXT("%s is worked out"), Id), [Is, this] { return True(TEXT("Done"), Is(EState::Done)) + True(TEXT("Nothing left to do"), Scene().GetProgress().Tasks().IsEmpty()); });
+		Do([this] { Scene().Play(); });
+		Wait(0.5);
+	}
+
+	// And as it was before, for those who would rather watch it grow.
+	Take(TEXT("weapon"));
+	Click(TEXT("Work first"));
+	Click(TEXT("Simulate"));
+	Wait(0.3);
+	Check(TEXT("Without it, it plays at once"), [this, Is] { return True(TEXT("Off"), Is(EState::Off)) + True(TEXT("Playing"), Scene().bPlaying); });
+	Until(20, [this] { return Tagged(TEXT("Stop working")).IsValid(); });
+	Shot(TEXT("waiting_none"));
+	Click(TEXT("Stop working"));
+	Wait(1);
+	Check(TEXT("What is being worked out can be stopped"), [this] { return True(TEXT("Stopped"), !Scene().CanStop()) + True(TEXT("No button"), !Tagged(TEXT("Stop working"))); });
+}
+
+void FImpactControls::PlanSmooth()
+{
+	const auto Say = [this](const TCHAR* What) { Do([What] { UE_LOG(LogTemp, Display, TEXT("FRAMES ---- %s"), What); }); };
+	const auto Memory = [this] {
+		for (const TCHAR* What : {TEXT("ListTextures"), TEXT("r.DumpRenderTargetPoolMemory"), TEXT("obj list -resourcesizesort"), TEXT("rhi.DumpMemory")})
+			Do([this, What] { GEngine->Exec(Mode.GetWorld(), What); });
+	};
+	Memory();
+	Do([] { FImpactPace::Pretend(1, 2); });
+	Say(TEXT("settings"));
+	Take(TEXT("weapon"));
+	Enter(TEXT("Impact"), TEXT("lyon"));
+	Enter(TEXT("Home"), TEXT("villeurbanne"));
+	Wait(6);
+	Say(TEXT("simulate"));
+	Click(TEXT("Simulate"));
+	Wait(25);
+	Say(TEXT("from your place"));
+	Click(TEXT("From your place"));
+	Wait(15);
+	Say(TEXT("map"));
+	Click(TEXT("Map"));
+	Wait(10);
+	Say(TEXT("close up"));
+	Click(TEXT("Close up"));
+	Wait(15);
+	Memory();
+	Do([] { FImpactPace::Pretend(0, 2); });
+}
+
 // How long the graphics card takes for each kind of picture, and what is left of it on slower machines. A computer is told apart by its
 // score in 3DMark Wild Life Extreme, which has to be given for this one: IMPACT_SCORE, or else that of an M5. An RTX 4070 took 4.2 times
 // less than an M5 for these pictures, on average, so it counts as 36,000.
@@ -2481,6 +2634,7 @@ void FImpactControls::PlanLights()
 	At(TEXT("2024_geneva"), false, Seen);
 }
 
+// Storms from the Sun: the real ones, then one of the user's own.
 void FImpactControls::PlanSolar()
 {
 	using ESetup = AImpactScene::ESetup;

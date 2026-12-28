@@ -4,6 +4,7 @@
 #include "ImpactAttack.h"
 #include "ImpactCore/Air.h"
 #include "ImpactCore/Layers.h"
+#include "ImpactReady.h"
 #include "ImpactWidgets.h"
 #include "Widgets/SCompoundWidget.h"
 
@@ -81,6 +82,7 @@ public:
 	void Watch(const impact::ImaginedPass& Event);
 	void Watch(const impact::ImaginedStop& Event);
 	void Simulate();
+	void Cancel(); // what is being worked out, and back to where it came from
 	void ShowPage(EPage Which) { Page = Which; }
 	void Tell(const FString& Code); // in another language
 
@@ -222,6 +224,19 @@ private:
 	TSharedRef<SWidget> ShoreChart();
 	TSharedRef<SWidget> StillPage();
 
+	// ---- ImpactWaiting.cpp: until everything is worked out
+	TSharedRef<SWidget> WaitingScreen();
+	void TickWaiting();
+	bool IsSolemn() const; // where jokes have no place
+	TArray<FString> Remarks() const;
+	TArray<FString> Said; // one after another
+	TSharedPtr<class SImpactThinker> Thinker;
+	TSharedPtr<SWidget> Waiting;
+	FImpactReady::EState Was = FImpactReady::EState::Off;
+	double GoneAt = -1;
+	bool bFromList = false; // an event of the start screen, and not one with settings of the user's own
+	void Begin(bool bList);
+
 	// ---- ImpactResults.cpp
 	TSharedRef<SWidget> ResultsScreen();
 	TSharedRef<SWidget> PlacePage();
@@ -247,7 +262,8 @@ private:
 	TSharedRef<SWidget> RealPage(); // the event itself beside its simulation
 	bool IsReal() const;
 	bool IsForecast() const; // of something that has not happened yet
-	FString RealPlace() const; // what to call the place of an event of the past			// whether that is what is being shown
+	FString RealPlace() const; // what to call the place of an event of the past
+	FString RealAbout() const;
 
 	// ---- ImpactColumn.cpp
 	TSharedRef<SWidget> Column();

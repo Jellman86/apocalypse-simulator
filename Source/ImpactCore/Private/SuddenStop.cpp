@@ -204,7 +204,8 @@ void SuddenStop::work()
     };
     keep();
     double next = 0;
-    while (!m_cancel && sea.seconds() < m_settings.hours * 3600)
+    bool cut = false;
+    while (!m_cancel && !cut && sea.seconds() < m_settings.hours * 3600)
     {
         sea.step(300, threads);
         // The air follows, over the sea as it lies and moves now.
@@ -220,7 +221,8 @@ void SuddenStop::work()
         while (!m_cancel && air.seconds() < sea.seconds())
             air.step(sea.seconds() - air.seconds() + 1e-3, threads);
         watch();
-        if (sea.seconds() >= next)
+        cut = m_finish && sea.seconds() < m_settings.hours * 3600;
+        if (cut || sea.seconds() >= next)
         {
             keep();
             // Often at first, when everything moves.
@@ -229,6 +231,9 @@ void SuddenStop::work()
     }
     const std::lock_guard hold(m_lock);
     m_progress.finished = !m_cancel;
+    m_progress.cut = cut;
+    if (cut)
+        m_progress.until = sea.seconds();
     m_progress.seconds = std::max(m_progress.seconds, m_progress.finished ? m_progress.until : 0);
 }
 

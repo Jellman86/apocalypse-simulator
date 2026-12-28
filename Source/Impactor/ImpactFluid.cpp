@@ -41,6 +41,11 @@ void Soften(TArray<FVector2f>& Values, int32 Columns)
 
 // Leaves two fast cores for drawing.
 int32 SolverThreads() { return FMath::Max(1, FPlatformMisc::NumberOfCoresIncludingHyperthreads() - 4); }
+
+bool Same(const impact::Scenario& A, const impact::Scenario& B)
+{
+	return A.diameterM == B.diameterM && A.densityKgM3 == B.densityKgM3 && A.speedMps == B.speedMps && A.angleDeg == B.angleDeg && A.targetDensityKgM3 == B.targetDensityKgM3 && A.waterDepthM == B.waterDepthM && A.strengthPa == B.strengthPa;
+}
 } // namespace
 
 UImpactFluid::UImpactFluid()
@@ -82,6 +87,13 @@ void UImpactFluid::Start(const impact::Scenario& Scenario, double Detail)
 	Stop();
 	Used = impact::FluidRun::settings(Scenario, Detail);
 	Used.threads = SolverThreads();
+	Of = Scenario, Across = Detail;
+	if (Kept && Same(KeptOf, Scenario) && KeptAcross == Detail)
+	{
+		Run = MoveTemp(Kept);
+		return;
+	}
+	Kept.Reset();
 	Run = MakeShared<impact::FluidRun>(Scenario, Used);
 	UE_LOG(LogTemp, Display, TEXT("Fluid simulation started: %g km at %g km/s, %g particles across"), Scenario.diameterM / 1000, Scenario.speedMps / 1000, Detail);
 }
@@ -92,10 +104,21 @@ void UImpactFluid::Stop()
 	Hide();
 	if (!Run)
 		return;
+	if (const impact::FluidProgress Now = Run->progress(); Now.finished && !Now.cut)
+	{
+		Kept = MoveTemp(Run), KeptOf = Of, KeptAcross = Across;
+		return;
+	}
 	// Ending a run waits for its current step, so do that elsewhere.
 	Run->cancel();
 	FImpactWork::Start([Old = MoveTemp(Run)]() mutable { Old.Reset(); }, EAsyncExecution::Thread);
 	Run.Reset();
+}
+
+void UImpactFluid::Finish()
+{
+	if (Run)
+		Run->finish();
 }
 
 void UImpactFluid::SetSun(const FVector& Direction, double Seconds)

@@ -147,8 +147,14 @@ void FImpactPace::Apply()
 	Give(TEXT("r.AmbientOcclusionLevels"), Card < 2 ? 0 : -1);
 }
 
-void FImpactPace::Tick(float DeltaSeconds)
+void FImpactPace::Tick(float DeltaSeconds, bool bCovered)
 {
+	if (bCovered)
+	{
+		if (bRuns && !IsTest() && GEngine->GetMaxFPS() != 40) // and leave the computer to the work
+			GEngine->SetMaxFPS(40);
+		return;
+	}
 	const double Ms = FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()) * Times;
 	if (Ms > 0 && Ms < 2000)
 	{

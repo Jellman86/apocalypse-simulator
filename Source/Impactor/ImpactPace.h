@@ -15,7 +15,7 @@ public:
 		Fine   // every pixel, however long that takes
 	};
 	static void Open();
-	static void Tick(float DeltaSeconds);
+	static void Tick(float DeltaSeconds, bool bCovered = false); // by the loading screen, when there is nothing to go by
 
 	static EWish Wish() { return Chosen; }
 	static void Choose(EWish To);

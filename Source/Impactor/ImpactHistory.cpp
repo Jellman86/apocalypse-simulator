@@ -387,6 +387,12 @@ FString SImpactPanel::RealPlace() const
 	return Now ? Say(Now->Where) : FString();
 }
 
+FString SImpactPanel::RealAbout() const
+{
+	const FHappening* Now = HappeningNow(Scene.Get());
+	return Now ? Say(Now->About) : FString();
+}
+
 TSharedRef<SWidget> SImpactPanel::RealPage()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);

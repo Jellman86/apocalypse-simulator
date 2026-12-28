@@ -47,6 +47,7 @@ struct FluidProgress
     double seconds = 0.0; // simulated so far
     double until = 0.0;   // where the rock simulation will stop
     bool finished = false;
+    bool cut = false; // finished before its time, because somebody asked for that
     std::size_t particles = 0;
     double spacingM = 0.0;
     double patchRadiusM = 0.0;
@@ -83,6 +84,7 @@ class IMPACTCORE_API FluidRun
     FluidRun &operator=(const FluidRun &) = delete;
 
     void cancel() { m_cancel = true; }
+    void finish() { m_finish = true; } // after the current step, with what is known by then
     FluidProgress progress() const;
     // The air above the rock, rebuilt a few times as the run goes on. Null until the first time.
     std::shared_ptr<const Air> air() const;
@@ -114,7 +116,7 @@ class IMPACTCORE_API FluidRun
     std::vector<RiskRing> m_risks;
     FluidProgress m_progress;
 
-    std::atomic<bool> m_cancel{false};
+    std::atomic<bool> m_cancel{false}, m_finish{false};
     std::thread m_thread;
 };
 } // namespace impact

@@ -195,6 +195,17 @@ int main(int count, char **words)
     inside("And hours", static_cast<double>(std::count(hours.begin(), hours.end(), '\n')), 155, 160);
     inside("Height at London on the map after two hours, m under water", read(Layer::Height, *fine, 51.5, -0.1, 7200)->value, -4000, -1000);
     inside("The strongest wind there, m/s", read(Layer::Wind, *fine, 51.5, -0.1, 7200)->value, 200, 320);
+    {
+        SuddenStop brief(shared, still, 0, StopSettings{48, 24, 4});
+        while (brief.progress().seconds < 3600)
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        brief.finish();
+        while (!brief.progress().finished)
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        const SuddenStop::Progress p = brief.progress();
+        inside("Told to finish early, it has worked out hours", p.seconds / 3600, 1, 47);
+        inside("And knows that this is the end", p.cut && p.until == p.seconds && brief.whole(p.until).landWet > 0, 1, 1);
+    }
     const auto gentle = run(24, 0.99);
     inside("A stop by a hundredth floods much less land", gentle->whole(6 * 3600.0).landWet, 0, 0.1);
     inside("And blows at no more than a storm, m/s", gentle->extremes()->strongestMps(0, 36.8), 2, 8);

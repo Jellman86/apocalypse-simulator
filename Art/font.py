@@ -9,6 +9,9 @@ where FOLDER holds these files from Google Fonts, all under the SIL Open Font Li
     NotoSansJP[wght].ttf      https://github.com/google/fonts/tree/main/ofl/notosansjp
     NotoSansSC[wght].ttf      https://github.com/google/fonts/tree/main/ofl/notosanssc
 
+and, for the formulas of the loading screen, from https://github.com/stipub/stixfonts under source/, without the ".input" in their names:
+    STIXTwoText-Italic.ttf, STIXTwoMath.ttf
+
 A full Japanese or Chinese font has more characters than the whole interface has letters. So those two keep only what the
 translations in Content/Data/Languages use, and have to be made again when these change.
 """
@@ -28,6 +31,24 @@ WEIGHTS = {"Regular": 400, "SemiBold": 600}
 for name, weight in WEIGHTS.items():
     font = instantiateVariableFont(TTFont(FOLDER / "LibreFranklin[wght].ttf"), {"wght": weight}, updateFontNames=True)
     font.save(OUT / f"LibreFranklin-{name}.ttf")
+
+# The formulas of ImpactSums.cpp: slanted letters from one font, everything else from the other. Their lines get the same height, because
+# that of a font for mathematics leaves room for signs as tall as a page.
+LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzαβγδεζηθικλμνξπρστυφχψωΓΔΘΛΞΠΣΦΨΩ"
+SIGNS = LETTERS + "0123456789+−=<>≤≥≈≠±×·/()[]{}|,.;:!%°′″∞∂∇∑∏∫√→∝⊗∈′ⁿ"
+for name, file, wanted in (("Slanted", "STIXTwoText-Italic.ttf", LETTERS), ("Upright", "STIXTwoMath.ttf", SIGNS)):
+    if not (FOLDER / file).exists():
+        continue
+    font = TTFont(FOLDER / file)
+    subsetter = Subsetter(Options(layout_features=["kern"], name_IDs=[0, 1, 2, 13, 14], notdef_outline=True, drop_tables=["MATH", "DSIG"]))
+    subsetter.populate(unicodes=[ord(c) for c in wanted + " "])
+    subsetter.subset(font)
+    lacks = set(wanted) - {chr(c) for c in font.getBestCmap()}
+    assert not lacks, f"{file} lacks {''.join(sorted(lacks))}"
+    font["hhea"].ascent, font["hhea"].descent, font["hhea"].lineGap = 950, -350, 0
+    font["OS/2"].sTypoAscender, font["OS/2"].sTypoDescender, font["OS/2"].sTypoLineGap = 950, -350, 0
+    font["OS/2"].usWinAscent, font["OS/2"].usWinDescent = 950, 350
+    font.save(OUT / f"Formulas-{name}.ttf")
 
 for code, file, numbers in (("ja", "NotoSansJP[wght].ttf", "万億兆"), ("zh", "NotoSansSC[wght].ttf", "万亿")):
     words = ROOT / "Content/Data/Languages" / f"{code}.tsv"

@@ -56,6 +56,7 @@ TSharedRef<SWidget> SImpactPanel::SetupScreen()
 		+ SVerticalBox::Slot().AutoHeight()[ Rule() ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 13, 0, 0)[ Words([this] { return Scene.IsValid() ? Expectation() : FString(); }) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ Button(Say(TEXT("Simulate")), [this] { Simulate(); }, "Simulate", true) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ ImpactUi::Tick([] { return Say(TEXT("Work everything out first, then play it")); }, [] { FImpactReady::Want(!FImpactReady::IsWanted()); }, [] { return FImpactReady::IsWanted(); }, "Work first") ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 16)[ Link(Say(TEXT("Back to the start")), [this] { GoTo(EScreen::Start); }, "Back") ];
 }
 

@@ -111,6 +111,9 @@ void SImpactPanel::Build()
 	[
 		SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
 		+ SOverlay::Slot()
+		[
+		SNew(SOverlay).Visibility_Lambda([this] { return Scene.IsValid() && Scene->Readying().IsWorking() ? EVisibility::Hidden : EVisibility::SelfHitTestInvisible; })
+		+ SOverlay::Slot()
 		[ SNew(SImpactOrbits).Tag("Orbits")
 			.Pass([this] { return IsPass() ? &Scene->Passing() : nullptr; })
 			// While the settings change, the moment that matters.
@@ -139,6 +142,8 @@ void SImpactPanel::Build()
 							return FText::FromString(Ground + (Ground.IsEmpty() || Streets.IsEmpty() ? TEXT("") : TEXT("\n")) + Streets);
 						}) ] ] ]
 				+ SVerticalBox::Slot().AutoHeight()[ Bottom ] ] ]
+		]
+		+ SOverlay::Slot()[ WaitingScreen() ]
 	];
 }
 
@@ -151,6 +156,7 @@ void SImpactPanel::Tick(const FGeometry& Geometry, double Now, float DeltaSecond
 		GoTo(Screen);
 		Rig()->Snap();
 	}
+	TickWaiting();
 	if (UImpactViewport* View = Scene.IsValid() ? Cast<UImpactViewport>(Scene->GetWorld()->GetGameViewport()) : nullptr)
 		View->Covered = FMargin(SideWidth, 0, 0, Screen == EScreen::Results ? BarHeight : 0);
 }
@@ -277,7 +283,7 @@ void SImpactPanel::Watch(const impact::Preset& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Path);
 	Scene->LoadPreset(Event);
-	GoTo(EScreen::Results);
+	Begin(true);
 }
 
 void SImpactPanel::Watch(const impact::NuclearPreset& Event)
@@ -285,52 +291,58 @@ void SImpactPanel::Watch(const impact::NuclearPreset& Event)
 	Scene->SetEvent(AImpactScene::EEvent::Weapon);
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadExplosion(Event);
-	GoTo(EScreen::Results);
+	Begin(true);
 }
 
 void SImpactPanel::Watch(const impact::FamousQuake& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadQuake(Event);
-	GoTo(EScreen::Results);
+	Begin(true);
 }
 
 void SImpactPanel::Watch(const impact::FamousStar& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadStar(Event);
-	GoTo(EScreen::Results);
+	Begin(true);
 }
 
 void SImpactPanel::Watch(const impact::FamousEruption& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadVolcano(Event);
-	GoTo(EScreen::Results);
+	Begin(true);
 }
 
 void SImpactPanel::Watch(const impact::FamousSolarStorm& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadSolar(Event);
-	GoTo(EScreen::Results);
+	Begin(true);
 }
 
 void SImpactPanel::Watch(const impact::ImaginedPass& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadPass(Event);
-	GoTo(EScreen::Results);
+	Begin(true);
 }
 
 void SImpactPanel::Watch(const impact::ImaginedStop& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadStill(Event);
-	GoTo(EScreen::Results);
+	Begin(true);
 }
 
-void SImpactPanel::Simulate() { GoTo(EScreen::Results); }
+void SImpactPanel::Simulate() { Begin(false); }
+
+void SImpactPanel::Begin(bool bList)
+{
+	bFromList = bList;
+	GoTo(EScreen::Results);
+}
 
 // ---- Controls ------------------------------------------------------------------------------------------------
 

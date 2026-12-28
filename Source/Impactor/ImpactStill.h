@@ -36,6 +36,8 @@ public:
 	// If it stops at once, what the sea and the air do. Null until it runs. It is still being worked out while one watches.
 	const impact::SuddenStop* Rush() const { return Rushing.get(); }
 	std::shared_ptr<const impact::SuddenStop> SharedRush() const { return Rushing; }
+	void Finish(); // with what is known of that by now
+	void Renew(); // to have all of it, if it was finished early
 	const TOptional<impact::SuddenStop::Toll>& Toll() const { return Dead; } // unset until the end is known and they have been counted
 
 private:
@@ -46,7 +48,7 @@ private:
 	TFuture<TArray<impact::StillEarth::Lives>> Count;
 	TArray<impact::StillEarth::Lives> Counted;
 	bool bCounted = false;
-	std::shared_ptr<const impact::SuddenStop> Rushing;
+	std::shared_ptr<impact::SuddenStop> Rushing;
 	double RushingTo = -1; // the speed that is left
 	TOptional<impact::SuddenStop::Toll> Dead;
 	TFuture<impact::SuddenStop::Toll> Bury;

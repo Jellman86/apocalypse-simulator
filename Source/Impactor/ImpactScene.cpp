@@ -962,6 +962,8 @@ void AImpactScene::SetSetup(ESetup Stage)
 {
 	const bool bWas = Setup == ESetup::None;
 	Setup = Stage;
+	if (Stage != ESetup::None)
+		Ready.End();
 	if (bWas && Stage != ESetup::None)
 		RestartFluid(); // stops it
 	Time = StartTime();
@@ -972,7 +974,38 @@ void AImpactScene::Begin()
 	Setup = ESetup::None;
 	SetDepth();
 	Restart();
+	Brake.Renew();
 	RestartFluid();
+	if (FImpactReady::IsWanted())
+		Ready.Begin();
+}
+
+void AImpactScene::Play()
+{
+	Ready.End();
+	bPlaying = true;
+}
+
+void AImpactScene::ShowTheEnd()
+{
+	Ready.End();
+	bPlaying = false;
+	SetTime(EndTime());
+}
+
+bool AImpactScene::CanStop() const
+{
+	return Setup == ESetup::None && ((Fluid->IsRunning() && !Fluid->Progress().finished) || (IsRock() && Shock->IsWorking()) || Cloud->IsWorking() || (IsStill() && Brake.Rush() && !Brake.Rush()->progress().finished));
+}
+
+void AImpactScene::StopWorking()
+{
+	Fluid->Finish();
+	if (IsStill())
+		Brake.Finish();
+	Shock->Settle();
+	Cloud->Settle();
+	Ready.Stop();
 }
 
 double AImpactScene::SurfaceContactTime() const
@@ -998,7 +1031,7 @@ double AImpactScene::EndTime() const
 	if (IsStill())
 		return StillEnd();
 	if (Fluid->IsRunning())
-		return 24 * 3600; // as far as the air is worked out
+		return Fluid->Progress().cut ? Fluid->Progress().until - Contact.seconds : 24 * 3600; // as far as the air is worked out
 	const impact::Summary& S = Simulation->summary();
 	double Seen = FMath::Max(S.settledSeconds * 1.2, Simulation->blastArrival(ObserverM, ObserverBearing()) * 1.1);
 	if (HasCloud())
@@ -1094,7 +1127,13 @@ void AImpactScene::Tick(float DeltaSeconds)
 		TickStill();
 	FollowHome();
 	bWaiting = false;
-	if (bPlaying && Setup == ESetup::None)
+	const bool bWasStopping = Ready.GetState() == FImpactReady::EState::Stopping;
+	Ready.Follow(*this);
+	if (bWasStopping && Ready.GetState() == FImpactReady::EState::Done)
+		Play(); // somebody who does not want to wait for the rest does not want to press another button either
+	if (UGameViewportClient* View = GetWorld()->GetGameViewport())
+		View->bDisableWorldRendering = Ready.IsWorking(); // nobody sees it, and the simulations need the computer
+	if (bPlaying && Setup == ESetup::None && !Ready.IsOn())
 	{
 		DanceS += DeltaSeconds;
 		if (bAutoRate)
