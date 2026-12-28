@@ -1095,9 +1095,10 @@ if(Kind.x<1.5) {
   float2 in1=abs(frac(wall)-.5);
   float2 soft=fwidth(wall)+.015;
   float glass=saturate((.21-in1.x)/soft.x+.5)*saturate((.23-in1.y)/soft.y+.5)*step(High.x,High.y);
-  float lit=fate.hash(dot(floor(wall),float2(17.3,41.9))+Luck.x*311.+Luck.y*97.)<Clock.w?1.:0.;
+  float2 mine=floor(64.*Luck+.5); // the same all over the house. Tiny differences would light every spot of a window on its own
+  float lit=fate.hash(dot(floor(wall),float2(17.3,41.9))+mine.x*4.9+mine.y*1.5)<Clock.w?1.:0.;
   c=lerp(c,float3(.05,.06,.075),glass*(1.-k)*.85);
-  shine=glass*(1.-k)*lit*float3(1.,.66,.32)*(.5+.9*fate.hash(floor(wall.x)*7.7+floor(wall.y)*3.3+Luck.x*51.));
+  shine=glass*(1.-k)*lit*float3(1.,.66,.32)*(.5+.9*fate.hash(floor(wall.x)*7.7+floor(wall.y)*3.3+mine.x*.8));
  }
  float speck=fate.hash(floor(dot(At,float3(.021,.033,.027))));
  c=lerp(c,float3(.22,.18,.145)*(.55+.9*speck),.6*k);
