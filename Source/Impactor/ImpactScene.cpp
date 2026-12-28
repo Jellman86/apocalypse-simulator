@@ -1695,7 +1695,8 @@ void AImpactScene::UpdateSpheres(const impact::Frame& Frame, const FVector& Eye,
 	}
 
 	SetSphere(Fireball, FVector::ZeroVector, FVector(Frame.fireballHeat > 0 && !Fluid->IsRunning() ? FireballDrawnM(Frame) : 0));
-	FireballMaterial->SetVectorParameterValue(TEXT("Color"), FireballLight(Frame));
+	// It is thousands of times as bright as the sky. Close up it is shown as by a camera that is set for it, but not to somebody at home.
+	FireballMaterial->SetVectorParameterValue(TEXT("Color"), FireballLight(Frame) * (bLookFromHome ? 16.f : 1.f));
 	FireballMaterial->SetScalarParameterValue(TEXT("Boil"), static_cast<float>(FMath::Max(Time, 1e-3)));
 	FireballMaterial->SetScalarParameterValue(TEXT("Soft"), static_cast<float>(8 * Frame.fireballRadiusM)); // centimetres
 

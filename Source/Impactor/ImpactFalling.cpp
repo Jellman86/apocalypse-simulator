@@ -16,6 +16,7 @@ namespace
 constexpr double FallsFromM = 80000; // where most of it stops and glows
 constexpr int32 FallRings = 26, FallWays = 48;
 constexpr double FallReachM = 1040e3; // from there on it is below the horizon
+constexpr double SpentM = 70000;      // what comes down from higher than this has lost its speed here, and sinks
 constexpr double Largest = 0.05;      // m, of what comes down close to the crater, where Eq. 53 of Collins et al. (2005) does not hold
 } // namespace
 
@@ -110,8 +111,12 @@ void AImpactScene::UpdateFalling(double Light, double Gain)
 		for (const FVector& P : FallPoints)
 		{
 			const FVector D = (Away * P.X + Across * P.Y + Out * (P.Z + impact::kEarthRadiusM * 100)).GetSafeNormal();
-			const FDebris There = DebrisAt(FMath::Acos(FMath::Clamp(D.Z, -1.0, 1.0)) * impact::kEarthRadiusM, FMath::Atan2(D.Y, D.X), Grain, Sinks);
-			Much.Add(FVector2D(1 - There.Through, There.CandelaM2));
+			const double Far = FMath::Acos(FMath::Clamp(D.Z, -1.0, 1.0)) * impact::kEarthRadiusM;
+			FDebris There = DebrisAt(Far, FMath::Atan2(D.Y, D.X), Grain, Sinks);
+			// Thrown at 45 degrees it rises to a quarter of the way that it goes. What lands near the crater never gets up here.
+			const double Above = FMath::SmoothStep(0.8, 1.6, Far / 4 / SpentM);
+			There.AloftKgM2 *= Above;
+			Much.Add(FVector2D((1 - There.Through) * Above, There.CandelaM2 * Above));
 			Spots.Add(FVector2D(P.X, P.Y) / 1e5); // km along the way that it flies, and across
 			// The first come one by one. As soon as there is a gram of it on every square metre, they are a glow.
 			Often.Add(FVector2D(0.7 * FMath::SmoothStep(-7.0, -3.5, FMath::LogX(10, FMath::Max(There.AloftKgM2, 1e-9))), 0));

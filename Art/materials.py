@@ -1536,15 +1536,17 @@ if(Along.y<0.) {
 float size=max(log2(max(.75*Side.y,7.)/7.),0.), pixel=max(length(fwidth(float2(x,Along.x))),.01), n=0., all=0.;
 float2 q=float2(x,Along.x-t*max(Wind.w,1.)*1.2);
 for(int k=0;k<5;k++) {
- float d=frac(size)+k, j=floor(size)+1.-k, s=7.*exp2(j);
+ float d=frac(size)+k, j=floor(size)+1.-k, s=7.*exp2(j), c1=cos(1.8-1.1*j), s1=sin(1.8-1.1*j);
  float share=(d<1. ? d : pow(.6,d-1.))*saturate(5.-d)*smoothstep(1.,4.,s/pixel);
- n+=share*Dice.SampleLevel(DiceSampler,float3(q/s/8.+Own.x*3.1+j*.37,t*.006+Own.x*9.+j*.41),0).r; all+=share;
+ // A random number every s metres, in directions of its own, and smooth between them.
+ float3 p=float3(q.x*c1+q.y*s1,q.y*c1-q.x*s1,1.5*t)/s+64.*(Own.x*float3(3.1,3.1,9.)+j*float3(.37,.21,.41)), whole=floor(p);
+ p-=whole; p=whole+p*p*(3.-2.*p)+.5;
+ n+=share*Dice.SampleLevel(DiceSampler,p/64.,0).r; all+=share;
 }
-n=all>0. ? n/all : .5;
-float edge=.62+.75*(n-.35);                              // the outline goes in and out
-float in1=1.-saturate(abs(Side.x)/max(edge,.05));
-float round1=sqrt(saturate(1.-pow(1.-in1,2.)));
-float depth=Along.y*round1*(.35+1.5*n)*grow*2.2;
+n=saturate(((all>0. ? n/all : .5)-.5)*2.6+.5);
+// Clear air eats into it from the sides, further where there is little smoke.
+float full=saturate(1.15*(1.-Side.x*Side.x)+1.2*(n-.57)), round1=sqrt(full);
+float depth=Along.y*pow(full,1.3)*(.5+1.1*n)*smoothstep(1.,.8,abs(Side.x))*grow*2.2;
 // Its front rolls on with the wind, and far off it becomes part of the haze over the town.
 float ragged=Along.x+(n-.5)*(80.+.9*Side.y);
 depth*=smoothstep(0.,6.,Along.x+3.)*(1.-smoothstep(.55,1.,ragged/Reach));

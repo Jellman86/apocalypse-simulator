@@ -316,8 +316,9 @@ FString Seconds(double V)
 
 FString Clock(double V)
 {
-	if (V >= 47.5 * 3600)
-		return Long(V, 1);
+	// In the first two weeks hours matter: for the tides, or for the night that comes.
+	if (const int64 Hours = FMath::RoundToInt64(V / 3600); Hours >= 48)
+		return Hours >= 14 * 24 ? Long(V, 1) : Some(static_cast<double>(Hours / 24), TEXT("1 day"), TEXT("{0} days")) + (Hours % 24 ? TEXT(" ") + Say(TEXT("{0}\u00A0h"), {FString::FromInt(static_cast<int32>(Hours % 24))}) : FString());
 	const int64 S = FMath::RoundToInt64(V);
 	const auto Two = [](int64 N) { return FString::Printf(TEXT("%02lld"), N); };
 	return V < 120 ? Say(TEXT("{0}\u00A0s"), {Fixed(V, 1)}) : S < 7200 ? Say(TEXT("{0}\u00A0min\u00A0{1}\u00A0s"), {FString::FromInt(static_cast<int32>(S / 60)), Two(S % 60)})

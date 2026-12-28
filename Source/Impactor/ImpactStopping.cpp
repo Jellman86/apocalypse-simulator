@@ -219,7 +219,7 @@ void AImpactScene::UpdateStill(const FVector& Eye)
 void AImpactScene::UpdateDust(const FVector& Eye)
 {
 	impact::SuddenStop::Dust Here;
-	FLinearColor Bounced(0.97f, 0.94f, 0.88f); // the share of each colour that its grains send on
+	FLinearColor Bounced(0.96f, 0.91f, 0.82f); // the share of each colour that its grains send on: between soil and concrete, our own
 	const bool bStop = IsStill();
 	if (bStop && Brake.Rush() && bLookFromHome && Setup == ESetup::None && Time > 0 && !IsOverlayOn() && Brake.Rush()->progress().seconds > 0)
 	{
@@ -267,14 +267,17 @@ void AImpactScene::UpdateDust(const FVector& Eye)
 	const FLinearColor Shine = FLinearColor(Daylight->LightColor) * static_cast<float>(5 * ToLight(true).Size()); // less by night
 	// In a thin layer it goes only once, a quarter of it over pi in every direction, and with it what the ground sends back up, a third of what
 	// it gets. How the two take turns is our own.
-	const auto Through = [&](double White) { return static_cast<float>(White * FMath::Lerp(High * impact::lightThrough(Depth, White), 0.25 + 0.3 * High, Straight) / UE_DOUBLE_PI); };
+	// Along a street it meets twice as many grains as it does on the way down.
+	const auto Through = [&](double White) { return static_cast<float>(White * FMath::Lerp(High * impact::lightThrough(Depth, White), White * (0.25 + 0.3 * High), Straight) / UE_DOUBLE_PI); };
 	const FLinearColor Murk = Shine * FLinearColor(Through(Bounced.R), Through(Bounced.G), Through(Bounced.B));
 	Dust->SetFogInscatteringColor(Murk);
 	Dust->SetDirectionalInscatteringColor(Shine * Bounced * static_cast<float>(0.8 * Straight));
 	// The Sun lights the ground through the dust, but the sky above it as brightly as before.
 	Sun->SetIntensity(static_cast<float>(5 * Straight));
 	Sky->SetSkyLuminanceFactor(FLinearColor::White * static_cast<float>(1 / Straight));
-	if (!HasHours()) // or UpdateHours does it
+	if (HasHours()) // UpdateHours does the rest. By day it is bright on every side, and one screws up one's eyes.
+		EyeStops -= 0.9 * (1 - FMath::Exp(-500 * Here.perM)) * FMath::Min(ToLight(true).Size(), 1.0);
+	else
 		EyeStops += FMath::Log2(FMath::Clamp(1 / FMath::Sqrt(FMath::Max(impact::lightThrough(Depth), 1e-9)), 1.0, 30.0)); // as under volcanic ash
 	// Towards the Sun it dazzles, by the square root of how much brighter it is than a clear sky, as by the light of a fireball.
 	if (const APlayerCameraManager* Seer = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->PlayerCameraManager : nullptr; Seer && !bStop)
