@@ -51,22 +51,7 @@ def custom(mat, code, inputs, output=u.CustomMaterialOutputType.CMOT_FLOAT4):
     return result
 
 
-# One pixel that is not a number, or brighter than the picture's own numbers can say, spreads over all of the picture in its glare and
-# stays there from one picture to the next. So none gets out of a material. The bits tell, because the compiler may take it for granted
-# that every number is one.
-SANE = {
-    "EMISSIVE_COLOR": ("float3 x=X; uint3 b=asuint(x)&0x7f800000u,n=uint3(b.x==0x7f800000u,b.y==0x7f800000u,b.z==0x7f800000u); "
-        "return clamp(float3(n.x?0.:x.x,n.y?0.:x.y,n.z?0.:x.z),0.,6e4/max(View.PreExposure,1e-6));", "CMOT_FLOAT3"),
-    "BASE_COLOR": ("float3 x=X; uint3 b=asuint(x)&0x7f800000u; "
-        "return saturate(float3(b.x==0x7f800000u?0.:x.x,b.y==0x7f800000u?0.:x.y,b.z==0x7f800000u?0.:x.z));", "CMOT_FLOAT3"),
-    "OPACITY": ("float x=X; return (asuint(x)&0x7f800000u)==0x7f800000u?0.:saturate(x);", "CMOT_FLOAT1"),
-}
-
-
 def output(source, pin, prop):
-    if prop in SANE:
-        code, kind = SANE[prop]
-        source, pin = custom(source.get_typed_outer(u.Material), code, {"X": (source, pin)}, getattr(u.CustomMaterialOutputType, kind)), ""
     assert lib.connect_material_property(
         source, pin, getattr(u.MaterialProperty, "MP_" + prop)
     ), prop

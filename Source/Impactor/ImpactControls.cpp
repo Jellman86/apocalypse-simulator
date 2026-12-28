@@ -2393,8 +2393,8 @@ void FImpactControls::PlanStar()
 	Check(TEXT("An earthquake has a place of its own"), [this] { return True(TEXT("Quake"), Scene().IsQuake()) + True(TEXT("Not in Lyon"), FMath::Abs(Scene().LatitudeDeg - 45.75) > 0.5); });
 }
 
-// A number that is not one gets into the materials for some seconds. In the glare and from one picture to the next it would spread over all
-// of the screen, and leave it black.
+// Numbers that are none get into the materials and the camera, as a mistake in a simulation might do. No more than what they belong to may go
+// wrong, and nothing may stay of it.
 void FImpactControls::PlanSpoiled()
 {
 	const TSharedRef<TArray<double>> Light = MakeShared<TArray<double>>(); // how bright the picture is
