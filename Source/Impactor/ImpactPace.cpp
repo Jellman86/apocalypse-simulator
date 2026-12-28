@@ -67,9 +67,6 @@ void FImpactPace::Open()
 	}
 	if (!IsApple())
 		Card = SizeOf(Index);
-	static constexpr int32 Shadows[] = {1024, 2048, 2048, 4096};
-	if (IConsoleVariable* Finest = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Shadow.MaxCSMResolution")))
-		Finest->Set(Shadows[Card], ECVF_SetByCode);
 	// Where it ended last time.
 	if (!GConfig->GetFloat(Section, TEXT("Effort"), Now, GGameUserSettingsIni))
 	{
@@ -113,6 +110,13 @@ float FImpactPace::Strides() { return Now < 1 ? FMath::Lerp(Card < 2 ? 1.8f : 1.
 
 void FImpactPace::Apply()
 {
+	const auto Give = [](const TCHAR* Name, int32 To) {
+		if (IConsoleVariable* Setting = IConsoleManager::Get().FindConsoleVariable(Name); Setting && Setting->GetInt() != To)
+			Setting->Set(To, ECVF_SetByCode);
+	};
+	static constexpr int32 Shadows[] = {1024, 2048, 2048, 4096};
+	Give(TEXT("r.Shadow.MaxCSMResolution"), Shadows[Card]);
+	Give(TEXT("r.Shadow.CSM.MaxCascades"), Card == 0 ? 2 : 3);
 	// In steps of a twentieth, because every new size has the card set up its pictures again.
 	static IConsoleVariable* Share = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
 	const float To = 5 * FMath::RoundToFloat(20 * Pixels());
@@ -121,18 +125,11 @@ void FImpactPace::Apply()
 	// Smooth edges, and a sharp picture out of fewer pixels. Unreal's newest way does it best, and takes a third of all the time on
 	// a laptop. With the older way an M5 can work out 71% of the pixels along each side of its whole screen instead of 45%.
 	static constexpr int32 Newest = 4, Older = 2;
-	static IConsoleVariable* Way = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod"));
-	static IConsoleVariable* Quality = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.AntiAliasingQuality"));
-	const int32 Kind = Card == 3 && Chosen != EWish::Light ? 3 : Chosen == EWish::Fine ? 2 : 1, Method = Kind == 1 ? Older : Newest;
-	if (Way && Way->GetInt() != Method)
-		Way->Set(Method, ECVF_SetByCode);
-	if (Quality && Quality->GetInt() != Kind)
-		Quality->Set(Kind, ECVF_SetByCode);
-	// Shade in corners, which only shows between houses.
-	static IConsoleVariable* Corners = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AmbientOcclusionLevels"));
-	const int32 Depth = Card < 2 ? 0 : -1; // -1 is Unreal's own choice
-	if (Corners && Corners->GetInt() != Depth)
-		Corners->Set(Depth, ECVF_SetByCode);
+	const int32 Kind = Card == 3 && Chosen != EWish::Light ? 3 : Chosen == EWish::Fine ? 2 : 1;
+	Give(TEXT("r.AntiAliasingMethod"), Kind == 1 ? Older : Newest);
+	Give(TEXT("sg.AntiAliasingQuality"), Kind);
+	// Shade in corners, which only shows between houses. -1 is Unreal's own choice.
+	Give(TEXT("r.AmbientOcclusionLevels"), Card < 2 ? 0 : -1);
 }
 
 void FImpactPace::Tick(float DeltaSeconds)
