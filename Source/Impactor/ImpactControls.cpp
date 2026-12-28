@@ -2202,7 +2202,7 @@ void FImpactControls::PlanSpeed()
 	};
 	const auto Tell = [this, Pixels](const FString& What) {
 		Do([this, Pixels, What] {
-			UE_LOG(LogTemp, Display, TEXT("SPEED %s: %.1f ms, %.1f ms a frame (game %.1f, drawing %.1f and %.1f), effort %.2f, %.0f%% of %d x %d"), *What, FImpactPace::GpuMs(), 1000 * FrameSeconds,
+			UE_LOG(LogTemp, Display, TEXT("SPEED %s: %.1f ms, %.1f ms a frame (game %.1f, drawing %.1f and %.1f), effort %.2f, %.0f%% of %d x %d"), *What, FImpactPace::UsualMs(), 1000 * FrameSeconds,
 				FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(GRHIThreadTime), FImpactPace::Effort(), 100 * FImpactPace::Pixels(), Pixels().X, Pixels().Y);
 		});
 	};

@@ -23,6 +23,9 @@ namespace
 constexpr const TCHAR* Section = TEXT("CommonApocalypse.Picture");
 constexpr float Least = 0.12f, Most = 3; // of the effort
 constexpr double FrameMs = 1000 / 60.0;
+TArray<double> Recent; // milliseconds for each of the last frames
+int32 Place = 0;
+constexpr int32 Frames = 100;
 
 bool HasWord(const TCHAR* Word) { return FParse::Param(FCommandLine::Get(), Word); }
 bool IsTest() { return GIsEditor || HasWord(TEXT("ImpactShots")) || HasWord(TEXT("ImpactControls")) || HasWord(TEXT("RenderOffscreen")); }
@@ -100,6 +103,7 @@ void FImpactPace::Pretend(double As, int32 OfSize)
 	Times = bRuns ? As : 1;
 	Now = 1;
 	Since = 0;
+	Recent.Reset();
 	Apply();
 }
 
@@ -110,6 +114,13 @@ float FImpactPace::Strides()
 {
 	static constexpr float Longest[] = {2.4f, 1.8f, 1.4f, 1.4f};
 	return Now < 1 ? FMath::Lerp(Longest[Card], 1.f, Now) : FMath::Pow(Now, -0.6f);
+}
+
+double FImpactPace::UsualMs()
+{
+	TArray<double> Sorted = Recent;
+	Sorted.Sort();
+	return Sorted.IsEmpty() ? 0 : Sorted[Sorted.Num() / 2];
 }
 
 void FImpactPace::Apply()
@@ -140,7 +151,13 @@ void FImpactPace::Tick(float DeltaSeconds)
 {
 	const double Ms = FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()) * Times;
 	if (Ms > 0 && Ms < 2000)
+	{
+		if (Recent.Num() < Frames)
+			Recent.Add(Ms);
+		else
+			Recent[Place++ % Frames] = Ms;
 		Busy = Busy > 0 ? FMath::Lerp(Busy, Ms, FMath::Clamp(6 * DeltaSeconds, 0.05, 0.5)) : Ms;
+	}
 	if (!bRuns)
 		return;
 	// A picture that hardly changes needs no thousand frames a second, and fewer still behind another window.
