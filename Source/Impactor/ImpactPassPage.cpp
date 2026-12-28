@@ -89,11 +89,11 @@ const SImpactPanel::FPassHere* SImpactPanel::PassHere() const
 }
 
 // The orbit is as good as the one it has: now 147 to 152 million km from the Sun.
-static bool SameOrbit(const StarPass& P) { return P.fate() == Fate::WithTheSun && P.orbit().closed && FMath::Abs(P.orbit().halfAxisAu - 1) < 0.01 && P.orbit().oval < 0.03; }
+static bool SameOrbit(Fate With, const OrbitShape& O) { return With == Fate::WithTheSun && O.closed && FMath::Abs(O.halfAxisAu - 1) < 0.01 && O.oval < 0.03; }
 
-static FString FateOf(const StarPass& P)
+static FString FateOf(const FImpactPass::FWay& P)
 {
-	switch (P.passage().hit())
+	switch (P.Hit)
 	{
 	case Orb::Earth: break;
 	case Orb::Moon: return Say(TEXT("The Moon falls on the Earth."));
@@ -101,11 +101,11 @@ static FString FateOf(const StarPass& P)
 	case Orb::Visitor: return Say(TEXT("The Earth runs into the star."));
 	default: return Say(TEXT("The Earth runs into another planet."));
 	}
-	switch (P.fate())
+	switch (P.Fate)
 	{
 	case Fate::Alone: return Say(TEXT("The Earth drifts off into the dark."));
 	case Fate::WithTheStar: return Say(TEXT("The Earth goes with the star."));
-	default: return SameOrbit(P) ? Say(TEXT("The Earth stays on its way around the Sun.")) : Say(TEXT("The Earth stays with the Sun, but on a new orbit."));
+	default: return SameOrbit(P.Fate, P.Orbit) ? Say(TEXT("The Earth stays on its way around the Sun.")) : Say(TEXT("The Earth stays with the Sun, but on a new orbit."));
 	}
 }
 
@@ -116,7 +116,7 @@ FString SImpactPanel::PassVerdict() const
 	if (!H)
 		return Say(TEXT("Working out who lives and who dies here…"));
 	const StarPass& P = *Scene->Passing().Known()->Pass;
-	const FString What = FateOf(P);
+	const FString What = FateOf(*Scene->Passing().Known());
 	if (P.passage().hit() != Orb::Earth)
 		return Then(What, Red(Say(TEXT("Nobody survives that."))));
 	// At 50 degrees and 35% humidity a wet cloth is no colder than 35 degrees, and nobody can lose heat any more (Sherwood & Huber 2010).
@@ -203,12 +203,12 @@ TSharedRef<SWidget> SImpactPanel::PassPage()
 	Put(Box, Fact(Say(TEXT("The Earth")), Of([](const FPassHere& H, const StarPass& P) {
 		if (P.passage().hit() != Orb::Earth)
 			return Say(TEXT("lost after {0}"), {Seconds(FMath::Max(0.0, P.passage().hitDays() - H.Closest) * DayS)});
-		return P.fate() == Fate::Alone ? Say(TEXT("leaves the Sun and drifts alone")) : P.fate() == Fate::WithTheStar ? Say(TEXT("goes with the star")) : SameOrbit(P) ? Say(TEXT("stays on its orbit")) : Say(TEXT("stays with the Sun"));
+		return P.fate() == Fate::Alone ? Say(TEXT("leaves the Sun and drifts alone")) : P.fate() == Fate::WithTheStar ? Say(TEXT("goes with the star")) : SameOrbit(P.fate(), P.orbit()) ? Say(TEXT("stays on its orbit")) : Say(TEXT("stays with the Sun"));
 	})));
 	Put(Box, Fact(Say(TEXT("Its orbit")), Of([](const FPassHere&, const StarPass& P) {
-		return P.passage().hit() != Orb::Earth || !P.orbit().closed || SameOrbit(P) ? FString() : Say(TEXT("between {0} and {1} from the middle of the star"), {MillionKm(P.orbit().closestAu), MillionKm(P.orbit().farthestAu)});
+		return P.passage().hit() != Orb::Earth || !P.orbit().closed || SameOrbit(P.fate(), P.orbit()) ? FString() : Say(TEXT("between {0} and {1} from the middle of the star"), {MillionKm(P.orbit().closestAu), MillionKm(P.orbit().farthestAu)});
 	})));
-	Put(Box, Fact(Say(TEXT("Its year")), Of([](const FPassHere&, const StarPass& P) { return P.passage().hit() != Orb::Earth || !P.orbit().closed || SameOrbit(P) ? FString() : Say(TEXT("lasts {0}"), {Seconds(P.orbit().years * YearDays * DayS)}); })));
+	Put(Box, Fact(Say(TEXT("Its year")), Of([](const FPassHere&, const StarPass& P) { return P.passage().hit() != Orb::Earth || !P.orbit().closed || SameOrbit(P.fate(), P.orbit()) ? FString() : Say(TEXT("lasts {0}"), {Seconds(P.orbit().years * YearDays * DayS)}); })));
 	Put(Box, Fact(Say(TEXT("The Moon")), Of([](const FPassHere&, const StarPass& P) { return P.passage().hit() == Orb::Moon ? Say(TEXT("hits the Earth")) : P.passage().hit() != Orb::Earth ? FString() : P.keepsMoon() ? Say(TEXT("stays with the Earth")) : Say(TEXT("is lost")); })));
 	Put(Box, Fact(Say(TEXT("World")), Of([](const FPassHere& H, const StarPass&) {
 		const bool bHot = H.WorldHot.C > H.WorldNow + 1, bCold = H.WorldCold.C < H.WorldNow - 1;
@@ -302,12 +302,12 @@ FString SImpactPanel::PassHeadline() const
 
 FString SImpactPanel::PassExpectation() const
 {
-	const FImpactPass::FKnown* Known = Scene->Passing().Known();
-	if (!Known)
+	const FImpactPass::FWay* Way = Scene->Passing().Way();
+	if (!Way)
 		return FString();
 	const PassageOdds* Odds = Scene->Passing().Odds();
 	const double Leaves = Odds ? Odds->away + Odds->taken + Odds->burnt : -1;
-	return Then(FateOf(*Known->Pass), Leaves < 0 ? FString() : Leaves < 0.005 ? Say(TEXT("A star like this one never takes us from the Sun, whichever side it comes from.")) : Say(TEXT("If it came from another side or on another day, the Earth would be lost in {0} of all cases."), {Percent(FMath::Max(1, FMath::RoundToInt32(100 * Leaves)))}));
+	return Then(FateOf(*Way), Leaves < 0 ? FString() : Leaves < 0.005 ? Say(TEXT("A star like this one never takes us from the Sun, whichever side it comes from.")) : Say(TEXT("If it came from another side or on another day, the Earth would be lost in {0} of all cases."), {Percent(FMath::Max(1, FMath::RoundToInt32(100 * Leaves)))}));
 }
 
 // ---- The settings --------------------------------------------------------------------------------------------

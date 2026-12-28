@@ -13,6 +13,7 @@ public:
 		SLATE_ARGUMENT(TFunction<const FImpactPass*()>, Pass)
 		SLATE_ARGUMENT(TFunction<double()>, Days) // since the start
 		SLATE_ATTRIBUTE(FMargin, Room) // that is covered by panels
+		SLATE_ATTRIBUTE(double, Ahead) // for how many years to show where the Earth will go
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args);
@@ -32,6 +33,7 @@ private:
 	TFunction<const FImpactPass*()> Pass;
 	TFunction<double()> Days;
 	TAttribute<FMargin> Room;
+	TAttribute<double> Ahead;
 	double Zoom = 1, Turned = 0, Raised = 52; // degrees
 	double Wide = 0; // au from the middle to the edge, before the zoom. It follows what there is to see
 	FVector2D Gone = FVector2D::ZeroVector; // of a finger or the mouse, to tell a drag from a click

@@ -27,6 +27,7 @@ void SImpactOrbits::Construct(const FArguments& Args)
 	Pass = Args._Pass;
 	Days = Args._Days;
 	Room = Args._Room;
+	Ahead = Args._Ahead;
 	SetClipping(EWidgetClipping::ClipToBounds);
 }
 
@@ -58,11 +59,11 @@ FReply SImpactOrbits::OnMouseButtonDoubleClick(const FGeometry&, const FPointerE
 void SImpactOrbits::Tick(const FGeometry&, const double, const float Passed)
 {
 	const FImpactPass* P = Pass();
-	const FImpactPass::FKnown* Known = P ? P->Known() : nullptr;
+	const FImpactPass::FWay* Known = P ? P->Way() : nullptr;
 	if (!Known)
 		return;
-	const impact::StarPass::Moment Now = Known->Pass->at(Days());
-	const double Holder = FMath::Min(Now.sunAu, Now.starAu), Star = Now.starAu < 14 && P->Star().closestAu < 14 ? Now.starAu : 0;
+	const double Now = Days(), StarAu = Known->Apart(Orb::Visitor, Orb::Earth, Now);
+	const double Holder = FMath::Min(Known->Apart(Orb::Sun, Orb::Earth, Now), StarAu), Star = StarAu < 14 && P->Star().closestAu < 14 ? StarAu : 0;
 	const double Wish = FMath::Clamp(1.35 * FMath::Max3(1.25, FMath::Min(Holder, 30.0), Star), 1.7, 45.0);
 	Wide = Wide <= 0 ? Wish : Wide * FMath::Pow(Wish / Wide, 1 - FMath::Exp(-2.5 * Passed));
 }
@@ -73,7 +74,7 @@ int32 SImpactOrbits::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 	const ImpactUi::FLook& Brushes = ImpactUi::FLook::Get();
 	FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(), &Brushes.White, ESlateDrawEffect::None, FLinearColor(0.0012f, 0.0014f, 0.0022f));
 	const FImpactPass* P = Pass();
-	const FImpactPass::FKnown* Known = P ? P->Known() : nullptr;
+	const FImpactPass::FWay* Known = P ? P->Way() : nullptr;
 	const FMargin Covered = Room.Get();
 	const FVector2D Middle(Covered.Left + (Whole.X - Covered.Left - Covered.Right) / 2, Covered.Top + (Whole.Y - Covered.Top - Covered.Bottom) / 2);
 	const double Half = 0.5 * FMath::Max(100.0, FMath::Min(Whole.X - Covered.Left - Covered.Right, Whole.Y - Covered.Top - Covered.Bottom)), Sees = FMath::Max(Wide, 1.0) * Zoom;
@@ -103,15 +104,14 @@ int32 SImpactOrbits::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 	if (!Known)
 		return Layer + 2;
 
-	const double Now = Days(), Last = Known->Pass->lastDays();
-	const impact::StarPass::Moment Here = Known->Pass->at(Now);
+	const double Now = Days(), Last = Known->Last, Holder = FMath::Min(Known->Apart(Orb::Sun, Orb::Earth, Now), Known->Apart(Orb::Visitor, Orb::Earth, Now));
 	// Everything is shown as seen from the Sun, or from the other star once the Earth goes with that. The change takes a few weeks.
-	const bool bLeaves = Known->Pass->fate() == impact::Fate::WithTheStar;
-	const double Left = Known->Pass->leftDays(), With = bLeaves ? FMath::SmoothStep(Left - 20, Left + 60, Now) : 0;
+	const bool bLeaves = Known->Fate == impact::Fate::WithTheStar;
+	const double Left = Known->Left, With = bLeaves ? FMath::SmoothStep(Left - 20, Left + 60, Now) : 0;
 	const auto Centre = [&](double At) { return FMath::Lerp(Known->Place(Orb::Sun, At), Known->Place(Orb::Visitor, At), With); };
 	const FVector Home = Centre(Now);
 	// Alone in the dark the Earth itself is the middle.
-	const double Alone = Known->Pass->fate() == impact::Fate::Alone ? FMath::SmoothStep(8.0, 30.0, FMath::Min(Here.sunAu, Here.starAu)) : 0;
+	const double Alone = Known->Fate == impact::Fate::Alone ? FMath::SmoothStep(8.0, 30.0, Holder) : 0;
 	const FVector Shift = Alone * (Known->Place(Orb::Earth, Now) - Home);
 	const auto Seen = [&](Orb Which, double At) { return Known->Place(Which, At) - Centre(At) - Shift; };
 
@@ -156,7 +156,7 @@ int32 SImpactOrbits::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 		const bool bEarth = L.Which == Orb::Earth;
 		Way(L.Which, Now - L.Years * kYearDays, Now, Colour.CopyWithNewOpacity(bEarth ? 1 : 0.6f), bEarth ? 2.4f : 1.4f, false);
 		if (bEarth)
-			Way(L.Which, Now, Now + 0.8 * kYearDays, Colour, 1.6f, true);
+			Way(L.Which, Now, Now + Ahead.Get() * kYearDays, Colour, 1.6f, true);
 		const auto [At, bFront] = Show(Seen(L.Which, Now));
 		if (!bFront)
 			continue;

@@ -15,7 +15,29 @@ void FImpactPass::Set(const impact::PassingStar& Star)
 	++Changes;
 }
 
-FVector FImpactPass::FKnown::Place(impact::Orb World, double Days) const
+// Notes the ways up to that day.
+static void Follow(FImpactPass::FWay& Out, impact::Passage& P, double Until)
+{
+	P.reach(Until);
+	Out.Closest = P.closestDays();
+	Out.Last = 0;
+	double Left = -1;
+	for (double Days = 0; Days <= Until; Days += impact::StarPass::kStepDays)
+	{
+		const impact::Bodies B = P.at(FMath::Min(Days, P.reached()));
+		for (int32 i = 0; i < impact::kOrbs; ++i)
+			Out.Ways[i].Add(FVector(B.at[i].x, B.at[i].y, B.at[i].z)), Out.Speeds[i].Add(FVector(B.moves[i].x, B.moves[i].y, B.moves[i].z) * impact::StarPass::kStepDays);
+		Out.Last = Days, Out.Fate = P.fate(Days);
+		Left = Out.Fate == impact::Fate::WithTheSun ? -1 : Left < 0 ? Days : Left;
+		if (Out.Fate == impact::Fate::Burnt)
+			break;
+	}
+	Out.Left = Left;
+	Out.Hit = P.hit();
+	Out.Orbit = impact::orbitOf(P.at(FMath::Min(Out.Last, P.reached())), impact::Orb::Earth, Out.Fate == impact::Fate::WithTheStar ? impact::Orb::Visitor : impact::Orb::Sun);
+}
+
+FVector FImpactPass::FWay::Place(impact::Orb World, double Days) const
 {
 	const TArray<FVector>&At = Ways[static_cast<int32>(World)], &Moves = Speeds[static_cast<int32>(World)];
 	const double Step = FMath::Clamp(Days / impact::StarPass::kStepDays, 0.0, At.Num() - 1.0);
@@ -38,6 +60,16 @@ void FImpactPass::Tick()
 	if (Work.IsValid() && Work.IsReady())
 		if (TSharedPtr<const FKnown> Found = Work.Consume(); Found && !*Halt)
 			Latest = MoveTemp(Found);
+	if (Sketching.IsValid() && Sketching.IsReady())
+		Sketch = Sketching.Consume();
+	if (!Sketching.IsValid() && !IsCurrent() && (!Sketch || Sketch->Of != Changes))
+		Sketching = FImpactWork::Start([S = Chosen, Of = Changes]() -> TSharedPtr<const FWay> {
+			const TSharedRef<FWay> Out = MakeShared<FWay>();
+			Out->Of = Of;
+			impact::Passage P(S);
+			Follow(*Out, P, P.closestDays() + 3 * 365.25);
+			return Out;
+		});
 	if (Dice.IsValid() && Dice.IsReady())
 		Chances = Dice.Consume(), bOdds = true;
 	// The odds come second, so that the passage itself can be seen sooner.
@@ -73,12 +105,8 @@ void FImpactPass::Tick()
 		if (*End || FImpactWork::IsClosing())
 			return nullptr;
 		Out->Pass = std::shared_ptr<const impact::StarPass>(Kept, Kept->second.get());
-		for (double Days = 0; Days <= Out->Pass->lastDays() && !*End; Days += impact::StarPass::kStepDays)
-		{
-			const impact::Bodies B = Out->Pass->passage().at(FMath::Min(Days, Out->Pass->passage().reached()));
-			for (int32 i = 0; i < impact::kOrbs; ++i)
-				Out->Ways[i].Add(FVector(B.at[i].x, B.at[i].y, B.at[i].z)), Out->Speeds[i].Add(FVector(B.moves[i].x, B.moves[i].y, B.moves[i].z) * impact::StarPass::kStepDays);
-		}
+		impact::Passage Whole = Out->Pass->passage();
+		Follow(*Out, Whole, Out->Pass->lastDays());
 		return Out;
 	});
 }
