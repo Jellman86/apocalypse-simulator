@@ -232,8 +232,8 @@ UImpactHouses::FFate AImpactScene::HousesAtHome() const
 		const double Since = Time - Solar().Storm().strongestSeconds();
 		Fate.Lit = PowerAgainstQuebec() >= 0.95 && Since >= 0 && Since < 9 * 3600 ? 0 : 0.5 * FMath::SmoothStep(-0.05, 0.10, -FVector::DotProduct(Out, ToSun()));
 	}
-	if (HasHours()) // where houses have fallen the power is off
-		Fate.Lit = 0.5 * DaytimeAtHome().Night * (Fate.Seconds > 0 ? 1 - FMath::SmoothStep(0.0, 0.15, Fate.Down) : 1);
+	if (HasHours()) // where houses have fallen the power is off, and so it is where a bomb over the town has broken most windows. That is our own.
+		Fate.Lit = 0.5 * DaytimeAtHome().Night * (Fate.Seconds > 0 ? 1 - FMath::Max(FMath::SmoothStep(0.0, 0.15, Fate.Down), FMath::SmoothStep(0.55, 0.95, Fate.Broken)) : 1);
 	// A street sends some 0.4 cd/m2 to the eye below its lamps, and a lit window about 50. Sunlight of 100,000 lux is SunLit here, so that is by
 	// how much both are dimmer, and an eye that is used to the dark makes up for it. EN 13201-2 asks for 0.3 to 2 on streets.
 	const double Widened = bHours ? Opened : 10000;

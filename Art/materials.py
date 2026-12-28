@@ -1095,6 +1095,7 @@ finish(aurora)
 #                   than how deep the ash is has to be halved, as a share of 16, for where that is a lot
 #   Spread = radius of the cloud in metres
 #   Below  = 1 when seen from underneath
+#   Hole   = how many metres the column over the volcano is wide where it breaks through the sheet, 0 if it does not
 ash = material(
     "M_Ash",
     blend_mode=u.BlendMode.BLEND_TRANSLUCENT,
@@ -1120,6 +1121,7 @@ grain=weight>0. ? grain/weight-.5 : 0.;
 float deep=lerp(-log(1.-min(Stops,.99)),exp2(16.*Cover.g)-1.,smoothstep(.8,.95,Stops)), haze=-log(1.-min(Cover.r,.996));
 deep*=exp(2.6*grain*exp(-.25*deep));
 float all=deep+haze, hides=1.-exp(-all);
+if(Hole>0.) hides*=lerp(smoothstep(.6,1.4,length(p.xy)/Hole),1.,Below);
 float high=dot(up,normalize(Sun)), day=smoothstep(-.06,.25,high)*length(Sun);
 float3 own=lerp(float3(.88,.90,.92),float3(.43,.37,.31)*(1.+.5*grain),deep/max(all,1e-4));
 float3 light=1.45*float3(.95,.88,.78)*day*saturate(.25+high)+float3(.16,.22,.32)*day+.004;
@@ -1134,6 +1136,7 @@ return float4(own*light*lerp(1.,under,Below),hides);
         "Sun": (vector(ash, "SunDirection"), "RGB"),
         "Spread": (node(ash, "ScalarParameter", parameter_name="Spread", default_value=1e5), ""),
         "Below": (node(ash, "ScalarParameter", parameter_name="Below", default_value=0), ""),
+        "Hole": (node(ash, "ScalarParameter", parameter_name="Hole", default_value=0), ""),
         "Aside": (node(ash, "ScalarParameter", parameter_name="Aside", default_value=0), ""),
     },
 )
@@ -1574,7 +1577,7 @@ finish(smoke)
 #   Size    = radius, bottom and top of the picture in metres, and where it is in the film
 #   Grow    = how fast the radius grows as a share of itself, how fast bottom and top rise in m/s, and how far the cloud
 #             has replaced the fireball (0 to 1)
-#   Lean    = how far the wind has pushed it sideways for each metre up
+#   Lean    = how far the wind has pushed it sideways for each metre up, and where a stem that hangs in the air ends, in metres
 #   Smoke   = how far out and up the hot air reaches. Fog beyond it is calm and has no billows. Then the radius of the
 #             hot air again, which sets how large they are: the picture can be four times as wide while there is fog
 #   Skin    = temperature of the surface where it is hotter inside. Known for the fireball as a whole; that creases are
@@ -1743,7 +1746,7 @@ for(int i=0;i<140./Strides && t<to;i++) {
  float stride=(max(r/Smoke.x,p.z/Smoke.y)<1.35 ? fine : coarse)*lerp(Turn.w,1.,saturate(3.*(p.z-Size.y)/(Size.z-Size.y)))
   *lerp(2.,1.,through.g); // what is behind half the cloud need not be as sharp
  // Where the stem of a cloud that hangs in the air ends, damp air turns to fog all at one height. That it frays there is drawn.
- float swell=.40*min(S,(.12+(Size.y>1. ? .3*(1.-mist.flat)*smoothstep(.30,.08,(p.z-Size.y)/(Size.z-Size.y)) : 0.))*S+1.4*r)*(1.-.9*smoothstep(1.,1.3,max(r/Smoke.x,p.z/Smoke.y)));
+ float swell=.40*min(S,(.12+(Lean.w>1. ? .3*smoothstep(.25,.03,(p.z-Lean.w)/(Size.z-Lean.w)) : 0.))*S+1.4*r)*(1.-.9*smoothstep(1.,1.3,max(r/Smoke.x,p.z/Smoke.y)));
  float gap=m0.w*R-.42*swell;
  // In whole strides, or all pixels would end up at the same distances from it and show as contour lines.
  if(gap>stride) { t+=stride*max(1.,floor(gap*.75/(1.+length(lean))/stride)); continue; }
@@ -1769,10 +1772,11 @@ for(int i=0;i<140./Strides && t<to;i++) {
   m.g*=lerp(1.,.30*smoothstep(.43,.64,sheet),calm);
  }
  // The foot of a stem that hangs in the air frays into wisps. That is drawn, too.
- if(Size.y>1. && mist.flat<1. && rise<.30 && m.g>0.) {
+ float up1=(p.z-Lean.w)/(.17*(Size.z-Lean.w));
+ if(Lean.w>1. && up1<1.) {
   float3 q=float3(p.xy,.6*p.z)/(1.6*S);
   float wisp=.62*Billows.SampleLevel(BillowsSampler,q+.37,0).r+.38*Billows.SampleLevel(BillowsSampler,q.yzx*2.9+.11,0).r;
-  m.g*=lerp(smoothstep(0.,.5,rise*4.3-1.1*wisp+.15),1.,mist.flat);
+  m.rg*=pow(smoothstep(0.,.6,1.25*up1-1.1*wisp+.15),2.);
  }
  if(Skin>800.) m.a=max(m.a,mist.at(Matter,MatterSampler,p-out3*bump-float3(side*n.x,n.y)*Edge,Size).a);
  float hot=smoothstep(900.,1500.,m.a);

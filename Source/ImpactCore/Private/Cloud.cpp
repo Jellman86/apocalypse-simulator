@@ -603,7 +603,7 @@ CloudFilm::Frame CloudFilm::between(double frame) const
     const double last = static_cast<double>(frames.size()) - 1, at = std::clamp(frame, 0.0, last), whole = std::min(std::floor(at), std::max(last - 1, 0.0)), share = at - whole;
     const Frame &a = frames[static_cast<size_t>(whole)], &b = frames[std::min(static_cast<size_t>(whole) + 1, frames.size() - 1)];
     const auto mix = [&](double Frame::*what) { return (1 - share) * a.*what + share * b.*what; };
-    return {mix(&Frame::seconds), mix(&Frame::radiusM), mix(&Frame::baseM), mix(&Frame::topM), mix(&Frame::cloudRadiusM), mix(&Frame::cloudTopM), mix(&Frame::hottestK), mix(&Frame::fogRadiusM), mix(&Frame::fogTopM), mix(&Frame::smokeRadiusM), mix(&Frame::smokeTopM), mix(&Frame::smokeMiddleM), mix(&Frame::cellM)};
+    return {mix(&Frame::seconds), mix(&Frame::radiusM), mix(&Frame::baseM), mix(&Frame::topM), mix(&Frame::cloudRadiusM), mix(&Frame::cloudTopM), mix(&Frame::hottestK), mix(&Frame::fogRadiusM), mix(&Frame::fogTopM), mix(&Frame::smokeRadiusM), mix(&Frame::smokeTopM), mix(&Frame::smokeMiddleM), mix(&Frame::cellM), mix(&Frame::footM)};
 }
 
 namespace
@@ -615,7 +615,7 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
     out.seconds = flow.seconds();
     const double cell = out.cellM = flow.cellM();
     const float brownKg = static_cast<float>(cause.brownKg), smokeKg = static_cast<float>(cause.debrisKg * CloudFilm::kDebrisM2Kg / CloudFilm::kDustM2Kg);
-    double base = 1e9;
+    double base = 1e9, foot = 1e9;
     float thickest = 0;
     std::vector<CloudFlow::Cell> cells;
     cells.reserve(static_cast<size_t>(flow.columns() * flow.layers()));
@@ -629,7 +629,7 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
             const double hides = CloudFilm::kDustM2Kg * c.dust + CloudFilm::kDropsM2Kg * c.drops + CloudFilm::kBrownM2Kg[1] * brownKg * c.smoke;
             // Fog is where nobody sees further than a kilometre, which takes 3.9 / km (Koschmieder).
             if (hides > 3.9e-3)
-                out.cloudRadiusM = std::max(out.cloudRadiusM, (i + 1) * cell), out.cloudTopM = std::max(out.cloudTopM, (k + 1) * cell);
+                out.cloudRadiusM = std::max(out.cloudRadiusM, (i + 1) * cell), out.cloudTopM = std::max(out.cloudTopM, (k + 1) * cell), foot = std::min(foot, k * cell);
             if (hides > 1e-4 || c.kelvin > 700)
                 out.radiusM = std::max(out.radiusM, (i + 2) * cell), out.topM = std::max(out.topM, (k + 2) * cell), base = std::min(base, (k - 1) * cell);
         }
@@ -652,7 +652,7 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
         out.fogRadiusM = out.fogTopM = 0;
     if (out.cloudTopM < 0.8 * out.smokeTopM || out.cloudRadiusM < 0.8 * out.smokeRadiusM) // so thin that one sees through most of it
         out.cloudRadiusM = out.smokeRadiusM, out.cloudTopM = out.smokeTopM;
-    out.baseM = std::clamp(base, 0.0, out.topM);
+    out.baseM = std::clamp(base, 0.0, out.topM), out.footM = foot < out.topM ? foot : 0;
     out.radiusM = std::max(out.radiusM, 4 * cell), out.topM = std::max(out.topM, out.baseM + 4 * cell);
     if (last) // never jumps to a smaller size, which would show
         out.radiusM = std::max(out.radiusM, 0.9 * last->radiusM), out.topM = std::max(out.topM, 0.97 * last->topM), out.baseM = std::min(out.baseM, last->baseM);

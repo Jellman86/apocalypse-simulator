@@ -301,7 +301,6 @@ void AImpactScene::BeginPlay()
 	MakeGrid(HomeGround, HomeRings, Segments + 1, GroundMaterial);
 	VeilMaterial = Instance(TEXT("/Game/Materials/M_Ash.M_Ash"));
 	MakeGrid(Veil, VeilRings().Num(), impact::AshFall::kWays + 1, VeilMaterial);
-	Veil->SetTranslucentSortPriority(-1); // under the cloud itself
 	Laid = ImpactPicture::Make(impact::AshFall::kWays, 96, PF_G16R16F, true);
 	Snow = ImpactPicture::Make(144, 72, PF_G16R16F, true);
 	UMaterialInstanceDynamic* TrailMaterial = Instance(GlowPath);

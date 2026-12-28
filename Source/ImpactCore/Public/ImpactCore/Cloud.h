@@ -168,6 +168,7 @@ struct IMPACTCORE_API CloudFilm
         double smokeRadiusM = 0.0, smokeTopM = 0.0; // how far the hot air of the explosion reaches
         double smokeMiddleM = 0.0;                  // its average height
         double cellM = 0.0;                         // of the simulation at the time
+        double footM = 0.0;                         // of a stem that ends in the air, 0 if the cloud stands on the ground
     };
     // Four numbers a point, row by row from the bottom and frame by frame.
     using Point = std::array<float, 4>;

@@ -258,8 +258,8 @@ void AImpactScene::UpdateHours()
 	// Under the ash of a volcano the sky can be bright at the horizon only, and eyes make up for some of that.
 	const double Open = IsVolcano() ? FMath::Clamp(UnderAsh, 0.45 * Dim, Dim) : Dim;
 	// Where lamps are lit, eyes never get used to the dark as they do out in the fields. A street sends out 0.2 cd/m2 on average, against 9,500 for
-	// ground in the sunshine. That streets are a third of what one sees is our own.
-	const double Lamplight = Streetlit * 0.2 / 9500 / 3;
+	// ground in the sunshine. That streets are a tenth of what one sees is our own.
+	const double Lamplight = Streetlit * 0.2 / 9500 / 10;
 	const double Gain = FMath::Pow(FMath::Clamp((Now.Sun * Open + Now.Moon) * Through + Fire + Embers + Lamplight, 1e-6, 1.0), -0.78), SunGain = FMath::Min(Gain, 30.0);
 	Opened = Gain;
 	// It lights the air. Between the eye and the edge of the ash that is in the shade as well, and only the sky beyond is as bright as it was.

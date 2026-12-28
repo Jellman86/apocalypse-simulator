@@ -235,7 +235,8 @@ CloudFilm filmOf(const Eruption &eruption, const AshFall &ash, double latitudeDe
                 const double r = f.radiusM * film.columnAt(i);
                 const double soft = 0.12 * s.radiusM + 0.01 * f.radiusM, within = radius > 0 ? std::clamp((radius - r) / soft + 0.5, 0.0, 1.0) : 0;
                 // Light stopped in a metre, by the ash of the column and by the grains that have left it.
-                const double column = within * s.kgM3 * s.ash * ash.shadeM2Kg();
+                // There is so much of it that one sees the first few grains as its edge. They fade in slowly, or that would follow the cells of the film.
+                const double column = within * within * within * s.kgM3 * s.ash * ash.shadeM2Kg();
                 double loose = 0;
                 const auto [bottom, top] = lies(r);
                 // Below the cloud what falls from it is as high as it is. Within, `bottom` to `top` stands for `low` to `high`.

@@ -224,7 +224,12 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 		}
 		Veil->UpdateMeshSection(0, VeilPoints, {}, {}, VeilCover, {});
 		VeilMaterial->SetScalarParameterValue(TEXT("Spread"), static_cast<float>(FMath::Max(Flat.radiusM(Since), 20e3)));
-		VeilMaterial->SetScalarParameterValue(TEXT("Below"), (Eye / 100 + FVector(0, 0, impact::kEarthRadiusM)).Size() < impact::kEarthRadiusM + Flat.heightM ? 1 : 0);
+		// From above it hides what is left of the cloud that the film shows, but for the top of the column. From below it is the other way round.
+		const bool bBelow = (Eye / 100 + FVector(0, 0, impact::kEarthRadiusM)).Size() < impact::kEarthRadiusM + Flat.heightM;
+		VeilMaterial->SetScalarParameterValue(TEXT("Below"), bBelow ? 1 : 0);
+		VeilMaterial->SetScalarParameterValue(TEXT("Hole"), Stands.IsEmpty() ? 0.f : static_cast<float>(0.8 * Stands[0].Share * Cloud->GetFilm()->between(Cloud->GetFilm()->frameAt(Time)).smokeRadiusM));
+		if (Veil->TranslucencySortPriority != (bBelow ? -1 : 1))
+			Veil->SetTranslucentSortPriority(bBelow ? -1 : 1);
 		VeilMaterial->SetScalarParameterValue(TEXT("Aside"), static_cast<float>(bLookFromHome ? Aside : 0.0));
 		VeilMaterial->SetVectorParameterValue(TEXT("SunDirection"), FLinearColor(ToLight(true)));
 

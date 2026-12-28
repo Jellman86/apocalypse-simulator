@@ -310,7 +310,7 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 		M->SetVectorParameterValue(TEXT("Turn"), Pack(Turns, Swing, Film->power, S.bLasting ? 0.25 : 1));
 		M->SetVectorParameterValue(TEXT("Size"), Pack(F.radiusM, F.baseM, F.topM, (Shown + 0.5) / impact::CloudFilm::kFrames));
 		M->SetVectorParameterValue(TEXT("Grow"), Pack(Speed(&FFrame::radiusM) / F.radiusM, Speed(&FFrame::baseM), Speed(&FFrame::topM), S.Share));
-		M->SetVectorParameterValue(TEXT("Lean"), Pack(Lean.X, Lean.Y, Lean.Z, 0));
+		M->SetVectorParameterValue(TEXT("Lean"), Pack(Lean.X, Lean.Y, Lean.Z, F.footM));
 		M->SetVectorParameterValue(TEXT("SunDirection"), Pack(ToSun.X, ToSun.Y, ToSun.Z, 0));
 		M->SetVectorParameterValue(TEXT("Smoke"), F.fogRadiusM > 0 ? Pack(F.smokeRadiusM, F.smokeTopM, F.smokeRadiusM, 0) : Pack(1e9, 1e9, F.smokeRadiusM, 0));
 		M->SetScalarParameterValue(TEXT("Aside"), static_cast<float>(S.Aside));

@@ -3397,6 +3397,8 @@ void FImpactControls::PlanSpeed()
 			Wait(3);
 			Tell(FString::Printf(TEXT("loading %d"), i));
 		}
+		Do([this] { GEngine->Exec(Mode.GetWorld(), TEXT("ProfileGPU")); });
+		Wait(4);
 		Picture(TEXT("speed_loading"));
 		Press(EKeys::Escape);
 		Do([] { FImpactReady::Want(false); });

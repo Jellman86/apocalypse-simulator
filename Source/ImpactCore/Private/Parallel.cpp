@@ -10,10 +10,23 @@
 #include <thread>
 #include <vector>
 
+#ifdef _WIN32 // without all of windows.h
+extern "C" __declspec(dllimport) void *__stdcall GetCurrentThread();
+extern "C" __declspec(dllimport) int __stdcall SetThreadPriority(void *, int);
+#endif
+
 namespace impact
 {
 namespace
 {
+// The picture on the screen comes first. macOS sees to that by itself, because it can tell which threads draw.
+void giveWay()
+{
+#ifdef _WIN32
+    SetThreadPriority(GetCurrentThread(), -1); // below normal
+#endif
+}
+
 struct Loop
 {
     const std::function<void(int, int)> *work = nullptr;
@@ -85,7 +98,7 @@ class Crew
                     if (m_all.size() >= most)
                         break;
                     m_all.push_back(std::make_unique<Hand>());
-                    std::thread([this, hand = m_all.back().get()] { help(*hand); }).detach();
+                    std::thread([this, hand = m_all.back().get()] { giveWay(), help(*hand); }).detach();
                     m_idle.push_back(m_all.back().get());
                 }
                 mine[count] = m_idle.back(), m_idle.pop_back();
