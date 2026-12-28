@@ -991,7 +991,7 @@ void FImpactControls::PlanGuide()
 	Watch(TEXT("pinatubo"));
 	Click(TEXT("Close up"));
 	Until(300, [this] { return Scene().GetCloud()->IsReady(); });
-	At(Is(3 * Hour), TEXT("volcano"));
+	At(Is(0.6 * Hour), TEXT("volcano"));
 	Watch(TEXT("wr104"));
 	Click(TEXT("Map"));
 	At(Is(90 * Day), TEXT("exploding-star"));
@@ -1005,14 +1005,15 @@ void FImpactControls::PlanGuide()
 	Click(TEXT("Damage"));
 	Click(TEXT("Solar system"));
 	At(Is(365.25 * Day), TEXT("passing-star"));
-	Click(TEXT("From space"));
+	Click(TEXT("From your place"));
 	At(Is(0), TEXT("two-suns"));
 
-	Do([this] { Scene().SetHome({}); });
+	Do([this] { Scene().SetHome({TEXT("Singapore"), 1.29, 103.85}); }); // where the sea gives way to land
 	Watch(TEXT("still"));
 	Until(120, [this] { return Scene().Slowed().Known() && Scene().Slowed().Lives(0); });
 	Click(TEXT("Damage"));
 	At([this] { return Scene().EndTime(); }, TEXT("earth-stops"));
+	Do([this] { Scene().SetHome({}); });
 	Watch(TEXT("sudden"));
 	Until(200, [this] { return Scene().Slowed().Rush() && Scene().Slowed().Rush()->progress().finished && Scene().Slowed().Toll(); });
 	At(Is(3 * Hour), TEXT("sudden-stop"));
