@@ -26,9 +26,15 @@ constexpr double FrameMs = 1000 / 60.0;
 bool HasWord(const TCHAR* Word) { return FParse::Param(FCommandLine::Get(), Word); }
 bool IsTest() { return GIsEditor || HasWord(TEXT("ImpactShots")) || HasWord(TEXT("ImpactControls")) || HasWord(TEXT("RenderOffscreen")); }
 
-// 100 is a card of 2013 with 2.5 teraflops, a GeForce GTX 670.
 int32 SizeOf(float Index) { return Index < 60 ? 0 : Index < 110 ? 1 : Index < 260 ? 2 : 3; }
 } // namespace
+
+float FImpactPace::Measure()
+{
+	FSynthBenchmarkResults Found;
+	FModuleManager::LoadModuleChecked<ISynthBenchmark>("SynthBenchmark").Run(Found, true, 5);
+	return Found.ComputeGPUPerfIndex();
+}
 
 void FImpactPace::Open()
 {
@@ -41,9 +47,7 @@ void FImpactPace::Open()
 	float Index = 0;
 	if (!GConfig->GetString(Section, TEXT("Card"), Name, GGameUserSettingsIni) || Name != GRHIAdapterName || !GConfig->GetFloat(Section, TEXT("Speed"), Index, GGameUserSettingsIni))
 	{
-		FSynthBenchmarkResults Found;
-		FModuleManager::LoadModuleChecked<ISynthBenchmark>("SynthBenchmark").Run(Found, true, 5);
-		Index = Found.ComputeGPUPerfIndex();
+		Index = Measure();
 		GConfig->SetString(Section, TEXT("Card"), *GRHIAdapterName, GGameUserSettingsIni);
 		GConfig->SetFloat(Section, TEXT("Speed"), Index, GGameUserSettingsIni);
 		GConfig->RemoveKey(Section, TEXT("Effort"), GGameUserSettingsIni);

@@ -2237,6 +2237,7 @@ void FImpactControls::PlanSpeed()
 	TArray<FString> Only;
 	Which.ParseIntoArray(Only, TEXT("+"));
 	const auto Wants = [&](const TCHAR* Name) { return Only.IsEmpty() || Only.Contains(Name); };
+	Do([] { UE_LOG(LogTemp, Display, TEXT("SPEED of %s: %.0f"), *GRHIAdapterName, FImpactPace::Measure()); });
 	if (Wants(TEXT("globe")))
 		Measure(TEXT("globe"));
 	if (Wants(TEXT("edges")))
