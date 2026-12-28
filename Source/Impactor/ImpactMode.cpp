@@ -186,7 +186,15 @@ void AImpactPawn::FollowMoon(const AImpactScene& Scene, float DeltaSeconds)
 		const double Away = Scene.MoonEyeRadii(), Eastward = Scene.MoonFromEyeDeg(), Now = FMath::Abs(AsideDeg);
 		const auto Seen = [&](double Degrees) { return FMath::RadiansToDegrees(FMath::Asin(FMath::Min(1.0, Away * FMath::Sin(FMath::DegreesToRadians(Degrees)) / Radii))); };
 		const double Hidden = FMath::RadiansToDegrees(FMath::Asin(1 / Away)) + 4, Angle = FMath::DegreesToRadians(Now), Off = FMath::RadiansToDegrees(FMath::Atan2(Radii * FMath::Sin(Angle), Away - Radii * FMath::Cos(Angle)));
-		if (bRests && Off < Wide + 1 && (Now < 90 || Off > Hidden - 1))
+		// It goes up to 28 degrees to the north and to the south of the equator, so the eye goes to the other side when the Moon is beyond the Earth.
+		const double North = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Scene.ToMoon(), Scene.FromEarth(FVector::UpVector)), -1.0, 1.0)));
+		const auto Above = [&](double Aside) {
+			const bool bFar = FMath::Abs(Aside) > 90;
+			const double Level = bFar ? -North : North, Give = High * FMath::Max(bFar ? Away + Radii : Away - Radii, 0.0) / Radii;
+			return FVector2D(Level - Give, Level + Give);
+		};
+		const FVector2D Reach = Above(AsideDeg);
+		if (bRests && Off < Wide + 1 && (Now < 90 || Off > Hidden - 1) && AboveDeg > Reach.X - 1 && AboveDeg < Reach.Y + 1)
 			return;
 		const bool bStays = Slow(Month) < 0.5, bAlong = bStays && Radii > 0.5 * Away;
 		const double Best = bAlong ? 180 : FMath::Abs(Eastward), Side = (bAlong ? AsideDeg : Eastward) < 0 ? -1 : 1;
@@ -200,10 +208,8 @@ void AImpactPawn::FollowMoon(const AImpactScene& Scene, float DeltaSeconds)
 		else
 			AsideDeg = FMath::UnwindDegrees(AsideDeg + Ease * FMath::UnwindDegrees(Side * (bBefore ? Before : Beyond) - AsideDeg));
 		BesideDeg = FMath::UnwindDegrees(Eastward - AsideDeg);
-		// It goes up to 28 degrees to the north and to the south of the equator.
-		const double North = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Scene.ToMoon(), Scene.FromEarth(FVector::UpVector)), -1.0, 1.0)));
-		const double Level = bDay ? 8 : Now > 90 ? -North : North, Give = bDay ? 0 : High * FMath::Max(Now > 90 ? Away + Radii : Away - Radii, 0.0) / Radii;
-		AboveDeg += Ease * (FMath::Clamp(8.0, Level - Give, Level + Give) - AboveDeg);
+		const FVector2D Between = Above(AsideDeg);
+		AboveDeg += Ease * ((bDay ? 8 : FMath::Clamp(8.0, Between.X, Between.Y)) - AboveDeg);
 		return;
 	}
 	const FVector Up = Scene.ObserverOut(), Level = Scene.ObserverLook(), There = (Scene.ToMoon() * Radii - Up).GetSafeNormal(), Pole = Scene.FromEarth(FVector::UpVector);

@@ -1182,13 +1182,13 @@ void FImpactControls::PlanSlips()
 	Wait(3);
 	Shot(TEXT("slips_1_town"));
 
-	// The second click on a button is not meant for the map that shows up behind it.
+	// The second click on a button is not meant for what shows up in its place.
 	Watch(TEXT("tohoku2011"));
 	Click(TEXT("Change settings"));
-	Click(TEXT("Cancel"));
+	Click(TEXT("Simulate"));
 	Do([this] { Button(true); });
 	Do([this] { Button(false); });
-	Check(TEXT("A second click on Cancel changes nothing"), [this] { return Same(TEXT("Magnitude"), Scene().Tremor().Scenario().magnitude, 9.1) + Same(TEXT("Latitude"), Scene().LatitudeDeg, 38.297, 0.1); });
+	Check(TEXT("A second click on Simulate changes nothing"), [this] { return True(TEXT("The results"), Mode.Panel->GetScreen() == EScreen::Results) + Same(TEXT("Magnitude"), Scene().Tremor().Scenario().magnitude, 9.1) + Same(TEXT("Latitude"), Scene().LatitudeDeg, 38.297, 0.1); });
 	Watch(TEXT("tohoku2011"));
 	Click(TEXT("Change settings"));
 	Wait(0.6);
