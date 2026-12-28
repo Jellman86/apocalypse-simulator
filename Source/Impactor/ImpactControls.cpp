@@ -678,7 +678,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("lights"), &FImpactControls::PlanLights},
 	};
 	FString Asked;
@@ -1757,6 +1757,68 @@ void FImpactControls::PlanCloud()
 	for (const int32 Seconds : {2, 4, 10, 60})
 		At(Seconds, *FString::Printf(TEXT("cloud_able_%d"), Seconds));
 	Do([this] { Scene().bShowPlaces = true; Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });
+}
+
+// Houses and trees around the observer, while different things happen to them.
+void FImpactControls::PlanHomes()
+{
+	using FFate = UImpactHouses::FFate;
+	const auto Built = [this] {
+		Do([this] { Rig().Snap(); });
+		Wait(0.5);
+		Until(20, [this] { return !Scene().GetHouses()->IsWorking(); });
+	};
+	const auto At = [this](TFunction<double()> Seconds, const TCHAR* Name) {
+		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds()); Rig().Snap(); });
+		Wait(0.7);
+		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Shot(Name);
+	};
+	const auto Blast = [this] { return Scene().GetTime() - Scene().HousesAtHome().Seconds; }; // when it gets there
+	Do([this] { Scene().SetHome({TEXT("Lyon, south"), 45.707, 4.85}); });
+	Take(TEXT("weapon"));
+	Enter(TEXT("Impact"), TEXT("45.75, 4.85"));
+	Enter(TEXT("Yield"), TEXT("0.3 Mt"));
+	Click(TEXT("Simulate"));
+	Click(TEXT("From your place"));
+	Built();
+	At([] { return -1.0; }, TEXT("homes_1_before"));
+	Check(TEXT("A town around the observer"), [this] { return True(*FString::Printf(TEXT("%d houses"), Scene().GetHouses()->Houses()), Scene().GetHouses()->Houses() > 1500 && Scene().GetHouses()->IsShown()); });
+	Until(120, [this] { return Scene().GetCloud()->IsReady(); });
+	At([] { return 0.3; }, TEXT("homes_2_flash"));
+	Check(TEXT("The fireball lights them"), [this] { const FFate F = Scene().HousesAtHome(); return True(TEXT("Light"), F.Light.X > 2) + True(TEXT("Still standing"), F.Seconds < 0); });
+	At([Blast] { return Blast() + 1; }, TEXT("homes_3_blast"));
+	At([Blast] { return Blast() + 6; }, TEXT("homes_4_down"));
+	Check(TEXT("Many fall"), [this] { const FFate F = Scene().HousesAtHome(); return True(*FString::Printf(TEXT("%.2f of the houses, %.2f of the trees"), F.Down, F.Felled), F.Down > 0.5 && F.Down < 1 && F.Felled > 0.5); });
+	At([] { return 180.0; }, TEXT("homes_5_after"));
+	Click(TEXT("What to show"));
+	Click(TEXT("Show houses"));
+	Check(TEXT("They can be switched off"), [this] { return True(TEXT("Gone"), !Scene().GetHouses()->IsShown()); });
+	Click(TEXT("Show houses"));
+	Click(TEXT("What to show"));
+
+	// The same town in an earthquake.
+	Take(TEXT("quake"));
+	Enter(TEXT("Impact"), TEXT("45.75, 4.85"));
+	Enter(TEXT("Magnitude"), TEXT("7"));
+	Until(30, [this] { return Scene().Tremor().Reach() && Scene().GetProgress().Tasks().IsEmpty(); });
+	Click(TEXT("Simulate"));
+	Click(TEXT("From your place"));
+	Built();
+	At([this] { return Scene().QuakeAtHome().strongSeconds - 1; }, TEXT("homes_6_quake"));
+	At([this] { return Scene().QuakeAtHome().endSeconds + 5; }, TEXT("homes_7_quake_over"));
+	Check(TEXT("Shaking brings some down"), [this] { const FFate F = Scene().HousesAtHome(); return True(*FString::Printf(TEXT("%.3f of the houses, %.3f of the trees"), F.Down, F.Felled), F.Down > 0.001 && F.Down < 0.9 && F.Felled <= 0); });
+
+	// Trees in the taiga, under the blast of 1908.
+	Do([this] { Scene().SetHome({TEXT("Taiga"), 60.79, 101.9}); });
+	Watch(TEXT("tunguska"));
+	Click(TEXT("From your place"));
+	Built();
+	At([] { return -0.5; }, TEXT("homes_8_taiga"));
+	Check(TEXT("Nobody lives there, but there are trees"), [this] { return True(TEXT("No houses"), Scene().GetHouses()->Houses() < 20) + True(TEXT("Shown"), Scene().GetHouses()->IsShown()); });
+	At([Blast] { return Blast() + 8; }, TEXT("homes_9_felled"));
+	Check(TEXT("The trees fall away from it"), [this] { const FFate F = Scene().HousesAtHome(); return True(*FString::Printf(TEXT("%.2f of the trees"), F.Felled), F.Felled > 0.1) + True(TEXT("Away"), FVector::DotProduct(F.Way, FVector::VectorPlaneProject(FVector::UpVector, Scene().ObserverOut())) < 0); });
+	Do([this] { Scene().SetHome({TEXT("Vienne, France"), 45.525, 4.874}); });
 }
 
 // One nuclear explosion, then several, from the settings to the results.

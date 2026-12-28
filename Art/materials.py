@@ -856,7 +856,7 @@ float deep=lerp(-log(1.-min(Stops,.99)),exp2(16.*Cover.g)-1.,smoothstep(.8,.95,S
 deep*=exp(2.6*grain*exp(-.25*deep));
 float all=deep+haze, hides=1.-exp(-all);
 float high=dot(up,normalize(Sun)), day=smoothstep(-.06,.25,high);
-float3 own=lerp(float3(.88,.90,.92),float3(.56,.52,.47)*(1.+.5*grain),deep/max(all,1e-4));
+float3 own=lerp(float3(.88,.90,.92),float3(.43,.37,.31)*(1.+.5*grain),deep/max(all,1e-4));
 float3 light=1.45*float3(.95,.88,.78)*day*saturate(.25+high)+float3(.16,.22,.32)*day+.004;
 // What gets through to the underside: as deep in a cloud whose grains swallow a little at every bounce. See M_Cloud.
 float under=max(2./(2.+.2*deep)*exp(-.21*deep),.3*Aside);
@@ -875,6 +875,113 @@ return float4(own*light*lerp(1.,under,Below),hides);
 output(mask(ash, sheet, "rgb"), "", "EMISSIVE_COLOR")
 output(mask(ash, sheet, "a"), "", "OPACITY")
 finish(ash)
+
+# Houses and trees around the observer. How many of them fall, when, which way, and how much ash lies on them comes from the model.
+# Which ones, and how they come down, is drawn.
+#   Off    = where this point is from the middle of its house or tree, in metres
+#   High   = its height, and that of the whole thing
+#   Luck   = two numbers from 0 to 1 for each house or tree. The first says how much it takes to bring it down
+#   Kind   = 0 for walls, 1 for roofs, 2 for leaves, 3 for trunks
+#   AxisX, AxisY, AxisZ = the axes of the mesh in the world
+#   Blow   = the way the blast goes, seconds since it got to the observer, and how long it takes for a metre
+#   Fall   = shares of houses and trees that fall, how far the pieces are carried away, how charred they are
+#   Load   = how much of everything ash covers, the share of roofs that fall in, and metres and hertz of the shaking
+#   Clock  = seconds for the shaking, and over how many of them things fall
+#   Fire   = the way to the fireball
+#   Shine  = its light, against that of the sun
+FATE = """
+struct Fate {
+ float hash(float n) { return frac(sin(n)*43758.5453); }
+ float when(float2 base,float2 luck,float4 blow,float4 clock) { return blow.z-dot(base,blow.xy)*blow.w-luck.y*clock.y; }
+ // How far it has come down, 0 to 1.
+ float house(float2 base,float2 luck,float4 blow,float4 fall,float4 clock) { return luck.x<fall.x ? smoothstep(0.,.5+.7*luck.y,when(base,luck,blow,clock)-.15*luck.y) : 0.; }
+ float tree(float2 base,float2 luck,float4 blow,float4 fall,float4 clock) { float k=luck.x<fall.y ? smoothstep(0.,1.+.9*luck.y,when(base,luck,blow,clock)-.2*luck.y) : 0.; return k*k; }
+};
+Fate fate;
+float2 base=At.xy/100.-Off;
+"""
+houses = material("M_Houses", two_sided=True, tangent_space_normal=False)
+given = {
+    "At": (node(houses, "LocalPosition"), ""),
+    **{name: (coordinates(houses, i), "") for i, name in enumerate(("Off", "High", "Luck", "Kind"))},
+    **{name: (vector(houses, name), "RGBA") for name in ("Blow", "Fall", "Load", "Clock")},
+    **{name: (vector(houses, name), "RGB") for name in ("AxisX", "AxisY", "AxisZ", "Fire", "Shine")},
+}
+moved = custom(
+    houses,
+    FATE
+    + """
+float3 p=float3(Off,High.x), q=p;
+float after=fate.when(base,Luck,Blow,Clock);
+float2 to=Blow.xy;
+float2 any=float2(cos(6.283*Luck.y),sin(6.283*Luck.y));
+if(Kind.x>1.5) {
+ // A tree goes over with the wind and lies that way. One that stands bends while it blows.
+ float k=fate.tree(base,Luck,Blow,Fall,Clock);
+ if(dot(to,to)<.5) to=any;
+ float tilt=1.46*k+(1.-k)*.45*saturate(4.*Fall.y+.1)*step(0.,after)*exp(-max(after,0.)/2.5)*(High.y>0. ? High.x/High.y : 0.)*dot(Blow.xy,Blow.xy);
+ if(Kind.x<2.5) p.xy*=1.-.55*Fall.w*(.6+.4*Luck.y); // the leaves are gone
+ float along=dot(p.xy,to);
+ q=float3(p.xy-along*to+to*(along*cos(tilt)+p.z*sin(tilt)),max(p.z*cos(tilt)-along*sin(tilt)*(1.-.6*k),.15*k));
+ q.xy+=to*k*Fall.z*30.*Luck.y;
+} else {
+ float k=fate.house(base,Luck,Blow,Fall,Clock);
+ float n=fate.hash(dot(At,float3(.0131,.0173,.0237))), m=fate.hash(n*91.7+3.1);
+ // The walls give way and the roof comes down on them in pieces.
+ q.z=p.z*lerp(1.,(.10+.18*m)*(1.-.7*Fall.z),k);
+ q.xy+=to*k*(.7*p.z+1.5*Luck.y+30.*Fall.z*m)+(float2(n,m)-.5)*k*(2.6+14.*Fall.z)+p.xy*.18*k;
+ if(Kind.x>.5 && Luck.x<Load.y) q.z=lerp(q.z,q.z*(.35+.2*m),1.-k); // under the ash
+}
+float sway=sin(6.2832*(Load.w*Clock.x+Luck.y))*Load.z*(Kind.x>1.5 ? 1.+.12*p.z : .10*p.z);
+q.xy+=any*clamp(sway,-3.,3.);
+q-=float3(Off,High.x);
+return (AxisX*q.x+AxisY*q.y+AxisZ*q.z)*100.;
+""",
+    given,
+    u.CustomMaterialOutputType.CMOT_FLOAT3,
+)
+output(moved, "", "WORLD_POSITION_OFFSET")
+near = node(houses, "WorldPosition", world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE)
+# Flat pieces, whichever way they lie.
+normal = custom(houses, "float3 n=normalize(cross(ddy(P),ddx(P))+1e-12); return dot(n,P)>0. ? -n : n;", {"P": (near, "")}, u.CustomMaterialOutputType.CMOT_FLOAT3)
+output(normal, "", "NORMAL")
+for part, prop in ((0, "BASE_COLOR"), (1, "EMISSIVE_COLOR")):
+    look = custom(
+        houses,
+        FATE
+        + """
+float3 c=Paint.rgb;
+float up=dot(N,AxisZ);
+float2 side=float2(dot(N,AxisX),dot(N,AxisY));
+if(Kind.x<1.5) {
+ float k=fate.house(base,Luck,Blow,Fall,Clock);
+ if(Kind.x<.5) {
+  // Windows, a storey at a time.
+  float2 wall=float2(dot(Off,float2(-side.y,side.x))/max(length(side),.01)/2.7+.5,(High.x-.2)/2.8);
+  float2 in1=abs(frac(wall)-.5);
+  float glass=smoothstep(.22,.19,in1.x)*smoothstep(.24,.21,in1.y)*step(High.x,High.y);
+  c=lerp(c,float3(.05,.06,.075),glass*(1.-k)*.85);
+ }
+ float speck=fate.hash(floor(dot(At,float3(.021,.033,.027))));
+ c=lerp(c,float3(.20,.165,.13)*(.6+.8*speck),.75*k);
+} else if(Kind.x<2.5) c=lerp(c,float3(.055,.04,.03),Fall.w*.92);
+// Charred where it faced the fireball.
+c*=1.-.8*Fall.w*saturate(.25+dot(side,Fire.xy)*1.5);
+c=lerp(c,float3(.30,.285,.265),Load.x*saturate(up*1.6+.12));
+return Part>.5 ? c*Shine*saturate(dot(side,Fire.xy)+.15) : c;
+""",
+        {
+            **given,
+            "Paint": (node(houses, "VertexColor"), ""),
+            "N": (normal, ""),
+            "Part": (node(houses, "Constant", r=part), ""),
+        },
+        u.CustomMaterialOutputType.CMOT_FLOAT3,
+    )
+    output(look, "", prop)
+output(node(houses, "Constant", r=0.9), "", "ROUGHNESS")
+output(node(houses, "Constant", r=0.15), "", "SPECULAR")
+finish(houses)
 
 # The mushroom cloud, or the cloud of a volcano, inside a box around it. Light is followed through it in steps, from the eye and at each step
 # towards the sun. How much dust, water and brown gas there is, how hot it is and how it moves come from the simulation

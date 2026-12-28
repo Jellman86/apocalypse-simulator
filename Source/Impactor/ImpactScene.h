@@ -15,6 +15,7 @@
 #include "ImpactVolcano.h"
 #include "ImpactWinter.h"
 #include "ImpactText.h"
+#include "ImpactHouses.h"
 #include "ImpactScene.generated.h"
 
 class UDirectionalLightComponent;
@@ -236,6 +237,7 @@ public:
 	bool bShowBlast = true;
 	bool bShowDamage = true;
 	bool bShowClouds = true;
+	bool bShowHouses = true;
 	bool bCutaway = false; // see the shock wave inside the rock
 	bool bShowSky = true;
 	bool bShowPlaces = true; // borders and town names
@@ -256,6 +258,8 @@ public:
 
 	// The quantity that the map is coloured by.
 	UImpactOverlay* GetOverlay() const { return Overlay; }
+	UImpactHouses* GetHouses() const { return Houses; }
+	UImpactHouses::FFate HousesAtHome() const; // what happens to those around the observer. In ImpactHouses.cpp
 	bool IsOverlayOn() const;
 
 	void LoadPreset(const impact::Preset& Preset);
@@ -292,6 +296,15 @@ private:
 	double VolcanoEnd() const;
 	double VolcanoRate() const;
 	double VolcanoDistance(FVector& Target) const;
+	const impact::Effects& EffectsHere() const;
+	const impact::StrikeHere& AttackedHere() const;
+	void UpdateHouses();
+	mutable const impact::Simulation* HitBy = nullptr;
+	mutable FVector2D HitAt = FVector2D(1e9);
+	mutable impact::Effects HitHere;
+	mutable uint32 StruckBy = 0;
+	mutable FVector2D StruckAt = FVector2D(1e9);
+	mutable impact::StrikeHere StruckHere;
 	double VolcanoLater() const; // 0 while the cloud spreads to 1 when only the haze around the whole Earth is left
 	static const TArray<double>& VeilRings(); // metres from the volcano
 	double AshOver(const FVector& Out) const; // how deep the ash is optically above a place
@@ -410,6 +423,7 @@ private:
 
 	UPROPERTY() TObjectPtr<UImpactFluid> Fluid;
 	UPROPERTY() TObjectPtr<UImpactCloud> Cloud;
+	UPROPERTY() TObjectPtr<UImpactHouses> Houses;
 	UPROPERTY() TObjectPtr<UImpactImagery> Imagery;
 	UPROPERTY() TObjectPtr<UImpactOcean> Ocean;
 	UPROPERTY() TObjectPtr<UImpactBlast> Shock;

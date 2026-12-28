@@ -40,6 +40,7 @@ private:
 	void PlanSolar();
 	void PlanLights();
 	void PlanVolcano();
+	void PlanHomes();
 	void PlanCloud();
 	void PlanWar();
 	void PlanSea();

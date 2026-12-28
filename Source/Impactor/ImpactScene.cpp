@@ -205,6 +205,8 @@ void AImpactScene::BeginPlay()
 	Overlay = NewObject<UImpactOverlay>(this);
 	Cloud = NewObject<UImpactCloud>(this);
 	Cloud->Build(*this);
+	Houses = NewObject<UImpactHouses>(this);
+	Houses->Build(*this);
 
 	const auto Instance = [this](const TCHAR* Path) {
 		UMaterialInterface* Parent = LoadObject<UMaterialInterface>(nullptr, Path);
@@ -755,6 +757,7 @@ void AImpactScene::SetScenario(const impact::Scenario& NewScenario, bool bRestar
 	const bool bAtEnd = Simulation && Time >= EndTime() - 0.01;
 	Scenario = NewScenario;
 	Simulation = MakeUnique<impact::Simulation>(Scenario);
+	HitBy = nullptr;
 	++ScenarioNumber;
 	bZonesOld = true;
 	const impact::Summary& S = Simulation->summary();
@@ -1086,7 +1089,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	Sun->SetRelativeRotation((bFromAbove ? Behind : IsSolar() ? (-ToSun()).Rotation().Quaternion() : Later > 0 ? FQuat::Slerp(Usual, Behind, Later) : Usual).Rotator());
 	const impact::Frame Frame = Simulation->frameAt(Time);
 
-	Sun->SetDynamicShadowDistanceMovableLight(FMath::Min(ViewM * 3, 2e6) * Cm);
+	Sun->SetDynamicShadowDistanceMovableLight((bLookFromHome ? 1.5 * UImpactHouses::ReachM : FMath::Min(ViewM * 3, 2e6)) * Cm);
 	if (const bool bWhole = bFromAbove || IsSolar() || IsVolcano(); bWhole != Daylight->IsVisible())
 	{
 		Daylight->SetVisibility(bWhole);
@@ -1106,6 +1109,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 		UpdateGround();
 	}
 	UpdateHomeGround();
+	UpdateHouses();
 	UpdateTrail(Frame, Eye, ViewM);
 	UpdateCurtain();
 	const impact::NuclearFrame Explosion = IsNuclear() ? Bombs.Bomb().frameAt(SinceBurst()) : impact::NuclearFrame();

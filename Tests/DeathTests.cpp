@@ -1,6 +1,7 @@
 // Checks of who dies where, against counts from real events and published estimates. Docs/DEATHS.md lists the results.
 // Needs Content/Data/People.bin, so run it from the project folder.
 #include "ImpactCore/Deaths.h"
+#include "ImpactCore/Houses.h"
 
 #include <cmath>
 #include <cstdio>
@@ -180,6 +181,26 @@ static void crowds(const People &people)
     near("by area at sea", pacific.losses(half, {2e4}).front().share, 0.125, 0.02);
 }
 
+// Houses and trees around a place. The numbers are those of the sources in Docs/DEATHS.md.
+void houses()
+{
+    constexpr double psi = 6894.76;
+    near("a few houses at 1.7 psi", housesDown(1.7 * psi), 0.05, 0.01);
+    near("nearly all at 5 psi", housesDown(5 * psi), 0.95, 0.01);
+    between("none in calm air", housesDown(0), 0, 0);
+    between("none at 0.5 psi", housesDown(0.5 * psi), 0, 0.001); // where only the glass breaks
+    near("trees at 40 m/s", treesDown(40), 0.30, 0.01);
+    near("trees at 62 m/s", treesDown(62), 0.90, 0.01);
+    between("no trees in a breeze", treesDown(10), 0, 0.001);
+    between("trees with no wind", treesDown(0), 0, 0);
+    between("roofs under nothing", roofsDown(0), 0, 0);
+    between("roofs under 3 cm of ash", roofsDown(30), 0, 0.001);
+    between("roofs under 1 m of wet ash", roofsDown(1500), 0.99, 1);
+    near("every house down", housesShakenDown(0.10), 1, 1e-9);
+    near("one house in five", housesShakenDown(0.02), 0.2, 1e-9);
+    between("never more than all", housesShakenDown(0.6), 1, 1);
+}
+
 int main()
 {
     const std::optional<People> people = People::load("Content/Data/People.bin");
@@ -189,6 +210,7 @@ int main()
         return 1;
     }
     bombs();
+    houses();
     asteroids(*people);
     crowds(*people);
     std::printf("%d checks, %d failed\n", checks, failures);

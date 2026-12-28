@@ -39,7 +39,8 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Climate.cpp
   Source/ImpactCore/Private/Volcano.cpp
   Source/ImpactCore/Private/Winter.cpp
-  Source/ImpactCore/Private/Deaths.cpp)
+  Source/ImpactCore/Private/Deaths.cpp
+  Source/ImpactCore/Private/Houses.cpp)
 find_package(Threads REQUIRED)
 target_link_libraries(ImpactCore PUBLIC Threads::Threads)
 target_include_directories(ImpactCore PUBLIC Source/ImpactCore/Public)

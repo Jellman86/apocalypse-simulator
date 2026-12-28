@@ -234,7 +234,7 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 	Daylight->SetIntensity(static_cast<float>(5 * Light.through));
 	if (bLookFromHome)
 	{
-		SkyLight->SetIntensity(static_cast<float>(FMath::Max(Around, 1e-4)));
+		SkyLight->SetIntensity(static_cast<float>(FMath::Clamp(Around / FMath::Max3(Light.horizon, Light.through, 1e-6), 1e-4, 1.0))); // of a sky that is dimmer already
 		// Eyes get used to the dark, but not all the way. The square root is our own.
 		EyeStops = FMath::Log2(FMath::Clamp(1 / FMath::Sqrt(FMath::Max3(Light.all(), 0.1 * Light.horizon, 1e-9)), 1.0, 30.0));
 	}
