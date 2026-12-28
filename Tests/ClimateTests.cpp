@@ -105,6 +105,12 @@ int main(int argc, char **argv)
         for (int i = 0; i < 1000; ++i)
             mean += h.shareAt(40, std::asin(-1 + 2 * (i + 0.5) / 1000) * 180 / 3.14159265358979) / 1000;
         near("the shares add up", mean, 1, 0.001);
+        // It takes weeks to form, so there is none to be seen while the ash still rises.
+        const Eruption e({2800, 24, 1700, 5}, 2.6, land);
+        const double day = 86400, later = e.hazeDepth(0, 60 * day);
+        near("no haze yet after a minute", e.hazeDepth(0, 60) / later, 0, 0.001);
+        near("nor much after a day", e.hazeDepth(0, day) / later, 0.01, 0.02);
+        near("and it never jumps", (e.hazeDepth(0, 10 * day + 1) - e.hazeDepth(0, 10 * day - 1)) / later, 0, 1e-4);
     }
 
     // How cold it gets for a given darkening, against large climate models and what was measured. The model is linear, so the

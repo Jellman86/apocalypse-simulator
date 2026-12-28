@@ -252,8 +252,13 @@ Range Eruption::colderWorld(double seconds) const
 
 double Eruption::hazeDepth(double latitudeDeg, double seconds) const
 {
-    const int k = static_cast<int>(seconds / (Haze::kStepDays * 86400));
-    return seconds <= 0 || k >= m_haze.steps() || m_thickest <= 0 ? 0 : m_dark.best / 20 * m_haze.sulphurAt(k) / m_thickest * m_haze.shareAt(k, latitudeDeg);
+    // What the haze says is how things stand at the end of each step, and in the beginning there is none.
+    const double step = seconds / (Haze::kStepDays * 86400);
+    const int k = static_cast<int>(step);
+    if (seconds <= 0 || k >= m_haze.steps() || m_thickest <= 0)
+        return 0;
+    const auto after = [&](int i) { return i < 0 ? 0 : m_haze.sulphurAt(i) * m_haze.shareAt(i, latitudeDeg); };
+    return m_dark.best / 20 / m_thickest * (after(k - 1) + (step - k) * (after(k) - after(k - 1)));
 }
 
 double Eruption::overLand(double seconds) const { return -m_dark.best * unit(m_landMean, seconds); }
