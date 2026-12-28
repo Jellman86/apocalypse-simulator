@@ -56,6 +56,7 @@ private:
 	void PlanSlips();
 	void PlanReal();
 	void PlanCloud();
+	void PlanPlume();
 	void PlanWar();
 	void PlanSea();
 	void PlanSave();

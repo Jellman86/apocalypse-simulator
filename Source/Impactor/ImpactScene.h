@@ -114,6 +114,7 @@ public:
 	void LoadExplosion(const impact::NuclearPreset& Preset);	   // with its place, if it has one
 	double SinceBurst() const { return Time - Bombs.Burst().seconds; } // the main one
 	double SinceCloud() const { return IsNuclear() ? SinceBurst() : Time; }
+	impact::CloudFilm::Frame CloudNow() const; // empty as long as there is none
 	bool HasCloud() const { return IsNuclear() || Digging().has_value(); } // whether a mushroom cloud can be simulated
 
 	// Earthquakes. In ImpactTremor.cpp.
@@ -609,7 +610,6 @@ private:
 	void UpdateCloud(const impact::NuclearFrame& Explosion, const impact::Frame& Frame);
 	double CloudShare(double HeatSent) const; // how far the cloud has taken over from the fireball
 	double CloudShare(const impact::Frame& Frame) const; // the same for an asteroid
-	impact::CloudFilm::Frame CloudNow() const; // empty as long as there is none
 	std::optional<impact::CloudCause> Digging() const; // what makes the cloud of an asteroid
 	std::optional<impact::CloudCause> Dug;
 

@@ -765,7 +765,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("hand")};
@@ -2097,10 +2097,10 @@ void FImpactControls::PlanCloud()
 	Check(TEXT("Dry air: no fog"), [this] { return True(TEXT("None"), !FogAt(2.5)); });
 	for (const int32 Seconds : {2, 10, 30, 120, 400})
 		At(Seconds, *FString::Printf(TEXT("cloud_16kt_%d"), Seconds));
-	// An asteroid that digs a crater throws up the same kind of cloud, if it is fast enough to turn rock into hot gas. The
-	// one of Arizona is not, a larger and faster one is.
+	// An asteroid that digs a crater throws up the same kind of cloud. The one of Arizona is too slow to turn rock into hot gas, but heats the
+	// air on its way down.
 	Watch(TEXT("barringer"));
-	Check(TEXT("Too slow for a cloud"), [this] { return True(TEXT("None"), !Scene().HasCloud()); });
+	Check(TEXT("A cloud from the heat of its way down"), [this] { return True(TEXT("There"), Scene().HasCloud()); });
 	Do([this] {
 		impact::Preset Faster = impact::presets()[2];
 		Faster.scenario.diameterM = 70, Faster.scenario.speedMps = 24000;
@@ -2133,6 +2133,52 @@ void FImpactControls::PlanCloud()
 		return True(TEXT("All of it to the left of the edge"), Seen.Y + Cloud.cloudRadiusM < 0.577 * Seen.X) + True(TEXT("And to the right of the other"), Seen.Y - Cloud.cloudRadiusM > -0.577 * Seen.X);
 	});
 	Do([this] { Scene().bShowPlaces = true; Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });
+}
+
+// Large asteroids throw their cloud out of the atmosphere. It is higher than satellites fly, falls back, and spreads out over a whole country.
+void FImpactControls::PlanPlume()
+{
+	const auto At = [this](double Seconds, const TCHAR* Name) {
+		Do([this, Seconds] { Scene().SetTime(Seconds); Rig().Snap(); });
+		Wait(0.5);
+		Shot(Name);
+	};
+	const auto Throw = [this](const TCHAR* Name, double DiameterM, double Density, double SpeedMps) {
+		Do([this, DiameterM, Density, SpeedMps] {
+			impact::Preset Large = impact::presets()[2];
+			Large.scenario.diameterM = DiameterM, Large.scenario.densityKgM3 = Density, Large.scenario.speedMps = SpeedMps, Large.scenario.angleDeg = 45;
+			Scene().LoadPreset(Large);
+			Scene().LatitudeDeg = 41.88, Scene().LongitudeDeg = -87.63;
+			Scene().SetHome({TEXT("Milwaukee"), 43.0389, -87.9065});
+			Scene().bPlaying = false;
+			Rig().Follow();
+			Saved = FPlatformTime::Seconds();
+		});
+		Until(120, [this] { return Scene().GetCloud()->IsReady() && !Scene().GetCloud()->IsWorking(); });
+		Check(FString(Name) + TEXT(": its cloud is worked out"), [this] {
+			UE_LOG(LogTemp, Display, TEXT("PLUME finished after %.0f s"), FPlatformTime::Seconds() - Saved);
+			return True(TEXT("There"), Scene().GetCloud()->IsReady()) + Same(TEXT("Seconds"), Scene().EndTime(), 1200, 4000);
+		});
+	};
+	Throw(TEXT("half a kilometre"), 500, 2700, 20000);
+	for (const int32 Seconds : {1, 3, 6, 12, 25, 50, 100, 200, 400, 700, 1200})
+		At(Seconds, *FString::Printf(TEXT("plume_500m_%04d"), Seconds));
+	Do([this] { Scene().SetTime(200); });
+	Check(TEXT("Out of the atmosphere after three minutes"), [this] { return True(TEXT("Higher than 300 km"), Scene().CloudNow().cloudTopM > 300e3); });
+	Do([this] { Scene().SetTime(1200); });
+	Check(TEXT("Back again after twenty"), [this] { return True(TEXT("Lower than 250 km"), Scene().CloudNow().cloudTopM < 250e3) + True(TEXT("Wider than 800 km"), Scene().CloudNow().cloudRadiusM > 400e3); });
+	Do([this] { Rig().ShowPlanet(); });
+	for (const int32 Seconds : {10, 60, 200, 500, 1200})
+		At(Seconds, *FString::Printf(TEXT("plume_500m_planet_%04d"), Seconds));
+	Click(TEXT("From your place"));
+	Wait(4); // for the houses
+	for (const int32 Seconds : {5, 20, 60, 150, 300, 600, 1200})
+		At(Seconds, *FString::Printf(TEXT("plume_500m_home_%04d"), Seconds));
+	Do([this] { Rig().Follow(); });
+	Throw(TEXT("piece of a comet"), 500, 500, 11100);
+	for (const int32 Seconds : {2, 8, 25, 60, 200, 600})
+		At(Seconds, *FString::Printf(TEXT("plume_comet_%04d"), Seconds));
+	Do([this] { Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });
 }
 
 // Houses and trees around the observer, while different things happen to them.
