@@ -1138,6 +1138,7 @@ void FImpactControls::PlanSlips()
 {
 	using ESetup = AImpactScene::ESetup;
 	Do([this] { Mode.Panel->GoTo(EScreen::Start); });
+	Click(TEXT("Choose your place"));
 	Check(TEXT("The town can be typed in before anything else"), [this] { return True(TEXT("A field for it"), Tagged(TEXT("First home")).IsValid()); });
 	Enter(TEXT("First home"), TEXT("lisbon"));
 	Check(TEXT("And that is where one is"), [this] { return True(TEXT("Lisbon"), Scene().GetHome().Name.StartsWith(TEXT("Lisbon"))); });
@@ -2142,6 +2143,11 @@ void FImpactControls::PlanViews()
 	Built();
 	for (const double T : {-1.0, 3.0, 60.0, 400.0})
 		At(T, *FString::Printf(TEXT("views_milwaukee_%05.0f"), T));
+	Do([this] {
+		const impact::CloudFilm* Film = Scene().GetCloud()->GetFilm();
+		const impact::CloudFilm::Frame Now = Film ? Film->between(Film->frameAt(Scene().SinceCloud())) : impact::CloudFilm::Frame();
+		UE_LOG(LogTemp, Display, TEXT("After %.0f s, seen from %.0f km: fog out to %.0f km, cloud out to %.0f km and up to %.0f km"), Scene().GetTime(), Scene().ObserverM / 1000, Now.fogRadiusM / 1000, Now.cloudRadiusM / 1000, Now.cloudTopM / 1000);
+	});
 	Click(TEXT("Close up"));
 	for (const double T : {2.0, 6.0, 12.0, 40.0, 90.0})
 		At(T, *FString::Printf(TEXT("views_curtain_%05.0f"), T));

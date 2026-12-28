@@ -1415,11 +1415,13 @@ finish(smoke)
 CLOUD = """
 struct Mist {
  float power;
+ float rim; // where the edge of a volcano's cloud reaches out, below 1, and where it lags behind, above 1
  float flat; // 1 for the wide cloud of a volcano, 0 for a mushroom cloud
  float fine; // whether the small lumps are wide enough to be seen from here, 0 to 1
+ float close; // and whether those on them are, on a graphics card that is fast enough for them
  float ring; // how wide the picture of the lumps is, as a share of the radius of the cloud
  float4 at(Texture3D t,SamplerState s,float3 p,float4 size) {
-  float2 q=float2(pow(length(p.xy)/size.x,power),(p.z-size.y)/(size.z-size.y));
+  float2 q=float2(pow(length(p.xy)*rim/size.x,power),(p.z-size.y)/(size.z-size.y));
   return t.SampleLevel(s,float3(q,size.w),0)*float4((step(q.x,1.)*step(abs(q.y-.5),.5)).xxx,1.);
  }
  // The Earth is round: the distance along the ground, and the height above it. The arc for the slope x is x-x^3/3+x^5/5.
@@ -1448,15 +1450,35 @@ struct Mist {
   q+=push;
   float4 a=t.SampleLevel(s,q-v*turn.x+seed,0), b=t.SampleLevel(s,q-v*turn.y+seed.yzx+.37,0);
   float bump=((a.r+.4*a.a-.63)*turn.z+(b.r+.4*b.a-.63)*turn.w)/length(turn.zw);
+  // From close by one sees that they have smaller ones on them.
+  if(close>0.) {
+   float3 r=float3(.8*q.x-.6*q.z,q.y,.6*q.x+.8*q.z)*3.1, w=float3(.8*v.x-.6*v.z,v.y,.6*v.x+.8*v.z)*3.1;
+   float4 c=t.SampleLevel(s,r-w*turn.x+seed.zxy,0), d=t.SampleLevel(s,r-w*turn.y+seed.xzy+.61,0);
+   bump+=.34*close*((c.r+.4*c.a-.63)*turn.z+(d.r+.4*d.a-.63)*turn.w)/length(turn.zw);
+  }
   if(flat>0.) bump=.75*calm*fine*bump+big+wave;
   return bump<0. ? .6*bump : bump; // or the creases would turn into holes
  }
  float3 stops(float4 m) { return m.rrr+m.ggg+m.b*float3(.030,.244,1.); } // per km, in red, green and blue
 };
+// Lightning: a line that is bent again and again, each time in shorter pieces and less far.
+struct Spark {
+ float any(float x) { return frac(sin(x*12.9898)*43758.5453)-.5; }
+ float2 bent(float x,float seed) {
+  float2 sum=0.;
+  float far=.17, many=3.;
+  for(int k=0;k<5;k++) {
+   float c=floor(x*many), f=x*many-c;
+   sum+=far*lerp(float2(any(c+seed),any(c+seed+57.)),float2(any(c+seed+1.),any(c+seed+58.)),f);
+   far*=.6; many*=2.; seed+=131.7;
+  }
+  return sum;
+ }
+};
 Mist mist;
 mist.power=Turn.z;
+mist.rim=1.;
 mist.flat=1.-step(.9,Turn.w);
-mist.ring=1.3*min(Size.x,1.05*Smoke.z)/Size.x;
 float3 up=normalize(Axis.xyz);
 float3 ex=normalize(cross(up,abs(up.z)<.9 ? float3(0,0,1) : float3(0,1,0))), ey=cross(up,ex);
 float3x3 turned=float3x3(ex,ey,up);
@@ -1467,7 +1489,11 @@ float3 o=mul(turned,Eye/100.-Base.xyz), d=mul(turned,ray), sun=mul(turned,normal
 float facing=dot(ray,normalize(Sun));
 o.xy-=lean*o.z; d.xy-=lean*d.z; sun.xy-=lean*sun.z;
 float R=Size.x, L=min(R,1.05*Smoke.z);
-mist.fine=saturate(1.5-3.*length(o)*length(ddx(ray))/(.325*L));
+// The cloud of a volcano goes on to spread when it has long stopped to get thicker. Its lumps stop growing then too.
+float S=mist.flat>0. ? min(L,160000.) : L;
+mist.ring=1.3*S/R;
+mist.fine=saturate(1.5-3.*length(o)*length(ddx(ray))/(.325*S));
+mist.close=(1.-mist.flat)*step(Strides,1.3)*saturate(1.5-9.*length(o)*length(ddx(ray))/(.105*S));
 // Where the line of sight is inside the cylinder, and in front of whatever is behind.
 float a=dot(d.xy,d.xy), b=dot(o.xy,d.xy), c=dot(o.xy,o.xy)-R*R, root=b*b-a*c;
 if(root<=0. || a<1e-12) return 0.;
@@ -1476,62 +1502,85 @@ float2 slab=(Size.yz-float2(R*R/12742000.,0.)-o.z)/(abs(d.z)<1e-5 ? 1e-5 : d.z);
 float from=max(max((-b-root)/a,min(slab.x,slab.y)),0.), to=min(min((-b+root)/a,max(slab.x,slab.y)),length(Where-Eye)/100.*SceneZ/max(PixelZ,1.));
 if(to<=from) return 0.;
 float fine=max(2.*L,Size.z-Size.y)/64.*Strides, coarse=max(2.*R,Size.z-Size.y)/64.*Strides;
+// Steps as long as that would jump over a cloud that is a hundred times as wide as it is thick.
+if(mist.flat>0.) { fine=min(fine,max((to-from)/110.,500.)*Strides); coarse=min(coarse,2.*fine); }
 float grain=frac(52.9829189*frac(dot(Parameters.SvPosition.xy,float2(.06711056,.00583715)))+.618034*View.StateFrameIndexMod8);
 float2 phase=frac(float2(Turn.x,Turn.x+.5));
 float4 turn=float4((phase-.5)*Turn.y,1.-abs(2.*phase-1.));
 float3 seed=frac(floor(Turn.x+float3(0.,.5,0.))*float3(.7548777,.5698403,.3819660));
-float scale=1.3*L;
+float scale=1.3*S;
 // Scattering by grains and drops much larger than the wavelength is mostly forwards. Light that has bounced about for
 // long gets as deep as Bohren (1987) works out for clouds, and dust swallows a little of it at every bounce.
 float phase1=.64/pow(max(1.+.36-1.2*facing,.01),1.5);
 float3 light=0., through=1.;
-// Lightning on the outside of the ash cloud: a jagged line from high up downwards, and the glow that it leaves in the ash around it.
+// Lightning on the outside of the ash column: a jagged line downwards with two branches, and the glow that it leaves in the ash around it.
 // Bolt = its direction from the axis, where it starts and how long it is as shares of the height, and how bright it is.
 float boltAt=1e12, veiled=1.;
 float3 bolt=0., heart=0.;
+float spread=1e9; // of that glow, in square metres
 if(Bolt.w>0.) {
- float nearest=1e9;
+ Spark spark;
+ float pixel=length(ddx(ray)), tall=Size.z*Bolt.z, most=0.;
+ float3 wide=0.; // how far from the axis the surface is, at the top of the line, in its middle and at its foot
+ for(int j=0;j<3;j++) {
+  float at=.2*L;
+  for(int k=0;k<4;k++) at=max(at-mist.at(Motion,MotionSampler,float3(at,0.,Size.z*(Bolt.y-.5*j*Bolt.z)),Size).w*R,300.);
+  wide[j]=1.06*at+200.;
+ }
+ float2 away=float2(cos(Bolt.x),sin(Bolt.x)), aside=float2(-away.y,away.x);
  float3 last=0.;
- for(int n=0;n<=12;n++) {
-  float4 any=frac(sin((Seed+n)*float4(12.9898,78.233,39.425,54.731))*43758.5453)-.5;
-  float2 at=float2(.2*L,Size.z*(Bolt.y-Bolt.z*n/12.));
-  for(int k=0;k<2;k++) at.x=max(at.x-mist.at(Motion,MotionSampler,float3(at.x,0.,at.y),Size).w*R,.01*L);
-  float way=Bolt.x+.25*any.x;
-  float3 now=float3(float2(cos(way),sin(way))*(at.x+(.10+.06*any.y)*L),at.y+.3*any.z*Size.z*Bolt.z/12.);
-  if(n>0) {
+ for(int n=0;n<=80;n++) {
+  int branch=n<=48 ? 0 : n<=64 ? 1 : 2;
+  float x=branch==0 ? n/48. : branch==1 ? .25 : .54, y=branch==0 ? 0. : (n-(branch==1 ? 49 : 65))/15.;
+  float2 off=spark.bent(x,Seed);
+  float out1=x<.5 ? lerp(wide.x,wide.y,2.*x) : lerp(wide.y,wide.z,2.*x-1.);
+  float3 now=float3(away*(out1+.4*abs(off.y)*tall)+aside*off.x*tall,Size.z*Bolt.y-x*tall);
+  if(branch>0) {
+   float2 more=spark.bent(y,Seed+31.*branch)-spark.bent(0.,Seed+31.*branch);
+   float turn1=branch==1 ? 1. : -1.;
+   now+=.34*tall*(float3(aside*turn1*.62*y,-.75*y)+float3(aside*more.x+away*abs(more.y),.4*more.y));
+  }
+  if(n>0 && n!=49 && n!=65) {
    float3 u=now-last, w=last-o;
    float uu=dot(u,u), ud=dot(u,d), dd=dot(d,d), wd=dot(w,d), wu=dot(w,u);
    float along=saturate((ud*wd-wu*dd)/max(uu*dd-ud*ud,1e-3));
    float3 q=last+u*along;
    float s=max(dot(q-o,d)/dd,1.), angle=length(o+d*s-q)/s;
-   if(angle<nearest) { nearest=angle; boltAt=s; }
+   float shine=(branch>0 ? .4*(1.-.8*y) : 1.-.5*x)*(14.*smoothstep(1.5*pixel,.4*pixel,angle)+.30/(1.+pow(angle/(3.*pixel),2.)));
+   if(shine>most) { most=shine; boltAt=s; }
   }
   last=now;
-  if(n==4) heart=now;
+  if(n==16) heart=now;
  }
- float pixel=length(ddx(ray));
- bolt=float3(.80,.86,1.)*Bolt.w*(30.*smoothstep(1.9*pixel,.5*pixel,nearest)+1.2/(1.+pow(nearest/(7.*pixel),2.)));
+ spread=pow(.35*wide.y+1500.,2.);
+ bolt=float3(.80,.86,1.)*Bolt.w*most;
 }
 float t=from+fine*grain;
 for(int i=0;i<140./Strides && t<to;i++) {
  if(t<boltAt) veiled=through.g;
  float3 p=mist.level(o+d*t);
+ // Its front runs ahead in some places and lags behind in others. How far, 4% or so, is drawn, as is where.
+ if(mist.flat>0.) {
+  float3 q=float3(p.xy/max(length(p.xy),1.),0.);
+  float2 far=Billows.SampleLevel(BillowsSampler,.56*q+float3(0.,0.,.8*log(R)),0).ra, near=Billows.SampleLevel(BillowsSampler,1.9*q+float3(.3,.7,1.1*log(R)),0).ra;
+  mist.rim=1.-smoothstep(.2,.8,length(p.xy)/L)*(.15*(far.x+.4*far.y-.63)+.07*(near.x+.4*near.y-.63));
+ }
  float4 m0=mist.at(Motion,MotionSampler,p,Size);
  float r=length(p.xy);
  float stride=(max(r/Smoke.x,p.z/Smoke.y)<1.35 ? fine : coarse)*lerp(Turn.w,1.,saturate(3.*(p.z-Size.y)/(Size.z-Size.y)))
   *lerp(2.,1.,through.g); // what is behind half the cloud need not be as sharp
- float swell=.40*min(L,.12*L+1.4*r)*(1.-.9*smoothstep(1.,1.3,max(r/Smoke.x,p.z/Smoke.y)));
+ float swell=.40*min(S,.12*S+1.4*r)*(1.-.9*smoothstep(1.,1.3,max(r/Smoke.x,p.z/Smoke.y)));
  float gap=m0.w*R-.42*swell;
  // In whole strides, or all pixels would end up at the same distances from it and show as contour lines.
  if(gap>stride) { t+=stride*max(1.,floor(gap*.75/(1.+length(lean))/stride)); continue; }
  float2 side=p.xy/max(r,1.);
- float e=.05*L;
+ float e=.05*S;
  // Outwards, and shorter in a crease between two bulges, where it turns around.
  float2 n=(float2(mist.at(Motion,MotionSampler,float3(side*(r+e),p.z),Size).w,mist.at(Motion,MotionSampler,p+float3(0,0,e),Size).w)-m0.w)*(R/e);
  n/=max(length(n),1.);
  float3 out3=float3(side*n.x,n.y)*swell;
  float rise=(p.z-Size.y)/(Size.z-Size.y);
- float3 v=float3(side*(m0.x-r*Grow.x),m0.y-lerp(Grow.y,Grow.z,rise))/scale;
+ float3 v=float3(side*(m0.x-r*Grow.x*step(L,S)),m0.y-lerp(Grow.y,Grow.z,rise))/scale;
  float3 low=float3(0,0,Size.y);
  mist.wave=mist.flat*950.*sqrt(26000./(26000.+r))*smoothstep(4000.,16000.,r)*n.y*sin(6.2832*(r/13000.-Axis.w/314.))/max(swell,1.);
  mist.around(Billows,BillowsSampler,(p-low)/scale,seed,abs(n.x));
@@ -1551,7 +1600,7 @@ for(int i=0;i<140./Strides && t<to;i++) {
  if(stop.g*L>.02) {
   float3 deep=0.;
   // All the way up through the cloud where that is wide, for hardly any light comes in from the side.
-  float reach=0., part=.025*max(L,mist.flat*(Size.z-p.z)/max(sun.z,.2));
+  float reach=0., part=.025*max(S,mist.flat*(Size.z-p.z)/max(sun.z,.2));
   for(int k=0;k<5;k++) {
    float3 q=p+sun*(reach+.5*part);
    // The lumps close by throw the shadows that are seen. Further on the ones of this place stand for all.
@@ -1560,19 +1609,25 @@ for(int i=0;i<140./Strides && t<to;i++) {
    reach+=part;
    part*=2.1;
   }
-  float3 over=mist.stops(mist.at(Matter,MatterSampler,p+float3(0,0,.1*L)-out3*bump,Size))*(.001*Base.w*.2*L);
+  float3 over=mist.stops(mist.at(Matter,MatterSampler,p+float3(0,0,.1*S)-out3*bump,Size))*(.001*Base.w*.2*S);
   float3 white=(m.g+m.r*float3(.97,.94,.88))/max(mist.stops(m),1e-9); // share of light that is scattered, not swallowed
   float3 dim=sqrt((1.-white)/(1.-.8*white)), sheen=(1.-dim)/(1.+dim), fades=sqrt(3.*(1.-white)*(1.-.8*white));
   float3 lit=5.*float3(.95,.88,.78)/12.566*(.5*white*phase1*exp(-deep)+sheen*(3.5*exp(-.5*deep)+2./(2.+.2*deep)*exp(-fades*deep)));
-  // Deep under a cloud as wide as that of a volcano hardly anything is left of the light from the sky and from all around.
-  float3 dark=lerp(1.,Aside+(1.-Aside)*exp(-.06*deep),mist.flat);
+  // Deep under a cloud as wide as that of a volcano hardly anything is left of the light from the sky.
+  float3 dark=lerp(1.,exp(-.06*deep),mist.flat);
   lit+=sheen*(float3(.16,.22,.32)*(2./(2.+.2*over))+.05)*dark;
+  // What there is comes from the side, from the pale sky beyond its edge: more on what faces outwards and on what is closer to that. How much
+  // there is where one stands is worked out. How it is spread is drawn.
+  if(mist.flat>0. && Aside>0.) {
+   float inside=length(o.xy)<.95*R ? clamp((R-length(o.xy))/max(R-r,.05*R),.4,3.) : 1.;
+   lit+=Aside*(1.-dark)*sheen*float3(.27,.255,.225)*inside*(.45+.9*saturate(n.x))*(1.+clamp(bump,-.5,.5));
+  }
   // The fireball shines on the fog around it like a lamp, less by its share of what one sees from there.
   if(calm>0. && Skin>800.) {
    float3 away=p-float3(0.,0.,max(Smoke.y-Smoke.x,0.));
    lit+=calm*h.glow(Skin)*Glare*.25*white*Smoke.x*Smoke.x/max(dot(away,away),Smoke.x*Smoke.x);
   }
-  if(Bolt.w>0.) lit+=Bolt.w*float3(.50,.60,1.)*1.6/pow(1.+dot(p-heart,p-heart)/(.03*L*L),2.);
+  if(Bolt.w>0.) lit+=Bolt.w*float3(.50,.60,1.)*1.6/pow(1.+dot(p-heart,p-heart)/(spread),2.);
   float3 part3=1.-exp(-stop*stride);
   float skin=min(m.a,Skin*(1.-.3*clamp(bump,-.6,.8)));
   light+=through*part3*(lit*(1.-hot*smoothstep(900.,1800.,skin))+h.glow(skin)*hot*Glare);
@@ -1582,6 +1637,7 @@ for(int i=0;i<140./Strides && t<to;i++) {
  t+=stride;
 }
 light+=bolt*veiled;
+through=saturate((through-.015)/.985); // where it stopped above, or the Sun would shine through what little is left
 return float4(light,1.-dot(through,float3(.3,.59,.11)))*Grow.w;
 """
 cloud = material(

@@ -1659,15 +1659,15 @@ void AImpactScene::UpdateSpheres(const impact::Frame& Frame, const FVector& Eye,
 	const auto Dazzle = [&](const FVector& At, double CoreM) {
 		constexpr double Nearer = 0.1;
 		DazzleAt = At, DazzleM = CoreM;
-		SetSphere(Glow, Eye + (At - Eye) * Nearer, FVector(6 * CoreM * Nearer));
+		SetSphere(Glow, FMath::Lerp(Eye / Cm, At, Nearer), FVector(6 * CoreM * Nearer));
 	};
 	Dazzle(Head, bMark ? FMath::Max(P.widthM, ViewM * 0.008 * (0.35 + 0.65 * Heat)) : 0);
 	GlowMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(1, 0.62f, 0.3f) * static_cast<float>(2 + 14 * Heat));
-	// One that falls apart in the air shines on as the model says until its energy is gone. It is brighter than any screen: its glare
-	// grows with the root of the light.
-	if (const impact::Simulation::Shine Now = bAirburst && Setup == ESetup::None ? Simulation->shineAt(Time) : impact::Simulation::Shine(); Now.watts > 0)
+	// How brightly it shines comes from the model. One that falls apart in the air goes on until its energy is gone. It is brighter than any
+	// screen: its glare grows with the root of the light.
+	if (const impact::Simulation::Shine Now = Setup == ESetup::None ? Simulation->shineAt(Time) : impact::Simulation::Shine(); Now.watts > 0)
 	{
-		const double Suns = Now.wattsPerM2(FMath::Max(S.burstAltitudeM, 1000.0)) / 1000, Glare = FMath::Sqrt(Suns);
+		const double Suns = Now.wattsPerM2(FMath::Max(bAirburst ? S.burstAltitudeM : 0.0, 1000.0)) / 1000, Glare = FMath::Sqrt(FMath::Min(Suns, 150.0));
 		Dazzle(FVector(-Now.downrangeM, 0, Now.altitudeM), Suns < 1e-3 ? 0.0 : FMath::Max(P.widthM, ViewM * 0.012 * FMath::Min(Glare, 4.0) + ViewM * 0.002));
 		GlowMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(1, 0.86f, 0.66f) * static_cast<float>(FMath::Pow(2, DazzledStops) * (3 + 30 * Glare)));
 	}

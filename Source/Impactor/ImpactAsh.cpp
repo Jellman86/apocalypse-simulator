@@ -173,7 +173,7 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 			constexpr double Every = 0.45, Lasts = 0.28;
 			const double Clock = FMath::Fmod(FPlatformTime::Seconds(), 1e5), Since = FMath::Fmod(Clock, Every);
 			const FRandomStream Dice(static_cast<int32>(Clock / Every) * 7919);
-			const float Chance = Dice.FRand(), Toward = Dice.FRandRange(0.f, UE_TWO_PI), Start = Dice.FRandRange(0.25f, 0.8f), Long = Dice.FRandRange(0.15f, 0.4f);
+			const float Chance = Dice.FRand(), Toward = Dice.FRandRange(0.f, UE_TWO_PI), Start = Dice.FRandRange(0.3f, 0.62f), Long = Dice.FRandRange(0.12f, 0.28f);
 			if (Chance < 0.6 && Since < Lasts)
 			{
 				S.Bolt = FVector4(Toward, Start, FMath::Min(Long, Start - 0.04f), FMath::Pow(2, -0.8 * FMath::Max(EyeStops, 0.0)) * (Since < 0.06 || (Since > 0.11 && Since < 0.17) ? 1 : 0.45));
@@ -195,6 +195,8 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 		V.ash.veil(Since, Aloft);
 		VeilPoints.SetNumUninitialized(Rows * Columns);
 		VeilCover.SetNumUninitialized(Rows * Columns);
+		// At first the cloud spreads faster than any wind and hides the sheet. All that would show is how coarse that is still.
+		const float Drifts = static_cast<float>(FMath::SmoothStep(0.1, 0.6, Time / (Mountain.Scenario().hours * 3600)));
 		TArray<uint8, TInlineAllocator<64>> Dimmed; // by latitude
 		for (int32 i = 0; i <= 36; ++i)
 			Dimmed.Add(static_cast<uint8>(FMath::RoundToInt32(255 * (1 - FMath::Exp(-V.eruption.hazeDepth(5 * i - 90, Time))))));
@@ -212,6 +214,7 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 					Deep = FMath::Lerp(Aloft[Inner * AshFall::kWays + Column % AshFall::kWays], Aloft[(Inner + 1) * AshFall::kWays + Column % AshFall::kWays], static_cast<float>(Ring - Inner));
 				else for (int32 i = 0; i < AshFall::kWays; ++i)
 					Deep += Aloft[i] / AshFall::kWays;
+				Deep *= Drifts;
 				const int32 At = Row * Columns + Column;
 				VeilPoints[At] = (Out * Radius - FVector(0, 0, impact::kEarthRadiusM)) * 100;
 				const double Latitude = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(ToEarth(Out).Z, -1.0, 1.0)));

@@ -761,8 +761,14 @@ void SPlaceMarkers::DrawFog(const FCanvas& Canvas) const
 	const impact::CloudFilm* Film = Canvas.Scene.GetCloud()->GetFilm();
 	const impact::CloudFilm::Frame Frame = Film ? Film->between(Film->frameAt(Canvas.Scene.SinceCloud())) : impact::CloudFilm::Frame();
 	FVector2D At;
-	if (Frame.fogRadiusM > 0 && Canvas.Project(FVector::UpVector * (R + 1.1 * FMath::Max(Frame.fogTopM, Frame.cloudTopM)), At) && Canvas.Area.IsInside(At))
-		Canvas.Label(At, Say(TEXT("Fog, because the air cools behind the blast")), 0);
+	if (Frame.fogRadiusM <= 0)
+		return;
+	const FString Words = Say(TEXT("Fog, because the air cools behind the blast"));
+	// Whoever stands in it sees nothing but white.
+	if (Canvas.Scene.bLookFromHome && Canvas.Scene.ObserverM < Frame.fogRadiusM)
+		Canvas.Label(FVector2D(Canvas.Area.GetCenter().X - Canvas.Measure(Words, Font(15, true)).X / 2, Canvas.Area.Min.Y + 0.45 * Canvas.Area.GetSize().Y), Words, 0);
+	else if (Canvas.Project(FVector::UpVector * (R + 1.1 * FMath::Max(Frame.fogTopM, Frame.cloudTopM)), At) && Canvas.Area.IsInside(At))
+		Canvas.Label(At, Words, 0);
 }
 
 // What is under the pointer: the value of a coloured map, or the place that a click would choose.
