@@ -115,10 +115,16 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 				return At >= 0 ? At / KeyLength(L) : TOptional<double>();
 			}), 2);
 		Put(More, Words([this, L, Over, HasNow] { return Over() ? About(L, Over()->bNow && HasNow(), Scene->GetEvent()) : FString(); }, 14, false, Soft), 6);
-		Put(More, When(HasNow, Switch({{Say(TEXT("At its worst")), [Over] { if (Over()) Over()->bNow = false; }, [Over] { return Over() && !Over()->bNow; }}, {Say(TEXT("Now")), [Over] { if (Over()) Over()->bNow = true; }, [Over] { return Over() && Over()->bNow; }}}, false)), 8);
+		Put(More, When(HasNow, Switch({{L == Layer::Lights ? Say(TEXT("At its height")) : Say(TEXT("At its worst")), [Over] { if (Over()) Over()->bNow = false; }, [Over] { return Over() && !Over()->bNow; }}, {Say(TEXT("Now")), [Over] { if (Over()) Over()->bNow = true; }, [Over] { return Over() && Over()->bNow; }}}, false)), 8);
 		Put(More, SNew(SBox).HeightOverride(12));
 		Add([this, L] { return NameOf(L, Scene.IsValid() ? Scene->GetEvent() : EImpactEvent::Asteroid); }, FName(FString(TEXT("Colour ")) + scale(L).id), Swatch(Colour, Happens), [this, L] { return Scene.IsValid() && UImpactOverlay::All(*Scene).Contains(L); }, Happens,
-			[Over, L] { return Over() && Over()->Chosen == L; }, [Over, L] { if (Over()) Over()->Chosen = L; }, More);
+			[Over, L] { return Over() && Over()->Chosen == L; }, [this, Over, L] {
+				if (!Over())
+					return;
+				Over()->Chosen = L;
+				if (L == Layer::Radio) // which is over long before the rest begins
+					Over()->bNow = Scene->GetTime() > 0 && Scene->GetTime() < Scene->Solar().Storm().radioSeconds();
+			}, More);
 	}
 	Add([] { return Say(TEXT("Nothing")); }, "Colour nothing", SNew(SBox).WidthOverride(18).HeightOverride(18)[ SNew(SBorder).BorderImage(&FLook::Get().Edge) ], Always, Always, Plain(false), PickPlain(false), SNew(SBox));
 

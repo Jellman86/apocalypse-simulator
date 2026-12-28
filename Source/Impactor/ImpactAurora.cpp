@@ -1,8 +1,11 @@
 // The part of the scene that shows storms from the Sun.
 #include "ImpactScene.h"
 
+#include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
+
+static TAutoConsoleVariable<float> LightsGain(TEXT("impact.Lights"), 0.15f, TEXT("Brightness of the northern lights"));
 
 void AImpactScene::LaySolar(const impact::SolarScenario& Next, FImpactSun::EWhen When)
 {
@@ -106,6 +109,7 @@ void AImpactScene::UpdateSolar()
 		return;
 	Lights->SetWorldLocation(FVector(0, 0, -impact::kEarthRadiusM) * 100);
 	Lights->SetWorldScale3D(FVector((impact::kEarthRadiusM + 500e3) * 100));
+	LightsMaterial->SetScalarParameterValue(TEXT("Strength"), LightsGain.GetValueOnGameThread());
 	const FVector Pole = FromEarth(FImpactSun::ToMagneticPole()), Sunwards = ToSun();
 	LightsMaterial->SetVectorParameterValue(TEXT("Axis"), FLinearColor(static_cast<float>(Pole.X), static_cast<float>(Pole.Y), static_cast<float>(Pole.Z), static_cast<float>(DanceS)));
 	LightsMaterial->SetVectorParameterValue(TEXT("Day"), FLinearColor(Sunwards));

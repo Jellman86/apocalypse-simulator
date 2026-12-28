@@ -93,6 +93,7 @@ FString About(double People); // "about 1.2 million people", "1 person", "nobody
 FString Years(double V);
 FString LightYears(double V);
 FString FlareClass(double X); // "X2.5", or "M5" below that
+FString AsStrongAsQuebec(double Share); // "1.6 times as strong as ..."
 FString Speed(double Rate); // of time: "real time", "20×" or "3 months a second"
 FString Tonnes(double Kg);
 FString Degrees(double K, bool bPlus = true); // a change in temperature, with its sign

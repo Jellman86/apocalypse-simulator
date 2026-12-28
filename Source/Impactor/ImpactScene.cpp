@@ -699,6 +699,12 @@ FVector2D AImpactScene::MapMiddle(double& ReachM) const
 	if (IsStar() || IsSolar())
 	{
 		ReachM = impact::kEarthRadiusM;
+		// The flare silences the side that faced the Sun.
+		if (IsSolar() && Setup == ESetup::None && Overlay->Chosen == impact::Layer::Radio)
+		{
+			const FVector Sunny = Gale.ToSun(0);
+			return FVector2D(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Sunny.Z, -1.0, 1.0))), FMath::RadiansToDegrees(FMath::Atan2(Sunny.Y, Sunny.X)));
+		}
 		return (IsSolar() || Setup == ESetup::None) && !Home.Name.IsEmpty() ? FVector2D(Home.LatitudeDeg, Home.LongitudeDeg) : FVector2D(LatitudeDeg, LongitudeDeg);
 	}
 	const FVector Middle = IsNuclear() ? FromEarth(Bombs.Middle()) : IsQuake() ? FromEarth(Fault.Middle()) : FVector::UpVector;

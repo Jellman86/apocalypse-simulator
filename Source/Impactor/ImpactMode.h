@@ -34,10 +34,10 @@ public:
 	};
 	EView GetView() const { return View; }
 	void Follow() { bFollow = bMoved = true; View = EView::CloseUp; YawDeg = -90; PitchDeg = 16; }
-	void ShowPlanet() { bFollow = bMoved = true; View = EView::Planet; YawDeg = -90; PitchDeg = 24; }
+	void ShowPlanet();
 	void ShowMap() { bFit = bMoved = true; View = EView::Map; } // of everywhere the rings reach, and the observer
 	void HoldMap() { bFit = false; } // as it is, whatever changes
-	void LookFromHome() { bMoved = true; View = EView::Home; TurnDeg = 0; UpDeg = 14; FieldDeg = WideDeg; }
+	void LookFromHome();
 	void Show(EView Which);
 	bool IsPlanet() const { return View == EView::Planet; }
 	bool IsMap() const { return View == EView::Map; }

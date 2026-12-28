@@ -355,11 +355,14 @@ void SPlaceMarkers::DrawJourney(const FCanvas& Canvas) const
 	const double Now = S.GetTime(), Hits = Storm.arrivalSeconds(), Gone = Hits + Storm.passingSeconds();
 	if (Now > Gone)
 		return;
-	const double Wide = FMath::Min(460.0, 0.6 * Canvas.Area.GetSize().X), X0 = Canvas.Area.GetCenter().X - Wide / 2, Y = Canvas.Area.Max.Y - 40;
+	const double Wide = FMath::Min(460.0, 0.6 * Canvas.Area.GetSize().X), X0 = Canvas.Area.GetCenter().X - Wide / 2, Y = Canvas.Area.Max.Y - 56;
 	const auto At = [&](double Share) { return FVector2D(X0 + Wide * Share, Y); };
 	// It left when the flare did, which is seen here some minutes late. The speed is the average for the way.
 	const double Late = 499, Front = FMath::Max(0.0, (Now + Late) / (Hits + Late));
 	const double Thick = Storm.passingSeconds() * Storm.arrivalKmS() / 1.495979e8, Back = FMath::Max(0.0, Now < Hits ? Front - Thick * FMath::Min(1.0, Front) : 1 - Thick * (Gone - Now) / Storm.passingSeconds());
+	// Something dark behind it, because the colours of the map can be bright.
+	Canvas.Box(FBox2D(FVector2D(X0 - 24, Y - 42), FVector2D(X0 + Wide + 24, Y + 33)), Dark.CopyWithNewOpacity(0.55f), 0);
+	Canvas.Layer += 1;
 	Canvas.Line({At(0.02), At(0.98)}, Ink.CopyWithNewOpacity(0.45f));
 	if (Front > 0.01)
 		Canvas.Box(FBox2D(At(FMath::Min(Back, 1.0)) - FVector2D(0, 6), At(FMath::Min(Front, 1.0)) + FVector2D(0, 6)), FLinearColor(1, 0.62f, 0.32f, 0.85f), 1);

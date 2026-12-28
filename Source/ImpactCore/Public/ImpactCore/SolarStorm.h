@@ -34,6 +34,8 @@ IMPACTCORE_API double magneticLatitude(double latitudeDeg, double longitudeDeg);
 // How high the sun stands, as a sine. The day may have a fraction, and counts from 1 at the start of the year in UTC.
 IMPACTCORE_API double sunHeight(double latitudeDeg, double longitudeDeg, double day);
 
+inline constexpr double kDarkSunHeight = -0.1045; // the sine of six degrees below the horizon. From there on it is dark enough for the lights
+
 struct SolarHere
 {
     double magneticDeg = 0.0;

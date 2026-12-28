@@ -39,7 +39,7 @@ TSharedRef<SWidget> SImpactPanel::ResultsScreen()
 			+ SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Start again")), [this] { GoTo(EScreen::Start); }, "Start again") ] ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 18, 0, 16)
 		[ Tabs({{Say(TEXT("Your place")), To(EPage::Place), On(EPage::Place)}, {Say(TEXT("Damage")), To(EPage::Damage), On(EPage::Damage)},
-			{Say(TEXT("Whole world")), To(EPage::World), On(EPage::World), [this] { return HasWorld(); }}, {Say(TEXT("In reality")), To(EPage::Real), On(EPage::Real), [this] { return IsReal() && !IsForecast(); }}, {Say(TEXT("The forecast")), To(EPage::Real), On(EPage::Real), [this] { return IsForecast(); }}}) ]
+			{Say(TEXT("Whole world")), To(EPage::World), On(EPage::World), [this] { return HasWorld(); }}, {Say(TEXT("In reality")), To(EPage::Real), On(EPage::Real), [this] { return IsReal() && !IsForecast(); }}, {Say(TEXT("Forecast")), To(EPage::Real), On(EPage::Real), [this] { return IsForecast(); }}}) ]
 		+ SVerticalBox::Slot().FillHeight(1)[ Scrolling(Box) ]
 		+ SVerticalBox::Slot().AutoHeight()[ WorkList() ]
 		+ SVerticalBox::Slot().AutoHeight()[ Rule() ]

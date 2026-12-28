@@ -746,7 +746,7 @@ if(total<=0.) return 0.;
 const int steps=88;
 float stride=total/steps, grain=frac(52.9829189*frac(dot(Parameters.SvPosition.xy,float2(.06711056,.00583715)))+.618034*View.StateFrameIndexMod8);
 float3 light=0.;
-float before=0.; bool first=true;
+float before=0., pixel=length(ddx(ray)); bool first=true;
 for(int i=0;i<=steps;i++) {
  float s=from+(i-1.+grain)*stride;
  if(s>gapA) { if(s-stride<=gapA) first=true; s+=gapB-gapA; }
@@ -756,11 +756,13 @@ for(int i=0;i<=steps;i++) {
  float foot=acos(sqrt(saturate((1.-up*up)*Re/r)));
  float around=atan2(dot(p,ey),dot(p,ex));
  float2 turn=float2(cos(around),sin(around));
+ // How far it is from one look to the next, going around the pole. Anything smaller than that would only flicker.
+ float aside=stride*abs(dot(ray,cross(pole,p/r)))/max(sqrt(1.-up*up),.05)+pixel*s+.5;
  float fold=0., size=5200., amount=.085;
  float3 q=float3(turn*1.5,Axis.w*.004+(up>0. ? 0. : 40.));
- for(int k=0;k<5;k++) { // folds that are smaller than a step would only flicker
-  fold+=amount*smoothstep(1.,3.,size/stride)*(n.at(q)-.5);
-  q=float3(q.xy*2.9,q.z*1.9+7.); size/=2.9; amount*=.36;
+ for(int k=0;k<6;k++) {
+  fold+=amount*smoothstep(1.,3.,size/aside)*(n.at(q)-.5);
+  q=float3(q.xy*2.9,q.z*1.9+7.); size/=2.9; amount*=.47;
  }
  // Curtains at uneven distances, and each of them brighter in some places than in others.
  float x=(foot+fold)/.034, where1=x+.32*sin(2.1*x+1.)+.2*sin(4.7*x), across=where1-before, which=floor(first ? where1 : .5*(where1+before));
@@ -775,12 +777,12 @@ for(int i=0;i<=steps;i++) {
  float stripes=1.;
  float3 w=float3(turn*70.,Axis.w*.05);
  float fine=2.*3.14159*Re*cos(foot)/70./6.;
- for(int j=0;j<3;j++) { stripes*=lerp(1.,.45+1.1*n.at(w),smoothstep(.7,2.5,fine/stride)); w=float3(w.xy*3.1,w.z*1.6+3.); fine/=3.1; }
+ for(int j=0;j<4;j++) { stripes*=lerp(1.,.3+1.4*n.at(w),smoothstep(.7,2.5,fine/aside)); w=float3(w.xy*3.1,w.z*1.6+3.); fine/=3.1; }
  float inward=smoothstep(Band.x,Band.x+.09,foot);
  float green=smoothstep(96.,108.,h)*exp(-max(0.,h-112.)/(20.+18.*stripes))*lerp(.15,1.,inward);
- float red=smoothstep(150.,250.,h)*exp(-max(0.,h-270.)/75.)*Band.w;
+ float red=.5*smoothstep(150.,250.,h)*exp(-max(0.,h-270.)/75.)*Band.w;
  float pink=exp(-(h-97.)*(h-97.)/18.)*inward*saturate(Band.z-.5);
- light+=band*wide*(.10+.90*curtain*patchy)*stripes*(green*float3(.10,1.,.22)+red*float3(1.,.05,.07)*(.6+.4*stripes)+pink*float3(.9,.22,.8));
+ light+=band*wide*(.05+.95*curtain*patchy)*stripes*(green*float3(.10,1.,.22)+red*float3(1.,.05,.07)*(.6+.4*stripes)+pink*float3(.9,.22,.8));
 }
 return float4(light*stride/200.*Band.z*Strength,1.);
 """
@@ -836,7 +838,7 @@ for(int k=0;k<7;k++) {
  q=q.yzx*2.17+1.3; size/=2.17; share*=.62;
 }
 grain=weight>0. ? grain/weight-.5 : 0.;
-float deep=lerp(-log(1.-min(Cover.a,.99)),exp2(16.*Cover.g)-1.,smoothstep(.8,.95,Cover.a)), haze=-log(1.-min(Cover.r,.996));
+float deep=lerp(-log(1.-min(Stops,.99)),exp2(16.*Cover.g)-1.,smoothstep(.8,.95,Stops)), haze=-log(1.-min(Cover.r,.996));
 deep*=exp(2.6*grain*exp(-.25*deep));
 float all=deep+haze, hides=1.-exp(-all);
 float high=dot(up,normalize(Sun)), day=smoothstep(-.06,.25,high);
@@ -848,7 +850,8 @@ return float4(own*light*lerp(1.,under,Below),hides);
 """,
     {
         "Where": (node(ash, "WorldPosition"), ""),
-        "Cover": (vertex, "RGBA"),
+        "Cover": (vertex, ""),
+        "Stops": (vertex, "A"),
         "Sun": (vector(ash, "SunDirection"), "RGB"),
         "Spread": (node(ash, "ScalarParameter", parameter_name="Spread", default_value=1e5), ""),
         "Below": (node(ash, "ScalarParameter", parameter_name="Below", default_value=0), ""),

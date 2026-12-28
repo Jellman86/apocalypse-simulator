@@ -49,6 +49,27 @@ void AImpactPawn::Show(EView Which)
 	Which == EView::Planet ? ShowPlanet() : Which == EView::Map ? ShowMap() : Which == EView::Home ? LookFromHome() : Follow();
 }
 
+void AImpactPawn::ShowPlanet()
+{
+	bFollow = bMoved = true;
+	View = EView::Planet;
+	YawDeg = -90;
+	// Low over the horizon to see what rises from an impact, and nearly from above to see all of the lights.
+	const AImpactScene* Scene = FindScene(this);
+	PitchDeg = Scene && Scene->IsSolar() ? 68 : 24;
+}
+
+void AImpactPawn::LookFromHome()
+{
+	bMoved = true;
+	View = EView::Home;
+	UpDeg = 14;
+	FieldDeg = WideDeg;
+	// The curtains of the lights hang across the way to the pole. A little from the side one sees along them.
+	const AImpactScene* Scene = FindScene(this);
+	TurnDeg = Scene && Scene->IsSolar() ? 35 : 0;
+}
+
 void AImpactPawn::Orbit(double Yaw, double Pitch)
 {
 	if (View == EView::Map)
@@ -182,8 +203,8 @@ void AImpactPawn::Tick(float DeltaSeconds)
 			// Zoom feels even when eased on a log scale. While its size is being chosen, the asteroid stays in view.
 			const double Ease = bMoved || bSnap ? 1.0 : 1 - FMath::Exp(-DeltaSeconds * 2.0);
 			const bool bWayIn = Scene->GetSetup() == AImpactScene::ESetup::Path;
-			const double Distance = View == EView::Planet ? (bWayIn ? 2.7 : 2.35) * R : Scene->SuggestedDistance();
-			const FVector Target = View == EView::Planet ? (bWayIn ? -0.08 : 0.42) * Centre : Scene->SuggestedTarget();
+			const double Distance = View == EView::Planet ? (bWayIn ? 2.7 : Scene->IsSolar() ? 2.95 : 2.35) * R : Scene->SuggestedDistance();
+			const FVector Target = View == EView::Planet ? (bWayIn ? -0.08 : Scene->IsSolar() ? 0.98 : 0.42) * Centre : Scene->SuggestedTarget();
 			DistanceM *= FMath::Pow(Distance / DistanceM, Ease);
 			TargetM += (Target - TargetM) * Ease;
 		}

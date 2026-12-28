@@ -168,12 +168,14 @@ void FImpactControls::ClickAt(TFunction<FVector2D()> Where)
 // Scrolls to it first if it is further down a page.
 void FImpactControls::Reveal(TFunction<TSharedPtr<SWidget>()> Which)
 {
-	Do([Which] {
-		const TSharedPtr<SWidget> Widget = Which();
-		for (TSharedPtr<SWidget> Up = Widget; Up; Up = Up->GetParentWidget())
-			if (Up->GetType() == TEXT("SScrollBox"))
-				return static_cast<SScrollBox&>(*Up).ScrollDescendantIntoView(Widget, false, EDescendantScrollDestination::IntoView, 40);
-	});
+	// Twice, because on a page that has just been opened the texts above may still be about to wrap.
+	for (int32 Time = 0; Time < 2; ++Time)
+		Do([Which] {
+			const TSharedPtr<SWidget> Widget = Which();
+			for (TSharedPtr<SWidget> Up = Widget; Up; Up = Up->GetParentWidget())
+				if (Up->GetType() == TEXT("SScrollBox"))
+					return static_cast<SScrollBox&>(*Up).ScrollDescendantIntoView(Widget, false, EDescendantScrollDestination::IntoView, 40);
+		});
 }
 
 // By its tag, or else by the text on it.
@@ -656,7 +658,7 @@ void FImpactControls::Plan()
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
 		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
-		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("art"), &FImpactControls::PlanArt},
+		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("lights"), &FImpactControls::PlanLights},
 	};
 	FString Asked;
 	FParse::Value(FCommandLine::Get(), TEXT("-ControlsOnly="), Asked);
@@ -666,7 +668,7 @@ void FImpactControls::Plan()
 	Wait(1);
 	Until(20, [] { return FImpactPlaces::Get() != nullptr; });
 	for (const auto& Part : Parts)
-		if (Only.IsEmpty() ? Part.Value != &FImpactControls::PlanArt : Only.Contains(FString(Part.Key)))
+		if (Only.IsEmpty() ? Part.Value != &FImpactControls::PlanArt && Part.Value != &FImpactControls::PlanLights : Only.Contains(FString(Part.Key)))
 		{
 			// Only these run the simulation of the rock. The rest would each start it and wait.
 			const bool bFluid = Part.Value == &FImpactControls::PlanFluid || Part.Value == &FImpactControls::PlanStart || Part.Value == &FImpactControls::PlanEvents;
@@ -1987,7 +1989,7 @@ void FImpactControls::PlanStar()
 				True(TEXT("A star"), Scene().IsStar() && !Scene().IsFluid()) + True(TEXT("Playing"), Scene().bPlaying) + True(TEXT("What is known about it"), Tagged(Of->year ? TEXT("In reality") : TEXT("The forecast")).IsValid()) +
 				True(TEXT("Only the last does harm"), Scene().Shine().Harms() == !FCStringAnsi::Strcmp(Id, "wr104"));
 		});
-		Click(FCStringAnsi::Strcmp(Id, "wr104") && FCStringAnsi::Strcmp(Id, "betelgeuse") ? TEXT("In reality") : TEXT("The forecast"));
+		Click(FCStringAnsi::Strcmp(Id, "wr104") && FCStringAnsi::Strcmp(Id, "betelgeuse") ? TEXT("In reality") : TEXT("Forecast"));
 		Shot(FString::Printf(TEXT("star_%s"), UTF8_TO_TCHAR(Id)));
 	}
 	// WR 104, from the first second to years later.
@@ -2050,6 +2052,35 @@ void FImpactControls::PlanStar()
 }
 
 // Storms from the Sun: the real ones, then one of the user's own.
+// Only the northern lights, without the panels.
+void FImpactControls::PlanLights()
+{
+	Do([this] { Scene().SetHome({TEXT("Geneva, Switzerland"), 46.2, 6.15}); });
+	Watch(TEXT("carrington"));
+	for (const float Gain : {0.05f, 0.12f, 0.3f})
+	{
+		Do([this, Gain] {
+			IConsoleManager::Get().FindConsoleVariable(TEXT("impact.Lights"))->Set(Gain);
+			Scene().bPlaying = false;
+			Scene().SetTime(Scene().Solar().Storm().strongestSeconds());
+			Rig().ShowPlanet();
+			Rig().Snap();
+		});
+		Wait(0.7);
+		Shot(FString::Printf(TEXT("lights_space_%.0f"), 100 * Gain));
+		Do([this] {
+			Scene().SetTime(Scene().SolarAtHome().seenBest);
+			Rig().LookFromHome();
+			Rig().Snap();
+		});
+		Wait(0.7);
+		Shot(FString::Printf(TEXT("lights_place_%.0f"), 100 * Gain));
+	}
+	Do([this] { Scene().SetTime(60); Rig().ShowPlanet(); Rig().Snap(); });
+	Wait(0.7);
+	Shot(TEXT("lights_flare"));
+}
+
 void FImpactControls::PlanSolar()
 {
 	using ESetup = AImpactScene::ESetup;
@@ -2161,7 +2192,7 @@ void FImpactControls::PlanVolcano()
 				True(TEXT("A volcano"), Scene().IsVolcano() && !Scene().IsFluid()) + True(TEXT("Playing"), Scene().bPlaying) + True(TEXT("What is known about it"), Tagged(Of->year ? TEXT("In reality") : TEXT("The forecast")).IsValid()) +
 				True(TEXT("Worked out"), Known() && Known()->Film && Known()->Edges.Num() >= 4) + True(TEXT("People counted"), Known() && Known()->Toll.killed.best > 100) + True(TEXT("The whole world notices"), Tagged(TEXT("Whole world")).IsValid());
 		});
-		Click(FCStringAnsi::Strcmp(Id, "yellowstone") ? TEXT("In reality") : TEXT("The forecast"));
+		Click(FCStringAnsi::Strcmp(Id, "yellowstone") ? TEXT("In reality") : TEXT("Forecast"));
 		Shot(FString::Printf(TEXT("volcano_%s"), UTF8_TO_TCHAR(Id)));
 		Click(TEXT("Damage"));
 		At(FCStringAnsi::Strcmp(Id, "pinatubo") ? 20 * 3600.0 : 3 * 3600.0, *FString::Printf(TEXT("volcano_%s_damage"), UTF8_TO_TCHAR(Id)));

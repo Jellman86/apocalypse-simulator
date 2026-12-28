@@ -40,6 +40,9 @@ void AImpactScene::SetEvent(EEvent Which)
 		LaySolar(impact::SolarScenario(Gale.Scenario()), Gale.When());
 	LendMeshes();
 	LayRings();
+	// Unreal dims the Sun for the whole Earth by how low it stands over ground zero, unless it is told to look at every place.
+	Sun->bPerPixelAtmosphereTransmittance = IsSolar();
+	Sun->MarkRenderStateDirty();
 	RestartFluid(); // stops it, or starts it again
 	Restart();
 }

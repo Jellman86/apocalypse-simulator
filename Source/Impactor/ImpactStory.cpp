@@ -280,18 +280,19 @@ void SImpactPanel::TellSolar(TFunctionRef<void(FEvent)> Add) const
 	};
 	if (H.lightsSeconds > 0)
 	{
-		const bool bLater = H.seenBest - H.seenFrom > 3600;
+		const bool bLater = H.seenBest - H.seenFrom > 3600, bAlone = bLater && FMath::Abs(H.seenBest - S.strongestSeconds()) > 1800;
 		const double First = S.lightsDeg(Scene->ObserverPlace().X, Scene->ObserverPlace().Y, S.strengthNt(H.seenFrom));
 		Add({H.seenFrom, Say(TEXT("lights")), Say(bSouth ? TEXT("The southern lights appear") : TEXT("The northern lights appear")), Join(High(bLater ? First : H.seenDeg), Say(TEXT("You need a clear sky")))});
-		if (bLater)
+		if (bAlone)
 			Add({H.seenBest, Say(TEXT("best lights")), Say(TEXT("The lights are at their best")), High(H.seenDeg)});
 	}
 	else if (H.lightsDeg > 0)
 		Add({S.strongestSeconds() - 1, Say(TEXT("lights")), Say(TEXT("The lights are up there, but nobody sees them")), Say(TEXT("It is never dark here while they last"))});
 
 	const double Pull = PowerAgainstQuebec();
-	Add({S.strongestSeconds(), Say(TEXT("height")), Say(TEXT("The storm is at its height")), Pull >= 0.95 ? Say(TEXT("It pulls on power lines here {0} times as hard as it did in Quebec in 1989, when the grid went down. The power could fail for hours or longer"), {Num(TwoFigures(FMath::Max(Pull, 1.0)))})
-		: Pull >= 0.2 ? Say(TEXT("It pulls on power lines here {0} as hard as it did in Quebec in 1989, when the grid went down"), {Percent(FMath::RoundToInt32(100 * Pull))}) : Say(TEXT("Power lines here hardly notice"))});
+	const FString Best = H.lightsSeconds > 0 && H.seenBest - H.seenFrom > 3600 && FMath::Abs(H.seenBest - S.strongestSeconds()) <= 1800 ? High(H.seenDeg) : FString();
+	Add({S.strongestSeconds(), Say(TEXT("height")), Say(TEXT("The storm is at its height")), Join(Best, Pull >= 0.95 ? Say(TEXT("It pulls on power lines here {0} times as hard as it did in Quebec in 1989, when the grid went down. The power could fail for hours or longer"), {Num(TwoFigures(FMath::Max(Pull, 1.0)))})
+		: Pull >= 0.2 ? Say(TEXT("It pulls on power lines here {0} as hard as it did in Quebec in 1989, when the grid went down"), {Percent(FMath::RoundToInt32(100 * Pull))}) : Say(TEXT("Power lines here hardly notice")))});
 	double Over = S.strongestSeconds();
 	while (Over < S.endSeconds() - 3600 && S.strengthNt(Over) < -50)
 		Over += 1800;

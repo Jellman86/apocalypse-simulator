@@ -99,7 +99,7 @@ FString SImpactPanel::Expectation() const
 	{
 		const SolarStorm& Storm = Scene->Solar().Storm();
 		const double Every = Storm.yearsBetween();
-		return Then(Say(TEXT("The storm is {0} as strong as the one that blacked out Quebec in 1989."), {Percent(FMath::RoundToInt32(100 * Storm.strongestNt().best / famousSolarStorms()[1].measuredNt))}),
+		return Then(Storm.strongestNt().best > -5 ? Say(TEXT("The cloud points north, so there is no storm.")) : Say(TEXT("The storm is {0}."), {AsStrongAsQuebec(Storm.strongestNt().best / famousSolarStorms()[1].measuredNt)}),
 			Every <= 0 ? Say(TEXT("One like it comes every few years.")) : Say(TEXT("One this strong or stronger comes about every {0}."), {Years(Every)}));
 	}
 	const Summary& S = Scene->Sim().summary();

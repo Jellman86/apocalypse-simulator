@@ -144,7 +144,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	Put(Gust, Fact(Say(TEXT("Radio")), Blown([](const SolarStorm& S) { return S.radioSeconds() < 600 ? Say(TEXT("hardly disturbed")) : Say(TEXT("short waves silent on the day side for {0}"), {Seconds(S.radioSeconds())}); })));
 	Put(Gust, Fact(Say(TEXT("Cloud")), Blown([](const SolarStorm& S) { return Say(TEXT("gets here after {0}, at {1}"), {Seconds(S.arrivalSeconds()), Num(TwoFigures(S.arrivalKmS())) + TEXT("\u00A0km/s")}); })));
 	Put(Gust, Fact(Say(TEXT("Storm")), Blown([Tesla](const SolarStorm& S) { const Range& Of = S.strongestNt(); return Of.best > -5 ? Say(TEXT("none, because the cloud points north")) : Say(TEXT("{0} on the Dst scale, or anything from {1} to {2}"), {Tesla(Of.best), Tesla(Of.low), Tesla(Of.high)}); })));
-	Put(Gust, Fact(FString(), Blown([](const SolarStorm& S) { return S.strongestNt().best > -5 ? FString() : Say(TEXT("{0} as strong as the one that blacked out Quebec in 1989"), {Percent(FMath::RoundToInt32(100 * S.strongestNt().best / famousSolarStorms()[1].measuredNt))}); })));
+	Put(Gust, Fact(FString(), Blown([](const SolarStorm& S) { return S.strongestNt().best > -5 ? FString() : AsStrongAsQuebec(S.strongestNt().best / famousSolarStorms()[1].measuredNt); })));
 	Put(Gust, Fact(Say(TEXT("Lights overhead")), Blown([](const SolarStorm& S) { return Say(TEXT("down to {0}° from the magnetic equator, on both sides of it"), {FMath::RoundToInt32(S.lightsEdge(S.strongestNt().best))}); })));
 	Put(Gust, Fact(Say(TEXT("How often")), Blown([](const SolarStorm& S) { return S.yearsBetween() <= 0 ? Say(TEXT("every few years")) : Say(TEXT("one this strong about every {0}"), {Years(S.yearsBetween())}); })));
 
@@ -168,10 +168,12 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 			Kept->All.Reset();
 			const SolarStorm& S = Scene->Solar().Storm();
 			for (const FImpactPlaces::FPlace& P : Places->All()) // the largest come first
-				if (const double High = S.lightsDeg(P.LatitudeDeg, P.LongitudeDeg, S.strongestNt().best); High >= 10)
-					if (Kept->All.Add({P.Name, High, S.voltsPerKm(P.LatitudeDeg, P.LongitudeDeg).best}) == MostShone - 1)
-						break;
-			Kept->All.Sort([](const FShone& A, const FShone& B) { return A.Volts > B.Volts; });
+				if (P.People < 1000000)
+					break;
+				else if (const double High = S.lightsDeg(P.LatitudeDeg, P.LongitudeDeg, S.strongestNt().best); High >= 10)
+					Kept->All.Add({P.Name, High, S.voltsPerKm(P.LatitudeDeg, P.LongitudeDeg).best});
+			Kept->All.StableSort([](const FShone& A, const FShone& B) { return A.Volts > B.Volts; });
+			Kept->All.SetNum(FMath::Min(Kept->All.Num(), MostShone));
 		}
 		return Kept->All;
 	};
@@ -185,7 +187,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 				return !All.IsValidIndex(Line - 1) ? FString() : Column == 0 ? All[Line - 1].Name : Write(Column == 1 ? Layer::Lights : Layer::Power, Column == 1 ? All[Line - 1].Lights : All[Line - 1].Volts);
 			}, 14, false, Line == 0 || Column == 0 ? Soft : Ink) ];
 	Put(Gust, When([Under] { return !Under().IsEmpty(); }, SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("In large cities")), 17, true) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Cities where it is strongest")), 17, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)[ Words([this] { return Say(TEXT("How high the lights reach if it is dark there, and the voltage along each kilometre of power line. In Quebec in 1989 it was about {0}, by the same sums."), {Write(Layer::Power, SolarStorm(famousSolarStorms()[1].scenario).voltsPerKm(46.8, -71.2).best)}); }, 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Shone ]), 16);
 	Put(Gust, Words(Say(TEXT("Such a storm also upsets satellites and satellite navigation. That is not simulated, and neither is how long the power would stay off.")), 14, false, Soft), 14);

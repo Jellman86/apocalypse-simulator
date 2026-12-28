@@ -346,6 +346,11 @@ FString Years(double V)
 	return Round >= 1.5 ? Scaled(Round, TEXT("{0} years"), {{TEXT("{0} billion years"), 1e9}, {TEXT("{0} million years"), 1e6}}) : Round >= 0.75 ? Say(TEXT("year")) : Some(FMath::Max(1.0, FMath::RoundToDouble(V * 52)), TEXT("week"), TEXT("{0} weeks"));
 }
 FString FlareClass(double X) { return X < 0.995 ? TEXT("M") + Exact(TwoFigures(10 * X)) : TEXT("X") + Exact(ThreeFigures(X)); }
+FString AsStrongAsQuebec(double Share)
+{
+	return Share >= 1.15 ? Say(TEXT("{0} times as strong as the one that blacked out Quebec in 1989"), {Num(TwoFigures(Share))})
+		: Share >= 0.85 ? Say(TEXT("about as strong as the one that blacked out Quebec in 1989")) : Say(TEXT("{0} as strong as the one that blacked out Quebec in 1989"), {Percent(FMath::RoundToInt32(100 * Share))});
+}
 FString LightYears(double V) { return Scaled(TwoFigures(V), TEXT("{0} light years"), {{TEXT("{0} billion light years"), 1e9}, {TEXT("{0} million light years"), 1e6}}); }
 FString Speed(double Rate) { return Rate == 1 ? Say(TEXT("real time")) : Rate >= 86400 ? Say(TEXT("{0} a second"), {Seconds(Rate)}) : Num(TwoFigures(Rate)) + TEXT("×"); }
 FString Tonnes(double Kg)

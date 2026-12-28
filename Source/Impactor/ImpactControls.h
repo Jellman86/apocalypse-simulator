@@ -38,6 +38,7 @@ private:
 	void PlanQuake();
 	void PlanStar();
 	void PlanSolar();
+	void PlanLights();
 	void PlanVolcano();
 	void PlanCloud();
 	void PlanWar();

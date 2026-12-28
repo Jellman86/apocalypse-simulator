@@ -177,7 +177,7 @@ double SolarStorm::yearsBetween() const
     return strength < 250 ? 0 : std::exp(std::log(kMildRate / kSevereRate) * (strength - kMild) / (kSevere - kMild)) / kMildRate;
 }
 
-bool SolarStorm::darkEnough(double latitudeDeg, double longitudeDeg, double seconds) const { return sunHeight(latitudeDeg, longitudeDeg, dayOf(seconds)) < -0.1045; } // six degrees below the horizon
+bool SolarStorm::darkEnough(double latitudeDeg, double longitudeDeg, double seconds) const { return sunHeight(latitudeDeg, longitudeDeg, dayOf(seconds)) < kDarkSunHeight; }
 
 Range SolarStorm::voltsPerKm(double latitudeDeg, double longitudeDeg) const
 {

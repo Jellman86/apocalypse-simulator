@@ -579,7 +579,12 @@ std::vector<float> solarMap(const SolarStorm &storm, Layer layer, int columns, i
         for (int column = 0; column < columns; ++column)
         {
             const std::optional<Reading> r = read(layer, storm, (row + 0.5) / rows * 180 - 90, (column + 0.5) / columns * 360 - 180, seconds);
-            out.push_back(r ? static_cast<float>(r->value) : 0.F);
+            double value = r ? r->value : 0;
+            // They fade in over the last of the dusk, about two degrees of the Earth's turning. Otherwise the edge of the night
+            // would be made of steps, as large as the pieces of this map.
+            if (layer == Layer::Lights && seconds && value > 0)
+                value *= std::clamp((kDarkSunHeight - sunHeight((row + 0.5) / rows * 180 - 90, (column + 0.5) / columns * 360 - 180, storm.dayOf(*seconds))) / 0.035, 0.0, 1.0);
+            out.push_back(static_cast<float>(value));
         }
     return out;
 }
