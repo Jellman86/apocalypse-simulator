@@ -203,7 +203,9 @@ double AImpactScene::HighFromHomeDeg() const
 	impact::CloudFilm::Frame Picture = CloudNow();
 	if (const FImpactVolcano::FKnown* Known = IsVolcano() ? Mountain.Known() : nullptr; Known && Known->Film && !Known->Film->frames.empty() && Time > 0)
 		Picture = Known->Film->between(Known->Film->frameAt(Time));
-	FVector Top(0, 0, Bombs.War() && IsNuclear() ? 0 : 1.05 * Picture.cloudTopM);
+	FVector Top(0, 0, 1.05 * Picture.cloudTopM);
+	if (IsNuclear()) // many of them stand all over the place
+		Top.Z = Bombs.War() ? 0 : FMath::Max(Top.Z, Bombs.Burst().weapon.burstHeightM + 1.2 * Bombs.Bomb().summary().fireballRadiusM);
 	if (const impact::Summary& S = Simulation->summary(); IsRock() && S.outcome == impact::Outcome::Airburst && 1.1 * S.burstAltitudeM > Top.Z)
 		Top = FVector(AsteroidAt(0).X, 0, 1.1 * S.burstAltitudeM);
 	if (Top.Z <= 0)
