@@ -984,7 +984,7 @@ for part, prop in ((0, "BASE_COLOR"), (1, "EMISSIVE_COLOR"), (2, "ROUGHNESS")):
         FATE
         + """
 if(Part>1.5) return Kind.x>6.5 ? .12 : Kind.x>5.5 ? .45 : .9;
-float3 c=Paint.rgb, shine=0.;
+float3 c=pow(Paint.rgb,2.2), shine=0.;
 float up=dot(N,AxisZ);
 float2 side=float2(dot(N,AxisX),dot(N,AxisY));
 if(Kind.x<1.5) {

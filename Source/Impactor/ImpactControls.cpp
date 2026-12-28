@@ -1833,9 +1833,9 @@ void FImpactControls::PlanHomes()
 	Watch(TEXT("quebec1989"));
 	Click(TEXT("From your place"));
 	Built();
-	At([this] { return Scene().Solar().Storm().strongestSeconds() - 1800; }, TEXT("homes_a_night"));
+	At([this] { return Scene().SolarAtHome().seenBest - 86400; }, TEXT("homes_a_night")); // the night before
 	Check(TEXT("Lights in the windows at night"), [this] { return True(TEXT("Real"), Scene().GetHouses()->IsReal()) + True(TEXT("Lit"), Scene().HousesAtHome().Lit > 0.3); });
-	At([this] { return Scene().Solar().Storm().strongestSeconds() + 600; }, TEXT("homes_b_blackout"));
+	At([this] { return Scene().SolarAtHome().seenBest; }, TEXT("homes_b_blackout"));
 	Check(TEXT("They go out in Quebec"), [this] { return Same(TEXT("Lit"), Scene().HousesAtHome().Lit, 0); });
 	Do([this] { Scene().SetHome({TEXT("Vienne, France"), 45.525, 4.874}); });
 }

@@ -43,11 +43,10 @@ class IMPACTCORE_API Frost
   private:
     using Year = std::vector<std::array<double, 12>>; // for each cell, the middle of each month
     static double of(const Year &year, std::size_t cell, double day);
-    void flow(const std::vector<double> &warmth, std::vector<double> &gain) const; // the heat that winds and currents bring. W/m2
     double m_day = 0.0, m_winds = 1.0;
     std::vector<double> m_sea, m_depth;           // the share of the cell, and how deep it is on average
     std::vector<double> m_warmth, m_deep, m_ice;  // near the ground, of the deep sea, metres
     std::vector<double> m_coldest;                // month of today's year
-    Year m_usual, m_missing;                      // today's temperature, and the heat that this sum lacks to get it
+    Year m_usual, m_missing;                      // today's temperature, and the heat that this sum lacks to keep it
 };
 } // namespace impact

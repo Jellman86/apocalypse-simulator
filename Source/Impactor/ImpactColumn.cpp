@@ -60,7 +60,7 @@ TSharedRef<SWidget> SImpactPanel::Column()
 {
 	const auto OnMap = [this] { return Rig() && Rig()->IsMap(); };
 	return SNew(SBox).WidthOverride(ColumnWidth).Visibility_Lambda([this] { return Screen == EScreen::Results ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-		[ SNew(SPane).BorderImage(&FLook::Get().Panel).Padding(FMargin(0, 14, 0, 10))
+		[ SNew(SPane).BorderImage(&FLook::Get().Panel).Padding(FMargin(0, 14, 0, 10)).Visibility_Lambda([this] { return Rig() && Rig()->IsOrbits() ? EVisibility::Collapsed : EVisibility::Visible; })
 			[ SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()[ When(OnMap, ColourList()) ]
 				+ SVerticalBox::Slot().AutoHeight().Padding(14, 2, 14, 0)[ When([this] { return Rig() && !Rig()->IsOrbits(); }, ShowList()) ] ] ];
@@ -194,7 +194,7 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 		if (IsVolcano())
 			return Say(bBefore ? TEXT("before the eruption") : TEXT("after it begins"));
 		if (IsPass())
-			return Say(bBefore ? TEXT("until the star is closest") : TEXT("after the star was closest"));
+			return Say(bBefore ? TEXT("until it is closest") : TEXT("after it was closest"));
 		if (IsSolar())
 			return Say(bBefore ? TEXT("before the flare peaks") : TEXT("after the flare"));
 		if (Scene->Sim().summary().outcome == Outcome::Airburst)

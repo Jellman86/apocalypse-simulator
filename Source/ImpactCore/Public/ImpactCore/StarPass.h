@@ -51,11 +51,13 @@ class IMPACTCORE_API StarPass
     // Near the ground, the average of day and night.
     double celsius(double latitudeDeg, double longitudeDeg, double days) const;
     double usual(double latitudeDeg, double longitudeDeg, double days) const; // without the star
+    double usualWorld() const { return m_usualWorld; }                        // the average of today's whole year
     double iceM(double latitudeDeg, double longitudeDeg, double days) const;  // on the sea there
     // The first day on which it is colder, or hotter, than this. Less than zero for never.
     double firstDay(double latitudeDeg, double longitudeDeg, double limit, bool colder) const;
 
   private:
+    struct Around;
     static constexpr int kEvery = 6; // moments between two maps
     struct Map
     {
@@ -68,6 +70,7 @@ class IMPACTCORE_API StarPass
     std::vector<Moment> m_moments;
     std::vector<Map> m_maps;
     std::vector<std::array<float, 12>> m_usual; // of each cell and month today
+    double m_usualWorld = 0.0;
     OrbitShape m_orbit;
     double m_left = -1, m_startOfYear = 0;
     bool m_moon = true;

@@ -1,7 +1,8 @@
 // The temperature T near the ground, in kelvin, on a map of the Earth:
-//   C dT/dt = S (1 - A(T)) - I(T) + div(D grad T) + M + ice and deep sea          [SMS] Eq. 1, in two dimensions
+//   C dT/dt = S (1 - A(T)) - I(T) + div(D grad (T - w T0)) + w M + ice and deep sea          [SMS] Eq. 1, in two dimensions
+// T0 is today's temperature and w = 1, so that winds only carry away what is new. Both fade with the heat that is left to move.
 // M is what this equation lacks to give today's temperature of each place and month: the work of winds, currents, clouds and mountains
-// that it does not know. It fades with the heat that is left to move.
+// that it does not know.
 //
 // [SMS] Spiegel, Menou & Scharf (2009), Astrophysical Journal 691, 596, Sect. 2 and Table 1, functions I2 and A2.
 // [WK]  Williams & Kasting (1997), Icarus 129, 254: the heat that air over land holds, as [SMS] uses it.
@@ -85,21 +86,6 @@ double Frost::of(const Year &year, std::size_t cell, double day)
     return (1 - part) * year[cell][static_cast<std::size_t>((before + 12) % 12)] + part * year[cell][static_cast<std::size_t>((before + 1) % 12)];
 }
 
-void Frost::flow(const std::vector<double> &T, std::vector<double> &gain) const
-{
-    for (int row = 0; row < kUp; ++row)
-        for (int column = 0; column < kAcross; ++column)
-        {
-            const std::size_t i = cellAt(row, column);
-            double sum = along(row) * (T[cellAt(row, (column + 1) % kAcross)] + T[cellAt(row, (column + kAcross - 1) % kAcross)] - 2 * T[i]);
-            if (row)
-                sum += edgeOf(row, row) * (T[cellAt(row - 1, column)] - T[i]);
-            if (row + 1 < kUp)
-                sum += edgeOf(row, row + 1) * (T[cellAt(row + 1, column)] - T[i]);
-            gain[i] = sum;
-        }
-}
-
 Frost::Frost(const Relief &relief, const Weather &weather, double day)
     : m_day(day), m_sea(kAll), m_depth(kAll), m_warmth(kAll), m_deep(kAll, kDeepK), m_ice(kAll), m_coldest(kAll, 1e9), m_usual(kAll), m_missing(kAll)
 {
@@ -131,7 +117,6 @@ Frost::Frost(const Relief &relief, const Weather &weather, double day)
     // Today's year again and again, until the ice on the sea is the same each time. The last one shows what the sum lacks.
     constexpr int kSteps = 146, kYears = 12;
     constexpr double dt = 365.25 / kSteps * kFrostDayS;
-    std::vector<double> gain(kAll);
     std::vector<std::array<int, 12>> counted(kAll);
     for (std::size_t i = 0; i < kAll; ++i)
         m_warmth[i] = of(m_usual, i, day);
@@ -144,8 +129,6 @@ Frost::Frost(const Relief &relief, const Weather &weather, double day)
         std::vector<double> T(kAll);
         for (std::size_t i = 0; i < kAll; ++i)
             T[i] = of(m_usual, i, next);
-        if (last)
-            flow(T, gain);
         for (std::size_t i = 0; i < kAll; ++i)
         {
             const bool ice = m_ice[i] > 0;
@@ -154,7 +137,7 @@ Frost::Frost(const Relief &relief, const Weather &weather, double day)
             {
                 const double holds = (1 - m_sea[i]) * kAirJ + m_sea[i] * (ice ? kAirJ : kTopM * kWaterJ);
                 const double sun = daily(Climate::latitudeOf(static_cast<int>(i) / kAcross), lamp) * kept(m_warmth[i]);
-                m_missing[i][month] += holds * (T[i] - m_warmth[i]) / dt + lost(T[i]) - sun - gain[i] - m_sea[i] * through * (kFreezes - T[i]);
+                m_missing[i][month] += holds * (T[i] - m_warmth[i]) / dt + lost(T[i]) - sun - m_sea[i] * through * (kFreezes - T[i]);
                 ++counted[i][month];
             }
             if (ice)
@@ -173,8 +156,8 @@ void Frost::step(double days, const Lamp &sun, const Lamp &star)
 {
     const double dt = days * kFrostDayS;
     m_day += days;
-    static thread_local std::vector<double> holds, source, slope, work;
-    holds.resize(kAll), source.resize(kAll), slope.resize(kAll), work.resize(kAcross + kUp);
+    static thread_local std::vector<double> holds, source, slope, work, usual;
+    holds.resize(kAll), source.resize(kAll), slope.resize(kAll), work.resize(kAcross + kUp), usual.resize(kAll);
     // Winds and currents live on the heat there is.
     double here = 0, once = 0;
     for (std::size_t i = 0; i < kAll; ++i)
@@ -192,14 +175,37 @@ void Frost::step(double days, const Lamp &sun, const Lamp &star)
         slope[i] = lostMore(T) + sea * (ice ? through : kDeepW);
         source[i] = (daily(latitude, sun) + daily(latitude, star)) * kept(T) + of(m_missing, i, m_day) * fades - lost(T) + lostMore(T) * T +
             sea * (ice ? through * kFreezes : kDeepW * (now + m_deep[i] - kDeepK));
+        usual[i] = now * fades;
     }
-    // First along the circles of latitude, then along the meridians, each with half of the heat and half of the loss.
+    // First along the meridians, then along the circles of latitude, each with half of the heat and half of the loss. The other way round would
+    // leave stripes near the poles, where the circles are so short that they are as warm on every side.
     std::vector<double> &T = m_warmth;
-    const auto feed = [&] {
-        for (std::size_t i = 0; i < kAll; ++i)
-            T[i] = holds[i] * T[i] + 0.5 * source[i];
-    };
-    feed();
+    const auto fed = [&](std::size_t i, double usually) { return holds[i] * T[i] + 0.5 * source[i] - usually; };
+    for (int row = 0; row < kUp; ++row)
+        for (int column = 0; column < kAcross; ++column)
+        {
+            const std::size_t i = cellAt(row, column);
+            T[i] = fed(i, (row ? edgeOf(row, row) * (usual[i - kAcross] - usual[i]) : 0) + (row + 1 < kUp ? edgeOf(row, row + 1) * (usual[i + kAcross] - usual[i]) : 0));
+        }
+    for (int column = 0; column < kAcross; ++column)
+    {
+        for (int row = 0; row < kUp; ++row)
+        {
+            const std::size_t i = cellAt(row, column);
+            const double south = edgeOf(row, row), north = edgeOf(row, row + 1);
+            const double gain = 1 / (holds[i] + south + north + 0.5 * slope[i] + (row ? south * work[static_cast<std::size_t>(row - 1)] : 0));
+            work[static_cast<std::size_t>(row)] = -north * gain;
+            T[i] = (T[i] + (row ? south * T[i - kAcross] : 0)) * gain;
+        }
+        for (int row = kUp - 1; row--;)
+            T[cellAt(row, column)] -= work[static_cast<std::size_t>(row)] * T[cellAt(row + 1, column)];
+    }
+    for (int row = 0; row < kUp; ++row)
+        for (int column = 0; column < kAcross; ++column)
+        {
+            const std::size_t i = cellAt(row, column);
+            T[i] = fed(i, along(row) * (usual[cellAt(row, (column + 1) % kAcross)] + usual[cellAt(row, (column + kAcross - 1) % kAcross)] - 2 * usual[i]));
+        }
     static thread_local std::vector<double> round;
     round.resize(kAcross);
     for (int row = 0; row < kUp; ++row)
@@ -224,20 +230,6 @@ void Frost::step(double days, const Lamp &sun, const Lamp &star)
         const double end = -pass / corner, shift = (x[0] + end * x[kAcross - 1]) / (1 + round[0] + end * round[kAcross - 1]);
         for (int n = 0; n < kAcross; ++n)
             x[n] -= shift * round[static_cast<std::size_t>(n)];
-    }
-    feed();
-    for (int column = 0; column < kAcross; ++column)
-    {
-        for (int row = 0; row < kUp; ++row)
-        {
-            const std::size_t i = cellAt(row, column);
-            const double south = edgeOf(row, row), north = edgeOf(row, row + 1);
-            const double gain = 1 / (holds[i] + south + north + 0.5 * slope[i] + (row ? south * work[static_cast<std::size_t>(row - 1)] : 0));
-            work[static_cast<std::size_t>(row)] = -north * gain;
-            T[i] = (T[i] + (row ? south * T[i - kAcross] : 0)) * gain;
-        }
-        for (int row = kUp - 1; row--;)
-            T[cellAt(row, column)] -= work[static_cast<std::size_t>(row)] * T[cellAt(row + 1, column)];
     }
     for (std::size_t i = 0; i < kAll; ++i)
     {

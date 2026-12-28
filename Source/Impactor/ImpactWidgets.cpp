@@ -38,6 +38,7 @@ const FLook& FLook::Get()
 		L.White = FSlateColorBrush(FLinearColor::White);
 		L.Round = FSlateRoundedBoxBrush(FLinearColor::White, STrack::Knob / 2);
 		L.Disc = FSlateRoundedBoxBrush(FLinearColor::White, 18.0f);
+		L.Circle = FSlateRoundedBoxBrush(FLinearColor::White); // as round as its size allows
 		L.Pin = FSlateRoundedBoxBrush(FLinearColor::White, 8.0f, Hex(0x111111), 2.0f);
 		return L;
 	}();

@@ -293,7 +293,8 @@ void SImpactPanel::TellSolar(TFunctionRef<void(FEvent)> Add) const
 
 	const double Pull = Scene->PowerAgainstQuebec();
 	const FString Best = H.lightsSeconds > 0 && H.seenBest - H.seenFrom > 3600 && FMath::Abs(H.seenBest - S.strongestSeconds()) <= 1800 ? High(H.seenDeg) : FString();
-	Add({S.strongestSeconds(), Say(TEXT("height")), Say(TEXT("The storm is at its height")), Join(Best, Pull >= 0.95 ? Say(TEXT("It pulls on power lines here {0} times as hard as it did in Quebec in 1989, when the grid went down. The power could fail for hours or longer"), {Num(TwoFigures(FMath::Max(Pull, 1.0)))})
+	Add({S.strongestSeconds(), Say(TEXT("height")), Say(TEXT("The storm is at its height")), Join(Best, Pull >= 1.15 ? Say(TEXT("It pulls on power lines here {0} times as hard as it did in Quebec in 1989, when the grid went down. The power could fail for hours or longer"), {Num(TwoFigures(Pull))})
+		: Pull >= 0.95 ? Say(TEXT("It pulls on power lines here as hard as it did in Quebec in 1989, when the grid went down. The power could fail for hours or longer"))
 		: Pull >= 0.2 ? Say(TEXT("It pulls on power lines here {0} as hard as it did in Quebec in 1989, when the grid went down"), {Percent(FMath::RoundToInt32(100 * Pull))}) : Say(TEXT("Power lines here hardly notice")))});
 	double Over = S.strongestSeconds();
 	while (Over < S.endSeconds() - 3600 && S.strengthNt(Over) < -50)

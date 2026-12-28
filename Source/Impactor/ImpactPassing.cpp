@@ -173,7 +173,8 @@ void AImpactScene::UpdatePass(double Space)
 			{
 				const double Latitude = (Row + 0.5) / Rows * 180 - 90, Longitude = (Column + 0.5) / Columns * 360 - 180;
 				Cover[2 * (Row * Columns + Column)] = static_cast<float>(SnowAt(Latitude, Longitude));
-				Cover[2 * (Row * Columns + Column) + 1] = static_cast<float>(FMath::Min(1.0, Known->Pass->iceM(Latitude, Longitude, Days) / 0.3));
+				// Lakes and inland seas are not in the model. They freeze over when it stays far below freezing.
+				Cover[2 * (Row * Columns + Column) + 1] = static_cast<float>(FMath::Clamp(FMath::Max(Known->Pass->iceM(Latitude, Longitude, Days) / 0.3, -(Known->Pass->celsius(Latitude, Longitude, Days) + 5) / 10), 0.0, 1.0));
 			}
 		});
 		ImpactPicture::Send(Snow, Cover);

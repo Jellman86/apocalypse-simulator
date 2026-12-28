@@ -40,7 +40,7 @@ public:
 private:
 	struct FThing
 	{
-		FVector2D Middle, Dice;
+		FVector2D Middle = FVector2D::ZeroVector, Dice = FVector2D::ZeroVector;
 		double Tall = 0;
 		bool bStrong = false;
 	};

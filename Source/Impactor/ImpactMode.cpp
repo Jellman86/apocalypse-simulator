@@ -69,10 +69,10 @@ void AImpactPawn::LookFromHome()
 {
 	bMoved = true;
 	View = EView::Home;
-	UpDeg = 14;
+	const AImpactScene* Scene = FindScene(this);
+	UpDeg = Scene && Scene->IsQuake() ? 5 : 14; // there is nothing in the sky to see
 	FieldDeg = WideDeg;
 	// The curtains of the lights hang across the way to the pole. A little from the side one sees along them.
-	const AImpactScene* Scene = FindScene(this);
 	TurnDeg = Scene && Scene->IsSolar() ? 35 : 0;
 }
 
@@ -187,7 +187,7 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		const FVector Across = FVector::CrossProduct(Up, (Scene->IsSolar() ? Scene->ToLights() : Scene->IsPass() ? Scene->ToLamp(impact::Orb::Earth) : FVector::UpVector) - Up).GetSafeNormal(1e-12, FVector::RightVector); // to the left of what there is to see
 		const FVector Level = FVector::CrossProduct(Across, Up).RotateAngleAxis(TurnDeg, Up);
 		// Up to a star or to the lights, but not so far that nothing of the ground is left to be seen.
-		const double Raised = FMath::DegreesToRadians(FMath::Min(89.0, UpDeg + (Scene->IsStar() ? FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, FVector::UpVector), -1.0, 1.0))) - 14, 0.0, 40.0) : Scene->IsSolar() ? FMath::Clamp(Scene->SolarAtHome().seenDeg - 14, 0.0, 8.0) : Scene->IsPass() ? FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, Scene->ToLamp(impact::Orb::Earth)), -1.0, 1.0))) - 26, 0.0, 6.0) : 0)));
+		const double Raised = FMath::DegreesToRadians(FMath::Min(89.0, UpDeg + (Scene->IsStar() ? FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, FVector::UpVector), -1.0, 1.0))) - 14, 0.0, 40.0) : Scene->IsSolar() ? FMath::Clamp(Scene->SolarAtHome().seenDeg - 14, 0.0, 3.0) : Scene->IsPass() ? FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, Scene->ToLamp(impact::Orb::Earth)), -1.0, 1.0))) - 26, 0.0, 3.0) : 0)));
 		Look = FRotationMatrix::MakeFromXZ(Level * FMath::Cos(Raised) + Up * FMath::Sin(Raised), Up).ToQuat();
 		// Like a camera on legs whose feet move with the ground while it stays where it is. The motion is drawn, out of a few
 		// swings around the main one, but how far and how fast it goes is that of the model.

@@ -37,6 +37,15 @@ StarPass::StarPass(const PassingStar &star, const Relief &relief, const Weather 
     for (std::size_t i = 0; i < m_usual.size(); ++i)
         for (int month = 0; month < 12; ++month)
             m_usual[i][static_cast<std::size_t>(month)] = static_cast<float>(frost.today(i, (month + 0.5) * kPassYear / 12));
+    double area = 0;
+    for (std::size_t i = 0; i < m_usual.size(); ++i)
+    {
+        const double part = std::cos(Climate::latitudeOf(static_cast<int>(i) / Climate::kColumns) * 3.14159265358979 / 180);
+        area += part;
+        for (const float month : m_usual[i])
+            m_usualWorld += part * month / 12;
+    }
+    m_usualWorld /= area;
     Bodies b = m_passage.at(0);
     double leaving = -1;
     for (double days = 0;; days += kStepDays)
@@ -93,6 +102,24 @@ double StarPass::yearsBetween(const PassingStar &s)
     return 1e11 * area(100, 40.2) / area(s.closestAu, s.speedKmS);
 }
 
+// The four cells around a place, and how much each of them counts.
+struct StarPass::Around
+{
+    Around(double latitudeDeg, double longitudeDeg)
+    {
+        const double y = std::clamp((latitudeDeg + 90) / 5 - 0.5, 0.0, Climate::kRows - 1.0), x = (longitudeDeg + 180) / 5 - 0.5;
+        const double row = std::min(std::floor(y), Climate::kRows - 2.0), column = std::floor(x);
+        for (int k = 0; k < 4; ++k)
+        {
+            const bool up = k > 1, right = k % 2;
+            cells[k] = Frost::cellOf(-87.5 + 5 * (row + up), -177.5 + 5 * (column + right));
+            parts[k] = (up ? y - row : 1 - (y - row)) * (right ? x - column : 1 - (x - column));
+        }
+    }
+    std::array<std::size_t, 4> cells;
+    std::array<double, 4> parts;
+};
+
 StarPass::Moment StarPass::at(double days) const
 {
     const double step = std::clamp(days / kStepDays, 0.0, static_cast<double>(m_moments.size() - 1));
@@ -115,21 +142,31 @@ double StarPass::usual(double latitudeDeg, double longitudeDeg, double days) con
 double StarPass::celsius(double latitudeDeg, double longitudeDeg, double days) const
 {
     const double step = std::clamp(days / (kStepDays * kEvery), 0.0, static_cast<double>(m_maps.size() - 1));
-    const std::size_t a = static_cast<std::size_t>(step), b = std::min(a + 1, m_maps.size() - 1), i = Frost::cellOf(latitudeDeg, longitudeDeg);
+    const std::size_t a = static_cast<std::size_t>(step), b = std::min(a + 1, m_maps.size() - 1);
     const double part = step - static_cast<double>(a);
-    const double warmth = m_maps[a].warmth[i] / 50.0 * (1 - part) + m_maps[b].warmth[i] / 50.0 * part - 273.15;
     const double fades = m_maps[a].fades * (1 - part) + m_maps[b].fades * part;
     // What sets this place apart from its cell, such as its height, matters as long as there is weather.
     const double month = std::fmod(m_startOfYear - 1 + std::max(days, 0.0), kPassYear) / kPassYear * 12 - 0.5;
     const int before = static_cast<int>(std::floor(month));
-    const double now = m_usual[i][static_cast<std::size_t>((before + 12) % 12)] * (1 - (month - before)) + m_usual[i][static_cast<std::size_t>((before + 1) % 12)] * (month - before);
-    return warmth + (usual(latitudeDeg, longitudeDeg, days) - now) * fades;
+    const std::size_t last = static_cast<std::size_t>((before + 12) % 12), next = static_cast<std::size_t>((before + 1) % 12);
+    const Around near(latitudeDeg, longitudeDeg);
+    double sum = usual(latitudeDeg, longitudeDeg, days) * fades;
+    for (std::size_t k = 0; k < 4; ++k)
+    {
+        const std::size_t i = near.cells[k];
+        const double warmth = (m_maps[a].warmth[i] * (1 - part) + m_maps[b].warmth[i] * part) / 50 - 273.15;
+        sum += near.parts[k] * (warmth - fades * (m_usual[i][last] * (1 - (month - before)) + m_usual[i][next] * (month - before)));
+    }
+    return sum;
 }
 
 double StarPass::iceM(double latitudeDeg, double longitudeDeg, double days) const
 {
     const std::size_t i = std::min(static_cast<std::size_t>(std::max(0.0, days / (kStepDays * kEvery))), m_maps.size() - 1);
-    const double root = m_maps[i].ice[Frost::cellOf(latitudeDeg, longitudeDeg)] / 10.0;
+    const Around near(latitudeDeg, longitudeDeg);
+    double root = 0;
+    for (std::size_t k = 0; k < 4; ++k)
+        root += near.parts[k] * m_maps[i].ice[near.cells[k]] / 10.0;
     return root * root;
 }
 

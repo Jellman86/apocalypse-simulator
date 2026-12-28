@@ -16,7 +16,7 @@ struct FLook
 {
 	FButtonStyle Bare, Row, Main, Quiet;
 	FTextBlockStyle Body;
-	FSlateBrush Panel, Box, BoxEdge, Edge, White, Round, Disc, Pin; // Round for a track's knob, Disc for the play button
+	FSlateBrush Panel, Box, BoxEdge, Edge, White, Round, Disc, Circle, Pin; // Round for a track's knob, Disc for the play button, Circle for any size
 	static const FLook& Get();
 };
 

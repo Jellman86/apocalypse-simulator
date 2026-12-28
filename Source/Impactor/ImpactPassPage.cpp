@@ -52,7 +52,7 @@ const SImpactPanel::FPassHere* SImpactPanel::PassHere() const
 		const double C = P.usual(At.X, At.Y, Days);
 		H.UsualHot = FMath::Max(H.UsualHot, C), H.UsualCold = FMath::Min(H.UsualCold, C);
 	}
-	H.WorldNow = P.at(0).world;
+	H.WorldNow = P.usualWorld();
 	for (double Days = 0; Days <= H.Last; Days += StarPass::kStepDays)
 	{
 		const double C = P.celsius(At.X, At.Y, Days);
@@ -152,7 +152,7 @@ void SImpactPanel::TellPass(TFunctionRef<void(FEvent)> Add) const
 	if (H->Sealed >= 0)
 		Add({When(H->Sealed), Say(TEXT("frozen sea")), Say(TEXT("The last open sea freezes over")), Say(TEXT("Under the ice it stays liquid for thousands of years"))});
 	if (H->Hotter >= 0 && H->Hot.Days > H->Hotter + 60)
-		Add({When(H->Hot.Days), Say(TEXT("hottest")), Say(TEXT("The hottest time here")), Say(TEXT("{0} on average over day and night"), {Warmth(H->Hot.C)})});
+		Add({When(H->Hot.Days), Say(TEXT("hottest")), Say(TEXT("The hottest time here")), H->Hot.C > 60 ? Say(TEXT("Above {0} on average over day and night"), {Celsius(60)}) : Say(TEXT("{0} on average over day and night"), {Celsius(H->Hot.C)})});
 	if (H->Colder >= 0 && H->Cold.Days > H->Colder + 60 && H->Cold.Days < H->Last - YearDays)
 		Add({When(H->Cold.Days), Say(TEXT("coldest")), Say(TEXT("The coldest time here")), Say(TEXT("{0} on average over day and night"), {Celsius(H->Cold.C)})});
 	if (P.passage().hit() == Orb::Earth)
@@ -172,11 +172,12 @@ TSharedRef<SWidget> SImpactPanel::WarmthChart()
 		const std::shared_ptr<const StarPass> P = Scene->Passing().Known()->Pass;
 		const double Zero = H->Closest, Most = (H->Last - Zero) * DayS, Now = H->WorldNow;
 		const FVector2D At = H->At;
-		const auto Written = [](double V) { return Warmth(V); };
+		const auto Written = [](double V) { return Celsius(V); };
+		const auto Told = [](double V) { return V >= 60 ? Say(TEXT("above {0}"), {Celsius(60)}) : Celsius(V); };
 		if (WarmthLine == 1)
-			return {HashCombine(GetTypeHash(1), H->Of), Most, [P, Zero](double T) { return P->at(Zero + T / DayS).world; }, Written, 1, [Now](double) { return Now; }};
-		return {HashCombine(HashCombine(GetTypeHash(0), H->Of), GetTypeHash(At)), FMath::Min(Most, 5 * kYearS), [P, Zero, At](double T) { return P->celsius(At.X, At.Y, Zero + T / DayS); }, Written, 1,
-			[P, Zero, At](double T) { return P->usual(At.X, At.Y, Zero + T / DayS); }};
+			return {HashCombine(GetTypeHash(1), H->Of), Most, [P, Zero](double T) { return FMath::Min(60.0, P->at(Zero + T / DayS).world); }, Written, 1, [Now](double) { return Now; }, false, Told};
+		return {HashCombine(HashCombine(GetTypeHash(0), H->Of), GetTypeHash(At)), FMath::Min(Most, 5 * kYearS), [P, Zero, At](double T) { return FMath::Min(60.0, P->celsius(At.X, At.Y, Zero + T / DayS)); }, Written, 1,
+			[P, Zero, At](double T) { return P->usual(At.X, At.Y, Zero + T / DayS); }, false, Told};
 	}), 10);
 	Put(Box, Words(Say(TEXT("On average over day and night. The fainter line is what it would have been.")), 14, false, Soft), 8);
 	return Box;
@@ -206,14 +207,17 @@ TSharedRef<SWidget> SImpactPanel::PassPage()
 		return P.fate() == Fate::Alone ? Say(TEXT("leaves the Sun and drifts alone")) : P.fate() == Fate::WithTheStar ? Say(TEXT("goes with the star")) : SameOrbit(P.fate(), P.orbit()) ? Say(TEXT("stays on its orbit")) : Say(TEXT("stays with the Sun"));
 	})));
 	Put(Box, Fact(Say(TEXT("Its orbit")), Of([](const FPassHere&, const StarPass& P) {
-		return P.passage().hit() != Orb::Earth || !P.orbit().closed || SameOrbit(P.fate(), P.orbit()) ? FString() : Say(TEXT("between {0} and {1} from the middle of the star"), {MillionKm(P.orbit().closestAu), MillionKm(P.orbit().farthestAu)});
+		return P.passage().hit() != Orb::Earth || !P.orbit().closed || SameOrbit(P.fate(), P.orbit()) ? FString()
+			: P.fate() == Fate::WithTheStar ? Say(TEXT("between {0} and {1} from the star"), {MillionKm(P.orbit().closestAu), MillionKm(P.orbit().farthestAu)}) : Say(TEXT("between {0} and {1} from the Sun"), {MillionKm(P.orbit().closestAu), MillionKm(P.orbit().farthestAu)});
 	})));
 	Put(Box, Fact(Say(TEXT("Its year")), Of([](const FPassHere&, const StarPass& P) { return P.passage().hit() != Orb::Earth || !P.orbit().closed || SameOrbit(P.fate(), P.orbit()) ? FString() : Say(TEXT("lasts {0}"), {Seconds(P.orbit().years * YearDays * DayS)}); })));
 	Put(Box, Fact(Say(TEXT("The Moon")), Of([](const FPassHere&, const StarPass& P) { return P.passage().hit() == Orb::Moon ? Say(TEXT("hits the Earth")) : P.passage().hit() != Orb::Earth ? FString() : P.keepsMoon() ? Say(TEXT("stays with the Earth")) : Say(TEXT("is lost")); })));
 	Put(Box, Fact(Say(TEXT("World")), Of([](const FPassHere& H, const StarPass&) {
 		const bool bHot = H.WorldHot.C > H.WorldNow + 1, bCold = H.WorldCold.C < H.WorldNow - 1;
-		return bHot && bCold ? Say(TEXT("{0} on average now, then up to {1} and down to {2}"), {Celsius(H.WorldNow), Warmth(H.WorldHot.C), Celsius(H.WorldCold.C)})
-			: bHot ? Say(TEXT("{0} on average now, then up to {1}"), {Celsius(H.WorldNow), Warmth(H.WorldHot.C)}) : bCold ? Say(TEXT("{0} on average now, then down to {1}"), {Celsius(H.WorldNow), Celsius(H.WorldCold.C)}) : Say(TEXT("as warm as now"));
+		if (H.WorldHot.C > 60) // which is where the model ends
+			return bCold && H.WorldCold.Days > H.WorldHot.Days ? Say(TEXT("{0} on average now, then hotter than {1}, and {2} later on"), {Celsius(H.WorldNow), Celsius(60), Celsius(H.WorldCold.C)}) : Say(TEXT("{0} on average now, then hotter than {1}"), {Celsius(H.WorldNow), Celsius(60)});
+		return bHot && bCold ? Say(TEXT("{0} on average now, then up to {1} and down to {2}"), {Celsius(H.WorldNow), Celsius(H.WorldHot.C), Celsius(H.WorldCold.C)})
+			: bHot ? Say(TEXT("{0} on average now, then up to {1}"), {Celsius(H.WorldNow), Celsius(H.WorldHot.C)}) : bCold ? Say(TEXT("{0} on average now, then down to {1}"), {Celsius(H.WorldNow), Celsius(H.WorldCold.C)}) : Say(TEXT("as warm as now"));
 	})));
 	Put(Box, Fact(Say(TEXT("Sea")), Of([](const FPassHere& H, const StarPass&) { return H.Sealed >= 0 ? Say(TEXT("frozen over after {0}"), {Seconds(FMath::Max(0.0, H.Sealed - H.Closest) * DayS)}) : H.Frozen > 0.2 ? Say(TEXT("up to {0} of it frozen"), {Percent(FMath::RoundToInt32(100 * H.Frozen))}) : FString(); })));
 	Put(Box, Fact(Say(TEXT("Tides")), Of([](const FPassHere& H, const StarPass&) { return H.Tide < 0.1 ? Say(TEXT("as usual")) : Say(TEXT("it pulls at the sea {0} times as hard as the Moon"), {Num(TwoFigures(H.Tide))}); })));
@@ -254,11 +258,16 @@ TSharedRef<SWidget> SImpactPanel::PassPage()
 			Kept->All.Reset();
 			const StarPass& P = *Scene->Passing().Known()->Pass;
 			const auto Mean = [&](const FImpactPlaces::FPlace& Of, double From, bool bUsual) {
+				constexpr int32 Parts = 24;
+				if (From + YearDays > H->Last && !bUsual)
+					return std::numeric_limits<double>::quiet_NaN();
 				double Sum = 0;
-				int32 Count = 0;
-				for (double Days = From; Days < From + YearDays && Days <= H->Last; Days += 3 * StarPass::kStepDays, ++Count)
+				for (int32 Part = 0; Part < Parts; ++Part)
+				{
+					const double Days = From + (Part + 0.5) * YearDays / Parts;
 					Sum += bUsual ? P.usual(Of.LatitudeDeg, Of.LongitudeDeg, Days) : P.celsius(Of.LatitudeDeg, Of.LongitudeDeg, Days);
-				return Count < 20 ? std::numeric_limits<double>::quiet_NaN() : Sum / Count;
+				}
+				return Sum / Parts;
 			};
 			for (int32 i = 0; i < FMath::Min(MostCities, Places->All().Num()); ++i) // the largest come first
 			{
@@ -279,7 +288,7 @@ TSharedRef<SWidget> SImpactPanel::PassPage()
 					return FString();
 				const FCity& C = All[Line - 1];
 				const double V = Column == 1 ? C.Now : Column == 2 ? C.First : C.Tenth;
-				return Column == 0 ? C.Name : FMath::IsFinite(V) ? Warmth(V) : TEXT("–");
+				return Column == 0 ? C.Name : !FMath::IsFinite(V) ? FString(TEXT("–")) : V > 60 ? TEXT(">\u00A0") + Celsius(60) : Celsius(V);
 			}, 14, false, Line == 0 || Column == 0 ? Soft : Ink) ];
 	Put(Box, When([Cities] { return !Cities().IsEmpty(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Temperature in large cities")), 17, true) ]

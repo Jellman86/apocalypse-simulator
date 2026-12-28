@@ -116,18 +116,38 @@ int32 SImpactOrbits::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 	const auto Seen = [&](Orb Which, double At) { return Known->Place(Which, At) - Centre(At) - Shift; };
 
 	const auto Glow = [&](const FVector2D& At, double Size, const FLinearColor& Colour, int32 Up) {
-		FSlateDrawElement::MakeBox(Out, Layer + Up, Geometry.ToPaintGeometry(FVector2D(Size), FSlateLayoutTransform(At - FVector2D(Size / 2))), &Brushes.Round, ESlateDrawEffect::None, Colour);
+		FSlateDrawElement::MakeBox(Out, Layer + Up, Geometry.ToPaintGeometry(FVector2D(Size), FSlateLayoutTransform(At - FVector2D(Size / 2))), &Brushes.Circle, ESlateDrawEffect::None, Colour);
 	};
-	const auto Label = [&](const FVector2D& At, const FString& Said, const FLinearColor& Colour, bool bBold = false) {
+	const auto Write = [&](const FVector2D& At, const FString& Said, const FLinearColor& Colour, bool bBold = false) {
 		const FSlateFontInfo Used = Font(13, bBold);
 		FSlateDrawElement::MakeText(Out, Layer + 6, Geometry.ToPaintGeometry(ImpactUi::Measure(Said, Used, Geometry.Scale), FSlateLayoutTransform(At)), Said, Used, ESlateDrawEffect::None, Colour);
 	};
+	// A name goes to the right of its dot, or wherever else there is room for it. Those that matter come first.
+	TArray<FBox2D> Written;
+	const auto Label = [&](const FVector2D& At, double Size, const FString& Said, const FLinearColor& Colour, bool bBold, bool bAlways) {
+		const FVector2D Room = ImpactUi::Measure(Said, Font(13, bBold), Geometry.Scale);
+		const double Off = Size / 2 + 6;
+		for (const FVector2D& Corner : {FVector2D(Off, -Room.Y / 2), FVector2D(-Off - Room.X, -Room.Y / 2), FVector2D(-Room.X / 2, Off), FVector2D(-Room.X / 2, -Off - Room.Y)})
+		{
+			const FBox2D Box(At + Corner, At + Corner + Room);
+			if (Written.ContainsByPredicate([&Box](const FBox2D& Other) { return Other.Intersect(Box); }))
+				continue;
+			Written.Add(Box);
+			Write(At + Corner, Said, Colour, bBold);
+			return;
+		}
+		if (bAlways)
+			Write(At + FVector2D(Off, -Room.Y / 2), Said, Colour, bBold);
+	};
 	// A way from one moment to another. It fades towards its beginning, or stands in dashes for what is still to come.
 	const auto Way = [&](Orb Which, double From, double To, const FLinearColor& Colour, float Thick, bool bAhead) {
+		TOptional<FVector2D> Skip; // where a gap between two dashes began
 		From = FMath::Clamp(From, 0.0, Last), To = FMath::Clamp(To, 0.0, Last);
 		if (To - From < 0.5)
 			return;
-		const int32 Steps = FMath::Clamp(FMath::CeilToInt32((To - From) / 2.5), 24, 240);
+		const int32 Steps = FMath::Clamp(FMath::CeilToInt32((To - From) / 2.5), 24, 240) * (bAhead ? 4 : 1);
+		constexpr double Dash = 8, Gap = 6;
+		double Gone = 0;
 		TArray<FVector2D> Points;
 		TArray<FLinearColor> Colours;
 		const auto End = [&] {
@@ -139,10 +159,22 @@ int32 SImpactOrbits::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 		{
 			const double Part = static_cast<double>(i) / Steps;
 			const auto [At, bFront] = Show(Seen(Which, FMath::Lerp(From, To, Part)));
-			if (!bFront || (bAhead && i % 4 == 3))
+			if (!bFront)
 			{
 				End();
 				continue;
+			}
+			if (bAhead)
+			{
+				Gone += Points.IsEmpty() ? 0 : (At - Points.Last()).Size();
+				if (Gone > Dash + Gap || (Points.Num() > 1 && Gone > Dash))
+				{
+					End();
+					Skip = At, Gone = 0;
+				}
+				if (Skip && (At - *Skip).Size() < Gap)
+					continue;
+				Skip.Reset();
 			}
 			Points.Add(At);
 			Colours.Add(Colour.CopyWithNewOpacity(Colour.A * static_cast<float>(bAhead ? 0.55 * (1 - Part) : 0.06 + 0.94 * Part * Part)));
@@ -150,6 +182,12 @@ int32 SImpactOrbits::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 		End();
 	};
 
+	struct FDot
+	{
+		FVector2D At;
+		const FLookOf* Of;
+	};
+	TArray<FDot> Dots;
 	for (const FLookOf& L : Looks)
 	{
 		const FLinearColor Colour = Hex(L.Rgb);
@@ -163,9 +201,11 @@ int32 SImpactOrbits::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 		if (bEarth)
 			Glow(At, 26, Colour.CopyWithNewOpacity(0.16f), 3);
 		Glow(At, L.Size, Colour, 4);
-		// No names on top of each other near the middle.
-		if (bEarth || (At - Show(Seen(Orb::Sun, Now)).Key).Size() > 34)
-			Label(At + FVector2D(L.Size / 2 + 5, -9), Say(L.Name), bEarth ? Ink : Soft, bEarth);
+		Written.Add(FBox2D(At - FVector2D(L.Size / 2), At + FVector2D(L.Size / 2)));
+		if (bEarth)
+			Dots.Insert({At, &L}, 0);
+		else
+			Dots.Add({At, &L});
 	}
 	// The two stars, each in its own colour, with a halo that is drawn.
 	const impact::StarFacts Facts = impact::starOf(P->Star());
@@ -176,21 +216,33 @@ int32 SImpactOrbits::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 	};
 	Way(Orb::Visitor, Now - 20 * kYearDays, Now, Facts.light > 0 ? Tint(Facts.kelvin) : Soft, 2, false);
 	Way(Orb::Visitor, Now, Now + 3 * kYearDays, Facts.light > 0 ? Tint(Facts.kelvin) : Soft, 1.6f, true);
+	struct FNamed
+	{
+		FVector2D At;
+		double Size;
+		FString Name;
+	};
+	TArray<FNamed> Named;
 	const auto Sun = [&](Orb Which, const FLinearColor& Colour, double Light, const FString& Name) {
 		const auto [At, bFront] = Show(Seen(Which, Now));
 		if (!bFront)
 			return;
 		const double Size = Light > 0 ? 15 * FMath::Clamp(FMath::Pow(Light, 0.12), 0.55, 1.7) : 12;
 		if (Light > 0)
-			for (int32 Ring = 9; Ring > 0; --Ring)
-				Glow(At, Size * (1 + 0.55 * Ring), Colour.CopyWithNewOpacity(0.055f), 3);
+			for (int32 Ring = 1; Ring <= 28; ++Ring) // many circles, each a little larger and fainter than the last
+				Glow(At, Size * (1 + 0.012 * Ring * Ring), Colour.CopyWithNewOpacity(static_cast<float>(0.10 * FMath::Square(1 - Ring / 29.0))), 3);
 		else
 			Glow(At, Size + 4, Hex(0x8a8a86), 4);
 		Glow(At, Size, Light > 0 ? FMath::Lerp(Colour, FLinearColor::White, 0.6f) : FLinearColor(0.004f, 0.004f, 0.005f), 5);
-		Label(At + FVector2D(Size / 2 + 8, -9), Name, Ink, true);
+		Written.Add(FBox2D(At - FVector2D(Size / 2), At + FVector2D(Size / 2)));
+		Named.Add({At, Size + 4, Name});
 	};
 	Sun(Orb::Sun, Tint(5772), 1, Say(TEXT("Sun")));
 	Sun(Orb::Visitor, Tint(FMath::Max(Facts.kelvin, 1000.0)), Facts.light, Facts.light > 0 ? Say(TEXT("The other star")) : Say(TEXT("The dark visitor")));
+	for (const FNamed& N : Named)
+		Label(N.At, N.Size, N.Name, Ink, true, true);
+	for (const FDot& D : Dots)
+		Label(D.At, D.Of->Size, Say(D.Of->Name), D.Of->Which == Orb::Earth ? Ink : Soft, D.Of->Which == Orb::Earth, D.Of->Which == Orb::Earth);
 
 	// How large all this is.
 	const double PerKm = Half / Sees / 149597870.7;
@@ -198,6 +250,6 @@ int32 SImpactOrbits::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 	Km *= 200 / PerKm / Km >= 5 ? 5 : 200 / PerKm / Km >= 2 ? 2 : 1;
 	const FVector2D Foot(Whole.X - Covered.Right - 24 - Km * PerKm, Whole.Y - Covered.Bottom - 26);
 	FSlateDrawElement::MakeLines(Out, Layer + 6, Geometry.ToPaintGeometry(), TArray<FVector2D>{Foot, Foot + FVector2D(Km * PerKm, 0)}, ESlateDrawEffect::None, Soft, true, 1.5f);
-	Label(Foot + FVector2D(0, -22), Metres(Km * 1000), Soft);
+	Write(Foot + FVector2D(0, -22), Metres(Km * 1000), Soft);
 	return Layer + 7;
 }
