@@ -74,13 +74,32 @@ double AImpactScene::PassDistance(FVector& Target) const
 	return 2.6 * impact::kEarthRadiusM;
 }
 
-double AImpactScene::DaylightLeft() const
+AImpactScene::FLamps AImpactScene::Lamps() const
 {
-	if (!Wanderer.Known())
-		return 1;
-	const impact::StarPass::Moment Now = Wanderer.Known()->Pass->at(PassDays());
-	return Now.sun.share + Now.star.share;
+	FLamps Out;
+	if (IsPass() && Wanderer.Known())
+	{
+		const impact::StarPass::Moment Now = Wanderer.Known()->Pass->at(PassDays());
+		Out = {Now.sun.share, Now.star.share, Now.sunAu, Now.starAu, Now.world};
+	}
+	else if (IsSunlight())
+	{
+		Out.Sun = Time < 0 ? 1 : impact::SunYears::shareAt(Dimmer.Change(), Time / DayS);
+		if (Dimmer.Known())
+			Out.World = Dimmer.Known()->Years->world(Time / DayS);
+	}
+	return Out;
 }
+
+std::shared_ptr<const impact::WarmYears> AImpactScene::Warm() const
+{
+	if (IsPass())
+		return Wanderer.Known() ? Wanderer.Known()->Pass : nullptr;
+	return IsSunlight() && Dimmer.Known() ? Dimmer.Known()->Years : nullptr;
+}
+
+// Nobody knows how long people would hold out. The lights go out as the world gets as cold as Vostok is on an average day.
+double AImpactScene::PeopleLeft() const { return IsWarmth() && Setup == ESetup::None ? FMath::SmoothStep(-55.0, -25.0, Lamps().World) : 1; }
 
 // Days go by too fast to be shown, so it is always the middle of the afternoon where the observer is. How high the Sun and the star stand
 // then, and how far apart, is that of the model.
@@ -98,25 +117,31 @@ FVector AImpactScene::ToLamp(Orb Which) const
 			FMath::SinCos(&Sin, &Cos, FMath::DegreesToRadians(23.4393));
 			return FVector(V.X, V.Y * Cos - V.Z * Sin, V.Y * Sin + V.Z * Cos);
 		};
-		const impact::StarPass::Moment Now = Known->Pass->at(Days);
+		const FLamps Now = Lamps();
 		Sunny = From(Orb::Sun), Other = From(Orb::Visitor);
-		Both = (Sunny * Now.sun.share + Other * Now.star.share).GetSafeNormal(1e-12, Sunny);
+		Both = (Sunny * Now.Sun + Other * Now.Star).GetSafeNormal(1e-12, Sunny);
 	}
+	else if (IsSunlight())
+		Both = Sunny = FRotator(impact::Frost::todaysSun(FMath::Fmod(Dimmer.Change().day - 1 + SunlightDays(), YearDays) + 1).northDeg, 0, 0).Vector();
 	const double Below = ObserverPlace().Y - 15 * (Hour - 12) + (IsStill() ? StillSpin() : 0); // the longitude where it is noon
 	const FRotator Turn(0, Below - FMath::RadiansToDegrees(FMath::Atan2(Both.Y, Both.X)), 0);
 	return FromEarth(Turn.RotateVector(Which == Orb::Sun ? Sunny : Which == Orb::Visitor ? Other : Both));
 }
 
 // Drawn where it is cold enough, from a little above freezing down to four degrees below.
-double AImpactScene::SnowAt(double Latitude, double Longitude) const { return Wanderer.Known() ? 1 - FMath::SmoothStep(-4.0, 1.0, Wanderer.Known()->Pass->celsius(Latitude, Longitude, SnowedAt)) : 0; }
-
-void AImpactScene::UpdatePass(double Space)
+double AImpactScene::SnowAt(double Latitude, double Longitude) const
 {
-	if (!IsPass())
+	const std::shared_ptr<const impact::WarmYears> Years = Warm();
+	return Years ? 1 - FMath::SmoothStep(-4.0, 1.0, Years->celsius(Latitude, Longitude, SnowedAt)) : 0;
+}
+
+void AImpactScene::UpdateWarmth(double Space)
+{
+	if (!IsWarmth())
 	{
-		if (bTwoSuns)
+		if (bRelit)
 		{
-			bTwoSuns = false;
+			bRelit = false;
 			Sun->SetIntensity(5);
 			Sun->SetLightSourceAngle(static_cast<float>(DiscDeg));
 			Flare->SetVisibility(false);
@@ -126,21 +151,23 @@ void AImpactScene::UpdatePass(double Space)
 		}
 		return;
 	}
-	bTwoSuns = true;
-	const FImpactPass::FKnown* Known = Wanderer.Known();
-	const double Days = PassDays();
-	impact::StarPass::Moment Now;
-	if (Known && Setup == ESetup::None)
-		Now = Known->Pass->at(Days);
+	bRelit = true;
+	const std::shared_ptr<const impact::WarmYears> Years = Warm();
+	const double Days = WarmDays();
+	FLamps Now;
+	if (Setup == ESetup::None)
+		Now = Lamps();
 
 	// The light falls to a thousandth or less, and an eye or a camera makes up for most of that. How much is our own: at a thousandth the
-	// ground looks an eighth as bright, and from space more than that so that there is something to see.
-	const impact::StarFacts Facts = impact::starOf(Wanderer.Star());
-	const double All = FMath::Max(Now.sun.share + Now.star.share, 1e-8), Gain = bFromAbove ? 1 / FMath::Max(Now.sun.share, 1e-8) : FMath::Pow(All, -FMath::Lerp(0.7, 0.86, Space));
-	Sun->SetIntensity(static_cast<float>(5 * Now.sun.share * Gain));
+	// ground looks an eighth as bright, and from space more than that so that there is something to see. Without any sun there are the stars.
+	// Eyes take half an hour to get used to the dark.
+	const double Starlit = impact::kStarlight, All = FMath::Max(Now.All(), Starlit);
+	const double Used = IsSunlight() && Now.All() < Starlit ? FMath::SmoothStep(0.0, 1.0, FMath::Loge(1 + FMath::Max(Time, 0.0)) / FMath::Loge(1800.0)) : 1;
+	const double Gain = FMath::Pow(All, -FMath::Lerp(0.7, 0.86, Space)) * Used;
+	Sun->SetIntensity(static_cast<float>(5 * (bFromAbove ? 1 : FMath::Max(Now.Sun, Now.All() < Starlit ? Starlit : 0) * Gain)));
 	Daylight->SetIntensity(Sun->Intensity);
-	Sun->SetLightSourceAngle(static_cast<float>(FMath::Clamp(DiscDeg / Now.sunAu, 0.1, 30.0))); // never too small to be drawn
-	const double Starry = bFromAbove ? 0 : 5 * Now.star.share * Gain;
+	Sun->SetLightSourceAngle(static_cast<float>(FMath::Clamp(DiscDeg / Now.SunAu, 0.1, 30.0))); // never too small to be drawn
+	const double Starry = bFromAbove ? 0 : 5 * Now.Star * Gain;
 	Flare->SetVisibility(Starry > 1e-4);
 	if (Flare->IsVisible())
 	{
@@ -149,9 +176,10 @@ void AImpactScene::UpdatePass(double Space)
 			Flare->SetAtmosphereSunLightIndex(1);
 			Flare->SetAtmosphereSunLight(bInAir);
 		}
+		const impact::StarFacts Facts = impact::starOf(Wanderer.Star());
 		Flare->SetRelativeRotation((-ToLamp(Orb::Visitor)).Rotation());
 		Flare->SetIntensity(static_cast<float>(Starry));
-		Flare->SetLightSourceAngle(static_cast<float>(FMath::Clamp(DiscDeg * Facts.radiusSuns / FMath::Max(Now.starAu, 1e-3), 0.1, 30.0)));
+		Flare->SetLightSourceAngle(static_cast<float>(FMath::Clamp(DiscDeg * Facts.radiusSuns / FMath::Max(Now.StarAu, 1e-3), 0.1, 30.0)));
 		Flare->SetDynamicShadowDistanceMovableLight(Sun->DynamicShadowDistanceMovableLight);
 		// Its colour against that of the Sun.
 		const impact::Colour C = impact::glowColour(Facts.kelvin), White = impact::glowColour(5772);
@@ -159,13 +187,13 @@ void AImpactScene::UpdatePass(double Space)
 		Flare->SetLightColor(Tint / FMath::Max3(Tint.R, Tint.G, Tint.B));
 	}
 	if (!bFromAbove && Space < 0.5) // from there they can be seen anyway
-		StarMaterial->SetScalarParameterValue(TEXT("Strength"), static_cast<float>(FMath::Max(Space, FMath::SmoothStep(2.3, 4.0, -FMath::LogX(10, All)))));
+		StarMaterial->SetScalarParameterValue(TEXT("Strength"), static_cast<float>(FMath::Max(Space, Used * FMath::SmoothStep(2.3, 4.0, -FMath::LogX(10, All)))));
 
 	// Snow and ice. Ice on the sea is that of the model. Clouds go when there is no more water in the air.
-	if (Known && (SnowedBy != Known->Of || FMath::Abs(Days - SnowedAt) > 6))
+	if (Years && (SnowedBy != WarmVersion() || FMath::Abs(Days - SnowedAt) > 6))
 	{
 		constexpr int32 Columns = 144, Rows = 72;
-		SnowedBy = Known->Of, SnowedAt = Days;
+		SnowedBy = WarmVersion(), SnowedAt = Days;
 		TArray<FFloat16> Cover;
 		Cover.SetNumUninitialized(2 * Columns * Rows);
 		ParallelFor(Rows, [&](int32 Row) {
@@ -174,14 +202,14 @@ void AImpactScene::UpdatePass(double Space)
 				const double Latitude = (Row + 0.5) / Rows * 180 - 90, Longitude = (Column + 0.5) / Columns * 360 - 180;
 				Cover[2 * (Row * Columns + Column)] = static_cast<float>(SnowAt(Latitude, Longitude));
 				// Lakes and inland seas are not in the model. They freeze over when it stays far below freezing.
-				Cover[2 * (Row * Columns + Column) + 1] = static_cast<float>(FMath::Clamp(FMath::Max(Known->Pass->iceM(Latitude, Longitude, Days) / 0.3, -(Known->Pass->celsius(Latitude, Longitude, Days) + 5) / 10), 0.0, 1.0));
+				Cover[2 * (Row * Columns + Column) + 1] = static_cast<float>(FMath::Clamp(FMath::Max(Years->iceM(Latitude, Longitude, Days) / 0.3, -(Years->celsius(Latitude, Longitude, Days) + 5) / 10), 0.0, 1.0));
 			}
 		});
 		ImpactPicture::Send(Snow, Cover);
 	}
-	const bool bWhite = Known && Setup == ESetup::None;
+	const bool bWhite = Years && Setup == ESetup::None;
 	if (bWhite)
 		GroundMaterial->SetTextureParameterValue(TEXT("Buried"), Snow);
 	GroundMaterial->SetVectorParameterValue(TEXT("Dusty"), FLinearColor(0, bWhite ? 1.f : 0.f, 0, 0));
-	GroundMaterial->SetVectorParameterValue(TEXT("Zones"), FLinearColor(0, 0, 0, bShowClouds && !bFromAbove ? static_cast<float>(FMath::SmoothStep(-55.0, -15.0, bWhite ? Now.world : 15.0)) : 0.f));
+	GroundMaterial->SetVectorParameterValue(TEXT("Zones"), FLinearColor(0, 0, 0, bShowClouds && !bFromAbove ? static_cast<float>(FMath::SmoothStep(-55.0, -15.0, bWhite ? Now.World : 15.0)) : 0.f));
 }

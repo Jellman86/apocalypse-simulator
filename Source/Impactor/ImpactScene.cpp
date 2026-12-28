@@ -942,6 +942,8 @@ double AImpactScene::BestRate() const
 		return SolarRate();
 	if (IsPass())
 		return PassRate();
+	if (IsSunlight())
+		return SunlightRate();
 	if (IsStill())
 		return StillRate();
 	const double Touch = Fluid->IsRunning() ? -Contact.seconds : Simulation->summary().outcome == impact::Outcome::Airburst ? 0 : SurfaceContactTime();
@@ -953,7 +955,7 @@ double AImpactScene::BestRate() const
 	return FMath::RoundToDouble(FMath::Clamp(Steady - Left / 2, 1.0, FMath::Max3(Steady, SuggestedRate(), -Left / 15)));
 }
 
-double AImpactScene::StartTime() const { return IsRock() ? Orbit.front().seconds : IsSolar() ? -600 : IsPass() ? PassStart() : IsStill() && !Brake.Slowing().sudden ? 0 : -3; } // a flare takes some minutes to brighten
+double AImpactScene::StartTime() const { return IsRock() ? Orbit.front().seconds : IsSolar() ? -600 : IsPass() ? PassStart() : (IsStill() && !Brake.Slowing().sudden) || (IsSunlight() && Dimmer.Change().years > 0) ? 0 : -3; } // a flare takes some minutes to brighten
 
 // From as far away as Earth is wide.
 void AImpactScene::LayPath()
@@ -1071,6 +1073,8 @@ double AImpactScene::EndTime() const
 		return Gale.Storm().endSeconds();
 	if (IsPass())
 		return PassEnd();
+	if (IsSunlight())
+		return SunlightEnd();
 	if (IsStill())
 		return StillEnd();
 	if (Fluid->IsRunning())
@@ -1112,7 +1116,7 @@ double AImpactScene::SuggestedDistance() const
 		return VolcanoDistance(Target);
 	if (IsSolar())
 		return SolarDistance(Target);
-	if (IsPass())
+	if (IsWarmth())
 		return PassDistance(Target);
 	if (IsStill())
 		return StillDistance(Target);
@@ -1136,7 +1140,7 @@ FVector AImpactScene::SuggestedTarget() const
 	FVector Target;
 	if (!IsRock())
 	{
-		IsNuclear() ? NuclearDistance(Target) : IsQuake() ? QuakeDistance(Target) : IsVolcano() ? VolcanoDistance(Target) : IsSolar() ? SolarDistance(Target) : IsPass() ? PassDistance(Target) : IsStill() ? StillDistance(Target) : StarDistance(Target);
+		IsNuclear() ? NuclearDistance(Target) : IsQuake() ? QuakeDistance(Target) : IsVolcano() ? VolcanoDistance(Target) : IsSolar() ? SolarDistance(Target) : IsWarmth() ? PassDistance(Target) : IsStill() ? StillDistance(Target) : StarDistance(Target);
 		return Target;
 	}
 	const impact::Summary& S = Simulation->summary();
@@ -1166,6 +1170,8 @@ void AImpactScene::Tick(float DeltaSeconds)
 		TickSolar();
 	if (IsPass())
 		TickPass();
+	if (IsSunlight())
+		TickSunlight();
 	if (IsStill())
 		TickStill();
 	FollowHome();
@@ -1193,7 +1199,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 				Next = FMath::Max(Time, Known);
 			}
 		}
-		if ((IsPass() && !Wanderer.IsCurrent()) || (IsStill() && (!Brake.Known() || (Brake.Slowing().sudden && (!Brake.Rush() || (!Brake.Rush()->progress().finished && Next > Brake.Rush()->progress().seconds))))))
+		if ((IsPass() && !Wanderer.IsCurrent()) || (IsSunlight() && !Dimmer.IsCurrent()) || (IsStill() && (!Brake.Known() || (Brake.Slowing().sudden && (!Brake.Rush() || (!Brake.Rush()->progress().finished && Next > Brake.Rush()->progress().seconds))))))
 		{
 			bWaiting = true;
 			Next = Time;
@@ -1224,7 +1230,8 @@ void AImpactScene::Tick(float DeltaSeconds)
 	// The map is lit from behind the viewer's left shoulder, wherever on Earth it is.
 	const FQuat Behind = Look.Quaternion() * FRotator(-28, 32, 0).Quaternion(), Usual = FRotator(-28, 20, 0).Quaternion();
 	const double Later = IsVolcano() && !bLookFromHome ? VolcanoLater() : 0;
-	Sun->SetRelativeRotation((bFromAbove ? Behind : IsSolar() ? (-ToSun()).Rotation().Quaternion() : IsEverywhere() ? (-ToLamp(impact::Orb::Sun)).Rotation().Quaternion() : Later > 0 ? FQuat::Slerp(Usual, Behind, Later) : Usual).Rotator());
+	const bool bStarlit = IsWarmth() && !bLookFromHome && Setup == ESetup::None && Lamps().All() < impact::kStarlight; // which comes from all around
+	Sun->SetRelativeRotation((bFromAbove || bStarlit ? Behind : IsSolar() ? (-ToSun()).Rotation().Quaternion() : IsEverywhere() ? (-ToLamp(impact::Orb::Sun)).Rotation().Quaternion() : Later > 0 ? FQuat::Slerp(Usual, Behind, Later) : Usual).Rotator());
 	const impact::Frame Frame = Simulation->frameAt(Time);
 
 	Sun->SetDynamicShadowDistanceMovableLight((bLookFromHome ? 1.5 * FImpactTown::ReachM : FMath::Min(ViewM * 3, 2e6)) * Cm);
@@ -1280,7 +1287,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	if (IsStar())
 		UpdateStar(Eye);
 	UpdateSolar(Space);
-	UpdatePass(Space);
+	UpdateWarmth(Space);
 	UpdateStill(Eye);
 	// Slightly behind first contact there is nothing to simulate, only undisturbed ground.
 	const bool bMeasured = IsOverlayOn();
@@ -1560,9 +1567,11 @@ void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
 
 	// For looking up the map. The material takes the scene's +X, -Y and +Z, which it calls East, North and Up
 	// because that is what they are when the asteroid travels east.
+	FLinearColor Towards(-Sun->GetForwardVector());
+	Towards.A = static_cast<float>(IsWarmth() && !bFromAbove ? FMath::SmoothStep(2.0, 4.0, -FMath::LogX(10, FMath::Max(Lamps().All(), impact::kStarlight))) + 1 - PeopleLeft() : 0);
 	for (UMaterialInstanceDynamic* Material : {GroundMaterial.Get(), Fluid->SurfaceMaterial.Get()})
 	{
-		Material->SetVectorParameterValue(TEXT("Sun"), FLinearColor(-Sun->GetForwardVector()));
+		Material->SetVectorParameterValue(TEXT("Sun"), Towards);
 		Material->SetVectorParameterValue(TEXT("East"), FLinearColor(ToEarth(FVector(1, 0, 0))));
 		Material->SetVectorParameterValue(TEXT("North"), FLinearColor(ToEarth(FVector(0, -1, 0))));
 		Material->SetVectorParameterValue(TEXT("Up"), FLinearColor(ToEarth(FVector(0, 0, 1))));
@@ -1660,6 +1669,11 @@ FString AImpactScene::Export() const
 		const FImpactPass::FKnown* Known = Wanderer.Known();
 		const FVector2D Here = ObserverPlace();
 		return Known && Save(TEXT("summary.json"), impact::toJson(*Known->Pass, Here.X, Here.Y)) && Save(TEXT("months.csv"), impact::monthsCsv(*Known->Pass, Here.X, Here.Y)) ? Folder : FString();
+	}
+	if (IsSunlight())
+	{
+		const FVector2D Here = ObserverPlace();
+		return Dimmer.IsCurrent() && Save(TEXT("summary.json"), impact::toJson(*Dimmer.Known()->Years, Here.X, Here.Y)) && Save(TEXT("months.csv"), impact::monthsCsv(*Dimmer.Known()->Years, Here.X, Here.Y)) ? Folder : FString();
 	}
 	if (IsStill())
 	{

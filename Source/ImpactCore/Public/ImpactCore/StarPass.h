@@ -2,11 +2,10 @@
 // Docs/ORBITS.md has the sources, the checks and the limits.
 #pragma once
 
-#include "ImpactCore/Frost.h"
 #include "ImpactCore/Orbits.h"
+#include "ImpactCore/WarmYears.h"
 
 #include <atomic>
-#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -21,11 +20,10 @@ struct ImaginedPass
 };
 IMPACTCORE_API const std::vector<ImaginedPass> &imaginedPasses();
 
-class IMPACTCORE_API StarPass
+class IMPACTCORE_API StarPass : public WarmYears
 {
   public:
-    static constexpr double kStepDays = 5; // how closely it is noted, and for how long after the star is closest
-    static constexpr double kAfterYears = 60;
+    static constexpr double kAfterYears = 60; // for how long after the star is closest
     // Takes about a second. `progress` goes from 0 to 1, and it gives up early when `stop` is set.
     StarPass(const PassingStar &star, const Relief &relief, const Weather &weather, std::atomic<float> *progress = nullptr, const std::atomic<bool> *stop = nullptr);
 
@@ -40,7 +38,7 @@ class IMPACTCORE_API StarPass
     };
     Moment at(double days) const; // in between, those of the moment before and after are mixed
     const Passage &passage() const { return m_passage; }
-    double lastDays() const { return kStepDays * static_cast<double>(m_moments.size() - 1); }
+    double goneDays() const override { return m_passage.hit() == Orb::Earth ? WarmYears::goneDays() : m_passage.hitDays(); }
 
     // Whom it is with in the end, since when, and how it goes around that one.
     Fate fate() const { return m_moments.back().fate; }
@@ -49,31 +47,11 @@ class IMPACTCORE_API StarPass
     const OrbitShape &orbit() const { return m_orbit; }
     bool keepsMoon() const { return m_moon; }
 
-    // Near the ground, the average of day and night.
-    double celsius(double latitudeDeg, double longitudeDeg, double days) const;
-    double usual(double latitudeDeg, double longitudeDeg, double days) const; // without the star
-    double usualWorld() const { return m_usualWorld; }                        // the average of today's whole year
-    double iceM(double latitudeDeg, double longitudeDeg, double days) const;  // on the sea there
-    // The first day on which it is colder, or hotter, than this. Less than zero for never.
-    double firstDay(double latitudeDeg, double longitudeDeg, double limit, bool colder) const;
-
   private:
-    struct Around;
-    static constexpr int kEvery = 6; // moments between two maps
-    struct Map
-    {
-        std::vector<std::int16_t> warmth; // kelvin x 50
-        std::vector<std::uint8_t> ice;    // the root of the metres, x 10
-        float fades = 1;
-    };
     Passage m_passage;
-    const Weather *m_weather;
     std::vector<Moment> m_moments;
-    std::vector<Map> m_maps;
-    std::vector<std::array<float, 12>> m_usual; // of each cell and month today
-    double m_usualWorld = 0.0;
     OrbitShape m_orbit;
-    double m_left = -1, m_startOfYear = 0;
+    double m_left = -1;
     bool m_moon = true;
 };
 } // namespace impact

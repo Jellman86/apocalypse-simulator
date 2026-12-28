@@ -26,6 +26,8 @@ struct FamousSolarStorm;
 struct PassingStar;
 struct ImaginedPass;
 struct ImaginedStop;
+struct ImaginedSun;
+struct SunChange;
 struct Slowing;
 enum class StarKind;
 struct FamousEruption;
@@ -61,6 +63,7 @@ public:
 		Solar,
 		Pass,
 		Still,
+		Sunlight,
 	};
 	enum class EPage // of the results
 	{
@@ -81,6 +84,7 @@ public:
 	void Watch(const impact::FamousSolarStorm& Event);
 	void Watch(const impact::ImaginedPass& Event);
 	void Watch(const impact::ImaginedStop& Event);
+	void Watch(const impact::ImaginedSun& Event);
 	void Simulate();
 	void Cancel(); // what is being worked out, and back to where it came from
 	void ShowPage(EPage Which) { Page = Which; }
@@ -106,7 +110,9 @@ private:
 	bool IsSolar() const;
 	bool IsPass() const;
 	bool IsStill() const;
-	bool IsEverywhere() const { return IsPass() || IsStill(); }
+	bool IsSunlight() const;
+	bool IsWarmth() const { return IsPass() || IsSunlight(); }
+	bool IsEverywhere() const { return IsWarmth() || IsStill(); }
 	bool HasPlace() const { return !IsWar() && !IsSolar() && !IsEverywhere(); } // or it happens to the whole Earth
 	bool HasWorld() const; // whether the whole world notices enough of it for a page of its own
 	EKind Kind() const;
@@ -193,10 +199,24 @@ private:
 	FString PassHeadline() const;
 	FString PassVerdict() const;
 	void TellPass(TFunctionRef<void(FEvent)> Add) const;
-	TSharedRef<SWidget> WarmthChart();
 	TSharedRef<SWidget> PassPage();
-	// What it comes to where the observer is. All days are on the clock of impact::StarPass, and less than zero for never.
-	struct FPassHere
+
+	// ---- ImpactSunlightPage.cpp: a Sun that fades, brightens or goes out
+	TSharedRef<SWidget> SunlightSettings();
+	void ChangeSunlight(TFunctionRef<void(impact::SunChange&)> Change);
+	FString SunlightExpectation() const;
+	FString SunlightHeadline() const;
+	FString SunlightVerdict() const;
+	void TellSunlight(TFunctionRef<void(FEvent)> Add) const;
+	TSharedRef<SWidget> SunlightPage();
+
+	// ---- ImpactWarmthPage.cpp: the years that follow, for both
+	TSharedRef<SWidget> WarmthChart();
+	TSharedRef<SWidget> CityWarmth();
+	FString WorldWarmth() const;
+	FString SeaOfIce() const;
+	// What it comes to where the observer is. All days are on the clock of impact::WarmYears, and less than zero for never.
+	struct FWarmHere
 	{
 		struct FPeak
 		{
@@ -204,14 +224,17 @@ private:
 		};
 		uint32 Of = 0;
 		FVector2D At = FVector2D(1e9);
-		double Closest = 0, Last = 0;
+		double Zero = 0, Last = 0; // Zero is where the clock of the app stands at 0
 		FPeak Hot = {-1e9}, Cold = {1e9}, WorldHot = {-1e9}, WorldCold = {1e9}; // degrees Celsius
 		FPeak Near = {0};														 // au, from the Earth to the star
 		double UsualHot = -1e9, UsualCold = 1e9, WorldNow = 0, Most = 0, Brightest = 0, Tide = 0, Frozen = 0;
-		double Hotter = -1, Colder = -1, Deep = -1, Sealed = -1, Scorched = -1, Dead = -1;
+		double Hotter = -1, Colder = -1, Deep = -1, Sealed = -1, Scorched = -1, Dead = -1, DryIce = -1;
 	};
-	const FPassHere* PassHere() const; // null until it has been worked out
-	mutable FPassHere Passed;
+	const FWarmHere* WarmHere() const; // null until it has been worked out
+	mutable FWarmHere Warmed;
+	void TellWarmth(TFunctionRef<void(FEvent)> Add, const FWarmHere& H) const;
+	FString WarmthVerdict(const FWarmHere& H) const; // whether one can live here
+	FString WarmthKilled(const FWarmHere& H) const;
 
 	// ---- ImpactStillPage.cpp: an Earth that turns more and more slowly
 	TSharedRef<SWidget> StillSettings();

@@ -97,7 +97,7 @@ def vector(mat, name):
 #            directions, or half the width in metres; then the number of stops on the scale; then how many distances
 #   Field  = where each place is on the scale, from 0 to 1, and whether it has a value at all. From UImpactOverlay
 #   Ramp   = the colours of that scale, as they are on the screen
-#   Lights = the lights of towns at night, and Sun = towards the sun
+#   Lights = the lights of towns at night, and Sun = towards the sun, and how dark it is by day. From 1 to 2 the lights go out as well
 #   SheetUp, SheetEast, SheetNorth = that place and its axes, as seen in the scene
 #   Dusty  = what covers the ground is ash, which is paler than broken rock (0 or 1); it is snow, and ice at sea, and Buried goes by
 #            longitude and latitude (0 or 1)
@@ -353,7 +353,7 @@ if(Foam.x>0.) {
 // Lights of towns at night, from a real picture. They go out where the blast has wrecked wooden houses, and under debris.
 // How bright they look is drawn.
 float3 town=0.;
-float dark=1.-smoothstep(-.14,.04,dot(d,Sun));
+float dark=(1.-smoothstep(-.14,.04,dot(d,Sun.xyz)-Sun.w))*saturate(2.-Sun.w);
 // Dry foliage burnt by the fireball, then blast damage tints. None of that at sea.
 float3 calm=c;
 c*=lerp(1.,.42,(1.-smoothstep(Zones.z*.97,Zones.z*1.01,r))*step(1.,Zones.z));
@@ -452,8 +452,8 @@ def import_texture(file, **properties):
 
 
 def map_inputs(mat):
-    result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Since", "Look", "Melt", "Sharp", "Tide", "Paint", "MistSize", "MistLean", "MistSun", "Foam", "Dusty")}
-    result |= {name: (vector(mat, name), "RGB") for name in ("Sun", "East", "North", "Up", "SharpAt", "SharpEast", "SharpNorth", "SheetUp", "SheetEast", "SheetNorth")}
+    result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Since", "Look", "Melt", "Sharp", "Tide", "Paint", "MistSize", "MistLean", "MistSun", "Foam", "Dusty", "Sun")}
+    result |= {name: (vector(mat, name), "RGB") for name in ("East", "North", "Up", "SharpAt", "SharpEast", "SharpNorth", "SheetUp", "SheetEast", "SheetNorth")}
     for name, texture in {"Earth": earth, "Lights": lights, "Borders": borders, "Near0": earth, "Near1": earth, "Near2": earth, "Waves": borders, "Crest": borders, "Blast": borders, "Field": borders, "Ramp": borders, "Buried": borders}.items():
         result[name] = (node(mat, "TextureObjectParameter", parameter_name=name, texture=texture, sampler_type=KINDS[texture]), "")
     result["Mist"] = volume(mat, "Mist")

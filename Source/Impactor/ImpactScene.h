@@ -9,6 +9,7 @@
 #include "ImpactCore/Reentry.h"
 #include "ImpactCore/Zones.h"
 #include "ImpactPass.h"
+#include "ImpactSunlight.h"
 #include "ImpactStill.h"
 #include "ImpactProgress.h"
 #include "ImpactReady.h"
@@ -77,9 +78,11 @@ public:
 	bool IsUnderAsh(const FVector& From, const FVector& Place) const;
 	bool IsSolar() const { return Event == EEvent::Solar; }
 	bool IsPass() const { return Event == EEvent::Pass; }
+	bool IsSunlight() const { return Event == EEvent::Sunlight; }
+	bool IsWarmth() const { return IsPass() || IsSunlight(); } // the years after a change of the light that the Earth gets
 	bool IsStill() const { return Event == EEvent::Still; }
 	bool IsFast() const { return IsFluid() || (IsStill() && Brake.Slowing().sudden); } // the winds need the scale that goes up to thousands of km/h
-	bool IsEverywhere() const { return IsPass() || IsStill(); } // it happens to the whole Earth, and ground zero is the observer's place
+	bool IsEverywhere() const { return IsWarmth() || IsStill(); } // it happens to the whole Earth, and ground zero is the observer's place
 
 	// Nuclear weapons. In ImpactNuclear.cpp.
 	const FImpactAttack& Attack() const { return Bombs; }
@@ -125,7 +128,22 @@ public:
 	void LoadPass(const impact::ImaginedPass& Pass);
 	double PassDays() const; // the moment shown, on the clock of impact::StarPass
 	FVector ToLamp(impact::Orb Which) const; // towards the Sun, the star or, for the Earth, whatever is brighter, in the scene's axes
-	double DaylightLeft() const; // of the Sun and the star together, against today
+	// What lights the Earth at the moment shown, as shares of today's sunlight, how far away it is in au, and how warm the world is.
+	struct FLamps
+	{
+		double Sun = 1, Star = 0, SunAu = 1, StarAu = 0, World = 15;
+		double All() const { return Sun + Star; }
+	};
+	FLamps Lamps() const;
+	// The years that follow, whether a star passes or the Sun changes, and the moment shown on their clock.
+	std::shared_ptr<const impact::WarmYears> Warm() const; // null until worked out
+	uint32 WarmVersion() const { return IsPass() ? Wanderer.Version() : Dimmer.Version(); }
+	double WarmDays() const { return IsPass() ? PassDays() : SunlightDays(); }
+
+	// A Sun that fades, brightens or goes out. In ImpactFading.cpp. Time counts from when that begins.
+	const FImpactSunlight& Sunlight() const { return Dimmer; }
+	void SetSunlight(const impact::SunChange& Change, bool bRestart); // ignored when it cannot be used
+	void LoadSunlight(const impact::ImaginedSun& One);
 
 	// An Earth that turns more and more slowly. In ImpactStopping.cpp. Time counts from when that begins.
 	const FImpactStill& Slowed() const { return Brake; }
@@ -362,9 +380,16 @@ private:
 	double PassRate() const;
 	double PassDistance(FVector& Target) const;
 	void TickPass();
-	void UpdatePass(double Space);
+	void UpdateWarmth(double Space);
+	double PeopleLeft() const; // to keep the lamps lit, 0 to 1
+	FImpactSunlight Dimmer;
+	double SlowUntil = 0; // days
+	double SunlightDays() const;
+	double SunlightEnd() const;
+	double SunlightRate() const;
+	void TickSunlight();
 	double SnowAt(double Latitude, double Longitude) const; // how white the ground is there, 0 to 1
-	bool bTwoSuns = false; // the last picture was of this
+	bool bRelit = false; // the last picture was of this
 	uint32 SnowedBy = 0;
 	double SnowedAt = -1e9;
 	UPROPERTY() TObjectPtr<UTexture2D> Snow; // on land, and ice on the sea

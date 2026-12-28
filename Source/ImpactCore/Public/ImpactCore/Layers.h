@@ -89,8 +89,8 @@ IMPACTCORE_API std::optional<Reading> read(Layer layer, const SolarStorm &storm,
 // Of an eruption, in the end or at its worst, or, if a time is given, by then or then. Arrival is that of the ash.
 IMPACTCORE_API std::optional<Reading> read(Layer layer, const Volcano &volcano, double latitudeDeg, double longitudeDeg, std::optional<double> seconds = std::nullopt);
 
-// While a star passes, so many days after the start.
-IMPACTCORE_API std::optional<Reading> read(Layer layer, const StarPass &pass, double latitudeDeg, double longitudeDeg, double days);
+// So many days after the start, while a star passes or the Sun changes.
+IMPACTCORE_API std::optional<Reading> read(Layer layer, const WarmYears &years, double latitudeDeg, double longitudeDeg, double days);
 // While the Earth turns at this share of today's speed.
 IMPACTCORE_API std::optional<Reading> read(Layer layer, const StillEarth &earth, double latitudeDeg, double longitudeDeg, double turning);
 // Of a sudden stop: the strongest wind so far, or how deep the water stands at a moment, below zero, over ground of that height.

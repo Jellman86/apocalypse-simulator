@@ -144,6 +144,7 @@ A British government exercise in September 1980 that imagined about 130 nuclear 
 A Hungarian army war game of June 1965 that opened with nuclear strikes on Vienna, Munich and northern Italy.	Ein Planspiel der ungarischen Armee vom Juni 1965, das mit Atomschlägen auf Wien, München und Norditalien begann.
 A US Strategic Air Command study of 1956 that listed the airfields and cities it wanted to destroy in a war in 1959.	Eine Studie des US Strategic Air Command von 1956. Sie listet die Flugplätze und Städte auf, die in einem Krieg im Jahr 1959 zerstört werden sollten.
 A black hole. Nobody would see it coming.	Ein Schwarzes Loch. Niemand würde es kommen sehen.
+A brighter Sun	Eine hellere Sonne
 A bunker does not help: it stops with the ground, and the people in it do not.	Ein Bunker hilft nicht: Er bleibt mit dem Boden stehen, die Menschen darin nicht.
 A burst from WR 104	Ein Gammablitz von WR 104
 A comet. Lighter than rock, and much faster than an asteroid	Ein Komet. Leichter als Gestein und viel schneller als ein Asteroid
@@ -190,6 +191,8 @@ A star passes {0} from the Sun	Ein Stern zieht in {0} Abstand an der Sonne vorbe
 A storm from the Sun	Ein Sonnensturm
 A storm from the Sun left six million people without power	Ein Sonnensturm nahm sechs Millionen Menschen den Strom
 A team at the University of Kansas worked out in detail what bursts of three strengths do to the ozone layer. This app uses their results and fills in what lies between. It leaves out the acid rain and the brown haze that follow.	Ein Team der University of Kansas hat genau berechnet, was Gammablitze in drei Stärken mit der Ozonschicht machen. Diese App nutzt die Ergebnisse und ergänzt, was dazwischen liegt. Saurer Regen und brauner Dunst, die danach kommen, fehlen hier.
+A tenth less sunlight	Ein Zehntel weniger Sonnenlicht
+A tenth more light, the most that the sea can take	Ein Zehntel mehr Licht, mehr hält das Meer nicht aus
 A thin layer	Eine dünne Schicht
 A town now stands in its crater	Im Krater steht heute eine Stadt
 A village 55 km away	Ein Dorf in 55 km Entfernung
@@ -306,10 +309,12 @@ Barely felt	Kaum zu spüren
 Bavaria, Germany	Bayern, Deutschland
 Because the Earth turns, its surface lies 21 km further from the middle at the equator than at the poles, and the sea bulges with it. The slower it turns, the less holds the water up there. The model follows the water, its own pull, and how the rock gives way straight away. Over thousands of years the rock would flow as well, and the sea would come back.	Weil sich die Erde dreht, liegt ihre Oberfläche am Äquator 21 km weiter vom Erdmittelpunkt entfernt als an den Polen, und das Meer wölbt sich dort mit. Je langsamer sie sich dreht, desto weniger hält das Wasser dort oben. Das Modell berechnet das Wasser, seine eigene Anziehungskraft und wie das Gestein sofort nachgibt. Im Lauf von Jahrtausenden würde auch das Gestein fließen, und das Meer käme zurück.
 Begins after	Zeit bis Beginn
+Begins in	Beginn
 Below 1 kt, the cloud width is estimated beyond the test data, burn levels use the 1 kt figures, and fallout is not simulated.	Unter 1 kt geht die Breite der Wolke über die Testdaten hinaus und ist geschätzt. Für Verbrennungen gelten die Werte von 1 kt, und Fallout wird nicht simuliert.
 Below a few hundred metres, the size of the crater depends on how strong the rock is, which these formulas leave out.	Unter einigen Hundert Metern hängt die Größe des Kraters davon ab, wie fest das Gestein ist. Das berücksichtigen diese Formeln nicht.
 Below {0}	Unter {0}
 Below {0} here, on average over day and night	Hier unter {0}, gemittelt über Tag und Nacht
+Below {0} the carbon dioxide in it turns to snow	Unter {0} wird das Kohlendioxid darin zu Schnee
 Betelgeuse	Beteigeuze
 Betelgeuse explodes	Beteigeuze explodiert
 Between 0 and 360 degrees, clockwise from north.	Zwischen 0 und 360 Grad, von Norden aus im Uhrzeigersinn.
@@ -469,6 +474,7 @@ Eltanin, off Cape Horn	Eltanin, vor Kap Hoorn
 Energy	Energie
 Energy reaching the ground	Energie, die den Boden erreicht
 English	Deutsch
+Enough to freeze the whole sea	Genug, um das ganze Meer gefrieren zu lassen
 Eruption	Ausbruch
 Erupts at	Ausbruchsort
 Erupts in	Monat des Ausbruchs
@@ -540,6 +546,8 @@ From now on a day lasts {0}	Von nun an dauert ein Tag {0}
 From now on it goes around the other star	Von nun an umkreist sie den anderen Stern
 From now on more runs off than comes	Von nun an fließt mehr ab, als dazukommt
 From now on nothing holds it	Von nun an hält sie nichts mehr
+From now on the Sun stays as it is	Von nun an bleibt die Sonne so
+From one moment to the next, in the middle of June.	Von einem Augenblick auf den anderen, Mitte Juni.
 From space	Aus dem All
 From the bomb on {0}, {1} away	Von der Bombe auf {0} in {1} Entfernung
 From the bomb {0} away	Von der Bombe in {0} Entfernung
@@ -625,6 +633,7 @@ How much colder it gets here	Wie viel kälter es hier wird
 How much colder it is than usual, in the coldest month	Wie viel kälter als üblich es im kältesten Monat ist
 How much colder it is than usual, this month	Wie viel kälter als üblich es in diesem Monat ist
 How much colder the coldest month gets, if all of the smoke rises high	Wie viel kälter der kälteste Monat wird, wenn der ganze Rauch hoch aufsteigt
+How much sunlight is left?	Wie viel Sonnenlicht bleibt?
 How much warmer the air gets, at its hottest	Wie viel wärmer die Luft höchstens wird
 How much warmer the air is than before, at this moment	Wie viel wärmer die Luft in diesem Moment ist als vorher
 How much weaker the Earth's magnetic field gets at the equator. It is usually about 30,000 nT there.	Wie viel schwächer das Magnetfeld der Erde am Äquator wird. Üblich sind dort etwa 30.000 nT.
@@ -652,6 +661,7 @@ If the sky is clear, you will see the southern lights.	Bei klarem Himmel sehen S
 Impact	Einschlag
 Impact speed	Tempo beim Einschlag
 In a basement	Im Keller
+In a billion years	In einer Milliarde Jahren
 In reality	Realität
 In space, nobody can hear you do sums.	Im Weltall hört Sie niemand rechnen.
 In tests against eight real tsunamis, heights on far coasts were mostly between half and twice those measured. Close to the earthquake, the real waves were two to three times as high as shown here.	In Tests mit acht echten Tsunamis lagen die Höhen an fernen Küsten meist zwischen der Hälfte und dem Doppelten der gemessenen. Nahe am Erdbeben waren die echten Wellen zwei- bis dreimal so hoch wie hier gezeigt.
@@ -671,17 +681,22 @@ Iron	Eisen
 It bursts {0} above the ground and leaves no crater.	Er explodiert {0} über dem Boden und hinterlässt keinen Krater.
 It can be seen by day, and fades over months	Er ist auch tagsüber zu sehen und verblasst über Monate
 It can pull the Earth away from the Sun	Er kann die Erde von der Sonne losreißen
+It can take up to 200 years.	Es kann bis zu 200 Jahre dauern.
 It could reach you	Das Wasser könnte Sie erreichen
 It crossed our path nine days too late	Er kreuzte unsere Bahn neun Tage zu spät
 It decides where the ozone layer suffers most.	Davon hängt ab, wo die Ozonschicht am meisten leidet.
 It does nobody any harm.	Er schadet niemandem.
+It does not sound like much. The ice comes down from the poles and does not stop.	Das klingt nach wenig. Das Eis rückt von den Polen her vor und hält nicht mehr an.
 It fades over months	Er verblasst über Monate
 It feels no hotter than strong sunshine	Es fühlt sich nicht heißer an als pralle Sonne
 It gets as hot as {0} here, and as cold as {1}.	Die Temperatur liegt hier zwischen {1} und {0}.
+It gets dark at once, and then colder every day	Es wird sofort dunkel und dann jeden Tag kälter
+It gets dark, and it stays dark.	Es wird dunkel und bleibt dunkel.
 It gets here after {0}.	Sie braucht {0} bis hierher.
 It gets light again	Es wird wieder hell
 It gets no colder here.	Hier wird es nicht kälter.
 It gets too hot here for anybody to live.	Hier wird es zu heiß, um zu überleben.
+It gives {0} of today's light	Sie gibt {0} des heutigen Lichts
 It has been on its way for millions of years. It can wait a minute.	Er ist seit Millionen von Jahren unterwegs. Eine Minute hat er noch.
 It hits the Earth's magnetic field at {0}, and compass needles begin to swing	Sie trifft mit {0} auf das Magnetfeld der Erde, und Kompassnadeln beginnen auszuschlagen
 It is below your horizon, so you notice nothing	Sie steht unter Ihrem Horizont, deshalb bemerken Sie nichts
@@ -718,6 +733,7 @@ It stays dry here.	Hier bleibt es trocken.
 It turns more and more slowly for ten years, until one day lasts a whole year.	Sie dreht sich zehn Jahre lang immer langsamer, bis ein Tag ein ganzes Jahr dauert.
 It was sea before	Hier war vorher Meer
 It was thrown out by the impact, and buries everything	Der Einschlag hat sie herausgeschleudert, und sie begräbt alles
+It went out {0} ago. All of its last light is here now	Sie ist vor {0} erloschen. Ihr letztes Licht ist jetzt angekommen
 It will miss Earth. In February 2025 it had a 3.1% chance of hitting on 22 December 2032, the highest ever for an asteroid of its size, until better measurements ruled that out. Nigeria lay on its possible path, so here it falls on Lagos.	Er wird die Erde verfehlen. Im Februar 2025 lag die Wahrscheinlichkeit für einen Einschlag am 22. Dezember 2032 bei 3,1 %, so hoch wie nie zuvor bei einem Asteroiden dieser Größe. Dann schlossen genauere Messungen das aus. Nigeria lag auf der möglichen Bahn, deshalb fällt er hier auf Lagos.
 It will miss, but for a while nobody could be sure	Er verfehlt die Erde, aber zeitweise war das nicht sicher
 It would destroy {0} of the world's ozone layer.	Das würde weltweit {0} der Ozonschicht zerstören.
@@ -740,6 +756,7 @@ Jul	Jul
 Jun	Jun
 June	Juni
 Jupiter	Jupiter
+Jupiter after {0} to {1}, and Saturn after {2} to {3}. The Sun's last light went there first, and then here. The stars stay	Jupiter nach {0} bis {1}, Saturn nach {2} bis {3}. Das letzte Sonnenlicht lief erst dorthin und dann hierher. Die Sterne bleiben
 Just above the horizon	Knapp über dem Horizont
 Kathmandu	Kathmandu
 Killed	Tote
@@ -774,6 +791,7 @@ Loading satellite pictures	Satellitenbilder werden geladen
 Loading the streets around you	Straßen um Ihren Ort werden geladen
 Longitude	Längengrad
 Longitude must be between 180° W and 180° E.	Der Längengrad muss zwischen 180° W und 180° O liegen.
+Looking for the light switch.	Der Lichtschalter wird gesucht.
 Looking for the off switch. There is none.	Der Ausschalter wird gesucht. Es gibt keinen.
 Loose rock	Lockeres Gestein
 Los Angeles	Los Angeles
@@ -876,6 +894,7 @@ North Korea: 2017 test, 250 kt	Nordkorea: Test von 2017, 250 kt
 Northern lights	Polarlichter
 Northern lights far to the south, and power cuts	Polarlichter weit im Süden und Stromausfälle
 Northern lights overhead down to here	Nordlicht bis hier über dem Kopf
+Not even the newborn Sun was that faint.	Nicht einmal die junge Sonne war so schwach.
 Not felt	Nicht zu spüren
 Not to be seen	Nicht zu sehen
 Nothing	Nichts
@@ -894,6 +913,7 @@ Of how fast it turns today. One day then lasts {0}.	Gemessen am heutigen Drehtem
 Of the air near the ground at this moment, on average over day and night	Luft in Bodennähe in diesem Moment, gemittelt über Tag und Nacht
 Off	Aus
 On a sunny afternoon, with more people outdoors, about {0} die.	An einem sonnigen Nachmittag, wenn mehr Menschen im Freien sind, sind es etwa {0}.
+On average over a whole year, counted from when it begins.	Gemittelt über ein ganzes Jahr, gezählt ab dem Beginn.
 On average over a whole year, counted from when the star is closest to the Sun.	Gemittelt über ein ganzes Jahr, gezählt ab dem Tag, an dem der Stern der Sonne am nächsten ist.
 On average over day and night. The fainter line is what it would have been.	Gemittelt über Tag und Nacht. Die blassere Linie zeigt, wie es sonst gewesen wäre.
 On shore	Am Ufer
@@ -926,6 +946,7 @@ One weapon over the middle of Detroit, set off high enough to knock down more of
 Only the very highest towers would still stand out of it	Nur die allerhöchsten Türme würden noch herausragen
 Only {0} of the {1} months that crops usually have to grow are warm enough	Von den {1} Monaten, in denen auf den Feldern sonst etwas wächst, sind nur {0} warm genug
 Oppenheimer 2003, Progress in Physical Geography 27, 230. Raible et al. 2016, WIREs Climate Change 7, 569.	Oppenheimer 2003, Progress in Physical Geography 27, 230. Raible et al. 2016, WIREs Climate Change 7, 569.
+Or fades by a tenth, which is enough to freeze the sea	Oder wird um ein Zehntel schwächer, und das genügt, damit das Meer gefriert
 Or just a distance	Oder nur eine Entfernung
 Or one that has not happened	Oder eines, das nicht geschehen ist
 Or pick it on the map	Oder auf der Karte wählen
@@ -1023,6 +1044,7 @@ Sep	Sep
 September	September
 Set it off at a distance from you	In einer Entfernung von Ihnen auslösen
 Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, send one through the solar system, let the Sun throw a storm at us, or stop the Earth from turning. See what it does, and whether you would live through it.	Lassen Sie irgendwo auf der Erde einen Asteroiden einschlagen, die Erde beben, einen Vulkan ausbrechen oder eine Atombombe explodieren. Sprengen Sie einen Stern, schicken Sie einen durchs Sonnensystem, lassen Sie die Sonne einen Sturm auf uns schleudern, oder halten Sie die Drehung der Erde an. Sehen Sie, was dann geschieht und ob Sie es überleben würden.
+Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, send one through the solar system, put out the Sun, or stop the Earth from turning. See what it does, and whether you would live through it.	Lassen Sie irgendwo auf der Erde einen Asteroiden einschlagen, die Erde beben, einen Vulkan ausbrechen oder eine Atombombe explodieren. Sprengen Sie einen Stern, schicken Sie einen durchs Sonnensystem, löschen Sie die Sonne, oder halten Sie die Drehung der Erde an. Sehen Sie, was dann geschieht und ob Sie es überleben würden.
 Severe radiation sickness, and nine in ten or more die within weeks	Schwere Strahlenkrankheit. Binnen Wochen sterben mindestens neun von zehn
 Shake with the ground	Bild bebt mit dem Boden
 Shaken hard	Stark durchgeschüttelt
@@ -1115,7 +1137,9 @@ Such long days and nights would ruin harvests everywhere. How many would die of 
 Sulphur dioxide	Schwefeldioxid
 Sulphur dioxide turns into a haze high above the weather. It spreads around the world and keeps out some of the sunlight until it has rained out. The land cools more than the sea, by up to {0}.	Schwefeldioxid wird hoch über den Wolken zu einem Dunst. Er breitet sich um die Welt aus und hält einen Teil des Sonnenlichts ab, bis der Regen ihn ausgewaschen hat. Das Land kühlt stärker ab als das Meer, um bis zu {0}.
 Sun	Sonne
+Sun goes out	Sonne erlischt
 Sunlight	Sonnenlicht
+Sunlight that is left	Verbleibendes Sonnenlicht
 Supernova	Supernova
 Supernova bright in X-rays	Supernova, hell im Röntgenlicht
 Sweeps well-built houses away	Reißt solide Häuser weg
@@ -1170,11 +1194,30 @@ The Moon hits the Earth	Der Mond trifft die Erde
 The Oshika Peninsula	Die Halbinsel Oshika
 The Pacific Northwest	Nordwestküste Nordamerikas
 The Quebec blackout	Stromausfall in Québec
+The Sun begins to fade	Die Sonne beginnt schwächer zu werden
+The Sun begins to grow brighter	Die Sonne beginnt heller zu werden
+The Sun can keep between nothing and 110% of its light.	Der Sonne können zwischen 0 und 110 % ihres Lichts bleiben.
+The Sun could not do this. The heat inside it would keep it shining for millions of years. But it shows what its light does for us.	Die Sonne könnte das nicht. Die Hitze in ihrem Inneren ließe sie noch Millionen Jahre leuchten. Aber es zeigt, was ihr Licht für uns tut.
+The Sun does change like this, but over hundreds of millions of years.	Die Sonne verändert sich tatsächlich so, aber über Hunderte Millionen Jahre.
+The Sun fades away	Die Sonne verlischt langsam
 The Sun flares up	Ausbruch auf der Sonne
+The Sun gets brighter	Die Sonne wird heller
+The Sun gets darker	Die Sonne wird dunkler
+The Sun gets {0} brighter	Die Sonne wird {0} heller
+The Sun goes dark	Die Sonne wird dunkel
+The Sun goes out	Die Sonne erlischt
+The Sun goes out. Its last light takes eight minutes to get here.	Die Sonne erlischt. Ihr letztes Licht braucht acht Minuten bis zu uns.
+The Sun grows a tenth brighter, as it will in a billion years. Here it takes only a hundred. It is the most that the sea can take.	Die Sonne wird um ein Zehntel heller, so wie in einer Milliarde Jahren. Hier dauert es nur hundert. Mehr hält das Meer nicht aus.
+The Sun has gone out	Die Sonne ist erloschen
+The Sun loses {0} of its light	Die Sonne verliert {0} ihres Lichts
 The Sun rises once a year now, and in the west	Die Sonne geht jetzt einmal im Jahr auf, und zwar im Westen
+The Sun stays as it is	Die Sonne bleibt, wie sie ist
+The Sun was that faint about {0} ago, when it was younger.	So schwach war die Sonne vor etwa {0}, als sie jünger war.
+The Sun will be that bright in about {0}. It grows brighter as it ages.	So hell wird die Sonne in etwa {0} sein. Sie wird mit dem Alter heller.
 The UV index at noon under a clear sky. The fainter line is what it would have been.	Der UV-Index mittags bei klarem Himmel. Die blassere Linie zeigt, wie hoch er sonst gewesen wäre.
 The aftermath	Die Folgen
 The air all over the world	Die Luft auf der ganzen Welt
+The air begins to snow out	Die Luft beginnt als Schnee zu fallen
 The air gets as thin as high up in the mountains.	Die Luft wird so dünn wie hoch oben in den Bergen.
 The air goes on at {0}, faster than in any tornado ever measured. The sea does not get here.	Die Luft bewegt sich mit {0} weiter, schneller als in jedem je gemessenen Tornado. Das Meer kommt nicht bis hierher.
 The air here gets no warmer.	Die Luft hier wird nicht wärmer.
@@ -1206,6 +1249,7 @@ The dark visitor	Der dunkle Besucher
 The date must be between 1900 and 2300.	Das Datum muss zwischen 1900 und 2300 liegen.
 The day grows to {0}	Der Tag wird {0} lang
 The day must be between 1 and 366.	Der Tag muss zwischen 1 und 366 liegen.
+The day must be one of the year.	Der Tag muss einer des Jahres sein.
 The days grow longer, and the sea runs to the poles	Die Tage werden länger, und das Meer fließt zu den Polen
 The dinosaurs would like a word about this.	Die Dinosaurier hätten dazu etwas zu sagen.
 The direction must be given in degrees.	Die Richtung muss in Grad angegeben werden.
@@ -1294,6 +1338,7 @@ The places, the kind of burst, the total of about 48 megatons, the power of one 
 The places, the usual attack of four 500 kiloton air bursts, and ten weapons totalling 9 megatons on London.	Die Orte, der übliche Angriff mit vier Explosionen zu je 500 Kilotonnen in der Luft und für London zehn Waffen mit zusammen 9 Megatonnen.
 The places, their order of priority, the number of aim points in each city, ground bursts on airfields and bursts at 1,200 feet (365 m) over cities.	Die Orte, ihre Rangfolge, die Zahl der Zielpunkte in jeder Stadt, Explosionen am Boden auf Flugplätzen und in 1.200 Fuß (365 m) Höhe über Städten.
 The places, whether each burst was in the air or on the ground, the explosive power of ten weapons, and the times of the two waves.	Die Orte, ob die Waffen in der Luft oder am Boden explodierten, die Sprengkraft von zehn Waffen und die Zeiten der beiden Wellen.
+The planets go out	Die Planeten erlöschen
 The plate is {0} below this place. Its shape, as mapped by the US Geological Survey, sets which way the fault runs and how steeply it slopes.	Die Platte liegt hier {0} unter der Oberfläche. Ihre Form, wie sie der US Geological Survey kartiert hat, bestimmt, wohin die Verwerfung verläuft und wie steil sie geneigt ist.
 The position, set to the city centre. The height is not given.	Die Lage, hier das Stadtzentrum. Die Höhe ist nicht angegeben.
 The power could fail.	Der Strom könnte ausfallen.
@@ -1354,6 +1399,7 @@ The sulphur dioxide must be between 0 and 10 billion tonnes.	Die Menge an Schwef
 The sun here stays too low to do much harm.	Die Sonne steht hier zu tief, um viel zu schaden.
 The sun is at its strongest	Die Sonne ist am stärksten
 The temperatures appear when it is done.	Danach erscheinen die Temperaturen.
+The temperatures are a sketch. They follow the heat of the land, the sea and the ice, but they leave out clouds that thicken or vanish.	Die Temperaturen sind nur eine grobe Schätzung. Sie berücksichtigen die Wärme von Land, Meer und Eis, aber keine Wolken, die dichter werden oder verschwinden.
 The tsunami arrives	Der Tsunami kommt an
 The tsunami would kill more. How many depends on who gets to high ground in time.	Der Tsunami würde noch mehr Menschen töten. Wie viele, hängt davon ab, wer rechtzeitig höheres Gelände erreicht.
 The two sides slide past each other, as along the San Andreas Fault.	Die beiden Seiten gleiten aneinander vorbei, so wie an der San-Andreas-Verwerfung.
@@ -1369,6 +1415,7 @@ The whole world would get {0} colder.	Weltweit würde es {0} kälter.
 The wind blows at up to {0}.	Der Wind weht mit bis zu {0}.
 The wind here	Der Wind hier
 The wind is no longer as strong as in a hurricane	Der Wind ist nicht mehr so stark wie in einem Hurrikan
+The world has {0} on average today. After {1} it would have {2}, and after {3} {4}.	Heute hat die Welt im Schnitt {0}. Nach {1} wären es {2}, und nach {3} {4}.
 The worst case the Japanese government plans for	Der schlimmste Fall, auf den sich die japanische Regierung vorbereitet
 The year without a summer came after it	Danach kam das Jahr ohne Sommer
 The years after	Die Jahre danach
@@ -1514,6 +1561,7 @@ Wind shear must be between 0 and 5 m/s per km.	Die Windscherung muss zwischen 0 
 Wind speed must be between 0 and 180 km/h (50 m/s).	Die Windgeschwindigkeit muss zwischen 0 und 180 km/h (50 m/s) liegen.
 Windows break	Fenster gehen zu Bruch
 With a tsunami, if it moves the sea floor	Mit Tsunami, wenn sich der Meeresboden bewegt
+With more light than 110% the sea would begin to boil away for good. That is not simulated.	Bei mehr als 110 % des Lichts würde das Meer für immer verkochen. Das wird nicht simuliert.
 Within hours the sea runs over most of the land	Binnen Stunden läuft das Meer über den größten Teil des Landes
 Within the first minute.	Innerhalb der ersten Minute.
 Without food	Ohne Nahrung
@@ -1525,6 +1573,7 @@ Work everything out before it starts	Alles vorher berechnen
 Work it out	Berechnen
 Work out the rest	Den Rest berechnen
 Working out how hot the air gets	Erwärmung der Luft wird berechnet
+Working out how warm it gets	Temperaturen werden berechnet
 Working out what happens here…	Es wird berechnet, was hier geschieht…
 Working out where the sea goes	Weg des Meeres wird berechnet
 Working out where the sea goes…	Es wird berechnet, wohin das Meer fließt…
@@ -1575,10 +1624,12 @@ about as bright as the Sun	etwa so hell wie die Sonne
 about as strong as the one that blacked out Quebec in 1989	etwa so stark wie der, der 1989 in Québec den Strom ausfallen ließ
 about {0} of magnitude {1} or more on the first day, and {2} in all within a year	etwa {0} ab Magnitude {1} am ersten Tag, binnen eines Jahres zusammen {2}
 about {0} people	etwa {0} Menschen
+about {0}. Only the heat from inside the Earth is left then	etwa {0}. Dann bleibt nur die Wärme aus dem Erdinneren
 above {0}	über {0}
 after it begins	nach dem Beginn
 after it was closest	nach der größten Annäherung
 after its rays arrive	nach Ankunft der Strahlen
+after the Sun went dark	nach dem Erlöschen
 after the burst	nach der Explosion
 after the explosion	nach der Explosion
 after the first explosion	nach der 1. Explosion
@@ -1597,10 +1648,12 @@ ash stops	Asche hört auf
 asteroids	Asteroiden
 at least 3	mindestens 3
 at most, if all the impact's energy went into the air.	höchstens, wenn die gesamte Energie des Einschlags in die Luft ginge.
+at once	sofort
 at sea	im Meer
 away	losgerissen
 before	vorher
 before its rays arrive	vor Ankunft der Strahlen
+before the Sun goes dark	vor dem Erlöschen
 before the asteroid bursts	vor der Explosion
 before the earthquake	vor dem Erdbeben
 before the eruption	vor dem Ausbruch
@@ -1633,6 +1686,7 @@ cloud	Wolke
 coldest	am kältesten
 comes to where {0} live	kommt dorthin, wo {0} leben
 comets	Kometen
+complete	abgeschlossen
 counting…	wird gezählt…
 cow	Kuh
 dark	dunkel
@@ -1646,6 +1700,7 @@ down to between 35° and 40°	bis auf 35 bis 40°
 down to {0}°	bis auf {0}°
 down to {0}° from the magnetic equator, on both sides of it	bis auf {0}° an den magnetischen Äquator heran, auf beiden Seiten
 dry	trocken
+dry ice	Trockeneis
 dry land	an Land
 dust	Staub
 east	Osten
@@ -1756,6 +1811,7 @@ over 99%	über 99 %
 ozone back	Ozon wieder da
 panic	Panik
 pick on map	auf Karte wählen
+planets	Planeten
 points north	zeigt nach Norden
 radiation	Strahlung
 radio back	Funk wieder da
@@ -1788,6 +1844,7 @@ sphere	Kugel
 stands still	steht still
 standstill	Stillstand
 star is closest	Stern am nächsten
+start	Beginn
 stays dry	bleibt trocken
 stays on its orbit	bleibt auf ihrer Umlaufbahn
 stays with the Earth	bleibt bei der Erde
@@ -1925,6 +1982,7 @@ year	12 Monate
 {0} of the Earth, {1} today	{0} der Erde, heute {1}
 {0} of the full moon, at its brightest	am hellsten {0} des Vollmonds
 {0} of them in the glowing flows, and {1} under roofs that fall in	davon {0} im Glutstrom und {1} unter einstürzenden Dächern
+{0} of today's	{0} des heutigen
 {0} of today's people	{0} bei heutiger Bevölkerung
 {0} of today's people, by the shaking alone	{0} bei heutiger Bevölkerung, nur durch das Beben
 {0} of today's people, if nobody left	{0} bei heutiger Bevölkerung, wenn niemand flieht

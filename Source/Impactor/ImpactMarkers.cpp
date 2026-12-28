@@ -715,16 +715,15 @@ void SPlaceMarkers::DrawObserver(const FCanvas& Canvas) const
 			Canvas.Layer += 4;
 			return;
 		}
-		if (S.IsPass())
+		if (S.IsWarmth())
 		{
 			const TPair<impact::Orb, FString> Two[] = {{impact::Orb::Sun, Say(TEXT("Sun"))}, {impact::Orb::Visitor, Say(TEXT("The other star"))}};
-			const FImpactPass::FKnown* Known = S.Passing().Known();
-			const impact::StarPass::Moment Now = Known ? Known->Pass->at(S.PassDays()) : impact::StarPass::Moment();
+			const AImpactScene::FLamps Now = S.Lamps();
 			for (const TPair<impact::Orb, FString>& One : Two)
 			{
 				const FVector Lamp = S.ToLamp(One.Key);
-				const double Share = One.Key == impact::Orb::Sun ? Now.sun.share : Now.star.share;
-				if (Known && Share > 1e-9 && FVector::DotProduct(Lamp, Up) > 0 && Canvas.Project(Canvas.Eye + Lamp * 1e7, At) && Canvas.Area.IsInside(At))
+				const double Share = One.Key == impact::Orb::Sun ? Now.Sun : Now.Star;
+				if (S.Warm() && Share > 1e-9 && FVector::DotProduct(Lamp, Up) > 0 && Canvas.Project(Canvas.Eye + Lamp * 1e7, At) && Canvas.Area.IsInside(At))
 					Canvas.Label(At, One.Value, 26);
 			}
 			Canvas.Layer += 4;

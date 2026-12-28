@@ -602,15 +602,15 @@ std::optional<Reading> read(Layer layer, const SolarStorm &storm, double latitud
     return Reading{std::max(0.0, degrees), degrees >= 89 ? "Overhead" : degrees >= 30 ? "High in the sky" : degrees >= 10 ? "Low in the sky" : degrees > 0 ? "Just above the horizon" : ""};
 }
 
-std::optional<Reading> read(Layer layer, const StarPass &pass, double latitudeDeg, double longitudeDeg, double days)
+std::optional<Reading> read(Layer layer, const WarmYears &years, double latitudeDeg, double longitudeDeg, double days)
 {
-    if (pass.passage().hit() != Orb::Earth && days >= pass.passage().hitDays()) // nothing is known of the time after that
+    if (days >= years.goneDays())
         return std::nullopt;
-    const double now = pass.celsius(latitudeDeg, longitudeDeg, days);
+    const double now = years.celsius(latitudeDeg, longitudeDeg, days);
     if (layer == Layer::Celsius)
         return Reading{now, word(kWarmthWords, now)};
     if (layer == Layer::Change)
-        return Reading{now - pass.usual(latitudeDeg, longitudeDeg, days)};
+        return Reading{now - years.usual(latitudeDeg, longitudeDeg, days)};
     return std::nullopt;
 }
 

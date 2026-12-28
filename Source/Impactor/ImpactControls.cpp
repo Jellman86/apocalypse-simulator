@@ -739,7 +739,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("hand")};
@@ -3326,6 +3326,97 @@ void FImpactControls::PlanStill()
 		return True(TEXT("Dry"), !Spot.water && Scene().FloodM() == 0) + True(*FString::Printf(TEXT("%.0f m, %.0f kPa"), Spot.aboveSeaM, Spot.airKPa), Spot.aboveSeaM > 4000 && Spot.airKPa < 60) + CutOff();
 	});
 	Do([this] { Scene().SetHome({}); });
+}
+
+// A Sun that goes out or changes: the imagined ones, then one of the user's own.
+void FImpactControls::PlanSunlight()
+{
+	using ESetup = AImpactScene::ESetup;
+	constexpr double Day = 86400, Year = 365.25 * Day;
+	const auto Sun = [this]() -> const FImpactSunlight& { return Scene().Sunlight(); };
+	const auto Ready = [this, Sun] { Until(60, [this, Sun] { return Sun().IsCurrent() && Scene().GetProgress().Tasks().IsEmpty(); }); };
+	const auto At = [this](double Seconds, const TCHAR* Name) {
+		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(FMath::Clamp(Seconds, Scene().StartTime(), Scene().EndTime())); Rig().Snap(); });
+		Wait(1.2);
+		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Shot(Name);
+	};
+	const auto World = [this](double Seconds) { return Scene().Warm() ? Scene().Warm()->world(Seconds / Day) : 999.0; };
+	for (const TCHAR* Which : {TEXT("brighter"), TEXT("dimmer"), TEXT("sunout")})
+	{
+		Watch(Which);
+		Ready();
+		Check(FString::Printf(TEXT("\"%s\" in the list"), Which), [this, Sun, Which] {
+			return True(TEXT("The one that was picked"), Sun().Imagined() && FString(Sun().Imagined()) == Which) + True(TEXT("A Sun that changes"), Scene().IsSunlight() && !Scene().IsFluid()) + True(TEXT("Seen from space"), Rig().GetView() == AImpactPawn::EView::Planet) + CutOff();
+		});
+		At(200 * Year, *FString::Printf(TEXT("sunlight_1_%s"), Which));
+		Click(TEXT("Damage"));
+		Shot(FString::Printf(TEXT("sunlight_1_%s_damage"), Which));
+		Check(FString::Printf(TEXT("\"%s\": the page fits"), Which), [this] { return CutOff(); });
+		Click(TEXT("Your place"));
+		Shot(FString::Printf(TEXT("sunlight_1_%s_place"), Which));
+	}
+	// The one that goes out, from the last light on.
+	At(-3, TEXT("sunlight_2_before"));
+	CheckLit(TEXT("The Earth is lit, seen from space"));
+	At(1, TEXT("sunlight_2_dark"));
+	At(1800, TEXT("sunlight_2_eyes"));
+	At(30 * Day, TEXT("sunlight_2_month"));
+	At(Year, TEXT("sunlight_2_year"));
+	At(5 * Year, TEXT("sunlight_2_five"));
+	At(20 * Year, TEXT("sunlight_2_twenty"));
+	Check(TEXT("The world freezes"), [this, World] { return True(*FString::Printf(TEXT("%.1f, %.1f and %.1f degrees"), World(-3), World(Year), World(20 * Year)), World(0) > 13 && World(Year) < 0 && World(Year) > -20 && World(20 * Year) < -120); });
+	Click(TEXT("Map"));
+	At(30 * Day, TEXT("sunlight_3_map"));
+	ColourBy(TEXT("A Sun that goes out"), {impact::Layer::Celsius, impact::Layer::Change});
+	At(5 * Year, TEXT("sunlight_3_five"));
+	Click(TEXT("Colour nothing"));
+	Shot(TEXT("sunlight_3_snow"));
+	Click(TEXT("From your place"));
+	At(-3, TEXT("sunlight_4_before"));
+	At(0.5, TEXT("sunlight_4_dark"));
+	At(60, TEXT("sunlight_4_minute"));
+	At(1800, TEXT("sunlight_4_eyes"));
+	At(60 * Day, TEXT("sunlight_4_snow"));
+	At(3 * Year, TEXT("sunlight_4_years"));
+	Click(TEXT("From space"));
+	Do([this] { Scene().bAutoRate = true; Scene().SetTime(Scene().StartTime()); Scene().bPlaying = true; Saved = FPlatformTime::Seconds(); });
+	Until(200, [this] { return !Scene().bPlaying; });
+	Check(TEXT("It takes half a minute to two minutes to watch"), [this] { const double Took = FPlatformTime::Seconds() - Saved; return True(*FString::Printf(TEXT("%.0f seconds"), Took), Took > 30 && Took < 120); });
+	Do([this] { OldExports = ExportFolders(); });
+	Click(TEXT("Save"));
+	Check(TEXT("The numbers of a Sun that goes out can be saved"), [this] {
+		TArray<FString> New = ExportFolders().FilterByPredicate([this](const FString& Folder) { return !OldExports.Contains(Folder); });
+		if (New.Num() != 1)
+			return FString::Printf(TEXT("%d new folders"), New.Num());
+		FString Problem;
+		for (const TCHAR* Name : {TEXT("summary.json"), TEXT("months.csv")})
+			Problem += True(Name, IFileManager::Get().FileSize(*(ExportRoot() / New[0] / Name)) > 60);
+		IFileManager::Get().DeleteDirectory(*(ExportRoot() / New[0]), false, true);
+		return Problem;
+	});
+
+	// One of the user's own.
+	Take(TEXT("sunlight"));
+	Check(TEXT("Its settings, beside the map"), [this] { return True(TEXT("Sunlight"), Scene().IsSunlight()) + True(TEXT("Settings"), Scene().GetSetup() == ESetup::Map) + True(TEXT("No place to pick for it"), !Scene().bPlacing) + CutOff(); });
+	Shot(TEXT("sunlight_5_setup"));
+	Enter(TEXT("Sunlight"), TEXT("80"));
+	Check(TEXT("How much is left can be typed"), [this, Sun] { return Same(TEXT("Share"), Sun().Change().share, 0.8, 1e-6); });
+	Enter(TEXT("Sunlight"), TEXT("150"));
+	Check(TEXT("Not more than the sea can take"), [this, Sun] { return True(TEXT("Said so"), !ErrorShown(TEXT("Sunlight")).IsEmpty()) + Same(TEXT("Share"), Sun().Change().share, 0.8, 1e-6); });
+	Enter(TEXT("Sunlight years"), TEXT("40"));
+	Check(TEXT("How long it takes can be typed"), [this, Sun] { return Same(TEXT("Years"), Sun().Change().years, 40, 1e-6); });
+	Click(TEXT("December"));
+	Check(TEXT("The time of the year"), [this, Sun] { return Same(TEXT("Day"), Sun().Change().day, 355); });
+	Enter(TEXT("Home"), TEXT("singapore"));
+	Ready();
+	Shot(TEXT("sunlight_6_eighty"));
+	Click(TEXT("Simulate"));
+	At(40 * Year, TEXT("sunlight_7_singapore"));
+	Check(TEXT("It fades step by step"), [this, Sun] { return Same(TEXT("Half way"), Sun().Known()->Years->share(20 * 365.25), 0.9, 1e-6) + Same(TEXT("Starts at"), Scene().StartTime(), 0) + CutOff(); });
+	Take(TEXT("quake"));
+	Check(TEXT("Today's Sun again for an earthquake"), [this] { return True(TEXT("Quake"), Scene().IsQuake()) + True(TEXT("Nothing of the other"), !Scene().Warm()); });
+	Do([this] { Scene().SetHome({}); Scene().SetObserver(50000); });
 }
 
 // A star that passes: the imagined ones, then one of the user's own.

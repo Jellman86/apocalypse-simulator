@@ -104,6 +104,8 @@ FString SImpactPanel::Headline() const
 		return PassHeadline();
 	if (IsStill())
 		return StillHeadline();
+	if (IsSunlight())
+		return SunlightHeadline();
 	if (IsVolcano())
 		return Scene->Vent().Famous() ? Say(TEXT("{0} erupts"), {Place}) : Say(Suits(TEXT("A volcano in {1} throws out {0} of rock"), TEXT("A volcano near {1} throws out {0} of rock"), TEXT("A volcano at {1} throws out {0} of rock"), TEXT("A volcano in the sea at {1} throws out {0} of rock")),
 			{Num(Scene->Vent().Scenario().magmaKm3) + TEXT("\u00A0km³"), Place});
@@ -195,6 +197,8 @@ FString SImpactPanel::Verdict() const
 		return PassVerdict();
 	if (IsStill())
 		return StillVerdict();
+	if (IsSunlight())
+		return SunlightVerdict();
 	double Share = 0, Outdoors = 0;
 	if (IsNuclear())
 		Share = HereAttacked().risk().all(), Outdoors = HereAttacked().risk(BombRisk::kOutdoors).all();
@@ -296,9 +300,9 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			return Scene->Shine().Harms() ? Say(TEXT("Nobody can say how many would die. For years the sun would harm people, crops and life in the sea, and hunger could follow.")) : FString();
 		if (IsSolar())
 			return Say(TEXT("Nobody dies of the storm itself. What a long power cut would do is not simulated."));
-		if (IsPass())
+		if (IsWarmth())
 		{
-			const FPassHere* H = PassHere();
+			const FWarmHere* H = WarmHere();
 			return H && H->Most >= 3 && H->Dead < 0 && H->Scorched < 0 ? Say(TEXT("Harvests would fail. How many would die of hunger is not simulated.")) : FString();
 		}
 		if (IsRush())
@@ -319,7 +323,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	Put(Box, DoseTable(), 22);
 	Put(Box, When([this] { return IsStar() && Scene->Shine().Harms(); }, SunChart()), 24);
 	Put(Box, When([this] { return IsSolar(); }, LightsChart()), 24);
-	Put(Box, When([this] { return IsPass(); }, WarmthChart()), 24);
+	Put(Box, When([this] { return IsWarmth(); }, WarmthChart()), 24);
 	Put(Box, When([this] { return IsStill(); }, ShoreChart()), 24);
 	Put(Box, When([this] { const VolcanoHere* H = IsVolcano() ? Scene->VolcanoAtHome() : nullptr; return H && H->colder.best >= 0.1; }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("How much colder it gets here")), 15, true) ]

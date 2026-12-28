@@ -103,6 +103,7 @@ A British government exercise in September 1980 that imagined about 130 nuclear 
 A Hungarian army war game of June 1965 that opened with nuclear strikes on Vienna, Munich and northern Italy.
 A US Strategic Air Command study of 1956 that listed the airfields and cities it wanted to destroy in a war in 1959.
 A black hole. Nobody would see it coming.
+A brighter Sun
 A bunker does not help: it stops with the ground, and the people in it do not.
 A burst from WR 104
 A comet. Lighter than rock, and much faster than an asteroid
@@ -149,6 +150,8 @@ A star passes {0} from the Sun
 A storm from the Sun
 A storm from the Sun left six million people without power
 A team at the University of Kansas worked out in detail what bursts of three strengths do to the ozone layer. This app uses their results and fills in what lies between. It leaves out the acid rain and the brown haze that follow.
+A tenth less sunlight
+A tenth more light, the most that the sea can take
 A thin layer
 A town now stands in its crater
 A village 55 km away
@@ -265,10 +268,12 @@ Barely felt
 Bavaria, Germany
 Because the Earth turns, its surface lies 21 km further from the middle at the equator than at the poles, and the sea bulges with it. The slower it turns, the less holds the water up there. The model follows the water, its own pull, and how the rock gives way straight away. Over thousands of years the rock would flow as well, and the sea would come back.
 Begins after
+Begins in
 Below 1 kt, the cloud width is estimated beyond the test data, burn levels use the 1 kt figures, and fallout is not simulated.
 Below a few hundred metres, the size of the crater depends on how strong the rock is, which these formulas leave out.
 Below {0}
 Below {0} here, on average over day and night
+Below {0} the carbon dioxide in it turns to snow
 Betelgeuse
 Betelgeuse explodes
 Between 0 and 360 degrees, clockwise from north.
@@ -427,6 +432,7 @@ Earthquakes strike off this coast every 100 to 150 years, the last ones in 1944 
 Eltanin, off Cape Horn
 Energy
 Energy reaching the ground
+Enough to freeze the whole sea
 Eruption
 Erupts at
 Erupts in
@@ -498,6 +504,8 @@ From now on a day lasts {0}
 From now on it goes around the other star
 From now on more runs off than comes
 From now on nothing holds it
+From now on the Sun stays as it is
+From one moment to the next, in the middle of June.
 From space
 From the bomb on {0}, {1} away
 From the bomb {0} away
@@ -583,6 +591,7 @@ How much colder it gets here
 How much colder it is than usual, in the coldest month
 How much colder it is than usual, this month
 How much colder the coldest month gets, if all of the smoke rises high
+How much sunlight is left?
 How much warmer the air gets, at its hottest
 How much warmer the air is than before, at this moment
 How much weaker the Earth's magnetic field gets at the equator. It is usually about 30,000 nT there.
@@ -610,6 +619,7 @@ If the sky is clear, you will see the southern lights.
 Impact
 Impact speed
 In a basement
+In a billion years
 In reality
 In space, nobody can hear you do sums.
 In tests against eight real tsunamis, heights on far coasts were mostly between half and twice those measured. Close to the earthquake, the real waves were two to three times as high as shown here.
@@ -629,17 +639,22 @@ Iron
 It bursts {0} above the ground and leaves no crater.
 It can be seen by day, and fades over months
 It can pull the Earth away from the Sun
+It can take up to 200 years.
 It could reach you
 It crossed our path nine days too late
 It decides where the ozone layer suffers most.
 It does nobody any harm.
+It does not sound like much. The ice comes down from the poles and does not stop.
 It fades over months
 It feels no hotter than strong sunshine
 It gets as hot as {0} here, and as cold as {1}.
+It gets dark at once, and then colder every day
+It gets dark, and it stays dark.
 It gets here after {0}.
 It gets light again
 It gets no colder here.
 It gets too hot here for anybody to live.
+It gives {0} of today's light
 It has been on its way for millions of years. It can wait a minute.
 It hits the Earth's magnetic field at {0}, and compass needles begin to swing
 It is below your horizon, so you notice nothing
@@ -676,6 +691,7 @@ It stays dry here.
 It turns more and more slowly for ten years, until one day lasts a whole year.
 It was sea before
 It was thrown out by the impact, and buries everything
+It went out {0} ago. All of its last light is here now
 It will miss Earth. In February 2025 it had a 3.1% chance of hitting on 22 December 2032, the highest ever for an asteroid of its size, until better measurements ruled that out. Nigeria lay on its possible path, so here it falls on Lagos.
 It will miss, but for a while nobody could be sure
 It would destroy {0} of the world's ozone layer.
@@ -698,6 +714,7 @@ Jul
 Jun
 June
 Jupiter
+Jupiter after {0} to {1}, and Saturn after {2} to {3}. The Sun's last light went there first, and then here. The stars stay
 Just above the horizon
 Kathmandu
 Killed
@@ -732,6 +749,7 @@ Loading satellite pictures
 Loading the streets around you
 Longitude
 Longitude must be between 180° W and 180° E.
+Looking for the light switch.
 Looking for the off switch. There is none.
 Loose rock
 Los Angeles
@@ -834,6 +852,7 @@ North Korea: 2017 test, 250 kt
 Northern lights
 Northern lights far to the south, and power cuts
 Northern lights overhead down to here
+Not even the newborn Sun was that faint.
 Not felt
 Not to be seen
 Nothing
@@ -852,6 +871,7 @@ Of how fast it turns today. One day then lasts {0}.
 Of the air near the ground at this moment, on average over day and night
 Off
 On a sunny afternoon, with more people outdoors, about {0} die.
+On average over a whole year, counted from when it begins.
 On average over a whole year, counted from when the star is closest to the Sun.
 On average over day and night. The fainter line is what it would have been.
 On shore
@@ -884,6 +904,7 @@ One weapon over the middle of Detroit, set off high enough to knock down more of
 Only the very highest towers would still stand out of it
 Only {0} of the {1} months that crops usually have to grow are warm enough
 Oppenheimer 2003, Progress in Physical Geography 27, 230. Raible et al. 2016, WIREs Climate Change 7, 569.
+Or fades by a tenth, which is enough to freeze the sea
 Or just a distance
 Or one that has not happened
 Or pick it on the map
@@ -981,6 +1002,7 @@ Sep
 September
 Set it off at a distance from you
 Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, send one through the solar system, let the Sun throw a storm at us, or stop the Earth from turning. See what it does, and whether you would live through it.
+Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, send one through the solar system, put out the Sun, or stop the Earth from turning. See what it does, and whether you would live through it.
 Severe radiation sickness, and nine in ten or more die within weeks
 Shake with the ground
 Shaken hard
@@ -1073,7 +1095,9 @@ Such long days and nights would ruin harvests everywhere. How many would die of 
 Sulphur dioxide
 Sulphur dioxide turns into a haze high above the weather. It spreads around the world and keeps out some of the sunlight until it has rained out. The land cools more than the sea, by up to {0}.
 Sun
+Sun goes out
 Sunlight
+Sunlight that is left
 Supernova
 Supernova bright in X-rays
 Sweeps well-built houses away
@@ -1128,11 +1152,30 @@ The Moon hits the Earth
 The Oshika Peninsula
 The Pacific Northwest
 The Quebec blackout
+The Sun begins to fade
+The Sun begins to grow brighter
+The Sun can keep between nothing and 110% of its light.
+The Sun could not do this. The heat inside it would keep it shining for millions of years. But it shows what its light does for us.
+The Sun does change like this, but over hundreds of millions of years.
+The Sun fades away
 The Sun flares up
+The Sun gets brighter
+The Sun gets darker
+The Sun gets {0} brighter
+The Sun goes dark
+The Sun goes out
+The Sun goes out. Its last light takes eight minutes to get here.
+The Sun grows a tenth brighter, as it will in a billion years. Here it takes only a hundred. It is the most that the sea can take.
+The Sun has gone out
+The Sun loses {0} of its light
 The Sun rises once a year now, and in the west
+The Sun stays as it is
+The Sun was that faint about {0} ago, when it was younger.
+The Sun will be that bright in about {0}. It grows brighter as it ages.
 The UV index at noon under a clear sky. The fainter line is what it would have been.
 The aftermath
 The air all over the world
+The air begins to snow out
 The air gets as thin as high up in the mountains.
 The air goes on at {0}, faster than in any tornado ever measured. The sea does not get here.
 The air here gets no warmer.
@@ -1164,6 +1207,7 @@ The dark visitor
 The date must be between 1900 and 2300.
 The day grows to {0}
 The day must be between 1 and 366.
+The day must be one of the year.
 The days grow longer, and the sea runs to the poles
 The dinosaurs would like a word about this.
 The direction must be given in degrees.
@@ -1252,6 +1296,7 @@ The places, the kind of burst, the total of about 48 megatons, the power of one 
 The places, the usual attack of four 500 kiloton air bursts, and ten weapons totalling 9 megatons on London.
 The places, their order of priority, the number of aim points in each city, ground bursts on airfields and bursts at 1,200 feet (365 m) over cities.
 The places, whether each burst was in the air or on the ground, the explosive power of ten weapons, and the times of the two waves.
+The planets go out
 The plate is {0} below this place. Its shape, as mapped by the US Geological Survey, sets which way the fault runs and how steeply it slopes.
 The position, set to the city centre. The height is not given.
 The power could fail.
@@ -1312,6 +1357,7 @@ The sulphur dioxide must be between 0 and 10 billion tonnes.
 The sun here stays too low to do much harm.
 The sun is at its strongest
 The temperatures appear when it is done.
+The temperatures are a sketch. They follow the heat of the land, the sea and the ice, but they leave out clouds that thicken or vanish.
 The tsunami arrives
 The tsunami would kill more. How many depends on who gets to high ground in time.
 The two sides slide past each other, as along the San Andreas Fault.
@@ -1327,6 +1373,7 @@ The whole world would get {0} colder.
 The wind blows at up to {0}.
 The wind here
 The wind is no longer as strong as in a hurricane
+The world has {0} on average today. After {1} it would have {2}, and after {3} {4}.
 The worst case the Japanese government plans for
 The year without a summer came after it
 The years after
@@ -1472,6 +1519,7 @@ Wind shear must be between 0 and 5 m/s per km.
 Wind speed must be between 0 and 180 km/h (50 m/s).
 Windows break
 With a tsunami, if it moves the sea floor
+With more light than 110% the sea would begin to boil away for good. That is not simulated.
 Within hours the sea runs over most of the land
 Within the first minute.
 Without food
@@ -1483,6 +1531,7 @@ Work everything out before it starts
 Work it out
 Work out the rest
 Working out how hot the air gets
+Working out how warm it gets
 Working out what happens here…
 Working out where the sea goes
 Working out where the sea goes…
@@ -1533,10 +1582,12 @@ about as bright as the Sun
 about as strong as the one that blacked out Quebec in 1989
 about {0} of magnitude {1} or more on the first day, and {2} in all within a year
 about {0} people
+about {0}. Only the heat from inside the Earth is left then
 above {0}
 after it begins
 after it was closest
 after its rays arrive
+after the Sun went dark
 after the burst
 after the explosion
 after the first explosion
@@ -1555,10 +1606,12 @@ ash stops
 asteroids
 at least 3
 at most, if all the impact's energy went into the air.
+at once
 at sea
 away
 before
 before its rays arrive
+before the Sun goes dark
 before the asteroid bursts
 before the earthquake
 before the eruption
@@ -1591,6 +1644,7 @@ cloud
 coldest
 comes to where {0} live
 comets
+complete
 counting…
 cow
 dark
@@ -1604,6 +1658,7 @@ down to between 35° and 40°
 down to {0}°
 down to {0}° from the magnetic equator, on both sides of it
 dry
+dry ice
 dry land
 dust
 east
@@ -1714,6 +1769,7 @@ over 99%
 ozone back
 panic
 pick on map
+planets
 points north
 radiation
 radio back
@@ -1746,6 +1802,7 @@ sphere
 stands still
 standstill
 star is closest
+start
 stays dry
 stays on its orbit
 stays with the Earth
@@ -1883,6 +1940,7 @@ year
 {0} of the Earth, {1} today
 {0} of the full moon, at its brightest
 {0} of them in the glowing flows, and {1} under roofs that fall in
+{0} of today's
 {0} of today's people
 {0} of today's people, by the shaking alone
 {0} of today's people, if nobody left

@@ -19,6 +19,7 @@ enum class EImpactEvent : uint8
 	Solar, // a storm from the Sun
 	Pass,  // a star passes through the solar system
 	Still, // the Earth turns more and more slowly
+	Sunlight,
 };
 
 // How the interface looks, and how it writes numbers and words.

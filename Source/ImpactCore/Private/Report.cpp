@@ -432,6 +432,37 @@ std::string monthsCsv(const StarPass &pass, double latitudeDeg, double longitude
     return out;
 }
 
+std::string toJson(const SunYears &years, double latitudeDeg, double longitudeDeg)
+{
+    const SunChange &c = years.change();
+    JsonObject all, world, here;
+    all.add("sunlight_in_the_end_against_today", c.share), all.add("changes_over_years", c.years), all.add("begins_on_day_of_the_year", c.day);
+    world.add("usually_c", years.usualWorld());
+    here.add("latitude_deg", latitudeDeg), here.add("longitude_deg", longitudeDeg);
+    const std::pair<const char *, double> times[] = {{"after_a_week_c", 7}, {"after_a_month_c", 30}, {"after_a_year_c", 365.25}, {"after_10_years_c", 3652.5}, {"in_the_end_c", years.lastDays()}};
+    for (const auto &[name, days] : times)
+        if (days <= years.lastDays())
+            world.add(name, years.world(days)), here.add(name, years.celsius(latitudeDeg, longitudeDeg, days));
+    world.add("frozen_share_of_the_sea_in_the_end", years.frozenSea(years.lastDays()));
+    here.add("ice_on_the_sea_in_the_end_m", years.iceM(latitudeDeg, longitudeDeg, years.lastDays()));
+    if (const double first = years.firstDay(latitudeDeg, longitudeDeg, 0, true); first >= 0)
+        here.add("first_below_freezing_after_days", first);
+    all.raw("world", world.str()), all.raw("your_location", here.str());
+    return all.str() + "\n";
+}
+
+std::string monthsCsv(const SunYears &years, double latitudeDeg, double longitudeDeg)
+{
+    std::string out = "years,sunlight_against_today,world_c,frozen_share_of_the_sea,here_c,here_usually_c\n";
+    for (double days = 0; days <= years.lastDays(); days += 365.25 / 12)
+    {
+        for (const double v : {days / 365.25, years.share(days), years.world(days), years.frozenSea(days), years.celsius(latitudeDeg, longitudeDeg, days)})
+            out += number(v) + ",";
+        out += number(years.usual(latitudeDeg, longitudeDeg, days)) + "\n";
+    }
+    return out;
+}
+
 std::string toJson(const StillEarth &earth, const Slowing &slowing, const People *people, double latitudeDeg, double longitudeDeg)
 {
     JsonObject all, world, lives, here;

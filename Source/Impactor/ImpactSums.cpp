@@ -622,6 +622,17 @@ FImpactSums FImpactSums::About(const AImpactScene& Scene)
 		D.Add(Spreading(TEXT("\\frac{L}{4πr^2}")));
 		D.Add(Curve(TEXT("t"), TEXT("T"), [](double X) { return 0.1 + 0.85 * FMath::Exp(-3 * X); }));
 	}
+	else if (Scene.IsSunlight())
+	{
+		F.Add(TEXT("S = xS_0 = ") + In(1361 * Scene.Sunlight().Change().share, TEXT("W/m^2")));
+		F.Add(TEXT("C\\frac{∂T}{∂t} = S(1 − A) − I(T) + ∇·(D∇T)"));
+		F.Add(TEXT("h = \\sqrt{\\frac{2kΔTt}{ρL}}"));
+		F.Add(TEXT("L(t) = \\frac{L_0}{1 + 0.4\\par{1 − \\frac{t}{4.57\\text{ Gyr}}}}"));
+		F.Add(TEXT("t = \\frac{r}{c} = 499\\text{ s}"));
+		F.Add(TEXT("T = \\par{\\frac{q}{σ}}^{1/4} = 36\\text{ K}"));
+		D.Add(Spreading(TEXT("\\frac{L}{4πr^2}")));
+		D.Add(Curve(TEXT("t"), TEXT("T"), [](double X) { return 0.1 + 0.85 * FMath::Exp(-3 * X); }));
+	}
 	else if (Scene.IsStill())
 	{
 		F.Add(TEXT("v = ωR\\cos φ = ") + In(465.1 * FMath::Cos(FMath::DegreesToRadians(Scene.LatitudeDeg)), TEXT("m/s")));

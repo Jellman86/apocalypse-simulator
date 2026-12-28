@@ -192,8 +192,11 @@ UImpactHouses::FFate AImpactScene::HousesAtHome() const
 		if (H->flows && Fate.Seconds < 0)
 			Fate.Burnt = 0;
 	}
-	else if (IsPass())
+	else if (IsWarmth())
+	{
 		Fate.Snow = SnowAt(Place.X, Place.Y);
+		Fate.Lit = 0.5 * FMath::SmoothStep(2.0, 4.0, -FMath::LogX(10, FMath::Max(Lamps().All(), impact::kStarlight))) * PeopleLeft();
+	}
 	else if (IsStill() && Slowed().Slowing().sudden)
 	{
 		// The ground is gone from under them, everywhere at the same moment. How far the pieces fly is our own.

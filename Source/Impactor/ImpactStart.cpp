@@ -72,12 +72,15 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 		{"slow", TEXT("Never"), TEXT("A day of 30 hours"), TEXT("The sea moves, and a billion people have to move too")},
 		{"still", TEXT("Never"), TEXT("The Earth stands still"), TEXT("The sea runs to the poles and leaves the tropics dry")},
 		{"sudden", TEXT("Never"), TEXT("The Earth stops at once"), TEXT("Within hours the sea runs over most of the land")},
+		{"brighter", TEXT("In a billion years"), TEXT("A brighter Sun"), TEXT("A tenth more light, the most that the sea can take")},
+		{"dimmer", TEXT("Never"), TEXT("A tenth less sunlight"), TEXT("Enough to freeze the whole sea")},
+		{"sunout", TEXT("Never"), TEXT("The Sun goes out"), TEXT("It gets dark at once, and then colder every day")},
 		{"giant", TEXT("Never"), TEXT("A 500 km asteroid"), TEXT("Big enough to scorch the whole planet")},
 	};
 
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	Put(Box, Words(Say(TEXT("Common Apocalypse Simulator")), 30, true));
-	Put(Box, Words(Say(TEXT("Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, send one through the solar system, let the Sun throw a storm at us, or stop the Earth from turning. See what it does, and whether you would live through it.")), 16, false, Soft), 6);
+	Put(Box, Words(Say(TEXT("Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, send one through the solar system, put out the Sun, or stop the Earth from turning. See what it does, and whether you would live through it.")), 16, false, Soft), 6);
 	Put(Box, Choice(Say(TEXT("An asteroid or comet")), Say(TEXT("From the size of a car to a small moon")), [this] { Take(EKind::Asteroid); }, "Start asteroid"), 20);
 	Put(Box, Choice(Say(TEXT("An earthquake")), Say(TEXT("With a tsunami, if it moves the sea floor")), [this] { Take(EKind::Quake); }, "Start quake"), 9);
 	Put(Box, Choice(Say(TEXT("A volcano")), Say(TEXT("Ash over whole countries, and years of cold")), [this] { Take(EKind::Volcano); }, "Start volcano"), 9);
@@ -85,6 +88,7 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 	Put(Box, Choice(Say(TEXT("A storm from the Sun")), Say(TEXT("Northern lights far to the south, and power cuts")), [this] { Take(EKind::Solar); }, "Start solar"), 9);
 	Put(Box, Choice(Say(TEXT("A passing star")), Say(TEXT("It can pull the Earth away from the Sun")), [this] { Take(EKind::Pass); }, "Start pass"), 9);
 	Put(Box, Choice(Say(TEXT("The Earth stops turning")), Say(TEXT("The days grow longer, and the sea runs to the poles")), [this] { Take(EKind::Still); }, "Start still"), 9);
+	Put(Box, Choice(Say(TEXT("The Sun goes out")), Say(TEXT("Or fades by a tenth, which is enough to freeze the sea")), [this] { Take(EKind::Sunlight); }, "Start sunlight"), 9);
 	Put(Box, Choice(Say(TEXT("A nuclear weapon")), Say(TEXT("One bomb, or hundreds")), [this] { Take(EKind::Weapon); }, "Start weapon"), 9);
 	Put(Box, Choice(Say(TEXT("A nuclear war")), Say(TEXT("Cold War exercises, plans and studies")), [this] { Take(EKind::War); }, "Start war"), 9);
 
@@ -108,6 +112,9 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 				if (!FCStringAnsi::Strcmp(P.id, One.Id))
 					Go = [this, &P] { Watch(P); };
 			for (const ImaginedPass& P : imaginedPasses())
+				if (!FCStringAnsi::Strcmp(P.id, One.Id))
+					Go = [this, &P] { Watch(P); };
+			for (const ImaginedSun& P : imaginedSuns())
 				if (!FCStringAnsi::Strcmp(P.id, One.Id))
 					Go = [this, &P] { Watch(P); };
 			for (const ImaginedStop& P : imaginedStops())

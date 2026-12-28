@@ -25,6 +25,8 @@ void FImpactProgress::Follow(const AImpactScene& Scene)
 	}
 	if (Scene.IsPass() && !Scene.Passing().IsCurrent())
 		Now.Add({"pass", Say(TEXT("Following the star and the planets")), Say(TEXT("The picture and the numbers appear when it is done.")), Scene.Passing().GetProgress()});
+	if (Scene.IsSunlight() && !Scene.Sunlight().IsCurrent())
+		Now.Add({"sunlight", Say(TEXT("Working out how warm it gets")), Say(TEXT("The picture and the numbers appear when it is done.")), Scene.Sunlight().GetProgress()});
 	if (Scene.IsStill() && !Scene.Slowed().Known())
 		Now.Add({"still", Say(TEXT("Working out where the sea goes")), Say(TEXT("The picture and the numbers appear when it is done.")), Scene.Slowed().GetProgress()});
 	else if (const impact::SuddenStop* Rush = Scene.IsStill() ? Scene.Slowed().Rush() : nullptr; Rush && !Rush->progress().finished)
