@@ -120,6 +120,9 @@ TConstArrayView<Layer> UImpactOverlay::All(const AImpactScene& Scene)
 	return Scene.IsNuclear() ? MakeArrayView(Bombs) : Scene.IsQuake() ? MakeArrayView(Quake) : Scene.IsStar() ? MakeArrayView(Star) : Scene.IsVolcano() ? MakeArrayView(Volcano) : Scene.IsSolar() ? MakeArrayView(Solar) : Scene.IsWarmth() ? MakeArrayView(Warmth) : Scene.IsStill() ? (Scene.Slowed().Slowing().sudden ? MakeArrayView(Rushing) : MakeArrayView(Still)) : Scene.IsMoon() ? MakeArrayView(Moon) : MakeArrayView(Asteroid);
 }
 
+// The map of a comet is of all pieces. Only the time until the blast arrives is that of the piece shown, like the clock.
+static bool OfAll(const AImpactScene& Scene, Layer Of) { return Scene.IsComet() && Of != Layer::Arrival; }
+
 bool UImpactOverlay::Happens(const AImpactScene& Scene, Layer Of)
 {
 	if (Scene.IsNuclear())
@@ -142,7 +145,7 @@ bool UImpactOverlay::Happens(const AImpactScene& Scene, Layer Of)
 		return Scene.GetsDark();
 	if (Of == Layer::Tsunami)
 		return UImpactOcean::CanRaise(Scene.Sim());
-	if (Scene.IsComet())
+	if (OfAll(Scene, Of))
 		return Scene.AllPieces() && impact::happens(Of, *Scene.AllPieces()->Comet);
 	if (Scene.IsFluid())
 		return Of != Layer::Flash;
@@ -155,7 +158,7 @@ bool UImpactOverlay::HasNow(const AImpactScene& Scene, Layer Of)
 		return false;
 	if (Of == Layer::Tsunami || Scene.IsStar())
 		return true;
-	if (Scene.IsComet()) // whose map is of all pieces
+	if (OfAll(Scene, Of))
 		return false;
 	if (Scene.IsQuake())
 		return Of == Layer::Shaking;
@@ -255,7 +258,7 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 	// What the picture depends on. Moving pictures change with the time, but not before the last one is finished.
 	uint64 Key = Mix(Mix(Mix(1, Of), bMoment), Scene.GetEvent());
 	const bool bYears = (Scene.IsNuclear() || Scene.IsRock()) && Of == Layer::Cooling;
-	const bool bSheet = (Scene.IsNuclear() && !bYears) || ((Scene.IsQuake() || Scene.IsComet()) && Of != Layer::Tsunami && !bYears);
+	const bool bSheet = (Scene.IsNuclear() && !bYears) || ((Scene.IsQuake() || OfAll(Scene, Of)) && Of != Layer::Tsunami && !bYears);
 	uint64 Felt = 0;
 	if (bSheet)
 	{
@@ -345,7 +348,7 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 			return Field;
 		});
 	}
-	else if (bSheet && Scene.IsComet())
+	else if (bSheet && OfAll(Scene, Of))
 	{
 		Lay(EKind::Sheet, SheetSize, SheetSize);
 		Field->LatitudeDeg = SheetAt.X, Field->LongitudeDeg = SheetAt.Y, Field->HalfM = SheetHalfM;
@@ -634,7 +637,7 @@ std::optional<impact::Reading> UImpactOverlay::At(const AImpactScene& Scene, dou
 		const double Place = PlaceAt(Scene, LatitudeDeg, LongitudeDeg);
 		return Place >= 0 ? std::optional(impact::Reading{Scene.ScaleOf(Of).value(Place)}) : std::nullopt;
 	}
-	if (Scene.IsComet())
+	if (OfAll(Scene, Of))
 		return impact::read(Of, *Scene.AllPieces()->Comet, LatitudeDeg, LongitudeDeg);
 	if (Scene.IsQuake())
 	{

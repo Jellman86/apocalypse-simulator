@@ -82,7 +82,9 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 				const double At = Over()->PlaceAt(*Scene, Latitude, Longitude);
 				return At >= 0 ? At / KeyLength(L) : TOptional<double>();
 			}), 2);
-		Put(More, Words([this, L, Over, HasNow] { return Over() ? About(L, Over()->bNow && HasNow(), Scene->GetEvent()) : FString(); }, 14, false, Soft), 6);
+		Put(More, Words([this, L, Over, HasNow] {
+			return !Over() ? FString() : IsComet() && L == Layer::Arrival ? Say(TEXT("Time until the blast of piece {0} arrives"), {Scene->Comet().Shown + 1}) : About(L, Over()->bNow && HasNow(), Scene->GetEvent());
+		}, 14, false, Soft), 6);
 		Put(More, When(HasNow, Switch({{L == Layer::Lights ? Say(TEXT("At its height")) : Say(TEXT("At its worst")), [Over] { if (Over()) Over()->bNow = false; }, [Over] { return Over() && !Over()->bNow; }}, {Say(TEXT("Now")), [Over] { if (Over()) Over()->bNow = true; }, [Over] { return Over() && Over()->bNow; }}}, false)), 8);
 		Put(More, SNew(SBox).HeightOverride(12));
 		Add([this, L] { return NameOf(L, Scene.IsValid() ? Scene->GetEvent() : EImpactEvent::Asteroid); }, FName(FString(TEXT("Colour ")) + scale(L).id), Swatch(Colour, Happens), [this, L] { return Scene.IsValid() && UImpactOverlay::All(*Scene).Contains(L); }, Happens,

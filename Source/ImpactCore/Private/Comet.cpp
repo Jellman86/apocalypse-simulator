@@ -225,7 +225,7 @@ std::vector<Comet::Ring> Comet::rings(std::vector<std::vector<double>> &radii) c
             auto ring = std::find_if(out.begin(), out.end(), [&](const Ring &r) { return r.zone.kind == zone.kind && std::string_view(r.zone.name) == zone.name; });
             if (ring == out.end())
             {
-                out.push_back({zone, {}}), radii.emplace_back(m_hits.size(), 0.0);
+                out.emplace_back().zone = zone, radii.emplace_back(m_hits.size(), 0.0);
                 ring = out.end() - 1;
             }
             if (zone.radiusM > ring->zone.radiusM)

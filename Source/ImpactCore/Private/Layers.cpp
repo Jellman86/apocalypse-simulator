@@ -225,6 +225,8 @@ std::optional<Reading> read(Layer layer, const Simulation &impact, const Air &ai
 
 std::optional<Reading> read(Layer layer, const Comet &comet, double latitudeDeg, double longitudeDeg)
 {
+    if (layer == Layer::Arrival)
+        return std::nullopt; // each has a time of its own
     std::optional<Reading> out;
     double lives = 1, lying = 0;
     for (std::size_t i = 0; i < comet.pieces().size(); ++i)
@@ -234,10 +236,8 @@ std::optional<Reading> read(Layer layer, const Comet &comet, double latitudeDeg,
         std::optional<Reading> one = read(layer, comet.hit(i), way.distanceM, (way.degrees - p.headingDeg) * kLayerRad);
         if (!one)
             continue;
-        if (layer == Layer::Arrival)
-            one->value += p.seconds;
         lives *= 1 - std::clamp(one->value, 0.0, 1.0), lying += one->value;
-        if (!out || (layer == Layer::Arrival ? one->value < out->value : one->value > out->value))
+        if (!out || one->value > out->value)
             out = one;
     }
     if (out && layer == Layer::Death)
@@ -339,6 +339,8 @@ bool happens(Layer layer, const Simulation &impact)
 
 bool happens(Layer layer, const Comet &comet)
 {
+    if (layer == Layer::Arrival)
+        return false;
     for (std::size_t i = 0; i < comet.pieces().size(); ++i)
         if (happens(layer, comet.hit(i)))
             return true;

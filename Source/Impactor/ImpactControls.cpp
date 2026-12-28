@@ -1946,6 +1946,7 @@ void FImpactControls::PlanRings()
 // Every quantity that the map can be coloured by, for whatever is being shown.
 void FImpactControls::ColourBy(const TCHAR* What, std::initializer_list<impact::Layer> Layers)
 {
+	const bool bSmall = !FCString::Strcmp(What, TEXT("A comet in pieces")); // each of which marks a small part of the globe
 	for (const impact::Layer Layer : Layers)
 	{
 		const FString Name = ImpactText::NameOf(Layer, Scene().GetEvent()), Id = UTF8_TO_TCHAR(impact::scale(Layer).id);
@@ -1960,7 +1961,7 @@ void FImpactControls::ColourBy(const TCHAR* What, std::initializer_list<impact::
 		// Without what is written on it, which covers much of a small map.
 		Do([this] { Move(FVector2D(200, 20)); bSaved = Scene().bShowPlaces; Scene().bShowPlaces = false; });
 		// Radiation does not reach far, and the ash kills few people anywhere but near the volcano, so go closer.
-		const bool bNear = Layer == impact::Layer::Radiation || (Layer == impact::Layer::Death && !FCString::Strcmp(What, TEXT("A volcano")));
+		const bool bNear = Layer == impact::Layer::Radiation || (Layer == impact::Layer::Death && !FCString::Strcmp(What, TEXT("A volcano"))) || bSmall;
 		if (bNear)
 			Do([this] { Rig().Zoom(9); Rig().Snap(); });
 		CheckColours(FString::Printf(TEXT("%s: the colours of %s are those of the key"), What, *ImpactText::Lower(Name)));
@@ -3894,6 +3895,8 @@ void FImpactControls::PlanComet()
 	Click(TEXT("Whole world"));
 	Shot(TEXT("comet_6_world"));
 	Check(TEXT("The page about the world fits"), [this] { return CutOff(); });
+	Click(TEXT("Map"));
+	Wait(3);
 	ColourBy(TEXT("A large comet in pieces"), {impact::Layer::SkyHeat, impact::Layer::Cooling, impact::Layer::Death});
 	Click(TEXT("Colour nothing"));
 	Click(TEXT("Damage"));

@@ -372,17 +372,16 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 	Put(Box, Words([this, Around, Fluid] {
 		if (!IsRock())
 			return FString();
-		if (const std::shared_ptr<const Air> A = Around())
-			return Degrees(Planet(A).AirK.Value - kCalmAirK);
-		const double Warming = Scene->Sim().summary().mostAirWarmingK;
+		const std::shared_ptr<const Air> A = Around();
+		const double Warming = A ? Planet(A).AirK.Value - kCalmAirK : Scene->Sim().summary().mostAirWarmingK;
 		return Fluid() ? TEXT("…") : Warming < 0.05 ? Say(TEXT("No warmer")) : Degrees(Warming);
 	}, 34, true), 2);
 	Put(Box, Words([this, Around, Fluid] {
 		if (!IsRock())
 			return FString();
-		if (const std::shared_ptr<const Air> A = Around())
+		if (const std::shared_ptr<const Air> A = Around(); A && Planet(A).AirK.Value - kCalmAirK >= 0.05)
 			return Say(TEXT("on average, {0} after the impact. That makes {1} instead of {2}."), {Seconds(Planet(A).AirK.Seconds), Celsius(kWorldC + Planet(A).AirK.Value - kCalmAirK), Celsius(kWorldC)});
-		return Fluid() ? Say(TEXT("The simulation has not got that far yet.")) : Scene->Sim().summary().mostAirWarmingK < 0.05 ? Say(TEXT("This impact is too small to warm the world's air."))
+		return Fluid() ? Say(TEXT("The simulation has not got that far yet.")) : Around() || Scene->Sim().summary().mostAirWarmingK < 0.05 ? Say(TEXT("This impact is too small to warm the world's air."))
 			: Say(TEXT("at most, if all the impact's energy went into the air."));
 	}, 15, false, Soft), 2);
 	const TSharedRef<SVerticalBox> Day = SNew(SVerticalBox);

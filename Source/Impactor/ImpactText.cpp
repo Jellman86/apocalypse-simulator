@@ -307,6 +307,8 @@ FString Seconds(double V)
 		return Say(TEXT("{0}\u00A0s"), {Num(V < 10 ? Figures(V, 2) : FMath::RoundToDouble(V))});
 	if (V < 3570)
 		return Say(TEXT("{0}\u00A0min"), {Whole(V / 60)});
+	if (V >= 47.5 * 3600 && V < 9.95 * 86400)
+		return Some(FMath::RoundToDouble(V / 8640) / 10, TEXT("1 day"), TEXT("{0} days"));
 	if (V >= 47.5 * 3600)
 		return Long(V, 0);
 	const int64 Minutes = FMath::RoundToInt64(V / 60);

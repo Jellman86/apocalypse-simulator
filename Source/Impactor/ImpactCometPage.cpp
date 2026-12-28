@@ -61,7 +61,7 @@ FString SImpactPanel::CometExpectation() const
 	double Last = 0, First = 0;
 	for (const CometPiece& P : C.Pieces())
 		Last = FMath::Max(Last, P.seconds), First = FMath::Min(First, P.seconds);
-	return Then(Say(TEXT("The whole comet was {0} wide."), {Metres(TwoFigures(wholeCometM(C.Scenario())))}), Say(TEXT("The Earth takes {0} hits within {1}."), {Num(static_cast<double>(C.Pieces().size())), Seconds(Last - First)}));
+	return Then(Say(TEXT("The whole comet was {0} wide."), {Metres(TwoFigures(wholeCometM(C.Scenario())))}), Say(TEXT("Its {0} pieces hit within {1}."), {Num(static_cast<double>(C.Pieces().size())), Seconds(Last - First)}));
 }
 
 // ---- The results ---------------------------------------------------------------------------------------------
@@ -129,7 +129,11 @@ TSharedRef<SWidget> SImpactPanel::WorstPiece()
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words([this, Worst, IsShown] {
 			const int32 i = Worst();
-			return i < 0 ? FString() : IsShown() ? Say(TEXT("This is the piece that does the most here.")) : Join(Say(TEXT("Piece {0} does the most here"), {i + 1}), AfterFirst(Scene->Comet().Pieces()[i].seconds));
+			if (i < 0)
+				return FString();
+			const double After = Scene->Comet().Pieces()[i].seconds;
+			return IsShown() ? Say(TEXT("For this place, this piece is the worst.")) : After < 0 ? Say(TEXT("For this place, piece {0} is the worst. It hits {1} before piece 1."), {i + 1, Seconds(-After)})
+				: After > 0 ? Say(TEXT("For this place, piece {0} is the worst. It hits {1} after piece 1."), {i + 1, Seconds(After)}) : Say(TEXT("For this place, piece {0} is the worst."), {i + 1});
 		}, 15) ]
 		+ SVerticalBox::Slot().AutoHeight()[ When([Worst, IsShown] { return Worst() >= 0 && !IsShown(); }, SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Small([Worst] { return Say(TEXT("Go to piece {0}"), {Worst() + 1}); }, [this, Worst] { ShowPiece(Worst()); }, "Worst piece", 14) ]) ]

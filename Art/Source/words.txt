@@ -106,6 +106,10 @@ A black hole. Nobody would see it coming.
 A brighter Sun
 A bunker does not help: it stops with the ground, and the people in it do not.
 A burst from WR 104
+A comet breaks up on its way
+A comet hits in {0} pieces
+A comet in pieces
+A comet that comes straight from its way around the Sun hits at 16.6 km/s or more.
 A comet. Lighter than rock, and much faster than an asteroid
 A dark planet passes {0} from the Sun
 A day of 30 hours
@@ -135,6 +139,7 @@ A passing star leaves the Earth on an oval orbit
 A passing star pushes the Earth inwards
 A passing star takes the Earth along
 A passing star throws the Earth out of the solar system
+A piece of a comet can be up to 9 km wide.
 A planet that lost its own star. It gives no light, so it could come unseen.
 A secret list by British defence chiefs of the 106 places they thought the Soviet Union would probably attack.
 A small red star passes. Earth stays with the Sun, on a new oval orbit.
@@ -199,6 +204,9 @@ Air to breathe
 Alaska
 All at once a day lasts {0}
 All land
+All {0} pieces together
+All {0} pieces together kill about {1} people here.
+All {0} pieces together kill hardly anybody here.
 Alone in the dark
 Always over the same place, with the sea piled up below it
 An asteroid or comet
@@ -316,6 +324,7 @@ Britain, exercise Hard Rock
 Britain, exercise Square Leg
 Britain, intelligence list of targets
 Britain, list of probable targets
+Broken comet
 Buried by flying rock
 Buries houses
 Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the Sun all over the world for years.
@@ -389,6 +398,7 @@ Damaged ground
 Day
 Day 0
 Day turns to night
+Deadliest
 Debris 1 cm deep
 Debris 10 cm deep
 Debris 19 km from the centre
@@ -515,6 +525,10 @@ Fog, because the air cools behind the blast
 Following the ash through the wind
 Following the star and the planets
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.
+For this place, piece {0} is the worst.
+For this place, piece {0} is the worst. It hits {1} after piece 1.
+For this place, piece {0} is the worst. It hits {1} before piece 1.
+For this place, this piece is the worst.
 Forecast
 Forest flattened
 France: M51, 100 kt
@@ -531,6 +545,8 @@ From one moment to the next, in the middle of June.
 From space
 From the bomb on {0}, {1} away
 From the bomb {0} away
+From the first to the last
+From the first to the last piece it must take between 1 minute and 30 days.
 From the homes of
 From the shaking alone, not from tsunamis, fires or landslides
 From the size of a car to a small moon
@@ -544,6 +560,7 @@ Glowing ash flows bury the place
 Glowing ash flows could get this far
 Glowing flows
 Glowing sky
+Go to piece {0}
 Go to your place
 Go to: {0}
 Going up by one, say from 6 to 7, means 32 times the energy.
@@ -621,6 +638,7 @@ How large, and where?
 How long it takes to come
 How long that takes
 How many bombs
+How many pieces, and where?
 How many the wave kills depends on who gets to high ground. Where the water stood 2 m deep, about 3 in 100 died in Japan in 2011, and 10 in 100 in Banda Aceh in 2004.
 How much colder it gets here
 How much colder it is than usual, in the coldest month
@@ -639,6 +657,7 @@ How strong, and where?
 How strongly it points south. That is what makes a storm. A cloud that points north slides past the Earth and does next to nothing, and nobody can tell which it is until about an hour before.
 How the ground breaks
 How the same flyby would end for us from any side and on any day of the year.
+How they come down
 Humidity and winds
 Hunger after lost harvests could kill far more.
 Ice
@@ -756,6 +775,7 @@ Its magnetic field
 Its tides are {0} as strong as those of the Moon
 Its tides are {0} times as strong as those of the Moon
 Its tsunami killed people all around the Indian Ocean
+Its {0} pieces hit within {1}.
 Jan
 Japan
 Japan 2011
@@ -874,6 +894,8 @@ New land
 New orbit
 Newhall, Hendley and Stauffer 1997, USGS Fact Sheet 113-97. Newhall and Punongbayan 1996, Fire and Mud. NASA Earth Observatory.
 Newspaper and dry leaves catch fire
+Next
+Next piece
 Night
 No ash falls here. All you notice is the cold.
 No burns
@@ -894,6 +916,7 @@ Nobody can say how many would die. For years the sun would harm people, crops an
 Nobody dies here
 Nobody dies of the storm itself. What a long power cut would do is not simulated.
 Nobody here dies on the first day.
+Nobody here lives through all this.
 Nobody here lives through the first day.
 Nobody is harmed by this simulation, except the processor.
 Nobody lives permanently where the air is this thin
@@ -905,6 +928,8 @@ Nobody who stays here survives.
 Nobody would die on the first day.
 None
 None of it reaches this place.
+None of the {0} pieces does anything here.
+None of the {0} pieces kills anybody here.
 None of them die.
 None of these happened. They come from exercises, declassified studies and a US Congress report, all over 40 years old. Death counts use today's population.
 North Korea: 2017 test, 250 kt
@@ -948,11 +973,13 @@ One day lasts {0}
 One day then lasts a whole year, and the Sun rises in the west.
 One day would last {0}.
 One day, perhaps
+One hit after another, all around the Earth
 One large weapon over Leningrad, now Saint Petersburg, 9 times the size of the study's usual example.
 One like it comes every few years.
 One like this never takes us from the Sun, whichever side it comes from.
 One of the cases the US Congress was shown to explain what a single weapon would do to a city.
 One of the deadliest ever, though not one of the strongest
+One piece at a time, please.
 One side drops, as in places where the land is being pulled apart.
 One side is pushed up over the other, as under mountains that are still growing.
 One this near is not expected in the whole life of the Earth.
@@ -974,6 +1001,7 @@ Or watch a real event
 Ordinary buildings partly collapse, chimneys fall
 Osaka
 Outdoors
+Over days
 Over the roofs of most houses
 Overcast
 Overhead
@@ -991,6 +1019,10 @@ Pick a line to go to that moment.
 Pick on map
 Pick your place on the map.
 Picture
+Piece {0}
+Piece {0} alone
+Piece {0} of {1}
+Pieces
 Pinatubo
 Pinatubo, Philippines
 Place names
@@ -1008,6 +1040,7 @@ Port-au-Prince
 Power lines
 Power lines here hardly notice
 Pressure
+Previous
 Pull
 Quick and weak. They arrive {0} before the strong shaking
 Radiation
@@ -1088,6 +1121,8 @@ Shaking wrecks solid buildings
 Share of the ozone layer that is gone at the worst time
 Share of the ozone layer that is gone at this moment
 Ships and aircraft far from land lose their radio
+Shoemaker-Levy 9
+Shoemaker-Levy 9 hits the Earth
 Short-wave radio below this frequency is dead at this moment
 Short-wave radio below this frequency is dead when the flare is at its brightest
 Short-wave radio falls silent here
@@ -1109,6 +1144,7 @@ Simulating the tsunami
 Simulating the tsunami: {0} of {1} hours done.
 Size
 Size must be between 1 m and 500 km.
+Size of each piece
 Skin blisters within 11 seconds
 Skin blisters within 3 minutes
 Skin blisters within 40 seconds
@@ -1209,6 +1245,7 @@ The Earth drifts off into the dark.
 The Earth falls into the Sun
 The Earth falls into the Sun.
 The Earth goes with the star.
+The Earth has caught the comet and pulled it apart. Its pieces come back one by one, as they did to Jupiter in 1994, and find another side of the Earth each time.
 The Earth itself shields you. What they do to the air spreads around the world within months
 The Earth leaves the Sun
 The Earth runs into another planet
@@ -1293,6 +1330,7 @@ The cold is over
 The cold lasted
 The coldest time
 The coldest time here
+The comet comes straight from its way around the Sun and has only just broken up. Its pieces hit in a line across half the Earth.
 The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.
 The dark visitor
 The date must be between 1900 and 2300.
@@ -1317,6 +1355,7 @@ The fault slipped by
 The files include your location.
 The fireball formula gives a size close to Earth itself, where it breaks down, so it is not drawn.
 The first nuclear bomb used in war, 16 kilotons
+The first piece hits
 The first tremors are here now
 The first tremors arrive
 The first wave gets here
@@ -1378,6 +1417,7 @@ The number, the explosive power, the air bursts, and a spacing where the circles
 The numbers are quick estimates until it is done.
 The numbers come from a rougher run until it is done.
 The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad, and a few of the numbers can be much further off.
+The numbers for the first day are those of piece {0} alone. The years after are those of the whole comet.
 The one that missed us
 The only asteroid known to have hit the deep ocean
 The other star
@@ -1472,6 +1512,7 @@ The water has run off
 The water runs off and comes back, {0} times in all.
 The water stands at its highest
 The waves reach further as it runs.
+The whole comet was {0} wide.
 The whole world
 The whole world would get {0} colder.
 The wind blows at up to {0}.
@@ -1487,6 +1528,8 @@ Then next to nothing changes. Scientists still argue about which of the two is r
 There is no air left to measure: the flying rock sweeps it away.
 There is sea here, and it stays.
 There is sea here. It falls by up to {0} and rises by up to {1}.
+There must be between 2 and 60 pieces.
+These numbers are those of piece {0} alone.
 They are hot ash and gas that rush down from the volcano, faster than anybody can run. Some eruptions of this size have buried three times as much ground as is usual
 They reach {0}° up into the northern sky
 They reach {0}° up into the southern sky
@@ -1498,6 +1541,7 @@ Thinner than on top of Mount Everest
 Third-degree burns
 Third-degree burns, and grass and paper catch fire
 Third-degree burns, and plywood catches fire
+Thirteen hits within minutes, from Newfoundland to the Indian Ocean
 This impact has enough energy to boil off more sea water than the whole atmosphere weighs. What follows is not simulated.
 This impact is too small to warm the air here for more than a moment.
 This impact is too small to warm the world's air.
@@ -1514,6 +1558,7 @@ Time of day and clouds there
 Time of the year
 Time until ash begins to fall
 Time until the blast arrives
+Time until the blast of piece {0} arrives
 Time until the strong shaking arrives
 Tiny glass beads high in the air shut out the Sun. It is darker than after dusk
 Toba
@@ -1539,6 +1584,7 @@ Tunguska
 Tunguska, Siberia
 Turkey and Syria
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
+Twenty hits in five and a half days, as on Jupiter in 1994
 Two huge stars that circle each other, 8,000 light years away. One of them will explode within a few hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.
 Two years after a star has passed
 Type something like {0}
@@ -1610,6 +1656,7 @@ What is known
 What is left of a star that has burnt out. It is tiny and dark.
 What its rays do to the ozone layer, and to you
 What passes, and how close?
+What piece {0} does here
 What that means
 What the plan says
 What this simulation says
@@ -1628,6 +1675,7 @@ Where the plan does not say, bombs explode at the height that flattens the most 
 Which bursts were in the air and which on the ground. The paper only gives totals for each kind of target.
 Which war plan?
 White cotton clothing catches fire, and everything that burns more easily
+Whole comet
 Whole world
 Wind
 Wind at this moment
@@ -1639,6 +1687,7 @@ Wind speed must be between 0 and 180 km/h (50 m/s).
 Windows break
 With a tsunami, if it moves the sea floor
 Within hours the sea runs over most of the land
+Within minutes
 Within the first minute.
 Without food
 Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.
@@ -1894,6 +1943,7 @@ not worked out yet
 not worked out. The wave is followed to the shore, but not up the valleys
 nothing that could be measured
 nothing that could be measured, though it electrified the upper air down to 20 km
+of each piece
 on average, {0} after the eruption begins. Other estimates go from {1} to {2}.
 on average, {0} after the impact. That makes {1} instead of {2}.
 on the ground
@@ -1920,6 +1970,7 @@ over 71,000, most of them by hunger and disease
 over 99%
 ozone back
 panic
+piece {0}, which alone would kill {1}
 planets
 points north
 pressure wave
@@ -2020,6 +2071,7 @@ year
 {0} above it
 {0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland.
 {0} above normal sea level
+{0} after piece 1
 {0} after {1}
 {0} and {1} down
 {0} and {1} up
@@ -2032,6 +2084,7 @@ year
 {0} away
 {0} away. Remembered on this device only.
 {0} before
+{0} before piece 1
 {0} below sea level
 {0} billion
 {0} billion km
@@ -2161,6 +2214,7 @@ year
 {0} weeks
 {0} when first formed
 {0} wide
+{0} wide each
 {0} wide, and glows for {1}
 {0} wide, {1} deep
 {0} wide, {1} deep, in dry soil

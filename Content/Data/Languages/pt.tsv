@@ -142,6 +142,10 @@ A black hole. Nobody would see it coming.	Um buraco negro. Ninguém o veria cheg
 A brighter Sun	Um Sol mais brilhante
 A bunker does not help: it stops with the ground, and the people in it do not.	Um abrigo subterrâneo não ajuda: ele para junto com o solo, e as pessoas lá dentro não.
 A burst from WR 104	Uma explosão de WR 104
+A comet breaks up on its way	Um cometa se parte no caminho
+A comet hits in {0} pieces	Um cometa atinge a Terra em {0} pedaços
+A comet in pieces	Um cometa em pedaços
+A comet that comes straight from its way around the Sun hits at 16.6 km/s or more.	Um cometa que vem direto de sua órbita ao redor do Sol atinge a Terra a 16,6 km/s ou mais.
 A comet. Lighter than rock, and much faster than an asteroid	Um cometa. Mais leve que a rocha e muito mais rápido que um asteroide
 A dark planet passes {0} from the Sun	Um planeta escuro passa a {0} do Sol
 A day of 30 hours	Um dia de 30 horas
@@ -171,6 +175,7 @@ A passing star leaves the Earth on an oval orbit	Uma estrela de passagem deixa a
 A passing star pushes the Earth inwards	Uma estrela de passagem empurra a Terra em direção ao Sol
 A passing star takes the Earth along	Uma estrela de passagem leva a Terra embora
 A passing star throws the Earth out of the solar system	Uma estrela de passagem expulsa a Terra do sistema solar
+A piece of a comet can be up to 9 km wide.	Um pedaço de cometa pode ter até 9 km.
 A planet that lost its own star. It gives no light, so it could come unseen.	Um planeta que perdeu sua estrela. Não emite luz, por isso poderia chegar sem ninguém ver.
 A secret list by British defence chiefs of the 106 places they thought the Soviet Union would probably attack.	Uma lista secreta dos chefes da defesa britânica com os 106 lugares que, na opinião deles, a União Soviética provavelmente atacaria.
 A small red star passes. Earth stays with the Sun, on a new oval orbit.	Passa uma pequena estrela vermelha. A Terra fica com o Sol, mas agora sua órbita é oval.
@@ -235,6 +240,9 @@ Air to breathe	Ar para respirar
 Alaska	Alasca
 All at once a day lasts {0}	De repente, um dia dura {0}
 All land	Toda a terra firme
+All {0} pieces together	Os {0} pedaços juntos
+All {0} pieces together kill about {1} people here.	Os {0} pedaços juntos matam aqui cerca de {1} pessoas.
+All {0} pieces together kill hardly anybody here.	Os {0} pedaços juntos quase não matam ninguém aqui.
 Alone in the dark	Sozinhos na escuridão
 Always over the same place, with the sea piled up below it	Sempre sobre o mesmo lugar, com o mar amontoado embaixo
 An asteroid or comet	Um asteroide ou cometa
@@ -352,6 +360,7 @@ Britain, exercise Hard Rock	Grã-Bretanha, exercício Hard Rock
 Britain, exercise Square Leg	Grã-Bretanha, exercício Square Leg
 Britain, intelligence list of targets	Grã-Bretanha, lista de alvos da inteligência
 Britain, list of probable targets	Grã-Bretanha, lista de alvos prováveis
+Broken comet	Cometa partido
 Buried by flying rock	Soterrado pelas rochas
 Buries houses	Soterra as casas
 Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the Sun all over the world for years.	Cidades em chamas produzem fumaça. Se ela sobe acima das nuvens, nenhuma chuva consegue removê-la, e ela enfraquece o sol no mundo todo durante anos.
@@ -425,6 +434,7 @@ Damaged ground	Terreno danificado
 Day	Dia
 Day 0	Dia 0
 Day turns to night	O dia vira noite
+Deadliest	O mais letal
 Debris 1 cm deep	1 cm de detritos
 Debris 10 cm deep	10 cm de detritos
 Debris 19 km from the centre	Detritos a 19 km do centro
@@ -552,6 +562,10 @@ Fog, because the air cools behind the blast	Neblina, porque o ar esfria depois d
 Following the ash through the wind	Seguindo a cinza no vento
 Following the star and the planets	Seguindo a estrela e os planetas
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.	Para um impacto em junho. As colheitas falhariam. Não se simula quantos morreriam de fome.
+For this place, piece {0} is the worst.	Para este lugar, o pior é o pedaço {0}.
+For this place, piece {0} is the worst. It hits {1} after piece 1.	Para este lugar, o pior é o pedaço {0}. Ele atinge a Terra {1} depois do pedaço 1.
+For this place, piece {0} is the worst. It hits {1} before piece 1.	Para este lugar, o pior é o pedaço {0}. Ele atinge a Terra {1} antes do pedaço 1.
+For this place, this piece is the worst.	Para este lugar, este é o pior pedaço.
 Forecast	Previsão
 Forest flattened	Floresta derrubada
 France: M51, 100 kt	França: M51, 100 kt
@@ -568,6 +582,8 @@ From one moment to the next, in the middle of June.	De um momento para o outro, 
 From space	Do espaço
 From the bomb on {0}, {1} away	Da bomba sobre {0}, a {1}
 From the bomb {0} away	De uma bomba a {0}
+From the first to the last	Do primeiro ao último
+From the first to the last piece it must take between 1 minute and 30 days.	Do primeiro ao último pedaço, devem passar entre 1 minuto e 30 dias.
 From the homes of	Das casas de
 From the shaking alone, not from tsunamis, fires or landslides	Só pelo tremor, sem contar tsunamis, incêndios nem deslizamentos de terra
 From the size of a car to a small moon	Do tamanho de um carro ao de uma lua pequena
@@ -581,6 +597,7 @@ Glowing ash flows bury the place	Os fluxos ardentes soterram o lugar
 Glowing ash flows could get this far	Os fluxos ardentes poderiam chegar até aqui
 Glowing flows	Fluxos ardentes
 Glowing sky	Céu em brasa
+Go to piece {0}	Ir para o pedaço {0}
 Go to your place	Ir para o seu lugar
 Go to: {0}	Ir para: {0}
 Going up by one, say from 6 to 7, means 32 times the energy.	Subir um ponto, por exemplo de 6 para 7, significa 32 vezes a energia.
@@ -658,6 +675,7 @@ How large, and where?	De que tamanho, e onde?
 How long it takes to come	Quanto tempo leva para chegar
 How long that takes	Quanto tempo leva
 How many bombs	Quantas bombas
+How many pieces, and where?	Quantos pedaços, e onde?
 How many the wave kills depends on who gets to high ground. Where the water stood 2 m deep, about 3 in 100 died in Japan in 2011, and 10 in 100 in Banda Aceh in 2004.	Quantas pessoas a onda mata depende de quem chega a um lugar alto. Onde a água chegou a 2 m, morreram cerca de 3 em cada 100 no Japão em 2011, e 10 em cada 100 em Banda Aceh em 2004.
 How much colder it gets here	Quanto esfria aqui
 How much colder it is than usual, in the coldest month	Quanto mais frio que o normal faz no mês mais frio
@@ -676,6 +694,7 @@ How strong, and where?	De que força, e onde?
 How strongly it points south. That is what makes a storm. A cloud that points north slides past the Earth and does next to nothing, and nobody can tell which it is until about an hour before.	Com quanta força ele aponta para o sul. É isso que causa uma tempestade. Uma nuvem que aponta para o norte passa pela Terra e não faz quase nada, e ninguém consegue saber qual das duas é até mais ou menos uma hora antes.
 How the ground breaks	Como o solo se rompe
 How the same flyby would end for us from any side and on any day of the year.	Como a mesma passagem acabaria para nós, de qualquer lado e em qualquer dia do ano.
+How they come down	Como caem
 Humidity and winds	Umidade e ventos
 Hunger after lost harvests could kill far more.	A fome causada pelas colheitas perdidas poderia matar muito mais gente.
 Ice	Gelo
@@ -793,6 +812,7 @@ Its magnetic field	Seu campo magnético
 Its tides are {0} as strong as those of the Moon	Suas marés têm {0} da força das da Lua
 Its tides are {0} times as strong as those of the Moon	Suas marés são {0} vezes tão fortes quanto as da Lua
 Its tsunami killed people all around the Indian Ocean	Seu tsunami matou gente em todas as costas do Oceano Índico
+Its {0} pieces hit within {1}.	Seus {0} pedaços atingem a Terra em {1}.
 Jan	Jan
 Japan	Japão
 Japan 2011	Japão 2011
@@ -911,6 +931,8 @@ New land	Novas terras
 New orbit	Nova órbita
 Newhall, Hendley and Stauffer 1997, USGS Fact Sheet 113-97. Newhall and Punongbayan 1996, Fire and Mud. NASA Earth Observatory.	Newhall, Hendley e Stauffer 1997, USGS Fact Sheet 113-97. Newhall e Punongbayan 1996, Fire and Mud. NASA Earth Observatory.
 Newspaper and dry leaves catch fire	Jornal e folhas secas pegam fogo
+Next	Próximo
+Next piece	Próximo pedaço
 Night	Noite
 No ash falls here. All you notice is the cold.	Aqui não cai cinza. Só se nota o frio.
 No burns	Sem queimaduras
@@ -931,6 +953,7 @@ Nobody can say how many would die. For years the sun would harm people, crops an
 Nobody dies here	Aqui ninguém morre
 Nobody dies of the storm itself. What a long power cut would do is not simulated.	Ninguém morre por causa da tempestade em si. O que uma longa falta de eletricidade causaria não é simulado.
 Nobody here dies on the first day.	Aqui ninguém morre no primeiro dia.
+Nobody here lives through all this.	Ninguém aqui sobrevive a tudo isso.
 Nobody here lives through the first day.	Ninguém daqui sobrevive ao primeiro dia.
 Nobody is harmed by this simulation, except the processor.	Esta simulação não faz mal a ninguém, só ao processador.
 Nobody lives permanently where the air is this thin	Ninguém mora de forma permanente onde o ar é tão rarefeito
@@ -942,6 +965,8 @@ Nobody who stays here survives.	Ninguém que fique aqui sobrevive.
 Nobody would die on the first day.	Ninguém morreria no primeiro dia.
 None	Nenhuma
 None of it reaches this place.	Nada disso chega a este lugar.
+None of the {0} pieces does anything here.	Nenhum dos {0} pedaços tem efeito aqui.
+None of the {0} pieces kills anybody here.	Nenhum dos {0} pedaços mata alguém aqui.
 None of them die.	Nenhuma morre.
 None of these happened. They come from exercises, declassified studies and a US Congress report, all over 40 years old. Death counts use today's population.	Nada disso aconteceu. Vem de exercícios, estudos tornados públicos e um relatório ao Congresso dos Estados Unidos, todos com mais de 40 anos. As vítimas são calculadas com a população atual.
 North Korea: 2017 test, 250 kt	Coreia do Norte: teste de 2017, 250 kt
@@ -985,11 +1010,13 @@ One day lasts {0}	Um dia dura {0}
 One day then lasts a whole year, and the Sun rises in the west.	Um dia passa a durar um ano inteiro, e o Sol nasce no oeste.
 One day would last {0}.	Um dia duraria {0}.
 One day, perhaps	Um dia, talvez
+One hit after another, all around the Earth	Um impacto atrás do outro, ao redor de toda a Terra
 One large weapon over Leningrad, now Saint Petersburg, 9 times the size of the study's usual example.	Uma arma grande sobre Leningrado, hoje São Petersburgo, 9 vezes maior que o exemplo habitual do estudo.
 One like it comes every few years.	Há uma assim a cada poucos anos.
 One like this never takes us from the Sun, whichever side it comes from.	Uma passagem assim nunca nos separa do Sol, venha de onde vier.
 One of the cases the US Congress was shown to explain what a single weapon would do to a city.	Um dos casos apresentados ao Congresso dos Estados Unidos para explicar o que uma única arma faria a uma cidade.
 One of the deadliest ever, though not one of the strongest	Um dos mais mortais da história, embora não um dos mais fortes
+One piece at a time, please.	Um pedaço de cada vez, por favor.
 One side drops, as in places where the land is being pulled apart.	Um lado desce, como nos lugares onde a terra está se separando.
 One side is pushed up over the other, as under mountains that are still growing.	Um lado é empurrado para cima do outro, como sob as montanhas que ainda estão crescendo.
 One this near is not expected in the whole life of the Earth.	Não se espera que isso aconteça tão perto em toda a vida da Terra.
@@ -1011,6 +1038,7 @@ Or watch a real event	Ou ver um evento real
 Ordinary buildings partly collapse, chimneys fall	Prédios comuns desabam em parte, chaminés caem
 Osaka	Osaka
 Outdoors	Ao ar livre
+Over days	Ao longo de dias
 Over the roofs of most houses	Acima do telhado da maioria das casas
 Overcast	Encoberto
 Overhead	No alto do céu
@@ -1028,6 +1056,10 @@ Pick a line to go to that moment.	Escolha um evento para ir a esse momento.
 Pick on map	escolher no mapa
 Pick your place on the map.	Escolha no mapa o seu local.
 Picture	Imagem
+Piece {0}	Pedaço {0}
+Piece {0} alone	Só o pedaço {0}
+Piece {0} of {1}	Pedaço {0} de {1}
+Pieces	Pedaços
 Pinatubo	Pinatubo
 Pinatubo, Philippines	Pinatubo, Filipinas
 Place names	Nomes de lugares
@@ -1045,6 +1077,7 @@ Port-au-Prince	Porto Príncipe
 Power lines	Linhas elétricas
 Power lines here hardly notice	As linhas elétricas daqui quase não sentem
 Pressure	Pressão
+Previous	Anterior
 Pull	Atração
 Quick and weak. They arrive {0} before the strong shaking	Rápidos e fracos. Chegam {0} antes do tremor forte
 Radiation	Radiação
@@ -1125,6 +1158,8 @@ Shaking wrecks solid buildings	O tremor destrói prédios sólidos
 Share of the ozone layer that is gone at the worst time	Parte da camada de ozônio que falta no pior momento
 Share of the ozone layer that is gone at this moment	Parte da camada de ozônio que falta neste momento
 Ships and aircraft far from land lose their radio	Navios e aviões longe de terra ficam sem rádio
+Shoemaker-Levy 9	Shoemaker-Levy 9
+Shoemaker-Levy 9 hits the Earth	Shoemaker-Levy 9 atinge a Terra
 Short-wave radio below this frequency is dead at this moment	Neste momento, o rádio de ondas curtas não funciona abaixo desta frequência
 Short-wave radio below this frequency is dead when the flare is at its brightest	No pico da erupção, o rádio de ondas curtas não funciona abaixo desta frequência
 Short-wave radio falls silent here	Aqui o rádio de ondas curtas se cala
@@ -1146,6 +1181,7 @@ Simulating the tsunami	Simulando o tsunami
 Simulating the tsunami: {0} of {1} hours done.	Simulando o tsunami: {0} de {1} horas.
 Size	Tamanho
 Size must be between 1 m and 500 km.	O tamanho deve estar entre 1 m e 500 km.
+Size of each piece	Tamanho de cada pedaço
 Skin blisters within 11 seconds	Bolhas na pele em 11 segundos
 Skin blisters within 3 minutes	Bolhas na pele em 3 minutos
 Skin blisters within 40 seconds	Bolhas na pele em 40 segundos
@@ -1246,6 +1282,7 @@ The Earth drifts off into the dark.	A Terra se perde na escuridão.
 The Earth falls into the Sun	A Terra cai no Sol
 The Earth falls into the Sun.	A Terra cai no Sol.
 The Earth goes with the star.	A Terra vai embora com a estrela.
+The Earth has caught the comet and pulled it apart. Its pieces come back one by one, as they did to Jupiter in 1994, and find another side of the Earth each time.	A Terra capturou o cometa e o despedaçou. Os pedaços voltam um a um, como em Júpiter em 1994, e encontram a cada vez outro lado da Terra.
 The Earth itself shields you. What they do to the air spreads around the world within months	A própria Terra protege seu local. O que os raios fazem com o ar se espalha pelo mundo em alguns meses
 The Earth leaves the Sun	A Terra deixa o Sol
 The Earth runs into another planet	A Terra se choca com outro planeta
@@ -1330,6 +1367,7 @@ The cold is over	O frio passou
 The cold lasted	O frio durou
 The coldest time	A época mais fria
 The coldest time here	O momento mais frio aqui
+The comet comes straight from its way around the Sun and has only just broken up. Its pieces hit in a line across half the Earth.	O cometa vem direto de sua órbita ao redor do Sol e acabou de se partir. Seus pedaços caem em uma linha que atravessa metade da Terra.
 The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.	A forma final da cratera também vem da simulação. Detalhes menores que {0} não são confiáveis.
 The dark visitor	O visitante escuro
 The date must be between 1900 and 2300.	A data deve estar entre 1900 e 2300.
@@ -1354,6 +1392,7 @@ The fault slipped by	A falha deslizou
 The files include your location.	Os arquivos mostram onde fica o seu local.
 The fireball formula gives a size close to Earth itself, where it breaks down, so it is not drawn.	A fórmula da bola de fogo dá um tamanho comparável ao da própria Terra, em que deixa de fazer sentido, por isso ela não é desenhada.
 The first nuclear bomb used in war, 16 kilotons	A primeira bomba nuclear usada em uma guerra, 16 quilotons
+The first piece hits	O primeiro pedaço atinge
 The first tremors are here now	Os primeiros tremores estão aqui
 The first tremors arrive	Chegam os primeiros tremores
 The first wave gets here	Chega a primeira onda
@@ -1415,6 +1454,7 @@ The number, the explosive power, the air bursts, and a spacing where the circles
 The numbers are quick estimates until it is done.	Os números são estimativas rápidas até terminar.
 The numbers come from a rougher run until it is done.	Os números são de uma versão menos detalhada até terminar.
 The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad, and a few of the numbers can be much further off.	Os números vêm de pesquisas publicadas e de simulações executadas neste dispositivo. São estimativas. Um evento real poderia facilmente ter a metade ou o dobro da gravidade, e alguns números podem estar muito mais longe da realidade.
+The numbers for the first day are those of piece {0} alone. The years after are those of the whole comet.	Os números do primeiro dia são só do pedaço {0}. Os dos anos seguintes são do cometa inteiro.
 The one that missed us	A que não nos atingiu
 The only asteroid known to have hit the deep ocean	O único asteroide que se sabe ter caído em mar profundo
 The other star	A outra estrela
@@ -1509,6 +1549,7 @@ The water has run off	A água escoou
 The water runs off and comes back, {0} times in all.	Ele escoa e volta, {0} vezes ao todo.
 The water stands at its highest	A água chega ao nível mais alto
 The waves reach further as it runs.	As ondas vão mais longe à medida que a simulação avança.
+The whole comet was {0} wide.	O cometa inteiro media {0}.
 The whole world	O mundo todo
 The whole world would get {0} colder.	O mundo todo esfriaria {0}.
 The wind blows at up to {0}.	O vento sopra a até {0}.
@@ -1524,6 +1565,8 @@ Then next to nothing changes. Scientists still argue about which of the two is r
 There is no air left to measure: the flying rock sweeps it away.	Não resta ar para medir: a rocha lançada o leva embora.
 There is sea here, and it stays.	Aqui há mar, e ele permanece.
 There is sea here. It falls by up to {0} and rises by up to {1}.	Aqui é mar. Ele desce até {0} e sobe até {1}.
+There must be between 2 and 60 pieces.	Deve haver entre 2 e 60 pedaços.
+These numbers are those of piece {0} alone.	Estes números são só do pedaço {0}.
 They are hot ash and gas that rush down from the volcano, faster than anybody can run. Some eruptions of this size have buried three times as much ground as is usual	São cinza e gás muito quentes que descem do vulcão mais rápido do que qualquer pessoa consegue correr. Algumas erupções deste tamanho soterraram três vezes mais terreno do que o habitual
 They reach {0}° up into the northern sky	Chega a {0}° de altura no céu do norte
 They reach {0}° up into the southern sky	Chega a {0}° de altura no céu do sul
@@ -1535,6 +1578,7 @@ Thinner than on top of Mount Everest	Mais rarefeito que no topo do Everest
 Third-degree burns	Queimaduras de terceiro grau
 Third-degree burns, and grass and paper catch fire	Queimaduras de terceiro grau; grama e papel pegam fogo
 Third-degree burns, and plywood catches fire	Queimaduras de terceiro grau; madeira compensada pega fogo
+Thirteen hits within minutes, from Newfoundland to the Indian Ocean	Treze impactos em minutos, da Terra Nova ao oceano Índico
 This impact has enough energy to boil off more sea water than the whole atmosphere weighs. What follows is not simulated.	A energia deste impacto poderia transformar em vapor mais água do mar do que existe de ar. Como a Terra fica depois disso não é simulado.
 This impact is too small to warm the air here for more than a moment.	Este impacto é pequeno demais para aquecer o ar daqui por mais do que um momento.
 This impact is too small to warm the world's air.	Este impacto é pequeno demais para aquecer o ar do mundo.
@@ -1551,6 +1595,7 @@ Time of day and clouds there	Hora e nuvens lá
 Time of the year	Época do ano
 Time until ash begins to fall	Tempo até começar a cair cinza
 Time until the blast arrives	Tempo até a chegada da onda de choque
+Time until the blast of piece {0} arrives	Tempo até a chegada da onda de choque do pedaço {0}
 Time until the strong shaking arrives	Tempo até a chegada do tremor forte
 Tiny glass beads high in the air shut out the Sun. It is darker than after dusk	Minúsculas contas de vidro no alto da atmosfera tapam o Sol. Fica mais escuro do que depois do crepúsculo
 Toba	Toba
@@ -1576,6 +1621,7 @@ Tunguska	Tunguska
 Tunguska, Siberia	Tunguska, Sibéria
 Turkey and Syria	Turquia e Síria
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.	Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
+Twenty hits in five and a half days, as on Jupiter in 1994	Vinte impactos em cinco dias e meio, como em Júpiter em 1994
 Two huge stars that circle each other, 8,000 light years away. One of them will explode within a few hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.	Duas estrelas enormes que giram uma ao redor da outra, a 8.000 anos-luz. Uma delas vai explodir em algumas centenas de milhares de anos. Ninguém sabe se então lançará uma explosão de raios gama.
 Two years after a star has passed	Dois anos depois de uma estrela passar
 Type something like {0}	Digite algo como {0}
@@ -1647,6 +1693,7 @@ What is known	O que se sabe
 What is left of a star that has burnt out. It is tiny and dark.	O que resta de uma estrela que se apagou. É minúscula e escura.
 What its rays do to the ozone layer, and to you	O que seus raios fazem com a camada de ozônio e conosco
 What passes, and how close?	O que passa, e a que distância?
+What piece {0} does here	O que o pedaço {0} faz aqui
 What that means	O que isso significa
 What the plan says	O que diz o plano
 What this simulation says	O que diz esta simulação
@@ -1665,6 +1712,7 @@ Where the plan does not say, bombs explode at the height that flattens the most 
 Which bursts were in the air and which on the ground. The paper only gives totals for each kind of target.	Quais explosões foram no ar e quais no solo. O documento só dá totais para cada tipo de alvo.
 Which war plan?	Qual plano de guerra?
 White cotton clothing catches fire, and everything that burns more easily	Roupas de algodão branco pegam fogo, e tudo o que queima com mais facilidade
+Whole comet	Cometa inteiro
 Whole world	O mundo
 Wind	Vento
 Wind at this moment	Vento neste momento
@@ -1676,6 +1724,7 @@ Wind speed must be between 0 and 180 km/h (50 m/s).	A velocidade do vento deve e
 Windows break	Janelas quebradas
 With a tsunami, if it moves the sea floor	Com um tsunami, se mover o fundo do mar
 Within hours the sea runs over most of the land	Em poucas horas o mar cobre a maior parte das terras
+Within minutes	Em minutos
 Within the first minute.	No primeiro minuto.
 Without food	Sem alimentos
 Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.	Sem atendimento médico, 5 Gy (grays) matam a maioria das pessoas e 1 Gy deixa algumas doentes. O vento real muda de direção, por isso a chuva radioativa é irregular e pode cair em outro lugar.
@@ -1931,6 +1980,7 @@ not worked out yet	ainda não calculado
 not worked out. The wave is followed to the shore, but not up the valleys	não calculado. A onda é seguida até a costa, mas não vale acima
 nothing that could be measured	nada que se pudesse medir
 nothing that could be measured, though it electrified the upper air down to 20 km	nada que se pudesse medir, embora tenha eletrizado o ar das camadas altas, até os 20 km de altura
+of each piece	de cada pedaço
 on average, {0} after the eruption begins. Other estimates go from {1} to {2}.	em média, {0} após o início da erupção. Outras estimativas vão de {1} a {2}.
 on average, {0} after the impact. That makes {1} instead of {2}.	em média, {0} depois do impacto. Isso dá {1} em vez de {2}.
 on the ground	no solo
@@ -1957,6 +2007,7 @@ over 71,000, most of them by hunger and disease	mais de 71.000, a maioria por fo
 over 99%	mais de 99%
 ozone back	volta o ozônio
 panic	pânico
+piece {0}, which alone would kill {1}	o pedaço {0}, que sozinho mataria {1}
 planets	planetas
 points north	aponta para o norte
 pressure wave	onda de pressão
@@ -2057,6 +2108,7 @@ year	ano
 {0} above it	{0} acima do mar
 {0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland.	{0} acima do normal em mar aberto e cerca de {1} ao subir por uma praia. Em terreno plano, poderia avançar {2} terra adentro.
 {0} above normal sea level	{0} acima do nível normal do mar
+{0} after piece 1	{0} depois do pedaço 1
 {0} after {1}	{0} após {1}
 {0} and {1} down	{0} e {1} para baixo
 {0} and {1} up	{0} e {1} para cima
@@ -2069,6 +2121,7 @@ year	ano
 {0} away	A {0} da Terra
 {0} away. Remembered on this device only.	A {0}. Fica salvo só neste dispositivo.
 {0} before	{0} antes
+{0} before piece 1	{0} antes do pedaço 1
 {0} below sea level	{0} abaixo do nível do mar
 {0} billion	{0} bilhão de|{0} bilhões de
 {0} billion km	{0} bilhão de km|{0} bilhões de km
@@ -2198,6 +2251,7 @@ year	ano
 {0} weeks	{0} semanas
 {0} when first formed	{0} logo depois de formada
 {0} wide	{0} de largura
+{0} wide each	{0} cada um
 {0} wide, and glows for {1}	{0} de largura; brilha durante {1}
 {0} wide, {1} deep	{0} de largura, {1} de profundidade
 {0} wide, {1} deep, in dry soil	{0} de largura e {1} de profundidade, em solo seco

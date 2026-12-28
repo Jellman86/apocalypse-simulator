@@ -1,6 +1,7 @@
 #include "ImpactCore/Comet.h"
 #include "ImpactCore/Deaths.h"
 #include "ImpactCore/Layers.h"
+#include "ImpactCore/Report.h"
 #include "ImpactCore/Strike.h"
 #include "ImpactCore/Veil.h"
 
@@ -179,13 +180,31 @@ int main(int argc, char **argv)
         truth("nearly all that die, die where windows break", windows != apart.end() && windows->killed > 0.99 * toll.killed);
         truth("without people it still knows the edges", comet.reach(nullptr).rings.size() == apart.size());
 
+        // Around each piece a circle of its own.
+        for (const Comet::Ring &r : apart)
+        {
+            truth("a radius for every piece", r.radiiM.size() == comet.pieces().size());
+            truth("none wider than the widest", *std::max_element(r.radiiM.begin(), r.radiiM.end()) <= r.zone.radiusM * (1 + 1e-9));
+            for (std::size_t i = 0; i < r.radiiM.size(); ++i)
+                truth("the middle of a circle lies inside", r.radiiM[i] <= 0 || comet.reaches(r.radiiM, comet.pieces()[i].latitudeDeg, comet.pieces()[i].longitudeDeg));
+            const Position beyond = positionAt(comet.pieces()[0].latitudeDeg, comet.pieces()[0].longitudeDeg, 1.01 * r.radiiM[0], 0);
+            std::vector<double> only(r.radiiM.size(), 0.0);
+            only[0] = r.radiiM[0];
+            truth("a place just outside does not", !comet.reaches(only, beyond.latitudeDeg, beyond.longitudeDeg));
+        }
+
+        // Close to a piece that one is the worst, and one line for each of them in the file.
+        for (const int i : {0, 5, 19})
+            truth("the worst is the nearest", comet.at(comet.pieces()[i].latitudeDeg + 0.05, comet.pieces()[i].longitudeDeg).worst == i);
+        const std::string table2 = piecesCsv(comet, toll);
+        truth("a line for each piece", std::count(table2.begin(), table2.end(), '\n') == 1 + static_cast<int>(comet.pieces().size()));
+
         // The same as colours on a map.
         const CometPiece &seventh = comet.pieces()[7];
         const std::vector<float> dead = cometMap(comet, Layer::Death, seventh.latitudeDeg, seventh.longitudeDeg, 50 * km, 101);
         near("sure to die in the middle of the map", dead[50 * 101 + 50], 1, 0.01);
         near("as at that place itself", dead[70 * 101 + 50], comet.at(positionAt(seventh.latitudeDeg, seventh.longitudeDeg, 40.0 * km / 101 * 50, 0).latitudeDeg, seventh.longitudeDeg).killed, 0.03);
-        const std::optional<Reading> first = read(Layer::Arrival, comet, seventh.latitudeDeg, seventh.longitudeDeg + 0.2);
-        truth("the first blast there", first && first->value > comet.pieces()[0].seconds && first->value <= seventh.seconds + 100);
+        truth("each blast has a time of its own", !happens(Layer::Arrival, comet) && !read(Layer::Arrival, comet, seventh.latitudeDeg, seventh.longitudeDeg + 0.2));
         const std::optional<Reading> hardest = read(Layer::Pressure, comet, seventh.latitudeDeg, seventh.longitudeDeg + 0.2);
         near("the most of any", hardest ? hardest->value : 0, comet.at(seventh.latitudeDeg, seventh.longitudeDeg + 0.2).pressure.much, 1e-6);
     }
@@ -228,6 +247,28 @@ int main(int argc, char **argv)
         if (table && years.best && one.best)
             std::printf("coldest year of the world: %.2f degrees colder, and %.2f after one piece alone\n", years.best->coldestWorld(), one.best->coldestWorld());
         truth("more than after one alone", years.best && one.best && years.best->coldestWorld() > one.best->coldestWorld());
+    }
+
+    // The comets of the list, and what is refused.
+    {
+        for (const ImaginedComet &one : imaginedComets())
+        {
+            truth(one.name, validate(one.scenario).empty());
+            const std::vector<CometPiece> p = cometPieces(one.scenario);
+            truth("all of its pieces", static_cast<int>(p.size()) == one.scenario.pieces);
+            if (table)
+                std::printf("%s: %zu pieces from %.0f to %.0f s\n", one.name, p.size(), p.front().seconds, p.back().seconds);
+        }
+        truth("two of them, with names of their own", imaginedComets().size() == 2 && std::strcmp(imaginedComets()[0].id, imaginedComets()[1].id));
+        CometScenario wrong = imaginedComets()[0].scenario;
+        wrong.piece.diameterM = 9001;
+        truth("a piece too wide", !validate(wrong).empty());
+        wrong.piece.diameterM = 9000;
+        truth("the widest", validate(wrong).empty());
+        wrong.pieces = 1;
+        truth("one piece is no string", !validate(wrong).empty());
+        wrong.pieces = 5, wrong.circling = false;
+        truth("too slow to come straight in", !validate(wrong).empty());
     }
 
     std::printf("%d checks, %d failures\n", checks, failures);
