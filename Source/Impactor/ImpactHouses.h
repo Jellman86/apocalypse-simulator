@@ -28,6 +28,7 @@ public:
 		FVector Way = FVector::ZeroVector; // it goes, in the scene. Zero: they fall where they stand
 		double Swept = 0;			 // how far even the pieces are carried away, 0 to 1
 		double Burnt = 0;			 // how charred the side that faces the fireball is, 0 to 1
+		double Snow = 0;			 // how white with snow everything is
 		double Cover = 0, Roofs = 0; // how white with ash everything is, and roofs that have fallen in under it
 		double SwayM = 0, SwayHertz = 0, Clock = 0;
 		double Suns = 0;			 // light of the fireball on a surface that faces it, against that of the sun

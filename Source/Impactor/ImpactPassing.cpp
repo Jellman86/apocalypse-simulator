@@ -107,6 +107,9 @@ FVector AImpactScene::ToLamp(Orb Which) const
 	return FromEarth(Turn.RotateVector(Which == Orb::Sun ? Sunny : Which == Orb::Visitor ? Other : Both));
 }
 
+// Drawn where it is cold enough, from a little above freezing down to four degrees below.
+double AImpactScene::SnowAt(double Latitude, double Longitude) const { return Wanderer.Known() ? 1 - FMath::SmoothStep(-4.0, 1.0, Wanderer.Known()->Pass->celsius(Latitude, Longitude, SnowedAt)) : 0; }
+
 void AImpactScene::UpdatePass(double Space)
 {
 	if (!IsPass())
@@ -158,8 +161,7 @@ void AImpactScene::UpdatePass(double Space)
 	if (!bFromAbove && Space < 0.5) // from there they can be seen anyway
 		StarMaterial->SetScalarParameterValue(TEXT("Strength"), static_cast<float>(FMath::Max(Space, FMath::SmoothStep(2.3, 4.0, -FMath::LogX(10, All)))));
 
-	// Snow and ice. Ice on the sea is that of the model. Snow on land is drawn where it is cold enough, from a little above freezing down to
-	// four degrees below, and clouds go when there is no more water in the air.
+	// Snow and ice. Ice on the sea is that of the model. Clouds go when there is no more water in the air.
 	if (Known && (SnowedBy != Known->Of || FMath::Abs(Days - SnowedAt) > 6))
 	{
 		constexpr int32 Columns = 144, Rows = 72;
@@ -170,7 +172,7 @@ void AImpactScene::UpdatePass(double Space)
 			for (int32 Column = 0; Column < Columns; ++Column)
 			{
 				const double Latitude = (Row + 0.5) / Rows * 180 - 90, Longitude = (Column + 0.5) / Columns * 360 - 180;
-				Cover[2 * (Row * Columns + Column)] = static_cast<float>(1 - FMath::SmoothStep(-4.0, 1.0, Known->Pass->celsius(Latitude, Longitude, Days)));
+				Cover[2 * (Row * Columns + Column)] = static_cast<float>(SnowAt(Latitude, Longitude));
 				Cover[2 * (Row * Columns + Column) + 1] = static_cast<float>(FMath::Min(1.0, Known->Pass->iceM(Latitude, Longitude, Days) / 0.3));
 			}
 		});

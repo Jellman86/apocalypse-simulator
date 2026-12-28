@@ -339,6 +339,7 @@ private:
 	double PassDistance(FVector& Target) const;
 	void TickPass();
 	void UpdatePass(double Space);
+	double SnowAt(double Latitude, double Longitude) const; // how white the ground is there, 0 to 1
 	bool bTwoSuns = false; // the last picture was of this
 	uint32 SnowedBy = 0;
 	double SnowedAt = -1e9;

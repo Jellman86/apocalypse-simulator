@@ -94,7 +94,7 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 	Set(TEXT("Fall"), Fate.Down, Fate.Felled, Fate.Swept, Fate.Burnt);
 	Set(TEXT("Load"), Fate.Cover, Fate.Roofs, Fate.SwayM, Fate.SwayHertz);
 	Set(TEXT("Clock"), Fate.Clock, Fate.Spread, Fate.Strong, Fate.Lit);
-	Set(TEXT("Fire"), To.X, To.Y, 0, 0);
+	Set(TEXT("Fire"), To.X, To.Y, Fate.Snow, 0);
 }
 
 // ---- What the model says about the observer's place ------------------------------------------------------------------
@@ -192,6 +192,8 @@ UImpactHouses::FFate AImpactScene::HousesAtHome() const
 		if (H->flows && Fate.Seconds < 0)
 			Fate.Burnt = 0;
 	}
+	else if (IsPass())
+		Fate.Snow = SnowAt(Place.X, Place.Y);
 	else if (IsSolar())
 	{
 		// Half of the windows are lit at night. Where the storm pulls on power lines as hard as it did in Quebec in 1989, they go dark for

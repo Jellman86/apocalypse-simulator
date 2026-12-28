@@ -898,7 +898,7 @@ finish(ash)
 #   Fall   = shares of houses and trees that fall, how far the pieces are carried away, how charred they are
 #   Load   = how much of everything ash covers, the share of roofs that fall in, and metres and hertz of the shaking
 #   Clock  = seconds for the shaking, over how many of them things fall, the share of strong houses that fall, and that of lit windows
-#   Fire   = the way to the fireball
+#   Fire   = the way to the fireball, and how white with snow everything is
 FATE = """
 struct Fate {
  float hash(float n) { return frac(sin(n)*43758.5453); }
@@ -1017,6 +1017,7 @@ else if(Kind.x>3.5 && Kind.x<4.5) {
 // Charred where it faced the fireball.
 c*=1.-.8*Fall.w*saturate(.25+dot(side,Fire.xy)*1.5)*(Kind.x>6.5 ? 0. : 1.);
 c=lerp(c,float3(.30,.285,.265),Load.x*saturate(up*1.6+.12));
+c=lerp(c,float3(.78,.81,.86),Fire.z*saturate(up*1.6+.1)); // snow
 return Part>.5 ? shine : c;
 """,
         {
