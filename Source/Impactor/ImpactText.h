@@ -16,6 +16,7 @@ enum class EImpactEvent : uint8
 	Quake,
 	Star,
 	Volcano,
+	Solar, // a storm from the Sun
 };
 
 // How the interface looks, and how it writes numbers and words.
@@ -91,6 +92,7 @@ FString Big(double V);       // "23 million", "6.3"
 FString About(double People); // "about 1.2 million people", "1 person", "nobody"
 FString Years(double V);
 FString LightYears(double V);
+FString FlareClass(double X); // "X2.5", or "M5" below that
 FString Speed(double Rate); // of time: "real time", "20×" or "3 months a second"
 FString Tonnes(double Kg);
 FString Degrees(double K, bool bPlus = true); // a change in temperature, with its sign

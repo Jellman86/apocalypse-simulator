@@ -1,18 +1,22 @@
 // Storms from the Sun. Formulas of others carry their source, and assumptions of our own are marked as such.
 //
 // [B75]  Burton, McPherron & Russell (1975), Journal of Geophysical Research 80, 4204: how a storm grows and dies.
-// [C90]  Cliver, Feynman & Garrett (1990), Journal of Geophysical Research 95, 17103: speed of the wind behind a shock.
+// [C90]  Cliver, Feynman & Garrett (1990), Journal of Geophysical Research 95, 17103: speed of the wind behind a shock. As
+//        quoted by Watari & Detman (1998), Annales Geophysicae 16, 370.
 // [C22]  Cliver et al. (2022), Living Reviews in Solar Physics 19, 2: extreme solar events. Eq. 11 is a fit to Yokoyama et al.
 //        (1998), Annales Geophysicae 16, 566.
 // [DRAP] NOAA Space Weather Prediction Center: Global D-Region Absorption Prediction, documentation.
-// [G05]  Gopalswamy et al. (2005), Geophysical Research Letters 32, L12S09: how long clouds take to get here.
+// [G05]  Gopalswamy et al. (2005), Journal of Geophysical Research 110, A09S15: how long clouds take to get here. As given by
+//        Gopalswamy et al. (2013), Space Weather 11, 661.
 // [H24]  Hayakawa et al. (2024), Astrophysical Journal: the storm of May 2024.
 // [IGRF] International Geomagnetic Reference Field, 14th generation, IAGA.
 // [KB]   Klein & Burlaga (1982), Journal of Geophysical Research 87, 613: how thick the clouds are.
 // [L14]  Liu et al. (2014), Nature Communications 5, 3481: the cloud of July 2012, which missed.
+// [L15]  Love et al. (2015), Geophysical Research Letters 42, 6544: how often storms come.
 // [NERC] North American Electric Reliability Corporation: Benchmark Geomagnetic Disturbance Event Description, 2014.
 // [OM]   O'Brien & McPherron (2000), Journal of Geophysical Research 105, 7707: the same as [B75], fitted to more storms.
-// [SC]   Siscoe & Chen (1975), Journal of Geophysical Research 80, 4675: the lights when the Earth's field was weaker.
+// [SC]   Siscoe & Chen (1975), Journal of Geophysical Research 80, 4675: the lights when the Earth's field was weaker. As given
+//        by Glassmeier et al. (2004), Annales Geophysicae 22, 3669.
 // [T14]  Thomson et al. (2014), British Geological Survey OR/14/004, Sect. 4: the pull on power lines in simulated storms.
 #include "ImpactCore/SolarStorm.h"
 
@@ -51,7 +55,7 @@ double logFluxWith(double minutes)
 template <class Each> double follow(double most, double passing, bool faster, Each &&each)
 {
     double dst = 0, worst = 0;
-    for (double t = 0; t < passing + 3 * 86400; t += kStormStepS)
+    for (double t = 0; t < passing + 4 * 86400 + 2 * kStormStepS; t += kStormStepS)
     {
         each(dst);
         const double e = t < passing ? most * std::sin(kSunPi * t / passing) : 0;
@@ -122,7 +126,7 @@ double SolarStorm::fluxWm2(double seconds) const
     if (seconds < 0) // the rise, over ten minutes: a drawing
         return seconds < -600 ? 0 : std::pow(10, kFaintest + (peak - kFaintest) * (1 + seconds / 600));
     const double left = minutesLeft(peak) - seconds / 60;
-    return left <= minutesLeft(kFaintest) ? 0 : std::pow(10, logFluxWith(left));
+    return left < minutesLeft(kFaintest) - 1e-6 ? 0 : std::pow(10, logFluxWith(left));
 }
 
 double SolarStorm::radioMHz(double latitudeDeg, double longitudeDeg, double seconds) const
@@ -163,6 +167,16 @@ double SolarStorm::lightsDeg(double latitudeDeg, double longitudeDeg, double str
     return std::atan2(std::cos(away) - 1 / r, std::sin(away)) / kSunRad;
 }
 
+double SolarStorm::yearsBetween() const
+{
+    // Six storms reached 406 nT in the 67 years to May 2024 [H24], and [L15] expect 1.13 storms of 850 nT in a century. In
+    // between, and a little beyond, we let the logarithm of the rate fall evenly. For the 589 nT of 1989 that gives 26 years.
+    // There were five such storms between 1859 and 2024: 1859, 1872, 1909, 1921 and 1989, one in 33 years.
+    static constexpr double kMild = 406, kSevere = 850, kMildRate = 6.0 / 67, kSevereRate = 0.0113;
+    const double strength = -m_worst.best;
+    return strength < 250 ? 0 : std::exp(std::log(kMildRate / kSevereRate) * (strength - kMild) / (kSevere - kMild)) / kMildRate;
+}
+
 bool SolarStorm::darkEnough(double latitudeDeg, double longitudeDeg, double seconds) const { return sunHeight(latitudeDeg, longitudeDeg, dayOf(seconds)) < -0.1045; } // six degrees below the horizon
 
 Range SolarStorm::voltsPerKm(double latitudeDeg, double longitudeDeg) const
@@ -186,8 +200,18 @@ SolarHere SolarStorm::at(double latitudeDeg, double longitudeDeg) const
     out.radioSeconds = out.radioMHz > 0 ? radioSeconds() : 0;
     out.lightsDeg = lightsDeg(latitudeDeg, longitudeDeg, m_worst.best);
     for (double t = m_arrival; t < endSeconds(); t += kStormStepS)
-        if (darkEnough(latitudeDeg, longitudeDeg, t) && lightsDeg(latitudeDeg, longitudeDeg, strengthNt(t)) > 0)
-            out.lightsSeconds += kStormStepS;
+    {
+        const double high = darkEnough(latitudeDeg, longitudeDeg, t) ? lightsDeg(latitudeDeg, longitudeDeg, strengthNt(t)) : 0;
+        if (high <= 0)
+            continue;
+        out.lightsSeconds += kStormStepS;
+        if (out.seenFrom <= 0)
+            out.seenFrom = t;
+        out.seenUntil = t + kStormStepS;
+        // Where they are overhead for hours, the best moment is the one when the storm is at its strongest.
+        if (high > out.seenDeg || (high >= out.seenDeg && strengthNt(t) < strengthNt(out.seenBest)))
+            out.seenBest = t, out.seenDeg = high;
+    }
     out.voltsPerKm = voltsPerKm(latitudeDeg, longitudeDeg);
     return out;
 }

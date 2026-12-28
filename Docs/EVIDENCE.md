@@ -31,6 +31,8 @@ An AI agent that did not write the model made the first round of comparisons. It
 - How much of the ozone layer a gamma-ray burst destroys, against the one study that it is read from
 - How cold the world gets after an eruption of known size. We show about 0.8 times what large climate models find
 - How high the ash of a volcano rises
+- How far towards the equator the lights of a solar storm come. Usually within 5 degrees
+- How long the cloud of a solar storm is on its way. Within about a tenth, but a quarter too short for the very fastest
 
 **A guess, or known to be wrong:**
 
@@ -42,6 +44,8 @@ An AI agent that did not write the model made the first round of comparisons. It
 - **Ash on one town.** Real ash comes down with the wind of one day, and we show the average of many. Right on average, but a single place can be out by a factor of five and more.
 - **Glowing flows and their dead.** Their area scatters by three times to both sides, and we draw a circle where real ones follow the valleys.
 - **Sulphur of an eruption**, unless you set it yourself. Two real ones of the same size had 56 and 119 million tonnes.
+- **The strength of a solar storm**, from the speed and the field of its cloud. The two formulas for it differ by up to twice in the largest storms.
+- **The pull of a solar storm on power lines.** The ground alone changes it by three times to both sides.
 - **The cold after a nuclear war.** Somewhere between nothing and what we show.
 - **Fallout.** Too short downwind, and real winds are never steady.
 - **Craters of bombs on wet coral.** Three times too narrow and up to three times too deep.
@@ -276,6 +280,19 @@ So trust the open sea, take far coasts as right within a factor of about two, an
 | Betelgeuse at its brightest, against the full moon | about 11% | 15% | [Goldberg et al. 2020](https://doi.org/10.3847/2515-5172/ab7c68) |
 
 The ozone was read off the maps of the same study, so this shows that we read them well, and not that the study is right. No burst has ever been near enough to test it.
+
+## Storms from the Sun
+
+[SUN.md](SUN.md) has the method, and `Tests/SolarStormTests.cpp` repeats everything here.
+
+| Case | Evidence | Simulator | Source |
+|---|---|---|---|
+| Edge of the lights in eight storms from 1859 to 2024, in degrees of magnetic latitude | 25 to 44 | 2 degrees farther from the equator on average, scatter 5 | [Cliver et al. 2022](https://arxiv.org/abs/2205.09265), [Hayakawa et al. 2024](https://arxiv.org/abs/2407.07665) |
+| Time on the way of the five fast clouds whose speed was measured | 18.6 to 31.8 hours | 0.75 to 1.06 times that, 0.92 on average | [Cliver et al. 2022](https://arxiv.org/abs/2205.09265) |
+| Strength of the storm of May 2024, from the speed and field of its cloud | 412 nT | 428, from 329 to 926 | Hayakawa et al. 2024 |
+| Strength of the storm of July 2012, had it hit | 600 to 1,150 nT | 794, from 611 to 1,417 | [Liu et al. 2014](https://arxiv.org/abs/1405.6088), also a calculation |
+
+The strengths of the storms of 1859 and 1989 agree because we set the field of their clouds to make them so. Nobody measured it.
 
 ## Volcanoes
 

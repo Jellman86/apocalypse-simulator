@@ -11,6 +11,7 @@
 #include "ImpactProgress.h"
 #include "ImpactQuake.h"
 #include "ImpactStar.h"
+#include "ImpactSun.h"
 #include "ImpactVolcano.h"
 #include "ImpactWinter.h"
 #include "ImpactText.h"
@@ -29,7 +30,7 @@ class UProceduralMeshComponent;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
 
-// Holds what is being simulated, an asteroid, a nuclear attack, an earthquake, an exploding star or a volcano, and draws it. Everything it shows is read from the
+// Holds what is being simulated, an asteroid, a nuclear attack, an earthquake, an exploding star, a volcano or a storm from the Sun, and draws it. Everything it shows is read from the
 // physics core, at true scale: one Unreal unit is one centimetre, with ground zero at the origin and the asteroid
 // arriving from -X.
 UCLASS()
@@ -68,6 +69,7 @@ public:
 	bool IsQuake() const { return Event == EEvent::Quake; }
 	bool IsStar() const { return Event == EEvent::Star; }
 	bool IsVolcano() const { return Event == EEvent::Volcano; }
+	bool IsSolar() const { return Event == EEvent::Solar; }
 
 	// Nuclear weapons. In ImpactNuclear.cpp.
 	const FImpactAttack& Attack() const { return Bombs; }
@@ -97,6 +99,15 @@ public:
 	void SetVolcano(const impact::VolcanoScenario& Scenario, bool bRestart); // ignored when it cannot be used
 	void LoadVolcano(const impact::FamousEruption& Famous);
 	const impact::VolcanoHere* VolcanoAtHome() const; // where the observer is. Null until it has been worked out
+
+	// Storms from the Sun. In ImpactAurora.cpp. Ground zero is a place under the lights, at midnight when they are at their best.
+	const FImpactSun& Solar() const { return Gale; }
+	void SetSolar(const impact::SolarScenario& Scenario, FImpactSun::EWhen When, bool bRestart); // ignored when it cannot be used
+	void LoadSolar(const impact::FamousSolarStorm& Famous);
+	const impact::SolarHere& SolarAtHome() const; // where the observer is
+	FVector ToSun() const;	// at this moment, in the scene's axes
+	FVector ToLights() const; // the magnetic pole on the observer's half of the Earth, likewise
+	double SpinDeg() const; // how far the view from space has gone around the Earth, to the east
 
 	// Where the observer is, whether a place was chosen or only a distance.
 	FVector2D ObserverPlace() const; // latitude and longitude
@@ -280,6 +291,17 @@ private:
 	double VolcanoDistance(FVector& Target) const;
 	void TickVolcano();
 	void UpdateVolcano(const FVector& Eye);
+	FImpactSun Gale;
+	FVector2D GaleFor = FVector2D::ZeroVector; // the observer's place that it was laid out for
+	double DanceS = 0; // of the lights
+	void LaySolar(const impact::SolarScenario& Scenario, FImpactSun::EWhen When);
+	double SolarRate() const;
+	double SolarDistance(FVector& Target) const;
+	void TickSolar();
+	void UpdateSolar();
+	mutable impact::SolarHere GaleHere;
+	mutable uint32 GaleBy = 0;
+	mutable FVector2D GaleAt = FVector2D(1e9);
 	mutable impact::VolcanoHere AshHere;
 	mutable uint32 AshBy = 0;
 	mutable FVector2D AshAt = FVector2D(1e9);
@@ -396,11 +418,13 @@ private:
 	UPROPERTY() TObjectPtr<UTexture2D> Laid; // the ash on the ground
 	UPROPERTY() TObjectPtr<USkyLightComponent> SkyLight;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Glow;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Lights; // the northern and southern ones
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Fireball;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Blast;
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Sun;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GroundMaterial;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GlowMaterial;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> LightsMaterial;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> FireballMaterial;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BlastMaterial;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> DustMaterial;

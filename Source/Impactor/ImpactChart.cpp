@@ -86,7 +86,7 @@ int32 SDayChart::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSl
 		Text(FVector2D(ChartLeft - 8, At(0, V).Y - 9), 1, Of.Write(Round), Small, Soft);
 	}
 	const auto Span = [&Of](double Share) { return Of.Until > 5 * 86400 ? Seconds(Share * Of.Until) : Some(Share * Of.Until / 3600, TEXT("1 hour"), TEXT("{0} hours")); };
-	Text(FVector2D(ChartLeft, Whole.Y - 18), 0, S->IsStar() ? Say(TEXT("rays")) : S->IsVolcano() ? Say(TEXT("eruption")) : S->IsNuclear() ? Say(TEXT("war")) : Say(TEXT("impact")), Small, Soft);
+	Text(FVector2D(ChartLeft, Whole.Y - 18), 0, S->IsStar() ? Say(TEXT("rays")) : S->IsVolcano() ? Say(TEXT("eruption")) : S->IsSolar() ? Say(TEXT("flare")) : S->IsNuclear() ? Say(TEXT("war")) : Say(TEXT("impact")), Small, Soft);
 	Text(FVector2D(ChartLeft + Plot.X / 2, Whole.Y - 18), 0.5, Span(0.5), Small, Soft);
 	Text(FVector2D(Whole.X, Whole.Y - 18), 1, Span(1), Small, Soft);
 	TArray<FVector2D> Before;
@@ -119,6 +119,6 @@ int32 SDayChart::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSl
 		const FVector2D Dot(9, 9);
 		FSlateDrawElement::MakeBox(Out, Layer + 2, Geometry.ToPaintGeometry(Dot, FSlateLayoutTransform(At(Share, V) - Dot / 2)), &ImpactUi::FLook::Get().Round, ESlateDrawEffect::None, Ink);
 	}
-	Text(FVector2D(At(Share, 0).X, 0), Share < 0.5 ? 0 : 1, Say(TEXT("{0} after {1}"), {FMath::IsFinite(V) ? Of.Write(V) : Say(TEXT("no air left")), Seconds(FMath::Max(1.0, Share * Of.Until))}), Font(14, true), Ink);
+	Text(FVector2D(At(Share, 0).X, 0), Share < 0.5 ? 0 : 1, Say(TEXT("{0} after {1}"), {FMath::IsFinite(V) ? Of.Write(V) : S->IsSolar() ? Say(TEXT("daylight")) : Say(TEXT("no air left")), Seconds(FMath::Max(1.0, Share * Of.Until))}), Font(14, true), Ink);
 	return Layer + 3;
 }

@@ -20,17 +20,29 @@ static FString LengthOf(double V) { return V >= 1000 ? Exact(V / 1000) + TEXT("\
 static FString DensityOf(double V) { return Exact(V) + TEXT("\u00A0kg/m³"); }
 static FString AngleOf(double V) { return Exact(V, 1) + TEXT("°"); }
 
+// A choice between four times of the year, by the day that each of them stands for.
+static TSharedRef<SWidget> Seasons(TFunction<int()> Read, TFunction<void(int)> Pick)
+{
+	TArray<FOption> All;
+	const TPair<const TCHAR*, int> Months[] = {{TEXT("March"), 80}, {TEXT("June"), 172}, {TEXT("September"), 266}, {TEXT("December"), 355}};
+	for (const TPair<const TCHAR*, int>& Month : Months)
+		All.Add({Say(Month.Key), [Pick, Day = Month.Value] { Pick(Day); }, [Read, Day = Month.Value] { return FMath::Abs(Read() - Day) <= 45 || (Day == 355 && Read() < 35); }});
+	return Switch(All);
+}
+
 TSharedRef<SWidget> SImpactPanel::SetupScreen()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, Words([this] { return IsQuake() ? Say(TEXT("How strong, and where?")) : IsStar() ? Say(TEXT("What explodes, and how far away?")) : IsVolcano() ? Say(TEXT("How large, and where?")) : IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
+	Put(Box, Words([this] { return IsQuake() ? Say(TEXT("How strong, and where?")) : IsStar() ? Say(TEXT("What explodes, and how far away?")) : IsVolcano() ? Say(TEXT("How large, and where?")) : IsSolar() ? Say(TEXT("How strong is the storm?")) : IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
 	const auto Of = [this](EKind Which) { return [this, Which] { return Kind() == Which; }; };
 	Put(Box, Switch({{Say(TEXT("Asteroid")), [this] { Take(EKind::Asteroid); }, Of(EKind::Asteroid)}, {Say(TEXT("Earthquake")), [this] { Take(EKind::Quake); }, Of(EKind::Quake)}, {Say(TEXT("Volcano")), [this] { Take(EKind::Volcano); }, Of(EKind::Volcano)}}), 14);
-	Put(Box, Switch({{Say(TEXT("Exploding star")), [this] { Take(EKind::Star); }, Of(EKind::Star)}, {Say(TEXT("Nuclear bomb")), [this] { Take(EKind::Weapon); }, Of(EKind::Weapon)}, {Say(TEXT("War plan")), [this] { Take(EKind::War); }, Of(EKind::War)}}), -1);
+	Put(Box, Switch({{Say(TEXT("Exploding star")), [this] { Take(EKind::Star); }, Of(EKind::Star)}, {Say(TEXT("Solar storm")), [this] { Take(EKind::Solar); }, Of(EKind::Solar)}}), -1);
+	Put(Box, Switch({{Say(TEXT("Nuclear bomb")), [this] { Take(EKind::Weapon); }, Of(EKind::Weapon)}, {Say(TEXT("War plan")), [this] { Take(EKind::War); }, Of(EKind::War)}}), -1);
 	Put(Box, When(Of(EKind::Asteroid), AsteroidSettings()));
 	Put(Box, When(Of(EKind::Quake), QuakeSettings()));
 	Put(Box, When(Of(EKind::Star), StarSettings()));
 	Put(Box, When(Of(EKind::Volcano), VolcanoSettings()));
+	Put(Box, When(Of(EKind::Solar), SolarSettings()));
 	Put(Box, When(Of(EKind::Weapon), WeaponSettings()));
 	Put(Box, When(Of(EKind::War), WarSettings()));
 
@@ -82,6 +94,13 @@ FString SImpactPanel::Expectation() const
 		if (Known->bPeople)
 			Text = Then(Text, Known->Toll.killed.best < 1 ? Say(TEXT("It would kill nobody.")) : Say(TEXT("It would kill {0}, if nobody left."), {About(Known->Toll.killed.best)}));
 		return Then(Text, Colder < 0.05 ? FString() : Say(TEXT("The whole world would get {0} colder."), {Degrees(Colder, false)}));
+	}
+	if (IsSolar())
+	{
+		const SolarStorm& Storm = Scene->Solar().Storm();
+		const double Every = Storm.yearsBetween();
+		return Then(Say(TEXT("The storm is {0} as strong as the one that blacked out Quebec in 1989."), {Percent(FMath::RoundToInt32(100 * Storm.strongestNt().best / famousSolarStorms()[1].measuredNt))}),
+			Every <= 0 ? Say(TEXT("One like it comes every few years.")) : Say(TEXT("One this strong or stronger comes about every {0}."), {Years(Every)}));
 	}
 	const Summary& S = Scene->Sim().summary();
 	FString Text = S.outcome == Outcome::Airburst ? Say(TEXT("It bursts {0} above the ground and leaves no crater."), {Metres(S.burstAltitudeM)})
@@ -183,7 +202,7 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 	const auto Head = [](TSharedRef<SWidget> Left, TSharedRef<SWidget> Right) {
 		return SNew(SHorizontalBox) + SHorizontalBox::Slot().VAlign(VAlign_Center)[ Left ] + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Right ];
 	};
-	Put(Box, When([this] { return !IsWar(); }, SNew(SVerticalBox)
+	Put(Box, When([this] { return !IsWar() && !IsSolar(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Head(Words([this] { return IsNuclear() ? Say(TEXT("Where it explodes")) : IsQuake() ? Say(TEXT("Starts under")) : IsStar() ? Say(TEXT("Stands right above")) : IsVolcano() ? Say(TEXT("Erupts at")) : Say(TEXT("Hits")); }, 15, true), Words(Say(TEXT("or pick it on the map")), 14, false, Soft)) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 18)
 		[ Search("Impact", [this] { return Scene.IsValid() ? ImpactPlace() : FString(); }, Say(TEXT("Town or coordinates")), [this](const FString&, double Latitude, double Longitude) { SetImpactPlace(Latitude, Longitude); },
@@ -198,7 +217,7 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 		+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words(Say(TEXT("You are in")), 15, true) ],
 		Link([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("cancel")) : Say(TEXT("pick on map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to home", 14)));
 	Put(Box, HomeSearch(Say(TEXT("Your town, to see what happens there"))), 8);
-	Put(Box, Words([this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(IsStar() ? TEXT("Remembered on this device only.") : IsWar() ? TEXT("{0} from the nearest explosion. Remembered on this device only.") : TEXT("{0} away. Remembered on this device only."), {Metres(Scene->ObserverM)}) : FString(); }, 14, false, Soft), 6);
+	Put(Box, Words([this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(IsStar() || IsSolar() ? TEXT("Remembered on this device only.") : IsWar() ? TEXT("{0} from the nearest explosion. Remembered on this device only.") : TEXT("{0} away. Remembered on this device only."), {Metres(Scene->ObserverM)}) : FString(); }, 14, false, Soft), 6);
 	return Box;
 }
 
@@ -293,14 +312,83 @@ TSharedRef<SWidget> SImpactPanel::StarSettings()
 		.Problem = [](double V) { return V >= 0.01 && V <= 1000 ? FString() : Say(TEXT("Between 0.01 and 1,000 times a typical one.")); }}), 14);
 	Put(More, Words(Say(TEXT("Time of the year")), 15, true), 12);
 	// The four that the ozone layer was worked out for. In between it would make little difference.
-	TArray<FOption> Seasons;
-	const TPair<const TCHAR*, int> Months[] = {{TEXT("March"), 80}, {TEXT("June"), 172}, {TEXT("September"), 266}, {TEXT("December"), 355}};
-	for (const TPair<const TCHAR*, int>& Month : Months)
-		Seasons.Add({Say(Month.Key), [this, Day = Month.Value] { ChangeStar([Day](StarScenario& S) { S.day = Day; }); }, [this, Now, Day = Month.Value] { return Scene.IsValid() && (FMath::Abs(Now().day - Day) <= 45 || (Day == 355 && Now().day < 35)); }});
-	Put(More, Switch(Seasons), 8);
+	Put(More, Seasons([this, Now] { return Scene.IsValid() ? Now().day : 80; }, [this](int Day) { ChangeStar([Day](StarScenario& S) { S.day = Day; }); }), 8);
 	Put(More, Words(Say(TEXT("It decides where the ozone layer suffers most.")), 14, false, Soft), 6);
 	Put(Box, PlaceSettings(), 16);
 	Put(Box, Expander(Say(TEXT("More settings")), Say(TEXT("Fewer settings")), "More star", More), 14);
+	return Box;
+}
+
+// ---- Storms from the Sun -------------------------------------------------------------------------------------
+
+void SImpactPanel::ChangeSolar(TFunctionRef<void(SolarScenario&)> Change)
+{
+	if (!Scene.IsValid())
+		return;
+	Mistake.Empty();
+	const FImpactSun& Sun = Scene->Solar();
+	SolarScenario Next = Sun.Scenario();
+	Change(Next);
+	// Whether it was night or day here stays as it was, however fast the cloud is now.
+	const FVector2D Here = Scene->ObserverPlace();
+	const bool bNight = sunHeight(Here.X, Here.Y, Sun.Storm().dayOf(Sun.Storm().strongestSeconds())) < 0;
+	Scene->SetSolar(Next, Sun.When() != FImpactSun::EWhen::AsGiven ? Sun.When() : bNight ? FImpactSun::EWhen::Night : FImpactSun::EWhen::Day, false);
+}
+
+TSharedRef<SWidget> SImpactPanel::SolarControl(FControl Settings, double SolarScenario::*Field)
+{
+	Settings.Read = [this, Field] { return Scene.IsValid() ? Scene->Solar().Scenario().*Field : 1.0; };
+	Settings.Write = [this, Field](double V) { ChangeSolar([Field, V](SolarScenario& S) { S.*Field = V; }); };
+	Settings.Problem = [this, Field](double V) {
+		SolarScenario Next = Scene->Solar().Scenario();
+		Next.*Field = V;
+		return FImpactSun::Problem(Next);
+	};
+	return Control(MoveTemp(Settings));
+}
+
+TSharedRef<SWidget> SImpactPanel::SolarSettings()
+{
+	const auto Now = [this]() -> const SolarScenario& { return Scene->Solar().Scenario(); };
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	Put(Box, Words(Say(TEXT("First comes a flash of X-rays, the flare. A cloud of hot gas follows a day or so later and shakes the Earth's magnetic field.")), 14, false, Soft), 18);
+	Put(Box, SolarControl({.Label = Say(TEXT("Flare")), .Tag = "Flare", .Low = 0.1, .High = 1000, .Units = {{TEXT("X"), 1}, {TEXT("M"), 0.1}, {TEXT("x"), 1}, {TEXT("m"), 0.1}}, .Format = FlareClass,
+		.Marks = {{Say(TEXT("May 2024")), 1}, {Say(TEXT("Carrington, 1859")), 45}}}, &SolarScenario::flareX), 14);
+	Put(Box, Words([this] {
+		const double Seconds0 = Scene.IsValid() ? Scene->Solar().Storm().radioSeconds() : 0;
+		return Seconds0 < 600 ? Say(TEXT("Too weak to matter much to anybody.")) : Say(TEXT("It silences short-wave radio on the day side of the Earth for {0}."), {Seconds(Seconds0)});
+	}, 14, false, Soft), 2);
+	Put(Box, SolarControl({.Label = Say(TEXT("Speed of the cloud")), .Tag = "Cloud speed", .Low = 450, .High = 5000, .Units = {{TEXT("km/s"), 1}}, .Format = [](double V) { return Exact(V) + TEXT("\u00A0km/s"); },
+		.Marks = {{Say(TEXT("May 2024")), 1226}, {Say(TEXT("Carrington, 1859")), 2356}}}, &SolarScenario::cloudKmS), 14);
+	Put(Box, Words([this] { return Scene.IsValid() ? Say(TEXT("It gets here after {0}."), {Seconds(Scene->Solar().Storm().arrivalSeconds())}) : FString(); }, 14, false, Soft), 2);
+	Put(Box, SolarControl({.Label = Say(TEXT("Its magnetic field")), .Tag = "South", .Low = 2, .High = 150, .bZero = true, .Units = {{TEXT("nT"), 1}, {TEXT("nt"), 1}}, .Format = [](double V) { return V <= 0 ? Say(TEXT("points north")) : Exact(V) + TEXT("\u00A0nT"); },
+		.Marks = {{Say(TEXT("a usual cloud")), 10}, {Say(TEXT("May 2024")), 50}}}, &SolarScenario::southNt), 14);
+	Put(Box, Words(Say(TEXT("How strongly it points south. That is what makes a storm. A cloud that points north slides past the Earth and does next to nothing, and nobody can tell which it is until about an hour before.")), 14, false, Soft), 2);
+	Put(Box, PlaceSettings(), 16);
+	const auto Hour = [this](FImpactSun::EWhen Which) {
+		return FOption{Which == FImpactSun::EWhen::Night ? Say(TEXT("Night")) : Say(TEXT("Day")), [this, Which] { if (Scene.IsValid()) Scene->SetSolar(SolarScenario(Scene->Solar().Scenario()), Which, false); },
+			[this, Which] {
+				if (!Scene.IsValid())
+					return false;
+				const FVector2D Here = Scene->ObserverPlace();
+				const SolarStorm& S = Scene->Solar().Storm();
+				return (sunHeight(Here.X, Here.Y, S.dayOf(S.strongestSeconds())) < 0) == (Which == FImpactSun::EWhen::Night);
+			}};
+	};
+	Put(Box, When([this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty(); }, SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("At the height of the storm it is")), 15, true) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Switch({Hour(FImpactSun::EWhen::Night), Hour(FImpactSun::EWhen::Day)}) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ Words(Say(TEXT("where you are. The lights can only be seen in the dark.")), 14, false, Soft) ]), 16);
+
+	const TSharedRef<SVerticalBox> More = SNew(SVerticalBox);
+	Put(More, SolarControl({.Label = Say(TEXT("The Earth's own magnetic field")), .Tag = "Shield", .Low = 0.05, .High = 1, .Units = {{TEXT("%"), 0.01}, {TEXT(""), 0.01}}, .Format = [](double V) { return Percent(FMath::RoundToInt32(100 * V)); },
+		.Marks = {{Say(TEXT("41,000 years ago")), 0.1}, {Say(TEXT("today")), 1}}}, &SolarScenario::shield), 14);
+	Put(More, Words(Say(TEXT("It keeps the wind from the Sun away. When the magnetic poles wander off or change places it can drop to about a tenth, and then the lights reach the tropics.")), 14, false, Soft), 2);
+	Put(More, Words(Say(TEXT("Time of the year")), 15, true), 14);
+	Put(More, Seasons([this, Now] { return Scene.IsValid() ? Now().day : 80; }, [this](int Day) { ChangeSolar([Day](SolarScenario& S) { S.day = Day; }); }), 8);
+	Put(More, Words(Say(TEXT("Towards the poles, summer nights are too bright to see the lights.")), 14, false, Soft), 6);
+	Put(Box, Expander(Say(TEXT("More settings")), Say(TEXT("Fewer settings")), "More solar", More), 14);
+	Put(Box, SNew(SBox), 20);
 	return Box;
 }
 

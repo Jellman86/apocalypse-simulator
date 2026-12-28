@@ -380,7 +380,7 @@ std::string toJson(const SolarStorm &storm, double latitudeDeg, double longitude
     all.raw("storm", field.str());
     const SolarHere at = storm.at(latitudeDeg, longitudeDeg);
     here.add("latitude_deg", latitudeDeg), here.add("longitude_deg", longitudeDeg), here.add("magnetic_latitude_deg", at.magneticDeg);
-    here.add("radio_out_up_to_mhz", at.radioMHz), here.add("lights_above_the_horizon_deg", at.lightsDeg), here.add("lights_and_dark_for_s", at.lightsSeconds), here.add("power_lines_v_per_km", at.voltsPerKm);
+    here.add("radio_out_up_to_mhz", at.radioMHz), here.add("lights_above_the_horizon_deg", at.lightsDeg), here.add("lights_and_dark_for_s", at.lightsSeconds), here.add("highest_while_dark_deg", at.seenDeg), here.add("best_seen_after_s", at.seenBest), here.add("power_lines_v_per_km", at.voltsPerKm);
     all.raw("your_location", here.str());
     return all.str() + "\n";
 }

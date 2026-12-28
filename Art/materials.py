@@ -719,6 +719,94 @@ output(mask(dust, sheet, "rgb"), "", "EMISSIVE_COLOR")
 output(mask(dust, sheet, "a"), "", "OPACITY")
 finish(dust)
 
+# The northern and southern lights, inside a sphere around the Earth. Where they are and how strong comes from the model: the
+# band between two magnetic latitudes, along the lines of the Earth's magnetic field. The curtains, their folds and rays, their
+# colours by height and how they move are drawn.
+#   Axis  = towards the magnetic pole in the north, and seconds
+#   Day   = towards the Sun. In daylight the lights are far too faint to see
+#   Band  = magnetic latitude of the outer edge and of the inner one in radians, how strong, and share of the light that is red
+AURORA = """
+struct Lights {
+ float sheets(float x) { return floor(x)+.5+.5*tanh((frac(x)-.5)/.11); } // adds up curtains that stand 1 apart
+};
+Lights a;
+const float Re=6371., low=94., high=430.;
+float3 ray=normalize(Where-Eye), o=Eye*1e-5+float3(0,0,Re), pole=normalize(Axis.xyz);
+float3 ex=normalize(cross(pole,abs(pole.z)<.9 ? float3(0,0,1) : float3(0,1,0))), ey=cross(pole,ex);
+float b=dot(o,ray), c=dot(o,o), top=b*b-c+(Re+high)*(Re+high);
+if(top<=0.) return 0.;
+top=sqrt(top);
+float from=max(-b-top,0.), to=min(-b+top,length(Where-Eye)*1e-5*SceneZ/max(PixelZ,1.));
+// Below the lights there is nothing to look at: up to there, and on from where the line of sight comes out again.
+float floor2=b*b-c+(Re+low)*(Re+low), ground=b*b-c+Re*Re, gapA=to, gapB=to;
+if(floor2>0.) { gapA=clamp(-b-sqrt(floor2),from,to); gapB=clamp(-b+sqrt(floor2),from,to); }
+if(ground>0. && -b-sqrt(ground)>0.) { to=min(to,gapA); gapA=gapB=to; }
+float total=(gapA-from)+(to-gapB);
+if(total<=0.) return 0.;
+const int steps=88;
+float stride=total/steps, grain=frac(52.9829189*frac(dot(Parameters.SvPosition.xy,float2(.06711056,.00583715)))+.618034*View.StateFrameIndexMod8);
+float3 light=0.;
+float before=0.; bool first=true;
+for(int i=0;i<=steps;i++) {
+ float s=from+(i-1.+grain)*stride;
+ if(s>gapA) { if(s-stride<=gapA) first=true; s+=gapB-gapA; }
+ float3 p=o+ray*clamp(s,from,to);
+ float r=length(p), h=r-Re, up=dot(p,pole)/r;
+ // The foot of the field line through this point.
+ float foot=acos(sqrt(saturate((1.-up*up)*Re/r)));
+ float around=atan2(dot(p,ey),dot(p,ex));
+ float2 turn=float2(cos(around),sin(around));
+ float fold=0., size=5200., amount=.085;
+ float3 q=float3(turn*1.5,Axis.w*.004+(up>0. ? 0. : 40.));
+ for(int k=0;k<5;k++) { // folds that are smaller than a step would only flicker
+  fold+=amount*smoothstep(1.,3.,size/stride)*(n.at(q)-.5);
+  q=float3(q.xy*2.9,q.z*1.9+7.); size/=2.9; amount*=.36;
+ }
+ // Curtains at uneven distances, and each of them brighter in some places than in others.
+ float x=(foot+fold)/.034, where1=x+.32*sin(2.1*x+1.)+.2*sin(4.7*x), across=where1-before, which=floor(first ? where1 : .5*(where1+before));
+ float curtain=first ? 1. : abs(across)>1e-3 ? (a.sheets(where1)-a.sheets(before))/across : .5/.11*(1.-pow(tanh((frac(where1)-.5)/.11),2.));
+ before=where1;
+ if(first) { first=false; continue; }
+ float band=smoothstep(Band.x-.012,Band.x+.035,foot+.4*fold)*(1.-smoothstep(Band.y-.07,Band.y+.02,foot+.4*fold));
+ band*=1.-smoothstep(-.17,.02,dot(p,Day.xyz)/r);
+ if(band<=0. || h<low) continue;
+ float patchy=.10+2.6*pow(smoothstep(.30,.85,n.at(float3(turn*2.4,which*.73))),1.6);
+ float wide=.25+1.3*smoothstep(.25,.8,n.at(float3(turn*1.3+9.,foot*3.)));
+ float stripes=1.;
+ float3 w=float3(turn*70.,Axis.w*.05);
+ float fine=2.*3.14159*Re*cos(foot)/70./6.;
+ for(int j=0;j<3;j++) { stripes*=lerp(1.,.45+1.1*n.at(w),smoothstep(.7,2.5,fine/stride)); w=float3(w.xy*3.1,w.z*1.6+3.); fine/=3.1; }
+ float inward=smoothstep(Band.x,Band.x+.09,foot);
+ float green=smoothstep(96.,108.,h)*exp(-max(0.,h-112.)/(20.+18.*stripes))*lerp(.15,1.,inward);
+ float red=smoothstep(150.,250.,h)*exp(-max(0.,h-270.)/75.)*Band.w;
+ float pink=exp(-(h-97.)*(h-97.)/18.)*inward*saturate(Band.z-.5);
+ light+=band*wide*(.10+.90*curtain*patchy)*stripes*(green*float3(.10,1.,.22)+red*float3(1.,.05,.07)*(.6+.4*stripes)+pink*float3(.9,.22,.8));
+}
+return float4(light*stride/200.*Band.z*Strength,1.);
+"""
+aurora = material(
+    "M_Aurora",
+    blend_mode=u.BlendMode.BLEND_ADDITIVE,
+    shading_model=u.MaterialShadingModel.MSM_UNLIT,
+    disable_depth_test=True,  # it ends where something is in front
+)
+seen = custom(
+    aurora,
+    NOISE + AURORA,
+    {
+        "Axis": (vector(aurora, "Axis"), "RGBA"),
+        "Band": (vector(aurora, "Band"), "RGBA"),
+        "Day": (vector(aurora, "Day"), ""),
+        "Strength": (node(aurora, "ScalarParameter", parameter_name="Strength", default_value=1), ""),
+        "Where": (node(aurora, "WorldPosition"), ""),
+        "Eye": (node(aurora, "CameraPositionWS"), ""),
+        "SceneZ": (node(aurora, "SceneDepth"), ""),
+        "PixelZ": (node(aurora, "PixelDepth"), ""),
+    },
+)
+output(mask(aurora, seen, "rgb"), "", "EMISSIVE_COLOR")
+finish(aurora)
+
 # The ash of a volcano that drifts with the winds, and later the haze that the sulphur makes, as a sheet high above the
 # ground. How much of both there is comes from the model. That the ash is uneven is drawn, on a scale that grows with the
 # cloud, and so are the colours.

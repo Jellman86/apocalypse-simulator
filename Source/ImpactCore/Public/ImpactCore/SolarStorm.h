@@ -41,6 +41,8 @@ struct SolarHere
     double radioSeconds = 0.0; // until that is back to what a small flare does
     double lightsDeg = -90.0;  // how high in the sky the lights reach at the height of the storm, if it is dark. 90 = overhead
     double lightsSeconds = 0.0; // for how long they are above the horizon and it is dark
+    double seenFrom = 0.0, seenBest = 0.0, seenUntil = 0.0; // the first, the best and the last such moment. 0 = none
+    double seenDeg = 0.0;      // how high they reach at the best of them
     Range voltsPerKm;          // the pull on power lines, for average ground
 };
 
@@ -60,7 +62,7 @@ class IMPACTCORE_API SolarStorm
     double arrivalSeconds() const { return m_arrival; }
     double arrivalKmS() const { return m_speed; }
     double passingSeconds() const { return m_passing; }
-    double endSeconds() const { return m_arrival + m_passing + 2 * 86400; }
+    double endSeconds() const { return m_arrival + m_passing + 4 * 86400; } // by then it has died down
 
     // The storm, as the Dst index: how much weaker the field at the equator gets, nanotesla. Never above zero here.
     double strengthNt(double seconds) const;
@@ -72,6 +74,9 @@ class IMPACTCORE_API SolarStorm
     // How high in the sky they reach, degrees. 90 where they are overhead, below 0 where they are behind the horizon.
     double lightsDeg(double latitudeDeg, double longitudeDeg, double strengthNt) const;
     bool darkEnough(double latitudeDeg, double longitudeDeg, double seconds) const;
+
+    // Of one this strong or stronger. Zero for one too weak to count. A line through two counts, so take it as a rough guide.
+    double yearsBetween() const;
 
     Range voltsPerKm(double latitudeDeg, double longitudeDeg) const; // at the height of the storm
     SolarHere at(double latitudeDeg, double longitudeDeg) const;

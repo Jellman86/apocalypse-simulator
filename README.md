@@ -2,7 +2,7 @@
 
 # Common Apocalypse Simulator
 
-A simulator of asteroid impacts, earthquakes, volcanoes, exploding stars and nuclear explosions for Unreal Engine 5.9. Choose what happens, where on the real Earth, and where you are. Watch it, then read off how far each effect reaches and what happens in your town, with the time of each.
+A simulator of asteroid impacts, earthquakes, volcanoes, exploding stars, solar storms and nuclear explosions for Unreal Engine 5.9. Choose what happens, where on the real Earth, and where you are. Watch it, then read off how far each effect reaches and what happens in your town, with the time of each.
 
 <p>
   <img src="Docs/images/giant-asteroid.jpg" width="32%" alt="Earth seen from space. Glowing rock flies up from northern Africa, where an asteroid 500 km wide has hit.">
@@ -16,18 +16,19 @@ A simulator of asteroid impacts, earthquakes, volcanoes, exploding stars and nuc
 - **Earthquakes** on any fault you like, or on the real contact between two plates: how hard the ground shakes and when, how far the land moves for good, the tsunami across the oceans, and how many people the shaking kills. Eight real ones are ready to watch, and three that governments prepare for.
 - **Volcanoes**, from Pinatubo to the largest there have been: a column of ash that rises to where its heat takes it, ash over half a continent with the usual winds of the month, glowing flows, and the cold years that follow. Yellowstone is ready to watch as it might happen, next to Pinatubo, Tambora and Toba as they did.
 - **Exploding stars**, near or far: what their rays do to the ozone layer, for how many years, and how fast you burn in the sun afterwards.
+- **Storms from the Sun**: a flash that cuts off radio on the day side, a cloud of gas that takes a day to arrive, northern lights as far south as they came in 1859, and the pull on power lines. You can also weaken the Earth's own magnetic field first.
 - **Nuclear weapons**, one or hundreds: blast, burns, radiation and fallout, and how many people live within reach.
 - **Nuclear war plans** that have been made public, such as the targets the US Air Force listed in 1956 or the exercises Britain held in the 1980s, each with its source. The smoke of the burning cities could dim the sun for years: the program shows how cold it would get if it does, and says who doubts it.
 
 Asteroids of 10 km or more run as a real simulation of the rock: it splashes, rebounds, settles into a crater and rains back down around the globe, and the sky heats up as it falls. Smaller ones use published impact formulas, and the blast of those that burst in the air is simulated in three dimensions, so the fallen forest at Tunguska takes the shape of a butterfly without anybody drawing one. Nuclear explosions use the fits to test data that the US government published, and their mushroom clouds are simulated: hot air rises, and the shape follows.
 
-Each model has a page with its sources, how well it matches measurements, and its limits: [asteroids](Docs/PHYSICS.md), [the fluid simulation](Docs/FLUID.md), [nuclear explosions](Docs/NUCLEAR.md), [tsunamis](Docs/SEA.md), [earthquakes](Docs/QUAKES.md), [volcanoes](Docs/VOLCANOES.md), [exploding stars](Docs/STARS.md), [several explosions and war plans](Docs/STRIKE.md), [the war plans themselves](Docs/SCENARIOS.md), [the cold years after a nuclear war](Docs/WINTER.md), [where people live](Docs/PEOPLE.md) and [how many are killed](Docs/DEATHS.md). [How far to trust each number](Docs/EVIDENCE.md) compares all of it with real events and other studies. It is for education and exploration, not emergency planning. [The plan](Docs/PLAN.md) says what comes next, and [the roadmap](Docs/ROADMAP.md) which other apocalypses may follow.
+Each model has a page with its sources, how well it matches measurements, and its limits: [asteroids](Docs/PHYSICS.md), [the fluid simulation](Docs/FLUID.md), [nuclear explosions](Docs/NUCLEAR.md), [tsunamis](Docs/SEA.md), [earthquakes](Docs/QUAKES.md), [volcanoes](Docs/VOLCANOES.md), [exploding stars](Docs/STARS.md), [storms from the Sun](Docs/SUN.md), [several explosions and war plans](Docs/STRIKE.md), [the war plans themselves](Docs/SCENARIOS.md), [the cold years after a nuclear war](Docs/WINTER.md), [where people live](Docs/PEOPLE.md) and [how many are killed](Docs/DEATHS.md). [How far to trust each number](Docs/EVIDENCE.md) compares all of it with real events and other studies. It is for education and exploration, not emergency planning. [The plan](Docs/PLAN.md) says what comes next, and [the roadmap](Docs/ROADMAP.md) which other apocalypses may follow.
 
 ## Run it
 
 You need macOS, Xcode with the Metal toolchain, and Unreal Engine 5.9. Open `Play.command`. It builds the project first.
 
-1. **Start.** Pick an asteroid, an earthquake, a volcano, an exploding star, a nuclear weapon or a nuclear war, or watch a real event such as Chelyabinsk, the end of the dinosaurs, Japan in 2011 or Hiroshima. Real events have a page called **In reality** that sets what is known beside what the app says.
+1. **Start.** Pick an asteroid, an earthquake, a volcano, an exploding star, a solar storm, a nuclear weapon or a nuclear war, or watch a real event such as Chelyabinsk, the end of the dinosaurs, Japan in 2011 or Hiroshima. Real events have a page called **In reality** that sets what is known beside what the app says.
 2. **Set it up.** Size, material, speed, angle and direction, or the explosive power, the height and how many bombs. Type a town (in its usual spelling with Latin letters) or click the map to choose where it comes down and where you are. A line at the bottom says what to expect as you change things.
 3. **Simulate.** Watch it come in, then read the results: what happens in your town and when, how many people are killed, how far each effect reaches, and what the whole world notices.
 

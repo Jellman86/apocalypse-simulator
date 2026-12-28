@@ -77,9 +77,10 @@ int main(int argc, char **argv)
         near("back to M1", storm.fluxWm2(storm.radioSeconds() - 1), 1e-5, 2e-6);
     }
 
-    // How long clouds take: speeds and hours of the fast ones, Cliver et al. (2022), Table 5. Those of the first three are
-    // measured speeds. Then the wind behind them.
-    const struct { double speed, hours, off; } trips[] = {{2459, 18.9, 3}, {2029, 19.7, 3}, {1670, 27.9, 3}, {1605, 28.2, 0.3}, {2117, 19.8, 0.4}, {2320, 17.8, 0.5}};
+    // How long clouds take: speeds and hours of the fast ones, Cliver et al. (2022), Table 5. Those of the first four are
+    // measured speeds. For the others the table has the speed that this same formula needs for the hours, so they only check that
+    // we typed it in correctly. Then the wind behind them.
+    const struct { double speed, hours, off; } trips[] = {{2459, 18.9, 3}, {2029, 19.7, 3}, {1670, 27.9, 3}, {1537, 31.8, 3}, {1605, 28.2, 0.3}, {2117, 19.8, 0.4}, {2320, 17.8, 0.5}};
     for (const auto &t : trips)
     {
         s.cloudKmS = t.speed;
@@ -100,7 +101,9 @@ int main(int argc, char **argv)
         if (f.measuredNt < 0)
             truth(std::string(f.id) + ": the measured strength is inside the range", f.measuredNt <= worst.low && f.measuredNt >= worst.high);
         near(std::string(f.id) + ": strongest", storm.strengthNt(storm.strongestSeconds()), worst.best, 1);
-        near(std::string(f.id) + ": over in the end", storm.strengthNt(storm.endSeconds()), 0, 25);
+        near(std::string(f.id) + ": over in the end", storm.strengthNt(storm.endSeconds()), 0, 12);
+        if (f.year == 1989)
+            truth("one like 1989 comes every 20 to 50 years", storm.yearsBetween() > 20 && storm.yearsBetween() < 50);
         near(std::string(f.id) + ": quiet before", storm.strengthNt(storm.arrivalSeconds() - 1), 0, 0);
     }
     // Liu et al. (2014) put the measured wind of July 2012 into the same two formulas and got -600 and -1150.
@@ -135,12 +138,13 @@ int main(int argc, char **argv)
         before = edge;
     }
 
-    if (table)
-        for (const auto &[name, lat, lon] : {std::tuple{"Edinburgh", 55.95, -3.2}, {"London", 51.5, -0.1}, {"Madrid", 40.4, -3.7}, {"New York", 40.7, -74.0}, {"Quebec", 46.8, -71.2}, {"Havana", 23.1, -82.4}, {"Sydney", -33.9, 151.2}, {"Singapore", 1.35, 103.8}})
-        {
-            const SolarHere h = carrington.at(lat, lon);
+    for (const auto &[name, lat, lon] : {std::tuple{"Edinburgh", 55.95, -3.2}, {"London", 51.5, -0.1}, {"Madrid", 40.4, -3.7}, {"New York", 40.7, -74.0}, {"Quebec", 46.8, -71.2}, {"Havana", 23.1, -82.4}, {"Sydney", -33.9, 151.2}, {"Singapore", 1.35, 103.8}})
+    {
+        const SolarHere h = carrington.at(lat, lon);
+        truth("the nights are in order", h.lightsSeconds <= 0 || (h.seenFrom >= carrington.arrivalSeconds() && h.seenFrom <= h.seenBest && h.seenBest < h.seenUntil && h.seenDeg <= h.lightsDeg + 1e-9 && carrington.darkEnough(lat, lon, h.seenBest)));
+        if (table)
             std::printf("Carrington, %s: magnetic latitude %.1f, radio %.0f MHz for %.1f h, lights %.0f degrees up, seen for %.0f h, power lines %.1f V/km (%.1f to %.1f)\n", name, h.magneticDeg, h.radioMHz, h.radioSeconds / 3600, h.lightsDeg, h.lightsSeconds / 3600, h.voltsPerKm.best, h.voltsPerKm.low, h.voltsPerKm.high);
-        }
+    }
     // Maps agree with what is read at a place.
     for (const Layer layer : {Layer::Lights, Layer::Radio, Layer::Power})
     {

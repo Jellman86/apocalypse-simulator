@@ -26,7 +26,7 @@ static FString Tnt(double Mt)
 TSharedRef<SWidget> SImpactPanel::DamagePage()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	const TSharedRef<SVerticalBox> Rock = SNew(SVerticalBox), Bomb = SNew(SVerticalBox), Tremor = SNew(SVerticalBox), Shine = SNew(SVerticalBox), Fire = SNew(SVerticalBox);
+	const TSharedRef<SVerticalBox> Rock = SNew(SVerticalBox), Bomb = SNew(SVerticalBox), Tremor = SNew(SVerticalBox), Shine = SNew(SVerticalBox), Fire = SNew(SVerticalBox), Gust = SNew(SVerticalBox);
 
 	// ---- An asteroid. The formulas give way to the fluid simulation when it is running.
 	const auto S = [this]() -> const Summary& { return Scene->Sim().summary(); };
@@ -136,6 +136,60 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	Put(Shine, SNew(SBox), 8);
 	Put(Shine, Words(Say(TEXT("A team at the University of Kansas worked out in detail what bursts of three strengths do to the ozone layer. This app uses their results and fills in what lies between. It leaves out the acid rain and the brown haze that follow.")), 14, false, Soft), 6);
 
+	// ---- Storms from the Sun
+	const auto Blown = [this](TFunction<FString(const SolarStorm&)> Text) { return [this, Text] { return IsSolar() ? Text(Scene->Solar().Storm()) : FString(); }; };
+	const auto Tesla = [](double Nt) { return FString(TEXT("−")) + Num(TwoFigures(-Nt)) + TEXT("\u00A0nT"); };
+	Put(Gust, Fact(Say(TEXT("Killed")), Blown([](const SolarStorm&) { return Say(TEXT("nobody by the storm itself. Long power cuts would kill, and that is not simulated")); })));
+	Put(Gust, Fact(Say(TEXT("Flare")), Blown([](const SolarStorm& S) { return Say(TEXT("class {0}"), {FlareClass(S.scenario().flareX)}); })));
+	Put(Gust, Fact(Say(TEXT("Radio")), Blown([](const SolarStorm& S) { return S.radioSeconds() < 600 ? Say(TEXT("hardly disturbed")) : Say(TEXT("short waves silent on the day side for {0}"), {Seconds(S.radioSeconds())}); })));
+	Put(Gust, Fact(Say(TEXT("Cloud")), Blown([](const SolarStorm& S) { return Say(TEXT("gets here after {0}, at {1}"), {Seconds(S.arrivalSeconds()), Num(TwoFigures(S.arrivalKmS())) + TEXT("\u00A0km/s")}); })));
+	Put(Gust, Fact(Say(TEXT("Storm")), Blown([Tesla](const SolarStorm& S) { const Range& Of = S.strongestNt(); return Of.best > -5 ? Say(TEXT("none, because the cloud points north")) : Say(TEXT("{0} on the Dst scale, or anything from {1} to {2}"), {Tesla(Of.best), Tesla(Of.low), Tesla(Of.high)}); })));
+	Put(Gust, Fact(FString(), Blown([](const SolarStorm& S) { return S.strongestNt().best > -5 ? FString() : Say(TEXT("{0} as strong as the one that blacked out Quebec in 1989"), {Percent(FMath::RoundToInt32(100 * S.strongestNt().best / famousSolarStorms()[1].measuredNt))}); })));
+	Put(Gust, Fact(Say(TEXT("Lights overhead")), Blown([](const SolarStorm& S) { return Say(TEXT("down to {0}° from the magnetic equator, on both sides of it"), {FMath::RoundToInt32(S.lightsEdge(S.strongestNt().best))}); })));
+	Put(Gust, Fact(Say(TEXT("How often")), Blown([](const SolarStorm& S) { return S.yearsBetween() <= 0 ? Say(TEXT("every few years")) : Say(TEXT("one this strong about every {0}"), {Years(S.yearsBetween())}); })));
+
+	// Large cities, those where power lines are pulled hardest first.
+	struct FShone
+	{
+		FString Name;
+		double Lights, Volts;
+	};
+	struct FShoneAll
+	{
+		uint32 Of = 0;
+		TArray<FShone> All;
+	};
+	constexpr int32 MostShone = 14;
+	const auto Under = [this, Kept = MakeShared<FShoneAll>()]() -> const TArray<FShone>& {
+		const FImpactPlaces* Places = FImpactPlaces::Get();
+		if (IsSolar() && Screen == EScreen::Results && Page == EPage::Damage && Places && Kept->Of != Scene->Solar().Version())
+		{
+			Kept->Of = Scene->Solar().Version();
+			Kept->All.Reset();
+			const SolarStorm& S = Scene->Solar().Storm();
+			for (const FImpactPlaces::FPlace& P : Places->All()) // the largest come first
+				if (const double High = S.lightsDeg(P.LatitudeDeg, P.LongitudeDeg, S.strongestNt().best); High >= 10)
+					if (Kept->All.Add({P.Name, High, S.voltsPerKm(P.LatitudeDeg, P.LongitudeDeg).best}) == MostShone - 1)
+						break;
+			Kept->All.Sort([](const FShone& A, const FShone& B) { return A.Volts > B.Volts; });
+		}
+		return Kept->All;
+	};
+	const TSharedRef<SGridPanel> Shone = SNew(SGridPanel).FillColumn(0, 1.4f).FillColumn(1, 1).FillColumn(2, 1.1f);
+	for (int32 Line = 0; Line <= MostShone; ++Line)
+		for (int32 Column = 0; Column < 3; ++Column)
+			Shone->AddSlot(Column, Line).Padding(0, 0, 4, Line == 0 ? 6 : 0)[ Words([Under, Line, Column] {
+				if (Line == 0)
+					return Column == 0 ? Say(TEXT("City")) : Column == 1 ? Say(TEXT("Lights")) : Say(TEXT("Power lines"));
+				const TArray<FShone>& All = Under();
+				return !All.IsValidIndex(Line - 1) ? FString() : Column == 0 ? All[Line - 1].Name : Write(Column == 1 ? Layer::Lights : Layer::Power, Column == 1 ? All[Line - 1].Lights : All[Line - 1].Volts);
+			}, 14, false, Line == 0 || Column == 0 ? Soft : Ink) ];
+	Put(Gust, When([Under] { return !Under().IsEmpty(); }, SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("In large cities")), 17, true) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)[ Words([this] { return Say(TEXT("How high the lights reach if it is dark there, and the voltage along each kilometre of power line. In Quebec in 1989 it was about {0}, by the same sums."), {Write(Layer::Power, SolarStorm(famousSolarStorms()[1].scenario).voltsPerKm(46.8, -71.2).best)}); }, 14, false, Soft) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Shone ]), 16);
+	Put(Gust, Words(Say(TEXT("Such a storm also upsets satellites and satellite navigation. That is not simulated, and neither is how long the power would stay off.")), 14, false, Soft), 14);
+
 	// ---- Volcanoes
 	using FVent = FImpactVolcano::FKnown;
 	const auto Vented = [this](TFunction<FString(const FVent&)> Text) { return [this, Text] { return IsVolcano() && Scene->Vent().Known() ? Text(*Scene->Vent().Known()) : FString(); }; };
@@ -197,6 +251,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Dusty ]), 16);
 
 	Put(Box, When([this] { return IsVolcano(); }, Fire));
+	Put(Box, When([this] { return IsSolar(); }, Gust));
 	Put(Box, When([this] { return IsRock(); }, Rock));
 	Put(Box, When([this] { return IsNuclear(); }, Bomb));
 	Put(Box, When([this] { return IsStar(); }, Shine));
@@ -208,7 +263,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 		+ SVerticalBox::Slot().AutoHeight()[ RingList() ]), 22);
 	Put(Box, WarNotes());
 	Put(Box, Words([this, S] {
-		if (!Scene.IsValid() || Screen != EScreen::Results || IsWar() || IsStar())
+		if (!Scene.IsValid() || Screen != EScreen::Results || IsWar() || IsStar() || IsSolar())
 			return FString();
 		if (IsVolcano())
 			return Say(TEXT("The ash is spread by the usual winds of that month, as an average of many days. On any one day it would come down in a narrower strip, and lie deeper there."));

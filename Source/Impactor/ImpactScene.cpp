@@ -130,6 +130,7 @@ AImpactScene::AImpactScene()
 	Rock = MakeProcedural(TEXT("Rock"), true);
 	Stars = MakeProcedural(TEXT("Stars"), false);
 	Glow = MakeProcedural(TEXT("Glow"), false);
+	Lights = MakeProcedural(TEXT("Lights"), false);
 	Fireball = MakeProcedural(TEXT("Fireball"), false);
 	Blast = MakeProcedural(TEXT("Blast"), false);
 	Veil = MakeProcedural(TEXT("Veil"), false);
@@ -209,13 +210,16 @@ void AImpactScene::BeginPlay()
 	BlastMaterial->SetScalarParameterValue(TEXT("Rim"), 1);
 	for (UProceduralMeshComponent* Ball : {Glow.Get(), Fireball.Get()})
 		BuildBall(Ball, [](const FVector& D) { return D; });
-	for (UProceduralMeshComponent* Ball : {Stars.Get(), Blast.Get()}) // which can be around the viewer
+	for (UProceduralMeshComponent* Ball : {Stars.Get(), Blast.Get(), Lights.Get()}) // which can be around the viewer
 		BuildBall(Ball, [](const FVector& D) { return D; }, true);
 	Glow->SetMaterial(0, GlowMaterial);
 	Fireball->SetMaterial(0, FireballMaterial);
 	Blast->SetMaterial(0, BlastMaterial);
 	StarMaterial = Instance(TEXT("/Game/Materials/M_Stars.M_Stars"));
 	Stars->SetMaterial(0, StarMaterial);
+	LightsMaterial = Instance(TEXT("/Game/Materials/M_Aurora.M_Aurora"));
+	Lights->SetMaterial(0, LightsMaterial);
+	Lights->SetVisibility(false);
 	DustMaterial = Instance(TEXT("/Game/Materials/M_Dust.M_Dust"));
 	BuildRock();
 	RockMaterial = Instance(TEXT("/Game/Materials/M_Rock.M_Rock"));
@@ -380,6 +384,8 @@ void AImpactScene::SetGroundZero(double Latitude, double Longitude)
 		LayStar(impact::StarScenario(Bright.Scenario()));
 	if (IsVolcano())
 		LayVolcano(impact::VolcanoScenario(Mountain.Scenario()));
+	if (IsSolar())
+		LaySolar(impact::SolarScenario(Gale.Scenario()), Gale.When()); // which has a place of its own
 	SetDepth();
 	Restart();
 }
@@ -690,10 +696,10 @@ double AImpactScene::OverpressureAt(double Metres) const
 FVector2D AImpactScene::MapMiddle(double& ReachM) const
 {
 	// It concerns the whole world, seen from above the observer once it runs.
-	if (IsStar())
+	if (IsStar() || IsSolar())
 	{
 		ReachM = impact::kEarthRadiusM;
-		return Setup == ESetup::None && !Home.Name.IsEmpty() ? FVector2D(Home.LatitudeDeg, Home.LongitudeDeg) : FVector2D(LatitudeDeg, LongitudeDeg);
+		return (IsSolar() || Setup == ESetup::None) && !Home.Name.IsEmpty() ? FVector2D(Home.LatitudeDeg, Home.LongitudeDeg) : FVector2D(LatitudeDeg, LongitudeDeg);
 	}
 	const FVector Middle = IsNuclear() ? FromEarth(Bombs.Middle()) : IsQuake() ? FromEarth(Fault.Middle()) : FVector::UpVector;
 	double Rings = IsRock() ? 3 * Scenario.diameterM : 1000;
@@ -839,6 +845,8 @@ double AImpactScene::BestRate() const
 		return StarRate();
 	if (IsVolcano())
 		return VolcanoRate();
+	if (IsSolar())
+		return SolarRate();
 	const double Touch = Fluid->IsRunning() ? -Contact.seconds : Simulation->summary().outcome == impact::Outcome::Airburst ? 0 : SurfaceContactTime();
 	const double Steady = FMath::Max(1.0, Scenario.diameterM / Scenario.speedMps), Left = Touch - Time;
 	if (Left > 0)
@@ -848,7 +856,7 @@ double AImpactScene::BestRate() const
 	return FMath::RoundToDouble(FMath::Clamp(Steady - Left / 2, 1.0, FMath::Max3(Steady, SuggestedRate(), -Left / 15)));
 }
 
-double AImpactScene::StartTime() const { return IsRock() ? Orbit.front().seconds : -3; }
+double AImpactScene::StartTime() const { return IsRock() ? Orbit.front().seconds : IsSolar() ? -600 : -3; } // a flare takes some minutes to brighten
 
 // From as far away as Earth is wide.
 void AImpactScene::LayPath()
@@ -929,6 +937,8 @@ double AImpactScene::EndTime() const
 		return StarEnd();
 	if (IsVolcano())
 		return VolcanoEnd();
+	if (IsSolar())
+		return Gale.Storm().endSeconds();
 	if (Fluid->IsRunning())
 		return 24 * 3600; // as far as the air is worked out
 	const impact::Summary& S = Simulation->summary();
@@ -966,6 +976,8 @@ double AImpactScene::SuggestedDistance() const
 		return StarDistance(Target);
 	if (IsVolcano())
 		return VolcanoDistance(Target);
+	if (IsSolar())
+		return SolarDistance(Target);
 	const impact::Summary& S = Simulation->summary();
 	const impact::Frame Frame = Simulation->frameAt(Time);
 	const FVector Asteroid = AsteroidAt(FMath::Min(Time, 0.0));
@@ -986,7 +998,7 @@ FVector AImpactScene::SuggestedTarget() const
 	FVector Target;
 	if (!IsRock())
 	{
-		IsNuclear() ? NuclearDistance(Target) : IsQuake() ? QuakeDistance(Target) : IsVolcano() ? VolcanoDistance(Target) : StarDistance(Target);
+		IsNuclear() ? NuclearDistance(Target) : IsQuake() ? QuakeDistance(Target) : IsVolcano() ? VolcanoDistance(Target) : IsSolar() ? SolarDistance(Target) : StarDistance(Target);
 		return Target;
 	}
 	const impact::Summary& S = Simulation->summary();
@@ -1012,10 +1024,13 @@ void AImpactScene::Tick(float DeltaSeconds)
 		TickStar();
 	if (IsVolcano())
 		TickVolcano();
+	if (IsSolar())
+		TickSolar();
 	FollowHome();
 	bWaiting = false;
 	if (bPlaying && Setup == ESetup::None)
 	{
+		DanceS += DeltaSeconds;
 		if (bAutoRate)
 			Rate = BestRate();
 		double Next = Time + DeltaSeconds * Rate;
@@ -1044,10 +1059,13 @@ void AImpactScene::Tick(float DeltaSeconds)
 	const double AltitudeM = (Eye / Cm + FVector(0, 0, impact::kEarthRadiusM)).Size() - impact::kEarthRadiusM;
 	const double Space = FMath::SmoothStep(40000.0, 900000.0, AltitudeM);
 	SkyLight->SetIntensity(static_cast<float>(FMath::Lerp(1.0, 0.03, Space)));
-	StarMaterial->SetScalarParameterValue(TEXT("Strength"), static_cast<float>(FMath::SmoothStep(60000.0, 250000.0, AltitudeM)));
+	// By night they can be seen from the ground too. Only a storm from the Sun has real nights.
+	const FVector Overhead = (Eye / Cm + FVector(0, 0, impact::kEarthRadiusM)).GetSafeNormal();
+	const double Night = IsSolar() ? 0.5 * FMath::SmoothStep(0.1, 0.25, -FVector::DotProduct(Overhead, ToSun())) : 0;
+	StarMaterial->SetScalarParameterValue(TEXT("Strength"), static_cast<float>(FMath::Max(Night, FMath::SmoothStep(60000.0, 250000.0, AltitudeM))));
 	SetSphere(Stars, Eye / Cm, FVector(2e8));
 	// The map is lit from behind the viewer's left shoulder, wherever on Earth it is.
-	Sun->SetRelativeRotation(bFromAbove ? (Look.Quaternion() * FRotator(-28, 32, 0).Quaternion()).Rotator() : FRotator(-28, 20, 0));
+	Sun->SetRelativeRotation(bFromAbove ? (Look.Quaternion() * FRotator(-28, 32, 0).Quaternion()).Rotator() : IsSolar() ? (-ToSun()).Rotation() : FRotator(-28, 20, 0));
 	const impact::Frame Frame = Simulation->frameAt(Time);
 
 	Sun->SetDynamicShadowDistanceMovableLight(FMath::Min(ViewM * 3, 2e6) * Cm);
@@ -1078,7 +1096,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	UpdateMaterials(Frame);
 	if (IsNuclear())
 		PaintNuclear(Explosion);
-	if (IsQuake() || IsStar() || IsVolcano())
+	if (IsQuake() || IsStar() || IsVolcano() || IsSolar())
 		PaintQuake();
 	if (IsVolcano())
 		UpdateVolcano(Eye);
@@ -1091,6 +1109,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	bVeiled = IsVolcano();
 	if (IsStar())
 		UpdateStar(Eye);
+	UpdateSolar();
 	// Slightly behind first contact there is nothing to simulate, only undisturbed ground.
 	const bool bMeasured = IsOverlayOn();
 	Fluid->Show(FluidSeconds(), Eye / Cm, bShowDebris && !bMeasured, bShowSky && !bCutaway && !bMeasured, bCutaway);
@@ -1453,6 +1472,11 @@ FString AImpactScene::Export() const
 		const std::shared_ptr<const impact::Weather> Air = FImpactVolcano::Weather();
 		const FVector2D Here = ObserverPlace();
 		return Known && Air && Save(TEXT("summary.json"), impact::toJson(*Known->Volcano, *Air, Known->bPeople ? &Known->Toll : nullptr, Here.X, Here.Y)) && Save(TEXT("months.csv"), impact::monthsCsv(*Known->Volcano, *Air, Here.X, Here.Y)) ? Folder : FString();
+	}
+	if (IsSolar())
+	{
+		const FVector2D Here = ObserverPlace();
+		return Save(TEXT("summary.json"), impact::toJson(Gale.Storm(), Here.X, Here.Y)) && Save(TEXT("hours.csv"), impact::hoursCsv(Gale.Storm(), Here.X, Here.Y)) ? Folder : FString();
 	}
 	const impact::Site Place{LatitudeDeg, LongitudeDeg, HeadingDeg, ObserverBearing()};
 	const bool bSaved = Save(TEXT("summary.json"), impact::toJson(*Simulation, {ObserverM}, &Place)) &&

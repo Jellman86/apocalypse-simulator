@@ -121,6 +121,11 @@ FString Rays(const AImpactScene& S) { return FString::Printf(TEXT("%s\u00A0mJ/m�
 FString OzoneGone(const AImpactScene& S) { return S.Shine().Star().worstAnywhere() < 0.0005 ? Say(TEXT("nothing that could be measured")) : Percent(FMath::RoundToInt32(100 * S.Shine().Star().worstAnywhere())); }
 FString Harm(const AImpactScene& S) { return S.Shine().Harms() ? Say(TEXT("sunburn and poorer harvests")) : Say(TEXT("none")); }
 
+FString GaleNt(const AImpactScene& S) { return TEXT("−") + Num(TwoFigures(-S.Solar().Storm().strongestNt().best)) + TEXT("\u00A0nT"); }
+FString LightsDown(const AImpactScene& S) { return Say(TEXT("down to {0}°"), {FMath::RoundToInt32(S.Solar().Storm().lightsEdge(S.Solar().Storm().strongestNt().best))}); }
+FString OnTheWay(const AImpactScene& S) { return Say(TEXT("{0} hours"), {Fixed(S.Solar().Storm().arrivalSeconds() / 3600, 1)}); }
+FString SpeedHere(const AImpactScene& S) { return Num(TwoFigures(S.Solar().Storm().arrivalKmS())) + TEXT("\u00A0km/s"); }
+
 const FImpactVolcano::FKnown* Vent(const AImpactScene& S) { return S.Vent().Known(); }
 FString AshTop(const AImpactScene& S) { return !Vent(S) ? Say(TEXT("still simulating…")) : Up(Vent(S)->Volcano->eruption.columnM()); }
 FString Buried(const AImpactScene& S) { return !Vent(S) ? Say(TEXT("still simulating…")) : Say(TEXT("bury {0} km²"), {Many(TwoFigures(Vent(S)->Volcano->eruption.flowsM2().best / 1e6))}); }
@@ -280,6 +285,23 @@ const TArray<FHappening>& Happenings()
 			{{TEXT("Brightness"), TEXT("like a half moon, for more than three months"), [](const AImpactScene& S) { return Say(TEXT("{0} of the full moon, at its brightest"), {Percent(FMath::RoundToInt32(100 * S.Shine().Star().fullMoons().value_or(0)))}); }},
 				{TEXT("Harm"), TEXT("none. It is too far away"), &Harm}},
 			TEXT("Goldberg, Bauer & Howell 2020, Research Notes of the AAS 4, 35. Joyce et al. 2020, Astrophysical Journal 902, 63.")},
+		{"carrington", TEXT("the Sun"), TEXT("1 and 2 September 1859. The British astronomer Richard Carrington happened to be looking at the Sun when it flared. In the storm that followed, telegraph lines threw sparks that set fires."),
+			{{TEXT("The cloud was on its way for"), TEXT("17.1 to 17.6 hours"), &OnTheWay},
+				{TEXT("Strength of the storm"), TEXT("−949 nT, from readings taken in India"), &GaleNt},
+				{TEXT("Lights overhead, from the magnetic equator"), TEXT("down to 25°"), &LightsDown}},
+			TEXT("Cliver et al. 2022, Living Reviews in Solar Physics 19, 2. Hayakawa et al. 2022, Astrophysical Journal 928, 32.")},
+		{"quebec1989", TEXT("the Sun"), TEXT("13 March 1989. The power grid of Quebec went down, and six million people had no electricity for up to nine hours."),
+			{{TEXT("Strength of the storm"), TEXT("−589 nT"), &GaleNt},
+				{TEXT("Lights overhead, from the magnetic equator"), TEXT("down to between 35° and 40°"), &LightsDown}},
+			TEXT("Liu et al. 2014, Nature Communications 5, 3481. Boteler 2019, Space Weather 17, 1427.")},
+		{"miss2012", TEXT("the Sun"), TEXT("23 July 2012. This cloud crossed the path of the Earth where the Earth had been nine days before, and hit a space probe instead."),
+			{{TEXT("Speed when it got as far as the Earth"), TEXT("2,246 km/s"), &SpeedHere},
+				{TEXT("Strength of the storm, had it hit us"), TEXT("−600 to −1,150 nT"), &GaleNt}},
+			TEXT("Liu et al. 2014, Nature Communications 5, 3481. NASA 2014, Near Miss: The Solar Superstorm of July 2012.")},
+		{"may2024", TEXT("the Sun"), TEXT("10 and 11 May 2024. Several clouds came one after the other and caught up with each other. People saw the lights as far south as Mexico and as far north as Namibia."),
+			{{TEXT("Strength of the storm"), TEXT("−412 nT"), &GaleNt},
+				{TEXT("Lights overhead, from the magnetic equator"), TEXT("down to 30° in the south and 36° in the north"), &LightsDown}},
+			TEXT("Hayakawa et al. 2024, Astrophysical Journal, doi:10.3847/1538-4357/ad9335.")},
 		{"pinatubo", TEXT("Pinatubo"), TEXT("15 June 1991, Philippines. Scientists saw it coming, and 200,000 people got away in time."),
 			{{TEXT("Ash cloud"), TEXT("35 km up"), &AshTop},
 				{TEXT("Glowing flows"), TEXT("buried 400 km²"), &Buried},
@@ -329,6 +351,8 @@ const char* IdNow(const AImpactScene& S)
 		return S.Shine().Famous();
 	if (S.IsVolcano())
 		return S.Vent().Famous();
+	if (S.IsSolar())
+		return S.Solar().Famous();
 	const Scenario& Now = S.GetScenario();
 	for (const Preset& P : presets())
 		if (Now.diameterM == P.scenario.diameterM && Now.densityKgM3 == P.scenario.densityKgM3 && Now.speedMps == P.scenario.speedMps && Now.angleDeg == P.scenario.angleDeg && Now.strengthPa == P.scenario.strengthPa && Placed(P.latitudeDeg, P.longitudeDeg))

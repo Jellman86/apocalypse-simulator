@@ -29,6 +29,8 @@ private:
 	void DrawRings(const FCanvas& Canvas) const;
 	void DrawFault(const FCanvas& Canvas) const;
 	void DrawHorizon(const FCanvas& Canvas) const;
+	void DrawStorm(const FCanvas& Canvas) const;
+	void DrawJourney(const FCanvas& Canvas) const;
 	void DrawBombs(const FCanvas& Canvas) const;
 	void DrawRingNames(const FCanvas& Canvas, bool bRings) const;
 	void DrawStops(const FCanvas& Canvas) const;

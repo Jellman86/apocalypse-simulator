@@ -143,8 +143,13 @@ int32 SPlaceMarkers::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 		DrawFault(Canvas);
 	if (Source->IsStar() && bGlobe)
 		DrawHorizon(Canvas);
+	if (Source->IsSolar() && bGlobe && Source->GetSetup() == AImpactScene::ESetup::None)
+	{
+		DrawJourney(Canvas);
+		DrawStorm(Canvas);
+	}
 	const bool bFalling = !Source->bNothingYet && Source->IsRock() && !Rig->IsAtHome() && (Source->GetSetup() != AImpactScene::ESetup::None || Source->GetTime() < 0);
-	if (bGlobe)
+	if (bGlobe && !Source->IsSolar())
 		DrawGroundZero(Canvas);
 	if (bGlobe || Rig->IsAtHome())
 		DrawObserver(Canvas);
@@ -303,6 +308,76 @@ void SPlaceMarkers::DrawHorizon(const FCanvas& Canvas) const
 	if (Lowest.Y > Canvas.Area.Min.Y)
 		Canvas.Label(Lowest, ImpactText::Say(TEXT("The rays only hit this side")), 8);
 	Canvas.Layer += 2;
+}
+
+// While the flare lasts, the part of the Earth where short-wave radio is dead. On the plain map also how far the lights
+// stand overhead; from space they can be seen themselves.
+void SPlaceMarkers::DrawStorm(const FCanvas& Canvas) const
+{
+	const AImpactScene& S = Canvas.Scene;
+	const impact::SolarStorm& Storm = S.Solar().Storm();
+	// A circle at this many degrees around a direction, named at its lowest point.
+	const auto Circle = [&](const FVector& Middle, double Deg, const FString& Name) {
+		const FVector Side = FVector::CrossProduct(Middle, FMath::Abs(Middle.Z) < 0.9 ? FVector::UpVector : FVector::ForwardVector).GetSafeNormal(), Other = FVector::CrossProduct(Middle, Side);
+		const double Angle = FMath::DegreesToRadians(Deg);
+		TArray<FVector3f> Edge;
+		for (int32 i = 0; i <= 180; ++i)
+			Edge.Add(FVector3f(Middle * FMath::Cos(Angle) + (Side * FMath::Cos(UE_DOUBLE_TWO_PI * i / 180) + Other * FMath::Sin(UE_DOUBLE_TWO_PI * i / 180)) * FMath::Sin(Angle)));
+		DrawOnGround(Canvas, Edge, Ink);
+		FVector2D Lowest(0, -UE_BIG_NUMBER);
+		for (const FVector3f& Point : Edge)
+			if (FVector2D At; Canvas.OnGround(FVector(Point), At) && Canvas.Area.IsInside(At) && At.Y > Lowest.Y)
+				Lowest = At;
+		if (Lowest.Y > Canvas.Area.Min.Y)
+			Canvas.Label(Lowest, Name, 8);
+	};
+	if (S.IsOverlayOn())
+		return;
+	constexpr double Dead = 10; // MHz: most of what ships and aircraft talk on far from land is below that
+	const FVector2D Noon = AImpactScene::PlaceOf(S.Solar().ToSun(S.GetTime()));
+	if (const double Most = Storm.radioMHz(Noon.X, Noon.Y, S.GetTime()); Most > 1.05 * Dead)
+		Circle(S.ToSun(), FMath::RadiansToDegrees(FMath::Acos(FMath::Pow(Dead / Most, 1 / 0.75))), Say(TEXT("Short-wave radio is dead in here"))); // the same law as in SolarStorm::radioMHz
+	if (Canvas.Rig.IsMap() && S.GetTime() >= Storm.arrivalSeconds())
+	{
+		const double Edge = 90 - Storm.lightsEdge(Storm.strengthNt(S.GetTime()));
+		const FVector Pole = S.FromEarth(FImpactSun::ToMagneticPole());
+		Circle(Pole, Edge, Say(TEXT("Northern lights overhead down to here")));
+		Circle(-Pole, Edge, Say(TEXT("Southern lights overhead up to here")));
+	}
+	Canvas.Layer += 2;
+}
+
+// The cloud between the Sun and the Earth, to scale but for the size of the two.
+void SPlaceMarkers::DrawJourney(const FCanvas& Canvas) const
+{
+	const AImpactScene& S = Canvas.Scene;
+	const impact::SolarStorm& Storm = S.Solar().Storm();
+	const double Now = S.GetTime(), Hits = Storm.arrivalSeconds(), Gone = Hits + Storm.passingSeconds();
+	if (Now > Gone)
+		return;
+	const double Wide = FMath::Min(460.0, 0.6 * Canvas.Area.GetSize().X), X0 = Canvas.Area.GetCenter().X - Wide / 2, Y = Canvas.Area.Max.Y - 40;
+	const auto At = [&](double Share) { return FVector2D(X0 + Wide * Share, Y); };
+	// It left when the flare did, which is seen here some minutes late. The speed is the average for the way.
+	const double Late = 499, Front = FMath::Max(0.0, (Now + Late) / (Hits + Late));
+	const double Thick = Storm.passingSeconds() * Storm.arrivalKmS() / 1.495979e8, Back = FMath::Max(0.0, Now < Hits ? Front - Thick * FMath::Min(1.0, Front) : 1 - Thick * (Gone - Now) / Storm.passingSeconds());
+	Canvas.Line({At(0.02), At(0.98)}, Ink.CopyWithNewOpacity(0.45f));
+	if (Front > 0.01)
+		Canvas.Box(FBox2D(At(FMath::Min(Back, 1.0)) - FVector2D(0, 6), At(FMath::Min(Front, 1.0)) + FVector2D(0, 6)), FLinearColor(1, 0.62f, 0.32f, 0.85f), 1);
+	Canvas.Layer += 2;
+	Canvas.Dot(At(0), 18, FLinearColor(1, 0.95f, 0.82f), &FlashBrush);
+	Canvas.Ring(At(1), 6, Ink);
+	const FSlateFontInfo Used = Font(15, true), Small = Font(14);
+	const FString Said = Now < 0 ? Say(TEXT("The Sun flares up")) : Now < Hits ? Say(TEXT("The cloud gets here in {0}"), {ImpactText::Seconds(Hits - Now)}) : Say(TEXT("The cloud is passing the Earth"));
+	const FVector2D Size = Canvas.Measure(Said, Used);
+	Canvas.Write(FVector2D(Canvas.Area.GetCenter().X - Size.X / 2, Y - 14 - Size.Y), Said, Used);
+	for (const bool bEarth : {false, true})
+	{
+		const FString Name = bEarth ? Say(TEXT("Earth")) : Say(TEXT("Sun"));
+		const FVector2D Words = Canvas.Measure(Name, Small);
+		Canvas.Write(At(bEarth ? 1 : 0) + FVector2D(-Words.X / 2, 9), Name, Small);
+	}
+	Canvas.Taken.Add(FBox2D(FVector2D(X0 - 24, Y - 20 - Size.Y), FVector2D(X0 + Wide + 24, Y + 32)));
+	Canvas.Layer += 3;
 }
 
 // A dot for every explosion, lit once it has gone off.
@@ -488,7 +563,7 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 	const float Horizon = static_cast<float>(FMath::Cos(0.93 * FMath::Acos(FMath::Min(1.0, R / Height))));
 	const FVector X = S.FromEarth(FVector(1, 0, 0)), Y = S.FromEarth(FVector(0, 1, 0)), Z = S.FromEarth(FVector(0, 0, 1));
 	// Gone once the crater reaches them.
-	const double CraterM = S.IsQuake() || S.IsStar() || S.IsVolcano() ? 0 : S.IsNuclear() ? (S.SinceBurst() <= 0 ? 0 : S.Attack().Bomb().summary().craterRadiusM.best) : S.GetTime() <= 0 ? 0 : (S.IsFluid() ? S.GetFluid()->Progress().widestCavityM : S.Sim().summary().craterDiameterM.best) / 2;
+	const double CraterM = S.IsQuake() || S.IsStar() || S.IsVolcano() || S.IsSolar() ? 0 : S.IsNuclear() ? (S.SinceBurst() <= 0 ? 0 : S.Attack().Bomb().summary().craterRadiusM.best) : S.GetTime() <= 0 ? 0 : (S.IsFluid() ? S.GetFluid()->Progress().widestCavityM : S.Sim().summary().craterDiameterM.best) / 2;
 	const double Crater = CraterM > 0 ? FMath::Cos(CraterM / R) : 2;
 	// Nor in front of the asteroid.
 	const FVector Rock = S.AsteroidAt(FMath::Min(S.GetTime(), 0.0)) - Centre;
@@ -622,6 +697,9 @@ void SPlaceMarkers::DrawObserver(const FCanvas& Canvas) const
 			Canvas.Layer += 4;
 			return;
 		}
+		// The lights cannot be missed, and by day there is nothing to look for.
+		if (S.IsSolar())
+			return;
 		const FVector Way = FVector::VectorPlaneProject(FVector::UpVector - Up, Up).GetSafeNormal();
 		if (!Way.IsZero() && Canvas.Project(Canvas.Eye + Way * 1000, At) && Canvas.Area.IsInside(At))
 		{

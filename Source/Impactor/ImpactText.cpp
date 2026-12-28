@@ -345,6 +345,7 @@ FString Years(double V)
 	const double Round = TwoFigures(V);
 	return Round >= 1.5 ? Scaled(Round, TEXT("{0} years"), {{TEXT("{0} billion years"), 1e9}, {TEXT("{0} million years"), 1e6}}) : Round >= 0.75 ? Say(TEXT("year")) : Some(FMath::Max(1.0, FMath::RoundToDouble(V * 52)), TEXT("week"), TEXT("{0} weeks"));
 }
+FString FlareClass(double X) { return X < 0.995 ? TEXT("M") + Exact(TwoFigures(10 * X)) : TEXT("X") + Exact(ThreeFigures(X)); }
 FString LightYears(double V) { return Scaled(TwoFigures(V), TEXT("{0} light years"), {{TEXT("{0} billion light years"), 1e9}, {TEXT("{0} million light years"), 1e6}}); }
 FString Speed(double Rate) { return Rate == 1 ? Say(TEXT("real time")) : Rate >= 86400 ? Say(TEXT("{0} a second"), {Seconds(Rate)}) : Num(TwoFigures(Rate)) + TEXT("×"); }
 FString Tonnes(double Kg)
@@ -424,6 +425,9 @@ FString NameOf(Layer Of, EImpactEvent Event)
 	case Layer::Sunburn: return Say(TEXT("Burning sun"));
 	case Layer::Ash: return Say(TEXT("Volcanic ash"));
 	case Layer::Cooling: return Say(TEXT("Cold"));
+	case Layer::Lights: return Say(TEXT("Northern lights"));
+	case Layer::Radio: return Say(TEXT("Radio silence"));
+	case Layer::Power: return Say(TEXT("Pull on power lines"));
 	default: return Event == EImpactEvent::Quake ? Say(TEXT("When the shaking arrives")) : Event == EImpactEvent::Volcano ? Say(TEXT("When the ash arrives")) : Say(TEXT("When the blast arrives"));
 	}
 }
@@ -447,6 +451,9 @@ FString About(Layer Of, bool bNow, EImpactEvent Event)
 	case Layer::Sunburn: return bNow ? Say(TEXT("UV index at noon under a clear sky, at this moment. Above 11 is called extreme")) : Say(TEXT("UV index at noon on the worst day, under a clear sky. Above 11 is called extreme"));
 	case Layer::Ash: return bNow ? Say(TEXT("Depth of volcanic ash on the ground right now")) : Say(TEXT("Depth of volcanic ash once all of it is down"));
 	case Layer::Cooling: return Event == EImpactEvent::Weapon ? Say(TEXT("How much colder the coldest month gets, if all of the smoke rises high")) : bNow ? Say(TEXT("How much colder it is than usual, this month")) : Say(TEXT("How much colder it is than usual, in the coldest month"));
+	case Layer::Lights: return bNow ? Say(TEXT("How high in the sky the northern and southern lights reach at this moment, where it is dark")) : Say(TEXT("How high in the sky the northern and southern lights reach at the height of the storm, if it is dark"));
+	case Layer::Radio: return bNow ? Say(TEXT("Short-wave radio below this frequency is dead at this moment")) : Say(TEXT("Short-wave radio below this frequency is dead when the flare is at its brightest"));
+	case Layer::Power: return Say(TEXT("Voltage that the storm sets up along each kilometre of a long power line, at its height. The ground beneath can make it three times as much, or a third"));
 	case Layer::Death: return Event == EImpactEvent::Volcano ? Say(TEXT("By the eruption itself, if nobody leaves")) : Event == EImpactEvent::Quake ? Say(TEXT("From the shaking alone, not from tsunamis, fires or landslides")) : Event == EImpactEvent::Weapon ? Say(TEXT("On the first day, if it happens at night")) : Say(TEXT("On the first day"));
 	default: return Event == EImpactEvent::Quake ? Say(TEXT("Time until the strong shaking arrives")) : Event == EImpactEvent::Volcano ? Say(TEXT("Time until ash begins to fall")) : Say(TEXT("Time until the blast arrives"));
 	}
@@ -472,6 +479,9 @@ FString Write(Layer Of, double V)
 	case Layer::Ozone: return V < 0.005 ? Say(TEXT("Hardly any")) : Percent(FMath::RoundToInt32(100 * V));
 	case Layer::Sunburn: return FString::Printf(TEXT("%.0f"), V);
 	case Layer::Cooling: return V < 0.05 ? Say(TEXT("No colder")) : Degrees(-V);
+	case Layer::Lights: return V < 0.5 ? Say(TEXT("Not to be seen")) : V > 89 ? Say(TEXT("Overhead")) : FString::Printf(TEXT("%.0f°"), V);
+	case Layer::Radio: return V < 1 ? Say(TEXT("Radio works")) : With(TwoFigures(V), TEXT("MHz"));
+	case Layer::Power: return With(TwoFigures(V), TEXT("V/km"));
 	default: return Say(TEXT("After {0}"), {Seconds(V)});
 	}
 }

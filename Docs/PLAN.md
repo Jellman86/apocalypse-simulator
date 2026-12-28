@@ -46,4 +46,4 @@ come first; the look of things is polished last.
 | 13 | A Mac app and a Windows installer, built whenever a release is published | Each opens on a computer without Unreal |
 | 14 | The whole interface in several languages | Nothing is left in English, and no text is cut off |
 | 15 | An iPad version | It runs on an iPad, with buttons large enough for fingers |
-| 16 | In part. Earthquakes, exploding stars and volcanoes. Then the others on the [roadmap](ROADMAP.md) | Each as well sourced as the first two |
+| 16 | In part. Earthquakes, exploding stars, volcanoes and solar storms. Then the others on the [roadmap](ROADMAP.md) | Each as well sourced as the first two |

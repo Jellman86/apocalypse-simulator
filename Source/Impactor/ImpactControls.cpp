@@ -655,7 +655,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("art"), &FImpactControls::PlanArt},
 	};
 	FString Asked;
@@ -2047,6 +2047,92 @@ void FImpactControls::PlanStar()
 	Shot(TEXT("star_7_you"));
 	Take(TEXT("quake"));
 	Check(TEXT("An earthquake has a place of its own"), [this] { return True(TEXT("Quake"), Scene().IsQuake()) + True(TEXT("Not in Lyon"), FMath::Abs(Scene().LatitudeDeg - 45.75) > 0.5); });
+}
+
+// Storms from the Sun: the real ones, then one of the user's own.
+void FImpactControls::PlanSolar()
+{
+	using ESetup = AImpactScene::ESetup;
+	const auto Storm = [this]() -> const impact::SolarStorm& { return Scene().Solar().Storm(); };
+	const auto At = [this](TFunction<double()> Seconds, const TCHAR* Name) {
+		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds()); Rig().Snap(); });
+		Wait(0.7);
+		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Shot(Name);
+	};
+	for (const char* Id : {"miss2012", "carrington"})
+	{
+		Watch(UTF8_TO_TCHAR(Id));
+		Check(FString::Printf(TEXT("\"%s\" in the list"), UTF8_TO_TCHAR(Id)), [this, Id] {
+			return True(TEXT("The one that was picked"), Scene().Solar().Famous() && !FCStringAnsi::Strcmp(Scene().Solar().Famous(), Id)) + True(TEXT("A storm"), Scene().IsSolar() && !Scene().IsFluid()) + True(TEXT("Playing"), Scene().bPlaying) +
+				True(TEXT("Seen from space"), Rig().IsPlanet()) + True(TEXT("What is known about it"), Tagged(TEXT("In reality")).IsValid());
+		});
+		Click(TEXT("In reality"));
+		Shot(FString::Printf(TEXT("solar_%s"), UTF8_TO_TCHAR(Id)));
+	}
+	Do([this] { Mode.Panel->ShowPage(SImpactPanel::EPage::Place); });
+	At([] { return 60.0; }, TEXT("solar_1_flare"));
+	At([Storm] { return 0.6 * Storm().arrivalSeconds(); }, TEXT("solar_2_way"));
+	At([Storm] { return Storm().strongestSeconds(); }, TEXT("solar_3_height"));
+	Click(TEXT("From your place"));
+	At([this] { return Scene().SolarAtHome().seenBest; }, TEXT("solar_4_there"));
+	Check(TEXT("It is night there, with lights"), [this] { return True(TEXT("Dark"), FVector::DotProduct(Scene().ToSun(), Scene().ObserverOut()) < -0.1) + True(TEXT("Overhead"), Scene().SolarAtHome().seenDeg > 80); });
+	Click(TEXT("Map"));
+	ColourBy(TEXT("A storm from the Sun"), {impact::Layer::Lights, impact::Layer::Power, impact::Layer::Radio});
+	Click(TEXT("Colour nothing"));
+	At([Storm] { return Storm().strongestSeconds(); }, TEXT("solar_5_edge"));
+	Click(TEXT("Damage"));
+	Shot(TEXT("solar_6_damage"));
+	Click(TEXT("From space"));
+	Do([this] { Scene().bAutoRate = true; Scene().SetTime(Scene().StartTime()); Scene().bPlaying = true; Saved = FPlatformTime::Seconds(); });
+	Until(150, [this] { return !Scene().bPlaying; });
+	Check(TEXT("The whole storm goes by in half a minute to two minutes"), [this] { const double Took = FPlatformTime::Seconds() - Saved; return True(*FString::Printf(TEXT("%.0f seconds"), Took), Took > 30 && Took < 120); });
+	Do([this] { OldExports = ExportFolders(); });
+	Click(TEXT("Save"));
+	Check(TEXT("The numbers of a storm can be saved"), [this] {
+		TArray<FString> New = ExportFolders().FilterByPredicate([this](const FString& Folder) { return !OldExports.Contains(Folder); });
+		if (New.Num() != 1)
+			return FString::Printf(TEXT("%d new folders"), New.Num());
+		FString Problem;
+		for (const TCHAR* Name : {TEXT("summary.json"), TEXT("hours.csv")})
+			Problem += True(Name, IFileManager::Get().FileSize(*(ExportRoot() / New[0] / Name)) > 60);
+		IFileManager::Get().DeleteDirectory(*(ExportRoot() / New[0]), false, true);
+		return Problem;
+	});
+
+	// One of the user's own.
+	Take(TEXT("solar"));
+	Check(TEXT("A storm from the Sun, on the map"), [this] { return True(TEXT("Storm"), Scene().IsSolar()) + True(TEXT("Settings"), Scene().GetSetup() == ESetup::Map) + True(TEXT("Map"), Rig().IsMap()) + True(TEXT("No place to pick for it"), !Scene().bPlacing); });
+	Enter(TEXT("Home"), TEXT("lyon"));
+	Click(TEXT("Night"));
+	const auto Height = [this, Storm] { return impact::sunHeight(45.75, 4.85, Storm().dayOf(Storm().strongestSeconds())); };
+	Check(TEXT("Night at its height, in Lyon"), [Height] { return True(*FString::Printf(TEXT("The sun is down: %.2f"), Height()), Height() < -0.3); });
+	Enter(TEXT("Cloud speed"), TEXT("3000"));
+	Check(TEXT("A faster cloud, and it is still night"), [this, Height] { return Same(TEXT("Speed"), Scene().Solar().Scenario().cloudKmS, 3000) + True(TEXT("Night"), Height() < -0.3); });
+	Enter(TEXT("Flare"), TEXT("M5"));
+	Check(TEXT("The class of the flare can be typed"), [this] { return Same(TEXT("Class"), Scene().Solar().Scenario().flareX, 0.5); });
+	Enter(TEXT("Flare"), TEXT("X20"));
+	Check(TEXT("And a larger one"), [this] { return Same(TEXT("Class"), Scene().Solar().Scenario().flareX, 20); });
+	Enter(TEXT("South"), TEXT("80"));
+	Shot(TEXT("solar_7_settings"));
+	Click(TEXT("Day"));
+	Check(TEXT("Day at its height"), [Height] { return True(TEXT("The sun is up"), Height() > 0.2); });
+	Click(TEXT("Night"));
+	Click(TEXT("More solar"));
+	Click(TEXT("December"));
+	Enter(TEXT("Shield"), TEXT("30%"));
+	Check(TEXT("The time of the year and the Earth's own field"), [this, Height] { return Same(TEXT("Day"), Scene().Solar().Scenario().day, 355) + Same(TEXT("Field"), Scene().Solar().Scenario().shield, 0.3, 0.001) + True(TEXT("Still night"), Height() < -0.3); });
+	Shot(TEXT("solar_8_more"));
+	Click(TEXT("Simulate"));
+	Until(10, [this] { return Scene().GetTime() > -300; });
+	Check(TEXT("It starts by itself"), [this] { return True(TEXT("Running"), Scene().GetSetup() == ESetup::None && Scene().bPlaying); });
+	Click(TEXT("From your place"));
+	At([this] { return Scene().SolarAtHome().seenBest; }, TEXT("solar_9_lyon"));
+	Click(TEXT("The storm"));
+	Shot(TEXT("solar_9_chart"));
+	Take(TEXT("quake"));
+	Check(TEXT("An earthquake has a place of its own"), [this] { return True(TEXT("Quake"), Scene().IsQuake()); });
+	Do([this] { Scene().SetObserver(50000); });
 }
 
 // Volcanoes: the real ones and the one that people wonder about, then one of the user's own.

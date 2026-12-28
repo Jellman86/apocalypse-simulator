@@ -116,6 +116,8 @@ const TArray<SImpactPanel::FEvent>& SImpactPanel::Story() const
 		TellStar(Add);
 	else if (IsVolcano())
 		TellVolcano(Add);
+	else if (IsSolar())
+		TellSolar(Add);
 	else
 		TellRock(Add);
 	if (!IsNuclear())
@@ -259,6 +261,48 @@ void SImpactPanel::TellStar(TFunctionRef<void(FEvent)> Add) const
 	if (H.worst.index >= 3)
 		Add({H.worst.seconds, Say(TEXT("strongest sun")), Say(TEXT("The sun is at its strongest")), Join(Say(TEXT("UV index {0} at noon, where {1} is usual for the day"), {FString::Printf(TEXT("%.0f"), H.worst.index), FString::Printf(TEXT("%.0f"), H.worst.usualIndex)}), H.worst.index >= 11 ? Say(TEXT("Above 11 is called extreme")) : FString())});
 	Add({S.recoveredSeconds(), Say(TEXT("ozone back")), Say(TEXT("The ozone layer has recovered")), Say(TEXT("99% of it is back, averaged over the whole world"))});
+}
+
+void SImpactPanel::TellSolar(TFunctionRef<void(FEvent)> Add) const
+{
+	const SolarStorm& S = Scene->Solar().Storm();
+	const SolarHere& H = Scene->SolarAtHome();
+	constexpr double Matters = 3; // MHz. The short waves begin there
+	const bool bSilent = H.radioMHz >= Matters && H.radioSeconds >= 600, bSouth = H.magneticDeg < 0;
+	Add({0, Say(TEXT("flare")), Say(TEXT("The Sun flares up")), Join(H.radioMHz <= 0 ? Say(TEXT("It is below your horizon, so you notice nothing")) : bSilent ? Say(TEXT("Short-wave radio falls silent here")) : Say(TEXT("It is too weak to matter here")), Say(TEXT("Its light left the Sun eight minutes ago, and no warning can travel faster")))});
+	if (bSilent)
+		Add({H.radioSeconds, Say(TEXT("radio back")), Say(TEXT("Radio works again")), FString()});
+	Add({S.arrivalSeconds(), Say(TEXT("cloud")), Say(TEXT("The cloud reaches the Earth")), Say(TEXT("It hits the Earth's magnetic field at {0}, and compass needles begin to swing"), {Num(TwoFigures(S.arrivalKmS())) + TEXT("\u00A0km/s")})});
+
+	const auto High = [bSouth](double Deg) {
+		return Deg >= 89 ? Say(TEXT("They stand right overhead")) : Deg < 10 ? Say(bSouth ? TEXT("A glow just above the southern horizon") : TEXT("A glow just above the northern horizon"))
+			: Say(bSouth ? TEXT("They reach {0}° up into the southern sky") : TEXT("They reach {0}° up into the northern sky"), {FMath::RoundToInt32(Deg)});
+	};
+	if (H.lightsSeconds > 0)
+	{
+		const bool bLater = H.seenBest - H.seenFrom > 3600;
+		const double First = S.lightsDeg(Scene->ObserverPlace().X, Scene->ObserverPlace().Y, S.strengthNt(H.seenFrom));
+		Add({H.seenFrom, Say(TEXT("lights")), Say(bSouth ? TEXT("The southern lights appear") : TEXT("The northern lights appear")), Join(High(bLater ? First : H.seenDeg), Say(TEXT("You need a clear sky")))});
+		if (bLater)
+			Add({H.seenBest, Say(TEXT("best lights")), Say(TEXT("The lights are at their best")), High(H.seenDeg)});
+	}
+	else if (H.lightsDeg > 0)
+		Add({S.strongestSeconds() - 1, Say(TEXT("lights")), Say(TEXT("The lights are up there, but nobody sees them")), Say(TEXT("It is never dark here while they last"))});
+
+	const double Pull = PowerAgainstQuebec();
+	Add({S.strongestSeconds(), Say(TEXT("height")), Say(TEXT("The storm is at its height")), Pull >= 0.95 ? Say(TEXT("It pulls on power lines here {0} times as hard as it did in Quebec in 1989, when the grid went down. The power could fail for hours or longer"), {Num(TwoFigures(FMath::Max(Pull, 1.0)))})
+		: Pull >= 0.2 ? Say(TEXT("It pulls on power lines here {0} as hard as it did in Quebec in 1989, when the grid went down"), {Percent(FMath::RoundToInt32(100 * Pull))}) : Say(TEXT("Power lines here hardly notice"))});
+	double Over = S.strongestSeconds();
+	while (Over < S.endSeconds() - 3600 && S.strengthNt(Over) < -50)
+		Over += 1800;
+	Add({Over, Say(TEXT("calm")), Say(TEXT("The storm has died down")), FString()});
+}
+
+// How hard power lines here are pulled, against those of Quebec on the day that the grid there went down.
+double SImpactPanel::PowerAgainstQuebec() const
+{
+	static const double There = SolarStorm(famousSolarStorms()[1].scenario).voltsPerKm(46.8, -71.2).best;
+	return Scene->SolarAtHome().voltsPerKm.best / There;
 }
 
 void SImpactPanel::TellVolcano(TFunctionRef<void(FEvent)> Add) const

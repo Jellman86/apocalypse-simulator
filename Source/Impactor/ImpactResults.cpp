@@ -89,6 +89,14 @@ FString SImpactPanel::Headline() const
 				return Say(TEXT("{0}, {1} away"), {Say(F.name), Away});
 		return Say(S.kind == StarKind::Burst ? TEXT("A gamma-ray burst {0} away") : S.kind == StarKind::Flare ? TEXT("A neutron star flares {0} away") : TEXT("A star explodes {0} away"), {Away});
 	}
+	if (IsSolar())
+	{
+		const char* Id = Scene->Solar().Famous();
+		for (const FamousSolarStorm& F : famousSolarStorms())
+			if (Id && !FCStringAnsi::Strcmp(F.id, Id))
+				return List(Say(F.name), FString::FromInt(F.year));
+		return Say(TEXT("A storm from the Sun"));
+	}
 	if (IsVolcano())
 		return Scene->Vent().Famous() ? Say(TEXT("{0} erupts"), {Place}) : Say(Suits(TEXT("A volcano in {1} throws out {0} of rock"), TEXT("A volcano near {1} throws out {0} of rock"), TEXT("A volcano at {1} throws out {0} of rock"), TEXT("A volcano in the sea at {1} throws out {0} of rock")),
 			{Num(Scene->Vent().Scenario().magmaKm3) + TEXT("\u00A0km³"), Place});
@@ -162,6 +170,15 @@ FString SImpactPanel::Verdict() const
 			: H->killed.best >= 0.0005 ? Say(TEXT("If nobody leaves, about {0} people here die under roofs that fall in."), {Red(OneIn(H->killed.best))})
 			: H->ashKgM2.best >= 0.1 ? Say(TEXT("The ash does harm here, but hardly anybody dies of it.")) : H->colder.best >= 0.1 ? Say(TEXT("No ash falls here. All you notice is the cold.")) : Say(TEXT("You would not notice a thing."));
 	}
+	if (IsSolar())
+	{
+		const SolarHere& H = Scene->SolarAtHome();
+		const bool bSouth = H.magneticDeg < 0;
+		const FString Seen = H.seenDeg >= 89 ? Say(bSouth ? TEXT("If the sky is clear, the southern lights will stand right above you.") : TEXT("If the sky is clear, the northern lights will stand right above you."))
+			: H.lightsSeconds > 0 ? Say(bSouth ? TEXT("If the sky is clear, you will see the southern lights.") : TEXT("If the sky is clear, you will see the northern lights."))
+			: H.lightsDeg > 0 ? Say(bSouth ? TEXT("The southern lights get here, but only while it is too bright to see them.") : TEXT("The northern lights get here, but only while it is too bright to see them.")) : Say(bSouth ? TEXT("The southern lights do not get as far as here.") : TEXT("The northern lights do not get as far as here."));
+		return PowerAgainstQuebec() >= 0.95 ? Then(Seen, Red(Say(TEXT("The power could fail.")))) : Seen;
+	}
 	double Share = 0, Outdoors = 0;
 	if (IsNuclear())
 		Share = HereAttacked().risk().all(), Outdoors = HereAttacked().risk(BombRisk::kOutdoors).all();
@@ -219,7 +236,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	Put(Box, When(Searching, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ HomeSearch(Say(TEXT("Your town"))) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 8)[ Link([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("Cancel")) : Say(TEXT("Or pick it on the map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to you", 14) ]));
-	Put(Box, When([this, Known] { return !Known() && !IsStar(); }, Control({.Label = Say(TEXT("Or just a distance")), .Tag = "Distance", .Low = 100, .High = 2e7, .Units = {{TEXT("m"), 1}, {TEXT("km"), 1000}, {TEXT("mi"), 1609.344}, {TEXT("miles"), 1609.344}}, .Format = Metres,
+	Put(Box, When([this, Known] { return !Known() && !IsStar() && !IsSolar(); }, Control({.Label = Say(TEXT("Or just a distance")), .Tag = "Distance", .Low = 100, .High = 2e7, .Units = {{TEXT("m"), 1}, {TEXT("km"), 1000}, {TEXT("mi"), 1609.344}, {TEXT("miles"), 1609.344}}, .Format = Metres,
 		.Read = [this] { return Scene.IsValid() ? Scene->ObserverM : 1000.0; }, .Write = [this](double V) { Scene->SetObserver(V); },
 		.Problem = [](double V) { return V >= 1 && V <= 2.0015e7 ? FString() : Say(TEXT("Nowhere on Earth is further than 20,000 km away.")); }})), 8);
 	Put(Box, Words([this, Known, Home] {
@@ -230,6 +247,9 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 				: Up > 0 ? Say(TEXT("The star stands {0}° above your horizon when its rays arrive."), {Num(FMath::RoundToDouble(Up))}) : Say(TEXT("The star is below your horizon when its rays arrive."));
 			return Known() ? Then(Home(false).IsEmpty() ? FString() : Home(false) + TEXT("."), Where) : Say(TEXT("Until you say, this is for the place right under the star."));
 		}
+		if (IsSolar())
+			return Known() ? Then(Home(false).IsEmpty() ? FString() : Home(false) + TEXT("."), Screen == EScreen::Results ? Say(TEXT("{0}° from the magnetic equator. That decides how much you see of it."), {FMath::RoundToInt32(FMath::Abs(Scene->SolarAtHome().magneticDeg))}) : FString())
+				: Say(TEXT("Until you say, this is for a place in the far north where it is midnight at the height of the storm."));
 		return !Known() ? FString() : Join(Home(false), Say(IsWar() ? TEXT("{0} {1} of the nearest explosion") : IsNuclear() ? TEXT("{0} {1} of the explosion") : IsQuake() ? TEXT("{0} {1} of where it starts") : IsVolcano() ? TEXT("{0} {1} of the volcano") : TEXT("{0} {1} of the impact"),
 			{Metres(Scene->ObserverM), Compass(Scene->HeadingDeg + FMath::RadiansToDegrees(Scene->ObserverBearing()))}));
 	}, 15, false, Soft), 3);
@@ -254,6 +274,8 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 		}
 		if (IsStar())
 			return Scene->Shine().Harms() ? Say(TEXT("Nobody can say how many would die. For years the sun would harm people, crops and life in the sea, and hunger could follow.")) : FString();
+		if (IsSolar())
+			return Say(TEXT("Nobody dies of the storm itself. What a long power cut would do is not simulated."));
 		if (IsVolcano())
 		{
 			const VolcanoHere* H = Scene->VolcanoAtHome();
@@ -267,6 +289,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	Put(Box, EventList(), 16);
 	Put(Box, DoseTable(), 22);
 	Put(Box, When([this] { return IsStar() && Scene->Shine().Harms(); }, SunChart()), 24);
+	Put(Box, When([this] { return IsSolar(); }, LightsChart()), 24);
 	Put(Box, When([this] { const VolcanoHere* H = IsVolcano() ? Scene->VolcanoAtHome() : nullptr; return H && H->colder.best >= 0.1; }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("How much colder it gets here")), 15, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ ColdChart(false, "Cold here") ]
@@ -368,6 +391,25 @@ TSharedRef<SWidget> SImpactPanel::SunChart()
 			SunLine == 0 ? TFunction<double(double)>([Star, At](double T) { return Star->sun(At.X, At.Y, T).usualIndex; }) : nullptr};
 	}), 10);
 	Put(Box, Words([this] { return SunLine == 0 ? Say(TEXT("The UV index at noon under a clear sky. The fainter line is what it would have been.")) : Say(TEXT("The ozone layer keeps most of the sun's ultraviolet light away from the ground.")); }, 14, false, Soft), 8);
+	return Box;
+}
+
+// How high the lights stand here, hour by hour while it is dark, or how strong the storm is.
+TSharedRef<SWidget> SImpactPanel::LightsChart()
+{
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	Put(Box, Words([this] { return LightsLine == 0 ? Say(TEXT("The lights in the sky here")) : Say(TEXT("Strength of the storm")); }, 15, true));
+	Put(Box, Switch({{Say(TEXT("Lights here")), [this] { LightsLine = 0; }, [this] { return LightsLine == 0; }}, {Say(TEXT("The storm")), [this] { LightsLine = 1; }, [this] { return LightsLine == 1; }}}, false), 10);
+	Put(Box, SNew(SDayChart).Tag("Hours here").Scene(Scene).Series([this]() -> SDayChart::FSeries {
+		if (!IsSolar() || Screen != EScreen::Results)
+			return {};
+		const FVector2D At = Scene->ObserverPlace();
+		const std::shared_ptr<const SolarStorm> Storm = Scene->Solar().Shared();
+		return {HashCombine(HashCombine(GetTypeHash(LightsLine), Scene->Solar().Version()), GetTypeHash(At)), Scene->EndTime(),
+			[Storm, At, Which = LightsLine](double T) { return Which == 1 ? -Storm->strengthNt(T) : Storm->darkEnough(At.X, At.Y, T) ? FMath::Max(0.0, Storm->lightsDeg(At.X, At.Y, Storm->strengthNt(T))) : std::numeric_limits<double>::quiet_NaN(); },
+			[Which = LightsLine](double V) { return Which == 1 ? Num(TwoFigures(V)) + TEXT("\u00A0nT") : FString::Printf(TEXT("%.0f°"), V); }, 1};
+	}), 10);
+	Put(Box, Words([this] { return LightsLine == 0 ? Say(TEXT("How high they reach, from the horizon at 0° to straight up at 90°. The gaps are the days.")) : Say(TEXT("How much weaker the Earth's magnetic field gets at the equator. It is usually about 30,000 nT there.")); }, 14, false, Soft), 8);
 	return Box;
 }
 

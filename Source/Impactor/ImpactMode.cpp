@@ -157,10 +157,10 @@ void AImpactPawn::Tick(float DeltaSeconds)
 	{
 		const FVector Up = Scene->ObserverOut();
 		Eye = Centre + Up * (R + Scene->ObserverEyeM());
-		const FVector Across = FVector::CrossProduct(Up, FVector::UpVector - Up).GetSafeNormal(1e-12, FVector::RightVector); // to the left of ground zero
+		const FVector Across = FVector::CrossProduct(Up, (Scene->IsSolar() ? Scene->ToLights() : FVector::UpVector) - Up).GetSafeNormal(1e-12, FVector::RightVector); // to the left of what there is to see
 		const FVector Level = FVector::CrossProduct(Across, Up).RotateAngleAxis(TurnDeg, Up);
-		// Up to a star, but not so far that nothing of the ground is left to be seen.
-		const double Raised = FMath::DegreesToRadians(FMath::Min(89.0, UpDeg + (Scene->IsStar() ? FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, FVector::UpVector), -1.0, 1.0))) - 14, 0.0, 40.0) : 0)));
+		// Up to a star or to the lights, but not so far that nothing of the ground is left to be seen.
+		const double Raised = FMath::DegreesToRadians(FMath::Min(89.0, UpDeg + (Scene->IsStar() ? FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, FVector::UpVector), -1.0, 1.0))) - 14, 0.0, 40.0) : Scene->IsSolar() ? FMath::Clamp(Scene->SolarAtHome().seenDeg - 14, 0.0, 26.0) : 0)));
 		Look = FRotationMatrix::MakeFromXZ(Level * FMath::Cos(Raised) + Up * FMath::Sin(Raised), Up).ToQuat();
 		// Like a camera on legs whose feet move with the ground while it stays where it is. The motion is drawn, out of a few
 		// swings around the main one, but how far and how fast it goes is that of the model.
@@ -199,6 +199,12 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		// The planet stays north up whichever way the asteroid travels.
 		Look = FRotator(-PitchDeg, View == EView::Planet ? YawDeg + 90 - Scene->HeadingDeg : YawDeg, 0).Quaternion();
 		Eye = TargetM - Look.Vector() * DistanceM;
+		if (const double Spin = View == EView::Planet ? Scene->SpinDeg() : 0; Spin != 0)
+		{
+			const auto Around = [&](const FVector& V) { return Scene->FromEarth(FRotator(0, Spin, 0).RotateVector(Scene->ToEarth(V))); };
+			Eye = Centre + Around(Eye - Centre);
+			Look = FRotationMatrix::MakeFromXZ(Around(Look.GetForwardVector()), Around(Look.GetUpVector())).ToQuat();
+		}
 	}
 	bMoved = bSnap = false;
 

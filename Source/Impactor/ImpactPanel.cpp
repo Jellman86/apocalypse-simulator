@@ -149,8 +149,9 @@ bool SImpactPanel::IsWar() const { return IsNuclear() && Scene->Attack().War(); 
 bool SImpactPanel::IsQuake() const { return Scene.IsValid() && Scene->IsQuake(); }
 bool SImpactPanel::IsStar() const { return Scene.IsValid() && Scene->IsStar(); }
 bool SImpactPanel::IsVolcano() const { return Scene.IsValid() && Scene->IsVolcano(); }
+bool SImpactPanel::IsSolar() const { return Scene.IsValid() && Scene->IsSolar(); }
 bool SImpactPanel::HasWorld() const { return IsRock() || (IsNuclear() && Scene->YearsAfter() && Scene->YearsAfter()->Matters()) || (IsQuake() && Scene->Tremor().MovesSea()) || (IsVolcano() && Scene->Vent().Known() && Scene->Vent().Known()->Volcano->eruption.coldestWorld().best >= 0.05); }
-SImpactPanel::EKind SImpactPanel::Kind() const { return IsQuake() ? EKind::Quake : IsStar() ? EKind::Star : IsVolcano() ? EKind::Volcano : IsWar() ? EKind::War : IsNuclear() ? EKind::Weapon : EKind::Asteroid; }
+SImpactPanel::EKind SImpactPanel::Kind() const { return IsQuake() ? EKind::Quake : IsStar() ? EKind::Star : IsVolcano() ? EKind::Volcano : IsSolar() ? EKind::Solar : IsWar() ? EKind::War : IsNuclear() ? EKind::Weapon : EKind::Asteroid; }
 
 void SImpactPanel::Tell(const FString& Code)
 {
@@ -175,7 +176,7 @@ void SImpactPanel::GoTo(EScreen Which)
 		return;
 	if (Controller())
 		Controller()->PickHome(false);
-	Scene->bPlacing = Which == EScreen::Setup && !IsWar();
+	Scene->bPlacing = Which == EScreen::Setup && !IsWar() && !IsSolar();
 	Scene->bNothingYet = Which == EScreen::Start;
 	Scene->GetOverlay()->Chosen.Reset();
 	Scene->bShowRings = true;
@@ -197,6 +198,14 @@ void SImpactPanel::GoTo(EScreen Which)
 			Scene->GetOverlay()->bNow = true;
 			if (Rig())
 				Rig()->ShowMap();
+		}
+		else if (IsSolar())
+		{
+			// The lights from space first, and how high they stand once somebody turns to the map.
+			Scene->GetOverlay()->Chosen = impact::Layer::Lights;
+			Scene->GetOverlay()->bNow = true;
+			if (Rig())
+				Rig()->ShowPlanet();
 		}
 		else if (IsVolcano())
 		{
@@ -220,7 +229,7 @@ void SImpactPanel::Take(EKind Which)
 	if (!Scene.IsValid())
 		return;
 	using EEvent = AImpactScene::EEvent;
-	Scene->SetEvent(Which == EKind::Asteroid ? EEvent::Asteroid : Which == EKind::Quake ? EEvent::Quake : Which == EKind::Star ? EEvent::Star : Which == EKind::Volcano ? EEvent::Volcano : EEvent::Weapon);
+	Scene->SetEvent(Which == EKind::Asteroid ? EEvent::Asteroid : Which == EKind::Quake ? EEvent::Quake : Which == EKind::Star ? EEvent::Star : Which == EKind::Volcano ? EEvent::Volcano : Which == EKind::Solar ? EEvent::Solar : EEvent::Weapon);
 	if (Which == EKind::Weapon && Scene->Attack().War())
 	{
 		// Leave the places of published plans to them.
@@ -268,6 +277,13 @@ void SImpactPanel::Watch(const impact::FamousEruption& Event)
 	GoTo(EScreen::Results);
 }
 
+void SImpactPanel::Watch(const impact::FamousSolarStorm& Event)
+{
+	Scene->SetSetup(AImpactScene::ESetup::Map);
+	Scene->LoadSolar(Event);
+	GoTo(EScreen::Results);
+}
+
 void SImpactPanel::Simulate() { GoTo(EScreen::Results); }
 
 // ---- Controls ------------------------------------------------------------------------------------------------
@@ -296,13 +312,18 @@ FString SImpactPanel::FControl::Type(const FString& Text) const
 		const TPair<FString, double>* Found = Units.FindByPredicate([&Unit](const TPair<FString, double>& U) { return Unit == U.Key; });
 		return Found ? Found->Value : 0;
 	};
+	// Some stand in front of the number, like the X of a flare.
+	const auto Turned = [this](const FString& Whole) {
+		const TPair<FString, double>* Found = Units.FindByPredicate([&Whole](const TPair<FString, double>& U) { return !U.Key.IsEmpty() && Whole.StartsWith(U.Key); });
+		return Found ? Whole.RightChop(Found->Key.Len()) + Found->Key : Whole;
+	};
 	double Number = 0, ShownNumber = 0, By = 0;
 	FString Unit;
-	if (ReadNumber(Text, Number, Unit))
+	if (ReadNumber(Turned(Text), Number, Unit))
 	{
 		By = Scale(Unit);
 		// A bare number is in the unit on show.
-		if (By == 0 && Unit.IsEmpty() && ReadNumber(Shown, ShownNumber, Unit))
+		if (By == 0 && Unit.IsEmpty() && ReadNumber(Turned(Shown), ShownNumber, Unit))
 			By = Scale(Unit);
 	}
 	if (By == 0 || (By < 0 && Number < 0))
