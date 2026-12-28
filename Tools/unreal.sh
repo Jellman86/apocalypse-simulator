@@ -1,9 +1,10 @@
 #!/bin/zsh
 # Build, generate materials, render the test moments, or test the controls.
 # Usage: Tools/unreal.sh build|materials [names joined with +]|shots [presets or numbers]|controls [sections]
-# Sections of controls, joined with +: start events sliders typing timeline placing closeup places rings colours heat nuclear quake star volcano homes solar pass cloud war sea save fluid languages touch. All of them by default.
+# Sections of controls, joined with +: start events sliders typing timeline placing closeup places rings colours heat nuclear quake star volcano homes solar pass still cloud war sea save fluid languages touch. All of them by default.
 # Two more take pictures without checking anything: art, without the panels, for icons and documentation, and lights, of the
 # northern lights. For a larger picture: SIZE=2048x2048 Tools/unreal.sh controls art
+# guide takes the pictures of Docs/GUIDE.md, and Art/guide.py puts them there. speed measures for Docs/SPEED.md.
 set -u
 cd "${0:A:h}/.."
 engine="${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}/Engine"

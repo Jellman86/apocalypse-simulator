@@ -82,6 +82,9 @@ What the sea and the air do after that is worked out for the first five days, on
 | Friction of the sea | Manning's n = 0.025, as for the tsunamis ([SEA.md](SEA.md)) |
 | Friction of the air | The law of the wall, for land with a roughness of 0.5 m (Stull 1988) and for the sea 0.0024 m, which gives the drag in hurricanes that [Donelan et al. 2004](https://doi.org/10.1029/2004GL019460) measured |
 | Wind near the ground | The slow air at the bottom gets thicker with time. The wind that the app shows is that at 10 m |
+| Dust | What such a wind takes off dry open ground by [Kok et al. 2012](https://arxiv.org/abs/1201.4353), Equation 4.13, mixed evenly into that slow air. It sinks out of it again, and none is added once the sea has come. Their measurements end at winds that are ten to twenty times weaker, and a wet field gives less dust than a dry one |
+| Light in the dust | Loses its way as in a cloud ([Bohren 1987](https://doi.org/10.1119/1.15109)) and is swallowed a little at every bounce: 3% of red, 6% of green and 12% of blue light. That alone makes the brown, the red and the dark |
+| Clouds from space | Drawn, but they run round the Earth as far as all of the air does on average |
 
 | What it finds | |
 |---|---|
@@ -90,6 +93,8 @@ What the sea and the air do after that is worked out for the first five days, on
 | London | The sea is there within ten minutes, 2.5 km deep after two hours, and stays. Wind of 290 m/s |
 | New York, Madrid, Tokyo | 2.0 km, 3.8 km and 0.7 km of water at the worst |
 | Lhasa | The sea never gets there, but the wind blows at 400 m/s |
+| Dust in London | From the third second on nobody sees further than 200 m. A sixth of the daylight is left after a minute, and it is dark as night after five |
+| The air runs on | A quarter of the way round the Earth in twelve hours, half of it in five days, and slower and slower |
 | Warmer by friction | The sea by 22 °C and the air by 72 °C, if none of the heat gets away |
 | People who live where the water stands two metres deep or more | 8.13 of 8.19 billion |
 
@@ -103,4 +108,4 @@ What the sea and the air do after that is worked out for the first five days, on
 | The level at which the sea comes to rest, against the slow way above | Closing in on it: see `Tests/ShellTests.cpp` |
 | Water and air kept | To rounding |
 
-**Left out here:** the heat of the friction goes into no wind and no steam, and the water does not feel the air. Waves, spray and rubble are too small for cells of 125 km. The water over a town is that of its whole cell, laid over the real height of the town. The stop itself does nothing to the rock, which would certainly break.
+**Left out here:** the heat of the friction goes into no wind and no steam, and the water does not feel the air. Waves, spray, rain and rubble are too small for cells of 125 km. The water over a town is that of its whole cell, laid over the real height of the town. The stop itself does nothing to the rock, which would certainly break.

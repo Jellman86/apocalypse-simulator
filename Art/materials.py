@@ -657,6 +657,56 @@ return float4(star*Strength*lerp(float3(1.,.86,.7),float3(.75,.85,1.),n.hash(id+
 output(mask(stars, shade, "rgb"), "", "EMISSIVE_COLOR")
 finish(stars)
 
+# Dust and splinters that fly past somebody who stands in a storm, on a ball around the viewer. How thick the dust is, its colour
+# and how fast it goes come from the model. Which of it is thicker and where the splinters are is drawn: three layers of streaks
+# around the direction of the wind, as long as they blur in a sixtieth of a second.
+#   Wind = where it blows to, and the light that is lost in a metre of the dust
+#   Moved = how far it has blown, in metres
+gale = material(
+    "M_Gale",
+    blend_mode=u.BlendMode.BLEND_TRANSLUCENT,
+    shading_model=u.MaterialShadingModel.MSM_UNLIT,
+    two_sided=True,
+    enable_responsive_aa=True,
+)
+streaks = custom(
+    gale,
+    NOISE
+    + """
+float3 v=-normalize(View), w=normalize(Wind.xyz);
+float along=dot(v,w);
+float3 side=v-along*w, a=normalize(cross(w,float3(0.,0.,1.))), b=cross(w,a);
+float off=max(length(side),1e-3), before=0., through=1.;
+float2 ring=float2(dot(side,a),dot(side,b))/off;
+float3 light=0.;
+for(int i=0;i<3;i++) {
+ float r=i==0 ? 2.5 : i==1 ? 7. : 18.;
+ float s=min(r/off,200.), x=along*s-Moved;
+ float gust=.6*n.at(float3(x/(5.+1.5*r),ring*9.+17.*i))+.4*n.at(float3(x/(4.+.8*r),ring*23.+31.*i));
+ float body=1.-exp(-Wind.w*(s-before));
+ light+=through*body*Tint*(.1+1.8*gust);
+ through*=1.-body;
+ float bit=.75*smoothstep(.80,.88,n.at(float3(x/(4.+.4*r),ring*38.+53.*i)));
+ light+=through*bit*Tint*.15;
+ through*=1.-bit;
+ before=s;
+}
+return float4(light/max(1.-through,1e-4),1.-through);
+""",
+    {
+        "View": (node(gale, "CameraVectorWS"), ""),
+        "Wind": (vector(gale, "Wind"), "RGBA"),
+        "Tint": (vector(gale, "Tint"), "RGB"),
+        "Moved": (node(gale, "ScalarParameter", parameter_name="Moved", default_value=0), ""),
+    },
+)
+output(mask(gale, streaks, "rgb"), "", "EMISSIVE_COLOR")
+near = node(gale, "DepthFade")
+assert lib.connect_material_expressions(mask(gale, streaks, "a"), "", near, "Opacity")
+assert lib.connect_material_expressions(node(gale, "Constant", r=400), "", near, "FadeDistance")
+output(near, "", "OPACITY")
+finish(gale)
+
 # Additive light. Rim = 0 is brightest in the middle (fireballs); Rim = 1 is brightest at the edge (shells).
 # Ribbon = 1 takes colour and fade from the vertices instead (the entry trail). Boil = seconds since a fireball was
 # born, or 0 for none. It covers the surface with cells of hot gas and cooler gaps between them, which are drawn: the

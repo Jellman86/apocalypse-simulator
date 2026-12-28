@@ -136,6 +136,8 @@ AImpactScene::AImpactScene()
 	Fireball = MakeProcedural(TEXT("Fireball"), false);
 	Blast = MakeProcedural(TEXT("Blast"), false);
 	Veil = MakeProcedural(TEXT("Veil"), false);
+	Streaks = MakeProcedural(TEXT("Streaks"), false);
+	Streaks->SetVisibility(false);
 
 	Fluid = CreateDefaultSubobject<UImpactFluid>(TEXT("Fluid"));
 	Fluid->SetupAttachment(RootComponent);
@@ -241,13 +243,15 @@ void AImpactScene::BeginPlay()
 	BlastMaterial->SetScalarParameterValue(TEXT("Rim"), 1);
 	for (UProceduralMeshComponent* Ball : {Glow.Get(), Fireball.Get()})
 		BuildBall(Ball, [](const FVector& D) { return D; });
-	for (UProceduralMeshComponent* Ball : {Stars.Get(), Blast.Get(), Lights.Get()}) // which can be around the viewer
+	for (UProceduralMeshComponent* Ball : {Stars.Get(), Blast.Get(), Lights.Get(), Streaks.Get()}) // which can be around the viewer
 		BuildBall(Ball, [](const FVector& D) { return D; }, true);
 	Glow->SetMaterial(0, GlowMaterial);
 	Fireball->SetMaterial(0, FireballMaterial);
 	Blast->SetMaterial(0, BlastMaterial);
 	StarMaterial = Instance(TEXT("/Game/Materials/M_Stars.M_Stars"));
 	Stars->SetMaterial(0, StarMaterial);
+	StreakMaterial = Instance(TEXT("/Game/Materials/M_Gale.M_Gale"));
+	Streaks->SetMaterial(0, StreakMaterial);
 	LightsMaterial = Instance(TEXT("/Game/Materials/M_Aurora.M_Aurora"));
 	Lights->SetMaterial(0, LightsMaterial);
 	TArray<FFloat16> Dice; // for the folds of the curtains
@@ -1191,7 +1195,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 		UpdateStar(Eye);
 	UpdateSolar(Space);
 	UpdatePass(Space);
-	UpdateStill();
+	UpdateStill(Eye);
 	// Slightly behind first contact there is nothing to simulate, only undisturbed ground.
 	const bool bMeasured = IsOverlayOn();
 	Fluid->Show(FluidSeconds(), Eye / Cm, bShowDebris && !bMeasured, bShowSky && !bCutaway && !bMeasured, bCutaway);

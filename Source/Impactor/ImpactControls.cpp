@@ -683,7 +683,7 @@ void FImpactControls::Plan()
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
 		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
-		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights},
+		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide},
 	};
 	FString Asked;
 	FParse::Value(FCommandLine::Get(), TEXT("-ControlsOnly="), Asked);
@@ -693,7 +693,7 @@ void FImpactControls::Plan()
 	Wait(1);
 	Until(20, [] { return FImpactPlaces::Get() != nullptr; });
 	for (const auto& Part : Parts)
-		if (Only.IsEmpty() ? Part.Value != &FImpactControls::PlanArt && Part.Value != &FImpactControls::PlanLights && Part.Value != &FImpactControls::PlanSpeed : Only.Contains(FString(Part.Key)))
+		if (Only.IsEmpty() ? Part.Value != &FImpactControls::PlanArt && Part.Value != &FImpactControls::PlanLights && Part.Value != &FImpactControls::PlanSpeed && Part.Value != &FImpactControls::PlanGuide : Only.Contains(FString(Part.Key)))
 		{
 			// Only these run the simulation of the rock. The rest would each start it and wait.
 			const bool bFluid = Part.Value == &FImpactControls::PlanFluid || Part.Value == &FImpactControls::PlanStart || Part.Value == &FImpactControls::PlanEvents;
@@ -901,6 +901,121 @@ void FImpactControls::PlanArt()
 	At(TEXT("giant_side"), 240, EView::Planet, 50, -14);
 	Dressed();
 	Do([this] { Scene().bShowPlaces = true, Scene().bSatellite = true; });
+}
+
+// The pictures of the app in Docs/GUIDE.md, each reached as its reader would. Art/guide.py puts them there.
+void FImpactControls::PlanGuide()
+{
+	constexpr double Hour = 3600, Day = 86400;
+	const auto Take1 = [this](const TCHAR* Name) {
+		Wait(1);
+		Until(300, [this] { return Scene().GetProgress().Tasks().IsEmpty() && Scene().GetOverlay()->IsReady(); });
+		Wait(4); // for the satellite pictures
+		Shot(FString(TEXT("guide_")) + Name);
+	};
+	const auto At = [this, Take1](TFunction<double()> Seconds, const TCHAR* Name) {
+		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(FMath::Clamp(Seconds(), Scene().StartTime(), Scene().EndTime())); Rig().Snap(); });
+		Take1(Name);
+	};
+	const auto Is = [](double Seconds) { return [Seconds] { return Seconds; }; };
+	Do([this] { Scene().SetHome({}); Mode.Panel->GoTo(SImpactPanel::EScreen::Start); });
+	Move(FVector2D(900, 20));
+	Take1(TEXT("start"));
+
+	// The asteroid of the first simulation.
+	Take(TEXT("asteroid"));
+	Enter(TEXT("Diameter"), TEXT("1 km"));
+	Enter(TEXT("Impact"), TEXT("38, -30.5"));
+	Enter(TEXT("Home"), TEXT("lisbon"));
+	Take1(TEXT("settings-asteroid"));
+	Click(TEXT("Simulate"));
+	Click(TEXT("Map"));
+	At(Is(Hour), TEXT("results-place"));
+	Click(TEXT("Colour tsunami"));
+	Click(TEXT("At its worst"));
+	Do([this] { Scene().SetTime(3 * Hour); });
+	Do([this] { Move(PlaceOnScreen(34, -22)); });
+	Take1(TEXT("map-colours"));
+	Click(TEXT("Colour rings"));
+
+	// A bomb on Lyon, seen from Vienne and from Lyon itself.
+	Take(TEXT("weapon"));
+	Click(TEXT("On the ground"));
+	Enter(TEXT("Yield"), TEXT("800 kt"));
+	Enter(TEXT("Impact"), TEXT("lyon"));
+	Enter(TEXT("Home"), TEXT("vienne"));
+	Take1(TEXT("settings-weapon"));
+	Enter(TEXT("Yield"), TEXT("300 kt"));
+	Click(TEXT("Simulate"));
+	Click(TEXT("Map"));
+	Click(TEXT("Damage"));
+	At(Is(8 * Hour), TEXT("results-damage"));
+	Click(TEXT("Your place"));
+	Click(TEXT("Close up"));
+	At(Is(600), TEXT("close-up"));
+	Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
+	Click(TEXT("From your place"));
+	At(Is(0.3), TEXT("town-flash"));
+	At([this] { return Scene().GetTime() - Scene().HousesAtHome().Seconds + 6; }, TEXT("town-blast"));
+
+	Take(TEXT("war"));
+	Do([this] { Scene().SetHome({}); });
+	Click(TEXT("squareleg"));
+	Take1(TEXT("settings-war"));
+
+	Watch(TEXT("hiroshima"));
+	Click(TEXT("In reality"));
+	Click(TEXT("Map"));
+	At(Is(5), TEXT("in-reality"));
+
+	Do([this] { Scene().SetHome({TEXT("Geneva, Switzerland"), 46.2, 6.15}); });
+	Watch(TEXT("tunguska"));
+	Click(TEXT("Map"));
+	Click(TEXT("Colour wind"));
+	Do([this] { Scene().bPlaying = false; Scene().SetTime(Scene().EndTime()); });
+	Until(120, [this] { return !Scene().GetBlast()->IsWorking(); });
+	Do([this] { Move(PlaceOnScreen(60.7, 102.6)); });
+	Take1(TEXT("tunguska"));
+	Do([this] { OldExports = ExportFolders(); });
+	Click(TEXT("Save"));
+	Take1(TEXT("saved"));
+	Do([this] {
+		for (const FString& Folder : ExportFolders())
+			if (!OldExports.Contains(Folder))
+				IFileManager::Get().DeleteDirectory(*(ExportRoot() / Folder), false, true);
+	});
+
+	Watch(TEXT("tohoku2011"));
+	Click(TEXT("Map"));
+	At(Is(180), TEXT("earthquake"));
+	Watch(TEXT("pinatubo"));
+	Click(TEXT("Close up"));
+	Until(300, [this] { return Scene().GetCloud()->IsReady(); });
+	At(Is(3 * Hour), TEXT("volcano"));
+	Watch(TEXT("wr104"));
+	Click(TEXT("Map"));
+	At(Is(90 * Day), TEXT("exploding-star"));
+	Do([this] { Scene().SetHome({TEXT("Quebec, Canada"), 46.8123, -71.2145}); });
+	Watch(TEXT("carrington"));
+	Click(TEXT("From your place"));
+	At([this] { return Scene().SolarAtHome().seenBest; }, TEXT("solar-storm"));
+	Do([this] { Scene().SetHome({TEXT("Lisbon, Portugal"), 38.72, -9.13}); });
+	Watch(TEXT("taken"));
+	Until(120, [this] { return Scene().Passing().IsCurrent(); });
+	Click(TEXT("Damage"));
+	Click(TEXT("Solar system"));
+	At(Is(365.25 * Day), TEXT("passing-star"));
+	Click(TEXT("From space"));
+	At(Is(0), TEXT("two-suns"));
+
+	Do([this] { Scene().SetHome({}); });
+	Watch(TEXT("still"));
+	Until(120, [this] { return Scene().Slowed().Known() && Scene().Slowed().Lives(0); });
+	Click(TEXT("Damage"));
+	At([this] { return Scene().EndTime(); }, TEXT("earth-stops"));
+	Watch(TEXT("sudden"));
+	Until(200, [this] { return Scene().Slowed().Rush() && Scene().Slowed().Rush()->progress().finished && Scene().Slowed().Toll(); });
+	At(Is(3 * Hour), TEXT("sudden-stop"));
 }
 
 // From opening the app to watching an asteroid of one's own, with the mouse.

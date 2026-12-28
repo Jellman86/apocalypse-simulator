@@ -12,6 +12,7 @@
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "ProceduralMeshComponent.h"
 
 namespace
 {
@@ -95,7 +96,7 @@ double AImpactScene::FloodM() const
 	return There.water ? FMath::Max(0.0, -There.aboveSeaM) : 0;
 }
 
-void AImpactScene::UpdateStill()
+void AImpactScene::UpdateStill(const FVector& Eye)
 {
 	if (!IsStill())
 	{
@@ -104,7 +105,7 @@ void AImpactScene::UpdateStill()
 		{
 			GroundMaterial->SetVectorParameterValue(TEXT("Dusty"), FLinearColor(0, 0, 0, 0));
 			GroundMaterial->SetScalarParameterValue(TEXT("Drift"), 0);
-			UpdateDust();
+			UpdateDust(Eye);
 		}
 		bStilled = false;
 		return;
@@ -188,20 +189,21 @@ void AImpactScene::UpdateStill()
 	GroundMaterial->SetVectorParameterValue(TEXT("Dusty"), FLinearColor(0, 0, bShown ? static_cast<float>(FMath::Max(1 - Turns1 * Turns1, 1e-5)) : 0.f, (bUnder ? 1.f : 0.f) + (bRushes ? 2.f : 0.f)));
 	GroundMaterial->SetVectorParameterValue(TEXT("Zones"), FLinearColor(0, 0, 0, bShowClouds && !bFromAbove ? 1.f : 0.f));
 	GroundMaterial->SetScalarParameterValue(TEXT("Drift"), bShown && bRushes ? static_cast<float>(Brake.Rush()->whole(Time).airAheadRad) : 0.f);
-	UpdateDust();
+	UpdateDust(Eye);
 }
 
 // Whoever stands on the ground in a sudden stop sees the dust that the wind has taken off it, and little else. How far one sees in
 // it, how high it reaches and how much daylight comes through follow from how much there is.
-void AImpactScene::UpdateDust()
+void AImpactScene::UpdateDust(const FVector& Eye)
 {
 	impact::SuddenStop::Dust Here;
 	if (IsStill() && Brake.Rush() && bLookFromHome && Setup == ESetup::None && Time > 0 && !IsOverlayOn() && Brake.Rush()->progress().seconds > 0)
 	{
-		const FVector2D Place = ObserverPlace();
-		Here = Brake.Rush()->dust(Place.X, Place.Y, Time, SeaComesS());
+		const FVector2D At = ObserverPlace();
+		Here = Brake.Rush()->dust(At.X, At.Y, Time, SeaComesS());
 	}
 	const bool bDusty = Here.perM > 0;
+	Streaks->SetVisibility(bDusty);
 	if (bDusty != Dust->IsVisible())
 	{
 		Dust->SetVisibility(bDusty);
@@ -222,7 +224,19 @@ void AImpactScene::UpdateDust()
 	// the same in all directions but for the glow around the Sun: Henyey & Greenstein (1941) with 0.6, as in M_Cloud.
 	const FLinearColor Shine = FLinearColor(Daylight->LightColor) * 5;
 	const auto Through = [&](double White) { return static_cast<float>(White * High * impact::lightThrough(Depth, White) / UE_DOUBLE_PI); };
-	Dust->SetFogInscatteringColor(Shine * FLinearColor(Through(0.97), Through(0.94), Through(0.88)));
+	const FLinearColor Haze = Shine * FLinearColor(Through(0.97), Through(0.94), Through(0.88));
+	Dust->SetFogInscatteringColor(Haze);
+	// It flies as fast as the wind near the ground, on the clock of whoever watches.
+	const FVector2D Place = ObserverPlace();
+	const impact::SuddenStop::Here Blows = Brake.Rush()->at(Place.X, Place.Y, Time);
+	const FVector East = FromEarth(FRotator(0, Place.Y + 90, 0).Vector()), North = FromEarth(FRotator(Place.X + 90, Place.Y, 0).Vector());
+	const FVector Towards = (East * Blows.windEastMps + North * Blows.windNorthMps).GetSafeNormal(1e-6, East);
+	if (bPlaying)
+		StreakM = FMath::Fmod(StreakM + Blows.nearGround * FMath::Sqrt(FMath::Square(Blows.windEastMps) + FMath::Square(Blows.windNorthMps)) * GetWorld()->GetDeltaSeconds(), 1e5);
+	Streaks->SetRelativeTransform(FTransform(FQuat::Identity, Eye, FVector(2500)));
+	StreakMaterial->SetVectorParameterValue(TEXT("Wind"), FLinearColor(Towards.X, Towards.Y, Towards.Z, Here.perM));
+	StreakMaterial->SetVectorParameterValue(TEXT("Tint"), Haze);
+	StreakMaterial->SetScalarParameterValue(TEXT("Moved"), static_cast<float>(StreakM));
 	Dust->SetDirectionalInscatteringColor(Shine * FLinearColor(0.97f, 0.94f, 0.88f) * static_cast<float>(0.8 * Straight));
 	// The Sun lights the ground through the dust, but the sky above it as brightly as before.
 	Sun->SetIntensity(static_cast<float>(5 * Straight));

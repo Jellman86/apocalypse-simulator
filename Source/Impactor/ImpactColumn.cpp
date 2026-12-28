@@ -197,7 +197,7 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 		if (IsPass())
 			return Say(IsClosest() ? TEXT("closest to the Sun") : bBefore ? TEXT("until it is closest") : TEXT("after it was closest"));
 		if (IsRush())
-			return Say(TEXT("after the ground stopped"));
+			return Say(bBefore ? TEXT("before the ground stops") : TEXT("after the ground stopped"));
 		if (IsStill())
 			return Say(TEXT("one day lasts {0}"), {DayLong(StillEarth::dayHours(Scene->Turning()))});
 		if (IsSolar())

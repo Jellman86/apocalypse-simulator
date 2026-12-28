@@ -362,9 +362,9 @@ private:
 	double StillDistance(FVector& Target) const;
 	double StillSpin() const;
 	double SeaComesS() const; // to the observer's place after a sudden stop, or -1
-	void UpdateDust();
+	void UpdateDust(const FVector& Eye);
 	void TickStill();
-	void UpdateStill();
+	void UpdateStill(const FVector& Eye);
 	bool bStilled = false;				// the last picture was of this
 	UPROPERTY() TObjectPtr<UTexture2D> NewSea; // when it comes to each place or leaves it
 	static constexpr int32 RushWide = 1080;
@@ -374,6 +374,9 @@ private:
 	double RushedAt = 0;
 	bool bRushShown = false;
 	UPROPERTY() TObjectPtr<UExponentialHeightFogComponent> Dust; // that the wind takes off the ground then, seen from the ground
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Streaks; // and what of it flies past the viewer
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> StreakMaterial;
+	double StreakM = 0; // how far that has flown
 	mutable double ComesS = -1;
 	mutable double ComesBy = -1; // how far the run was when that was looked up, for which run and where
 	mutable const void* ComesOf = nullptr;

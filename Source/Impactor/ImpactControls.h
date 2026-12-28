@@ -41,6 +41,7 @@ private:
 	void PlanPass();
 	void PlanStill();
 	void PlanLights();
+	void PlanGuide();
 	void PlanSpeed();
 	void PlanVolcano();
 	void PlanHomes();

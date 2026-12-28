@@ -14,7 +14,7 @@ This guide is for you if you have the app and know no physics. The words in **bo
 
 ## 1. What it is
 
-The app shows what happens when an asteroid hits the Earth, a fault breaks, a volcano erupts, a star explodes, a storm comes from the Sun, another star passes by or a nuclear weapon goes off. You choose what happens, where on the real Earth, and where you are. It then says what reaches your place, when, and how many people die.
+The app shows what happens when an asteroid hits the Earth, a fault breaks, a volcano erupts, a star explodes, a storm comes from the Sun, another star passes by, the Earth stops turning or a nuclear weapon goes off. You choose what happens, where on the real Earth, and where you are. It then says what reaches your place, when, and how many people die.
 
 It is for learning and exploring. **Do not use it to plan for an emergency.** Some numbers are good to about a quarter, and others are guesses. [How far to trust each number](EVIDENCE.md) compares them with real events.
 
@@ -140,10 +140,16 @@ It is the least likely of all the disasters here. A star that passes this close 
 | Setting | What it changes |
 |---|---|
 | **Speed in the end** | How fast the Earth still turns when it slows down no more. At 0 it stands still: a day then lasts a year, and the Sun rises in the west. |
+| **Slowly** or **At once** | Slowly it takes years, and people could move. At once means from one moment to the next. |
 | **How long that takes** | From 1 to 200 years. It slows down evenly all that time. |
 
-The sea bulges around the equator because the Earth turns. When it slows, the sea runs to the far north and south. Look at it from space or on the map, where you can colour
-the world by the height above the new sea and by the air pressure. **From your place** shows the water coming, if it comes to you.
+The sea bulges around the equator because the Earth turns. When it slows, the sea runs to the far north and south. Look at it from space or on the map, where you can colour the world by the height above the new sea and by the air pressure. **From your place** shows the water coming, if it comes to you.
+
+![The Earth from space after it has come to rest. A belt of new land runs around the equator, and the sea covers northern Europe, Canada and Russia.](images/earth-stops.jpg)
+
+If it stops **at once**, only the rock stops. People, houses, the air and the sea go on to the east, as fast as a jet plane or faster. The app works out where the sea and the air go for five days. Hardly anybody lives through the first second. **From your place** shows the dust that such a wind takes off the ground, and then the sea.
+
+![The Earth from space three hours after a sudden stop. Brown water from the Atlantic covers much of Africa.](images/sudden-stop.jpg)
 
 Nothing we know of could do this. [How it is worked out](STILL.md) says what is left out, above all the weather.
 
