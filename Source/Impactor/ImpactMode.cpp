@@ -111,6 +111,19 @@ void AImpactPawn::TurnMap(double Latitude, double Longitude)
 	MiddleLongitude = FMath::UnwindDegrees(MiddleLongitude + Longitude);
 }
 
+void AImpactPawn::Slide(const FVector2D& Held, const FVector2D& Seen)
+{
+	bFit = false;
+	// Where Seen stands on the globe as the camera sees it: to the right, up, and towards the camera.
+	const FVector Out = Last.Eye.GetSafeNormal(), Place = FRotator(Seen.X, Seen.Y, 0).Vector();
+	const FVector East = FVector(-Out.Y, Out.X, 0).GetSafeNormal(1e-12, FVector::RightVector);
+	const double E = Place | East, N = Place | FVector::CrossProduct(Out, East), O = Place | Out;
+	// Held has to stand there. Its height above the equator says how far north the middle is, and its longitude does the rest.
+	const double Latitude = FMath::Asin(FMath::Clamp(FMath::Sin(FMath::DegreesToRadians(Held.X)) / FMath::Max(FMath::Sqrt(O * O + N * N), 1e-9), -1.0, 1.0)) - FMath::Atan2(N, O);
+	MiddleLatitude = FMath::Clamp(FMath::RadiansToDegrees(Latitude), -85.0, 85.0);
+	MiddleLongitude = FMath::UnwindDegrees(Held.Y - FMath::RadiansToDegrees(FMath::Atan2(E, O * FMath::Cos(Latitude) - N * FMath::Sin(Latitude))));
+}
+
 void AImpactPawn::HoldMap()
 {
 	bFit = false;
@@ -404,7 +417,7 @@ void AImpactController::TurnGlobe()
 		return;
 	double Latitude, Longitude;
 	if (bHeld && !Rig()->IsFlying() && PlaceAt(Mouse, Latitude, Longitude))
-		Rig()->TurnMap(HeldLatitude - Latitude, FMath::UnwindDegrees(HeldLongitude - Longitude));
+		Rig()->Slide(FVector2D(HeldLatitude, HeldLongitude), FVector2D(Latitude, Longitude));
 	else
 		Rig()->Orbit((Mouse.X - DraggedTo.X) * 0.21 / Fine(), (Mouse.Y - DraggedTo.Y) * 0.21 / Fine());
 	DraggedTo = Mouse;
@@ -450,7 +463,7 @@ void AImpactController::StopDrag()
 	const bool bThere = Pointer(Last);
 	if (bThere && !bClick && Rig())
 		Turn(Last); // the last stretch
-	double Latitude, Longitude;
+	double Latitude = 0, Longitude = 0;
 	const bool bPlace = bThere && bClick && Scene && Rig() && Rig()->IsMap() && (Scene->bPickingHome || Scene->bPlacing) && PlaceUnderCursor(Latitude, Longitude);
 	bDragging = false;
 	if (bPlace)

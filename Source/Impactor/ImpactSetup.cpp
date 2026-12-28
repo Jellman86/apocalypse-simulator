@@ -242,11 +242,8 @@ TSharedRef<SWidget> SImpactPanel::FromYou()
 	};
 	const auto Go = [this](double Far_, double Degrees) {
 		AwayDeg = Degrees;
-		const FVector Mine = FRotator(Scene->GetHome().LatitudeDeg, Scene->GetHome().LongitudeDeg, 0).Vector();
-		const FVector East = FVector(-Mine.Y, Mine.X, 0).GetSafeNormal(1e-12, FVector::RightVector), North = FVector::CrossProduct(Mine, East);
-		const double Turn = Far_ / impact::kEarthRadiusM, A = FMath::DegreesToRadians(Degrees);
-		const FVector To = Mine * FMath::Cos(Turn) + (North * FMath::Cos(A) + East * FMath::Sin(A)) * FMath::Sin(Turn);
-		SetImpactPlace(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(To.Z, -1.0, 1.0))), FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X)));
+		const FVector2D To = AImpactScene::PlaceFrom(Scene->GetHome().LatitudeDeg, Scene->GetHome().LongitudeDeg, Far_, Degrees);
+		SetImpactPlace(To.X, To.Y);
 	};
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ Control({.Label = Say(TEXT("Distance from you")), .Tag = "Away", .Low = 1000, .High = 2e7, .bZero = true, .Units = {{TEXT("m"), 1}, {TEXT("km"), 1000}, {TEXT("mi"), 1609.344}, {TEXT("miles"), 1609.344}}, .Format = Metres,

@@ -416,6 +416,19 @@ double AImpactScene::GroundHeight(double DistanceM) const
 	return IsRock() ? SurfaceHeights({DistanceM}, Time)[0] : IsNuclear() ? Bombs.Bomb().groundHeight(DistanceM, SinceBurst()) : 0;
 }
 
+FVector2D AImpactScene::PlaceFrom(double Latitude, double Longitude, double Metres, double Degrees)
+{
+	const FVector Here = FRotator(Latitude, Longitude, 0).Vector();
+	const FVector East = FVector(-Here.Y, Here.X, 0).GetSafeNormal(1e-12, FVector::RightVector), North = FVector::CrossProduct(Here, East);
+	const double Turn = Metres / impact::kEarthRadiusM, A = FMath::DegreesToRadians(Degrees);
+	return PlaceOf(Here * FMath::Cos(Turn) + (North * FMath::Cos(A) + East * FMath::Sin(A)) * FMath::Sin(Turn));
+}
+
+FVector2D AImpactScene::PlaceForBomb() const
+{
+	return ChosenPlace ? *ChosenPlace : Home.Name.IsEmpty() ? FVector2D(40.7128, -74.006) : PlaceFrom(Home.LatitudeDeg, Home.LongitudeDeg, 1e4, 90);
+}
+
 void AImpactScene::SetGroundZero(double Latitude, double Longitude)
 {
 	LatitudeDeg = Latitude;
@@ -743,6 +756,11 @@ double AImpactScene::OverpressureAt(double Metres) const
 
 FVector2D AImpactScene::MapMiddle(double& ReachM) const
 {
+	if (bNothingYet && !Home.Name.IsEmpty())
+	{
+		ReachM = impact::kEarthRadiusM;
+		return FVector2D(Home.LatitudeDeg, Home.LongitudeDeg);
+	}
 	// It concerns the whole world, seen from above the observer once it runs.
 	if (IsStar() || IsSolar() || IsEverywhere())
 	{

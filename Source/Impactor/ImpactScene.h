@@ -221,7 +221,9 @@ public:
 	double HeadingDeg = 90.0;
 
 	void SetGroundZero(double Latitude, double Longitude); // and starts again
-	FVector2D ChosenPlace = FVector2D(37.1, -116.05); // the last one, or the Nevada Test Site until then
+	TOptional<FVector2D> ChosenPlace; // the last one that the user has set
+	FVector2D PlaceForBomb() const;   // that one, or close to the observer. New York until anybody says where they are
+	static FVector2D PlaceFrom(double Latitude, double Longitude, double Metres, double Degrees); // so far away, clockwise from north
 
 	// The nearest town, or the coordinates where there is none.
 	static FString NameOf(double Latitude, double Longitude, bool* bNear = nullptr); // "Near Zurich", or just the town if the caller wants to know that it is only near

@@ -23,6 +23,7 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	void Orbit(double Yaw, double Pitch);
 	void TurnMap(double Latitude, double Longitude); // by this much
+	void Slide(const FVector2D& Held, const FVector2D& Seen); // the map, so that the one place gets to where the other is seen now
 	bool IsFlying() const { return Flight > 0.001; } // from one view to another
 	void Zoom(double Steps);
 	enum class EView

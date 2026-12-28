@@ -130,9 +130,13 @@ double AImpactScene::NuclearDistance(FVector& Target) const
 	const double Burst = Bombs.Burst().weapon.burstHeightM;
 	const impact::CloudFilm::Frame Picture = CloudNow();
 	const double Height = FMath::Max3(Burst + 2.2 * S.fireballRadiusM, Frame.fireballHeightM + 1.5 * Frame.fireballRadiusM, FMath::Max3(1.1 * Frame.cloudTopM, 1.2 * Picture.cloudTopM, 1.3 * Picture.fogTopM));
-	Target = FVector(0, 0, 0.44 * Height);
-	const double Group = Bombs.War() || Bombs.Plan().Count == 1 ? 0 : 1.7 * Bombs.SpreadM();
-	return FMath::Max3(1.9 * Height, FMath::Max3(2.2 * Frame.cloudRadiusM, 2.2 * Picture.cloudRadiusM, 3 * Picture.fogRadiusM), Group);
+	// The wind takes the cloud along (see AImpactCloud) and leaves the foot of its stem, and the view keeps both. After an hour there
+	// is little left of it.
+	const double Along = Bombs.War() ? 0 : 0.8 * 2 * Bombs.Burst().weapon.windMps * FMath::Clamp(SinceBurst(), 0.0, 3600.0);
+	const double To = FMath::DegreesToRadians(Bombs.Burst().weapon.windToDeg - HeadingDeg);
+	Target = FVector(0.5 * Along * FMath::Cos(To), 0.5 * Along * FMath::Sin(To), 0.44 * Height);
+	const double Group = Bombs.War() || Bombs.Plan().Count == 1 ? 0 : 1.7 * Bombs.SpreadM(), Radius = FMath::Max(Frame.cloudRadiusM, Picture.cloudRadiusM);
+	return FMath::Max3(1.9 * Height, FMath::Max3(2.2 * Radius, Along + 2 * Radius, 3 * Picture.fogRadiusM), Group);
 }
 
 void AImpactScene::TickNuclear()

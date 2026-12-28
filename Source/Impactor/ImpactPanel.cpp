@@ -276,11 +276,13 @@ void SImpactPanel::Take(EKind Which)
 		return;
 	using EEvent = AImpactScene::EEvent;
 	Scene->SetEvent(Which == EKind::Asteroid ? EEvent::Asteroid : Which == EKind::Quake ? EEvent::Quake : Which == EKind::Star ? EEvent::Star : Which == EKind::Volcano ? EEvent::Volcano : Which == EKind::Solar ? EEvent::Solar : Which == EKind::Pass ? EEvent::Pass : Which == EKind::Still ? EEvent::Still : EEvent::Weapon);
-	if (Which == EKind::Weapon && Scene->Attack().War())
+	if (Which == EKind::Weapon && (Scene->Attack().War() || !Scene->ChosenPlace))
 	{
-		// Leave the places of published plans to them.
-		ChangePlan([](FImpactAttack::FPlan& P) { P.War = -1; });
-		Scene->SetGroundZero(Scene->ChosenPlace.X, Scene->ChosenPlace.Y);
+		// Leave the places of published plans to them, and the sea that the dinosaurs' asteroid fell into to that.
+		if (Scene->Attack().War())
+			ChangePlan([](FImpactAttack::FPlan& P) { P.War = -1; });
+		const FVector2D Place = Scene->PlaceForBomb();
+		Scene->SetGroundZero(Place.X, Place.Y);
 	}
 	else if (Which == EKind::War)
 		ChangePlan([](FImpactAttack::FPlan& P) { P.War = FMath::Max(P.War, 0); });

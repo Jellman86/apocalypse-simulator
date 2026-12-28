@@ -1924,6 +1924,14 @@ void FImpactControls::PlanCloud()
 	Check(TEXT("Dry air: no fog"), [this] { return True(TEXT("None"), !FogAt(2.5)); });
 	for (const int32 Seconds : {2, 10, 30, 120, 400})
 		At(Seconds, *FString::Printf(TEXT("cloud_16kt_%d"), Seconds));
+	At(900, TEXT("cloud_16kt_900"));
+	Check(TEXT("The wind does not carry it out of the picture"), [this] {
+		const impact::NuclearScenario& Bomb = Scene().Attack().Burst().weapon;
+		const impact::NuclearFrame Cloud = Scene().Attack().Bomb().frameAt(900);
+		const double To = FMath::DegreesToRadians(Bomb.windToDeg - Scene().HeadingDeg), Along = 1.6 * Bomb.windMps * 900;
+		const FVector Seen = Rig().GetActorTransform().InverseTransformPosition(100 * FVector(Along * FMath::Cos(To), Along * FMath::Sin(To), 0.8 * Cloud.cloudTopM)) / 100;
+		return True(TEXT("All of it to the left of the edge"), Seen.Y + Cloud.cloudRadiusM < 0.577 * Seen.X) + True(TEXT("And to the right of the other"), Seen.Y - Cloud.cloudRadiusM > -0.577 * Seen.X);
+	});
 	// An asteroid that digs a crater throws up the same kind of cloud, if it is fast enough to turn rock into hot gas. The
 	// one of Arizona is not, a larger and faster one is.
 	Watch(TEXT("barringer"));
@@ -2482,19 +2490,27 @@ void FImpactControls::PlanMap()
 		const FVector2D At = Scene().ViewMiddle;
 		return Same(TEXT("Latitude in the middle"), At.X, Latitude, Within) + Same(TEXT("Longitude in the middle"), At.Y, Longitude, Within);
 	};
+	Do([this] { Mode.Panel->GoTo(EScreen::Start); });
+	Do([this] { Scene().ChosenPlace.Reset(); Scene().SetHome({TEXT("Nairobi, Kenya"), -1.28, 36.82}); });
+	Wait(2.5);
+	Check(TEXT("The globe opens over the place of the user"), [this, Over] { return Over(-1.28, 36.82, 0.1); });
+	Shot(TEXT("map_start_home"));
 	Take(TEXT("weapon"));
+	Check(TEXT("A first bomb goes off 10 km from them"), [this] { return Same(TEXT("Distance"), Scene().ObserverM, 10000, 50) + Same(TEXT("Longitude"), Scene().LongitudeDeg, 36.91, 0.01); });
+	Wait(2.5);
+	Shot(TEXT("map_first_bomb"));
 	Enter(TEXT("Impact"), TEXT("lyon"));
 	Enter(TEXT("Home"), TEXT("villeurbanne"));
+	const TSharedRef<FVector2D> Held = MakeShared<FVector2D>(FVector2D::ZeroVector);
 	// All of it between two frames, as when the computer is busy. The first time while the map is still flying there.
 	for (const FKey& Which : {EKeys::LeftMouseButton, EKeys::RightMouseButton, EKeys::LeftMouseButton})
 	{
 		Wait(0.7);
 		Do([this] { SavedLatitude = Scene().LatitudeDeg, SavedLongitude = Scene().LongitudeDeg; });
-		Do([this, From, To, Which] {
+		Do([this, From, To, Which, Held] {
 			FSlateApplication& Slate = FSlateApplication::Get();
 			const FKey Mouse = Which;
-			double Unused;
-			Player().PlaceAt(From, Saved, Unused);
+			Player().PlaceAt(From, Held->X, Held->Y);
 			Move(From);
 			const auto Event = [&](FVector2D At, FVector2D Before, bool bDown) { return FPointerEvent(0, At, Before, bDown ? TSet<FKey>{Mouse} : TSet<FKey>(), Mouse, 0, FModifierKeysState()); };
 			Slate.ProcessMouseButtonDownEvent(nullptr, Event(From, From, true));
@@ -2502,11 +2518,10 @@ void FImpactControls::PlanMap()
 			Slate.ProcessMouseButtonUpEvent(Event(To, From, false));
 		});
 		Wait(0.3);
-		Check(FString::Printf(TEXT("The map follows the %s button, however quick"), *Which.ToString()), [this, To] {
-			double Latitude = 1e9, Unused;
-			Player().PlaceAt(To, Latitude, Unused);
-			// One step is exact for a small piece of the ground, and nearly so for a large one.
-			return Same(TEXT("Latitude under the pointer"), Latitude, Saved, 0.02 + 0.05 * Scene().ViewReachM / 111000) + Same(TEXT("The bomb stayed: latitude"), Scene().LatitudeDeg, SavedLatitude) + Same(TEXT("longitude"), Scene().LongitudeDeg, SavedLongitude);
+		Check(FString::Printf(TEXT("The map follows the %s button, however quick"), *Which.ToString()), [this, To, Held] {
+			double Latitude = 1e9, Longitude = 1e9;
+			Player().PlaceAt(To, Latitude, Longitude);
+			return Same(TEXT("Latitude under the pointer"), Latitude, Held->X, 0.02) + Same(TEXT("Longitude under the pointer"), Longitude, Held->Y, 0.02) + Same(TEXT("The bomb stayed: latitude"), Scene().LatitudeDeg, SavedLatitude) + Same(TEXT("longitude"), Scene().LongitudeDeg, SavedLongitude);
 		});
 	}
 	Enter(TEXT("Home"), TEXT("tokyo"));
