@@ -193,6 +193,16 @@ double AImpactScene::CloudShare(double HeatSent) const
 	return bShowMushroom && Cloud->IsReady() ? FMath::SmoothStep(0.3, 0.7, HeatSent) : 0;
 }
 
+// The equations let the fireball of an asteroid shine for a minute or more, and stay where it is. The simulated one is as hot, and by then it has
+// long shot up into the sky. It takes over once it reaches further than the other.
+double AImpactScene::CloudShare(const impact::Frame& Frame) const
+{
+	if (!bShowMushroom || !Cloud->IsReady() || Time <= 0 || !HasCloud())
+		return 0;
+	const impact::CloudFilm::Frame Picture = CloudNow();
+	return FMath::SmoothStep(0.7, 1.4, FMath::Max(Picture.smokeTopM, Picture.cloudTopM) / FMath::Max(FireballDrawnM(Frame), 1.0));
+}
+
 impact::CloudFilm::Frame AImpactScene::CloudNow() const
 {
 	const impact::CloudFilm* Film = Cloud->GetFilm();
@@ -218,7 +228,7 @@ double AImpactScene::HighFromHomeDeg() const
 
 std::optional<impact::CloudCause> AImpactScene::Digging() const
 {
-	return !IsRock() || Fluid->IsRunning() ? std::nullopt : impact::CloudCause::fromImpact(*Simulation);
+	return !IsRock() || Fluid->IsRunning() ? std::nullopt : Dug;
 }
 
 // Of the asteroid, or of the weapon that the scene is built around and of others like it.
@@ -240,7 +250,7 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 	{
 		UImpactCloud::FStand& S = Stands.AddDefaulted_GetRef();
 		S.Seconds = Time;
-		S.Share = CloudShare(1 - Frame.fireballHeat);
+		S.Share = CloudShare(Frame);
 		S.SkinK = impact::cloudSkinTemperature(3000, Time);
 	}
 	if (bSeen && IsNuclear())

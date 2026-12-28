@@ -122,19 +122,29 @@ class IMPACTCORE_API CloudFlow
 struct IMPACTCORE_API CloudCause
 {
     double energyJ = 0.0; // left in the air once the fireball has shone its light away
+    struct Heat
+    {
+        double heightM = 0.0, energyJ = 0.0, wideM = 0.0;
+        bool operator==(const Heat &) const = default;
+    };
+    std::vector<Heat> way; // besides that, what an asteroid left in the air on its way down
+    double wideM = 0.0;    // the heat starts out in a ball that fades towards the edge, this far from its middle to 0.6 of what is there. 0: in as few cells as possible
     double heightM = 0.0; // of the explosion
     double dustKg = 0.0;  // thrown up from a crater
     double craterM = 0.0; // its radius
     double debrisKg = 0.0; // of the bomb itself, which ends as a fine smoke
+    double rockKg = 0.0;   // of the asteroid itself, which ends as dust
     double brownKg = 0.0; // nitrogen dioxide, which colours it
     double damp = kDampOnAverage;
     bool water = false; // it stands over water, which gives no dust. The spray it does give is left out
 
     static CloudCause fromNuclear(const Nuclear &bomb);
-    // Of an asteroid that digs a crater. Empty if it does not, and above 100 Mt, where the cloud would leave the
-    // atmosphere.
+    // Of an asteroid that digs a crater. Empty if it does not, and above 100,000 Mt, where the air around it is thinner than
+    // the cells of the simulation are high.
     static std::optional<CloudCause> fromImpact(const Simulation &run);
+    double allJ() const;    // of both
     double lengthM() const; // over which the energy fills the air around it
+    double untilS() const;  // when there is not much more to see
     bool operator==(const CloudCause &) const = default;
 };
 

@@ -263,7 +263,7 @@ class IMPACTCORE_API Simulation
     struct Wake // the trail of hot air and dust at one place on its path
     {
         double timeSeconds = 0.0, altitudeM = 0.0, downrangeM = 0.0;
-        double joulesPerM = 0.0, radiusM = 0.0, dustKgPerM = 0.0;
+        double joulesPerM = 0.0, heatJPerM = 0.0, radiusM = 0.0, dustKgPerM = 0.0, bodyM = 0.0; // heat is what does not shine away, and the last is how wide the asteroid is there
     };
     std::vector<Wake> wake() const; // empty where the model does not work out what happens in the air
 

@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <cstring>
 #include <thread>
 #include <vector>
@@ -37,7 +38,7 @@ constexpr float kStep = 0.45F;                          // share of a cell that 
 constexpr float kThinnest = 1e-4F, kEmptiest = 0.98F;   // least density, and most pressure lost, as shares of still air
 constexpr float kStirred = 1e-4F;                       // changes smaller than this share do not wake the next tile
 constexpr double kDryAir = 287.053, kWeight = 9.80665;  // J/kg/K and m/s2, both of the standard atmosphere
-constexpr double kStandardStepM = 10, kStandardTopM = 90000;
+constexpr double kStandardStepM = 10, kStandardTopM = 1000e3;
 
 // Slope between neighbours that never creates a new high or low [V77].
 inline float slope(float before, float after)
@@ -48,12 +49,16 @@ inline float slope(float before, float after)
 
 double standardTemperature(double heightM)
 {
-    // Up to 71 km. Above that the real one keeps falling for a while, which does not matter here.
-    constexpr double height[] = {0, 11e3, 20e3, 32e3, 47e3, 51e3, 71e3}, kelvin[] = {288.15, 216.65, 216.65, 228.65, 270.65, 270.65, 214.65};
-    for (int i = 0; i < 6; ++i)
+    // Up to 71 km as the standard has it. Above 86 km it gives the temperature that air of the usual weight would need for the
+    // same pressure and density, which takes in that the air there is lighter: oxygen falls apart, and nitrogen stays below.
+    // Made from its table of pressure and density at these heights.
+    constexpr double height[] = {0, 11e3, 20e3, 32e3, 47e3, 51e3, 71e3, 86e3, 91e3, 100e3, 110e3, 120e3, 150e3, 200e3, 300e3, 400e3, 500e3, 1000e3};
+    constexpr double kelvin[] = {288.15, 216.65, 216.65, 228.65, 270.65, 270.65, 214.65, 186.95, 186.9, 199, 255, 398, 762, 1162, 1594, 1804, 2020, 7351};
+    constexpr int last = std::size(height) - 1;
+    for (int i = 0; i < last; ++i)
         if (heightM < height[i + 1])
             return kelvin[i] + (kelvin[i + 1] - kelvin[i]) * (heightM - height[i]) / (height[i + 1] - height[i]);
-    return kelvin[6];
+    return kelvin[last];
 }
 
 // How a blast wave dies away behind its front: p(t) = P (1 - t/T) exp(-a t/T) [K85]. The steepness `a` depends on the

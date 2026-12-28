@@ -282,7 +282,7 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 		const auto Speed = [&](double FFrame::*What) { return (B.*What - A.*What) / FMath::Max(B.seconds - A.seconds, 1e-6); };
 		// The wind grows with height, so that it carries the cloud along and leaves the foot of the stem. Afterwards the
 		// cloud thins out over an hour or so. Neither is simulated.
-		const double Late = S.bLasting ? 0 : FMath::Max(0.0, S.Seconds - impact::CloudRun::kUntil), Thin = FMath::Exp(-Late / 1800);
+		const double Late = S.bLasting ? 0 : FMath::Max(0.0, S.Seconds - Film->frames.back().seconds), Thin = FMath::Exp(-Late / 1800);
 		const FVector Lean = 2 * S.WindMps * S.Seconds / FMath::Max(F.topM, 1.0);
 		const double Wide = F.radiusM + Lean.Size() * F.topM;
 		if (S.Share > 0.3)

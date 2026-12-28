@@ -916,6 +916,7 @@ void AImpactScene::SetScenario(const impact::Scenario& NewScenario, bool bRestar
 	const bool bAtEnd = Simulation && Time >= EndTime() - 0.01;
 	Scenario = NewScenario;
 	Simulation = MakeUnique<impact::Simulation>(Scenario);
+	Dug = impact::CloudCause::fromImpact(*Simulation);
 	HitBy = nullptr;
 	++ScenarioNumber;
 	bZonesOld = true;
@@ -1180,8 +1181,8 @@ double AImpactScene::EndTime() const
 		return Fluid->Progress().cut ? Fluid->Progress().until - Contact.seconds : 24 * 3600; // as far as the air is worked out
 	const impact::Summary& S = Simulation->summary();
 	double Seen = FMath::Max(S.settledSeconds * 1.2, Simulation->blastArrival(ObserverM, ObserverBearing()) * 1.1);
-	if (HasCloud())
-		Seen = FMath::Max(Seen, 600.0); // by then the cloud has stopped climbing
+	if (const std::optional<impact::CloudCause> Cause = Digging())
+		Seen = FMath::Max(Seen, Cause->untilS()); // by then the cloud has stopped climbing, or has fallen back
 	for (const impact::Zone& Zone : Zones())
 		if (Zone.main)
 			Seen = FMath::Max(Seen, Zone.seconds * 1.1);
@@ -1608,7 +1609,7 @@ double AImpactScene::ShineOn(const FVector& Out, FVector& ToFire) const
 FLinearColor AImpactScene::FireballLight(const impact::Frame& Frame) const
 {
 	const impact::Colour Hot = impact::glowColour(3000);
-	return FLinearColor(Hot.r, Hot.g, Hot.b) * static_cast<float>(FMath::Pow(2, DazzledStops) * 1.2 * Frame.fireballHeat * (1 - CloudShare(Time > 0 ? 1 - Frame.fireballHeat : 0)));
+	return FLinearColor(Hot.r, Hot.g, Hot.b) * static_cast<float>(FMath::Pow(2, DazzledStops) * 1.2 * Frame.fireballHeat * (1 - CloudShare(Frame)));
 }
 
 void AImpactScene::UpdateCurtain(const impact::Frame& Frame)

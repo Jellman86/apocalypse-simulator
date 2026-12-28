@@ -803,16 +803,16 @@ std::vector<Simulation::Wake> Simulation::wake() const
 {
     std::vector<Wake> out;
     const double all = m_entry.front().energyJ, mass = 2 * all / (m_entry.front().speedMps * m_entry.front().speedMps), warms = 1 - lightShare(all);
-    const auto add = [&](double t, double altitude, double downrange, double perM) {
+    const auto add = [&](double t, double altitude, double downrange, double perM, double wide) {
         // Air that takes up this much heat at the same pressure grows by (gamma - 1) / gamma E / p.
         const double pressure = 101325 * std::exp(-altitude / kScaleHeightM), square = 0.4 / 1.4 * warms * perM / pressure;
-        out.push_back({t, altitude, downrange, perM, std::sqrt(square / kPi), mass * perM / all});
+        out.push_back({t, altitude, downrange, perM, warms * perM, std::sqrt(square / kPi), mass * perM / all, wide});
     };
     if (!m_modelEntry)
         return out;
     for (const EntryPoint &p : m_entry)
         if (p.depositionJPerM > 0 && p.altitudeM < 70e3)
-            add(p.timeSeconds, p.altitudeM, p.downrangeM, p.depositionJPerM * m_sinAngle);
+            add(p.timeSeconds, p.altitudeM, p.downrangeM, p.depositionJPerM * m_sinAngle, p.widthM);
     if (out.empty() || m_summary.outcome != Outcome::Airburst)
         return out;
     const EntryPoint &last = m_entry.back();
@@ -822,7 +822,7 @@ std::vector<Simulation::Wake> Simulation::wake() const
         const double way = stretch * 0.125 * i, altitude = last.altitudeM - way * m_sinAngle;
         if (altitude <= 0)
             break;
-        add((std::exp(way / (2 * stretch)) - 1) * 2 * stretch / last.speedMps, altitude, last.downrangeM - way * std::cos(m_scenario.angleDeg * kPi / 180), perM * std::exp(-way / stretch));
+        add((std::exp(way / (2 * stretch)) - 1) * 2 * stretch / last.speedMps, altitude, last.downrangeM - way * std::cos(m_scenario.angleDeg * kPi / 180), perM * std::exp(-way / stretch), last.widthM);
     }
     return out;
 }

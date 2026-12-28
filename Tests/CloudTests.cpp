@@ -215,7 +215,7 @@ static void huge()
     }
 }
 
-// An asteroid makes a cloud if it turns rock into hot gas where it strikes, and has the energy of a bomb.
+// An asteroid makes a cloud if it leaves enough heat in the air, on its way down or where it strikes.
 static void asteroid()
 {
     Scenario s;
@@ -227,16 +227,71 @@ static void asteroid()
     {
         near("half of the energy at the ground", cause->energyJ, 0.5 * run.summary().surfaceEnergyJ, 1e-9);
         truth("with dust from its crater", cause->dustKg > 0 && cause->craterM > 100 && !cause->water && cause->heightM == 0);
+        near("and what it was made of", cause->rockKg, run.summary().massKg, 1e-9);
+        // What it lost on the way, less what shone away.
+        const double lost = run.summary().entryEnergyJ - run.summary().surfaceEnergyJ, left = cause->allJ() - cause->energyJ;
+        truth("less heat on the way than it lost there", left > 0.5 * lost && left < lost);
+        truth("from the ground up", !cause->way.empty() && cause->way.front().heightM < 1000 && std::ranges::is_sorted(cause->way, {}, &CloudCause::Heat::heightM));
     }
     s.waterDepthM = 4000;
     const auto sea = CloudCause::fromImpact(Simulation(s));
     truth("at sea: over water", sea && sea->water);
     s.waterDepthM = 0, s.speedMps = 13000;
-    truth("too slow to turn rock into gas: none", !CloudCause::fromImpact(Simulation(s)));
-    s.speedMps = 24000, s.diameterM = 1000;
+    const auto slow = CloudCause::fromImpact(Simulation(s));
+    truth("too slow to turn rock into gas: only the heat of its way down", slow && slow->energyJ == 0 && !slow->way.empty());
+    s.speedMps = 24000, s.diameterM = 2000;
     truth("too big for the atmosphere: none", !CloudCause::fromImpact(Simulation(s)));
     s.diameterM = 20, s.densityKgM3 = 3300;
     truth("bursts in the air: none", !CloudCause::fromImpact(Simulation(s)));
+}
+
+// Asteroids of 240 to 65,000 megatons throw their cloud out of the atmosphere. It rises like a ball, falls back, and spreads out where the
+// air stops it. Nothing holds it up there, so a ball thrown as fast is the measure: it gets v^2 / 2 g high, and is back after 2 v / g.
+static void plume()
+{
+    const struct
+    {
+        const char *name;
+        double diameterM, densityKgM3, speedMps, leastM, mostM;
+    } cases[] = {{"piece of a comet", 500, 500, 11100, 200e3, 800e3}, {"half a kilometre", 500, 2700, 20000, 500e3, 1500e3}, {"a kilometre", 1000, 2700, 20000, 1000e3, 1e7}};
+    for (const auto &c : cases)
+    {
+        Scenario s;
+        s.diameterM = c.diameterM, s.densityKgM3 = c.densityKgM3, s.speedMps = c.speedMps, s.angleDeg = 45;
+        const auto cause = CloudCause::fromImpact(Simulation(s));
+        truth("a cloud", cause.has_value());
+        if (!cause)
+            continue;
+        CloudRun run(*cause, 64);
+        run.wait();
+        const auto film = run.film();
+        truth("a whole film", film && static_cast<int>(film->frames.size()) == CloudFilm::kFrames);
+        if (!film)
+            continue;
+        bool sound = true;
+        for (const std::vector<CloudFilm::Point> *all : {&film->matter, &film->motion})
+            for (const CloudFilm::Point &p : *all)
+                for (const float x : p)
+                    sound &= std::isfinite(x);
+        truth("nothing that is not a number", sound);
+        const auto highest = std::ranges::max_element(film->frames, {}, &CloudFilm::Frame::smokeMiddleM);
+        const double top = std::ranges::max(film->frames, {}, &CloudFilm::Frame::cloudTopM).cloudTopM;
+        const CloudFilm::Frame &last = film->frames.back();
+        std::printf("%s: up to %.0f km, its middle to %.0f km after %.0f s, and %.0f km high and %.0f km wide after %.0f s\n", c.name, top / 1e3, highest->smokeMiddleM / 1e3, highest->seconds, last.smokeMiddleM / 1e3, 2 * last.cloudRadiusM / 1e3, last.seconds);
+        truth("out of the atmosphere", top > c.leastM && top < c.mostM);
+        truth("and back", last.smokeMiddleM < 0.8 * highest->smokeMiddleM);
+        // The hot air goes on to push it for a while, so it takes longer than the ball. What leaves the box for good makes it seem shorter.
+        const double ball = std::sqrt(2 * highest->smokeMiddleM / 9.81);
+        truth("about as long as a ball takes to its height, up to twice", highest->seconds > 0.8 * ball && highest->seconds < 2 * ball);
+        truth("wider and wider", last.cloudRadiusM > 1.5 * highest->smokeMiddleM);
+        // Hot air more than 100 km up is too thin to be seen, or it would hide the stars.
+        for (std::size_t f = 0; f < film->frames.size(); ++f)
+            for (std::size_t row = 0; row < CloudFilm::kRows; ++row)
+                if (const CloudFilm::Frame &at = film->frames[f]; at.seconds > 100 && at.baseM + (static_cast<double>(row) + 0.5) / CloudFilm::kRows * (at.topM - at.baseM) > 100e3 + 3 * at.cellM)
+                    for (std::size_t i = 0; i < CloudFilm::kColumns; ++i)
+                        sound &= film->matter[(f * CloudFilm::kRows + row) * CloudFilm::kColumns + i][3] < 900;
+        truth("no glow where there is hardly any air", sound);
+    }
 }
 
 // Runs everything, or only the group named on the command line.
@@ -246,7 +301,7 @@ int main(int argc, char **argv)
     {
         const char *name;
         void (*run)();
-    } groups[] = {{"still", still}, {"shock", shock}, {"film", film}, {"fogs", fogs}, {"small", small}, {"large", large}, {"huge", huge}, {"asteroid", asteroid}};
+    } groups[] = {{"still", still}, {"shock", shock}, {"film", film}, {"fogs", fogs}, {"small", small}, {"large", large}, {"huge", huge}, {"asteroid", asteroid}, {"plume", plume}};
     for (const auto &g : groups)
         if (argc < 2 || std::string(argv[1]) == g.name)
             g.run();
