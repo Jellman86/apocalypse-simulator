@@ -115,7 +115,11 @@ TSharedRef<SWidget> SImpactPanel::WaitingScreen()
 
 	const TSharedRef<SVerticalBox> Doing = SNew(SVerticalBox);
 	Put(Doing, When(IsDone, Button([this] { return IsSolemn() ? Say(TEXT("Show it")) : Say(TEXT("Simulate")); }, [this] { if (Scene.IsValid()) Scene->Play(); }, "Play it", true, [] { return true; })));
-	Put(Doing, When([this, At] { return At() == FImpactReady::EState::Working && Scene->CanStop(); },
+	// The rest of a simulation that the picture is made from can be done without. Everything else goes on while the user watches.
+	Put(Doing, When([this, At] { return At() == FImpactReady::EState::Working && !Scene->IsGrowing(); }, SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Button(Say(TEXT("Start now")), [this] { if (Scene.IsValid()) Scene->Play(); }, "Start now") ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 12)[ Words(Say(TEXT("The rest is worked out while you watch.")), 14, false, Soft) ]));
+	Put(Doing, When([this, At] { return At() == FImpactReady::EState::Working && Scene->IsGrowing(); },
 		SNew(SBox).Padding(FMargin(0, 0, 0, 10))[ Button(Say(TEXT("Stop here and simulate")), [this] { if (Scene.IsValid()) Scene->StopWorking(); }, "Stop here") ]));
 	Put(Doing, When(IsDone, SNew(SBox).HeightOverride(10)));
 	Put(Doing, Button(Say(TEXT("Cancel")), [this] { Cancel(); }, "Cancel waiting"));

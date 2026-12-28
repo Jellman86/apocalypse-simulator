@@ -584,6 +584,7 @@ Ground	Solo
 Ground shift	Deslocamento do solo
 Guamblin Island	Ilha Guamblin
 Haiti	Haiti
+Half the energy of this impact is enough to turn all of the sea into hot steam. No sea is left for a tsunami to cross.	Metade da energia deste impacto basta para transformar todo o mar em vapor quente. Não sobra mar para um tsunami atravessar.
 Hardly any	Quase nada
 Hardly any earthquake on an edge like this is stronger than magnitude {0}.	Em uma borda como esta, quase nenhum terremoto passa da magnitude {0}.
 Hardly anybody dies of the shaking.	Quase ninguém morre pelo tremor.
@@ -680,6 +681,7 @@ If hardly any of it does	Se quase nada subir
 If it came from another side	Se viesse de outro lado
 If it came from another side or on another day, the Earth would be lost in {0} of all cases.	Se viesse de outro lado ou em outro dia, a Terra se perderia em {0} dos casos.
 If nobody leaves, about {0} people here die under roofs that fall in.	Se ninguém sair, aqui cerca de {0} pessoas morrem sob telhados que desabam.
+If something goes wrong	Se algo der errado
 If the sky is clear, the northern lights will stand right above you.	Com o céu limpo, a aurora boreal ficará bem acima do seu local.
 If the sky is clear, the southern lights will stand right above you.	Com o céu limpo, a aurora austral ficará bem acima do seu local.
 If the sky is clear, you will see the northern lights.	Com o céu limpo, será possível ver a aurora boreal.
@@ -1120,6 +1122,7 @@ Short-wave radio below this frequency is dead when the flare is at its brightest
 Short-wave radio falls silent here	Aqui o rádio de ondas curtas se cala
 Short-wave radio is dead in here	Aqui dentro não há ondas curtas
 Show it	Mostrar
+Show the log	Mostrar o registro
 Showing all the working, as the teacher always asked.	Com todos os passos, como pediam na escola.
 Side it comes from	Lado de onde vem
 Side of the Sun it passes	Lado do Sol por onde passa
@@ -1172,6 +1175,7 @@ Spica	Spica
 Stand at your place	Ver do seu lugar
 Stands right above	Fica bem acima de
 Start again	Recomeçar
+Start now	Começar agora
 Starts	Começa
 Starts under	Começa sob
 Steel road bridges collapse	Pontes rodoviárias de aço desabam
@@ -1302,6 +1306,7 @@ The air is as thin as in the mountains, 2,000 m up	O ar é tão rarefeito quanto
 The air is at its hottest	O ar chega ao ponto mais quente
 The air is thinner than in the highest town on Earth	O ar é mais rarefeito que na cidade mais alta do mundo
 The air stops them {0} up and glows, for {1}	O ar os detém a {0} de altura e brilha por {1}
+The app keeps a log of how fast it runs and what it is working on. It stays on this device, and it does not say where you are.	O app mantém um registro da velocidade e do que está calculando. Ele fica neste dispositivo e não diz onde você está.
 The ash does harm here, but hardly anybody dies of it.	A cinza causa danos aqui, mas quase ninguém morre por causa dela.
 The ash is spread by the usual winds of that month, as an average of many days. On any one day it would come down in a narrower strip, and lie deeper there.	A cinza é espalhada pelos ventos habituais desse mês, na média de muitos dias. Em um dia qualquer, cairia em uma faixa mais estreita, e ali a camada seria mais grossa.
 The asteroid that ended the dinosaurs	O asteroide que acabou com os dinossauros
@@ -1434,12 +1439,14 @@ The rays hit the other side of the Earth	Os raios atingem o outro lado da Terra
 The rays must last between a millisecond and ten years.	Os raios devem durar entre um milissegundo e dez anos.
 The rays only hit this side	Os raios só atingem este lado
 The red star in the shoulder of Orion, 550 light years away. It will explode within the next 100,000 years or so.	A estrela vermelha no ombro de Órion, a 550 anos-luz. Vai explodir em algum momento dos próximos 100.000 anos.
+The rest is worked out while you watch.	O resto é calculado enquanto você assiste.
 The rest runs over the ground as glowing flows.	O resto corre pelo solo na forma de fluxos ardentes.
 The rock moves as a fluid, and the crater, debris and blast come out of that. Higher detail shows more, but takes longer.	A rocha se move como um fluido, e daí saem a cratera, os detritos e a onda de choque. Com mais detalhe, vê-se mais, mas demora mais.
 The roofs of most houses are under water	Os telhados da maioria das casas estão debaixo da água
 The scenario behind the yearly ShakeOut earthquake drills. This part of the San Andreas Fault has not broken for about 300 years.	O cenário dos exercícios anuais de terremoto ShakeOut. Esta parte da falha de San Andreas não se rompe há cerca de 300 anos.
 The sea	O mar
 The sea and the air would go on at up to {0}.	O mar e o ar seguiriam em frente a até {0}.
+The sea boils away	O mar evapora por completo
 The sea comes here after {0}.	O mar chega aqui após {0}.
 The sea does not get here.	O mar não chega aqui.
 The sea gets here	O mar chega aqui

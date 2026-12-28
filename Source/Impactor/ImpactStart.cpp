@@ -1,4 +1,5 @@
 // The first screen: what should happen, or which event of the past to watch.
+#include "ImpactLog.h"
 #include "ImpactPace.h"
 #include "ImpactPanel.h"
 
@@ -200,6 +201,12 @@ TSharedRef<SWidget> SImpactPanel::AboutScreen()
 	Put(Box, Words(Say(TEXT("The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad, and a few of the numbers can be much further off.")), 15, false, Soft), 10);
 	Open(Say(TEXT("How it compares with real events")), TEXT("https://github.com/Jellman86/common-apocalypse-simulator/blob/main/Docs/EVIDENCE.md"), "About evidence");
 	Open(Say(TEXT("How it works")), TEXT("https://github.com/Jellman86/common-apocalypse-simulator"), "About source");
+
+#if !PLATFORM_IOS // where nobody can look into the folder
+	Lead(Say(TEXT("If something goes wrong")));
+	Put(Box, Words(Say(TEXT("The app keeps a log of how fast it runs and what it is working on. It stays on this device, and it does not say where you are.")), 15, false, Soft), 6);
+	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Show the log")), [] { FPlatformProcess::ExploreFolder(*FImpactLog::Folder()); }, "Show log") ], 8);
+#endif
 
 	Lead(Say(TEXT("Your privacy")));
 	Put(Box, Words(Say(TEXT("Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.")), 15, false, Soft), 6);

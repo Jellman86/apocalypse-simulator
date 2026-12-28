@@ -146,6 +146,7 @@ public:
 	AImpactMode();
 	virtual void StartPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 	UPROPERTY() TObjectPtr<AImpactScene> Scene;
 	TSharedPtr<SImpactPanel> Panel;

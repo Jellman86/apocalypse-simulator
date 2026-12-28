@@ -531,6 +531,8 @@ struct Sea::Source
         double distance, bearing, east, north; // the last two point outwards along the grid
         double fine[kFine * kFine];            // distances
         double raised = 0, fallen = 0;
+        SeaSource::Fallen falling; // from start to end
+        double risen = 0;          // where the ground is to be next
         double share = 0, landed = 0; // of the water from the cavity: how much lands here, and how much of that has
     };
     const SeaSource &from;
@@ -581,6 +583,8 @@ struct Sea::Source
             c.share /= total > 0 ? total : 1;
         m_cavity = cavity;
         m_ground = fits && from.ground, m_debris = fits && from.debris;
+        if (m_debris)
+            each([this](Cell &c) { c.falling = from.debris(c.distance, c.bearing); });
     }
 
     double longestStep(double now) const
@@ -598,15 +602,23 @@ struct Sea::Source
         const bool opening = m_cavity > 0 && now <= from.openingSeconds;
         const double growth = opening ? std::pow(now / from.openingSeconds, kGrowth) : 1;
         double thrown = 0;
+        // The debris of the largest asteroids covers half the globe, so whatever takes time is shared between threads.
+        if (m_ground)
+        {
+            const double t = std::min(now, from.groundSeconds);
+            from.ground(0, 0, t);
+            each([this, t](Cell &c) {
+                c.risen = 0;
+                for (double r : c.fine)
+                    c.risen += from.ground(r, c.bearing, t) / (kFine * kFine);
+            });
+        }
         for (Cell &c : cells)
         {
-            if (m_ground)
+            if (m_ground && c.risen != c.raised)
             {
-                double height = 0;
-                for (double r : c.fine)
-                    height += from.ground(r, c.bearing, std::min(now, from.groundSeconds)) / (kFine * kFine);
-                water.moveGround(c.i, c.j, height - c.raised);
-                c.raised = height;
+                water.moveGround(c.i, c.j, c.risen - c.raised);
+                c.raised = c.risen;
             }
             if (opening && c.distance < m_cavity * growth + water.grid().rowM)
             {
@@ -633,9 +645,10 @@ struct Sea::Source
             }
             if (m_debris)
             {
-                const SeaSource::Fallen f = from.debris(c.distance, c.bearing, now);
-                strike(water, c, f.kgM2 - c.fallen, f.outwardMps);
-                c.fallen = f.kgM2;
+                const SeaSource::Fallen &f = c.falling;
+                const double fallen = f.kgM2 * ramp((now - f.firstSeconds) / (f.lastSeconds - f.firstSeconds));
+                strike(water, c, fallen - c.fallen, f.outwardMps);
+                c.fallen = fallen;
             }
         }
         aloftM3 += thrown;
@@ -662,6 +675,17 @@ struct Sea::Source
     }
 
   private:
+    template <class Do> void each(const Do &work)
+    {
+        parallel(
+            std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 1), static_cast<int>(cells.size()),
+            [&](int first, int last) {
+                for (int k = first; k < last; ++k)
+                    work(cells[static_cast<std::size_t>(k)]);
+            },
+            512);
+    }
+
     // Debris gives the sea its speed along the ground, less what it has already lost to the air it came down through,
     // which it sweeps up along a slope of 45 degrees. Thick sheets of it hardly notice the air, thin ones arrive with
     // no speed left. Our own assumption, as is the sharing of the push through the whole depth of water.
@@ -727,8 +751,9 @@ SeaSource SeaSource::fromLaws(const Simulation &impact, std::shared_ptr<const Ai
             return r < rim ? h : h * landed(r, t); // beyond the crater the ground rises only as debris lands on it
         };
         const double density = s.waterDepthM > 0 ? kFloodedRock : s.targetDensityKgM3;
-        out.debris = [=](double r, double, double t) {
-            return Fallen{shared->effectsAt(r).ejectaThicknessM * density * landed(r, t), landingSpeed(r)};
+        out.debris = [=](double r, double) {
+            const double first = flightSeconds(r);
+            return Fallen{shared->effectsAt(r).ejectaThicknessM * density, landingSpeed(r), first, first + opening};
         };
     }
 

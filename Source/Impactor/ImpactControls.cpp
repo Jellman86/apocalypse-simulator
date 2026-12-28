@@ -1,6 +1,7 @@
 #include "ImpactControls.h"
 
 #include "ImpactFluid.h"
+#include "ImpactLog.h"
 #include "ImpactMap.h"
 #include "ImpactBlast.h"
 #include "ImpactCloud.h"
@@ -3059,6 +3060,20 @@ void FImpactControls::PlanWaiting()
 		return True(TEXT("Working"), Is(EState::Working)) + True(TEXT("Afresh"), !P.cut && !P.finished) + True(TEXT("Not cut any more"), !Scene().WasCut());
 	});
 	Click(TEXT("Cancel waiting"));
+
+	// The tsunami is the last thing to be worked out, and nobody has to wait for it.
+	Watch(TEXT("eltanin"));
+	Until(60, [this] { return Scene().GetOcean()->IsRunning() && !Scene().IsGrowing(); });
+	Check(TEXT("It can be started before the tsunami is worked out"), [this, Is] {
+		return True(TEXT("Working"), Is(EState::Working)) + True(TEXT("Start now"), Tagged(TEXT("Start now")).IsValid()) + True(TEXT("One way out"), !Tagged(TEXT("Stop here"))) + True(TEXT("An honest total"), Scene().Readying().Share() < 0.9);
+	});
+	Shot(TEXT("waiting_start_now"));
+	Click(TEXT("Start now"));
+	Check(TEXT("And the tsunami goes on"), [this, Is] { return True(TEXT("Off"), Is(EState::Off)) + True(TEXT("Playing"), Scene().bPlaying) + True(TEXT("Still at it"), Scene().GetOcean()->IsRunning()); });
+	Check(TEXT("The log says what is going on"), [] {
+		FString Log;
+		return True(TEXT("There"), FFileHelper::LoadFileToString(Log, *(FImpactLog::Folder() / TEXT("Simulator.log")), FFileHelper::EHashOptions::None, FILEREAD_AllowWrite)) + True(TEXT("Asteroid"), Log.Contains(TEXT("Now: asteroid"))) + True(TEXT("Tsunami"), Log.Contains(TEXT("Begins: sea")));
+	});
 
 	// No jokes where people died.
 	Watch(TEXT("hiroshima"));

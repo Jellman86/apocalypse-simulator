@@ -89,6 +89,8 @@ struct DarkSpread
 // Whether the energy could turn more sea water into steam than there is air. None of this holds then: it asks how much a dimmer Sun cools
 // the air of today.
 IMPACTCORE_API bool steamsUp(double energyJ);
+// Whether it is enough to boil away all the water there is, so that there is no sea left for waves to cross.
+IMPACTCORE_API bool seaBoilsAway(double energyJ);
 // `work` counts from 0 to 1. Nothing at all where it steams up.
 IMPACTCORE_API DarkSpread darkYearsOf(const Simulation &impact, const Relief &relief, const Weather &weather, double latitudeDeg, double longitudeDeg, Work *work = nullptr);
 } // namespace impact

@@ -1,5 +1,6 @@
 // The pages about the event itself: what it does and how far that reaches, and what the whole world notices of it.
 #include "ImpactPanel.h"
+#include "ImpactCore/Veil.h"
 
 #include "ImpactChart.h"
 #include "ImpactFluid.h"
@@ -395,6 +396,9 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 	Put(Day, Words([this] { return WorldChart == 2 ? Say(TEXT("Heat reaching the ground from glowing debris and hot air. Day-and-night sunshine averages 0.2 kW/m² across Earth.")) : Say(TEXT("This is only the first day.")); }, 14, false, Soft), 8);
 	Put(Box, When([this, Around] { return Around() && (Planet(Around()).AirK.Value - kCalmAirK >= 0.05 || Planet(Around()).HeatWm2.Value >= 20); }, Day), 14); // or the lines would be flat
 	Put(Box, When([this] { return IsDark(); }, DarkPage()), 24);
+	Put(Box, When([this] { return IsRock() && impact::seaBoilsAway(Scene->Sim().summary().entryEnergyJ); }, SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("The sea boils away")), 17, true) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(Say(TEXT("Half the energy of this impact is enough to turn all of the sea into hot steam. No sea is left for a tsunami to cross.")), 15, false, Soft) ]), 24);
 	Put(Box, When([this] { return IsRock() && impact::steamsUp(Scene->Sim().summary().entryEnergyJ); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("The years after")), 17, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(Say(TEXT("The energy of this impact could turn more sea water into steam than there is air. What the Earth is like after that is not simulated.")), 15, false, Soft) ]), 24);

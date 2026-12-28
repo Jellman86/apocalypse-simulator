@@ -1,4 +1,5 @@
 #include "ImpactOcean.h"
+#include "ImpactCore/Veil.h"
 
 #include "ImpactWork.h"
 
@@ -61,7 +62,7 @@ double UImpactOcean::DepthAt(double LatitudeDeg, double LongitudeDeg)
 bool UImpactOcean::CanRaise(const impact::Simulation& Impact)
 {
 	const impact::Summary& S = Impact.summary();
-	return (S.outcome == impact::Outcome::Crater && Impact.scenario().waterDepthM > 0) || S.entryEnergyMt > 1e4;
+	return !impact::seaBoilsAway(S.entryEnergyJ) && ((S.outcome == impact::Outcome::Crater && Impact.scenario().waterDepthM > 0) || S.entryEnergyMt > 1e4);
 }
 
 void UImpactOcean::Stop()
@@ -104,7 +105,10 @@ void UImpactOcean::Follow(const FCause& Cause)
 		if (Cause.Quake)
 			Sea = std::make_shared<impact::Sea>(impact::Scenario(), Now.LatitudeDeg, Now.LongitudeDeg, Relief(), Cause.Quake->sea(), impact::SeaSettings{.columns = PLATFORM_IOS ? 1152 : 2304}); // the finer one agrees better with what was measured on coasts. See Docs/QUAKES.md
 		else
-			Sea = std::make_shared<impact::Sea>(Cause.Impact->scenario(), Now.LatitudeDeg, Now.LongitudeDeg, Relief(), impact::SeaSource::fromLaws(*Cause.Impact, Now.Air));
+		{
+			const impact::SeaSource Source = impact::SeaSource::fromLaws(*Cause.Impact, Now.Air);
+			Sea = std::make_shared<impact::Sea>(Cause.Impact->scenario(), Now.LatitudeDeg, Now.LongitudeDeg, Relief(), Source, impact::SeaSettings{.columns = impact::SeaSettings::columnsFor(Source)});
+		}
 	}
 
 	if (Asking.IsValid() && Asking.IsReady())

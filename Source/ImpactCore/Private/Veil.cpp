@@ -659,6 +659,10 @@ Range DarkSpread::over(const std::function<double(const DarkYears &)> &of) const
 // The air weighs 5.15e18 kg (Trenberth & Smith 2005, J. Climate 18, 864). To heat water from 15 to 100 C and boil it takes 85 x 4190 + 2.26e6 J/kg.
 bool steamsUp(double energyJ) { return energyJ > 5.15e18 * (85 * 4190 + 2.26e6); }
 
+// Zahnle, Lupu, Catling & Wogan (2020), Planet. Sci. J. 1, 11, arXiv:2001.00095, section 3.3: 8e27 J turn one ocean into steam as hot as
+// the rock vapour above it (Eq. 15), and about half of the energy of the impact goes that way. The other half is buried or leaves for space.
+bool seaBoilsAway(double energyJ) { return energyJ / 2 > 8e27; }
+
 DarkSpread darkYearsOf(const Simulation &impact, const Relief &relief, const Weather &weather, double latitudeDeg, double longitudeDeg, Work *work)
 {
     constexpr double june = 166; // nobody has said when it comes

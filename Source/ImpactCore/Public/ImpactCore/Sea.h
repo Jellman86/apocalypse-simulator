@@ -16,8 +16,8 @@
 namespace impact
 {
 // What disturbs the sea. Distances are metres along the ground from ground zero, bearings radians clockwise from north,
-// and times seconds since the impact. Leave out whatever does not apply. The functions are called only from the thread
-// that does the work, for times that never go back.
+// and times seconds since the impact. Leave out whatever does not apply. Times never go back. Each new one is asked for by
+// a single thread first, and then by several at once.
 struct IMPACTCORE_API SeaSource
 {
     // A hole in the water, a parabola in section, that opens to this radius and depth and is then left to fall in. The
@@ -31,12 +31,13 @@ struct IMPACTCORE_API SeaSource
     std::function<double(double distanceM, double bearingRad, double seconds)> ground;
     double groundReachM = 0.0, groundSeconds = 0.0; // it moves within this distance and until this time
 
-    // Debris landing: kilograms per square metre that have come down by then, and their speed outwards on arrival.
+    // Debris landing: kilograms per square metre in all, their speed outwards on arrival, and when the first and the last
+    // of it comes down. It lands evenly in between.
     struct Fallen
     {
-        double kgM2 = 0.0, outwardMps = 0.0;
+        double kgM2 = 0.0, outwardMps = 0.0, firstSeconds = 0.0, lastSeconds = 0.0;
     };
-    std::function<Fallen(double distanceM, double bearingRad, double seconds)> debris;
+    std::function<Fallen(double distanceM, double bearingRad)> debris;
     double debrisReachM = 0.0, debrisSeconds = 0.0;
 
     // Air pressure above normal, Pa.
@@ -55,6 +56,12 @@ struct SeaSettings
     double snapshotSeconds = 180.0; // between moments kept, at half the detail of the grid
     // A crater must be this many cells across its radius to be simulated. See Docs/SEA.md.
     double cellsPerRadius = 2.0;
+    // As many columns as the source needs. Craters eight cells of 70 km across their radius take the coarser grid: finer
+    // cells change little there, and with water moving at more than a kilometre a second they would take many minutes.
+    static int columnsFor(const SeaSource &source)
+    {
+        return source.craterRadiusM > 8 * 70e3 ? 576 : 1152;
+    }
 };
 
 // How the wave from the crater was worked out.

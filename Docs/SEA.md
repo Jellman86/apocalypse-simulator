@@ -53,6 +53,16 @@ The half-way value, the shape and the test wave are our own choices.
 
 Eq. 9b is printed as valid for a hole shallower than twice the asteroid's size, but the text around it means deeper. The code follows the text.
 
+## Asteroids of 100 km and more
+
+Their debris comes down over up to half the globe, and it throws water over the mountains.
+
+- **The grid has cells of 70 km** for craters more than 1,120 km across. They are still eight cells across their radius, and there the speeds of more than 1 km/s allow only steps of a few seconds.
+- **Films of water** a metre thick race over land in the narrow cells near the poles of the grid. There they cross no more than half a cell in a step, or the whole globe would have to wait for them. In open water nothing is held back.
+- **No sea is left for a wave** if half the energy of the impact is more than 8 × 10²⁷ J. That turns all of the sea into steam as hot as the vapour of rock above it, by section 3.3 of [Zahnle et al. (2020)](https://arxiv.org/abs/2001.00095). It takes a stony asteroid of about 430 km at 17 km/s. The app then says so and works out no tsunami. Smaller ones boil part of the sea, which this model leaves out.
+
+Nobody has published tsunamis of this size to compare with. Take the heights as a sign of how deep land would be under water, not more.
+
 ## The splash from close by (`Splash`)
 
 The grid's cells are tens of kilometres wide, so close to the impact it shows nothing. In water deeper than a tenth of the width of the hole, only water is thrown out (a crater is dug from its uppermost third, a tenth of its width: Melosh 1989), and the picture then comes from this.
@@ -128,6 +138,8 @@ One run of 24 hours with the default grid, on one core of an Apple Silicon Mac:
 | 14 km in the Pacific | 15 s |
 | 14 km at the North Pole | 17 s |
 | 30 km in the Pacific | 26 s |
+| 100 km of iron in the Atlantic, cells of 70 km | 48 s |
+| 250 km of iron in the Atlantic, cells of 70 km | about 110 s |
 
 When the Mac is busy with other programs the same runs take two to three times as long.
 

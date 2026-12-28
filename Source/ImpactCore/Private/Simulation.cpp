@@ -817,7 +817,7 @@ std::vector<Simulation::Wake> Simulation::wake() const
         return out;
     const EntryPoint &last = m_entry.back();
     const double perM = last.depositionJPerM * m_sinAngle, stretch = last.energyJ / perM;
-    for (int i = 1; i <= 24; ++i)
+    for (int i = 1; i <= 44; ++i) // until there is hardly any left
     {
         const double way = stretch * 0.125 * i, altitude = last.altitudeM - way * m_sinAngle;
         if (altitude <= 0)

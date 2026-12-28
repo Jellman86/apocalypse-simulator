@@ -547,6 +547,7 @@ Ground
 Ground shift
 Guamblin Island
 Haiti
+Half the energy of this impact is enough to turn all of the sea into hot steam. No sea is left for a tsunami to cross.
 Hardly any
 Hardly any earthquake on an edge like this is stronger than magnitude {0}.
 Hardly anybody dies of the shaking.
@@ -643,6 +644,7 @@ If hardly any of it does
 If it came from another side
 If it came from another side or on another day, the Earth would be lost in {0} of all cases.
 If nobody leaves, about {0} people here die under roofs that fall in.
+If something goes wrong
 If the sky is clear, the northern lights will stand right above you.
 If the sky is clear, the southern lights will stand right above you.
 If the sky is clear, you will see the northern lights.
@@ -1083,6 +1085,7 @@ Short-wave radio below this frequency is dead when the flare is at its brightest
 Short-wave radio falls silent here
 Short-wave radio is dead in here
 Show it
+Show the log
 Showing all the working, as the teacher always asked.
 Side it comes from
 Side of the Sun it passes
@@ -1135,6 +1138,7 @@ Spica
 Stand at your place
 Stands right above
 Start again
+Start now
 Starts
 Starts under
 Steel road bridges collapse
@@ -1265,6 +1269,7 @@ The air is as thin as in the mountains, 2,000 m up
 The air is at its hottest
 The air is thinner than in the highest town on Earth
 The air stops them {0} up and glows, for {1}
+The app keeps a log of how fast it runs and what it is working on. It stays on this device, and it does not say where you are.
 The ash does harm here, but hardly anybody dies of it.
 The ash is spread by the usual winds of that month, as an average of many days. On any one day it would come down in a narrower strip, and lie deeper there.
 The asteroid that ended the dinosaurs
@@ -1397,12 +1402,14 @@ The rays hit the other side of the Earth
 The rays must last between a millisecond and ten years.
 The rays only hit this side
 The red star in the shoulder of Orion, 550 light years away. It will explode within the next 100,000 years or so.
+The rest is worked out while you watch.
 The rest runs over the ground as glowing flows.
 The rock moves as a fluid, and the crater, debris and blast come out of that. Higher detail shows more, but takes longer.
 The roofs of most houses are under water
 The scenario behind the yearly ShakeOut earthquake drills. This part of the San Andreas Fault has not broken for about 300 years.
 The sea
 The sea and the air would go on at up to {0}.
+The sea boils away
 The sea comes here after {0}.
 The sea does not get here.
 The sea gets here

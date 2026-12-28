@@ -2,6 +2,7 @@
 
 #include "ImpactControls.h"
 #include "ImpactFluid.h"
+#include "ImpactLog.h"
 #include "ImpactMap.h"
 #include "ImpactPace.h"
 #include "ImpactPanel.h"
@@ -594,6 +595,7 @@ void AImpactMode::StartPlay()
 {
 	Super::StartPlay();
 	FImpactPace::Open();
+	FImpactLog::Open();
 	Scene = GetWorld()->SpawnActor<AImpactScene>();
 	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport())
 		Viewport->AddViewportWidgetContent(SAssignNew(Panel, SImpactPanel).Scene(Scene.Get()));
@@ -603,10 +605,17 @@ void AImpactMode::StartPlay()
 		Controls = MakeShared<FImpactControls>(*this);
 }
 
+void AImpactMode::EndPlay(const EEndPlayReason::Type Reason)
+{
+	FImpactLog::Close();
+	Super::EndPlay(Reason);
+}
+
 void AImpactMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	FImpactPace::Tick(DeltaSeconds, Scene && Scene->Readying().IsWorking());
+	FImpactLog::Follow(*this, DeltaSeconds);
 	if (Shot >= 0)
 		TickCaptures();
 	if (Controls)

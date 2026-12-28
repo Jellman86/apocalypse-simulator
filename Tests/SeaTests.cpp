@@ -1,6 +1,7 @@
 // Checks of the ocean against exact solutions, measured tsunamis and published simulations. Docs/SEA.md lists the
 // results. Needs Content/Data/Relief.bin, so run it from the project folder.
 #include "ImpactCore/Sea.h"
+#include "ImpactCore/Veil.h"
 
 #include <algorithm>
 #include <chrono>
@@ -599,6 +600,34 @@ static void handover()
     }
 }
 
+// Debris that covers half the globe, water thrown over the mountains, and films of it racing over the narrow cells at the
+// poles of the grid. The steps used to shrink without end.
+static void giants()
+{
+    for (const double km : {100.0, 250.0})
+    {
+        Scenario s;
+        s.diameterM = km * 1000, s.densityKgM3 = 7800, s.speedMps = 17000, s.waterDepthM = 4000;
+        const Simulation impact(s);
+        truth("giants: the sea does not boil away", !seaBoilsAway(impact.summary().entryEnergyJ));
+        const SeaSource source = SeaSource::fromLaws(impact);
+        SeaSettings settings;
+        settings.columns = SeaSettings::columnsFor(source), settings.hours = 3;
+        const auto begin = std::chrono::steady_clock::now();
+        const Sea sea(s, 30, -40, relief, source, settings);
+        const auto spent = [&] { return std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count(); };
+        while (!sea.progress().finished && spent() < 120)
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        const SeaProgress p = sea.progress();
+        std::printf("%.0f km of iron: %.1f hours of sea in %.1f s\n", km, p.seconds / 3600, p.workSeconds);
+        truth("giants: gets to the end", p.finished);
+        truth("giants: keeps its water", std::abs(p.waterErrorM3) < 1e-3 * p.waterM3);
+    }
+    Scenario s;
+    s.diameterM = 500e3, s.densityKgM3 = 2700, s.speedMps = 17000;
+    truth("a stony asteroid of 500 km boils the sea away", seaBoilsAway(Simulation(s).summary().entryEnergyJ));
+}
+
 static void answers()
 {
     Scenario s;
@@ -679,7 +708,8 @@ int main(int argc, char **argv)
         void (*run)();
     } groups[] = {{"places", places}, {"still", stillWater},    {"dam", dam},           {"budgets", budgets},
                   {"spin", spin},     {"pressure", pressure},   {"measured", measured}, {"tonga", tonga},
-                  {"blast", blast},   {"chicxulub", chicxulub}, {"handover", handover}, {"answers", answers}};
+                  {"blast", blast},   {"chicxulub", chicxulub}, {"handover", handover}, {"answers", answers},
+                  {"giants", giants}};
     for (const auto &g : groups)
         if (argc < 2 || std::string(argv[1]) == g.name)
         {

@@ -566,6 +566,7 @@ Ground	地面
 Ground shift	地面のずれ
 Guamblin Island	グアンブリン島
 Haiti	ハイチ
+Half the energy of this impact is enough to turn all of the sea into hot steam. No sea is left for a tsunami to cross.	この衝突のエネルギーの半分だけで、海全体が熱い蒸気に変わります。津波が渡る海は残りません。
 Hardly any	ほとんどなし
 Hardly any earthquake on an edge like this is stronger than magnitude {0}.	このような境界で、マグニチュード{0}を超える地震はほとんどありません。
 Hardly anybody dies of the shaking.	揺れで死亡する人はほとんどいません。
@@ -662,6 +663,7 @@ If hardly any of it does	煙がほとんど高く昇らない場合
 If it came from another side	別の方向から来たら
 If it came from another side or on another day, the Earth would be lost in {0} of all cases.	別の方向から、または別の日に来た場合、{0}の割合で地球が失われます。
 If nobody leaves, about {0} people here die under roofs that fall in.	誰も避難しなければ、ここではおよそ{0}が、崩れた屋根の下敷きになって死亡します。
+If something goes wrong	うまく動かないとき
 If the sky is clear, the northern lights will stand right above you.	晴れていれば、オーロラが真上に見えます。
 If the sky is clear, the southern lights will stand right above you.	晴れていれば、オーロラが真上に見えます。
 If the sky is clear, you will see the northern lights.	晴れていれば、オーロラが見えます。
@@ -1102,6 +1104,7 @@ Short-wave radio below this frequency is dead when the flare is at its brightest
 Short-wave radio falls silent here	ここで短波無線が途絶える
 Short-wave radio is dead in here	この内側では短波無線が通じない
 Show it	再生する
+Show the log	ログを表示
 Showing all the working, as the teacher always asked.	途中の式も書いています。学校で言われたとおりに。
 Side it comes from	星が来る方向
 Side of the Sun it passes	太陽のどちら側を通るか
@@ -1154,6 +1157,7 @@ Spica	スピカ
 Stand at your place	自分の場所に立つ
 Stands right above	星が真上に見える場所
 Start again	最初からやり直す
+Start now	今すぐ始める
 Starts	震源の深さ
 Starts under	震源地
 Steel road bridges collapse	鋼鉄の道路橋が崩れ落ちる
@@ -1284,6 +1288,7 @@ The air is as thin as in the mountains, 2,000 m up	空気が標高2,000 mの山�
 The air is at its hottest	気温が最も高くなる
 The air is thinner than in the highest town on Earth	空気が世界で最も高い町より薄くなる
 The air stops them {0} up and glows, for {1}	大気が上空{0}で放射線を止め、{1}のあいだ光る
+The app keeps a log of how fast it runs and what it is working on. It stays on this device, and it does not say where you are.	動作の速さと計算の内容をログに記録しています。ログはこのデバイスにだけ残り、あなたの場所は記録しません。
 The ash does harm here, but hardly anybody dies of it.	ここでも火山灰の害は出ますが、死亡する人はほとんどいません。
 The ash is spread by the usual winds of that month, as an average of many days. On any one day it would come down in a narrower strip, and lie deeper there.	火山灰の広がりは、その月のふだんの風で計算し、多くの日を平均したものです。実際の1日の風では、もっと細い帯になって降り、そこには厚く積もります。
 The asteroid that ended the dinosaurs	恐竜を絶滅させた小惑星
@@ -1416,12 +1421,14 @@ The rays hit the other side of the Earth	放射線は地球の反対側に当た
 The rays must last between a millisecond and ten years.	放射線の続く時間は1ミリ秒〜10年の範囲で入力してください。
 The rays only hit this side	放射線が当たるのはこの面だけ
 The red star in the shoulder of Orion, 550 light years away. It will explode within the next 100,000 years or so.	オリオン座の肩にある赤い星で、550光年離れています。今後10万年ほどのうちに爆発します。
+The rest is worked out while you watch.	残りは見ている間に計算します。
 The rest runs over the ground as glowing flows.	残りは火砕流となって地面を流れます。
 The rock moves as a fluid, and the crater, debris and blast come out of that. Higher detail shows more, but takes longer.	岩を流体として動かし、そこからクレーター、破片、爆風を求めます。精度を上げるほど細かく見えますが、時間がかかります。
 The roofs of most houses are under water	ほとんどの家が屋根まで水没する
 The scenario behind the yearly ShakeOut earthquake drills. This part of the San Andreas Fault has not broken for about 300 years.	毎年行われる地震訓練「シェイクアウト」のもとになった想定です。サンアンドレアス断層のこの部分は、約300年間動いていません。
 The sea	海
 The sea and the air would go on at up to {0}.	海と空気は最大{0}で動き続けます。
+The sea boils away	海がすべて蒸発します
 The sea comes here after {0}.	{0}後に海がここまで来ます。
 The sea does not get here.	海はここまで来ません。
 The sea gets here	海がここまで来る

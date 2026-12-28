@@ -589,6 +589,7 @@ Ground	Boden
 Ground shift	Bodenverschiebung
 Guamblin Island	Insel Guamblin
 Haiti	Haiti
+Half the energy of this impact is enough to turn all of the sea into hot steam. No sea is left for a tsunami to cross.	Schon die Hälfte der Energie dieses Einschlags reicht, um das ganze Meer in heißen Dampf zu verwandeln. Es bleibt kein Meer, durch das ein Tsunami laufen könnte.
 Hardly any	Kaum etwas
 Hardly any earthquake on an edge like this is stronger than magnitude {0}.	An einem solchen Plattenrand ist kaum ein Erdbeben stärker als Magnitude {0}.
 Hardly anybody dies of the shaking.	Kaum jemand stirbt durch das Beben.
@@ -685,6 +686,7 @@ If hardly any of it does	Wenn kaum Rauch so hoch steigt
 If it came from another side	Aus einer anderen Richtung
 If it came from another side or on another day, the Earth would be lost in {0} of all cases.	Von einer anderen Seite oder an einem anderen Tag wäre die Erde in {0} der Fälle verloren.
 If nobody leaves, about {0} people here die under roofs that fall in.	Bleiben alle hier, kosten einstürzende Dächer etwa {0} Menschen das Leben.
+If something goes wrong	Wenn etwas nicht klappt
 If the sky is clear, the northern lights will stand right above you.	Bei klarem Himmel steht das Nordlicht genau über Ihnen.
 If the sky is clear, the southern lights will stand right above you.	Bei klarem Himmel steht das Südlicht genau über Ihnen.
 If the sky is clear, you will see the northern lights.	Bei klarem Himmel sehen Sie das Nordlicht.
@@ -1125,6 +1127,7 @@ Short-wave radio below this frequency is dead when the flare is at its brightest
 Short-wave radio falls silent here	Der Kurzwellenfunk verstummt hier
 Short-wave radio is dead in here	Hier drin ist der Kurzwellenfunk tot
 Show it	Zeigen
+Show the log	Protokoll anzeigen
 Showing all the working, as the teacher always asked.	Mit Rechenweg, wie es in der Schule immer hieß.
 Side it comes from	Seite, von der er kommt
 Side of the Sun it passes	Seite, an der er vorbeizieht
@@ -1177,6 +1180,7 @@ Spica	Spica
 Stand at your place	Von Ihrem Ort aus ansehen
 Stands right above	Steht genau über
 Start again	Von vorn beginnen
+Start now	Jetzt starten
 Starts	Beginnt
 Starts under	Beginnt unter
 Steel road bridges collapse	Straßenbrücken aus Stahl stürzen ein
@@ -1307,6 +1311,7 @@ The air is as thin as in the mountains, 2,000 m up	Die Luft ist so dünn wie in 
 The air is at its hottest	Die Luft ist am heißesten
 The air is thinner than in the highest town on Earth	Die Luft ist dünner als in der höchstgelegenen Stadt der Erde
 The air stops them {0} up and glows, for {1}	Die Luft hält sie in {0} Höhe auf und leuchtet {1} lang
+The app keeps a log of how fast it runs and what it is working on. It stays on this device, and it does not say where you are.	Die App führt ein Protokoll darüber, wie schnell sie läuft und woran sie rechnet. Es bleibt auf diesem Gerät und verrät nicht, wo Sie sind.
 The ash does harm here, but hardly anybody dies of it.	Die Asche richtet hier Schaden an, aber kaum jemand stirbt daran.
 The ash is spread by the usual winds of that month, as an average of many days. On any one day it would come down in a narrower strip, and lie deeper there.	Die Asche wird von den üblichen Winden dieses Monats verteilt, gemittelt über viele Tage. An einem einzelnen Tag fiele sie in einem schmaleren Streifen und läge dort höher.
 The asteroid that ended the dinosaurs	Der Asteroid, der die Dinosaurier auslöschte
@@ -1439,12 +1444,14 @@ The rays hit the other side of the Earth	Die Strahlen treffen die andere Seite d
 The rays must last between a millisecond and ten years.	Die Strahlen müssen zwischen einer Millisekunde und zehn Jahren andauern.
 The rays only hit this side	Strahlen treffen nur diese Seite
 The red star in the shoulder of Orion, 550 light years away. It will explode within the next 100,000 years or so.	Der rote Stern in der Schulter des Orion, 550 Lichtjahre entfernt. Er wird etwa in den nächsten 100.000 Jahren explodieren.
+The rest is worked out while you watch.	Der Rest wird berechnet, während Sie zusehen.
 The rest runs over the ground as glowing flows.	Der Rest rast als Glutstrom über den Boden.
 The rock moves as a fluid, and the crater, debris and blast come out of that. Higher detail shows more, but takes longer.	Das Gestein bewegt sich wie eine Flüssigkeit, und daraus ergeben sich Krater, Trümmer und Druckwelle. Eine höhere Stufe zeigt mehr, dauert aber länger.
 The roofs of most houses are under water	Die meisten Dächer sind unter Wasser
 The scenario behind the yearly ShakeOut earthquake drills. This part of the San Andreas Fault has not broken for about 300 years.	Das Szenario der jährlichen Erdbebenübung ShakeOut. Dieser Teil der San-Andreas-Verwerfung ist seit etwa 300 Jahren nicht gebrochen.
 The sea	Das Meer
 The sea and the air would go on at up to {0}.	Meer und Luft würden sich mit bis zu {0} weiterbewegen.
+The sea boils away	Das Meer verkocht
 The sea comes here after {0}.	Es dauert {0}, bis das Meer hier ist.
 The sea does not get here.	Das Meer kommt nicht bis hierher.
 The sea gets here	Das Meer ist da

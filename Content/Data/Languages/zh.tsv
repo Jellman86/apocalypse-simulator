@@ -565,6 +565,7 @@ Ground	地面
 Ground shift	地面位移
 Guamblin Island	关布林岛
 Haiti	海地
+Half the energy of this impact is enough to turn all of the sea into hot steam. No sea is left for a tsunami to cross.	这次撞击一半的能量就足以把整个海洋变成炽热的蒸汽，再没有海洋可供海啸传播。
 Hardly any	几乎没有
 Hardly any earthquake on an edge like this is stronger than magnitude {0}.	在这样的板块边界上，几乎没有超过 {0} 级的地震。
 Hardly anybody dies of the shaking.	几乎没有人死于震动。
@@ -661,6 +662,7 @@ If hardly any of it does	如果浓烟几乎没有升到高空
 If it came from another side	假如从别的方向来
 If it came from another side or on another day, the Earth would be lost in {0} of all cases.	如果它从别的方向或在别的日子到来，地球有 {0} 的可能保不住。
 If nobody leaves, about {0} people here die under roofs that fall in.	如果没有人撤离，这里大约每 {0}死于屋顶垮塌。
+If something goes wrong	如果出现问题
 If the sky is clear, the northern lights will stand right above you.	如果天气晴朗，北极光会出现在你头顶正上方。
 If the sky is clear, the southern lights will stand right above you.	如果天气晴朗，南极光会出现在你头顶正上方。
 If the sky is clear, you will see the northern lights.	如果天气晴朗，你会看到北极光。
@@ -1101,6 +1103,7 @@ Short-wave radio below this frequency is dead when the flare is at its brightest
 Short-wave radio falls silent here	这里的短波通信中断
 Short-wave radio is dead in here	圈内短波通信中断
 Show it	播放
+Show the log	显示日志
 Showing all the working, as the teacher always asked.	写出全部步骤，就像老师一直要求的那样。
 Side it comes from	来自哪个方向
 Side of the Sun it passes	从太阳哪一侧经过
@@ -1153,6 +1156,7 @@ Spica	角宿一
 Stand at your place	站在你的位置看
 Stands right above	恒星正下方的地点
 Start again	重新开始
+Start now	立即开始
 Starts	震源深度
 Starts under	震中
 Steel road bridges collapse	钢结构公路桥垮塌
@@ -1283,6 +1287,7 @@ The air is as thin as in the mountains, 2,000 m up	空气与海拔 2,000 m 的�
 The air is at its hottest	气温达到最高
 The air is thinner than in the highest town on Earth	空气比世界上最高的城镇还稀薄
 The air stops them {0} up and glows, for {1}	大气在离地 {0} 处挡住射线，并发光 {1}
+The app keeps a log of how fast it runs and what it is working on. It stays on this device, and it does not say where you are.	应用会把运行速度和正在计算的内容记入日志。日志只留在本设备上，不会记录您的位置。
 The ash does harm here, but hardly anybody dies of it.	火山灰会给这里带来危害，但几乎没有人因此死亡。
 The ash is spread by the usual winds of that month, as an average of many days. On any one day it would come down in a narrower strip, and lie deeper there.	火山灰按当月常见的风向扩散，取多日平均。在某一天，它会落在更窄的一条带上，那里也会积得更厚。
 The asteroid that ended the dinosaurs	终结恐龙时代的小行星
@@ -1415,12 +1420,14 @@ The rays hit the other side of the Earth	射线击中地球的另一侧
 The rays must last between a millisecond and ten years.	射线持续时间必须在 1 毫秒至 10 年之间。
 The rays only hit this side	射线只击中这一侧
 The red star in the shoulder of Orion, 550 light years away. It will explode within the next 100,000 years or so.	猎户座肩部的红色恒星，距离 550 光年。它会在今后约 10 万年内爆炸。
+The rest is worked out while you watch.	其余部分会在您观看时继续计算。
 The rest runs over the ground as glowing flows.	其余的变成火山碎屑流，沿地面奔流。
 The rock moves as a fluid, and the crater, debris and blast come out of that. Higher detail shows more, but takes longer.	岩石像流体一样运动，大坑、碎屑和冲击波都由此产生。精细度越高，看到的越多，但耗时更长。
 The roofs of most houses are under water	大多数房屋的屋顶已在水下
 The scenario behind the yearly ShakeOut earthquake drills. This part of the San Andreas Fault has not broken for about 300 years.	这是每年 ShakeOut 地震演习所依据的设想。圣安德烈亚斯断层的这一段约 300 年没有破裂过。
 The sea	海洋
 The sea and the air would go on at up to {0}.	海水和空气会以最高 {0} 的速度继续向前。
+The sea boils away	海洋完全蒸发
 The sea comes here after {0}.	{0}后海水会到达这里。
 The sea does not get here.	海水不会到达这里。
 The sea gets here	海水到达这里

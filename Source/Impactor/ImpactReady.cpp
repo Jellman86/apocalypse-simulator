@@ -2,6 +2,7 @@
 
 #include "ImpactProgress.h"
 #include "ImpactScene.h"
+#include "ImpactText.h"
 #include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Parse.h"
@@ -14,6 +15,8 @@ bool IsTest() { return FParse::Param(FCommandLine::Get(), TEXT("ImpactShots")) |
 
 // One piece of work often starts another, up to a second later.
 constexpr double Quiet = 1.3;
+// How long something takes of which nothing is known yet.
+constexpr double Guess = 15;
 // Nobody should have to wait for a slow connection. Those pictures come later as well.
 constexpr double Patience = 12;
 } // namespace
@@ -55,16 +58,17 @@ void FImpactReady::Follow(const AImpactScene& Scene)
 	const double Clock = FPlatformTime::Seconds(), Passed = Clock - Last;
 	Last = Clock;
 	const TArray<FImpactProgress::FTask>& Tasks = Scene.GetProgress().Everything();
-	double Longest = 0, Least = 1;
+	double Longest = 0;
 	bool bKnown = true;
 	for (const FImpactProgress::FTask& Task : Tasks)
 	{
 		FPart* Part = All.FindByPredicate([&](const FPart& P) { return P.Kind == Task.Kind; });
 		if (!Part)
-			Part = &All.Add_GetRef({Task.Kind, Task.Name});
+			Part = &All.Add_GetRef({Task.Kind, Task.Name, 0, false, Clock});
 		Part->Name = Task.Name;
-		Part->Share = FMath::Max(Part->bDone ? 0 : Part->Share, Task.Share); // the same kind of work can come twice
-		Part->bDone = false;
+		if (Part->bDone) // the same kind of work can come twice
+			Part->Share = 0, Part->bDone = false, Part->Began = Clock;
+		Part->Share = FMath::Max(Part->Share, Task.Share);
 		const bool bPicture = Task.Kind == "map" || Task.Kind == "houses";
 		if (State == EState::Working || Task.Kind == "rock" || Task.Kind == "rush" || Task.Kind == "tides")
 			Busy = Clock;
@@ -72,17 +76,29 @@ void FImpactReady::Follow(const AImpactScene& Scene)
 		{
 			BusyFor = Clock;
 			bKnown &= Task.LeftSeconds >= 0;
-			Longest = FMath::Max(Longest, Task.LeftSeconds), Least = FMath::Min(Least, Task.Share);
+			const double Spent = Clock - Part->Began;
+			Longest = FMath::Max(Longest, Task.LeftSeconds >= 0 ? Task.LeftSeconds : Part->Share > 0.01 ? Spent * (1 - Part->Share) / Part->Share : FMath::Max(Guess, 3 * Spent));
 		}
 	}
+	// Shown from the start, or the total would run ahead and then stand still.
+	if (Scene.AwaitsWaves() && State == EState::Working)
+	{
+		if (FPart* Waves = All.FindByPredicate([](const FPart& P) { return P.Kind == "sea"; }))
+			Waves->Began = Clock;
+		else
+			All.Add({"sea", ImpactText::Say(TEXT("Simulating the tsunami")), 0, false, Clock});
+		bKnown = false;
+		Longest += Guess;
+	}
 	for (FPart& Part : All)
-		if (!Tasks.ContainsByPredicate([&](const FImpactProgress::FTask& T) { return T.Kind == Part.Kind; }))
+		if (!Tasks.ContainsByPredicate([&](const FImpactProgress::FTask& T) { return T.Kind == Part.Kind; }) && !(Part.Kind == "sea" && Scene.AwaitsWaves()))
 			Part.Share = 1, Part.bDone = true;
 
 	// By the time that has passed and the time that is left, which is what somebody waiting wants to know. All of it runs side by side.
 	Left = bKnown && BusyFor == Clock ? Longest : -1;
-	const double Now = Left >= 0 ? Seconds() / (Seconds() + Left + Quiet) : BusyFor == Clock ? 0.9 * Least : Shown;
-	Shown = FMath::Max(Shown, FMath::Min(0.99, FMath::Lerp(Shown, Now, FMath::Min(1.0, 3 * Passed))));
+	const double Now = BusyFor == Clock ? FMath::Min(0.99, Seconds() / (Seconds() + Longest + Quiet)) : Shown;
+	if (Now > Shown || Now < Shown - 0.1)
+		Shown = FMath::Lerp(Shown, Now, FMath::Min(1.0, (Now > Shown ? 3 : 1) * Passed));
 
 	if (State == EState::Stopping ? Clock - Busy > 0.1 : Clock - Busy > Quiet || Clock - BusyFor > Patience)
 		State = EState::Done;

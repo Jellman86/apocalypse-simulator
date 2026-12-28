@@ -132,6 +132,7 @@ class IMPACTCORE_API ShallowWater
     template <bool Lively> void accelerate(int row, int fromTile, int toTile, bool west, float dt);
     void rub(Floats &speeds, Floats &flows, int row, int from, int to, float dt);
     void fade(Floats &speeds, Floats &flows, int row, int from, int to, bool west, float dt);
+    void hem(int row, float dt);
     void gather(Floats &values, Floats *flows, int row, int west, int south);
     void limit(int row, float dt);
     void settle(int row, float dt);
@@ -155,7 +156,7 @@ class IMPACTCORE_API ShallowWater
     Floats m_peak, m_peakTime, m_arrival, m_arrivalSize;
     struct Tile
     {
-        float moved, fastest, deepest;
+        float moved, fastest, eastward, deepest; // the greatest of each: speeds either way, and along the row alone
         bool awake, lively, shallow;
     };
     std::vector<Tile> m_tiles;

@@ -25,6 +25,7 @@ public:
 		FString Name;
 		double Share = 0;
 		bool bDone = false;
+		double Began = 0;
 	};
 	void Begin();
 	void Stop() { State = State == EState::Working ? EState::Stopping : State; }
@@ -35,7 +36,8 @@ public:
 	bool IsOn() const { return State != EState::Off; }
 	bool IsWorking() const { return State == EState::Working || State == EState::Stopping; }
 	const TArray<FPart>& Parts() const { return All; } // in the order in which they began
-	double Share() const { return State == EState::Done ? 1 : Shown; } // of all of it. Never goes back
+	// Of all of it, by the time that has passed and the time that is left. Goes back only when something takes much longer than it seemed to.
+	double Share() const { return State == EState::Done ? 1 : Shown; }
 	double LeftSeconds() const { return State == EState::Working ? Left : -1; } // less than 0 while nobody can say
 	double Seconds() const { return FPlatformTime::Seconds() - Began; }
 

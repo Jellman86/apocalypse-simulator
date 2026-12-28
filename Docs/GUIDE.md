@@ -59,7 +59,7 @@ When it has all played out, a panel called **The aftermath** offers ways to look
 
 The formulas are the ones the app is working with, and the coloured numbers belong to your event. A few are jokes. There are none for events in which people really died.
 
-A small bomb takes seconds, and a large asteroid several minutes. **Stop here and simulate** ends the work early and shows what there is by then. The results then say that some numbers are missing, and **Work out the rest** starts again from the beginning. **Cancel** takes you back.
+A small bomb takes seconds, and a large asteroid several minutes. **Start now** plays it at once and works out the rest while you watch, such as the tsunami. While the impact itself is still being simulated, **Stop here and simulate** ends the work early and shows what there is by then. The results then say that some numbers are missing, and **Work out the rest** starts again from the beginning. **Cancel** takes you back.
 
 To see it at once, untick **Work everything out before it starts** below the large button. The simulation then runs while you watch, which can be jerky on a slower computer.
 

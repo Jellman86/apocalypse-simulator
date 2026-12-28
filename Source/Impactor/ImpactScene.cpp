@@ -1113,6 +1113,13 @@ bool AImpactScene::CanStop() const
 	return Setup == ESetup::None && ((Fluid->IsRunning() && !Fluid->Progress().finished) || (IsRock() && Shock->IsWorking()) || Cloud->IsWorking() || (IsStill() && Brake.Rush() && !Brake.Rush()->progress().finished) || (IsMoon() && Orbiter.Sea() && !Orbiter.Sea()->progress().finished));
 }
 
+bool AImpactScene::IsGrowing() const
+{
+	return Setup == ESetup::None && ((Fluid->IsRunning() && !Fluid->Progress().finished) || (IsStill() && Brake.Rush() && !Brake.Rush()->progress().finished) || (IsMoon() && Orbiter.Sea() && !Orbiter.Sea()->progress().finished));
+}
+
+bool AImpactScene::AwaitsWaves() const { return Setup == ESetup::None && IsRock() && UImpactOcean::CanRaise(*Simulation) && !Ocean->IsRunning(); }
+
 bool AImpactScene::WasCut() const
 {
 	return Setup == ESetup::None && ((Fluid->IsRunning() && Fluid->Progress().cut) || (IsRock() && Shock->IsCut() && impact::BlastRun::suits(*Simulation)) || ((IsRock() || IsNuclear()) && Cloud->IsCut()) || (IsStill() && Brake.Rush() && Brake.Rush()->progress().cut) || (IsMoon() && Orbiter.Sea() && Orbiter.Sea()->progress().cut));

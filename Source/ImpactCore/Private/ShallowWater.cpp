@@ -218,7 +218,7 @@ double ShallowWater::wake(double longestSeconds)
             {
                 ++m_awake;
                 most =
-                    std::max(most, a.fastest * (x + y) +
+                    std::max(most, (together > 1 ? a.eastward / together : a.fastest) * x + a.fastest * y +
                                        std::max(wave(a.deepest, together),
                                                 wave(together > 1 ? std::min(a.deepest, 2 * kDeepM + a.moved) : 0, 1)));
             }
@@ -309,6 +309,8 @@ void ShallowWater::accelerate(int row, bool west, float dt)
             fade(speeds, flows, row, t * kTile, std::min(end * kTile, columns()), west, dt);
     }
     gather(speeds, &flows, row, west ? 1 : 0, west ? 0 : 1);
+    if (west)
+        hem(row, dt);
     wrap(speeds, row);
     wrap(flows, row);
 }
@@ -342,6 +344,9 @@ template <bool Lively> void ShallowWater::accelerate(int row, int fromTile, int 
         const float out = after > 0 ? here + stay * bend : next - stay * gentle(next - here, beyond - next);
         return before * (in - here) - after * (out - here);
     };
+    // The water that brings it. In a step, what was in the space can take on no more than the speed of what comes in, so where
+    // more comes in than was there, that counts as the mass that is moved. A film would shoot off otherwise.
+    const auto coming = [](float before, float after) { return std::max(before, 0.F) - std::min(after, 0.F); };
     // Breaking waves: where water runs into slower water ahead, the jump in speed that straight lines cannot explain is
     // resisted as it would be in Rusanov's solver, by half the speed of waves times the jump [Toro, section 10.5.1].
     // Smooth waves have no such jump, so they lose nothing. Per metre of front, over the density.
@@ -371,12 +376,12 @@ template <bool Lively> void ShallowWater::accelerate(int row, int fromTile, int 
             if constexpr (Lively)
             {
                 const float mass = 0.5F * (hw + he) * area;
-                const float momentum =
-                    carried(u + i, 1, 0.5F * (qu[w] + qu[i]) * dy, 0.5F * (qu[i] + qu[i + 1]) * dy,
-                            0.5F * (1 - moved)) +
-                    carried(u + i, s, 0.5F * (qv[w] + qv[i]) * low, 0.5F * (qv[w + s] + qv[i + s]) * high, 0.5F) +
-                    (shove(u + w, 1, hw) - shove(u + i, 1, he)) * dy;
-                push += turn * u[i] * cross + (mass > kDryM * area ? momentum / mass : 0.F);
+                const float fromW = 0.5F * (qu[w] + qu[i]) * dy, toE = 0.5F * (qu[i] + qu[i + 1]) * dy;
+                const float fromS = 0.5F * (qv[w] + qv[i]) * low, toN = 0.5F * (qv[w + s] + qv[i + s]) * high;
+                const float momentum = carried(u + i, 1, fromW, toE, 0.5F * (1 - moved)) + carried(u + i, s, fromS, toN, 0.5F) +
+                                       (shove(u + w, 1, hw) - shove(u + i, 1, he)) * dy;
+                const float moving = std::max(mass, dt * (coming(fromW, toE) + coming(fromS, toN)));
+                push += turn * u[i] * cross + (mass > kDryM * area ? momentum / moving : 0.F);
             }
             const float speed = u[i] + dt * push;
             const bool east = speed > 0;
@@ -416,12 +421,12 @@ template <bool Lively> void ShallowWater::accelerate(int row, int fromTile, int 
             if constexpr (Lively)
             {
                 const float mass = 0.5F * (hs + hn) * area;
-                const float momentum =
-                    carried(v + i, s, 0.5F * (qv[b] * low + qv[i] * dx), 0.5F * (qv[i] * dx + qv[i + s] * high),
-                            0.5F * (1 - moved)) +
-                    carried(v + i, 1, 0.5F * (qu[b] + qu[i]) * dy, 0.5F * (qu[b + 1] + qu[i + 1]) * dy, 0.5F) +
-                    (shove(v + b, s, hs) - shove(v + i, s, hn)) * dx;
-                push += (mass > kDryM * area ? momentum / mass : 0.F) - turn * cross * cross;
+                const float fromS = 0.5F * (qv[b] * low + qv[i] * dx), toN = 0.5F * (qv[i] * dx + qv[i + s] * high);
+                const float fromW = 0.5F * (qu[b] + qu[i]) * dy, toE = 0.5F * (qu[b + 1] + qu[i + 1]) * dy;
+                const float momentum = carried(v + i, s, fromS, toN, 0.5F * (1 - moved)) + carried(v + i, 1, fromW, toE, 0.5F) +
+                                       (shove(v + b, s, hs) - shove(v + i, s, hn)) * dx;
+                const float moving = std::max(mass, dt * (coming(fromS, toN) + coming(fromW, toE)));
+                push += (mass > kDryM * area ? momentum / moving : 0.F) - turn * cross * cross;
             }
             const float speed = v[i] + dt * push;
             const bool north = speed > 0;
@@ -473,6 +478,21 @@ void ShallowWater::gather(Floats &values, Floats *flows, int row, int west, int 
                 flow[i] = carried;
         });
     }
+}
+
+// The narrow cells that `gather` leaves alone are shallow or land, within a few hundred kilometres of the grid's poles.
+// Water crosses no more than half of one of them in a step. Without this, a film of water racing over them would hold up
+// the whole globe.
+void ShallowWater::hem(int row, float dt)
+{
+    const std::size_t j = static_cast<std::size_t>(row);
+    if (m_together[j] <= 1)
+        return;
+    const float most = 0.5F * static_cast<float>(m_grid.middleM[j]) / dt, *rest = &m_rest[at(0, row)];
+    float *u = &m_nextU[at(0, row)], *qu = &m_nextQu[at(0, row)];
+    for (int i = 0; i < columns(); ++i)
+        if (const float fast = std::abs(u[i]); fast > most && !(rest[i] > kDeepM && rest[i - 1] > kDeepM))
+            qu[i] *= most / fast, u[i] *= most / fast;
 }
 
 // Manning's law for friction on the bottom: g n2 |u| u / h^(4/3), worked out from the speed after rubbing so that it
@@ -595,16 +615,18 @@ void ShallowWater::settle(int row, float dt)
             arrival[i] = most > 0 && std::abs(c) > most ? now : came;
             arrivalSize[i] = std::abs(c) > std::max(most, size) ? std::abs(c) : size;
         }
-        std::int32_t moved = 0, fastest = 0, deepest = 0;
+        std::int32_t moved = 0, east = 0, north = 0, deepest = 0;
         for (int i = from; i < to; ++i)
         {
             moved = std::max(moved, bits(std::abs(change[i])));
-            fastest = std::max(fastest, std::max(bits(std::abs(u[i])), bits(std::abs(v[i]))));
+            east = std::max(east, bits(std::abs(u[i])));
+            north = std::max(north, bits(std::abs(v[i])));
             deepest = std::max(deepest, bits(rest[i] + change[i]));
         }
         Tile &a = m_tiles[tile(t, row)];
         a.moved = std::bit_cast<float>(moved);
-        a.fastest = std::bit_cast<float>(fastest);
+        a.fastest = std::bit_cast<float>(std::max(east, north));
+        a.eastward = std::bit_cast<float>(east);
         a.deepest = std::bit_cast<float>(deepest);
     }
     wrap(m_change, row);
@@ -658,8 +680,10 @@ void ShallowWater::push(int column, int row, double eastMps, double northMps)
     const float east = static_cast<float>(eastMps / 2), north = static_cast<float>(northMps / 2);
     m_u[at(column, row)] += east;
     m_u[at(column + 1, row)] += east;
-    m_v[at(column, row)] += north;
-    m_v[at(column, row + 1)] += north;
+    if (row > 0) // nothing crosses the poles or the ends of a channel
+        m_v[at(column, row)] += north;
+    if (row + 1 < rows())
+        m_v[at(column, row + 1)] += north;
     if (m_grid.round && column == 0)
         m_u[at(columns(), row)] = m_u[at(0, row)];
     if (m_grid.round && column == columns() - 1)
@@ -667,8 +691,8 @@ void ShallowWater::push(int column, int row, double eastMps, double northMps)
     wrap(m_u, row);
     wrap(m_v, row);
     Tile &t = m_tiles[tile(column / kTile, row)];
-    t.fastest = std::max({t.fastest, std::abs(m_u[at(column, row)]), std::abs(m_u[at(column + 1, row)]),
-                          std::abs(m_v[at(column, row)]), std::abs(m_v[at(column, row + 1)])});
+    t.eastward = std::max({t.eastward, std::abs(m_u[at(column, row)]), std::abs(m_u[at(column + 1, row)])});
+    t.fastest = std::max({t.fastest, t.eastward, std::abs(m_v[at(column, row)]), std::abs(m_v[at(column, row + 1)])});
 }
 
 void ShallowWater::hold(int column, int row)
