@@ -454,7 +454,12 @@ FString SImpactPanel::FControl::Type(const FString& Text) const
 	};
 	double Number = 0, ShownNumber = 0, By = 0;
 	FString Unit;
-	if (ReadNumber(Turned(Text), Number, Unit))
+	if (Reads)
+	{
+		if (const TOptional<double> Meant = Reads(Text))
+			Number = *Meant, By = 1;
+	}
+	else if (ReadNumber(Turned(Text), Number, Unit))
 	{
 		By = Scale(Unit);
 		// A bare number is in the unit on show.

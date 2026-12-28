@@ -158,6 +158,7 @@ void AImpactScene::UpdateMoon()
 			Luna->SetVisibility(false);
 			Flare->SetVisibility(false);
 			Flare->SetAtmosphereSunLight(false);
+			Flare->SetAtmosphereSunDiskColorScale(FLinearColor::White);
 			Flare->SetLightColor(FLinearColor(1, 0.93f, 0.82f));
 			Sun->SetIntensity(static_cast<float>(SunLit));
 			GroundMaterial->SetVectorParameterValue(TEXT("Eclipse"), FLinearColor(0, 0, 0, 0));
@@ -186,6 +187,7 @@ void AImpactScene::UpdateMoon()
 		Flare->SetDynamicShadowDistanceMovableLight(Sun->DynamicShadowDistanceMovableLight);
 		if (!Flare->IsUsedAsAtmosphereSunLight())
 		{
+			Flare->SetAtmosphereSunDiskColorScale(FLinearColor::Black); // the Moon itself is there to be seen
 			Flare->SetAtmosphereSunLightIndex(1);
 			Flare->SetAtmosphereSunLight(true);
 		}

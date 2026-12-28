@@ -231,6 +231,8 @@ UImpactHouses::FFate AImpactScene::HousesAtHome() const
 		const double Since = Time - Solar().Storm().strongestSeconds();
 		Fate.Lit = PowerAgainstQuebec() >= 0.95 && Since >= 0 && Since < 9 * 3600 ? 0 : 0.5 * FMath::SmoothStep(-0.05, 0.10, -FVector::DotProduct(Out, ToSun()));
 	}
+	if (HasHours() && Fate.Down <= 0) // where houses have fallen the power is off
+		Fate.Lit = 0.5 * DaytimeAtHome().Night;
 	if (IsNuclear() || IsRock())
 	{
 		// In Hiroshima the single fires had grown together after some twenty minutes, were at their worst after two to three hours and
@@ -291,6 +293,7 @@ void AImpactScene::UpdateHouses()
 	// The fireball lights the place like a second sun, up to hundreds of times as bright. A film or an eye can only make up for part of that:
 	// here for the square root of it, so that the sky turns dark while the ground is glaring. That and the limit are our own.
 	const double Suns = FMath::Min(Fate.Suns, 150.0);
+	Shone = Fate.ToFire.GetSafeNormal(1e-6, Out), ShoneSuns = Fate.Suns;
 	DazzledStops = 0;
 	if (IsEverywhere()) // which has another use for this light
 		return;

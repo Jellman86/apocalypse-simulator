@@ -750,7 +750,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("hand")};
@@ -2293,6 +2293,109 @@ void FImpactControls::PlanHomes()
 	Do([this] { Scene().SetHome({TEXT("Vienne, France"), 45.525, 4.874}); });
 }
 
+// The time of day and the clouds over the observer's place.
+void FImpactControls::PlanSky()
+{
+	using ECover = FImpactSky::ECover;
+	const auto Built = [this] {
+		Do([this] { Rig().Snap(); });
+		Wait(0.5);
+		Until(25, [this] { return !Scene().GetHouses()->IsWorking() && Scene().GetHouses()->IsShown(); });
+	};
+	const auto At = [this](double Seconds, double Hour, ECover Cover, const TCHAR* Name) {
+		Do([this, Seconds, Hour, Cover] {
+			Scene().bPlaying = false;
+			Scene().SetTime(Seconds);
+			if (Hour >= 0)
+				Scene().SetHour(Hour);
+			Scene().SetCover(Cover);
+			Rig().Snap();
+		});
+		Wait(1.2);
+		Shot(Name);
+	};
+	Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
+	Take(TEXT("weapon"));
+	Enter(TEXT("Impact"), TEXT("45.76, 4.95"));
+	Enter(TEXT("Yield"), TEXT("0.3 Mt"));
+	Reveal([this] { return Tagged(TEXT("Sky there")); });
+	Click(TEXT("Sky there"));
+	Wait(0.3);
+	Reveal([this] { return Tagged(TEXT("Hour value")); });
+	Enter(TEXT("Hour"), TEXT("9:30 pm"));
+	Check(TEXT("The time of day can be typed"), [this] { return Same(TEXT("Hour"), Scene().GetHour(), 21.5, 1e-6); });
+	Enter(TEXT("Hour"), TEXT("25:10"));
+	Check(TEXT("But not a wrong one"), [this] { return Same(TEXT("Hour"), Scene().GetHour(), 21.5, 1e-6) + True(TEXT("Says so"), !ErrorShown(TEXT("Hour")).IsEmpty()); });
+	Enter(TEXT("Hour"), TEXT("14"));
+	Click(TEXT("Some"));
+	Check(TEXT("And the clouds chosen"), [this] { return True(TEXT("Some"), Scene().GetCover() == ECover::Some) + Same(TEXT("Hour"), Scene().GetHour(), 14, 1e-6); });
+	Wait(0.3);
+	Shot(TEXT("sky_settings"));
+	Click(TEXT("Simulate"));
+	Click(TEXT("From your place"));
+	Built();
+	Until(120, [this] { return Scene().GetCloud()->IsReady(); });
+	At(-1, 14, ECover::Clear, TEXT("sky_day_clear"));
+	CheckLit(TEXT("By day it is light"));
+	At(-1, 14, ECover::Some, TEXT("sky_day_some"));
+	At(-1, 14, ECover::Overcast, TEXT("sky_day_grey"));
+	CheckLit(TEXT("Under grey clouds too"));
+	At(-1, 18.1, ECover::Some, TEXT("sky_dusk_some"));
+	At(-1, 18.6, ECover::Clear, TEXT("sky_dusk_clear"));
+	At(-1, 0, ECover::Clear, TEXT("sky_night_clear"));
+	Check(TEXT("At night the windows are lit"), [this] { return True(TEXT("Night"), Scene().DaytimeAtHome().Night > 0.99) + True(TEXT("Lit"), Scene().HousesAtHome().Lit > 0.4); });
+	At(-1, 0, ECover::Some, TEXT("sky_night_some"));
+	At(-1, 0, ECover::Overcast, TEXT("sky_night_grey"));
+	for (const double T : {0.5, 6.0, 90.0})
+	{
+		At(T, 0, ECover::Clear, *FString::Printf(TEXT("sky_bomb_night_%04.1f"), T));
+		At(T, 14, ECover::Some, *FString::Printf(TEXT("sky_bomb_some_%04.1f"), T));
+		At(T, 14, ECover::Overcast, *FString::Printf(TEXT("sky_bomb_grey_%04.1f"), T));
+	}
+	Enter(TEXT("Hour there"), TEXT("6:30"));
+	Check(TEXT("Beside the view as well"), [this] { return Same(TEXT("Hour"), Scene().GetHour(), 6.5, 1e-6); });
+
+	// What really happened has its own time of day.
+	Do([this] { Scene().SetHome({TEXT("Chelyabinsk"), 55.154, 61.4291}); });
+	Watch(TEXT("chelyabinsk"));
+	Click(TEXT("From your place"));
+	Built();
+	Check(TEXT("The Sun had just risen over Chelyabinsk"), [this] { Scene().SetTime(0); const double High = Scene().DaytimeAtHome().SunHighDeg; return True(*FString::Printf(TEXT("%.1f degrees at %s"), High, *FImpactSky::WriteHour(Scene().GetHour())), High > -1 && High < 4); });
+	for (const double T : {-2.0, 0.0, 60.0})
+		At(T, -1, ECover::Clear, *FString::Printf(TEXT("sky_chelyabinsk_%+03.0f"), T));
+	Enter(TEXT("Hour there"), TEXT("23:00"));
+	At(0, -1, ECover::Clear, TEXT("sky_chelyabinsk_night"));
+	Click(TEXT("Real hour there"));
+	Check(TEXT("Back to how it was"), [this] { return Same(TEXT("Hour"), Scene().GetHour(), *Scene().RealHour(), 1e-6); });
+
+	// An asteroid far away, of which one sees the sky glow.
+	Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
+	Watch(TEXT("chicxulub"));
+	Click(TEXT("From your place"));
+	Built();
+	At(-1, 14, ECover::Clear, TEXT("sky_far_before"));
+	CheckLit(TEXT("Light at home, whatever the time at the impact"));
+	Until(150, [this] { return Scene().GetFluid()->Progress().finished; });
+	for (const double T : {1800.0, 3000.0, 5400.0})
+	{
+		At(T, 14, ECover::Clear, *FString::Printf(TEXT("sky_far_day_%05.0f"), T));
+		At(T, 0, ECover::Clear, *FString::Printf(TEXT("sky_far_night_%05.0f"), T));
+	}
+
+	// After a giant asteroid the ground is laid out in very wide pieces. The next event has to lay it anew, or the town hangs in the air.
+	Watch(TEXT("giant"));
+	Click(TEXT("From your place"));
+	Wait(1);
+	Watch(TEXT("carrington"));
+	Click(TEXT("From your place"));
+	Built();
+	Check(TEXT("The town stands on the ground"), [this] { return Same(TEXT("Metres above it"), Scene().HomeSunkM(), 0, 0.01); });
+	At(40000, -1, ECover::Clear, TEXT("sky_carrington_a"));
+	At(70000, -1, ECover::Clear, TEXT("sky_carrington_b"));
+	At(100000, -1, ECover::Clear, TEXT("sky_carrington_c"));
+	Do([this] { Scene().SetHour(14); Scene().SetHome({TEXT("Vienne, France"), 45.525, 4.874}); });
+}
+
 // One nuclear explosion, then several, from the settings to the results.
 void FImpactControls::PlanNuclear()
 {
@@ -3007,7 +3110,7 @@ void FImpactControls::PlanWaiting()
 	Wait(0.5);
 	Click(TEXT("Cancel waiting"));
 	Check(TEXT("Cancel goes back to the settings"), [this, Is] { return True(TEXT("Off"), Is(EState::Off)) + True(TEXT("Settings"), Mode.Panel->GetScreen() == EScreen::Setup) + True(TEXT("Nothing was set off"), Scene().GetSetup() != AImpactScene::ESetup::None); });
-	Watch(TEXT("giant"));
+	Watch(TEXT("chicxulub")); // not the one below, which would be finished already
 	for (int32 i = 1; i <= 4; ++i)
 	{
 		Wait(i == 1 ? 2.5 : 3.7);

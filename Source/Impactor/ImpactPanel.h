@@ -139,6 +139,7 @@ private:
 		TFunction<double()> Read = nullptr;
 		TFunction<void(double)> Write = nullptr;
 		TFunction<FString(double)> Problem = nullptr; // why a typed value is not allowed, or empty
+		TFunction<TOptional<double>(const FString&)> Reads = nullptr; // for what is not a number with a unit
 
 		double PlaceOf(double Value) const; // on the slider, 0 to 1
 		double ValueAt(double Place) const;
@@ -172,6 +173,7 @@ private:
 	TSharedRef<SWidget> SolarSettings();
 	static TSharedRef<SWidget> Seasons(TFunction<int()> Read, TFunction<void(int)> Pick);
 	TSharedRef<SWidget> PlaceSettings();
+	TSharedRef<SWidget> SkySettings(bool bBeside); // the time of day and the clouds there. In the narrow column, or among the settings
 	TSharedRef<SWidget> Expander(const FString& Name, const FString& Close, FName Tag, TSharedRef<SWidget> Content);
 	TSharedRef<SWidget> Coordinates();
 	TSharedRef<SWidget> FromYou(); // so far from the user's own place, and in which direction

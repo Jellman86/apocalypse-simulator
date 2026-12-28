@@ -17,6 +17,7 @@
 #include "ImpactReady.h"
 #include "ImpactQuake.h"
 #include "ImpactStar.h"
+#include "ImpactSky.h"
 #include "ImpactSun.h"
 #include "ImpactVolcano.h"
 #include "ImpactWinter.h"
@@ -176,6 +177,24 @@ public:
 		FVector ToMoon = FVector::UpVector;				 // from the observer
 	};
 	FMoonlight MoonlightAtHome() const;
+
+	// The time of day at the observer's place when it happens, in hours by the Sun, for the events that can come at any time. Those that
+	// really happened keep their own until the user picks another. ImpactSky.cpp.
+	bool HasHours() const;
+	double HomeSunkM() const { return SunkM; } // how far the round ground around the observer is out of the way
+	const char* Famous() const; // the id of the real event that this is, or null
+	TOptional<double> RealHour() const;
+	double GetHour() const;
+	void SetHour(double Hour);
+	void UseRealHour() { bOwnHour = false; }
+	FImpactSky::ECover GetCover() const { return Heavens.Cover; }
+	void SetCover(FImpactSky::ECover Cover);
+	struct FDaytime
+	{
+		FVector ToSun = FVector::UpVector; // in the scene's axes
+		double SunHighDeg = 90, Sun = 1, Moon = 0, Night = 0; // the light of both as in FMoonlight. The last goes from 0 at dusk to 1
+	};
+	FDaytime DaytimeAtHome() const;
 
 	double SpinDeg() const; // how far the view from space has gone around the Earth, to the east
 
@@ -373,6 +392,23 @@ private:
 	double QuakeEnd() const;
 	double QuakeRate() const;
 	double QuakeDistance(FVector& Target) const;
+	double SunkM = 0;
+	void UpdateHours();
+	void UpdateClouds(const FDaytime& Now, double Share, double SunGain, const FVector& ToLamp, double LampLit, const FLinearColor& Glowing, double Gain);
+	void BuildClouds(TFunctionRef<UMaterialInstanceDynamic*(const TCHAR*)> Instance);
+	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Clouds; // of the weather: those nearer than the event, and those farther away
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> CloudMaterials;
+	UPROPERTY() TObjectPtr<UVolumeTexture> Billowing;
+	TFuture<TArray<uint8>> Carving;
+	double Drifted = 0, DriftedAt = 0;
+	FVector Lamp = FVector::UpVector;  // towards what lights the smoke at home, as long as that is bright against the full Sun
+	FVector Shone = FVector::UpVector; // towards the fireball, and its light in suns
+	double ShoneSuns = 0;
+	FImpactSky Heavens = FImpactSky::Remembered();
+	bool bOwnHour = false; // picked by the user for this event
+	bool bHours = false;   // the lights are set by it
+	const char* HourOf = nullptr; // the real event that was there last
+	EImpactEvent LaidFor = EImpactEvent::Asteroid; // the rings of the ground
 	void TickQuake();
 	void PaintQuake();
 	FImpactStar Bright;

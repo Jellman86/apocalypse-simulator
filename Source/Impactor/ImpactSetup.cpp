@@ -243,6 +243,31 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 	Put(Box, HomeSearch(Say(TEXT("Your town, to see what happens there"))), 8);
 	Put(Box, Words([this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(IsStar() || IsSolar() || IsEverywhere() ? TEXT("Remembered on this device only.") : IsWar() ? TEXT("{0} from the nearest explosion. Remembered on this device only.") : TEXT("{0} away. Remembered on this device only."), {Metres(Scene->ObserverM)}) : FString(); }, 14, false, Soft), 6);
 	Put(Box, When([this] { return HasPlace() && !IsStar() && Scene.IsValid() && !Scene->GetHome().Name.IsEmpty(); }, Expander(Say(TEXT("Set it off at a distance from you")), Say(TEXT("Close")), "From you", FromYou())), 10);
+	Put(Box, When([this] { return Scene.IsValid() && Scene->HasHours() && !Scene->GetHome().Name.IsEmpty(); }, Expander(Say(TEXT("Time of day and clouds there")), Say(TEXT("Close")), "Sky there", SkySettings(false))), 8);
+	return Box;
+}
+
+TSharedRef<SWidget> SImpactPanel::SkySettings(bool bBeside)
+{
+	using ECover = FImpactSky::ECover;
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	Put(Box, Control({.Label = Say(TEXT("Time of day")), .Tag = bBeside ? "Hour there" : "Hour", .Low = 0, .High = 24, .Step = 0.25, .Format = &FImpactSky::WriteHour,
+		.Note = [this, bBeside] {
+			if (!Scene.IsValid() || bBeside)
+				return FString();
+			const double Night = Scene->DaytimeAtHome().Night;
+			return Night > 0.95 ? Say(TEXT("night")) : Night > 0.02 || Scene->DaytimeAtHome().SunHighDeg < 0 ? Say(TEXT("twilight")) : Say(TEXT("daylight"));
+		},
+		.Marks = {{TEXT("6:00"), 6}, {TEXT("12:00"), 12}, {TEXT("18:00"), 18}},
+		.Read = [this] { return Scene.IsValid() ? Scene->GetHour() : 12.0; }, .Write = [this](double V) { if (Scene.IsValid()) Scene->SetHour(V); },
+		.Problem = [](double) { return FString(); }, .Reads = &FImpactSky::ReadHour}));
+	Put(Box, When([this] { return Scene.IsValid() && Scene->RealHour() && !FMath::IsNearlyEqual(*Scene->RealHour(), Scene->GetHour(), 0.01); },
+		Small(FWords([this] { const TOptional<double> Real = Scene.IsValid() ? Scene->RealHour() : TOptional<double>(); return Real ? Say(TEXT("As it was: {0}"), {FImpactSky::WriteHour(*Real)}) : FString(); }), [this] { if (Scene.IsValid()) Scene->UseRealHour(); }, bBeside ? "Real hour there" : "Real hour", 14)), 8);
+	const auto Pick = [this](const TCHAR* Name, ECover Which) { return FOption{Say(Name), [this, Which] { if (Scene.IsValid()) Scene->SetCover(Which); }, [this, Which] { return Scene.IsValid() && Scene->GetCover() == Which; }}; };
+	Put(Box, Words(Say(TEXT("Clouds")), 15, true), 14);
+	Put(Box, Switch({Pick(TEXT("None"), ECover::Clear), Pick(TEXT("Some"), ECover::Some), Pick(TEXT("Overcast"), ECover::Overcast)}), 8);
+	if (!bBeside)
+		Put(Box, Words(Say(TEXT("This only changes what you see from your place, not the numbers. The clock goes by the Sun, which stands highest at 12:00. At night there is always a full Moon, so that you can see something.")), 14, false, Soft), 8);
 	return Box;
 }
 

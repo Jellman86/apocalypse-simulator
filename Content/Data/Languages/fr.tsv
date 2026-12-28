@@ -257,6 +257,7 @@ As dark as night under the ash	Nuit noire sous les cendres
 As far away as today.	Aussi loin qu’aujourd’hui.
 As fine as this device can draw without stuttering	Autant de détails que le permet cet appareil, sans saccades
 As hot as the Sahara in summer	Comme au Sahara en été
+As it was: {0}	Comme ce jour-là : {0}
 As large as 640,000 years ago, with ash over most of North America	Aussi grande qu’il y a 640 000 ans, avec des cendres sur presque toute l’Amérique du Nord
 As large as the last great one, 640,000 years ago	De la taille de la dernière très grande éruption, il y a 640 000 ans
 As much as a cube {0} high. It comes out as ash and glowing flows.	Autant qu’un cube de {0} de haut. Il sort en cendres et en nuées ardentes.
@@ -931,6 +932,7 @@ Nobody lives through this here.	Ici, personne n’y survit.
 Nobody survives that.	Personne n’y survit.
 Nobody who stays here survives.	Aucun de ceux qui restent ici ne survit.
 Nobody would die on the first day.	Personne ne mourrait le premier jour.
+None	Aucun
 None of it reaches this place.	Rien de tout cela n’atteint ce lieu.
 None of them die.	Aucun mort.
 None of these happened. They come from exercises, declassified studies and a report to the US Congress, all more than 40 years old. Casualty counts use the people who live there today.	Rien de tout cela n’a eu lieu. Ces plans viennent d’exercices, d’études déclassifiées et d’un rapport au Congrès américain, tous vieux de plus de 40 ans. Le nombre de victimes est calculé avec la population d’aujourd’hui.
@@ -1002,6 +1004,7 @@ Ordinary buildings partly collapse, chimneys fall	Les bâtiments ordinaires s’
 Osaka	Osaka
 Outdoors	Dehors
 Over the roofs of most houses	Au-dessus du toit de la plupart des maisons
+Overcast	Ciel couvert
 Overhead	Au zénith
 Ozone here	Ozone ici
 Ozone layer	Couche d’ozone
@@ -1142,6 +1145,7 @@ Solar storm	Tempête solaire
 Solar system	Système solaire
 Solid rock, like most asteroids that cross Earth's path	Roche compacte, comme la plupart des astéroïdes qui croisent l’orbite de la Terre
 Solving for x. It is always x.	On cherche x. C’est toujours x.
+Some	Quelques-uns
 Some books say −73 °C after a year. That leaves out how long the sea keeps its heat, and the ice that then covers it.	Certains livres annoncent −73 °C au bout d’un an. C’est oublier combien de temps la mer garde sa chaleur, et la glace qui la recouvre ensuite.
 Some dead stars have such strong magnetic fields that they crack and flare up for a fraction of a second. None of those known is anywhere near us.	Certaines étoiles mortes ont un champ magnétique si puissant qu’elles se fissurent et entrent en éruption pendant une fraction de seconde. Aucune de celles que l’on connaît n’est proche de nous.
 Some games are best not played at all.	Certains jeux gagnent à ne pas être joués.
@@ -1526,12 +1530,15 @@ Third-degree burns, and plywood catches fire	Brûlures au troisième degré ; l
 This impact is too small to warm the air here for more than a moment.	Cet impact est trop petit pour réchauffer l’air ici plus d’un instant.
 This impact is too small to warm the world's air.	Cet impact est trop petit pour réchauffer l’air de la planète.
 This is only the first day.	Ce n’est que le premier jour.
+This only changes what you see from your place, not the numbers. The clock goes by the Sun, which stands highest at 12:00. At night there is always a full Moon, so that you can see something.	Cela ne change que la vue depuis chez vous, pas les chiffres. L’heure est celle du Soleil, au plus haut à 12:00. La nuit, la Lune est toujours pleine, pour que vous puissiez voir quelque chose.
 Throw this away?	Tout effacer ?
 Thrown out	Éjectée
 Tick what to show on the map. Distances are from the middle.	Cochez ce que la carte doit montrer. Les distances partent du centre.
 Tick what to show on the map. Distances are from the nearest part of the fault.	Cochez ce que la carte doit montrer. Les distances partent du point le plus proche de la faille.
 Tides	Marées
 Tides that run over whole countries	Des marées qui recouvrent des pays entiers
+Time of day	Heure de la journée
+Time of day and clouds there	Heure et nuages chez vous
 Time of the year	Période de l’année
 Time until ash begins to fall	Temps avant l’arrivée des cendres
 Time until the blast arrives	Temps avant l’arrivée du souffle
@@ -1798,6 +1805,7 @@ complete	terminé
 counting…	calcul en cours…
 cow	vache
 dark	obscurité
+daylight	jour
 debris	débris
 dinosaur killer	fin des dinosaures
 done	terminé
@@ -1889,6 +1897,7 @@ never again: it stays where it is in the sky	plus jamais : elle reste au même e
 never this fast. The Moon slows the Earth as well, but so gently that a day will take 200 million years to last 25 hours	jamais aussi vite. La Lune aussi ralentit la Terre, mais si doucement qu’il faudra 200 millions d’années pour qu’un jour dure 25 heures
 never: nothing we know of could move the Moon like this	jamais : rien de ce que nous connaissons ne pourrait déplacer la Lune ainsi
 new star	nouvelle étoile
+night	nuit
 no air left	plus d’air
 no glowing flows	aucune
 no light	aucune lumière
@@ -2010,6 +2019,7 @@ too little to notice	trop peu pour se remarquer
 too thin	air trop rare
 towers	tours
 tsunami	tsunami
+twilight	crépuscule
 typical	typique
 under 1%	moins de 1 %
 until it is closest	avant le passage au plus près

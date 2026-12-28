@@ -225,7 +225,7 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 		VeilMaterial->SetScalarParameterValue(TEXT("Spread"), static_cast<float>(FMath::Max(Flat.radiusM(Since), 20e3)));
 		VeilMaterial->SetScalarParameterValue(TEXT("Below"), (Eye / 100 + FVector(0, 0, impact::kEarthRadiusM)).Size() < impact::kEarthRadiusM + Flat.heightM ? 1 : 0);
 		VeilMaterial->SetScalarParameterValue(TEXT("Aside"), static_cast<float>(bLookFromHome ? Around : 0.0));
-		VeilMaterial->SetVectorParameterValue(TEXT("SunDirection"), FLinearColor(-Sun->GetForwardVector()));
+		VeilMaterial->SetVectorParameterValue(TEXT("SunDirection"), FLinearColor(ToLight()));
 
 		// How much of the ground it hides: a layer as deep as one of its grains is wide leaves a third of it to be seen.
 		if (LaidBy != Known->Of || FMath::Abs(FMath::Loge(FMath::Max(Time, 1.0) / FMath::Max(LaidAt, 1.0))) > 0.02)

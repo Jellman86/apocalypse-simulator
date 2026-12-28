@@ -247,6 +247,7 @@ As dark as night under the ash	火山灰下漆黑如夜
 As far away as today.	和今天一样远。
 As fine as this device can draw without stuttering	在这台设备上不卡顿的前提下，画得尽量精细
 As hot as the Sahara in summer	与撒哈拉的夏天一样热
+As it was: {0}	与当时一致：{0}
 As large as 640,000 years ago, with ash over most of North America	规模与 64 万年前那次相同，火山灰覆盖北美洲大部分地区
 As large as the last great one, 640,000 years ago	与 64 万年前上一次巨大喷发规模相同
 As much as a cube {0} high. It comes out as ash and glowing flows.	相当于边长 {0} 的立方体，以火山灰和火山碎屑流的形式喷出。
@@ -921,6 +922,7 @@ Nobody lives through this here.	这里无人能够幸存。
 Nobody survives that.	无人能够幸存。
 Nobody who stays here survives.	留在这里的人无一生还。
 Nobody would die on the first day.	第一天无人死亡。
+None	无
 None of it reaches this place.	这些都影响不到这里。
 None of them die.	其中无人死亡。
 None of these happened. They come from exercises, declassified studies and a report to the US Congress, all more than 40 years old. Casualty counts use the people who live there today.	这些都没有发生过。它们来自演习、解密的研究和一份提交给美国国会的报告，都已有 40 多年历史。伤亡人数按如今住在那里的人计算。
@@ -992,6 +994,7 @@ Ordinary buildings partly collapse, chimneys fall	普通建筑部分倒塌，烟
 Osaka	大阪
 Outdoors	户外
 Over the roofs of most houses	没过大多数房屋的屋顶
+Overcast	阴天
 Overhead	头顶正上方
 Ozone here	这里的臭氧
 Ozone layer	臭氧层
@@ -1132,6 +1135,7 @@ Solar storm	太阳风暴
 Solar system	太阳系
 Solid rock, like most asteroids that cross Earth's path	坚硬的岩石，穿越地球轨道的小行星大多如此
 Solving for x. It is always x.	正在求x。每次都是x。
+Some	少量
 Some books say −73 °C after a year. That leaves out how long the sea keeps its heat, and the ice that then covers it.	有些书说一年后会降到 −73 °C。这没有考虑海洋能长期保持热量，也没有考虑之后覆盖海面的冰。
 Some dead stars have such strong magnetic fields that they crack and flare up for a fraction of a second. None of those known is anywhere near us.	有些恒星残骸（中子星）的磁场极强，会使表面开裂，在不到一秒内爆发耀斑。已知的这类天体都离我们很远。
 Some games are best not played at all.	有些游戏最好根本别玩。
@@ -1516,12 +1520,15 @@ Third-degree burns, and plywood catches fire	三度烧伤，胶合板起火
 This impact is too small to warm the air here for more than a moment.	这次撞击太小，最多只能让这里的空气短暂升温。
 This impact is too small to warm the world's air.	这次撞击太小，不会使全球气温升高。
 This is only the first day.	这只是第一天。
+This only changes what you see from your place, not the numbers. The clock goes by the Sun, which stands highest at 12:00. At night there is always a full Moon, so that you can see something.	这只改变从您所在地看到的景象，不改变数字。时刻以太阳为准，12:00时太阳最高。夜里总是满月，这样您能看得见。
 Throw this away?	放弃这次结果？
 Thrown out	被抛出太阳系
 Tick what to show on the map. Distances are from the middle.	勾选要在地图上显示的内容。距离从中心算起。
 Tick what to show on the map. Distances are from the nearest part of the fault.	勾选要在地图上显示的内容。距离从断层最近处算起。
 Tides	潮汐
 Tides that run over whole countries	淹没整个国家的潮汐
+Time of day	时刻
+Time of day and clouds there	那里的时刻和云量
 Time of the year	月份
 Time until ash begins to fall	火山灰开始落下所需的时间
 Time until the blast arrives	冲击波到达所需的时间
@@ -1788,6 +1795,7 @@ complete	完成
 counting…	正在统计…
 cow	牛
 dark	黑暗
+daylight	白天
 debris	碎屑
 dinosaur killer	恐龙灭绝
 done	完成
@@ -1879,6 +1887,7 @@ never again: it stays where it is in the sky	不再升起，一直停在天空�
 never this fast. The Moon slows the Earth as well, but so gently that a day will take 200 million years to last 25 hours	从来不会这么快。月球也在使地球越转越慢，但作用非常微弱，要过 2 亿年，一天才会变成 25 小时
 never: nothing we know of could move the Moon like this	不会发生。据我们所知，没有什么能这样移动月球
 new star	新的星星
+night	夜晚
 no air left	没有空气
 no glowing flows	没有火山碎屑流
 no light	无光
@@ -2000,6 +2009,7 @@ too little to notice	太小，察觉不到
 too thin	过于稀薄
 towers	高楼
 tsunami	海啸
+twilight	曙暮光
 typical	典型值
 under 1%	不到 1%
 until it is closest	最接近太阳前

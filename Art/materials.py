@@ -570,7 +570,7 @@ float3 q=float3(At*float2(3.4,1.5),Seed.x*31.+Seed.y*17.);
 float ragged=.55*n.at(q)+.3*n.at(q*2.7+5.)+.15*n.at(q*6.1+9.);
 float body=saturate(1.-length(At)*(.75+.7*ragged));
 float3 up=normalize(float3(Where.xy/100.,Where.z/100.+6371000.));
-float day=saturate(dot(up,Sun)*3.+.25);
+float day=saturate(dot(up,normalize(Sun))*3.+.25)*length(Sun);
 // A cloud flying apart grows in area with the square of time, which sets how old each part of its surface is.
 float age=Seconds*(1.-sqrt(1.-h.younger(ragged)));
 float3 dusty=lerp(float3(.03,.026,.023),float3(.16,.135,.115),ragged)*(.05+.95*day);
@@ -610,7 +610,7 @@ veil = custom(
     + """
 float3 d=normalize(float3(Where.xy/100.,Where.z/100.+6371000.));
 float grain=.5*n.at(d*26.)+.3*n.at(d*71.+4.)+.2*n.at(d*190.+9.);
-return float4(float3(.09,.075,.065)*saturate(dot(d,Sun)*3.+.2)+h.glow(Hot.r*2550.)*(.5+grain),saturate(Cover*.5*(.6+.8*grain)));
+return float4(float3(.09,.075,.065)*saturate(dot(d,normalize(Sun))*3.+.2)*length(Sun)+h.glow(Hot.r*2550.)*(.5+grain),saturate(Cover*.5*(.6+.8*grain)));
 """,
     {
         "Where": (node(sky, "WorldPosition"), ""),
@@ -881,6 +881,7 @@ float lit=dot(facing,normalize(Sun))+body*.5;
 float3 own=lerp(float3(.33,.27,.20)*(.8+.9*(body+.5)),float3(.80,.84,.88),Wet);
 // Lit in front, or shining through where it is thin. In the shade there is the light of the sky from above and of the ground from below.
 float3 light=1.45*float3(.95,.88,.78)*(saturate(lit)+.55*saturate(-lit)*exp(-.6*deep))+lerp(float3(.20,.17,.13),float3(.17,.22,.30),.5+.5*facing.z);
+light*=length(Sun);
 // The fireball stands around ground zero, Fire.a is how wide it is. It lights the inside of the curtain, and the outside only through the gaps.
 float away=max(length(Where),1.), size=min(Fire.a/away,1.);
 light+=3.1416*Fire.rgb*size*size*(saturate(dot(facing,-Where/away))+.25*exp(-.25*deep)+.04);
@@ -1051,7 +1052,7 @@ grain=weight>0. ? grain/weight-.5 : 0.;
 float deep=lerp(-log(1.-min(Stops,.99)),exp2(16.*Cover.g)-1.,smoothstep(.8,.95,Stops)), haze=-log(1.-min(Cover.r,.996));
 deep*=exp(2.6*grain*exp(-.25*deep));
 float all=deep+haze, hides=1.-exp(-all);
-float high=dot(up,normalize(Sun)), day=smoothstep(-.06,.25,high);
+float high=dot(up,normalize(Sun)), day=smoothstep(-.06,.25,high)*length(Sun);
 float3 own=lerp(float3(.88,.90,.92),float3(.43,.37,.31)*(1.+.5*grain),deep/max(all,1e-4));
 float3 light=1.45*float3(.95,.88,.78)*day*saturate(.25+high)+float3(.16,.22,.32)*day+.004;
 // What gets through to the underside: as deep in a cloud whose grains swallow a little at every bounce. See M_Cloud.
@@ -1071,6 +1072,98 @@ return float4(own*light*lerp(1.,under,Below),hides);
 output(mask(ash, sheet, "rgb"), "", "EMISSIVE_COLOR")
 output(mask(ash, sheet, "a"), "", "OPACITY")
 finish(ash)
+
+# The clouds of the weather, as a layer that is looked through step by step from below, on a ball around the viewer. How many there are is set by
+# the user. Their shapes are drawn. Their light goes by how much of it a cloud lets through and sends back.
+#   Up       = up, and how high the eye is above the ground in metres
+#   North    = north, and the share of the sky that they cover
+#   Sunwards = towards the Sun, and from how far away on they are drawn here, in metres
+#   Sunlight = its strength up there, and up to how far away
+#   Lampwards = towards the fireball or the Moon, and 1 if all is grey
+#   Lamplight = its strength, and how far the wind has carried them, in metres
+#   Skylight = the light of the sky, and how much longer than usual the steps are
+#   Billows  = numbers in the shape of clouds. See ImpactSky.cpp
+WEATHER = """
+struct Weather {
+ float share, grey, low, tall, drift;
+ float3 at(Texture3D<float4> t, SamplerState s, float3 p) { return t.SampleLevel(s,p,0).rgb; }
+ // How thick they are here, 0 to 1. The place is in metres from the viewer, north, east and up from the ground.
+ float dense(Texture3D<float4> t, SamplerState s, float3 p, float far) {
+  float h=(p.z-low)/tall;
+  if(h<=0. || h>=1.) return 0.;
+  p.y-=drift;
+  float r=at(t,s,p/9000.+float3(0.,0.,.37)).r, many=at(t,s,float3(p.xy/41000.+float2(.3,.7),.21)).r; // there are more of them in some places
+  float cover=lerp(share+.55*(many-.5),1.25*share,grey);
+  // Flat below, round above.
+  float body=grey>.5 ? smoothstep(0.,.3,h-.5*(1.-r))*(1.-smoothstep(.6,1.,h)) : smoothstep(0.,.07,h)*(1.-.9*h*h);
+  float d=saturate((r*body-(1.-cover))/max(cover,.05));
+  if(d<=0.) return 0.;
+  float bite=.40*(1.-at(t,s,p/1300.+float3(.1,.6,0.)).g)*(1.-smoothstep(15000.,60000.,far));
+  return min(1.,2.*saturate((d-bite)/(1.-bite)));
+ }
+};
+Weather w; w.share=North.a; w.grey=Lampwards.a; w.low=lerp(1100.,900.,w.grey); w.tall=lerp(1500.,700.,w.grey); w.drift=Lamplight.a;
+float3 ray=normalize(Where), east=cross(Up.rgb,North.rgb);
+float3 d=float3(dot(ray,North.rgb),dot(ray,east),dot(ray,Up.rgb)), sun=float3(dot(Sunwards.rgb,North.rgb),dot(Sunwards.rgb,east),dot(Sunwards.rgb,Up.rgb)), lamp=float3(dot(Lampwards.rgb,North.rgb),dot(Lampwards.rgb,east),dot(Lampwards.rgb,Up.rgb));
+// To the heights at which they begin and end, on a round Earth.
+const float Re=6371000.;
+float b=(Re+Up.a)*d.z;
+float2 c=float2(w.low-Up.a,w.low+w.tall-Up.a); c*=2.*Re+c+2.*Up.a;
+float2 to=c/(b+sqrt(b*b+c));
+if(d.z<-.03 || to.x>=Sunlight.a || to.x<Sunwards.a) return 0.;
+to.y=min(to.y,to.x+16000.);
+int steps=int(24./clamp(Skylight.a,1.,2.));
+float grain=frac(52.9829189*frac(dot(Parameters.SvPosition.xy,float2(.06711056,.00583715)))+.618034*View.StateFrameIndexMod8);
+float stride=(to.y-to.x)/steps, through=1.;
+// Drops scatter mostly forwards: Henyey & Greenstein (1941).
+float2 ahead=float2(dot(d,sun),dot(d,lamp)), ring=.36/(12.566*pow(max(1.64-1.6*ahead,1e-3),1.5));
+bool two=max(Lamplight.r,Lamplight.g)>.002;
+float3 light=0.;
+for(int i=0;i<steps;i++) {
+ float t=to.x+stride*(i+grain);
+ float3 p=float3(d.xy*t,Up.a+d.z*t+t*t*(1.-d.z*d.z)/(2.*Re));
+ float n=w.dense(Billows,BillowsSampler,p,t);
+ if(n<=.003) continue;
+ float h=saturate((p.z-w.low)/w.tall);
+ float2 deep=0.;
+ if(w.grey>.5) {
+  float r=w.at(Billows,BillowsSampler,float3((p.xy-float2(0.,w.drift))/5200.+float2(.5,.2),.6)).r, r2=w.at(Billows,BillowsSampler,float3((p.xy-float2(0.,w.drift))/1900.+float2(.5,.2),.1)).r;
+  deep=.04*(1.-h)*w.tall*(.35+1.6*r*r*(.6+.8*r2));
+  // A lamp below them, or far off to the side, shines on their underside.
+  deep.y*=smoothstep(.02,.30,lamp.z);
+ }
+ else {
+  deep.x=.04*(130.*w.dense(Billows,BillowsSampler,p+sun*70.,t)+200.*w.dense(Billows,BillowsSampler,p+sun*200.,t)+420.*w.dense(Billows,BillowsSampler,p+sun*480.,t));
+  if(two) deep.y=.04*(200.*w.dense(Billows,BillowsSampler,p+lamp*100.,t)+500.*w.dense(Billows,BillowsSampler,p+lamp*350.,t));
+ }
+ // What bounces about in a cloud gets through by 1/(1+.75(1-g) deep), and as much as that is missing comes back: two streams, g=.85.
+ float2 glow=.27/(1.+.1125*deep)+.5*ring*exp(-deep)+.06*exp(-.25*deep);
+ if(w.grey>.5) glow.x*=1.6*max(sun.z,.03);
+ float3 here=Sunlight.rgb*glow.x+Lamplight.rgb*glow.y+Skylight.rgb*((.18+.82*h)/3.1416);
+ float stop=1.-exp(-.04*n*stride);
+ light+=here*(through*stop);
+ through*=1.-stop;
+ if(through<.02) break;
+}
+through=saturate((through-.02)/.98);
+// A grey sky is three times as bright overhead as at the horizon: Moon & Spencer (1942). Others sink into the haze far away.
+float clear=w.grey>.5 ? 1. : exp(-to.x/45000.);
+light*=w.grey>.5 ? .5*(1.+2.*max(d.z,0.)) : clear;
+return float4(light,(1.-through)*clear);
+"""
+weather = material("M_Weather", blend_mode=u.BlendMode.BLEND_ALPHA_COMPOSITE, shading_model=u.MaterialShadingModel.MSM_UNLIT)
+layer = custom(
+    weather,
+    WEATHER,
+    {
+        "Where": (node(weather, "WorldPosition", world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE), ""),
+        "Billows": volume(weather, "Billows"),
+        **{name: (vector(weather, name), "RGBA") for name in ("Up", "North", "Sunwards", "Sunlight", "Lampwards", "Lamplight", "Skylight")},
+    },
+)
+output(mask(weather, layer, "rgb"), "", "EMISSIVE_COLOR")
+output(mask(weather, layer, "a"), "", "OPACITY")
+finish(weather)
 
 # Houses and trees around the observer. How many of them fall, when, which way, and how much ash lies on them comes from the model.
 # Which ones, and how they come down, is drawn.
@@ -1338,7 +1431,7 @@ if(Wake>.5) {
  float hides=1.-exp(-depth);
  float3 way=normalize(Wind.xyz*Tilt.x+Upward.xyz*Tilt.y), seen=normalize(Where-Eye), out1=normalize(cross(way,seen));
  float3 face=normalize(out1*sign(Side.x)*lerp(abs(across),(abs(across)-.52)/.46,two)-seen*max(round1,.2)+Upward.xyz*(n-.5)*1.5);
- float light=saturate(.35+.65*dot(face,normalize(Sun.xyz))), day=smoothstep(-.06,.25,dot(normalize(Upward.xyz),normalize(Sun.xyz)));
+ float light=saturate(.35+.65*dot(face,normalize(Sun.xyz))), day=smoothstep(-.06,.25,dot(normalize(Upward.xyz),normalize(Sun.xyz)))*length(Sun.xyz);
  float3 c=float3(.80,.77,.73)*(1.5*float3(.95,.88,.78)*day*light+float3(.17,.23,.33)*day+.004);
  // The air in it still glows for some seconds.
  float hot=Own.x*exp(-age/2.2);
@@ -1346,7 +1439,7 @@ if(Wake>.5) {
 }
 float grow=smoothstep(Own.y-.02,Own.y+.12,Sun.w);
 if(grow<=0.) return 0.;
-float high=dot(normalize(Upward.xyz),normalize(Sun.xyz)), day=smoothstep(-.06,.25,high);
+float high=dot(normalize(Upward.xyz),normalize(Sun.xyz)), day=smoothstep(-.06,.25,high)*length(Sun.xyz);
 float t=Upward.w, x=Side.x*Side.y;
 if(Along.y<0.) {
  // Flames: tongues that rise and tear off.
@@ -1616,6 +1709,7 @@ for(int i=0;i<140./Strides && t<to;i++) {
   // Deep under a cloud as wide as that of a volcano hardly anything is left of the light from the sky.
   float3 dark=lerp(1.,exp(-.06*deep),mist.flat);
   lit+=sheen*(float3(.16,.22,.32)*(2./(2.+.2*over))+.05)*dark;
+  lit*=length(Sun);
   // What there is comes from the side, from the pale sky beyond its edge: more on what faces outwards and on what is closer to that. How much
   // there is where one stands is worked out. How it is spread is drawn.
   if(mist.flat>0. && Aside>0.) {

@@ -271,6 +271,7 @@ As dark as night under the ash	Unter der Asche dunkel wie die Nacht
 As far away as today.	So weit weg wie heute.
 As fine as this device can draw without stuttering	So fein, wie dieses Gerät es ohne Ruckeln schafft
 As hot as the Sahara in summer	So heiß wie die Sahara im Sommer
+As it was: {0}	Wie damals: {0}
 As large as 640,000 years ago, with ash over most of North America	So groß wie vor 640.000 Jahren, mit Asche über dem größten Teil Nordamerikas
 As large as the last great one, 640,000 years ago	So groß wie der letzte große vor 640.000 Jahren
 As much as a cube {0} high. It comes out as ash and glowing flows.	So viel wie ein Würfel von {0} Höhe. Es kommt als Asche und als Glutstrom heraus.
@@ -945,6 +946,7 @@ Nobody lives through this here.	Das überlebt hier niemand.
 Nobody survives that.	Das überlebt niemand.
 Nobody who stays here survives.	Wer hier bleibt, überlebt nicht.
 Nobody would die on the first day.	Am ersten Tag würde niemand sterben.
+None	Keine
 None of it reaches this place.	Nichts davon erreicht diesen Ort.
 None of them die.	Niemand von ihnen stirbt.
 None of these happened. They come from exercises, declassified studies and a report to the US Congress, all more than 40 years old. Casualty counts use the people who live there today.	Nichts davon ist geschehen. Die Pläne stammen aus Übungen, freigegebenen Studien und einem Bericht an den US-Kongress, alle mehr als 40 Jahre alt. Die Opferzahlen gehen von den Menschen aus, die heute dort leben.
@@ -1016,6 +1018,7 @@ Ordinary buildings partly collapse, chimneys fall	Gewöhnliche Gebäude stürzen
 Osaka	Osaka
 Outdoors	Im Freien
 Over the roofs of most houses	Über den Dächern der meisten Häuser
+Overcast	Bedeckt
 Overhead	Genau darüber
 Ozone here	Ozon hier
 Ozone layer	Ozonschicht
@@ -1156,6 +1159,7 @@ Solar storm	Sonnensturm
 Solar system	Sonnensystem
 Solid rock, like most asteroids that cross Earth's path	Festes Gestein, wie die meisten Asteroiden, die die Erdbahn kreuzen
 Solving for x. It is always x.	Gesucht ist x. Es ist immer x.
+Some	Einige
 Some books say −73 °C after a year. That leaves out how long the sea keeps its heat, and the ice that then covers it.	In manchen Büchern stehen −73 °C nach einem Jahr. Dabei fehlt, wie lange das Meer seine Wärme hält, und das Eis, das es dann bedeckt.
 Some dead stars have such strong magnetic fields that they crack and flare up for a fraction of a second. None of those known is anywhere near us.	Manche toten Sterne haben so starke Magnetfelder, dass sie Risse bekommen und für den Bruchteil einer Sekunde aufleuchten. Keiner der bekannten ist in unserer Nähe.
 Some games are best not played at all.	Manche Spiele spielt man am besten gar nicht.
@@ -1540,12 +1544,15 @@ Third-degree burns, and plywood catches fire	Verbrennungen 3. Grades, Sperrholz
 This impact is too small to warm the air here for more than a moment.	Dieser Einschlag ist zu klein, um die Luft hier länger als einen Moment zu erwärmen.
 This impact is too small to warm the world's air.	Dieser Einschlag ist zu klein, um die Luft weltweit zu erwärmen.
 This is only the first day.	Das ist nur der erste Tag.
+This only changes what you see from your place, not the numbers. The clock goes by the Sun, which stands highest at 12:00. At night there is always a full Moon, so that you can see something.	Das ändert nur, was Sie von Ihrem Ort aus sehen, nicht die Zahlen. Die Uhr geht nach der Sonne, die um 12:00 am höchsten steht. Nachts ist immer Vollmond, damit Sie etwas sehen.
 Throw this away?	Verwerfen?
 Thrown out	Hinausgeworfen
 Tick what to show on the map. Distances are from the middle.	Kreuzen Sie an, was die Karte zeigen soll. Entfernungen zählen ab der Mitte.
 Tick what to show on the map. Distances are from the nearest part of the fault.	Kreuzen Sie an, was die Karte zeigen soll. Entfernungen zählen ab dem nächsten Teil der Verwerfung.
 Tides	Gezeiten
 Tides that run over whole countries	Gezeiten, die ganze Länder überfluten
+Time of day	Tageszeit
+Time of day and clouds there	Tageszeit und Wolken dort
 Time of the year	Jahreszeit
 Time until ash begins to fall	Zeit, bis Asche zu fallen beginnt
 Time until the blast arrives	Zeit, bis die Druckwelle eintrifft
@@ -1812,6 +1819,7 @@ complete	abgeschlossen
 counting…	wird gezählt…
 cow	Kuh
 dark	dunkel
+daylight	hell
 debris	Trümmer
 dinosaur killer	Ende der Dinosaurier
 done	fertig
@@ -1903,6 +1911,7 @@ never again: it stays where it is in the sky	nie wieder. Er bleibt am Himmel, wo
 never this fast. The Moon slows the Earth as well, but so gently that a day will take 200 million years to last 25 hours	nie so schnell. Auch der Mond bremst die Erde, aber so sacht, dass ein Tag erst in 200 Millionen Jahren 25 Stunden dauert
 never: nothing we know of could move the Moon like this	nie. Nichts, was wir kennen, könnte den Mond so bewegen
 new star	neuer Stern
+night	Nacht
 no air left	keine Luft mehr
 no glowing flows	keiner
 no light	kein Licht
@@ -2024,6 +2033,7 @@ too little to notice	zu wenig, um es zu bemerken
 too thin	zu dünn
 towers	Türme
 tsunami	Tsunami
+twilight	Dämmerung
 typical	typisch
 under 1%	unter 1 %
 until it is closest	bis zur größten Annäherung

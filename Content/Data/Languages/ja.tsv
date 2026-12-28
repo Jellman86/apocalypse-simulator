@@ -248,6 +248,7 @@ As dark as night under the ash	火山灰の下は夜のような暗さ
 As far away as today.	今と同じ距離です。
 As fine as this device can draw without stuttering	この端末で滑らかに動く範囲で、できるだけ細かく描く
 As hot as the Sahara in summer	夏のサハラ砂漠並みの暑さ
+As it was: {0}	当時と同じ：{0}
 As large as 640,000 years ago, with ash over most of North America	64万年前と同じ規模で、北アメリカの大半に火山灰が積もる
 As large as the last great one, 640,000 years ago	64万年前の、前回の巨大噴火と同じ規模
 As much as a cube {0} high. It comes out as ash and glowing flows.	1辺{0}の立方体と同じ量です。火山灰と火砕流になって出てきます。
@@ -922,6 +923,7 @@ Nobody lives through this here.	ここでは誰も生き残れません。
 Nobody survives that.	生き残る人はいません。
 Nobody who stays here survives.	ここに残る人は誰も助かりません。
 Nobody would die on the first day.	1日目に死者は出ません。
+None	なし
 None of it reaches this place.	この場所には何も届きません。
 None of them die.	死者は出ません。
 None of these happened. They come from exercises, declassified studies and a report to the US Congress, all more than 40 years old. Casualty counts use the people who live there today.	どれも実際には起きていません。40年以上前の演習、機密解除された研究、米議会への報告書をもとにしています。死傷者数は、現在そこに住む人の数で計算しています。
@@ -993,6 +995,7 @@ Ordinary buildings partly collapse, chimneys fall	普通の建物の一部が崩
 Osaka	大阪
 Outdoors	屋外
 Over the roofs of most houses	ほとんどの家の屋根を越える
+Overcast	曇り
 Overhead	真上
 Ozone here	ここのオゾン
 Ozone layer	オゾン層
@@ -1133,6 +1136,7 @@ Solar storm	太陽嵐
 Solar system	太陽系
 Solid rock, like most asteroids that cross Earth's path	かたい岩。地球の軌道を横切る小惑星の多くがこの種類
 Solving for x. It is always x.	xを求めています。いつもxです。
+Some	少し
 Some books say −73 °C after a year. That leaves out how long the sea keeps its heat, and the ice that then covers it.	1年後に−73 °Cになると書いた本もあります。それは、海が長く熱を保つことと、やがて海を覆う氷を考えに入れていません。
 Some dead stars have such strong magnetic fields that they crack and flare up for a fraction of a second. None of those known is anywhere near us.	死んだ星（中性子星）のなかには、磁場が強すぎて表面が割れ、1秒足らずのあいだフレアを起こすものがあります。見つかっているものは、どれも地球から遠く離れています。
 Some games are best not played at all.	やらないのが一番のゲームもあります。
@@ -1517,12 +1521,15 @@ Third-degree burns, and plywood catches fire	3度のやけどを負い、合板�
 This impact is too small to warm the air here for more than a moment.	この衝突は小さく、ここの空気が暖まるとしても一瞬だけです。
 This impact is too small to warm the world's air.	この衝突は小さく、世界の気温は上がりません。
 This is only the first day.	これは最初の1日だけです。
+This only changes what you see from your place, not the numbers. The clock goes by the Sun, which stands highest at 12:00. At night there is always a full Moon, so that you can see something.	変わるのはあなたの場所からの眺めだけで、数値は変わりません。時刻は太陽に合わせてあり、12:00に最も高くなります。夜はいつも満月なので、何も見えないことはありません。
 Throw this away?	破棄しますか？
 Thrown out	太陽系の外へ放り出される
 Tick what to show on the map. Distances are from the middle.	地図に表示するものを選んでください。距離は中心から測ったものです。
 Tick what to show on the map. Distances are from the nearest part of the fault.	地図に表示するものを選んでください。距離は断層の最も近い部分から測ったものです。
 Tides	潮の満ち引き
 Tides that run over whole countries	国をまるごと飲み込む潮
+Time of day	時刻
+Time of day and clouds there	そこの時刻と雲
 Time of the year	時期
 Time until ash begins to fall	火山灰が降り始めるまでの時間
 Time until the blast arrives	爆風が届くまでの時間
@@ -1789,6 +1796,7 @@ complete	完了
 counting…	集計中…
 cow	牛
 dark	暗闇
+daylight	昼
 debris	破片
 dinosaur killer	恐竜絶滅
 done	完了
@@ -1880,6 +1888,7 @@ never again: it stays where it is in the sky	もう昇らない。空の同じ�
 never this fast. The Moon slows the Earth as well, but so gently that a day will take 200 million years to last 25 hours	これほど速くは起こらない。月も地球の自転を遅くしているが、ごくゆっくりで、1日が25時間になるのは2億年後
 never: nothing we know of could move the Moon like this	起こらない。月をこのように動かせるものは知られていない
 new star	新しい星
+night	夜
 no air left	空気なし
 no glowing flows	火砕流なし
 no light	光なし
@@ -2001,6 +2010,7 @@ too little to notice	気づかないほどわずか
 too thin	薄すぎる
 towers	高層ビル
 tsunami	津波
+twilight	薄明
 typical	標準
 under 1%	1%未満
 until it is closest	最接近までの時間

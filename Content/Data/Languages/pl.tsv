@@ -268,6 +268,7 @@ As dark as night under the ash	Pod popiołem ciemno jak w nocy
 As far away as today.	Tak daleko jak dziś.
 As fine as this device can draw without stuttering	Tak dokładnie, jak to urządzenie potrafi bez zacięć
 As hot as the Sahara in summer	Tak gorąco jak latem na Saharze
+As it was: {0}	Jak wtedy: {0}
 As large as 640,000 years ago, with ash over most of North America	Taka jak 640 000 lat temu, z popiołem nad większością Ameryki Północnej
 As large as the last great one, 640,000 years ago	Taka jak ostatnia wielka erupcja 640 000 lat temu
 As much as a cube {0} high. It comes out as ash and glowing flows.	Tyle co sześcian o wysokości {0}. Wydostaje się jako popiół i rozżarzone lawiny.
@@ -942,6 +943,7 @@ Nobody lives through this here.	Nikt tu tego nie przeżyje.
 Nobody survives that.	Nikt tego nie przeżyje.
 Nobody who stays here survives.	Kto tu zostanie, nie przeżyje.
 Nobody would die on the first day.	Pierwszego dnia nikt by nie zginął.
+None	Brak
 None of it reaches this place.	Nic z tego nie dociera w to miejsce.
 None of them die.	Nikt z nich nie ginie.
 None of these happened. They come from exercises, declassified studies and a report to the US Congress, all more than 40 years old. Casualty counts use the people who live there today.	Nic z tego się nie wydarzyło. Plany pochodzą z ćwiczeń, odtajnionych studiów i raportu dla Kongresu USA, wszystkie sprzed ponad 40 lat. Liczby ofiar dotyczą ludzi, którzy mieszkają tam dzisiaj.
@@ -1013,6 +1015,7 @@ Ordinary buildings partly collapse, chimneys fall	Zwykłe budynki częściowo si
 Osaka	Osaka
 Outdoors	Na zewnątrz
 Over the roofs of most houses	Ponad dachami większości domów
+Overcast	Pochmurno
 Overhead	Nad głową
 Ozone here	Ozon tutaj
 Ozone layer	Warstwa ozonowa
@@ -1153,6 +1156,7 @@ Solar storm	Burza słoneczna
 Solar system	Układ Słoneczny
 Solid rock, like most asteroids that cross Earth's path	Lita skała, jak większość asteroid przecinających orbitę Ziemi
 Solving for x. It is always x.	Szukamy x. Zawsze x.
+Some	Trochę
 Some books say −73 °C after a year. That leaves out how long the sea keeps its heat, and the ice that then covers it.	Niektóre książki podają −73 °C po roku. Pomijają to, jak długo morze zachowuje ciepło, i lód, który je potem przykrywa.
 Some dead stars have such strong magnetic fields that they crack and flare up for a fraction of a second. None of those known is anywhere near us.	Niektóre martwe gwiazdy mają tak silne pola magnetyczne, że pękają i rozbłyskują na ułamek sekundy. Żadna ze znanych nie leży blisko nas.
 Some games are best not played at all.	W niektóre gry lepiej w ogóle nie grać.
@@ -1537,12 +1541,15 @@ Third-degree burns, and plywood catches fire	Oparzenia 3. stopnia, zapala się 
 This impact is too small to warm the air here for more than a moment.	To uderzenie jest za małe, by ogrzać tu powietrze na dłużej niż chwilę.
 This impact is too small to warm the world's air.	To uderzenie jest za małe, by ogrzać powietrze na całym świecie.
 This is only the first day.	To tylko pierwszy dzień.
+This only changes what you see from your place, not the numbers. The clock goes by the Sun, which stands highest at 12:00. At night there is always a full Moon, so that you can see something.	To zmienia tylko widok z twojego miejsca, a nie liczby. Zegar chodzi według Słońca, które stoi najwyżej o 12:00. Nocą zawsze jest pełnia, żeby było coś widać.
 Throw this away?	Odrzucić to?
 Thrown out	Wyrzucona
 Tick what to show on the map. Distances are from the middle.	Zaznacz, co pokazać na mapie. Odległości są liczone od środka.
 Tick what to show on the map. Distances are from the nearest part of the fault.	Zaznacz, co pokazać na mapie. Odległości są liczone od najbliższej części uskoku.
 Tides	Pływy
 Tides that run over whole countries	Pływy, które zalewają całe kraje
+Time of day	Pora dnia
+Time of day and clouds there	Pora dnia i chmury tam
 Time of the year	Pora roku
 Time until ash begins to fall	Czas, po którym zaczyna spadać popiół
 Time until the blast arrives	Czas, po którym dociera fala uderzeniowa
@@ -1809,6 +1816,7 @@ complete	koniec zmian
 counting…	liczenie…
 cow	krowa
 dark	ciemno
+daylight	dzień
 debris	odłamki
 dinosaur killer	koniec dinozaurów
 done	gotowe
@@ -1900,6 +1908,7 @@ never again: it stays where it is in the sky	już nigdy: pozostaje w tym samym m
 never this fast. The Moon slows the Earth as well, but so gently that a day will take 200 million years to last 25 hours	nigdy tak szybko. Księżyc też spowalnia Ziemię, ale tak łagodnie, że doba wydłuży się do 25 godzin dopiero za 200 milionów lat
 never: nothing we know of could move the Moon like this	nigdy: nic, co znamy, nie mogłoby tak przesunąć Księżyca
 new star	nowa gwiazda
+night	noc
 no air left	brak powietrza
 no glowing flows	brak
 no light	brak światła
@@ -2021,6 +2030,7 @@ too little to notice	za mało, by zauważyć
 too thin	za rzadkie
 towers	wieżowce
 tsunami	tsunami
+twilight	półmrok
 typical	typowa
 under 1%	poniżej 1%
 until it is closest	do największego zbliżenia

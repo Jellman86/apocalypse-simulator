@@ -376,6 +376,7 @@ const FHappening* HappeningNow(const AImpactScene* S)
 } // namespace
 
 bool SImpactPanel::IsReal() const { return HappeningNow(Scene.Get()) != nullptr; }
+const char* AImpactScene::Famous() const { return IdNow(*this); }
 
 bool SImpactPanel::IsForecast() const
 {

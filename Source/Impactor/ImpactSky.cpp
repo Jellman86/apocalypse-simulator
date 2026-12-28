@@ -1,0 +1,378 @@
+// The time of day and the clouds over the observer's place.
+#include "ImpactSky.h"
+
+#include "ImpactFluid.h"
+#include "ImpactPace.h"
+#include "ImpactPicture.h"
+#include "ImpactScene.h"
+#include "ImpactWork.h"
+#include "ImpactCore/SolarStorm.h"
+#include "ImpactCore/Tides.h"
+
+#include "Async/ParallelFor.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/VolumeTexture.h"
+#include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "Misc/ConfigCacheIni.h"
+#include "Misc/Parse.h"
+#include "ProceduralMeshComponent.h"
+
+namespace
+{
+constexpr const TCHAR* Section = TEXT("CommonApocalypse.Sky");
+bool IsTest() { return FParse::Param(FCommandLine::Get(), TEXT("ImpactShots")) || FParse::Param(FCommandLine::Get(), TEXT("ImpactControls")); }
+
+// The full Moon against the Sun: 12% of the light that falls on it comes back (Allen 1976), from a disc of 1737 km 384,400 km away.
+constexpr double FullMoon = 0.12 * (1737.4 / 384400) * (1737.4 / 384400);
+constexpr double SunLit = 5; // what the scene takes for full sunlight
+
+// What is left of sunlight, red, green and blue, below the air. For the Sun halfway up it is the colour that the scene has anyway.
+FVector LeftOf(double HighDeg)
+{
+	const double High = FMath::Max(HighDeg, 0.0), Air = 1 / (FMath::Sin(FMath::DegreesToRadians(High)) + 0.50572 * FMath::Pow(High + 6.07995, -1.6364)); // Kasten & Young (1989), Applied Optics 28, 4735-4738
+	return FVector(FMath::Exp(-0.042 * Air), FMath::Exp(-0.081 * Air), FMath::Exp(-0.178 * Air)) * FMath::SmoothStep(-0.8, 0.3, HighDeg);
+}
+
+// ---- Numbers in the shape of clouds, drawn: a block of them that fits on to itself on all sides. The first of each two is for the
+// clouds, the second for what frays their edges.
+constexpr int32 BillowSize = 128;
+
+uint32 Shake(uint32 X)
+{
+	X ^= X >> 16, X *= 0x7feb352d, X ^= X >> 15, X *= 0x846ca68b;
+	return X ^ (X >> 16);
+}
+
+float Roll(int32 X, int32 Y, int32 Z, int32 Cells, uint32 Which)
+{
+	const auto In = [Cells](int32 i) { return static_cast<uint32>((i % Cells + Cells) % Cells); };
+	return static_cast<float>(Shake(In(X) + Shake(In(Y) + Shake(In(Z) + 977 * Cells + 7919 * Which))) & 0xffffff) / 16777216.f;
+}
+
+// 1 in the middle of a lump and 0 far from all of them, with one in each of so many cells a side: Worley (1996).
+float Lumps(const FVector3f& P, int32 Cells)
+{
+	const FVector3f Q = P * static_cast<float>(Cells);
+	const int32 X = FMath::FloorToInt32(Q.X), Y = FMath::FloorToInt32(Q.Y), Z = FMath::FloorToInt32(Q.Z);
+	float Nearest = 1;
+	for (int32 k = Z - 1; k <= Z + 1; ++k)
+		for (int32 j = Y - 1; j <= Y + 1; ++j)
+			for (int32 i = X - 1; i <= X + 1; ++i)
+				Nearest = FMath::Min(Nearest, (FVector3f(static_cast<float>(i) + Roll(i, j, k, Cells, 1), static_cast<float>(j) + Roll(i, j, k, Cells, 2), static_cast<float>(k) + Roll(i, j, k, Cells, 3)) - Q).SizeSquared());
+	return 1 - FMath::Sqrt(Nearest);
+}
+
+// Perlin's (1985), from about -1 to 1.
+float Waves(const FVector3f& P, int32 Cells)
+{
+	const FVector3f Q = P * static_cast<float>(Cells);
+	const int32 X = FMath::FloorToInt32(Q.X), Y = FMath::FloorToInt32(Q.Y), Z = FMath::FloorToInt32(Q.Z);
+	const FVector3f In(Q.X - static_cast<float>(X), Q.Y - static_cast<float>(Y), Q.Z - static_cast<float>(Z));
+	const auto Soft = [](float T, int32 End) { const float S = T * T * T * (T * (T * 6 - 15) + 10); return End ? S : 1 - S; };
+	float All = 0;
+	for (int32 i = 0; i < 8; ++i)
+	{
+		const int32 A = i & 1, B = i >> 1 & 1, C = i >> 2;
+		const float High = 2 * Roll(X + A, Y + B, Z + C, Cells, 4) - 1, Turn = 2 * UE_PI * Roll(X + A, Y + B, Z + C, Cells, 5), Flat = FMath::Sqrt(1 - High * High);
+		All += Soft(In.X, A) * Soft(In.Y, B) * Soft(In.Z, C) * FVector3f::DotProduct(FVector3f(Flat * FMath::Cos(Turn), Flat * FMath::Sin(Turn), High), In - FVector3f(static_cast<float>(A), static_cast<float>(B), static_cast<float>(C)));
+	}
+	return 1.5f * All;
+}
+
+TArray<uint8> Billow()
+{
+	TArray<uint8> Out;
+	Out.SetNumUninitialized(2 * BillowSize * BillowSize * BillowSize);
+	ParallelFor(BillowSize, [&Out](int32 Z) {
+		for (int32 Y = 0; Y < BillowSize; ++Y)
+			for (int32 X = 0; X < BillowSize; ++X)
+			{
+				const FVector3f P((static_cast<float>(X) + 0.5f) / BillowSize, (static_cast<float>(Y) + 0.5f) / BillowSize, (static_cast<float>(Z) + 0.5f) / BillowSize);
+				const float Four = Lumps(P, 4), Eight = Lumps(P, 8), Sixteen = Lumps(P, 16);
+				const float Round = 0.625f * Four + 0.25f * Eight + 0.125f * Sixteen, Fine = 0.625f * Eight + 0.25f * Sixteen + 0.125f * Lumps(P, 32);
+				const float Smooth = FMath::Clamp(0.5f + 0.5f * (Waves(P, 4) + 0.5f * Waves(P, 8) + 0.25f * Waves(P, 16)), 0.f, 1.f);
+				uint8* To = &Out[2 * ((Z * BillowSize + Y) * BillowSize + X)];
+				To[0] = static_cast<uint8>(FMath::RoundToInt32(255 * FMath::Clamp(0.5f * Round + 0.75f * Smooth - 0.1f, 0.f, 1.f)));
+				To[1] = static_cast<uint8>(FMath::RoundToInt32(255 * FMath::Clamp(Fine, 0.f, 1.f)));
+			}
+	});
+	return Out;
+}
+
+constexpr double CloudBaseM = 1000; // of both kinds, about
+
+constexpr double DayAt(int32 DayOfYear, int32 Hours, int32 Minutes) { return DayOfYear + (Hours + Minutes / 60.0) / 24; }
+} // namespace
+
+FImpactSky FImpactSky::Remembered()
+{
+	FImpactSky Out;
+	int32 Clouds = 0;
+	if (IsTest())
+		return Out;
+	GConfig->GetDouble(Section, TEXT("Hour"), Out.Hour, GGameUserSettingsIni);
+	GConfig->GetInt(Section, TEXT("Clouds"), Clouds, GGameUserSettingsIni);
+	Out.Hour = FMath::Clamp(Out.Hour, 0.0, 24.0), Out.Cover = static_cast<ECover>(FMath::Clamp(Clouds, 0, 2));
+	return Out;
+}
+
+void FImpactSky::Remember() const
+{
+	if (IsTest())
+		return;
+	GConfig->SetDouble(Section, TEXT("Hour"), Hour, GGameUserSettingsIni);
+	GConfig->SetInt(Section, TEXT("Clouds"), static_cast<int32>(Cover), GGameUserSettingsIni); // written when the app closes
+}
+
+// All in the time of Greenwich. Docs/SKY.md says where each of them comes from.
+TOptional<double> FImpactSky::DayOf(const char* Id)
+{
+	static const TPair<const char*, double> Known[] = {
+		{"chelyabinsk", DayAt(46, 3, 20)}, {"tunguska", DayAt(182, 0, 14)},
+		{"hiroshima", DayAt(217, 23, 15)}, {"nagasaki", DayAt(221, 2, 2)}, {"castle_bravo", DayAt(59, 18, 45)}, {"tsar_bomba", DayAt(303, 8, 33)},
+		{"tohoku2011", DayAt(70, 5, 46)}, {"sumatra2004", DayAt(361, 0, 59)}, {"valdivia1960", DayAt(143, 19, 11)}, {"alaska1964", DayAt(88, 3, 36)}, {"sanfrancisco1906", DayAt(108, 13, 12)},
+		{"turkey2023", DayAt(37, 1, 17)}, {"haiti2010", DayAt(12, 21, 53)}, {"nepal2015", DayAt(115, 6, 11)}, {"sichuan2008", DayAt(133, 6, 28)}, {"kobe1995", DayAt(16, 20, 47)},
+		{"pinatubo", DayAt(166, 5, 42)},
+	};
+	if (Id)
+		for (const TPair<const char*, double>& K : Known)
+			if (!FCStringAnsi::Strcmp(K.Key, Id))
+				return K.Value;
+	return {};
+}
+
+bool AImpactScene::HasHours() const { return IsRock() || IsNuclear() || IsQuake() || IsVolcano() || IsStar(); }
+
+TOptional<double> AImpactScene::RealHour() const
+{
+	const TOptional<double> Day = HasHours() ? FImpactSky::DayOf(Famous()) : TOptional<double>();
+	return Day ? 24 * FMath::Frac(*Day + ObserverPlace().Y / 360 + 1) : TOptional<double>();
+}
+
+double AImpactScene::GetHour() const
+{
+	const TOptional<double> Real = bOwnHour ? TOptional<double>() : RealHour();
+	return Real ? *Real : Heavens.Hour;
+}
+
+void AImpactScene::SetHour(double Hour)
+{
+	Heavens.Hour = FMath::Clamp(Hour, 0.0, 24.0);
+	bOwnHour = true;
+	Heavens.Remember();
+}
+
+void AImpactScene::SetCover(FImpactSky::ECover Cover)
+{
+	Heavens.Cover = Cover;
+	Heavens.Remember();
+}
+
+// The Sun goes on through the day with the event, unless that takes many days: nobody wants to watch it race round.
+AImpactScene::FDaytime AImpactScene::DaytimeAtHome() const
+{
+	const FVector2D Here = ObserverPlace();
+	const TOptional<double> Real = FImpactSky::DayOf(Famous());
+	const double Date = Real ? FMath::FloorToDouble(*Real) : FImpactSky::Imagined, Passed = Setup == ESetup::None && EndTime() < 3 * 86400 ? FMath::Max(Time, -3600.0) / 86400 : 0;
+	const double Day = Date + GetHour() / 24 - Here.Y / 360 + Passed;
+	// The sine of its height over a place is the part of its direction that points straight up there.
+	const FVector To = IsSolar() ? ToSun() : FromEarth(FVector(impact::sunHeight(0, 0, Day), impact::sunHeight(0, 90, Day), impact::sunHeight(90, 0, Day)).GetSafeNormal());
+	const auto High = [Out = ObserverOut()](const FVector& One) { return FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Out, One), -1.0, 1.0))); };
+	FDaytime Now;
+	Now.ToSun = To, Now.SunHighDeg = High(To);
+	Now.Sun = impact::clearAir(Now.SunHighDeg);
+	const double MoonHigh = High(-To); // always full, so that there is something to see by at night
+	Now.Moon = MoonHigh > -1 && !IsSolar() ? FullMoon * impact::clearAir(MoonHigh) : 0;
+	Now.Night = FMath::SmoothStep(2.5, 4.0, -FMath::LogX(10, FMath::Max(Now.Sun, 1e-9)));
+	return Now;
+}
+
+// Light at home by the time of day. As in UpdateMoon, an eye or a camera makes up for most of what is missing at night, and by how
+// much is our own. The light of a fireball keeps its strength against the others, so that it turns the night into day.
+void AImpactScene::UpdateHours()
+{
+	// What the sky sends down is caught where the viewer is. Elsewhere on Earth it can be night, and the horizon stands upright.
+	const FVector Out = ObserverOut(), Spot = bLookFromHome ? (Out * (impact::kEarthRadiusM + 100) - FVector(0, 0, impact::kEarthRadiusM)) * 100 : FVector::ZeroVector;
+	if (!SkyLight->GetComponentLocation().Equals(Spot, 1000))
+		SkyLight->SetWorldLocation(Spot);
+
+	const bool bOn = bLookFromHome && (HasHours() || IsSolar());
+	if (!bOn)
+	{
+		if (bHours)
+		{
+			Sun->SetIntensity(SunLit);
+			Daylight->SetLightColor(FLinearColor(0.92f, 0.85f, 0.70f)); // as in the constructor
+			Daylight->SetShadowAmount(1);
+			Flare->SetVisibility(false);
+			Flare->SetAtmosphereSunLight(false);
+			Flare->SetLightColor(FLinearColor(1, 0.93f, 0.82f));
+			for (UProceduralMeshComponent* Mesh : Clouds)
+				Mesh->SetVisibility(false);
+		}
+		bHours = false;
+		return;
+	}
+	bHours = true;
+	const FDaytime Now = DaytimeAtHome();
+	const double Dim = Sun->Intensity / SunLit, DimHere = Daylight->Intensity / SunLit; // by the ash of a volcano
+	const bool bCovered = HasHours() && bShowClouds;
+	// Hot, dry air has no clouds in it.
+	const double Clear = ClearedM(), Left = bCovered ? 1 - FMath::SmoothStep(0.9 * ObserverM, 1.1 * ObserverM + 1, Clear) : 0, Share = Heavens.Share() * Left;
+	const bool bGrey = Heavens.Cover == FImpactSky::ECover::Overcast && Share > 0;
+	// What clouds let through of the light of a clear sky: Kasten & Czeplak (1980), Solar Energy 24, 177-189. A quarter if all is grey.
+	const double Through = 1 - 0.75 * FMath::Pow(Share, 3.4);
+
+	// The three that can be brighter than the Sun or the lack of it.
+	const double HighM = ObserverM * FMath::Max(FVector::DotProduct(Shone, Out), 0.0);
+	const double Fire = FMath::Min(ShoneSuns, 150.0) * (HighM > CloudBaseM ? Through : 1);
+	FLinearColor Glowing = FLinearColor::Black;
+	if (IsRock() && IsFluid() && bShowSky)
+		if (const std::shared_ptr<const impact::Air> Air = GetAir())
+			if (const std::optional<impact::Sky> S = Air->skyAt(ObserverM, ObserverBearing(), FluidSeconds()))
+			{
+				// As bright on the ground as that sky is drawn: pi times what comes from every direction.
+				const impact::Colour Hot = impact::glowColour(S->temperatureK);
+				Glowing = FLinearColor(Hot.r, Hot.g, Hot.b) * static_cast<float>(UE_DOUBLE_PI * (1 - FMath::Exp(-1.5 * S->rockKgM2 / (2700 * 250e-6))) * Through);
+			}
+	const double Embers = Glowing.GetLuminance() / SunLit;
+
+	const double Gain = FMath::Pow(FMath::Clamp((Now.Sun * Dim + Now.Moon) * Through + Fire + Embers, 1e-6, 1.0), -0.7), SunGain = FMath::Min(Gain, 30.0);
+	Sun->SetIntensity(static_cast<float>(SunLit * Dim * SunGain)); // which lights the air
+	FVector Beam = LeftOf(Now.SunHighDeg);
+	const double Most = FMath::Max(Beam.GetMax(), 1e-6);
+	if (bGrey)
+	{
+		// No shadows to speak of, and what comes down does so from the whole sky.
+		Daylight->SetWorldRotation((-Out).Rotation());
+		Daylight->SetLightColor(FLinearColor(0.95f, 0.98f, 1.f));
+		Daylight->SetIntensity(static_cast<float>(SunLit * Through * (Now.Sun * DimHere + Now.Moon) * Gain));
+		Daylight->SetShadowAmount(0.35f);
+		SkyLight->SetIntensity(SkyLight->Intensity * 0.35f);
+	}
+	else
+	{
+		Daylight->SetLightColor(FLinearColor(Beam / Most));
+		Daylight->SetIntensity(static_cast<float>(SunLit * DimHere * Most * SunGain));
+		Daylight->SetShadowAmount(1);
+	}
+
+	const double Moonlit = bGrey || Now.Moon <= 0 ? 0 : SunLit * FullMoon * Gain, Fiery = SunLit * Fire * Gain, Skylit = SunLit * Embers * Gain, Best = FMath::Max3(Moonlit, Fiery, Skylit);
+	if (Best == Fiery)
+	{
+		Flare->SetRelativeRotation((-Shone).Rotation());
+		Flare->SetLightColor(FLinearColor(1, 0.93f, 0.82f));
+	}
+	else if (Best == Skylit)
+	{
+		Flare->SetWorldRotation((-Out).Rotation());
+		Flare->SetLightColor(Glowing / Glowing.GetMax());
+	}
+	else
+	{
+		Flare->SetRelativeRotation(Now.ToSun.Rotation());
+		Flare->SetLightColor(FLinearColor(1, 0.96f, 0.88f));
+		Flare->SetLightSourceAngle(0.52f);
+	}
+	Flare->SetIntensity(static_cast<float>(Best));
+	Flare->SetDynamicShadowDistanceMovableLight(Sun->DynamicShadowDistanceMovableLight);
+	Flare->SetVisibility(Best > 1e-4);
+	if (const bool bAir = Best > 1e-4 && Best != Skylit && Now.Night > 0.3; bAir != Flare->IsUsedAsAtmosphereSunLight())
+	{
+		Flare->SetAtmosphereSunLightIndex(1);
+		Flare->SetAtmosphereSunLight(bAir); // it makes the sky brighter too
+	}
+	// Smoke and dust are lit by whichever of the two there is.
+	const double BySun = Dim * SunGain * Most * Through;
+	Lamp = Moonlit / SunLit > BySun ? -Now.ToSun * (Moonlit / SunLit) : Now.ToSun * FMath::Max(BySun, 1e-4);
+	UpdateClouds(Now, Share, SunGain * Dim, Best == Skylit ? FVector::ZeroVector : Best == Fiery ? Shone : -Now.ToSun, Best == Skylit ? 0.0 : Best, Glowing, Gain);
+}
+
+FVector AImpactScene::ToLight() const { return bHours ? Lamp : -Sun->GetForwardVector(); }
+
+// The clouds of the weather, seen from below: as a layer that the material looks through step by step, on a ball around the viewer. What
+// is nearer than the event hides it, and what is farther away does not.
+void AImpactScene::UpdateClouds(const FDaytime& Now, double Share, double SunGain, const FVector& ToLamp, double LampLit, const FLinearColor& Glowing, double Gain)
+{
+	const bool bOn = Share > 0.02 && Setup == ESetup::None;
+	if (bOn && !Billowing && !Carving.IsValid())
+		Carving = FImpactWork::Start([] { return Billow(); });
+	if (Carving.IsValid() && Carving.IsReady())
+	{
+		const TArray<uint8> Made = Carving.Consume();
+		Billowing = ImpactPicture::MakeVolume(FIntVector(BillowSize), PF_R8G8, Made.GetData(), Made.Num(), TA_Wrap);
+		for (UMaterialInstanceDynamic* Material : CloudMaterials)
+			Material->SetTextureParameterValue(TEXT("Billows"), Billowing);
+	}
+	// They drift along with the wind, but never so fast that they flicker.
+	Drifted += (Time > DriftedAt && bPlaying ? FMath::Min(Time - DriftedAt, 300.0 * FApp::GetDeltaTime()) : 0.0) * 10;
+	DriftedAt = Time;
+
+	const FVector Out = ObserverOut(), North = FVector::VectorPlaneProject(FromEarth(FVector::UpVector), Out).GetSafeNormal(1e-9, FVector::ForwardVector), Eye = ObserverEye() - FVector(0, 0, impact::kEarthRadiusM);
+	const auto Pack = [](const FVector& V, double A) { FLinearColor C(V); C.A = static_cast<float>(A); return C; };
+	const bool bAt = !IsStar() && ObserverM < 140e3; // beyond that, all of the clouds that can be seen are nearer
+	const FVector Beam = LeftOf(Now.SunHighDeg + 1) * (SunLit * SunGain); // up there the Sun sets later
+	// The blue of the sky, or what is left of it at dusk, and the full Moon's at night.
+	const FVector Blue = FVector(0.55, 0.78, 1.15) * (SunLit * SunGain * FMath::Min(0.35 * Now.Sun, 0.16)) + FVector(0.55, 0.75, 1.1) * (SunLit * 0.1 * Now.Moon * Gain) + FVector(Glowing) * Gain;
+	for (int32 i = 0; i < 2; ++i)
+	{
+		const bool bFar = i == 1;
+		Clouds[i]->SetVisibility(bOn && Billowing && (!bFar || bAt));
+		if (!Clouds[i]->IsVisible())
+			continue;
+		Clouds[i]->SetWorldLocation(Eye * 100);
+		Clouds[i]->SetWorldScale3D(FVector((bFar ? FMath::Max(ObserverM * 1.5, 14e3) : 12e3) * 100)); // farther than any ground that can be seen
+		UMaterialInstanceDynamic* M = CloudMaterials[i];
+		M->SetVectorParameterValue(TEXT("Up"), Pack(Out, ObserverEyeM()));
+		M->SetVectorParameterValue(TEXT("North"), Pack(North, Share));
+		M->SetVectorParameterValue(TEXT("Sunwards"), Pack(Now.ToSun, bFar ? ObserverM : 0));
+		M->SetVectorParameterValue(TEXT("Sunlight"), Pack(Beam, bFar || !bAt ? 1e7 : ObserverM));
+		M->SetVectorParameterValue(TEXT("Lampwards"), Pack(ToLamp, Heavens.Cover == FImpactSky::ECover::Overcast ? 1 : 0));
+		M->SetVectorParameterValue(TEXT("Lamplight"), Pack(FVector(1, 0.93, 0.84) * LampLit, Drifted));
+		M->SetVectorParameterValue(TEXT("Skylight"), Pack(Blue, FImpactPace::Strides()));
+	}
+}
+
+void AImpactScene::BuildClouds(TFunctionRef<UMaterialInstanceDynamic*(const TCHAR*)> Instance)
+{
+	for (UProceduralMeshComponent* Mesh : Clouds)
+	{
+		CloudMaterials.Add(Instance(TEXT("/Game/Materials/M_Weather.M_Weather")));
+		Mesh->SetMaterial(0, CloudMaterials.Last());
+		Mesh->SetVisibility(false);
+	}
+	Clouds[0]->SetTranslucentSortPriority(10); // in front of all that stands behind them
+	Clouds[1]->SetTranslucentSortPriority(-5); // but these are in front of the stars and the Moon only
+}
+
+// ---- Setting it ----------------------------------------------------------------------------------------------
+
+// "14:30", "14.30", "14h30", "2:30 pm" or just "14".
+TOptional<double> FImpactSky::ReadHour(const FString& Text)
+{
+	FString Left = Text.ToLower().Replace(TEXT(" "), TEXT("")).Replace(TEXT("\u00A0"), TEXT("")).Replace(TEXT("."), TEXT(":")).Replace(TEXT("h"), TEXT(":"));
+	const bool bLate = Left.RemoveFromEnd(TEXT("pm")) || Left.RemoveFromEnd(TEXT("p:m:")), bEarly = !bLate && (Left.RemoveFromEnd(TEXT("am")) || Left.RemoveFromEnd(TEXT("a:m:")));
+	Left.RemoveFromEnd(TEXT(":"));
+	FString Hours = Left, Minutes = TEXT("0");
+	Left.Split(TEXT(":"), &Hours, &Minutes);
+	const auto Digits = [](const FString& S) { return S.Len() >= 1 && S.Len() <= 2 && FChar::IsDigit(S[0]) && FChar::IsDigit(S[S.Len() - 1]); };
+	if (!Digits(Hours) || !Digits(Minutes))
+		return {};
+	int32 Whole = FCString::Atoi(*Hours);
+	const int32 Past = FCString::Atoi(*Minutes);
+	if ((bLate || bEarly) && (Whole < 1 || Whole > 12))
+		return {};
+	if (bLate || bEarly)
+		Whole = Whole % 12 + (bLate ? 12 : 0);
+	const double Out = Whole + Past / 60.0;
+	return Past < 60 && Out <= 24 ? TOptional<double>(Out) : TOptional<double>();
+}
+
+FString FImpactSky::WriteHour(double Hour)
+{
+	const int32 Minutes = FMath::RoundToInt32(Hour * 60);
+	return FString::Printf(TEXT("%d:%02d"), Minutes / 60, Minutes % 60);
+}

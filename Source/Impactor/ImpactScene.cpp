@@ -129,6 +129,7 @@ AImpactScene::AImpactScene()
 	Wake = MakeProcedural(TEXT("Wake"), false);
 	Trail = MakeProcedural(TEXT("Trail"), false);
 	Curtain = MakeProcedural(TEXT("Curtain"), false);
+	Clouds = {MakeProcedural(TEXT("NearClouds"), false), MakeProcedural(TEXT("FarClouds"), false)};
 
 	Rock = MakeProcedural(TEXT("Rock"), true);
 	Stars = MakeProcedural(TEXT("Stars"), false);
@@ -181,6 +182,7 @@ AImpactScene::AImpactScene()
 	SkyLight->SetupAttachment(RootComponent);
 	SkyLight->bRealTimeCapture = true;
 	SkyLight->Intensity = 1;
+	SkyLight->bLowerHemisphereIsBlack = false; // it takes the scene's axes for up and down, and there is a planet below anyway
 
 	Dust = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Dust"));
 	Dust->SetupAttachment(RootComponent);
@@ -248,7 +250,7 @@ void AImpactScene::BeginPlay()
 	BlastMaterial->SetScalarParameterValue(TEXT("Rim"), 1);
 	for (UProceduralMeshComponent* Ball : {Glow.Get(), Fireball.Get(), Luna.Get()})
 		BuildBall(Ball, [](const FVector& D) { return D; });
-	for (UProceduralMeshComponent* Ball : {Stars.Get(), Blast.Get(), Lights.Get(), Streaks.Get()}) // which can be around the viewer
+	for (UProceduralMeshComponent* Ball : {Stars.Get(), Blast.Get(), Lights.Get(), Streaks.Get(), Clouds[0].Get(), Clouds[1].Get()}) // which can be around the viewer
 		BuildBall(Ball, [](const FVector& D) { return D; }, true);
 	Glow->SetMaterial(0, GlowMaterial);
 	Fireball->SetMaterial(0, FireballMaterial);
@@ -263,6 +265,7 @@ void AImpactScene::BeginPlay()
 	Streaks->SetMaterial(0, StreakMaterial);
 	LightsMaterial = Instance(TEXT("/Game/Materials/M_Aurora.M_Aurora"));
 	Lights->SetMaterial(0, LightsMaterial);
+	BuildClouds(Instance);
 	TArray<FFloat16> Dice; // for the folds of the curtains
 	FRandomStream Hand(1859);
 	for (int32 i = 0; i < 64 * 64 * 64; ++i)
@@ -431,8 +434,6 @@ FVector AImpactScene::ObserverEye() const
 	const FVector Out = ObserverOut(), North = FVector::VectorPlaneProject(FromEarth(FVector::UpVector), Out).GetSafeNormal(1e-9, FVector::ForwardVector), Spot = Houses->Lookout();
 	return Out * (impact::kEarthRadiusM + ObserverEyeM()) + North * Spot.X + FVector::CrossProduct(Out, North) * Spot.Y;
 }
-
-FVector AImpactScene::ToLight() const { return -Sun->GetForwardVector(); }
 
 FVector AImpactScene::ObserverLook() const
 {
@@ -1310,20 +1311,24 @@ void AImpactScene::Tick(float DeltaSeconds)
 	const double AltitudeM = (Eye / Cm + FVector(0, 0, impact::kEarthRadiusM)).Size() - impact::kEarthRadiusM;
 	const double Space = FMath::SmoothStep(40000.0, 900000.0, AltitudeM);
 	SkyLight->SetIntensity(static_cast<float>(FMath::Lerp(1.0, 0.03, Space)));
-	// By night they can be seen from the ground too. Only a storm from the Sun and a Moon that comes closer have real nights.
+	// By night they can be seen from the ground too.
+	if (const char* Now = Famous(); Now != HourOf)
+		HourOf = Now, bOwnHour = false;
+	if (bHours)
+		Sun->SetIntensity(5); // whatever dims it begins from there
 	const FVector Overhead = (Eye / Cm + FVector(0, 0, impact::kEarthRadiusM)).GetSafeNormal();
-	const double Night = IsSolar() ? 0.5 * FMath::SmoothStep(0.1, 0.25, -FVector::DotProduct(Overhead, ToSun())) : IsMoon() && bLookFromHome ? 0.5 * FMath::SmoothStep(3.0, 5.0, -FMath::LogX(10, FMath::Max(MoonlightAtHome().Sun, 1e-9))) : 0;
+	const double Night = IsSolar() ? 0.5 * FMath::SmoothStep(0.1, 0.25, -FVector::DotProduct(Overhead, ToSun())) : IsMoon() && bLookFromHome ? 0.5 * FMath::SmoothStep(3.0, 5.0, -FMath::LogX(10, FMath::Max(MoonlightAtHome().Sun, 1e-9))) : bLookFromHome && HasHours() ? 0.5 * DaytimeAtHome().Night * (1 - Heavens.Share()) : 0;
 	StarMaterial->SetScalarParameterValue(TEXT("Strength"), static_cast<float>(FMath::Max(Night, FMath::SmoothStep(60000.0, 250000.0, AltitudeM))));
 	SetSphere(Stars, Eye / Cm, FVector(IsMoon() ? 1e9 : 2e8)); // behind the Moon
 	// The map is lit from behind the viewer's left shoulder, wherever on Earth it is.
 	const FQuat Behind = Look.Quaternion() * FRotator(-28, 32, 0).Quaternion(), Usual = FRotator(-28, 20, 0).Quaternion();
 	const double Later = IsVolcano() && !bLookFromHome ? VolcanoLater() : 0;
 	const bool bStarlit = IsWarmth() && !bLookFromHome && Setup == ESetup::None && Lamps().All() < impact::kStarlight; // which comes from all around
-	Sun->SetRelativeRotation((bFromAbove || bStarlit ? Behind : IsSolar() ? (-ToSun()).Rotation().Quaternion() : IsEverywhere() ? (-ToLamp(impact::Orb::Sun)).Rotation().Quaternion() : Later > 0 ? FQuat::Slerp(Usual, Behind, Later) : Usual).Rotator());
+	Sun->SetRelativeRotation((bFromAbove || bStarlit ? Behind : IsSolar() ? (-ToSun()).Rotation().Quaternion() : bLookFromHome && HasHours() ? (-DaytimeAtHome().ToSun).Rotation().Quaternion() : IsEverywhere() ? (-ToLamp(impact::Orb::Sun)).Rotation().Quaternion() : Later > 0 ? FQuat::Slerp(Usual, Behind, Later) : Usual).Rotator());
 	const impact::Frame Frame = Simulation->frameAt(Time);
 
 	Sun->SetDynamicShadowDistanceMovableLight((bLookFromHome ? 1.5 * FImpactTown::ReachM : FMath::Min(ViewM * 3, 2e6)) * Cm);
-	if (const bool bWhole = bFromAbove || IsSolar() || IsVolcano() || (IsEverywhere() && !bLookFromHome); bWhole != Daylight->IsVisible())
+	if (const bool bWhole = bFromAbove || IsSolar() || IsVolcano() || (IsEverywhere() && !bLookFromHome) || (bLookFromHome && HasHours()); bWhole != Daylight->IsVisible())
 	{
 		Daylight->SetVisibility(bWhole);
 		Sun->SetLightingChannels(!bWhole, false, bWhole); // nothing is on the last one
@@ -1335,6 +1340,12 @@ void AImpactScene::Tick(float DeltaSeconds)
 
 	const double Settled = Simulation->splash() ? Simulation->splash()->calmSeconds() : Simulation->summary().settledSeconds;
 	const double Shown = IsNuclear() ? FMath::Clamp(SinceBurst(), 0.0, Bombs.Bomb().summary().craterSeconds) : !IsRock() || Fluid->IsRunning() ? 0.0 : FMath::Clamp(Time, 0.0, Settled);
+	if (Event != LaidFor)
+	{
+		// Or it would keep those of a giant asteroid, whose wide flat pieces dip far below the feet of whoever stands there.
+		LaidFor = Event;
+		LayRings();
+	}
 	if (bGroundDirty || Shown != GroundTime)
 	{
 		GroundTime = Shown;
@@ -1380,6 +1391,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	UpdateWarmth(Space);
 	UpdateStill(Eye);
 	UpdateMoon();
+	UpdateHours();
 	// Slightly behind first contact there is nothing to simulate, only undisturbed ground.
 	const bool bMeasured = IsOverlayOn();
 	Fluid->Show(FluidSeconds(), Eye / Cm, bShowDebris && !bMeasured, bShowSky && !bCutaway && !bMeasured, bCutaway);
@@ -1472,6 +1484,7 @@ void AImpactScene::UpdateHomeGround()
 	const FVector Side = FVector::CrossProduct(Up, FMath::Abs(Up.X) < 0.9 ? FVector::ForwardVector : FVector::RightVector).GetSafeNormal(), Front = FVector::CrossProduct(Side, Up);
 	// Out of the way where the ground has a shape of its own.
 	const double Shaped = RingM[Fluid->IsRunning() ? 0 : InnerRings - 1] * 1.2, Flood = FloodM();
+	SunkM = FMath::Max(0.0, Shaped - ObserverM);
 	TArray<FVector> Points, Normals;
 	for (int32 Row = 0; Row < HomeRings; ++Row)
 		for (int32 Column = 0; Column <= Segments; ++Column)
@@ -1615,7 +1628,7 @@ void AImpactScene::UpdateCurtain(const impact::Frame& Frame)
 		}
 	}
 	Curtain->UpdateMeshSection(0, Points, {}, Marks, Colours, {});
-	const FVector ToSun = -Sun->GetForwardVector();
+	const FVector ToSun = ToLight();
 	DustMaterial->SetVectorParameterValue(TEXT("SunDirection"), FLinearColor(static_cast<float>(ToSun.X), static_cast<float>(ToSun.Y), static_cast<float>(ToSun.Z)));
 	// A crater is dug out of the uppermost third of what will be its depth, and that third is a tenth of its width:
 	// Melosh (1989), Impact Cratering. So much of what flies is water.
@@ -1740,7 +1753,7 @@ void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
 			Material->SetVectorParameterValue(TEXT("Melt"), FLinearColor(0, 0, 0, 0));
 		}
 		Fluid->SurfaceMaterial->SetVectorParameterValue(TEXT("View"), FLinearColor(bCutaway ? 1.f : 0.f, FMath::Max(0.f, Metres(FluidSeconds())), 0, 0));
-		Fluid->SetSun(-Sun->GetForwardVector(), FluidSeconds());
+		Fluid->SetSun(ToLight(), FluidSeconds());
 	}
 
 	// For looking up the map. The material takes the scene's +X, -Y and +Z, which it calls East, North and Up

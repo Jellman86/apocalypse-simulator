@@ -266,6 +266,7 @@ As dark as night under the ash	Sob a cinza, escuro como a noite
 As far away as today.	Tão longe quanto hoje.
 As fine as this device can draw without stuttering	Todo o detalhe que este dispositivo consegue mostrar sem travar
 As hot as the Sahara in summer	Como no Saara no verão
+As it was: {0}	Como naquele dia: {0}
 As large as 640,000 years ago, with ash over most of North America	Tão grande quanto a de 640.000 anos atrás, com cinza sobre a maior parte da América do Norte
 As large as the last great one, 640,000 years ago	Tão grande quanto a última grande erupção, há 640.000 anos
 As much as a cube {0} high. It comes out as ash and glowing flows.	Equivale a um cubo de {0} de altura. Sai na forma de cinza e de fluxos ardentes.
@@ -940,6 +941,7 @@ Nobody lives through this here.	Aqui ninguém sobrevive a isso.
 Nobody survives that.	Ninguém sobrevive a isso.
 Nobody who stays here survives.	Ninguém que fique aqui sobrevive.
 Nobody would die on the first day.	Ninguém morreria no primeiro dia.
+None	Nenhuma
 None of it reaches this place.	Nada disso chega a este lugar.
 None of them die.	Nenhuma morre.
 None of these happened. They come from exercises, declassified studies and a report to the US Congress, all more than 40 years old. Casualty counts use the people who live there today.	Nada disso aconteceu. Vem de exercícios, estudos tornados públicos e um relatório ao Congresso dos Estados Unidos, todos com mais de 40 anos. As vítimas são calculadas com a população atual.
@@ -1011,6 +1013,7 @@ Ordinary buildings partly collapse, chimneys fall	Prédios comuns desabam em par
 Osaka	Osaka
 Outdoors	Ao ar livre
 Over the roofs of most houses	Acima do telhado da maioria das casas
+Overcast	Encoberto
 Overhead	No alto do céu
 Ozone here	Ozônio aqui
 Ozone layer	Camada de ozônio
@@ -1151,6 +1154,7 @@ Solar storm	Tempestade solar
 Solar system	Sistema solar
 Solid rock, like most asteroids that cross Earth's path	Rocha maciça, como quase todos os asteroides que cruzam a órbita da Terra
 Solving for x. It is always x.	Achando o x. É sempre o x.
+Some	Algumas
 Some books say −73 °C after a year. That leaves out how long the sea keeps its heat, and the ice that then covers it.	Alguns livros falam em −73 °C depois de um ano. Isso não leva em conta por quanto tempo o mar guarda calor, nem o gelo que depois o cobre.
 Some dead stars have such strong magnetic fields that they crack and flare up for a fraction of a second. None of those known is anywhere near us.	Algumas estrelas mortas têm campos magnéticos tão fortes que racham e entram em erupção por uma fração de segundo. Nenhuma das conhecidas está perto de nós.
 Some games are best not played at all.	Alguns jogos é melhor nem jogar.
@@ -1535,12 +1539,15 @@ Third-degree burns, and plywood catches fire	Queimaduras de terceiro grau; madei
 This impact is too small to warm the air here for more than a moment.	Este impacto é pequeno demais para aquecer o ar daqui por mais do que um momento.
 This impact is too small to warm the world's air.	Este impacto é pequeno demais para aquecer o ar do mundo.
 This is only the first day.	Isto é só o primeiro dia.
+This only changes what you see from your place, not the numbers. The clock goes by the Sun, which stands highest at 12:00. At night there is always a full Moon, so that you can see something.	Isto só muda o que você vê do seu lugar, não os números. A hora é a do Sol, que fica mais alto às 12:00. À noite há sempre lua cheia, para que você possa ver algo.
 Throw this away?	Descartar isto?
 Thrown out	Expulsa
 Tick what to show on the map. Distances are from the middle.	Marque o que deve aparecer no mapa. As distâncias são a partir do centro.
 Tick what to show on the map. Distances are from the nearest part of the fault.	Marque o que deve aparecer no mapa. As distâncias são a partir da parte mais próxima da falha.
 Tides	Marés
 Tides that run over whole countries	Marés que cobrem países inteiros
+Time of day	Hora do dia
+Time of day and clouds there	Hora e nuvens lá
 Time of the year	Época do ano
 Time until ash begins to fall	Tempo até começar a cair cinza
 Time until the blast arrives	Tempo até a chegada da onda de choque
@@ -1807,6 +1814,7 @@ complete	completo
 counting…	contando…
 cow	vaca
 dark	escuridão
+daylight	dia
 debris	detritos
 dinosaur killer	dinossauros
 done	pronto
@@ -1898,6 +1906,7 @@ never again: it stays where it is in the sky	nunca mais: fica no mesmo lugar do 
 never this fast. The Moon slows the Earth as well, but so gently that a day will take 200 million years to last 25 hours	nunca tão depressa. A Lua também freia a Terra, mas tão de leve que um dia só vai durar 25 horas daqui a 200 milhões de anos
 never: nothing we know of could move the Moon like this	nunca: nada que se conheça poderia mover a Lua assim
 new star	estrela nova
+night	noite
 no air left	sem ar
 no glowing flows	sem fluxos ardentes
 no light	sem luz
@@ -2019,6 +2028,7 @@ too little to notice	pouco demais para se notar
 too thin	rarefeito demais
 towers	arranha-céus
 tsunami	tsunami
+twilight	crepúsculo
 typical	típico
 under 1%	menos de 1%
 until it is closest	antes do ponto mais próximo

@@ -230,6 +230,7 @@ As dark as night under the ash
 As far away as today.
 As fine as this device can draw without stuttering
 As hot as the Sahara in summer
+As it was: {0}
 As large as 640,000 years ago, with ash over most of North America
 As large as the last great one, 640,000 years ago
 As much as a cube {0} high. It comes out as ash and glowing flows.
@@ -903,6 +904,7 @@ Nobody lives through this here.
 Nobody survives that.
 Nobody who stays here survives.
 Nobody would die on the first day.
+None
 None of it reaches this place.
 None of them die.
 None of these happened. They come from exercises, declassified studies and a report to the US Congress, all more than 40 years old. Casualty counts use the people who live there today.
@@ -974,6 +976,7 @@ Ordinary buildings partly collapse, chimneys fall
 Osaka
 Outdoors
 Over the roofs of most houses
+Overcast
 Overhead
 Ozone here
 Ozone layer
@@ -1114,6 +1117,7 @@ Solar storm
 Solar system
 Solid rock, like most asteroids that cross Earth's path
 Solving for x. It is always x.
+Some
 Some books say −73 °C after a year. That leaves out how long the sea keeps its heat, and the ice that then covers it.
 Some dead stars have such strong magnetic fields that they crack and flare up for a fraction of a second. None of those known is anywhere near us.
 Some games are best not played at all.
@@ -1498,12 +1502,15 @@ Third-degree burns, and plywood catches fire
 This impact is too small to warm the air here for more than a moment.
 This impact is too small to warm the world's air.
 This is only the first day.
+This only changes what you see from your place, not the numbers. The clock goes by the Sun, which stands highest at 12:00. At night there is always a full Moon, so that you can see something.
 Throw this away?
 Thrown out
 Tick what to show on the map. Distances are from the middle.
 Tick what to show on the map. Distances are from the nearest part of the fault.
 Tides
 Tides that run over whole countries
+Time of day
+Time of day and clouds there
 Time of the year
 Time until ash begins to fall
 Time until the blast arrives
@@ -1770,6 +1777,7 @@ complete
 counting…
 cow
 dark
+daylight
 debris
 dinosaur killer
 done
@@ -1861,6 +1869,7 @@ never again: it stays where it is in the sky
 never this fast. The Moon slows the Earth as well, but so gently that a day will take 200 million years to last 25 hours
 never: nothing we know of could move the Moon like this
 new star
+night
 no air left
 no glowing flows
 no light
@@ -1982,6 +1991,7 @@ too little to notice
 too thin
 towers
 tsunami
+twilight
 typical
 under 1%
 until it is closest
