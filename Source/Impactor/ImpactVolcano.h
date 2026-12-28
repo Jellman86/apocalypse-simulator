@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ImpactAttack.h"
 #include "ImpactCore/Aftermath.h"
 #include "ImpactCore/AshColumn.h"
 
@@ -26,6 +27,7 @@ public:
 		std::shared_ptr<const impact::Volcano> Volcano;
 		std::shared_ptr<const impact::CloudFilm> Film;
 		double ClimbSeconds = 0; // of the first ash to the top
+		TArray<FImpactAttack::FEdge> Edges; // around everywhere with so much ash
 		impact::VolcanoToll Toll;
 		bool bPeople = false; // whether they have been counted
 		uint32 Of = 0;		  // which version of the scenario

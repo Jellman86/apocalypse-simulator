@@ -15,6 +15,7 @@ enum class EImpactEvent : uint8
 	Weapon,
 	Quake,
 	Star,
+	Volcano,
 };
 
 // How the interface looks, and how it writes numbers and words.

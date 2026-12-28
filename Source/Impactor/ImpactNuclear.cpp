@@ -17,11 +17,11 @@ void AImpactScene::SetEvent(EEvent Which)
 {
 	if (Event == Which)
 		return;
-	// Faults are where they are and a star stands anywhere, so these two have places of their own.
-	const auto IsApart = [](EEvent Of) { return Of == EEvent::Quake || Of == EEvent::Star; };
+	// Faults and volcanoes are where they are and a star stands anywhere, so these have places of their own.
+	const auto IsApart = [](EEvent Of) { return Of == EEvent::Quake || Of == EEvent::Star || Of == EEvent::Volcano; };
 	if (!IsApart(Event))
 		CommonPlace = FVector2D(LatitudeDeg, LongitudeDeg);
-	const FVector2D Place = Which == EEvent::Quake ? FVector2D(Fault.Quake().latitudeDeg(), Fault.Quake().longitudeDeg()) : Which == EEvent::Star ? FVector2D(Bright.Star().latitudeDeg(), Bright.Star().longitudeDeg()) : CommonPlace;
+	const FVector2D Place = Which == EEvent::Quake ? FVector2D(Fault.Quake().latitudeDeg(), Fault.Quake().longitudeDeg()) : Which == EEvent::Star ? FVector2D(Bright.Star().latitudeDeg(), Bright.Star().longitudeDeg()) : Which == EEvent::Volcano ? Mountain.Place() : CommonPlace;
 	LatitudeDeg = Place.X;
 	LongitudeDeg = Place.Y;
 	Event = Which;
@@ -33,6 +33,8 @@ void AImpactScene::SetEvent(EEvent Which)
 		LayFault(impact::QuakeScenario(Fault.Scenario()));
 	if (IsStar())
 		LayStar(impact::StarScenario(Bright.Scenario()));
+	if (IsVolcano())
+		LayVolcano(impact::VolcanoScenario(Mountain.Scenario()));
 	LendMeshes();
 	LayRings();
 	RestartFluid(); // stops it, or starts it again

@@ -72,13 +72,29 @@ void FImpactVolcano::Tick()
 	WorkOf = Changes;
 	// The people are counted afterwards, so that the rest can be seen sooner.
 	const bool bCount = Latest && Latest->Of == Changes;
-	Work = FImpactWork::Start([Before = bCount ? Latest : nullptr, S = Chosen, Place = At, Of = Changes, People, Floor, Air = Weather(), Share = Done, End = Halt]() -> TSharedPtr<const FKnown> {
+	const auto Edges = [](const std::vector<impact::StrikeRing>& Rings) {
+		TArray<FImpactAttack::FEdge> All;
+		for (const impact::StrikeRing& Ring : Rings)
+		{
+			FImpactAttack::FEdge& E = All.Add_GetRef({Ring.zone, {}, Ring.people, FImpactShare{Ring.share, Ring.shareByDay, Ring.killed, Ring.killedByDay}});
+			for (const impact::Line& Line : Ring.edge)
+			{
+				TArray<FVector3f>& Out = E.Lines.AddDefaulted_GetRef();
+				for (const impact::Position& P : Line)
+					Out.Add(FVector3f(FRotator(P.latitudeDeg, P.longitudeDeg, 0).Vector()));
+			}
+		}
+		return All;
+	};
+	Work = FImpactWork::Start([Edges, Before = bCount ? Latest : nullptr, S = Chosen, Place = At, Of = Changes, People, Floor, Air = Weather(), Share = Done, End = Halt]() -> TSharedPtr<const FKnown> {
 		static const std::vector<float> Land = impact::Climate::landOf(*Floor); // which never changes
 		const TSharedRef<FKnown> Out = MakeShared<FKnown>();
 		if (Before)
 		{
 			*Out = *Before;
-			Out->Toll = impact::volcanoToll(Out->Volcano->eruption, Out->Volcano->ash, *People, Place.X, Place.Y, End.get());
+			std::vector<impact::StrikeRing> Rings = impact::volcanoRings(*Out->Volcano);
+			Out->Toll = impact::volcanoToll(Out->Volcano->eruption, Out->Volcano->ash, *People, Place.X, Place.Y, End.get(), &Rings);
+			Out->Edges = Edges(Rings);
 			Out->bPeople = true;
 			return Out;
 		}
@@ -87,6 +103,7 @@ void FImpactVolcano::Tick()
 		if (*End)
 			return nullptr;
 		Out->Film = std::make_shared<const impact::CloudFilm>(impact::filmOf(Out->Volcano->eruption, Out->Volcano->ash, Place.X));
+		Out->Edges = Edges(impact::volcanoRings(*Out->Volcano));
 		const impact::AshColumn Column(Out->Volcano->eruption);
 		Out->ClimbSeconds = Column.secondsTo(Column.topM);
 		return Out;

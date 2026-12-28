@@ -46,6 +46,7 @@ private:
 	void PlanTouch();
 	void PlanArt();
 	FString CutOff() const; // text on the screen that does not fit where it is
+	FString CutBefore; // what it said a moment ago
 	void Watch(const TCHAR* Id);  // an event from the list on the first screen
 	void Take(const TCHAR* Kind); // the settings for an asteroid, a weapon or a war
 	void ToTheEnd();

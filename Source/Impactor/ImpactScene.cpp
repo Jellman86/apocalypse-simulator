@@ -6,6 +6,7 @@
 #include "ImpactBlast.h"
 #include "ImpactOcean.h"
 #include "ImpactOverlay.h"
+#include "ImpactPicture.h"
 #include "ImpactText.h"
 #include "ImpactWork.h"
 
@@ -130,6 +131,7 @@ AImpactScene::AImpactScene()
 	Glow = MakeProcedural(TEXT("Glow"), false);
 	Fireball = MakeProcedural(TEXT("Fireball"), false);
 	Blast = MakeProcedural(TEXT("Blast"), false);
+	Veil = MakeProcedural(TEXT("Veil"), false);
 
 	Fluid = CreateDefaultSubobject<UImpactFluid>(TEXT("Fluid"));
 	Fluid->SetupAttachment(RootComponent);
@@ -166,6 +168,7 @@ void AImpactScene::EndPlay(const EEndPlayReason::Type Reason)
 	Super::EndPlay(Reason);
 	Bombs.Stop();
 	Fault.Stop();
+	Mountain.Stop();
 	if (SkyTask)
 		SkyTask->stop = true;
 	Shock->Stop();
@@ -183,6 +186,7 @@ void AImpactScene::BeginPlay()
 	UImpactOcean::Load();
 	FImpactQuake::Load();
 	FImpactStar::Load();
+	FImpactVolcano::Load();
 	Imagery = NewObject<UImpactImagery>(this);
 	Ocean = NewObject<UImpactOcean>(this);
 	Shock = NewObject<UImpactBlast>(this);
@@ -231,6 +235,10 @@ void AImpactScene::BeginPlay()
 	};
 	MakeGrid(Ground, InnerRings + OuterRings + GlobeRings, Segments + 1, GroundMaterial);
 	MakeGrid(HomeGround, HomeRings, Segments + 1, GroundMaterial);
+	VeilMaterial = Instance(TEXT("/Game/Materials/M_Ash.M_Ash"));
+	MakeGrid(Veil, impact::AshFall::kRings + 1, impact::AshFall::kWays + 1, VeilMaterial);
+	Veil->SetTranslucentSortPriority(-1); // under the cloud itself
+	Laid = ImpactPicture::Make(impact::AshFall::kWays, 96, PF_G16R16F, true);
 	UMaterialInstanceDynamic* TrailMaterial = Instance(GlowPath);
 	TrailMaterial->SetScalarParameterValue(TEXT("Ribbon"), 1);
 	MakeGrid(Trail, TrailPoints, 2, TrailMaterial);
@@ -358,6 +366,8 @@ void AImpactScene::SetGroundZero(double Latitude, double Longitude)
 		MoveFault();
 	if (IsStar())
 		LayStar(impact::StarScenario(Bright.Scenario()));
+	if (IsVolcano())
+		LayVolcano(impact::VolcanoScenario(Mountain.Scenario()));
 	SetDepth();
 	Restart();
 }
@@ -491,7 +501,7 @@ FVector AImpactScene::FromEarth(const FVector& EarthDirection) const { return Ea
 
 const TArray<FImpactAttack::FEdge>* AImpactScene::Edges() const
 {
-	return IsNuclear() && Bombs.Reach() ? &Bombs.Reach()->Edges : IsQuake() && Fault.Reach() ? &Fault.Reach()->Edges : nullptr;
+	return IsNuclear() && Bombs.Reach() ? &Bombs.Reach()->Edges : IsQuake() && Fault.Reach() ? &Fault.Reach()->Edges : IsVolcano() && Mountain.Known() ? &Mountain.Known()->Edges : nullptr;
 }
 
 const std::vector<impact::Zone>& AImpactScene::Zones() const
@@ -553,7 +563,7 @@ FString AImpactScene::ReachOf(const impact::Zone& Zone) const
 	return ImpactText::Between({Least, Zone.radiusM, Most}, ImpactText::Rough);
 }
 
-bool AImpactScene::HasCounted() const { return IsNuclear() ? Bombs.Reach() && Bombs.Reach()->bPeople : IsQuake() && Fault.Reach() && Fault.Reach()->bPeople; }
+bool AImpactScene::HasCounted() const { return IsNuclear() ? Bombs.Reach() && Bombs.Reach()->bPeople : IsVolcano() ? Mountain.Known() && Mountain.Known()->bPeople : IsQuake() && Fault.Reach() && Fault.Reach()->bPeople; }
 
 TOptional<double> AImpactScene::PeopleIn(int32 Zone) const
 {
@@ -644,6 +654,11 @@ TOptional<FImpactShare> AImpactScene::KilledHere() const
 		const double Share = Land ? Fault.Quake().killed(*Land, QuakeAtHome().faultM) : 0;
 		return FImpactShare{Share, Share};
 	}
+	if (IsVolcano())
+	{
+		const impact::VolcanoHere* Here = VolcanoAtHome();
+		return Here ? FImpactShare{Here->killed.best, Here->killed.best} : TOptional<FImpactShare>();
+	}
 	if (!Shares())
 		return {};
 	const double Share = ChanceAt(ObserverM, ObserverBearing());
@@ -670,6 +685,10 @@ FVector2D AImpactScene::MapMiddle(double& ReachM) const
 	}
 	const FVector Middle = IsNuclear() ? FromEarth(Bombs.Middle()) : IsQuake() ? FromEarth(Fault.Middle()) : FVector::UpVector;
 	double Rings = IsRock() ? 3 * Scenario.diameterM : 1000;
+	// Ash goes much further to one side than to the others.
+	if (IsVolcano())
+		Rings = FMath::Clamp(Mountain.Known() ? Mountain.Known()->Volcano->ash.furthestM(10) : 0, 300e3, 0.5 * UE_DOUBLE_PI * impact::kEarthRadiusM);
+	else
 	for (const impact::Zone& Zone : Zones())
 		if (IsRingOn(Zone) && Zone.kind != impact::ZoneKind::Fallout) // which goes on far beyond the rest
 			for (int32 Quarter = 0; Quarter < 3; ++Quarter)
@@ -806,6 +825,8 @@ double AImpactScene::BestRate() const
 		return QuakeRate();
 	if (IsStar())
 		return StarRate();
+	if (IsVolcano())
+		return VolcanoRate();
 	const double Touch = Fluid->IsRunning() ? -Contact.seconds : Simulation->summary().outcome == impact::Outcome::Airburst ? 0 : SurfaceContactTime();
 	const double Steady = FMath::Max(1.0, Scenario.diameterM / Scenario.speedMps), Left = Touch - Time;
 	if (Left > 0)
@@ -894,6 +915,8 @@ double AImpactScene::EndTime() const
 		return QuakeEnd();
 	if (IsStar())
 		return StarEnd();
+	if (IsVolcano())
+		return VolcanoEnd();
 	if (Fluid->IsRunning())
 		return 24 * 3600; // as far as the air is worked out
 	const impact::Summary& S = Simulation->summary();
@@ -929,6 +952,8 @@ double AImpactScene::SuggestedDistance() const
 		return QuakeDistance(Target);
 	if (IsStar())
 		return StarDistance(Target);
+	if (IsVolcano())
+		return VolcanoDistance(Target);
 	const impact::Summary& S = Simulation->summary();
 	const impact::Frame Frame = Simulation->frameAt(Time);
 	const FVector Asteroid = AsteroidAt(FMath::Min(Time, 0.0));
@@ -949,7 +974,7 @@ FVector AImpactScene::SuggestedTarget() const
 	FVector Target;
 	if (!IsRock())
 	{
-		IsNuclear() ? NuclearDistance(Target) : IsQuake() ? QuakeDistance(Target) : StarDistance(Target);
+		IsNuclear() ? NuclearDistance(Target) : IsQuake() ? QuakeDistance(Target) : IsVolcano() ? VolcanoDistance(Target) : StarDistance(Target);
 		return Target;
 	}
 	const impact::Summary& S = Simulation->summary();
@@ -973,6 +998,8 @@ void AImpactScene::Tick(float DeltaSeconds)
 		TickQuake();
 	if (IsStar())
 		TickStar();
+	if (IsVolcano())
+		TickVolcano();
 	FollowHome();
 	bWaiting = false;
 	if (bPlaying && Setup == ESetup::None)
@@ -1025,7 +1052,8 @@ void AImpactScene::Tick(float DeltaSeconds)
 	UpdateTrail(Frame, Eye, ViewM);
 	UpdateCurtain();
 	const impact::NuclearFrame Explosion = IsNuclear() ? Bombs.Bomb().frameAt(SinceBurst()) : impact::NuclearFrame();
-	UpdateCloud(Explosion, Frame);
+	if (!IsVolcano())
+		UpdateCloud(Explosion, Frame);
 	if (IsNuclear())
 		UpdateExplosion(Explosion);
 	else if (IsRock())
@@ -1038,8 +1066,17 @@ void AImpactScene::Tick(float DeltaSeconds)
 	UpdateMaterials(Frame);
 	if (IsNuclear())
 		PaintNuclear(Explosion);
-	if (IsQuake() || IsStar())
+	if (IsQuake() || IsStar() || IsVolcano())
 		PaintQuake();
+	if (IsVolcano())
+		UpdateVolcano(Eye);
+	else if (Veil->IsVisible() || bVeiled)
+	{
+		Veil->SetVisibility(false);
+		GroundMaterial->SetVectorParameterValue(TEXT("Dusty"), FLinearColor(0, 0, 0, 0));
+		Sun->SetIntensity(5);
+	}
+	bVeiled = IsVolcano();
 	if (IsStar())
 		UpdateStar(Eye);
 	// Slightly behind first contact there is nothing to simulate, only undisturbed ground.
@@ -1395,6 +1432,13 @@ FString AImpactScene::Export() const
 	{
 		const FVector2D Here = ObserverPlace();
 		return Save(TEXT("summary.json"), impact::toJson(Bright.Star(), Here.X, Here.Y)) && Save(TEXT("months.csv"), impact::monthsCsv(Bright.Star(), Here.X, Here.Y)) ? Folder : FString();
+	}
+	if (IsVolcano())
+	{
+		const FImpactVolcano::FKnown* Known = Mountain.Known();
+		const std::shared_ptr<const impact::Weather> Air = FImpactVolcano::Weather();
+		const FVector2D Here = ObserverPlace();
+		return Known && Air && Save(TEXT("summary.json"), impact::toJson(*Known->Volcano, *Air, Known->bPeople ? &Known->Toll : nullptr, Here.X, Here.Y)) && Save(TEXT("months.csv"), impact::monthsCsv(*Known->Volcano, *Air, Here.X, Here.Y)) ? Folder : FString();
 	}
 	const impact::Site Place{LatitudeDeg, LongitudeDeg, HeadingDeg, ObserverBearing()};
 	const bool bSaved = Save(TEXT("summary.json"), impact::toJson(*Simulation, {ObserverM}, &Place)) &&

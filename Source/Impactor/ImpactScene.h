@@ -11,6 +11,7 @@
 #include "ImpactProgress.h"
 #include "ImpactQuake.h"
 #include "ImpactStar.h"
+#include "ImpactVolcano.h"
 #include "ImpactText.h"
 #include "ImpactScene.generated.h"
 
@@ -27,7 +28,7 @@ class UProceduralMeshComponent;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
 
-// Holds what is being simulated, an asteroid, a nuclear attack, an earthquake or an exploding star, and draws it. Everything it shows is read from the
+// Holds what is being simulated, an asteroid, a nuclear attack, an earthquake, an exploding star or a volcano, and draws it. Everything it shows is read from the
 // physics core, at true scale: one Unreal unit is one centimetre, with ground zero at the origin and the asteroid
 // arriving from -X.
 UCLASS()
@@ -65,6 +66,7 @@ public:
 	bool IsNuclear() const { return Event == EEvent::Weapon; }
 	bool IsQuake() const { return Event == EEvent::Quake; }
 	bool IsStar() const { return Event == EEvent::Star; }
+	bool IsVolcano() const { return Event == EEvent::Volcano; }
 
 	// Nuclear weapons. In ImpactNuclear.cpp.
 	const FImpactAttack& Attack() const { return Bombs; }
@@ -87,6 +89,12 @@ public:
 	void SetStar(const impact::StarScenario& Scenario, bool bRestart); // ignored when it cannot be used
 	void LoadStar(const impact::FamousStar& Famous);
 	const impact::StarHere& StarAtHome() const; // where the observer is
+
+	// Volcanoes. In ImpactAsh.cpp. Ground zero is the volcano.
+	const FImpactVolcano& Vent() const { return Mountain; }
+	void SetVolcano(const impact::VolcanoScenario& Scenario, bool bRestart); // ignored when it cannot be used
+	void LoadVolcano(const impact::FamousEruption& Famous);
+	const impact::VolcanoHere* VolcanoAtHome() const; // where the observer is. Null until it has been worked out
 
 	// Where the observer is, whether a place was chosen or only a distance.
 	FVector2D ObserverPlace() const; // latitude and longitude
@@ -262,6 +270,22 @@ private:
 	void TickStar();
 	void UpdateStar(const FVector& Eye);
 	void LendMeshes();
+	FImpactVolcano Mountain;
+	void LayVolcano(const impact::VolcanoScenario& Scenario);
+	double VolcanoEnd() const;
+	double VolcanoRate() const;
+	double VolcanoDistance(FVector& Target) const;
+	void TickVolcano();
+	void UpdateVolcano(const FVector& Eye);
+	mutable impact::VolcanoHere AshHere;
+	mutable uint32 AshBy = 0;
+	mutable FVector2D AshAt = FVector2D(1e9);
+	uint32 LaidBy = 0;			  // what the ground was last covered with, and when
+	double LaidAt = -1;
+	bool bVeiled = false;		  // the last picture was of a volcano
+	std::vector<float> Aloft;
+	TArray<FVector> VeilPoints;
+	TArray<FColor> VeilCover;
 	mutable impact::StarHere ShoneHere;
 	mutable uint32 ShoneBy = 0;
 	mutable FVector2D ShoneAt = FVector2D(1e9);
@@ -363,6 +387,9 @@ private:
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Curtain;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Rock;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Stars;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Veil; // of ash
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> VeilMaterial;
+	UPROPERTY() TObjectPtr<UTexture2D> Laid; // the ash on the ground
 	UPROPERTY() TObjectPtr<USkyLightComponent> SkyLight;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Glow;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Fireball;

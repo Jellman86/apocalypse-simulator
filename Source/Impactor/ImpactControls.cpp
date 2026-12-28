@@ -742,7 +742,10 @@ void FImpactControls::PlanLanguages()
 		const auto Look = [this, Code](const TCHAR* Name) {
 			Wait(0.5);
 			Shot(Code + TEXT("_") + Name);
-			Check(FString::Printf(TEXT("%s, %s: everything fits"), *Code, Name), [this] { return CutOff(); });
+			// A line that has only just changed has no width of its own yet, so nothing counts that is gone a moment later.
+			Do([this] { CutBefore = CutOff(); });
+			Wait(0.15);
+			Check(FString::Printf(TEXT("%s, %s: everything fits"), *Code, Name), [this] { return CutBefore.IsEmpty() ? CutBefore : CutOff(); });
 		};
 		const auto Pages = [this, Look](const TCHAR* Name, std::initializer_list<TPair<const TCHAR*, SImpactPanel::EPage>> All) {
 			ToTheEnd();

@@ -99,6 +99,7 @@ def vector(mat, name):
 #   Ramp   = the colours of that scale, as they are on the screen
 #   Lights = the lights of towns at night, and Sun = towards the sun
 #   SheetUp, SheetEast, SheetNorth = that place and its axes, as seen in the scene
+#   Dusty  = what covers the ground is ash, which is paler than broken rock (0 or 1)
 #   Mist, MistSize, MistLean, MistSun = Matter, Size, Lean and SunDirection of the mushroom cloud at ground zero, for its
 #            shadow. See M_Cloud. The last number of MistLean is how much of the cloud there is (0 to 1), and that of
 #            MistSun is the power of the distance from the axis, the third of Turn there
@@ -279,7 +280,7 @@ float buried=0.;
 if(Look.w>0.) {
  float2 share=Texture2DSampleLevel(Buried,BuriedSampler,float2(atan2(p.y,p.x)/6.2831853+.5/Look.w,(log(1.+r/2000.)/9.2592*95.+.5)/96.),0.).rg;
  buried=lerp(share.r,share.g,water);
- c=lerp(c,lerp(float3(.085,.072,.062),float3(.24,.205,.165),grain),buried);
+ c=lerp(c,lerp(lerp(float3(.085,.072,.062),float3(.24,.205,.165),grain),float3(.34,.325,.305)*(.8+.4*grain),Dusty.x),buried);
 }
 // The sea around the hole that an asteroid makes in it: white where the water from it has come down, where the surface
 // is steep, and where the hole has fallen in. How steep and where comes from the model. How white that is, how it
@@ -398,7 +399,7 @@ def import_texture(file, **properties):
 
 
 def map_inputs(mat):
-    result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Since", "Look", "Melt", "Sharp", "Tide", "Paint", "MistSize", "MistLean", "MistSun", "Foam")}
+    result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Since", "Look", "Melt", "Sharp", "Tide", "Paint", "MistSize", "MistLean", "MistSun", "Foam", "Dusty")}
     result |= {name: (vector(mat, name), "RGB") for name in ("Sun", "East", "North", "Up", "SharpAt", "SharpEast", "SharpNorth", "SheetUp", "SheetEast", "SheetNorth")}
     for name, texture in {"Earth": earth, "Lights": lights, "Borders": borders, "Near0": earth, "Near1": earth, "Near2": earth, "Waves": borders, "Crest": borders, "Blast": borders, "Field": borders, "Ramp": borders, "Buried": borders}.items():
         result[name] = (node(mat, "TextureObjectParameter", parameter_name=name, texture=texture, sampler_type=KINDS[texture]), "")
@@ -717,6 +718,57 @@ return float4(own*light+Hot*(.35+2.4*saturate(body+.5)),hides);
 output(mask(dust, sheet, "rgb"), "", "EMISSIVE_COLOR")
 output(mask(dust, sheet, "a"), "", "OPACITY")
 finish(dust)
+
+# The ash of a volcano that drifts with the winds, and later the haze that the sulphur makes, as a sheet high above the
+# ground. How much of both there is comes from the model. That the ash is uneven is drawn, on a scale that grows with the
+# cloud, and so are the colours.
+#   vertex colour = share of the light that the ash stops, as alpha, and the haze, as red. Green is how many times one more
+#                   than how deep the ash is has to be halved, as a share of 16, for where that is a lot
+#   Spread = radius of the cloud in metres
+#   Below  = 1 when seen from underneath
+ash = material(
+    "M_Ash",
+    blend_mode=u.BlendMode.BLEND_TRANSLUCENT,
+    shading_model=u.MaterialShadingModel.MSM_UNLIT,
+    two_sided=True,
+)
+vertex = node(ash, "VertexColor")
+sheet = custom(
+    ash,
+    NOISE
+    + """
+float3 p=Where/100., out3=float3(p.xy,p.z+6371000.), up=normalize(out3);
+float pixel=max(length(fwidth(p))*.6,1.);
+float3 q=p/max(Spread,2000.)*5.;
+q+=1.3*(float3(n.at(q*.7+3.),n.at(q*.7+19.),n.at(q*.7+37.))-.5);
+float grain=0., weight=0., share=.5, size=max(Spread,2000.)/5.;
+for(int k=0;k<7;k++) {
+ float seen=smoothstep(1.,4.,size/pixel);
+ grain+=share*seen*(1.-abs(2.*n.at(q+k*7.7)-1.)); weight+=share*seen;
+ q=q.yzx*2.17+1.3; size/=2.17; share*=.62;
+}
+grain=weight>0. ? grain/weight-.5 : 0.;
+float deep=lerp(-log(1.-min(Cover.a,.99)),exp2(16.*Cover.g)-1.,smoothstep(.8,.95,Cover.a)), haze=-log(1.-min(Cover.r,.996));
+deep*=exp(2.6*grain*exp(-.25*deep));
+float all=deep+haze, hides=1.-exp(-all);
+float high=dot(up,normalize(Sun)), day=smoothstep(-.06,.25,high);
+float3 own=lerp(float3(.88,.90,.92),float3(.56,.52,.47)*(1.+.5*grain),deep/max(all,1e-4));
+float3 light=1.45*float3(.95,.88,.78)*day*saturate(.25+high)+float3(.16,.22,.32)*day+.004;
+// What gets through to the underside: as deep in a cloud whose grains swallow a little at every bounce. See M_Cloud.
+float under=2./(2.+.2*deep)*exp(-.21*deep);
+return float4(own*light*lerp(1.,under,Below),hides);
+""",
+    {
+        "Where": (node(ash, "WorldPosition"), ""),
+        "Cover": (vertex, "RGBA"),
+        "Sun": (vector(ash, "SunDirection"), "RGB"),
+        "Spread": (node(ash, "ScalarParameter", parameter_name="Spread", default_value=1e5), ""),
+        "Below": (node(ash, "ScalarParameter", parameter_name="Below", default_value=0), ""),
+    },
+)
+output(mask(ash, sheet, "rgb"), "", "EMISSIVE_COLOR")
+output(mask(ash, sheet, "a"), "", "OPACITY")
+finish(ash)
 
 # The mushroom cloud, or the cloud of a volcano, inside a box around it. Light is followed through it in steps, from the eye and at each step
 # towards the sun. How much dust, water and brown gas there is, how hot it is and how it moves come from the simulation

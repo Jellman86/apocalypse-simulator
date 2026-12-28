@@ -141,7 +141,7 @@ double Haze::shareAt(int step, double latitudeDeg) const
     return (m[0] * belt(0, kInner) / sums[0] + m[1] * belt(mid, kOuter) / sums[1] + m[2] * belt(-mid, kOuter) / sums[2]) / all;
 }
 
-Eruption::Eruption(const VolcanoScenario &scenario, double latitudeDeg, const std::vector<float> &land) : m_scenario(scenario)
+Eruption::Eruption(const VolcanoScenario &scenario, double latitudeDeg, const std::vector<float> &land) : m_scenario(scenario), m_haze(2, latitudeDeg, scenario.month, kYears)
 {
     const double sulphur = scenario.sulphurMt / 2;
     if (sulphur > 0)
@@ -153,12 +153,13 @@ Eruption::Eruption(const VolcanoScenario &scenario, double latitudeDeg, const st
     }
 
     // The haze turns away sunlight where there is any, so its effect goes with the sunlight of the place and season.
-    const Haze haze(2, latitudeDeg, scenario.month, kYears);
+    const Haze &haze = m_haze;
     std::vector<Climate::ByLatitude> heat(static_cast<std::size_t>(haze.steps()));
     double worst = 0;
     for (int k = 0; k < haze.steps(); ++k)
     {
         Climate::ByLatitude &now = heat[static_cast<std::size_t>(k)];
+        m_thickest = std::max(m_thickest, haze.sulphurAt(k));
         for (int row = 0; row < Climate::kRows; ++row)
         {
             const double lat = Climate::latitudeOf(row);
@@ -227,6 +228,12 @@ Range Eruption::colderWorld(double seconds) const
 {
     const double t = -unit(m_world, seconds);
     return {m_dark.low * t, m_dark.best * t, m_dark.high * t};
+}
+
+double Eruption::hazeDepth(double latitudeDeg, double seconds) const
+{
+    const int k = static_cast<int>(seconds / (Haze::kStepDays * 86400));
+    return seconds <= 0 || k >= m_haze.steps() || m_thickest <= 0 ? 0 : m_dark.best / 20 * m_haze.sulphurAt(k) / m_thickest * m_haze.shareAt(k, latitudeDeg);
 }
 
 double Eruption::overLand(double seconds) const { return -m_dark.best * unit(m_landMean, seconds); }

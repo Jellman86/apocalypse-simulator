@@ -75,11 +75,15 @@ class IMPACTCORE_API Eruption
     Range coldestWorld() const { return m_coldest; }
     double coldestSeconds() const { return m_when; }
     double overLand(double seconds) const;
+    // How deep the haze of droplets is optically, seen from above. A depth of 1 costs 20 W/m2: IPCC (2021), Working Group I,
+    // Sect. 7.3.4.6, which has 15 to 25.
+    double hazeDepth(double latitudeDeg, double seconds) const;
 
   private:
     VolcanoScenario m_scenario;
     Range m_dark, m_coldest;
-    double m_when = 0;
+    double m_when = 0, m_thickest = 0;
+    Haze m_haze;
     // For a darkening of 1 W/m2 at its worst: the model is linear, so the rest is a matter of size.
     std::vector<float> m_change; // by month and cell
     std::vector<double> m_world, m_landMean;

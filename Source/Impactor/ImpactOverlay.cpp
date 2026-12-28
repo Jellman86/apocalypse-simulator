@@ -42,6 +42,8 @@ TConstArrayView<uint32> RampColours(Layer Of)
 	static constexpr uint32 Moved[] = {0x2b1c12, 0x5f3b1c, 0x9c6a24, 0xcfa24a, 0xf2e3b0};
 	static constexpr uint32 Ozone[] = {0x101a4a, 0x2f3f9e, 0x6a6fd8, 0xa9a6f0, 0xe6e2ff};
 	static constexpr uint32 Sunburn[] = {0x3b1a06, 0x7a3b08, 0xc2700c, 0xf0ac2e, 0xfff0b0};
+	static constexpr uint32 Ash[] = {0x26221f, 0x57504a, 0x8c837a, 0xc0b7ac, 0xf4efe8};
+	static constexpr uint32 Cooling[] = {0x0c2036, 0x1c5078, 0x3e8fb0, 0x8fcbd9, 0xe6fbff};
 	static constexpr uint32 Arrival[] = {0xf0f0ee, 0xb0b0ae, 0x7a7a78, 0x4a4a48, 0x222221}; // the first is the brightest
 	switch (Of)
 	{
@@ -59,6 +61,8 @@ TConstArrayView<uint32> RampColours(Layer Of)
 	case Layer::Moved: return Moved;
 	case Layer::Ozone: return Ozone;
 	case Layer::Sunburn: return Sunburn;
+	case Layer::Ash: return Ash;
+	case Layer::Cooling: return Cooling;
 	default: return Arrival;
 	}
 }
@@ -87,7 +91,8 @@ TConstArrayView<Layer> UImpactOverlay::All(const AImpactScene& Scene)
 	static constexpr Layer Bombs[] = {Layer::Pressure, Layer::Wind, Layer::Flash, Layer::Radiation, Layer::Fallout, Layer::Death, Layer::Arrival};
 	static constexpr Layer Quake[] = {Layer::Shaking, Layer::Moved, Layer::Tsunami, Layer::Death, Layer::Arrival};
 	static constexpr Layer Star[] = {Layer::Sunburn, Layer::Ozone};
-	return Scene.IsNuclear() ? MakeArrayView(Bombs) : Scene.IsQuake() ? MakeArrayView(Quake) : Scene.IsStar() ? MakeArrayView(Star) : MakeArrayView(Asteroid);
+	static constexpr Layer Volcano[] = {Layer::Ash, Layer::Cooling, Layer::Death, Layer::Arrival};
+	return Scene.IsNuclear() ? MakeArrayView(Bombs) : Scene.IsQuake() ? MakeArrayView(Quake) : Scene.IsStar() ? MakeArrayView(Star) : Scene.IsVolcano() ? MakeArrayView(Volcano) : MakeArrayView(Asteroid);
 }
 
 bool UImpactOverlay::Happens(const AImpactScene& Scene, Layer Of)
@@ -98,6 +103,8 @@ bool UImpactOverlay::Happens(const AImpactScene& Scene, Layer Of)
 		return Of == Layer::Tsunami ? Scene.Tremor().MovesSea() : impact::happens(Of, Scene.Tremor().Quake()) && FImpactQuake::Countries();
 	if (Scene.IsStar())
 		return Scene.Shine().Harms() && impact::happens(Of, Scene.Shine().Star());
+	if (Scene.IsVolcano())
+		return Scene.Vent().Known() && impact::happens(Of, *Scene.Vent().Known()->Volcano);
 	if (Of == Layer::Tsunami)
 		return UImpactOcean::CanRaise(Scene.Sim());
 	if (Scene.IsFluid())
@@ -113,6 +120,8 @@ bool UImpactOverlay::HasNow(const AImpactScene& Scene, Layer Of)
 		return true;
 	if (Scene.IsQuake())
 		return Of == Layer::Shaking;
+	if (Scene.IsVolcano())
+		return Of == Layer::Ash || Of == Layer::Cooling;
 	if (Of == Layer::Warming || Of == Layer::SkyHeat)
 		return Happens(Scene, Of);
 	return Scene.IsFluid() && (Of == Layer::Pressure || Of == Layer::Wind || Of == Layer::Debris);
@@ -221,7 +230,7 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 	else
 	{
 		const FVector Place(Scene.LatitudeDeg, Scene.LongitudeDeg, 0);
-		Key = Mix(Mix(Key, Scene.IsQuake() ? Scene.Tremor().Version() : Scene.IsStar() ? Scene.Shine().Version() : Scene.Number()), Scene.IsFluid());
+		Key = Mix(Mix(Key, Scene.IsQuake() ? Scene.Tremor().Version() : Scene.IsStar() ? Scene.Shine().Version() : Scene.IsVolcano() ? Scene.Vent().Version() / 2 : Scene.Number()), Scene.IsFluid());
 		if (Of == Layer::Tsunami)
 			Key = Mix(Mix(Mix(Key, Sea.get()), Sea ? FMath::FloorToInt32(Sea->progress().seconds / 600) : 0), Place);
 		else
@@ -295,6 +304,29 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 			const std::vector<float> Values = impact::starMap(*Star, Field->Layer, Field->Columns, Field->Rows, Seconds);
 			for (int32 i = 0; i < Field->Values.Num(); ++i)
 				Write(*Field, i, Values[i]);
+			Mend(*Field);
+			return Field;
+		});
+	}
+	else if (Scene.IsVolcano())
+	{
+		// The cold changes smoothly over the whole world, and the ash quickly near the volcano.
+		Lay(Of == Layer::Cooling ? EKind::World : EKind::Around, Of == Layer::Cooling ? 144 : AroundColumns, Of == Layer::Cooling ? 72 : AroundRows);
+		Work = FImpactWork::Start([Field, Around, Volcano = Scene.Vent().Known()->Volcano, Heading = FMath::DegreesToRadians(Scene.HeadingDeg), Seconds = bMoment ? std::optional<double>(FMath::Max(Scene.GetTime(), 0.0)) : std::nullopt]() -> TSharedPtr<const FField> {
+			const FVector Up = Outward(Volcano->latitudeDeg, Volcano->longitudeDeg), East = EastOf(Volcano->longitudeDeg), North = NorthOf(Volcano->latitudeDeg, Volcano->longitudeDeg);
+			const auto Read = [&](const FVector2D& Place) { return impact::read(Field->Layer, *Volcano, Place.X, Place.Y, Seconds); };
+			if (Field->Kind == EKind::Around)
+				Around(*Field, [&](double DistanceM, double Bearing) {
+					const double Angle = FMath::Min(DistanceM / impact::kEarthRadiusM, UE_DOUBLE_PI);
+					return Read(AImpactScene::PlaceOf(Up * FMath::Cos(Angle) + (North * FMath::Cos(Bearing + Heading) + East * FMath::Sin(Bearing + Heading)) * FMath::Sin(Angle)));
+				});
+			else ParallelFor(Field->Rows, [&](int32 Row) {
+				for (int32 Column = 0; Column < Field->Columns; ++Column)
+				{
+					const std::optional<impact::Reading> There = Read(FVector2D((Row + 0.5) / Field->Rows * 180 - 90, (Column + 0.5) / Field->Columns * 360 - 180));
+					Write(*Field, Row * Field->Columns + Column, There ? std::optional(There->value) : std::nullopt);
+				}
+			}, EParallelForFlags::BackgroundPriority);
 			Mend(*Field);
 			return Field;
 		});
@@ -477,6 +509,8 @@ std::optional<impact::Reading> UImpactOverlay::At(const AImpactScene& Scene, dou
 			Here.moved = Quake.moved(LatitudeDeg, LongitudeDeg);
 		return bMoment && Here.strongSeconds > Scene.GetTime() ? std::nullopt : impact::read(Of, Quake, Here, FImpactQuake::Countries()->at(LatitudeDeg, LongitudeDeg));
 	}
+	if (Scene.IsVolcano())
+		return !Happens(Scene, Of) ? std::nullopt : impact::read(Of, *Scene.Vent().Known()->Volcano, LatitudeDeg, LongitudeDeg, bMoment ? std::optional<double>(Scene.GetTime()) : std::nullopt);
 	if (Scene.IsStar())
 		return impact::read(Of, Scene.Shine().Star(), LatitudeDeg, LongitudeDeg, bMoment ? std::optional<double>(Scene.GetTime()) : std::nullopt);
 	const FVector There = Scene.FromEarth(Outward(LatitudeDeg, LongitudeDeg));
