@@ -1,0 +1,39 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+// How finely to draw, so that it stays smooth on whatever machine this is. No number that the app tells depends on it.
+// While it runs, the share of pixels that are worked out follows how busy the graphics card is. What is made once, such as
+// the houses of a town, goes by a short test of the card on the first start.
+class FImpactPace
+{
+public:
+	enum class EWish
+	{
+		Automatic,
+		Light, // spares the battery
+		Fine   // every pixel, however long that takes
+	};
+	static void Open();
+	static void Tick(float DeltaSeconds);
+
+	static EWish Wish() { return Chosen; }
+	static void Choose(EWish To);
+
+	static float Effort() { return Now; }	   // 1 is every pixel, and more makes the steps through a cloud shorter
+	static float Pixels();					   // the share of them along each side
+	static float Strides();					   // through a cloud, 1 being the usual ones
+	static int32 Size() { return Card; }	   // 0 for a phone, 1 for a tablet, 2 for a laptop and 3 for a large graphics card
+	static double GpuMs() { return Busy; }	   // for one frame, on average over the last few
+
+	// For the tests: draw as on a machine that takes so many times as long, or 0 to leave it alone at the usual 1.
+	static void Pretend(double Times);
+
+private:
+	static void Apply();
+	static EWish Chosen;
+	static float Now;
+	static int32 Card;
+	static double Busy, Times, Since;
+	static bool bRuns;
+};

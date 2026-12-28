@@ -3,6 +3,7 @@
 #include "ImpactControls.h"
 #include "ImpactFluid.h"
 #include "ImpactMap.h"
+#include "ImpactPace.h"
 #include "ImpactPanel.h"
 #include "ImpactScene.h"
 
@@ -501,6 +502,7 @@ AImpactMode::AImpactMode()
 void AImpactMode::StartPlay()
 {
 	Super::StartPlay();
+	FImpactPace::Open();
 	Scene = GetWorld()->SpawnActor<AImpactScene>();
 	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport())
 		Viewport->AddViewportWidgetContent(SAssignNew(Panel, SImpactPanel).Scene(Scene.Get()));
@@ -510,20 +512,10 @@ void AImpactMode::StartPlay()
 		Controls = MakeShared<FImpactControls>(*this);
 }
 
-// A picture that hardly changes needs no thousand frames a second, and fewer still behind another window.
-static void KeepPace()
-{
-	const auto Has = [](const TCHAR* Word) { return FParse::Param(FCommandLine::Get(), Word); };
-	static const bool bFree = GIsEditor || Has(TEXT("ImpactShots")) || Has(TEXT("ImpactControls")) || Has(TEXT("RenderOffscreen"));
-	const float Most = FApp::HasFocus() ? 120 : 30;
-	if (!bFree && GEngine->GetMaxFPS() != Most)
-		GEngine->SetMaxFPS(Most);
-}
-
 void AImpactMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	KeepPace();
+	FImpactPace::Tick(DeltaSeconds);
 	if (Shot >= 0)
 		TickCaptures();
 	if (Controls)

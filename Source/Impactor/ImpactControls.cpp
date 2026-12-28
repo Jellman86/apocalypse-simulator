@@ -7,6 +7,7 @@
 #include "ImpactMode.h"
 #include "ImpactOcean.h"
 #include "ImpactOverlay.h"
+#include "ImpactPace.h"
 #include "ImpactPanel.h"
 #include "ImpactScene.h"
 #include "ImpactText.h"
@@ -83,6 +84,7 @@ void FImpactControls::Tick()
 		Scene().OnEditFinished.AddSPLambda(this, [this] { ++Finishes; });
 		Plan();
 	}
+	FrameSeconds = FMath::Lerp(FrameSeconds, FApp::GetDeltaTime(), 0.05);
 	const double Clock = Mode.GetWorld()->GetRealTimeSeconds();
 	if ((GShaderCompilingManager && GShaderCompilingManager->IsCompiling()) || FAssetCompilingManager::Get().GetNumRemainingAssets() > 0)
 		ResumeAt = FMath::Max(ResumeAt, Clock + 1);
@@ -679,7 +681,7 @@ void FImpactControls::Plan()
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
 		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
-		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("lights"), &FImpactControls::PlanLights},
+		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights},
 	};
 	FString Asked;
 	FParse::Value(FCommandLine::Get(), TEXT("-ControlsOnly="), Asked);
@@ -689,7 +691,7 @@ void FImpactControls::Plan()
 	Wait(1);
 	Until(20, [] { return FImpactPlaces::Get() != nullptr; });
 	for (const auto& Part : Parts)
-		if (Only.IsEmpty() ? Part.Value != &FImpactControls::PlanArt && Part.Value != &FImpactControls::PlanLights : Only.Contains(FString(Part.Key)))
+		if (Only.IsEmpty() ? Part.Value != &FImpactControls::PlanArt && Part.Value != &FImpactControls::PlanLights && Part.Value != &FImpactControls::PlanSpeed : Only.Contains(FString(Part.Key)))
 		{
 			// Only these run the simulation of the rock. The rest would each start it and wait.
 			const bool bFluid = Part.Value == &FImpactControls::PlanFluid || Part.Value == &FImpactControls::PlanStart || Part.Value == &FImpactControls::PlanEvents;
@@ -1959,6 +1961,7 @@ void FImpactControls::PlanQuake()
 		Do([this] { Rig().Snap(); });
 		Wait(1);
 	};
+	Do([this] { Scene().SetObserver(1e5); }); // no home of the user's own, so that each has its city
 	for (const char* Id : {"turkey2023", "nepal2015", "haiti2010", "sumatra2004", "alaska1964", "valdivia1960", "sanfrancisco1906", "cascadia", "shakeout", "nankai", "tohoku2011"})
 	{
 		Watch(UTF8_TO_TCHAR(Id));
@@ -2160,6 +2163,96 @@ void FImpactControls::PlanStar()
 }
 
 // Storms from the Sun: the real ones, then one of the user's own.
+// How long the graphics card takes for each kind of picture, and what is left of it on slower machines. A computer is told apart by its
+// score in 3DMark Wild Life Extreme, which has to be given for this one: IMPACT_SCORE, or else that of an M5.
+void FImpactControls::PlanSpeed()
+{
+	struct FDevice
+	{
+		const TCHAR* Name;
+		double Score;
+		int32 Wide, High;
+		bool bPicture;
+	};
+	// https://benchmarks.ul.com, the middle one of all results, on 28 December 2026
+	static constexpr FDevice Devices[] = {{TEXT("iPhone 15"), 2887, 2556, 1179, true}, {TEXT("iPhone 17"), 4707, 2622, 1206, false}, {TEXT("iPad 2025"), 2651, 2360, 1640, true}, {TEXT("iPad Air 2022"), 4876, 2360, 1640, false},
+		{TEXT("iPad Air 2025"), 5766, 2360, 1640, true}, {TEXT("MacBook Air M5"), 8603, 2560, 1664, true}};
+	const FString Given = FPlatformMisc::GetEnvironmentVariable(TEXT("IMPACT_SCORE"));
+	const double Mine = Given.IsEmpty() ? 8603 : FCString::Atod(*Given);
+	const auto Pixels = [this] {
+		FIntPoint Size;
+		Mode.GetWorld()->GetGameViewport()->Viewport ? Size = Mode.GetWorld()->GetGameViewport()->Viewport->GetSizeXY() : Size;
+		return Size;
+	};
+	const auto Picture = [this](const FString& Name) {
+		Do([this, Name] { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Controls") / FString::Printf(TEXT("%02d_%s.png"), ++Shots, *Name), true, false); });
+		Wait(0.3);
+	};
+	const auto Tell = [this, Pixels](const FString& What) {
+		Do([this, Pixels, What] {
+			UE_LOG(LogTemp, Display, TEXT("SPEED %s: %.1f ms, %.1f ms a frame, effort %.2f, %.0f%% of %d x %d"), *What, FImpactPace::GpuMs(), 1000 * FrameSeconds, FImpactPace::Effort(), 100 * FImpactPace::Pixels(), Pixels().X, Pixels().Y);
+		});
+	};
+	const auto Measure = [this, Mine, Pixels, Tell, Picture](const FString& Name) {
+		Do([] { FImpactPace::Pretend(0); });
+		Wait(2);
+		Tell(Name + TEXT(" whole"));
+		Picture(TEXT("speed_") + Name);
+		for (const FDevice& D : Devices)
+		{
+			Do([Pixels, Mine, &D] { FImpactPace::Pretend(Mine / D.Score * D.Wide * D.High / FMath::Max(1, Pixels().X * Pixels().Y)); });
+			Wait(5);
+			Tell(Name + TEXT(" as on ") + D.Name);
+			if (D.bPicture)
+				Picture(FString::Printf(TEXT("speed_%s_%s"), *Name, *FString(D.Name).Replace(TEXT(" "), TEXT("_"))));
+		}
+		Do([] { FImpactPace::Pretend(0); });
+	};
+	const auto At = [this](AImpactPawn::EView View, TFunction<double()> Seconds) {
+		Do([this, View, Seconds] { Scene().bPlaying = false, Scene().SetTime(Seconds()), Rig().Show(View), Rig().Snap(); });
+		Wait(1);
+		Until(30, [this] { return !Scene().GetHouses()->IsWorking() && Scene().GetOverlay()->IsReady(); });
+	};
+	using EView = AImpactPawn::EView;
+	const auto Clouded = [this] {
+		Until(5, [this] { return Scene().GetCloud()->IsWorking(); });
+		Until(240, [this] { return Scene().GetCloud()->IsReady(); });
+	};
+	Measure(TEXT("globe"));
+	Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
+	Watch(TEXT("hiroshima"));
+	Do([this] {
+		impact::NuclearScenario Bomb;
+		Bomb.yieldKt = 300, Bomb.burstHeightM = 1500;
+		Scene().LoadExplosion({"", "", Bomb, 45.76, 4.85});
+	});
+	Clouded();
+	At(EView::Home, [] { return 0.3; });
+	Measure(TEXT("town"));
+	At(EView::Home, [] { return 60.0; });
+	Measure(TEXT("cloud_from_town"));
+	At(EView::CloseUp, [] { return 60.0; });
+	Measure(TEXT("cloud"));
+	At(EView::Map, [] { return 300.0; });
+	Measure(TEXT("map"));
+	Do([this] { Scene().SetHome({TEXT("Quebec, Canada"), 46.8, -71.2}); });
+	Watch(TEXT("carrington"));
+	At(EView::Home, [this] { return Scene().SolarAtHome().seenBest; });
+	Measure(TEXT("northern_lights"));
+	Watch(TEXT("pinatubo"));
+	Until(5, [this] { return !Scene().GetProgress().Tasks().IsEmpty(); });
+	Until(60, [this] { return Scene().GetProgress().Tasks().IsEmpty(); });
+	At(EView::CloseUp, [] { return 3 * 3600.0; });
+	Measure(TEXT("volcano"));
+	Do([this] { Scene().SetFluid(true, 5); });
+	Watch(TEXT("giant"));
+	Until(900, [this] { return Scene().GetFluidProgress() > 0.35; });
+	At(EView::Planet, [] { return 110.0; });
+	Until(20, [this] { return Scene().GetFluid()->IsPictureCurrent(); });
+	Measure(TEXT("giant"));
+	Check(TEXT("Something was measured"), [] { return True(TEXT("Graphics time"), FImpactPace::GpuMs() > 0); });
+}
+
 // Only pictures of the northern lights, which take a while to get right.
 void FImpactControls::PlanLights()
 {

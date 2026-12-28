@@ -1111,7 +1111,7 @@ root=sqrt(root);
 float2 slab=(Size.yz-float2(R*R/12742000.,0.)-o.z)/(abs(d.z)<1e-5 ? 1e-5 : d.z);
 float from=max(max((-b-root)/a,min(slab.x,slab.y)),0.), to=min(min((-b+root)/a,max(slab.x,slab.y)),length(Where-Eye)/100.*SceneZ/max(PixelZ,1.));
 if(to<=from) return 0.;
-float fine=max(2.*L,Size.z-Size.y)/64., coarse=max(2.*R,Size.z-Size.y)/64.;
+float fine=max(2.*L,Size.z-Size.y)/64.*Strides, coarse=max(2.*R,Size.z-Size.y)/64.*Strides;
 float grain=frac(52.9829189*frac(dot(Parameters.SvPosition.xy,float2(.06711056,.00583715)))+.618034*View.StateFrameIndexMod8);
 float2 phase=frac(float2(Turn.x,Turn.x+.5));
 float4 turn=float4((phase-.5)*Turn.y,1.-abs(2.*phase-1.));
@@ -1149,7 +1149,7 @@ if(Bolt.w>0.) {
  bolt=float3(.80,.86,1.)*Bolt.w*(30.*smoothstep(1.9*pixel,.5*pixel,nearest)+1.2/(1.+pow(nearest/(7.*pixel),2.)));
 }
 float t=from+fine*grain;
-for(int i=0;i<140 && t<to;i++) {
+for(int i=0;i<140./Strides && t<to;i++) {
  if(t<boltAt) veiled=through.g;
  float3 p=mist.level(o+d*t);
  float4 m0=mist.at(Motion,MotionSampler,p,Size);
@@ -1227,6 +1227,7 @@ seen = custom(
         "Edge": (node(cloud, "ScalarParameter", parameter_name="Edge", default_value=0), ""),
         "Aside": (node(cloud, "ScalarParameter", parameter_name="Aside", default_value=0.12), ""),
         "Glare": (node(cloud, "ScalarParameter", parameter_name="Glare", default_value=1), ""),
+        "Strides": (node(cloud, "ScalarParameter", parameter_name="Strides", default_value=1), ""),  # shorter ones on a fast graphics card
         "Where": (node(cloud, "WorldPosition"), ""),
         "Eye": (node(cloud, "CameraPositionWS"), ""),
         "SceneZ": (node(cloud, "SceneDepth"), ""),

@@ -40,6 +40,7 @@ private:
 	void PlanSolar();
 	void PlanPass();
 	void PlanLights();
+	void PlanSpeed();
 	void PlanVolcano();
 	void PlanHomes();
 	void PlanCloud();
@@ -111,6 +112,7 @@ private:
 	TArray<TFunction<void()>> Steps;
 	int32 Next = 0;
 	int32 WaitFrames = 0;
+	double FrameSeconds = 0; // on average over the last few
 	double ResumeAt = 0;
 	int32 Checks = 0, Failed = 0, Shots = 0;
 

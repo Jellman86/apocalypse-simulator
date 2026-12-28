@@ -1,5 +1,7 @@
 #include "ImpactTown.h"
 
+#include "ImpactPace.h"
+
 #include "Algo/BinarySearch.h"
 #include "Math/RandomStream.h"
 
@@ -303,8 +305,12 @@ bool FImpactTown::Fits(const impact::StreetMap& Map, double PeopleKm2)
 
 FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double LatitudeDeg, uint32 Seed)
 {
-	constexpr int32 MostPoints = 520000;
-	constexpr double FineM = 420, Clear = 14; // nothing stands closer to the observer
+	// As much as the graphics card can take: triangle corners in all, and how far trees, cars and the like go.
+	static constexpr int32 Corners[] = {260000, 400000, 520000, 1300000};
+	static constexpr double Reaches[] = {260, 340, 420, 750};
+	const int32 MostPoints = Corners[FImpactPace::Size()];
+	const double FineM = Reaches[FImpactPace::Size()];
+	constexpr double Clear = 14; // nothing stands closer to the observer
 	FImpactTown Out;
 	Out.bReal = true;
 	FRandomStream Dice(static_cast<int32>(Seed));
@@ -436,7 +442,8 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 FImpactTown FImpactTown::Invent(double PeopleKm2, double Wooded, double LatitudeDeg, uint32 Seed)
 {
 	constexpr double PerHouse = 2.5, Rows = 31, Closest = 15;
-	constexpr int32 Most = 7000;
+	static constexpr int32 Built[] = {3500, 5000, 7000, 14000}; // for a phone, a tablet, a laptop and a large graphics card
+	const int32 Most = Built[FImpactPace::Size()];
 	FImpactTown Out;
 	FRandomStream Dice(static_cast<int32>(Seed));
 	const double Turned = Dice.FRandRange(0.f, UE_HALF_PI);
