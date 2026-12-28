@@ -30,7 +30,7 @@ void FImpactProgress::Follow(const AImpactScene& Scene)
 	else if (const impact::SuddenStop* Rush = Scene.IsStill() ? Scene.Slowed().Rush() : nullptr; Rush && !Rush->progress().finished)
 		Now.Add({"rush", Say(TEXT("Simulating the sea and the air")), Say(TEXT("The picture and the numbers follow as it runs.")), Rush->progress().seconds / Rush->progress().until});
 	else if (Scene.IsStill() && (!Scene.Slowed().Lives(0) || (Rush && !Scene.Slowed().Toll())))
-		Now.Add({"people", Say(TEXT("Counting the people in the area")), Say(TEXT("The number of people who must leave appears when it is done.")), 0});
+		Now.Add({"people", Say(TEXT("Counting the people of the world")), Say(TEXT("The number of people who must leave appears when it is done.")), 0});
 	const bool bRuns = Scene.GetSetup() == AImpactScene::ESetup::None;
 	if (bRuns && Scene.IsFluid() && Scene.GetFluidProgress() < 1)
 		Now.Add({"rock", Say(TEXT("Simulating the impact")), Say(TEXT("The picture and the numbers follow as it runs.")), Scene.GetFluidProgress()});

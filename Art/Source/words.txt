@@ -260,7 +260,7 @@ Bare skin blisters in {0}
 Bare skin feels warm
 Barely felt
 Bavaria, Germany
-Because the Earth turns, its surface lies 21 km further from the middle at the equator than at the poles, and the sea bulges with it. The slower it turns, the less holds the water up there. The model follows the water, its own pull, and how the rock gives way at once. Over thousands of years the rock would flow as well, and the sea would come back.
+Because the Earth turns, its surface lies 21 km further from the middle at the equator than at the poles, and the sea bulges with it. The slower it turns, the less holds the water up there. The model follows the water, its own pull, and how the rock gives way straight away. Over thousands of years the rock would flow as well, and the sea would come back.
 Begins after
 Below 1 kt, the cloud width is estimated beyond the test data, burn levels use the 1 kt figures, and fallout is not simulated.
 Below a few hundred metres, the size of the crater depends on how strong the rock is, which these formulas leave out.
@@ -353,6 +353,7 @@ Concrete buildings destroyed
 Costa et al. 2014, Frontiers in Earth Science 2, 16. Enger et al. 2024, arXiv:2404.01675.
 Could not save the files. Is the disk full?
 Counting the people in the area
+Counting the people of the world
 Covers everything, like ash from a volcano
 Crater
 Crater in the seabed
@@ -363,7 +364,6 @@ Damaged ground
 Day
 Day 0
 Day turns to night
-Days and nights that last for weeks would ruin harvests everywhere. How many would die of hunger is not simulated.
 Debris 1 cm deep
 Debris 10 cm deep
 Debris 19 km from the centre
@@ -1029,6 +1029,7 @@ Strongest wind
 Strongest wind on the first day
 Such a storm also upsets satellites and satellite navigation. That is not simulated, and neither is how long the power would stay off.
 Such an impact melts the surface of the whole Earth
+Such long days and nights would ruin harvests everywhere. How many would die of hunger is not simulated.
 Sulphur dioxide
 Sulphur dioxide turns into a haze high above the weather. It spreads around the world and keeps out some of the sunlight until it has rained out. The land cools more than the sea, by up to {0}.
 Sun
@@ -1538,7 +1539,6 @@ counting…
 dark
 daylight
 debris
-deepest
 dinosaur killer
 down to 25°
 down to 30° in the south and 36° in the north
@@ -1579,6 +1579,7 @@ hardly disturbed
 heavy, downwind
 height
 highest for this kind
+highest water
 highest wave
 hits the Earth
 hottest
@@ -1599,7 +1600,7 @@ little, because the fireball stays clear of the ground
 lost after {0}
 magnitude 10 to 11
 magnitude {0}
-most
+most flooded
 most likely
 moved 5.3 m and sank 1.2 m
 nearest star
@@ -1869,7 +1870,7 @@ year
 {0} wide, {1} deep
 {0} wide, {1} deep, in dry soil
 {0} worldwide, and {1} in the worst places
-{0} would have to go lower, because nobody can live in it for good
+{0} would have to go lower, because nobody can live in such thin air for good
 {0} years
 {0} {1}
 {0} {1} of the explosion

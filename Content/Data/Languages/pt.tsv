@@ -296,7 +296,7 @@ Bare skin blisters in {0}	A pele exposta fica com bolhas em {0}
 Bare skin feels warm	Sente-se calor na pele exposta
 Barely felt	Mal se sente
 Bavaria, Germany	a Baviera, Alemanha
-Because the Earth turns, its surface lies 21 km further from the middle at the equator than at the poles, and the sea bulges with it. The slower it turns, the less holds the water up there. The model follows the water, its own pull, and how the rock gives way at once. Over thousands of years the rock would flow as well, and the sea would come back.	Por girar, a Terra tem a superfície 21 km mais longe do centro no equador do que nos polos, e o mar se avoluma junto. Quanto mais devagar ela gira, menos a água se sustenta ali. O modelo segue a água, a atração que ela mesma exerce e o modo como a rocha cede de imediato. Ao longo de milhares de anos a rocha também escoaria, e o mar voltaria.
+Because the Earth turns, its surface lies 21 km further from the middle at the equator than at the poles, and the sea bulges with it. The slower it turns, the less holds the water up there. The model follows the water, its own pull, and how the rock gives way straight away. Over thousands of years the rock would flow as well, and the sea would come back.	Por girar, a Terra tem a superfície 21 km mais longe do centro no equador do que nos polos, e o mar se avoluma junto. Quanto mais devagar ela gira, menos a água se sustenta ali. O modelo segue a água, a atração que ela mesma exerce e o modo como a rocha cede de imediato. Ao longo de milhares de anos a rocha também escoaria, e o mar voltaria.
 Begins after	Começa após
 Below 1 kt, the cloud width is estimated beyond the test data, burn levels use the 1 kt figures, and fallout is not simulated.	Abaixo de 1 kt, a largura da nuvem é uma estimativa sem dados de testes, as queimaduras usam os números de 1 kt e a chuva radioativa não é simulada.
 Below a few hundred metres, the size of the crater depends on how strong the rock is, which these formulas leave out.	Abaixo de algumas centenas de metros, o tamanho da cratera depende da resistência da rocha, que estas fórmulas não levam em conta.
@@ -389,6 +389,7 @@ Concrete buildings destroyed	Prédios de concreto destruídos
 Costa et al. 2014, Frontiers in Earth Science 2, 16. Enger et al. 2024, arXiv:2404.01675.	Costa et al. 2014, Frontiers in Earth Science 2, 16. Enger et al. 2024, arXiv:2404.01675.
 Could not save the files. Is the disk full?	Não foi possível salvar os arquivos. O disco está cheio?
 Counting the people in the area	Contando as pessoas da região
+Counting the people of the world	Contando as pessoas do mundo
 Covers everything, like ash from a volcano	Cobre tudo, como a cinza de um vulcão
 Crater	Cratera
 Crater in the seabed	Cratera no fundo do mar
@@ -399,7 +400,6 @@ Damaged ground	Terreno danificado
 Day	Dia
 Day 0	Dia 0
 Day turns to night	O dia vira noite
-Days and nights that last for weeks would ruin harvests everywhere. How many would die of hunger is not simulated.	Dias e noites que durassem semanas arruinariam as colheitas em toda parte. Quanta gente morreria de fome não é simulado.
 Debris 1 cm deep	1 cm de detritos
 Debris 10 cm deep	10 cm de detritos
 Debris 19 km from the centre	Detritos a 19 km do centro
@@ -1066,6 +1066,7 @@ Strongest wind	Vento mais forte
 Strongest wind on the first day	Vento mais forte do primeiro dia
 Such a storm also upsets satellites and satellite navigation. That is not simulated, and neither is how long the power would stay off.	Uma tempestade assim também atrapalha os satélites e a navegação por satélite. Isso não é simulado, nem quanto tempo a eletricidade ficaria cortada.
 Such an impact melts the surface of the whole Earth	Um impacto assim derrete a superfície de toda a Terra
+Such long days and nights would ruin harvests everywhere. How many would die of hunger is not simulated.	Dias e noites tão longos arruinariam as colheitas em toda parte. Quanta gente morreria de fome não é simulado.
 Sulphur dioxide	Dióxido de enxofre
 Sulphur dioxide turns into a haze high above the weather. It spreads around the world and keeps out some of the sunlight until it has rained out. The land cools more than the sea, by up to {0}.	O dióxido de enxofre se transforma em uma névoa muito acima das nuvens. Ela se espalha pelo mundo e barra parte da luz do sol até ser levada pela chuva. A terra esfria mais do que o mar: até {0} a menos.
 Sun	Sol
@@ -1575,7 +1576,6 @@ counting…	contando…
 dark	escuridão
 daylight	luz do dia
 debris	detritos
-deepest	mais fundo
 dinosaur killer	dinossauros
 down to 25°	até 25°
 down to 30° in the south and 36° in the north	até 30° no sul e 36° no norte
@@ -1616,6 +1616,7 @@ hardly disturbed	quase sem alteração
 heavy, downwind	muita, na direção do vento
 height	auge
 highest for this kind	a maior deste tipo
+highest water	mais fundo
 highest wave	maior onda
 hits the Earth	se choca com a Terra
 hottest	mais quente
@@ -1636,7 +1637,7 @@ little, because the fireball stays clear of the ground	pouca, porque a bola de f
 lost after {0}	perdida após {0}
 magnitude 10 to 11	magnitude 10 a 11
 magnitude {0}	magnitude {0}
-most	máximo
+most flooded	máximo
 most likely	mais provável
 moved 5.3 m and sank 1.2 m	moveu-se 5,3 m e afundou 1,2 m
 nearest star	a estrela mais próxima
@@ -1906,7 +1907,7 @@ year	ano
 {0} wide, {1} deep	{0} de largura, {1} de profundidade
 {0} wide, {1} deep, in dry soil	{0} de largura e {1} de profundidade, em solo seco
 {0} worldwide, and {1} in the worst places	{0} no mundo todo e {1} nos lugares mais afetados
-{0} would have to go lower, because nobody can live in it for good	{0} teriam que ir para lugares mais baixos, porque ninguém consegue viver nesse ar de forma permanente
+{0} would have to go lower, because nobody can live in such thin air for good	{0} teriam que ir para lugares mais baixos, porque ninguém consegue viver nesse ar de forma permanente
 {0} years	{0} ano|{0} anos
 {0} {1}	{0} {1}
 {0} {1} of the explosion	{0} a {1} da explosão

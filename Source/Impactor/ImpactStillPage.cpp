@@ -56,7 +56,7 @@ void SImpactPanel::TellRush(TFunctionRef<void(FEvent)> Add) const
 	{
 		const SuddenStop::Here Then1 = Rush->at(At.X, At.Y, Here.comesS);
 		Add({Here.comesS, Say(TEXT("sea")), Say(TEXT("The sea gets here")), Say(TEXT("It runs at {0}"), {Wind(FMath::Sqrt(FMath::Square(Then1.waterEastMps) + FMath::Square(Then1.waterNorthMps)))})});
-		Add({Here.deepestS, Say(TEXT("deepest")), Say(TEXT("The water stands at its highest")), Say(TEXT("{0} deep"), {Rough(Here.deepestM)})});
+		Add({Here.deepestS, Say(TEXT("highest water")), Say(TEXT("The water stands at its highest")), Say(TEXT("{0} deep"), {Rough(Here.deepestM)})});
 	}
 	if (Here.leavesS >= 0)
 		Add({Here.leavesS, Say(TEXT("dry")), Say(TEXT("The water has run off")), FString()});
@@ -68,7 +68,7 @@ void SImpactPanel::TellRush(TFunctionRef<void(FEvent)> Add) const
 		if (const double Wet = Rush->whole(T).landWet; Wet > Most)
 			Most = Wet, When = T;
 	if (Most > 0.01)
-		Add({When, Say(TEXT("most")), Say(TEXT("{0} of all land is under water"), {Percent(FMath::RoundToInt32(100 * Most))}), Say(TEXT("From now on more runs off than comes"))});
+		Add({When, Say(TEXT("most flooded")), Say(TEXT("{0} of all land is under water"), {Percent(FMath::RoundToInt32(100 * Most))}), Say(TEXT("From now on more runs off than comes"))});
 }
 
 FString SImpactPanel::StillVerdict() const
@@ -199,7 +199,7 @@ TSharedRef<SWidget> SImpactPanel::StillPage()
 	Put(Box, Words(Say(TEXT("In the end")), 17, true));
 	Put(Box, Fact(Say(TEXT("Length of a day")), [this] { return IsStill() ? DayLong(StillEarth::dayHours(Scene->Slowed().Slowing().turning)) : FString(); }), 8);
 	Put(Box, Fact(Say(TEXT("Must leave")), Lives([this](const StillEarth::Lives& L) { return IsRush() ? FString() : Say(TEXT("{0}, who live where the sea will be"), {About(L.drowned)}); })));
-	Put(Box, Fact(Say(TEXT("Thin air")), Lives([this](const StillEarth::Lives& L) { return L.noAir < 1 || IsRush() ? FString() : Say(TEXT("{0} would have to go lower, because nobody can live in it for good"), {About(L.noAir)}); })));
+	Put(Box, Fact(Say(TEXT("Thin air")), Lives([this](const StillEarth::Lives& L) { return L.noAir < 1 || IsRush() ? FString() : Say(TEXT("{0} would have to go lower, because nobody can live in such thin air for good"), {About(L.noAir)}); })));
 	Put(Box, Fact(Say(TEXT("Sea")), Of([](const StillEarth::Whole& W) { return Say(TEXT("up to {0} higher in the far north and south, and up to {1} lower at the equator"), {Rough(W.highestRiseM), Rough(-W.deepestFallM)}); })));
 	Put(Box, Fact(Say(TEXT("Flooded")), Of([Km2](const StillEarth::Whole& W) { return Km2(W.floodedKm2); })));
 	Put(Box, Fact(Say(TEXT("New land")), Of([Km2](const StillEarth::Whole& W) { return Km2(W.driedKm2); })));
@@ -255,7 +255,7 @@ TSharedRef<SWidget> SImpactPanel::StillPage()
 	Put(Box, When([Cities] { return !Cities().IsEmpty(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Large cities and the new sea")), 17, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Table ]), 16);
-	Put(Box, Words(Say(TEXT("Because the Earth turns, its surface lies 21 km further from the middle at the equator than at the poles, and the sea bulges with it. The slower it turns, the less holds the water up there. The model follows the water, its own pull, and how the rock gives way at once. Over thousands of years the rock would flow as well, and the sea would come back.")), 14, false, Soft), 14);
+	Put(Box, Words(Say(TEXT("Because the Earth turns, its surface lies 21 km further from the middle at the equator than at the poles, and the sea bulges with it. The slower it turns, the less holds the water up there. The model follows the water, its own pull, and how the rock gives way straight away. Over thousands of years the rock would flow as well, and the sea would come back.")), 14, false, Soft), 14);
 	return Box;
 }
 

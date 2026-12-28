@@ -299,7 +299,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 		if (IsRush())
 			return Say(TEXT("A bunker does not help: it stops with the ground, and the people in it do not."));
 		if (IsStill()) // three days
-			return StillEarth::turning(72) > Scene->Slowed().Slowing().turning ? Say(TEXT("Days and nights that last for weeks would ruin harvests everywhere. How many would die of hunger is not simulated.")) : FString();
+			return StillEarth::turning(72) > Scene->Slowed().Slowing().turning ? Say(TEXT("Such long days and nights would ruin harvests everywhere. How many would die of hunger is not simulated.")) : FString();
 		if (IsVolcano())
 		{
 			const VolcanoHere* H = Scene->VolcanoAtHome();

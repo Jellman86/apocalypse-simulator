@@ -278,7 +278,7 @@ Bare skin blisters in {0}	素肌は{0}で水ぶくれになる
 Bare skin feels warm	素肌に暖かさを感じる
 Barely felt	ほとんど感じない
 Bavaria, Germany	ドイツ・バイエルン州
-Because the Earth turns, its surface lies 21 km further from the middle at the equator than at the poles, and the sea bulges with it. The slower it turns, the less holds the water up there. The model follows the water, its own pull, and how the rock gives way at once. Over thousands of years the rock would flow as well, and the sea would come back.	地球は自転しているため、赤道の地表は北極や南極より21 kmも地球の中心から遠く、海も赤道でふくらんでいます。自転が遅くなるほど、赤道に水を引き止める力は弱まります。このモデルは、水の動き、水そのものの引力、岩盤がすぐにたわむ動きを計算しています。何千年もたてば岩盤も流れるように動き、海は戻ってくるはずです。
+Because the Earth turns, its surface lies 21 km further from the middle at the equator than at the poles, and the sea bulges with it. The slower it turns, the less holds the water up there. The model follows the water, its own pull, and how the rock gives way straight away. Over thousands of years the rock would flow as well, and the sea would come back.	地球は自転しているため、赤道の地表は北極や南極より21 kmも地球の中心から遠く、海も赤道でふくらんでいます。自転が遅くなるほど、赤道に水を引き止める力は弱まります。このモデルは、水の動き、水そのものの引力、岩盤がすぐにたわむ動きを計算しています。何千年もたてば岩盤も流れるように動き、海は戻ってくるはずです。
 Begins after	降り始め
 Below 1 kt, the cloud width is estimated beyond the test data, burn levels use the 1 kt figures, and fallout is not simulated.	1 kt未満の爆発では、雲の幅は実験データの範囲外の推定値で、やけどの程度には1 ktの数値を使っています。放射性降下物は計算していません。
 Below a few hundred metres, the size of the crater depends on how strong the rock is, which these formulas leave out.	直径が数百メートルに満たないクレーターの大きさは岩の強度に左右されますが、この計算式では考慮していません。
@@ -371,6 +371,7 @@ Concrete buildings destroyed	コンクリートの建物が全壊
 Costa et al. 2014, Frontiers in Earth Science 2, 16. Enger et al. 2024, arXiv:2404.01675.	Costa et al. 2014, Frontiers in Earth Science 2, 16. Enger et al. 2024, arXiv:2404.01675.
 Could not save the files. Is the disk full?	ファイルを保存できませんでした。ディスクの空き容量を確認してください。
 Counting the people in the area	この地域の人口を集計中
+Counting the people of the world	世界の人口を集計中
 Covers everything, like ash from a volcano	火山灰のように一面を覆う
 Crater	クレーター
 Crater in the seabed	海底のクレーター
@@ -381,7 +382,6 @@ Damaged ground	被害を受けた地面
 Day	昼
 Day 0	0日目
 Day turns to night	昼が夜のようになる
-Days and nights that last for weeks would ruin harvests everywhere. How many would die of hunger is not simulated.	昼と夜がそれぞれ何週間も続けば、世界中で凶作になります。飢えで何人が死亡するかは計算していません。
 Debris 1 cm deep	破片が1 cm積もる
 Debris 10 cm deep	破片が10 cm積もる
 Debris 19 km from the centre	中心から19 kmの破片
@@ -1048,6 +1048,7 @@ Strongest wind	最大風速
 Strongest wind on the first day	1日目の最大風速
 Such a storm also upsets satellites and satellite navigation. That is not simulated, and neither is how long the power would stay off.	このような太陽嵐は、人工衛星や衛星による位置測定も乱します。ここではそれも、停電がどれだけ続くかも計算していません。
 Such an impact melts the surface of the whole Earth	この衝突で、地球の表面全体が溶ける
+Such long days and nights would ruin harvests everywhere. How many would die of hunger is not simulated.	これほど長い昼と夜が続けば、世界中で凶作になります。飢えで何人が死亡するかは計算していません。
 Sulphur dioxide	二酸化硫黄
 Sulphur dioxide turns into a haze high above the weather. It spreads around the world and keeps out some of the sunlight until it has rained out. The land cools more than the sea, by up to {0}.	二酸化硫黄は、雨雲よりずっと高いところでもやになります。もやは世界中に広がり、雨に洗い流されるまで日差しの一部をさえぎります。気温は海より陸で大きく下がり、最大で{0}低くなります。
 Sun	太陽
@@ -1557,7 +1558,6 @@ counting…	集計中…
 dark	暗闇
 daylight	昼間
 debris	破片
-deepest	最も深い
 dinosaur killer	恐竜絶滅
 down to 25°	25°まで
 down to 30° in the south and 36° in the north	南半球で30°、北半球で36°まで
@@ -1598,6 +1598,7 @@ hardly disturbed	ほとんど乱れない
 heavy, downwind	風下に大量
 height	最盛期
 highest for this kind	この型の上限
+highest water	最も深い
 highest wave	最も高い波
 hits the Earth	地球に衝突
 hottest	最も暑い
@@ -1618,7 +1619,7 @@ little, because the fireball stays clear of the ground	少ない（火球が地�
 lost after {0}	{0}後に失われる
 magnitude 10 to 11	マグニチュード10〜11
 magnitude {0}	マグニチュード{0}
-most	水没が最大
+most flooded	水没が最大
 most likely	最も多い
 moved 5.3 m and sank 1.2 m	5.3 m動き、1.2 m沈んだ
 nearest star	最も近い恒星
@@ -1888,7 +1889,7 @@ year	1年
 {0} wide, {1} deep	直径{0}、深さ{1}
 {0} wide, {1} deep, in dry soil	直径{0}、深さ{1}（乾いた土の場合）
 {0} worldwide, and {1} in the worst places	世界全体で{0}、最もひどい場所で{1}
-{0} would have to go lower, because nobody can live in it for good	{0}が低い土地へ移る必要がある。この空気の中でずっと暮らせる人はいない
+{0} would have to go lower, because nobody can live in such thin air for good	{0}が低い土地へ移る必要がある。この空気の中でずっと暮らせる人はいない
 {0} years	{0}年
 {0} {1}	{0}{1}
 {0} {1} of the explosion	爆発地点から{1}に{0}

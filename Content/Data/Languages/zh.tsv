@@ -277,7 +277,7 @@ Bare skin blisters in {0}	裸露的皮肤在 {0}内起水泡
 Bare skin feels warm	裸露的皮肤感到温热
 Barely felt	几乎感觉不到
 Bavaria, Germany	德国巴伐利亚
-Because the Earth turns, its surface lies 21 km further from the middle at the equator than at the poles, and the sea bulges with it. The slower it turns, the less holds the water up there. The model follows the water, its own pull, and how the rock gives way at once. Over thousands of years the rock would flow as well, and the sea would come back.	地球在自转，因此赤道的地面比两极离地心远 21 km，海水也在赤道鼓起。转得越慢，把海水留在那里的力量就越弱。模型计算了海水的流动、海水自身的引力，以及岩石随即发生的变形。经过几千年，岩石也会慢慢流动，海水还会回来。
+Because the Earth turns, its surface lies 21 km further from the middle at the equator than at the poles, and the sea bulges with it. The slower it turns, the less holds the water up there. The model follows the water, its own pull, and how the rock gives way straight away. Over thousands of years the rock would flow as well, and the sea would come back.	地球在自转，因此赤道的地面比两极离地心远 21 km，海水也在赤道鼓起。转得越慢，把海水留在那里的力量就越弱。模型计算了海水的流动、海水自身的引力，以及岩石随即发生的变形。经过几千年，岩石也会慢慢流动，海水还会回来。
 Begins after	开始时间
 Below 1 kt, the cloud width is estimated beyond the test data, burn levels use the 1 kt figures, and fallout is not simulated.	低于 1 kt 时，蘑菇云的宽度是超出试验数据范围的推算值，烧伤程度采用 1 kt 的数据，放射性尘埃不作模拟。
 Below a few hundred metres, the size of the crater depends on how strong the rock is, which these formulas leave out.	直径不到几百米的坑，大小取决于岩石的强度，而这些公式没有考虑这一点。
@@ -370,6 +370,7 @@ Concrete buildings destroyed	混凝土建筑被毁
 Costa et al. 2014, Frontiers in Earth Science 2, 16. Enger et al. 2024, arXiv:2404.01675.	Costa et al. 2014, Frontiers in Earth Science 2, 16. Enger et al. 2024, arXiv:2404.01675.
 Could not save the files. Is the disk full?	无法保存文件。请检查磁盘空间是否已满。
 Counting the people in the area	正在统计该地区的人口
+Counting the people of the world	正在统计世界人口
 Covers everything, like ash from a volcano	像火山灰一样覆盖一切
 Crater	大坑
 Crater in the seabed	海底的坑
@@ -380,7 +381,6 @@ Damaged ground	受损的地面
 Day	白天
 Day 0	第 0 天
 Day turns to night	白昼变成黑夜
-Days and nights that last for weeks would ruin harvests everywhere. How many would die of hunger is not simulated.	白天和黑夜各持续几周，会使各地庄稼歉收。会有多少人饿死，这里没有模拟。
 Debris 1 cm deep	碎屑厚 1 cm
 Debris 10 cm deep	碎屑厚 10 cm
 Debris 19 km from the centre	距中心 19 km 处的碎屑
@@ -1047,6 +1047,7 @@ Strongest wind	最大风速
 Strongest wind on the first day	第一天的最大风速
 Such a storm also upsets satellites and satellite navigation. That is not simulated, and neither is how long the power would stay off.	这样的风暴还会干扰卫星和卫星导航。这一点没有模拟，停电会持续多久也没有模拟。
 Such an impact melts the surface of the whole Earth	这样的撞击会使整个地球表面熔化
+Such long days and nights would ruin harvests everywhere. How many would die of hunger is not simulated.	这么长的白天和黑夜会使各地庄稼歉收。会有多少人饿死，这里没有模拟。
 Sulphur dioxide	二氧化硫
 Sulphur dioxide turns into a haze high above the weather. It spreads around the world and keeps out some of the sunlight until it has rained out. The land cools more than the sea, by up to {0}.	二氧化硫在云雨之上的高空变成薄霾，扩散到全世界，遮挡一部分阳光，直到被雨水带走。陆地比海洋降温更多，最多 {0}。
 Sun	太阳
@@ -1556,7 +1557,6 @@ counting…	正在统计…
 dark	黑暗
 daylight	白天
 debris	碎屑
-deepest	最深
 dinosaur killer	恐龙灭绝
 down to 25°	低至 25°
 down to 30° in the south and 36° in the north	南半球低至 30°，北半球低至 36°
@@ -1597,6 +1597,7 @@ hardly disturbed	几乎不受干扰
 heavy, downwind	下风向大量
 height	最强
 highest for this kind	这类地震的上限
+highest water	最深
 highest wave	最高海浪
 hits the Earth	撞上地球
 hottest	最热
@@ -1617,7 +1618,7 @@ little, because the fireball stays clear of the ground	很少，因为火球没�
 lost after {0}	{0}后毁灭
 magnitude 10 to 11	10 至 11 级
 magnitude {0}	{0} 级
-most	淹没最广
+most flooded	淹没最广
 most likely	最常见
 moved 5.3 m and sank 1.2 m	移动 5.3 m，下沉 1.2 m
 nearest star	最近的恒星
@@ -1887,7 +1888,7 @@ year	1 年
 {0} wide, {1} deep	直径 {0}，深 {1}
 {0} wide, {1} deep, in dry soil	直径 {0}，深 {1}，在干燥土壤中
 {0} worldwide, and {1} in the worst places	全球 {0}，最严重的地方 {1}
-{0} would have to go lower, because nobody can live in it for good	{0}得搬到更低的地方，因为没有人能长期生活在这样的空气里
+{0} would have to go lower, because nobody can live in such thin air for good	{0}得搬到更低的地方，因为没有人能长期生活在这样的空气里
 {0} years	{0} 年
 {0} {1}	{0}{1}
 {0} {1} of the explosion	爆炸点{1}面 {0}
