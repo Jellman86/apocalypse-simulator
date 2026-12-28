@@ -980,6 +980,8 @@ void AImpactScene::Begin()
 	SetDepth();
 	Restart();
 	Brake.Renew();
+	Shock->Renew();
+	Cloud->Renew();
 	RestartFluid();
 	if (FImpactReady::IsWanted())
 		Ready.Begin();
@@ -994,6 +996,11 @@ void AImpactScene::Play()
 bool AImpactScene::CanStop() const
 {
 	return Setup == ESetup::None && ((Fluid->IsRunning() && !Fluid->Progress().finished) || (IsRock() && Shock->IsWorking()) || Cloud->IsWorking() || (IsStill() && Brake.Rush() && !Brake.Rush()->progress().finished));
+}
+
+bool AImpactScene::WasCut() const
+{
+	return Setup == ESetup::None && ((Fluid->IsRunning() && Fluid->Progress().cut) || (IsRock() && Shock->IsCut()) || Cloud->IsCut() || (IsStill() && Brake.Rush() && Brake.Rush()->progress().cut));
 }
 
 void AImpactScene::StopWorking()

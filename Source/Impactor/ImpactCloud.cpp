@@ -161,8 +161,14 @@ void UImpactCloud::Stop()
 
 void UImpactCloud::Settle()
 {
-	bSettled = Now.IsSet();
+	bSettled = Now.IsSet() && (Run || !Latest);
 	Stop();
+}
+
+void UImpactCloud::Renew()
+{
+	if (bSettled)
+		Now.Reset();
 }
 
 void UImpactCloud::BeginDestroy()

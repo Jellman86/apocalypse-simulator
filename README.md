@@ -34,7 +34,7 @@ It draws as finely as the machine can manage. [How fast it runs](Docs/SPEED.md) 
 
 1. **Start.** Pick an asteroid, an earthquake, a volcano, an exploding star, a solar storm, a passing star, an Earth that stops turning, a nuclear weapon or a nuclear war, or watch a real event such as Chelyabinsk, the end of the dinosaurs, Japan in 2011 or Hiroshima. Real events have a page called **In reality** that sets what is known beside what the app says.
 2. **Set it up.** Size, material, speed, angle and direction, or the explosive power, the height and how many bombs. Type a town (in its usual spelling with Latin letters) or click the map to choose where it comes down and where you are. A line at the bottom says what to expect as you change things.
-3. **Simulate.** Watch it come in, then read the results: what happens in your town and when, how many people are killed, how far each effect reaches, and what the whole world notices.
+3. **Simulate.** The app works everything out first, behind a screen full of its own formulas. Then set it off and watch, stop the time, and look into the aftermath: what happens in your town and when, how many people are killed, how far each effect reaches, and what the whole world notices.
 
 At the top right you choose what the map shows: a ring for how far each kind of damage reaches, or colours for blast pressure, wind, air temperature, heat, shaking, debris, tsunami height, radiation, fallout, the chance of dying or when the blast arrives. Point at the map to read the value there. Most can be shown at their worst or at the moment on the clock.
 
@@ -50,7 +50,7 @@ The bar at the bottom has the time. Drag it, or click a mark to go to that momen
 
 Click any number to type an exact value with its unit, such as `12.5 km` or `3 Mt`.
 
-Asteroids that burst in the air have their blast simulated in three dimensions, and those of 10 km or more have the rock itself simulated. Both run in the background while you watch. The first numbers come from quick formulas, and a bar at the bottom left says so until the simulation has replaced them.
+Asteroids that burst in the air have their blast simulated in three dimensions, and those of 10 km or more have the rock itself simulated. Both are worked out before it starts. You can stop them early, or untick **Work everything out before it starts** and watch while they run. The first numbers then come from quick formulas, and a bar at the bottom left says so until the simulation has replaced them.
 
 **Save the numbers** writes a JSON summary and tables to `Exports/`, or to a folder called Common Apocalypse Simulator in your Documents once the app is installed. For a simulated asteroid it adds the simulation's own results, the state of the air and sky, and the whole planet and your own place over time. The files say where your place is, so look at them before you share them.
 

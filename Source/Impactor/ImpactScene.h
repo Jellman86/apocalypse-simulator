@@ -162,6 +162,7 @@ public:
 	void Play();		// once it is ready, or right now
 	void StopWorking(); // on the simulations that take long. What they have shown so far is kept, and the timeline ends there
 	bool CanStop() const;
+	bool WasCut() const;
 	bool IsWaiting() const { return bWaiting; } // playback has caught up with the simulation
 	double FluidSeconds() const; // since first contact, at the moment shown
 

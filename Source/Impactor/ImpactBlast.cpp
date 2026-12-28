@@ -29,13 +29,21 @@ void UImpactBlast::Stop()
 		FImpactWork::Start([Old = MoveTemp(Run)]() mutable { Old.reset(); });
 	}
 	Run = nullptr;
-	bDone = false;
+	bDone = bCut = false;
 }
 
 void UImpactBlast::Settle()
 {
+	const bool bWas = bDone;
 	Stop();
 	bDone = true;
+	bCut = !bWas;
+}
+
+void UImpactBlast::Renew()
+{
+	if (bCut)
+		Stop();
 }
 
 void UImpactBlast::BeginDestroy()

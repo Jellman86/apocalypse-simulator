@@ -49,6 +49,8 @@ public:
 
 	void Stop();
 	void Settle(); // for what there is of it by now
+	bool IsCut() const { return bSettled; }
+	void Renew(); // what was cut starts afresh
 
 private:
 	struct FPicture

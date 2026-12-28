@@ -28,6 +28,8 @@ public:
 
 	void Stop();
 	void Settle(); // for what is known by now
+	bool IsCut() const { return bCut; }
+	void Renew(); // what was cut starts afresh
 
 private:
 	std::shared_ptr<impact::BlastRun> Run;
@@ -39,7 +41,7 @@ private:
 	TArray<FResult> Results; // the last few that were finished
 	uint32 Now = 0;
 	double Since = 0; // when that last changed
-	bool bDone = false;
+	bool bDone = false, bCut = false;
 
 	uint32 Drawn = 0; // the scenario that is in the picture, and the blast it had
 	const impact::BlastMap* DrawnMap = nullptr;

@@ -1481,6 +1481,7 @@ Wooden homes ruined
 Wooden houses and most trees fall
 Work everything out before it starts
 Work it out
+Work out the rest
 Working out how hot the air gets
 Working out what happens here…
 Working out where the sea goes
@@ -1505,6 +1506,7 @@ You can move your place afterwards and see what changes.
 You can stop the time at any moment, and drag it back.
 You hear a boom
 You need a clear sky
+You stopped the simulation early, so some numbers are missing or less exact.
 You would hardly notice it in the weather.
 You would not notice a thing.
 Your ground is higher than the wave

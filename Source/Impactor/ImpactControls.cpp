@@ -954,8 +954,14 @@ void FImpactControls::PlanGuide()
 	Enter(TEXT("Diameter"), TEXT("1 km"));
 	Enter(TEXT("Impact"), TEXT("38, -30.5"));
 	Enter(TEXT("Home"), TEXT("lisbon"));
+	Click(TEXT("Work first"));
 	Take1(TEXT("settings-asteroid"));
 	Click(TEXT("Simulate"));
+	Wait(7);
+	Shot(TEXT("guide_loading"));
+	Until(120, [this] { return Scene().Readying().GetState() == FImpactReady::EState::Done; });
+	Click(TEXT("Play it"));
+	Do([] { FImpactReady::Want(false); });
 	Click(TEXT("Map"));
 	At(Is(Hour), TEXT("results-place"));
 	Click(TEXT("Colour tsunami"));
@@ -2502,6 +2508,14 @@ void FImpactControls::PlanWaiting()
 	Drag(TEXT("Timeline"), 1);
 	Click(TEXT("Aftermath again"));
 	Check(TEXT("Once more from the start"), [this] { return True(TEXT("Playing"), Scene().bPlaying && Scene().GetTime() < 0) + True(TEXT("Gone"), !Tagged(TEXT("Aftermath again"))); });
+	Check(TEXT("It says that some of it is missing"), [this] { return True(TEXT("Cut"), Scene().WasCut()) + True(TEXT("Offers the rest"), Tagged(TEXT("Work out the rest")).IsValid()); });
+	Click(TEXT("Work out the rest"));
+	Wait(1);
+	Check(TEXT("The rest is worked out from the start"), [this, Is] {
+		const impact::FluidProgress P = Scene().GetFluid()->Progress();
+		return True(TEXT("Working"), Is(EState::Working)) + True(TEXT("Afresh"), !P.cut && !P.finished) + True(TEXT("Not cut any more"), !Scene().WasCut());
+	});
+	Click(TEXT("Cancel waiting"));
 
 	// No jokes where people died.
 	Watch(TEXT("hiroshima"));
@@ -2534,7 +2548,12 @@ void FImpactControls::PlanWaiting()
 	Shot(TEXT("waiting_none"));
 	Click(TEXT("Stop working"));
 	Wait(1);
-	Check(TEXT("What is being worked out can be stopped"), [this] { return True(TEXT("Stopped"), !Scene().CanStop()) + True(TEXT("No button"), !Tagged(TEXT("Stop working"))); });
+	Check(TEXT("What is being worked out can be stopped"), [this] { return True(TEXT("Stopped"), !Scene().CanStop()) + True(TEXT("No button"), !Tagged(TEXT("Stop working"))) + True(TEXT("Cut"), Scene().WasCut()); });
+	Click(TEXT("Change it"));
+	Click(TEXT("Simulate"));
+	Check(TEXT("The same once more is not cut"), [this] { return True(TEXT("Whole"), !Scene().WasCut()); });
+	Until(20, [this] { return Scene().CanStop(); });
+	Check(TEXT("But worked out afresh"), [this] { return True(TEXT("Working"), Scene().CanStop()); });
 }
 
 void FImpactControls::PlanSmooth()

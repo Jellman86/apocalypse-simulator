@@ -35,12 +35,13 @@ You will drop an asteroid 1 km wide into the Atlantic Ocean and see what happens
 2. Click the number beside **Size**, type `1 km` and press Enter. You can also drag the slider below it.
 3. Click the box under **Hits**, type `38, -30.5` and press Enter. This is a place in the Atlantic, given as latitude and longitude. The box now says that the sea is 1.8 km deep there. You can also type the name of a town, or click the map.
 4. Click the box under **You are in**, type `Lisbon` and press Enter. A yellow dot marks your place.
-5. Read the lines above the **Simulate** button. They say what to expect while you change things.
+5. Read the lines above the large white button. They say what to expect while you change things.
 
 ![The settings of an asteroid of 1 km that comes from the west at 20 km/s. A dotted line shows its way to a place in the Atlantic, and a yellow dot marks Lisbon.](images/settings-asteroid.jpg)
 
-6. Click **Simulate**. You see the asteroid come in from close up.
-7. Click **Map** at the bottom right to see everything from above.
+6. Click **Work it out**. The app calculates everything first. A ring and a bar show how far it has got.
+7. Click **Simulate**. You see the asteroid come in from close up.
+8. Click **Map** at the bottom right to see everything from above.
 
 ![The results one hour after the impact. A white circle labelled The blast is here now has spread over the Atlantic but has not reached Lisbon. The list on the left says what happens in Lisbon and when.](images/results-place.jpg)
 
@@ -48,7 +49,19 @@ The list on the left tells the story of your place. In Lisbon you hear a boom af
 
 The line in large letters says that nobody in Lisbon dies on the first day. The line below it adds that this does not count people who drown in the tsunami. The app shows how high a tsunami is, but not how many people it kills. So read the lines about the waves as well.
 
+When it has all played out, a panel called **The aftermath** offers ways to look into it: on the map, from your place, or at any other place you pick. You can also drag the time back to any moment.
+
 **Change settings** takes you back to try something else. **Start again** takes you to the first screen.
+
+### The loading screen
+
+![The loading screen. Formulas scroll past a turning Earth made of points of light, inside a ring that shows how far the work has got.](images/loading.jpg)
+
+The formulas are the ones the app is working with, and the coloured numbers belong to your event. A few are jokes. There are none for events in which people really died.
+
+A small bomb takes seconds, and a large asteroid several minutes. **Stop here and simulate** ends the work early and shows what there is by then. The results then say that some numbers are missing, and **Work out the rest** starts again from the beginning. **Cancel** takes you back.
+
+To see it at once, untick **Work everything out before it starts** below the large button. The simulation then runs while you watch, which can be jerky on a slower computer.
 
 ## 3. The settings
 
@@ -67,6 +80,7 @@ You can drag every slider, click a word below it, or click the number and type. 
 | **Comes from** | The direction it comes from. It turns the shape of the damage on the map. |
 | **Hits** | Where it comes down. On land it can leave a crater. In the sea it opens a hole in the water and sends out tsunamis. |
 | **You are in** | Your place. It changes nothing about the impact, only what the app tells you about. |
+| **Set it off at a distance from you** | Puts it at the distance and in the direction that you choose, for example 10 km to the north of your place. It is there for everything that happens at one spot on the Earth. |
 
 Here is an example of what the material does. A stone 60 m wide that comes in at 17 km/s and 45° bursts about 5 km above the ground and leaves no crater. One of iron reaches the ground and digs a crater almost 2 km wide.
 
@@ -283,19 +297,21 @@ The bar at the bottom has, from left to right:
 
 *Lyon, 4.6 km from a bomb of 300 kilotons. Left: a third of a second after it exploded. Right: 15 seconds after it, when the blast has gone past.*
 
+On the map, the buttons at the bottom left take you to your place or to where it happens, and closer or further away. You can also drag the map with any mouse button.
+
 Under **What to show** at the top right you can hide things, such as the place names or the mushroom cloud.
 
 | Mouse or key | What it does |
 |---|---|
 | Drag | Turns or moves the view |
 | Scroll | Zooms in and out |
-| Space | Plays or pauses |
+| Space | Simulates once everything is worked out, then stops the time and lets it go on |
 | R | Plays everything again from the start |
 | M | Map |
 | F | Close up |
 | P | The whole planet |
 | H | From your place |
-| Esc | Stops choosing a place on the map |
+| Esc | Stops choosing a place on the map, or cancels the loading |
 
 ## 7. Real events
 
@@ -341,7 +357,7 @@ For an asteroid of 10 km or more there can be four more files from the detailed 
 
 ### Why does it say "still simulating"?
 
-Some things take the app from a few seconds to several minutes to work out. A bar at the bottom left says what it is doing and about how long is left. You can keep using the app. The words **still simulating…** stand where a number will appear.
+You see this when you have unticked **Work everything out before it starts**, and for the coldest years after a war. Some things take the app from a few seconds to several minutes to work out. A bar at the bottom left says what it is doing and about how long is left. You can keep using the app. The words **still simulating…** stand where a number will appear.
 
 ### Why does the picture get less sharp now and then?
 

@@ -155,7 +155,10 @@ TSharedRef<SWidget> SImpactPanel::WorkList()
 	}
 	Put(Box, When([this] { return Scene.IsValid() && Scene->CanStop() && !Scene->GetProgress().Tasks().IsEmpty(); }, SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth()[ Button(Say(TEXT("Stop here")), [this] { Scene->StopWorking(); }, "Stop working") ]), 12);
-	Put(Box, When([this] { return Scene.IsValid() && !Scene->GetProgress().Tasks().IsEmpty(); }, SNew(SBox).HeightOverride(14)));
+	Put(Box, When([this] { return Scene.IsValid() && Scene->WasCut(); }, SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[ Words(Say(TEXT("You stopped the simulation early, so some numbers are missing or less exact.")), 14, false, Soft) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Small(Say(TEXT("Work out the rest")), [this] { Simulate(); }, "Work out the rest") ]), 12);
+	Put(Box, When([this] { return Scene.IsValid() && (Scene->WasCut() || !Scene->GetProgress().Tasks().IsEmpty()); }, SNew(SBox).HeightOverride(14)));
 	return Box;
 }
 
