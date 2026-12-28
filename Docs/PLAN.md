@@ -34,6 +34,7 @@ come first; the look of things is polished last.
 | 8d | Done. How much the falling debris heats the air, everywhere on Earth | Agrees with the published study within what its inputs allow |
 | 8e | Done. A simpler interface: three screens in place of the step-by-step start, and maps coloured by wind, pressure, air temperature and more | An automated run works every control, and the colours under the pointer match the numbers |
 | 8f | Done. Everything that takes longer than a moment shows a progress bar with a percentage, about how long is left, and what the picture and numbers are until then | An automated run follows the bars: they appear, never go back, move evenly and go away |
+| 8h | Done. Everything is worked out first, behind a loading screen of the model's own formulas, and can be stopped early. Then it plays without a hitch, and the aftermath can be looked into | An automated run goes from the settings to the aftermath and back, stops a run halfway and starts it again |
 | 8g | Done. Splash of an asteroid in a deep sea: the hole, the column of water, rings and spray | Water and energy are kept, and waves are as high as published ones |
 | 9 | Done. Impacts into water: real sea depths, tsunami height and arrival at any coast | Matches published tsunami tests |
 | 10 | Done. Rock with strength, so that craters settle and smaller asteroids can be simulated | Craters match a published strength model |
@@ -44,6 +45,6 @@ come first; the look of things is polished last.
 | 11e | In part. The mushroom cloud is simulated, for bombs and for asteroids that turn rock into hot gas. Effects, as good as Unreal can make them. The model still sets every size, time, heat and brightness | Each effect says which number drives it |
 | 12 | Full documentation with pictures | A newcomer can install it, use it and see how good the numbers are |
 | 13 | A Mac app and a Windows installer, built whenever a release is published | Each opens on a computer without Unreal |
-| 14 | The whole interface in several languages | Nothing is left in English, and no text is cut off |
+| 14 | Done. The whole interface in several languages | Nothing is left in English, and no text is cut off |
 | 15 | An iPad version | It runs on an iPad, with buttons large enough for fingers |
-| 16 | In part. Earthquakes, exploding stars, volcanoes and solar storms. Then the others on the [roadmap](ROADMAP.md) | Each as well sourced as the first two |
+| 16 | In part. Earthquakes, exploding stars, volcanoes, solar storms, passing stars, an Earth that stops turning and the years after a nuclear war. Then the others on the [roadmap](ROADMAP.md) | Each as well sourced as the first two |
