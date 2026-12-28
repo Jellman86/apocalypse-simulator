@@ -222,7 +222,7 @@ The bar at the bottom has, from left to right:
 - **The clock**, which says how long before or after the event you are.
 - **The timeline.** Drag the white dot to any moment, or click a mark to go there. The early moments have more room, because more happens then.
 - **The speed of time.** The app chooses it and slows down when a lot happens. **170×** means 170 times as fast as real time. Click **Slower** or **Faster** to choose it yourself. **Choose the speed for me** gives it back to the app.
-- **The view.** **Map** looks down from above. **Planet** shows the whole Earth from the side, for asteroids of 1 km and more. **Close up** shows the event from the side. **From your place** shows what you would see from where you are.
+- **The view.** **Map** looks down from above. **Planet** shows the whole Earth from the side, for asteroids of 1 km and more. **Close up** shows the event from the side. **From your place** shows what you would see from where you are, with the [real streets and buildings](STREETS.md) around you.
 
 Under **What to show** at the top right you can hide things, such as the place names or the mushroom cloud.
 
@@ -276,7 +276,7 @@ For an asteroid of 10 km or more there can be four more files from the detailed 
 
 **Your place** stays on your computer. The app remembers it for the next time.
 
-**Satellite pictures** come from the internet, from a company called [EOX](https://cloudless.eox.at). Its server can see which areas you look at. To stop this, click **About and credits** at the bottom of the first screen and then **Load satellite pictures**, so that it is no longer ticked. The app remembers it. The map is then less sharp. In the results you find the same switch under **What to show**.
+**Satellite pictures** come from the internet, from a company called [EOX](https://cloudless.eox.at), and the streets and buildings around your place from [OpenFreeMap](https://openfreemap.org). Their servers can see which areas you look at. To stop this, click **About and credits** at the bottom of the first screen and then **Load satellite pictures and streets**, so that it is no longer ticked. The app remembers it. The map is then less sharp, and the town around you is an invented one. In the results you find the same switch under **What to show**.
 
 ## 9. Questions
 
@@ -314,4 +314,4 @@ Trust these most: the width of craters on land, the blast of nuclear weapons whe
 
 ---
 
-The ground in the pictures is from EOxCloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016) and from NASA. See [all credits](../Art/Source/CREDITS.md).
+The ground in the pictures is from EOxCloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016) and from NASA. Streets and buildings are from OpenFreeMap © OpenMapTiles, with data from OpenStreetMap. See [all credits](../Art/Source/CREDITS.md).

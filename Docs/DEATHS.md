@@ -91,25 +91,8 @@ All of this comes on top:
 
 Treat these numbers as a rough guide. For a single city they can easily be off by half.
 
-## Houses and trees around you
-
-*From your place* shows a town or a wood within 1.3 km of you. This much of it comes from data and formulas:
-
-- **How many houses there are**: from the map of people, with 2.5 people to a house. Where more people live than fit into houses of two floors side by side, the houses get taller.
-- **How many trees there are**: from the colour of the ground in NASA's satellite picture (`Content/Data/Trees.bin`, made by `Art/trees.py`).
-- **How many houses a blast knocks down**: 5% at 1.7 psi (12 kPa) and 95% at 5 psi (34 kPa). In the tests in Nevada, wooden houses of two floors were badly damaged but still stood after 1.7 psi, and were destroyed at 5 psi **[B53]**, **[GD, chapter V]**. The two percentages are our own reading of that.
-- **How many trees it blows over**: 30% in a wind of 40 m/s and 90% at 62 m/s **[C05, Table 4]**.
-- **How many roofs fall in under ash**: the curve of **[R17, Eq. 34]**, without the share of people that it kills.
-- **How many houses shaking brings down**: the share of people killed ([QUAKES.md](QUAKES.md)) divided by 10%. That is the share who die in a brick house with wooden floors when it collapses: 9 to 12% **[SP]**. In other kinds of house it is 2 to 60%, so this is only a rough guide.
-- **When**: as the blast wave or the shaking gets there. A blast runs along the ground and reaches one house after the other.
-
-Everything else is drawn: the houses, the streets, which of them fall and how. Fires are left out, though at Hiroshima they burnt out most of the city.
-
 ## Sources
 
-- **[B53]** Byrnes (1953), *Effects of an Atomic Explosion on Two Typical Two-Story-and-Basement Wood-Frame Houses*, report WT-792, [summary at OSTI](https://www.osti.gov/biblio/4647726).
-- **[C05]** Collins, Melosh & Marcus (2005), *Earth Impact Effects Program*, Meteoritics & Planetary Science 40, [doi:10.1111/j.1945-5100.2005.tb00157.x](https://doi.org/10.1111/j.1945-5100.2005.tb00157.x).
-- **[SP]** So & Pomonis (2012), *Derivation of globally applicable casualty rates for use in earthquake loss estimation models*, 15th World Conference on Earthquake Engineering, [paper 1164](https://www.iitk.ac.in/nicee/wcee/article/WCEE2012_1164.pdf).
 
 - **[R17]** Rumpf, Lewis & Atkinson (2017), *Population vulnerability models for asteroid impact risk assessment*, Meteoritics & Planetary Science 52. [Preprint](https://arxiv.org/abs/1702.05798).
 - **[OTA]** US Congress, Office of Technology Assessment (1979), *The Effects of Nuclear War*, [chapter II](https://atomicarchive.com/resources/documents/pdfs/7906.pdf), pages 19 to 32.

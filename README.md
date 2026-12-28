@@ -22,7 +22,7 @@ A simulator of asteroid impacts, earthquakes, volcanoes, exploding stars, solar 
 
 Asteroids of 10 km or more run as a real simulation of the rock: it splashes, rebounds, settles into a crater and rains back down around the globe, and the sky heats up as it falls. Smaller ones use published impact formulas, and the blast of those that burst in the air is simulated in three dimensions, so the fallen forest at Tunguska takes the shape of a butterfly without anybody drawing one. Nuclear explosions use the fits to test data that the US government published, and their mushroom clouds are simulated: hot air rises, and the shape follows.
 
-Each model has a page with its sources, how well it matches measurements, and its limits: [asteroids](Docs/PHYSICS.md), [the fluid simulation](Docs/FLUID.md), [nuclear explosions](Docs/NUCLEAR.md), [tsunamis](Docs/SEA.md), [earthquakes](Docs/QUAKES.md), [volcanoes](Docs/VOLCANOES.md), [exploding stars](Docs/STARS.md), [storms from the Sun](Docs/SUN.md), [several explosions and war plans](Docs/STRIKE.md), [the war plans themselves](Docs/SCENARIOS.md), [the cold years after a nuclear war](Docs/WINTER.md), [where people live](Docs/PEOPLE.md) and [how many are killed](Docs/DEATHS.md). [How far to trust each number](Docs/EVIDENCE.md) compares all of it with real events and other studies. It is for education and exploration, not emergency planning. [The plan](Docs/PLAN.md) says what comes next, and [the roadmap](Docs/ROADMAP.md) which other apocalypses may follow.
+Each model has a page with its sources, how well it matches measurements, and its limits: [asteroids](Docs/PHYSICS.md), [the fluid simulation](Docs/FLUID.md), [nuclear explosions](Docs/NUCLEAR.md), [tsunamis](Docs/SEA.md), [earthquakes](Docs/QUAKES.md), [volcanoes](Docs/VOLCANOES.md), [exploding stars](Docs/STARS.md), [storms from the Sun](Docs/SUN.md), [several explosions and war plans](Docs/STRIKE.md), [the war plans themselves](Docs/SCENARIOS.md), [the cold years after a nuclear war](Docs/WINTER.md), [where people live](Docs/PEOPLE.md), [the town around you](Docs/STREETS.md) and [how many are killed](Docs/DEATHS.md). [How far to trust each number](Docs/EVIDENCE.md) compares all of it with real events and other studies. It is for education and exploration, not emergency planning. [The plan](Docs/PLAN.md) says what comes next, and [the roadmap](Docs/ROADMAP.md) which other apocalypses may follow.
 
 ## Run it
 
@@ -52,7 +52,7 @@ Asteroids that burst in the air have their blast simulated in three dimensions, 
 
 The app speaks English, German, Spanish, French, Italian, Portuguese, Polish, Japanese and Chinese. It starts in the language of your computer. Click the name of the language at the bottom of the first screen to change it. The translations were made by an AI model and nobody who grew up with those languages has read them yet, so corrections are welcome.
 
-Your place is remembered on your computer only. The app downloads satellite pictures of the ground around the impact and your place from [EOX](https://cloudless.eox.at), so their server sees which areas are looked at. Click **About and credits** on the first screen and untick **Load satellite pictures** to stop that.
+Your place is remembered on your computer only. The app downloads satellite pictures of the ground around the impact and your place from [EOX](https://cloudless.eox.at), and the streets and buildings around your place from [OpenFreeMap](https://openfreemap.org), so their servers see which areas are looked at. Click **About and credits** on the first screen and untick **Load satellite pictures and streets** to stop that.
 
 ## Without Unreal
 
@@ -69,4 +69,4 @@ cmake -S . -B out && cmake --build out && ctest --test-dir out --output-on-failu
 
 ## Credits
 
-Map, satellite pictures, borders and town names come from NASA, EOX, Natural Earth and GeoNames. See [Art/Source/CREDITS.md](Art/Source/CREDITS.md).
+Map, satellite pictures, borders and town names come from NASA, EOX, Natural Earth and GeoNames, and streets and buildings from OpenStreetMap by way of OpenFreeMap. See [Art/Source/CREDITS.md](Art/Source/CREDITS.md).
