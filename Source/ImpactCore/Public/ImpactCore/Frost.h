@@ -11,13 +11,21 @@
 
 namespace impact
 {
+// Something high up that covers the whole Earth.
+struct Shade
+{
+    double through = 1.0; // the share of the sunlight that comes out below
+    double gives = 0.0;   // the share of the sunlight that it takes in and sends down as heat
+    double keeps = 0.0;   // the share of the Earth's own heat that it sends back
+};
+
 class IMPACTCORE_API Frost
 {
   public:
     // It starts on this day of the year with today's temperatures and ice.
     Frost(const Relief &relief, const Weather &weather, double dayOfYear);
     // One step on under up to two lamps, the Sun and another star.
-    void step(double days, const Lamp &sun, const Lamp &star = {0.0, 0.0});
+    void step(double days, const Lamp &sun, const Lamp &star = {0.0, 0.0}, const Shade &shade = {1.0, 0.0, 0.0});
 
     double day() const { return m_day; }             // of the year at the start, counted on
     double world() const;                            // the average near the ground. Degrees Celsius

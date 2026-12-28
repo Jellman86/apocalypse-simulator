@@ -45,6 +45,7 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/StarPass.cpp
   Source/ImpactCore/Private/WarmYears.cpp
   Source/ImpactCore/Private/SunYears.cpp
+  Source/ImpactCore/Private/Veil.cpp
   Source/ImpactCore/Private/Shell.cpp
   Source/ImpactCore/Private/SuddenStop.cpp
   Source/ImpactCore/Private/StillEarth.cpp
@@ -127,6 +128,10 @@ endforeach()
 add_executable(sun_tests Tests/SunTests.cpp)
 target_link_libraries(sun_tests PRIVATE ImpactCore)
 add_test(NAME sun COMMAND sun_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
+add_executable(dark_tests Tests/DarkTests.cpp)
+target_link_libraries(dark_tests PRIVATE ImpactCore)
+add_test(NAME dark COMMAND dark_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 
 # Reads Content/Data/Relief.bin and People.bin.
 add_executable(still_tests Tests/StillTests.cpp)

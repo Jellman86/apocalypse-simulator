@@ -189,7 +189,7 @@ Frost::Frost(const Relief &relief, const Weather &weather, double day) : m_day(d
     setDay(day), m_now = m_today;
 }
 
-void Frost::step(double days, const Lamp &sun, const Lamp &star)
+void Frost::step(double days, const Lamp &sun, const Lamp &star, const Shade &shade)
 {
     const double dt = days * kFrostDayS;
     const Lamp normal = todaysSun(m_day + 0.5 * days);
@@ -217,12 +217,12 @@ void Frost::step(double days, const Lamp &sun, const Lamp &star)
     {
         double holds, slope, source;
     };
-    const auto heat = [&](const State &s, const Warm &w, std::size_t i, double shines, double usual) { // the last at the end of the step
+    const auto heat = [&](const State &s, const Warm &w, std::size_t i, double shines, double usual, const Shade &over) { // the usual at the end of the step
         const double T = s.warmth[i], sea = m_sea[i], back = usually[i].back;
         const bool ice = s.ice[i] > 0;
-        const double through = !ice ? 0 : T < kFreezes ? kIceW / (s.ice[i] + kThin) : kMelts;
-        return Heat{((1 - sea) * kAirJ + sea * (ice ? kAirJ : std::min(kTopM, m_depth[i]) * kWaterJ)) / dt, w.more + sea * (ice ? through : kDeepW),
-            shines * (1 - back - w.seen * (w.back - back)) * w.damp - w.lost + w.more * T + sea * (ice ? through * kFreezes : kDeepW * (usual + s.deep[i] - kDeepK))};
+        const double through = !ice ? 0 : T < kFreezes ? kIceW / (s.ice[i] + kThin) : kMelts, goes = 1 - over.keeps;
+        return Heat{((1 - sea) * kAirJ + sea * (ice ? kAirJ : std::min(kTopM, m_depth[i]) * kWaterJ)) / dt, goes * w.more + sea * (ice ? through : kDeepW),
+            shines * (over.through * (1 - back - w.seen * (w.back - back)) * w.damp + over.gives) - goes * (w.lost - w.more * T) + sea * (ice ? through * kFreezes : kDeepW * (usual + s.deep[i] - kDeepK))};
     };
     // First along the meridians, then along the circles of latitude, each with half of the heat and half of the loss. The other way round would
     // leave stripes near the poles, where the circles are so short that they are as warm on every side.
@@ -236,7 +236,7 @@ void Frost::step(double days, const Lamp &sun, const Lamp &star)
     {
         const std::size_t row = i / kAcross;
         const double next = todayAt(i), half = 0.5 * (m_today.warmth[i] + next);
-        const Heat now = heat(m_now, warm[i], i, light[row], next), was = heat(m_today, usually[i], i, before[row], next);
+        const Heat now = heat(m_now, warm[i], i, light[row], next, shade), was = heat(m_today, usually[i], i, before[row], next, {});
         holds[i] = now.holds, slope[i] = now.slope;
         first[i] = 0.5 * now.source + fades * (was.holds * (half - m_today.warmth[i]) + 0.5 * was.slope * half - 0.5 * was.source);
         second[i] = 0.5 * now.source + fades * (was.holds * (next - half) + 0.5 * was.slope * next - 0.5 * was.source);
