@@ -107,18 +107,19 @@ double intensityInCrust(double magnitude, double km)
 // [A12] Eq. 6. How far single places lie from that.
 double scatter(double km) { return 0.72 + 0.23 / (1 + (km / 44.7) * (km / 44.7)); }
 
-// The descriptions are those of the USGS for the Modified Mercalli scale.
+// The descriptions are those of the USGS for the Modified Mercalli scale. Its maps give a place the nearest whole number, so
+// that 8 begins at 7.5, and so do the words for one place: shakingText().
 constexpr struct
 {
     double least;
     const char *name, *limit;
     bool main;
 } kShaking[] = {
-    {9, "Shaking wrecks solid buildings", "intensity 9 of 12", true},
-    {8, "Shaking partly collapses buildings", "intensity 8 of 12", true},
-    {7, "Shaking damages ordinary houses", "intensity 7 of 12", true},
-    {6, "Shaking felt by all, slight damage", "intensity 6 of 12", true},
-    {4, "Shaking felt indoors", "intensity 4 of 12", false},
+    {8.5, "Shaking wrecks solid buildings", "intensity 9 of 12", true},
+    {7.5, "Shaking partly collapses buildings", "intensity 8 of 12", true},
+    {6.5, "Shaking damages ordinary houses", "intensity 7 of 12", true},
+    {5.5, "Shaking felt by all, slight damage", "intensity 6 of 12", true},
+    {3.5, "Shaking felt indoors", "intensity 4 of 12", false},
 };
 
 // Reads numbers off a file and notices when there are none left.

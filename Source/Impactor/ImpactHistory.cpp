@@ -80,7 +80,7 @@ FString Victims(const AImpactScene& S)
 FString VictimsByBomb(const AImpactScene& S)
 {
 	const FImpactAttack::FReach* Reach = S.Attack().Reach();
-	return !Reach || !Reach->bPeople ? Say(TEXT("counting…")) : Say(TEXT("{0} to {1} of today's people"), {Many(TwoFigures(Reach->Toll.killed)), Many(TwoFigures(Reach->Toll.killedByDay))});
+	return !Reach || !Reach->bPeople ? Say(TEXT("counting…")) : Say(TEXT("{0} to {1} of today's people, on the first day"), {Many(TwoFigures(Reach->Toll.killed)), Many(TwoFigures(Reach->Toll.killedByDay))});
 }
 
 // Share of the people between two distances who die, if they are spread evenly.
@@ -200,16 +200,16 @@ const TArray<FHappening>& Happenings()
 				{TEXT("Killed within 1 km"), TEXT("86%"), &Die<0, 1000>},
 				{TEXT("From 1 to 2.6 km"), TEXT("27%"), &Die<1000, 2600>},
 				{TEXT("From 2.6 to 5 km"), TEXT("2%"), &Die<2600, 5000>},
-				{TEXT("Killed"), TEXT("66,000 in the 1946 count. Later estimates are higher"), &VictimsByBomb}},
-			TEXT("Manhattan Engineer District 1946. Glasstone and Dolan 1977, Table 12.09.")},
+				{TEXT("Killed"), TEXT("66,000 in the US count of 1946. The city says about 140,000 by the end of 1945"), &VictimsByBomb}},
+			TEXT("Manhattan Engineer District 1946. City of Hiroshima. Glasstone and Dolan 1977, Table 12.09.")},
 		{"nagasaki", TEXT("Nagasaki, Japan"), TEXT("9 August 1945, 11:02 in the morning. Hills sheltered part of the city, which the model leaves out."),
 			{{TEXT("Brick buildings fall"), TEXT("out to 1.62 km"), &Brick},
 				{TEXT("Wooden homes ruined"), TEXT("out to 2.4 km"), &Wood},
 				{TEXT("Killed within 1 km"), TEXT("88%"), &Die<0, 1000>},
 				{TEXT("From 1 to 2.6 km"), TEXT("34%"), &Die<1000, 2600>},
 				{TEXT("From 2.6 to 5 km"), TEXT("1%"), &Die<2600, 5000>},
-				{TEXT("Killed"), TEXT("39,000 in the 1946 count. Later estimates are higher"), &VictimsByBomb}},
-			TEXT("Manhattan Engineer District 1946. Glasstone and Dolan 1977, Table 12.09.")},
+				{TEXT("Killed"), TEXT("39,000 in the US count of 1946. The city says more than 70,000"), &VictimsByBomb}},
+			TEXT("Manhattan Engineer District 1946. City of Nagasaki. Glasstone and Dolan 1977, Table 12.09.")},
 		{"castle_bravo", TEXT("Bikini Atoll"), TEXT("1 March 1954, Bikini Atoll. The largest US nuclear test. Its fallout made people ill on islands far downwind."),
 			{{TEXT("Mushroom cloud top"), TEXT("35 km up"), &BombCloud},
 				{TEXT("Crater"), TEXT("1.83 km wide, 73 m deep, in wet coral"), [](const AImpactScene& S) { return Say(TEXT("{0} wide, {1} deep, in dry soil"), {Rough(2 * Bomb(S).summary().craterRadiusM.best), Rough(Bomb(S).summary().craterDepthM.best)}); }},

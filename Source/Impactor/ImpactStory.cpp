@@ -75,7 +75,7 @@ bool SImpactPanel::IsHit(const Zone& Zone) const
 		return H && (Zone.kind == ZoneKind::Ground ? H->flows : H->ashKgM2.best >= Limit);
 	}
 	if (IsQuake())
-		return Scene->QuakeAtHome().intensity.best >= FCStringAnsi::Atof(FCStringAnsi::Strchr(Zone.limit, ' ')); // "intensity 8 of 12"
+		return Scene->QuakeAtHome().intensity.best >= FCStringAnsi::Atof(FCStringAnsi::Strchr(Zone.limit, ' ')) - 0.5; // "intensity 8 of 12", which begins at 7.5
 	const FImpactAttack& A = Scene->Attack();
 	if (Zone.kind == ZoneKind::Fallout)
 	{
@@ -198,11 +198,31 @@ void SImpactPanel::TellRock(TFunctionRef<void(FEvent)> Add) const
 		Add({E.ejectaArrivalSeconds, Say(TEXT("debris")), Say(TEXT("Debris rains down")), Say(TEXT("{0} deep by the end. {1}"), {Rough(E.ejectaThicknessM), Depth(E.ejectaThicknessM)})});
 }
 
+// Of the land within some 4 km: a town by the sea reaches from the harbour to the hills.
+static double LowestNear(const FVector2D& Place)
+{
+	double Least = 1e9;
+	for (int32 Row = -3; Row <= 3 && UImpactOcean::Relief(); ++Row)
+		for (int32 Column = -3; Column <= 3; ++Column)
+			if (const impact::Place At = UImpactOcean::Relief()->at(Place.X + 0.012 * Row, Place.Y + 0.012 * Column / FMath::Max(0.05, FMath::Cos(FMath::DegreesToRadians(Place.X)))); !At.ocean)
+				Least = FMath::Min(Least, At.heightM);
+	return Least;
+}
+
 // The wave at the coast nearest to the observer, if they are near enough to care.
 const SeaAt* SImpactPanel::WaveHere() const
 {
 	const SeaAt* At = Scene->GetOcean()->Home();
 	return !At || At->arrivalSeconds < 0 || At->peakM.best < 0.05 || At->coastKm > FMath::Max(50.0, 1.5 * At->inlandKm) ? nullptr : At;
+}
+
+FString SImpactPanel::SeaVerdict(double Share) const
+{
+	const SeaAt* At = IsQuake() ? WaveHere() : nullptr;
+	if (!At || At->shoreM.best < 1 || (At->floodM < 0.1 && At->coastKm > FMath::Max(5.0, At->inlandKm)))
+		return FString();
+	const FString Text = Then(TEXT("<red>") + Say(TEXT("The tsunami is the main danger here.")) + TEXT("</>"), Say(TEXT("The highest wave comes after {0}, about {1} high where it runs up a beach."), {ImpactText::Seconds(FMath::Max(At->peakSeconds, At->arrivalSeconds + 1)), Rough(At->shoreM.best)}));
+	return Then(Text, Share < 0.0005 ? Say(TEXT("Hardly anybody dies of the shaking.")) : Say(TEXT("About {0} die of the shaking."), {OneIn(Share)}));
 }
 
 void SImpactPanel::TellSea(TFunctionRef<void(FEvent)> Add) const
@@ -220,7 +240,7 @@ void SImpactPanel::TellSea(TFunctionRef<void(FEvent)> Add) const
 	{
 		Detail = Say(TEXT("{0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland."), {Height, Rough(At->shoreM.best), Rough(1000 * At->inlandKm)});
 		Detail = Then(Detail, At->floodM > 0.1 ? Say(TEXT("Water {0} deep covers the land here"), {Rough(At->floodM)})
-				  : At->place.heightM > At->shoreM.best ? Say(TEXT("Your ground is higher than the wave")) : At->coastKm > At->inlandKm ? Say(TEXT("You are further inland than that")) : Say(TEXT("It could reach you")));
+				  : At->place.heightM > At->shoreM.best ? (LowestNear(Scene->ObserverPlace()) > At->shoreM.best ? Say(TEXT("Your ground is higher than the wave")) : Say(TEXT("The middle of town is higher than the wave, but the lower parts are not"))) : At->coastKm > At->inlandKm ? Say(TEXT("You are further inland than that")) : Say(TEXT("It could reach you")));
 	}
 	Add({FMath::Max(At->peakSeconds, At->arrivalSeconds + 1), Say(TEXT("highest wave")), Say(TEXT("The highest wave")), Detail});
 }
@@ -232,7 +252,7 @@ void SImpactPanel::TellQuake(TFunctionRef<void(FEvent)> Add) const
 		return;
 	if (H.strongSeconds - H.firstSeconds >= 2)
 		Add({H.firstSeconds, Say(TEXT("first tremors")), Say(TEXT("The first tremors arrive")), Say(TEXT("Quick and weak. They arrive {0} before the strong shaking"), {ImpactText::Seconds(H.strongSeconds - H.firstSeconds)})});
-	Add({H.strongSeconds, Say(TEXT("shaking")), Say(TEXT("The ground shakes")), Join(Say(shakingText(H.intensity.best)), Say(TEXT("Strength {0} on a scale of 1 to 12"), {FString::Printf(TEXT("%.0f"), H.intensity.best)}))});
+	Add({H.strongSeconds, Say(TEXT("shaking")), Say(TEXT("The ground shakes")), Join(Say(shakingText(H.intensity.best)), Say(TEXT("Strength {0} on a scale of 1 to 12"), {FMath::FloorToInt32(H.intensity.best + 0.5)}))});
 	const double Aside = std::hypot(H.moved.eastM, H.moved.northM), Up = H.moved.upM;
 	if (FMath::Max(Aside, FMath::Abs(Up)) >= 0.01)
 	{

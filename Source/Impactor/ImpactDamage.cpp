@@ -270,7 +270,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 
 	Put(Box, When([this] { return Scene.IsValid() && Screen == EScreen::Results && !Scene->Zones().empty(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("How far it reaches")), 17, true) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 8)[ Words(Say(TEXT("Tick what to show on the map. Distances are from the middle.")), 14, false, Soft) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 8)[ Words([this] { return IsQuake() ? Say(TEXT("Tick what to show on the map. Distances are from the nearest part of the fault.")) : Say(TEXT("Tick what to show on the map. Distances are from the middle.")); }, 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight()[ RingList() ]), 22);
 	Put(Box, WarNotes());
 	Put(Box, Words([this, S] {
@@ -326,7 +326,11 @@ TSharedRef<SWidget> SImpactPanel::RingList()
 				const bool bOne = *People < 1.5;
 				const FString Who = *People < 0.5 ? Say(TEXT("Nobody lives there.")) : bOne ? Say(bYou ? TEXT("1 person lives there, and you.") : TEXT("1 person lives there."))
 					: Say(bYou ? TEXT("{0} people live there, and you.") : TEXT("{0} people live there."), {Many(TwoFigures(*People))});
-				const FString Die = !Killed || *People < 0.5 ? FString() : Killed->Text().IsEmpty() ? Say(TEXT("None of them die.")) : Say(TEXT("{0} die."), {Upper(Killed->Text())});
+				const FString Share = Killed ? Killed->Text() : FString();
+				const TOptional<FImpactShare> Edge = Share.IsEmpty() ? TOptional<FImpactShare>() : Scene->KilledNearEdge(i);
+				const FString There = Edge ? Edge->Text() : Share;
+				const FString Die = !Killed || *People < 0.5 ? FString() : Share.IsEmpty() ? (Killed->Killed < 1.5 ? Say(TEXT("None of them die.")) : Say(TEXT("About {0} of them die."), {Many(TwoFigures(Killed->Killed))}))
+					: There == Share ? Say(TEXT("{0} die."), {Upper(Share)}) : There.IsEmpty() ? Say(TEXT("{0} die, but near the edge hardly anybody."), {Upper(Share)}) : Say(TEXT("{0} die, and near the edge {1}."), {Upper(Share), There});
 				const FString When = Ring()->kind == ZoneKind::Fallout ? Say(TEXT("Radiation dose over {0} in the first day."), {Say(Ring()->limit)}) : Ring()->kind == ZoneKind::Radiation ? Say(TEXT("Within the first minute."))
 					: Ring()->seconds >= 1 ? Say(TEXT("After {0}."), {Seconds(Ring()->seconds)}) : FString();
 				const FString Out = Who;

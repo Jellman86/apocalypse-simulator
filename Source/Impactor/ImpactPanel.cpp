@@ -216,7 +216,7 @@ void SImpactPanel::GoTo(EScreen Which)
 	if (Which == EScreen::Results)
 	{
 		Scene->Begin();
-		Page = EPage::Place;
+		Page = IsReal() && !IsForecast() && IsSolemn() ? EPage::Real : EPage::Place; // where people died, what happened comes before what it would have done to somebody else
 		if (IsQuake())
 		{
 			// There is little to see of it from close by, so it is told by the map.
@@ -292,10 +292,18 @@ void SImpactPanel::Take(EKind Which)
 	if (!Scene.IsValid())
 		return;
 	using EEvent = AImpactScene::EEvent;
+	const bool bRock = IsRock();
 	Scene->SetEvent(Which == EKind::Asteroid ? EEvent::Asteroid : Which == EKind::Quake ? EEvent::Quake : Which == EKind::Star ? EEvent::Star : Which == EKind::Volcano ? EEvent::Volcano : Which == EKind::Solar ? EEvent::Solar : Which == EKind::Pass ? EEvent::Pass : Which == EKind::Still ? EEvent::Still : Which == EKind::Sunlight ? EEvent::Sunlight : Which == EKind::Moon ? EEvent::Moon : EEvent::Weapon);
-	if (Which == EKind::Weapon && (Scene->Attack().War() || !Scene->ChosenPlace))
+	if (Which == EKind::Asteroid && !bRock)
 	{
-		// Leave the places of published plans to them, and the sea that the dinosaurs' asteroid fell into to that.
+		// Nor does it fall where a real bomb did.
+		const FVector2D Place = Scene->ChosenPlace.Get(Scene->FirstPlace);
+		if (Place != FVector2D(Scene->LatitudeDeg, Scene->LongitudeDeg))
+			Scene->SetGroundZero(Place.X, Place.Y);
+	}
+	if (Which == EKind::Weapon)
+	{
+		// Leave the places of published plans and of real bombs to them, and the sea that the dinosaurs' asteroid fell into to that.
 		if (Scene->Attack().War())
 			ChangePlan([](FImpactAttack::FPlan& P) { P.War = -1; });
 		const FVector2D Place = Scene->PlaceForBomb();

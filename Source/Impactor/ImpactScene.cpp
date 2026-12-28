@@ -303,6 +303,7 @@ void AImpactScene::BeginPlay()
 	});
 	OnEditFinished.AddUObject(this, &AImpactScene::RestartFluid);
 	LoadPreset(IsAutomated() ? impact::presets().back() : impact::presets()[4]);
+	FirstPlace = FVector2D(LatitudeDeg, LongitudeDeg);
 	if (!IsAutomated())
 		GConfig->GetBool(PicturesSection, TEXT("Satellite"), bSatellite, GGameUserSettingsIni);
 	FHome Last;
@@ -722,6 +723,27 @@ TOptional<FImpactShare> AImpactScene::KilledIn(int32 Zone) const
 		return HasCounted() ? (*Edges())[Zone].Share : TOptional<FImpactShare>();
 	const TArray<FImpactShare>* All = Shares();
 	return All ? (*All)[Zone] : TOptional<FImpactShare>();
+}
+
+TOptional<FImpactShare> AImpactScene::KilledNearEdge(int32 Zone) const
+{
+	const TOptional<FImpactShare> All = KilledIn(Zone);
+	const auto Living = [this](int32 Of, const FImpactShare& Share) { return IsRock() ? Share.People : PeopleIn(Of).Get(0); };
+	if (!All || (IsNuclear() && Bombs.War())) // whose rings are many circles of different sizes
+		return {};
+	const double People = Living(Zone, *All);
+	FImpactShare Inner;
+	for (int32 i = 0; i < static_cast<int32>(Zones().size()); ++i)
+		if (const TOptional<FImpactShare> Other = i == Zone ? TOptional<FImpactShare>() : KilledIn(i); Other && Zones()[i].radiusM < 0.95 * Zones()[Zone].radiusM)
+			if (const double Fewer = Living(i, *Other); Fewer < 0.98 * People && Fewer > Inner.People)
+				Inner = *Other, Inner.People = Fewer;
+	FImpactShare Out;
+	Out.People = People - Inner.People;
+	if (Out.People < 100)
+		return {};
+	Out.Killed = FMath::Clamp(All->Killed - Inner.Killed, 0.0, Out.People), Out.KilledByDay = FMath::Clamp(All->KilledByDay - Inner.KilledByDay, 0.0, Out.People);
+	Out.Night = Out.Killed / Out.People, Out.Day = FMath::Max(Out.Night, Out.KilledByDay / Out.People);
+	return Out;
 }
 
 TOptional<FImpactShare> AImpactScene::KilledInAll() const

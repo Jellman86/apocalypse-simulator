@@ -38,10 +38,10 @@ constexpr Level kHeatWm2[] = {
     {5000, "Skin blisters within 40 seconds", "5 kW/m²", false},
     {2000, "Skin blisters within 3 minutes", "2 kW/m²", true},
 };
-constexpr Level kIntensity[] = {
-    {8, "Shaking partly collapses buildings", "intensity 8 of 12", true},
-    {6, "Shaking felt by all, slight damage", "intensity 6 of 12", false},
-    {4, "Shaking felt indoors", "intensity 4 of 12", false},
+constexpr Level kIntensity[] = { // 8 begins at 7.5, as in shakingText()
+    {7.5, "Shaking partly collapses buildings", "intensity 8 of 12", true},
+    {5.5, "Shaking felt by all, slight damage", "intensity 6 of 12", false},
+    {3.5, "Shaking felt indoors", "intensity 4 of 12", false},
 };
 constexpr Level kDebrisM[] = {
     {1.0, "Debris a metre deep", "1 m", false},

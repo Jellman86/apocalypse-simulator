@@ -147,7 +147,7 @@ Every ring is the distance at which the numbers above fall below a published lim
 | Blast | 42.6, 26.8 and 6.9 kPa, and 0.7 kPa for the first broken windows | Table 4 of the 2005 paper; Gi et al. (2018) |
 | Heat, formulas | Clothing catches fire at 1 MJ/m², third-degree burns 0.42, second 0.25, first 0.13. These are for 1 Mt and grow with the sixth root of the energy (Eq. 39) | Table 1 of the 2005 paper |
 | Heat from the sky | 12, 5 and 2 kW/m², at which bare skin blisters within 11 seconds, 40 seconds and 3 minutes | See [FLUID.md](FLUID.md) |
-| Shaking | Mercalli intensity 8, 6 and 4 | Table 3 of the 2005 paper |
+| Shaking | Mercalli intensity 8, 6 and 4, each to the nearest whole number as on the maps of the USGS, so from 7.5, 5.5 and 3.5 up | Table 3 of the 2005 paper |
 | Debris | 1 m, 10 cm and 1 cm deep | Our choice |
 
 - A ring within 2% of a worse one of the same kind is left out, because the two could not be told apart.

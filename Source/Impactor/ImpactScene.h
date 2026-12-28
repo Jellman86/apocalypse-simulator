@@ -261,6 +261,7 @@ public:
 
 	void SetGroundZero(double Latitude, double Longitude); // and starts again
 	TOptional<FVector2D> ChosenPlace; // the last one that the user has set
+	FVector2D FirstPlace = FVector2D::ZeroVector; // of the asteroid that the app begins with
 	FVector2D PlaceForBomb() const;   // that one, or close to the observer. New York until anybody says where they are
 	static FVector2D PlaceFrom(double Latitude, double Longitude, double Metres, double Degrees); // so far away, clockwise from north
 
@@ -285,6 +286,7 @@ public:
 	TOptional<double> PeopleIn(int32 Zone) const; // of those. Unset until they have been counted
 	// How many are killed inside it. Unset until that is known, and for fallout.
 	TOptional<FImpactShare> KilledIn(int32 Zone) const;
+	TOptional<FImpactShare> KilledNearEdge(int32 Zone) const; // between it and the next ring within it
 	TOptional<FImpactShare> KilledInAll() const; // in the whole world
 	TOptional<FImpactShare> KilledHere() const;	  // by an asteroid or an earthquake, of the people around the observer
 	// The lines around everywhere that something reaches, for what has no one middle. Null for an asteroid, and until known.

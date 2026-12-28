@@ -332,6 +332,7 @@ private:
 	void TellSolar(TFunctionRef<void(FEvent)> Add) const;
 	double StoryStart() const; // on the clock of the scene, because the clock of the air starts at first contact
 	const impact::SeaAt* WaveHere() const; // null when no wave comes near enough to care
+	FString SeaVerdict(double Share) const; // where the wave of an earthquake is worse than the shaking, which kills this share. Or empty
 	mutable TArray<FEvent> Events;
 	mutable uint64 StoryFrame = 0;
 

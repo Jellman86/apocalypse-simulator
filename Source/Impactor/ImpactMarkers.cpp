@@ -480,7 +480,10 @@ void SPlaceMarkers::DrawRingNames(const FCanvas& Canvas, bool bRings) const
 		ForEachEdge(S, [&](const impact::Zone& Zone, TConstArrayView<TArray<FVector3f>> Lines) {
 			const TOptional<FImpactShare> Killed = S.KilledIn(static_cast<int32>(&Zone - S.Zones().data()));
 			const FString Share = Killed ? Killed->Text() : FString();
-			Name(Lines, List(Say(Zone.name), bFar ? S.ReachOf(Zone) : FString()), RingColour(Zone.kind), Share.IsEmpty() ? FString() : Say(TEXT("Inside: {0} die"), {Share}));
+			// Nearly all of them can live near the middle, so it also says what happens where the ring is drawn.
+			const TOptional<FImpactShare> Edge = Share.IsEmpty() ? TOptional<FImpactShare>() : S.KilledNearEdge(static_cast<int32>(&Zone - S.Zones().data()));
+			const FString There = Edge ? Edge->Text() : Share;
+			Name(Lines, List(Say(Zone.name), bFar ? S.ReachOf(Zone) : FString()), RingColour(Zone.kind), Share.IsEmpty() ? FString() : There == Share ? Say(TEXT("Inside: {0} die"), {Share}) : There.IsEmpty() ? Say(TEXT("Inside: {0} die, near the edge hardly anybody"), {Share}) : Say(TEXT("Inside: {0} die, near the edge {1}"), {Share, There}));
 		});
 	if (S.IsQuake() && S.GetSetup() == AImpactScene::ESetup::None && S.GetTime() > 0)
 		for (const bool bStrong : {false, true})

@@ -224,7 +224,11 @@ FString SImpactPanel::Verdict() const
 		Share = Outdoors = Found->Night;
 	else
 		return Say(TEXT("Working out who lives and who dies here…"));
-	FString Text = Share < 0.0005 ? Say(TEXT("Nobody here dies on the first day."))
+	if (const FString Sea = SeaVerdict(Share); !Sea.IsEmpty())
+		return Sea;
+	if (Share < 1e-7 && Story().IsEmpty())
+		return IsRock() && Scene->IsFluid() ? Say(TEXT("Working out what happens here…")) : Say(TEXT("None of it reaches this place."));
+	FString Text = Share < 1e-7 ? Say(TEXT("Nobody here dies on the first day.")) : Share < 0.0005 ? Say(TEXT("Hardly anybody here dies on the first day."))
 		: Share < 0.1 ? Say(TEXT("Most people here live through the first day. About {0} die."), {Red(OneIn(Share))})
 		: Share < 0.5 ? Say(TEXT("About {0} people here die on the first day."), {Red(OneIn(Share))})
 		: Share < 0.9 ? Say(TEXT("Most people here die on the first day, about {0}."), {Red(OneIn(Share))})
@@ -292,7 +296,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			return Say(TEXT("Until you say, this is for {0}."), {Say(*Stand->Name)});
 		if (IsEverywhere())
 			return Home(false);
-		return !Known() ? FString() : Join(Home(false), Say(IsWar() ? TEXT("{0} {1} of the nearest explosion") : IsNuclear() ? TEXT("{0} {1} of the explosion") : IsQuake() ? TEXT("{0} {1} of where it starts") : IsVolcano() ? TEXT("{0} {1} of the volcano") : TEXT("{0} {1} of the impact"),
+		return !Known() ? FString() : Join(Home(false), Scene->ObserverM > 2e6 ? Say(TEXT("{0} away"), {Metres(Scene->ObserverM)}) : Say(IsWar() ? TEXT("{0} {1} of the nearest explosion") : IsNuclear() || (IsRock() && Scene->Sim().summary().outcome == Outcome::Airburst) ? TEXT("{0} {1} of the explosion") : IsQuake() ? TEXT("{0} {1} of where it starts") : IsVolcano() ? TEXT("{0} {1} of the volcano") : TEXT("{0} {1} of the impact"),
 			{Metres(Scene->ObserverM), Compass(Scene->HeadingDeg + FMath::RadiansToDegrees(Scene->ObserverBearing()))}));
 	}, 15, false, Soft), 3);
 	// A long fault can break right under a town that is far from where it starts.
@@ -335,7 +339,8 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			return !H || H->flows ? FString() : H->colder.best >= 1 ? Say(TEXT("Harvests would fail in the cold years that follow. How many would die of hunger is not simulated.")) : H->maybeFlows ? Say(TEXT("But you are close enough that glowing ash flows might get here.")) : FString();
 		}
 		if (IsQuake())
-			return WaveHere() ? Say(TEXT("That counts only the shaking, not the tsunami.")) : FString();
+			// Suppasri et al. (2016), Frontiers in Built Environment 2, 32, who also give those of Koshimura et al. (2009) for Banda Aceh.
+			return !WaveHere() ? FString() : SeaVerdict(0).IsEmpty() ? Say(TEXT("That counts only the shaking, not the tsunami.")) : Say(TEXT("How many the wave kills depends on who gets to high ground. Where the water stood 2 m deep, about 3 in 100 died in Japan in 2011, and 10 in 100 in Banda Aceh in 2004."));
 		const StrikeHere& H = HereAttacked();
 		return !H.fallout.empty() && H.falloutGy(0, H.falloutSeconds + 86400) > 0.1 ? Say(TEXT("That does not count the fallout, which comes later and kills more slowly.")) : FString();
 	}, 15, false, Soft), 4);
@@ -533,7 +538,7 @@ TSharedRef<SWidget> SImpactPanel::EventList()
 	Put(Box, Rule());
 	Put(Box, Words([this] { return Scene.IsValid() && Screen == EScreen::Results && !Story().IsEmpty() ? Say(TEXT("Pick one to go to that moment.")) : FString(); }, 14, false, Soft), 8);
 	Put(Box, Words([this] {
-		return !Scene.IsValid() || Screen != EScreen::Results || !Story().IsEmpty() ? FString() : IsRock() && Scene->IsFluid() ? Say(TEXT("Working out what happens here…")) : Say(TEXT("You would not notice a thing."));
+		return !Scene.IsValid() || Screen != EScreen::Results || !Story().IsEmpty() || IsRock() || IsNuclear() || IsQuake() ? FString() : Say(TEXT("You would not notice a thing.")); // for those the verdict says so
 	}, 15), 10);
 	return Box;
 }
