@@ -71,6 +71,7 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 		{"planet", TEXT("Hardly ever"), TEXT("A lost planet"), TEXT("Ten times as heavy as Jupiter, dark, and closer than Venus")},
 		{"slow", TEXT("Never"), TEXT("A day of 30 hours"), TEXT("The sea moves, and a billion people have to move too")},
 		{"still", TEXT("Never"), TEXT("The Earth stands still"), TEXT("The sea runs to the poles and leaves the tropics dry")},
+		{"sudden", TEXT("Never"), TEXT("The Earth stops at once"), TEXT("Within hours the sea runs over most of the land")},
 		{"giant", TEXT("Never"), TEXT("A 500 km asteroid"), TEXT("Big enough to scorch the whole planet")},
 	};
 

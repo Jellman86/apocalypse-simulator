@@ -88,6 +88,7 @@ FString DayLong(double Hours); // of a day: "30 hours", "3 weeks", "a whole year
 FString Clock(double V);   // the same with more detail, for the moment shown
 FString Wind(double Mps);
 FString Pressure(double Pa);
+FString AirKPa(double Pa);
 FString Heat(double Wm2);
 FString Energy(double Mt);
 FString Many(double People); // "1.2 million"

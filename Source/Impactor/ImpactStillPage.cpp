@@ -160,7 +160,7 @@ TSharedRef<SWidget> SImpactPanel::ShoreChart()
 		const uint64 Key = HashCombine(HashCombine(GetTypeHash(ShoreLine), Scene->Slowed().Version()), GetTypeHash(At));
 		const auto There = [Earth = Known->Earth, S = Scene->Slowed().Slowing(), At](double T) { return Earth->at(At.X, At.Y, S.at(T), true); };
 		if (ShoreLine == 1)
-			return {Key, Scene->EndTime(), [There](double T) { return 1000 * There(T).airKPa; }, [](double V) { return Pressure(V); }, 1000};
+			return {Key, Scene->EndTime(), [There](double T) { return 1000 * There(T).airKPa; }, [](double V) { return AirKPa(V); }, 1000};
 		return {Key, Scene->EndTime(), [There](double T) { return There(T).aboveSeaM; }, [](double V) { return (V < 0 ? TEXT("−") : TEXT("")) + Rough(FMath::Abs(V)); }, 1, nullptr, false, [](double V) { return V < 0 ? Say(TEXT("{0} under the level of the sea"), {Rough(-V)}) : Rough(V); }};
 	}), 10);
 	return Box;

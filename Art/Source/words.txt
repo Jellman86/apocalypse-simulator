@@ -1426,6 +1426,7 @@ Wind shear must be between 0 and 5 m/s per km.
 Wind speed must be between 0 and 180 km/h (50 m/s).
 Windows break
 With a tsunami, if it moves the sea floor
+Within hours the sea runs over most of the land
 Within the first minute.
 Without food
 Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.

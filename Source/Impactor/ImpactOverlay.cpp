@@ -52,7 +52,8 @@ TConstArrayView<uint32> RampColours(Layer Of)
 	static constexpr uint32 Change[] = {0x1b1140, 0x2f449c, 0x6ea8dc, 0xdfe9ee, 0xf4e6d3, 0xeda25c, 0xcf4b2e, 0x7c1220};
 	// Blue for the sea, and the usual colours of heights on a map.
 	static constexpr uint32 Height[] = {0x0b2350, 0x1f5597, 0x7db7e0, 0xf0efd8, 0xb9cf8f, 0xe0c070, 0xb07a45, 0x6b4226};
-	static constexpr uint32 Breath[] = {0x2a0f3d, 0x5b1f5e, 0x97356b, 0xcf5b63, 0xee8f5f, 0xf7c17c, 0xf9e7b4, 0xfdfaea};
+	// Where the air is thin it glows. That leaves the sea and the plains dark.
+	static constexpr uint32 Breath[] = {0xfff3d6, 0xfbd08a, 0xf29c55, 0xd9614f, 0xa63a5c, 0x6c2a62, 0x3d2158, 0x1c1a3c};
 	static constexpr uint32 Arrival[] = {0xf0f0ee, 0xb0b0ae, 0x7a7a78, 0x4a4a48, 0x222221}; // the first is the brightest
 	switch (Of)
 	{

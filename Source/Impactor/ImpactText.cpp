@@ -253,7 +253,7 @@ FString Fixed(double V, int32 Decimals)
 // A no-break space keeps the unit on the same line.
 static FString With(double V, const TCHAR* Unit) { return Num(V) + TEXT("\u00A0") + Unit; }
 
-FString Metres(double V) { return V >= 1000 ? With(V / 1000, TEXT("km")) : V >= 1 ? With(V, TEXT("m")) : V >= 0.01 ? With(V * 100, TEXT("cm")) : With(V * 1000, TEXT("mm")); }
+FString Metres(double V) { return V >= 1000 ? With(V / 1000, TEXT("km")) : V >= 1 || V <= 0 ? With(V, TEXT("m")) : V >= 0.01 ? With(V * 100, TEXT("cm")) : With(V * 1000, TEXT("mm")); }
 FString Rough(double V) { return Metres(TwoFigures(V)); }
 FString Kilometres(double M) { return Whole(M / 1000) + TEXT("\u00A0km"); }
 FString Reach(double M) { return M > 3.1 * impact::kEarthRadiusM ? Say(TEXT("everywhere")) : Rough(M); }
@@ -310,6 +310,7 @@ FString DayLong(double Hours)
 FString Wind(double Mps) { return With(Mps * 3.6 >= 10 ? TwoFigures(Mps * 3.6) : Figures(Mps * 3.6, 1), TEXT("km/h")); }
 // Two figures are all that a model is good for.
 FString Pressure(double Pa) { Pa = TwoFigures(Pa); return Pa >= 100 ? With(Pa / 1000, TEXT("kPa")) : With(Pa, TEXT("Pa")); }
+FString AirKPa(double Pa) { return With(FMath::RoundToDouble(Pa / 1000), TEXT("kPa")); } // whole ones, to tell 103 from the 101 of today
 FString Heat(double Wm2) { Wm2 = Wm2 < 10 ? FMath::RoundToDouble(Wm2) : TwoFigures(Wm2); return Wm2 >= 100 ? With(Wm2 / 1000, TEXT("kW/m²")) : With(Wm2, TEXT("W/m²")); }
 
 TConstArrayView<TPair<const TCHAR*, double>> Myriads()
@@ -518,7 +519,7 @@ FString Write(Layer Of, double V)
 	case Layer::Power: return With(TwoFigures(V), TEXT("V/km"));
 	case Layer::Celsius: return Warmth(V);
 	case Layer::Height: return (V < 0 ? TEXT("−") : TEXT("")) + Rough(FMath::Abs(V));
-	case Layer::Breath: return Pressure(V);
+	case Layer::Breath: return AirKPa(V);
 	case Layer::Change: return FMath::Abs(V) < 0.05 ? Say(TEXT("as usual")) : Degrees(V);
 	default: return Say(TEXT("After {0}"), {Seconds(V)});
 	}
