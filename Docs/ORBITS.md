@@ -38,7 +38,7 @@ A map of 72 by 36 cells. For each, [Spiegel, Menou & Scharf 2009](https://arxiv.
 - It starts from the real temperature of each place and month. `M` is the heat that the equation lacks to give that: the work of winds, currents and
   clouds. It fades with the heat that is left.
 - Water in the air and clouds make changes larger. That part comes from 16 large climate models
-  ([Geoffroy et al. 2013](https://doi.org/10.1175/JCLI-D-12-00196.1)), less the part of snow and ice, which is counted on its own.
+  ([Geoffroy et al. 2013](https://doi.org/10.1175/jcli-d-12-00195.1)), less the part of snow and ice, which is counted on its own.
 - The sea has its real depth. Cold water sinks, so the whole depth has to cool down to −1.8 °C before it freezes. Where there is ice today, fresher water
   keeps the top apart, and the ice grows at once.
 - Ice grows as fast as heat gets through it. Our own round numbers: 15 W/m² of melting for each degree above freezing, and 2 W/m² from a warm sea below.
@@ -50,10 +50,10 @@ A map of 72 by 36 cells. For each, [Spiegel, Menou & Scharf 2009](https://arxiv.
 | Today's sunlight for 200 years | 0.6 °C colder at the end |
 | Today's ice on the sea | 5 to 19 million km² in the north (satellites: 5 to 15), 8 to 16 in the south (3 to 18) |
 | All sea frozen with 94% of the sunlight | 130 years. [MIROC4m](https://doi.org/10.5194/cp-22-845-2026): 1,330 |
-| With 91% | 88 years. MIROC4m: about 150. [CCSM4](https://doi.org/10.5194/cp-8-907-2012): the limit is at 91 to 92% |
+| With 91% | 88 years. MIROC4m: 430. [CCSM4](https://doi.org/10.5194/cp-8-907-2012): the limit is at 91 to 92% |
 | With 98% | It never freezes over |
 
-So the frozen Earth comes too easily, and too soon by up to ten times when the change is small. With no Sun at all there is no published run that we could
+So the frozen Earth comes a little too easily, and five to ten times too soon when the change is small. With no Sun at all there is no published run that we could
 read. The model gives −18 °C in Moscow after a month and the last open water after 13 years.
 
 **Left out:** snow on the ice, which slows its growth; clouds as such; carbon dioxide and then the air itself freezing out, below about −190 °C.

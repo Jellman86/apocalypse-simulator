@@ -203,7 +203,7 @@ static void frost()
     }
     inside("200 years of today's sunlight, degrees", y.world - first, -1, 1);
 
-    // How long until the whole sea is frozen, with a little less sunlight. Large climate models: never at 96%, 1330 years at 94% and about 150
+    // How long until the whole sea is frozen, with a little less sunlight. Large climate models: never at 96%, 1330 years at 94% and 430
     // at 91% in MIROC4m (https://doi.org/10.5194/cp-22-845-2026), and at 91 to 92% in CCSM4 (https://doi.org/10.5194/cp-8-907-2012).
     const auto freezes = [&](double share, int most) {
         Frost f(*relief, *weather, 80);
@@ -221,7 +221,7 @@ static void frost()
         t.join();
     inside("years until all is ice at 98%", at98, 100000, 100000);
     inside("at 94%", at94, 60, 1500);
-    inside("at 91%", at91, 40, 200);
+    inside("at 91%", at91, 40, 430);
 
     // No Sun at all.
     Frost dark(*relief, *weather, 80);
