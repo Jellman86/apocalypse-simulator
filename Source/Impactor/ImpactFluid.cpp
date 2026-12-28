@@ -1,6 +1,7 @@
 #include "ImpactFluid.h"
 
 #include "ImpactPicture.h"
+#include "ImpactReady.h"
 #include "ImpactWork.h"
 
 #include "HAL/PlatformMisc.h"
@@ -39,8 +40,8 @@ void Soften(TArray<FVector2f>& Values, int32 Columns)
 		}
 }
 
-// Leaves two fast cores for drawing.
-int32 SolverThreads() { return FMath::Max(1, FPlatformMisc::NumberOfCoresIncludingHyperthreads() - 4); }
+// Leaves room for drawing, of which there is little while the loading screen is up.
+int32 SolverThreads() { return FMath::Max(1, FPlatformMisc::NumberOfCoresIncludingHyperthreads() - (FImpactReady::IsWanted() ? 1 : 4)); }
 
 bool Same(const impact::Scenario& A, const impact::Scenario& B)
 {

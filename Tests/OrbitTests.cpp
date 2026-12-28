@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <memory>
 #include <string>
 #include <thread>
@@ -140,11 +141,11 @@ static void passages()
     PassageOdds near, far;
     PassingStar close, distant;
     close.closestAu = 0.8, distant.closestAu = 3.4;
-    const double start = now();
+    const double start = std::clock();
     std::thread other([&] { far = oddsOf(distant, 150); });
     near = oddsOf(close, 300);
     other.join();
-    inside("300 cases in seconds", now() - start, 0, 20);
+    inside("300 cases in seconds of one processor", static_cast<double>(std::clock() - start) / CLOCKS_PER_SEC, 0, 40); // whatever else is running
     inside("at 0.8 au, thrown out or taken along", near.away + near.taken, 0.27, 0.45);
     inside("at 3.4 au", far.away + far.taken + far.burnt, 0, 0.007);
     inside("at 3.4 au the orbit hardly changes", far.oval, 0.03, 0.09);

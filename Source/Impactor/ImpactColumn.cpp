@@ -25,7 +25,7 @@ double KeyLength(Layer Of) { return (scale(Of).stops.size() - 1.0) / scale(Of).s
 TSharedRef<SWidget> SImpactPanel::Column()
 {
 	const auto OnMap = [this] { return Rig() && Rig()->IsMap(); };
-	return SNew(SBox).WidthOverride(ColumnWidth).Visibility_Lambda([this] { return Screen == EScreen::Results ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+	return SNew(SBox).WidthOverride_Lambda([this, OnMap] { return OnMap() || bShowOpen ? FOptionalSize(ColumnWidth) : FOptionalSize(); }).Visibility_Lambda([this] { return Screen == EScreen::Results ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 		[ SNew(SPane).BorderImage(&FLook::Get().Panel).Padding(FMargin(0, 14, 0, 10)).Visibility_Lambda([this] { return Rig() && Rig()->IsOrbits() ? EVisibility::Collapsed : EVisibility::Visible; })
 			[ SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()[ When(OnMap, ColourList()) ]
