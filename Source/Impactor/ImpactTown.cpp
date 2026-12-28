@@ -382,10 +382,16 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 	for (const impact::MapBuilding* B : Standing)
 	{
 		double Closest = UE_DOUBLE_BIG_NUMBER;
-		for (const MapPoint& P : B->rings[0])
-			Closest = FMath::Min(Closest, Flat(P).Size());
+		bool bAround = false; // the observer would stand inside it
+		for (std::size_t i = 0, j = B->rings[0].size() - 1; i < B->rings[0].size(); j = i++)
+		{
+			const FVector2D P = Flat(B->rings[0][i]), Q = Flat(B->rings[0][j]);
+			Closest = FMath::Min(Closest, FMath::PointDistToSegment(FVector::ZeroVector, FVector(P, 0), FVector(Q, 0)));
+			if ((P.Y > 0) != (Q.Y > 0) && P.X + (Q.X - P.X) * P.Y / (P.Y - Q.Y) > 0)
+				bAround = !bAround;
+		}
 		const int32 First = Out.Triangles.Num();
-		if (Closest < Clear && B->areaM2 < 5000)
+		if (bAround || (Closest < Clear && B->areaM2 < 5000))
 			continue;
 		if (Out.Points.Num() > MostPoints)
 			break;
