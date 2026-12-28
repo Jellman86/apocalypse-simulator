@@ -240,7 +240,7 @@ void AImpactScene::UpdateHouses()
 	// here for the square root of it, so that the sky turns dark while the ground is glaring. That and the limit are our own.
 	const double Suns = FMath::Min(Fate.Suns, 150.0);
 	DazzledStops = 0;
-	if (IsPass()) // which has another use for this light
+	if (IsEverywhere()) // which has another use for this light
 		return;
 	Flare->SetVisibility(Suns > 0.01);
 	if (!Flare->IsVisible())

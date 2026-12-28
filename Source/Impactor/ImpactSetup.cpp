@@ -33,17 +33,18 @@ TSharedRef<SWidget> SImpactPanel::Seasons(TFunction<int()> Read, TFunction<void(
 TSharedRef<SWidget> SImpactPanel::SetupScreen()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, Words([this] { return IsQuake() ? Say(TEXT("How strong, and where?")) : IsStar() ? Say(TEXT("What explodes, and how far away?")) : IsVolcano() ? Say(TEXT("How large, and where?")) : IsSolar() ? Say(TEXT("How strong is the storm?")) : IsPass() ? Say(TEXT("What passes, and how close?")) : IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
+	Put(Box, Words([this] { return IsQuake() ? Say(TEXT("How strong, and where?")) : IsStar() ? Say(TEXT("What explodes, and how far away?")) : IsVolcano() ? Say(TEXT("How large, and where?")) : IsSolar() ? Say(TEXT("How strong is the storm?")) : IsPass() ? Say(TEXT("What passes, and how close?")) : IsStill() ? Say(TEXT("How slowly does it turn?")) : IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
 	const auto Of = [this](EKind Which) { return [this, Which] { return Kind() == Which; }; };
 	Put(Box, Switch({{Say(TEXT("Asteroid")), [this] { Take(EKind::Asteroid); }, Of(EKind::Asteroid)}, {Say(TEXT("Earthquake")), [this] { Take(EKind::Quake); }, Of(EKind::Quake)}, {Say(TEXT("Volcano")), [this] { Take(EKind::Volcano); }, Of(EKind::Volcano)}}), 14);
 	Put(Box, Switch({{Say(TEXT("Exploding star")), [this] { Take(EKind::Star); }, Of(EKind::Star)}, {Say(TEXT("Solar storm")), [this] { Take(EKind::Solar); }, Of(EKind::Solar)}, {Say(TEXT("Passing star")), [this] { Take(EKind::Pass); }, Of(EKind::Pass)}}), -1);
-	Put(Box, Switch({{Say(TEXT("Nuclear bomb")), [this] { Take(EKind::Weapon); }, Of(EKind::Weapon)}, {Say(TEXT("War plan")), [this] { Take(EKind::War); }, Of(EKind::War)}}), -1);
+	Put(Box, Switch({{Say(TEXT("Nuclear bomb")), [this] { Take(EKind::Weapon); }, Of(EKind::Weapon)}, {Say(TEXT("War plan")), [this] { Take(EKind::War); }, Of(EKind::War)}, {Say(TEXT("Earth stops")), [this] { Take(EKind::Still); }, Of(EKind::Still)}}), -1);
 	Put(Box, When(Of(EKind::Asteroid), AsteroidSettings()));
 	Put(Box, When(Of(EKind::Quake), QuakeSettings()));
 	Put(Box, When(Of(EKind::Star), StarSettings()));
 	Put(Box, When(Of(EKind::Volcano), VolcanoSettings()));
 	Put(Box, When(Of(EKind::Solar), SolarSettings()));
 	Put(Box, When(Of(EKind::Pass), PassSettings()));
+	Put(Box, When(Of(EKind::Still), StillSettings()));
 	Put(Box, When(Of(EKind::Weapon), WeaponSettings()));
 	Put(Box, When(Of(EKind::War), WarSettings()));
 
@@ -105,6 +106,8 @@ FString SImpactPanel::Expectation() const
 	}
 	if (IsPass())
 		return PassExpectation();
+	if (IsStill())
+		return StillExpectation();
 	const Summary& S = Scene->Sim().summary();
 	FString Text = S.outcome == Outcome::Airburst ? Say(TEXT("It bursts {0} above the ground and leaves no crater."), {Metres(S.burstAltitudeM)})
 				   : Scene->GetScenario().waterDepthM > 0 && S.waterCraterDiameterM > 0 ? Say(TEXT("It opens a hole {0} wide in the sea and sends out tsunamis."), {Metres(TwoFigures(S.waterCraterDiameterM))})
@@ -220,7 +223,7 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 		+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words(Say(TEXT("You are in")), 15, true) ],
 		Link([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("cancel")) : Say(TEXT("pick on map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to home", 14)));
 	Put(Box, HomeSearch(Say(TEXT("Your town, to see what happens there"))), 8);
-	Put(Box, Words([this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(IsStar() || IsSolar() || IsPass() ? TEXT("Remembered on this device only.") : IsWar() ? TEXT("{0} from the nearest explosion. Remembered on this device only.") : TEXT("{0} away. Remembered on this device only."), {Metres(Scene->ObserverM)}) : FString(); }, 14, false, Soft), 6);
+	Put(Box, Words([this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(IsStar() || IsSolar() || IsEverywhere() ? TEXT("Remembered on this device only.") : IsWar() ? TEXT("{0} from the nearest explosion. Remembered on this device only.") : TEXT("{0} away. Remembered on this device only."), {Metres(Scene->ObserverM)}) : FString(); }, 14, false, Soft), 6);
 	return Box;
 }
 

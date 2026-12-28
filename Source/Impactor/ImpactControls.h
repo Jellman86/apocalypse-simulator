@@ -39,6 +39,7 @@ private:
 	void PlanStar();
 	void PlanSolar();
 	void PlanPass();
+	void PlanStill();
 	void PlanLights();
 	void PlanSpeed();
 	void PlanVolcano();

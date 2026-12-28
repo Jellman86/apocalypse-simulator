@@ -353,7 +353,7 @@ const char* IdNow(const AImpactScene& S)
 		return S.Vent().Famous();
 	if (S.IsSolar())
 		return S.Solar().Famous();
-	if (S.IsPass())
+	if (S.IsEverywhere())
 		return nullptr;
 	const Scenario& Now = S.GetScenario();
 	for (const Preset& P : presets())

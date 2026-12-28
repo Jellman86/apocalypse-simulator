@@ -25,6 +25,10 @@ void FImpactProgress::Follow(const AImpactScene& Scene)
 	}
 	if (Scene.IsPass() && !Scene.Passing().IsCurrent())
 		Now.Add({"pass", Say(TEXT("Following the star and the planets")), Say(TEXT("The picture and the numbers appear when it is done.")), Scene.Passing().GetProgress()});
+	if (Scene.IsStill() && !Scene.Slowed().Known())
+		Now.Add({"still", Say(TEXT("Working out where the sea goes")), Say(TEXT("The picture and the numbers appear when it is done.")), Scene.Slowed().GetProgress()});
+	else if (Scene.IsStill() && !Scene.Slowed().Lives(0))
+		Now.Add({"people", Say(TEXT("Counting the people in the area")), Say(TEXT("The number of people who must leave appears when it is done.")), 0});
 	const bool bRuns = Scene.GetSetup() == AImpactScene::ESetup::None;
 	if (bRuns && Scene.IsFluid() && Scene.GetFluidProgress() < 1)
 		Now.Add({"rock", Say(TEXT("Simulating the impact")), Say(TEXT("The picture and the numbers follow as it runs.")), Scene.GetFluidProgress()});

@@ -9,6 +9,7 @@
 #include "ImpactCore/Reentry.h"
 #include "ImpactCore/Zones.h"
 #include "ImpactPass.h"
+#include "ImpactStill.h"
 #include "ImpactProgress.h"
 #include "ImpactQuake.h"
 #include "ImpactStar.h"
@@ -74,6 +75,8 @@ public:
 	bool IsUnderAsh(const FVector& From, const FVector& Place) const;
 	bool IsSolar() const { return Event == EEvent::Solar; }
 	bool IsPass() const { return Event == EEvent::Pass; }
+	bool IsStill() const { return Event == EEvent::Still; }
+	bool IsEverywhere() const { return IsPass() || IsStill(); } // it happens to the whole Earth, and ground zero is the observer's place
 
 	// Nuclear weapons. In ImpactNuclear.cpp.
 	const FImpactAttack& Attack() const { return Bombs; }
@@ -120,6 +123,13 @@ public:
 	double PassDays() const; // the moment shown, on the clock of impact::StarPass
 	FVector ToLamp(impact::Orb Which) const; // towards the Sun, the star or, for the Earth, whatever is brighter, in the scene's axes
 	double DaylightLeft() const; // of the Sun and the star together, against today
+
+	// An Earth that turns more and more slowly. In ImpactStopping.cpp. Time counts from when that begins.
+	const FImpactStill& Slowed() const { return Brake; }
+	void SetStill(const impact::Slowing& Slowing, bool bRestart); // ignored when it cannot be used
+	void LoadStill(const impact::ImaginedStop& Stop);
+	double Turning() const; // how fast it turns at the moment shown, as a share of today's speed
+	double FloodM() const;  // how deep the observer's place is under the sea by then
 
 	double SpinDeg() const; // how far the view from space has gone around the Earth, to the east
 
@@ -188,7 +198,7 @@ public:
 	void SetHome(const FHome& Place);
 	const FHome& GetHome() const { return Home; }
 	// The city that a well-known earthquake or a passing star is seen from until a real place is chosen. Null if there is none.
-	const FHome* GetStand() const { return Home.Name.IsEmpty() && !Stand.Name.IsEmpty() && (IsQuake() || IsPass()) && FVector2D(LatitudeDeg, LongitudeDeg) == StandsFor ? &Stand : nullptr; }
+	const FHome* GetStand() const { return Home.Name.IsEmpty() && !Stand.Name.IsEmpty() && (IsQuake() || IsEverywhere()) && FVector2D(LatitudeDeg, LongitudeDeg) == StandsFor ? &Stand : nullptr; }
 	double ObserverBearing() const; // radians from the asteroid's direction of travel, towards the right
 	FVector ObserverOut() const; // from Earth's centre, in the scene's axes
 	double ObserverEyeM() const; // height of their eyes above the undisturbed ground
@@ -344,6 +354,15 @@ private:
 	uint32 SnowedBy = 0;
 	double SnowedAt = -1e9;
 	UPROPERTY() TObjectPtr<UTexture2D> Snow; // on land, and ice on the sea
+	FImpactStill Brake;
+	double StillEnd() const;
+	double StillRate() const;
+	double StillDistance(FVector& Target) const;
+	double StillSpin() const;
+	void TickStill();
+	void UpdateStill();
+	bool bStilled = false;				// the last picture was of this
+	UPROPERTY() TObjectPtr<UTexture2D> NewSea; // when it comes to each place or leaves it
 	void LaySolar(const impact::SolarScenario& Scenario, FImpactSun::EWhen When);
 	double SolarRate() const;
 	double SolarDistance(FVector& Target) const;

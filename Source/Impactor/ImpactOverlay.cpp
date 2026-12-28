@@ -50,6 +50,9 @@ TConstArrayView<uint32> RampColours(Layer Of)
 	// Blue for frost and red for heat, palest between the two.
 	static constexpr uint32 Celsius[] = {0x1b1140, 0x2f449c, 0x5c9bd6, 0xe4f1f6, 0xf6efc0, 0xf3c766, 0xe07a35, 0x8e1a1f};
 	static constexpr uint32 Change[] = {0x1b1140, 0x2f449c, 0x6ea8dc, 0xdfe9ee, 0xf4e6d3, 0xeda25c, 0xcf4b2e, 0x7c1220};
+	// Blue for the sea, and the usual colours of heights on a map.
+	static constexpr uint32 Height[] = {0x0b2350, 0x1f5597, 0x7db7e0, 0xf0efd8, 0xb9cf8f, 0xe0c070, 0xb07a45, 0x6b4226};
+	static constexpr uint32 Breath[] = {0x2a0f3d, 0x5b1f5e, 0x97356b, 0xcf5b63, 0xee8f5f, 0xf7c17c, 0xf9e7b4, 0xfdfaea};
 	static constexpr uint32 Arrival[] = {0xf0f0ee, 0xb0b0ae, 0x7a7a78, 0x4a4a48, 0x222221}; // the first is the brightest
 	switch (Of)
 	{
@@ -74,6 +77,8 @@ TConstArrayView<uint32> RampColours(Layer Of)
 	case Layer::Power: return Power;
 	case Layer::Celsius: return Celsius;
 	case Layer::Change: return Change;
+	case Layer::Height: return Height;
+	case Layer::Breath: return Breath;
 	default: return Arrival;
 	}
 }
@@ -105,7 +110,8 @@ TConstArrayView<Layer> UImpactOverlay::All(const AImpactScene& Scene)
 	static constexpr Layer Volcano[] = {Layer::Ash, Layer::Cooling, Layer::Death, Layer::Arrival};
 	static constexpr Layer Solar[] = {Layer::Lights, Layer::Power, Layer::Radio};
 	static constexpr Layer Pass[] = {Layer::Celsius, Layer::Change};
-	return Scene.IsNuclear() ? MakeArrayView(Bombs) : Scene.IsQuake() ? MakeArrayView(Quake) : Scene.IsStar() ? MakeArrayView(Star) : Scene.IsVolcano() ? MakeArrayView(Volcano) : Scene.IsSolar() ? MakeArrayView(Solar) : Scene.IsPass() ? MakeArrayView(Pass) : MakeArrayView(Asteroid);
+	static constexpr Layer Still[] = {Layer::Height, Layer::Breath};
+	return Scene.IsNuclear() ? MakeArrayView(Bombs) : Scene.IsQuake() ? MakeArrayView(Quake) : Scene.IsStar() ? MakeArrayView(Star) : Scene.IsVolcano() ? MakeArrayView(Volcano) : Scene.IsSolar() ? MakeArrayView(Solar) : Scene.IsPass() ? MakeArrayView(Pass) : Scene.IsStill() ? MakeArrayView(Still) : MakeArrayView(Asteroid);
 }
 
 bool UImpactOverlay::Happens(const AImpactScene& Scene, Layer Of)
@@ -120,6 +126,8 @@ bool UImpactOverlay::Happens(const AImpactScene& Scene, Layer Of)
 		return impact::happens(Of, Scene.Solar().Storm());
 	if (Scene.IsPass())
 		return Scene.Passing().Known() != nullptr;
+	if (Scene.IsStill())
+		return Scene.Slowed().Known() != nullptr;
 	if (Scene.IsVolcano())
 		return Scene.Vent().Known() && impact::happens(Of, *Scene.Vent().Known()->Volcano);
 	if (Of == Layer::Tsunami)
@@ -131,7 +139,7 @@ bool UImpactOverlay::Happens(const AImpactScene& Scene, Layer Of)
 
 bool UImpactOverlay::HasNow(const AImpactScene& Scene, Layer Of)
 {
-	if (Scene.IsNuclear() || Scene.IsPass()) // whose map is always of the moment shown
+	if (Scene.IsNuclear() || Scene.IsEverywhere()) // whose map is always of the moment shown
 		return false;
 	if (Of == Layer::Tsunami || Scene.IsStar())
 		return true;
@@ -253,9 +261,11 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 	else
 	{
 		const FVector Place(Scene.LatitudeDeg, Scene.LongitudeDeg, 0);
-		Key = Mix(Mix(Key, Scene.IsQuake() ? Scene.Tremor().Version() : Scene.IsStar() ? Scene.Shine().Version() : Scene.IsVolcano() ? Scene.Vent().Version() / 2 : Scene.IsSolar() ? Scene.Solar().Version() : Scene.IsPass() ? Scene.Passing().Version() : bYears ? Scene.Attack().Version() : Scene.Number()), Scene.IsFluid());
+		Key = Mix(Mix(Key, Scene.IsQuake() ? Scene.Tremor().Version() : Scene.IsStar() ? Scene.Shine().Version() : Scene.IsVolcano() ? Scene.Vent().Version() / 2 : Scene.IsSolar() ? Scene.Solar().Version() : Scene.IsPass() ? Scene.Passing().Version() : Scene.IsStill() ? 0u : bYears ? Scene.Attack().Version() : Scene.Number()), Scene.IsFluid());
 		if (Scene.IsPass())
 			Key = Mix(Key, FMath::RoundToDouble(Scene.PassDays() / 5));
+		if (Scene.IsStill())
+			Key = Mix(Key, FMath::RoundToDouble(200 * (1 - FMath::Square(Scene.Turning()))));
 		if (Of == Layer::Tsunami)
 			Key = Mix(Mix(Mix(Key, Sea.get()), Sea ? FMath::FloorToInt32(Sea->progress().seconds / 600) : 0), Place);
 		else
@@ -361,6 +371,18 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 			for (int32 i = 0; i < Field->Values.Num(); ++i)
 			{
 				const std::optional<impact::Reading> There = impact::read(Field->Layer, *Pass, (i / Field->Columns + 0.5) / Field->Rows * 180 - 90, (i % Field->Columns + 0.5) / Field->Columns * 360 - 180, Days);
+				Write(*Field, i, There ? std::optional(There->value) : std::nullopt);
+			}
+			return Field;
+		});
+	}
+	else if (Scene.IsStill())
+	{
+		Lay(EKind::World, 720, 360);
+		Work = FImpactWork::Start([Field, Earth = Scene.Slowed().Known()->Earth, Turning = Scene.Turning()]() -> TSharedPtr<const FField> {
+			for (int32 i = 0; i < Field->Values.Num(); ++i)
+			{
+				const std::optional<impact::Reading> There = impact::read(Field->Layer, *Earth, (i / Field->Columns + 0.5) / Field->Rows * 180 - 90, (i % Field->Columns + 0.5) / Field->Columns * 360 - 180, Turning);
 				Write(*Field, i, There ? std::optional(There->value) : std::nullopt);
 			}
 			return Field;
@@ -575,6 +597,8 @@ std::optional<impact::Reading> UImpactOverlay::At(const AImpactScene& Scene, dou
 		return impact::read(Of, Scene.Shine().Star(), LatitudeDeg, LongitudeDeg, bMoment ? std::optional<double>(Scene.GetTime()) : std::nullopt);
 	if (Scene.IsPass())
 		return Scene.Passing().Known() ? impact::read(Of, *Scene.Passing().Known()->Pass, LatitudeDeg, LongitudeDeg, Scene.PassDays()) : std::nullopt;
+	if (Scene.IsStill())
+		return Scene.Slowed().Known() ? impact::read(Of, *Scene.Slowed().Known()->Earth, LatitudeDeg, LongitudeDeg, Scene.Turning()) : std::nullopt;
 	if (Scene.IsSolar())
 		return impact::read(Of, Scene.Solar().Storm(), LatitudeDeg, LongitudeDeg, bMoment ? std::optional<double>(Scene.GetTime()) : std::nullopt);
 	const FVector There = Scene.FromEarth(Outward(LatitudeDeg, LongitudeDeg));

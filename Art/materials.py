@@ -101,6 +101,9 @@ def vector(mat, name):
 #   SheetUp, SheetEast, SheetNorth = that place and its axes, as seen in the scene
 #   Dusty  = what covers the ground is ash, which is paler than broken rock (0 or 1); it is snow, and ice at sea, and Buried goes by
 #            longitude and latitude (0 or 1)
+#            Its third number is how much of the turning of the Earth is lost (1 less the square of its speed against today's), and
+#            above 0 Buried is by longitude and latitude too: when the sea comes to land and when it leaves its floor, on the same
+#            scale, how high the ground lies and how far the sea rises in the end, in kilometres. With the fourth it is all sea
 #   Mist, MistSize, MistLean, MistSun = Matter, Size, Lean and SunDirection of the mushroom cloud at ground zero, for its
 #            shadow. See M_Cloud. The last number of MistLean is how much of the cloud there is (0 to 1), and that of
 #            MistSun is the power of the distance from the axis, the third of Turn there
@@ -230,6 +233,23 @@ map=lerp(map,s.rgb*match,seen), finest=lerp(finest,11.7,seen);
 float far=smoothstep(150.,2500.,pixel);
 float3 c=(map*1.15+.004)*lerp(.62+.76*grain,1.,smoothstep(.05*finest,.6*finest,fine));
 
+// The sea of an Earth that turns more slowly. Where it is and how deep comes from the model, its colours and those of its floor are drawn.
+float drowned=0.;
+if(Dusty.z>0.) {
+ float2 at4=float2(uv.x,1.-uv.y), cell4=float2(1./2160.,1./1080.);
+ #define FLOOR(X,Y) Texture2DSampleLevel(Buried,BuriedSampler,at4+float2(X,Y)*cell4,0.)
+ float4 sea4=FLOOR(0.,0.);
+ float comes=max(smoothstep(-.002,.002,Dusty.z-sea4.r),Dusty.w), goes=smoothstep(-.002,.002,Dusty.z-sea4.g)*(1.-Dusty.w);
+ float deep4=max(Dusty.z*sea4.a-sea4.b,0.);
+ // Light from the north-west on its mountains, steeper than they are.
+ float lit=clamp(1.+.22*((FLOOR(1.,0.).b-FLOOR(-1.,0.).b)-(FLOOR(0.,1.).b-FLOOR(0.,-1.).b)),.55,1.5);
+ float3 bed=lerp(float3(.36,.30,.21),float3(.13,.125,.125),smoothstep(.1,4.5,-sea4.b))*(.8+.4*grain)*lit;
+ float3 brine=lerp(float3(.030,.105,.130),float3(.010,.028,.066),1.-exp(-deep4/.15));
+ drowned=(1.-water)*comes;
+ c=lerp(lerp(c,bed,water*goes),brine,drowned);
+ water=max(water*(1.-goes),comes);
+}
+
 // The waves of a tsunami. How high they stand and where they are comes from the simulation. Colours and the light on
 // their slopes are drawn, because even a wave of 100 m is far too flat to see from space.
 float swell=0.;
@@ -332,7 +352,7 @@ c=lerp(c,calm,water);
 if(dark>0.) {
  float lamps=Texture2DSampleLevel(Lights,LightsSampler,uv,max(0.,log2(pixel/4892.))).r;
  float thrown=D>0. ? D*D*D*D/(112.*max(r*r*r,1.))*step(r,max(Melt.w,Look.y)) : 0.;
- town=float3(1.,.66,.30)*lamps*(.25+1.6*lamps)*dark*(1.-inWood)*exp(-thrown/.02)*(1.-buried)*(1.-.75*cloud*Zones.w);
+ town=float3(1.,.66,.30)*lamps*(.25+1.6*lamps)*dark*(1.-inWood)*(1.-drowned)*exp(-thrown/.02)*(1.-buried)*(1.-.75*cloud*Zones.w);
 }
 
 float3 lines=0.;

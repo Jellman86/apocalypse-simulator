@@ -681,7 +681,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights},
 	};
 	FString Asked;
@@ -2425,6 +2425,104 @@ void FImpactControls::PlanSolar()
 	Take(TEXT("quake"));
 	Check(TEXT("An earthquake has a place of its own"), [this] { return True(TEXT("Quake"), Scene().IsQuake()); });
 	Do([this] { Scene().SetObserver(50000); });
+}
+
+// An Earth that turns more and more slowly.
+void FImpactControls::PlanStill()
+{
+	using ESetup = AImpactScene::ESetup;
+	using impact::StillEarth;
+	constexpr double Year = 365.25 * 86400;
+	const auto Known = [this]() -> const FImpactStill::FKnown* { return Scene().Slowed().Known(); };
+	const auto Ready = [this, Known] { Until(60, [this, Known] { return Known() && Scene().Slowed().Lives(0) && Scene().GetProgress().Tasks().IsEmpty(); }); };
+	const auto At = [this](double Years, const TCHAR* Name) {
+		Do([this, Years] { Scene().bPlaying = false; Scene().SetTime(Years * Year); Rig().Snap(); });
+		Wait(1.2);
+		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Shot(Name);
+	};
+	Watch(TEXT("still"));
+	Ready();
+	Check(TEXT("The Earth stands still, from the list"), [this, Known] {
+		return True(TEXT("An Earth that slows down"), Scene().IsStill() && !Scene().IsFluid()) + True(TEXT("Seen from space"), Rig().GetView() == AImpactPawn::EView::Planet) + (Known() ? Same(TEXT("Land in the end"), Known()->World(0).landShare, 0.245, 0.01) : FString(TEXT("Not worked out")));
+	});
+	At(0, TEXT("still_1_today"));
+	CheckLit(TEXT("The Earth is lit, seen from space"));
+	At(2, TEXT("still_1_two_years"));
+	At(5, TEXT("still_1_half"));
+	At(10, TEXT("still_1_end"));
+	Click(TEXT("Damage"));
+	Shot(TEXT("still_2_damage"));
+	Click(TEXT("Your place"));
+	Check(TEXT("London goes under within the first years"), [this] {
+		const std::optional<double> When = Scene().Slowed().Known()->Earth->changesAt(51.51, -0.13, true);
+		return True(TEXT("London stands in"), Scene().GetStand() && Scene().GetStand()->Name == TEXT("London")) + True(TEXT("It does"), When && Scene().Slowed().Slowing().secondsAt(*When) < Year) + True(TEXT("The verdict"), Scene().FloodM() > 2000);
+	});
+	Click(TEXT("Air"));
+	Shot(TEXT("still_2_air"));
+	Click(TEXT("Sea"));
+	Click(TEXT("Map"));
+	At(10, TEXT("still_3_map"));
+	ColourBy(TEXT("A still Earth"), {impact::Layer::Height, impact::Layer::Breath});
+	At(0, TEXT("still_3_map_today"));
+	Click(TEXT("Colour nothing"));
+	At(10, TEXT("still_3_coasts"));
+	Do([this] { Rig().TurnMap(150, -50); Rig().Snap(); });
+	Wait(0.7);
+	Shot(TEXT("still_3_far"));
+	// The moment that the sea comes, seen from there.
+	Click(TEXT("From your place"));
+	At(0, TEXT("still_4_before"));
+	Do([this] {
+		const FImpactStill& Slowed = Scene().Slowed();
+		Scene().SetTime(Slowed.Slowing().secondsAt(*Slowed.Known()->Earth->changesAt(51.51, -0.13, true)) + 6 * 86400);
+		Rig().Snap();
+	});
+	Wait(1.5);
+	Shot(TEXT("still_4_comes"));
+	Check(TEXT("The sea stands between the houses"), [this] { const double Deep = Scene().FloodM(); return True(*FString::Printf(TEXT("%.1f m"), Deep), Deep > 0.5 && Deep < 40); });
+	At(3, TEXT("still_4_sea"));
+	Click(TEXT("From space"));
+	Do([this] { Scene().bAutoRate = true; Scene().SetTime(0); Scene().bPlaying = true; Saved = FPlatformTime::Seconds(); });
+	Until(120, [this] { return !Scene().bPlaying; });
+	Check(TEXT("It takes 40 to 60 seconds to watch"), [this] { const double Took = FPlatformTime::Seconds() - Saved; return True(*FString::Printf(TEXT("%.0f seconds"), Took), Took > 40 && Took < 60); });
+	Do([this] { OldExports = ExportFolders(); });
+	Click(TEXT("Save"));
+	Check(TEXT("The numbers of a still Earth can be saved"), [this] {
+		TArray<FString> New = ExportFolders().FilterByPredicate([this](const FString& Folder) { return !OldExports.Contains(Folder); });
+		if (New.Num() != 1)
+			return FString::Printf(TEXT("%d new folders"), New.Num());
+		FString Problem;
+		for (const TCHAR* Name : {TEXT("summary.json"), TEXT("years.csv")})
+			Problem += True(Name, IFileManager::Get().FileSize(*(ExportRoot() / New[0] / Name)) > 60);
+		IFileManager::Get().DeleteDirectory(*(ExportRoot() / New[0]), false, true);
+		return Problem;
+	});
+	Watch(TEXT("slow"));
+	Ready();
+	At(5, TEXT("still_5_slow"));
+	Check(TEXT("A day of 30 hours"), [this] { return Same(TEXT("Hours"), StillEarth::dayHours(Scene().Turning()), 30, 0.01) + True(TEXT("People who must leave"), FMath::IsWithin(Scene().Slowed().Lives(Scene().Turning())->drowned, 1e9, 1.3e9)); });
+
+	// One of the user's own.
+	Take(TEXT("still"));
+	Check(TEXT("Its settings, beside the map"), [this] { return True(TEXT("Still"), Scene().IsStill()) + True(TEXT("Settings"), Scene().GetSetup() == ESetup::Map) + CutOff(); });
+	Shot(TEXT("still_6_setup"));
+	Enter(TEXT("Turning"), TEXT("50"));
+	Check(TEXT("The speed can be typed"), [this] { return Same(TEXT("Turning"), Scene().Slowed().Slowing().turning, 0.5, 1e-6); });
+	Enter(TEXT("Turning"), TEXT("120"));
+	Check(TEXT("It cannot turn faster"), [this] { return True(TEXT("Said so"), !ErrorShown(TEXT("Turning")).IsEmpty()) + Same(TEXT("Turning"), Scene().Slowed().Slowing().turning, 0.5, 1e-6); });
+	Enter(TEXT("Slowing years"), TEXT("80"));
+	Check(TEXT("The time can be typed"), [this] { return Same(TEXT("Years"), Scene().Slowed().Slowing().years, 80, 1e-6); });
+	Enter(TEXT("Home"), TEXT("quito"));
+	Click(TEXT("Simulate"));
+	Ready();
+	At(80, TEXT("still_7_quito"));
+	Check(TEXT("High above the sea on the equator"), [this] {
+		const FVector2D Here = Scene().ObserverPlace();
+		const StillEarth::Spot Spot = Scene().Slowed().Known()->Earth->at(Here.X, Here.Y, Scene().Turning(), true);
+		return True(TEXT("Dry"), !Spot.water && Scene().FloodM() == 0) + True(*FString::Printf(TEXT("%.0f m, %.0f kPa"), Spot.aboveSeaM, Spot.airKPa), Spot.aboveSeaM > 4000 && Spot.airKPa < 60) + CutOff();
+	});
+	Do([this] { Scene().SetHome({}); });
 }
 
 // A star that passes: the imagined ones, then one of the user's own.

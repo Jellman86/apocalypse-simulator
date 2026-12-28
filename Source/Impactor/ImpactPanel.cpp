@@ -165,8 +165,9 @@ bool SImpactPanel::IsStar() const { return Scene.IsValid() && Scene->IsStar(); }
 bool SImpactPanel::IsVolcano() const { return Scene.IsValid() && Scene->IsVolcano(); }
 bool SImpactPanel::IsSolar() const { return Scene.IsValid() && Scene->IsSolar(); }
 bool SImpactPanel::IsPass() const { return Scene.IsValid() && Scene->IsPass(); }
+bool SImpactPanel::IsStill() const { return Scene.IsValid() && Scene->IsStill(); }
 bool SImpactPanel::HasWorld() const { return IsRock() || (IsNuclear() && Scene->YearsAfter() && Scene->YearsAfter()->Matters()) || (IsQuake() && Scene->Tremor().MovesSea()) || (IsVolcano() && Scene->Vent().Known() && Scene->Vent().Known()->Volcano->eruption.coldestWorld().best >= 0.05); }
-SImpactPanel::EKind SImpactPanel::Kind() const { return IsQuake() ? EKind::Quake : IsStar() ? EKind::Star : IsVolcano() ? EKind::Volcano : IsSolar() ? EKind::Solar : IsPass() ? EKind::Pass : IsWar() ? EKind::War : IsNuclear() ? EKind::Weapon : EKind::Asteroid; }
+SImpactPanel::EKind SImpactPanel::Kind() const { return IsQuake() ? EKind::Quake : IsStar() ? EKind::Star : IsVolcano() ? EKind::Volcano : IsSolar() ? EKind::Solar : IsPass() ? EKind::Pass : IsStill() ? EKind::Still : IsWar() ? EKind::War : IsNuclear() ? EKind::Weapon : EKind::Asteroid; }
 
 void SImpactPanel::Tell(const FString& Code)
 {
@@ -231,6 +232,13 @@ void SImpactPanel::GoTo(EScreen Which)
 			if (Rig())
 				Rig()->ShowOrbits();
 		}
+		else if (IsStill())
+		{
+			// The sea on its way first, and how high the ground stands above it once somebody turns to the map.
+			Scene->GetOverlay()->Chosen = impact::Layer::Height;
+			if (Rig())
+				Rig()->ShowPlanet();
+		}
 		else if (IsVolcano())
 		{
 			// The cloud first, and the ash once somebody turns to the map.
@@ -253,7 +261,7 @@ void SImpactPanel::Take(EKind Which)
 	if (!Scene.IsValid())
 		return;
 	using EEvent = AImpactScene::EEvent;
-	Scene->SetEvent(Which == EKind::Asteroid ? EEvent::Asteroid : Which == EKind::Quake ? EEvent::Quake : Which == EKind::Star ? EEvent::Star : Which == EKind::Volcano ? EEvent::Volcano : Which == EKind::Solar ? EEvent::Solar : Which == EKind::Pass ? EEvent::Pass : EEvent::Weapon);
+	Scene->SetEvent(Which == EKind::Asteroid ? EEvent::Asteroid : Which == EKind::Quake ? EEvent::Quake : Which == EKind::Star ? EEvent::Star : Which == EKind::Volcano ? EEvent::Volcano : Which == EKind::Solar ? EEvent::Solar : Which == EKind::Pass ? EEvent::Pass : Which == EKind::Still ? EEvent::Still : EEvent::Weapon);
 	if (Which == EKind::Weapon && Scene->Attack().War())
 	{
 		// Leave the places of published plans to them.
@@ -312,6 +320,13 @@ void SImpactPanel::Watch(const impact::ImaginedPass& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadPass(Event);
+	GoTo(EScreen::Results);
+}
+
+void SImpactPanel::Watch(const impact::ImaginedStop& Event)
+{
+	Scene->SetSetup(AImpactScene::ESetup::Map);
+	Scene->LoadStill(Event);
 	GoTo(EScreen::Results);
 }
 

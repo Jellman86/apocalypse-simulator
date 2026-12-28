@@ -1,0 +1,44 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "ImpactCore/StillEarth.h"
+
+#include "Async/Future.h"
+
+#include <memory>
+
+// An Earth that turns more and more slowly: what the user chose, and where the sea and the air go, which another thread works out once.
+class FImpactStill
+{
+public:
+	static FString Problem(const impact::Slowing& Slowing); // empty when it can be used
+
+	void Set(const impact::Slowing& Next);
+	const impact::Slowing& Slowing() const { return Chosen; }
+	const char* Imagined() const; // the id of the example that this is, or null
+
+	struct FKnown
+	{
+		std::shared_ptr<const impact::StillEarth> Earth;
+		// At even steps of the turning that is lost, from today's to none.
+		static constexpr int32 Steps = 32;
+		impact::StillEarth::Whole Worlds[Steps + 1];
+		impact::StillEarth::Whole World(double Turning) const;
+	};
+	const FKnown* Known() const { return Latest.Get(); } // null until it has been worked out. It holds for every choice
+	TOptional<impact::StillEarth::Lives> Lives(double Turning) const; // unset until they have been counted
+	uint32 Version() const { return Changes; }
+	double GetProgress() const { return Latest ? 0.8 + (bCounted ? 0.2 : 0.0) : 0.8 * Doing->done.load(); }
+	void Tick();
+	void Stop() const { Doing->stop = true; } // it need not finish
+
+private:
+	impact::Slowing Chosen = impact::imaginedStops().front().slowing;
+	uint32 Changes = 1;
+	TSharedPtr<const FKnown> Latest;
+	TFuture<TSharedPtr<const FKnown>> Work;
+	TFuture<TArray<impact::StillEarth::Lives>> Count;
+	TArray<impact::StillEarth::Lives> Counted;
+	bool bCounted = false;
+	std::shared_ptr<impact::Work> Doing = std::make_shared<impact::Work>();
+};

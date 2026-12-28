@@ -20,7 +20,7 @@ void AImpactScene::LayPass()
 {
 	WandererFor = FVector2D(Home.LatitudeDeg, Home.LongitudeDeg);
 	if (Home.Name.IsEmpty())
-		Stand = {TEXT("New York"), 40.71, -74.01};
+		Stand = IsStill() ? FHome{TEXT("London"), 51.51, -0.13} : FHome{TEXT("New York"), 40.71, -74.01};
 	LatitudeDeg = Home.Name.IsEmpty() ? Stand.LatitudeDeg : Home.LatitudeDeg;
 	LongitudeDeg = Home.Name.IsEmpty() ? Stand.LongitudeDeg : Home.LongitudeDeg;
 	StandsFor = FVector2D(LatitudeDeg, LongitudeDeg);
@@ -88,7 +88,7 @@ FVector AImpactScene::ToLamp(Orb Which) const
 {
 	constexpr double Hour = 15;
 	FVector Sunny = FVector::ForwardVector, Other = Sunny, Both = Sunny;
-	if (const FImpactPass::FKnown* Known = Wanderer.Known())
+	if (const FImpactPass::FKnown* Known = IsPass() ? Wanderer.Known() : nullptr)
 	{
 		const double Days = PassDays();
 		const auto From = [&](Orb Of) {
@@ -102,7 +102,7 @@ FVector AImpactScene::ToLamp(Orb Which) const
 		Sunny = From(Orb::Sun), Other = From(Orb::Visitor);
 		Both = (Sunny * Now.sun.share + Other * Now.star.share).GetSafeNormal(1e-12, Sunny);
 	}
-	const double Below = ObserverPlace().Y - 15 * (Hour - 12); // the longitude where it is noon
+	const double Below = ObserverPlace().Y - 15 * (Hour - 12) + (IsStill() ? StillSpin() : 0); // the longitude where it is noon
 	const FRotator Turn(0, Below - FMath::RadiansToDegrees(FMath::Atan2(Both.Y, Both.X)), 0);
 	return FromEarth(Turn.RotateVector(Which == Orb::Sun ? Sunny : Which == Orb::Visitor ? Other : Both));
 }

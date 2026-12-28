@@ -80,6 +80,8 @@ double AImpactScene::SolarDistance(FVector& Target) const
 // way, and stays there with the Earth turning underneath, as it would for somebody far out in space.
 double AImpactScene::SpinDeg() const
 {
+	if (IsStill())
+		return StillSpin();
 	if (!IsSolar() || Setup != ESetup::None)
 		return 0;
 	const impact::SolarStorm& S = Gale.Storm();

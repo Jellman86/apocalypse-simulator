@@ -151,7 +151,7 @@ int32 SPlaceMarkers::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 		DrawStorm(Canvas);
 	}
 	const bool bFalling = !Source->bNothingYet && Source->IsRock() && !Rig->IsAtHome() && (Source->GetSetup() != AImpactScene::ESetup::None || Source->GetTime() < 0);
-	if (bGlobe && !Source->IsSolar() && !Source->IsPass())
+	if (bGlobe && !Source->IsSolar() && !Source->IsEverywhere())
 		DrawGroundZero(Canvas);
 	if (bGlobe || Rig->IsAtHome())
 		DrawObserver(Canvas);
@@ -570,7 +570,7 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 	const float Horizon = static_cast<float>(FMath::Cos(0.93 * FMath::Acos(FMath::Min(1.0, R / Height))));
 	const FVector X = S.FromEarth(FVector(1, 0, 0)), Y = S.FromEarth(FVector(0, 1, 0)), Z = S.FromEarth(FVector(0, 0, 1));
 	// Gone once the crater reaches them.
-	const double CraterM = S.IsQuake() || S.IsStar() || S.IsVolcano() || S.IsSolar() || S.IsPass() ? 0 : S.IsNuclear() ? (S.SinceBurst() <= 0 ? 0 : S.Attack().Bomb().summary().craterRadiusM.best) : S.GetTime() <= 0 ? 0 : (S.IsFluid() ? S.GetFluid()->Progress().widestCavityM : S.Sim().summary().craterDiameterM.best) / 2;
+	const double CraterM = S.IsQuake() || S.IsStar() || S.IsVolcano() || S.IsSolar() || S.IsEverywhere() ? 0 : S.IsNuclear() ? (S.SinceBurst() <= 0 ? 0 : S.Attack().Bomb().summary().craterRadiusM.best) : S.GetTime() <= 0 ? 0 : (S.IsFluid() ? S.GetFluid()->Progress().widestCavityM : S.Sim().summary().craterDiameterM.best) / 2;
 	const double Crater = CraterM > 0 ? FMath::Cos(CraterM / R) : 2;
 	// Nor in front of the asteroid.
 	const FVector Rock = S.AsteroidAt(FMath::Min(S.GetTime(), 0.0)) - Centre;
@@ -719,8 +719,8 @@ void SPlaceMarkers::DrawObserver(const FCanvas& Canvas) const
 			Canvas.Layer += 4;
 			return;
 		}
-		// The lights cannot be missed, and by day there is nothing to look for.
-		if (S.IsSolar())
+		// The lights cannot be missed, and by day there is nothing to look for. Nor is there when the sea comes from all sides.
+		if (S.IsSolar() || S.IsStill())
 			return;
 		const FVector Way = FVector::VectorPlaneProject(FVector::UpVector - Up, Up).GetSafeNormal();
 		if (!Way.IsZero() && Canvas.Project(Canvas.Eye + Way * 1000, At) && Canvas.Area.IsInside(At))

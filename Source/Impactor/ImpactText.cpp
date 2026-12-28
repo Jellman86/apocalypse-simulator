@@ -301,6 +301,12 @@ FString Clock(double V)
 		: Say(TEXT("{0}\u00A0h\u00A0{1}\u00A0min"), {FString::FromInt(static_cast<int32>(S / 3600)), Two(S / 60 % 60)});
 }
 
+FString DayLong(double Hours)
+{
+	const double H = FMath::Abs(Hours);
+	return H < 100 ? Some(H < 30 ? FMath::RoundToDouble(10 * H) / 10 : TwoFigures(H), nullptr, TEXT("{0} hours")) : H > 0.8 * 365.25 * 24 ? Say(TEXT("a whole year")) : Seconds(3600 * H);
+}
+
 FString Wind(double Mps) { return With(Mps * 3.6 >= 10 ? TwoFigures(Mps * 3.6) : Figures(Mps * 3.6, 1), TEXT("km/h")); }
 // Two figures are all that a model is good for.
 FString Pressure(double Pa) { Pa = TwoFigures(Pa); return Pa >= 100 ? With(Pa / 1000, TEXT("kPa")) : With(Pa, TEXT("Pa")); }
@@ -450,6 +456,8 @@ FString NameOf(Layer Of, EImpactEvent Event)
 	case Layer::Power: return Say(TEXT("Voltage on power lines"));
 	case Layer::Celsius: return Say(TEXT("Temperature"));
 	case Layer::Change: return Say(TEXT("Warmer or colder"));
+	case Layer::Height: return Say(TEXT("Height and depth"));
+	case Layer::Breath: return Say(TEXT("Air to breathe"));
 	default: return Event == EImpactEvent::Quake ? Say(TEXT("When shaking starts")) : Event == EImpactEvent::Volcano ? Say(TEXT("When the ash arrives")) : Say(TEXT("When the blast arrives"));
 	}
 }
@@ -478,6 +486,8 @@ FString About(Layer Of, bool bNow, EImpactEvent Event)
 	case Layer::Power: return Say(TEXT("Voltage that the storm sets up along each kilometre of a long power line, at its height. The ground beneath can make it three times as much, or a third"));
 	case Layer::Celsius: return Say(TEXT("Of the air near the ground at this moment, on average over day and night"));
 	case Layer::Change: return Say(TEXT("Against what is usual there at this time of the year"));
+	case Layer::Height: return Say(TEXT("How high the ground lies above the sea at this moment, or how deep under it"));
+	case Layer::Breath: return Say(TEXT("Air pressure on the ground at this moment. By the sea it is 101 kPa today"));
 	case Layer::Death: return Event == EImpactEvent::Volcano ? Say(TEXT("By the eruption itself, if nobody leaves")) : Event == EImpactEvent::Quake ? Say(TEXT("From the shaking alone, not from tsunamis, fires or landslides")) : Event == EImpactEvent::Weapon ? Say(TEXT("On the first day, if it happens at night")) : Say(TEXT("On the first day"));
 	default: return Event == EImpactEvent::Quake ? Say(TEXT("Time until the strong shaking arrives")) : Event == EImpactEvent::Volcano ? Say(TEXT("Time until ash begins to fall")) : Say(TEXT("Time until the blast arrives"));
 	}
@@ -507,6 +517,8 @@ FString Write(Layer Of, double V)
 	case Layer::Radio: return V < 1 ? Say(TEXT("Radio works")) : With(TwoFigures(V), TEXT("MHz"));
 	case Layer::Power: return With(TwoFigures(V), TEXT("V/km"));
 	case Layer::Celsius: return Warmth(V);
+	case Layer::Height: return (V < 0 ? TEXT("−") : TEXT("")) + Rough(FMath::Abs(V));
+	case Layer::Breath: return Pressure(V);
 	case Layer::Change: return FMath::Abs(V) < 0.05 ? Say(TEXT("as usual")) : Degrees(V);
 	default: return Say(TEXT("After {0}"), {Seconds(V)});
 	}

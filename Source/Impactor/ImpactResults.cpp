@@ -102,6 +102,8 @@ FString SImpactPanel::Headline() const
 	}
 	if (IsPass())
 		return PassHeadline();
+	if (IsStill())
+		return StillHeadline();
 	if (IsVolcano())
 		return Scene->Vent().Famous() ? Say(TEXT("{0} erupts"), {Place}) : Say(Suits(TEXT("A volcano in {1} throws out {0} of rock"), TEXT("A volcano near {1} throws out {0} of rock"), TEXT("A volcano at {1} throws out {0} of rock"), TEXT("A volcano in the sea at {1} throws out {0} of rock")),
 			{Num(Scene->Vent().Scenario().magmaKm3) + TEXT("\u00A0km³"), Place});
@@ -186,6 +188,8 @@ FString SImpactPanel::Verdict() const
 	}
 	if (IsPass())
 		return PassVerdict();
+	if (IsStill())
+		return StillVerdict();
 	double Share = 0, Outdoors = 0;
 	if (IsNuclear())
 		Share = HereAttacked().risk().all(), Outdoors = HereAttacked().risk(BombRisk::kOutdoors).all();
@@ -243,7 +247,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	Put(Box, When(Searching, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ HomeSearch(Say(TEXT("Your town"))) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 8)[ Link([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("Cancel")) : Say(TEXT("Or pick it on the map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to you", 14) ]));
-	Put(Box, When([this, Known] { return !Known() && !IsStar() && !IsSolar() && !IsPass(); }, Control({.Label = Say(TEXT("Or just a distance")), .Tag = "Distance", .Low = 100, .High = 2e7, .Units = {{TEXT("m"), 1}, {TEXT("km"), 1000}, {TEXT("mi"), 1609.344}, {TEXT("miles"), 1609.344}}, .Format = Metres,
+	Put(Box, When([this, Known] { return !Known() && !IsStar() && !IsSolar() && !IsEverywhere(); }, Control({.Label = Say(TEXT("Or just a distance")), .Tag = "Distance", .Low = 100, .High = 2e7, .Units = {{TEXT("m"), 1}, {TEXT("km"), 1000}, {TEXT("mi"), 1609.344}, {TEXT("miles"), 1609.344}}, .Format = Metres,
 		.Read = [this] { return Scene.IsValid() ? Scene->ObserverM : 1000.0; }, .Write = [this](double V) { Scene->SetObserver(V); },
 		.Problem = [](double V) { return V >= 1 && V <= 2.0015e7 ? FString() : Say(TEXT("Nowhere on Earth is further than 20,000 km away.")); }})), 8);
 	Put(Box, Words([this, Known, Home] {
@@ -259,7 +263,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 				: Say(TEXT("Until you say, this is for a place in the far north where it is midnight at the height of the storm."));
 		if (const AImpactScene::FHome* Stand = Scene.IsValid() ? Scene->GetStand() : nullptr)
 			return Say(TEXT("Until you say, this is for {0}."), {Say(*Stand->Name)});
-		if (IsPass())
+		if (IsEverywhere())
 			return Home(false);
 		return !Known() ? FString() : Join(Home(false), Say(IsWar() ? TEXT("{0} {1} of the nearest explosion") : IsNuclear() ? TEXT("{0} {1} of the explosion") : IsQuake() ? TEXT("{0} {1} of where it starts") : IsVolcano() ? TEXT("{0} {1} of the volcano") : TEXT("{0} {1} of the impact"),
 			{Metres(Scene->ObserverM), Compass(Scene->HeadingDeg + FMath::RadiansToDegrees(Scene->ObserverBearing()))}));
@@ -292,6 +296,8 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			const FPassHere* H = PassHere();
 			return H && H->Most >= 3 && H->Dead < 0 && H->Scorched < 0 ? Say(TEXT("Harvests would fail. How many would die of hunger is not simulated.")) : FString();
 		}
+		if (IsStill()) // three days
+			return StillEarth::turning(72) > Scene->Slowed().Slowing().turning ? Say(TEXT("Days and nights that last for weeks would ruin harvests everywhere. How many would die of hunger is not simulated.")) : FString();
 		if (IsVolcano())
 		{
 			const VolcanoHere* H = Scene->VolcanoAtHome();
@@ -307,6 +313,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	Put(Box, When([this] { return IsStar() && Scene->Shine().Harms(); }, SunChart()), 24);
 	Put(Box, When([this] { return IsSolar(); }, LightsChart()), 24);
 	Put(Box, When([this] { return IsPass(); }, WarmthChart()), 24);
+	Put(Box, When([this] { return IsStill(); }, ShoreChart()), 24);
 	Put(Box, When([this] { const VolcanoHere* H = IsVolcano() ? Scene->VolcanoAtHome() : nullptr; return H && H->colder.best >= 0.1; }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("How much colder it gets here")), 15, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ ColdChart(false, "Cold here") ]

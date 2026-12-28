@@ -57,7 +57,6 @@ const std::vector<ImaginedStop> &imaginedStops()
     static const std::vector<ImaginedStop> stops = {
         {"still", "The Earth stands still", "It turns more and more slowly for ten years, until one day lasts a whole year.", {0, 10}},
         {"slow", "A day of 30 hours", "The Earth turns only a fifth more slowly. The sea still leaves the equator and drowns land in the north.", {StillEarth::turning(30), 5}},
-        {"half", "A day of two days", "The Earth turns half as fast as now, after a lifetime of slowing down.", {StillEarth::turning(48), 80}},
     };
     return stops;
 }

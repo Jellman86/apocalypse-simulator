@@ -24,6 +24,8 @@ struct SolarScenario;
 struct FamousSolarStorm;
 struct PassingStar;
 struct ImaginedPass;
+struct ImaginedStop;
+struct Slowing;
 enum class StarKind;
 struct FamousEruption;
 struct VolcanoScenario;
@@ -57,6 +59,7 @@ public:
 		Volcano,
 		Solar,
 		Pass,
+		Still,
 	};
 	enum class EPage // of the results
 	{
@@ -76,6 +79,7 @@ public:
 	void Watch(const impact::FamousEruption& Event);
 	void Watch(const impact::FamousSolarStorm& Event);
 	void Watch(const impact::ImaginedPass& Event);
+	void Watch(const impact::ImaginedStop& Event);
 	void Simulate();
 	void ShowPage(EPage Which) { Page = Which; }
 	void Tell(const FString& Code); // in another language
@@ -99,7 +103,9 @@ private:
 	bool IsVolcano() const;
 	bool IsSolar() const;
 	bool IsPass() const;
-	bool HasPlace() const { return !IsWar() && !IsSolar() && !IsPass(); } // or it happens to the whole Earth
+	bool IsStill() const;
+	bool IsEverywhere() const { return IsPass() || IsStill(); }
+	bool HasPlace() const { return !IsWar() && !IsSolar() && !IsEverywhere(); } // or it happens to the whole Earth
 	bool HasWorld() const; // whether the whole world notices enough of it for a page of its own
 	EKind Kind() const;
 	FString ImpactPlace() const;
@@ -203,6 +209,16 @@ private:
 	const FPassHere* PassHere() const; // null until it has been worked out
 	mutable FPassHere Passed;
 
+	// ---- ImpactStillPage.cpp: an Earth that turns more and more slowly
+	TSharedRef<SWidget> StillSettings();
+	void ChangeStill(TFunctionRef<void(impact::Slowing&)> Change);
+	FString StillExpectation() const;
+	FString StillHeadline() const;
+	FString StillVerdict() const;
+	void TellStill(TFunctionRef<void(FEvent)> Add) const;
+	TSharedRef<SWidget> ShoreChart();
+	TSharedRef<SWidget> StillPage();
+
 	// ---- ImpactResults.cpp
 	TSharedRef<SWidget> ResultsScreen();
 	TSharedRef<SWidget> PlacePage();
@@ -279,7 +295,7 @@ private:
 	EScreen Screen = EScreen::Start;
 	bool bBegun = false; // once there is a camera to point
 	EPage Page = EPage::Place;
-	int32 HomeChart = 0, WorldChart = 0, SunLine = 0, LightsLine = 0, WarmthLine = 0;
+	int32 HomeChart = 0, WorldChart = 0, SunLine = 0, LightsLine = 0, WarmthLine = 0, ShoreLine = 0;
 	TWeakObjectPtr<AImpactScene> Scene;
 	FString Saved; // the folder with the numbers, or what went wrong
 	bool bSaved = false;

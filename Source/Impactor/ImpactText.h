@@ -18,6 +18,7 @@ enum class EImpactEvent : uint8
 	Volcano,
 	Solar, // a storm from the Sun
 	Pass,  // a star passes through the solar system
+	Still, // the Earth turns more and more slowly
 };
 
 // How the interface looks, and how it writes numbers and words.
@@ -83,6 +84,7 @@ FString Kilometres(double M);
 FString Reach(double M);
 FString Between(const impact::Range& R, TFunctionRef<FString(double)> Write); // "3 to 5 km", or one of them if they are the same
 FString Seconds(double V); // "2 h 5 min"
+FString DayLong(double Hours); // of a day: "30 hours", "3 weeks", "a whole year"
 FString Clock(double V);   // the same with more detail, for the moment shown
 FString Wind(double Mps);
 FString Pressure(double Pa);
