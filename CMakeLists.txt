@@ -37,6 +37,7 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/AshColumn.cpp
   Source/ImpactCore/Private/Climate.cpp
   Source/ImpactCore/Private/Volcano.cpp
+  Source/ImpactCore/Private/Winter.cpp
   Source/ImpactCore/Private/Deaths.cpp)
 find_package(Threads REQUIRED)
 target_link_libraries(ImpactCore PUBLIC Threads::Threads)
@@ -140,6 +141,10 @@ add_test(NAME climate COMMAND climate_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SO
 add_executable(ash_tests Tests/AshTests.cpp)
 target_link_libraries(ash_tests PRIVATE ImpactCore)
 add_test(NAME ash COMMAND ash_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
+add_executable(winter_tests Tests/WinterTests.cpp)
+target_link_libraries(winter_tests PRIVATE ImpactCore)
+add_test(NAME winter COMMAND winter_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 
 add_executable(column_tests Tests/ColumnTests.cpp)
 target_link_libraries(column_tests PRIVATE ImpactCore)
