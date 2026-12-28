@@ -200,7 +200,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	Put(Fire, Fact(Say(TEXT("Killed")), Counts([](const VolcanoToll& T) { return T.killed.high < 1 ? Say(TEXT("nobody")) : Say(TEXT("{0} if nobody leaves, or anything from {1} to {2}"), {About(T.killed.best), Many(TwoFigures(T.killed.low)), Many(TwoFigures(T.killed.high))}); })));
 	Put(Fire, Fact(FString(), Counts([](const VolcanoToll& T) { return T.killed.best < 1 ? FString() : Say(TEXT("{0} of them in the glowing flows, and {1} under roofs that fall in"), {Many(TwoFigures(T.inFlows)), Many(TwoFigures(T.underRoofs))}); })));
 	Put(Fire, Fact(FString(), Vented([](const FVent& V) { return Then(Say(TEXT("Volcanoes usually give warning signs before a large eruption, so that people can get away.")), V.Volcano->eruption.coldestWorld().best >= 0.5 ? Say(TEXT("Hunger after lost harvests could kill far more.")) : FString()); })));
-	Put(Fire, Fact(Say(TEXT("Rock")), Vented([](const FVent& V) {
+	Put(Fire, Fact(Say(TEXT("Molten rock")), Vented([](const FVent& V) {
 		const double Km3 = V.Volcano->eruption.scenario().magmaKm3, Times = Km3 / famousEruptions().front().scenario.magmaKm3;
 		const FString Size = Num(ThreeFigures(Km3)) + TEXT("\u00A0km³");
 		return Times < 1.5 ? Size : Say(TEXT("{0}, {1} times as much as Pinatubo in 1991"), {Size, Num(TwoFigures(Times))});
@@ -208,7 +208,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	Put(Fire, Fact(Say(TEXT("Ash cloud")), Vented([](const FVent& V) { return Say(TEXT("rises to {0}"), {Rough(V.Volcano->eruption.columnM())}); })));
 	Put(Fire, Fact(Say(TEXT("Ash")), Vented([Km2](const FVent& V) { const double M2 = V.Volcano->ash.areaM2(10); return M2 <= 0 ? FString() : Say(TEXT("1 cm or more on {0}"), {Km2(M2)}); })));
 	Put(Fire, Fact(FString(), Counts([](const VolcanoToll& T) { return T.ashPeople < 1 ? FString() : Say(TEXT("where {0} live"), {About(T.ashPeople)}); })));
-	Put(Fire, Fact(Say(TEXT("Glowing flows")), Vented([Km2](const FVent& V) { const Eruption& E = V.Volcano->eruption; return E.flowsM2().best <= 0 ? Say(TEXT("none")) : Say(TEXT("bury {0}, and run for up to {1}"), {Km2(E.flowsM2().best), Rough(E.flowsReachM().best)}); })));
+	Put(Fire, Fact(Say(TEXT("Glowing flows")), Vented([Km2](const FVent& V) { const Eruption& E = V.Volcano->eruption; return E.flowsM2().best <= 0 ? Say(TEXT("no glowing flows")) : Say(TEXT("bury {0}, and run for up to {1}"), {Km2(E.flowsM2().best), Rough(E.flowsReachM().best)}); })));
 	Put(Fire, Fact(Say(TEXT("Haze")), Vented([](const FVent& V) { const double Mt = V.Volcano->eruption.scenario().sulphurMt; return Mt <= 0 ? FString() : Say(TEXT("from {0} of sulphur dioxide"), {Tonnes(TwoFigures(Mt) * 1e9)}); })));
 	Put(Fire, Fact(Say(TEXT("Cold")), Vented([](const FVent& V) { const Eruption& E = V.Volcano->eruption; return E.coldestWorld().best < 0.05 ? Say(TEXT("too little to notice")) : Say(TEXT("{0} colder all over the world on average, after {1}"), {Degrees(E.coldestWorld().best, false), Seconds(E.coldestSeconds())}); })));
 	Put(Fire, Fact(Say(TEXT("How often")), Vented([](const FVent& V) {

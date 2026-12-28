@@ -228,7 +228,7 @@ void SImpactPanel::TellQuake(TFunctionRef<void(FEvent)> Add) const
 	const double Aside = std::hypot(H.moved.eastM, H.moved.northM), Up = H.moved.upM;
 	if (FMath::Max(Aside, FMath::Abs(Up)) >= 0.01)
 	{
-		const FString Way = Say(TEXT("{0} {1}"), {Rough(Aside), Compass(FMath::RadiansToDegrees(std::atan2(H.moved.eastM, H.moved.northM)))});
+		const FString Way = Toward(Aside, FMath::RadiansToDegrees(std::atan2(H.moved.eastM, H.moved.northM)));
 		Add({H.strongSeconds + 1, Say(TEXT("ground shift")), Say(TEXT("The ground has shifted for good")), FMath::Abs(Up) < 0.01 ? Way : Say(Up > 0 ? TEXT("{0} and {1} up") : TEXT("{0} and {1} down"), {Way, Rough(FMath::Abs(Up))})});
 	}
 	if (H.endSeconds - H.strongSeconds >= 5)
@@ -259,7 +259,7 @@ void SImpactPanel::TellStar(TFunctionRef<void(FEvent)> Add) const
 		return;
 	Add({H.mostLostSeconds, Say(TEXT("thinnest ozone")), Say(TEXT("The ozone layer is at its thinnest")), Say(TEXT("{0} of it is gone here. It keeps the sun's ultraviolet light away from the ground"), {Percent(FMath::RoundToInt32(100 * H.mostLost))})});
 	if (H.worst.index >= 3)
-		Add({H.worst.seconds, Say(TEXT("strongest sun")), Say(TEXT("The sun is at its strongest")), Join(Say(TEXT("UV index {0} at noon, where {1} is usual for the day"), {FString::Printf(TEXT("%.0f"), H.worst.index), FString::Printf(TEXT("%.0f"), H.worst.usualIndex)}), H.worst.index >= 11 ? Say(TEXT("Above 11 is called extreme")) : FString())});
+		Add({H.worst.seconds, Say(TEXT("strongest sun")), Say(TEXT("The sun is at its strongest")), Join(Say(TEXT("UV index {0} at noon, where {1} is usual for the day"), {FString::Printf(TEXT("%.0f"), H.worst.index), FString::Printf(TEXT("%.0f"), H.worst.usualIndex)}), H.worst.index >= 11 ? Say(TEXT("11 or more is called extreme")) : FString())});
 	Add({S.recoveredSeconds(), Say(TEXT("ozone back")), Say(TEXT("The ozone layer has recovered")), Say(TEXT("99% of it is back, averaged over the whole world"))});
 }
 

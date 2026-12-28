@@ -5,12 +5,14 @@
 0.8 mJ/m²
 1 March 1954, Bikini Atoll. The largest US nuclear test. Its fallout made people ill on islands far downwind.
 1 and 2 September 1859. The British astronomer Richard Carrington happened to be looking at the Sun when it flared. In the storm that followed, telegraph lines threw sparks that set fires.
+1 cm of ash
 1 cm or more on {0}
 1 day
 1 hour
 1 in {0}
 1 kiloton
 1 megaton
+1 mm of ash
 1 month
 1 person
 1 person lives there, and you.
@@ -25,9 +27,11 @@
 1.83 km wide, 73 m deep, in wet coral
 10 April 1815, Indonesia. The largest eruption that people have written about. In the cold summer that followed, harvests failed in Europe and North America.
 10 and 11 May 2024. Several clouds came one after the other and caught up with each other. People saw the lights as far south as Mexico and as far north as Namibia.
+10 cm of ash
 10 to 20 megatons
 10 to 80 m deep
 11 March 2011. The strongest ever measured in Japan. Its tsunami ran over the sea walls and wrecked the Fukushima nuclear power station.
+11 or more is called extreme
 11.5 km up (best estimate)
 12 January 2010. It struck beside the capital, where few buildings could withstand it.
 13 March 1989. The power grid of Quebec went down, and six million people had no electricity for up to nine hours.
@@ -59,6 +63,7 @@
 3.5 to 10.7 °C colder, say large climate models
 30 June 1908, Siberia. An asteroid airburst flattened a forest where hardly anybody lived.
 30 October 1961, Novaya Zemlya. The largest explosion people have ever made.
+30 cm of ash
 30 km up
 316,000, says the government. Others say far fewer
 33 Gy in four days
@@ -68,6 +73,7 @@
 400 to 600 kilotons
 41,000 years ago
 43 km up
+470 km of the San Andreas Fault broke in one go
 50,000 years ago
 53 to 67 m
 56,697 by both
@@ -79,6 +85,8 @@
 66,000 in the 1946 count. Later estimates are higher
 7.8 in the scenario
 700 in the count at the time. Later estimates are higher
+74,000 years ago
+8.7 to 9.2 in 1700
 9 August 1945, 11:02 in the morning. Hills sheltered part of the city, which the model leaves out.
 9 October 2022. The brightest gamma-ray burst ever recorded. It dazzled the satellites that watch for them.
 9 in the worst case
@@ -93,9 +101,11 @@ A Hungarian army war game of June 1965 that opened with nuclear strikes on Vienn
 A US Strategic Air Command study of 1956 that listed the airfields and cities it wanted to destroy in a war in 1959.
 A burst from WR 104
 A comet. Lighter than rock, and much faster than an asteroid
+A fault 300 km long broke, and killed over 50,000
 A few seconds left.
 A film of dust
 A flash of heat
+A gamma-ray burst that strips a third of the ozone layer
 A gamma-ray burst {0} away
 A glow just above the northern horizon
 A glow just above the southern horizon
@@ -114,6 +124,7 @@ A secret list by British defence chiefs of the 106 places they thought the Sovie
 A star explodes {0} away
 A star much heavier than the Sun runs out of fuel, collapses and explodes. No star nearer than about 250 light years could do that soon.
 A storm from the Sun
+A storm from the Sun left six million people without power
 A team at the University of Kansas worked out in detail what bursts of three strengths do to the ozone layer. This app uses their results and fills in what lies between. It leaves out the acid rain and the brown haze that follow.
 A thin layer
 A town now stands in its crater
@@ -123,6 +134,7 @@ A volcano at {1} throws out {0} of rock
 A volcano in the sea at {1} throws out {0} of rock
 A volcano in {1} throws out {0} of rock
 A volcano near {1} throws out {0} of rock
+A volcano that made the whole world colder for two years
 A {0} comet
 A {0} iron asteroid
 A {0} nuclear bomb
@@ -140,7 +152,6 @@ About {0} minutes left.
 About {0} people here die on the first day.
 About {0} seconds left.
 Above 10 Mt, the heat needed to cause burns is estimated beyond the test data.
-Above 11 is called extreme
 Above 20 Mt, there are no published figures for radiation in the first minute, so it is left out. Blast and heat reach much further.
 Above 30 Mt, the size of the mushroom cloud is estimated beyond the test data.
 After Tambora erupted in 1815, much of the northern half of the world cooled by less than a degree. That was enough to ruin harvests in Europe and North America.
@@ -168,14 +179,19 @@ An {0} stone asteroid
 Anchorage
 Angle
 Angle must be between 5 and 90 degrees.
+Any day
+Apr
 As bright as {0} full moons
 As dark as night under the ash
+As large as 640,000 years ago, with ash over most of North America
 As large as the last great one, 640,000 years ago
 As much as a cube {0} high. It comes out as ash and glowing flows.
 As much ultraviolet light reaches the ground as in {0} of midday sun, though a harsher kind
 Ash
 Ash begins to fall
 Ash cloud
+Ash covers everything
+Ash hides road markings
 Ash in Billings, Montana
 Ash in Des Moines, Iowa
 Ash in New York
@@ -191,6 +207,7 @@ At its worst, the midday sun burns fair skin here in {0} instead of {1}.
 At sea
 At the height of the last ice age, the whole world was about 6 °C colder than before the age of industry.
 At the height of the storm it is
+Aug
 Austria, Italy and Bavaria, Warsaw Pact exercise
 Averaged through the whole height of the atmosphere, and all around at this distance from the impact.
 Back
@@ -248,6 +265,7 @@ Burst height
 But you are close enough that glowing ash flows might get here.
 By the eruption itself, if nobody leaves
 Cabinet Office of Japan, March 2025.
+Campi Flegrei, Italy
 Cancel
 Carrington, 1859
 Castle Bravo, Bikini Atoll
@@ -274,6 +292,7 @@ Cloud
 Clouds
 Cold
 Cold War exercises, plans and studies
+Cold after a nuclear war
 Colour the map by
 Comes from
 Common Apocalypse Simulator
@@ -301,6 +320,8 @@ Debris at 300 km
 Debris at 9,500 km
 Debris falling back into the atmosphere heats the air until the sky glows, sending {0} of heat to the ground
 Debris rains down
+Dec
+December
 Density
 Density must be between 500 and 10,000 kg/m³.
 Density of the ground
@@ -323,13 +344,13 @@ Direction of the fault must be between 0 and 360 degrees.
 Direction of the slip must be between -180 and 180 degrees.
 Distance
 Distance between them
-Distance must be between 1 and 10 billion light years.
 Down
 Dry leaves and rotten wood catch fire
 Dry pine needles, leaves and paper catch fire
 E
 Earth
 Earthquake
+Earthquakes
 Earthquakes strike off this coast every 100 to 150 years, the last ones in 1944 and 1946. This is the worst case that the Japanese government plans for.
 Eltanin, off Cape Horn
 Energy
@@ -337,6 +358,7 @@ Energy reaching the ground
 Eruption
 Erupts at
 Erupts in
+Etna, Italy
 Everybody dies here
 Everybody feels it, slight damage
 Exact explosive powers are secret. These are estimates by the Federation of American Scientists and others.
@@ -363,6 +385,7 @@ Faster
 Fatal within two days
 Fatal within two weeks
 Fault runs towards
+Feb
 Felt indoors, like a passing lorry
 Fewer settings
 Fireball
@@ -389,6 +412,7 @@ Forest flattened
 France: M51, 100 kt
 Frederiks et al. 2023, Astrophysical Journal Letters 949, L7.
 From 1 to 2.6 km
+From 2 billion light years away, and still it stirred the upper air
 From 2.6 to 5 km
 From debris falling back into the atmosphere all over the world. The fireball and blast also warm the air near the impact, which this chart leaves out.
 From space
@@ -398,9 +422,11 @@ From the homes of
 From the shaking alone, not from tsunamis, fires or landslides
 From the size of a car to a small moon
 From your place
+Fuji, Japan
 Gamma-ray burst
 Gaziantep
 Gersonde et al. 1997, Nature 390, 357. Shuvalov and Gersonde 2014, Meteoritics & Planetary Science 49, 1171. Speed and angle are our choice.
+Glowing ash flows
 Glowing ash flows bury the place
 Glowing ash flows could get this far
 Glowing flows
@@ -441,6 +467,7 @@ Hits
 Hole in the sea
 Homes ruined
 Hot ash and gas rush down from the volcano, as fast as a car. The hour is a guess: it can happen at any time of the eruption
+Houses and trees
 How far away
 How far each kind of harm reaches. The Damage tab has the full list.
 How far it reaches
@@ -462,10 +489,12 @@ How much warmer the air is than before, at this moment
 How much weaker the Earth's magnetic field gets at the equator. It is usually about 30,000 nT there.
 How often
 How strong is the storm?
+How strong it is
 How strong, and where?
 How strongly it points south. That is what makes a storm. A cloud that points north slides past the Earth and does next to nothing, and nobody can tell which it is until about an hour before.
 How the ground breaks
 Humidity
+Humidity and winds
 Hunger after lost harvests could kill far more.
 Ice
 If all of it rises that high
@@ -485,6 +514,7 @@ In the air
 In the year after, no month is warm enough for crops to grow.
 In the year after, only {0} of the {1} months that crops usually have are warm enough.
 In the years afterwards, dust and soot blocking the sun can make the world colder than before. That is not simulated here.
+Indian Ocean
 Injured
 Inside the fireball: everything incinerated
 Inside: {0} die
@@ -492,6 +522,7 @@ Iron
 It bursts {0} above the ground and leaves no crater.
 It can be seen by day, and fades over months
 It could reach you
+It crossed our path nine days too late
 It decides where the ozone layer suffers most.
 It does nobody any harm.
 It fades over months
@@ -508,6 +539,7 @@ It keeps the wind from the Sun away. When the magnetic poles wander off or chang
 It lasted {0}, because that is how long the fault took to break. Aftershocks follow
 It leaves a crater {0} wide.
 It lies {0} deep
+It lifted the hills around Kathmandu by a metre
 It moves the sea floor and sends out a tsunami.
 It opens a hole {0} wide in the sea and sends out tsunamis.
 It points
@@ -527,14 +559,21 @@ It would kill {0}, if nobody left.
 Its ash rises {0} into the air.
 Its light left the Sun eight minutes ago, and no warning can travel faster
 Its magnetic field
+Its tsunami killed people all around the Indian Ocean
+Jan
 Japan
 Japan 2011
 Jones et al. 2008, USGS Open-File Report 2008-1150.
+Jul
+Jun
+June
 Just above the horizon
 Kathmandu
 Killed
 Killed within 1 km
 Kobe
+Krakatoa, Indonesia
+Laacher See, Germany
 Lagos, Nigeria
 Land and sea floor
 Language
@@ -565,13 +604,18 @@ Low
 Low in the sky
 Made of
 Magnitude
+Magnitude 9, as in the year 1700
+Magnitude 9.1 under the sea, then a tsunami
 Magnitude must be between 5 and the greatest that such faults can have.
 Manhattan Engineer District 1946. Glasstone and Dolan 1977, Table 12.09.
 Many people feel it indoors
 Many windows break
 Map
 Maps and data
+Mar
+March
 Mass
+May
 May 2024
 Medium
 Melosh and Collins 2005, Nature 434, 157, for the energy. The crater can be measured.
@@ -586,6 +630,7 @@ Most people here die on the first day, about {0}.
 Most people here live through the first day. About {0} die.
 Most roofs fall in
 Most windows shatter
+Mount Rainier, United States
 Moves large branches
 Moves small branches
 Multistorey brick buildings collapse
@@ -643,12 +688,14 @@ Nothing
 Nothing here is left
 Nothing this big has hit since the Earth was young.
 Nothing.
+Nov
 Novaya Zemlya, Russia
 Now
 Nowhere on Earth is further than 20,000 km away.
 Nuclear Weapon Archive. It rests on Russian accounts, which nobody else could check.
 Nuclear bomb
 Nuclear weapon
+Oct
 Off
 On a sunny afternoon, with more people outdoors, about {0} die.
 On shore
@@ -658,9 +705,12 @@ On the first day, without warning. Fallout and fires would kill more.
 On the ground
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.
 One bomb, or hundreds
+One day
+One day, perhaps
 One large weapon over Leningrad, now Saint Petersburg, 9 times the size of the study's usual example.
 One like it comes every few years.
 One of the cases the US Congress was shown to explain what a single weapon would do to a city.
+One of the deadliest ever, though not one of the strongest
 One side drops, as in places where the land is being pulled apart.
 One side is pushed up over the other, as under mountains that are still growing.
 One this near is not expected in the whole life of the Earth.
@@ -681,6 +731,7 @@ Osaka
 Outdoors
 Overhead
 Ozone here
+Ozone layer
 Ozone lost
 Ozone lost here
 Ozone lost in the whole world
@@ -693,6 +744,7 @@ Place names
 Planet
 Plates
 Poorly built houses are badly damaged, others slightly
+Popocatépetl, Mexico
 Popova et al. 2013, Science 342, 1069. Brown et al. 2013, Nature 503, 238.
 Population
 Port
@@ -701,7 +753,6 @@ Power lines
 Power lines here hardly notice
 Pressure
 Pull
-Pull on power lines
 Push
 Quick and weak. They arrive {0} before the strong shaking
 Radiation
@@ -739,6 +790,7 @@ Russia: Topol-M, 800 kt
 Russia: Yars or Bulava, 100 kt
 S
 San Francisco
+Santorini, Greece
 Satellite pictures
 Save the numbers
 Saved. Show the folder
@@ -750,8 +802,11 @@ Second-degree burns
 Second-degree burns, and dry leaves and plants catch fire
 See where it gets coldest
 Sendai
+Sep
+September
 Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, or let the Sun throw a storm at us. See what it does, and whether you would live through it.
 Severe radiation sickness, and nine in ten or more die within weeks
+Shake with the ground
 Shaken hard
 Shaking
 Shaking damages ordinary houses
@@ -808,6 +863,8 @@ Steel road bridges collapse
 Steel-framed office buildings close to collapse, and vehicles overturned
 Stone
 Storm
+Storms from the Sun
+Streets and buildings
 Strength
 Strength must be between 0 and 1,000 MPa.
 Strength of the storm
@@ -827,6 +884,7 @@ Supernova bright in X-rays
 Sweeps well-built houses away
 Tambora
 Tambora, Indonesia
+Taupo, New Zealand
 Tears roofs off, snaps large trees
 Tears the upper floors off houses
 Temperature
@@ -859,6 +917,7 @@ The blast hits
 The blast is here now
 The blast numbers come from simulations of asteroids up to 3 km wide, so at this size they are estimated beyond that data.
 The brightest burst ever seen
+The brightest gamma-ray burst
 The close-up shows a rougher one until it is done.
 The close-up shows it once there is a first version.
 The cloud gets here in {0}
@@ -871,6 +930,7 @@ The cold is over
 The coldest time
 The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.
 The day must be between 1 and 366.
+The distance must be from 1 light year to 10 billion light years.
 The earthquake starts {0} that way
 The energy of the rays is out of range.
 The eruption must last between an hour and a year.
@@ -890,6 +950,7 @@ The first tremors arrive
 The first wave gets here
 The first wave reaches the nearest coast, {0} from you
 The flare must be between class M1 and X10000.
+The flare of a dead star
 The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.
 The ground has shifted for good
 The ground shakes
@@ -904,6 +965,7 @@ The inside of the Earth
 The largest bomb ever tested, 50 megatons
 The largest eruption of the last two million years
 The largest eruption that satellites have watched from start to end
+The largest volcanic eruption of the last two million years
 The last great one was 640,000 years ago. The US Geological Survey puts the chance of another at about 1 in 730,000 a year. Smaller eruptions are far more likely.
 The last nuclear bomb used in war
 The last of the ash is down
@@ -911,12 +973,18 @@ The last one was on 26 January 1700, and Japan wrote down when its tsunami came 
 The lights are at their best
 The lights are up there, but nobody sees them
 The lights in the sky here
+The lights of May 2024
 The magnetic field of the cloud must be between -200 and 200 nanotesla.
 The map and the numbers appear when it is done.
 The map is blurred until then.
 The midday sun here
-The month must be between 0 and 11.
+The month must be between 1 and 12.
+The most famous storm from the Sun, and one of the strongest
 The nearest part that breaks is {0} away.
+The next big one, California
+The next big one, Japan
+The next big one, Pacific Northwest
+The next year is remembered as the year without a summer
 The northern lights appear
 The northern lights do not get as far as here.
 The northern lights get here, but only while it is too bright to see them.
@@ -957,10 +1025,13 @@ The shaking would kill {0}.
 The share of ash must be between 5 and 100 percent.
 The simulation has not got that far yet.
 The sky glows
+The solar storm that missed us
+The southern San Andreas Fault, magnitude 7.8
 The southern lights appear
 The southern lights do not get as far as here.
 The southern lights get here, but only while it is too bright to see them.
 The star
+The star in Orion's shoulder. You could see it by day
 The star is below your horizon when its rays arrive.
 The star never rises here.
 The star stands {0}° above your horizon when its rays arrive.
@@ -970,7 +1041,11 @@ The storm has died down
 The storm is at its height
 The storm is {0}.
 The strong shaking is here now
-The sulphur dioxide must be between 0 and 10,000 million tonnes.
+The strongest ever measured, magnitude 9.5
+The strongest flash ever to reach us from outside the solar system
+The strongest in North America, magnitude 9.2
+The strongest storm from the Sun in twenty years
+The sulphur dioxide must be between 0 and 10 billion tonnes.
 The sun here stays too low to do much harm.
 The sun is at its strongest
 The temperatures appear when it is done.
@@ -984,6 +1059,7 @@ The wall of rock gets here
 The waves reach further as it runs.
 The whole world
 The whole world would get {0} colder.
+The worst case the Japanese government plans for
 The year without a summer came after it
 The years after
 Then it shines in X-rays for half a year, and does harm from much further away.
@@ -1023,7 +1099,7 @@ Tunguska
 Tunguska, Siberia
 Turkey and Syria
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
-Two huge stars that circle each other, 8,000 light years away. One of them will explode within some hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.
+Two huge stars that circle each other, 8,000 light years away. One of them will explode within a few hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.
 Type something like {0}
 Typeface
 UK: Trident, 100 kt
@@ -1033,8 +1109,8 @@ US: Minuteman, 300 kt
 US: Trident, 455 kt
 US: Trident, 8 kt
 US: Trident, 90 kt
-UV index at noon on the worst day, under a clear sky. Above 11 is called extreme
-UV index at noon under a clear sky, at this moment. Above 11 is called extreme
+UV index at noon on the worst day, under a clear sky. 11 or more is called extreme
+UV index at noon under a clear sky, at this moment. 11 or more is called extreme
 UV index of {0} or more on {1} days in ten years, instead of {2}
 UV index {0} at noon, where {1} is usual for the day
 Under glowing ash flows
@@ -1047,17 +1123,22 @@ Uproots trees, damages houses
 Valdivia
 Vehicles thrown and crushed, with almost nothing left standing
 Very shallow angles are less reliable: the path is treated as a straight line, ignoring the curve of the Earth.
+Vesuvius, Italy
 Visibility must be between 1 and 100 km.
 Volcanic ash
 Volcano
+Volcanoes
 Volcanoes usually give warning signs before a large eruption, so that people can get away.
+Voltage on power lines
 Voltage that the storm sets up along each kilometre of a long power line, at its height. The ground beneath can make it three times as much, or a third
 W
 WR 104
+WR 104 points at us
 War plan
 Warming
 Water {0} deep covers the land here
 Wave heights from an impact this small are rough estimates, and could be several times too high or too low.
+Weak roofs fall in
 Weak roofs fall in, and no road can be used
 Weapons
 Weapons in service today
@@ -1111,6 +1192,7 @@ World map
 Worst effects by distance
 Wulf et al. 2014, EGU2014-6040.
 Yellowstone
+Yellowstone erupts again
 Yellowstone, United States
 You
 You are further inland than that
@@ -1236,6 +1318,7 @@ nearest star
 nearly flat
 new star
 no air left
+no glowing flows
 nobody
 nobody by the storm itself. Long power cuts would kill, and that is not simulated
 nobody knows
@@ -1331,7 +1414,7 @@ west
 where it starts
 where you are. The lights can only be seen in the dark.
 where {0} live
-within 16° of us in one study, about 42° past us in a later one
+within 16° of us in one study, about 42° away from us in a later one
 year
 {0} a second
 {0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland.
@@ -1345,6 +1428,7 @@ year
 {0} at the end of the second year, if countries stop trading food
 {0} away. Remembered on this device only.
 {0} billion
+{0} billion light years
 {0} billion tonnes
 {0} billion years
 {0} bursts {2} above the sea at {1}
@@ -1381,8 +1465,10 @@ year
 {0} in {1}
 {0} kilotons
 {0} less at the worst time
+{0} light years
 {0} megatons
 {0} million
+{0} million light years
 {0} million megatons
 {0} million tonnes
 {0} million years
@@ -1416,6 +1502,14 @@ year
 {0} sideways and {1} up
 {0} times as strong as the one that blacked out Quebec in 1989
 {0} times the asteroid's own weight
+{0} to the east
+{0} to the north
+{0} to the north-east
+{0} to the north-west
+{0} to the south
+{0} to the south-east
+{0} to the south-west
+{0} to the west
 {0} to {1}
 {0} to {1} km²
 {0} to {1} of today's people
@@ -1465,8 +1559,6 @@ year
 {0}° S
 {0}° W
 {0}° from the magnetic equator. That decides how much you see of it.
- km/s
- nT
 −412 nT
 −589 nT
 −600 to −1,150 nT

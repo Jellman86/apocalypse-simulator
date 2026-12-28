@@ -77,19 +77,34 @@ def tables():
     out = set()
     history = (ROOT / "Source/Impactor/ImpactHistory.cpp").read_text(encoding="utf-8")
     out |= {plain(t) for t in re.findall(r'TEXT\("((?:[^"\\]|\\.)*)"\)', history)}
-    compass = re.search(r"Names\[\] = \{(.*?)\};", (ROOT / "Source/Impactor/ImpactText.cpp").read_text(encoding="utf-8"), re.S)
-    out |= {plain(t) for t in LITERAL.findall(compass[1])}
-    for name in ("Simulation", "Zones", "Nuclear", "Strike", "Deaths", "Sea", "Layers", "Reentry", "Quake", "QuakeList", "Star", "Volcano", "SolarStorm"):
+    def source(name):
+        return (ROOT / "Source/Impactor" / name).read_text(encoding="utf-8")
+    written = source("ImpactText.cpp")
+    for names in re.findall(r"Names\[\] = \{(.*?)\};", written, re.S):
+        out |= {plain(t) for t in LITERAL.findall(names)}
+    out |= {plain(t) for t in LITERAL.findall(written) if re.match(r"\{0\} [a-z]", t)}  # "{0} light years" and the like
+    # Lists of names: the events on the start screen, the headings of the credits, months, volcanoes, and what to show.
+    lists = source("ImpactStart.cpp")
+    for row in re.findall(r'^\t\t\{"\w+", (TEXT.*)\},$', lists, re.M):
+        out |= {plain(t) for t in LITERAL.findall(row)}
+    out |= {plain(t) for t in re.findall(r'^\t\t\{TEXT\("([^"]+)"\), TEXT\(', lists, re.M)}
+    settings = source("ImpactSetup.cpp")
+    for names in re.findall(r"Months\[\] = \{(.*?)\};", settings, re.S):
+        out |= {plain(t) for t in LITERAL.findall(names)}
+    out |= {plain(t) for t in re.findall(r'TEXT\("([^"]+, [A-Z][^"]+)"\)', settings)}
+    out |= {plain(t) for t in re.findall(r'\tAdd\(TEXT\("([^"]+)"\)', source("ImpactColumn.cpp"))}
+    core = set()
+    for name in ("Simulation", "Zones", "Nuclear", "Strike", "Deaths", "Sea", "Layers", "Aftermath", "Reentry", "Quake", "QuakeList", "Star", "Volcano", "SolarStorm"):
         source = (ROOT / f"Source/ImpactCore/Private/{name}.cpp").read_text(encoding="utf-8")
         source = re.sub(r"^\s*(#|//).*$", "", source, flags=re.M)
         source = re.sub(r'(?<!\\)"\s*\n\s*"', "", source)  # one text on two lines
         # Whole sentences and names start with a capital. Codes, units and the names of columns in files do not.
-        out |= {t for t in map(plain, LITERAL.findall(source)) if re.match(r"[A-Z][a-z]+([ ,-]|$)", t) or re.match(r"A ", t)}
-    return {t for t in out if t not in UNSEEN and not re.search(r" \d{4}$", t)}
+        core |= {t for t in map(plain, LITERAL.findall(source)) if re.match(r"[A-Z][a-z]+([ ,-]|$)|\d+ c?m+ of ", t) or re.match(r"A ", t)}
+    return out | {t for t in core if t not in UNSEEN and not re.search(r" \d{4}$", t)}
 
 
 # In the core for its own command-line tool.
-UNSEEN = {"No fireball modelled", "No ground shaking modelled", "Eltanin, in the sea", "Meteor Crater"}
+UNSEEN = {"Push", "Pull", "No fireball modelled", "No ground shaking modelled", "Eltanin, in the sea", "Meteor Crater"}
 
 
 def wars():
@@ -118,7 +133,7 @@ def read(path):
 
 def worth(text):
     """Has a word in it or puts something together, rather than being only a number."""
-    return re.search(r"[A-Za-z]{2}|\{0\}.", text) or text in ("N", "E", "S", "W")
+    return re.search(r"^(?!\s).*([A-Za-z]{2}|\{0\}.)", text) or text in ("N", "E", "S", "W")
 
 
 def slots(text):

@@ -100,6 +100,7 @@ FString Tonnes(double Kg);
 FString Degrees(double K, bool bPlus = true); // a change in temperature, with its sign
 FString Celsius(double C);
 FString Compass(double Degrees); // "north-east"
+FString Toward(double Metres, double Degrees); // "3 m to the north-east"
 FString Percent(int32 V);
 FString Latitude(double V);
 FString Longitude(double V);
