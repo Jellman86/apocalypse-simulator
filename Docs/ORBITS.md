@@ -57,3 +57,19 @@ So the frozen Earth comes a little too easily, and five to ten times too soon wh
 read. The model gives −18 °C in Moscow after a month and the last open water after 13 years.
 
 **Left out:** snow on the ice, which slows its growth; clouds as such; carbon dioxide and then the air itself freezing out, below about −190 °C.
+
+## On the screen
+
+- **How often.** About 1% of all stars like the Sun meet another within 100 au in a billion years
+  ([Raymond et al. 2024](https://arxiv.org/abs/2311.12171), for the usual 40 km/s). A closer passage is rarer by the area it has to go through, with
+  the pull of both stars, which bends their paths together. Nobody knows how many dark bodies there are, so for those the app gives no number.
+- **"If it came on another day"** repeats the passage 200 times, from every side and at every time of the year.
+- **Who lives.** At 50 °C day and night and an ordinary 35% humidity a wet cloth is no colder than 35 °C, and then a body can no longer cool down
+  ([Sherwood & Huber 2010](https://doi.org/10.1073/pnas.0913352107)). Below −80 °C, or −60 °C averaged over the world, we say that nobody lives without a
+  shelter that makes its own heat. That limit is ours: it is colder than the usual August at the coldest station in Antarctica.
+- **Temperatures above 60 °C** are only called "above 60 °C". The sea would begin to boil away, and the model knows nothing of its steam.
+- **Two suns.** Where they stand, how large and how bright they are and what colour they have comes from the model. The days themselves would flicker by, so
+  it is always three in the afternoon. Eyes get used to the dark, and so does the picture: at a thousandth of the light it looks an eighth as bright.
+- **Snow and ice.** Ice on the sea is that of the model. Snow on land is drawn wherever it is cold enough, and so are the clouds, which go when there
+  is no more water in the air.
+- **The solar system** has true distances. The Sun, the star and the planets are far too small to be seen at that scale, so their sizes are drawn.

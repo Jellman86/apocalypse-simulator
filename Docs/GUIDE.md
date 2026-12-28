@@ -14,7 +14,7 @@ This guide is for you if you have the app and know no physics. The words in **bo
 
 ## 1. What it is
 
-The app shows what happens when an asteroid hits the Earth, a fault breaks, a volcano erupts, a star explodes, a storm comes from the Sun or a nuclear weapon goes off. You choose what happens, where on the real Earth, and where you are. It then says what reaches your place, when, and how many people die.
+The app shows what happens when an asteroid hits the Earth, a fault breaks, a volcano erupts, a star explodes, a storm comes from the Sun, another star passes by or a nuclear weapon goes off. You choose what happens, where on the real Earth, and where you are. It then says what reaches your place, when, and how many people die.
 
 It is for learning and exploring. **Do not use it to plan for an emergency.** Some numbers are good to about a quarter, and others are guesses. [How far to trust each number](EVIDENCE.md) compares them with real events.
 
@@ -52,7 +52,7 @@ The line in large letters says that nobody in Lisbon dies on the first day. The 
 
 ## 3. The settings
 
-There are seven kinds: **Asteroid**, **Earthquake**, **Volcano**, **Exploding star**, **Solar storm**, **Nuclear bomb** and **War plan**. You can change between them at the top of the settings.
+There are eight kinds: **Asteroid**, **Earthquake**, **Volcano**, **Exploding star**, **Solar storm**, **Passing star**, **Nuclear bomb** and **War plan**. You can change between them at the top of the settings.
 
 You can drag every slider, click a word below it, or click the number and type. Type the unit too, for example `300 m` or `12.5 km`. If the app cannot read what you typed, it shows an example in red.
 
@@ -120,6 +120,20 @@ The star kills nobody at once. Its rays destroy part of the ozone layer, and the
 In **More settings** you can weaken the Earth's own magnetic field, which protects us. With a tenth of today's, the lights of a strong storm reach the equator.
 
 Nobody dies of the storm itself. The app says how hard it pulls on power lines at your place, against the day in 1989 when the grid of Quebec went down.
+
+### A passing star
+
+| Setting | What it changes |
+|---|---|
+| **How heavy** | From a planet like Jupiter to a black hole of 20 times the mass of the Sun. Anything lighter than 80 Jupiters is too light to shine. |
+| **It is dead and dark** | A burnt-out star or a black hole instead of a shining one. It pulls just as hard, but it does not warm us. |
+| **How close to the Sun** | At the nearest point of its way. The Earth is 150 million km from the Sun. |
+| **Speed** | Far from the Sun. The slower it is, the longer it pulls at us. |
+| **Try another side and day** | Lets chance decide where it comes from, and where the Earth is on its orbit just then. |
+
+While you change them, the solar system on the right shows where everything goes. The text above the button **Simulate** says what becomes of the Earth, and how often a star like this would take it away from the Sun. In **More settings** you can set the date and the direction yourself.
+
+It is the least likely of all the disasters here. A star that passes this close is not expected once in the whole age of the universe.
 
 ### A nuclear bomb
 
@@ -222,7 +236,7 @@ The bar at the bottom has, from left to right:
 - **The clock**, which says how long before or after the event you are.
 - **The timeline.** Drag the white dot to any moment, or click a mark to go there. The early moments have more room, because more happens then.
 - **The speed of time.** The app chooses it and slows down when a lot happens. **170×** means 170 times as fast as real time. Click **Slower** or **Faster** to choose it yourself. **Choose the speed for me** gives it back to the app.
-- **The view.** **Map** looks down from above. **Planet** shows the whole Earth from the side, for asteroids of 1 km and more. **Close up** shows the event from the side. **From your place** shows what you would see from where you are, with the [real streets and buildings](STREETS.md) around you.
+- **The view.** **Map** looks down from above. **Planet** shows the whole Earth from the side, for asteroids of 1 km and more. **Close up** shows the event from the side. **Solar system** shows the Sun, the planets and a passing star from far away: drag to turn it, and use the wheel to come closer. **From your place** shows what you would see from where you are, with the [real streets and buildings](STREETS.md) around you.
 
 Under **What to show** at the top right you can hide things, such as the place names or the mushroom cloud.
 
@@ -252,7 +266,7 @@ You cannot compare the total number of dead directly. The app counts the people 
 
 If you change a setting, the page **In reality** goes away, because it is no longer the same event.
 
-Below the real events are nine that have not happened. Some will one day, such as the next great earthquake off the Pacific Northwest or the explosion of the star Betelgeuse. Others just missed us, like the solar storm of July 2012. The last one, an asteroid 500 km wide, is far larger than any that comes near the Earth. Most of them have a page **In reality** too, with what is known.
+Below the real events are fifteen that have not happened. Some will one day, such as the next great earthquake off the Pacific Northwest or the explosion of the star Betelgeuse. Others just missed us, like the solar storm of July 2012. In six of them a star or a lost planet passes through the solar system, and each time something else becomes of the Earth. The last one, an asteroid 500 km wide, is far larger than any that comes near the Earth. Most of them have a page **In reality** too, with what is known.
 
 ## 8. Saving, languages and privacy
 
