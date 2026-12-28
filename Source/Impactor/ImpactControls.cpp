@@ -3367,6 +3367,40 @@ void FImpactControls::PlanSpeed()
 		At(EView::Map, [] { return 300.0; });
 		Measure(TEXT("map"));
 	}
+	if (Wants(TEXT("weather")))
+	{
+		Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
+		Watch(TEXT("hiroshima"));
+		for (const auto [Hour, Name] : {std::pair(14, TEXT("weather_day")), std::pair(0, TEXT("weather_night"))})
+		{
+			Do([this, Hour] { Scene().SetHour(Hour), Scene().SetCover(FImpactSky::ECover::Some); });
+			At(EView::Home, [] { return -1.0; });
+			Wait(3);
+			Measure(Name);
+		}
+		Do([this] { Scene().SetCover(FImpactSky::ECover::Clear); });
+	}
+	if (Wants(TEXT("debris")))
+	{
+		Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}), Scene().SetHour(0), Scene().SetCover(FImpactSky::ECover::Clear); });
+		Watch(TEXT("chicxulub"));
+		Until(150, [this] { return Scene().GetFluid()->Progress().finished; });
+		At(EView::Home, [] { return 2500.0; });
+		Measure(TEXT("debris"));
+	}
+	if (Wants(TEXT("loading")))
+	{
+		Do([] { FImpactReady::Want(true); });
+		Watch(TEXT("giant"));
+		for (int32 i = 0; i < 4; ++i)
+		{
+			Wait(3);
+			Tell(FString::Printf(TEXT("loading %d"), i));
+		}
+		Picture(TEXT("speed_loading"));
+		Press(EKeys::Escape);
+		Do([] { FImpactReady::Want(false); });
+	}
 	if (Wants(TEXT("lights")))
 	{
 		Do([this] { Scene().SetHome({TEXT("Quebec, Canada"), 46.8, -71.2}); });
@@ -4119,8 +4153,9 @@ void FImpactControls::PlanVolcano()
 	const auto Strike = [this, At](double Seconds, const TCHAR* Name) {
 		At(Seconds, nullptr);
 		Do([this] { Scene().bAutoRate = false; Scene().Rate = 1; Scene().bPlaying = true; });
-		Until(20, [this] { return Scene().IsFlashing(); });
-		Check(TEXT("Lightning in the ash"), [this] { return True(TEXT("Seen"), Scene().IsFlashing()); });
+		const TSharedRef<bool> bSaw = MakeShared<bool>(false); // it may be over by the next picture
+		Until(20, [this, bSaw] { return *bSaw = Scene().IsFlashing(); });
+		Check(TEXT("Lightning in the ash"), [bSaw] { return True(TEXT("Seen"), *bSaw); });
 		Shot(Name);
 	};
 	Strike(2700, TEXT("volcano_8_lightning"));
