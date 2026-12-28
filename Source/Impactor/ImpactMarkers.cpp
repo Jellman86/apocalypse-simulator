@@ -627,7 +627,7 @@ void SPlaceMarkers::DrawGroundZero(const FCanvas& Canvas) const
 		return;
 	Canvas.Ring(At, 5.5, Ink);
 	const FString Name = S.IsNuclear() ? UTF8_TO_TCHAR(S.Attack().Burst().place.c_str()) : FString();
-	Canvas.Label(At, !Name.IsEmpty() ? Name : S.IsNuclear() ? Say(TEXT("Explosion")) : S.IsQuake() ? Say(TEXT("Where it starts")) : S.IsStar() ? Say(TEXT("Right under the star")) : S.IsVolcano() ? Say(TEXT("Volcano")) : S.Sim().summary().outcome == impact::Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
+	Canvas.Label(At, !Name.IsEmpty() ? Name : S.PlaceWord());
 	Canvas.Layer += 4;
 }
 
@@ -764,11 +764,10 @@ void SPlaceMarkers::DrawFog(const FCanvas& Canvas) const
 void SPlaceMarkers::DrawPointer(const FCanvas& Canvas) const
 {
 	const AImpactScene& S = Canvas.Scene;
-	const TSharedPtr<SViewport> View = S.GetWorld()->GetGameViewport()->GetGameViewportWidget();
 	FVector2D Mouse;
 	double Latitude, Longitude;
 	const bool bChoosing = S.bPlacing || S.bPickingHome;
-	if (!Canvas.Rig.IsMap() || !(bChoosing || S.IsOverlayOn()) || Canvas.Player.IsDragging() || !View || !(View->IsDirectlyHovered() || Canvas.Player.IsTouched()) || !Canvas.Player.Pointer(Mouse) || !Canvas.Player.PlaceUnderCursor(Latitude, Longitude))
+	if (!Canvas.Rig.IsMap() || !(bChoosing || S.IsOverlayOn()) || Canvas.Player.IsDragging() || !Canvas.Player.IsOverPicture() || !Canvas.Player.Pointer(Mouse) || !Canvas.Player.PlaceUnderCursor(Latitude, Longitude))
 		return;
 	FString Loud, Rest;
 	if (bChoosing)

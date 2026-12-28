@@ -390,6 +390,11 @@ void AImpactScene::FollowHome()
 	SetTime(bAtEnd ? EndTime() : Time);
 }
 
+FString AImpactScene::PlaceWord() const
+{
+	return IsNuclear() ? ImpactText::Say(TEXT("Explosion")) : IsQuake() ? ImpactText::Say(TEXT("Where it starts")) : IsStar() ? ImpactText::Say(TEXT("Right under the star")) : IsVolcano() ? ImpactText::Say(TEXT("Volcano")) : Simulation->summary().outcome == impact::Outcome::Airburst ? ImpactText::Say(TEXT("Burst")) : ImpactText::Say(TEXT("Impact"));
+}
+
 FVector AImpactScene::ObserverOut() const
 {
 	if (const FHome* Place = Home.Name.IsEmpty() ? GetStand() : &Home)
@@ -986,13 +991,6 @@ void AImpactScene::Play()
 	bPlaying = true;
 }
 
-void AImpactScene::ShowTheEnd()
-{
-	Ready.End();
-	bPlaying = false;
-	SetTime(EndTime());
-}
-
 bool AImpactScene::CanStop() const
 {
 	return Setup == ESetup::None && ((Fluid->IsRunning() && !Fluid->Progress().finished) || (IsRock() && Shock->IsWorking()) || Cloud->IsWorking() || (IsStill() && Brake.Rush() && !Brake.Rush()->progress().finished));
@@ -1157,8 +1155,12 @@ void AImpactScene::Tick(float DeltaSeconds)
 		}
 		SetTime(Next);
 		if (Time >= EndTime())
+		{
 			bPlaying = false;
+			bPlayedOut = Setup == ESetup::None;
+		}
 	}
+	bPlayedOut &= !bPlaying && Time >= EndTime() - 0.01;
 
 	FVector Eye(0, -1e6, 1e6);
 	FRotator Look;

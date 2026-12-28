@@ -141,9 +141,9 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 13, 0, 15)
 		[ SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(20, 7))
 			// In its own words, for somebody who cannot read the rest.
-			+ SWrapBox::Slot()[ Link(Language().Name, [this] { Part = EPart::Languages; }, "Language") ]
-			+ SWrapBox::Slot()[ Link(Say(TEXT("Picture")), [this] { Part = EPart::Picture; }, "Picture") ]
-			+ SWrapBox::Slot()[ Link(Say(TEXT("About and credits")), [this] { Part = EPart::About; }, "About") ] ];
+			+ SWrapBox::Slot()[ Small(Language().Name, [this] { Part = EPart::Languages; }, "Language") ]
+			+ SWrapBox::Slot()[ Small(Say(TEXT("Picture")), [this] { Part = EPart::Picture; }, "Picture") ]
+			+ SWrapBox::Slot()[ Small(Say(TEXT("About and credits")), [this] { Part = EPart::About; }, "About") ] ];
 }
 
 TSharedRef<SWidget> SImpactPanel::LanguageScreen()
@@ -153,7 +153,7 @@ TSharedRef<SWidget> SImpactPanel::LanguageScreen()
 	Put(Box, SNew(SBox), 14);
 	for (const FLanguage& L : Languages())
 		Put(Box, Choice(L.Name, FString(), [this, Code = L.Code] { Tell(Code); }, FName(TEXT("Language ") + L.Code), [Code = L.Code] { return Language().Code == Code; }), 9);
-	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Back")), [this] { Part = EPart::Whole; }, "Language back") ], 18);
+	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Back")), [this] { Part = EPart::Whole; }, "Language back") ], 18);
 	return Scrolling(Box);
 }
 
@@ -171,7 +171,7 @@ TSharedRef<SWidget> SImpactPanel::PictureScreen()
 	Offer(Say(TEXT("Automatic")), Say(TEXT("As fine as this device can draw without stuttering")), EWish::Automatic, "Picture automatic");
 	Offer(Say(TEXT("Save power")), Say(TEXT("Coarser, so that the battery lasts longer")), EWish::Light, "Picture light");
 	Offer(Say(TEXT("Finest")), Say(TEXT("Everything in full, even if it stutters")), EWish::Fine, "Picture fine");
-	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Back")), [this] { Part = EPart::Whole; }, "Picture back") ], 18);
+	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Back")), [this] { Part = EPart::Whole; }, "Picture back") ], 18);
 	return Scrolling(Box);
 }
 
@@ -216,7 +216,7 @@ TSharedRef<SWidget> SImpactPanel::AboutScreen()
 		Put(Box, Words(FString(Whom), 13, false, Soft), 2);
 	}
 	Put(Box, Words(FString(TEXT("Common Apocalypse Simulator uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere. Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.")), 13, false, Soft), 20);
-	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Back")), [this] { Part = EPart::Whole; }, "About back") ], 20);
+	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Back")), [this] { Part = EPart::Whole; }, "About back") ], 20);
 	Put(Box, SNew(SBox), 20);
 	return Scrolling(Box);
 }

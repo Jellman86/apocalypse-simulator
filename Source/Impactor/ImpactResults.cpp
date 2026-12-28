@@ -35,8 +35,8 @@ TSharedRef<SWidget> SImpactPanel::ResultsScreen()
 		+ SVerticalBox::Slot().AutoHeight()[ Words([this] { return Scene.IsValid() && Screen == EScreen::Results ? Headline() : FString(); }, 23, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
 		[ SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 16, 0)[ Link(Say(TEXT("Change settings")), [this] { GoTo(EScreen::Setup); }, "Change it") ]
-			+ SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Start again")), [this] { GoTo(EScreen::Start); }, "Start again") ] ]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 16, 0)[ Small(Say(TEXT("Change settings")), [this] { GoTo(EScreen::Setup); }, "Change it") ]
+			+ SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Start again")), [this] { GoTo(EScreen::Start); }, "Start again") ] ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 18, 0, 16)
 		[ Tabs({{Say(TEXT("Your place")), To(EPage::Place), On(EPage::Place)}, {Say(TEXT("Damage")), To(EPage::Damage), On(EPage::Damage)},
 			{Say(TEXT("Whole world")), To(EPage::World), On(EPage::World), [this] { return HasWorld(); }}, {Say(TEXT("In reality")), To(EPage::Real), On(EPage::Real), [this] { return IsReal() && !IsForecast(); }}, {Say(TEXT("Forecast")), To(EPage::Real), On(EPage::Real), [this] { return IsForecast(); }}}) ]
@@ -53,7 +53,7 @@ TSharedRef<SWidget> SImpactPanel::ResultsScreen()
 			}, "Save") ]
 			+ SHorizontalBox::Slot() ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words([this] { return bSaved && !Saved.IsEmpty() ? FString() : Saved; }, 14, false, Bad) ]
-		+ SVerticalBox::Slot().AutoHeight()[ Link([this] { return bSaved && !Saved.IsEmpty() ? Say(TEXT("Saved. Show the folder")) : FString(); }, [this] { FPlatformProcess::ExploreFolder(*Saved); }, "Show folder", 14) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Small([this] { return bSaved && !Saved.IsEmpty() ? Say(TEXT("Saved. Show the folder")) : FString(); }, [this] { FPlatformProcess::ExploreFolder(*Saved); }, "Show folder", 14) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Words([this] { return bSaved && !Saved.IsEmpty() && Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(TEXT("The files say where your place is.")) : FString(); }, 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).HeightOverride(16) ];
 }
@@ -239,7 +239,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	Put(Box, When(Known, SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 1, 8, 0)[ SNew(SBox).WidthOverride(11).HeightOverride(11)[ SNew(SBorder).BorderImage(&FLook::Get().Round).BorderBackgroundColor(You) ] ]
 		+ SHorizontalBox::Slot()[ Words([Home] { return Home(true); }, 17, true) ]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Link([Searching] { return Searching() ? Say(TEXT("Cancel")) : Say(TEXT("Change")); }, [this, Searching, bMoving, MovingFrom] {
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Small([Searching] { return Searching() ? Say(TEXT("Cancel")) : Say(TEXT("Change")); }, [this, Searching, bMoving, MovingFrom] {
 			*bMoving = !Searching();
 			*MovingFrom = Scene.IsValid() ? Scene->GetHome().Name : FString();
 			if (!*bMoving && Controller())
@@ -248,7 +248,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	Put(Box, When([Known] { return !Known(); }, Words(Say(TEXT("Where are you?")), 17, true)));
 	Put(Box, When(Searching, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ HomeSearch(Say(TEXT("Your town"))) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 8)[ Link([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("Cancel")) : Say(TEXT("Or pick it on the map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to you", 14) ]));
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 8)[ Small([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("Cancel")) : Say(TEXT("Or pick it on the map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to you", 14) ]));
 	Put(Box, When([this, Known] { return !Known() && !IsStar() && !IsSolar() && !IsEverywhere(); }, Control({.Label = Say(TEXT("Or just a distance")), .Tag = "Distance", .Low = 100, .High = 2e7, .Units = {{TEXT("m"), 1}, {TEXT("km"), 1000}, {TEXT("mi"), 1609.344}, {TEXT("miles"), 1609.344}}, .Format = Metres,
 		.Read = [this] { return Scene.IsValid() ? Scene->ObserverM : 1000.0; }, .Write = [this](double V) { Scene->SetObserver(V); },
 		.Problem = [](double V) { return V >= 1 && V <= 2.0015e7 ? FString() : Say(TEXT("Nowhere on Earth is further than 20,000 km away.")); }})), 8);

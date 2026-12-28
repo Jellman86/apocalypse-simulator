@@ -111,6 +111,15 @@ void AImpactPawn::TurnMap(double Latitude, double Longitude)
 	MiddleLongitude = FMath::UnwindDegrees(MiddleLongitude + Longitude);
 }
 
+void AImpactPawn::LookDownOn(double Latitude, double Longitude, double ReachM)
+{
+	View = EView::Map;
+	bFit = false;
+	bMoved = true;
+	MiddleLatitude = FMath::Clamp(Latitude, -85.0, 85.0), MiddleLongitude = Longitude;
+	GlobeHeightM = FMath::Clamp(ReachM / HalfHeight + impact::kEarthRadiusM * (1 - FMath::Cos(ReachM / impact::kEarthRadiusM)), 1.0e3, WholeGlobeM);
+}
+
 void AImpactPawn::Zoom(double Steps)
 {
 	if (View == EView::Map)
@@ -273,8 +282,6 @@ void AImpactController::BeginPlay()
 void AImpactController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
-	InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &AImpactController::PressMouse);
-	InputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, this, &AImpactController::StopDrag);
 	InputComponent->BindKey(EKeys::MouseScrollUp, IE_Pressed, this, &AImpactController::ZoomIn);
 	InputComponent->BindKey(EKeys::MouseScrollDown, IE_Pressed, this, &AImpactController::ZoomOut);
 	InputComponent->BindKey(EKeys::SpaceBar, IE_Pressed, this, &AImpactController::TogglePlay);
@@ -295,29 +302,35 @@ void AImpactController::PlayerTick(float DeltaSeconds)
 	if (!bDragging || !Rig())
 		return;
 	FVector2D Mouse;
-	if (!Pointer(Mouse) || FVector2D::Distance(Mouse, PressedAt) > (bTouched ? 12 : 4)) // a fingertip is never quite still
+	if (!Pointer(Mouse) || FVector2D::Distance(Mouse, PressedAt) > (bTouched ? 12 : 4) * Fine()) // a fingertip is never quite still
 		bClick = false;
-	if (bClick)
-		return; // may still turn out to be a click, so hold the view still
+	if (!bClick) // or it may still turn out to be a click, so hold the view still
+		Turn(Mouse);
+}
+
+void AImpactController::Turn(const FVector2D& To)
+{
 	if (Rig()->IsMap())
 	{
 		TurnGlobe();
 		return;
 	}
-	if (bTouched)
-	{
-		Rig()->Orbit((Mouse.X - DraggedTo.X) * 0.21, (Mouse.Y - DraggedTo.Y) * 0.21);
-		DraggedTo = Mouse;
-		return;
-	}
-	double X = 0, Y = 0;
-	GetInputMouseDelta(X, Y); // 0.07 per pixel
-	Rig()->Orbit(X * 3, -Y * 3);
+	const FVector2D By = (To - DraggedTo) * 0.21 / Fine();
+	Rig()->Orbit(By.X, By.Y);
+	DraggedTo = To;
+}
+
+// How many times as many pixels as on a screen of 1000 lines a movement takes. Small ones count for no more than one.
+double AImpactController::Fine() const
+{
+	int32 Wide = 0, High = 0;
+	GetViewportSize(Wide, High);
+	return FMath::Max(1.0, High / 1000.0);
 }
 
 bool AImpactController::Pointer(FVector2D& At) const
 {
-	if (!bTouched)
+	if (!bTouched && !bDragging)
 		return GetMousePosition(At.X, At.Y);
 	At = Finger[0];
 	return true;
@@ -353,7 +366,7 @@ bool AImpactController::InputTouch(const FTouchId Touch, const ETouchType::Type 
 		const double Wide = FVector2D::Distance(At, Other), Narrow = FVector2D::Distance(Was, Other);
 		if (Wide > 1 && Narrow > 1)
 			Rig()->Zoom(FMath::Loge(Wide / Narrow) / -FMath::Loge(0.88));
-		Rig()->Orbit((Middle.X - Before.X) * 0.21, (Middle.Y - Before.Y) * 0.21);
+		Rig()->Orbit((Middle.X - Before.X) * 0.21 / Fine(), (Middle.Y - Before.Y) * 0.21 / Fine());
 	}
 	return true;
 }
@@ -377,14 +390,31 @@ void AImpactController::TurnGlobe()
 	if (bHeld && !Rig()->IsFlying() && PlaceAt(Mouse, Latitude, Longitude))
 		Rig()->TurnMap(HeldLatitude - Latitude, FMath::UnwindDegrees(HeldLongitude - Longitude));
 	else
-		Rig()->Orbit((Mouse.X - DraggedTo.X) * 0.21, (Mouse.Y - DraggedTo.Y) * 0.21);
+		Rig()->Orbit((Mouse.X - DraggedTo.X) * 0.21 / Fine(), (Mouse.Y - DraggedTo.Y) * 0.21 / Fine());
 	DraggedTo = Mouse;
 }
 
-void AImpactController::PressMouse()
+void AImpactController::Press(const FVector2D& At, bool bPlaces)
 {
 	bTouched = false;
+	bDragging = true;
+	Finger[0] = At;
 	StartDrag();
+	bClick &= bPlaces;
+}
+
+void AImpactController::Pull(const FVector2D& To)
+{
+	Finger[0] = To;
+	if (FVector2D::Distance(To, PressedAt) > 4 * Fine())
+		bClick = false; // even if it comes back before the next frame
+}
+
+void AImpactController::LetGo(bool bPlaces)
+{
+	bClick &= bPlaces;
+	if (bDragging)
+		StopDrag();
 }
 
 void AImpactController::StartDrag()
@@ -397,14 +427,15 @@ void AImpactController::StartDrag()
 
 void AImpactController::StopDrag()
 {
-	bDragging = false;
 	AImpactScene* Scene = FindScene(this);
-	if (!Scene || !Rig() || !Rig()->IsMap())
-		return;
+	FVector2D Last;
+	const bool bThere = Pointer(Last);
+	if (bThere && !bClick && Rig())
+		Turn(Last); // the last stretch
 	double Latitude, Longitude;
-	if (!bClick)
-		TurnGlobe(); // the last stretch
-	else if ((Scene->bPickingHome || Scene->bPlacing) && PlaceUnderCursor(Latitude, Longitude))
+	const bool bPlace = bThere && bClick && Scene && Rig() && Rig()->IsMap() && (Scene->bPickingHome || Scene->bPlacing) && PlaceUnderCursor(Latitude, Longitude);
+	bDragging = false;
+	if (bPlace)
 	{
 		Rig()->HoldMap(); // so that it does not slip away from under the cursor
 		if (Scene->bPickingHome)

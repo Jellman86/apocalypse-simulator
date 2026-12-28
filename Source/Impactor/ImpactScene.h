@@ -160,7 +160,6 @@ public:
 	// Working everything out before it is played, and leaving it at what there is by now.
 	const FImpactReady& Readying() const { return Ready; }
 	void Play();		// once it is ready, or right now
-	void ShowTheEnd();	// without watching it happen
 	void StopWorking(); // on the simulations that take long. What they have shown so far is kept, and the timeline ends there
 	bool CanStop() const;
 	bool IsWaiting() const { return bWaiting; } // playback has caught up with the simulation
@@ -177,6 +176,7 @@ public:
 	FVector SuggestedTarget() const;
 
 	bool bPlaying = true;
+	bool bPlayedOut = false; // it has run to the end, and there it still is
 	double Rate = 1.0;
 	bool bAutoRate = true; // slows down for the impact and speeds up as events slow down, until a speed is chosen
 
@@ -206,6 +206,7 @@ public:
 	void SetObserver(double Metres); // forgets the real place
 	void SetHome(const FHome& Place);
 	const FHome& GetHome() const { return Home; }
+	FString PlaceWord() const; // what ground zero is called on the map
 	// The city that a well-known earthquake or a passing star is seen from until a real place is chosen. Null if there is none.
 	const FHome* GetStand() const { return Home.Name.IsEmpty() && !Stand.Name.IsEmpty() && (IsQuake() || IsEverywhere()) && FVector2D(LatitudeDeg, LongitudeDeg) == StandsFor ? &Stand : nullptr; }
 	double ObserverBearing() const; // radians from the asteroid's direction of travel, towards the right

@@ -14,7 +14,7 @@ namespace ImpactUi
 {
 struct FLook
 {
-	FButtonStyle Bare, Row, Main, Quiet;
+	FButtonStyle Bare, Row, Main, Quiet, Small;
 	FTextBlockStyle Body;
 	FSlateBrush Panel, Box, BoxEdge, Edge, White, Round, Disc, Circle, Pin; // Round for a track's knob, Disc for the play button, Circle for any size
 	static const FLook& Get();
@@ -33,9 +33,12 @@ void Put(const TSharedRef<SVerticalBox>& Into, TSharedRef<SWidget> Widget, float
 TSharedRef<SWidget> Rule(); // a thin line across
 TSharedRef<SWidget> Scrolling(TSharedRef<SWidget> Content);
 
-TSharedRef<SWidget> Link(FWords Text, FAct Action, FName Tag, float Size = 15);
-TSharedRef<SWidget> Link(const FString& Text, FAct Action, FName Tag, float Size = 15);
+TSharedRef<SWidget> Small(FWords Text, FAct Action, FName Tag, float Size = 14); // a button that is no larger than its words
+TSharedRef<SWidget> Small(const FString& Text, FAct Action, FName Tag, float Size = 14);
+TSharedRef<SWidget> Link(const FString& Text, FAct Action, FName Tag, float Size = 15); // to a page on the internet
 TSharedRef<SWidget> Button(const FString& Text, FAct Action, FName Tag, bool bMain = false);
+TSharedRef<SWidget> Button(FWords Text, FAct Action, FName Tag, bool bMain = false, FTest Marked = nullptr); // Marked puts the triangle for "play" in front
+TSharedRef<SWidget> PlayMark(FTest Running); // the triangle, or two bars while it is running
 // Something to choose, with a line about it.
 TSharedRef<SWidget> Choice(const FString& Name, const FString& About, FAct Action, FName Tag, FTest Chosen = nullptr);
 

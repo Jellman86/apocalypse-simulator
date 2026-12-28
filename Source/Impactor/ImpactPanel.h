@@ -164,6 +164,8 @@ private:
 	TSharedRef<SWidget> PlaceSettings();
 	TSharedRef<SWidget> Expander(const FString& Name, const FString& Close, FName Tag, TSharedRef<SWidget> Content);
 	TSharedRef<SWidget> Coordinates();
+	TSharedRef<SWidget> FromYou(); // so far from the user's own place, and in which direction
+	double AwayDeg = 90; // that direction, while the two are at the same place
 	TSharedRef<SWidget> DetailControl();
 	FString Expectation() const;
 	void ChangeRock(TFunctionRef<void(impact::Scenario&)> Change);
@@ -271,6 +273,11 @@ private:
 	TSharedRef<SWidget> ShowList();
 	TSharedRef<SWidget> Bar();
 	bool bShowOpen = false;
+	TSharedRef<SWidget> MapButtons();
+	TSharedRef<SWidget> Aftermath(); // what there is to look into, once it has all happened
+	void ShowYou();	   // on the map
+	void ShowTarget();
+	double Around() const; // how much of the ground there one would like to see
 
 	// ---- ImpactStory.cpp: numbers worked out from the models, kept until something they depend on changes
 	const TArray<FEvent>& Story() const; // everything that reaches the observer, in the order that it does
@@ -311,6 +318,7 @@ private:
 	mutable FVector2D AttackedAt = FVector2D(1e9);
 	mutable impact::StrikeHere Attacked;
 
+	TSharedPtr<SWidget> Hand; // which turns the picture
 	EScreen Screen = EScreen::Start;
 	bool bBegun = false; // once there is a camera to point
 	EPage Page = EPage::Place;

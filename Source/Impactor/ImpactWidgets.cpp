@@ -30,6 +30,7 @@ const FLook& FLook::Get()
 		L.Row = Style(FSlateNoResource(), Flat(0x262624), Flat(0x1e1e1c));
 		L.Main = Style(Flat(0xf4f4f2), Flat(0xffffff), Flat(0xd4d4d0));
 		L.Quiet = Style(Edged(0x161615, 0x8a8a86), Edged(0x262624, 0xf4f4f2), Edged(0x1e1e1c, 0xb4b4b0));
+		L.Small = Style(Flat(0x30302d), Flat(0x454541), Flat(0x252523));
 		L.Body = FTextBlockStyle().SetFont(Font(15)).SetColorAndOpacity(Ink);
 		L.Panel = Flat(0x161615);
 		L.Box = Flat(0x262624);
@@ -105,21 +106,73 @@ static TSharedRef<SButton> Press(const FButtonStyle& Style, FAct Action, FName T
 		.OnClicked_Lambda([Action] { Action(); return FReply::Handled(); })[ Content ];
 }
 
-TSharedRef<SWidget> Link(FWords Text, FAct Action, FName Tag, float Size)
+namespace
+{
+// A triangle, or two bars while time is running.
+class SPlayMark : public SLeafWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SPlayMark) {}
+	SLATE_END_ARGS()
+	void Construct(const FArguments&, FTest InRunning)
+	{
+		Running = MoveTemp(InRunning);
+		SetCanTick(false);
+	}
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(16, 16); }
+	virtual bool ComputeVolatility() const override { return true; }
+	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override
+	{
+		const FLinearColor Black = Hex(0x111111);
+		const auto Bar = [&](double X, double Y, double Width, double Height) {
+			FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2D(Width, Height), FSlateLayoutTransform(FVector2D(X, Y))), &FLook::Get().White, ESlateDrawEffect::None, Black);
+		};
+		if (Running())
+		{
+			Bar(2, 1, 4, 14);
+			Bar(10, 1, 4, 14);
+			return Layer;
+		}
+		for (double X = 4; X < 13; X += 1) // the lines around it smooth the edges
+			Bar(X, 8 - 6 * (13.5 - X) / 9.5, 1, 12 * (13.5 - X) / 9.5);
+		FSlateDrawElement::MakeLines(Out, Layer, Geometry.ToPaintGeometry(), TArray<FVector2D>{{4, 1.5}, {14.5, 8}, {4, 14.5}, {4, 1.5}}, ESlateDrawEffect::None, Black, true, 1.5f);
+		return Layer;
+	}
+
+private:
+	FTest Running;
+};
+} // namespace
+
+TSharedRef<SWidget> Small(FWords Text, FAct Action, FName Tag, float Size)
 {
 	return SNew(SHorizontalBox)
 		.Visibility_Lambda([Text] { return Text().IsEmpty() ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; })
+		+ SHorizontalBox::Slot().AutoWidth()[ Press(FLook::Get().Small, MoveTemp(Action), Tag,
+			SNew(STextBlock).Font(Font(Size, true)).ColorAndOpacity(Ink).Text_Lambda([Text] { return FText::FromString(Text()); }), FMargin(11, 5)) ];
+}
+TSharedRef<SWidget> Small(const FString& Text, FAct Action, FName Tag, float Size) { return Small([Text] { return Text; }, MoveTemp(Action), Tag, Size); }
+
+TSharedRef<SWidget> Link(const FString& Text, FAct Action, FName Tag, float Size)
+{
+	return SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth()[ Press(FLook::Get().Bare, MoveTemp(Action), Tag, SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight()[ SNew(STextBlock).Font(Font(Size)).ColorAndOpacity(Ink).Text_Lambda([Text] { return FText::FromString(Text()); }) ]
+			+ SVerticalBox::Slot().AutoHeight()[ SNew(STextBlock).Font(Font(Size)).ColorAndOpacity(Ink).Text(FText::FromString(Text)) ]
 			+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).HeightOverride(1)[ SNew(SImage).Image(&FLook::Get().White).ColorAndOpacity(Soft) ] ]) ];
 }
-TSharedRef<SWidget> Link(const FString& Text, FAct Action, FName Tag, float Size) { return Link([Text] { return Text; }, MoveTemp(Action), Tag, Size); }
 
-TSharedRef<SWidget> Button(const FString& Text, FAct Action, FName Tag, bool bMain)
+TSharedRef<SWidget> PlayMark(FTest Running) { return SNew(SPlayMark, MoveTemp(Running)); }
+
+TSharedRef<SWidget> Button(FWords Text, FAct Action, FName Tag, bool bMain, FTest Marked)
 {
-	return Press(bMain ? FLook::Get().Main : FLook::Get().Quiet, MoveTemp(Action), Tag,
-		SNew(STextBlock).Font(Font(bMain ? 17 : 15, true)).ColorAndOpacity(bMain ? Hex(0x111111) : Ink).Justification(ETextJustify::Center).Text(FText::FromString(Text)), bMain ? FMargin(18, 13) : FMargin(16, 10));
+	const TSharedRef<SWidget> Name = SNew(STextBlock).Font(Font(bMain ? 17 : 15, true)).ColorAndOpacity(bMain ? Hex(0x111111) : Ink).Justification(ETextJustify::Center).Text_Lambda([Text] { return FText::FromString(Text()); });
+	return Press(bMain ? FLook::Get().Main : FLook::Get().Quiet, MoveTemp(Action), Tag, !Marked ? Name : StaticCastSharedRef<SWidget>(SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(1)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 9, 0)[ When(MoveTemp(Marked), PlayMark([] { return false; })) ]
+		+ SHorizontalBox::Slot().AutoWidth()[ Name ]
+		+ SHorizontalBox::Slot().FillWidth(1)), bMain ? FMargin(18, 13) : FMargin(16, 10));
 }
+TSharedRef<SWidget> Button(const FString& Text, FAct Action, FName Tag, bool bMain) { return Button([Text] { return Text; }, MoveTemp(Action), Tag, bMain); }
 
 TSharedRef<SWidget> Choice(const FString& Name, const FString& About, FAct Action, FName Tag, FTest Chosen)
 {

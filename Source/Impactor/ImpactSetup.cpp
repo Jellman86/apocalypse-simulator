@@ -55,9 +55,9 @@ TSharedRef<SWidget> SImpactPanel::SetupScreen()
 		+ SVerticalBox::Slot().AutoHeight()[ WorkList() ]
 		+ SVerticalBox::Slot().AutoHeight()[ Rule() ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 13, 0, 0)[ Words([this] { return Scene.IsValid() ? Expectation() : FString(); }) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ Button(Say(TEXT("Simulate")), [this] { Simulate(); }, "Simulate", true) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ ImpactUi::Tick([] { return Say(TEXT("Work everything out first, then play it")); }, [] { FImpactReady::Want(!FImpactReady::IsWanted()); }, [] { return FImpactReady::IsWanted(); }, "Work first") ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 16)[ Link(Say(TEXT("Back to the start")), [this] { GoTo(EScreen::Start); }, "Back") ];
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ Button([] { return FImpactReady::IsWanted() ? Say(TEXT("Work it out")) : Say(TEXT("Simulate")); }, [this] { Simulate(); }, "Simulate", true, [] { return !FImpactReady::IsWanted(); }) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ ImpactUi::Tick([] { return Say(TEXT("Work everything out before it starts")); }, [] { FImpactReady::Want(!FImpactReady::IsWanted()); }, [] { return FImpactReady::IsWanted(); }, "Work first") ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 16)[ Small(Say(TEXT("Back to the start")), [this] { GoTo(EScreen::Start); }, "Back") ];
 }
 
 // What it would do, by the quick formulas, while the settings change.
@@ -123,7 +123,7 @@ TSharedRef<SWidget> SImpactPanel::Expander(const FString& Name, const FString& C
 {
 	const TSharedRef<bool> Open = MakeShared<bool>(false);
 	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Link([Open, Name, Close] { return *Open ? Close : Name; }, [Open] { *Open = !*Open; }, Tag) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Small([Open, Name, Close] { return *Open ? Close : Name; }, [Open] { *Open = !*Open; }, Tag) ]
 		+ SVerticalBox::Slot().AutoHeight()[ When([Open] { return *Open; }, Content) ];
 }
 
@@ -224,10 +224,39 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 	Put(Box, Head(SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[ SNew(SBox).WidthOverride(11).HeightOverride(11)[ SNew(SBorder).BorderImage(&FLook::Get().Round).BorderBackgroundColor(You) ] ]
 		+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words(Say(TEXT("You are in")), 15, true) ],
-		Link([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("cancel")) : Say(TEXT("pick on map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to home", 14)));
+		Small([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("cancel")) : Say(TEXT("pick on map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to home", 14)));
 	Put(Box, HomeSearch(Say(TEXT("Your town, to see what happens there"))), 8);
 	Put(Box, Words([this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(IsStar() || IsSolar() || IsEverywhere() ? TEXT("Remembered on this device only.") : IsWar() ? TEXT("{0} from the nearest explosion. Remembered on this device only.") : TEXT("{0} away. Remembered on this device only."), {Metres(Scene->ObserverM)}) : FString(); }, 14, false, Soft), 6);
+	Put(Box, When([this] { return HasPlace() && !IsStar() && Scene.IsValid() && !Scene->GetHome().Name.IsEmpty(); }, Expander(Say(TEXT("Set it off at a distance from you")), Say(TEXT("Close")), "From you", FromYou())), 10);
 	return Box;
+}
+
+TSharedRef<SWidget> SImpactPanel::FromYou()
+{
+	// From the one to the other, clockwise from north.
+	const auto Towards = [this] {
+		const FVector Mine = FRotator(Scene->GetHome().LatitudeDeg, Scene->GetHome().LongitudeDeg, 0).Vector(), To = FRotator(Scene->LatitudeDeg, Scene->LongitudeDeg, 0).Vector();
+		const FVector East = FVector(-Mine.Y, Mine.X, 0).GetSafeNormal(1e-12, FVector::RightVector), North = FVector::CrossProduct(Mine, East);
+		const double E = To | East, N = To | North;
+		return FVector2D(E, N).Size() * impact::kEarthRadiusM < 30 ? AwayDeg : FMath::Fmod(FMath::RadiansToDegrees(FMath::Atan2(E, N)) + 360, 360.0);
+	};
+	const auto Go = [this](double Far_, double Degrees) {
+		AwayDeg = Degrees;
+		const FVector Mine = FRotator(Scene->GetHome().LatitudeDeg, Scene->GetHome().LongitudeDeg, 0).Vector();
+		const FVector East = FVector(-Mine.Y, Mine.X, 0).GetSafeNormal(1e-12, FVector::RightVector), North = FVector::CrossProduct(Mine, East);
+		const double Turn = Far_ / impact::kEarthRadiusM, A = FMath::DegreesToRadians(Degrees);
+		const FVector To = Mine * FMath::Cos(Turn) + (North * FMath::Cos(A) + East * FMath::Sin(A)) * FMath::Sin(Turn);
+		SetImpactPlace(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(To.Z, -1.0, 1.0))), FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X)));
+	};
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ Control({.Label = Say(TEXT("Distance from you")), .Tag = "Away", .Low = 1000, .High = 2e7, .bZero = true, .Units = {{TEXT("m"), 1}, {TEXT("km"), 1000}, {TEXT("mi"), 1609.344}, {TEXT("miles"), 1609.344}}, .Format = Metres,
+			.Marks = {{Metres(1e4), 1e4}, {Metres(1e5), 1e5}, {Metres(1e6), 1e6}},
+			.Read = [this] { return Scene.IsValid() ? Scene->ObserverM : 1e4; }, .Write = [Go, Towards](double V) { Go(V, Towards()); },
+			.Problem = [](double V) { return V >= 0 && V <= 2.0015e7 ? FString() : Say(TEXT("Nowhere on Earth is further than 20,000 km away.")); }}) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Control({.Label = Say(TEXT("Direction from you")), .Tag = "Away direction", .Low = 0, .High = 360, .Step = 1, .Units = kPlain, .Format = AngleOf,
+			.Note = [this, Towards] { return Scene.IsValid() ? Compass(Towards()) : FString(); },
+			.Read = [this, Towards] { return Scene.IsValid() ? Towards() : 0.0; }, .Write = [this, Go](double V) { Go(Scene->ObserverM, V); },
+			.Problem = [](double V) { return V >= 0 && V <= 360 ? FString() : Say(TEXT("A direction is between 0° and 360°.")); }}) ];
 }
 
 TSharedRef<SWidget> SImpactPanel::Coordinates()

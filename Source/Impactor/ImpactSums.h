@@ -18,7 +18,7 @@ public:
 
 	FVector2f Size() const { return {Wide, Up + Down}; }
 	// Its top left corner goes there. Only what lies left of this share of its width is shown, so that it can be written as one watches.
-	void Paint(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Within, const FVector2f& At, const FLinearColor& Colour, float Share = 1) const;
+	void Paint(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Within, const FVector2f& At, const FLinearColor& Colour, float Share = 1, const FLinearColor* Found = nullptr) const;
 
 	// For drawings. The first point drawn is not special: everything is moved so that it starts at the left end and stands on the line.
 	void Line(TArray<FVector2f> Points, float Thick = 1.6f, bool bDashed = false);
@@ -31,6 +31,7 @@ private:
 		FString Text;
 		FSlateFontInfo Font;
 		FVector2f At; // the left end of the line it stands on
+		bool bHot = false; // in \hot{}: a number that belongs to this event, which can have a colour of its own
 	};
 	struct FStroke
 	{

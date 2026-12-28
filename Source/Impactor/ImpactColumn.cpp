@@ -9,6 +9,7 @@
 #include "Rendering/DrawElements.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SOverlay.h"
 
 using namespace impact;
@@ -17,41 +18,6 @@ using namespace ImpactUi;
 
 namespace
 {
-// A triangle, or two bars while time is running.
-class SPlayMark : public SLeafWidget
-{
-public:
-	SLATE_BEGIN_ARGS(SPlayMark) {}
-	SLATE_END_ARGS()
-	void Construct(const FArguments&, FTest InRunning)
-	{
-		Running = MoveTemp(InRunning);
-		SetCanTick(false);
-	}
-	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(16, 16); }
-	virtual bool ComputeVolatility() const override { return true; }
-	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override
-	{
-		const FLinearColor Black = Hex(0x111111);
-		const auto Bar = [&](double X, double Y, double Width, double Height) {
-			FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2D(Width, Height), FSlateLayoutTransform(FVector2D(X, Y))), &FLook::Get().White, ESlateDrawEffect::None, Black);
-		};
-		if (Running())
-		{
-			Bar(2, 1, 4, 14);
-			Bar(10, 1, 4, 14);
-			return Layer;
-		}
-		for (double X = 4; X < 13; X += 1) // the lines around it smooth the edges
-			Bar(X, 8 - 6 * (13.5 - X) / 9.5, 1, 12 * (13.5 - X) / 9.5);
-		FSlateDrawElement::MakeLines(Out, Layer, Geometry.ToPaintGeometry(), TArray<FVector2D>{{4, 1.5}, {14.5, 8}, {4, 14.5}, {4, 1.5}}, ESlateDrawEffect::None, Black, true, 1.5f);
-		return Layer;
-	}
-
-private:
-	FTest Running;
-};
-
 // As long as the scale goes from its first stop to its last, because the colours do not change beyond that.
 double KeyLength(Layer Of) { return (scale(Of).stops.size() - 1.0) / scale(Of).stops.size(); }
 } // namespace
@@ -169,8 +135,82 @@ TSharedRef<SWidget> SImpactPanel::ShowList()
 	Add(TEXT("Shake with the ground"), "Show shake", &AImpactScene::bShakeView, [this] { return IsQuake() && Rig() && Rig()->IsHome(); });
 	Add(TEXT("The inside of the Earth"), "Show inside", &AImpactScene::bCutaway, [this, Rock] { return Rock() && Scene->IsFluid(); });
 	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Link([this] { return bShowOpen ? Say(TEXT("Hide this list")) : Say(TEXT("What to show")); }, [this] { bShowOpen = !bShowOpen; }, "What to show", 14) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Small([this] { return bShowOpen ? Say(TEXT("Hide this list")) : Say(TEXT("What to show")); }, [this] { bShowOpen = !bShowOpen; }, "What to show", 14) ]
 		+ SVerticalBox::Slot().AutoHeight()[ When([this] { return bShowOpen; }, Box) ];
+}
+
+// ---- On the map ----------------------------------------------------------------------------------------------
+
+double SImpactPanel::Around() const
+{
+	return IsNuclear() ? 40e3 : IsRock() ? FMath::Clamp(15 * Scene->GetScenario().diameterM, 60e3, 4e6) : IsQuake() ? 300e3 : IsVolcano() ? 400e3 : 3e6;
+}
+
+void SImpactPanel::ShowYou()
+{
+	if (Rig() && Scene.IsValid() && !Scene->GetHome().Name.IsEmpty())
+		Rig()->LookDownOn(Scene->GetHome().LatitudeDeg, Scene->GetHome().LongitudeDeg, Around());
+}
+
+void SImpactPanel::ShowTarget()
+{
+	if (!Rig() || !Scene.IsValid())
+		return;
+	if (Scene->GetSetup() == AImpactScene::ESetup::Path)
+		Rig()->LookDownOn(Scene->LatitudeDeg, Scene->LongitudeDeg, Around());
+	else
+		Rig()->ShowMap(); // with everything that belongs to it
+}
+
+TSharedRef<SWidget> SImpactPanel::MapButtons()
+{
+	const auto Known = [this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty(); };
+	const auto One = [](const TSharedRef<SWidget>& Button) { return SNew(SBorder).Padding(1).BorderImage(&FLook::Get().White).BorderBackgroundColor(Hex(0x111111))[ Button ]; };
+	return SNew(SHorizontalBox)
+		.Visibility_Lambda([this] { return Rig() && Rig()->IsMap() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+		+ SHorizontalBox::Slot().AutoWidth()[ One(Small(FWords([Known] { return Known() ? Say(TEXT("Go to your place")) : Say(TEXT("Choose your place")); }), [this, Known] {
+			if (Known())
+				ShowYou();
+			else if (Controller())
+				Controller()->PickHome(true);
+		}, "Go home", 15)) ]
+		+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)[ When([this] { return Screen != EScreen::Start && HasPlace(); }, One(Small(FWords([this] { return Scene.IsValid() ? Say(TEXT("Go to: {0}"), {Scene->PlaceWord()}) : FString(); }), [this] { ShowTarget(); }, "Go to target", 15))) ]
+		+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)[ One(Small(TEXT("\u2212"), [this] { if (Rig()) Rig()->Zoom(-4); }, "Zoom out", 15)) ]
+		+ SHorizontalBox::Slot().AutoWidth().Padding(1, 0, 0, 0)[ One(Small(TEXT("+"), [this] { if (Rig()) Rig()->Zoom(4); }, "Zoom in", 15)) ];
+}
+
+TSharedRef<SWidget> SImpactPanel::Aftermath()
+{
+	const auto IsAt = [this](AImpactPawn::EView Which) { return Rig() && Rig()->GetView() == Which; };
+	const TSharedRef<SWrapBox> Ways = SNew(SWrapBox).PreferredSize(560).InnerSlotPadding(FVector2D(8, 8));
+	const auto Way = [&Ways](FTest Fits, const TCHAR* Name, FAct Act, FName Tag) { Ways->AddSlot()[ When(MoveTemp(Fits), Small(Say(Name), MoveTemp(Act), Tag, 15)) ]; };
+	using EView = AImpactPawn::EView;
+	Way([IsAt] { return !IsAt(EView::Map); }, TEXT("See it on the map"), [this] {
+		Page = EPage::Damage;
+		if (Rig())
+			Rig()->Show(EView::Map);
+	}, "Aftermath map");
+	Way([this, IsAt] { return !IsAt(EView::Home) && Scene.IsValid() && !Scene->GetHome().Name.IsEmpty(); }, TEXT("Stand at your place"), [this] {
+		Page = EPage::Place;
+		if (Rig())
+			Rig()->Show(EView::Home);
+	}, "Aftermath home");
+	Way([] { return true; }, TEXT("What happened somewhere else?"), [this] {
+		Page = EPage::Place;
+		if (Controller())
+			Controller()->PickHome(true);
+	}, "Aftermath elsewhere");
+	Way([] { return true; }, TEXT("Simulate it again"), [this] { if (Scene.IsValid()) Scene->Restart(); }, "Aftermath again");
+	return When([this] { return Screen == EScreen::Results && Scene.IsValid() && Scene->bPlayedOut && !Scene->bPickingHome && !Scene->Readying().IsOn(); },
+		SNew(SPane).BorderImage(&FLook::Get().Panel).Padding(FMargin(18, 13, 14, 16))
+		[ SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight()
+			[ SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[ Words(Say(TEXT("The aftermath")), 19, true) ]
+				+ SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Close")), [this] { if (Scene.IsValid()) Scene->bPlayedOut = false; }, "Aftermath close", 13) ] ]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 12)
+			[ SNew(SBox).WidthOverride(560)[ Words(Say(TEXT("That was all of it. Point at the map to read what happened there, or drag the time back to look at any moment again.")), 15, false, Soft) ] ]
+			+ SVerticalBox::Slot().AutoHeight()[ Ways ] ]);
 }
 
 // ---- Time ----------------------------------------------------------------------------------------------------
@@ -225,13 +265,13 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 	const TSharedRef<SWidget> Speed = SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 		[ SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Slower")), [Change] { Change(-1); }, "Slower", 14) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Slower")), [Change] { Change(-1); }, "Slower", 14) ]
 			+ SHorizontalBox::Slot().AutoWidth()[ SNew(SBox).MinDesiredWidth(92).Padding(FMargin(8, 0)).HAlign(HAlign_Center)[ SNew(STextBlock).Font(Font(14, true)).ColorAndOpacity(Ink).Text_Lambda([this] { return !Scene.IsValid() ? FText() : FText::FromString(ImpactText::Speed(Scene->Rate)); }) ] ]
-			+ SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Faster")), [Change] { Change(1); }, "Faster", 14) ] ]
+			+ SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Faster")), [Change] { Change(1); }, "Faster", 14) ] ]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 7, 0, 0)
 		[ SNew(SOverlay)
 			+ SOverlay::Slot().HAlign(HAlign_Center)[ SNew(STextBlock).Font(Font(13)).ColorAndOpacity(Soft).Text_Lambda([this] { return Scene.IsValid() && Scene->bAutoRate ? FText::FromString(Say(TEXT("slows down when a lot happens"))) : FText(); }) ]
-			+ SOverlay::Slot().HAlign(HAlign_Center)[ Link([this] { return Scene.IsValid() && !Scene->bAutoRate ? Say(TEXT("Choose the speed for me")) : FString(); }, [this] { Scene->bAutoRate = true; }, "Auto speed", 13) ] ];
+			+ SOverlay::Slot().HAlign(HAlign_Center)[ Small([this] { return Scene.IsValid() && !Scene->bAutoRate ? Say(TEXT("Choose the speed for me")) : FString(); }, [this] { Scene->bAutoRate = true; }, "Auto speed", 13) ] ];
 
 	const auto View = [this](AImpactPawn::EView Which) { return [this, Which] { return Rig() && Rig()->GetView() == Which; }; };
 	const auto Go = [this](AImpactPawn::EView Which) { return [this, Which] { if (Rig()) Rig()->Show(Which); }; };
@@ -239,7 +279,7 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 	return SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, 2, 18, 0)
 		[ SNew(SButton).ButtonStyle(&FLook::Get().Bare).IsFocusable(false).ContentPadding(0).Cursor(EMouseCursor::Hand).Tag("Play").OnClicked_Lambda([this] { if (Controller()) Controller()->TogglePlay(); return FReply::Handled(); })
-			[ SNew(SBox).WidthOverride(36).HeightOverride(36)[ SNew(SBorder).Padding(0).HAlign(HAlign_Center).VAlign(VAlign_Center).BorderImage(&FLook::Get().Disc).BorderBackgroundColor(Ink)[ SNew(SPlayMark, [this] { return Scene.IsValid() && Scene->bPlaying; }) ] ] ] ]
+			[ SNew(SBox).WidthOverride(36).HeightOverride(36)[ SNew(SBorder).Padding(0).HAlign(HAlign_Center).VAlign(VAlign_Center).BorderImage(&FLook::Get().Disc).BorderBackgroundColor(Ink)[ PlayMark([this] { return Scene.IsValid() && Scene->bPlaying; }) ] ] ] ]
 		+ SHorizontalBox::Slot().AutoWidth()
 		[ SNew(SBox).WidthOverride(164)
 			[ SNew(SVerticalBox)
@@ -257,6 +297,7 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 					return;
 				Scene->bPlaying = false;
 				Scene->SetTime(At < Fall() ? Scene->StartTime() * FMath::Cube(1 - At / Fall()) : Scene->EndTime() * FMath::Pow((At - Fall()) / (1 - Fall()), Bend()));
+				Scene->bPlayedOut = At > 0.999;
 			})
 			.Marks([this, PlaceOf] {
 				TArray<STrack::FMark> Out;

@@ -483,7 +483,7 @@ TSharedRef<SWidget> SImpactPanel::ColdPage()
 			Land = FMath::Max(Land, E.overLand(T));
 		return Say(TEXT("Sulphur dioxide turns into a haze high above the weather. It spreads around the world and keeps out some of the sunlight until it has rained out. The land cools more than the sea, by up to {0}."), {Degrees(Land, false)});
 	}), 14, false, Soft), 8);
-	Put(Box, Link(Say(TEXT("See where it gets coldest")), [this] {
+	Put(Box, Small(Say(TEXT("See where it gets coldest")), [this] {
 		Scene->GetOverlay()->Chosen = Layer::Cooling;
 		Scene->GetOverlay()->bNow = false;
 		if (Rig())
@@ -528,7 +528,7 @@ TSharedRef<SWidget> SImpactPanel::YearsPage()
 	}), 8);
 	Fact(Say(TEXT("Without food")), Known([](const FAfter& A) { return Say(TEXT("{0} at the end of the second year, if countries stop trading food"), {About(A.Years->hungry() * A.Everybody)}); }), 8);
 	Put(Box, Words(Known([](const FAfter& A) { return A.Years->beyond() ? Say(TEXT("Nobody has worked out so much soot. These are the numbers for {0}, so it could be worse."), {Tonnes(impact::SmokeRuns::kMostMt * 1e9)}) : FString(); }), 14, false, Soft), 8);
-	Put(Box, Link(Say(TEXT("See where it gets coldest")), [this] {
+	Put(Box, Small(Say(TEXT("See where it gets coldest")), [this] {
 		Scene->GetOverlay()->Chosen = Layer::Cooling;
 		if (Rig())
 			Rig()->ShowMap();

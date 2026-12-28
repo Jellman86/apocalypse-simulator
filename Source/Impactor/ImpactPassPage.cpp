@@ -379,7 +379,7 @@ TSharedRef<SWidget> SImpactPanel::PassSettings()
 		[](const PassingStar& S) { return S.speedKmS; }, [](PassingStar& S, double V) { S.speedKmS = V; }), 14);
 	Put(Box, Words(Say(TEXT("Measured far from the Sun. The slower it is, the longer it pulls at us.")), 14, false, Soft), 2);
 	Put(Box, Words(Say(TEXT("Much depends on luck: on which side it passes, and where the Earth is just then.")), 14), 16);
-	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Try another side and day")), [this] {
+	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Try another side and day")), [this] {
 		ChangePass([](PassingStar& S) {
 			S.fromLongitudeDeg = FMath::RoundToDouble(FMath::FRandRange(0.0, 359.0)), S.fromLatitudeDeg = FMath::RoundToDouble(FMath::RadiansToDegrees(FMath::Asin(FMath::FRandRange(-1.0, 1.0))));
 			S.turnDeg = FMath::RoundToDouble(FMath::FRandRange(0.0, 359.0));

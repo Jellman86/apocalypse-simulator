@@ -34,6 +34,7 @@ private:
 	struct FNote
 	{
 		FImpactSum Sum;
+		int32 Which;
 		FVector2f At;
 		double From; // when it begins to be written, by the clock of this screen
 	};
@@ -41,7 +42,7 @@ private:
 	void Refill(int32 Depth, bool bEverywhere);
 	int32 PaintEarth(const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer, float Opacity) const;
 	int32 PaintNotes(int32 Depth, const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer, float Opacity) const;
-	FImpactSum Next(int32 Depth);
+	FImpactSum Next(int32 Depth, int32& Which);
 	double Clock() const { return FPlatformTime::Seconds() - Began; }
 
 	FImpactSums Sums;
@@ -49,6 +50,7 @@ private:
 	TArray<FNote> Notes[Depths];
 	TArray<int32> Decks[Depths]; // what is still to come before anything comes again
 	TOptional<FImpactSum> Waiting[Depths]; // for room
+	int32 WaitingIs[Depths] = {};
 	FRandomStream Dice;
 	FVector2f Room = FVector2f::ZeroVector;
 	double Began = 0, RestsAt = -1;

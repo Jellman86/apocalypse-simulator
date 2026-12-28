@@ -150,6 +150,13 @@ FImpactSum FImpactSum::Row(const TCHAR*& P, float Size, bool bUpright, bool bSma
 			}
 			else if (Name == TEXT("text"))
 				Thing(Group(P, Size, true, bSmall));
+			else if (Name == TEXT("hot"))
+			{
+				FImpactSum In = Group(P, Size, bUpright, bSmall);
+				for (FRun& Run : In.Runs)
+					Run.bHot = true;
+				Thing(In);
+			}
 			else if (Name == TEXT("int") || Name == TEXT("sum"))
 			{
 				const float Large = (Name == TEXT("int") ? 1.7f : 1.45f) * Size;
@@ -269,7 +276,7 @@ void FImpactSum::Settle()
 	Wide = All.GetSize().X, Up = All.GetSize().Y, Down = 0;
 }
 
-void FImpactSum::Paint(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Within, const FVector2f& At, const FLinearColor& Colour, float Share) const
+void FImpactSum::Paint(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Within, const FVector2f& At, const FLinearColor& Colour, float Share, const FLinearColor* Found) const
 {
 	const float End = Share >= 1 ? TNumericLimits<float>::Max() : Share * Wide;
 	const FVector2f Origin = At + FVector2f(0, Up);
@@ -279,7 +286,7 @@ void FImpactSum::Paint(FSlateWindowElementList& Out, int32 Layer, const FGeometr
 			continue;
 		const float Tall = static_cast<float>(Ruler()->GetMaxCharacterHeight(Run.Font)), Foot = static_cast<float>(Ruler()->GetBaseline(Run.Font)); // below the line, so less than 0
 		const FVector2f Corner = Origin + Run.At - FVector2f(0, Tall + Foot);
-		FSlateDrawElement::MakeText(Out, Layer, Within.ToPaintGeometry(FVector2f(4000, Tall), FSlateLayoutTransform(Corner)), Run.Text, Run.Font, ESlateDrawEffect::NoPixelSnapping, Colour); // or it would tremble as it drifts
+		FSlateDrawElement::MakeText(Out, Layer, Within.ToPaintGeometry(FVector2f(4000, Tall), FSlateLayoutTransform(Corner)), Run.Text, Run.Font, ESlateDrawEffect::NoPixelSnapping, Run.bHot && Found ? *Found : Colour); // or it would tremble as it drifts
 	}
 	for (const FStroke& Stroke : Strokes)
 	{
@@ -319,7 +326,9 @@ FString Num(double Value, int32 Figures = 3)
 		return Written(Value, Figures - 1 - Power);
 	return Written(Front, Figures - 1) + TEXT("×10^{") + FString::FromInt(Power).Replace(TEXT("-"), TEXT("−")) + TEXT("}");
 }
-FString In(double Value, const TCHAR* Unit, int32 Figures = 3) { return Num(Value, Figures) + TEXT("\\text{ ") + Unit + TEXT("}"); }
+// What the simulator has found, and not only what it goes by.
+FString Hot(const FString& Text) { return TEXT("\\hot{") + Text + TEXT("}"); }
+FString In(double Value, const TCHAR* Unit, int32 Figures = 3) { return Hot(Num(Value, Figures) + TEXT("\\text{ ") + Unit + TEXT("}")); }
 
 // An ordinary function on two axes.
 FImpactSum Curve(const TCHAR* Across, const TCHAR* Upwards, TFunction<double(double)> Of, float Wide = 210, float High = 130)
@@ -657,7 +666,7 @@ FImpactSums FImpactSums::About(const AImpactScene& Scene)
 			D.Add(Hole());
 		}
 		if (Known.hasSeismic)
-			F.Add(TEXT("M = 0.67\\log_{10}E − 5.87 = ") + Num(Known.seismicMagnitude.best, 2));
+			F.Add(TEXT("M = 0.67\\log_{10}E − 5.87 = ") + Hot(Num(Known.seismicMagnitude.best, 2)));
 		if (Known.fireballRadiusM > 0)
 			F.Add(TEXT("R_f = 0.002E^{1/3} = ") + In(Known.fireballRadiusM / 1000, TEXT("km")));
 		if (UImpactOcean::CanRaise(Scene.Sim()))

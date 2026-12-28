@@ -1,5 +1,6 @@
 #include "ImpactPanel.h"
 
+#include "ImpactHand.h"
 #include "ImpactMap.h"
 #include "ImpactMarkers.h"
 #include "ImpactMode.h"
@@ -103,6 +104,8 @@ void SImpactPanel::Build()
 			+ SHorizontalBox::Slot().AutoWidth()[ SNew(SBox).WidthOverride(1)[ SNew(SImage).Image(&Look.White).ColorAndOpacity(Faint) ] ]
 			+ SHorizontalBox::Slot()[ SNew(SPane).BorderImage(&Look.Panel).Padding(FMargin(22, 13, 22, 0))[ Bar() ] ] ];
 	const TSharedRef<SWidget> Right = Column();
+	const TSharedRef<SWidget> OnMap = MapButtons();
+	const TSharedRef<SWidget> After = Aftermath();
 	const TSharedRef<SWidget> Help = SNew(SBorder).BorderImage(&Look.White).BorderBackgroundColor(Ink).Padding(FMargin(14, 8))
 		.Visibility_Lambda([this] { return Scene.IsValid() && Scene->bPickingHome ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 		[ SNew(STextBlock).Font(Font(15, true)).ColorAndOpacity(Hex(0x111111)).Text(FText::FromString(PLATFORM_IOS ? Say(TEXT("Pick your place on the map.")) : Say(TEXT("Click where you are. Press Esc to cancel.")))) ];
@@ -113,6 +116,7 @@ void SImpactPanel::Build()
 		+ SOverlay::Slot()
 		[
 		SNew(SOverlay).Visibility_Lambda([this] { return Scene.IsValid() && Scene->Readying().IsWorking() ? EVisibility::Hidden : EVisibility::SelfHitTestInvisible; })
+		+ SOverlay::Slot()[ SAssignNew(Hand, SImpactHand).Controller([this] { return Controller(); }) ]
 		+ SOverlay::Slot()
 		[ SNew(SImpactOrbits).Tag("Orbits")
 			.Pass([this] { return IsPass() ? &Scene->Passing() : nullptr; })
@@ -122,7 +126,7 @@ void SImpactPanel::Build()
 			.Room_Lambda([this] { return Screen == EScreen::Results ? FMargin(SideWidth, 0, ColumnWidth, BarHeight) : FMargin(SideWidth, 0, 0, 0); })
 			.Visibility_Lambda([this] { return IsPass() && Screen != EScreen::Start && Rig() && Rig()->IsOrbits() ? EVisibility::Visible : EVisibility::Collapsed; }) ]
 		+ SOverlay::Slot()
-		[ SNew(SPlaceMarkers).Scene(Scene).Above({Side, Right, Bottom, Help}) ]
+		[ SNew(SPlaceMarkers).Scene(Scene).Above({Side, Right, Bottom, Help, OnMap, After}) ]
 		+ SOverlay::Slot()
 		[ SNew(SHorizontalBox).Visibility(EVisibility::SelfHitTestInvisible)
 			+ SHorizontalBox::Slot().AutoWidth()[ Side ]
@@ -132,6 +136,8 @@ void SImpactPanel::Build()
 				[ SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
 					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(16)[ Help ]
 					+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top)[ Right ]
+					+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(16)[ OnMap ]
+					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(16, 16, 16, 62)[ After ]
 					+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom)
 					[ // The licence asks for this wherever the pictures are shown.
 						SNew(SBorder).BorderImage(&Look.White).BorderBackgroundColor(Dark.CopyWithNewOpacity(0.55f)).Padding(FMargin(8, 3))
@@ -156,6 +162,8 @@ void SImpactPanel::Tick(const FGeometry& Geometry, double Now, float DeltaSecond
 		GoTo(Screen);
 		Rig()->Snap();
 	}
+	if (Controller())
+		Controller()->Hand = Hand;
 	TickWaiting();
 	if (UImpactViewport* View = Scene.IsValid() ? Cast<UImpactViewport>(Scene->GetWorld()->GetGameViewport()) : nullptr)
 		View->Covered = FMargin(SideWidth, 0, 0, Screen == EScreen::Results ? BarHeight : 0);
@@ -455,12 +463,11 @@ TSharedRef<SWidget> SImpactPanel::Control(FControl Settings)
 			+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words(C->Label, 15, true) ]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[ Aside(C->Note) ]
 			+ SHorizontalBox::Slot().AutoWidth()
-			[ SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()[ Value ]
-				+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).HeightOverride(1)[ SNew(SImage).Image(&FLook::Get().White).ColorAndOpacity_Lambda([Weak] {
+			[ SNew(SBorder).Padding(1).BorderImage(&FLook::Get().White).BorderBackgroundColor_Lambda([Weak] { // a box to type in
 					const TSharedPtr<SEditableText> Text = Weak.Pin();
-					return FSlateColor(Text && (Text->IsHovered() || Text->HasKeyboardFocus()) ? Ink : Hex(0x8a8a86));
-				}) ] ] ] ]
+					return FSlateColor(Text && (Text->IsHovered() || Text->HasKeyboardFocus()) ? Hex(0x8a8a86) : Faint);
+				})
+				[ SNew(SBorder).Padding(FMargin(8, 3)).BorderImage(&FLook::Get().Box)[ Value ] ] ] ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 7, 0, 0)
 		[ SNew(STrack).Tag(C->Tag).Marks(Marks)
 			.Place([C] { return C->PlaceOf(C->Read()); })
@@ -572,6 +579,9 @@ TSharedRef<SWidget> SImpactPanel::HomeSearch(const FString& Hint)
 		Scene->SetHome({Name, Latitude, Longitude});
 		if (IsWar())
 			Scene->SetGroundZero(Latitude, Longitude); // the explosion nearest to it becomes the main one
+		// Both of them, if they are anywhere near each other, or else what has just been chosen.
+		if (Rig() && Rig()->IsMap())
+			Scene->ObserverM < 3 * Around() && Scene->GetSetup() != AImpactScene::ESetup::Path ? Rig()->ShowMap() : ShowYou();
 	});
 }
 

@@ -709,7 +709,7 @@ void FImpactControls::Plan()
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
 		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
-		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth},
+		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide")};
 	FString Asked;
@@ -1430,8 +1430,8 @@ void FImpactControls::PlanTouch()
 	Tap([Middle] { return Middle; });
 	Check(TEXT("A tap puts the impact there"), [this] { return Same(TEXT("Latitude"), Scene().LatitudeDeg, SavedLatitude, 0.5) + Same(TEXT("Longitude"), Scene().LongitudeDeg, SavedLongitude, 0.5); });
 	Shot(TEXT("touch_place"));
-	Reveal([this] { return Text(TEXT("Simulate")); });
-	Tap([this] { return Centre(Text(TEXT("Simulate"))); });
+	Reveal([this] { return Tagged(TEXT("Simulate")); });
+	Tap([this] { return Centre(Tagged(TEXT("Simulate"))); });
 	Wait(0.5);
 	Check(TEXT("A tap presses a button"), [this] { return True(TEXT("Simulating"), Scene().GetSetup() == AImpactScene::ESetup::None); });
 	Press(EKeys::M);
@@ -2345,6 +2345,79 @@ void FImpactControls::PlanStar()
 }
 
 // One bomb as somebody would try it, in real time, with the picture set by itself. Run it with EXTRA=-ImpactFrames.
+// Turning the map, and finding one's way on it.
+void FImpactControls::PlanMap()
+{
+	const FVector2D From(1000, 420), To(1160, 500);
+	const auto Over = [this](double Latitude, double Longitude, double Within) {
+		const FVector2D At = Scene().ViewMiddle;
+		return Same(TEXT("Latitude in the middle"), At.X, Latitude, Within) + Same(TEXT("Longitude in the middle"), At.Y, Longitude, Within);
+	};
+	Take(TEXT("weapon"));
+	Enter(TEXT("Impact"), TEXT("lyon"));
+	Enter(TEXT("Home"), TEXT("villeurbanne"));
+	Wait(1.5);
+	// All of it between two frames, as when the computer is busy.
+	for (const FKey& Which : {EKeys::LeftMouseButton, EKeys::RightMouseButton})
+	{
+		Do([this] { SavedLatitude = Scene().LatitudeDeg, SavedLongitude = Scene().LongitudeDeg; });
+		Do([this, From, To, Which] {
+			FSlateApplication& Slate = FSlateApplication::Get();
+			const FKey Mouse = Which;
+			double Unused;
+			Player().PlaceAt(From, Saved, Unused);
+			Move(From);
+			const auto Event = [&](FVector2D At, FVector2D Before, bool bDown) { return FPointerEvent(0, At, Before, bDown ? TSet<FKey>{Mouse} : TSet<FKey>(), Mouse, 0, FModifierKeysState()); };
+			Slate.ProcessMouseButtonDownEvent(nullptr, Event(From, From, true));
+			Move(To);
+			Slate.ProcessMouseButtonUpEvent(Event(To, From, false));
+		});
+		Wait(0.3);
+		Check(FString::Printf(TEXT("The map follows the %s button, however quick"), *Which.ToString()), [this, To] {
+			double Latitude = 1e9, Unused;
+			Player().PlaceAt(To, Latitude, Unused);
+			return Same(TEXT("Latitude under the pointer"), Latitude, Saved, 0.02) + Same(TEXT("The bomb stayed: latitude"), Scene().LatitudeDeg, SavedLatitude) + Same(TEXT("longitude"), Scene().LongitudeDeg, SavedLongitude);
+		});
+	}
+	Enter(TEXT("Home"), TEXT("tokyo"));
+	Wait(1.5);
+	Check(TEXT("The map turns to a new place of one's own"), [this, Over] { return Over(Scene().GetHome().LatitudeDeg, Scene().GetHome().LongitudeDeg, 0.1); });
+	Shot(TEXT("map_home"));
+	Click(TEXT("Go to target"));
+	Wait(1.5);
+	Check(TEXT("And back to the bomb"), [this, Over] { return Over(Scene().LatitudeDeg, Scene().LongitudeDeg, 0.5); });
+	Click(TEXT("Go home"));
+	Wait(1.5);
+	Check(TEXT("And to one's own place"), [this, Over] { return Over(Scene().GetHome().LatitudeDeg, Scene().GetHome().LongitudeDeg, 0.1); });
+	Do([this] { Saved = Scene().ViewReachM; });
+	Click(TEXT("Zoom in"));
+	Wait(0.3);
+	Check(TEXT("Closer"), [this] { return True(TEXT("Less to be seen"), Scene().ViewReachM < 0.8 * Saved); });
+	Click(TEXT("Zoom out"));
+	Wait(0.3);
+	Check(TEXT("And back again"), [this] { return Same(TEXT("As much as before"), Scene().ViewReachM / Saved, 1, 0.01); });
+	Click(TEXT("From you"));
+	Enter(TEXT("Away"), TEXT("10 km"));
+	Check(TEXT("A bomb 10 km from home"), [this] { return Same(TEXT("Metres away"), Scene().ObserverM, 10000, 1); });
+	Enter(TEXT("Away direction"), TEXT("0"));
+	Wait(1.5);
+	Check(TEXT("To the north of it"), [this] { return Same(TEXT("Metres away"), Scene().ObserverM, 10000, 1) + Same(TEXT("Longitude"), Scene().LongitudeDeg, Scene().GetHome().LongitudeDeg, 1e-6) + True(TEXT("North"), Scene().LatitudeDeg > Scene().GetHome().LatitudeDeg); });
+	Shot(TEXT("map_from_you"));
+	Drag(TEXT("Away"), 0);
+	Check(TEXT("Right on top of it"), [this] { return Same(TEXT("Metres away"), Scene().ObserverM, 0, 1); });
+	Drag(TEXT("Away direction"), 0.25);
+	Drag(TEXT("Away"), 0.5);
+	Check(TEXT("And away again, to where it was told to"), [this] { return Same(TEXT("Direction"), FMath::Abs(Scene().LatitudeDeg - Scene().GetHome().LatitudeDeg) < 0.5 && Scene().LongitudeDeg > Scene().GetHome().LongitudeDeg, 1); });
+	Click(TEXT("From you"));
+	// The other kinds, each with its buttons.
+	for (const TCHAR* Kind : {TEXT("asteroid"), TEXT("quake"), TEXT("volcano"), TEXT("star"), TEXT("solar"), TEXT("war")})
+	{
+		Take(Kind);
+		Wait(1.5);
+		Shot(FString::Printf(TEXT("map_%s"), Kind));
+	}
+}
+
 // Everything worked out first, and played afterwards.
 void FImpactControls::PlanWaiting()
 {
@@ -2404,9 +2477,30 @@ void FImpactControls::PlanWaiting()
 	});
 	Wait(4);
 	Shot(TEXT("waiting_cut"));
-	Do([this] { Scene().ShowTheEnd(); });
-	Wait(2);
+	Check(TEXT("No aftermath while it happens"), [this] { return True(TEXT("Not yet"), !Scene().bPlayedOut && !Tagged(TEXT("Aftermath map"))); });
+	Do([this] { Scene().bAutoRate = false, Scene().Rate = 1e5; });
+	Until(60, [this] { return !Scene().bPlaying; });
+	Wait(1);
+	Check(TEXT("The aftermath once it is over"), [this] { return Same(TEXT("Time"), Scene().GetTime(), Scene().EndTime(), 0.02) + True(TEXT("Ways to look into it"), Tagged(TEXT("Aftermath map")).IsValid() && Tagged(TEXT("Aftermath again")).IsValid()); });
 	Shot(TEXT("waiting_cut_end"));
+	Click(TEXT("Aftermath map"));
+	Wait(2);
+	Check(TEXT("On the map"), [this] { return True(TEXT("The map"), Rig().IsMap()) + True(TEXT("Not offered twice"), !Tagged(TEXT("Aftermath map"))); });
+	Shot(TEXT("waiting_aftermath"));
+	Click(TEXT("Aftermath elsewhere"));
+	Check(TEXT("Any other place"), [this] { return True(TEXT("Picking"), Scene().bPickingHome); });
+	Press(EKeys::Escape);
+	Drag(TEXT("Timeline"), 0.5);
+	Check(TEXT("Back in time"), [this] { return True(TEXT("Gone"), !Scene().bPlayedOut && !Tagged(TEXT("Aftermath again"))); });
+	Drag(TEXT("Timeline"), 1);
+	Check(TEXT("And to the end by hand"), [this] { return True(TEXT("There again"), Tagged(TEXT("Aftermath again")).IsValid()); });
+	Click(TEXT("Aftermath close"));
+	Wait(0.3);
+	Check(TEXT("Out of the way"), [this] { return True(TEXT("Gone"), !Tagged(TEXT("Aftermath again"))) + Same(TEXT("Still there"), Scene().GetTime(), Scene().EndTime(), 0.02); });
+	Drag(TEXT("Timeline"), 0.6);
+	Drag(TEXT("Timeline"), 1);
+	Click(TEXT("Aftermath again"));
+	Check(TEXT("Once more from the start"), [this] { return True(TEXT("Playing"), Scene().bPlaying && Scene().GetTime() < 0) + True(TEXT("Gone"), !Tagged(TEXT("Aftermath again"))); });
 
 	// No jokes where people died.
 	Watch(TEXT("hiroshima"));

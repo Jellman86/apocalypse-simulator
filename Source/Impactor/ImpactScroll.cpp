@@ -22,7 +22,7 @@ struct FDepth
 	float Beside, Above; // room around each
 	float Pen; // units written in a second, or 0 for being there at once
 };
-constexpr FDepth Of[] = {{14, 18, 0.17f, 9, 30, 22, 0}, {22, 30, 0.42f, 18, 46, 30, 420}, {40, 60, 0.95f, 32, 60, 46, 560}};
+constexpr FDepth Of[] = {{13, 17, 0.13f, 9, 44, 26, 0}, {21, 29, 0.36f, 18, 90, 54, 420}, {38, 58, 0.95f, 32, 70, 54, 560}};
 
 // They look the part. Words come from the translations.
 TArray<FString> SomeJokes()
@@ -141,7 +141,7 @@ void SImpactScroll::End()
 }
 
 // The formulas count from 0, then the drawings, then the jokes.
-FImpactSum SImpactScroll::Next(int32 Depth)
+FImpactSum SImpactScroll::Next(int32 Depth, int32& Which)
 {
 	TArray<int32>& Deck = Decks[Depth];
 	const int32 Real = Sums.Formulas.Num(), Drawn = Depth == 0 ? 0 : Sums.Drawings.Num();
@@ -150,16 +150,28 @@ FImpactSum SImpactScroll::Next(int32 Depth)
 		const auto Shuffle = [&](int32 From, int32 Many) { for (int32 i = 0; i < Many; ++i) Deck.Insert(From + i, Dice.RandRange(0, Deck.Num())); };
 		Shuffle(0, Real);
 		Shuffle(Real, Drawn);
-		// One in five at most, and never two in a row, or nobody would believe any of it.
+		// One in seven at most, or nobody would believe any of it.
 		TArray<int32> Silly;
 		for (int32 i = 0; i < Jokes.Num(); ++i)
 			Silly.Insert(Real + Drawn + i, Dice.RandRange(0, Silly.Num()));
-		for (int32 i = 0, At = 2; i < Silly.Num() && At <= Deck.Num(); ++i, At += Dice.RandRange(5, 6))
+		for (int32 i = 0, At = 3; i < Silly.Num() && At <= Deck.Num(); ++i, At += Dice.RandRange(6, 8))
 			Deck.Insert(Silly[i], At);
 	}
 	if (Deck.IsEmpty())
 		return {};
-	const int32 Which = Deck.Pop();
+	// Not what is still to be seen at another depth, if there is anything else.
+	int32 At = Deck.Num() - 1;
+	const auto IsShown = [&](int32 One) {
+		for (int32 i = 1; i < Depths; ++i)
+			if (Notes[i].ContainsByPredicate([One](const FNote& N) { return N.Which == One; }))
+				return true;
+		return false;
+	};
+	while (Depth > 0 && At > 0 && IsShown(Deck[At]))
+		--At;
+	At = IsShown(Deck[At]) ? Deck.Num() - 1 : At;
+	Which = Deck[At];
+	Deck.RemoveAt(At);
 	if (Which >= Real && Which < Real + Drawn)
 		return Sums.Drawings[Which - Real];
 	const FString& Written = Which < Real ? Sums.Formulas[Which] : Jokes[Which - Real - Drawn];
@@ -176,7 +188,7 @@ void SImpactScroll::Refill(int32 Depth, bool bEverywhere)
 	for (int32 Try = 0; Try < (bEverywhere ? 260 : 6); ++Try)
 	{
 		if (!Waiting[Depth])
-			Waiting[Depth] = Next(Depth);
+			Waiting[Depth] = Next(Depth, WaitingIs[Depth]);
 		const FVector2f Size = Waiting[Depth]->Size();
 		if (Size.X <= 0)
 			return;
@@ -184,7 +196,7 @@ void SImpactScroll::Refill(int32 Depth, bool bEverywhere)
 		const FBox2f Box(At - Free, At + Size + Free);
 		if (Notes[Depth].ContainsByPredicate([&](const FNote& N) { return FBox2f(N.At, N.At + N.Sum.Size()).Intersect(Box); }))
 			continue;
-		Notes[Depth].Add({MoveTemp(*Waiting[Depth]), At, bEverywhere ? 0.1 + 1.6 * Dice.FRand() : Clock() + 0.6 * Size.Y / D.Speed});
+		Notes[Depth].Add({MoveTemp(*Waiting[Depth]), WaitingIs[Depth], At, bEverywhere ? 0.1 + 1.6 * Dice.FRand() : Clock() + 0.6 * Size.Y / D.Speed});
 		Waiting[Depth].Reset();
 	}
 }
@@ -255,14 +267,17 @@ int32 SImpactScroll::PaintEarth(const FGeometry& Geometry, FSlateWindowElementLi
 		}
 		Line(MoveTemp(Points), Colour, Thick);
 	};
-	const FLinearColor Cold = Hex(0x9fb6c8);
+	const FLinearColor Cold = Hex(0x86b4d6), Gold = Hex(0xffdca6);
+	const FVector3f Sun = (0.75f * Near - 0.7f * East + 0.55f * North).GetSafeNormal();
+	const auto Lit = [&](const FVector3f& P) { return FMath::Clamp(0.35f + 0.75f * (P | Sun), 0.2f, 1.f); };
 	FSpots Spots{Geometry.GetAccumulatedRenderTransform()};
 
 	// The light around it, and its lines.
 	Spots.Add(Middle, 2.3f * R, Fade(Accent, bQuiet ? 0.05f : 0.10f));
-	Spots.Add(Middle, 1.35f * R, Fade(Cold, 0.06f));
+	Spots.Add(Middle + FVector2f(-0.12f, -0.1f) * R, 1.6f * R, Fade(Hex(0x3d7fb8), 0.30f));
 	Spots.Draw(Out, Layer++, Spot);
-	Circle(R, 0, 1, Fade(Cold, 0.4f), 1.2f);
+	Circle(R, 0, 1, Fade(Cold, 0.55f), 1.4f);
+	Circle(R + 2.5f, 0, 1, Fade(Cold, 0.14f), 4);
 	for (int32 i = 0; i < 12; ++i)
 		OnGround([&](float Along) { return Towards(-80 + 160 * Along, 30 * i); }, 40, Cold, 0.10f, 1);
 	for (const float Latitude : {-60.f, -30.f, 0.f, 30.f, 60.f})
@@ -270,13 +285,13 @@ int32 SImpactScroll::PaintEarth(const FGeometry& Geometry, FSlateWindowElementLi
 	++Layer;
 
 	// The land as points, faintly through the ball where they are on the far side, and the large towns as lights.
-	const float Dot = FMath::Max(1.5f, R / 150);
+	const float Dot = FMath::Max(1.6f, R / 125);
 	for (const FVector3f& P : Land)
 		if (const float Facing = P | Near; Facing > 0 || Facing < -0.25f)
-			Spots.Add(At(P), Dot, Fade(Cold, Facing > 0 ? 0.30f + 0.45f * Facing : 0.09f));
+			Spots.Add(At(P), Dot, Fade(Cold, Facing > 0 ? Lit(P) : 0.10f));
 	for (const FVector3f& P : Towns)
 		if (const float Facing = P | Near; Facing > 0)
-			Spots.Add(At(P), 2.1f * Dot, Fade(FMath::Lerp(Ink, Accent, 0.45f), 0.35f + 0.6f * Facing));
+			Spots.Add(At(P), 1.9f * Dot, Fade(Gold, 0.45f + 0.5f * Facing));
 	Spots.Draw(Out, Layer++, Spot);
 
 	const FVector3f Place = Towards(Where.X, Where.Y);
@@ -303,8 +318,8 @@ int32 SImpactScroll::PaintEarth(const FGeometry& Geometry, FSlateWindowElementLi
 		if (!bQuiet)
 			for (const double Behind : {0.0, 0.14, 0.28})
 				if (const double Is = (Phase - Falls - Behind) / (1 - Falls - 0.28); Is > 0 && Is < 1)
-					Around(Place, static_cast<float>(2 + 34 * FMath::Sqrt(Is)), Accent, static_cast<float>(0.9 * (1 - Is) * (1 - Behind)), 2);
-		Spots.Add(At(Place), 11 * Dot, Fade(Accent, 0.5f + 0.2f * static_cast<float>(FMath::Sin(4 * T))));
+					Around(Place, static_cast<float>(2 + 34 * FMath::Sqrt(Is)), Accent, static_cast<float>((1 - Is) * (1 - Behind)), 2.6f);
+		Spots.Add(At(Place), 15 * Dot, Fade(Accent, 0.65f + 0.2f * static_cast<float>(FMath::Sin(4 * T))));
 		Spots.Add(At(Place), 3.6f * Dot, Fade(Ink, 1));
 		Spots.Draw(Out, Layer++, Spot);
 	}
@@ -348,12 +363,14 @@ int32 SImpactScroll::PaintNotes(int32 Depth, const FGeometry& Geometry, FSlateWi
 		const float Leaves = FMath::Clamp((N.At.Y + 0.7f * Size.Y) / 60, 0.f, 1.f);
 		if (D.Pen <= 0)
 		{
-			N.Sum.Paint(Out, Layer, Geometry, N.At, Ink.CopyWithNewOpacity(Opacity * D.Strength * Smooth(Since / 0.6) * Leaves));
+			N.Sum.Paint(Out, Layer, Geometry, N.At, Hex(0xa9c4da).CopyWithNewOpacity(Opacity * D.Strength * Smooth(Since / 0.6) * Leaves));
 			continue;
 		}
 		// Written with light, which cools down.
 		const float Written = static_cast<float>(Since * D.Pen / Size.X), Cools = Smooth((Since - 0.6 * Size.X / D.Pen) / 1.8);
-		N.Sum.Paint(Out, Layer, Geometry, N.At, FMath::Lerp(Accent, Ink, Cools).CopyWithNewOpacity(Opacity * FMath::Lerp(FMath::Min(1.f, 1.5f * D.Strength), D.Strength, Cools) * Leaves), Written);
+		const float Strength = Opacity * FMath::Lerp(FMath::Min(1.f, 1.5f * D.Strength), D.Strength, Cools) * Leaves;
+		const FLinearColor Found = FMath::Lerp(Accent, Ink, 0.15f).CopyWithNewOpacity(Strength);
+		N.Sum.Paint(Out, Layer, Geometry, N.At, FMath::Lerp(Accent, Ink, Cools).CopyWithNewOpacity(Strength), Written, &Found);
 		if (Written < 1.04f)
 			for (const float Wide : {0.9f, 0.28f})
 				Pen.Add(N.At + FVector2f(Written * Size.X, (0.5f + 0.16f * static_cast<float>(FMath::Sin(23 * Since))) * Size.Y), Wide * FMath::Min(Size.Y, 60.f), (Wide > 0.5f ? Accent : Ink).CopyWithNewOpacity(Opacity * D.Strength * (Wide > 0.5f ? 0.55f : 1.f)));

@@ -55,6 +55,7 @@ private:
 	void PlanLanguages();
 	void PlanTouch();
 	void PlanWaiting();
+	void PlanMap();
 	void PlanArt();
 	FString CutOff() const; // text on the screen that does not fit where it is
 	FString CutBefore; // what it said a moment ago

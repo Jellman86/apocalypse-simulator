@@ -39,6 +39,7 @@ public:
 	void ShowOrbits();
 	void ShowMap() { bFit = bMoved = true; View = EView::Map; } // of everywhere the rings reach, and the observer
 	void HoldMap() { bFit = false; } // as it is, whatever changes
+	void LookDownOn(double Latitude, double Longitude, double ReachM); // on the map, with this much around it
 	void LookFromHome();
 	void Show(EView Which);
 	bool IsPlanet() const { return View == EView::Planet; }
@@ -100,9 +101,17 @@ public:
 	bool PlaceAt(const FVector2D& Pixel, double& Latitude, double& Longitude, double* PixelM = nullptr) const;
 	void TogglePlay();
 
+	// From SImpactHand, in pixels of the whole window. Only the left button places anything.
+	void Press(const FVector2D& At, bool bPlaces);
+	void Pull(const FVector2D& To);
+	void LetGo(bool bPlaces = true);
+	TWeakPtr<SWidget> Hand;
+	bool IsOverPicture() const { return bTouched || (Hand.IsValid() && Hand.Pin()->IsHovered()); } // and not over a panel
+
 private:
 	AImpactPawn* Rig() const { return Cast<AImpactPawn>(GetPawn()); }
-	void PressMouse();
+	void Turn(const FVector2D& To);
+	double Fine() const;
 	void StartDrag();
 	void StopDrag();
 	void ZoomIn();
