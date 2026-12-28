@@ -230,11 +230,13 @@ A plan already says which bombs fall where, so you choose only the plan and your
 
 The results have up to four pages. Click their names below the headline.
 
-**Your place** begins with the most important sentence: how many of the people around you die on the first day. Below it is a list of what you notice, in order, with the time of each. After a nuclear explosion that makes fallout there is also a table of the radiation you get outdoors and in a basement. After a large impact there is a chart of the air temperature.
+**Your place** begins with the most important sentence: how many of the people around you die on the first day. Below it is a list of what you notice, in order, with the time of each. After a nuclear explosion that makes fallout there is also a table of the radiation you get outdoors and in a basement. After a large impact there is a chart of the air temperature on the first day, and one of how much colder the years after it get.
 
 **Damage** is about the event itself: how many people are killed, its energy, the crater, and below that, how far each effect reaches.
 
 **Whole world** is there when the event reaches that far. For an asteroid it shows how much warmer the air gets on average, the worst effects at several distances, and when a tsunami reaches ports around the world. After a large eruption or a nuclear war it shows how much colder the world gets, for how many years, and who doubts it.
+
+An asteroid of about 300 m or more does the same. Soot from the fires, fine dust and sulphur dim the sun for years. Under **The years after** you see how much of each there is, how dark it gets and how cold. Nobody knows the amounts well, so there is always a range. Click **See where it gets coldest** for a map. [How it is worked out](DARK.md) compares this with large climate models.
 
 **In reality** is only for real events. See [part 7](#7-real-events).
 
@@ -357,6 +359,7 @@ Below the real events are fifteen that have not happened. Some will one day, suc
 | `effects_by_distance.csv` | Blast, heat and more, from near to far. You can open it as a table. |
 | `explosions.csv` | Nuclear weapons: every bomb with its place |
 | `entry.csv` | Asteroids: the way down through the air |
+| `years_after.csv` | Large asteroids and nuclear wars: how much colder it is, and how much sunlight is left, month by month |
 | `tsunamis.csv` | Impacts that raise waves: when they reach each port, and how high they are |
 
 For an asteroid of 10 km or more there can be four more files from the detailed simulation.
@@ -379,7 +382,7 @@ On Windows, F11 switches between the full screen and a window, and Alt+F4 closes
 
 ### Why does it say "still simulating"?
 
-You see this when you have unticked **Work everything out before it starts**, and for the coldest years after a war. Some things take the app from a few seconds to several minutes to work out. A bar at the bottom left says what it is doing and about how long is left. You can keep using the app. The words **still simulating…** stand where a number will appear.
+You see this when you have unticked **Work everything out before it starts**, and for the cold years after a war or an asteroid. Some things take the app from a few seconds to several minutes to work out. A bar at the bottom left says what it is doing and about how long is left. You can keep using the app. The words **still simulating…** stand where a number will appear.
 
 ### Why does the picture get less sharp now and then?
 
