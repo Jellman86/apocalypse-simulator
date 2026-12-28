@@ -273,7 +273,7 @@ A star pulls the Earth out of its orbit. A rogue planet or a black hole is the s
 
 **You see** a new star. At 30 km/s, a star like the Sun is as bright as Jupiter ten thousand years before, close to a full Moon 160 years before, and a second Sun in the last years. The planets start to swerve. Then the Earth's path bends. It ends up nearer, further, on a long oval, following the other star, or alone. After that the clock runs on and the Earth freezes or bakes.
 
-**How close is close enough?** Our own quick sum: Sun, star and Earth only, with 200 to 400 random cases for each row.
+**How close is close enough?** Our own quick sum: Sun, star and Earth only, with 200 to 400 random cases for each row. `Orbits` in `ImpactCore`, with all planets and the Moon and checked against REBOUND, finds a little more: 41% instead of 32% at 0.8 au, and 45% instead of 24% for the slow star at 0.7 au. In 2 or 3 of 100 cases the Moon falls on the Earth.
 
 | Star | Closest distance to the Sun | Earth leaves the Sun | If it stays, how oval its orbit becomes (now 0.017) |
 |---|---|---|---|
@@ -333,7 +333,7 @@ The range is without and with the pull of the moved water itself.
 
 **Physics.** The sea lies level in gravity plus spin. Take away the spin, `½ Ω² R² cos²(latitude)`, and the level changes by 11 km between pole and equator. The rest is counting water. The sudden stop is an ordinary start for the sea model, with a current of `Ω R cos(latitude)`.
 
-**Well known:** the final sea, for as long as the rock keeps its shape. **Left out:** the rock would slowly lose its bulge too, and then the sea would come back. **Impossible:** something would have to take away 2 × 10²⁹ joules, enough to boil away all the sea about 60 times. The app should say that this part is magic.
+**Well known:** the final sea, for as long as the rock keeps its shape. **Left out:** the rock gives way too. At once it springs back a little, which leaves about 70% of the changes above (Love numbers of the Earth, `1 + k₂ − h₂` ≈ 0.69). The app should count this. Over thousands of years it would lose the rest of its bulge, and then the sea would come back. **Impossible:** something would have to take away 2 × 10²⁹ joules, enough to boil away all the sea about 60 times. The app should say that this part is magic.
 
 **Check against:** [Esri's map of 2010](https://www.esri.com/news/arcuser/0610/nospin.html), with two polar oceans and one continent between them.
 
