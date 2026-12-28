@@ -12,12 +12,15 @@
 #include "Parallel.h"
 
 #include <algorithm>
+#include <array>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <map>
 #include <mutex>
 #include <numbers>
 #include <utility>
+#include <vector>
 
 namespace impact
 {
@@ -27,7 +30,8 @@ constexpr double kDeg = std::numbers::pi / 180;
 constexpr float kG = static_cast<float>(Shell::kGround), kHigh = static_cast<float>(Shell::kAirM), kGas = kG * kHigh;
 constexpr float kFilmM = 0.02F;  // water thinner than this lies still
 constexpr float kThinM = 0.5F;   // next to water thinner than this no slopes are drawn
-constexpr double kShare = 0.9;   // of a cell's content that may leave it in a step, counted with the fastest waves
+constexpr double kShare = 1.5;   // of a cell's content that may leave it in a step, counted with the fastest waves. The limit is 2: with 0.9 all
+                                 // results are the same to three parts in a thousand
 
 struct Exact
 {
@@ -83,6 +87,71 @@ inline float half(float before, float after)
 {
     const float product = before * after;
     return product > 0 ? product / (before + after) : 0.F;
+}
+
+// Logarithm and power of e to seven digits, after Moshier's Cephes library. Unlike those of the standard library, the
+// compiler can work them out for several numbers at once.
+inline float logOf(float x)
+{
+    const std::int32_t bits = std::bit_cast<std::int32_t>(x), e = (bits - 0x3f3504f3) >> 23; // the rest lies between 0.71 and 1.41
+    const float f = std::bit_cast<float>(bits - e * (1 << 23)) - 1, z = f * f;
+    const float y = ((((((((7.0376836292e-2F * f - 1.1514610310e-1F) * f + 1.1676998740e-1F) * f - 1.2420140846e-1F) * f + 1.4249322787e-1F) * f - 1.6668057665e-1F) * f + 2.0000714765e-1F) * f - 2.4999993993e-1F) * f + 3.3333331174e-1F) * f * z;
+    return static_cast<float>(e) * 0.693147181F + (f + (y - 0.5F * z));
+}
+inline float expOf(float x) // of zero or less
+{
+    x = std::max(x, -80.F);
+    const std::int32_t n = static_cast<std::int32_t>(x * 1.44269504F - 0.5F);
+    const float r = x - static_cast<float>(n) * 0.693359375F + static_cast<float>(n) * 2.12194440e-4F;
+    const float y = ((((1.9875691500e-4F * r + 1.3981999507e-3F) * r + 8.3334519073e-3F) * r + 4.1665795894e-2F) * r + 1.6666665459e-1F) * r + 5.0000001201e-1F;
+    return (y * r * r + r + 1) * std::bit_cast<float>((n + 127) << 23);
+}
+
+// Edges are worked out so many at a time, in loops without jumps, which processors do four or eight at once.
+constexpr std::size_t kTogether = 64;
+struct Lane
+{
+    std::array<float, kTogether> v;
+    float &operator[](std::size_t i) { return v[i]; }
+    float operator[](std::size_t i) const { return v[i]; }
+};
+// One side of each edge: the cell there, the one before it and the one across the edge.
+struct Beside
+{
+    Lane h, before, after, ground, level, levelBefore, levelAfter;
+    std::array<Lane, 3> v, vBefore, vAfter;
+    // What stands at the edge itself, along straight lines between the middles of the cells but for the shore: how much, on
+    // what ground, how much higher that is than in the middle, the mean amount on the way there, and the speed across the
+    // edge and along it. `sloped` is 1, or 0 at the shore.
+    Lane at, floor, slope, mean, across, along, sloped;
+};
+template <bool air> inline void reach(Beside &s, const std::array<Lane, 3> &out, const std::array<Lane, 3> &way, std::size_t n)
+{
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        const float h = s.h[i];
+        const bool plain = !air && std::min(std::min(h, s.before[i]), s.after[i]) < kThinM;
+        const float up = plain ? 0.F : half(h - s.before[i], s.after[i] - h), level = plain ? 0.F : half(s.level[i] - s.levelBefore[i], s.levelAfter[i] - s.level[i]);
+        const float at = h + up;
+        if constexpr (air)
+        {
+            // The mean of the barometric formula. With the same logarithm in both, still air is still however exact that is.
+            const float ln = logOf(at / h);
+            s.slope[i] = level - kHigh * ln;
+            s.mean[i] = std::abs(up) < 1e-3F * h ? h + 0.5F * up : up / ln;
+        }
+        else
+            s.slope[i] = level - up, s.mean[i] = h + 0.5F * up;
+        s.at[i] = at, s.floor[i] = s.ground[i] + s.slope[i];
+        s.across[i] = 0, s.along[i] = 0;
+        s.sloped[i] = plain ? 0.F : 1.F;
+    }
+    for (std::size_t k = 0; k < 3; ++k)
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            const float v = s.v[k][i] + s.sloped[i] * half(s.v[k][i] - s.vBefore[k][i], s.vAfter[k][i] - s.v[k][i]);
+            s.across[i] += v * out[k][i], s.along[i] += v * way[k][i];
+        }
 }
 } // namespace
 
@@ -213,109 +282,89 @@ void Shell::prepare(const std::vector<float> &deep, const std::vector<Vec> &movi
         {
             const float h = deep[c], per = h > kFilmM ? 1 / h : 0.F;
             m_speed[c] = {moving[c].x * per, moving[c].y * per, moving[c].z * per};
-            m_level[c] = m_ground[c] + (air ? kHigh * std::log(std::max(h, 1e-3F)) : h);
+            m_level[c] = m_ground[c] + (air ? kHigh * logOf(std::max(h, 1e-3F)) : h);
         }
     }, 1024);
 }
 
-double Shell::longest() const
+double Shell::longest(int threads) const
 {
     double most = 1e-12;
-    for (std::size_t c = 0; c < m_deep.size(); ++c)
-    {
-        const float h = m_deep[c], wave = m_kind == Kind::Air ? std::sqrt(kGas) : std::sqrt(kG * h);
-        float all = 0;
-        for (int k : m_sides[c])
+    std::mutex lock;
+    parallel(threads, cells(), [&](int from, int to) {
+        float here = 0;
+        for (std::size_t c = static_cast<std::size_t>(from); c < static_cast<std::size_t>(to); ++c)
         {
-            const Edge &e = m_edges[static_cast<std::size_t>(k)];
-            all += e.longM * (std::abs(m_speed[c].x * e.out.x + m_speed[c].y * e.out.y + m_speed[c].z * e.out.z) + wave);
+            const float h = m_deep[c], wave = m_kind == Kind::Air ? std::sqrt(kGas) : std::sqrt(kG * h);
+            float all = 0;
+            for (int k : m_sides[c])
+            {
+                const Edge &e = m_edges[static_cast<std::size_t>(k)];
+                all += e.longM * (std::abs(m_speed[c].x * e.out.x + m_speed[c].y * e.out.y + m_speed[c].z * e.out.z) + wave);
+            }
+            here = std::max(here, all / m_area[c]);
         }
-        most = std::max(most, static_cast<double>(all / m_area[c]));
-    }
+        const std::lock_guard hold(lock);
+        most = std::max(most, static_cast<double>(here));
+    }, 1024);
     return kShare / most;
 }
 
-template <Shell::Kind K> void Shell::flows(const std::vector<float> &deep, const std::vector<Vec> &, int threads)
+template <Shell::Kind K> void Shell::flows(const std::vector<float> &deep, int threads)
 {
     constexpr bool air = K == Kind::Air;
+    const auto pressure = [](float h) { return air ? kGas * h : 0.5F * kG * h * h; };
+    const auto fill = [&](Beside &s, std::size_t i, int me, int before, int after) {
+        const std::size_t m = static_cast<std::size_t>(me), b = static_cast<std::size_t>(before), a = static_cast<std::size_t>(after);
+        s.h[i] = deep[m], s.before[i] = deep[b], s.after[i] = deep[a], s.ground[i] = m_ground[m];
+        s.level[i] = m_level[m], s.levelBefore[i] = m_level[b], s.levelAfter[i] = m_level[a];
+        const Vec &v = m_speed[m], &vb = m_speed[b], &va = m_speed[a];
+        s.v[0][i] = v.x, s.v[1][i] = v.y, s.v[2][i] = v.z;
+        s.vBefore[0][i] = vb.x, s.vBefore[1][i] = vb.y, s.vBefore[2][i] = vb.z;
+        s.vAfter[0][i] = va.x, s.vAfter[1][i] = va.y, s.vAfter[2][i] = va.z;
+    };
     parallel(threads, static_cast<int>(m_edges.size()), [&](int from, int to) {
-        for (std::size_t k = static_cast<std::size_t>(from); k < static_cast<std::size_t>(to); ++k)
+        Beside l, r;
+        std::array<Lane, 3> out, way;
+        Lane longM, mass, across, carried, onLeft, onRight;
+        for (std::size_t first = static_cast<std::size_t>(from); first < static_cast<std::size_t>(to); first += kTogether)
         {
-            const Edge &e = m_edges[k];
-            const std::size_t l = static_cast<std::size_t>(e.left), r = static_cast<std::size_t>(e.right), ll = static_cast<std::size_t>(e.beforeLeft), rr = static_cast<std::size_t>(e.afterRight);
-            const float hl = deep[l], hr = deep[r];
-            Flow &flow = m_flow[k];
-            if (!air && hl <= kFilmM && hr <= kFilmM)
+            const std::size_t n = std::min(kTogether, static_cast<std::size_t>(to) - first);
+            for (std::size_t i = 0; i < n; ++i)
             {
-                flow = {};
-                continue;
+                const Edge &e = m_edges[first + i];
+                fill(l, i, e.left, e.beforeLeft, e.right), fill(r, i, e.right, e.afterRight, e.left);
+                out[0][i] = e.out.x, out[1][i] = e.out.y, out[2][i] = e.out.z;
+                way[0][i] = e.along.x, way[1][i] = e.along.y, way[2][i] = e.along.z;
+                longM[i] = e.longM;
             }
-            // What stands on both sides of the edge: straight lines between the middles, but for the shore.
-            const auto side = [&](std::size_t me, std::size_t before, std::size_t after, float &h, float &z, Vec &v) {
-                h = deep[me], z = m_ground[me], v = m_speed[me];
-                if (!air && std::min({h, deep[before], deep[after]}) < kThinM)
-                    return;
-                const auto reach = [](float a, float b, float c) { return half(b - a, c - b); };
-                const float up = reach(deep[before], h, deep[after]), level = reach(m_level[before], m_level[me], m_level[after]);
-                const float h1 = h + up;
-                z = air ? z + level - kHigh * std::log(h1 / h) : z + level - up;
-                h = h1;
-                const Vec &a = m_speed[before], &b = m_speed[me], &c = m_speed[after];
-                v = {b.x + reach(a.x, b.x, c.x), b.y + reach(a.y, b.y, c.y), b.z + reach(a.z, b.z, c.z)};
-            };
-            float h1 = 0, z1 = 0, h2 = 0, z2 = 0;
-            Vec v1, v2;
-            side(l, ll, r, h1, z1, v1);
-            side(r, rr, l, h2, z2, v2);
-            // Above the higher ground of the two [Audusse, Eqs. 2.9 and 2.10].
-            const float wall = std::max(z1, z2);
-            const float a = air ? h1 * std::exp((z1 - wall) / kHigh) : std::max(h1 + z1 - wall, 0.F), b = air ? h2 * std::exp((z2 - wall) / kHigh) : std::max(h2 + z2 - wall, 0.F);
-            const auto pressure = [](float h) { return air ? kGas * h : 0.5F * kG * h * h; };
-            const float u1 = v1.x * e.out.x + v1.y * e.out.y + v1.z * e.out.z, u2 = v2.x * e.out.x + v2.y * e.out.y + v2.z * e.out.z;
-            const float t1 = v1.x * e.along.x + v1.y * e.along.y + v1.z * e.along.z, t2 = v2.x * e.along.x + v2.y * e.along.y + v2.z * e.along.z;
-            float mass = 0, across = 0;
-            if (a > 0 || b > 0)
+            reach<air>(l, out, way, n), reach<air>(r, out, way, n);
+            for (std::size_t i = 0; i < n; ++i)
             {
+                // Above the higher ground of the two [Audusse, Eqs. 2.9 and 2.10].
+                const float h1 = l.at[i], h2 = r.at[i], z1 = l.floor[i], z2 = r.floor[i], wall = std::max(z1, z2);
+                const float a = air ? h1 * expOf((z1 - wall) / kHigh) : std::max(h1 + (z1 - wall), 0.F), b = air ? h2 * expOf((z2 - wall) / kHigh) : std::max(h2 + (z2 - wall), 0.F);
+                const float u1 = l.across[i], u2 = r.across[i];
                 const float c1 = air ? std::sqrt(kGas) : std::sqrt(kG * a), c2 = air ? c1 : std::sqrt(kG * b);
-                float slow = 0, fast = 0;
-                if (!air && a <= 0)
-                    slow = u2 - 2 * c2, fast = u2 + c2;
-                else if (!air && b <= 0)
-                    slow = u1 - c1, fast = u1 + 2 * c1;
-                else
-                {
-                    const float s1 = std::sqrt(a), s2 = std::sqrt(b), mean = (s1 * u1 + s2 * u2) / (s1 + s2), wave = air ? c1 : std::sqrt(0.5F * kG * (a + b));
-                    slow = std::min(u1 - c1, mean - wave), fast = std::max(u2 + c2, mean + wave);
-                }
-                const float m1 = a * u1, m2 = b * u2, p1 = m1 * u1 + pressure(a), p2 = m2 * u2 + pressure(b);
-                if (slow >= 0)
-                    mass = m1, across = p1;
-                else if (fast <= 0)
-                    mass = m2, across = p2;
-                else
-                {
-                    const float per = 1 / (fast - slow);
-                    mass = (fast * m1 - slow * m2 + slow * fast * (b - a)) * per;
-                    across = (fast * p1 - slow * p2 + slow * fast * (m2 - m1)) * per;
-                }
+                const float s1 = std::sqrt(a), s2 = std::sqrt(b), mean = (s1 * u1 + s2 * u2) / (s1 + s2), wave = air ? c1 : std::sqrt(0.5F * kG * (a + b));
+                // Next to dry ground the front of the water runs ahead at twice the speed of waves.
+                const float slow = a <= 0 ? u2 - 2 * c2 : b <= 0 ? u1 - c1 : std::min(u1 - c1, mean - wave);
+                const float fast = a <= 0 ? u2 + c2 : b <= 0 ? u1 + 2 * c1 : std::max(u2 + c2, mean + wave);
+                const float m1 = a * u1, m2 = b * u2, p1 = m1 * u1 + pressure(a), p2 = m2 * u2 + pressure(b), per = 1 / (fast - slow);
+                const float mixed = (fast * m1 - slow * m2 + slow * fast * (b - a)) * per, pushed = (fast * p1 - slow * p2 + slow * fast * (m2 - m1)) * per;
+                const bool none = a + b <= 0;
+                mass[i] = none ? 0.F : slow >= 0 ? m1 : fast <= 0 ? m2 : mixed;
+                across[i] = none ? 0.F : slow >= 0 ? p1 : fast <= 0 ? p2 : pushed;
+                carried[i] = mass[i] * (mass[i] > 0 ? l.along[i] : r.along[i]);
+                // The ground pushes back, both in the step at the edge and on the slope up to it [Audusse, Eqs. 4.7 to 4.11].
+                // The pressure in the middle is the same all round and is left out, so that still water is still to the last digit.
+                onLeft[i] = pressure(h1) - pressure(a) - pressure(l.h[i]) + kG * l.mean[i] * l.slope[i];
+                onRight[i] = pressure(h2) - pressure(b) - pressure(r.h[i]) + kG * r.mean[i] * r.slope[i];
+                const float some = !air && l.h[i] <= kFilmM && r.h[i] <= kFilmM ? 0.F : longM[i];
+                mass[i] *= some, across[i] *= some, carried[i] *= some, onLeft[i] *= some, onRight[i] *= some;
             }
-            const float carried = mass * (mass > 0 ? t1 : t2);
-            flow.amount = mass * e.longM;
-            flow.push = {(across * e.out.x + carried * e.along.x) * e.longM, (across * e.out.y + carried * e.along.y) * e.longM, (across * e.out.z + carried * e.along.z) * e.longM};
-            // The ground pushes back, both in the step at the edge and on the slope up to it [Audusse, Eqs. 4.7 to 4.11]. The
-            // pressure in the middle is the same all round and is left out, so that still water is still to the last digit.
-            const auto rest = [&](float h, float at, float zAt, float hIn, float zIn) {
-                const float slope = zAt - zIn;
-                float mean = 0.5F * (at + hIn);
-                if (air)
-                {
-                    const float ratio = at / hIn - 1; // the mean of the barometric formula
-                    mean = std::abs(ratio) < 1e-3F ? mean : hIn * ratio / std::log1p(ratio);
-                }
-                return pressure(at) - pressure(h) - pressure(hIn) + kG * mean * slope;
-            };
-            flow.onLeft = rest(a, h1, z1, hl, m_ground[l]) * e.longM;
-            flow.onRight = rest(b, h2, z2, hr, m_ground[r]) * e.longM;
+            for (std::size_t i = 0; i < n; ++i)
+                m_flow[first + i] = {mass[i], {across[i] * out[0][i] + carried[i] * way[0][i], across[i] * out[1][i] + carried[i] * way[1][i], across[i] * out[2][i] + carried[i] * way[2][i]}, onLeft[i], onRight[i]};
         }
     }, 1024);
 }
@@ -323,7 +372,7 @@ template <Shell::Kind K> void Shell::flows(const std::vector<float> &deep, const
 double Shell::step(double longestSeconds, int threads)
 {
     prepare(m_deep, m_moving, threads);
-    const float dt = static_cast<float>(std::min(longestSeconds, longest()));
+    const float dt = static_cast<float>(std::min(longestSeconds, longest(threads)));
     m_deepThen = m_deep;
     m_movingThen = m_moving;
     // Heun's method: a step, another one from there, and the average.
@@ -331,7 +380,7 @@ double Shell::step(double longestSeconds, int threads)
     {
         if (half == 1)
             prepare(m_deep, m_moving, threads);
-        m_kind == Kind::Air ? flows<Kind::Air>(m_deep, m_moving, threads) : flows<Kind::Water>(m_deep, m_moving, threads);
+        m_kind == Kind::Air ? flows<Kind::Air>(m_deep, threads) : flows<Kind::Water>(m_deep, threads);
         parallel(threads, cells(), [&](int from, int to) {
             for (std::size_t c = static_cast<std::size_t>(from); c < static_cast<std::size_t>(to); ++c)
             {

@@ -75,7 +75,7 @@ What the sea and the air do after that is worked out for the first five days, on
 | Part | How |
 |---|---|
 | The sea and the air | Two thin layers that move over the real map: the shallow water equations on a rotating ball, for a ground that turns at whatever speed is left |
-| The grid | The six sides of a cube blown up to a ball, with 96 × 96 cells each (64 × 64 on phones and tablets). A cell is about 100 km wide |
+| The grid | The six sides of a cube blown up to a ball, with 80 × 80 cells each (56 × 56 on phones and tablets). A cell is about 125 km wide |
 | From cell to cell | The HLLC flux ([Toro 2009](https://doi.org/10.1007/b79761)), with the depth at each edge put together as in [Audusse et al. 2004](https://doi.org/10.1137/S1064827503431090), so that a sea at rest over mountains stays at rest. Two stages for each step (Heun) |
 | The start | Both layers at rest on the turning Earth of today, bulge and all, and then the ground is taken out from under them |
 | The air | At 15 °C all over, thinner with height. A mountain only stops the air below its top |
@@ -85,21 +85,22 @@ What the sea and the air do after that is worked out for the first five days, on
 
 | What it finds | |
 |---|---|
-| Energy of the sea's motion | @SEAJ@ |
-| Land under water | @LAND@ |
-| London | @LONDON@ |
-| New York, Madrid, Tokyo | @CITIES@ |
-| Lhasa | @LHASA@ |
-| Warmer by friction | @WARM@ |
-| People who live where the water stands two metres deep or more | @FLOOD@ |
+| Energy of the sea's motion | 1.1 × 10²⁶ J, 65 times as much as the asteroid of Chicxulub brought |
+| Land under water | 37% after an hour, 67% after three, 83% after six, 94% after twelve. Then it runs off: 76% after two days, 62% after five |
+| London | The sea is there within ten minutes, 2.5 km deep after two hours, and stays. Wind of 290 m/s |
+| New York, Madrid, Tokyo | 2.0 km, 3.8 km and 0.7 km of water at the worst |
+| Lhasa | The sea never gets there, but the wind blows at 400 m/s |
+| Warmer by friction | The sea by 22 °C and the air by 72 °C, if none of the heat gets away |
+| People who live where the water stands two metres deep or more | 8.13 of 8.19 billion |
 
 | Checked against | Result |
 |---|---|
 | Water and air at rest over the real relief of the Earth | Stay at rest to 0.0003 m/s |
 | A ball of water that turns as one | Keeps 99% of its energy of motion or more per day |
 | A small wave that runs round the globe, against its exact sum of Legendre functions | 9% off on the far side with 96 cells, 24% with 48 |
+| The same stop with finer cells (96 instead of 80) | Land under water within one part in a hundred at every hour, London 2.4 instead of 2.5 km |
 | Our own tsunami model, which works in another way on another grid | 75% of the land under water after 4.5 hours in one, 76% in the other. 94% at the worst in both |
 | The level at which the sea comes to rest, against the slow way above | Closing in on it: see `Tests/ShellTests.cpp` |
 | Water and air kept | To rounding |
 
-**Left out here:** the heat of the friction goes into no wind and no steam, and the water does not feel the air. Waves, spray and rubble are too small for cells of 100 km. The water over a town is that of its whole cell, laid over the real height of the town. The stop itself does nothing to the rock, which would certainly break.
+**Left out here:** the heat of the friction goes into no wind and no steam, and the water does not feel the air. Waves, spray and rubble are too small for cells of 125 km. The water over a town is that of its whole cell, laid over the real height of the town. The stop itself does nothing to the rock, which would certainly break.

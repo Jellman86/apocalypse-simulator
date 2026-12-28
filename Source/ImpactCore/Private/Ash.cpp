@@ -9,10 +9,13 @@
 #include "Parallel.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstring>
 #include <fstream>
 #include <mutex>
+#include <thread>
+#include <vector>
 
 namespace impact
 {

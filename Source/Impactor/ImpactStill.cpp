@@ -60,7 +60,7 @@ void FImpactStill::Tick(bool bShown)
 	if (bShown && Chosen.sudden && Latest && !Rushing)
 	{
 		impact::StopSettings Settings;
-		Settings.along = FImpactPace::Size() < 2 ? 64 : 96; // tablets and phones have less memory and slower processors
+		Settings.along = FImpactPace::Size() < 2 ? 56 : 80; // tablets and phones have less memory and slower processors
 		Rushing = std::make_shared<const impact::SuddenStop>(UImpactOcean::Relief(), Latest->Earth, Chosen.turning, Settings);
 		RushingTo = Chosen.turning;
 	}

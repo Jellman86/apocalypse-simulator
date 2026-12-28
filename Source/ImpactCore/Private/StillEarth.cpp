@@ -8,6 +8,7 @@
 #include <numbers>
 #include <queue>
 #include <thread>
+#include <vector>
 
 namespace impact
 {

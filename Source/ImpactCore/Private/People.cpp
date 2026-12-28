@@ -9,6 +9,8 @@
 #include <cstring>
 #include <fstream>
 #include <numeric>
+#include <thread>
+#include <vector>
 
 namespace impact
 {

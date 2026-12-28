@@ -13,6 +13,7 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Simulation.cpp
   Source/ImpactCore/Private/Splash.cpp
   Source/ImpactCore/Private/Report.cpp
+  Source/ImpactCore/Private/Parallel.cpp
   Source/ImpactCore/Private/Reentry.cpp
   Source/ImpactCore/Private/Layers.cpp
   Source/ImpactCore/Private/Shock.cpp

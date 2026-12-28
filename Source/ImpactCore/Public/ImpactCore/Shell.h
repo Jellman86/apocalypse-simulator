@@ -82,10 +82,10 @@ class IMPACTCORE_API Shell
         Vec push;                          // of the momentum that crosses it
         float onLeft = 0, onRight = 0;     // push of the slope and the pressure, across the edge
     };
-    template <Kind K> void flows(const std::vector<float> &deep, const std::vector<Vec> &moving, int threads);
+    template <Kind K> void flows(const std::vector<float> &deep, int threads);
     void prepare(const std::vector<float> &deep, const std::vector<Vec> &moving, int threads);
     void rub(float dt, int threads);
-    double longest() const;
+    double longest(int threads) const;
 
     Kind m_kind;
     int m_along;

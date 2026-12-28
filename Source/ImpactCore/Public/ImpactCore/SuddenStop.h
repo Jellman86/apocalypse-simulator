@@ -19,7 +19,7 @@ namespace impact
 struct StopSettings
 {
     double hours = 120;
-    int along = 96;  // cells along each side of the cube that the globe is cut into: about 104 km each
+    int along = 80;  // cells along each side of the cube that the globe is cut into: about 125 km each
     int threads = 0; // 0 to choose
 };
 

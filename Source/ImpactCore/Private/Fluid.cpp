@@ -7,6 +7,7 @@
 #include <cmath>
 #include <functional>
 #include <thread>
+#include <vector>
 
 // Sums in the inner loop may be reordered so that the compiler can use vector instructions.
 #if defined(__clang__)

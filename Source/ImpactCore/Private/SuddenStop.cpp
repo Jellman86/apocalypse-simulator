@@ -11,6 +11,8 @@
 #include <chrono>
 #include <cmath>
 #include <numbers>
+#include <thread>
+#include <vector>
 
 namespace impact
 {
@@ -154,15 +156,18 @@ void SuddenStop::work()
     worst.m_grid = cells->grid;
     worst.m_highest.assign(static_cast<std::size_t>(count), kDry), worst.m_strongest.assign(static_cast<std::size_t>(count), 0.F);
     const auto watch = [&] {
-        for (int c = 0; c < count; ++c)
-        {
-            const std::size_t i = static_cast<std::size_t>(c);
-            const bool wet = sea.amount(c) > 1;
-            const double wind = air.speedMps(c);
-            if (wet)
-                worst.m_highest[i] = std::max(worst.m_highest[i], cells->ground[i] + static_cast<float>(sea.amount(c)));
-            worst.m_strongest[i] = std::max(worst.m_strongest[i], static_cast<float>(wind * nearGround(wind, sea.seconds(), wet)));
-        }
+        parallel(threads, count, [&](int from, int to) {
+            for (int c = from; c < to; ++c)
+            {
+                const std::size_t i = static_cast<std::size_t>(c);
+                const bool wet = sea.amount(c) > 1;
+                const double wind = air.speedMps(c);
+                if (wet)
+                    worst.m_highest[i] = std::max(worst.m_highest[i], cells->ground[i] + static_cast<float>(sea.amount(c)));
+                if (wind > static_cast<double>(worst.m_strongest[i])) // near the ground it is less than that
+                    worst.m_strongest[i] = std::max(worst.m_strongest[i], static_cast<float>(wind * nearGround(wind, sea.seconds(), wet)));
+            }
+        }, 512);
     };
     watch();
     const auto keep = [&] {
@@ -196,13 +201,15 @@ void SuddenStop::work()
     {
         sea.step(300, threads);
         // The air follows, over the sea as it lies and moves now.
-        for (int c = 0; c < count; ++c)
-        {
-            const bool wet = sea.amount(c) > 1;
-            air.raise(c, sea.groundM(c) + sea.amount(c));
-            air.slide(c, wet ? sea.eastMps(c) : 0, wet ? sea.northMps(c) : 0);
-            air.roughen(c, wet ? onSea * onSea : onLand * onLand);
-        }
+        parallel(threads, count, [&](int from, int to) {
+            for (int c = from; c < to; ++c)
+            {
+                const bool wet = sea.amount(c) > 1;
+                air.raise(c, sea.groundM(c) + sea.amount(c));
+                air.slide(c, wet ? sea.eastMps(c) : 0, wet ? sea.northMps(c) : 0);
+                air.roughen(c, wet ? onSea * onSea : onLand * onLand);
+            }
+        }, 512);
         while (!m_cancel && air.seconds() < sea.seconds())
             air.step(sea.seconds() - air.seconds() + 1e-3, threads);
         watch();
