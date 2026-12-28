@@ -439,6 +439,7 @@ Dry leaves and rotten wood catch fire	Folhas secas e madeira podre pegam fogo
 Dry pine needles, leaves and paper catch fire	Agulhas de pinheiro secas, folhas e papel pegam fogo
 Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982	Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982
 Duncan Campbell, maps in New Statesman, 3 October 1980 and 6 March 1981	Duncan Campbell, mapas na New Statesman, 3 de outubro de 1980 e 6 de março de 1981
+Dust hides the Sun	A poeira esconde o Sol
 E	L
 Earth	Terra
 Earth stops	Terra parada
@@ -568,6 +569,7 @@ High	Alta
 High in the sky	Alta no céu
 Highest extra air pressure from the blast	Maior pressão adicional do ar causada pela onda de choque
 Highest sea level above normal	Maior nível do mar acima do normal
+Highest water	Água mais alta
 Hiroshima	Hiroshima
 Hiroshima, Japan	Hiroshima, Japão
 Hits	Cai em
@@ -871,6 +873,7 @@ On the first day, without warning. Fallout and fires would kill more.	No primeir
 On the ground	No solo
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	Uma arma americana sobre uma cidade soviética de tamanho parecido com o de Detroit, hoje São Petersburgo.
 One bomb, or hundreds	Uma bomba, ou centenas
+One can see things up to {0} away	Vê-se até {0} de distância
 One day	Um dia
 One day lasts {0}	Um dia dura {0}
 One day then lasts a whole year, and the Sun rises in the west.	Um dia passa a durar um ano inteiro, e o Sol nasce no oeste.
@@ -1106,7 +1109,6 @@ The Earth runs into another planet	A Terra se choca com outro planeta
 The Earth runs into another planet.	A Terra se choca com outro planeta.
 The Earth runs into the star	A Terra se choca com a estrela
 The Earth runs into the star.	A Terra se choca com a estrela.
-The Earth slows down until a day lasts {0}	A Terra desacelera até um dia durar {0}
 The Earth stands still	A Terra fica parada
 The Earth stays on its way around the Sun.	A Terra segue seu caminho ao redor do Sol.
 The Earth stays with the Sun, but on a new orbit.	A Terra fica com o Sol, mas em uma nova órbita.
@@ -1157,6 +1159,7 @@ The coldest time here	O momento mais frio aqui
 The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.	A forma final da cratera também vem da simulação. Detalhes menores que {0} não são confiáveis.
 The dark visitor	O visitante escuro
 The date must be between 1900 and 2300.	A data deve estar entre 1900 e 2300.
+The day grows to {0}	O dia se alonga para {0}
 The day must be between 1 and 366.	O dia deve estar entre 1 e 366.
 The days grow longer, and the sea runs to the poles	Os dias ficam mais longos, e o mar corre para os polos
 The direction must be given in degrees.	A direção deve ser dada em graus.
@@ -1585,6 +1588,7 @@ down to {0}°	até {0}°
 down to {0}° from the magnetic equator, on both sides of it	até {0}° do equador magnético, dos dois lados
 dry	seco
 dry land	terra firme
+dust	poeira
 east	leste
 eruption	erupção
 every few years	a cada poucos anos
@@ -1719,6 +1723,7 @@ southern Japan	Sul do Japão
 stands still	parada
 standstill	parada
 star is closest	ponto mais próximo
+stays dry	fica seca
 stays on its orbit	continua em sua órbita
 stays with the Earth	fica com a Terra
 stays with the Sun	fica com o Sol

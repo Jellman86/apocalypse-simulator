@@ -619,7 +619,13 @@ void between(const std::vector<float> &pictures, double seconds, double last, st
 void AshFall::veil(double seconds, std::vector<float> &depth) const { between(m_aloft, seconds, m_last, kRings * kWays, depth); }
 void AshFall::side(double seconds, std::vector<float> &perMetre) const { between(m_side, seconds, m_last, kRings * kLevels, perMetre); }
 
-double lightThrough(double depth) { return 2 / (2 + 0.2 * depth) * std::exp(-0.21 * depth); }
+// Nine tenths of what is scattered goes on forwards, on balance 0.8 of it. How fast it is swallowed on the way down is the
+// diffusion of light, as in the two-stream approximation.
+double lightThrough(double depth, double white)
+{
+    constexpr double kForwards = 0.8;
+    return 2 / (2 + (1 - kForwards) * depth) * std::exp(-std::sqrt(3 * (1 - white) * (1 - kForwards * white)) * depth);
+}
 
 // Under a cloud one still sees the sky beyond its edge. A flat piece of ground gets h^2 / (a^2 + h^2) of the light of an even sky
 // from beyond an edge at the distance a and the height h, on average over all ways round. That is geometry. The rest is our own

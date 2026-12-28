@@ -105,6 +105,7 @@ def vector(mat, name):
 #            above 0 Buried is by longitude and latitude too: when the sea comes to land and when it leaves its floor, on the same
 #            scale, how high the ground lies and how far the sea rises in the end, in kilometres. With the fourth at 1 it is all sea.
 #            With 2 more, Waves is by longitude and latitude and says how high the sea stands at this moment, in kilometres
+#   Drift  = how far the air has run round the Earth ahead of the ground, in radians
 #   Mist, MistSize, MistLean, MistSun = Matter, Size, Lean and SunDirection of the mushroom cloud at ground zero, for its
 #            shadow. See M_Cloud. The last number of MistLean is how much of the cloud there is (0 to 1), and that of
 #            MistSun is the power of the distance from the axis, the third of Turn there
@@ -281,7 +282,8 @@ c=lerp(c,float3(.62,.72,.80),border.g*lerp(.30,.14,far));
 c=lerp(c,float3(.95,.80,.45),border.r*lerp(.65,.42,far));
 
 // Illustrative weather. Where the blast or the falling debris warms the air enough, it goes.
-float3 q=e*7.;
+float2 drift; sincos(Drift,drift.y,drift.x);
+float3 q=float3(e.x*drift.x+e.y*drift.y,e.y*drift.x-e.x*drift.y,e.z)*7.; // where this air was before the Earth stopped
 float3 swirl=float3(n.at(q*.8+3.),n.at(q*.8+19.),n.at(q*.8+37.))-.5;
 q+=swirl*2.4;
 float cloud=.5*n.at(q)+.27*n.at(q*2.3+5.)+.14*n.at(q*5.1+9.)+.09*n.at(q*12.+2.);
@@ -453,6 +455,7 @@ def map_inputs(mat):
     for name, texture in {"Earth": earth, "Lights": lights, "Borders": borders, "Near0": earth, "Near1": earth, "Near2": earth, "Waves": borders, "Crest": borders, "Blast": borders, "Field": borders, "Ramp": borders, "Buried": borders}.items():
         result[name] = (node(mat, "TextureObjectParameter", parameter_name=name, texture=texture, sampler_type=KINDS[texture]), "")
     result["Mist"] = volume(mat, "Mist")
+    result["Drift"] = (node(mat, "ScalarParameter", parameter_name="Drift", default_value=0), "")
     result["Normal"] = (node(mat, "VertexNormalWS"), "")
     return result
 

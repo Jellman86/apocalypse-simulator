@@ -6,6 +6,8 @@
 #include "ImpactMode.h"
 #include "ImpactScene.h"
 
+#include "ImpactCore/Ash.h"
+
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SGridPanel.h"
 
@@ -58,6 +60,13 @@ void SImpactPanel::TellRush(TFunctionRef<void(FEvent)> Add) const
 		Add({Here.comesS, Say(TEXT("sea")), Say(TEXT("The sea gets here")), Say(TEXT("It runs at {0}"), {Wind(FMath::Sqrt(FMath::Square(Then1.waterEastMps) + FMath::Square(Then1.waterNorthMps)))})});
 		Add({Here.deepestS, Say(TEXT("highest water")), Say(TEXT("The water stands at its highest")), Say(TEXT("{0} deep"), {Rough(Here.deepestM)})});
 	}
+	// The first moment at which less than a tenth of the daylight comes through the dust.
+	for (double T = 5; T < Run.seconds && (Here.comesS < 0 || T < Here.comesS); T *= 1.2)
+		if (const SuddenStop::Dust Dust = Rush->dust(At.X, At.Y, T, Here.comesS); impact::lightThrough(Dust.depth()) < 0.1)
+		{
+			Add({T, Say(TEXT("dust")), Say(TEXT("Dust hides the Sun")), Say(TEXT("One can see things up to {0} away"), {Rough(Dust.seesM())})});
+			break;
+		}
 	if (Here.leavesS >= 0)
 		Add({Here.leavesS, Say(TEXT("dry")), Say(TEXT("The water has run off")), FString()});
 	if (Here.calmS > 0 && Here.calmS < Run.seconds - 3 * 3600)
@@ -214,28 +223,39 @@ TSharedRef<SWidget> SImpactPanel::StillPage()
 	struct FCity
 	{
 		FString Name;
-		double Before, After, Comes;
+		double Deepest; // the water, after a sudden stop
+		double After, Comes;
 		bool bUnder;
 	};
 	struct FCities
 	{
 		uint32 Of = 0;
+		bool bRun = false; // from a sudden stop that has run to its end
 		TArray<FCity> All;
 	};
 	constexpr int32 MostCities = 16;
 	const auto Cities = [this, Known, Kept = MakeShared<FCities>()]() -> const TArray<FCity>& {
 		const FImpactPlaces* Places = FImpactPlaces::Get();
-		if (Page != EPage::Place && Known() && Places && Kept->Of != Scene->Slowed().Version())
+		const SuddenStop* Rush = IsRush() ? Scene->Slowed().Rush() : nullptr;
+		const bool bRun = Rush && Rush->progress().finished;
+		if (Page != EPage::Place && Known() && Places && (Kept->Of != Scene->Slowed().Version() || Kept->bRun != bRun))
 		{
-			Kept->Of = Scene->Slowed().Version();
+			Kept->Of = Scene->Slowed().Version(), Kept->bRun = bRun;
 			Kept->All.Reset();
 			const Slowing& S = Scene->Slowed().Slowing();
-			for (int32 i = 0; i < FMath::Min(MostCities, Places->All().Num()); ++i) // the largest come first
+			const int32 Shown = IsRush() && !bRun ? 0 : FMath::Min(MostCities, Places->All().Num());
+			for (int32 i = 0; i < Shown; ++i) // the largest come first
 			{
 				const FImpactPlaces::FPlace& P = Places->All()[i];
 				const StillEarth::Spot End = Known()->Earth->at(P.LatitudeDeg, P.LongitudeDeg, S.turning, true);
+				if (IsRush())
+				{
+					const SuddenStop::Story Here = Rush->story(P.LatitudeDeg, P.LongitudeDeg);
+					Kept->All.Add({P.Name, Here.deepestM, End.aboveSeaM, Here.comesS, Here.comesS >= 0});
+					continue;
+				}
 				const std::optional<double> When = Known()->Earth->changesAt(P.LatitudeDeg, P.LongitudeDeg, true);
-				Kept->All.Add({P.Name, End.groundM, End.aboveSeaM, When ? S.secondsAt(*When) : -1, End.water});
+				Kept->All.Add({P.Name, 0, End.aboveSeaM, When ? S.secondsAt(*When) : -1, End.water});
 			}
 		}
 		return Kept->All;
@@ -243,14 +263,14 @@ TSharedRef<SWidget> SImpactPanel::StillPage()
 	const TSharedRef<SGridPanel> Table = SNew(SGridPanel).FillColumn(0, 1.3f).FillColumn(1, 1.2f).FillColumn(2, 1);
 	for (int32 Line = 0; Line <= MostCities; ++Line)
 		for (int32 Column = 0; Column < 3; ++Column)
-			Table->AddSlot(Column, Line).Padding(0, 0, 4, Line == 0 ? 6 : 0)[ Words([Cities, Line, Column] {
+			Table->AddSlot(Column, Line).Padding(0, 0, 4, Line == 0 ? 6 : 0)[ Words([this, Cities, Line, Column] {
 				if (Line == 0)
-					return Column == 0 ? Say(TEXT("City")) : Column == 1 ? Say(TEXT("In the end")) : Say(TEXT("Sea comes after"));
+					return Column == 0 ? Say(TEXT("City")) : Column == 1 ? (IsRush() ? Say(TEXT("Highest water")) : Say(TEXT("In the end"))) : Say(TEXT("Sea comes after"));
 				const TArray<FCity>& All = Cities();
 				if (!All.IsValidIndex(Line - 1))
 					return FString();
 				const FCity& C = All[Line - 1];
-				return Column == 0 ? C.Name : Column == 2 ? (C.bUnder && C.Comes >= 0 ? Seconds(C.Comes) : FString(TEXT("–"))) : C.bUnder ? Say(TEXT("{0} deep"), {Rough(-C.After)}) : Say(TEXT("{0} above it"), {Rough(C.After)});
+				return Column == 0 ? C.Name : Column == 2 ? (C.bUnder && C.Comes >= 0 ? Seconds(C.Comes) : FString(TEXT("–"))) : IsRush() ? (C.bUnder ? Rough(C.Deepest) : Say(TEXT("stays dry"))) : C.bUnder ? Say(TEXT("{0} deep"), {Rough(-C.After)}) : Say(TEXT("{0} above it"), {Rough(C.After)});
 			}, 14, false, Line == 0 || Column == 0 ? Soft : Ink) ];
 	Put(Box, When([Cities] { return !Cities().IsEmpty(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Large cities and the new sea")), 17, true) ]
@@ -264,7 +284,7 @@ FString SImpactPanel::StillHeadline() const
 	const Slowing& S = Scene->Slowed().Slowing();
 	if (S.sudden)
 		return S.turning <= 0 ? Say(TEXT("The Earth stops at once")) : Say(TEXT("All at once a day lasts {0}"), {DayLong(StillEarth::dayHours(S.turning))});
-	return S.turning <= 0 ? Say(TEXT("The Earth stops turning")) : Say(TEXT("The Earth slows down until a day lasts {0}"), {DayLong(StillEarth::dayHours(S.turning))});
+	return S.turning <= 0 ? Say(TEXT("The Earth stops turning")) : Say(TEXT("The day grows to {0}"), {DayLong(StillEarth::dayHours(S.turning))});
 }
 
 FString SImpactPanel::StillExpectation() const

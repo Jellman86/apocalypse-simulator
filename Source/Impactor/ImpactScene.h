@@ -28,6 +28,7 @@ class UImpactBlast;
 class UImpactOcean;
 class UImpactOverlay;
 class UMaterialInstanceDynamic;
+class UExponentialHeightFogComponent;
 class UPostProcessComponent;
 class UProceduralMeshComponent;
 class USkyAtmosphereComponent;
@@ -76,6 +77,7 @@ public:
 	bool IsSolar() const { return Event == EEvent::Solar; }
 	bool IsPass() const { return Event == EEvent::Pass; }
 	bool IsStill() const { return Event == EEvent::Still; }
+	bool IsFast() const { return IsFluid() || (IsStill() && Brake.Slowing().sudden); } // the winds need the scale that goes up to thousands of km/h
 	bool IsEverywhere() const { return IsPass() || IsStill(); } // it happens to the whole Earth, and ground zero is the observer's place
 
 	// Nuclear weapons. In ImpactNuclear.cpp.
@@ -359,6 +361,8 @@ private:
 	double StillRate() const;
 	double StillDistance(FVector& Target) const;
 	double StillSpin() const;
+	double SeaComesS() const; // to the observer's place after a sudden stop, or -1
+	void UpdateDust();
 	void TickStill();
 	void UpdateStill();
 	bool bStilled = false;				// the last picture was of this
@@ -369,6 +373,11 @@ private:
 	const void* RushedOf = nullptr;
 	double RushedAt = 0;
 	bool bRushShown = false;
+	UPROPERTY() TObjectPtr<UExponentialHeightFogComponent> Dust; // that the wind takes off the ground then, seen from the ground
+	mutable double ComesS = -1;
+	mutable double ComesBy = -1; // how far the run was when that was looked up, for which run and where
+	mutable const void* ComesOf = nullptr;
+	mutable FVector2D ComesAt = FVector2D(1e9);
 	void LaySolar(const impact::SolarScenario& Scenario, FImpactSun::EWhen When);
 	double SolarRate() const;
 	double SolarDistance(FVector& Target) const;

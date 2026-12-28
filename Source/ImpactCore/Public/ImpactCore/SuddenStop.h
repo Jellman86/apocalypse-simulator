@@ -62,6 +62,17 @@ class IMPACTCORE_API SuddenStop
     };
     Story story(double latitudeDeg, double longitudeDeg) const;
 
+    // What the wind has taken off the ground, as if that were dry and open, evenly mixed into the lowest air. No more once
+    // the sea has come, at `comesS` as in Story.
+    struct Dust
+    {
+        double perM = 0;  // light lost in a metre of it
+        double highM = 0; // that it reaches
+        double depth() const { return perM * highM; }
+        double seesM() const { return 3.912 / perM; } // the farthest thing that stands out against it: Koschmieder's law
+    };
+    Dust dust(double latitudeDeg, double longitudeDeg, double seconds, double comesS) const;
+
     // For a map: rows from the south pole, columns from 180 degrees west. How high the water stands over the sea level of
     // today, which is less than the ground where there is none, and the speed of the wind.
     void waters(double seconds, int columns, int rows, std::vector<float> &surfaceM) const;
@@ -73,6 +84,7 @@ class IMPACTCORE_API SuddenStop
         double seaMovingJ = 0, airMovingJ = 0;
         double seaWarmerC = 0;    // from what it has lost in motion and height, if all of that heat stayed in it
         double airWarmerC = 0;
+        double airAheadRad = 0;   // how far the air as a whole has run round the axis of the Earth, ahead of the ground
     };
     Whole whole(double seconds) const;
 

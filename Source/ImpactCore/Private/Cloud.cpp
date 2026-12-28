@@ -354,18 +354,21 @@ float CloudFlow::advance(Work &w, int block, bool up, float dt) const
     return fastest;
 }
 
-// Wind takes dust off dry open ground: [K12] Eq. 4.13, with a factor that gives 10 mg/m2/s at a friction speed of 1 m/s,
-// which is where their Fig. 4.2 puts the field measurements. Those end near that speed, and this wind is far stronger.
+float dustLifted(float densityKgM3, float frictionMps)
+{
+    constexpr float needed = 0.2F, factor = 1e-5F / (1.225F * needed * (1 - needed * needed));
+    return frictionMps > needed ? factor * densityKgM3 * needed * (frictionMps * frictionMps - needed * needed) : 0.F;
+}
+
 void CloudFlow::ground(float dt)
 {
     // Friction speed from the wind in the lowest layer, by the law of the wall over open country, 3 cm rough.
-    constexpr float needed = 0.2F, factor = 1e-5F / (1.225F * needed * (1 - needed * needed));
     const float cellM = static_cast<float>(m_cellM), drag = 0.4F / std::log(std::max(2.F, 0.5F * cellM / 0.03F));
     for (int i = 0; i < m_columns; ++i)
     {
         const float density = at(kDensity, i, 0) + m_density[0], friction = drag * std::abs(at(kAlong, i, 0)) / density;
-        if (m_dusty && friction > needed)
-            at(kDust, i, 0) += factor * density * needed * (friction * friction - needed * needed) * dt / cellM;
+        if (m_dusty)
+            at(kDust, i, 0) += dustLifted(density, friction) * dt / cellM;
     }
 }
 

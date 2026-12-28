@@ -23,6 +23,10 @@ class Simulation;
 // to 1. The first is what Manabe & Wetherald (1967) use, the second comes from NOAA (see Art/damp.py).
 inline constexpr double kDampOnAverage = 0.77;
 IMPACTCORE_API double dampAt(double latitudeDeg, double longitudeDeg);
+// Dust that wind takes off dry open ground, kg/m2/s, by its density and friction speed: Kok et al. (2012), Rep. Prog. Phys. 75,
+// 106901, Eq. 4.13, with a factor that gives 10 mg/m2/s at a friction speed of 1 m/s, which is where their Fig. 4.2 puts the
+// field measurements. Those end near that speed, and the winds here are far stronger.
+IMPACTCORE_API float dustLifted(float densityKgM3, float frictionMps);
 
 // The flow itself: a compressible gas under gravity in a cylinder that doubles in size whenever the cloud needs it.
 class IMPACTCORE_API CloudFlow

@@ -5,7 +5,12 @@
 #include "ImpactWork.h"
 #include "ImpactPicture.h"
 
+#include "ImpactCore/Ash.h"
+
 #include "Async/ParallelFor.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
 namespace
@@ -49,12 +54,8 @@ double AImpactScene::StillRate() const
 	{
 		// Most of it happens in the first hours. From the observer's place the water is worth waiting for as well.
 		double Fast = bLookFromHome ? FMath::Clamp(Time / 4, 1.0, StillEnd() / 30) : FMath::Clamp(Time / 12, 400.0, StillEnd() / 30);
-		if (bLookFromHome && Brake.Rush())
-		{
-			const FVector2D Here = ObserverPlace();
-			if (const double Comes = Brake.Rush()->story(Here.X, Here.Y).comesS; Comes >= 0)
-				Fast = FMath::Min(Fast, FMath::Max(FMath::Abs(Time - Comes) / 3, 20.0));
-		}
+		if (const double Comes = bLookFromHome ? SeaComesS() : -1; Comes >= 0)
+			Fast = FMath::Min(Fast, FMath::Max(FMath::Abs(Time - Comes) / 3, 20.0));
 		return Fast;
 	}
 	const double Usual = StillEnd() / WholeS;
@@ -64,6 +65,17 @@ double AImpactScene::StillRate() const
 	const std::optional<double> When = Brake.Known()->Earth->changesAt(Here.X, Here.Y, true);
 	const double Comes = When ? Brake.Slowing().secondsAt(*When) : -1;
 	return Comes < 0 ? Usual : FMath::Clamp(FMath::Abs(Time - Comes) / 3, 86400.0, Usual);
+}
+
+double AImpactScene::SeaComesS() const
+{
+	const impact::SuddenStop* Rush = Brake.Rush();
+	if (!Rush)
+		return -1;
+	const FVector2D Here = ObserverPlace();
+	if (const double By = Rush->progress().seconds; ComesOf != Rush || ComesBy != By || ComesAt != Here)
+		ComesOf = Rush, ComesBy = By, ComesAt = Here, ComesS = Rush->story(Here.X, Here.Y).comesS;
+	return ComesS;
 }
 
 double AImpactScene::StillDistance(FVector& Target) const
@@ -89,7 +101,11 @@ void AImpactScene::UpdateStill()
 	{
 		Rushed = {}, RushedOf = nullptr, bRushShown = false;
 		if (bStilled)
+		{
 			GroundMaterial->SetVectorParameterValue(TEXT("Dusty"), FLinearColor(0, 0, 0, 0));
+			GroundMaterial->SetScalarParameterValue(TEXT("Drift"), 0);
+			UpdateDust();
+		}
 		bStilled = false;
 		return;
 	}
@@ -171,6 +187,47 @@ void AImpactScene::UpdateStill()
 	const bool bUnder = bShown && bLookFromHome && FloodM() > 0;
 	GroundMaterial->SetVectorParameterValue(TEXT("Dusty"), FLinearColor(0, 0, bShown ? static_cast<float>(FMath::Max(1 - Turns1 * Turns1, 1e-5)) : 0.f, (bUnder ? 1.f : 0.f) + (bRushes ? 2.f : 0.f)));
 	GroundMaterial->SetVectorParameterValue(TEXT("Zones"), FLinearColor(0, 0, 0, bShowClouds && !bFromAbove ? 1.f : 0.f));
+	GroundMaterial->SetScalarParameterValue(TEXT("Drift"), bShown && bRushes ? static_cast<float>(Brake.Rush()->whole(Time).airAheadRad) : 0.f);
+	UpdateDust();
+}
+
+// Whoever stands on the ground in a sudden stop sees the dust that the wind has taken off it, and little else. How far one sees in
+// it, how high it reaches and how much daylight comes through follow from how much there is.
+void AImpactScene::UpdateDust()
+{
+	impact::SuddenStop::Dust Here;
+	if (IsStill() && Brake.Rush() && bLookFromHome && Setup == ESetup::None && Time > 0 && !IsOverlayOn() && Brake.Rush()->progress().seconds > 0)
+	{
+		const FVector2D Place = ObserverPlace();
+		Here = Brake.Rush()->dust(Place.X, Place.Y, Time, SeaComesS());
+	}
+	const bool bDusty = Here.perM > 0;
+	if (bDusty != Dust->IsVisible())
+	{
+		Dust->SetVisibility(bDusty);
+		if (!bDusty)
+		{
+			Sun->SetIntensity(5);
+			Sky->SetSkyLuminanceFactor(FLinearColor::White);
+		}
+	}
+	if (!bDusty)
+		return;
+	// Unreal's fog halves the light where this says that it loses 63%, and counts in thousandths of a centimetre.
+	const double Halves = 10 / FMath::Loge(2.0);
+	Dust->SetFogDensity(static_cast<float>(Here.perM * Halves));
+	Dust->SetFogHeightFalloff(static_cast<float>(Halves / Here.highM));
+	const double High = FMath::Max(-Sun->GetForwardVector().Z, 0.05), Depth = Here.depth(), Straight = FMath::Max(FMath::Exp(-Depth / High), 1e-6);
+	// Of the light that comes down through it each colour bounces about in it as often as its grains leave it, and red the most. It looks
+	// the same in all directions but for the glow around the Sun: Henyey & Greenstein (1941) with 0.6, as in M_Cloud.
+	const FLinearColor Shine = FLinearColor(Daylight->LightColor) * 5;
+	const auto Through = [&](double White) { return static_cast<float>(White * High * impact::lightThrough(Depth, White) / UE_DOUBLE_PI); };
+	Dust->SetFogInscatteringColor(Shine * FLinearColor(Through(0.97), Through(0.94), Through(0.88)));
+	Dust->SetDirectionalInscatteringColor(Shine * FLinearColor(0.97f, 0.94f, 0.88f) * static_cast<float>(0.8 * Straight));
+	// The Sun lights the ground through the dust, but the sky above it as brightly as before.
+	Sun->SetIntensity(static_cast<float>(5 * Straight));
+	Sky->SetSkyLuminanceFactor(FLinearColor::White * static_cast<float>(1 / Straight));
+	EyeStops = FMath::Log2(FMath::Clamp(1 / FMath::Sqrt(FMath::Max(impact::lightThrough(Depth), 1e-9)), 1.0, 30.0)); // as under volcanic ash
 }
 
 // The Earth goes round thousands of times while one watches, far too fast to show. Each turn that is drawn stands for many, always the

@@ -421,6 +421,7 @@ Dry leaves and rotten wood catch fire	枯れ葉や朽ち木に火がつく
 Dry pine needles, leaves and paper catch fire	乾いた松葉、枯れ葉、紙に火がつく
 Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982	Duncan Campbell、Bad Day at Hard Rock、New Statesman、1982年
 Duncan Campbell, maps in New Statesman, 3 October 1980 and 6 March 1981	Duncan Campbell、New Statesman掲載の地図、1980年10月3日および1981年3月6日
+Dust hides the Sun	砂ぼこりで太陽が見えなくなる
 E	東
 Earth	地球
 Earth stops	自転の停止
@@ -550,6 +551,7 @@ High	高
 High in the sky	空の高いところ
 Highest extra air pressure from the blast	爆風による気圧の上昇の最大値
 Highest sea level above normal	平常時と比べた海面の高さの最大値
+Highest water	最高水位
 Hiroshima	広島
 Hiroshima, Japan	広島
 Hits	衝突地点
@@ -853,6 +855,7 @@ On the first day, without warning. Fallout and fires would kill more.	警報が�
 On the ground	地上
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	デトロイトとほぼ同じ規模のソ連の都市（現在のサンクトペテルブルク）の上空で、アメリカの核兵器1発が爆発します。
 One bomb, or hundreds	1発から数百発まで
+One can see things up to {0} away	見えるのは{0}先まで
 One day	いつか
 One day lasts {0}	1日の長さが{0}になる
 One day then lasts a whole year, and the Sun rises in the west.	1日の長さは丸1年になり、太陽は西から昇ります。
@@ -1088,7 +1091,6 @@ The Earth runs into another planet	地球が別の惑星に衝突する
 The Earth runs into another planet.	地球が別の惑星に衝突します。
 The Earth runs into the star	地球が星に衝突する
 The Earth runs into the star.	地球が星に衝突します。
-The Earth slows down until a day lasts {0}	自転が遅くなり、1日の長さが{0}になる
 The Earth stands still	地球の自転が完全に止まる
 The Earth stays on its way around the Sun.	地球は、これまでどおり太陽のまわりを回ります。
 The Earth stays with the Sun, but on a new orbit.	地球は太陽のもとに残りますが、軌道が変わります。
@@ -1139,6 +1141,7 @@ The coldest time here	ここが最も寒くなる
 The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.	クレーターの最終的な形もシミュレーションの結果です。{0}より細かい部分はあてになりません。
 The dark visitor	暗い訪問者
 The date must be between 1900 and 2300.	日付は1900〜2300年の範囲で入力してください。
+The day grows to {0}	1日が{0}になる
 The day must be between 1 and 366.	日付は、1年の1〜366日目の範囲で入力してください。
 The days grow longer, and the sea runs to the poles	1日が長くなり、海が両極へ流れる
 The direction must be given in degrees.	方向は角度（度）で入力してください。
@@ -1567,6 +1570,7 @@ down to {0}°	{0}°まで
 down to {0}° from the magnetic equator, on both sides of it	磁気赤道から{0}°のところまで（南北とも）
 dry	水が引く
 dry land	陸地
+dust	砂ぼこり
 east	東
 eruption	噴火
 every few years	数年に1回
@@ -1701,6 +1705,7 @@ southern Japan	南海トラフ
 stands still	停止
 standstill	停止
 star is closest	星の最接近
+stays dry	浸水しない
 stays on its orbit	今の軌道にとどまる
 stays with the Earth	地球のそばに残る
 stays with the Sun	太陽のもとに残る

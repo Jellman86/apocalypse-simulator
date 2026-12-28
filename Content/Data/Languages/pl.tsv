@@ -441,6 +441,7 @@ Dry leaves and rotten wood catch fire	Zapalają się suche liście i spróchnia�
 Dry pine needles, leaves and paper catch fire	Zapalają się suche igły sosnowe, liście i papier
 Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982	Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982
 Duncan Campbell, maps in New Statesman, 3 October 1980 and 6 March 1981	Duncan Campbell, mapy w New Statesman, 3 października 1980 i 6 marca 1981
+Dust hides the Sun	Pył zasłania Słońce
 E	E
 Earth	Ziemia
 Earth stops	Zatrzymanie Ziemi
@@ -570,6 +571,7 @@ High	Wysoka
 High in the sky	Wysoko na niebie
 Highest extra air pressure from the blast	Najwyższe dodatkowe ciśnienie fali uderzeniowej
 Highest sea level above normal	O ile najwyżej podnosi się poziom morza
+Highest water	Najwyższa woda
 Hiroshima	Hiroszima
 Hiroshima, Japan	Hiroszima, Japonia
 Hits	Miejsce uderzenia
@@ -873,6 +875,7 @@ On the first day, without warning. Fallout and fires would kill more.	Pierwszego
 On the ground	Na ziemi
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	Jeden amerykański ładunek nad radzieckim miastem podobnej wielkości co Detroit, dzisiejszym Petersburgiem.
 One bomb, or hundreds	Jedna bomba albo setki
+One can see things up to {0} away	Widać na odległość do {0}
 One day	Kiedyś
 One day lasts {0}	Doba trwa {0}
 One day then lasts a whole year, and the Sun rises in the west.	Doba trwa wtedy cały rok, a Słońce wschodzi na zachodzie.
@@ -1108,7 +1111,6 @@ The Earth runs into another planet	Ziemia zderza się z inną planetą
 The Earth runs into another planet.	Ziemia zderza się z inną planetą.
 The Earth runs into the star	Ziemia zderza się z gwiazdą
 The Earth runs into the star.	Ziemia zderza się z gwiazdą.
-The Earth slows down until a day lasts {0}	Ziemia zwalnia, aż doba trwa {0}
 The Earth stands still	Ziemia stoi w miejscu
 The Earth stays on its way around the Sun.	Ziemia zostaje na swojej orbicie wokół Słońca.
 The Earth stays with the Sun, but on a new orbit.	Ziemia zostaje przy Słońcu, ale na nowej orbicie.
@@ -1159,6 +1161,7 @@ The coldest time here	Najzimniejszy okres tutaj
 The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.	Ostateczny kształt krateru też pochodzi z symulacji. Szczegóły mniejsze niż {0} nie są wiarygodne.
 The dark visitor	Ciemny gość
 The date must be between 1900 and 2300.	Data musi mieścić się między rokiem 1900 a 2300.
+The day grows to {0}	Doba wydłuża się do {0}
 The day must be between 1 and 366.	Dzień musi być liczbą od 1 do 366.
 The days grow longer, and the sea runs to the poles	Doba się wydłuża, a morze płynie ku biegunom
 The direction must be given in degrees.	Kierunek trzeba podać w stopniach.
@@ -1587,6 +1590,7 @@ down to {0}°	do {0}°
 down to {0}° from the magnetic equator, on both sides of it	do {0}° od równika magnetycznego, po obu jego stronach
 dry	sucho
 dry land	suchy ląd
+dust	pył
 east	wschód
 eruption	erupcja
 every few years	co kilka lat
@@ -1721,6 +1725,7 @@ southern Japan	Południowa Japonia
 stands still	stoi w miejscu
 standstill	bezruch
 star is closest	gwiazda najbliżej
+stays dry	zostaje suche
 stays on its orbit	zostaje na swojej orbicie
 stays with the Earth	zostaje przy Ziemi
 stays with the Sun	zostaje przy Słońcu

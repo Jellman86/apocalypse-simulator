@@ -430,6 +430,7 @@ Dry leaves and rotten wood catch fire	Les feuilles mortes et le bois pourri pren
 Dry pine needles, leaves and paper catch fire	Les aiguilles de pin sèches, les feuilles mortes et le papier prennent feu
 Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982	Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982
 Duncan Campbell, maps in New Statesman, 3 October 1980 and 6 March 1981	Duncan Campbell, cartes dans New Statesman, 3 octobre 1980 et 6 mars 1981
+Dust hides the Sun	La poussière cache le Soleil
 E	E
 Earth	Terre
 Earth stops	Arrêt de la Terre
@@ -559,6 +560,7 @@ High	Haute
 High in the sky	Hautes dans le ciel
 Highest extra air pressure from the blast	Surpression maximale de l’air due au souffle
 Highest sea level above normal	Niveau maximal de la mer au-dessus de la normale
+Highest water	Hauteur maximale
 Hiroshima	Hiroshima
 Hiroshima, Japan	Hiroshima, Japon
 Hits	Point d’impact
@@ -862,6 +864,7 @@ On the first day, without warning. Fallout and fires would kill more.	Le premier
 On the ground	Au sol
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	Une arme américaine au-dessus d’une ville soviétique à peu près de la taille de Détroit, aujourd’hui Saint-Pétersbourg.
 One bomb, or hundreds	Une bombe, ou des centaines
+One can see things up to {0} away	On ne voit pas à plus de {0}
 One day	Un jour
 One day lasts {0}	Un jour dure {0}
 One day then lasts a whole year, and the Sun rises in the west.	Un jour dure alors une année entière, et le Soleil se lève à l’ouest.
@@ -1097,7 +1100,6 @@ The Earth runs into another planet	La Terre percute une autre planète
 The Earth runs into another planet.	La Terre percute une autre planète.
 The Earth runs into the star	La Terre percute l’étoile
 The Earth runs into the star.	La Terre percute l’étoile.
-The Earth slows down until a day lasts {0}	La Terre ralentit jusqu’à ce qu’un jour dure {0}
 The Earth stands still	La Terre ne tourne plus
 The Earth stays on its way around the Sun.	La Terre garde son orbite autour du Soleil.
 The Earth stays with the Sun, but on a new orbit.	La Terre reste avec le Soleil, mais sur une nouvelle orbite.
@@ -1148,6 +1150,7 @@ The coldest time here	Le moment le plus froid ici
 The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.	La forme finale du cratère vient elle aussi de la simulation. Les détails de moins de {0} ne sont pas fiables.
 The dark visitor	Le visiteur sombre
 The date must be between 1900 and 2300.	La date doit être comprise entre 1900 et 2300.
+The day grows to {0}	Le jour s’allonge à {0}
 The day must be between 1 and 366.	Le jour doit être compris entre 1 et 366.
 The days grow longer, and the sea runs to the poles	Les jours s’allongent, et la mer file vers les pôles
 The direction must be given in degrees.	La direction doit être donnée en degrés.
@@ -1576,6 +1579,7 @@ down to {0}°	jusqu’à {0}°
 down to {0}° from the magnetic equator, on both sides of it	jusqu’à {0}° de l’équateur magnétique, des deux côtés
 dry	à sec
 dry land	terre ferme
+dust	poussière
 east	est
 eruption	éruption
 every few years	à quelques années d’intervalle
@@ -1710,6 +1714,7 @@ southern Japan	Sud du Japon
 stands still	à l’arrêt
 standstill	arrêt
 star is closest	au plus près
+stays dry	reste au sec
 stays on its orbit	reste sur son orbite
 stays with the Earth	reste avec la Terre
 stays with the Sun	reste avec le Soleil

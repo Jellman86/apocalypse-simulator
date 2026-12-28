@@ -15,6 +15,7 @@
 #include "ImpactCore/Splash.h"
 
 #include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PostProcessComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
@@ -175,6 +176,14 @@ AImpactScene::AImpactScene()
 	SkyLight->SetupAttachment(RootComponent);
 	SkyLight->bRealTimeCapture = true;
 	SkyLight->Intensity = 1;
+
+	Dust = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Dust"));
+	Dust->SetupAttachment(RootComponent);
+	Dust->SetVisibility(false);
+	Dust->SetFogMaxOpacity(1);
+	Dust->SetDirectionalInscatteringExponent(8.5f); // as wide as the glow around the Sun in M_Cloud
+	Dust->SetDirectionalInscatteringStartDistance(0);
+	Dust->SetSkyAtmosphereAmbientContributionColorScale(FLinearColor::Black); // its light is worked out in UpdateDust
 
 	Post = CreateDefaultSubobject<UPostProcessComponent>(TEXT("Post"));
 	Post->SetupAttachment(RootComponent);

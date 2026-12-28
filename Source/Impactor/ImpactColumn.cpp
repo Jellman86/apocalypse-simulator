@@ -102,7 +102,7 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 		Put(More, SNew(SKey).Colour(Colour)
 			.Numbers([this, L] {
 				TArray<TPair<double, FString>> Out;
-				const std::vector<double>& Stops = scale(L, Scene.IsValid() && Scene->IsFluid()).stops;
+				const std::vector<double>& Stops = scale(L, Scene.IsValid() && Scene->IsFast()).stops;
 				for (size_t i = 0; i < Stops.size(); ++i)
 					Out.Emplace(static_cast<double>(i) / (Stops.size() - 1), Stop(L, Stops[i]));
 				return Out;

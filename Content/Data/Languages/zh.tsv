@@ -420,6 +420,7 @@ Dry leaves and rotten wood catch fire	干树叶和朽木起火
 Dry pine needles, leaves and paper catch fire	干松针、树叶和纸张起火
 Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982	Duncan Campbell，Bad Day at Hard Rock，New Statesman，1982 年
 Duncan Campbell, maps in New Statesman, 3 October 1980 and 6 March 1981	Duncan Campbell，New Statesman 所载地图，1980 年 10 月 3 日和 1981 年 3 月 6 日
+Dust hides the Sun	尘土遮住了太阳
 E	东
 Earth	地球
 Earth stops	地球停转
@@ -549,6 +550,7 @@ High	高
 High in the sky	高挂空中
 Highest extra air pressure from the blast	冲击波造成的最大气压升高
 Highest sea level above normal	海面高出平时的最大高度
+Highest water	最高水位
 Hiroshima	广岛
 Hiroshima, Japan	日本广岛
 Hits	撞击地点
@@ -852,6 +854,7 @@ On the first day, without warning. Fallout and fires would kill more.	这是没�
 On the ground	地面
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	一枚美国核武器在一座与底特律规模相近的苏联城市（今圣彼得堡）上空爆炸。
 One bomb, or hundreds	一枚，或数百枚
+One can see things up to {0} away	最远能看到 {0}
 One day	总有一天
 One day lasts {0}	一天长 {0}
 One day then lasts a whole year, and the Sun rises in the west.	到那时，一天长达一整年，太阳从西边升起。
@@ -1087,7 +1090,6 @@ The Earth runs into another planet	地球撞上另一颗行星
 The Earth runs into another planet.	地球撞上另一颗行星。
 The Earth runs into the star	地球撞上那颗恒星
 The Earth runs into the star.	地球撞上那颗恒星。
-The Earth slows down until a day lasts {0}	地球越转越慢，直到一天长 {0}
 The Earth stands still	地球完全停转
 The Earth stays on its way around the Sun.	地球照旧绕太阳运行。
 The Earth stays with the Sun, but on a new orbit.	地球仍绕太阳运行，但轨道变了。
@@ -1138,6 +1140,7 @@ The coldest time here	这里最冷的时候
 The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.	坑的最终形状同样来自模拟。小于 {0} 的细节不可靠。
 The dark visitor	黑暗来客
 The date must be between 1900 and 2300.	日期必须在 1900 年至 2300 年之间。
+The day grows to {0}	一天延长到 {0}
 The day must be between 1 and 366.	日期必须在一年的第 1 至 366 天之间。
 The days grow longer, and the sea runs to the poles	一天越来越长，海水流向两极
 The direction must be given in degrees.	方向必须以度数输入。
@@ -1566,6 +1569,7 @@ down to {0}°	低至 {0}°
 down to {0}° from the magnetic equator, on both sides of it	南北两侧都低至距磁赤道 {0}° 处
 dry	水退去
 dry land	陆地
+dust	尘土
 east	东
 eruption	喷发
 every few years	每隔几年一次
@@ -1700,6 +1704,7 @@ southern Japan	日本南部
 stands still	停转
 standstill	停转
 star is closest	恒星最接近太阳
+stays dry	不被淹
 stays on its orbit	留在原来的轨道上
 stays with the Earth	留在地球身边
 stays with the Sun	仍绕太阳运行

@@ -55,9 +55,9 @@ struct IMPACTCORE_API Umbrella
 };
 
 // The share of daylight that gets through a cloud of ash this deep optically. It bounces about between the grains, gets as deep as
-// Bohren (1987), American Journal of Physics 55, 524, works out for clouds, and is swallowed a little at every bounce, by dust as
-// Art/materials.py has it.
-IMPACTCORE_API double lightThrough(double depth);
+// Bohren (1987), American Journal of Physics 55, 524, works out for clouds, and is swallowed a little at every bounce. How much of it
+// is not, `white`, is for dust as Art/materials.py has it: 0.97 of red, 0.94 of green and 0.88 of blue light.
+IMPACTCORE_API double lightThrough(double depth, double white = 0.94);
 
 class IMPACTCORE_API AshFall
 {

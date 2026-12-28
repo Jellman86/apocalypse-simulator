@@ -169,6 +169,13 @@ int main(int count, char **words)
     inside("Wind in the first minute on the equator in Africa, m/s", first.windEastMps, 440, 470);
     inside("London: water there within the hour", fine->story(51.5, -0.1).comesS / 3600, 0, 1);
     inside("Lhasa: no water", fine->story(29.65, 91.1).deepestM, 0, 0);
+    // At first the air turns once a day against the ground, 15.04 degrees an hour, and friction slows it down.
+    inside("The air has run ahead by, degrees in the first five minutes", fine->whole(300).airAheadRad / kRad, 1.23, 1.26);
+    inside("In the first day", fine->whole(86400).airAheadRad / kRad, 60, 350);
+    const auto dusty = fine->dust(51.5, -0.1, 60, fine->story(51.5, -0.1).comesS);
+    inside("One sees in the dust of London after a minute, m", dusty.seesM(), 100, 400);
+    inside("Which reaches up to, m", dusty.highM, 200, 500);
+    inside("No dust over the open sea", fine->dust(40, -40, 600, -1).depth(), 0, 0);
     // In the end the sea seeks the level that StillEarth works out without following the way there.
     double off = 0, all = 0;
     for (int la = -88; la < 90; la += 4)

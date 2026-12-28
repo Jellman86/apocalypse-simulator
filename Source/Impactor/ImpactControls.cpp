@@ -16,6 +16,7 @@
 
 #include "AssetCompilingManager.h"
 #include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
@@ -2531,12 +2532,18 @@ void FImpactControls::PlanStill()
 	At(-1 / Year, TEXT("rush_4_before"));
 	Check(TEXT("Every house is down at once"), [this] { const UImpactHouses::FFate F = Scene().HousesAtHome(); return True(TEXT("Down"), F.Down == 1 && F.Strong == 1); });
 	At(0.7 / Year, TEXT("rush_4_first"));
+	At(5 / Year, TEXT("rush_4_five"));
 	At(20 / Year, TEXT("rush_4_wind"));
+	At(60 / Year, TEXT("rush_4_minute"));
+	At(180 / Year, TEXT("rush_4_three_minutes"));
+	const auto Dusty = [this] { const auto* Dust = Scene().FindComponentByClass<UExponentialHeightFogComponent>(); return Dust && Dust->IsVisible(); };
+	Check(TEXT("The wind has filled the air with dust"), [this, Dusty] { return True(TEXT("Dust"), Dusty()) + True(TEXT("Darker than by day"), Scene().FindComponentByClass<UDirectionalLightComponent>()->Intensity < 0.05); });
 	Do([this, Rush] { Scene().SetTime(Rush()->story(51.51, -0.13).comesS + 20); Rig().Snap(); });
 	Wait(1.5);
 	Shot(TEXT("rush_4_comes"));
 	Check(TEXT("The water stands around the observer"), [this] { const double Deep = Scene().FloodM(); return True(*FString::Printf(TEXT("%.1f m"), Deep), Deep > 0.5); });
 	Click(TEXT("From space"));
+	Check(TEXT("From space the air is clear"), [this, Dusty] { return True(TEXT("No dust"), !Dusty()) + Same(TEXT("The Sun"), Scene().FindComponentByClass<UDirectionalLightComponent>()->Intensity, 5); });
 	Do([this] { Scene().bAutoRate = true; Scene().SetTime(0); Scene().bPlaying = true; Saved = FPlatformTime::Seconds(); });
 	Until(150, [this] { return !Scene().bPlaying; });
 	Check(TEXT("The first days take 30 to 90 seconds to watch"), [this] { const double Took = FPlatformTime::Seconds() - Saved; return True(*FString::Printf(TEXT("%.0f seconds"), Took), Took > 30 && Took < 90); });

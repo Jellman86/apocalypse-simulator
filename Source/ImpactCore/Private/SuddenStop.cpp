@@ -4,6 +4,7 @@
 // ground after it, they move east at the speed that the ground has lost. Nothing holds them up any more once they slow down.
 #include "ImpactCore/SuddenStop.h"
 
+#include "ImpactCore/Cloud.h"
 #include "ImpactCore/Shell.h"
 #include "Parallel.h"
 
@@ -170,20 +171,26 @@ void SuddenStop::work()
         }, 512);
     };
     watch();
+    double ahead = 0, aheadAt = 0, turns = 0;
     const auto keep = [&] {
         const auto s = std::make_shared<Snapshot>();
         s->seconds = sea.seconds();
         const std::size_t n = static_cast<std::size_t>(count);
         s->depth.resize(n), s->waterEast.resize(n), s->waterNorth.resize(n), s->windEast.resize(n), s->windNorth.resize(n);
-        double wet = 0;
+        double wet = 0, momentum = 0, inertia = 0; // the last two of the air about the axis
         for (int c = 0; c < count; ++c)
         {
             const std::size_t i = static_cast<std::size_t>(c);
+            const double arm = kEarthRadiusM * std::cos(sea.latitude(c) * kDeg), kg = air.amount(c) * sea.areaM2(c);
+            momentum += kg * arm * air.eastMps(c), inertia += kg * arm * arm;
             s->depth[i] = packDepth(sea.amount(c));
             s->waterEast[i] = packSpeed(sea.eastMps(c)), s->waterNorth[i] = packSpeed(sea.northMps(c));
             s->windEast[i] = packSpeed(air.eastMps(c)), s->windNorth[i] = packSpeed(air.northMps(c));
             wet += cells->land[i] && sea.amount(c) > 1 ? sea.areaM2(c) : 0;
         }
+        const double now = momentum / inertia;
+        ahead += 0.5 * (turns + now) * (s->seconds - aheadAt), turns = now, aheadAt = s->seconds;
+        s->whole.airAheadRad = ahead;
         s->whole.landWet = wet / landAll;
         s->whole.seaMovingJ = sea.movingJ(), s->whole.airMovingJ = air.movingJ();
         s->whole.seaWarmerC = std::max(0.0, seaAtFirst - s->whole.seaMovingJ - sea.liftedJ()) / (seaKg * 3990); // J/kg/K, sea water
@@ -406,6 +413,31 @@ SuddenStop::Whole SuddenStop::whole(double seconds) const
         return {};
     const Whole &a = two.before->whole, &b = two.after->whole;
     const auto mix = [&](double x, double y) { return std::lerp(x, y, two.part); };
-    return {mix(a.landWet, b.landWet), mix(a.seaMovingJ, b.seaMovingJ), mix(a.airMovingJ, b.airMovingJ), mix(a.seaWarmerC, b.seaWarmerC), mix(a.airWarmerC, b.airWarmerC)};
+    return {mix(a.landWet, b.landWet), mix(a.seaMovingJ, b.seaMovingJ), mix(a.airMovingJ, b.airMovingJ), mix(a.seaWarmerC, b.seaWarmerC), mix(a.airWarmerC, b.airWarmerC), mix(a.airAheadRad, b.airAheadRad)};
+}
+
+SuddenStop::Dust SuddenStop::dust(double latitudeDeg, double longitudeDeg, double seconds, double comesS) const
+{
+    const Place place = m_relief->at(latitudeDeg, longitudeDeg);
+    if (place.ocean || seconds <= 0)
+        return {};
+    const double density = 1.225 * std::exp(-std::max(place.heightM, 0.0) / Shell::kAirM), drag = againstMean(kLandM, Shell::kAirM);
+    // Grains with a radius of 10 micrometres sink at 3 cm/s in still air by Stokes' law. All the dust sinks out of the
+    // bottom of a layer that the wind keeps stirring.
+    constexpr double kSinks = 2 * 1e-5 * 1e-5 * 2600 * kGravity / (9 * 1.8e-5);
+    constexpr int kSteps = 32;
+    Dust out;
+    double kg = 0;
+    for (int i = 0; i < kSteps; ++i)
+    {
+        const double from = seconds * i * i / (kSteps * kSteps), to = seconds * (i + 1) * (i + 1) / (kSteps * kSteps), middle = 0.5 * (from + to);
+        const Here here = at(latitudeDeg, longitudeDeg, middle);
+        const double friction = drag * std::hypot(here.windEastMps, here.windNorthMps);
+        const double blows = comesS < 0 ? to - from : std::clamp(comesS - from, 0.0, to - from);
+        out.highM = std::clamp(kKarman * friction * to, std::max(out.highM, 10.0), Shell::kAirM); // it mixes as high as the slow air: nearGround
+        kg = (kg + blows * static_cast<double>(dustLifted(static_cast<float>(density), static_cast<float>(friction)))) / (1 + kSinks * (to - from) / out.highM);
+    }
+    out.perM = CloudFilm::kDustM2Kg * kg / out.highM;
+    return out;
 }
 } // namespace impact

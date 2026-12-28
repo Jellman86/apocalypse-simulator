@@ -403,6 +403,7 @@ Dry leaves and rotten wood catch fire
 Dry pine needles, leaves and paper catch fire
 Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982
 Duncan Campbell, maps in New Statesman, 3 October 1980 and 6 March 1981
+Dust hides the Sun
 E
 Earth
 Earth stops
@@ -531,6 +532,7 @@ High
 High in the sky
 Highest extra air pressure from the blast
 Highest sea level above normal
+Highest water
 Hiroshima
 Hiroshima, Japan
 Hits
@@ -834,6 +836,7 @@ On the first day, without warning. Fallout and fires would kill more.
 On the ground
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.
 One bomb, or hundreds
+One can see things up to {0} away
 One day
 One day lasts {0}
 One day then lasts a whole year, and the Sun rises in the west.
@@ -1069,7 +1072,6 @@ The Earth runs into another planet
 The Earth runs into another planet.
 The Earth runs into the star
 The Earth runs into the star.
-The Earth slows down until a day lasts {0}
 The Earth stands still
 The Earth stays on its way around the Sun.
 The Earth stays with the Sun, but on a new orbit.
@@ -1120,6 +1122,7 @@ The coldest time here
 The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.
 The dark visitor
 The date must be between 1900 and 2300.
+The day grows to {0}
 The day must be between 1 and 366.
 The days grow longer, and the sea runs to the poles
 The direction must be given in degrees.
@@ -1548,6 +1551,7 @@ down to {0}°
 down to {0}° from the magnetic equator, on both sides of it
 dry
 dry land
+dust
 east
 eruption
 every few years
@@ -1682,6 +1686,7 @@ southern Japan
 stands still
 standstill
 star is closest
+stays dry
 stays on its orbit
 stays with the Earth
 stays with the Sun

@@ -283,7 +283,7 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 	const TSharedRef<FField> Field = MakeShared<FField>();
 	Field->Of = Key;
 	Field->Layer = Of;
-	Field->bGiant = Scene.IsFluid();
+	Field->bGiant = Scene.IsFast();
 	Field->Event = static_cast<uint8>(Scene.GetEvent());
 	const auto Lay = [&Field](EKind Kind, int32 Columns, int32 Rows) {
 		Field->Kind = Kind;
@@ -583,7 +583,7 @@ std::optional<impact::Reading> UImpactOverlay::At(const AImpactScene& Scene, dou
 	{
 		// From the picture, because the sea keeps no numbers for single places at a moment.
 		const double Place = PlaceAt(Scene, LatitudeDeg, LongitudeDeg);
-		return Place >= 0 ? std::optional(impact::Reading{impact::scale(Of, Scene.IsFluid()).value(Place)}) : std::nullopt;
+		return Place >= 0 ? std::optional(impact::Reading{impact::scale(Of, Scene.IsFast()).value(Place)}) : std::nullopt;
 	}
 	if (Scene.IsQuake())
 	{
