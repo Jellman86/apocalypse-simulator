@@ -165,7 +165,7 @@ void AImpactScene::UpdateExplosion(const impact::NuclearFrame& Frame)
 
 	SetBall(Fireball, Frame.fireballHeightM, bShowFireball && Since > 0 && Frame.fireballK > 800 ? Frame.fireballRadiusM : 0);
 	const impact::Colour Hot = impact::glowColour(Frame.fireballK);
-	FireballMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(Hot.r, Hot.g, Hot.b) * static_cast<float>((0.6 + 24 * Frame.lightShare) * (1 - CloudShare(Frame.heatSent))));
+	FireballMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(Hot.r, Hot.g, Hot.b) * static_cast<float>(FMath::Pow(2, DazzledStops) * (0.6 + 24 * Frame.lightShare) * (1 - CloudShare(Frame.heatSent))));
 
 	FireballMaterial->SetScalarParameterValue(TEXT("Boil"), static_cast<float>(FMath::Max(Since, 1e-3)));
 
@@ -241,6 +241,8 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 			if (i != Main && Time > All[i].seconds && All[i].weapon.yieldKt == All[Main].weapon.yieldKt && All[i].weapon.burstHeightM == All[Main].weapon.burstHeightM)
 				Add(i, Bombs.Bomb().frameAt(Time - All[i].seconds));
 	}
+	for (UImpactCloud::FStand& S : Stands)
+		S.Glare = FMath::Pow(2, DazzledStops);
 	Cloud->Show(Stands, -Sun->GetForwardVector(), GroundMaterial);
 }
 

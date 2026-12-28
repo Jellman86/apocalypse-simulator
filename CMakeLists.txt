@@ -40,7 +40,8 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Volcano.cpp
   Source/ImpactCore/Private/Winter.cpp
   Source/ImpactCore/Private/Deaths.cpp
-  Source/ImpactCore/Private/Houses.cpp)
+  Source/ImpactCore/Private/Houses.cpp
+  Source/ImpactCore/Private/StreetMap.cpp)
 find_package(Threads REQUIRED)
 target_link_libraries(ImpactCore PUBLIC Threads::Threads)
 target_include_directories(ImpactCore PUBLIC Source/ImpactCore/Public)
@@ -102,6 +103,10 @@ add_test(NAME strike COMMAND strike_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOUR
 add_executable(death_tests Tests/DeathTests.cpp)
 target_link_libraries(death_tests PRIVATE ImpactCore)
 add_test(NAME deaths COMMAND death_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
+add_executable(street_tests Tests/StreetTests.cpp)
+target_link_libraries(street_tests PRIVATE ImpactCore)
+add_test(NAME streets COMMAND street_tests)
 
 # Reads Content/Data/Faults.bin, Countries.bin and People.bin.
 add_executable(quake_tests Tests/QuakeTests.cpp)

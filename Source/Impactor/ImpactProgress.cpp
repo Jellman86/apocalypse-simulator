@@ -34,6 +34,8 @@ void FImpactProgress::Follow(const AImpactScene& Scene)
 		Now.Add({"cloud", Say(TEXT("Simulating the mushroom cloud")), Scene.GetCloud()->IsReady() ? Say(TEXT("The close-up shows a rougher one until it is done.")) : Say(TEXT("The close-up shows it once there is a first version.")), Scene.GetCloud()->GetProgress()});
 	if (const impact::SeaProgress Sea = Scene.GetOcean()->Progress(); bRuns && Scene.GetOcean()->IsRunning() && !Sea.finished)
 		Now.Add({"sea", Say(TEXT("Simulating the tsunami")), Say(TEXT("The waves reach further as it runs.")), Sea.until > 0 ? Sea.seconds / Sea.until : 0});
+	if (Scene.GetHouses()->IsWorking())
+		Now.Add({"houses", Say(TEXT("Loading the streets around you")), Say(TEXT("The houses appear when it is done.")), 0});
 	if (Scene.GetImagery()->IsLoading())
 		Now.Add({"map", Say(TEXT("Loading satellite pictures")), Say(TEXT("The map is blurred until then.")), Scene.GetImagery()->GetProgress()});
 

@@ -180,7 +180,7 @@ FString SImpactPanel::Verdict() const
 		const FString Seen = H.seenDeg >= 89 ? Say(bSouth ? TEXT("If the sky is clear, the southern lights will stand right above you.") : TEXT("If the sky is clear, the northern lights will stand right above you."))
 			: H.lightsSeconds > 0 ? Say(bSouth ? TEXT("If the sky is clear, you will see the southern lights.") : TEXT("If the sky is clear, you will see the northern lights."))
 			: H.lightsDeg > 0 ? Say(bSouth ? TEXT("The southern lights get here, but only while it is too bright to see them.") : TEXT("The northern lights get here, but only while it is too bright to see them.")) : Say(bSouth ? TEXT("The southern lights do not get as far as here.") : TEXT("The northern lights do not get as far as here."));
-		return PowerAgainstQuebec() >= 0.95 ? Then(Seen, Red(Say(TEXT("The power could fail.")))) : Seen;
+		return Scene->PowerAgainstQuebec() >= 0.95 ? Then(Seen, Red(Say(TEXT("The power could fail.")))) : Seen;
 	}
 	double Share = 0, Outdoors = 0;
 	if (IsNuclear())

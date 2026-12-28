@@ -1,0 +1,55 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "ImpactCore/StreetMap.h"
+
+struct FRandomStream;
+
+// The points and triangles of a town, a village or a wood, on flat ground around the observer. X is north, Y is east and Z is up.
+// Real outlines of buildings, streets, woods and water where there is a map of them, and an invented town otherwise.
+class FImpactTown
+{
+public:
+	static constexpr double ReachM = 1500; // from the observer
+	enum EKind
+	{
+		Wall,
+		Roof,
+		Leaves,
+		Trunk,
+		Street,
+		Field,
+		Car,
+		Water
+	};
+	// One entry for each point. `Off` is where it is from the middle of its house or tree in metres, `High` its height and that of the
+	// whole thing, `Luck` two numbers from 0 to 1 for each thing, `What` its kind, and which piece of the thing it is on. That has 100 more
+	// for buildings that take more than an ordinary house.
+	TArray<FVector> Points, Normals;
+	TArray<int32> Triangles;
+	TArray<FVector2D> Off, High, Luck, What;
+	TArray<FColor> Colours;
+	int32 Houses = 0, Trees = 0;
+	bool bReal = false;
+
+	static FImpactTown Invent(double PeopleKm2, double Wooded, double LatitudeDeg, uint32 Seed);
+	static FImpactTown Of(const impact::StreetMap& Map, double Wooded, double LatitudeDeg, uint32 Seed);
+	// Whether so many people could live in the buildings on the map. In some countries most are missing.
+	static bool Fits(const impact::StreetMap& Map, double PeopleKm2);
+
+private:
+	struct FThing
+	{
+		FVector2D Middle, Dice;
+		double Tall = 0;
+		bool bStrong = false;
+	};
+	int32 Put(const FThing& Of, const FVector2D& Place, double Z, EKind Kind, int32 Piece, const FVector& Normal, const FColor& Colour);
+	void Quad(int32 A, int32 B, int32 C, int32 D) { Triangles.Append({A, B, C, A, C, D}); }
+	// A standing building. The outline runs anticlockwise on a map, then come yards.
+	void Build(const std::vector<impact::MapRing>& Rings, double Foot, double Top, bool bFine, FRandomStream& Dice);
+	void Plant(const FVector2D& At, bool bNeedles, double Tall, FRandomStream& Dice);
+	void Park(const FVector2D& At, const FVector2D& Along, FRandomStream& Dice);
+	void Pave(const TArray<FVector2D>& Line, double Wide, int32 Type, double Z);
+	void Spread(const std::vector<impact::MapRing>& Rings, EKind Kind, double Z, const FColor& Colour);
+};

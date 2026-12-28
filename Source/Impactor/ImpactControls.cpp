@@ -1775,18 +1775,18 @@ void FImpactControls::PlanHomes()
 		Shot(Name);
 	};
 	const auto Blast = [this] { return Scene().GetTime() - Scene().HousesAtHome().Seconds; }; // when it gets there
-	Do([this] { Scene().SetHome({TEXT("Lyon, south"), 45.707, 4.85}); });
+	Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
 	Take(TEXT("weapon"));
-	Enter(TEXT("Impact"), TEXT("45.75, 4.85"));
+	Enter(TEXT("Impact"), TEXT("45.76, 4.85"));
 	Enter(TEXT("Yield"), TEXT("0.3 Mt"));
 	Click(TEXT("Simulate"));
 	Click(TEXT("From your place"));
 	Built();
 	At([] { return -1.0; }, TEXT("homes_1_before"));
-	Check(TEXT("A town around the observer"), [this] { return True(*FString::Printf(TEXT("%d houses"), Scene().GetHouses()->Houses()), Scene().GetHouses()->Houses() > 1500 && Scene().GetHouses()->IsShown()); });
+	Check(TEXT("The real town around the observer"), [this] { return True(*FString::Printf(TEXT("%d houses"), Scene().GetHouses()->Houses()), Scene().GetHouses()->Houses() > 1500 && Scene().GetHouses()->IsShown()) + True(TEXT("From the street map"), Scene().GetHouses()->IsReal()); });
 	Until(120, [this] { return Scene().GetCloud()->IsReady(); });
 	At([] { return 0.3; }, TEXT("homes_2_flash"));
-	Check(TEXT("The fireball lights them"), [this] { const FFate F = Scene().HousesAtHome(); return True(TEXT("Light"), F.Light.X > 2) + True(TEXT("Still standing"), F.Seconds < 0); });
+	Check(TEXT("The fireball lights them"), [this] { const FFate F = Scene().HousesAtHome(); return True(TEXT("Light"), F.Suns > 2) + True(TEXT("Still standing"), F.Seconds < 0); });
 	At([Blast] { return Blast() + 1; }, TEXT("homes_3_blast"));
 	At([Blast] { return Blast() + 6; }, TEXT("homes_4_down"));
 	Check(TEXT("Many fall"), [this] { const FFate F = Scene().HousesAtHome(); return True(*FString::Printf(TEXT("%.2f of the houses, %.2f of the trees"), F.Down, F.Felled), F.Down > 0.5 && F.Down < 1 && F.Felled > 0.5); });
@@ -1797,9 +1797,18 @@ void FImpactControls::PlanHomes()
 	Click(TEXT("Show houses"));
 	Click(TEXT("What to show"));
 
+	// Without the internet, a town like it is invented.
+	Do([this] { Scene().ShowSatellite(false); });
+	Wait(0.3);
+	Built();
+	At([] { return -1.0; }, TEXT("homes_5_invented"));
+	Check(TEXT("An invented town without the map"), [this] { return True(*FString::Printf(TEXT("%d houses"), Scene().GetHouses()->Houses()), Scene().GetHouses()->Houses() > 1500 && Scene().GetHouses()->IsShown()) + True(TEXT("Not real"), !Scene().GetHouses()->IsReal()); });
+	At([] { return 60.0; }, TEXT("homes_5_invented_down"));
+	Do([this] { Scene().ShowSatellite(true); });
+
 	// The same town in an earthquake.
 	Take(TEXT("quake"));
-	Enter(TEXT("Impact"), TEXT("45.75, 4.85"));
+	Enter(TEXT("Impact"), TEXT("45.76, 4.85"));
 	Enter(TEXT("Magnitude"), TEXT("7"));
 	Until(30, [this] { return Scene().Tremor().Reach() && Scene().GetProgress().Tasks().IsEmpty(); });
 	Click(TEXT("Simulate"));
@@ -1818,6 +1827,16 @@ void FImpactControls::PlanHomes()
 	Check(TEXT("Nobody lives there, but there are trees"), [this] { return True(TEXT("No houses"), Scene().GetHouses()->Houses() < 20) + True(TEXT("Shown"), Scene().GetHouses()->IsShown()); });
 	At([Blast] { return Blast() + 8; }, TEXT("homes_9_felled"));
 	Check(TEXT("The trees fall away from it"), [this] { const FFate F = Scene().HousesAtHome(); return True(*FString::Printf(TEXT("%.2f of the trees"), F.Felled), F.Felled > 0.1) + True(TEXT("Away"), FVector::DotProduct(F.Way, FVector::VectorPlaneProject(FVector::UpVector, Scene().ObserverOut())) < 0); });
+
+	// A city at night, before and while a storm from the Sun is at its height.
+	Do([this] { Scene().SetHome({TEXT("Quebec, Canada"), 46.8123, -71.2145}); });
+	Watch(TEXT("quebec1989"));
+	Click(TEXT("From your place"));
+	Built();
+	At([this] { return Scene().Solar().Storm().strongestSeconds() - 1800; }, TEXT("homes_a_night"));
+	Check(TEXT("Lights in the windows at night"), [this] { return True(TEXT("Real"), Scene().GetHouses()->IsReal()) + True(TEXT("Lit"), Scene().HousesAtHome().Lit > 0.3); });
+	At([this] { return Scene().Solar().Storm().strongestSeconds() + 600; }, TEXT("homes_b_blackout"));
+	Check(TEXT("They go out in Quebec"), [this] { return Same(TEXT("Lit"), Scene().HousesAtHome().Lit, 0); });
 	Do([this] { Scene().SetHome({TEXT("Vienne, France"), 45.525, 4.874}); });
 }
 

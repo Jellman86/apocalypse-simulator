@@ -36,6 +36,7 @@ public:
 		FVector WindMps = FVector::ZeroVector;						 // on average between the ground and the top
 		double Seconds = 0;
 		double Share = 1;  // less while it takes over from the fireball
+		double Glare = 1; // how much brighter what glows has to be drawn, because the picture is darkened
 		double SkinK = 0; // how hot it looks from outside where it is hotter within
 		bool bLasting = false; // it is fed for hours, so it neither ages nor thins out by itself
 	};

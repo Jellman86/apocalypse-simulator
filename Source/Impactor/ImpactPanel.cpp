@@ -122,8 +122,12 @@ void SImpactPanel::Build()
 					+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(10, 6)
 					[ // The licence asks for this wherever the pictures are shown.
 						SNew(STextBlock).Font(Font(11)).ColorAndOpacity(Hex(0xd8d8d4, 0.8f)).ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.8f)).Justification(ETextJustify::Right)
-						.Visibility_Lambda([this] { return Scene.IsValid() && Scene->GetImagery() && Scene->GetImagery()->IsShown() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-						.Text(FText::FromString(TEXT("EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)"))) ] ]
+						.Visibility_Lambda([this] { return Scene.IsValid() && Scene->GetImagery() && (Scene->GetImagery()->IsShown() || Scene->GetHouses()->IsReal()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+						.Text_Lambda([this] {
+							const FString Ground = Scene.IsValid() && Scene->GetImagery()->IsShown() ? TEXT("EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)") : TEXT("");
+							const FString Streets = Scene.IsValid() && Scene->GetHouses()->IsReal() ? FImpactStreets::Credit : TEXT("");
+							return FText::FromString(Ground + (Ground.IsEmpty() || Streets.IsEmpty() ? TEXT("") : TEXT("\n")) + Streets);
+						}) ] ]
 				+ SVerticalBox::Slot().AutoHeight()[ Bottom ] ] ]
 	];
 }

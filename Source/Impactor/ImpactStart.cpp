@@ -149,13 +149,14 @@ TSharedRef<SWidget> SImpactPanel::AboutScreen()
 	Open(Say(TEXT("How it works")), TEXT("https://github.com/Jellman86/common-apocalypse-simulator"), "About source");
 
 	Lead(Say(TEXT("Your privacy")));
-	Put(Box, Words(Say(TEXT("Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX. Its server can see which areas you look at.")), 15, false, Soft), 6);
-	Put(Box, ImpactUi::Tick([Text = Say(TEXT("Load satellite pictures"))] { return Text; }, [this] { if (Scene.IsValid()) Scene->ShowSatellite(!Scene->bSatellite); }, [this] { return Scene.IsValid() && Scene->bSatellite; }, "Load satellite"), 6);
+	Put(Box, Words(Say(TEXT("Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.")), 15, false, Soft), 6);
+	Put(Box, ImpactUi::Tick([Text = Say(TEXT("Load satellite pictures and streets"))] { return Text; }, [this] { if (Scene.IsValid()) Scene->ShowSatellite(!Scene->bSatellite); }, [this] { return Scene.IsValid() && Scene->bSatellite; }, "Load satellite"), 6);
 
 	Lead(Say(TEXT("Maps and data")));
 	// The licences ask for these, in the words of their owners.
 	static constexpr TPair<const TCHAR*, const TCHAR*> Credits[] = {
 		{TEXT("Satellite pictures"), TEXT("EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), CC BY 4.0")},
+		{TEXT("Streets and buildings"), TEXT("OpenFreeMap, https://openfreemap.org © OpenMapTiles. Data from OpenStreetMap, https://www.openstreetmap.org/copyright, ODbL")},
 		{TEXT("World map"), TEXT("NASA Blue Marble Next Generation, and Black Marble 2016 for the lights at night (Joshua Stevens, Miguel Román), from NASA Global Imagery Browse Services")},
 		{TEXT("Towns"), TEXT("GeoNames, https://www.geonames.org, CC BY 4.0, shortened")},
 		{TEXT("Population"), TEXT("GHS-POP R2023A, European Commission, Joint Research Centre. © European Union, CC BY 4.0, rounded")},

@@ -878,23 +878,27 @@ finish(ash)
 
 # Houses and trees around the observer. How many of them fall, when, which way, and how much ash lies on them comes from the model.
 # Which ones, and how they come down, is drawn.
-#   Off    = where this point is from the middle of its house or tree, in metres
+#   Off    = where this point is from the middle of its house or tree, in metres. X is north and Y is east
 #   High   = its height, and that of the whole thing
-#   Luck   = two numbers from 0 to 1 for each house or tree. The first says how much it takes to bring it down
-#   Kind   = 0 for walls, 1 for roofs, 2 for leaves, 3 for trunks
+#   Luck   = two numbers from 0 to 1 for each house or tree. The first says how much it takes to bring it down.
+#            For streets: how far across (-1 to 1) and how many metres along
+#   Kind   = 0 walls, 1 roofs, 2 leaves, 3 trunks, 4 streets, 5 fields, 6 cars, 7 water. Then the piece of the house, with 100 more for
+#            a strong one, or the kind of street
+#   Wall   = which way the wall or roof faces
 #   AxisX, AxisY, AxisZ = the axes of the mesh in the world
 #   Blow   = the way the blast goes, seconds since it got to the observer, and how long it takes for a metre
 #   Fall   = shares of houses and trees that fall, how far the pieces are carried away, how charred they are
 #   Load   = how much of everything ash covers, the share of roofs that fall in, and metres and hertz of the shaking
-#   Clock  = seconds for the shaking, and over how many of them things fall
+#   Clock  = seconds for the shaking, over how many of them things fall, the share of strong houses that fall, and that of lit windows
 #   Fire   = the way to the fireball
-#   Shine  = its light, against that of the sun
 FATE = """
 struct Fate {
  float hash(float n) { return frac(sin(n)*43758.5453); }
  float when(float2 base,float2 luck,float4 blow,float4 clock) { return blow.z-dot(base,blow.xy)*blow.w-luck.y*clock.y; }
- // How far it has come down, 0 to 1.
- float house(float2 base,float2 luck,float4 blow,float4 fall,float4 clock) { return luck.x<fall.x ? smoothstep(0.,.5+.7*luck.y,when(base,luck,blow,clock)-.15*luck.y) : 0.; }
+ float share(float2 kind,float4 fall,float4 clock) { return kind.y>99.5 ? clock.z : fall.x; }
+ // How far it has come down, 0 to 1. The bigger, the longer it takes.
+ float house(float2 base,float2 luck,float4 blow,float share,float4 clock,float tall) {
+  return luck.x<share ? smoothstep(0.,(.5+.6*luck.y)*sqrt(max(tall,4.)/6.),when(base,luck,blow,clock)-.15*luck.y) : 0.; }
  float tree(float2 base,float2 luck,float4 blow,float4 fall,float4 clock) { float k=luck.x<fall.y ? smoothstep(0.,1.+.9*luck.y,when(base,luck,blow,clock)-.2*luck.y) : 0.; return k*k; }
 };
 Fate fate;
@@ -905,17 +909,24 @@ given = {
     "At": (node(houses, "LocalPosition"), ""),
     **{name: (coordinates(houses, i), "") for i, name in enumerate(("Off", "High", "Luck", "Kind"))},
     **{name: (vector(houses, name), "RGBA") for name in ("Blow", "Fall", "Load", "Clock")},
-    **{name: (vector(houses, name), "RGB") for name in ("AxisX", "AxisY", "AxisZ", "Fire", "Shine")},
+    **{name: (vector(houses, name), "RGB") for name in ("AxisX", "AxisY", "AxisZ", "Fire")},
 }
 moved = custom(
     houses,
     FATE
     + """
+if(Kind.x>3.5 && Kind.x<5.5 || Kind.x>6.5) return Fall.z>.5 && Blow.z>0. ? -AxisZ*6000. : float3(0.,0.,0.); // blown away with the ground
 float3 p=float3(Off,High.x), q=p;
 float after=fate.when(base,Luck,Blow,Clock);
 float2 to=Blow.xy;
 float2 any=float2(cos(6.283*Luck.y),sin(6.283*Luck.y));
-if(Kind.x>1.5) {
+if(Kind.x>5.5) {
+ // Cars are only carried off by what sweeps away houses.
+ float k=smoothstep(0.,1.5,after)*Fall.z;
+ float a=6.283*k*(1.+2.*Luck.y);
+ float along=dot(p.xy,to);
+ q=float3(p.xy-along*to+to*(along*cos(a)+(p.z-.7)*sin(a)+k*60.*(.4+Luck.y)),max((p.z-.7)*cos(a)-along*sin(a)+.7+3.*sin(3.14159*k),.05));
+} else if(Kind.x>1.5) {
  // A tree goes over with the wind and lies that way. One that stands bends while it blows.
  float k=fate.tree(base,Luck,Blow,Fall,Clock);
  if(dot(to,to)<.5) to=any;
@@ -925,19 +936,33 @@ if(Kind.x>1.5) {
  q=float3(p.xy-along*to+to*(along*cos(tilt)+p.z*sin(tilt)),max(p.z*cos(tilt)-along*sin(tilt)*(1.-.6*k),.15*k));
  q.xy+=to*k*Fall.z*30.*Luck.y;
 } else {
- float k=fate.house(base,Luck,Blow,Fall,Clock);
- float n=fate.hash(dot(At,float3(.0131,.0173,.0237))), m=fate.hash(n*91.7+3.1);
- // The walls give way and the roof comes down on them in pieces.
- q.z=p.z*lerp(1.,(.10+.18*m)*(1.-.7*Fall.z),k);
- q.xy+=to*k*(.7*p.z+1.5*Luck.y+30.*Fall.z*m)+(float2(n,m)-.5)*k*(2.6+14.*Fall.z)+p.xy*.18*k;
- if(Kind.x>.5 && Luck.x<Load.y) q.z=lerp(q.z,q.z*(.35+.2*m),1.-k); // under the ash
+ float share=fate.share(Kind,Fall,Clock), k=fate.house(base,Luck,Blow,share,Clock,High.y);
+ float piece=fate.hash(Luck.x*71.3+Luck.y*13.7+frac(Kind.y/100.)*317.), other=fate.hash(piece*57.1+1.3);
+ float2 face=float2(dot(Wall,AxisX),dot(Wall,AxisY));
+ float2 along=dot(to,to)>.5 ? to : any;
+ float2 push=along*(.5+1.3*Luck.y+30.*Fall.z*other)*k+(float2(piece,other)-.5)*k*(1.4+14.*Fall.z);
+ float tall=smoothstep(10.,14.,High.y);
+ if(Kind.x<.5) {
+  // A wall falls over its foot, the way the blast goes, or to either side if it stands along that way. High ones sink into a heap.
+  float s=dot(face,along);
+  s=abs(s)>.35 ? sign(s) : (piece<.5 ? -1. : 1.);
+  float tilt=(1.1+.44*other)*k*k*(1.-tall);
+  q=float3(p.xy+face*s*p.z*sin(tilt),p.z*cos(tilt)*lerp(1.,.10+.16*piece,k*tall)+.12*k);
+  q.xy+=push;
+ } else {
+  q.z=lerp(p.z,min(p.z,(.07+.15*piece)*p.z+.3+.05*dot(Off,any)),k);
+  q.xy+=push*1.5+Off*.16*k;
+  // Houses that only just stand have lost part of their roof.
+  if(k<=0. && after>0. && Luck.x<share+.25*sqrt(share)*step(.004,share) && piece<.55) q.z-=(.6+1.6*other)*smoothstep(0.,.8,after);
+  if(Luck.x<Load.y) q.z=lerp(q.z,q.z*(.35+.2*piece),1.-k); // under the ash
+ }
 }
-float sway=sin(6.2832*(Load.w*Clock.x+Luck.y))*Load.z*(Kind.x>1.5 ? 1.+.12*p.z : .10*p.z);
+float sway=Kind.x>5.5 ? 0. : sin(6.2832*(Load.w*Clock.x+Luck.y))*Load.z*(Kind.x>1.5 ? 1.+.12*p.z : .10*min(p.z,30.));
 q.xy+=any*clamp(sway,-3.,3.);
 q-=float3(Off,High.x);
 return (AxisX*q.x+AxisY*q.y+AxisZ*q.z)*100.;
 """,
-    given,
+    {**given, "Wall": (node(houses, "VertexNormalWS"), "")},
     u.CustomMaterialOutputType.CMOT_FLOAT3,
 )
 output(moved, "", "WORLD_POSITION_OFFSET")
@@ -945,30 +970,46 @@ near = node(houses, "WorldPosition", world_position_shader_offset=u.WorldPositio
 # Flat pieces, whichever way they lie.
 normal = custom(houses, "float3 n=normalize(cross(ddy(P),ddx(P))+1e-12); return dot(n,P)>0. ? -n : n;", {"P": (near, "")}, u.CustomMaterialOutputType.CMOT_FLOAT3)
 output(normal, "", "NORMAL")
-for part, prop in ((0, "BASE_COLOR"), (1, "EMISSIVE_COLOR")):
+for part, prop in ((0, "BASE_COLOR"), (1, "EMISSIVE_COLOR"), (2, "ROUGHNESS")):
     look = custom(
         houses,
         FATE
         + """
-float3 c=Paint.rgb;
+if(Part>1.5) return Kind.x>6.5 ? .12 : Kind.x>5.5 ? .45 : .9;
+float3 c=Paint.rgb, shine=0.;
 float up=dot(N,AxisZ);
 float2 side=float2(dot(N,AxisX),dot(N,AxisY));
 if(Kind.x<1.5) {
- float k=fate.house(base,Luck,Blow,Fall,Clock);
+ float k=fate.house(base,Luck,Blow,fate.share(Kind,Fall,Clock),Clock,High.y);
  if(Kind.x<.5) {
   // Windows, a storey at a time.
-  float2 wall=float2(dot(Off,float2(-side.y,side.x))/max(length(side),.01)/2.7+.5,(High.x-.2)/2.8);
+  float2 wall=float2(dot(Off,float2(-side.y,side.x))/max(length(side),.01)/2.7+.5,(High.x-.2)/2.9);
   float2 in1=abs(frac(wall)-.5);
-  float glass=smoothstep(.22,.19,in1.x)*smoothstep(.24,.21,in1.y)*step(High.x,High.y);
+  float2 soft=fwidth(wall)+.015;
+  float glass=saturate((.21-in1.x)/soft.x+.5)*saturate((.23-in1.y)/soft.y+.5)*step(High.x,High.y);
+  float lit=step(fate.hash(dot(floor(wall),float2(17.3,41.9))+Luck.x*311.+Luck.y*97.),Clock.w);
   c=lerp(c,float3(.05,.06,.075),glass*(1.-k)*.85);
+  shine=glass*(1.-k)*lit*float3(1.,.66,.32)*(.5+.9*fate.hash(floor(wall.x)*7.7+floor(wall.y)*3.3+Luck.x*51.));
  }
  float speck=fate.hash(floor(dot(At,float3(.021,.033,.027))));
- c=lerp(c,float3(.20,.165,.13)*(.6+.8*speck),.75*k);
+ c=lerp(c,float3(.22,.18,.145)*(.55+.9*speck),.6*k);
 } else if(Kind.x<2.5) c=lerp(c,float3(.055,.04,.03),Fall.w*.92);
+else if(Kind.x>3.5 && Kind.x<4.5) {
+ float x=abs(Luck.x), wide=fwidth(Luck.x)+.01;
+ // Motorways, main roads and streets have a line in the middle and a pavement, lanes and paths have neither, and railways have rails.
+ float walk=Kind.y>.5 && Kind.y<2.5 ? smoothstep(.70,.70+wide,x) : 0.;
+ float line=(Kind.y<2.5 ? 1. : 0.)*(1.-smoothstep(.012,.012+wide,x))*step(.5,frac(Luck.y/9.))*saturate(.03/wide);
+ c=Kind.y<3.5 ? float3(.085,.085,.09) : Kind.y<4.5 ? float3(.34,.30,.24) : float3(.17,.145,.125);
+ c=lerp(lerp(c,float3(.27,.265,.255),walk),float3(.6,.6,.58),line);
+ if(Kind.y>4.5) c=lerp(c,float3(.30,.27,.25),(1.-smoothstep(.02,.02+wide,abs(x-.46)))*saturate(.05/wide));
+} else if(Kind.x>4.5 && Kind.x<5.5) {
+ float2 g=At.xy/100.;
+ c*=.86+.10*sin(g.x*.21+2.*sin(g.y*.13))+.08*fate.hash(dot(floor(g/1.7),float2(12.9,78.2)));
+}
 // Charred where it faced the fireball.
-c*=1.-.8*Fall.w*saturate(.25+dot(side,Fire.xy)*1.5);
+c*=1.-.8*Fall.w*saturate(.25+dot(side,Fire.xy)*1.5)*(Kind.x>6.5 ? 0. : 1.);
 c=lerp(c,float3(.30,.285,.265),Load.x*saturate(up*1.6+.12));
-return Part>.5 ? c*Shine*saturate(dot(side,Fire.xy)+.15) : c;
+return Part>.5 ? shine : c;
 """,
         {
             **given,
@@ -976,11 +1017,10 @@ return Part>.5 ? c*Shine*saturate(dot(side,Fire.xy)+.15) : c;
             "N": (normal, ""),
             "Part": (node(houses, "Constant", r=part), ""),
         },
-        u.CustomMaterialOutputType.CMOT_FLOAT3,
+        u.CustomMaterialOutputType.CMOT_FLOAT1 if part == 2 else u.CustomMaterialOutputType.CMOT_FLOAT3,
     )
     output(look, "", prop)
-output(node(houses, "Constant", r=0.9), "", "ROUGHNESS")
-output(node(houses, "Constant", r=0.15), "", "SPECULAR")
+output(node(houses, "Constant", r=0.2), "", "SPECULAR")
 finish(houses)
 
 # The mushroom cloud, or the cloud of a volcano, inside a box around it. Light is followed through it in steps, from the eye and at each step
@@ -1115,7 +1155,7 @@ for(int i=0;i<140 && t<to;i++) {
   lit+=sheen*(float3(.16,.22,.32)*(2./(2.+.2*over))+.05)*dark;
   float3 part3=1.-exp(-stop*stride);
   float skin=min(m.a,Skin*(1.-.3*clamp(bump,-.6,.8)));
-  light+=through*part3*(lit*(1.-hot*smoothstep(900.,1800.,skin))+h.glow(skin)*hot);
+  light+=through*part3*(lit*(1.-hot*smoothstep(900.,1800.,skin))+h.glow(skin)*hot*Glare);
   through*=1.-part3;
   if(through.r<.01) break;
  }
@@ -1139,6 +1179,7 @@ seen = custom(
         "Skin": (node(cloud, "ScalarParameter", parameter_name="Skin", default_value=0), ""),
         "Edge": (node(cloud, "ScalarParameter", parameter_name="Edge", default_value=0), ""),
         "Aside": (node(cloud, "ScalarParameter", parameter_name="Aside", default_value=0.12), ""),
+        "Glare": (node(cloud, "ScalarParameter", parameter_name="Glare", default_value=1), ""),
         "Where": (node(cloud, "WorldPosition"), ""),
         "Eye": (node(cloud, "CameraPositionWS"), ""),
         "SceneZ": (node(cloud, "SceneDepth"), ""),

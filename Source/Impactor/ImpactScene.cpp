@@ -155,6 +155,13 @@ AImpactScene::AImpactScene()
 	Daylight->DynamicShadowCascades = 3;
 	Daylight->LightColor = FLinearColor(0.92f, 0.85f, 0.70f).ToFColorSRGB();
 
+	Flare = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Flare"));
+	Flare->SetupAttachment(RootComponent);
+	Flare->SetVisibility(false);
+	Flare->bAtmosphereSunLight = false;
+	Flare->DynamicShadowCascades = 3;
+	Flare->LightColor = FLinearColor(1, 0.93f, 0.82f).ToFColorSRGB();
+
 	Sky = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Sky"));
 	Sky->SetupAttachment(RootComponent);
 	Sky->BottomRadius = impact::kEarthRadiusM / 1000;
@@ -1089,7 +1096,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	Sun->SetRelativeRotation((bFromAbove ? Behind : IsSolar() ? (-ToSun()).Rotation().Quaternion() : Later > 0 ? FQuat::Slerp(Usual, Behind, Later) : Usual).Rotator());
 	const impact::Frame Frame = Simulation->frameAt(Time);
 
-	Sun->SetDynamicShadowDistanceMovableLight((bLookFromHome ? 1.5 * UImpactHouses::ReachM : FMath::Min(ViewM * 3, 2e6)) * Cm);
+	Sun->SetDynamicShadowDistanceMovableLight((bLookFromHome ? 1.5 * FImpactTown::ReachM : FMath::Min(ViewM * 3, 2e6)) * Cm);
 	if (const bool bWhole = bFromAbove || IsSolar() || IsVolcano(); bWhole != Daylight->IsVisible())
 	{
 		Daylight->SetVisibility(bWhole);
@@ -1129,7 +1136,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 		PaintNuclear(Explosion);
 	if (IsQuake() || IsStar() || IsVolcano() || IsSolar())
 		PaintQuake();
-	EyeStops = 0;
+	EyeStops = -DazzledStops;
 	if (IsVolcano())
 		UpdateVolcano(Eye);
 	else if (Veil->IsVisible() || bVeiled)
@@ -1155,7 +1162,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	FPostProcessSettings& Lens = Post->Settings;
 	Lens.BloomIntensity = bMeasured ? 0 : 0.8f;
 	static const IConsoleVariable* ByDay = IConsoleManager::Get().FindConsoleVariable(TEXT("r.DefaultFeature.AutoExposure.Bias"));
-	Lens.bOverride_AutoExposureBias = EyeStops > 0;
+	Lens.bOverride_AutoExposureBias = EyeStops != 0;
 	Lens.AutoExposureBias = (ByDay ? ByDay->GetFloat() : 1.f) + static_cast<float>(EyeStops);
 	Lens.VignetteIntensity = bMeasured ? 0 : 0.2f;
 	Lens.bOverride_ToneCurveAmount = Lens.bOverride_ExpandGamut = Lens.bOverride_BlueCorrection = bMeasured;
@@ -1353,7 +1360,7 @@ void AImpactScene::UpdateSpheres(const impact::Frame& Frame, const FVector& Eye,
 	// Eqs. 32-35: a 3000 K ball that fades as its heat is spent.
 	SetSphere(Fireball, FVector::ZeroVector, FVector(Frame.fireballHeat > 0 && !Fluid->IsRunning() ? FireballDrawnM(Frame) : 0));
 	const impact::Colour Hot = impact::glowColour(3000);
-	FireballMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(Hot.r, Hot.g, Hot.b) * static_cast<float>(1.6 * Frame.fireballHeat * (1 - CloudShare(Time > 0 ? 1 - Frame.fireballHeat : 0))));
+	FireballMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(Hot.r, Hot.g, Hot.b) * static_cast<float>(FMath::Pow(2, DazzledStops) * 1.6 * Frame.fireballHeat * (1 - CloudShare(Time > 0 ? 1 - Frame.fireballHeat : 0))));
 	FireballMaterial->SetScalarParameterValue(TEXT("Boil"), static_cast<float>(FMath::Max(Time, 1e-3)));
 	FireballMaterial->SetScalarParameterValue(TEXT("Soft"), static_cast<float>(8 * Frame.fireballRadiusM)); // centimetres
 

@@ -289,7 +289,7 @@ void SImpactPanel::TellSolar(TFunctionRef<void(FEvent)> Add) const
 	else if (H.lightsDeg > 0)
 		Add({S.strongestSeconds() - 1, Say(TEXT("lights")), Say(TEXT("The lights are up there, but nobody sees them")), Say(TEXT("It is never dark here while they last"))});
 
-	const double Pull = PowerAgainstQuebec();
+	const double Pull = Scene->PowerAgainstQuebec();
 	const FString Best = H.lightsSeconds > 0 && H.seenBest - H.seenFrom > 3600 && FMath::Abs(H.seenBest - S.strongestSeconds()) <= 1800 ? High(H.seenDeg) : FString();
 	Add({S.strongestSeconds(), Say(TEXT("height")), Say(TEXT("The storm is at its height")), Join(Best, Pull >= 0.95 ? Say(TEXT("It pulls on power lines here {0} times as hard as it did in Quebec in 1989, when the grid went down. The power could fail for hours or longer"), {Num(TwoFigures(FMath::Max(Pull, 1.0)))})
 		: Pull >= 0.2 ? Say(TEXT("It pulls on power lines here {0} as hard as it did in Quebec in 1989, when the grid went down"), {Percent(FMath::RoundToInt32(100 * Pull))}) : Say(TEXT("Power lines here hardly notice")))});
@@ -297,13 +297,6 @@ void SImpactPanel::TellSolar(TFunctionRef<void(FEvent)> Add) const
 	while (Over < S.endSeconds() - 3600 && S.strengthNt(Over) < -50)
 		Over += 1800;
 	Add({Over, Say(TEXT("calm")), Say(TEXT("The storm has died down")), FString()});
-}
-
-// How hard power lines here are pulled, against those of Quebec on the day that the grid there went down.
-double SImpactPanel::PowerAgainstQuebec() const
-{
-	static const double There = SolarStorm(famousSolarStorms()[1].scenario).voltsPerKm(46.8, -71.2).best;
-	return Scene->SolarAtHome().voltsPerKm.best / There;
 }
 
 void SImpactPanel::TellVolcano(TFunctionRef<void(FEvent)> Add) const

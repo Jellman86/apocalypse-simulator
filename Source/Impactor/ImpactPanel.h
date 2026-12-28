@@ -210,7 +210,6 @@ private:
 	void TellStar(TFunctionRef<void(FEvent)> Add) const;
 	void TellVolcano(TFunctionRef<void(FEvent)> Add) const;
 	void TellSolar(TFunctionRef<void(FEvent)> Add) const;
-	double PowerAgainstQuebec() const;
 	double StoryStart() const; // on the clock of the scene, because the clock of the air starts at first contact
 	const impact::SeaAt* WaveHere() const; // null when no wave comes near enough to care
 	mutable TArray<FEvent> Events;

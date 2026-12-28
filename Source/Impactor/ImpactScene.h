@@ -259,6 +259,7 @@ public:
 	// The quantity that the map is coloured by.
 	UImpactOverlay* GetOverlay() const { return Overlay; }
 	UImpactHouses* GetHouses() const { return Houses; }
+	double PowerAgainstQuebec() const;
 	UImpactHouses::FFate HousesAtHome() const; // what happens to those around the observer. In ImpactHouses.cpp
 	bool IsOverlayOn() const;
 
@@ -299,12 +300,14 @@ private:
 	const impact::Effects& EffectsHere() const;
 	const impact::StrikeHere& AttackedHere() const;
 	void UpdateHouses();
+	double DazzledStops = 0; // how far the picture is darkened because of the fireball, in steps of two
 	mutable const impact::Simulation* HitBy = nullptr;
 	mutable FVector2D HitAt = FVector2D(1e9);
 	mutable impact::Effects HitHere;
 	mutable uint32 StruckBy = 0;
 	mutable FVector2D StruckAt = FVector2D(1e9);
 	mutable impact::StrikeHere StruckHere;
+	mutable TSharedPtr<impact::Nuclear> StruckBomb; // whose fireball shines on the observer
 	double VolcanoLater() const; // 0 while the cloud spreads to 1 when only the haze around the whole Earth is left
 	static const TArray<double>& VeilRings(); // metres from the volcano
 	double AshOver(const FVector& Out) const; // how deep the ash is optically above a place
@@ -445,6 +448,7 @@ private:
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Fireball;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Blast;
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Sun;
+	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Flare; // the light of a fireball, for somebody who sees it from the ground
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Daylight; // on the ground, in views of the whole globe
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GroundMaterial;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GlowMaterial;

@@ -21,6 +21,10 @@ double fallen(double load, double few, double most)
 // Byrnes (1953), WT-792, https://www.osti.gov/biblio/4647726, and Glasstone & Dolan (1977), Chapter V. That the first is 5% and the last 95% is our own reading.
 double housesDown(double overpressurePa) { return fallen(overpressurePa, 1.7 * 6894.76, 5 * 6894.76); }
 
+// The rings on the map: from where brick buildings of several floors collapse (42.6 kPa, Collins, Melosh & Marcus 2005, Table 4) to where
+// concrete ones do (20 psi). The two shares are again our own reading.
+double strongHousesDown(double overpressurePa) { return fallen(overpressurePa, 42600, 20 * 6894.76); }
+
 // Collins, Melosh & Marcus (2005), Table 4, after Glasstone & Dolan: 30% of the trees are down at 40 m/s, and 90% at 62 m/s.
 double treesDown(double windMps)
 {
