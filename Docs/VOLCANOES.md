@@ -74,6 +74,18 @@ Hot ash and gas that run over the ground kill everybody in their way. Their area
 
 The map draws the area as a circle. Real flows follow the valleys, and the program does not.
 
+## How often
+
+| Rock | One this big or bigger, somewhere on Earth | From |
+|---|---|---|
+| 0.04 km³ | every 1.6 years | [Papale 2018](https://doi.org/10.1038/s41598-018-25286-y), Table 2 |
+| 0.4 km³ | every 11 years | the same |
+| 4 km³, like Pinatubo | every 70 years | the same |
+| 40 km³, like Tambora | every 670 years | one or two in a thousand years: [Newhall et al. 2018](https://doi.org/10.1130/GES01513.1) |
+| 400 km³ | every 17,000 years, or 5,200 to 48,000 | [Rougier et al. 2018](https://doi.org/10.1016/j.epsl.2017.11.015) |
+
+In between, the program draws straight lines through the logarithms. For more than 400 km³ it only says that such eruptions are rarer. The studies do not agree on the largest ones: Papale has 2,700 and 78,000 years for the last two rows.
+
 ## Who dies
 
 | Part | Method |

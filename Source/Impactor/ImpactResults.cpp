@@ -94,7 +94,10 @@ FString SImpactPanel::Headline() const
 		const char* Id = Scene->Solar().Famous();
 		for (const FamousSolarStorm& F : famousSolarStorms())
 			if (Id && !FCStringAnsi::Strcmp(F.id, Id))
-				return List(Say(F.name), FString::FromInt(F.year));
+			{
+				const FString Name = Say(F.name), Year = FString::FromInt(F.year);
+				return Name.Contains(Year) ? Name : List(Name, Year);
+			}
 		return Say(TEXT("A storm from the Sun"));
 	}
 	if (IsVolcano())

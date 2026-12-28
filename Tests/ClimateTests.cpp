@@ -127,6 +127,17 @@ int main(int argc, char **argv)
         near("cooling against large models, on average", std::exp(sum / 8), 0.85, 0.1);
     }
 
+    // How often. Of eruptions of 4 km3 of rock and more there have been five since 1800: Tambora 1815, Krakatau 1883, Santa Maria
+    // 1902, Novarupta 1912 and Pinatubo 1991.
+    {
+        const auto between = [&](double km3) { return Eruption({km3, 24, 1, 5}, 0, land).yearsBetween(); };
+        near("years between eruptions of 4 km3, against the five since 1800", between(4) / (225 / 5.0), 1.5, 0.3);
+        near("years between eruptions of 40 km3", between(40), 670, 7);
+        near("half way between two rows", between(std::sqrt(4 * 40.0)), std::sqrt(70 * 670.0), 3);
+        near("no eruption is said to be rarer than what was counted", between(3000), 17000, 1);
+        near("small ones are not counted", between(0.03), 0, 0);
+    }
+
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures != 0;
 }

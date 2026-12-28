@@ -59,6 +59,10 @@ class IMPACTCORE_API Eruption
 
     const VolcanoScenario &scenario() const { return m_scenario; }
     double ashKg() const;
+    // One this big or bigger, on average, somewhere on Earth. 0 = more often than anyone could count. Nobody can say for
+    // eruptions of more rock than kCountedKm3, only that they are rarer.
+    static constexpr double kCountedKm3 = 400;
+    double yearsBetween() const;
     double kgPerSecond() const;
     double columnM() const; // the top of the ash
     // The ground that the glowing flows bury, and how far the longest gets. By 41 real ones, which scatter by three times

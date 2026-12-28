@@ -5,7 +5,10 @@
 // [E24] Enger et al. (2024), arXiv:2404.01675: eruptions of 26 to 3000 million tonnes in a large climate model.
 // [EVA] Toohey et al. (2016), Geoscientific Model Development 9, 4049: where the haze goes and how long it stays.
 // [FD]  FlowDat, US Geological Survey, https://doi.org/10.5066/P13CMDC2: volume, area and reach of ash flows.
+// [NS]  Newhall, Self & Robock (2018), Geosphere 14, 572, doi:10.1130/GES01513.1: large eruptions still to come.
 // [N15] Niemeier & Timmreck (2015), Atmospheric Chemistry and Physics 15, 9129, as written in [E24] Eq. 1.
+// [P18] Papale (2018), Scientific Reports 8, 6838, doi:10.1038/s41598-018-25286-y: how often there are eruptions of each size.
+// [R18] Rougier et al. (2018), Earth and Planetary Science Letters 482, 621, doi:10.1016/j.epsl.2017.11.015: the same.
 #include "ImpactCore/Volcano.h"
 
 #include <algorithm>
@@ -197,6 +200,22 @@ Eruption::Eruption(const VolcanoScenario &scenario, double latitudeDeg, const st
 }
 
 double Eruption::ashKg() const { return m_scenario.ashShare * m_scenario.magmaKm3 * 1e9 * 2500; }
+
+double Eruption::yearsBetween() const
+{
+    // Eruptions of 0.1, 1, 10, 100 and 1000 km3 of loose ash and pumice, which is 2.5 times as much as of solid rock. The
+    // first three are the sums of the rates in Table 2 of [P18]. For the fourth [NS] have one or two in a thousand years, and
+    // for the last [R18] have 17,000 years, give or take three times. [P18] gets 2,700 and 78,000 years for these two, which
+    // does not go with the three of such size in the last 1,100 years. In between, the logarithms are on straight lines.
+    static constexpr std::array<double, 5> kYearsBetween = {1.6, 11.4, 70, 670, 17000};
+    const double at = std::log10(m_scenario.magmaKm3 / (kCountedKm3 / 1e4));
+    if (at < 0)
+        return 0;
+    if (at >= 4)
+        return kYearsBetween[4];
+    const auto i = static_cast<std::size_t>(at);
+    return kYearsBetween[i] * std::pow(kYearsBetween[i + 1] / kYearsBetween[i], at - static_cast<double>(i));
+}
 
 // Our own fits to the 41 flows in [FD] of 0.05 km3 and more that have a volume and an area, without those of collapsing
 // domes and sideways blasts, and to the 38 of 1 km3 and more that have a reach.

@@ -410,6 +410,8 @@ std::string toJson(const Volcano &volcano, const Weather &weather, const Volcano
     all.raw("volcano", vent.str());
     all.add("magma_km3", s.magmaKm3), all.add("hours", s.hours), all.add("sulphur_dioxide_million_tonnes", s.sulphurMt), all.add("month", s.month + 1), all.add("share_that_rises_as_ash", s.ashShare);
     all.add("ash_kg", eruption.ashKg()), all.add("ash_kg_per_second", eruption.kgPerSecond()), all.add("height_of_the_cloud_m", eruption.columnM());
+    if (const double years = eruption.yearsBetween(); years > 0)
+        all.add(s.magmaKm3 > Eruption::kCountedKm3 ? "years_between_eruptions_this_big_at_least" : "years_between_eruptions_this_big_or_bigger", years);
     range(all, "ground_under_glowing_flows_m2", eruption.flowsM2()), range(all, "longest_flow_m", eruption.flowsReachM());
     for (const auto &[name, kg] : {std::pair{"ground_with_a_metre_of_ash_m2", 1000.0}, {"ground_with_ten_centimetres_m2", 100.0}, {"ground_with_a_centimetre_m2", 10.0}, {"ground_with_a_millimetre_m2", 1.0}})
         all.add(name, volcano.ash.areaM2(kg));

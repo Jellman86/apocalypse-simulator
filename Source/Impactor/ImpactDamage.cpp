@@ -211,6 +211,11 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	Put(Fire, Fact(Say(TEXT("Glowing flows")), Vented([Km2](const FVent& V) { const Eruption& E = V.Volcano->eruption; return E.flowsM2().best <= 0 ? Say(TEXT("none")) : Say(TEXT("bury {0}, and run for up to {1}"), {Km2(E.flowsM2().best), Rough(E.flowsReachM().best)}); })));
 	Put(Fire, Fact(Say(TEXT("Haze")), Vented([](const FVent& V) { const double Mt = V.Volcano->eruption.scenario().sulphurMt; return Mt <= 0 ? FString() : Say(TEXT("from {0} of sulphur dioxide"), {Tonnes(TwoFigures(Mt) * 1e9)}); })));
 	Put(Fire, Fact(Say(TEXT("Cold")), Vented([](const FVent& V) { const Eruption& E = V.Volcano->eruption; return E.coldestWorld().best < 0.05 ? Say(TEXT("too little to notice")) : Say(TEXT("{0} colder all over the world on average, after {1}"), {Degrees(E.coldestWorld().best, false), Seconds(E.coldestSeconds())}); })));
+	Put(Fire, Fact(Say(TEXT("How often")), Vented([](const FVent& V) {
+		const Eruption& E = V.Volcano->eruption;
+		const double Between = E.yearsBetween();
+		return Between <= 0 ? Say(TEXT("several every year, somewhere on Earth")) : Say(E.scenario().magmaKm3 > Eruption::kCountedKm3 ? TEXT("less than once in {0}, somewhere on Earth") : TEXT("an eruption this big or bigger about every {0}, somewhere on Earth"), {Years(Between)});
+	})));
 
 	// The largest cities that get ash, those with the most of it first.
 	struct FDusty

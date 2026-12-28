@@ -784,7 +784,10 @@ for(int i=0;i<=steps;i++) {
  float pink=exp(-(h-97.)*(h-97.)/18.)*inward*saturate(Band.z-.5);
  light+=band*wide*(.05+.95*curtain*patchy)*stripes*(green*float3(.10,1.,.22)+red*float3(1.,.05,.07)*(.6+.4*stripes)+pink*float3(.9,.22,.8));
 }
-return float4(light*stride/200.*Band.z*Strength,1.);
+light*=stride/200.*Band.z*Strength;
+// The brightest places keep their colour. Without this they would all turn white.
+float most=max(light.r,max(light.g,light.b));
+return float4(light*(1.-exp(-most/.75))*.75/max(most,1e-5),1.);
 """
 aurora = material(
     "M_Aurora",
