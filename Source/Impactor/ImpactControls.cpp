@@ -30,6 +30,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "RenderTimer.h"
 #include "ShaderCompiler.h"
 #include "UnrealClient.h"
 #include "Widgets/SWidget.h"
@@ -2201,7 +2202,8 @@ void FImpactControls::PlanSpeed()
 	};
 	const auto Tell = [this, Pixels](const FString& What) {
 		Do([this, Pixels, What] {
-			UE_LOG(LogTemp, Display, TEXT("SPEED %s: %.1f ms, %.1f ms a frame, effort %.2f, %.0f%% of %d x %d"), *What, FImpactPace::GpuMs(), 1000 * FrameSeconds, FImpactPace::Effort(), 100 * FImpactPace::Pixels(), Pixels().X, Pixels().Y);
+			UE_LOG(LogTemp, Display, TEXT("SPEED %s: %.1f ms, %.1f ms a frame (game %.1f, drawing %.1f and %.1f), effort %.2f, %.0f%% of %d x %d"), *What, FImpactPace::GpuMs(), 1000 * FrameSeconds,
+				FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(GRHIThreadTime), FImpactPace::Effort(), 100 * FImpactPace::Pixels(), Pixels().X, Pixels().Y);
 		});
 	};
 	const auto Measure = [this, Mine, Pixels, Tell, Picture](const FString& Name) {
@@ -2221,6 +2223,11 @@ void FImpactControls::PlanSpeed()
 			Tell(Name + TEXT(" as on ") + D.Name);
 			if (D.bPicture)
 				Picture(FString::Printf(TEXT("speed_%s_%s"), *Name, *FString(D.Name).Replace(TEXT(" "), TEXT("_"))));
+			if (&D == &Devices[2]) // the slowest one
+			{
+				Do([this] { GEngine->Exec(Mode.GetWorld(), TEXT("ProfileGPU")); });
+				Wait(0.5);
+			}
 		}
 		Do([] { FImpactPace::Pretend(0, 2); });
 	};

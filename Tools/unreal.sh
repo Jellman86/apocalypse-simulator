@@ -31,7 +31,7 @@ case "$1" in
     ;;
   controls)
     "$engine/Binaries/Mac/UnrealEditor" "$PWD/Impactor.uproject" -game -RenderOffscreen -ForceRes -ResX="${size%x*}" -ResY="${size#*x}" \
-      -nosound -unattended -NoSplash -NoLoadingScreen -ImpactControls -ImpactWords ${2:+"-ControlsOnly=$2"} -ExecCmds="t.MaxFPS 0" -stdout -FullStdOutLogOutput > "$log" 2>&1
+      -nosound -unattended -NoSplash -NoLoadingScreen -ImpactControls -ImpactWords ${2:+"-ControlsOnly=$2"} ${=EXTRA:-} -ExecCmds="t.MaxFPS 0" -stdout -FullStdOutLogOutput > "$log" 2>&1
     grep -oE '(CHECK|CONTROLS) .*' "$log" | awk '!seen[$0]++'
     # Unreal does not pass an exit code on from a game on macOS.
     grep -qE 'CONTROLS [0-9]+ checks, 0 failed' "$log" && ! grep -q 'Failed to compile Material' "$log"
