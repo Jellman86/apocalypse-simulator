@@ -84,6 +84,10 @@ Here is an example of what the material does. A stone 60 m wide that comes in at
 
 If the sea floor moves, a tsunami follows. The number of dead counts the shaking and not the tsunami.
 
+![The earthquake of 2011 off Japan, almost three minutes after it began. Northern Japan is coloured purple, brightest near the coast, and an outline in the sea shows the part of the fault that breaks.](images/earthquake.jpg)
+
+In the picture the map is coloured by **Shaking**, with **Now** chosen. The coloured circle grows as the waves in the ground travel outwards.
+
 ### A volcano
 
 | Setting | What it changes |
@@ -97,6 +101,10 @@ If the sea floor moves, a tsunami follows. The number of dead counts the shaking
 
 The number of dead is for the case that nobody left in time. At real volcanoes most people did.
 
+![Pinatubo about half an hour into its eruption, from close up. A flat white cloud with ripples on top covers the land around the volcano.](images/volcano.jpg)
+
+The ash rises until it is no lighter than the air around it, and then spreads out flat. At Pinatubo this cloud was wider than Ireland after a few hours.
+
 ### An exploding star
 
 | Setting | What it changes |
@@ -107,6 +115,8 @@ The number of dead is for the case that nobody left in time. At real volcanoes m
 | **Stands right above** | The place on the Earth right below the star. The side that faces away from it is spared at first. |
 
 The star kills nobody at once. Its rays destroy part of the ozone layer, and the sun burns more strongly for years. The page **Your place** says how much more.
+
+![The Earth after a burst of gamma rays from the star WR 104. It is coloured by how strongly the midday sun burns, from brown in the north to bright yellow near the equator.](images/exploding-star.jpg)
 
 ### A storm from the Sun
 
@@ -121,6 +131,10 @@ In **More settings** you can weaken the Earth's own magnetic field, which protec
 
 Nobody dies of the storm itself. The app says how hard it pulls on power lines at your place, against the day in 1989 when the grid of Quebec went down.
 
+![Green and red curtains of light fill the night sky above Quebec. The list on the left says that the power could fail for hours or longer.](images/solar-storm.jpg)
+
+This is the storm of 1859 as you would see it from Quebec on a clear night. They are green 100 to 150 km up, and red above 200 km.
+
 ### A passing star
 
 | Setting | What it changes |
@@ -132,6 +146,12 @@ Nobody dies of the storm itself. The app says how hard it pulls on power lines a
 | **Try another side and day** | Lets chance decide where it comes from, and where the Earth is on its orbit just then. |
 
 While you change them, the solar system on the right shows where everything goes. The text above the button **Simulate** says what becomes of the Earth, and how often a star like this would take it away from the Sun. In **More settings** you can set the date and the direction yourself.
+
+![The solar system a year after a star took the Earth along. A blue line shows the new orbit of the Earth around the other star, and Saturn drifts away.](images/passing-star.jpg)
+
+![Two suns in the sky above Beijing, on the day the star is closest.](images/two-suns.jpg)
+
+In both pictures a star as heavy as the Sun has passed through and taken the Earth with it.
 
 It is the least likely of all the disasters here. A star that passes this close is not expected once in the whole age of the universe.
 
@@ -255,6 +275,13 @@ The bar at the bottom has, from left to right:
 - **The timeline.** Drag the white dot to any moment, or click a mark to go there. The early moments have more room, because more happens then.
 - **The speed of time.** The app chooses it and slows down when a lot happens. **170×** means 170 times as fast as real time. Click **Slower** or **Faster** to choose it yourself. **Choose the speed for me** gives it back to the app.
 - **The view.** **Map** looks down from above. **Planet** shows the whole Earth from the side, for asteroids of 1 km and more. **Close up** shows the event from the side. **Solar system** shows the Sun, the planets and a passing star from far away: drag to turn it, and use the wheel to come closer. **From your place** shows what you would see from where you are, with the [real streets and buildings](STREETS.md) around you.
+
+<p>
+  <img src="images/town-flash.jpg" width="49%" alt="A dome of white light stands behind the dark roofs of Lyon.">
+  <img src="images/town-blast.jpg" width="49%" alt="A round cloud of fog hides the fireball above the roofs of Lyon.">
+</p>
+
+*Lyon, 4.6 km from a bomb of 300 kilotons. Left: a third of a second after it exploded. Right: 15 seconds after it, when the blast has gone past.*
 
 Under **What to show** at the top right you can hide things, such as the place names or the mushroom cloud.
 

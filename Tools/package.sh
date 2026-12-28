@@ -14,6 +14,8 @@ logs="$PWD/Saved/Logs"
 mkdir -p "$out" "$logs"
 
 rm -rf "$out/Mac"
+# What Tools/ipad.sh leaves here when it is stopped half way. Xcode refuses it in a Mac app.
+rm -rf Build/IOS/Resources/Interface
 "$engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$PWD/Impactor.uproject" -target=Impactor -platform=Mac \
   -clientconfig=Shipping -build -cook -stage -pak -iostore -compressed -package -archive -archivedirectory="$out" \
   -nop4 -utf8output -unattended -nodebuginfo > "$logs/package.log" 2>&1 || { grep -E 'ERROR|error:|Error:' "$logs/package.log" | sort -u | head -20; exit 1; }
