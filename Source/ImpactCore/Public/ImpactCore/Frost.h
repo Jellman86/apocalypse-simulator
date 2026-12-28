@@ -24,14 +24,15 @@ class IMPACTCORE_API Frost
     double frozenSea() const;                        // the share of the sea with ice on it
     double celsius(double latitudeDeg, double longitudeDeg) const;
     double iceM(double latitudeDeg, double longitudeDeg) const; // on the sea there, zero over land
-    const std::vector<double> &map() const { return m_warmth; } // kelvin, Climate::kCells of them
-    const std::vector<double> &ice() const { return m_ice; }    // metres
+    const std::vector<double> &map() const { return m_now.warmth; } // kelvin, Climate::kCells of them
+    const std::vector<double> &ice() const { return m_now.ice; }    // metres
     const std::vector<double> &sea() const { return m_sea; }    // the share of each cell
 
     // How much of today's winds and currents is left, 1 = all.
     double winds() const { return m_winds; }
     // Today's temperature of a cell on a day of the year. Degrees Celsius
-    double today(std::size_t cell, double dayOfYear) const { return of(m_usual, cell, dayOfYear) - 273.15; }
+    double today(std::size_t cell, double dayOfYear) const { return of(m_usual[cell], whenIs(dayOfYear)) - 273.15; }
+    static Lamp todaysSun(double dayOfYear);
     static std::size_t cellOf(double latitudeDeg, double longitudeDeg);
 
     // Heat that leaves to space, and the share of sunlight that is sent back.
@@ -41,12 +42,26 @@ class IMPACTCORE_API Frost
     static double daily(double latitudeDeg, const Lamp &lamp);
 
   private:
-    using Year = std::vector<std::array<double, 12>>; // for each cell, the middle of each month
-    static double of(const Year &year, std::size_t cell, double day);
+    using Months = std::array<double, 12>; // their middles
+    struct When // between the middles of two months
+    {
+        std::size_t before = 0, after = 0;
+        double part = 0.0;
+    };
+    static When whenIs(double day);
+    static double of(const Months &year, const When &when);
+    void setDay(double day);
+    struct State
+    {
+        std::vector<double> warmth, deep, ice; // near the ground and of the deep sea in kelvin, metres
+    };
+    void settle(State &state, double seconds) const;
+    double todayAt(std::size_t cell) const; // kelvin, on this day
     double m_day = 0.0, m_winds = 1.0;
-    std::vector<double> m_sea, m_depth;           // the share of the cell, and how deep it is on average
-    std::vector<double> m_warmth, m_deep, m_ice;  // near the ground, of the deep sea, metres
-    std::vector<double> m_coldest;                // month of today's year
-    Year m_usual, m_missing;                      // today's temperature, and the heat that this sum lacks to keep it
+    std::vector<double> m_sea, m_depth; // the share of the cell, and how deep it is on average
+    std::vector<double> m_coldest;      // month of today's year
+    std::vector<double> m_normal;       // today's temperature on this day
+    std::vector<Months> m_usual;        // and in each month
+    State m_now, m_today;               // under these lamps, and as if nothing had changed
 };
 } // namespace impact

@@ -1170,6 +1170,13 @@ for(int i=0;i<140 && t<to;i++) {
  float3 low=float3(0,0,Size.y);
  float bump=mist.lumps(Billows,BillowsSampler,(p-low)/scale,v,turn,seed);
  float4 m=mist.at(Matter,MatterSampler,p-out3*bump,Size);
+ // Fog beyond the hot air lies in thin sheets, as damp air does. Where they are is drawn, and how much water there is in all is not.
+ float calm=(1.-mist.flat)*smoothstep(1.,1.3,max(r/Smoke.x,p.z/Smoke.y));
+ if(calm>0. && m.g>0.) {
+  float3 q=float3(p.xy*.30,p.z*1.7)/L;
+  float sheet=.62*Billows.SampleLevel(BillowsSampler,q+.21,0).r+.38*Billows.SampleLevel(BillowsSampler,q.yxz*2.7+.43,0).r;
+  m.g*=lerp(1.,.12+1.9*smoothstep(.28,.62,sheet),calm);
+ }
  if(Skin>800.) m.a=max(m.a,mist.at(Matter,MatterSampler,p-out3*bump-float3(side*n.x,n.y)*Edge,Size).a);
  float hot=smoothstep(900.,1500.,m.a);
  float3 stop=mist.stops(m)*.001*Base.w+hot*20./L;

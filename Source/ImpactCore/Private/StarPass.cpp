@@ -83,9 +83,10 @@ StarPass::StarPass(const PassingStar &star, const Relief &relief, const Weather 
         for (int n = 0; n < parts; ++n)
         {
             m_passage.reach(days + kStepDays * (n + 1) / parts);
-            b = m_passage.at(days + kStepDays * (n + 1) / parts);
+            b = m_passage.at(days + kStepDays * (n + 0.5) / parts);
             frost.step(kStepDays / parts, lampOf(b, Orb::Sun, 1), lampOf(b, Orb::Visitor, light));
         }
+        b = m_passage.at(days + kStepDays);
     }
     m_left = leaving;
     b = m_passage.at(lastDays());

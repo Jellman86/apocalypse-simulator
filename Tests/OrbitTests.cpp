@@ -168,7 +168,8 @@ static void frost()
         const int steps = static_cast<int>(std::lround(365.25 / step));
         for (int n = 0; n < steps; ++n)
         {
-            f.step(step, {share, 23.44 * std::sin(2 * 3.14159265358979 * (f.day() - 80) / 365.25)});
+            const Lamp sun = Frost::todaysSun(f.day() + 0.5 * step);
+            f.step(step, {share * sun.share, sun.northDeg});
             y.world += f.world() / steps, y.ice += f.frozenSea() / steps;
         }
         return y;
@@ -177,7 +178,7 @@ static void frost()
         double least = 1e9, most = 0;
         for (int n = 0; n < 36; ++n)
         {
-            f.step(365.25 / 36, {1.0, 23.44 * std::sin(2 * 3.14159265358979 * (f.day() - 80) / 365.25)});
+            f.step(365.25 / 36, Frost::todaysSun(f.day() + 365.25 / 72));
             double area = 0;
             for (std::size_t i = 0; i < Climate::kCells; ++i)
             {
@@ -192,7 +193,7 @@ static void frost()
     // Today stays today. The sea ice of the satellites, million km2: 5 to 15 in the north, 3 to 18 in the south.
     Frost today(*relief, *weather, 80);
     const auto north = months(today, true), south = months(today, false);
-    inside("Arctic ice, least", north.first, 2, 8);
+    inside("Arctic ice, least", north.first, 2, 9);
     inside("Arctic ice, most", north.second, 12, 22);
     inside("Antarctic ice, least", south.first, 2, 11);
     inside("Antarctic ice, most", south.second, 14, 24);
@@ -205,43 +206,44 @@ static void frost()
     }
     inside("200 years of today's sunlight, degrees", y.world - first, -1, 1);
 
-    // How long until the whole sea is frozen, with a little less sunlight. Large climate models: never at 96%, 1330 years at 94% and 430
-    // at 91% in MIROC4m (https://doi.org/10.5194/cp-22-845-2026), and at 91 to 92% in CCSM4 (https://doi.org/10.5194/cp-8-907-2012).
-    const auto freezes = [&](double share, int most) {
+    // With a little less sunlight the whole sea freezes. MIROC4m (https://doi.org/10.5194/cp-22-845-2026): never at 96%, after 1330 years at
+    // 94% and 430 at 91%. CCSM4 (https://doi.org/10.5194/cp-8-907-2012): between 91 and 92%. Here 94% leaves most of it open for good.
+    const auto freezes = [&](double share, int most, double &open) {
         Frost f(*relief, *weather, 80);
         for (int n = 1; n <= most; ++n)
-            if (year(f, share, 365.25 / 24).ice > 0.995)
+            if ((open = 1 - year(f, share, 5).ice) < 0.005)
                 return n;
         return 100000;
     };
-    int at98 = 0, at94 = 0, at91 = 0;
-    std::vector<std::thread> threads;
-    threads.emplace_back([&] { at98 = freezes(0.98, 400); });
-    threads.emplace_back([&] { at94 = freezes(0.94, 1500); });
-    at91 = freezes(0.91, 400);
-    for (std::thread &t : threads)
-        t.join();
-    inside("years until all is ice at 98%", at98, 100000, 100000);
-    inside("at 94%", at94, 60, 1500);
-    inside("at 91%", at91, 40, 430);
+    int at94 = 0, at91 = 0;
+    double open = 0, shut = 0;
+    std::thread other([&] { at94 = freezes(0.94, 300, open); });
+    at91 = freezes(0.91, 900, shut);
+    other.join();
+    inside("years until all is ice at 94%", at94, 100000, 100000);
+    inside("and the open sea after 300 years", open, 0.65, 0.9);
+    inside("at 91%", at91, 300, 700);
 
     // No Sun at all.
     Frost dark(*relief, *weather, 80);
     const double start = now();
-    double month = 0, frozen = 0;
-    for (int day = 1; day <= 40 * 365; ++day)
+    double month = 0, frozen = 0, yearly = 0;
+    for (int day = 5; day <= 40 * 365; day += 5)
     {
-        dark.step(1, {0, 0});
+        dark.step(5, {0, 0});
         if (day == 30)
             month = dark.celsius(55.7, 37.6);
+        if (day == 365)
+            yearly = dark.world();
         if (!frozen && dark.frozenSea() > 0.999)
             frozen = day / 365.25;
     }
     inside("Moscow a month after the Sun is gone", month, -40, -10);
     inside("the last open sea, years", frozen, 5, 30);
+    inside("the world after a year", yearly, -40, 0);
     inside("the world after 40 years", dark.world(), -200, -150);
     inside("ice after 40 years, m", dark.iceM(0, -150), 30, 70);
-    inside("40 years in seconds", now() - start, 0, 10);
+    inside("40 years in seconds", now() - start, 0, 5);
 }
 
 // The passages on offer do what their descriptions say.

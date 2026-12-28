@@ -33,28 +33,34 @@ that happens in the millions of years afterwards. [Raymond et al. 2024](https://
 
 A map of 72 by 36 cells. For each, [Spiegel, Menou & Scharf 2009](https://arxiv.org/abs/0807.4180), Eq. 1, with their functions I₂ and A₂:
 
-`C dT/dt = S (1 − A) − I + div(D grad T) + M`
+`C dT/dt = S (1 − A) − I + div(D grad (T − w T₀)) + w M`
 
-- It starts from the real temperature of each place and month. `M` is the heat that the equation lacks to give that: the work of winds, currents and
-  clouds. It fades with the heat that is left.
+- `T₀` is the real temperature of each place on that day of the year. `M` is the heat that the equation lacks to give it: the work of winds, currents, clouds and
+  mountains that it does not know. A second Earth under today's Sun runs along in every step to find `M`, so today's climate does not drift. Both fade with the heat
+  that is left on the whole Earth, by the share `w`: a dead cold Earth has no winds to bring any.
 - Water in the air and clouds make changes larger. That part comes from 16 large climate models
   ([Geoffroy et al. 2013](https://doi.org/10.1175/jcli-d-12-00195.1)), less the part of snow and ice, which is counted on its own.
+- Clouds already hide most of the snow and ice from the Sun. Of a change in A₂ 40% is counted, so that all snow and ice together make up 0.35 W/m² for each degree, as in
+  [the report of the IPCC, Table 7.10](https://www.ipcc.ch/report/ar6/wg1/chapter/chapter-7/). The equation alone would have 0.87. The clouds go as the air dries out in the cold.
 - The sea has its real depth. Cold water sinks, so the whole depth has to cool down to −1.8 °C before it freezes. Where there is ice today, fresher water
   keeps the top apart, and the ice grows at once.
-- Ice grows as fast as heat gets through it. Our own round numbers: 15 W/m² of melting for each degree above freezing, and 2 W/m² from a warm sea below.
+- Ice grows as fast as heat gets through it. From below, a sea that is still warm brings up 5 W/m² in the Arctic (Maykut & McPhee 1995, as given in
+  [this paper](https://arxiv.org/abs/1305.0629)) and 16 around Antarctica
+  ([Gordon & Huber 1990](https://www.ldeo.columbia.edu/~agordon/publications/Gordon_Huber_SO_ML_JGR1990.pdf)). Our own round number: 15 W/m² of melting for each degree above
+  freezing.
 
 **Checked against**
 
 | What | Result |
 |---|---|
-| Today's sunlight for 200 years | 0.6 °C colder at the end |
-| Today's ice on the sea | 5 to 19 million km² in the north (satellites: 5 to 15), 8 to 16 in the south (3 to 18) |
-| All sea frozen with 94% of the sunlight | 130 years. [MIROC4m](https://doi.org/10.5194/cp-22-845-2026): 1,330 |
-| With 91% | 88 years. MIROC4m: 430. [CCSM4](https://doi.org/10.5194/cp-8-907-2012): the limit is at 91 to 92% |
-| With 98% | It never freezes over |
+| Today's sunlight for 200 years | 0.05 °C off at the end |
+| Today's ice on the sea | 8 to 21 million km² in the north (satellites: 5 to 15), 10 to 24 in the south (3 to 18) |
+| With 91% of the sunlight | The whole sea is frozen after 485 years. [MIROC4m](https://doi.org/10.5194/cp-22-845-2026): 430. In [CCSM4](https://doi.org/10.5194/cp-8-907-2012) the limit is at 91 to 92% |
+| With 94% | 1.6 °C on average and 29% of the sea under ice after 1,500 years, and it stays like that. In MIROC4m it freezes over after 1,330 years |
 
-So the frozen Earth comes a little too easily, and five to ten times too soon when the change is small. With no Sun at all there is no published run that we could
-read. The model gives −18 °C in Moscow after a month and the last open water after 13 years.
+So the ice reaches a bit too far today, and the limit lies between 91 and 94%, where the large models have it. With no Sun at all there is no published run that we could
+read. The model gives −18 °C in Moscow after a month, −6 °C for the whole world after a year because the sea is still warm, the last open water after 13 years, and
+−171 °C with 44 m of ice after 40.
 
 **Left out:** snow on the ice, which slows its growth; clouds as such; carbon dioxide and then the air itself freezing out, below about −190 °C.
 
