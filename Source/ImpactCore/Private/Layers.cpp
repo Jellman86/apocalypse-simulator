@@ -223,6 +223,28 @@ std::optional<Reading> read(Layer layer, const Simulation &impact, const Air &ai
     return read(layer, air.outlookAt(std::clamp(distanceM, 1.0, kLayerFarM * (1 - 1e-9)), bearing));
 }
 
+std::optional<Reading> read(Layer layer, const Comet &comet, double latitudeDeg, double longitudeDeg)
+{
+    std::optional<Reading> out;
+    double lives = 1, lying = 0;
+    for (std::size_t i = 0; i < comet.pieces().size(); ++i)
+    {
+        const CometPiece &p = comet.pieces()[i];
+        const Bearing way = bearingTo(p.latitudeDeg, p.longitudeDeg, latitudeDeg, longitudeDeg);
+        std::optional<Reading> one = read(layer, comet.hit(i), way.distanceM, (way.degrees - p.headingDeg) * kLayerRad);
+        if (!one)
+            continue;
+        if (layer == Layer::Arrival)
+            one->value += p.seconds;
+        lives *= 1 - std::clamp(one->value, 0.0, 1.0), lying += one->value;
+        if (!out || (layer == Layer::Arrival ? one->value < out->value : one->value > out->value))
+            out = one;
+    }
+    if (out && layer == Layer::Death)
+        out->value = 1 - lives;
+    return out && layer == Layer::Debris ? debris(lying) : out;
+}
+
 std::optional<Reading> read(Layer layer, const Outlook &o)
 {
     if (o.airK.value == 0)
@@ -313,6 +335,14 @@ bool happens(Layer layer, const Simulation &impact)
     case Layer::Fallout: return false;
     default: return true;
     }
+}
+
+bool happens(Layer layer, const Comet &comet)
+{
+    for (std::size_t i = 0; i < comet.pieces().size(); ++i)
+        if (happens(layer, comet.hit(i)))
+            return true;
+    return false;
 }
 
 bool happens(Layer layer, const Strike &strike)
@@ -729,6 +759,25 @@ std::vector<float> quakeMap(const Quake &quake, const Countries &countries, Laye
             }
             out[static_cast<std::size_t>(j) * static_cast<std::size_t>(size) + static_cast<std::size_t>(i)] = static_cast<float>(value);
         }
+    return out;
+}
+
+std::vector<float> cometMap(const Comet &comet, Layer layer, double latitudeDeg, double longitudeDeg, double halfWidthM, int size)
+{
+    std::vector<float> out(static_cast<std::size_t>(size) * static_cast<std::size_t>(size), 0.F);
+    if (!happens(layer, comet))
+        return out;
+    const int crew = std::clamp(static_cast<int>(std::thread::hardware_concurrency()) - 2, 1, 6);
+    parallel(crew, size, [&](int from, int to) {
+        for (int j = from; j < to; ++j)
+            for (int i = 0; i < size; ++i)
+            {
+                const double x = (2 * (i + 0.5) / size - 1) * halfWidthM, y = (2 * (j + 0.5) / size - 1) * halfWidthM;
+                const Position p = positionAt(latitudeDeg, longitudeDeg, std::min(std::hypot(x, y), kLayerFarM), std::atan2(x, y) / kLayerRad);
+                const std::optional<Reading> value = read(layer, comet, p.latitudeDeg, p.longitudeDeg);
+                out[static_cast<std::size_t>(j) * static_cast<std::size_t>(size) + static_cast<std::size_t>(i)] = value ? static_cast<float>(value->value) : 0.F;
+            }
+    }, 4);
     return out;
 }
 

@@ -4,6 +4,7 @@
 
 #include "ImpactCore/Aftermath.h"
 #include "ImpactCore/Air.h"
+#include "ImpactCore/Comet.h"
 #include "ImpactCore/Deaths.h"
 #include "ImpactCore/Quake.h"
 #include "ImpactCore/SolarStorm.h"
@@ -78,6 +79,9 @@ struct Reading
 IMPACTCORE_API std::optional<Reading> read(Layer layer, const Simulation &impact, double distanceM, double bearing);
 // From the simulated rock and air. The chance of dying comes from risks().
 IMPACTCORE_API std::optional<Reading> read(Layer layer, const Simulation &impact, const Air &air, const std::vector<RiskRing> &risks, double distanceM, double bearing);
+// From whichever piece of a comet does the most there. All debris that lands adds up, and arrival is that of the first blast, after the
+// piece that hits the chosen place.
+IMPACTCORE_API std::optional<Reading> read(Layer layer, const Comet &comet, double latitudeDeg, double longitudeDeg);
 // The same for a place whose worst is already known. Only pressure, wind, warming, heat from the sky, debris and arrival.
 IMPACTCORE_API std::optional<Reading> read(Layer layer, const Outlook &day);
 // At one moment instead of the worst of the day: warming, wind, pressure and heat from the sky.
@@ -105,6 +109,7 @@ IMPACTCORE_API std::optional<Reading> read(Layer layer, const Tides &tides, doub
 // Whether there is anything of the kind anywhere.
 IMPACTCORE_API bool happens(Layer layer, const Simulation &impact);
 IMPACTCORE_API bool happens(Layer layer, const Strike &strike);
+IMPACTCORE_API bool happens(Layer layer, const Comet &comet);
 IMPACTCORE_API bool happens(Layer layer, const Quake &quake);
 IMPACTCORE_API bool happens(Layer layer, const Star &star);
 IMPACTCORE_API bool happens(Layer layer, const SolarStorm &storm);
@@ -114,6 +119,8 @@ IMPACTCORE_API bool happens(Layer layer, const Volcano &volcano);
 // distances and directions from the middle are true. No value is NaN. Takes from milliseconds to a second, so keep it off
 // the thread that draws.
 IMPACTCORE_API std::vector<float> strikeMap(const Strike &strike, Layer layer, double latitudeDeg, double longitudeDeg, double halfWidthM, int size);
+// The same for all pieces of a comet.
+IMPACTCORE_API std::vector<float> cometMap(const Comet &comet, Layer layer, double latitudeDeg, double longitudeDeg, double halfWidthM, int size);
 // The same for an earthquake. Where there is nothing to show it is 0.
 IMPACTCORE_API std::vector<float> quakeMap(const Quake &quake, const Countries &countries, Layer layer, double latitudeDeg, double longitudeDeg, double halfWidthM, int size);
 // The whole world after an exploding star: columns from 180 degrees west, rows from south to north.

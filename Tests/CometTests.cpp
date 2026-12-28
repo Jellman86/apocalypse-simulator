@@ -1,5 +1,6 @@
 #include "ImpactCore/Comet.h"
 #include "ImpactCore/Deaths.h"
+#include "ImpactCore/Layers.h"
 #include "ImpactCore/Strike.h"
 
 #include <algorithm>
@@ -133,7 +134,8 @@ int main(int argc, char **argv)
         truth("people", people.has_value());
         const Comet comet(s, {});
         Work work;
-        const Comet::Toll toll = comet.toll(*people, &work);
+        const Comet::Reach reach = comet.reach(&*people, &work);
+        const Comet::Toll &toll = reach.toll;
         near("it tells when it is done", work.done, 1, 0);
         double sum = 0, most = 0;
         for (std::size_t i = 0; i < comet.pieces().size(); ++i)
@@ -153,10 +155,11 @@ int main(int argc, char **argv)
         // All at one place within a minute: those who live through one may die of the next, but nobody dies twice.
         s.seconds = 60, s.pieces = 3;
         const Comet close(s, {});
-        const Comet::Toll same = close.toll(*people);
+        const Comet::Reach near3 = close.reach(&*people);
+        const Comet::Toll &same = near3.toll;
         truth("less than three times as many", same.killed < 0.8 * (same.alone[0] + same.alone[1] + same.alone[2]) && same.killed > same.alone[0]);
 
-        const std::vector<Comet::Ring> rings = close.rings(), apart = comet.rings();
+        const std::vector<Comet::Ring> &rings = near3.rings, &apart = reach.rings;
         truth("rings", rings.size() >= 5 && rings.size() == zones(close.hit(0)).size());
         const auto blast = std::find_if(rings.begin(), rings.end(), [](const Comet::Ring &r) { return r.zone.kind == ZoneKind::Blast; });
         const auto wide = std::find_if(apart.begin(), apart.end(), [](const Comet::Ring &r) { return r.zone.kind == ZoneKind::Ground; });
@@ -164,6 +167,26 @@ int main(int argc, char **argv)
         truth("one each for those that do not", wide != apart.end() && wide->edge.size() == 20);
         const Position &rim = wide->edge[7].front();
         near("as far as it goes", bearingTo(comet.pieces()[7].latitudeDeg, comet.pieces()[7].longitudeDeg, rim.latitudeDeg, rim.longitudeDeg).distanceM, wide->zone.radiusM, 1);
+        double people3 = 0;
+        for (const CometPiece &p : comet.pieces())
+            people3 += people->within(p.latitudeDeg, p.longitudeDeg, wide->zone.radiusM);
+        near("the people inside, km apart from each other", wide->people / people3, 1, 0.15);
+        for (const std::vector<Comet::Ring> *all : {&rings, &apart})
+            for (const Comet::Ring &r : *all)
+                truth("no more die inside than live there, or than in the whole world", r.killed <= r.people * 1.000001 && r.killed <= (all == &rings ? same : toll).killed * 1.000001);
+        const auto windows = std::find_if(apart.begin(), apart.end(), [](const Comet::Ring &r) { return !std::strcmp(r.zone.name, "Some windows break"); });
+        truth("nearly all that die, die where windows break", windows != apart.end() && windows->killed > 0.99 * toll.killed);
+        truth("without people it still knows the edges", comet.reach(nullptr).rings.size() == apart.size());
+
+        // The same as colours on a map.
+        const CometPiece &seventh = comet.pieces()[7];
+        const std::vector<float> dead = cometMap(comet, Layer::Death, seventh.latitudeDeg, seventh.longitudeDeg, 50 * km, 101);
+        near("sure to die in the middle of the map", dead[50 * 101 + 50], 1, 0.01);
+        near("as at that place itself", dead[70 * 101 + 50], comet.at(positionAt(seventh.latitudeDeg, seventh.longitudeDeg, 40.0 * km / 101 * 50, 0).latitudeDeg, seventh.longitudeDeg).killed, 0.03);
+        const std::optional<Reading> first = read(Layer::Arrival, comet, seventh.latitudeDeg, seventh.longitudeDeg + 0.2);
+        truth("the first blast there", first && first->value > comet.pieces()[0].seconds && first->value <= seventh.seconds + 100);
+        const std::optional<Reading> hardest = read(Layer::Pressure, comet, seventh.latitudeDeg, seventh.longitudeDeg + 0.2);
+        near("the most of any", hardest ? hardest->value : 0, comet.at(seventh.latitudeDeg, seventh.longitudeDeg + 0.2).pressure.much, 1e-6);
     }
 
     // Pieces large enough to make the sky glow all over the world.

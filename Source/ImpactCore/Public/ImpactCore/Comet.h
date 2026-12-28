@@ -90,17 +90,24 @@ class IMPACTCORE_API Comet
         double killed = 0.0;       // by all of them
         std::vector<double> alone; // by each piece, had it been the only one
     };
-    Toll toll(const People &people, Work *work = nullptr) const;
 
     // How far each effect reaches around every piece, drawn as one outline.
     struct Ring
     {
         Zone zone; // as zones() has it, with the furthest of any
         std::vector<Line> edge;
+        double people = 0.0, killed = 0.0; // inside, by any piece
     };
-    std::vector<Ring> rings() const;
+    struct Reach
+    {
+        std::vector<Ring> rings;
+        Toll toll;
+    };
+    Reach reach(const People *people, Work *work = nullptr) const; // nobody is counted without them, and then it takes no time
 
   private:
+    std::vector<Ring> rings(std::vector<std::vector<double>> &radii) const;
+
     CometScenario m_scenario;
     std::vector<CometPiece> m_pieces;
     std::vector<std::shared_ptr<Simulation>> m_hits;

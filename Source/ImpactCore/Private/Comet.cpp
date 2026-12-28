@@ -185,112 +185,13 @@ void Comet::workOutSky(Work *work)
     }
 }
 
-Comet::Toll Comet::toll(const People &people, Work *work) const
-{
-    // The grid of people has cells of some 900 m, and most of them are far from any piece. Those are taken together eight by eight, as they
-    // are stored, wherever they lie so far away that it makes no difference.
-    constexpr double kBlocks = 15;                             // of eight cells, to a degree
-    constexpr double kFar = 40 * kCometRad * kEarthRadiusM / kBlocks; // from here on one is seen under less than 1.5 degrees
-    constexpr std::size_t kLoad = 500000;
-    struct Cell
-    {
-        double latitudeDeg, longitudeDeg, people;
-    };
-    struct Block
-    {
-        std::size_t first, end;
-        Cell all;
-    };
-    const std::size_t count = m_pieces.size();
-    Toll out;
-    out.alone.assign(count, 0);
-    std::vector<Cell> cells;
-    std::vector<Block> blocks;
-    const int crew = std::clamp(static_cast<int>(std::thread::hardware_concurrency()) - 2, 1, 6);
-    const auto chance = [&](std::size_t piece, const Bearing &way) { return riskAt(*m_hits[piece], way.distanceM, (way.degrees - m_pieces[piece].headingDeg) * kCometRad).all(); };
-    const auto settle = [&] {
-        std::vector<std::vector<double>> killed(blocks.size());
-        parallel(crew, static_cast<int>(blocks.size()), [&](int from, int to) {
-            std::vector<double> lives;
-            for (std::size_t b = static_cast<std::size_t>(from); b < static_cast<std::size_t>(to); ++b)
-            {
-                const Block &block = blocks[b];
-                std::vector<double> &mine = killed[b];
-                mine.assign(count + 1, 0); // by each piece alone, and by all
-                double together = 1;
-                lives.assign(block.end - block.first, 1);
-                bool split = false;
-                for (std::size_t i = 0; i < count; ++i)
-                {
-                    const auto way = [&](const Cell &c) { return bearingTo(m_pieces[i].latitudeDeg, m_pieces[i].longitudeDeg, c.latitudeDeg, c.longitudeDeg); };
-                    const Bearing middle = way(block.all);
-                    if (middle.distanceM > kFar)
-                    {
-                        const double risk = chance(i, middle);
-                        mine[i] = risk * block.all.people, together *= 1 - risk;
-                        continue;
-                    }
-                    split = true;
-                    for (std::size_t c = block.first; c < block.end; ++c)
-                    {
-                        const double risk = chance(i, way(cells[c]));
-                        mine[i] += risk * cells[c].people, lives[c - block.first] *= 1 - risk;
-                    }
-                }
-                if (!split)
-                    mine[count] = (1 - together) * block.all.people;
-                else
-                    for (std::size_t c = block.first; c < block.end; ++c)
-                        mine[count] += (1 - together * lives[c - block.first]) * cells[c].people;
-            }
-        }, 16);
-        for (const std::vector<double> &some : killed)
-        {
-            for (std::size_t i = 0; i < count; ++i)
-                out.alone[i] += some[i];
-            out.killed += some[count];
-        }
-        cells.clear(), blocks.clear();
-    };
-    double seen = 0;
-    people.visit(0, 0, 4 * kEarthRadiusM, [&](double latitude, double longitude, double, double number) {
-        if (work && work->stop)
-            return;
-        // Wherever its cells begin, no block gets wider than two of those in the file.
-        if (blocks.empty() || std::abs(latitude - cells[blocks.back().first].latitudeDeg) * kBlocks >= 1 || std::abs(longitude - cells[blocks.back().first].longitudeDeg) * kBlocks >= 1)
-        {
-            if (cells.size() >= kLoad)
-            {
-                settle();
-                if (work)
-                    work->done = static_cast<float>(seen / people.total());
-            }
-            blocks.push_back({cells.size(), cells.size(), {}});
-        }
-        cells.push_back({latitude, longitude, number});
-        seen += number;
-        Block &block = blocks.back();
-        block.end = cells.size();
-        // The middle of the people in it. A block never lies across the line where the longitudes jump.
-        const double before = block.all.people;
-        block.all.people += number;
-        block.all.latitudeDeg = (block.all.latitudeDeg * before + latitude * number) / block.all.people;
-        block.all.longitudeDeg = (block.all.longitudeDeg * before + longitude * number) / block.all.people;
-    });
-    settle();
-    if (work)
-        work->done = 1;
-    return out;
-}
-
-std::vector<Comet::Ring> Comet::rings() const
+// How far every ring goes around each of the pieces, in the order of the first that has them.
+std::vector<Comet::Ring> Comet::rings(std::vector<std::vector<double>> &radii) const
 {
     std::vector<Position> middles;
     for (const CometPiece &p : m_pieces)
         middles.push_back({p.latitudeDeg, p.longitudeDeg});
-    // In the order of the first piece that has them.
     std::vector<Ring> out;
-    std::vector<std::vector<double>> radii;
     std::map<const Simulation *, std::vector<Zone>> known;
     for (std::size_t i = 0; i < m_hits.size(); ++i)
     {
@@ -314,5 +215,121 @@ std::vector<Comet::Ring> Comet::rings() const
         if (out[k].zone.radiusM < 0.99 * kCometPi * kEarthRadiusM) // otherwise it happens everywhere and has no edge
             out[k].edge = outline(middles, radii[k]);
     return out;
+}
+
+Comet::Reach Comet::reach(const People *people, Work *work) const
+{
+    Reach found;
+    std::vector<std::vector<double>> radii;
+    found.rings = rings(radii);
+    Toll &out = found.toll;
+    out.alone.assign(m_pieces.size(), 0);
+    if (!people)
+        return found;
+    // The grid of people has cells of some 900 m, and most of them are far from any piece. Those are taken together eight by eight, as they
+    // are stored, wherever they lie so far away that it makes no difference.
+    constexpr double kBlocks = 15;                             // of eight cells, to a degree
+    constexpr double kFar = 40 * kCometRad * kEarthRadiusM / kBlocks; // from here on one is seen under less than 1.5 degrees
+    constexpr std::size_t kLoad = 500000;
+    struct Cell
+    {
+        double latitudeDeg, longitudeDeg, people;
+    };
+    struct Block
+    {
+        std::size_t first, end;
+        Cell all;
+    };
+    const std::size_t count = m_pieces.size(), kinds = radii.size();
+    std::vector<Cell> cells;
+    std::vector<Block> blocks;
+    const int crew = std::clamp(static_cast<int>(std::thread::hardware_concurrency()) - 2, 1, 6);
+    const auto chance = [&](std::size_t piece, const Bearing &way) { return riskAt(*m_hits[piece], way.distanceM, (way.degrees - m_pieces[piece].headingDeg) * kCometRad).all(); };
+    const auto settle = [&] {
+        std::vector<std::vector<double>> killed(blocks.size());
+        parallel(crew, static_cast<int>(blocks.size()), [&](int from, int to) {
+            std::vector<double> lives;
+            std::vector<std::vector<char>> in(kinds); // which of the cells are inside each ring
+            for (std::size_t b = static_cast<std::size_t>(from); b < static_cast<std::size_t>(to); ++b)
+            {
+                const Block &block = blocks[b];
+                std::vector<double> &mine = killed[b];
+                mine.assign(count + 1 + 2 * kinds, 0); // killed by each piece alone and by all, and the people inside each ring and killed there
+                double together = 1;
+                lives.assign(block.end - block.first, 1);
+                for (std::vector<char> &cellsIn : in)
+                    cellsIn.assign(block.end - block.first, 0);
+                for (std::size_t i = 0; i < count; ++i)
+                {
+                    const auto way = [&](const Cell &c) { return bearingTo(m_pieces[i].latitudeDeg, m_pieces[i].longitudeDeg, c.latitudeDeg, c.longitudeDeg); };
+                    const Bearing middle = way(block.all);
+                    if (middle.distanceM > kFar)
+                    {
+                        const double risk = chance(i, middle);
+                        mine[i] = risk * block.all.people, together *= 1 - risk;
+                        for (std::size_t k = 0; k < kinds; ++k)
+                            if (middle.distanceM <= radii[k][i])
+                                std::fill(in[k].begin(), in[k].end(), char{1});
+                        continue;
+                    }
+                    for (std::size_t c = block.first; c < block.end; ++c)
+                    {
+                        const Bearing there = way(cells[c]);
+                        const double risk = chance(i, there);
+                        for (std::size_t k = 0; k < kinds; ++k)
+                            if (there.distanceM <= radii[k][i])
+                                in[k][c - block.first] = 1;
+                        mine[i] += risk * cells[c].people, lives[c - block.first] *= 1 - risk;
+                    }
+                }
+                for (std::size_t c = block.first; c < block.end; ++c)
+                {
+                    const double killedHere = (1 - together * lives[c - block.first]) * cells[c].people;
+                    mine[count] += killedHere;
+                    for (std::size_t k = 0; k < kinds; ++k)
+                        if (in[k][c - block.first])
+                            mine[count + 1 + 2 * k] += cells[c].people, mine[count + 2 + 2 * k] += killedHere;
+                }
+            }
+        }, 16);
+        for (const std::vector<double> &some : killed)
+        {
+            for (std::size_t i = 0; i < count; ++i)
+                out.alone[i] += some[i];
+            out.killed += some[count];
+            for (std::size_t k = 0; k < kinds; ++k)
+                found.rings[k].people += some[count + 1 + 2 * k], found.rings[k].killed += some[count + 2 + 2 * k];
+        }
+        cells.clear(), blocks.clear();
+    };
+    double seen = 0;
+    people->visit(0, 0, 4 * kEarthRadiusM, [&](double latitude, double longitude, double, double number) {
+        if (work && work->stop)
+            return;
+        // Wherever its cells begin, no block gets wider than two of those in the file.
+        if (blocks.empty() || std::abs(latitude - cells[blocks.back().first].latitudeDeg) * kBlocks >= 1 || std::abs(longitude - cells[blocks.back().first].longitudeDeg) * kBlocks >= 1)
+        {
+            if (cells.size() >= kLoad)
+            {
+                settle();
+                if (work)
+                    work->done = static_cast<float>(seen / people->total());
+            }
+            blocks.push_back({cells.size(), cells.size(), {}});
+        }
+        cells.push_back({latitude, longitude, number});
+        seen += number;
+        Block &block = blocks.back();
+        block.end = cells.size();
+        // The middle of the people in it. A block never lies across the line where the longitudes jump.
+        const double before = block.all.people;
+        block.all.people += number;
+        block.all.latitudeDeg = (block.all.latitudeDeg * before + latitude * number) / block.all.people;
+        block.all.longitudeDeg = (block.all.longitudeDeg * before + longitude * number) / block.all.people;
+    });
+    settle();
+    if (work)
+        work->done = 1;
+    return found;
 }
 } // namespace impact
