@@ -17,8 +17,16 @@ class People;
 class IMPACTCORE_API StillEarth
 {
   public:
+    static constexpr double spinFactor = 1 + 0.29525 - 0.6078; // 1 + k - h, IERS Conventions 2010
+    struct Rock // how the solid Earth gives way. Anything but the usual one is for the tests.
+    {
+        double spin = spinFactor; // share of the change in level that is left over. 1 is a rigid Earth
+        bool pulls = true;        // whether the moved water attracts more water
+        bool rigid = false;       // whether the ground stays where it is under the moved water
+    };
     // Takes about a second of processor time. Nothing if it was told to stop.
     static std::shared_ptr<const StillEarth> make(const Relief &relief, Work *work = nullptr);
+    static std::shared_ptr<const StillEarth> make(const Relief &relief, Work *work, const Rock &rock);
 
     // How fast it turns, as a share of today's speed: 1 now, and 0 when it stands still. For a day from noon to noon of so many
     // hours. From a year up there is no such day, because the way round the Sun adds one, and it gives 0.
@@ -65,7 +73,6 @@ class IMPACTCORE_API StillEarth
 
     // The coefficients that say how the solid Earth gives way, for the tests.
     static double loadFactor(int degree); // 1 + k' - h'
-    static constexpr double spinFactor = 1 + 0.29525 - 0.6078; // 1 + k - h, IERS Conventions 2010
     static constexpr double highestTownKPa = 54.0; // La Rinconada in Peru, 5,100 m up
 
   private:

@@ -62,7 +62,9 @@ double StillEarth::dayHours(double turning)
     return std::abs(turns) < 1e-9 ? 1e9 : 1 / turns;
 }
 
-std::shared_ptr<const StillEarth> StillEarth::make(const Relief &relief, Work *work)
+std::shared_ptr<const StillEarth> StillEarth::make(const Relief &relief, Work *work) { return make(relief, work, Rock()); }
+
+std::shared_ptr<const StillEarth> StillEarth::make(const Relief &relief, Work *work, const Rock &rock)
 {
     const auto stopped = [&] { return work && work->stop; };
     const auto done = [&](double share) { if (work) work->done = static_cast<float>(share); };
@@ -133,7 +135,7 @@ std::shared_ptr<const StillEarth> StillEarth::make(const Relief &relief, Work *w
         for (int n = 1; n <= kDegrees; ++n)
             for (int m = 0; m <= n; ++m)
                 for (int k = 0; k < 2; ++k)
-                    parts[2 * term(n, m) + static_cast<std::size_t>(k)] *= 3 * kSeaWater / (kEarth * (2 * n + 1)) * loadFactor(n);
+                    parts[2 * term(n, m) + static_cast<std::size_t>(k)] *= 3 * kSeaWater / (kEarth * (2 * n + 1)) * (rock.rigid ? 1 : loadFactor(n));
         parallel(crew(), kHigh, [&](int from, int to) {
             for (int y = from; y < to; ++y)
             {
@@ -185,7 +187,7 @@ std::shared_ptr<const StillEarth> StillEarth::make(const Relief &relief, Work *w
     const std::size_t cells = static_cast<std::size_t>(kWide * kHigh);
     std::vector<double> level(cells, 0.0), before(cells), water(cells), moved(cells), lift(cells, 0.0);
     const double all = fill(level, 0, &before); // metres, spread over the whole globe
-    const double swell = 0.5 * kSpin * kSpin * kRadius * kRadius / impact::kGravity;
+    const double swell = 0.5 * std::pow(kSpin * 6378137, 2) / 9.80665; // from the speed of the ground at the equator, in metres
     e->m_rise[0].assign(cells, 0.f);
     double height = 0;
     for (int step = 1; step <= kSteps; ++step)
@@ -200,7 +202,7 @@ std::shared_ptr<const StillEarth> StillEarth::make(const Relief &relief, Work *w
             {
                 const double c = std::cos((y + 0.5 - 90) * kRad);
                 for (int x = 0; x < kWide; ++x)
-                    level[cell(x, y)] = -spinFactor * lost * swell * (c * c - 2.0 / 3) + lift[cell(x, y)];
+                    level[cell(x, y)] = -rock.spin * lost * swell * (c * c - 2.0 / 3) + lift[cell(x, y)];
             }
             double low = height - 8000, high = height + 8000;
             for (int i = 0; i < 24; ++i)
@@ -211,7 +213,8 @@ std::shared_ptr<const StillEarth> StillEarth::make(const Relief &relief, Work *w
             fill(level, height, &water);
             for (std::size_t i = 0; i < cells; ++i)
                 moved[i] = water[i] - before[i];
-            pull(moved, lift);
+            if (rock.pulls)
+                pull(moved, lift);
             done((step - 1 + (round + 1) / 6.0) / kSteps * 0.9);
         }
         auto &rise = e->m_rise[step];
@@ -356,7 +359,7 @@ StillEarth::Spot StillEarth::at(double latitudeDeg, double longitudeDeg, double 
     s.water = changed != ground.ocean;
     s.airKPa = airAt(lost) * thinner(s.water ? 0 : s.aboveSeaM);
     const double c = std::cos(latitudeDeg * kRad);
-    s.heavier = lost * kSpin * kSpin * kRadius * c * c / impact::kGravity;
+    s.heavier = lost * kSpin * kSpin * 6378137 * c * c / 9.80665;
     return s;
 }
 

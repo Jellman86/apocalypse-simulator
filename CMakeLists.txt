@@ -42,6 +42,7 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Orbits.cpp
   Source/ImpactCore/Private/Frost.cpp
   Source/ImpactCore/Private/StarPass.cpp
+  Source/ImpactCore/Private/StillEarth.cpp
   Source/ImpactCore/Private/Deaths.cpp
   Source/ImpactCore/Private/Houses.cpp
   Source/ImpactCore/Private/StreetMap.cpp)
@@ -117,6 +118,11 @@ target_link_libraries(orbit_tests PRIVATE ImpactCore)
 foreach(group planets passages frost stories)
   add_test(NAME orbit_${group} COMMAND orbit_tests ${group} WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 endforeach()
+
+# Reads Content/Data/Relief.bin and People.bin.
+add_executable(still_tests Tests/StillTests.cpp)
+target_link_libraries(still_tests PRIVATE ImpactCore)
+add_test(NAME still COMMAND still_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 
 # Reads Content/Data/Faults.bin, Countries.bin and People.bin.
 add_executable(quake_tests Tests/QuakeTests.cpp)
