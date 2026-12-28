@@ -73,11 +73,11 @@ std::string validate(const SolarScenario &s)
 {
     // Written as "not inside" so that NaN is rejected too.
     if (!(s.flareX >= 0.1 && s.flareX <= 10000))
-        return "The flare must be between class M1 and X10000.";
+        return "The flare must be between class M1 and X10,000.";
     if (!(s.cloudKmS >= 450 && s.cloudKmS <= 7000))
-        return "The cloud must leave the Sun at 450 to 7000 km/s.";
+        return "The cloud must leave the Sun at 450 to 7,000 km/s.";
     if (!(s.southNt >= -200 && s.southNt <= 200))
-        return "The magnetic field of the cloud must be between -200 and 200 nanotesla.";
+        return "The magnetic field of the cloud must be between −200 and 200 nanotesla.";
     if (!(s.shield >= 0.05 && s.shield <= 2))
         return "The Earth's magnetic field must be between 0.05 and 2 times today's.";
     if (!(s.day >= 1 && s.day <= 366))

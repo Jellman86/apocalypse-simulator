@@ -60,7 +60,7 @@ FString SImpactPanel::MoonVerdict() const
 	if (Here.comesS < 0)
 		return Here.highestM > 0.5 ? Say(TEXT("It stays dry here. On the nearest coast the sea rises by up to {0}."), {Rough(Here.highestM)}) : Say(TEXT("The sea does not get here."));
 	const FString Comes = Say(TEXT("The sea comes here after {0}."), {Seconds(Here.comesS)});
-	const FString Again = Here.floods > 1 ? Say(TEXT("It runs off again and comes back, {0} times in all."), {Here.floods}) : FString();
+	const FString Again = Here.floods > 1 ? Say(TEXT("The water runs off and comes back, {0} times in all."), {Here.floods}) : FString();
 	if (Here.deepestM < DrownsM)
 		return Then(Then(Comes, Say(TEXT("It gets {0} deep."), {Rough(Here.deepestM)})), Again);
 	return Then(Then(Red(Comes), Say(TEXT("It gets {0} deep. Whoever stays drowns."), {Rough(Here.deepestM)})), Again);
@@ -124,7 +124,7 @@ TSharedRef<SWidget> SImpactPanel::MoonPage()
 	};
 	Put(Box, When([Story] { return !Story().IsEmpty(); }, SNew(SBox).Padding(FMargin(0, 0, 0, 12))[ Words(Story) ]));
 	Put(Box, Words(Say(TEXT("The Moon")), 17, true));
-	Put(Box, Fact(Say(TEXT("Distance")), Of([](const NearMoon& M) { return Say(TEXT("{0}, and {1} today"), {Metres(ThreeFigures(M.distanceM)), Metres(ThreeFigures(NearMoon::kTodayM))}); })), 8);
+	Put(Box, Fact(Say(TEXT("Distance")), Of([](const NearMoon& M) { return Say(TEXT("{0} ({1} today)"), {Metres(ThreeFigures(M.distanceM)), Metres(ThreeFigures(NearMoon::kTodayM))}); })), 8);
 	Put(Box, Fact(Say(TEXT("Once round")), Of([](const NearMoon& M) { return Say(TEXT("in {0}, and in {1} today"), {Seconds(NearMoon::monthS(M.distanceM)), Seconds(NearMoon::monthS(NearMoon::kTodayM))}); })));
 	Put(Box, Fact(Say(TEXT("In the sky")), Of([](const NearMoon& M) { return Say(TEXT("{0} times as wide as today, and {1} times as bright when it is full"), {Num(TwoFigures(Wider(M))), Big(TwoFigures(FMath::Square(Wider(M))))}); })));
 	Put(Box, Fact(Say(TEXT("Rises")), Of([](const NearMoon& M) {
@@ -145,7 +145,7 @@ TSharedRef<SWidget> SImpactPanel::MoonPage()
 		const double Share = Scene->Nearing().Toll()->land;
 		return Share < 0.0005 ? Say(TEXT("hardly any of it is flooded")) : Say(TEXT("{0} of it is flooded at some time"), {Share < 0.095 ? Say(TEXT("{0}%"), {Fixed(100 * Share, 1)}) : Percent(FMath::RoundToInt32(100 * Share))});
 	})));
-	Put(Box, Fact(Say(TEXT("Pull")), Of([](const NearMoon& M) { return Say(TEXT("{0} times as strong as today. A sea that had the time to follow would stand {1} higher below the Moon"), {Big(TwoFigures(Harder(M))), Rough(NearMoon::pull(M.distanceM).highM)}); })));
+	Put(Box, Fact(Say(TEXT("Pull")), Of([](const NearMoon& M) { return Say(TEXT("{0} times as strong as today. If the sea had time to keep up, it would stand {1} higher beneath the Moon"), {Big(TwoFigures(Harder(M))), Rough(NearMoon::pull(M.distanceM).highM)}); })));
 	Put(Box, Fact(Say(TEXT("Rock")), Of([](const NearMoon& M) { return Say(TEXT("the ground itself goes up and down by {0}"), {Rough(NearMoon::rockM(M.distanceM))}); })));
 	const auto After = [this, Whole](TFunction<FString(const Tides::Braking&)> Text) { return Whole([this, Text](const Tides::Extremes& E) { return Text(Tides::braking(E.watts, Scene->Nearing().Moon().distanceM)); }); };
 	Put(Box, Words(Say(TEXT("After a year of such tides")), 17, true), 16);
@@ -198,7 +198,7 @@ TSharedRef<SWidget> SImpactPanel::MoonPage()
 	Put(Box, When([Cities] { return !Cities().IsEmpty(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Large cities")), 17, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Table ]), 16);
-	Put(Box, Words(Say(TEXT("The model follows the water of the whole Earth in squares 70 km wide, as the Moon and the Sun pull at it. It does not know rivers and narrow bays, where the water piles up even higher, and it leaves out the wind, earthquakes and volcanoes that such a pull might set off.")), 14, false, Soft), 14);
+	Put(Box, Words(Say(TEXT("The model tracks Earth's water in 70 km squares as the Moon and Sun pull on it. It skips rivers and narrow bays, where water piles up higher, and leaves out wind, earthquakes and volcanoes that such a pull might trigger.")), 14, false, Soft), 14);
 	return Box;
 }
 
@@ -227,9 +227,9 @@ TSharedRef<SWidget> SImpactPanel::MoonSettings()
 		return Control(MoveTemp(Settings));
 	};
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, One({.Label = Say(TEXT("How far away in the end")), .Tag = "Moon distance", .Low = NearMoon::kNearestM / 1000, .High = NearMoon::kTodayM / 1000, .Units = {{TEXT("km"), 1}}, .Format = [](double V) { return Metres(1000 * ThreeFigures(V)); },
+	Put(Box, One({.Label = Say(TEXT("Final distance")), .Tag = "Moon distance", .Low = NearMoon::kNearestM / 1000, .High = NearMoon::kTodayM / 1000, .Units = {{TEXT("km"), 1}}, .Format = [](double V) { return Metres(1000 * ThreeFigures(V)); },
 		.Marks = {{Say(TEXT("nearest")), NearMoon::kNearestM / 1000}, {Say(TEXT("hangs still")), 42336}, {Say(TEXT("today")), NearMoon::kTodayM / 1000}}}, [](const NearMoon& M) { return M.distanceM / 1000; }, [](NearMoon& M, double V) { M.distanceM = 1000 * V; }), 18);
-	Put(Box, Words([this] { return Scene.IsValid() ? Say(TEXT("From the middle of the Earth to that of the Moon. It then takes {0} to go round, and {1} today."), {Seconds(NearMoon::monthS(Scene->Nearing().Moon().distanceM)), Seconds(NearMoon::monthS(NearMoon::kTodayM))}) : FString(); }, 14, false, Soft), 2);
+	Put(Box, Words([this] { return Scene.IsValid() ? Say(TEXT("Centre to centre, Earth to Moon. One orbit would take {0}, compared with {1} today."), {Seconds(NearMoon::monthS(Scene->Nearing().Moon().distanceM)), Seconds(NearMoon::monthS(NearMoon::kTodayM))}) : FString(); }, 14, false, Soft), 2);
 	Put(Box, One({.Label = Say(TEXT("How long it takes to come")), .Tag = "Moon comes", .Low = 1, .High = 30, .Step = 1, .Units = {{TEXT(""), 1}}, .Format = [](double V) { return Some(V, TEXT("1 day"), TEXT("{0} days")); },
 		.Marks = {{Say(TEXT("a week")), 7}, {Say(TEXT("a month")), 30}}}, [](const NearMoon& M) { return M.comesDays; }, [](NearMoon& M, double V) { M.comesDays = V; }), 18);
 	Put(Box, Words(Say(TEXT("Nothing we know of could do this. If it did happen, this is what the sea would do.")), 14), 16);

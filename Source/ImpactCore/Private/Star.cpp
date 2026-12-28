@@ -112,7 +112,7 @@ std::string validate(const StarScenario &s)
 {
     // Written as "not inside" so that NaN is rejected too.
     if (!(s.distanceLy >= 1 && s.distanceLy <= 1e10))
-        return "The distance must be from 1 light year to 10 billion light years.";
+        return "The distance must be between 1 light year and 10 billion light years.";
     if (!(s.raysJ >= 1e35 && s.raysJ <= 1e49))
         return "The energy of the rays is out of range.";
     if (!(s.seconds >= 0.001 && s.seconds <= 10 * kYearS))

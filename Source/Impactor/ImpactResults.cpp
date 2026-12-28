@@ -61,7 +61,7 @@ TSharedRef<SWidget> SImpactPanel::ResultsScreen()
 			}, "Save") ] ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words([this] { return bSaved && !Saved.IsEmpty() ? FString() : Saved; }, 14, false, Bad) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Small([this] { return bSaved && !Saved.IsEmpty() ? Say(TEXT("Saved. Show the folder")) : FString(); }, [this] { FPlatformProcess::ExploreFolder(*Saved); }, "Show folder", 14) ]
-		+ SVerticalBox::Slot().AutoHeight()[ Words([this] { return bSaved && !Saved.IsEmpty() && Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(TEXT("The files say where your place is.")) : FString(); }, 14, false, Soft) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Words([this] { return bSaved && !Saved.IsEmpty() && Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(TEXT("The files include your location.")) : FString(); }, 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).HeightOverride(16) ];
 }
 
@@ -204,7 +204,7 @@ FString SImpactPanel::Verdict() const
 	{
 		const VolcanoHere* H = Scene->VolcanoAtHome();
 		return !H ? Say(TEXT("Working out who lives and who dies here…")) : H->flows ? Red(Say(TEXT("Nobody who stays here survives.")))
-			: H->killed.best >= 0.0005 ? Say(TEXT("If nobody leaves, about {0} people here die under roofs that fall in."), {Red(OneIn(H->killed.best))})
+			: H->killed.best >= 0.0005 ? Say(TEXT("If nobody leaves, about {0} people here die under collapsing roofs."), {Red(OneIn(H->killed.best))})
 			: H->ashKgM2.best >= 0.1 ? Say(TEXT("The ash does harm here, but hardly anybody dies of it.")) : H->colder.best >= 1 ? Say(TEXT("No ash falls here. All you notice is the cold.")) : H->colder.best >= 0.1 ? Say(TEXT("You would not notice it, but thermometers would.")) : Say(TEXT("You would not notice a thing."));
 	}
 	if (IsSolar())
@@ -294,13 +294,13 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			const double Up = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Scene->StarAtHome().height, -1.0, 1.0)));
 			const FString Where = Scene->Shine().Scenario().seconds >= 86400 ? Scene->Shine().Star().everRises(Scene->ObserverPlace().X) ? FString() : Say(TEXT("The star never rises here."))
 				: Up > 0 ? Say(TEXT("The star stands {0}° above your horizon when its rays arrive."), {Num(FMath::RoundToDouble(Up))}) : Say(TEXT("The star is below your horizon when its rays arrive."));
-			return Known() ? Join(Home(false), Where) : Say(TEXT("Until you say, this is for the place right under the star."));
+			return Known() ? Join(Home(false), Where) : Say(TEXT("Until you pick a place, this is right under the star."));
 		}
 		if (IsSolar())
-			return Known() ? Join(Home(false), Screen == EScreen::Results ? Say(TEXT("{0}° from the magnetic equator. That decides how much you see of it."), {FMath::RoundToInt32(FMath::Abs(Scene->SolarAtHome().magneticDeg))}) : FString())
-				: Say(TEXT("Until you say, this is for a place in the far north where it is midnight at the height of the storm."));
+			return Known() ? Join(Home(false), Screen == EScreen::Results ? Say(TEXT("{0}° from the magnetic equator. That decides how well you see the lights."), {FMath::RoundToInt32(FMath::Abs(Scene->SolarAtHome().magneticDeg))}) : FString())
+				: Say(TEXT("Until you pick a place, this shows the far north at midnight during the peak of the storm."));
 		if (const AImpactScene::FHome* Stand = Scene.IsValid() ? Scene->GetStand() : nullptr)
-			return Say(TEXT("Until you say, this is for {0}."), {Say(*Stand->Name)});
+			return Say(TEXT("Until you pick a place, this is {0}."), {Say(*Stand->Name)});
 		if (IsEverywhere())
 			return Home(false);
 		return !Known() ? FString() : Join(Home(false), Scene->ObserverM > 2e6 ? Say(TEXT("{0} away"), {Metres(Scene->ObserverM)}) : Say(IsWar() ? TEXT("{0} {1} of the nearest explosion") : IsNuclear() || (IsRock() && Scene->Sim().summary().outcome == Outcome::Airburst) ? TEXT("{0} {1} of the explosion") : IsQuake() ? TEXT("{0} {1} of where it starts") : IsVolcano() ? TEXT("{0} {1} of the volcano") : TEXT("{0} {1} of the impact"),
@@ -361,14 +361,14 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	Put(Box, When([this] { const VolcanoHere* H = IsVolcano() ? Scene->VolcanoAtHome() : nullptr; return H && H->colder.best >= 0.1; }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("How much colder it gets here")), 15, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ ColdChart(false, "Cold here") ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Compared with a usual year, month by month. Single days can be much warmer or colder than that.")), 14, false, Soft) ]), 24);
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Compared with a usual year, month by month. Individual days can be much warmer or colder.")), 14, false, Soft) ]), 24);
 
 	const auto Years = [this](TFunction<FString(const FImpactWinter::FKnown&, const FVector2D&)> Text) { return [this, Text] { return IsNuclear() && Screen == EScreen::Results && HasWorld() ? Text(*Scene->YearsAfter(), Scene->ObserverPlace()) : FString(); }; };
 	Put(Box, When([this] { return IsNuclear() && HasWorld(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("The years after")), 17, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ Words(Years([](const FImpactWinter::FKnown& After, const FVector2D& Here) {
 			const double Most = After.Years->coldest(Here.X, Here.Y);
-			return Most < 0.1 ? Say(TEXT("It gets no colder here.")) : Say(TEXT("If all the smoke of the burning cities rises high, it gets up to {0} colder here."), {Degrees(Most, false)});
+			return Most < 0.1 ? Say(TEXT("It gets no colder here.")) : Say(TEXT("If all the smoke from the burning cities rises high, it gets up to {0} colder here."), {Degrees(Most, false)});
 		}), 15) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(Years([](const FImpactWinter::FKnown& After, const FVector2D& Here) {
 			const std::shared_ptr<const impact::Weather> Usual = FImpactVolcano::Weather();
@@ -377,7 +377,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			return Harvest(After.Years->growing(*Usual, Here.X, Here.Y), false);
 		}), 15) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ ColdChart(false, "Years after here") ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Some studies find that hardly any of the smoke gets that high. Then it stays as it is.")), 14, false, Soft) ]), 24);
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Some studies find that hardly any smoke gets that high. Then the climate stays as it is.")), 14, false, Soft) ]), 24);
 
 	const auto After = [this](TFunction<FString(const impact::DarkSpread&, const FVector2D&)> Text) { return [this, Text] { return IsDark() ? Text(Scene->DarkYears()->Years, Scene->ObserverPlace()) : FString(); }; };
 	Put(Box, When([this] { return IsDark(); }, SNew(SVerticalBox)
@@ -389,7 +389,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 		}), 15) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(After([](const impact::DarkSpread& Years, const FVector2D& Here) { return Harvest(Years.best->growing(Here.X, Here.Y), true); }), 15) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ ColdChart(false, "Years after here") ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Compared with a usual year, month by month. Single days can be much warmer or colder than that.")), 14, false, Soft) ]), 24);
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Compared with a usual year, month by month. Individual days can be much warmer or colder.")), 14, false, Soft) ]), 24);
 
 	const auto Around = [this] { return Scene.IsValid() ? Scene->GetAir() : nullptr; };
 	const auto Fluid = [this] { return Scene.IsValid() && Scene->IsFluid(); };
@@ -433,7 +433,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	}), 10);
 	Put(Air, Words([this, Around] {
 		// It is only as good as this for large impacts, and leaves out what the blast does nearby.
-		return Around() && !Scene->IsFluid() ? Say(TEXT("From debris falling back into the atmosphere all over the world. The fireball and blast also warm the air near the impact, which this chart leaves out.")) : Around() ? Say(TEXT("Averaged through the whole height of the atmosphere, and all around at this distance from the impact.")) : FString();
+		return Around() && !Scene->IsFluid() ? Say(TEXT("From debris falling back into the atmosphere all over the world. The fireball and blast also warm the air near the impact, which this chart leaves out.")) : Around() ? Say(TEXT("Averaged through the full atmosphere, all around the ring at this distance.")) : FString();
 	}, 14, false, Soft), 8);
 	// A chart only where there is something to see: a twentieth of a degree, or a tenth of the sun's heat.
 	const auto Changes = [this, Around, Fluid] {
@@ -479,7 +479,7 @@ TSharedRef<SWidget> SImpactPanel::SunChart()
 			[Which = SunLine](double V) { return Which == 0 ? FString::Printf(TEXT("%.0f"), V) : Percent(FMath::RoundToInt32(V)); }, 1,
 			SunLine == 0 ? TFunction<double(double)>([Star, At](double T) { return Star->sun(At.X, At.Y, T).usualIndex; }) : nullptr};
 	}), 10);
-	Put(Box, Words([this] { return SunLine == 0 ? Say(TEXT("The UV index at noon under a clear sky. The fainter line is what it would have been.")) : Say(TEXT("The ozone layer keeps most of the sun's ultraviolet light away from the ground.")); }, 14, false, Soft), 8);
+	Put(Box, Words([this] { return SunLine == 0 ? Say(TEXT("The UV index at noon under a clear sky. The fainter line is what it would have been.")) : Say(TEXT("The ozone layer blocks most of the Sun's ultraviolet light.")); }, 14, false, Soft), 8);
 	return Box;
 }
 
@@ -498,7 +498,7 @@ TSharedRef<SWidget> SImpactPanel::LightsChart()
 			[Storm, At, Which = LightsLine](double T) { return Which == 1 ? -Storm->strengthNt(T) : Storm->darkEnough(At.X, At.Y, T) ? FMath::Max(0.0, Storm->lightsDeg(At.X, At.Y, Storm->strengthNt(T))) : std::numeric_limits<double>::quiet_NaN(); },
 			[Which = LightsLine](double V) { return Which == 1 ? Num(TwoFigures(V)) + TEXT("\u00A0nT") : FString::Printf(TEXT("%.0f°"), V); }, 1};
 	}), 10);
-	Put(Box, Words([this] { return LightsLine == 0 ? Say(TEXT("How high they reach, from the horizon at 0° to straight up at 90°. The gaps are the days.")) : Say(TEXT("How much weaker the Earth's magnetic field gets at the equator. It is usually about 30,000 nT there.")); }, 14, false, Soft), 8);
+	Put(Box, Words([this] { return LightsLine == 0 ? Say(TEXT("How high they reach, from 0° at the horizon to 90° overhead. The gaps are daylight hours.")) : Say(TEXT("How much weaker the Earth's magnetic field gets at the equator. It is usually about 30,000 nT there.")); }, 14, false, Soft), 8);
 	return Box;
 }
 
@@ -553,7 +553,7 @@ TSharedRef<SWidget> SImpactPanel::EventList()
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 1, 0, 0)[ Words([Event] { return Event() ? Event()->Detail : FString(); }, 14, false, Soft) ] ] ] ]));
 	}
 	Put(Box, Rule());
-	Put(Box, Words([this] { return Scene.IsValid() && Screen == EScreen::Results && !Story().IsEmpty() ? Say(TEXT("Pick one to go to that moment.")) : FString(); }, 14, false, Soft), 8);
+	Put(Box, Words([this] { return Scene.IsValid() && Screen == EScreen::Results && !Story().IsEmpty() ? Say(TEXT("Pick a line to go to that moment.")) : FString(); }, 14, false, Soft), 8);
 	Put(Box, Words([this] {
 		return !Scene.IsValid() || Screen != EScreen::Results || !Story().IsEmpty() || IsRock() || IsNuclear() || IsQuake() ? FString() : Say(TEXT("You would not notice a thing.")); // for those the verdict says so
 	}, 15), 10);

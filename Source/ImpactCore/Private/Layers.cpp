@@ -86,9 +86,9 @@ constexpr Word kWarmthWords[] = {
 // Pascals. La Rinconada in Peru lies 5,100 m up. On top of Mount Everest 33.7 kPa were measured (West et al. 1983, Journal of Applied
 // Physiology 55, 678, https://doi.org/10.1152/jappl.1983.55.3.678).
 constexpr Word kThinWords[] = {
-    {104e3, "Thicker than anywhere by the sea today"},
+    {104e3, "Thicker than anywhere at sea level today"},
     {80e3, ""}, // up to 2,000 m
-    {1000 * StillEarth::highestTownKPa, "As thin as high up in the mountains"},
+    {1000 * StillEarth::highestTownKPa, "As thin as air high in the mountains"},
     {33.7e3, "Thinner than in the highest town on Earth"},
     {0, "Thinner than on top of Mount Everest"},
 };
@@ -652,7 +652,7 @@ std::optional<Reading> read(Layer layer, const StillEarth &earth, double latitud
 {
     const StillEarth::Spot now = earth.at(latitudeDeg, longitudeDeg, turning);
     if (layer == Layer::Height)
-        return Reading{now.aboveSeaM, now.water ? "Under the sea" : earth.at(latitudeDeg, longitudeDeg, 1).water ? "It was sea before" : ""};
+        return Reading{now.aboveSeaM, now.water ? "Under the sea" : earth.at(latitudeDeg, longitudeDeg, 1).water ? "Used to be sea" : ""};
     if (layer == Layer::Breath)
         return Reading{1000 * now.airKPa, word(kThinWords, 1000 * now.airKPa)};
     return std::nullopt;

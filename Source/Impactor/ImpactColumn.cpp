@@ -59,7 +59,7 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 	Add([] { return Say(TEXT("Damage rings")); }, "Colour rings", Swatch([](double X) {
 		constexpr ZoneKind Kinds[] = {ZoneKind::Heat, ZoneKind::Blast, ZoneKind::Shaking};
 		return RingColour(Kinds[FMath::Clamp(static_cast<int32>(X * 3), 0, 2)]);
-	}), [this] { return !IsStar() && !IsSolar() && !IsEverywhere(); }, Always, Plain(true), PickPlain(true), SNew(SBox).Padding(FMargin(0, 0, 0, 10))[ Words(Say(TEXT("How far each kind of harm reaches. The Damage tab has the full list.")), 14, false, Soft) ]);
+	}), [this] { return !IsStar() && !IsSolar() && !IsEverywhere(); }, Always, Plain(true), PickPlain(true), SNew(SBox).Padding(FMargin(0, 0, 0, 10))[ Words(Say(TEXT("How far each kind of harm reaches. The Damage page has the full list.")), 14, false, Soft) ]);
 
 	for (const Layer L : {Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Moved, Layer::Debris, Layer::Tsunami, Layer::Radiation, Layer::Fallout, Layer::Sunburn, Layer::Ozone, Layer::Ash, Layer::Cooling, Layer::Lights, Layer::Power, Layer::Radio, Layer::Celsius, Layer::Change, Layer::Level, Layer::Flood, Layer::Height, Layer::Breath, Layer::Death, Layer::Arrival})
 	{
@@ -215,7 +215,7 @@ TSharedRef<SWidget> SImpactPanel::Aftermath()
 				+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[ Words(Say(TEXT("The aftermath")), 19, true) ]
 				+ SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Close")), [this] { if (Scene.IsValid()) Scene->bPlayedOut = false; }, "Aftermath close", 13) ] ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 12)
-			[ SNew(SBox).WidthOverride(560)[ Words([this] { return Rig() && Rig()->IsMap() ? Say(TEXT("That was all of it. Point at the map to read what happened there, or drag the time back to look at any moment again.")) : Say(TEXT("That was all of it. Open the map and point at a place to read what happened there, or drag the time back to look at any moment again.")); }, 15, false, Soft) ] ]
+			[ SNew(SBox).WidthOverride(560)[ Words([this] { return Rig() && Rig()->IsMap() ? Say(TEXT("The simulation is over. Point at the map to see what happened there, or drag the timeline back.")) : Say(TEXT("The simulation is over. Open the map and point anywhere to see what happened, or drag the timeline back.")); }, 15, false, Soft) ] ]
 			+ SVerticalBox::Slot().AutoHeight()[ Ways ] ]);
 }
 

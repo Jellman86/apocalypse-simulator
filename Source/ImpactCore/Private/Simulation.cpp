@@ -301,7 +301,7 @@ const std::vector<Material> &materials()
     // Densities and speeds suggested by the Earth Impact Effects Program, https://impact.ese.ic.ac.uk/ImpactEarth.
     static const std::vector<Material> list = {
         {"stone", "Stone", "Solid rock, like most asteroids that cross Earth's path", 3000, 17000},
-        {"rubble", "Loose rock", "A pile of rubble and dust with gaps inside. Breaks up easily", 1500, 17000},
+        {"rubble", "Loose rock", "Loose rubble and dust, full of gaps. Breaks up easily", 1500, 17000},
         {"iron", "Iron", "Rare, dense and tough. Small ones still reach the ground", 8000, 17000},
         {"ice", "Ice", "A comet. Lighter than rock, and much faster than an asteroid", 1000, 51000},
     };
@@ -346,7 +346,7 @@ const char *blastDamage(double pa) // Table 4, with the two lowest levels from G
     if (pa >= 426000) return "Vehicles thrown and crushed, with almost nothing left standing";
     if (pa >= 273000) return "Steel-framed office buildings close to collapse, and vehicles overturned";
     if (pa >= 121000) return "Steel road bridges collapse";
-    if (pa >= 42600) return "Multistorey brick buildings collapse";
+    if (pa >= 42600) return "Multi-storey brick buildings collapse";
     if (pa >= 26800) return "Wood-framed buildings collapse, and up to 90% of trees are blown down";
     if (pa >= 22900) return "Roofs and inside walls of wood-framed buildings give way";
     if (pa >= 6900) return "Most windows shatter";
@@ -1130,17 +1130,17 @@ void Simulation::addNotes()
     if (!m_modelEntry)
         add("Asteroids of 1 km or more are assumed to pass through the atmosphere without slowing down.");
     if (m_scenario.diameterM > 50000)
-        add("Far beyond the data: the formulas treat the Earth as flat and were never tested at this size. Treat the "
-            "numbers as very rough estimates only.");
+        add("Far beyond the data: the formulas assume a flat Earth and were never tested at this size. The numbers are "
+            "very rough estimates only.");
     if (m.fireballRadiusM > 0.25 * kEarthRadiusM)
-        add("The fireball formula gives a size comparable to Earth itself, where the formula stops making sense, so the fireball is not drawn.");
+        add("The fireball formula gives a size close to Earth itself, where it breaks down, so it is not drawn.");
     if (m.transientDiameterM.best > 1500000)
         add("More rock melts than the crater could hold, leaving a vast layer of molten rock instead of a lasting crater.");
     if (m.outcome == Outcome::Airburst)
     {
         add("Heat and ground shaking from an airburst are not simulated yet, so they are left out.");
         if (speedAt(0) > 0.2 * m_scenario.speedMps)
-            add("Borderline case: enough debris may reach the ground at speed to dig craters as well.");
+            add("Borderline case: enough debris may hit the ground fast enough to dig craters too.");
     }
     if (m_scenario.waterDepthM > 0)
         add("Tsunamis are worked out separately, by a model of the oceans. Published estimates of how high they get disagree widely.");
@@ -1149,9 +1149,9 @@ void Simulation::addNotes()
     if (m.outcome == Outcome::Crater && m.transientDiameterM.best < 200)
         add("Below a few hundred metres, the size of the crater depends on how strong the rock is, which these formulas leave out.");
     if (m_scenario.diameterM > 3000)
-        add("The blast numbers come from simulations of asteroids up to 3 km wide, so at this size they are estimated beyond that data.");
+        add("Blast simulations only cover asteroids up to 3 km wide, so larger sizes are estimates.");
     if (m_scenario.diameterM < 10)
-        add("Burning away in the air is not included, which matters for asteroids this small.");
+        add("Burning up in the air is not included, which matters for asteroids this small.");
     if (m_scenario.angleDeg < 15)
         add("Very shallow angles are less reliable: the path is treated as a straight line, ignoring the curve of the Earth.");
 }

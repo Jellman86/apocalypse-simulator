@@ -77,7 +77,7 @@ std::string validate(const VolcanoScenario &s)
     if (!(s.month >= 0 && s.month <= 11))
         return "The month must be between 1 and 12.";
     if (!(s.ashShare >= 0.05 && s.ashShare <= 1))
-        return "The share of ash must be between 5 and 100 percent.";
+        return "The share of ash must be between 5% and 100%.";
     return "";
 }
 

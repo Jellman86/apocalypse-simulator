@@ -37,7 +37,7 @@ std::string validate(const Slowing &s)
 {
     // Written as "not inside" so that NaN is rejected too.
     if (!(s.turning >= 0 && s.turning <= 0.99))
-        return "It must turn at between 0% and 99% of today's speed in the end.";
+        return "Final speed must be between 0% and 99% of today's.";
     if (!s.sudden && !(s.years >= 1 && s.years <= 200)) // the sea needs weeks to follow, and the rock begins to flow after centuries
         return "It must take between 1 and 200 years.";
     return "";
@@ -58,9 +58,9 @@ double Slowing::turned(double seconds) const
 const std::vector<ImaginedStop> &imaginedStops()
 {
     static const std::vector<ImaginedStop> stops = {
-        {"still", "The Earth stands still", "It turns more and more slowly for ten years, until one day lasts a whole year.", {0, 10}},
+        {"still", "The Earth stands still", "It slows steadily for ten years, until one day lasts a whole year.", {0, 10}},
         {"slow", "A day of 30 hours", "The Earth turns only a fifth more slowly. The sea still leaves the equator and drowns land in the north.", {StillEarth::turning(30), 5}},
-        {"sudden", "The Earth stops at once", "The ground stands still from one moment to the next. The sea and the air go on, at 1,670 km/h on the equator.", {0, 10, true}},
+        {"sudden", "The Earth stops at once", "The ground stops instantly. The sea and air keep moving, at 1,670 km/h at the equator.", {0, 10, true}},
     };
     return stops;
 }

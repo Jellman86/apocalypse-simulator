@@ -19,7 +19,7 @@ bool SImpactPanel::IsSolemn() const { return IsWar() || (IsReal() && (IsNuclear(
 
 TArray<FString> SImpactPanel::Remarks() const
 {
-	TArray<FString> Tips = {Say(TEXT("You can stop the time at any moment, and drag it back.")), Say(TEXT("Click a line in the list to go to that moment.")), Say(TEXT("Point at the map to read what it says there.")),
+	TArray<FString> Tips = {Say(TEXT("You can pause at any moment and drag the timeline back.")), Say(TEXT("Pick a line in the list to go to that moment.")), Say(TEXT("Point at the map to read the value there.")),
 		Say(TEXT("You can move your place afterwards and see what changes."))};
 	if (IsSolemn())
 	{
@@ -42,7 +42,7 @@ TArray<FString> SImpactPanel::Remarks() const
 		Say(TEXT("Checking whether your fridge would do as a shelter. It would not.")),
 		Say(TEXT("Nobody is harmed by this simulation, except the processor.")),
 		Say(TEXT("Cancelling your dentist appointment.")),
-		Say(TEXT("Cockroaches are looking forward to it.")),
+		Say(TEXT("Briefing the cockroaches. They seem quietly confident.")),
 	};
 	const auto Own = [&](const TCHAR* Text) { All.Add(Say(Text)); };
 	if (IsRock())
@@ -101,7 +101,7 @@ TSharedRef<SWidget> SImpactPanel::WaitingScreen()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
 		[ Words([this, At, Ready] {
 			if (At() == FImpactReady::EState::Done)
-				return IsSolemn() ? Say(TEXT("Everything is worked out.")) : Say(TEXT("Everything is worked out. Set it off, and look into what it did afterwards."));
+				return IsSolemn() ? Say(TEXT("Everything is worked out.")) : Say(TEXT("Everything is worked out. Simulate it, then look at the aftermath."));
 			if (At() == FImpactReady::EState::Stopping)
 				return Say(TEXT("Stopping here, and keeping what there is."));
 			return Said.IsEmpty() ? FString() : Said[FMath::FloorToInt32(FMath::Max(0.0, Ready().Seconds()) / 5.5) % Said.Num()];

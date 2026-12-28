@@ -79,7 +79,7 @@ void SImpactPanel::TellPass(TFunctionRef<void(FEvent)> Add) const
 	if (P.passage().hit() != Orb::Earth)
 		Add({When(P.passage().hitDays()), Say(TEXT("the end")), HitBy(P.passage().hit()), P.passage().hit() == Orb::Moon ? Say(TEXT("Such an impact melts the surface of the whole Earth")) : FString()});
 	else if (P.leftDays() >= 0)
-		Add({When(P.leftDays()), Say(TEXT("away")), P.fate() == Fate::WithTheStar ? Say(TEXT("The star takes the Earth along")) : Say(TEXT("The Earth leaves the Sun")), P.fate() == Fate::WithTheStar ? Say(TEXT("From now on it goes around the other star")) : Say(TEXT("From now on nothing holds it"))});
+		Add({When(P.leftDays()), Say(TEXT("away")), P.fate() == Fate::WithTheStar ? Say(TEXT("The star takes the Earth along")) : Say(TEXT("The Earth leaves the Sun")), P.fate() == Fate::WithTheStar ? Say(TEXT("From now on it goes around the other star")) : Say(TEXT("Nothing holds Earth now"))});
 	TellWarmth(Add, *H);
 }
 
@@ -101,7 +101,7 @@ TSharedRef<SWidget> SImpactPanel::PassPage()
 	Put(Box, Fact(Say(TEXT("The Earth")), Of([](const FWarmHere& H, const StarPass& P) {
 		if (P.passage().hit() != Orb::Earth)
 			return Say(TEXT("lost after {0}"), {Seconds(FMath::Max(0.0, P.passage().hitDays() - H.Zero) * DayS)});
-		return P.fate() == Fate::Alone ? Say(TEXT("leaves the Sun and drifts alone")) : P.fate() == Fate::WithTheStar ? Say(TEXT("goes with the star")) : SameOrbit(P.fate(), P.orbit()) ? Say(TEXT("stays on its orbit")) : Say(TEXT("stays with the Sun"));
+		return P.fate() == Fate::Alone ? Say(TEXT("leaves the Sun and drifts alone")) : P.fate() == Fate::WithTheStar ? Say(TEXT("goes with the star")) : SameOrbit(P.fate(), P.orbit()) ? Say(TEXT("keeps its orbit")) : Say(TEXT("stays with the Sun"));
 	})));
 	Put(Box, Fact(Say(TEXT("New orbit")), Of([](const FWarmHere&, const StarPass& P) {
 		return P.passage().hit() != Orb::Earth || !P.orbit().closed || SameOrbit(P.fate(), P.orbit()) ? FString()
@@ -114,7 +114,7 @@ TSharedRef<SWidget> SImpactPanel::PassPage()
 	Put(Box, Fact(Say(TEXT("Tides")), Of([](const FWarmHere& H, const StarPass&) { return H.Tide < 0.1 ? Say(TEXT("as usual")) : H.Tide < 1.5 ? Say(TEXT("{0} as strong as those of the Moon"), {Percent(FMath::RoundToInt32(TwoFigures(100 * H.Tide)))}) : Say(TEXT("{0} times as strong as those of the Moon"), {Num(TwoFigures(H.Tide))}); })));
 	Put(Box, Fact(Say(TEXT("How often")), Of([](const FWarmHere&, const StarPass& P) {
 		const double Every = StarPass::yearsBetween(P.passage().star());
-		return Every <= 0 || starOf(P.passage().star()).light <= 0 ? Say(TEXT("nobody knows")) : Every > 1.5 * UniverseYears ? Say(TEXT("one this close in {0} times the age of the universe"), {Big(TwoFigures(Every / UniverseYears))}) : Say(TEXT("one this close about every {0}"), {Years(Every)});
+		return Every <= 0 || starOf(P.passage().star()).light <= 0 ? Say(TEXT("nobody knows")) : Every > 1.5 * UniverseYears ? Say(TEXT("once in {0} times the age of the universe"), {Big(TwoFigures(Every / UniverseYears))}) : Say(TEXT("one this close about every {0}"), {Years(Every)});
 	})));
 
 	// What luck has to do with it.
@@ -122,7 +122,7 @@ TSharedRef<SWidget> SImpactPanel::PassPage()
 	const auto Share = [](double V) { return V > 0 && V < 0.01 ? Say(TEXT("less than 1%")) : Percent(FMath::RoundToInt32(100 * V)); };
 	Put(Box, When([this] { return IsPass() && Scene->Passing().Odds(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("If it came from another side")), 17, true) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 10)[ Words(Say(TEXT("How the same passage would end for us from any side and on any day of the year.")), 14, false, Soft) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 10)[ Words(Say(TEXT("How the same flyby would end for us from any side and on any day of the year.")), 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Fact(Say(TEXT("Thrown out")), Odds([Share](const PassageOdds& O) { return Share(O.away); })) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Fact(Say(TEXT("Taken along")), Odds([Share](const PassageOdds& O) { return Share(O.taken); })) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Fact(Say(TEXT("Collision")), Odds([Share](const PassageOdds& O) { return Share(O.burnt); })) ]
@@ -214,7 +214,7 @@ TSharedRef<SWidget> SImpactPanel::PassSettings()
 		[](const PassingStar& S) { return S.speedKmS; }, [](PassingStar& S, double V) { S.speedKmS = V; }), 14);
 	Put(Box, Words(Say(TEXT("Measured far from the Sun. The slower it is, the longer it pulls at us.")), 14, false, Soft), 2);
 	Put(Box, Words(Say(TEXT("Much depends on luck: on which side it passes, and where the Earth is just then.")), 14), 16);
-	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Try another side and day")), [this] {
+	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Random side and day")), [this] {
 		ChangePass([](PassingStar& S) {
 			S.fromLongitudeDeg = FMath::RoundToDouble(FMath::FRandRange(0.0, 359.0)), S.fromLatitudeDeg = FMath::RoundToDouble(FMath::RadiansToDegrees(FMath::Asin(FMath::FRandRange(-1.0, 1.0))));
 			S.turnDeg = FMath::RoundToDouble(FMath::FRandRange(0.0, 359.0));

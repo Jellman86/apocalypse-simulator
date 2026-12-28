@@ -500,7 +500,7 @@ const char *radiationEffect(double doseGy) // [GD] Table 12.108, with the two lo
     if (doseGy >= 50) return "Fatal within two days";
     if (doseGy >= 10) return "Fatal within two weeks";
     if (doseGy >= 6) return "Severe radiation sickness, and nine in ten or more die within weeks";
-    if (doseGy >= 2) return "Radiation sickness, with few to nine in ten dying within 2 to 12 weeks";
+    if (doseGy >= 2) return "Radiation sickness. Up to nine in ten die within 2 to 12 weeks";
     if (doseGy >= 1) return "Some nausea and vomiting, with recovery expected";
     if (doseGy >= 0.25) return "No illness, only changes in the blood";
     if (doseGy >= 0.0009) return "No noticeable effect, with a slightly higher risk of cancer later";
@@ -625,12 +625,12 @@ Nuclear::Nuclear(const NuclearScenario &scenario) : s(scenario)
         w.scale = mt * 2e6 * m.fissionShare / (w.l * std::tgamma(1 + 1 / w.n)); // (22) with the front of (18)
     }
 
-    if (kt < 1) m.notes.push_back("Below 1 kt, the cloud width is estimated beyond the test data, burn levels use the 1 kt figures, and fallout is not simulated.");
-    if (kt > 10000) m.notes.push_back("Above 10 Mt, the heat needed to cause burns is estimated beyond the test data.");
+    if (kt < 1) m.notes.push_back("Below 1 kt, the width of the cloud is an estimate, burn levels use the figures for 1 kt, and fallout is not simulated.");
+    if (kt > 10000) m.notes.push_back("Above 10 Mt, burn levels are estimated beyond the test data.");
     if (kt > kNukeDoseMaxKt) m.notes.push_back("Above 20 Mt, there are no published figures for radiation in the first minute, so it is left out. Blast and heat reach much further.");
-    if (kt > 30000) m.notes.push_back("Above 30 Mt, the size of the mushroom cloud is estimated beyond the test data.");
+    if (kt > 30000) m.notes.push_back("The formula for the size of the mushroom cloud ends at 30 Mt. Above that it is an estimate.");
     if (m.makesFallout && kt >= 1 && heightFt > groundFt)
-        m.notes.push_back("Fallout shown here is for a burst on the ground. From this height there would be less, and almost none if the fireball barely reaches the ground.");
+        m.notes.push_back("Fallout shown is for a ground burst. At this height there would be less, and almost none if the fireball stays clear of the ground.");
 }
 
 double Nuclear::overpressurePsi(double x) const

@@ -123,7 +123,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	const auto Share = [](double V) { return V < 0.0005 ? Say(TEXT("nothing that could be measured")) : V < 0.01 ? Percent(1) : Percent(FMath::RoundToInt32(100 * V)); };
 	Put(Shine, Fact(Say(TEXT("Killed")), Lit([](const FImpactStar& S) { return S.Harms() ? Say(TEXT("not known. The harm comes slowly, through the sun, the harvests and the sea")) : Say(TEXT("nobody")); })));
 	Put(Shine, Fact(Say(TEXT("Ozone lost")), Lit([Share](const FImpactStar& S) { return !S.Harms() ? Say(TEXT("too little to matter")) : Say(TEXT("{0} worldwide, and {1} in the worst places"), {Share(S.Star().worstOfWorld()), Share(S.Star().worstAnywhere())}); })));
-	Put(Shine, Fact(Say(TEXT("Back after")), Lit([](const FImpactStar& S) { return S.Harms() ? Seconds(S.Star().recoveredSeconds()) : FString(); })));
+	Put(Shine, Fact(Say(TEXT("Recovers after")), Lit([](const FImpactStar& S) { return S.Harms() ? Seconds(S.Star().recoveredSeconds()) : FString(); })));
 	Put(Shine, Fact(Say(TEXT("Rays")), Lit([](const FImpactStar& S) {
 		const double Rays = TwoFigures(S.Star().raysJm2());
 		const FString Written = Rays >= 1000 ? Num(Rays / 1000) + TEXT("\u00A0kJ/m²") : Rays >= 1 ? Num(Rays) + TEXT("\u00A0J/m²") : Num(Rays * 1000) + TEXT("\u00A0mJ/m²");
@@ -142,7 +142,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	const auto Tesla = [](double Nt) { return FString(TEXT("−")) + Num(TwoFigures(-Nt)) + TEXT("\u00A0nT"); };
 	Put(Gust, Fact(Say(TEXT("Killed")), Blown([](const SolarStorm&) { return Say(TEXT("nobody by the storm itself. Long power cuts would kill, and that is not simulated")); })));
 	Put(Gust, Fact(Say(TEXT("Flare")), Blown([](const SolarStorm& S) { return Say(TEXT("class {0}"), {FlareClass(S.scenario().flareX)}); })));
-	Put(Gust, Fact(Say(TEXT("Radio")), Blown([](const SolarStorm& S) { return S.radioSeconds() < 600 ? Say(TEXT("hardly disturbed")) : Say(TEXT("short waves silent on the day side for {0}"), {Seconds(S.radioSeconds())}); })));
+	Put(Gust, Fact(Say(TEXT("Radio")), Blown([](const SolarStorm& S) { return S.radioSeconds() < 600 ? Say(TEXT("hardly disturbed")) : Say(TEXT("short-wave radio silent on the day side for {0}"), {Seconds(S.radioSeconds())}); })));
 	Put(Gust, Fact(Say(TEXT("Cloud")), Blown([](const SolarStorm& S) { return Say(TEXT("gets here after {0}, at {1}"), {Seconds(S.arrivalSeconds()), Num(TwoFigures(S.arrivalKmS())) + TEXT("\u00A0km/s")}); })));
 	Put(Gust, Fact(Say(TEXT("Storm")), Blown([Tesla](const SolarStorm& S) { const Range& Of = S.strongestNt(); return Of.best > -5 ? Say(TEXT("none, because the cloud points north")) : Say(TEXT("{0} on the Dst scale, or anything from {1} to {2}"), {Tesla(Of.best), Tesla(Of.low), Tesla(Of.high)}); })));
 	Put(Gust, Fact(FString(), Blown([](const SolarStorm& S) { return S.strongestNt().best > -5 ? FString() : AsStrongAsQuebec(S.strongestNt().best / famousSolarStorms()[1].measuredNt); })));
@@ -191,7 +191,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Cities where it is strongest")), 17, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)[ Words([this] { return Say(TEXT("How high the lights reach if it is dark there, and the voltage along each kilometre of power line. In Quebec in 1989 it was about {0}, by the same sums."), {Write(Layer::Power, SolarStorm(famousSolarStorms()[1].scenario).voltsPerKm(46.8, -71.2).best)}); }, 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Shone ]), 16);
-	Put(Gust, Words(Say(TEXT("Such a storm also upsets satellites and satellite navigation. That is not simulated, and neither is how long the power would stay off.")), 14, false, Soft), 14);
+	Put(Gust, Words(Say(TEXT("Such a storm also disrupts satellites and navigation. That is not simulated, nor is how long power stays off.")), 14, false, Soft), 14);
 
 	// ---- Volcanoes
 	using FVent = FImpactVolcano::FKnown;
@@ -199,7 +199,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	const auto Counts = [this](TFunction<FString(const VolcanoToll&)> Text) { return [this, Text] { return !IsVolcano() ? FString() : Scene->Vent().Known() && Scene->Vent().Known()->bPeople ? Text(Scene->Vent().Known()->Toll) : Say(TEXT("counting…")); }; };
 	const auto Km2 = [](double M2) { return Many(TwoFigures(M2 / 1e6)) + TEXT("\u00A0km²"); };
 	Put(Fire, Fact(Say(TEXT("Killed")), Counts([](const VolcanoToll& T) { return T.killed.high < 1 ? Say(TEXT("nobody")) : Say(TEXT("{0} if nobody leaves, or anything from {1} to {2}"), {About(T.killed.best), Many(TwoFigures(T.killed.low)), Many(TwoFigures(T.killed.high))}); })));
-	Put(Fire, Fact(FString(), Counts([](const VolcanoToll& T) { return T.killed.best < 1 ? FString() : Say(TEXT("{0} of them in the glowing flows, and {1} under roofs that fall in"), {Many(TwoFigures(T.inFlows)), Many(TwoFigures(T.underRoofs))}); })));
+	Put(Fire, Fact(FString(), Counts([](const VolcanoToll& T) { return T.killed.best < 1 ? FString() : Say(TEXT("{0} in the glowing flows, and {1} under collapsing roofs"), {Many(TwoFigures(T.inFlows)), Many(TwoFigures(T.underRoofs))}); })));
 	Put(Fire, Fact(FString(), Vented([](const FVent& V) { return Then(Say(TEXT("Volcanoes usually give warning signs before a large eruption, so that people can get away.")), V.Volcano->eruption.coldestWorld().best >= 0.5 ? Say(TEXT("Hunger after lost harvests could kill far more.")) : FString()); })));
 	Put(Fire, Fact(Say(TEXT("Molten rock")), Vented([](const FVent& V) {
 		const double Km3 = V.Volcano->eruption.scenario().magmaKm3, Times = Km3 / famousEruptions().front().scenario.magmaKm3;
@@ -271,14 +271,14 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 
 	Put(Box, When([this] { return Scene.IsValid() && Screen == EScreen::Results && !Scene->Zones().empty(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("How far it reaches")), 17, true) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 8)[ Words([this] { return IsQuake() ? Say(TEXT("Tick what to show on the map. Distances are from the nearest part of the fault.")) : Say(TEXT("Tick what to show on the map. Distances are from the middle.")); }, 14, false, Soft) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 8)[ Words([this] { return IsQuake() ? Say(TEXT("Tick what to show on the map. Distances are from the nearest part of the fault.")) : Say(TEXT("Tick what to show on the map. Distances are from the centre.")); }, 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight()[ RingList() ]), 22);
 	Put(Box, WarNotes());
 	Put(Box, Words([this, S] {
 		if (!Scene.IsValid() || Screen != EScreen::Results || IsWar() || IsStar() || IsSolar() || IsEverywhere())
 			return FString();
 		if (IsVolcano())
-			return Say(TEXT("The ash is spread by the usual winds of that month, as an average of many days. On any one day it would come down in a narrower strip, and lie deeper there."));
+			return Say(TEXT("The ash is spread by the month's usual winds, averaged over many days. On any single day it would fall in a narrower strip and lie deeper."));
 		if (IsQuake())
 			return Say(TEXT("Real shaking changes from street to street with the soil, and houses are only known as an average for each country. One earthquake can be several times deadlier than another of the same magnitude."));
 		if (IsRock() && Scene->IsFluid())
@@ -393,15 +393,15 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 			return !W ? std::numeric_limits<double>::quiet_NaN() : Which == 0 ? W->airK - kCalmAirK : Which == 1 ? W->windMps * 3.6 : W->groundFluxWm2;
 		}, [Which](double V) { return Which == 0 ? (V == 0 ? Say(TEXT("before")) : Degrees(V)) : Which == 1 ? Num(V) + TEXT("\u00A0km/h") : Heat(V); }, Which == 0 ? 0.1 : 1e-6};
 	}), 10);
-	Put(Day, Words([this] { return WorldChart == 2 ? Say(TEXT("Heat reaching the ground from glowing debris and hot air. Day-and-night sunshine averages 0.2 kW/m² across Earth.")) : Say(TEXT("This is only the first day.")); }, 14, false, Soft), 8);
+	Put(Day, Words([this] { return WorldChart == 2 ? Say(TEXT("Heat reaching the ground from glowing debris and hot air. Averaged over day, night and the whole Earth, sunshine is 0.2 kW/m².")) : Say(TEXT("This is only the first day.")); }, 14, false, Soft), 8);
 	Put(Box, When([this, Around] { return Around() && (Planet(Around()).AirK.Value - kCalmAirK >= 0.05 || Planet(Around()).HeatWm2.Value >= 20); }, Day), 14); // or the lines would be flat
 	Put(Box, When([this] { return IsDark(); }, DarkPage()), 24);
 	Put(Box, When([this] { return IsRock() && impact::seaBoilsAway(Scene->Sim().summary().entryEnergyJ); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("The sea boils away")), 17, true) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(Say(TEXT("Half the energy of this impact is enough to turn all of the sea into hot steam. No sea is left for a tsunami to cross.")), 15, false, Soft) ]), 24);
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(Say(TEXT("Half the energy of this impact could turn the whole sea into steam, leaving none for a tsunami to cross.")), 15, false, Soft) ]), 24);
 	Put(Box, When([this] { return IsRock() && impact::steamsUp(Scene->Sim().summary().entryEnergyJ); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("The years after")), 17, true) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(Say(TEXT("The energy of this impact could turn more sea water into steam than there is air. What the Earth is like after that is not simulated.")), 15, false, Soft) ]), 24);
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(Say(TEXT("This impact has enough energy to boil off more sea water than the whole atmosphere weighs. What follows is not simulated.")), 15, false, Soft) ]), 24);
 
 	// The same impact felt from further and further away.
 	Put(Box, Words(Say(TEXT("Worst effects by distance")), 17, true), 24);
@@ -485,7 +485,7 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 				return Say(TEXT("No wave higher than 5 cm reaches any of the listed ports."));
 			return Then(Say(TEXT("The highest wave of the first day, above normal sea level.")), P.craterWave == CraterWave::Estimated ? Say(TEXT("Wave heights from an impact this small are rough estimates, and could be several times too high or too low."))
 				: IsQuake() ? Say(TEXT("In tests against eight real tsunamis, heights on far coasts were mostly between half and twice those measured. Close to the earthquake, the real waves were two to three times as high as shown here."))
-				: Say(TEXT("Tested against the 2011 Japan tsunami, open-coast heights were within about 60%, while waves in harbours were less than half as high as shown here. Wave heights from an impact are even less certain.")));
+				: Say(TEXT("In tests against the 2011 Japan tsunami, open-coast heights were within about 60%, while real waves in harbours were under half as high as shown here. Impact waves are even less certain.")));
 		}, 14, false, Soft) ]) ];
 	return Whole;
 }
@@ -503,7 +503,7 @@ TSharedRef<SWidget> SImpactPanel::ColdPage()
 		double Land = 0;
 		for (double T = 0; T < 5 * 365.25 * 86400; T += 30 * 86400)
 			Land = FMath::Max(Land, E.overLand(T));
-		return Say(TEXT("Sulphur dioxide turns into a haze high above the weather. It spreads around the world and keeps out some of the sunlight until it has rained out. The land cools more than the sea, by up to {0}."), {Degrees(Land, false)});
+		return Say(TEXT("Sulphur dioxide turns into a haze high above the weather. It spreads around the world and blocks some sunlight until it rains out. The land cools by up to {0}, and the sea less."), {Degrees(Land, false)});
 	}), 14, false, Soft), 8);
 	Put(Box, Small(Say(TEXT("See where it gets coldest")), [this] {
 		Scene->GetOverlay()->Chosen = Layer::Cooling;
@@ -523,7 +523,7 @@ TSharedRef<SWidget> SImpactPanel::DarkPage()
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	const auto Known = [this](TFunction<FString(const DarkSpread&)> Text) { return [this, Text] { return IsDark() && Page == EPage::World ? Text(Scene->DarkYears()->Years) : FString(); }; };
 	Put(Box, Words(Say(TEXT("The years after")), 17, true));
-	Put(Box, Words(Say(TEXT("Soot from the fires, fine dust and sulphur get above the weather, where no rain can wash them out. They dim the sun all over the world until they have sunk back down.")), 15, false, Soft), 4);
+	Put(Box, Words(Say(TEXT("Soot from the fires, fine dust and sulphur get above the weather, where no rain can wash them out. They dim the Sun all over the world until they sink back down.")), 15, false, Soft), 4);
 	Put(Box, Words(Known([](const DarkSpread& Y) { return Degrees(-Y.best->coldestWorld()); }), 34, true), 14);
 	Put(Box, Words(Known([](const DarkSpread& Y) {
 		const Range Most = Y.over([](const DarkYears& One) { return One.coldestWorld(); });
@@ -532,7 +532,7 @@ TSharedRef<SWidget> SImpactPanel::DarkPage()
 	}), 15, false, Soft), 2);
 	// Dai & Timmermann 2025, their case with the most dust. This model gets less of it up there.
 	Put(Box, When([this] { return IsDark() && Scene->GetScenario().diameterM >= 350 && Scene->GetScenario().diameterM <= 800; },
-		Words(Say(TEXT("A study of an asteroid 500 m across found up to 4 °C, if 400 million tonnes of dust get up there.")), 15, false, Soft)), 6);
+		Words(Say(TEXT("A study of an asteroid 500 m across found that it could get up to 4 °C colder, if 400 million tonnes of dust rise that high.")), 15, false, Soft)), 6);
 	Put(Box, ColdChart(true, "Years after everywhere"), 14);
 	const auto Fact = [&Box](const FString& Name, TFunction<FString()> Text, float Above = 0) {
 		Put(Box, SNew(SHorizontalBox)
@@ -571,7 +571,7 @@ TSharedRef<SWidget> SImpactPanel::YearsPage()
 	const auto Known = [this](TFunction<FString(const FImpactWinter::FKnown&)> Text) { return [this, Text] { return IsNuclear() && Page == EPage::World && Scene->YearsAfter() ? Text(*Scene->YearsAfter()) : FString(); }; };
 	using FAfter = FImpactWinter::FKnown;
 	Put(Box, Words(Say(TEXT("The years after")), 17, true));
-	Put(Box, Words(Say(TEXT("Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the sun all over the world for years.")), 15, false, Soft), 4);
+	Put(Box, Words(Say(TEXT("Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the Sun all over the world for years.")), 15, false, Soft), 4);
 	Put(Box, Words(Say(TEXT("If all of it rises that high")), 15, true), 18);
 	Put(Box, Words(Known([](const FAfter& A) { return Degrees(-A.Years->coldestWorld()); }), 34, true), 2);
 	Put(Box, Words(Known([](const FAfter& A) { return Say(TEXT("all over the world on average, {0} after the war"), {Seconds(A.Years->coldestSeconds())}); }), 15, false, Soft), 2);
@@ -596,7 +596,7 @@ TSharedRef<SWidget> SImpactPanel::YearsPage()
 		return Say(TEXT("up to {0} colder"), {Degrees(Most, false)});
 	}), 8);
 	Fact(Say(TEXT("Without food")), Known([](const FAfter& A) { return Say(TEXT("{0} at the end of the second year, if countries stop trading food"), {About(A.Years->hungry() * A.Everybody)}); }), 8);
-	Put(Box, Words(Known([](const FAfter& A) { return A.Years->beyond() ? Say(TEXT("Nobody has worked out so much soot. These are the numbers for {0}, so it could be worse."), {Tonnes(impact::SmokeRuns::kMostMt * 1e9)}) : FString(); }), 14, false, Soft), 8);
+	Put(Box, Words(Known([](const FAfter& A) { return A.Years->beyond() ? Say(TEXT("No study has modelled this much soot. These numbers are for {0}, so it could be worse."), {Tonnes(impact::SmokeRuns::kMostMt * 1e9)}) : FString(); }), 14, false, Soft), 8);
 	Put(Box, Small(Say(TEXT("See where it gets coldest")), [this] {
 		Scene->GetOverlay()->Chosen = Layer::Cooling;
 		if (Rig())

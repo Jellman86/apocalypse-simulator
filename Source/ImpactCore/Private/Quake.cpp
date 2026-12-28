@@ -496,12 +496,12 @@ std::string validate(const QuakeScenario &s)
 {
     // Written as "not inside" so that NaN is rejected too.
     const auto outside = [](double v, double low, double high) { return !(v >= low && v <= high); };
-    if (outside(s.magnitude, 5, greatestMagnitude(s.kind) + 1e-9)) return "Magnitude must be between 5 and the greatest that such faults can have.";
+    if (outside(s.magnitude, 5, greatestMagnitude(s.kind) + 1e-9)) return "Magnitude must be between 5 and the maximum for this fault type.";
     if (outside(s.depthM, 0, 70e3)) return "Depth must be between 0 and 70 km.";
     if (outside(s.strikeDeg, 0, 360)) return "Direction of the fault must be between 0 and 360 degrees.";
     if (outside(s.dipDeg, 1, 90)) return "Slope of the fault must be between 1 and 90 degrees.";
-    if (outside(s.rakeDeg, -180, 180)) return "Direction of the slip must be between -180 and 180 degrees.";
-    if (s.lengthM && outside(*s.lengthM, 1e3, 1600e3)) return "Length of the fault must be between 1 and 1600 km.";
+    if (outside(s.rakeDeg, -180, 180)) return "Direction of the slip must be between −180 and 180 degrees.";
+    if (s.lengthM && outside(*s.lengthM, 1e3, 1600e3)) return "Length of the fault must be between 1 and 1,600 km.";
     if (outside(s.start, 0, 1)) return "The start must be on the fault.";
     return {};
 }

@@ -19,7 +19,7 @@ std::string validate(const SunChange &c)
     if (!(c.years >= 0 && c.years <= 200))
         return "It can take up to 200 years.";
     if (!(c.day >= 1 && c.day <= 367))
-        return "The day must be one of the year.";
+        return "Enter a valid day of the year.";
     return "";
 }
 
@@ -73,7 +73,7 @@ const std::vector<ImaginedSun> &imaginedSuns()
     static const std::vector<ImaginedSun> all = {
         {"sunout", "The Sun goes out", "From one moment to the next, in the middle of June.", {0, 0, 167}},
         {"dimmer", "A tenth less sunlight", "It does not sound like much. The ice comes down from the poles and does not stop.", {0.9, 0, 1}},
-        {"brighter", "A brighter Sun", "The Sun grows a tenth brighter, as it will in a billion years. Here it takes only a hundred. It is the most that the sea can take.", {1.1, 100, 1}},
+        {"brighter", "A brighter Sun", "Here the Sun grows a tenth brighter within a century, as it really will in a billion years. Any brighter and the sea would begin to boil.", {1.1, 100, 1}},
     };
     return all;
 }

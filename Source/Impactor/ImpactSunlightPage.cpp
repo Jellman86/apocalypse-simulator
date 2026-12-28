@@ -43,7 +43,7 @@ void SImpactPanel::TellSunlight(TFunctionRef<void(FEvent)> Add) const
 	{
 		Add({0, Say(TEXT("dark")), Say(TEXT("The Sun goes dark")), Say(TEXT("It went out {0} ago. All of its last light is here now"), {Seconds(kSunlightS)})});
 		const LastGlow Jupiter = lastGlow(JupiterAu), Saturn = lastGlow(SaturnAu);
-		Add({Jupiter.least, Say(TEXT("planets")), Say(TEXT("The planets go out")), Say(TEXT("Jupiter after {0} to {1}, and Saturn after {2} to {3}. The Sun's last light went there first, and then here. The stars stay"), {Seconds(Jupiter.least), Seconds(Jupiter.most), Seconds(Saturn.least), Seconds(Saturn.most)})});
+		Add({Jupiter.least, Say(TEXT("planets")), Say(TEXT("The planets go out")), Say(TEXT("Jupiter after {0} to {1}, Saturn after {2} to {3}. The Sun's last light has to reach them and return here. The stars stay"), {Seconds(Jupiter.least), Seconds(Jupiter.most), Seconds(Saturn.least), Seconds(Saturn.most)})});
 	}
 	else if (C.years <= 0)
 		Add({0, Say(TEXT("start")), C.share < 1 ? Say(TEXT("The Sun gets darker")) : Say(TEXT("The Sun gets brighter")), Left});
@@ -83,7 +83,7 @@ TSharedRef<SWidget> SImpactPanel::SunlightPage()
 	Put(Box, CityWarmth(), 16);
 	Put(Box, Words(Of([](const SunChange& C) {
 		return Then(Say(TEXT("The temperatures are a sketch. They follow the heat of the land, the sea and the ice, but they leave out clouds that thicken or vanish.")),
-			C.share <= 0 && C.years <= 0 ? Say(TEXT("Some books say −73 °C after a year. That leaves out how long the sea keeps its heat, and the ice that then covers it.")) : C.share > 1.05 ? Say(TEXT("With more light than 110% the sea would begin to boil away for good. That is not simulated.")) : FString());
+			C.share <= 0 && C.years <= 0 ? Say(TEXT("Some books say −73 °C after a year. That leaves out how long the sea keeps its heat, and the ice that then covers it.")) : C.share > 1.05 ? Say(TEXT("Above 110% sunlight, the sea would begin to boil away. That is not simulated.")) : FString());
 	}), 14, false, Soft), 14);
 	return Box;
 }
@@ -107,7 +107,7 @@ FString SImpactPanel::SunlightExpectation() const
 	const SunChange& C = Scene->Sunlight().Change();
 	const double Soon = C.years > 0 ? C.years : 1, Late = Soon + (C.share < 0.5 ? 10 : 100);
 	const auto After = [&](double Of) { return Seconds(Of * YearDays * DayS); };
-	return Say(TEXT("The world has {0} on average today. After {1} it would have {2}, and after {3} {4}."), {Celsius(Years->usualWorld()), After(Soon), Warmth(Years->world(Soon * YearDays)), After(Late), Warmth(Years->world(Late * YearDays))});
+	return Say(TEXT("The world averages {0} today. After {1} it would be {2}, and after {3} {4}."), {Celsius(Years->usualWorld()), After(Soon), Warmth(Years->world(Soon * YearDays)), After(Late), Warmth(Years->world(Late * YearDays))});
 }
 
 // ---- The settings --------------------------------------------------------------------------------------------

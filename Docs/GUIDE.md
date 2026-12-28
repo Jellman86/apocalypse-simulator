@@ -16,7 +16,7 @@ This guide is for you if you have the app and know no physics. The words in **bo
 
 The app shows what happens when an asteroid hits the Earth, a fault breaks, a volcano erupts, a star explodes, a storm comes from the Sun, another star passes by, the Earth stops turning, the Moon comes closer or a nuclear weapon goes off. You choose what happens, where on the real Earth, and where you are. It then says what reaches your place, when, and how many people die.
 
-It is for learning and exploring. **Do not use it to plan for an emergency.** Some numbers are good to about a quarter, and others are guesses. [How far to trust each number](EVIDENCE.md) compares them with real events.
+It is for learning and exploring. **Do not use it to plan for an emergency.** Some numbers are right to within about a quarter, and others are rough guesses. [How far to trust each number](EVIDENCE.md) compares them with real events.
 
 <p>
   <img src="images/dinosaur-asteroid.jpg" width="49%" alt="Earth seen from space. A wide cone of glowing rock rises from the place where an asteroid has hit.">
@@ -45,7 +45,7 @@ You will drop an asteroid 1 km wide into the Atlantic Ocean and see what happens
 
 ![The results one hour after the impact. A white circle labelled The blast is here now has spread over the Atlantic but has not reached Lisbon. The list on the left says what happens in Lisbon and when.](images/results-place.jpg)
 
-The list on the left tells the story of your place. In Lisbon you hear a boom after 1 hour and 31 minutes. The tsunami, a series of long and powerful waves, arrives after 3 hours. Click a line in the list to go to that moment.
+The list on the left tells the story of your place. In Lisbon you hear a boom after 1 hour and 31 minutes. The tsunami, a series of long and powerful waves, arrives after 3 hours. Pick a line in the list to go to that moment.
 
 The line in large letters says that nobody in Lisbon dies on the first day. The line below it adds that this does not count people who drown in the tsunami. The app shows how high a tsunami is, but not how many people it kills. So read the lines about the waves as well.
 
@@ -59,13 +59,13 @@ When it has all played out, a panel called **The aftermath** offers ways to look
 
 The formulas are the ones the app is working with, and the coloured numbers belong to your event. A few are jokes. There are none for events in which people really died.
 
-A small bomb takes seconds, and a large asteroid several minutes. **Start now** plays it at once and works out the rest while you watch, such as the tsunami. While the impact itself is still being simulated, **Stop here and simulate** ends the work early and shows what there is by then. The results then say that some numbers are missing, and **Work out the rest** starts again from the beginning. **Cancel** takes you back.
+A small bomb takes seconds, and a large asteroid several minutes. **Start now** plays it at once and works out the rest while you watch, such as the tsunami. While the impact itself is still being simulated, **Stop here and simulate** ends the work early and shows the results so far. The results then say that some numbers are missing, and **Work out the rest** starts again from the beginning. **Cancel** takes you back.
 
 To see it at once, untick **Work everything out before it starts** below the large button. The simulation then runs while you watch, which can be jerky on a slower computer.
 
 ## 3. The settings
 
-There are eleven kinds: **Asteroid**, **Earthquake**, **Volcano**, **Exploding star**, **Solar storm**, **Sun goes out**, **Passing star**, **Earth stops**, **Moon comes closer**, **Nuclear bomb** and **War plan**. You can change between them at the top of the settings.
+There are eleven kinds of disaster: **Asteroid**, **Earthquake**, **Volcano**, **Exploding star**, **Solar storm**, **Sun goes out**, **Passing star**, **Earth stops**, **Moon comes closer**, **Nuclear bomb** and **War plan**. You can change between them at the top of the settings.
 
 You can drag every slider, click a word below it, or click the number and type. Type the unit too, for example `300 m` or `12.5 km`. If the app cannot read what you typed, it shows an example in red.
 
@@ -80,7 +80,9 @@ You can drag every slider, click a word below it, or click the number and type. 
 | **Comes from** | The direction it comes from. It turns the shape of the damage on the map. |
 | **Hits** | Where it comes down. On land it can leave a crater. In the sea it opens a hole in the water and sends out tsunamis. |
 | **You are in** | Your place. It changes nothing about the impact, only what the app tells you about. |
-| **Set it off at a distance from you** | Puts it at the distance and in the direction that you choose, for example 10 km to the north of your place. It is there for everything that happens at one spot on the Earth. |
+| **Set the distance from you** | Puts it at the distance and in the direction that you choose, for example 10 km to the north of your place. You find it with every disaster that happens at one spot on Earth. |
+
+**Time of day and clouds there** sets the light at your place: the hour, by the Sun, and whether the sky is clear, partly cloudy or overcast. It only changes what you see from there. Real events start at the hour at which they happened. At night the Moon is always full, so that you can see something. While you watch, you find the same two at the top right of **From your place**. [Where the light comes from](SKY.md)
 
 Here is an example of what the material does. A stone 60 m wide that comes in at 17 km/s and 45° bursts about 5 km above the ground and leaves no crater. One of iron reaches the ground and digs a crater almost 2 km wide.
 
@@ -94,7 +96,7 @@ Here is an example of what the material does. A stone 60 m wide that comes in at
 | **How the ground breaks** | **Plates** is the contact where one plate of the Earth's surface slides under another. The strongest earthquakes are of this kind, and most tsunamis. **Sideways**, **Up** and **Down** are the other ways in which the two sides of a fault can move. |
 | **Depth** | Where the break starts. A deep one shakes a wide area less strongly. |
 | **Fault runs towards** | The direction of the fault. It begins with the direction of the nearest edge between two plates, and the line below says how far away that is. Far from any edge it is a guess. For **Plates** you do not see it, because the app knows the real shape of the plates. |
-| **Starts under** | Where it starts. The fault breaks to both sides from there, over hundreds of kilometres in a large earthquake. |
+| **Starts under** | Where it starts. The fault breaks outwards from there in both directions, over hundreds of kilometres in a large earthquake. |
 
 If the sea floor moves, a tsunami follows. The number of dead counts the shaking and not the tsunami.
 
@@ -113,7 +115,7 @@ In the picture the map is coloured by **Shaking**, with **Now** chosen. The colo
 
 **More settings** has the sulphur dioxide. It turns into a haze high up that dims the sun, so it decides how cold the world gets. It also has the share of the rock that is blown out as ash. The rest runs over the ground as glowing flows, which kill everybody they reach.
 
-The number of dead is for the case that nobody left in time. At real volcanoes most people did.
+The number of dead assumes that nobody left in time. At real volcanoes most people did.
 
 ![Pinatubo about half an hour into its eruption, from close up. A flat white cloud with ripples on top covers the land around the volcano.](images/volcano.jpg)
 
@@ -125,7 +127,7 @@ The ash rises until it is no lighter than the air around it, and then spreads ou
 |---|---|
 | **Gamma-ray burst**, **Supernova** or **Flare** | What kind of explosion it is. |
 | **How far away** | In light years (ly), the distance that light travels in a year. |
-| **Strength** | Against a usual one of its kind. You find it in **More settings**, together with the time of the year. |
+| **Strength** | Against a usual one of its kind. It is in **More settings**, next to the time of year. |
 | **Stands right above** | The place on the Earth right below the star. The side that faces away from it is spared at first. |
 
 The star kills nobody at once. Its rays destroy part of the ozone layer, and the sun burns more strongly for years. The page **Your place** says how much more.
@@ -143,11 +145,11 @@ The star kills nobody at once. Its rays destroy part of the ozone layer, and the
 
 In **More settings** you can weaken the Earth's own magnetic field, which protects us. With a tenth of today's, the lights of a strong storm reach the equator.
 
-Nobody dies of the storm itself. The app says how hard it pulls on power lines at your place, against the day in 1989 when the grid of Quebec went down.
+Nobody dies of the storm itself. The app compares the pull on power lines at your place with the storm of 1989 that knocked out the grid of Quebec.
 
 ![Green and red curtains of light fill the night sky above Quebec. The list on the left says that the power could fail for hours or longer.](images/solar-storm.jpg)
 
-This is the storm of 1859 as you would see it from Quebec on a clear night. They are green 100 to 150 km up, and red above 200 km.
+This is the storm of 1859 as you would see it from Quebec on a clear night. The lights are green 100 to 150 km up, and red above 200 km.
 
 ### The Sun goes out
 
@@ -173,9 +175,9 @@ Try 90% as well. A tenth less light is enough to freeze the whole Earth, because
 | **It is dead and dark** | A burnt-out star or a black hole instead of a shining one. It pulls just as hard, but it does not warm us. |
 | **How close to the Sun** | At the nearest point of its way. The Earth is 150 million km from the Sun. |
 | **Speed** | Far from the Sun. The slower it is, the longer it pulls at us. |
-| **Try another side and day** | Lets chance decide where it comes from, and where the Earth is on its orbit just then. |
+| **Random side and day** | Lets chance decide where it comes from, and where the Earth is on its orbit just then. |
 
-While you change them, the solar system on the right shows where everything goes. The text above the large white button says what becomes of the Earth, and how often a star like this would take it away from the Sun. In **More settings** you can set the date and the direction yourself.
+As you change them, the solar system on the right shows where everything goes. The text above the large white button says what becomes of the Earth, and how often a star like this would take it away from the Sun. In **More settings** you can set the date and the direction yourself.
 
 ![The solar system a year after a star took the Earth along. A blue line shows the new orbit of the Earth around the other star, and Saturn drifts away.](images/passing-star.jpg)
 
@@ -183,13 +185,13 @@ While you change them, the solar system on the right shows where everything goes
 
 In both pictures a star as heavy as the Sun has passed through and taken the Earth with it.
 
-It is the least likely of all the disasters here. A star that passes this close is not expected once in the whole age of the universe.
+Of the disasters here that could really happen, it is the least likely. A star that passes this close is not expected once in the whole age of the universe.
 
 ### The Earth stops turning
 
 | Setting | What it changes |
 |---|---|
-| **Speed in the end** | How fast the Earth still turns when it slows down no more. At 0 it stands still: a day then lasts a year, and the Sun rises in the west. |
+| **Final speed** | How fast the Earth still turns once it stops slowing down. At 0 it stands still: a day then lasts a year, and the Sun rises in the west. |
 | **Slowly** or **At once** | Slowly it takes years, and people could move. At once means from one moment to the next. |
 | **How long that takes** | From 1 to 200 years. It slows down evenly all that time. |
 
@@ -197,7 +199,7 @@ The sea bulges around the equator because the Earth turns. When it slows, the se
 
 ![The Earth from space after it has come to rest. Between Asia and Australia the sea has given way to land.](images/earth-stops.jpg)
 
-If it stops **at once**, only the rock stops. People, houses, the air and the sea go on to the east, as fast as a jet plane or faster. The app works out where the sea and the air go for five days. Hardly anybody lives through the first second. **From your place** shows the dust that such a wind takes off the ground, and then the sea.
+If it stops **at once**, only the rock stops. People, houses, the air and the sea keep moving east, as fast as a jet plane or faster. The app works out where the sea and the air go for five days. Hardly anybody lives through the first second. **From your place** shows the dust that such a wind takes off the ground, and then the sea.
 
 ![The Earth from space three hours after a sudden stop. Water covers all of Africa, and only the outlines of its countries are left to see.](images/sudden-stop.jpg)
 
@@ -207,10 +209,10 @@ Nothing we know of could do this. [How it is worked out](STILL.md) says what is 
 
 | Setting | What it changes |
 |---|---|
-| **How far away in the end** | From 384,400 km, as today, down to 20,000 km. The line above the large white button says how wide the Moon would look, and how hard it would pull at the sea. |
+| **Final distance** | From 384,400 km, as today, down to 20,000 km. The line above the large white button says how wide the Moon would look, and how hard it would pull at the sea. |
 | **How long it takes to come** | From 1 to 30 days. The app then goes on for nine more days. |
 
-The closer the Moon is, the harder it pulls at the sea. At half the distance it is eight times as hard. The water has to run around the continents to follow it, so the tides pile up in some places and hardly come to others. **Whole world** lists the largest cities, and on the map you can colour the sea by how high it stands, and the land by how deep it has been under water.
+The closer the Moon is, the harder it pulls at the sea. At half the distance the pull is eight times as strong. The water has to run around the continents to follow the Moon, so the tides pile up in some places and hardly reach others. **Whole world** lists the largest cities, and on the map you can colour the sea by how high it stands, and the land by how deep it has been under water.
 
 ![The Earth from space with the Moon beside it, and water over the coasts.](images/moon-tides.jpg)
 
@@ -263,7 +265,7 @@ An asteroid of about 300 m or more does the same. Soot from the fires, fine dust
 
 ### The rings
 
-A ring shows how far one kind of damage reaches. Outside the ring labelled **Most windows shatter, 9.5 km**, fewer windows break. The number is the distance from the middle. So a crater that is 210 m wide is in the list with about 100 m.
+A ring shows how far one kind of damage reaches. Outside the ring labelled **Most windows shatter, 9.5 km**, fewer windows break. The number is the distance from the centre. So a crater that is 210 m wide is listed with about 100 m.
 
 | Colour | Kind of damage |
 |---|---|
@@ -307,7 +309,7 @@ Click **Map**. At the top right you see **Colour the map by**. It starts with **
 ![The Atlantic coloured by the height of the tsunami, brightest around the impact. A label at the pointer says 5.8 m, and the scale at the top right has a mark at the same value.](images/map-colours.jpg)
 
 - **Read the scale.** It appears below the name you chose. Brighter colours mean more. In **When the blast arrives**, brighter means sooner.
-- **Point at a place.** Move the pointer over the map, and a label says the value there and often what it does. In the picture, the highest water at the pointer is 8.4 m above normal. This does not work with **Damage rings**.
+- **Point at a place.** Move the pointer over the map, and a label says the value there and often what it does. In the picture, the highest water at the pointer is 5.8 m above normal. This does not work with **Damage rings**.
 - **At its worst** shows the highest value at each place during the first day. Different places can have it at different times.
 - **Now** shows the moment on the clock. Press play and watch the colours move.
 
@@ -342,13 +344,13 @@ Under **What to show** at the top right you can hide things, such as the place n
 |---|---|
 | Drag | Turns or moves the view |
 | Scroll | Zooms in and out |
-| Space | Simulates once everything is worked out, then stops the time and lets it go on |
+| Space | Starts the simulation once everything is worked out, then pauses and resumes it |
 | R | Plays everything again from the start |
 | M | Map |
 | F | Close up |
 | P | The whole planet |
 | H | From your place |
-| Esc | Stops choosing a place on the map, or cancels the loading |
+| Esc | Stops choosing a place on the map, or cancels loading |
 
 ## 7. Real events
 
@@ -358,7 +360,7 @@ Then click the page **In reality**. On the left is what is known, and on the rig
 
 ![The page In reality for Hiroshima. Two columns compare what is known with what the simulation says, for example 86% and over 99% killed within 1 km.](images/in-reality.jpg)
 
-At Hiroshima the app says that brick buildings fall out to 1.4 km. In fact it was 1.34 km. But the app says that over 99% of the people within 1 km die, and in fact it was 86%. It makes the radiation too strong, and it does not know about thick walls and cellars that saved people.
+At Hiroshima the app says that brick buildings collapse out to 1.4 km. In fact it was 1.34 km. But the app says that over 99% of the people within 1 km die, and in fact it was 86%. It makes the radiation too strong, and it does not know about thick walls and cellars that saved people.
 
 You cannot compare the total number of dead directly. The app counts the people who live in Hiroshima today.
 
@@ -366,13 +368,13 @@ Where many people really died, the results open on this page.
 
 If you change a setting, the page **In reality** goes away, because it is no longer the same event. The settings say so, and **Back to what happened** undoes it.
 
-Below the real events are 24 that have not happened. Some will one day, such as the next great earthquake off the Pacific Northwest or the explosion of the star Betelgeuse. Others just missed us, like the solar storm of July 2012. In six of them a star or a lost planet passes through the solar system, and each time something else becomes of the Earth. In nine more the Earth stops turning, the Moon comes closer or the Sun changes. The last one, an asteroid 500 km wide, is far larger than any that comes near the Earth. Most of them have a page **In reality** too, with what is known.
+Below the real events are 24 that have not happened. Some will one day, such as the next great earthquake off the Pacific Northwest or the explosion of the star Betelgeuse. Others just missed us, like the solar storm of July 2012. In six of them a star or a lost planet passes through the solar system, and each time Earth meets a different fate. In nine more the Earth stops turning, the Moon comes closer or the Sun changes. The last one, an asteroid 500 km wide, is far larger than any that comes near the Earth. Most of them have a page **In reality** too, with what is known.
 
 ## 8. Saving, languages and privacy
 
 ![The bottom of the results after a click on Save the numbers. Below the button it says Saved. Show the folder.](images/saved.jpg)
 
-**Save the numbers** writes files that you can open in other programs. Then click **Saved. Show the folder** to see them. They are in a folder called Common Apocalypse Simulator in your Documents, or in `Exports` if you run the app from its source code. Wait until the bars above the button are gone. Before that, you save the first estimates.
+**Save the numbers** writes files that you can open in other programs. Then click **Saved. Show the folder** to see them. They are in a folder called Common Apocalypse Simulator in your Documents, or in `Exports` if you run the app from its source code. Wait until the progress bars above the button are gone. Before that, you only save the first estimates.
 
 | File | What is in it |
 |---|---|
@@ -387,7 +389,7 @@ For an asteroid of 10 km or more there can be four more files from the detailed 
 
 **Look at the files before you share them.** They say where your place is.
 
-**Languages.** The app speaks English, German, Spanish, French, Italian, Portuguese, Polish, Japanese and Chinese. It starts in the language of your computer. To change it, click the name of the language at the bottom left of the first screen. An AI model made the translations, and nobody who grew up with those languages has checked them yet. Towns have the names that each language gives them, as far as GeoNames knows them. You can search for München, Munich or ミュンヘン. The local name always works as well.
+**Languages.** The app speaks English, German, Spanish, French, Italian, Portuguese, Polish, Japanese and Chinese. It starts in the language of your computer. To change it, click the name of the language at the bottom left of the first screen. An AI model made the translations, and no native speaker has checked them yet. Towns have the names that each language gives them, as far as GeoNames knows them. You can search for München, Munich or ミュンヘン. The local name always works as well.
 
 **Your place** stays on your computer. The app remembers it for the next time.
 
@@ -407,7 +409,7 @@ You see this when you have unticked **Work everything out before it starts**, an
 
 ### Why does the picture get less sharp now and then?
 
-The app wants to draw sixty pictures a second. When a big cloud is more than your graphics card can do in that time, it works out fewer pixels, and more again as soon as it can. The writing always stays sharp. To choose for yourself, click **Picture** at the bottom of the first screen: **Save power** is kind to a battery, and **Finest** works out every pixel however long that takes. No number in the results depends on it. [How fast it runs on different machines](SPEED.md) has been measured.
+The app aims for 60 pictures a second. When a big cloud is too much for your graphics card, it works out fewer pixels, and more again as soon as it can. The writing always stays sharp. To choose for yourself, click **Picture** at the bottom of the first screen: **Save power** is kind to a battery, and **Finest** works out every pixel however long that takes. No number in the results depends on it. [How fast it runs on different machines](SPEED.md) has been measured.
 
 ### Why do the numbers change after a while?
 
@@ -433,9 +435,9 @@ It depends on what you ask. These five rows are from [the page about the evidenc
 | Blast in the city of Chelyabinsk, 2013 | 3.2 kPa, give or take 0.6 | 2.4 kPa | 26% less |
 | Forest felled at Tunguska, 1908 | 2,150 km² | 1,770 km², if trees fall in a wind of 35 m/s (126 km/h) | 18% less |
 | Radiation 1 km from the bomb at Hiroshima | 3.9 Gy | 9.4 Gy | 2.4 times as much |
-| Waves of the 2011 tsunami in harbours far from Japan | measured at 185 places | | 2.4 times as high, on average |
+| Waves of the 2011 tsunami in harbours far from Japan | measured at 185 places | | 2.4 times too high, on average |
 
-Trust these most: the width of craters on land, the blast of nuclear weapons where it damages houses, and when a blast or a tsunami arrives. Trust these least: the blast and the burns from asteroids that reach the ground, waves in harbours, where fallout lands, the heat all over the world, and the number of dead.
+Trust these most: the width of craters on land, the blast of nuclear weapons where it damages houses, and when a blast or a tsunami arrives. Trust these least: the blast and the burns from asteroids that reach the ground, waves in harbours, where fallout lands, how hot the air gets all over the world, and the number of dead.
 
 ---
 

@@ -140,7 +140,7 @@ double SImpactPanel::StoryStart() const { return IsRock() ? Scene->GetTime() - S
 SImpactPanel::FEvent SImpactPanel::Boom(double Seconds, double Pa, bool bHeard)
 {
 	return bHeard ? FEvent{Seconds, Say(TEXT("boom")), Say(TEXT("You hear a boom")), Say(TEXT("Too weak to break windows. {0} of extra air pressure"), {Pressure(Pa)})}
-						  : FEvent{Seconds, Say(TEXT("pressure wave")), Say(TEXT("Only instruments notice it")), Say(TEXT("The blast wave passes, too deep and too weak to hear. {0} of extra air pressure"), {Pressure(Pa)})};
+						  : FEvent{Seconds, Say(TEXT("pressure wave")), Say(TEXT("Only instruments notice it")), Say(TEXT("The blast wave passes, too low-pitched and weak to hear. {0} of extra air pressure"), {Pressure(Pa)})};
 }
 
 void SImpactPanel::TellRock(TFunctionRef<void(FEvent)> Add) const
@@ -243,7 +243,7 @@ void SImpactPanel::TellSea(TFunctionRef<void(FEvent)> Add) const
 	const FString Height = At->peakM.high > 1.05 * At->peakM.low ? Between(At->peakM, Rough) : Rough(At->peakM.best);
 	FString Detail;
 	if (bAtSea)
-		Detail = Say(TEXT("{0} above the normal level of the sea"), {Height});
+		Detail = Say(TEXT("{0} above normal sea level"), {Height});
 	else
 	{
 		Detail = Say(TEXT("{0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland."), {Height, Rough(At->shoreM.best), Rough(1000 * At->inlandKm)});
@@ -293,7 +293,7 @@ void SImpactPanel::TellStar(TFunctionRef<void(FEvent)> Add) const
 	}
 	if (!Shine.Harms())
 		return;
-	Add({H.mostLostSeconds, Say(TEXT("thinnest ozone")), Say(TEXT("The ozone layer is at its thinnest")), Say(TEXT("{0} of it is gone here. It keeps the sun's ultraviolet light away from the ground"), {Percent(FMath::RoundToInt32(100 * H.mostLost))})});
+	Add({H.mostLostSeconds, Say(TEXT("thinnest ozone")), Say(TEXT("The ozone layer is at its thinnest")), Say(TEXT("{0} of it is gone here. It blocks the Sun's ultraviolet light"), {Percent(FMath::RoundToInt32(100 * H.mostLost))})});
 	if (H.worst.index >= 3)
 		Add({H.worst.seconds, Say(TEXT("strongest sun")), Say(TEXT("The sun is at its strongest")), Join(Say(TEXT("UV index {0} at noon, where {1} is usual for the day"), {FString::Printf(TEXT("%.0f"), H.worst.index), FString::Printf(TEXT("%.0f"), H.worst.usualIndex)}), H.worst.index >= 11 ? Say(TEXT("11 or more is called extreme")) : FString())});
 	Add({S.recoveredSeconds(), Say(TEXT("ozone back")), Say(TEXT("The ozone layer has recovered")), Say(TEXT("99% of it is back, averaged over the whole world"))});
@@ -346,7 +346,7 @@ void SImpactPanel::TellVolcano(TFunctionRef<void(FEvent)> Add) const
 	const double AshM = H->ashKgM2.best / AshFall::kDensity;
 	if (H->flows || H->maybeFlows)
 		Add({E.scenario().hours * 3600 / 2, Say(TEXT("glowing flows")), H->flows ? Say(TEXT("Glowing ash flows bury the place")) : Say(TEXT("Glowing ash flows could get this far")),
-			H->flows ? Say(TEXT("Hot ash and gas rush down from the volcano, as fast as a car. The hour is a guess: it can happen at any time of the eruption")) : Say(TEXT("They are hot ash and gas that rush down from the volcano, as fast as a car. Some eruptions of this size have buried three times as much ground as is usual"))});
+			H->flows ? Say(TEXT("Hot ash and gas rush down from the volcano, faster than anybody can run. The hour is a guess: it can happen at any time of the eruption")) : Say(TEXT("They are hot ash and gas that rush down from the volcano, faster than anybody can run. Some eruptions of this size have buried three times as much ground as is usual"))});
 	if (H->darkUntil - H->darkFrom > 1800)
 	{
 		Add({H->darkFrom, Say(TEXT("dark")), Say(TEXT("Day turns to night")), Say(TEXT("Under the ash it is darker than after dusk"))});

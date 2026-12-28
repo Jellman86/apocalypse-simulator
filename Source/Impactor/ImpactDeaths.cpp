@@ -11,7 +11,7 @@ FString FImpactShare::Text() const
 	if (Day < 0.0005)
 		return FString();
 	if (High == 0)
-		return ImpactText::Say(TEXT("under 1%"));
+		return ImpactText::Say(TEXT("less than 1%"));
 	if (Low == 100)
 		return ImpactText::Say(TEXT("over 99%"));
 	return Low == High ? ImpactText::Percent(Low) : ImpactText::Say(TEXT("{0} to {1}%"), {Low, High});

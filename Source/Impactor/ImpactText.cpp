@@ -482,7 +482,7 @@ FString NameOf(Layer Of, EImpactEvent Event)
 	case Layer::Change: return Say(TEXT("Warmer or colder"));
 	case Layer::Height: return Say(TEXT("Height and depth"));
 	case Layer::Breath: return Say(TEXT("Air to breathe"));
-	case Layer::Level: return Say(TEXT("Level of the sea"));
+	case Layer::Level: return Say(TEXT("Sea level"));
 	case Layer::Flood: return Say(TEXT("Floods"));
 	default: return Event == EImpactEvent::Quake ? Say(TEXT("When shaking starts")) : Event == EImpactEvent::Volcano ? Say(TEXT("When the ash arrives")) : Say(TEXT("When the blast arrives"));
 	}
@@ -505,17 +505,17 @@ FString About(Layer Of, bool bNow, EImpactEvent Event)
 	case Layer::Moved: return Say(TEXT("How far the ground shifts for good, sideways, up or down"));
 	case Layer::Ozone: return bNow ? Say(TEXT("Share of the ozone layer that is gone at this moment")) : Say(TEXT("Share of the ozone layer that is gone at the worst time"));
 	case Layer::Sunburn: return bNow ? Say(TEXT("UV index at noon under a clear sky, at this moment. 11 or more is called extreme")) : Say(TEXT("UV index at noon on the worst day, under a clear sky. 11 or more is called extreme"));
-	case Layer::Ash: return bNow ? Say(TEXT("Depth of volcanic ash on the ground right now")) : Say(TEXT("Depth of volcanic ash once all of it is down"));
+	case Layer::Ash: return bNow ? Say(TEXT("Depth of volcanic ash on the ground right now")) : Say(TEXT("Depth of volcanic ash by the end"));
 	case Layer::Cooling: return Event == EImpactEvent::Weapon ? Say(TEXT("How much colder the coldest month gets, if all of the smoke rises high")) : Event == EImpactEvent::Asteroid ? Say(TEXT("How much colder than usual the coldest month gets")) : bNow ? Say(TEXT("How much colder it is than usual, this month")) : Say(TEXT("How much colder it is than usual, in the coldest month"));
-	case Layer::Lights: return bNow ? Say(TEXT("How high in the sky the northern and southern lights reach at this moment, where it is dark")) : Say(TEXT("How high in the sky the northern and southern lights reach at the height of the storm, if it is dark"));
+	case Layer::Lights: return bNow ? Say(TEXT("How high the northern and southern lights reach right now, where it is dark")) : Say(TEXT("How high the northern and southern lights reach at the storm's peak, if it is dark"));
 	case Layer::Radio: return bNow ? Say(TEXT("Short-wave radio below this frequency is dead at this moment")) : Say(TEXT("Short-wave radio below this frequency is dead when the flare is at its brightest"));
-	case Layer::Power: return Say(TEXT("Voltage that the storm sets up along each kilometre of a long power line, at its height. The ground beneath can make it three times as much, or a third"));
+	case Layer::Power: return Say(TEXT("Voltage the storm drives along each kilometre of power line at its peak. The ground beneath can triple it or cut it to a third"));
 	case Layer::Celsius: return Say(TEXT("Of the air near the ground at this moment, on average over day and night"));
-	case Layer::Change: return Say(TEXT("Against what is usual there at this time of the year"));
+	case Layer::Change: return Say(TEXT("Compared with what is usual for this time of year"));
 	case Layer::Height: return Say(TEXT("How high the ground lies above the sea at this moment, or how deep under it"));
-	case Layer::Breath: return Say(TEXT("Air pressure on the ground at this moment. By the sea it is 101 kPa today"));
-	case Layer::Level: return Say(TEXT("How much higher or lower the sea stands at this moment than it does today"));
-	case Layer::Flood: return Say(TEXT("The deepest that water has stood on land so far"));
+	case Layer::Breath: return Say(TEXT("Air pressure at ground level right now. At sea level it is 101 kPa today"));
+	case Layer::Level: return Say(TEXT("Sea level right now compared with today"));
+	case Layer::Flood: return Say(TEXT("Deepest floodwater on land so far"));
 	case Layer::Death: return Event == EImpactEvent::Volcano ? Say(TEXT("By the eruption itself, if nobody leaves")) : Event == EImpactEvent::Quake ? Say(TEXT("From the shaking alone, not from tsunamis, fires or landslides")) : Event == EImpactEvent::Weapon ? Say(TEXT("On the first day, if it happens at night")) : Say(TEXT("On the first day"));
 	default: return Event == EImpactEvent::Quake ? Say(TEXT("Time until the strong shaking arrives")) : Event == EImpactEvent::Volcano ? Say(TEXT("Time until ash begins to fall")) : Say(TEXT("Time until the blast arrives"));
 	}

@@ -68,7 +68,7 @@ TSharedRef<SWidget> SImpactPanel::SetupScreen()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 13, 0, 0)[ Words([this] { return Scene.IsValid() ? Expectation() : FString(); }) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ Button([] { return FImpactReady::IsWanted() ? Say(TEXT("Work it out")) : Say(TEXT("Simulate")); }, [this] { Simulate(); }, "Simulate", true, [] { return !FImpactReady::IsWanted(); }) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ ImpactUi::Tick([] { return Say(TEXT("Work everything out before it starts")); }, [] { FImpactReady::Want(!FImpactReady::IsWanted()); }, [] { return FImpactReady::IsWanted(); }, "Work first") ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 16)[ Small(Say(TEXT("Back to the start")), [this] { GoTo(EScreen::Start); }, "Back") ];
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 16)[ Small(Say(TEXT("Back to start")), [this] { GoTo(EScreen::Start); }, "Back") ];
 }
 
 // What it would do, by the quick formulas, while the settings change.
@@ -239,10 +239,10 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 	Put(Box, Head(SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[ SNew(SBox).WidthOverride(11).HeightOverride(11)[ SNew(SBorder).BorderImage(&FLook::Get().Round).BorderBackgroundColor(You) ] ]
 		+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words(Say(TEXT("You are in")), 15, true) ],
-		Small([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("cancel")) : Say(TEXT("pick on map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to home", 14)));
+		Small([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("cancel")) : Say(TEXT("Pick on map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to home", 14)));
 	Put(Box, HomeSearch(Say(TEXT("Your town, to see what happens there"))), 8);
 	Put(Box, Words([this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(IsStar() || IsSolar() || IsEverywhere() ? TEXT("Remembered on this device only.") : IsWar() ? TEXT("{0} from the nearest explosion. Remembered on this device only.") : TEXT("{0} away. Remembered on this device only."), {Metres(Scene->ObserverM)}) : FString(); }, 14, false, Soft), 6);
-	Put(Box, When([this] { return HasPlace() && !IsStar() && Scene.IsValid() && !Scene->GetHome().Name.IsEmpty(); }, Expander(Say(TEXT("Set it off at a distance from you")), Say(TEXT("Close")), "From you", FromYou())), 10);
+	Put(Box, When([this] { return HasPlace() && !IsStar() && Scene.IsValid() && !Scene->GetHome().Name.IsEmpty(); }, Expander(Say(TEXT("Set the distance from you")), Say(TEXT("Close")), "From you", FromYou())), 10);
 	Put(Box, When([this] { return Scene.IsValid() && Scene->HasHours() && !Scene->GetHome().Name.IsEmpty(); }, Expander(Say(TEXT("Time of day and clouds there")), Say(TEXT("Close")), "Sky there", SkySettings(false))), 8);
 	return Box;
 }
@@ -267,7 +267,7 @@ TSharedRef<SWidget> SImpactPanel::SkySettings(bool bBeside)
 	Put(Box, Words(Say(TEXT("Clouds")), 15, true), 14);
 	Put(Box, Switch({Pick(TEXT("None"), ECover::Clear), Pick(TEXT("Some"), ECover::Some), Pick(TEXT("Overcast"), ECover::Overcast)}), 8);
 	if (!bBeside)
-		Put(Box, Words(Say(TEXT("This only changes what you see from your place, not the numbers. The clock goes by the Sun, which stands highest at 12:00. At night there is always a full Moon, so that you can see something.")), 14, false, Soft), 8);
+		Put(Box, Words(Say(TEXT("This only changes the view from your place, not the numbers. The Sun is highest at 12:00. Nights always have a full Moon, so that you can see something.")), 14, false, Soft), 8);
 	return Box;
 }
 
@@ -293,7 +293,7 @@ TSharedRef<SWidget> SImpactPanel::FromYou()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Control({.Label = Say(TEXT("Direction from you")), .Tag = "Away direction", .Low = 0, .High = 360, .Step = 1, .Units = kPlain, .Format = AngleOf,
 			.Note = [this, Towards] { return Scene.IsValid() ? Compass(Towards()) : FString(); },
 			.Read = [this, Towards] { return Scene.IsValid() ? Towards() : 0.0; }, .Write = [this, Go](double V) { Go(Scene->ObserverM, V); },
-			.Problem = [](double V) { return V >= 0 && V <= 360 ? FString() : Say(TEXT("A direction is between 0° and 360°.")); }}) ];
+			.Problem = [](double V) { return V >= 0 && V <= 360 ? FString() : Say(TEXT("Direction must be between 0° and 360°.")); }}) ];
 }
 
 TSharedRef<SWidget> SImpactPanel::Coordinates()
@@ -353,11 +353,11 @@ TSharedRef<SWidget> SImpactPanel::StarSettings()
 		switch (Now().kind)
 		{
 		case StarKind::Burst: return Say(TEXT("When some huge stars collapse, they shoot two narrow beams of gamma rays into space for a few seconds. This one points at us."));
-		case StarKind::Flare: return Say(TEXT("Some dead stars have such strong magnetic fields that they crack and flare up for a fraction of a second. None of those known is anywhere near us."));
+		case StarKind::Flare: return Say(TEXT("Some dead stars have magnetic fields so strong they crack and flare for a fraction of a second. None we know of is near us."));
 		default: return Say(TEXT("A star much heavier than the Sun runs out of fuel, collapses and explodes. No star nearer than about 250 light years could do that soon."));
 		}
 	}, 14, false, Soft), 6);
-	Put(Box, When(Is(StarKind::Supernova), ImpactUi::Tick([] { return Say(TEXT("It runs into gas around it")); }, [Now, Make] { Now().kind == StarKind::Supernova ? Make(StarKind::BrightSupernova)() : Make(StarKind::Supernova)(); },
+	Put(Box, When(Is(StarKind::Supernova), ImpactUi::Tick([] { return Say(TEXT("Hits gas around the star")); }, [Now, Make] { Now().kind == StarKind::Supernova ? Make(StarKind::BrightSupernova)() : Make(StarKind::Supernova)(); },
 		[this, Now] { return Scene.IsValid() && Now().kind == StarKind::BrightSupernova; }, "Bright supernova")), 8);
 	Put(Box, When([this, Now] { return Scene.IsValid() && Now().kind == StarKind::BrightSupernova; }, Words(Say(TEXT("Then it shines in X-rays for half a year, and does harm from much further away.")), 14, false, Soft)), 2);
 
@@ -378,7 +378,7 @@ TSharedRef<SWidget> SImpactPanel::StarSettings()
 		const FName Tag(FString::Printf(TEXT("Light years %d"), static_cast<int32>(Kind.Key)));
 		Put(Box, When(Is(Kind.Key), Control({.Label = Say(TEXT("How far away")), .Tag = Tag, .Low = Span.nearLy, .High = Span.farLy, .Units = MoveTemp(Units), .Format = LightYears, .Marks = MoveTemp(Marks),
 			.Read = [this, Now] { return Scene.IsValid() ? Now().distanceLy : 100.0; }, .Write = [this](double V) { ChangeStar([V](StarScenario& S) { S.distanceLy = V; }); },
-			.Problem = [](double V) { return V >= 1 && V <= 1e10 ? FString() : Say(TEXT("The distance must be from 1 light year to 10 billion light years.")); }})), 14);
+			.Problem = [](double V) { return V >= 1 && V <= 1e10 ? FString() : Say(TEXT("The distance must be between 1 light year and 10 billion light years.")); }})), 14);
 	}
 	const TSharedRef<SVerticalBox> More = SNew(SVerticalBox);
 	Put(More, Control({.Label = Say(TEXT("How strong it is")), .Tag = "Star strength", .Low = 0.01, .High = 100, .Units = {{TEXT("×"), 1}, {TEXT("x"), 1}}, .Format = [](double V) { return Num(TwoFigures(V)) + TEXT("×"); },
@@ -458,7 +458,7 @@ TSharedRef<SWidget> SImpactPanel::SolarSettings()
 	const TSharedRef<SVerticalBox> More = SNew(SVerticalBox);
 	Put(More, SolarControl({.Label = Say(TEXT("The Earth's own magnetic field")), .Tag = "Shield", .Low = 0.05, .High = 1, .Units = {{TEXT("%"), 0.01}, {TEXT(""), 0.01}}, .Format = [](double V) { return Percent(FMath::RoundToInt32(100 * V)); },
 		.Marks = {{Say(TEXT("41,000 years ago")), 0.1}, {Say(TEXT("today")), 1}}}, &SolarScenario::shield), 14);
-	Put(More, Words(Say(TEXT("It keeps the wind from the Sun away. When the magnetic poles wander off or change places it can drop to about a tenth, and then the lights reach the tropics.")), 14, false, Soft), 2);
+	Put(More, Words(Say(TEXT("It blocks the solar wind. When the magnetic poles wander or flip, it can drop to about a tenth, and the lights reach the tropics.")), 14, false, Soft), 2);
 	Put(More, Words(Say(TEXT("Time of the year")), 15, true), 14);
 	Put(More, Seasons([this, Now] { return Scene.IsValid() ? Now().day : 80; }, [this](int Day) { ChangeSolar([Day](SolarScenario& S) { S.day = Day; }); }), 8);
 	Put(More, Words(Say(TEXT("Towards the poles, summer nights are too bright to see the lights.")), 14, false, Soft), 6);
@@ -542,7 +542,7 @@ TSharedRef<SWidget> SImpactPanel::VolcanoSettings()
 	Put(More, VolcanoControl({.Label = Say(TEXT("Sulphur dioxide")), .Tag = "Sulphur", .Low = 0.1, .High = 5000, .bZero = true, .Units = {{TEXT("Mt"), 1}, {TEXT("mt"), 1}}, .Format = [](double V) { return Exact(V) + TEXT("\u00A0Mt"); },
 		.Note = [this, Now] { return Scene.IsValid() && Now().sulphurMt == TwoFigures(usualSulphurMt(Now().magmaKm3)) ? Say(TEXT("usual for its size")) : FString(); }},
 		[](const VolcanoScenario& S) { return S.sulphurMt; }, [](VolcanoScenario& S, double V) { S.sulphurMt = V; }), 12);
-	Put(More, Words(Say(TEXT("Millions of tonnes that rise above the weather. There they turn into a haze that dims the sun.")), 14, false, Soft), 2);
+	Put(More, Words(Say(TEXT("Millions of tonnes that rise above the weather. There they turn into a haze that dims the Sun.")), 14, false, Soft), 2);
 	Put(More, VolcanoControl({.Label = Say(TEXT("Blown out as ash")), .Tag = "Ash share", .Low = 0.05, .High = 1, .Step = 0.01, .Units = {{TEXT("%"), 0.01}, {TEXT(""), 0.01}}, .Format = [](double V) { return Percent(FMath::RoundToInt32(100 * V)); }},
 		[](const VolcanoScenario& S) { return S.ashShare; }, [](VolcanoScenario& S, double V) { S.ashShare = V; }), 12);
 	Put(More, Words(Say(TEXT("The rest runs over the ground as glowing flows.")), 14, false, Soft), 2);
@@ -623,10 +623,10 @@ TSharedRef<SWidget> SImpactPanel::QuakeSettings()
 			return FString();
 		const std::optional<PlateEdges::Near> Edge = Scene->NearestEdge();
 		if (!Edge)
-			return Say(TEXT("No edge of two plates is near, so the direction of the fault is a guess."));
+			return Say(TEXT("No plate boundary is nearby, so the fault direction is a guess."));
 		const double Off = FMath::Abs(FMath::FindDeltaAngleDegrees(2 * Now().strikeDeg, 2 * Edge->strikeDeg)) / 2; // it has no front and no back
-		return Off < 1 ? Say(TEXT("The fault runs the way the edge of two plates does, {0} from here."), {Rough(Edge->distanceM)})
-					   : Say(TEXT("The edge of two plates is {0} from here and runs another way, towards {1}."), {Rough(Edge->distanceM), Compass(Edge->strikeDeg)});
+		return Off < 1 ? Say(TEXT("The fault runs the same way as the nearest plate boundary, {0} away."), {Rough(Edge->distanceM)})
+					   : Say(TEXT("The nearest plate boundary is {0} away and runs another way, towards {1}."), {Rough(Edge->distanceM), Compass(Edge->strikeDeg)});
 	}, 14, false, Soft), 8);
 	Put(Box, Words([this, Now, Plate] {
 		const std::optional<PlateEdges::Near> Edge = Scene.IsValid() && IsQuake() && !Plate() && !IsReal() ? Scene->NearestEdge() : std::nullopt;
@@ -743,7 +743,7 @@ TSharedRef<SWidget> SImpactPanel::WeaponSettings()
 TSharedRef<SWidget> SImpactPanel::WarSettings()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, Words(Say(TEXT("None of these happened. They come from exercises, declassified studies and a report to the US Congress, all more than 40 years old. Casualty counts use the people who live there today.")), 15, false, Soft), 16);
+	Put(Box, Words(Say(TEXT("None of these happened. They come from exercises, declassified studies and a US Congress report, all over 40 years old. Death counts use today's population.")), 15, false, Soft), 16);
 	Put(Box, PlaceSettings(), 18);
 	const std::vector<War>& All = FImpactAttack::Wars();
 	const auto IsCity = [](const War& W) {

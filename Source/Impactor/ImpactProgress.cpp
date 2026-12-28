@@ -36,7 +36,7 @@ void FImpactProgress::Follow(const AImpactScene& Scene)
 	if (const impact::Tides* Sea = Scene.IsMoon() ? Scene.Nearing().Sea() : nullptr; Sea && !Sea->progress().finished)
 		Now.Add({"tides", Say(TEXT("Simulating the tides")), Say(TEXT("The picture and the numbers follow as it runs.")), Sea->progress().seconds / Sea->progress().until});
 	else if (Sea && !Scene.Nearing().Toll())
-		Now.Add({"people", Say(TEXT("Counting the people of the world")), Say(TEXT("The number of people whom the water reaches appears when it is done.")), 0});
+		Now.Add({"people", Say(TEXT("Counting the people of the world")), Say(TEXT("The number of people the water reaches appears when it is done.")), 0});
 	const bool bRuns = Scene.GetSetup() == AImpactScene::ESetup::None;
 	if (bRuns && Scene.IsFluid() && Scene.GetFluidProgress() < 1)
 		Now.Add({"rock", Say(TEXT("Simulating the impact")), Say(TEXT("The picture and the numbers follow as it runs.")), Scene.GetFluidProgress()});
@@ -45,7 +45,7 @@ void FImpactProgress::Follow(const AImpactScene& Scene)
 	if (const TOptional<double> Air = Scene.GetSkyProgress(); bRuns && Air)
 		Now.Add({"air", Say(TEXT("Working out how hot the air gets")), Say(TEXT("The temperatures appear when it is done.")), *Air});
 	if (const TOptional<double> Dark = Scene.GetDarkProgress(); bRuns && Dark)
-		Now.Add({"dark", Say(TEXT("Working out the years after")), Say(TEXT("How cold it gets appears when it is done.")), *Dark});
+		Now.Add({"dark", Say(TEXT("Working out the years after")), Say(TEXT("Cooling appears once the simulation finishes.")), *Dark});
 	if (bRuns && Scene.GetCloud()->IsWorking())
 		Now.Add({"cloud", Say(TEXT("Simulating the mushroom cloud")), Scene.GetCloud()->IsReady() ? Say(TEXT("The close-up shows a rougher one until it is done.")) : Say(TEXT("The close-up shows it once there is a first version.")), Scene.GetCloud()->GetProgress()});
 	if (const impact::SeaProgress Sea = Scene.GetOcean()->Progress(); bRuns && Scene.GetOcean()->IsRunning() && !Sea.finished)
