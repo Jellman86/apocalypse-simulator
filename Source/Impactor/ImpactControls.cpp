@@ -106,7 +106,8 @@ void FImpactControls::Tick()
 	if (Next < Steps.Num())
 	{
 		WaitFrames = 3;
-		Steps[Next++]();
+		const TFunction<void()> Step = Steps[Next++]; // a copy, because it may add more of them
+		Step();
 		return;
 	}
 	UE_LOG(LogTemp, Display, TEXT("CONTROLS %d checks, %d failed"), Checks, Failed);
@@ -739,9 +740,9 @@ void FImpactControls::Plan()
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
 		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
-		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth},
+		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
-	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide")};
+	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("hand")};
 	FString Asked;
 	FParse::Value(FCommandLine::Get(), TEXT("-ControlsOnly="), Asked);
 	TArray<FString> Only;
@@ -1007,7 +1008,9 @@ void FImpactControls::PlanGuide()
 	Enter(TEXT("Yield"), TEXT("800 kt"));
 	Enter(TEXT("Impact"), TEXT("lyon"));
 	Enter(TEXT("Home"), TEXT("vienne"));
+	Click(TEXT("Work first"));
 	Take1(TEXT("settings-weapon"));
+	Click(TEXT("Work first"));
 	Enter(TEXT("Yield"), TEXT("300 kt"));
 	Click(TEXT("Simulate"));
 	Click(TEXT("Map"));
@@ -1024,7 +1027,9 @@ void FImpactControls::PlanGuide()
 	Take(TEXT("war"));
 	Do([this] { Scene().SetHome({}); });
 	Click(TEXT("squareleg"));
+	Click(TEXT("Work first"));
 	Take1(TEXT("settings-war"));
+	Click(TEXT("Work first"));
 
 	Watch(TEXT("hiroshima"));
 	Click(TEXT("In reality"));
@@ -2494,6 +2499,92 @@ void FImpactControls::PlanChance()
 		});
 	}
 	Check(TEXT("There was always a picture"), [S, Turns] { return S->Problem + True(TEXT("Looked each time"), S->Looks > 0.9 * Turns); });
+}
+
+// Someone else at the mouse: does what the lines of Saved/Controls/do.txt say, writes did.txt when it has, and waits for the next
+// do.txt. Everything is as it is for somebody who has just installed the app. Places are pixels of the pictures.
+void FImpactControls::PlanHand()
+{
+	const FString Folder = FPaths::ProjectSavedDir() / TEXT("Controls");
+	const auto Speed = [](int32 Pictures) { IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS"))->Set(Pictures); };
+	Do([this, Folder] {
+		FImpactReady::Want(true);
+		Scene().SetFluid(true, 7);
+		Scene().LoadPreset(impact::presets()[4]);
+		Mode.Panel->GoTo(SImpactPanel::EScreen::Start);
+		IFileManager::Get().Delete(*(Folder / TEXT("do.txt")));
+		FFileHelper::SaveStringToFile(TEXT("ready"), *(Folder / TEXT("did.txt")));
+	});
+	Do([this, Folder, Speed] {
+		TArray<FString> Lines;
+		if (!IFileManager::Get().FileExists(*(Folder / TEXT("do.txt"))) || !FFileHelper::LoadFileToStringArray(Lines, *(Folder / TEXT("do.txt"))))
+		{
+			--Next; // look again in a few frames
+			return;
+		}
+		IFileManager::Get().Delete(*(Folder / TEXT("do.txt")));
+		Steps.RemoveAt(0, Next - 1), Next = 1; // what has been done
+		Steps.SetNum(1);
+		const TFunction<void()> Again = Steps[0];
+		const TSharedRef<FString> Wrong = MakeShared<FString>();
+		bool bGoOn = true;
+		Do([Speed] { Speed(60); });
+		for (const FString& Line : Lines)
+		{
+			TArray<FString> Words;
+			Line.ParseIntoArrayWS(Words);
+			if (Words.IsEmpty())
+				continue;
+			const auto Number = [&Words](int32 i) { return Words.IsValidIndex(i) ? FCString::Atod(*Words[i]) : 0.0; };
+			const FVector2D From(Number(1), Number(2)), To(Number(3), Number(4));
+			const FString& What = Words[0];
+			if (What == TEXT("click"))
+				ClickAt([From] { return From; });
+			else if (What == TEXT("move"))
+				Do([this, From] { Move(From); });
+			else if (What == TEXT("drag") || What == TEXT("turn")) // with the left button, or with the right one
+			{
+				const EMouseButtons::Type Which = What == TEXT("drag") ? EMouseButtons::Left : EMouseButtons::Right;
+				Do([this, From] { Move(From); });
+				Do([this, Which, From] { FSlateApplication::Get().OnMouseDown(Mode.GetWorld()->GetGameViewport()->GetWindow()->GetNativeWindow(), Which, From); });
+				for (int32 i = 1; i <= 10; ++i)
+					Do([this, From, To, i] { Move(FMath::Lerp(From, To, i / 10.0)); });
+				Do([Which, To] { FSlateApplication::Get().OnMouseUp(Which, To); });
+			}
+			else if (What == TEXT("wheel"))
+			{
+				Do([this, From] { Move(From); });
+				for (int32 i = 0; i < FMath::Min(FMath::Abs(Number(3)), 40.0); ++i)
+					Do([By = FMath::Sign(static_cast<float>(Number(3)))] { FSlateApplication::Get().OnMouseWheel(By); });
+			}
+			else if (What == TEXT("key") && Words.Num() == 2 && FKey(*Words[1]).IsValid())
+				Press(FKey(*Words[1]));
+			else if (What == TEXT("type"))
+				Do([this, Typed = Line.TrimStartAndEnd().Mid(5)] {
+					for (const TCHAR C : Typed)
+						Key(C == TEXT(' ') ? EKeys::SpaceBar : C < 128 && FChar::IsAlpha(C) ? FKey(*FString::Chr(FChar::ToUpper(C))) : FKey(), C);
+				});
+			else if (What == TEXT("wait"))
+				Wait(FMath::Min(Number(1), 60.0));
+			else if (What == TEXT("shot") && Words.Num() == 2)
+			{
+				Render(100);
+				Wait(0.6);
+				Do([Folder, Name = Words[1]] { FScreenshotRequest::RequestScreenshot(Folder / Name + TEXT(".png"), true, false); });
+				Wait(0.3);
+			}
+			else if (What == TEXT("quit"))
+				bGoOn = false;
+			else
+				*Wrong += TEXT("Not understood: ") + Line + LINE_TERMINATOR;
+		}
+		Do([Folder, Wrong, Speed] {
+			Speed(15);
+			FFileHelper::SaveStringToFile(*Wrong + TEXT("done"), *(Folder / TEXT("did.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+		});
+		if (bGoOn)
+			Do(Again);
+	});
 }
 
 FString FImpactControls::AtRandom(FRandomStream& Dice)
