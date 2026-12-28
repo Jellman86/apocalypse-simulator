@@ -1,6 +1,6 @@
 # The same as unreal.sh, on Windows: powershell -File Tools\unreal.ps1 build|materials [names joined with +]|shots [presets or numbers]|controls [sections]
 #
-# Needs Unreal Engine 5.9 (set UE_ROOT if it is not where the launcher puts it) and Visual Studio 2022. SIZE sets the size of the pictures.
+# Needs Unreal Engine 5.9 (set UE_ROOT if it is not where the launcher puts it) and Visual Studio 2022. SIZE sets the size of the pictures, EXTRA more options for controls.
 param([Parameter(Mandatory)][ValidateSet("build", "materials", "shots", "controls")][string]$What, [string]$Only = "")
 [Console]::OutputEncoding = [Text.Encoding]::UTF8 # which Unreal writes, or every sign that is not English comes out wrong in the logs
 $repo = Split-Path -Parent $PSScriptRoot
@@ -11,6 +11,7 @@ New-Item -ItemType Directory -Force $logs | Out-Null
 $log = Join-Path $logs "$What.log"
 $size = if ($env:SIZE) { $env:SIZE } else { "1600x1000" }
 $across, $up = $size -split "x"
+$extra = @("$env:EXTRA" -split " " | Where-Object { $_ })
 $editor = "$engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 $game = @("$repo\Impactor.uproject", "-game", "-RenderOffscreen", "-ForceRes", "-ResX=$across", "-ResY=$up", "-nosound", "-unattended", "-NoSplash", "-NoLoadingScreen", "-ExecCmds=`"t.MaxFPS 0`"", "-stdout", "-FullStdOutLogOutput")
 switch ($What) {
@@ -26,7 +27,7 @@ switch ($What) {
         Select-String $log -Pattern "SHOT .*" | ForEach-Object { $_.Matches[0].Value } | Sort-Object -Unique
     }
     "controls" {
-        & $editor @game -ImpactControls -ImpactWords $(if ($Only) { "-ControlsOnly=$Only" }) *> $log
+        & $editor @game -ImpactControls -ImpactWords $(if ($Only) { "-ControlsOnly=$Only" }) @extra *> $log
         Select-String $log -Pattern "(CHECK|CONTROLS) .*" -CaseSensitive | ForEach-Object { $_.Matches[0].Value } | Select-Object -Unique
         $code = [int](-not (Select-String -Quiet $log -Pattern "CONTROLS [0-9]+ checks, 0 failed") -or (Select-String -Quiet $log -Pattern "Failed to compile Material"))
     }
