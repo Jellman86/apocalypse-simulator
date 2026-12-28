@@ -365,7 +365,8 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("The years after")), 17, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ Words(After([](const impact::DarkSpread& Years, const FVector2D& Here) {
 			const impact::Range Most = Years.over([&](const impact::DarkYears& Y) { return Y.coldest(Here.X, Here.Y); });
-			return Say(TEXT("It gets about {0} colder here than usual. Other estimates go from {1} to {2}."), {Degrees(Most.best, false), Degrees(Most.low, false), Degrees(Most.high, false)});
+			const FString Best = Degrees(Most.best, false), Least = Degrees(Most.low, false), Greatest = Degrees(Most.high, false);
+			return Least == Greatest ? Say(TEXT("It gets about {0} colder here than usual."), {Best}) : Say(TEXT("It gets about {0} colder here than usual. Other estimates go from {1} to {2}."), {Best, Least, Greatest});
 		}), 15) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(After([](const impact::DarkSpread& Years, const FVector2D& Here) { return Harvest(Years.best->growing(Here.X, Here.Y), true); }), 15) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ ColdChart(false, "Years after here") ]

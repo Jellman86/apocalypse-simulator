@@ -507,7 +507,8 @@ TSharedRef<SWidget> SImpactPanel::DarkPage()
 	Put(Box, Words(Known([](const DarkSpread& Y) { return Degrees(-Y.best->coldestWorld()); }), 34, true), 14);
 	Put(Box, Words(Known([](const DarkSpread& Y) {
 		const Range Most = Y.over([](const DarkYears& One) { return One.coldestWorld(); });
-		return Say(TEXT("all over the world on average, in the coldest year. Other estimates go from {0} to {1}."), {Degrees(-Most.low), Degrees(-Most.high)});
+		const FString Least = Degrees(-Most.low), Greatest = Degrees(-Most.high);
+		return Least == Greatest ? Say(TEXT("all over the world on average, in the coldest year.")) : Say(TEXT("all over the world on average, in the coldest year. Other estimates go from {0} to {1}."), {Least, Greatest});
 	}), 15, false, Soft), 2);
 	Put(Box, ColdChart(true, "Years after everywhere"), 14);
 	const auto Fact = [&Box](const FString& Name, TFunction<FString()> Text, float Above = 0) {

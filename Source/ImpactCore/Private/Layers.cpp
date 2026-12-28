@@ -114,6 +114,7 @@ const LayerScale &scale(Layer layer, bool giant)
     static const LayerScale wind{"wind", {50 / 3.6, 150 / 3.6, 400 / 3.6, 700 / 3.6, 1500 / 3.6, 2500 / 3.6, 4000 / 3.6, 7000 / 3.6}};
     static const LayerScale warming{"warming", {5, 20, 50, 100, 200, 500, 1000, 2000}};
     static const LayerScale skyHeat{"skyheat", {1000, 5000, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6}};
+    static const LayerScale cooling{"cooling", {1, 2, 4, 7, 11, 16, 22, 30}};
     if (giant)
         switch (layer)
         {
@@ -121,6 +122,7 @@ const LayerScale &scale(Layer layer, bool giant)
         case Layer::Wind: return wind;
         case Layer::Warming: return warming;
         case Layer::SkyHeat: return skyHeat;
+        case Layer::Cooling: return cooling;
         default: break;
         }
     static const LayerScale scales[kLayers] = {
