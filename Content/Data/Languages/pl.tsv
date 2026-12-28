@@ -13,16 +13,37 @@ English	Polski
 # fireball: kula ognia. Mushroom cloud: chmura grzybowa
 # killed: zabici, ginie. Injured: ranni. Chance of dying: ryzyko śmierci
 # nuclear: jądrowy. A weapon that is counted: ładunek
+# earthquake: trzęsienie ziemi. Magnitude: magnituda. Fault: uskok, który pęka. First tremors: pierwsze drgania. Aftershocks: wstrząsy wtórne
+# tsunami: tsunami, neuter. Eruption: erupcja, never wybuch. Molten rock: magma. Ash: popiół, with a grubość warstwy
+# glowing flow (pyroclastic): rozżarzone lawiny, lawiny under the timeline
+# sulphur dioxide: dwutlenek siarki. Haze: mgiełka. Soot: sadza. Smoke: dym. Above the weather: wysoko nad chmurami
+# crops: uprawy. Harvest: zbiory
+# gamma-ray burst: błysk gamma. Supernova: supernowa. Flare (of the Sun or a dead star): rozbłysk
+# rays: promienie. Ozone lost: utrata ozonu. Ozone layer: warstwa ozonowa. Ultraviolet light: ultrafiolet
+# solar storm: burza słoneczna, burza. Cloud (of gas from the Sun): obłok. Northern and southern lights: zorza polarna, zorza
+# power grid: sieć energetyczna. Power line: linia energetyczna. Its pull: napięcie. Blackout, power cut: brak prądu, przerwa w dostawie prądu
+# short-wave radio: radio na falach krótkich. "or anything from {1} to {2}": możliwe od {1} do {2}. If nobody leaves: jeśli nikt nie ucieknie
 # your place: twoje miejsce. The reader is ty, never in the past tense
 # Headlines put the place first, "Lyon, France: żelazna asteroida ...", so that its name needs no case. That is why the
 # names of asteroids and bombs in them begin with a small letter, and two places with a capital.
-# No text here needs two forms with a | between them. "około" takes the same form after every number, and godz., kt, Mt, t,
-# mln and mld never change.
+# Days, weeks, months and years have three forms with a | between them, in the accusative, which is also what the app shows alone: "3 lata".
+# So every sentence takes the accusative: "co {0}", "przez {0}", "{0} później", "{0} po uderzeniu". No other text needs two forms.
+# "około" takes the same form after every number.
+# godz., kt, Mt, t, mln and mld never change.
+%s mJ/m²	%s mJ/m²
+0.22 mJ/m²	0,22 mJ/m²
+0.4 to 0.8 °C colder in the tropics and the north	o 0,4–0,8 °C zimniej w tropikach i na północy
+0.5 °C colder	o 0,5 °C zimniej
+0.8 mJ/m²	0,8 mJ/m²
 1 March 1954, Bikini Atoll. The largest US nuclear test. Its fallout made people ill on islands far downwind.	1 marca 1954, atol Bikini. Największa amerykańska próba jądrowa. Od opadu niesionego przez wiatr chorowali ludzie na odległych wyspach.
+1 and 2 September 1859. The British astronomer Richard Carrington happened to be looking at the Sun when it flared. In the storm that followed, telegraph lines threw sparks that set fires.	1 i 2 września 1859. Brytyjski astronom Richard Carrington akurat obserwował Słońce, gdy doszło na nim do rozbłysku. Podczas burzy, która potem nadeszła, z linii telegraficznych sypały się iskry i wybuchały pożary.
+1 cm or more on {0}	co najmniej 1 cm na obszarze {0}
+1 day	1 dzień
 1 hour	1 godz.
 1 in {0}	1 na {0}
 1 kiloton	1 kt
 1 megaton	1 Mt
+1 month	1 miesiąc
 1 person	1 osoba
 1 person lives there, and you.	Mieszkasz tam ty i jeszcze 1 osoba.
 1 person lives there.	Mieszka tam 1 osoba.
@@ -31,37 +52,70 @@ English	Polski
 1 to 2 km	1–2 km
 1 ton	1 t
 1 tonne	1 t
+1 year	1 rok
 1.2 km wide	średnica 1,2 km
 1.83 km wide, 73 m deep, in wet coral	średnica 1,83 km, głębokość 73 m, w mokrej skale koralowej
+10 April 1815, Indonesia. The largest eruption that people have written about. In the cold summer that followed, harvests failed in Europe and North America.	10 kwietnia 1815, Indonezja. Największa erupcja, o jakiej ludzie kiedykolwiek pisali. Następne lato było zimne, a w Europie i Ameryce Północnej zawiodły zbiory.
+10 and 11 May 2024. Several clouds came one after the other and caught up with each other. People saw the lights as far south as Mexico and as far north as Namibia.	10 i 11 maja 2024. Kilka obłoków leciało jeden za drugim i doganiało się nawzajem. Zorzę widziano na południu aż w Meksyku, a na północy aż w Namibii.
 10 to 20 megatons	10–20 Mt
 10 to 80 m deep	grubość 10–80 m
+11 March 2011. The strongest ever measured in Japan. Its tsunami ran over the sea walls and wrecked the Fukushima nuclear power station.	11 marca 2011. Najsilniejsze trzęsienie ziemi, jakie zmierzono w Japonii. Tsunami przelało się przez mury ochronne i zniszczyło elektrownię jądrową Fukushima.
 11.5 km up (best estimate)	na wysokości 11,5 km (najlepsze oszacowanie)
+12 January 2010. It struck beside the capital, where few buildings could withstand it.	12 stycznia 2010. Uderzyło tuż obok stolicy, gdzie mało który budynek mógł je wytrzymać.
+13 March 1989. The power grid of Quebec went down, and six million people had no electricity for up to nine hours.	13 marca 1989. Padła sieć energetyczna Quebecu i sześć milionów ludzi nie miało prądu, nawet przez dziewięć godzin.
+139, most of them by tsunamis	139, większość od tsunami
 15 February 2013, southern Russia. The largest asteroid to hit Earth since Tunguska, caught on dashboard and security cameras.	15 lutego 2013, południowa Rosja. Największa asteroida, jaka trafiła w Ziemię od czasu katastrofy tunguskiej, nagrana przez kamery samochodowe i monitoring.
+15 June 1991, Philippines. Scientists saw it coming, and 200,000 people got away in time.	15 czerwca 1991, Filipiny. Naukowcy przewidzieli erupcję i 200 000 ludzi zdążyło uciec.
 15 million years ago	15 mln lat temu
+17.1 to 17.6 hours	17,1–17,6 godz.
 170 m today, partly filled	dziś 170 m, częściowo zasypany
+18 April 1906, 5:12 in the morning. Fires burnt for days afterwards and did more harm than the shaking.	18 kwietnia 1906, 5:12 rano. Pożary trwały potem wiele dni i wyrządziły więcej szkód niż wstrząsy.
+18,423, about 17,000 of them by the tsunami	18 423, z tego około 17 000 od tsunami
 180 to 200 km wide	średnica 180–200 km
+189 under roofs that fell in	189 pod zawalonymi dachami
 2,150 km²	2150 km²
+2,226, tsunami included	2226, łącznie z tsunami
+2,246 km/s	2246 km/s
 2.5 megatons	2,5 Mt
 2.5 million years ago	2,5 mln lat temu
 2.6 to 3.8 kPa	2,6–3,8 kPa
+22 May 1960. The strongest earthquake ever measured. Its tsunami killed people as far away as Hawaii and Japan.	22 maja 1960. Najsilniejsze trzęsienie ziemi, jakie kiedykolwiek zmierzono. Tsunami zabijało ludzi nawet na Hawajach i w Japonii.
+227,899, nearly all by the tsunami	227 899, prawie wszyscy od tsunami
+23 July 2012. This cloud crossed the path of the Earth where the Earth had been nine days before, and hit a space probe instead.	23 lipca 2012. Ten obłok przeciął orbitę Ziemi tam, gdzie Ziemia była dziewięć dni wcześniej, i zamiast w nią trafił w sondę kosmiczną.
 24 km wide	średnica 24 km
+25 April 2015. The Himalayas are still being pushed up, in jumps like this one.	25 kwietnia 2015. Himalaje wciąż są wypychane w górę, właśnie takimi skokami.
+26 December 2004. The fault broke for 1,300 km, and the tsunami crossed the Indian Ocean without warning.	26 grudnia 2004. Uskok pękł na długości 1300 km, a tsunami przeszło przez Ocean Indyjski bez ostrzeżenia.
+27 December 2004. A dead star on the far side of the Milky Way flared for a fifth of a second. No other flash from outside the solar system has ever reached us as strongly.	27 grudnia 2004. Martwa gwiazda po drugiej stronie Drogi Mlecznej rozbłysła na jedną piątą sekundy. Żaden inny błysk spoza Układu Słonecznego nie dotarł do nas z taką siłą.
+27 March 1964. The second strongest ever measured, in a place with few people.	27 marca 1964. Drugie co do siły trzęsienie ziemi, jakie kiedykolwiek zmierzono, w słabo zaludnionym miejscu.
+3,000 to over 10,000 in official scenarios, most by the tsunami	od 3000 do ponad 10 000 w oficjalnych scenariuszach, większość od tsunami
+3.5 to 10.7 °C colder, say large climate models	o 3,5–10,7 °C zimniej według dużych modeli klimatu
 30 June 1908, Siberia. An asteroid airburst flattened a forest where hardly anybody lived.	30 czerwca 1908, Syberia. Asteroida wybuchła w powietrzu i powaliła las, w którym prawie nikt nie mieszkał.
 30 October 1961, Novaya Zemlya. The largest explosion people have ever made.	30 października 1961, Nowa Ziemia. Największy wybuch, jaki kiedykolwiek wywołali ludzie.
 30 km up	na wysokości 30 km
+316,000, says the government. Others say far fewer	316 000 według rządu. Inni podają dużo mniej
 33 Gy in four days	33 Gy w cztery dni
 35 km up	na wysokości 35 km
 39,000 in the 1946 count. Later estimates are higher	39 000 według obliczeń z 1946 r. Późniejsze szacunki są wyższe
 4 to 5 km deep	głębokość 4–5 km
 400 to 600 kilotons	400–600 kt
+41,000 years ago	41 000 lat temu
+43 km up	na wysokości 43 km
 50,000 years ago	50 000 lat temu
 53 to 67 m	53–67 m
+56,697 by both	56 697 w obu trzęsieniach
 6 August 1945, 8:15 in the morning.	6 sierpnia 1945, 8:15 rano.
+6 February 2023, 4:17 in the morning. A second one almost as strong followed nine hours later, and is not simulated here.	6 lutego 2023, 4:17 rano. Dziewięć godzin później nastąpiło drugie, prawie tak samo silne. Ta symulacja go nie obejmuje.
 64 km up	na wysokości 64 km
 66 million years ago	66 mln lat temu
 66 million years ago, Mexico. The dinosaurs died out after it.	66 milionów lat temu, Meksyk. Po tym uderzeniu wyginęły dinozaury.
 66,000 in the 1946 count. Later estimates are higher	66 000 według obliczeń z 1946 r. Późniejsze szacunki są wyższe
+7.8 in the scenario	7,8 w scenariuszu
+700 in the count at the time. Later estimates are higher	700 według ówczesnych obliczeń. Późniejsze szacunki są wyższe
 9 August 1945, 11:02 in the morning. Hills sheltered part of the city, which the model leaves out.	9 sierpnia 1945, 11:02. Część miasta osłoniły wzgórza, których model nie uwzględnia.
+9 October 2022. The brightest gamma-ray burst ever recorded. It dazzled the satellites that watch for them.	9 października 2022. Najjaśniejszy błysk gamma, jaki kiedykolwiek zarejestrowano. Oślepił satelity, które wypatrują takich błysków.
+9 in the worst case	9 w najgorszym przypadku
 9 megatons	9 Mt
+99% of it is back, averaged over the whole world	Wróciło 99% ozonu, średnio na całym świecie
 A 20 m stone that broke windows in six cities	Kamień o średnicy 20 m, który wybił szyby w sześciu miastach
 A 40 m iron asteroid	Żelazna asteroida o średnicy 40 m
 A 500 km asteroid	Asteroida o średnicy 500 km
@@ -69,19 +123,38 @@ A British civil defence exercise planned for autumn 1982 and then cancelled. Its
 A British government exercise in September 1980 that imagined about 130 nuclear weapons falling on Britain within about three hours.	Ćwiczenia brytyjskiego rządu z września 1980 r. Zakładały, że w ciągu około trzech godzin na Wielką Brytanię spadnie mniej więcej 130 ładunków jądrowych.
 A Hungarian army war game of June 1965 that opened with nuclear strikes on Vienna, Munich and northern Italy.	Gra wojenna węgierskiej armii z czerwca 1965 r. Zaczynała się od ataków jądrowych na Wiedeń, Monachium i północne Włochy.
 A US Strategic Air Command study of 1956 that listed the airfields and cities it wanted to destroy in a war in 1959.	Studium amerykańskiego dowództwa Strategic Air Command z 1956 r. Wymienia lotniska i miasta, które miały zostać zniszczone w wojnie w 1959 r.
+A burst from WR 104	Błysk gamma z WR 104
 A comet. Lighter than rock, and much faster than an asteroid	Kometa. Lżejsza od skały i znacznie szybsza od asteroidy
 A few seconds left.	Jeszcze kilka sekund.
 A film of dust	Warstewka pyłu
 A flash of heat	Błysk cieplny
+A gamma-ray burst {0} away	Błysk gamma, {0} stąd
+A glow just above the northern horizon	Poświata tuż nad północnym horyzontem
+A glow just above the southern horizon	Poświata tuż nad południowym horyzontem
 A light breeze	Lekki wiatr
+A magnitude {0} earthquake strikes at {1}	{1}: trzęsienie ziemi o magnitudzie {0}
+A magnitude {0} earthquake strikes near {1}	Koło miejscowości {1}: trzęsienie ziemi o magnitudzie {0}
+A magnitude {0} earthquake strikes under the sea at {1}	Pod dnem morza, {1}: trzęsienie ziemi o magnitudzie {0}
+A magnitude {0} earthquake strikes {1}	{1}: trzęsienie ziemi o magnitudzie {0}
+A neutron star flares {0} away	Rozbłysk gwiazdy neutronowej, {0} stąd
+A new star appears	Pojawia się nowa gwiazda
 A nuclear test whose fallout made islanders ill	Próba jądrowa. Od opadu chorowali mieszkańcy wysp
 A nuclear war	Wojna jądrowa
 A nuclear weapon	Broń jądrowa
 A pile of rubble and dust with gaps inside. Breaks up easily	Sterta gruzu i pyłu z pustkami w środku. Łatwo się rozpada
 A secret list by British defence chiefs of the 106 places they thought the Soviet Union would probably attack.	Tajna lista brytyjskiego dowództwa: 106 miejsc, które Związek Radziecki prawdopodobnie by zaatakował.
+A star explodes {0} away	Wybuch gwiazdy, {0} stąd
+A star much heavier than the Sun runs out of fuel, collapses and explodes. No star nearer than about 250 light years could do that soon.	Gwieździe dużo cięższej od Słońca kończy się paliwo, więc zapada się i wybucha. Żadna gwiazda bliżej niż około 250 lat świetlnych stąd nie mogłaby tego wkrótce zrobić.
+A storm from the Sun	Burza słoneczna
+A team at the University of Kansas worked out in detail what bursts of three strengths do to the ozone layer. This app uses their results and fills in what lies between. It leaves out the acid rain and the brown haze that follow.	Zespół z University of Kansas szczegółowo obliczył, co błyski gamma o trzech różnych siłach robią z warstwą ozonową. Ta aplikacja korzysta z tych wyników i uzupełnia to, co leży pomiędzy. Pomija kwaśne deszcze i brunatną mgiełkę, które przychodzą potem.
 A thin layer	Cienka warstwa
 A town now stands in its crater	W kraterze stoi dziś miasto
 A village 55 km away	Wioska w odległości 55 km
+A volcano	Wulkan
+A volcano at {1} throws out {0} of rock	{1}: wulkan wyrzuca {0} skał
+A volcano in the sea at {1} throws out {0} of rock	Morze, {1}: wulkan wyrzuca {0} skał
+A volcano in {1} throws out {0} of rock	{1}: wulkan wyrzuca {0} skał
+A volcano near {1} throws out {0} of rock	Koło miejscowości {1}: wulkan wyrzuca {0} skał
 A {0} comet	kometa o średnicy {0}
 A {0} iron asteroid	żelazna asteroida o średnicy {0}
 A {0} nuclear bomb	bomba jądrowa o mocy {0}
@@ -91,6 +164,7 @@ About	O aplikacji
 About 15 million years ago, southern Germany. The town of Nördlingen stands inside the crater.	Około 15 milionów lat temu, południowe Niemcy. Wewnątrz krateru leży miasto Nördlingen.
 About 2.5 million years ago, west of Cape Horn. The only asteroid known to have hit the deep ocean, found by the pieces it left in the mud.	Około 2,5 miliona lat temu, na zachód od przylądka Horn. Jedyna znana asteroida, która wpadła do głębokiego oceanu. Odkryto ją dzięki odłamkom, które zostały w mule.
 About 50,000 years ago, Arizona. An iron asteroid, and the best preserved crater on Earth.	Około 50 000 lat temu, Arizona. Żelazna asteroida i najlepiej zachowany krater na Ziemi.
+About 74,000 years ago, Indonesia. A lake about 100 km long fills the hole that it left.	Około 74 000 lat temu, Indonezja. Dziurę, która została po erupcji, wypełnia jezioro długie na około 100 km.
 About a minute left.	Jeszcze około minuty.
 About and credits	O aplikacji i źródłach
 About {0} hours left.	Jeszcze około {0} godzin.
@@ -98,45 +172,78 @@ About {0} minutes left.	Jeszcze około {0} minut.
 About {0} people here die on the first day.	Pierwszego dnia ginie tu około {0} mieszkańców.
 About {0} seconds left.	Jeszcze około {0} sekund.
 Above 10 Mt, the heat needed to cause burns is estimated beyond the test data.	Powyżej 10 Mt dane o oparzeniach wykraczają poza wyniki prób i są szacunkowe.
+Above 11 is called extreme	Powyżej 11 to poziom ekstremalny
 Above 20 Mt, there are no published figures for radiation in the first minute, so it is left out. Blast and heat reach much further.	Powyżej 20 Mt nie ma opublikowanych danych o promieniowaniu w pierwszej minucie, więc je pominięto. Fala uderzeniowa i ciepło sięgają znacznie dalej.
 Above 30 Mt, the size of the mushroom cloud is estimated beyond the test data.	Powyżej 30 Mt rozmiar chmury grzybowej wykracza poza wyniki prób i jest szacunkowy.
-After {0}	Po {0}
-After {0}.	Po {0}.
+After Tambora erupted in 1815, much of the northern half of the world cooled by less than a degree. That was enough to ruin harvests in Europe and North America.	Po erupcji Tambory w 1815 r. znaczna część północnej półkuli ochłodziła się o niecały stopień. To wystarczyło, by w Europie i Ameryce Północnej zawiodły zbiory.
+After {0}	{0} później
+After {0} in the dark	Ciemność trwała {0}
+After {0}.	{0} później.
+Aftershocks	Wstrząsy wtórne
 Air pressure here	Ciśnienie powietrza tutaj
 Air temperature	Temperatura powietrza
 Air temperature here	Temperatura powietrza tutaj
 Air temperature here will appear once the simulation gets that far.	Temperatura powietrza pojawi się tutaj, gdy symulacja do tego dojdzie.
+Alaska	Alaska
 An asteroid or comet	Asteroida lub kometa
 An asteroid that flattened 2,000 km² of forest	Asteroida, która powaliła 2000 km² lasu
 An attack on one city	Atak na jedno miasto
 An earlier British intelligence list of probable Soviet targets, with four weapons for most places and ten for London.	Wcześniejsza lista brytyjskiego wywiadu z prawdopodobnymi celami Związku Radzieckiego, zwykle po cztery ładunki na miejsce i dziesięć na Londyn.
-An impact this big or bigger happens about every {0}.	Uderzenia tej wielkości lub większe zdarzają się w odstępach około {0}.
+An earthquake	Trzęsienie ziemi
+An exploding star	Wybuch gwiazdy
+An impact this big or bigger happens about every {0}.	Uderzenia tej wielkości lub większe zdarzają się mniej więcej co {0}.
 An {0} comet	kometa o średnicy {0}
 An {0} iron asteroid	żelazna asteroida o średnicy {0}
 An {0} nuclear bomb	bomba jądrowa o mocy {0}
 An {0} rubble asteroid	asteroida z gruzu o średnicy {0}
 An {0} stone asteroid	kamienna asteroida o średnicy {0}
+Anchorage	Anchorage
 Angle	Kąt
 Angle must be between 5 and 90 degrees.	Kąt musi wynosić od 5 do 90 stopni.
+As bright as {0} full moons	Jasność: {0} × księżyc w pełni
+As dark as night under the ash	Pod popiołem ciemno jak w nocy
+As large as the last great one, 640,000 years ago	Taka jak ostatnia wielka erupcja 640 000 lat temu
+As much as a cube {0} high. It comes out as ash and glowing flows.	Tyle co sześcian o wysokości {0}. Wydostaje się jako popiół i rozżarzone lawiny.
+As much ultraviolet light reaches the ground as in {0} of midday sun, though a harsher kind	Do ziemi dociera tyle ultrafioletu, co przez {0} na słońcu w południe, ale jest on groźniejszy
+Ash	Popiół
+Ash begins to fall	Zaczyna spadać popiół
+Ash cloud	Chmura popiołu
+Ash in Billings, Montana	Popiół w Billings, Montana
+Ash in Des Moines, Iowa	Popiół w Des Moines, Iowa
+Ash in New York	Popiół w Nowym Jorku
+Ash in central India	Popiół w środkowych Indiach
+Ash on large cities	Popiół w dużych miastach
+Ash over whole countries, and years of cold	Popiół nad całymi krajami i lata chłodu
 Asteroid	Asteroida
 Asteroid 2024 YR4, if it hit	Asteroida 2024 YR4, gdyby trafiła
 Asteroids of 1 km or more are assumed to pass through the atmosphere without slowing down.	Przyjęto, że asteroidy od 1 km przelatują przez atmosferę bez hamowania.
+At its height	W szczycie
 At its worst	Maksimum
+At its worst, the midday sun burns fair skin here in {0} instead of {1}.	W najgorszym okresie słońce w południe parzy tu jasną skórę po {0} zamiast po {1}.
 At sea	Na morzu
+At the height of the last ice age, the whole world was about 6 °C colder than before the age of industry.	W szczycie ostatniej epoki lodowcowej na całym świecie było o około 6 °C zimniej niż przed epoką przemysłową.
+At the height of the storm it is	W szczycie burzy jest
 Austria, Italy and Bavaria, Warsaw Pact exercise	Austria, Włochy i Bawaria, ćwiczenia Układu Warszawskiego
 Averaged through the whole height of the atmosphere, and all around at this distance from the impact.	Średnia dla całej wysokości atmosfery i wszystkich kierunków w tej odległości od uderzenia.
 Back	Wstecz
+Back after	Odnowa trwa
 Back to the start	Wróć na początek
+Banda Aceh	Banda Aceh
 Bare skin blisters in less than a second	Na odsłoniętej skórze pęcherze w niecałą sekundę
 Bare skin blisters in {0}	Na odsłoniętej skórze pęcherze po {0}
 Bare skin feels warm	Na odsłoniętej skórze czuć ciepło
 Barely felt	Ledwo wyczuwalne
 Bavaria, Germany	Bawaria, Niemcy
+Begins after	Czas do początku
 Below 1 kt, the cloud width is estimated beyond the test data, burn levels use the 1 kt figures, and fallout is not simulated.	Poniżej 1 kt szerokość chmury wykracza poza wyniki prób i jest szacunkowa, oparzenia liczone są jak dla 1 kt, a opad nie jest symulowany.
 Below a few hundred metres, the size of the crater depends on how strong the rock is, which these formulas leave out.	Poniżej kilkuset metrów wielkość krateru zależy od wytrzymałości skały, której te wzory nie uwzględniają.
+Betelgeuse	Betelgeza
+Betelgeuse explodes	Betelgeza wybucha
 Between 0 and 360 degrees, clockwise from north.	Od 0 do 360 stopni, od północy zgodnie z ruchem wskazówek zegara.
+Between 0.01 and 1,000 times a typical one.	Od 0,01 do 1000 razy tyle, co zwykle.
 Between 1 and {0} bombs.	Od 1 do {0} bomb.
 Between 100 m and 500 km apart.	Odstęp od 100 m do 500 km.
+Between {0} and {1} for this kind of earthquake.	Od {0} do {1} dla tego rodzaju trzęsienia ziemi.
 Big enough to scorch the whole planet	Dość duża, by spalić powierzchnię całej planety
 Bikini Atoll	Atol Bikini
 Blast	Fala uderzeniowa
@@ -146,6 +253,7 @@ Blast wave	Fala uderzeniowa
 Blisters bare skin at once	Na odsłoniętej skórze od razu pęcherze
 Blisters bare skin in {0} minutes	Na odsłoniętej skórze pęcherze po {0} min
 Blisters bare skin in {0} seconds	Na odsłoniętej skórze pęcherze po {0} s
+Blown out as ash	Wyrzucone jako popiół
 Blows towards	Wieje na
 Blows trees down	Powala drzewa
 Blue denim clothing, dry leaves and paper catch fire	Zapalają się ubrania z dżinsu, suche liście i papier
@@ -155,6 +263,7 @@ Breaks twigs off, hard to walk against	Łamie gałązki, trudno iść pod wiatr
 Breaks up	Rozpada się
 Brick buildings collapse	Walą się budynki z cegły
 Brick buildings fall	Walą się budynki z cegły
+Brightness	Jasność
 Brings many roofs down	Zawala wiele dachów
 Brings weak roofs down	Zawala słabe dachy
 Britain, exercise Hard Rock	Wielka Brytania, ćwiczenia Hard Rock
@@ -164,32 +273,45 @@ Britain, list of probable targets	Wielka Brytania, lista prawdopodobnych celów
 Buried by flying rock	Zasypane skałami
 Buries houses	Zasypuje domy
 Burning away in the air is not included, which matters for asteroids this small.	Spalanie się w powietrzu nie jest uwzględnione, a przy tak małych asteroidach ma znaczenie.
+Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the sun all over the world for years.	Płonące miasta wytwarzają dym. Jeśli wzniesie się wysoko nad chmury, nie zmyje go żaden deszcz i przez lata będzie przyćmiewał słońce na całym świecie.
+Burning sun	Palące słońce
 Burst	Wybuch
 Burst height	Wysokość wybuchu
+But you are close enough that glowing ash flows might get here.	Jesteś jednak tak blisko, że mogą tu dotrzeć rozżarzone lawiny.
+By the eruption itself, if nobody leaves	Od samej erupcji, jeśli nikt nie ucieknie
+Cabinet Office of Japan, March 2025.	Biuro Gabinetu Japonii, marzec 2025.
 Cancel	Anuluj
+Carrington, 1859	Carrington, 1859
 Castle Bravo, Bikini Atoll	Castle Bravo, atol Bikini
 Chance of dying	Ryzyko śmierci
 Change	Zmień
 Change settings	Zmień ustawienia
 Chelyabinsk, Russia	Czelabińsk, Rosja
+Chengdu	Chengdu
 Chicxulub	Chicxulub
 Chicxulub, Mexico	Chicxulub, Meksyk
+Chile	Chile
 China: DF-41, 425 kt	Chiny: DF-41, 425 kt
 China: DF-5, 4.5 Mt	Chiny: DF-5, 4,5 Mt
 Choose the speed for me	Dobierz prędkość za mnie
-Pick one to go to that moment.	Wybierz wpis, aby przejść do tej chwili.
+Cities where it is strongest	Miasta, gdzie jest najsilniejsza
+City	Miasto
 Click where you are. Press Esc to cancel.	Kliknij miejsce, w którym jesteś. Esc anuluje.
-Pick your place on the map.	Wskaż na mapie miejsce, w którym jesteś.
+Cliver et al. 2022, Living Reviews in Solar Physics 19, 2. Hayakawa et al. 2022, Astrophysical Journal 928, 32.	Cliver et al. 2022, Living Reviews in Solar Physics 19, 2. Hayakawa et al. 2022, Astrophysical Journal 928, 32.
 Close the list	Zamknij listę
 Close up	Z bliska
 Clothing catches fire	Zapalają się ubrania
 Clothing catches fire, and widespread fires start	Zapalają się ubrania i wybuchają liczne pożary
+Cloud	Obłok
 Clouds	Chmury
+Cold	Ochłodzenie
 Cold War exercises, plans and studies	Ćwiczenia, plany i studia z czasów zimnej wojny
 Colour the map by	Kolory mapy
 Comes from	Skąd nadlatuje
 Common Apocalypse Simulator	Common Apocalypse Simulator
+Compared with a usual year, month by month. Single days can be much warmer or colder than that.	W porównaniu ze zwykłym rokiem, miesiąc po miesiącu. Pojedyncze dni mogą być dużo cieplejsze albo zimniejsze.
 Concrete buildings destroyed	Zniszczone budynki z betonu
+Costa et al. 2014, Frontiers in Earth Science 2, 16. Enger et al. 2024, arXiv:2404.01675.	Costa et al. 2014, Frontiers in Earth Science 2, 16. Enger et al. 2024, arXiv:2404.01675.
 Could not save the files. Is the disk full?	Nie udało się zapisać plików. Czy dysk jest pełny?
 Counting the people in the area	Liczenie ludzi na tym obszarze
 Covers everything, like ash from a volcano	Pokrywa wszystko jak popiół z wulkanu
@@ -199,6 +321,8 @@ DASA 1251, 1964. Glasstone and Dolan 1977, sections 9.104 to 9.120.	DASA 1251, 1
 Damage	Zniszczenia
 Damage rings	Kręgi zniszczeń
 Damaged ground	Zniszczony teren
+Day	Dzień
+Day turns to night	Dzień zmienia się w noc
 Debris 1 cm deep	Warstwa odłamków 1 cm
 Debris 10 cm deep	Warstwa odłamków 10 cm
 Debris 19 km from the centre	Odłamki 19 km od środka
@@ -214,8 +338,12 @@ Density must be between 500 and 10,000 kg/m³.	Gęstość musi wynosić od 500 d
 Density of the ground	Gęstość podłoża
 Density of the ground must be between 1,000 and 4,000 kg/m³.	Gęstość podłoża musi wynosić od 1000 do 4000 kg/m³.
 Depth	Głębokość
+Depth must be between 0 and 70 km.	Głębokość musi wynosić od 0 do 70 km.
+Depth of ash	Grubość popiołu
 Depth of fallen debris by the end	Grubość warstwy odłamków na koniec
 Depth of fallen debris right now	Grubość warstwy odłamków w tej chwili
+Depth of volcanic ash on the ground right now	Grubość warstwy popiołu wulkanicznego w tej chwili
+Depth of volcanic ash once all of it is down	Grubość warstwy popiołu wulkanicznego na koniec
 Depth of water	Głębokość wody
 Depth of water must be between 0 m and 11 km.	Głębokość wody musi wynosić od 0 m do 11 km.
 Detailed impact simulation	Dokładna symulacja uderzenia
@@ -223,22 +351,34 @@ Detroit, 1 megaton in the air	Detroit, 1 megatona w powietrzu
 Detroit, 1 megaton on the ground	Detroit, 1 megatona na ziemi
 Detroit, 25 megatons in the air	Detroit, 25 megaton w powietrzu
 Digs a crater, and the dust falls back as radioactive fallout	Wybija krater, a pył wraca na ziemię jako opad radioaktywny
+Direction of the fault must be between 0 and 360 degrees.	Kierunek uskoku musi wynosić od 0 do 360 stopni.
+Direction of the slip must be between -180 and 180 degrees.	Kierunek przesunięcia musi wynosić od −180 do 180 stopni.
 Distance	Odległość
 Distance between them	Odstęp między nimi
+Distance must be between 1 and 10 billion light years.	Odległość musi wynosić od 1 roku świetlnego do 10 miliardów lat świetlnych.
+Down	W dół
 Dry leaves and rotten wood catch fire	Zapalają się suche liście i spróchniałe drewno
 Dry pine needles, leaves and paper catch fire	Zapalają się suche igły sosnowe, liście i papier
+E	E
+Earth	Ziemia
 Earthquake	Trzęsienie ziemi
+Earthquakes strike off this coast every 100 to 150 years, the last ones in 1944 and 1946. This is the worst case that the Japanese government plans for.	U tych wybrzeży trzęsienia ziemi zdarzają się co 100–150 lat, ostatnio w 1944 i 1946 r. To najgorszy przypadek, na jaki przygotowuje się rząd Japonii.
 Eltanin, off Cape Horn	Eltanin, koło przylądka Horn
 Energy	Energia
 Energy reaching the ground	Energia, która dociera do ziemi
+Eruption	Erupcja
+Erupts at	Miejsce erupcji
+Erupts in	Miesiąc erupcji
 Everybody dies here	Giną tu wszyscy
 Everybody feels it, slight damage	Czują je wszyscy, lekkie szkody
 Exact explosive powers are secret. These are estimates by the Federation of American Scientists and others.	Dokładna moc jest tajna. To szacunki Federation of American Scientists i innych.
 Explodes	Wybucha
+Exploding star	Wybuch gwiazdy
 Explosion	Wybuch
 Explosive power	Moc wybuchu
 Explosive power must be between 0.01 kt and 100 Mt.	Moc wybuchu musi wynosić od 0,01 kt do 100 Mt.
 Extra air pressure from the blast, right now	Dodatkowe ciśnienie fali uderzeniowej w tej chwili
+Fair skin burns in {0} minutes	Oparzenia jasnej skóry po {0} min
 Fallen debris	Warstwa odłamków
 Fallen rock after a day	Warstwa skał po dobie
 Falling debris	Spadające odłamki
@@ -250,32 +390,65 @@ Fallout makes some ill after a day	Od opadu niektórzy chorują po dobie
 Fallout shown here is for a burst on the ground. From this height there would be less, and almost none if the fireball barely reaches the ground.	Pokazany opad dotyczy wybuchu na ziemi. Przy tej wysokości byłby mniejszy, a prawie żaden, gdyby kula ognia ledwo sięgała ziemi.
 Fallout worth sheltering from	Opad, przed którym warto się schronić
 Far beyond the data: the formulas treat the Earth as flat and were never tested at this size. Treat the numbers as very rough estimates only.	Daleko poza zakresem danych: wzory traktują Ziemię jak płaską i nigdy nie sprawdzano ich dla takiej wielkości. Liczby to tylko bardzo zgrubne szacunki.
+Farmland	Pola uprawne
 Faster	Szybciej
 Fatal within two days	Śmierć w ciągu dwóch dni
 Fatal within two weeks	Śmierć w ciągu dwóch tygodni
+Fault runs towards	Uskok biegnie na
 Felt indoors, like a passing lorry	Wyczuwalne w domach, jak przejeżdżająca ciężarówka
 Fewer settings	Mniej ustawień
 Fireball	Kula ognia
+Fires and landslides could kill more.	Pożary i osuwiska mogłyby zabić kolejnych ludzi.
 Fires, hunger and cold would kill more later.	Później pożary, głód i zimno zabiłyby kolejnych ludzi.
+First comes a flash of X-rays, the flare. A cloud of hot gas follows a day or so later and shakes the Earth's magnetic field.	Najpierw pojawia się błysk promieni rentgenowskich, czyli rozbłysk. Mniej więcej dzień później nadciąga obłok gorącego gazu i wstrząsa polem magnetycznym Ziemi.
+First day	Pierwszy dzień
+First hour	Pierwsza godzina
+First month	Pierwszy miesiąc
 First wave	Pierwsza fala
+First week	Pierwszy tydzień
+First year	Pierwszy rok
 First-degree burns	Oparzenia 1. stopnia
 Fission share must be between 0 and 1.	Udział rozszczepienia musi wynosić od 0 do 1.
+Flare	Rozbłysk
+Flare from a dead star	Rozbłysk martwej gwiazdy
+Flare of a neutron star	Rozbłysk gwiazdy neutronowej
 Flattens well-built houses	Zrównuje z ziemią solidne domy
 Flying debris	Lecące odłamki
 Fog, because the air cools behind the blast	Mgła, bo za falą uderzeniową powietrze się ochładza
+Following the ash through the wind	Śledzenie popiołu niesionego przez wiatr
+Forecast	Prognoza
 Forest flattened	Powalony las
 France: M51, 100 kt	Francja: M51, 100 kt
+Frederiks et al. 2023, Astrophysical Journal Letters 949, L7.	Frederiks et al. 2023, Astrophysical Journal Letters 949, L7.
 From 1 to 2.6 km	Od 1 do 2,6 km
 From 2.6 to 5 km	Od 2,6 do 5 km
 From debris falling back into the atmosphere all over the world. The fireball and blast also warm the air near the impact, which this chart leaves out.	Od odłamków, które na całym świecie spadają z powrotem w atmosferę. W pobliżu uderzenia powietrze ogrzewają też kula ognia i fala uderzeniowa, czego ten wykres nie pokazuje.
+From space	Z kosmosu
 From the bomb on {0}, {1} away	Od bomby: {0}, {1} stąd
 From the bomb {0} away	Od bomby {0} stąd
+From the homes of	Z domów, w których mieszka
+From the shaking alone, not from tsunamis, fires or landslides	Od samych wstrząsów, bez tsunami, pożarów i osuwisk
 From the size of a car to a small moon	Od wielkości samochodu po mały księżyc
 From your place	Z twojego miejsca
+Gamma-ray burst	Błysk gamma
+Gaziantep	Gaziantep
 Gersonde et al. 1997, Nature 390, 357. Shuvalov and Gersonde 2014, Meteoritics & Planetary Science 49, 1171. Speed and angle are our choice.	Gersonde et al. 1997, Nature 390, 357. Shuvalov i Gersonde 2014, Meteoritics & Planetary Science 49, 1171. Prędkość i kąt to nasz wybór.
+Glowing ash flows bury the place	Rozżarzone lawiny zasypują to miejsce
+Glowing ash flows could get this far	Mogą tu dotrzeć rozżarzone lawiny
+Glowing flows	Rozżarzone lawiny
 Glowing sky	Żarzące się niebo
+Going up by one, say from 6 to 7, means 32 times the energy.	O jeden więcej, na przykład 7 zamiast 6, oznacza 32 razy większą energię.
+Goldberg, Bauer & Howell 2020, Research Notes of the AAS 4, 35. Joyce et al. 2020, Astrophysical Journal 902, 63.	Goldberg, Bauer & Howell 2020, Research Notes of the AAS 4, 35. Joyce et al. 2020, Astrophysical Journal 902, 63.
 Ground	Podłoże
+Ground shift	Przesunięcie gruntu
+Guamblin Island	Wyspa Guamblin
+Haiti	Haiti
+Hardly any	Prawie wcale
 Hardly anybody here lives through the first day. About {0} die.	Prawie nikt tu nie przeżywa pierwszego dnia. Ginie około {0} mieszkańców.
+Harm	Szkody
+Harvests would fail in the cold years that follow. How many would die of hunger is not simulated.	W zimnych latach, które przyjdą potem, zawiodłyby zbiory. Symulacja nie pokazuje, ile osób umarłoby z głodu.
+Hayakawa et al. 2024, Astrophysical Journal, doi:10.3847/1538-4357/ad9335.	Hayakawa et al. 2024, Astrophysical Journal, doi:10.3847/1538-4357/ad9335.
+Haze	Mgiełka
 Heat	Ciepło
 Heat and ground shaking from an airburst are not simulated yet, so they are left out.	Ciepło i wstrząsy po wybuchu w powietrzu nie są jeszcze symulowane, więc je pominięto.
 Heat flash	Błysk cieplny
@@ -289,7 +462,9 @@ Height of the explosion must be between 0 m and 12 km.	Wysokość wybuchu musi w
 Height of the sea above normal, at this moment	O ile poziom morza jest teraz wyższy niż normalnie
 Height of the sea now	Poziom morza teraz
 Hide this list	Ukryj tę listę
+Hides the markings on roads, and makes them slippery	Zakrywa oznakowanie na drogach i sprawia, że są śliskie
 High	Wysoka
+High in the sky	Wysoko na niebie
 Highest extra air pressure from the blast	Najwyższe dodatkowe ciśnienie fali uderzeniowej
 Highest sea level above normal	O ile najwyżej podnosi się poziom morza
 Hiroshima	Hiroszima
@@ -297,97 +472,205 @@ Hiroshima, Japan	Hiroszima, Japonia
 Hits	Miejsce uderzenia
 Hole in the sea	Dziura w morzu
 Homes ruined	Zniszczone domy
+Hot ash and gas rush down from the volcano, as fast as a car. The hour is a guess: it can happen at any time of the eruption	Gorący popiół i gaz pędzą z wulkanu w dół z prędkością samochodu. Godzina to tylko przypuszczenie: może się to stać w każdej chwili erupcji
+How far away	Jak daleko
 How far each kind of harm reaches. The Damage tab has the full list.	Jak daleko sięga każdy rodzaj szkód. Pełna lista jest w zakładce „Zniszczenia”.
 How far it reaches	Jak daleko to sięga
+How far the ground shifts for good, sideways, up or down	O ile grunt przesuwa się na stałe, w bok, w górę lub w dół
+How high in the sky the northern and southern lights reach at the height of the storm, if it is dark	Jak wysoko na niebie sięga zorza w szczycie burzy, jeśli jest ciemno
+How high in the sky the northern and southern lights reach at this moment, where it is dark	Jak wysoko na niebie sięga zorza w tej chwili, tam gdzie jest ciemno
+How high the lights reach if it is dark there, and the voltage along each kilometre of power line. In Quebec in 1989 it was about {0}, by the same sums.	Jak wysoko sięga zorza, jeśli jest tam ciemno, oraz napięcie na każdym kilometrze linii energetycznej. W Quebecu w 1989 r. było to około {0} według tych samych obliczeń.
+How high they reach, from the horizon at 0° to straight up at 90°. The gaps are the days.	Jak wysoko sięga zorza, od horyzontu przy 0° do punktu prosto nad głową przy 90°. Przerwy to dni.
 How it compares with real events	Porównanie z prawdziwymi zdarzeniami
 How it works	Jak to działa
+How large, and where?	Jak duża i gdzie?
 How many bombs	Liczba bomb
+How much colder it gets here	O ile robi się tu zimniej
+How much colder it is than usual, in the coldest month	O ile jest zimniej niż zwykle w najzimniejszym miesiącu
+How much colder it is than usual, this month	O ile jest zimniej niż zwykle w tym miesiącu
+How much colder the coldest month gets, if all of the smoke rises high	O ile zimniejszy jest najzimniejszy miesiąc, jeśli cały dym wzniesie się wysoko
 How much warmer the air gets, at its hottest	O ile najbardziej ogrzewa się powietrze
 How much warmer the air is than before, at this moment	O ile powietrze jest w tej chwili cieplejsze niż przedtem
+How much weaker the Earth's magnetic field gets at the equator. It is usually about 30,000 nT there.	O ile słabsze staje się pole magnetyczne Ziemi na równiku. Zwykle wynosi tam około 30 000 nT.
 How often	Jak często
+How strong is the storm?	Jak silna jest burza?
+How strong, and where?	Jak silne i gdzie?
+How strongly it points south. That is what makes a storm. A cloud that points north slides past the Earth and does next to nothing, and nobody can tell which it is until about an hour before.	Jak mocno jest skierowane na południe. Od tego zależy burza. Obłok o polu skierowanym na północ prześlizguje się obok Ziemi i prawie nic nie robi, a który to przypadek, wiadomo dopiero mniej więcej godzinę wcześniej.
+How the ground breaks	Jak pęka ziemia
 Humidity	Wilgotność
+Hunger after lost harvests could kill far more.	Głód po utracie zbiorów mógłby zabić znacznie więcej ludzi.
 Ice	Lód
+If all of it rises that high	Jeśli cały dym wzniesie się wysoko
+If all the smoke of the burning cities rises high, it gets up to {0} colder here.	Jeśli cały dym z płonących miast wzniesie się wysoko, będzie tu nawet o {0} zimniej.
+If hardly any of it does	Jeśli prawie nic się nie wzniesie
+If nobody leaves, about {0} people here die under roofs that fall in.	Jeśli nikt nie ucieknie, pod walącymi się dachami zginie tu około {0} mieszkańców.
+If the sky is clear, the northern lights will stand right above you.	Przy czystym niebie zorza polarna stanie dokładnie nad tobą.
+If the sky is clear, the southern lights will stand right above you.	Przy czystym niebie zorza polarna stanie dokładnie nad tobą.
+If the sky is clear, you will see the northern lights.	Przy czystym niebie zobaczysz zorzę polarną.
+If the sky is clear, you will see the southern lights.	Przy czystym niebie zobaczysz zorzę polarną.
 Impact	Uderzenie
 Impact speed	Prędkość uderzenia
 In a basement	W piwnicy
 In reality	Fakty
+In tests against eight real tsunamis, heights on far coasts were mostly between half and twice those measured. Close to the earthquake, the real waves were two to three times as high as shown here.	W testach na ośmiu prawdziwych tsunami wysokości na dalekich wybrzeżach wynosiły zwykle od połowy do dwukrotności zmierzonych. Blisko trzęsienia ziemi prawdziwe fale były dwa do trzech razy wyższe, niż tu pokazano.
 In the air	W powietrzu
+In the year after, no month is warm enough for crops to grow.	W następnym roku żaden miesiąc nie jest dość ciepły, by rosły uprawy.
+In the year after, only {0} of the {1} months that crops usually have are warm enough.	W następnym roku z {1} miesięcy, w których zwykle rosną uprawy, dość ciepłych jest tylko {0}.
 In the years afterwards, dust and soot blocking the sun can make the world colder than before. That is not simulated here.	W kolejnych latach pył i sadza mogą przesłonić słońce i na świecie może być zimniej niż przedtem. Ta symulacja tego nie obejmuje.
 Injured	Ranni
 Inside the fireball: everything incinerated	W kuli ognia wszystko spala się na popiół
+Inside: {0} die	Wewnątrz: ginie {0}
 Iron	Żelazo
 It bursts {0} above the ground and leaves no crater.	Wybucha {0} nad ziemią i nie zostawia krateru.
+It can be seen by day, and fades over months	Widać ją także w dzień, a blednie przez wiele miesięcy
 It could reach you	Woda może do ciebie dotrzeć
+It decides where the ozone layer suffers most.	Od niej zależy, gdzie warstwa ozonowa ucierpi najbardziej.
+It does nobody any harm.	Nikomu nie szkodzi.
+It fades over months	Blednie przez wiele miesięcy
 It feels no hotter than strong sunshine	Nie grzeje mocniej niż ostre słońce
+It gets here after {0}.	Droga do nas zajmuje mu {0}.
+It gets light again	Znów robi się jasno
+It gets no colder here.	Nie robi się tu zimniej.
+It hits the Earth's magnetic field at {0}, and compass needles begin to swing	Uderza w pole magnetyczne Ziemi z prędkością {0}, a igły kompasów zaczynają się wahać
+It is below your horizon, so you notice nothing	Jest pod twoim horyzontem, więc niczego nie zauważysz
+It is ground rock and glass, as fine as sand or flour. It gets into eyes, lungs, engines and drinking water	To zmielona skała i szkło, drobne jak piasek lub mąka. Dostaje się do oczu, płuc, silników i wody pitnej
+It is never dark here while they last	Dopóki trwa, nie robi się tu ciemno
+It is too weak to matter here	Jest za słaby, by miał tu znaczenie
+It keeps the wind from the Sun away. When the magnetic poles wander off or change places it can drop to about a tenth, and then the lights reach the tropics.	Osłania Ziemię przed wiatrem słonecznym. Gdy bieguny magnetyczne wędrują albo zamieniają się miejscami, może osłabnąć do około jednej dziesiątej, a wtedy zorza dociera do tropików.
+It lasted {0}, because that is how long the fault took to break. Aftershocks follow	Trwały {0}, bo tyle czasu pękał uskok. Potem przychodzą wstrząsy wtórne
 It leaves a crater {0} wide.	Zostawia krater o średnicy {0}.
+It lies {0} deep	Warstwa ma grubość {0}
+It moves the sea floor and sends out a tsunami.	Porusza to dnem morza i wywołuje tsunami.
 It opens a hole {0} wide in the sea and sends out tsunamis.	Otwiera w morzu dziurę o średnicy {0} i wywołuje tsunami.
+It points	Kierunek
+It pulls on power lines here {0} as hard as it did in Quebec in 1989, when the grid went down	Napięcie w liniach energetycznych sięga tu {0} tego, co w Quebecu w 1989 r., gdy padła tam sieć
+It pulls on power lines here {0} times as hard as it did in Quebec in 1989, when the grid went down. The power could fail for hours or longer	Napięcie w liniach energetycznych to tu {0} razy tyle, co w Quebecu w 1989 r., gdy padła tam sieć. Prądu może nie być przez wiele godzin albo dłużej
+It runs into gas around it	Trafia na otaczający ją gaz
+It silences short-wave radio on the day side of the Earth for {0}.	Ucisza łączność na falach krótkich po dziennej stronie Ziemi na {0}.
+It slips by	Przesunięcie skał
 It was thrown out by the impact, and buries everything	Wyrzuciło ją uderzenie, a teraz zasypuje wszystko
 It will miss Earth. In February 2025 it had a 3.1% chance of hitting on 22 December 2032, the highest ever for an asteroid of its size, until better measurements ruled that out. Nigeria lay on its possible path, so here it falls on Lagos.	Ominie Ziemię. W lutym 2025 r. szansa na uderzenie 22 grudnia 2032 r. wynosiła 3,1%, najwięcej w historii dla asteroidy tej wielkości. Potem wykluczyły to dokładniejsze pomiary. Nigeria leżała na możliwym torze, dlatego tutaj asteroida spada na Lagos.
 It will miss, but for a while nobody could be sure	Ominie Ziemię, ale przez pewien czas nikt nie miał pewności
+It would destroy {0} of the world's ozone layer.	Zniszczyłoby to {0} warstwy ozonowej na świecie.
+It would do no harm from there.	Z tej odległości nie wyrządziłoby to szkód.
+It would kill nobody.	Nikogo by nie zabiła.
 It would kill {0} and injure {1} on the first day.	Zabici pierwszego dnia: {0}. Ranni: {1}.
+It would kill {0}, if nobody left.	Zabici, gdyby nikt nie uciekł: {0}.
+Its ash rises {0} into the air.	Popiół wznosi się na wysokość {0}.
+Its light left the Sun eight minutes ago, and no warning can travel faster	Jego światło opuściło Słońce osiem minut temu, a żadne ostrzeżenie nie może być szybsze
+Its magnetic field	Jego pole magnetyczne
+Japan	Japonia
+Japan 2011	Japonia 2011
+Jones et al. 2008, USGS Open-File Report 2008-1150.	Jones et al. 2008, USGS Open-File Report 2008-1150.
+Just above the horizon	Tuż nad horyzontem
+Kathmandu	Katmandu
 Killed	Zabici
 Killed within 1 km	Zabici w promieniu 1 km
+Kobe	Kobe
 Lagos, Nigeria	Lagos, Nigeria
 Land and sea floor	Ląd i dno morskie
 Language	Język
+Lasts	Czas trwania
 Latitude	Szerokość geograficzna
 Latitude must be between 90° S and 90° N.	Szerokość geograficzna musi mieścić się między 90° S a 90° N.
+Length of the fault must be between 1 and 1600 km.	Długość uskoku musi wynosić od 1 do 1600 km.
+Length that breaks	Długość pęknięcia
 Leningrad, 1 megaton in the air	Leningrad, 1 megatona w powietrzu
 Leningrad, 9 megatons in the air	Leningrad, 9 megaton w powietrzu
 Leningrad, ten warheads of 40 kilotons	Leningrad, dziesięć głowic po 40 kiloton
 Less than a year of natural background radiation	Mniej niż rok naturalnego promieniowania tła
+Lights	Zorza
+Lights here	Zorza tutaj
+Lights overhead	Zorza nad głową
+Lights overhead, from the magnetic equator	Zorza nad głową, od równika magnetycznego
+Liu et al. 2014, Nature Communications 5, 3481. Boteler 2019, Space Weather 17, 1427.	Liu et al. 2014, Nature Communications 5, 3481. Boteler 2019, Space Weather 17, 1427.
+Liu et al. 2014, Nature Communications 5, 3481. NASA 2014, Near Miss: The Solar Superstorm of July 2012.	Liu et al. 2014, Nature Communications 5, 3481. NASA 2014, Near Miss: The Solar Superstorm of July 2012.
+Load satellite pictures	Wczytuj zdjęcia satelitarne
+Load satellite pictures and streets	Wczytuj zdjęcia satelitarne i ulice
 Loading satellite pictures	Wczytywanie zdjęć satelitarnych
+Loading the streets around you	Wczytywanie ulic wokół ciebie
 Longitude	Długość geograficzna
 Longitude must be between 180° W and 180° E.	Długość geograficzna musi mieścić się między 180° W a 180° E.
 Loose rock	Luźna skała
+Los Angeles	Los Angeles
 Low	Niska
+Low in the sky	Nisko na niebie
 Made of	Materiał
+Magnitude	Magnituda
+Magnitude must be between 5 and the greatest that such faults can have.	Magnituda musi wynosić od 5 do największej możliwej dla takich uskoków.
 Manhattan Engineer District 1946. Glasstone and Dolan 1977, Table 12.09.	Manhattan Engineer District 1946. Glasstone i Dolan 1977, tabela 12.09.
 Many people feel it indoors	W domach czuje je wiele osób
 Many windows break	Pęka wiele okien
 Map	Mapa
 Maps and data	Mapy i dane
 Mass	Masa
+May 2024	maj 2024
 Medium	Średnia
 Melosh and Collins 2005, Nature 434, 157, for the energy. The crater can be measured.	Melosh i Collins 2005, Nature 434, 157 (energia). Krater można zmierzyć.
 Meteor Crater, Arizona	Krater Barringera, Arizona
+Millions of tonnes that rise above the weather. There they turn into a haze that dims the sun.	Miliony ton, które wznoszą się wysoko nad chmury. Tam zmieniają się w mgiełkę, która przyćmiewa słońce.
+Molten rock	Magma
+Montague Island	Wyspa Montague
 More rock melts than the crater could hold, leaving a vast layer of molten rock instead of a lasting crater.	Topi się więcej skał, niż zmieściłby krater. Zamiast trwałego krateru zostaje rozległa warstwa stopionej skały.
 More settings	Więcej ustawień
 Most brick, stone and framed buildings are destroyed	Większość budynków z cegły, kamienia i drewna jest zniszczona
 Most people here die on the first day, about {0}.	Większość ludzi ginie tu pierwszego dnia, około {0}.
 Most people here live through the first day. About {0} die.	Większość ludzi przeżywa tu pierwszy dzień. Ginie około {0} mieszkańców.
+Most roofs fall in	Wali się większość dachów
 Most windows shatter	Pęka większość okien
 Moves large branches	Porusza dużymi gałęziami
 Moves small branches	Porusza małymi gałęziami
 Multistorey brick buildings collapse	Walą się wielopiętrowe budynki z cegły
 Mushroom cloud	Chmura grzybowa
 Mushroom cloud top	Szczyt chmury grzybowej
+N	N
 NASA Planetary Defense, 2025. Density and angle are our choice.	NASA Planetary Defense, 2025. Gęstość i kąt to nasz wybór.
 NASA/TM-220174, 2018. Boyarkina et al. 1964. Jenniskens et al. 2019, Icarus 327, 4.	NASA/TM-220174, 2018. Boyarkina et al. 1964. Jenniskens et al. 2019, Icarus 327, 4.
+NOAA Significant Earthquake Database.	NOAA Significant Earthquake Database.
+NOAA Significant Earthquake Database. GPS station KKN4, Remote Sensing 8, 559.	NOAA Significant Earthquake Database. Stacja GPS KKN4, Remote Sensing 8, 559.
+NOAA Significant Earthquake Database. Geospatial Information Authority of Japan, 2011.	NOAA Significant Earthquake Database. Geospatial Information Authority of Japan, 2011.
+NOAA Significant Earthquake Database. Plafker 1969, USGS Professional Paper 543-I.	NOAA Significant Earthquake Database. Plafker 1969, USGS Professional Paper 543-I.
+NOAA Significant Earthquake Database. Satellite pictures, Scientific Reports 14, 2024.	NOAA Significant Earthquake Database. Zdjęcia satelitarne, Scientific Reports 14, 2024.
+NOAA Significant Earthquake Database. US Geological Survey.	NOAA Significant Earthquake Database. US Geological Survey.
 Nagasaki, Japan	Nagasaki, Japonia
 Near {0}	Okolica: {0}
 Nearly everybody feels it, some windows break	Czują je prawie wszyscy, pękają niektóre okna
 Nearly everything is destroyed	Prawie wszystko jest zniszczone
+Nepal	Nepal
 Never	Nigdy
+Newhall, Hendley and Stauffer 1997, USGS Fact Sheet 113-97. Newhall and Punongbayan 1996, Fire and Mud.	Newhall, Hendley i Stauffer 1997, USGS Fact Sheet 113-97. Newhall i Punongbayan 1996, Fire and Mud.
 Newspaper and dry leaves catch fire	Zapalają się gazety i suche liście
+Night	Noc
+No ash falls here. All you notice is the cold.	Popiół tu nie spada. Odczujesz tylko chłód.
 No burns	Bez oparzeń
+No burns expected	Raczej bez oparzeń
+No colder	Nie zimniej
 No damage to buildings expected	Budynki raczej bez szkód
 No hotter than strong sunshine	Nie grzeje mocniej niż ostre słońce
 No illness, only changes in the blood	Bez choroby, tylko zmiany we krwi
+No month of that year is warm enough for crops to grow	W tamtym roku żaden miesiąc nie jest dość ciepły, by rosły uprawy
 No noticeable effect, with a slightly higher risk of cancer later	Bez zauważalnych skutków, później nieco większe ryzyko raka
 No town called “{0}”. Try another spelling, or coordinates like 51.5, -0.12	Nie ma miejscowości „{0}”. Spróbuj innej pisowni albo współrzędnych, na przykład 51.5, -0.12
 No warmer	Bez ocieplenia
 No warmer than before	Nie cieplej niż przedtem
 No wave higher than 5 cm reaches any of the listed ports.	Do żadnego z wymienionych portów nie dociera fala wyższa niż 5 cm.
+Nobody can say how many would die. For years the sun would harm people, crops and life in the sea, and hunger could follow.	Nikt nie wie, ile osób by zginęło. Przez lata słońce szkodziłoby ludziom, uprawom i życiu w morzu, a potem mógłby przyjść głód.
 Nobody dies here	Nikt tu nie ginie
+Nobody dies of the storm itself. What a long power cut would do is not simulated.	Od samej burzy nikt nie ginie. Skutki długiego braku prądu nie są symulowane.
+Nobody has worked out so much soot. These are the numbers for {0}, so it could be worse.	Nikt nie obliczył jeszcze skutków tak dużej ilości sadzy. To liczby dla {0}, więc może być gorzej.
 Nobody here dies on the first day.	Pierwszego dnia nikt tu nie ginie.
 Nobody here lives through the first day.	Nikt tu nie przeżywa pierwszego dnia.
 Nobody lives there.	Nikt tam nie mieszka.
+Nobody who stays here survives.	Kto tu zostanie, nie przeżyje.
 Nobody would die on the first day.	Pierwszego dnia nikt by nie zginął.
 None of them die.	Nikt z nich nie ginie.
 None of these happened. They come from exercises, declassified studies and a report to the US Congress, all more than 40 years old. Casualty counts use the people who live there today.	Nic z tego się nie wydarzyło. Plany pochodzą z ćwiczeń, odtajnionych studiów i raportu dla Kongresu USA, wszystkie sprzed ponad 40 lat. Liczby ofiar dotyczą ludzi, którzy mieszkają tam dzisiaj.
 North Korea: 2017 test, 250 kt	Korea Północna: próba z 2017 r., 250 kt
+Northern lights	Zorza polarna
+Northern lights far to the south, and power cuts	Zorza daleko na południu i przerwy w dostawach prądu
+Northern lights overhead down to here	Dotąd na południe zorza nad głową
 Not felt	Niewyczuwalne
+Not to be seen	Niewidoczna
 Nothing	Brak
 Nothing here is left	Nic tu nie zostaje
 Nothing this big has hit since the Earth was young.	Ostatni raz coś tak dużego uderzyło, gdy Ziemia była jeszcze młoda.
@@ -396,6 +679,7 @@ Novaya Zemlya, Russia	Nowa Ziemia, Rosja
 Now	Teraz
 Nowhere on Earth is further than 20,000 km away.	Żadne miejsce na Ziemi nie leży dalej niż 20 000 km stąd.
 Nuclear Weapon Archive. It rests on Russian accounts, which nobody else could check.	Nuclear Weapon Archive. Opiera się na rosyjskich relacjach, których nikt inny nie mógł sprawdzić.
+Nuclear bomb	Bomba jądrowa
 Nuclear weapon	Broń jądrowa
 Off	Wyłączona
 On a sunny afternoon, with more people outdoors, about {0} die.	W słoneczne popołudnie, gdy więcej ludzi jest na zewnątrz, ginie około {0} mieszkańców.
@@ -407,23 +691,51 @@ On the ground	Na ziemi
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	Jeden amerykański ładunek nad radzieckim miastem podobnej wielkości co Detroit, dzisiejszym Petersburgiem.
 One bomb, or hundreds	Jedna bomba albo setki
 One large weapon over Leningrad, now Saint Petersburg, 9 times the size of the study's usual example.	Jeden duży ładunek nad Leningradem, dzisiejszym Petersburgiem, 9 razy silniejszy od typowego przykładu z tego studium.
+One like it comes every few years.	Takie zdarzają się co kilka lat.
 One of the cases the US Congress was shown to explain what a single weapon would do to a city.	Jeden z przypadków, które pokazano Kongresowi USA, by wyjaśnić, co pojedynczy ładunek zrobiłby z miastem.
+One side drops, as in places where the land is being pulled apart.	Jedna strona opada, jak tam, gdzie ląd jest rozciągany.
+One side is pushed up over the other, as under mountains that are still growing.	Jedna strona jest wypychana nad drugą, jak pod górami, które wciąż rosną.
+One this near is not expected in the whole life of the Earth.	Tak blisko nie powinno się to zdarzyć przez całe istnienie Ziemi.
+One this near or nearer happens about every {0}.	Tak blisko lub bliżej zdarza się to mniej więcej co {0}.
+One this strong or stronger comes about every {0}.	Tak silne lub silniejsze zdarzają się mniej więcej co {0}.
 One very large weapon over the middle of Detroit, 25 times the size of the study's usual example.	Jeden bardzo duży ładunek nad centrum Detroit, 25 razy silniejszy od typowego przykładu z tego studium.
 One weapon arrives at each place and two at London, the lowest numbers in the paper. Where it gives 1 to 5 megatons, 1 is used.	Na każde miejsce spada jeden ładunek, a na Londyn dwa. To najniższe liczby w dokumencie. Tam, gdzie podaje on od 1 do 5 megaton, przyjęto 1.
 One weapon of {0}.	Jeden ładunek o mocy {0}.
 One weapon over the middle of Detroit, set off high enough to knock down more of the city than on the ground.	Jeden ładunek nad centrum Detroit, zdetonowany tak wysoko, by zburzyć większą część miasta niż przy wybuchu na ziemi.
+Only {0} of the {1} months that crops usually have to grow are warm enough	Z {1} miesięcy, w których zwykle rosną uprawy, dość ciepłych jest tylko {0}
+Oppenheimer 2003, Progress in Physical Geography 27, 230. Raible et al. 2016, WIREs Climate Change 7, 569.	Oppenheimer 2003, Progress in Physical Geography 27, 230. Raible et al. 2016, WIREs Climate Change 7, 569.
 Or just a distance	Albo sama odległość
+Or one that has not happened	Albo takie, które się nie wydarzyło
 Or pick it on the map	Albo wskaż je na mapie
 Or watch a real event	Albo zobacz prawdziwe zdarzenie
-Or watch an imagined impact	Albo zobacz wymyślone uderzenie
 Ordinary buildings partly collapse, chimneys fall	Zwykłe budynki częściowo się walą, spadają kominy
+Osaka	Osaka
 Outdoors	Na zewnątrz
+Overhead	Nad głową
+Ozone here	Ozon tutaj
+Ozone lost	Utrata ozonu
+Ozone lost here	Utrata ozonu tutaj
+Ozone lost in the whole world	Utrata ozonu na całym świecie
+Palmer et al. 2005, Nature 434, 1107. Inan et al. 2007, Geophysical Research Letters 34, L08103.	Palmer et al. 2005, Nature 434, 1107. Inan et al. 2007, Geophysical Research Letters 34, L08103.
+Pick one to go to that moment.	Wybierz wpis, aby przejść do tej chwili.
+Pick your place on the map.	Wskaż na mapie miejsce, w którym jesteś.
+Pinatubo	Pinatubo
+Pinatubo, Philippines	Pinatubo, Filipiny
 Place names	Nazwy miejsc
+Planet	Planeta
+Plates	Płyty
 Poorly built houses are badly damaged, others slightly	Słabo zbudowane domy są mocno uszkodzone, inne lekko
 Popova et al. 2013, Science 342, 1069. Brown et al. 2013, Nature 503, 238.	Popova et al. 2013, Science 342, 1069. Brown et al. 2013, Nature 503, 238.
 Population	Ludność
 Port	Port
+Port-au-Prince	Port-au-Prince
+Power lines	Linie energetyczne
+Power lines here hardly notice	Tutejsze linie prawie tego nie odczuwają
 Pressure	Ciśnienie
+Pull	Rozciąganie
+Pull on power lines	Napięcie w liniach energetycznych
+Push	Ściskanie
+Quick and weak. They arrive {0} before the strong shaking	Szybkie i słabe. Docierają {0} przed silnymi wstrząsami
 Radiation	Promieniowanie
 Radiation dose outdoors in the first minute	Dawka promieniowania na zewnątrz w pierwszej minucie
 Radiation dose outdoors over the first day	Dawka promieniowania na zewnątrz pierwszego dnia
@@ -433,9 +745,22 @@ Radiation from the fireball	Promieniowanie z kuli ognia
 Radiation kills most people within weeks	Promieniowanie zabija większość w kilka tygodni
 Radiation makes some people ill	Od promieniowania niektórzy chorują
 Radiation sickness, with few to nine in ten dying within 2 to 12 weeks	Choroba popromienna. W ciągu 2–12 tygodni umiera od nielicznych do dziewięciu na dziesięć osób
+Radio	Radio
+Radio over long distances fades	Słabnie łączność na duże odległości
+Radio silence	Cisza radiowa
+Radio works	Radio działa
+Radio works again	Radio znów działa
+Rare, dense and tough. Small ones still reach the ground	Rzadkie, gęste i twarde. Nawet małe docierają do ziemi
+Rays	Promienie
 Read the source	Przeczytaj źródło
+Real shaking changes from street to street with the soil, and houses are only known as an average for each country. One earthquake can be several times deadlier than another of the same magnitude.	Prawdziwe wstrząsy zależą od podłoża i na każdej ulicy są inne, a domy znamy tylko jako średnią dla całego kraju. Jedno trzęsienie ziemi może zabić kilka razy więcej ludzi niż inne o tej samej magnitudzie.
+Remembered on this device only.	Zapisane tylko na tym urządzeniu.
 Ries	Ries
 Ries, Germany	Ries, Niemcy
+Right under the star	Dokładnie pod gwiazdą
+Roads cannot be used when it is wet	Mokrymi drogami nie da się jeździć
+Rock	Skały
+Rock breaks for {0} and slips by {1}.	Skały pękają na długości {0} i przesuwają się o {1}.
 Rock falling back	Spadające skały
 Rock lost to space	Skały w kosmosie
 Rock melted	Stopione skały
@@ -444,20 +769,37 @@ Roofs and inside walls of wood-framed buildings give way	Walą się dachy i ści
 Rubble	Gruz
 Russia: Topol-M, 800 kt	Rosja: Topol-M, 800 kt
 Russia: Yars or Bulava, 100 kt	Rosja: Jars lub Buława, 100 kt
+S	S
+San Francisco	San Francisco
 Satellite pictures	Zdjęcia satelitarne
 Save the numbers	Zapisz liczby
 Saved. Show the folder	Zapisano. Pokaż folder
 Schulte et al. 2010, Science 327, 1214. DePalma et al. 2019, PNAS 116, 8190.	Schulte et al. 2010, Science 327, 1214. DePalma et al. 2019, PNAS 116, 8190.
 Sea depth there	Głębokość morza w tym miejscu
+Sea floor	Dno morza
+Seattle	Seattle
 Second-degree burns	Oparzenia 2. stopnia
 Second-degree burns, and dry leaves and plants catch fire	Oparzenia 2. stopnia, zapalają się suche liście i rośliny
-Set off an asteroid impact or a nuclear explosion anywhere on Earth. See what it does, and whether you would live through it.	Wywołaj uderzenie asteroidy albo wybuch jądrowy w dowolnym miejscu na Ziemi. Zobacz, co się stanie i czy to przeżyjesz.
+See where it gets coldest	Zobacz, gdzie będzie najzimniej
+Sendai	Sendai
+Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, or let the Sun throw a storm at us. See what it does, and whether you would live through it.	Wywołaj uderzenie asteroidy, trzęsienie ziemi, erupcję wulkanu albo wybuch jądrowy w dowolnym miejscu na Ziemi. Wysadź gwiazdę albo pozwól Słońcu cisnąć w nas burzą. Zobacz, co się stanie i czy to przeżyjesz.
 Severe radiation sickness, and nine in ten or more die within weeks	Ciężka choroba popromienna. W kilka tygodni umiera co najmniej dziewięć osób na dziesięć
+Shaken hard	Silne wstrząsy
 Shaking	Wstrząsy
+Shaking damages ordinary houses	Wstrząsy uszkadzają zwykłe domy
 Shaking felt by all, slight damage	Wstrząsy czują wszyscy, lekkie szkody
 Shaking felt indoors	Wstrząsy wyczuwalne w domach
 Shaking is on a scale from 1, which nobody feels, to 12, which leaves nothing standing.	Skala wstrząsów sięga od 1, gdy nikt ich nie czuje, do 12, gdy wali się wszystko.
 Shaking partly collapses buildings	Wstrząsy częściowo burzą budynki
+Shaking wrecks solid buildings	Wstrząsy niszczą solidne budynki
+Share of the ozone layer that is gone at the worst time	Jakiej części warstwy ozonowej brakuje w najgorszym okresie
+Share of the ozone layer that is gone at this moment	Jakiej części warstwy ozonowej brakuje w tej chwili
+Ships and aircraft far from land lose their radio	Statki i samoloty daleko od lądu tracą łączność radiową
+Short-wave radio below this frequency is dead at this moment	Radio na falach krótkich poniżej tej częstotliwości milczy w tej chwili
+Short-wave radio below this frequency is dead when the flare is at its brightest	Radio na falach krótkich poniżej tej częstotliwości milczy, gdy rozbłysk jest najjaśniejszy
+Short-wave radio falls silent here	Milknie tu radio na falach krótkich
+Short-wave radio is dead in here	Tu milczy radio na falach krótkich
+Sideways	W bok
 Simulate	Symuluj
 Simulating the blast in 3D	Symulacja fali uderzeniowej w 3D
 Simulating the impact	Symulacja uderzenia
@@ -469,43 +811,101 @@ Size must be between 1 m and 500 km.	Wielkość musi wynosić od 1 m do 500 km
 Skin blisters within 11 seconds	Pęcherze na skórze w 11 sekund
 Skin blisters within 3 minutes	Pęcherze na skórze w 3 minuty
 Skin blisters within 40 seconds	Pęcherze na skórze w 40 sekund
+Slope of the fault	Nachylenie uskoku
+Slope of the fault must be between 1 and 90 degrees.	Nachylenie uskoku musi wynosić od 1 do 90 stopni.
 Slower	Wolniej
+Smoke	Dym
+Solar storm	Burza słoneczna
 Solid rock, like most asteroids that cross Earth's path	Lita skała, jak większość asteroid przecinających orbitę Ziemi
+Some dead stars have such strong magnetic fields that they crack and flare up for a fraction of a second. None of those known is anywhere near us.	Niektóre martwe gwiazdy mają tak silne pola magnetyczne, że pękają i rozbłyskują na ułamek sekundy. Żadna ze znanych nie leży blisko nas.
 Some nausea and vomiting, with recovery expected	Nudności i wymioty, zwykle powrót do zdrowia
+Some studies find that hardly any of the smoke gets that high. Then it stays as it is.	Według niektórych badań prawie żaden dym nie dociera tak wysoko. Wtedy zostaje tak, jak jest.
 Some windows break	Pękają niektóre okna
+Soot: Toon et al. 2007. Cold, sunlight and food: Xia et al. 2022, for a war in May. Against it: Reisner et al. 2018 and Wagman et al. 2020.	Sadza: Toon et al. 2007. Ochłodzenie, światło słoneczne i żywność: Xia et al. 2022, dla wojny w maju. Przeciw: Reisner et al. 2018 i Wagman et al. 2020.
 Sources: {0}	Źródła: {0}
+Southern California	Południowa Kalifornia
+Southern Japan	Południowa Japonia
+Southern lights overhead up to here	Dotąd na północ zorza nad głową
 Soviet bloc and China, US Air Force study	Blok wschodni i Chiny, studium lotnictwa USA
 Speed	Prędkość
 Speed must be between 5 and 72 km/s.	Prędkość musi wynosić od 5 do 72 km/s.
+Speed of the cloud	Prędkość obłoku
+Speed when it got as far as the Earth	Prędkość, z jaką dotarł do orbity Ziemi
+Spica	Spika
+Stands right above	Stoi dokładnie nad
 Start again	Zacznij od nowa
+Starts	Początek
+Starts under	Zaczyna się pod
 Steel road bridges collapse	Walą się stalowe mosty drogowe
 Steel-framed office buildings close to collapse, and vehicles overturned	Biurowce o stalowym szkielecie bliskie zawalenia, pojazdy poprzewracane
 Stone	Kamień
+Storm	Burza
 Strength	Wytrzymałość
 Strength must be between 0 and 1,000 MPa.	Wytrzymałość musi wynosić od 0 do 1000 MPa.
-Strength of the earthquake, on a scale from 1 to 12	Siła wstrząsów w skali od 1 do 12
+Strength of the storm	Siła burzy
+Strength of the storm, had it hit us	Siła burzy, gdyby w nas trafiła
 Strength {0} on a scale of 1 to 12	Siła {0} w skali od 1 do 12
+Strongest shaking so far, on a scale from 1 to 12	Najsilniejsze dotychczasowe wstrząsy w skali od 1 do 12
+Strongest shaking, on a scale from 1 to 12	Najsilniejsze wstrząsy w skali od 1 do 12
 Strongest wind	Najsilniejszy wiatr
 Strongest wind on the first day	Najsilniejszy wiatr pierwszego dnia
+Such a storm also upsets satellites and satellite navigation. That is not simulated, and neither is how long the power would stay off.	Taka burza zakłóca też działanie satelitów i nawigacji satelitarnej. Symulacja tego nie obejmuje, podobnie jak tego, jak długo nie byłoby prądu.
+Sulphur dioxide	Dwutlenek siarki
+Sulphur dioxide turns into a haze high above the weather. It spreads around the world and keeps out some of the sunlight until it has rained out. The land cools more than the sea, by up to {0}.	Dwutlenek siarki zmienia się wysoko nad chmurami w mgiełkę. Rozchodzi się ona po całym świecie i zatrzymuje część światła słonecznego, dopóki nie zmyje jej deszcz. Ląd ochładza się bardziej niż morze, nawet o {0}.
+Sun	Słońce
+Sunlight	Światło słoneczne
+Supernova	Supernowa
+Supernova bright in X-rays	Supernowa jasna w promieniach X
 Sweeps well-built houses away	Zmiata solidne domy
+Tambora	Tambora
+Tambora, Indonesia	Tambora, Indonezja
 Tears roofs off, snaps large trees	Zrywa dachy, łamie duże drzewa
 Tears the upper floors off houses	Zrywa górne piętra domów
 Temperature	Temperatura
 Ten small warheads spread over one city. Together they are less than half a megaton, but the study expects about as many deaths as from one of 1 megaton.	Dziesięć małych głowic nad jednym miastem. Razem mają niecałe pół megatony, ale według studium zginęłoby mniej więcej tyle samo osób, co od jednej o mocy 1 megatony.
 Tested against the 2011 Japan tsunami, open-coast heights were within about 60%, while waves in harbours were less than half as high as shown here. Wave heights from an impact are even less certain.	W porównaniu z tsunami w Japonii w 2011 r. wysokości na otwartym wybrzeżu różniły się o najwyżej około 60%, a w portach fale były ponad dwa razy niższe, niż tu pokazano. Wysokość fal po uderzeniu jest jeszcze mniej pewna.
+That counts only the shaking, not the tsunami.	Liczone są tylko wstrząsy, bez tsunami.
+That does not count people who drown in the tsunami.	Nie licząc osób, które utoną w tsunami.
 That does not count the fallout, which comes later and kills more slowly.	Nie licząc opadu radioaktywnego, który przychodzi później i zabija wolniej.
 That the usual attack applies to every place except London, and that London's ten weapons are equal.	Że typowy atak dotyczy każdego miejsca oprócz Londynu, a dziesięć ładunków na Londyn ma równą moc.
 That would make it smaller than 1 m or larger than 500 km.	Byłaby wtedy mniejsza niż 1 m albo większa niż 500 km.
 The 106 places, and the size and kind of attack expected on each type of place. Three weapons would be sent at each aim point, and at least one would arrive.	106 miejsc oraz wielkość i rodzaj ataku spodziewanego na każdy typ miejsca. Na każdy punkt celowania wysłano by trzy ładunki, a co najmniej jeden by dotarł.
+The Carrington storm	Burza Carringtona
+The Earth itself shields you. What they do to the air spreads around the world within months	Osłania cię sama Ziemia. To, co promienie robią z powietrzem, w ciągu kilku miesięcy rozchodzi się po całym świecie
+The Earth's magnetic field must be between 0.05 and 2 times today's.	Pole magnetyczne Ziemi musi być od 0,05 do 2 razy tak silne jak dziś.
+The Earth's own magnetic field	Pole magnetyczne Ziemi
+The Earth's surface is made of huge plates of rock, and one slides under another here. The strongest earthquakes are of this kind, and so are most that cause tsunamis.	Powierzchnia Ziemi składa się z ogromnych płyt skalnych, a tutaj jedna wsuwa się pod drugą. Tego rodzaju są najsilniejsze trzęsienia ziemi i większość tych, które wywołują tsunami.
+The Oshika Peninsula	Półwysep Oshika
+The Pacific Northwest	Północno-zachodnie wybrzeże USA
+The Quebec blackout	Quebec bez prądu
+The Sun flares up	Rozbłysk na Słońcu
+The UV index at noon under a clear sky. The fainter line is what it would have been.	Indeks UV w południe przy czystym niebie. Bledsza linia pokazuje, jaki byłby bez tego zdarzenia.
 The air all over the world	Powietrze na całym świecie
 The air here gets no warmer.	Powietrze tutaj się nie ogrzewa.
 The air is at its hottest	Powietrze jest najgorętsze
+The air stops them {0} up and glows, for {1}	Powietrze zatrzymuje je na wysokości {0} i świeci przez {1}
+The ash does harm here, but hardly anybody dies of it.	Popiół wyrządza tu szkody, ale prawie nikt od niego nie ginie.
+The ash is spread by the usual winds of that month, as an average of many days. On any one day it would come down in a narrower strip, and lie deeper there.	Popiół roznoszą wiatry typowe dla tego miesiąca, uśrednione z wielu dni. W jednym konkretnym dniu spadłby w węższym pasie, a warstwa byłaby tam grubsza.
 The asteroid that ended the dinosaurs	Asteroida, która zgładziła dinozaury
 The blast hits	Dociera fala uderzeniowa
 The blast is here now	Fala uderzeniowa jest teraz tutaj
 The blast numbers come from simulations of asteroids up to 3 km wide, so at this size they are estimated beyond that data.	Dane o fali uderzeniowej pochodzą z symulacji asteroid do 3 km. Dla tej wielkości wykraczają poza ich zakres i są szacunkowe.
+The brightest burst ever seen	Najjaśniejszy znany błysk gamma
 The close-up shows a rougher one until it is done.	Do tego czasu widok z bliska pokazuje mniej dokładną.
 The close-up shows it once there is a first version.	Widok z bliska pokaże ją, gdy powstanie pierwsza wersja.
+The cloud gets here in {0}	Obłok dotrze tu za {0}
+The cloud is passing the Earth	Obłok mija Ziemię
+The cloud must leave the Sun at 450 to 7000 km/s.	Obłok musi opuścić Słońce z prędkością od 450 do 7000 km/s.
+The cloud points north, so there is no storm.	Pole obłoku jest skierowane na północ, więc burzy nie ma.
+The cloud reaches the Earth	Obłok dociera do Ziemi
+The cloud was on its way for	Obłok był w drodze
+The cold is over	Koniec ochłodzenia
+The coldest time	Najzimniejszy okres
+The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.	Ostateczny kształt krateru też pochodzi z symulacji. Szczegóły mniejsze niż {0} nie są wiarygodne.
+The day must be between 1 and 366.	Dzień musi być liczbą od 1 do 366.
+The earthquake starts {0} that way	Początek trzęsienia: {0} w tę stronę
+The energy of the rays is out of range.	Energia promieni wykracza poza dozwolony zakres.
+The eruption must last between an hour and a year.	Erupcja musi trwać od godziny do roku.
 The explosion is {0} that way	Wybuch: {0} w tę stronę
 The explosive power and the air burst.	Moc wybuchu i to, że nastąpił w powietrzu.
 The explosive power of the other 119 weapons, set to 1.5 megatons so that the total is close to the published 200 megatons.	Moc pozostałych 119 ładunków. Przyjęto po 1,5 megatony, by suma była bliska opublikowanym 200 megatonom.
@@ -513,53 +913,136 @@ The explosive power of the other 53 weapons, which share out the rest of the tot
 The explosive power, the ground burst and the place, a motorway junction near the centre.	Moc, wybuch na ziemi i miejsce: węzeł autostrad blisko centrum.
 The explosive power, the height of 17,500 feet (5.3 km) and the place.	Moc, wysokość 17 500 stóp (5,3 km) i miejsce.
 The explosive power, the height of 6,000 feet (1.8 km) and the place.	Moc, wysokość 6000 stóp (1,8 km) i miejsce.
+The fault slipped by	Przesunięcie uskoku
+The files say where your place is.	Pliki zawierają położenie twojego miejsca.
 The fireball formula gives a size comparable to Earth itself, where the formula stops making sense, so the fireball is not drawn.	Według wzoru kula ognia byłaby wielkości porównywalnej z samą Ziemią. Wzór traci wtedy sens, dlatego nie jest ona rysowana.
 The first nuclear bomb used in war, 16 kilotons	Pierwsza bomba jądrowa użyta podczas wojny, 16 kiloton
+The first tremors are here now	Pierwsze drgania są teraz tutaj
+The first tremors arrive	Docierają pierwsze drgania
 The first wave gets here	Dociera pierwsza fala
 The first wave reaches the nearest coast, {0} from you	Pierwsza fala dociera do najbliższego wybrzeża, {0} od ciebie
+The flare must be between class M1 and X10000.	Rozbłysk musi być klasy od M1 do X10000.
 The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.	Odłamki są rozrzucone szerzej niż krater, który by wybiły. Można się spodziewać pola mniejszych kraterów.
+The ground has shifted for good	Grunt przesunął się na stałe
 The ground shakes	Ziemia się trzęsie
+The haze has rained out, and 90% of the cooling is over, averaged over the whole world	Deszcz zmył mgiełkę i minęło 90% ochłodzenia, średnio na całym świecie
 The highest wave	Najwyższa fala
 The highest wave of the first day, above normal sea level.	Najwyższa fala pierwszego dnia, licząc od normalnego poziomu morza.
+The hills north of Kathmandu	Wzgórza na północ od Katmandu
+The hour must be between 0 and 24.	Godzina musi wynosić od 0 do 24.
+The houses appear when it is done.	Potem pojawią się domy.
 The impact is {0} that way	Uderzenie: {0} w tę stronę
 The inside of the Earth	Wnętrze Ziemi
 The largest bomb ever tested, 50 megatons	Największa przetestowana bomba, 50 megaton
+The largest eruption of the last two million years	Największa erupcja ostatnich dwóch milionów lat
+The largest eruption that satellites have watched from start to end	Największa erupcja, którą satelity obserwowały od początku do końca
+The last great one was 640,000 years ago. The US Geological Survey puts the chance of another at about 1 in 730,000 a year. Smaller eruptions are far more likely.	Ostatnia wielka erupcja była 640 000 lat temu. US Geological Survey ocenia szansę na następną na około 1 na 730 000 w ciągu roku. Dużo bardziej prawdopodobne są mniejsze erupcje.
 The last nuclear bomb used in war	Ostatnia bomba jądrowa użyta podczas wojny
+The last of the ash is down	Cały popiół już spadł
+The last one was on 26 January 1700, and Japan wrote down when its tsunami came in. The US Geological Survey gives about a 15% chance of one like it in the next 50 years.	Ostatnie takie trzęsienie było 26 stycznia 1700 r., a w Japonii zapisano, kiedy dotarło tsunami. US Geological Survey ocenia szansę na podobne w ciągu najbliższych 50 lat na około 15%.
+The lights are at their best	Zorza jest najpiękniejsza
+The lights are up there, but nobody sees them	Zorza jest na niebie, ale nikt jej nie widzi
+The lights in the sky here	Zorza na niebie tutaj
+The magnetic field of the cloud must be between -200 and 200 nanotesla.	Pole magnetyczne obłoku musi wynosić od −200 do 200 nanotesli.
+The map and the numbers appear when it is done.	Potem pojawią się mapa i liczby.
 The map is blurred until then.	Do tego czasu mapa jest rozmyta.
+The midday sun here	Słońce w południe tutaj
+The month must be between 0 and 11.	Miesiąc musi być liczbą od 0 do 11.
+The nearest part that breaks is {0} away.	Najbliższe miejsce pęknięcia jest {0} stąd.
+The northern lights appear	Pojawia się zorza polarna
+The northern lights do not get as far as here.	Zorza polarna tu nie sięga.
+The northern lights get here, but only while it is too bright to see them.	Zorza polarna tu dociera, ale tylko wtedy, gdy jest zbyt jasno, by ją zobaczyć.
 The number and type of weapons are blacked out. One weapon per aim point is assumed, with 160 kilotons for cities and 1.7 megatons for airfields. Only the first 300 cities and 100 airfields are used.	Liczba i typ ładunków są zaczernione. Przyjęto jeden ładunek na punkt celowania: 160 kiloton dla miast i 1,7 megatony dla lotnisk. Użyto tylko pierwszych 300 miast i 100 lotnisk.
 The number of deaths appears when it is done.	Potem pojawi się liczba zabitych.
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	Liczba, moc, wybuchy w powietrzu i odstęp, przy którym kręgi zburzonych domów (5 psi, 34 kPa) akurat się stykają.
 The numbers are quick estimates until it is done.	Do tego czasu liczby są szybkimi szacunkami.
 The numbers come from a rougher run until it is done.	Do tego czasu liczby pochodzą z mniej dokładnych obliczeń.
 The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad, and a few of the numbers can be much further off.	Liczby pochodzą z opublikowanych badań i z symulacji, które działają na twoim urządzeniu. To szacunki. Prawdziwe zdarzenie mogłoby równie dobrze być o połowę łagodniejsze albo dwa razy gorsze, a niektóre liczby mogą być obarczone jeszcze dużo większym błędem.
+The one that missed us	Burza, która nas ominęła
 The only asteroid known to have hit the deep sea	Jedyna znana asteroida, która wpadła do głębokiego oceanu
+The ozone layer has recovered	Warstwa ozonowa się odnowiła
+The ozone layer is at its thinnest	Warstwa ozonowa jest najcieńsza
+The ozone layer keeps most of the sun's ultraviolet light away from the ground.	Warstwa ozonowa zatrzymuje większość ultrafioletu ze Słońca, zanim dotrze on do ziemi.
+The part that breaks	Część, która pęka
 The picture and the numbers follow as it runs.	Obraz i liczby pojawiają się stopniowo.
 The places, explosive powers and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.	Miejsca, moc i godziny wybuchu 13 ładunków. Dokument mówi o 30, ale pozostałe były wymierzone w wojska, których położenia nie podaje.
 The places, the kind of burst, the total of about 48 megatons, the power of one weapon and four times.	Miejsca, rodzaj wybuchu, łączna moc około 48 megaton, moc jednego ładunku i cztery godziny wybuchu.
 The places, the usual attack of four 500 kiloton air bursts, and ten weapons totalling 9 megatons on London.	Miejsca, typowy atak czterema wybuchami w powietrzu po 500 kiloton i dziesięć ładunków o łącznej mocy 9 megaton na Londyn.
 The places, their order of priority, the number of aim points in each city, ground bursts on airfields and bursts at 1,200 feet (365 m) over cities.	Miejsca, ich kolejność według ważności, liczba punktów celowania w każdym mieście, wybuchy na ziemi na lotniskach i na wysokości 1200 stóp (365 m) nad miastami.
 The places, whether each burst was in the air or on the ground, the explosive power of ten weapons, and the times of the two waves.	Miejsca, informacja, czy wybuch nastąpił w powietrzu, czy na ziemi, moc dziesięciu ładunków i godziny obu fal.
+The plate is {0} below this place. Its shape, as mapped by the US Geological Survey, sets which way the fault runs and how steeply it slopes.	Płyta leży {0} pod tym miejscem. Jej kształt, według mapy US Geological Survey, wyznacza kierunek uskoku i to, jak stromo jest nachylony.
 The position, set to the city centre. The height is not given.	Położenie, przyjęte w centrum miasta. Wysokości nie podano.
-The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.	Ostateczny kształt krateru też pochodzi z symulacji. Szczegóły mniejsze niż {0} nie są wiarygodne.
+The power could fail.	Może zabraknąć prądu.
+The rays arrive	Docierają promienie
+The rays hit the other side of the Earth	Promienie trafiają w drugą stronę Ziemi
+The rays must last between a millisecond and ten years.	Promieniowanie musi trwać od milisekundy do dziesięciu lat.
+The rays only hit this side	Promienie padają tylko tutaj
+The red star in the shoulder of Orion, 550 light years away. It will explode within the next 100,000 years or so.	Czerwona gwiazda w ramieniu Oriona, 550 lat świetlnych stąd. Wybuchnie mniej więcej w ciągu najbliższych 100 000 lat.
+The rest runs over the ground as glowing flows.	Reszta pędzi po ziemi jako rozżarzone lawiny.
 The rock moves as a fluid, and the crater, debris and blast come out of that. Higher detail shows more, but takes longer.	Skała porusza się jak płyn i z tego wynikają krater, odłamki oraz fala uderzeniowa. Większa dokładność pokazuje więcej, ale wymaga więcej czasu.
+The scenario behind the yearly ShakeOut earthquake drills. This part of the San Andreas Fault has not broken for about 300 years.	Scenariusz corocznych ćwiczeń ShakeOut na wypadek trzęsienia ziemi. Ta część uskoku San Andreas nie pękła od około 300 lat.
+The sea would hold back some of the ash. The simulation leaves that out.	Morze zatrzymałoby część popiołu. Symulacja tego nie uwzględnia.
+The shaking begins to ease	Wstrząsy zaczynają słabnąć
 The shaking is here now	Wstrząsy są teraz tutaj
+The shaking would kill nobody.	Wstrząsy nikogo by nie zabiły.
+The shaking would kill {0}.	Zabici przez wstrząsy: {0}.
+The share of ash must be between 5 and 100 percent.	Udział popiołu musi wynosić od 5 do 100 procent.
 The simulation has not got that far yet.	Symulacja jeszcze do tego nie doszła.
 The sky glows	Niebo się żarzy
+The southern lights appear	Pojawia się zorza polarna
+The southern lights do not get as far as here.	Zorza polarna tu nie sięga.
+The southern lights get here, but only while it is too bright to see them.	Zorza polarna tu dociera, ale tylko wtedy, gdy jest zbyt jasno, by ją zobaczyć.
+The star	Gwiazda
+The star is below your horizon when its rays arrive.	Gdy docierają jej promienie, gwiazda jest pod twoim horyzontem.
+The star never rises here.	Ta gwiazda nigdy tu nie wschodzi.
+The star stands {0}° above your horizon when its rays arrive.	Gdy docierają jej promienie, gwiazda stoi {0}° nad twoim horyzontem.
+The start must be on the fault.	Początek musi leżeć na uskoku.
+The storm	Burza
+The storm has died down	Burza ucichła
+The storm is at its height	Burza osiąga szczyt
+The storm is {0}.	Siła burzy: {0}.
+The strong shaking is here now	Silne wstrząsy są teraz tutaj
+The sulphur dioxide must be between 0 and 10,000 million tonnes.	Ilość dwutlenku siarki musi wynosić od 0 do 10 000 mln ton.
+The sun here stays too low to do much harm.	Słońce stoi tu za nisko, by wyrządzić duże szkody.
+The sun is at its strongest	Słońce pali najmocniej
 The temperatures appear when it is done.	Potem pojawią się temperatury.
 The tsunami arrives	Dociera tsunami
+The tsunami would kill more. How many depends on who gets to high ground in time.	Tsunami zabiłoby kolejnych ludzi. Ilu, zależy od tego, kto na czas dotrze na wyżej położony teren.
+The two sides slide past each other, as along the San Andreas Fault.	Obie strony przesuwają się obok siebie, jak wzdłuż uskoku San Andreas.
+The usual winds of that month carry the ash away.	Popiół niosą wiatry typowe dla tego miesiąca.
+The volcano is {0} that way	Wulkan: {0} w tę stronę
+The volume must be between 0.01 and 10,000 km³.	Objętość musi wynosić od 0,01 do 10 000 km³.
 The wall of rock gets here	Dociera ściana skał
 The waves reach further as it runs.	Fale sięgają coraz dalej.
+The whole world	Cały świat
+The whole world would get {0} colder.	Na całym świecie byłoby o {0} zimniej.
+The year without a summer came after it	Po niej nastał rok bez lata
+The years after	Następne lata
+Then it shines in X-rays for half a year, and does harm from much further away.	Wtedy przez pół roku świeci w promieniach rentgenowskich i szkodzi z dużo większej odległości.
+Then next to nothing changes. Scientists still argue about which of the two is right. It depends on how much there is to burn, on the wind, and on how damp the air is.	Wtedy prawie nic się nie zmienia. Naukowcy wciąż się spierają, który z tych dwóch przypadków jest prawdziwy. Zależy to od tego, ile jest do spalenia, od wiatru i od wilgotności powietrza.
 There is no air left to measure: the flying rock sweeps it away.	Nie ma już powietrza, które można by zmierzyć. Zmiatają je lecące skały.
+They are hot ash and gas that rush down from the volcano, as fast as a car. Some eruptions of this size have buried three times as much ground as is usual	To gorący popiół i gaz, które pędzą z wulkanu w dół z prędkością samochodu. Niektóre erupcje tej wielkości zasypały trzy razy większy obszar niż zwykle
+They reach {0}° up into the northern sky	Sięga {0}° nad północny horyzont
+They reach {0}° up into the southern sky	Sięga {0}° nad południowy horyzont
+They stand right overhead	Stoi dokładnie nad głową
 Third-degree burns	Oparzenia 3. stopnia
 Third-degree burns, and grass and paper catch fire	Oparzenia 3. stopnia, zapalają się trawa i papier
 Third-degree burns, and plywood catches fire	Oparzenia 3. stopnia, zapala się sklejka
 This impact is too small to warm the air here for more than a moment.	To uderzenie jest za małe, by ogrzać tu powietrze na dłużej niż chwilę.
 This impact is too small to warm the world's air.	To uderzenie jest za małe, by ogrzać powietrze na całym świecie.
 Tick what to show on the map. Distances are from the middle.	Zaznacz, co pokazać na mapie. Odległości są liczone od środka.
+Time of the year	Pora roku
+Time until ash begins to fall	Czas, po którym zaczyna spadać popiół
 Time until the blast arrives	Czas, po którym dociera fala uderzeniowa
+Time until the strong shaking arrives	Czas, po którym docierają silne wstrząsy
+Toba	Toba
+Toba, Indonesia	Toba, Indonezja
+Too little sun to burn	Za mało słońca na oparzenia
 Too weak to break windows. {0} of extra air pressure	Za mało, by wybić okna. {0} dodatkowego ciśnienia
+Too weak to matter much to anybody.	Za słaby, by miał dla kogoś większe znaczenie.
 Too weak to set dry leaves alight	Za mało, by zapalić suche liście
 Total heat from the fireball per square metre	Łączne ciepło z kuli ognia na metr kwadratowy
+Towards the poles, summer nights are too bright to see the lights.	Bliżej biegunów letnie noce są zbyt jasne, by zobaczyć zorzę.
 Town or coordinates	Miejscowość lub współrzędne
 Towns	Miejscowości
 Tsar Bomba	Car-bomba
@@ -570,36 +1053,69 @@ Tsunamis are worked out separately, by a model of the oceans. Published estimate
 Tsunamis, fires, hunger and cold would kill more later.	Później tsunami, pożary, głód i zimno zabiłyby kolejnych ludzi.
 Tunguska	Tunguzka
 Tunguska, Siberia	Tunguzka, Syberia
+Turkey and Syria	Turcja i Syria
+Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.	Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
+Two huge stars that circle each other, 8,000 light years away. One of them will explode within some hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.	Dwie ogromne gwiazdy, które krążą wokół siebie, 8000 lat świetlnych stąd. Jedna z nich wybuchnie w ciągu kilkuset tysięcy lat. Nikt nie wie, czy wyśle przy tym błysk gamma.
 Type something like {0}	Wpisz na przykład {0}
 Typeface	Krój pisma
 UK: Trident, 100 kt	Wielka Brytania: Trident, 100 kt
+US Geological Survey, Fact Sheet 2025-3050. NOAA JetStream.	US Geological Survey, Fact Sheet 2025-3050. NOAA JetStream.
+US Geological Survey. Mastin, Van Eaton and Lowenstern 2014, Geochemistry, Geophysics, Geosystems 15, 3459.	US Geological Survey. Mastin, Van Eaton i Lowenstern 2014, Geochemistry, Geophysics, Geosystems 15, 3459.
 US: Minuteman, 300 kt	USA: Minuteman, 300 kt
 US: Trident, 455 kt	USA: Trident, 455 kt
 US: Trident, 8 kt	USA: Trident, 8 kt
 US: Trident, 90 kt	USA: Trident, 90 kt
+UV index at noon on the worst day, under a clear sky. Above 11 is called extreme	Indeks UV w południe najgorszego dnia, przy czystym niebie. Powyżej 11 to poziom ekstremalny
+UV index at noon under a clear sky, at this moment. Above 11 is called extreme	Indeks UV w południe przy czystym niebie, w tej chwili. Powyżej 11 to poziom ekstremalny
+UV index of {0} or more on {1} days in ten years, instead of {2}	Dni z indeksem UV co najmniej {0} w ciągu dziesięciu lat: {1} zamiast {2}
+UV index {0} at noon, where {1} is usual for the day	Indeks UV w południe: {0}, a zwykle tego dnia {1}
+Under glowing ash flows	Pod rozżarzonymi lawinami
+Under the ash it is darker than after dusk	Pod popiołem jest ciemniej niż po zmierzchu
+Until you say, this is for a place in the far north where it is midnight at the height of the storm.	Dopóki nie podasz swojego miejsca, dane są dla miejsca na dalekiej północy, gdzie w szczycie burzy jest środek nocy.
+Until you say, this is for the place right under the star.	Dopóki nie podasz swojego miejsca, dane są dla miejsca dokładnie pod gwiazdą.
+Until you say, this is for {0}.	Dopóki nie podasz swojego miejsca, dane są dla miasta {0}.
+Up	W górę
 Uproots trees, damages houses	Wyrywa drzewa z korzeniami, uszkadza domy
+Valdivia	Valdivia
 Vehicles thrown and crushed, with almost nothing left standing	Pojazdy odrzucone i zgniecione, nie stoi prawie nic
 Very shallow angles are less reliable: the path is treated as a straight line, ignoring the curve of the Earth.	Bardzo płaskie kąty są mniej wiarygodne: tor lotu jest liczony jako linia prosta, bez krzywizny Ziemi.
 Visibility must be between 1 and 100 km.	Widoczność musi wynosić od 1 do 100 km.
+Volcanic ash	Popiół wulkaniczny
+Volcano	Wulkan
+Volcanoes usually give warning signs before a large eruption, so that people can get away.	Przed dużą erupcją wulkany zwykle dają znaki ostrzegawcze, więc ludzie mogą uciec.
+Voltage that the storm sets up along each kilometre of a long power line, at its height. The ground beneath can make it three times as much, or a third	Napięcie, które burza w szczycie wytwarza na każdym kilometrze długiej linii energetycznej. Zależnie od podłoża może być trzy razy większe albo trzy razy mniejsze
+W	W
+WR 104	WR 104
 War plan	Plan wojenny
 Warming	Ocieplenie
 Water {0} deep covers the land here	Ląd pokrywa tu woda o głębokości {0}
 Wave heights from an impact this small are rough estimates, and could be several times too high or too low.	Wysokości fal po tak małym uderzeniu to zgrubne szacunki. Mogą być kilka razy za duże albo za małe.
+Weak roofs fall in, and no road can be used	Walą się słabe dachy, a drogi są nieprzejezdne
 Weapons	Ładunki
 Weapons in service today	Dzisiejsza broń jądrowa
 Well-built buildings are badly damaged	Solidne budynki są mocno uszkodzone
+Well-known volcanoes	Znane wulkany
+What breaks	Co pęka
+What experts expect	Czego spodziewają się eksperci
+What explodes, and how far away?	Co wybucha i jak daleko?
 What explodes, and where?	Co wybucha i gdzie?
 What hits, and where?	Co uderza i gdzie?
 What is known	Co wiadomo
+What its rays do to the ozone layer, and to you	Co jej promienie zrobią z warstwą ozonową i z tobą
+What that means	Co to znaczy
 What the plan says	Co mówi plan
 What this simulation says	Co mówi ta symulacja
 What to show	Co pokazać
 What we had to assume	Co trzeba było założyć
+When shaking starts	Czas dotarcia wstrząsów
+When some huge stars collapse, they shoot two narrow beams of gamma rays into space for a few seconds. This one points at us.	Niektóre ogromne gwiazdy, gdy się zapadają, przez kilka sekund wyrzucają w kosmos dwie wąskie wiązki promieni gamma. Tutaj jedna z nich jest skierowana na nas.
+When the ash arrives	Czas dotarcia popiołu
 When the blast arrives	Czas dotarcia fali
 Where are you?	Gdzie jesteś?
 Where it bursts	Miejsce wybuchu
 Where it comes from	Skąd pochodzi ten plan
 Where it explodes	Miejsce wybuchu
+Where it starts	Tu się zaczyna
 Where the plan does not say, bombs explode at the height that flattens the most houses. When several bombs hit one place, they are spread out until their circles of destruction touch.	Tam, gdzie plan tego nie podaje, bomby wybuchają na wysokości, z której burzą najwięcej domów. Gdy na jedno miejsce spada kilka bomb, są rozsunięte tak, by ich kręgi zniszczeń się stykały.
 Which bursts were in the air and which on the ground. The paper only gives totals for each kind of target.	Które wybuchy nastąpiły w powietrzu, a które na ziemi. Dokument podaje tylko sumy dla każdego rodzaju celu.
 Which war plan?	Który plan wojenny?
@@ -613,7 +1129,9 @@ Wind of {0}, and {1} of extra air pressure	Wiatr {0} i {1} dodatkowego ciśnieni
 Wind shear must be between 0 and 5 m/s per km.	Uskok wiatru musi wynosić od 0 do 5 m/s na km.
 Wind speed must be between 0 and 180 km/h (50 m/s).	Prędkość wiatru musi wynosić od 0 do 180 km/h (50 m/s).
 Windows break	Pękają okna
+With a tsunami, if it moves the sea floor	Z tsunami, jeśli poruszy się dno morza
 Within the first minute.	W pierwszej minucie.
+Without food	Bez jedzenia
 Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.	Bez opieki medycznej 5 Gy (grejów) zabija większość ludzi, a od 1 Gy niektórzy chorują. Prawdziwy wiatr zmienia kierunek, więc opad jest nierówny i może spaść gdzie indziej.
 Wood-framed buildings collapse, and up to 90% of trees are blown down	Walą się drewniane domy, wiatr powala do 90% drzew
 Wooden homes ruined	Zniszczone drewniane domy
@@ -624,57 +1142,112 @@ Working out who lives and who dies here…	Obliczanie, kto tu przeżyje, a kto z
 World map	Mapa świata
 Worst effects by distance	Najgorsze skutki według odległości
 Wulf et al. 2014, EGU2014-6040.	Wulf et al. 2014, EGU2014-6040.
+Yellowstone	Yellowstone
+Yellowstone, United States	Yellowstone, USA
 You	Ty
 You are further inland than that	Jesteś dalej od brzegu
 You are in	Twoje miejsce
 You are inside the crater	Jesteś wewnątrz krateru
 You hear a boom	Słychać huk
+You need a clear sky	Niebo musi być czyste
 You would not notice a thing.	Niczego tu nie zauważysz.
 Your ground is higher than the wave	Twoje miejsce leży wyżej niż fala
 Your place	U ciebie
+Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.	Twoje miejsce jest zapisane tylko na tym urządzeniu. Zdjęcia satelitarne pochodzą z internetu, od firmy EOX, a ulice i budynki wokół twojego miejsca z projektu OpenFreeMap. Ich serwery mogą widzieć, które okolice oglądasz.
+Your privacy	Twoja prywatność
 Your town	Twoje miasto
 Your town, to see what happens there	Twoje miasto, by zobaczyć, co się tam stanie
+a dead star in the Milky Way	Martwa gwiazda w Drodze Mlecznej
+a fault {0} long and {1} wide, within {2}	uskok o długości {0} i szerokości {1}, w ciągu {2}
+a few cm	kilka cm
+a few mm or less	najwyżej kilka mm
 a few people	kilka osób
+a galaxy 2 billion light years away	Galaktyka 2 miliardy lat świetlnych stąd
 a missile's load	ładunek rakiety
+a usual cloud	zwykły obłok
+a week	tydzień
+about 1,800 in the scenario	około 1800 w scenariuszu
 about 8 megatons	około 8 Mt
+about as strong as the one that blacked out Quebec in 1989	mniej więcej jak burza z 1989 r., która odcięła prąd w Quebecu
+about {0} of magnitude {1} or more on the first day, and {2} in all within a year	pierwszego dnia około {0} o magnitudzie co najmniej {1}, a w ciągu roku łącznie {2}
 about {0} people	około {0} osób
+after it begins	od początku
+after its rays arrive	po dotarciu promieni
 after the burst	po wybuchu
 after the explosion	po wybuchu
 after the first explosion	po 1. wybuchu
+after the flare	po rozbłysku
 after the impact	po uderzeniu
 all buildings destroyed	wszystkie budynki zniszczone
-an impact this big or bigger about every {0}, somewhere on Earth	uderzenie tej wielkości lub większe w odstępach około {0}, gdzieś na Ziemi
+all over the world on average, {0} after the war	średnio na całym świecie, {0} po wojnie
+an eruption this big or bigger about every {0}, somewhere on Earth	erupcja tej wielkości lub większa mniej więcej co {0}, gdzieś na Ziemi
+an impact this big or bigger about every {0}, somewhere on Earth	uderzenie tej wielkości lub większe mniej więcej co {0}, gdzieś na Ziemi
+as usual	jak zwykle
+ash	popiół
+ash stops	koniec popiołu
 asteroids	asteroidy
 at least 3	co najmniej 3
 at most, if all the impact's energy went into the air.	najwyżej, gdyby całą energię uderzenia przejęło powietrze.
 at sea	na morzu
 before	przedtem
+before its rays arrive	przed dotarciem promieni
 before the asteroid bursts	przed wybuchem
+before the earthquake	przed trzęsieniem ziemi
+before the eruption	przed erupcją
 before the explosion	przed wybuchem
 before the first explosion	przed 1. wybuchem
+before the flare peaks	przed szczytem rozbłysku
 before the impact	przed uderzeniem
+best lights	najlepsza zorza
 blast	podmuch
 boom	huk
 buried	zasypane
+buried 20,000 to 30,000 km²	zasypały 20 000–30 000 km²
+buried 400 km²	zasypały 400 km²
+bury {0} km²	zasypują {0} km²
+bury {0}, and run for up to {1}	zasypują {0}, sięgają nawet na {1}
+calm	spokój
 cancel	anuluj
 car	samochód
 carries the fallout	niesie opad
+class {0}	klasa {0}
+cloud	obłok
+coldest	najzimniej
 comets	komety
 counting…	liczenie…
+dark	ciemno
+daylight	światło dzienne
 debris	odłamki
 dinosaur killer	koniec dinozaurów
+down to 25°	do 25°
+down to 30° in the south and 36° in the north	do 30° na południu i 36° na północy
+down to between 35° and 40°	do 35–40°
+down to {0}°	do {0}°
+down to {0}° from the magnetic equator, on both sides of it	do {0}° od równika magnetycznego, po obu jego stronach
 dry land	suchy ląd
 east	wschód
+eruption	erupcja
+every few years	co kilka lat
 everywhere	wszędzie
 fallen rock	skały
 fallout	opad
 fastest	najszybsze
+first tremors	pierwsze drgania
+flare	rozbłysk
 flash	błysk
 flying rock	ściana skał
 for a big city	na duże miasto
+from a few cm to over 1 m	od kilku cm do ponad 1 m
 from its density	z gęstości
+from {0} of sulphur dioxide	z {0} dwutlenku siarki
+gets here after {0}, at {1}	dociera {0} po rozbłysku, prędkość {1}
+glowing flows	lawiny
 glowing sky	żar z nieba
+ground shift	przesunięcie
+hardly disturbed	prawie bez zakłóceń
 heavy, downwind	duży, z wiatrem
+height	szczyt
+highest for this kind	najwyższa dla tego rodzaju
 highest wave	najwyższa fala
 hottest air	najgoręcej
 impact	uderzenie
@@ -682,23 +1255,41 @@ in places out to 900 km, where the air bent the sound back down	miejscami do 900
 in the air, most likely	najpewniej w powietrzu
 land	ląd
 less than 40 m	mniej niż 40 m
+less than once in {0}, somewhere on Earth	rzadziej niż co {0}, gdzieś na Ziemi
+light again	znów jasno
+lights	zorza
+like a half moon, for more than three months	jak księżyc w kwadrze, przez ponad trzy miesiące
 little, because the fireball stays clear of the ground	mały, bo kula ognia nie dotyka ziemi
 magnitude 10 to 11	magnituda 10–11
 magnitude {0}	magnituda {0}
 most likely	najczęściej
+moved 5.3 m and sank 1.2 m	przesunięty o 5,3 m, niższy o 1,2 m
+nearest star	najbliższa gwiazda
+nearly flat	prawie płasko
+new star	nowa gwiazda
 no air left	brak powietrza
 nobody	nikt
+nobody by the storm itself. Long power cuts would kill, and that is not simulated	nikt od samej burzy. Długi brak prądu by zabijał, ale symulacja tego nie obejmuje
+nobody knows	nikt nie wie
 nobody. Over 1,000 asked for medical help	nikt. Ponad 1000 osób szukało pomocy lekarskiej
 none	brak
 none found so far	jak dotąd nie znaleziono
+none, because the cloud points north	brak, bo pole obłoku jest skierowane na północ
 none, but a hole 8 m wide in the ice of a lake	brak, ale w lodzie jeziora powstała dziura szeroka na 8 m
+none. It is too far away	brak. Gwiazda jest za daleko
 north	północ
 north-east	północny wschód
 north-west	północny zachód
+not known. The harm comes slowly, through the sun, the harvests and the sea	nie wiadomo. Szkody przychodzą powoli, przez słońce, zbiory i morze
 not once since the Earth was young	ostatni raz, gdy Ziemia była jeszcze młoda
+nothing that could be measured	nic, co dałoby się zmierzyć
+nothing that could be measured, though it electrified the upper air down to 20 km	nic, co dałoby się zmierzyć, choć górne warstwy powietrza naelektryzowały się aż do wysokości 20 km
+on average, {0} after the eruption begins. Other estimates go from {1} to {2}.	średnio, {0} po początku erupcji. Inne szacunki: od {1} do {2}.
 on average, {0} after the impact. That makes {1} where it is usually 15 °C.	średnio, {0} po uderzeniu. Tam, gdzie zwykle jest 15 °C, robi się {1}.
 on the ground	na ziemi
 one	jedna
+one this near about every {0}	tak blisko mniej więcej co {0}
+one this strong about every {0}	tak silna mniej więcej co {0}
 opens to {0} wide	otwiera się do średnicy {0}
 opens to {0} wide, then settles at {1}	otwiera się do średnicy {0}, w końcu ma {1}
 or pick it on the map	albo wskaż na mapie
@@ -709,14 +1300,27 @@ out to 2 km	do 2 km
 out to 2.4 km	do 2,4 km
 out to 35 km	do 35 km
 out to {0}	do {0}
+over 71,000, most of them by hunger and disease	ponad 71 000, większość z głodu i chorób
 over 99%	ponad 99%
+ozone back	ozon wrócił
 pick on map	wskaż na mapie
+points north	skierowane na północ
 radiation	promieniowanie
+radio back	radio działa
+rays	promienie
 real time	normalnie
+rises or sinks by up to {0}	wznosi się lub opada nawet o {0}
+rises to {0}	wznosi się na {0}
 rises to {0}, and is {1} wide after {2}	wznosi się na {0}, po {2} ma średnicę {1}
+rose by 1.3 m	wzniosły się o 1,3 m
+rose by 5.7 m	wzniosła się o 5,7 m
+rose by up to 11.6 m	wzniosła się nawet o 11,6 m
 sea, {0} deep	morze, głębokość {0}
+several every year, somewhere on Earth	kilka każdego roku, gdzieś na Ziemi
 shaking	wstrząsy
+shaking eases	wstrząsy słabną
 shallow	płasko
+short waves silent on the day side for {0}	fale krótkie milczą po dziennej stronie przez {0}
 side by side	obok siebie
 slows down when a lot happens	zwalnia, gdy dużo się dzieje
 smallest	najmniejsza
@@ -724,21 +1328,53 @@ some, perhaps heavy, downwind	umiarkowany, może duży, z wiatrem
 south	południe
 south-east	południowy wschód
 south-west	południowy zachód
+southern Japan	Południowa Japonia
 still simulating…	symulacja trwa…
+straight at us, assumed here	prosto na nas, tak tu przyjęto
 straight down	pionowo
+strongest sun	najsilniejsze słońce
+sunburn and poorer harvests	oparzenia słoneczne, gorsze zbiory
+the Indian Ocean	Ocean Indyjski
+the Pacific Northwest	Północno-zachodnie wybrzeże USA
+the Sun	Słońce
 the desert of Arizona	Pustynia w Arizonie
 the sea off Cape Horn	Morze koło przylądka Horn
+thinnest ozone	najmniej ozonu
+today	dzisiaj
+too little to matter	za mało, by miało znaczenie
+too little to notice	za mało, by zauważyć
 tsunami	tsunami
+typical	typowa
 under 1%	poniżej 1%
+up to 10 cm	do 10 cm
 up to 121 m deep	grubość do 121 m
+up to 298,000 in the worst case, most by the tsunami	do 298 000 w najgorszym przypadku, większość od tsunami
+up to 6.4 m	do 6,4 m
+up to 7.5 m	do 7,5 m
+up to {0}	do {0}
+up to {0} colder	nawet o {0} zimniej
+usual for its magnitude	typowa dla tej magnitudy
+usual for its size	typowo dla tej wielkości
 waiting for the simulation	oczekiwanie na symulację
-week	tygodnia
+war	wojna
+warm again	znów ciepło
+week	tydzień
 west	zachód
-year	roku
+where it starts	tam, gdzie się zaczyna
+where you are. The lights can only be seen in the dark.	w twoim miejscu. Zorzę widać tylko po ciemku.
+where {0} live	mieszka tam {0}
+within 16° of us in one study, about 42° past us in a later one	według jednego badania do 16° od nas, według późniejszego około 42° obok nas
+year	rok
+{0} a second	{0} na sekundę
 {0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland.	{0} ponad normalny poziom na morzu i około {1}, gdy wdziera się na plażę. Na płaskim terenie może sięgnąć {2} w głąb lądu.
 {0} above the normal level of the sea	{0} ponad normalny poziom morza
-{0} after {1}	{0} po {1}
+{0} after {1}	{1} później: {0}
+{0} and {1} down	{0} i {1} w dół
+{0} and {1} up	{0} i {1} w górę
+{0} as bright as the full moon	{0} jasności księżyca w pełni
+{0} as strong as the one that blacked out Quebec in 1989	{0} siły burzy z 1989 r., która odcięła prąd w Quebecu
 {0} at night, {1} on a sunny afternoon	w nocy {0}, w słoneczne popołudnie {1}
+{0} at the end of the second year, if countries stop trading food	{0} pod koniec drugiego roku, jeśli kraje przestaną handlować żywnością
 {0} away. Remembered on this device only.	Odległość: {0}. Zapisane tylko na tym urządzeniu.
 {0} billion	{0} mld
 {0} billion tonnes	{0} mld ton
@@ -747,10 +1383,17 @@ year	roku
 {0} bursts {2} above {1}	{1}: {0} wybucha na wysokości {2}
 {0} bursts {2} up, at {1}	{1}: {0} wybucha na wysokości {2}
 {0} bursts {2} up, near {1}	Koło miejscowości {1}: {0} wybucha na wysokości {2}
+{0} by the shaking, or anything from {1} to {2}	{0} od wstrząsów, możliwe od {1} do {2}
+{0} colder all over the world on average, after {1}	średnio o {0} zimniej na całym świecie, {1} po początku
+{0} colder on average	średnio o {0} zimniej
+{0} colder than usual	O {0} zimniej niż zwykle
+{0} colder than usual. Other estimates go from {1} to {2}	O {0} zimniej niż zwykle. Inne szacunki: od {1} do {2}
+{0} days	{0} dni|{0} dni|{0} dnia
 {0} deep	głębokość {0}
 {0} deep by the end. {1}	Na koniec warstwa {0}. {1}
-Inside: {0} die	Wewnątrz: ginie {0}
 {0} die.	{0} z nich ginie.
+{0} down	na głębokości {0}
+{0} erupts	{0}: erupcja wulkanu
 {0} explode at {1}	{1}: {0} wybuchają
 {0} explode near {1}	Koło miejscowości {1}: {0} wybuchają
 {0} explode on the ground in {1}	{1}: {0} wybuchają na ziemi
@@ -760,18 +1403,22 @@ Inside: {0} die	Wewnątrz: ginie {0}
 {0} explodes on the ground in {1}	{1}: {0} wybucha na ziemi
 {0} explodes over {1}	{1}: {0} wybucha w powietrzu
 {0} from the nearest explosion. Remembered on this device only.	Najbliższy wybuch: {0} stąd. Zapisane tylko na tym urządzeniu.
+{0} full moons, at its brightest	w szczycie {0} × księżyc w pełni
 {0} hits near {1} at {2}	Koło miejscowości {1}: {0} uderza z prędkością {2}
 {0} hits the sea at {1}, at {2}	Morze, {1}: {0} uderza z prędkością {2}
 {0} hits {1} at {2}	{1}: {0} uderza z prędkością {2}
 {0} hours	{0} godz.
+{0} if nobody leaves, or anything from {1} to {2}	{0}, jeśli nikt nie ucieknie, możliwe od {1} do {2}
 {0} if you stay outdoors for the next day, {1} in a basement	{0}, jeśli przez następną dobę zostaniesz na zewnątrz, {1} w piwnicy
 {0} in {1}	{0} na {1}
 {0} kilotons	{0} kt
+{0} less at the worst time	w najgorszym okresie o {0} mniej
 {0} megatons	{0} Mt
 {0} million	{0} mln
 {0} million megatons	{0} mln Mt
 {0} million tonnes	{0} mln ton
 {0} million years	{0} mln lat
+{0} months	{0} miesiące|{0} miesięcy|{0} miesiąca
 {0} nuclear bombs of {1} each	bomby jądrowe ({0} × {1})
 {0} of TNT	{0} TNT
 {0} of TNT, {1} times the Hiroshima bomb	{0} TNT, {1} razy tyle co bomba z Hiroszimy
@@ -780,14 +1427,26 @@ Inside: {0} die	Wewnątrz: ginie {0}
 {0} of fallen rock. {1}	Warstwa skał: {0}. {1}
 {0} of heat over {1}	{0} ciepła w {1}
 {0} of heat within {1}	{0} ciepła w ciągu {1}
+{0} of it at worst	najwyżej {0}
+{0} of it is gone here. It keeps the sun's ultraviolet light away from the ground	Brakuje tu {0}. Ta warstwa chroni ziemię przed ultrafioletem ze Słońca
+{0} of soot, or anything from {1} to {2}	{0} sadzy, możliwe od {1} do {2}
+{0} of the full moon, at its brightest	w szczycie {0} jasności księżyca w pełni
+{0} of them in the glowing flows, and {1} under roofs that fall in	z tego {0} w rozżarzonych lawinach i {1} pod walącymi się dachami
 {0} of today's people	{0} przy dzisiejszej liczbie ludności
+{0} of today's people, by the shaking alone	{0} przy dzisiejszej liczbie ludności, od samych wstrząsów
+{0} of today's people, if nobody left	{0} przy dzisiejszej liczbie ludności, gdyby nikt nie uciekł
+{0} on average, {1} at most	średnio {0}, najwyżej {1}
 {0} on bare skin outdoors	{0} na odsłoniętej skórze na zewnątrz
+{0} on the Dst scale, or anything from {1} to {2}	{0} w skali Dst, możliwe od {1} do {2}
 {0} on the first day	{0} pierwszego dnia
 {0} out of 12	{0} na 12
 {0} outdoors in the first minute	{0} na zewnątrz w pierwszej minucie
 {0} people die	Ginie {0} mieszkańców
 {0} people live there, and you.	Mieszka tam około {0} osób, także ty.
 {0} people live there.	Mieszka tam około {0} osób.
+{0} sideways and {1} down	{0} w bok i {1} w dół
+{0} sideways and {1} up	{0} w bok i {1} w górę
+{0} times as strong as the one that blacked out Quebec in 1989	{0} × burza z 1989 r., która odcięła prąd w Quebecu
 {0} times the asteroid's own weight	{0} × masa asteroidy
 {0} to {1}	{0}–{1}
 {0} to {1} km²	{0}–{1} km²
@@ -802,48 +1461,45 @@ Inside: {0} die	Wewnątrz: ginie {0}
 {0} warmer at its peak, {1} after the impact	Najwyżej o {0} cieplej, {1} po uderzeniu
 {0} warmer than before	O {0} cieplej niż przedtem
 {0} weapons, {1} in all.	Liczba ładunków: {0}, łącznie {1}.
-{0} weeks	{0} tygodni
+{0} weeks	{0} tygodnie|{0} tygodni|{0} tygodnia
 {0} when first formed	{0} tuż po powstaniu
 {0} wide	średnica {0}
 {0} wide, and glows for {1}	średnica {0}, świeci przez {1}
 {0} wide, {1} deep	średnica {0}, głębokość {1}
 {0} wide, {1} deep, in dry soil	średnica {0}, głębokość {1}, w suchym gruncie
-{0} years	{0} lat|{0} lat|{0} roku
+{0} worldwide, and {1} in the worst places	{0} na całym świecie, a w najgorszych miejscach {1}
+{0} years	{0} lata|{0} lat|{0} roku
+{0} {1}	{0} {1}
 {0} {1} of the explosion	{0} na {1} od wybuchu
 {0} {1} of the impact	{0} na {1} od uderzenia
 {0} {1} of the nearest explosion	{0} na {1} od najbliższego wybuchu
+{0} {1} of the volcano	{0} na {1} od wulkanu
+{0} {1} of where it starts	{0} na {1} od początku trzęsienia
+{0}%	{0}%
 {0}, all at once	{0}, wszystkie naraz
 {0}, assumed here	{0}, tak tu przyjęto
+{0}, at strength 6 or more out of 12	{0}, przy sile co najmniej 6 na 12
 {0}, coming down at {1}°	{0}, pod kątem {1}°
 {0}, spread over {1}	{0}, w ciągu {1}
 {0}, with wind chosen to match	{0}, przy odpowiednio dobranym wietrze
-First hour	Pierwsza godzina
-First day	Pierwszy dzień
-First week	Pierwszy tydzień
-First month	Pierwszy miesiąc
-First year	Pierwszy rok
-Rare, dense and tough. Small ones still reach the ground	Rzadkie, gęste i twarde. Nawet małe docierają do ziemi
-No burns expected	Raczej bez oparzeń
-N	N
-E	E
-S	S
-W	W
-{0} s	{0} s
-{0} min	{0} min
+{0}, within {1}	{0}, łącznie przez {1}
+{0}, {1}	{0}, {1}
+{0}, {1} away	{0}, {1} stąd
+{0}, {1} times as much as Pinatubo in 1991	{0}, {1} razy tyle co Pinatubo w 1991 r.
+{0}. {1}	{0}. {1}
 {0} h	{0} h
 {0} h {1} min	{0} h {1} min
+{0} min	{0} min
 {0} min {1} s	{0} min {1} s
-{0} {1}	{0} {1}
-{0}. {1}	{0}. {1}
-{0}, {1}	{0}, {1}
-{0}° N	{0}° N
+{0} s	{0} s
 {0}° E	{0}° E
+{0}° N	{0}° N
 {0}° S	{0}° S
 {0}° W	{0}° W
-{0}%	{0}%
-That does not count people who drown in the tsunami.	Nie licząc osób, które utoną w tsunami.
-The files say where your place is.	Pliki zawierają położenie twojego miejsca.
-Planet	Planeta
-Your privacy	Twoja prywatność
-Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX. Its server can see which areas you look at.	Twoje miejsce jest zapisane tylko na tym urządzeniu. Zdjęcia satelitarne pochodzą z internetu, od firmy EOX. Jej serwer może widzieć, które okolice oglądasz.
-Load satellite pictures	Wczytuj zdjęcia satelitarne
+{0}° from the magnetic equator. That decides how much you see of it.	{0}° od równika magnetycznego. Od tego zależy, jak dużo jej zobaczysz.
+ km/s	 km/s
+ nT	 nT
+−412 nT	−412 nT
+−589 nT	−589 nT
+−600 to −1,150 nT	od −600 do −1150 nT
+−949 nT, from readings taken in India	−949 nT, według pomiarów z Indii
