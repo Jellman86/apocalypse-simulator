@@ -731,7 +731,8 @@ finish(dust)
 #   Grow    = how fast the radius grows as a share of itself, how fast bottom and top rise in m/s, and how far the cloud
 #             has replaced the fireball (0 to 1)
 #   Lean    = how far the wind has pushed it sideways for each metre up
-#   Smoke   = how far out and up the hot air reaches. Fog beyond it is calm and has no billows
+#   Smoke   = how far out and up the hot air reaches. Fog beyond it is calm and has no billows. Then the radius of the
+#             hot air again, which sets how large they are: the picture can be four times as wide while there is fog
 #   Skin    = temperature of the surface where it is hotter inside. Known for the fireball as a whole; that creases are
 #             hotter than bulges, which have been outside for longer, is drawn
 #   Edge    = over how many metres the simulation blurs the surface, two of its cells. The surface of the fireball is as
@@ -761,7 +762,7 @@ float2 lean=mul(turned,Lean.xyz).xy;
 float3 o=mul(turned,Eye/100.-Base.xyz), d=mul(turned,ray), sun=mul(turned,normalize(Sun));
 float facing=dot(ray,normalize(Sun));
 o.xy-=lean*o.z; d.xy-=lean*d.z; sun.xy-=lean*sun.z;
-float R=Size.x;
+float R=Size.x, L=min(R,1.05*Smoke.z);
 // Where the line of sight is inside the cylinder, and in front of whatever is behind.
 float a=dot(d.xy,d.xy), b=dot(o.xy,d.xy), c=dot(o.xy,o.xy)-R*R, root=b*b-a*c;
 if(root<=0. || a<1e-12) return 0.;
@@ -769,29 +770,30 @@ root=sqrt(root);
 float2 slab=(Size.yz-o.z)/(abs(d.z)<1e-5 ? 1e-5 : d.z);
 float from=max(max((-b-root)/a,min(slab.x,slab.y)),0.), to=min(min((-b+root)/a,max(slab.x,slab.y)),length(Where-Eye)/100.*SceneZ/max(PixelZ,1.));
 if(to<=from) return 0.;
-float stride=max(2.*R,Size.z-Size.y)/64.;
+float fine=max(2.*L,Size.z-Size.y)/64., coarse=max(2.*R,Size.z-Size.y)/64.;
 float grain=frac(52.9829189*frac(dot(Parameters.SvPosition.xy,float2(.06711056,.00583715)))+.618034*View.StateFrameIndexMod8);
 // The billows turn over as time goes by in proportion to their age.
 float turns=log(max(Axis.w,.01))/log(1.15);
 float2 phase=frac(float2(turns,turns+.5));
 float4 turn=float4((phase-.5)*Axis.w*.14,1.-abs(2.*phase-1.));
 float3 seed=frac(floor(turns+float3(0.,.5,0.))*float3(.7548777,.5698403,.3819660));
-float scale=1.3*R;
+float scale=1.3*L;
 // Scattering by grains and drops much larger than the wavelength is mostly forwards. Light that has bounced about for
 // long gets as deep as Bohren (1987) works out for clouds, and dust swallows a little of it at every bounce.
 float phase1=.64/pow(max(1.+.36-1.2*facing,.01),1.5);
 float3 light=0., through=1.;
-float t=from+stride*grain;
-for(int i=0;i<110 && t<to;i++) {
+float t=from+fine*grain;
+for(int i=0;i<140 && t<to;i++) {
  float3 p=o+d*t;
  float4 m0=mist.at(Motion,MotionSampler,p,Size);
  float r=length(p.xy);
- float swell=.40*min(R,.12*R+1.4*r)*(1.-.9*smoothstep(1.,1.3,max(r/Smoke.x,p.z/Smoke.y)));
+ float stride=max(r/Smoke.x,p.z/Smoke.y)<1.35 ? fine : coarse;
+ float swell=.40*min(L,.12*L+1.4*r)*(1.-.9*smoothstep(1.,1.3,max(r/Smoke.x,p.z/Smoke.y)));
  float gap=m0.w*R-.42*swell;
  // In whole strides, or all pixels would end up at the same distances from it and show as contour lines.
  if(gap>stride) { t+=stride*max(1.,floor(gap*.75/(1.+length(lean))/stride)); continue; }
  float2 side=p.xy/max(r,1.);
- float e=.05*R;
+ float e=.05*L;
  // Outwards, and shorter in a crease between two bulges, where it turns around.
  float2 n=(float2(mist.at(Motion,MotionSampler,float3(side*(r+e),p.z),Size).w,mist.at(Motion,MotionSampler,p+float3(0,0,e),Size).w)-m0.w)*(R/e);
  n/=max(length(n),1.);
@@ -803,17 +805,17 @@ for(int i=0;i<110 && t<to;i++) {
  float4 m=mist.at(Matter,MatterSampler,p-out3*bump,Size);
  if(Skin>800.) m.a=max(m.a,mist.at(Matter,MatterSampler,p-out3*bump-float3(side*n.x,n.y)*Edge,Size).a);
  float hot=smoothstep(900.,1500.,m.a);
- float3 stop=mist.stops(m)*.001*Base.w+hot*20./R;
- if(stop.g*R>.02) {
+ float3 stop=mist.stops(m)*.001*Base.w+hot*20./L;
+ if(stop.g*L>.02) {
   float3 deep=0.;
-  float reach=0., part=.025*R;
+  float reach=0., part=.025*L;
   for(int k=0;k<5;k++) {
    float3 q=p+sun*(reach+.5*part);
    deep+=mist.stops(mist.at(Matter,MatterSampler,q-out3*mist.lumps(Billows,BillowsSampler,(q-low)/scale,v,turn,seed),Size))*(.001*Base.w*part);
    reach+=part;
    part*=2.1;
   }
-  float3 over=mist.stops(mist.at(Matter,MatterSampler,p+float3(0,0,.1*R)-out3*bump,Size))*(.001*Base.w*.2*R);
+  float3 over=mist.stops(mist.at(Matter,MatterSampler,p+float3(0,0,.1*L)-out3*bump,Size))*(.001*Base.w*.2*L);
   float3 white=(m.g+m.r*float3(.97,.94,.88))/max(mist.stops(m),1e-9); // share of light that is scattered, not swallowed
   float3 dim=sqrt((1.-white)/(1.-.8*white)), sheen=(1.-dim)/(1.+dim), fades=sqrt(3.*(1.-white)*(1.-.8*white));
   float3 lit=5.*float3(.95,.88,.78)/12.566*(.5*white*phase1*exp(-deep)+sheen*(3.5*exp(-.5*deep)+2./(2.+.2*deep)*exp(-fades*deep)));

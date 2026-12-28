@@ -277,7 +277,13 @@ int32 SDone::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateR
 double STrack::PlaceOf(const FGeometry& Geometry, const FPointerEvent& Event) const
 {
 	const double X = Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition()).X, Width = Geometry.GetLocalSize().X;
-	return FMath::Clamp((X - Inset) / FMath::Max(1.0, Width - 2 * Inset), 0.0, 1.0);
+	const double Line = FMath::Max(1.0, Width - 2 * Inset), Here = FMath::Clamp((X - Inset) / Line, 0.0, 1.0);
+	// Marks hold on to the knob a little, or a hand would never hit due west or 45 degrees.
+	if (Marks && !bFilled)
+		for (const FMark& M : Marks())
+			if (FMath::Abs(M.Place - Here) * Line < 2.5)
+				return M.Place;
+	return Here;
 }
 
 FReply STrack::OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)

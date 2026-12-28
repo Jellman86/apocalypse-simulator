@@ -11,7 +11,7 @@
 
 namespace
 {
-constexpr int32 BillowSize = 64; // points along each side, after which they repeat
+constexpr int32 BillowSize = 128; // points along each side, after which they repeat
 constexpr double Cm = 100;
 
 // Three independent fields of billows, for pushing the surface of a cloud about in three directions, and a finer one.
@@ -265,7 +265,7 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 		M->SetVectorParameterValue(TEXT("Grow"), Pack(Speed(&FFrame::radiusM) / F.radiusM, Speed(&FFrame::baseM), Speed(&FFrame::topM), S.Share));
 		M->SetVectorParameterValue(TEXT("Lean"), Pack(Lean.X, Lean.Y, Lean.Z, 0));
 		M->SetVectorParameterValue(TEXT("SunDirection"), Pack(ToSun.X, ToSun.Y, ToSun.Z, 0));
-		M->SetVectorParameterValue(TEXT("Smoke"), F.fogRadiusM > 0 ? Pack(F.smokeRadiusM, F.smokeTopM, 0, 0) : Pack(1e9, 1e9, 0, 0));
+		M->SetVectorParameterValue(TEXT("Smoke"), F.fogRadiusM > 0 ? Pack(F.smokeRadiusM, F.smokeTopM, F.smokeRadiusM, 0) : Pack(1e9, 1e9, F.smokeRadiusM, 0));
 		M->SetScalarParameterValue(TEXT("Skin"), static_cast<float>(S.SkinK));
 		M->SetScalarParameterValue(TEXT("Edge"), static_cast<float>(2 * F.cellM));
 		if (i == 0 && bShadow)
