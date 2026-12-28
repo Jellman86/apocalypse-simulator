@@ -5,6 +5,7 @@
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Internationalization/BreakIterator.h"
 #include "Rendering/DrawElements.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
@@ -60,16 +61,53 @@ bool HasLength(TConstArrayView<FVector2D> Points)
 	return false;
 }
 
+namespace
+{
+// Where a line may end: as usual, but never after a slash, which would tear km/h apart.
+class FWholeUnits final : public IBreakIterator
+{
+public:
+	virtual void SetString(FString&& InString) override
+	{
+		Own = MoveTemp(InString), View = Own;
+		Usual->SetString(Own);
+	}
+	virtual void SetStringRef(FStringView InString) override
+	{
+		View = InString;
+		Usual->SetStringRef(InString);
+	}
+	virtual int32 GetCurrentPosition() const override { return Usual->GetCurrentPosition(); }
+	virtual int32 ResetToBeginning() override { return Usual->ResetToBeginning(); }
+	virtual int32 ResetToEnd() override { return Usual->ResetToEnd(); }
+	virtual int32 MoveToPrevious() override { return Skip(Usual->MoveToPrevious(), &IBreakIterator::MoveToPrevious); }
+	virtual int32 MoveToNext() override { return Skip(Usual->MoveToNext(), &IBreakIterator::MoveToNext); }
+	virtual int32 MoveToCandidateBefore(const int32 Index) override { return Skip(Usual->MoveToCandidateBefore(Index), &IBreakIterator::MoveToPrevious); }
+	virtual int32 MoveToCandidateAfter(const int32 Index) override { return Skip(Usual->MoveToCandidateAfter(Index), &IBreakIterator::MoveToNext); }
+
+private:
+	int32 Skip(int32 At, int32 (IBreakIterator::*Further)())
+	{
+		while (At > 0 && At < View.Len() && View[At - 1] == TEXT('/'))
+			At = ((*Usual).*Further)();
+		return At;
+	}
+	TSharedRef<IBreakIterator> Usual = FBreakIterator::CreateLineBreakIterator();
+	FString Own;
+	FStringView View;
+};
+} // namespace
+
 TSharedRef<STextBlock> Words(FWords Text, float Size, bool bBold, const FLinearColor& Colour)
 {
-	return SNew(STextBlock).Font(Font(Size, bBold)).ColorAndOpacity(Colour).AutoWrapText(true).LineHeightPercentage(1.08f)
+	return SNew(STextBlock).LineBreakPolicy(MakeShared<FWholeUnits>()).Font(Font(Size, bBold)).ColorAndOpacity(Colour).AutoWrapText(true).LineHeightPercentage(1.08f)
 		.Text_Lambda([Text] { return FText::FromString(Text()); })
 		.Visibility_Lambda([Text] { return Text().IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; });
 }
 
 TSharedRef<STextBlock> Words(const FString& Text, float Size, bool bBold, const FLinearColor& Colour)
 {
-	return SNew(STextBlock).Font(Font(Size, bBold)).ColorAndOpacity(Colour).AutoWrapText(true).LineHeightPercentage(1.08f).Text(FText::FromString(Text)).Visibility(EVisibility::HitTestInvisible);
+	return SNew(STextBlock).LineBreakPolicy(MakeShared<FWholeUnits>()).Font(Font(Size, bBold)).ColorAndOpacity(Colour).AutoWrapText(true).LineHeightPercentage(1.08f).Text(FText::FromString(Text)).Visibility(EVisibility::HitTestInvisible);
 }
 
 TSharedRef<STextBlock> Aside(FWords Text, float Size)
