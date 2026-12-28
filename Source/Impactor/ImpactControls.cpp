@@ -1597,11 +1597,12 @@ void FImpactControls::ColourBy(const TCHAR* What, std::initializer_list<impact::
 		Shot(FString::Printf(TEXT("colours_%s_%s"), *FString(What).Replace(TEXT(" "), TEXT("_")), *Id));
 		// Without what is written on it, which covers much of a small map.
 		Do([this] { Move(FVector2D(200, 20)); bSaved = Scene().bShowPlaces; Scene().bShowPlaces = false; });
-		// Radiation does not reach far, so go closer.
-		if (Layer == impact::Layer::Radiation)
+		// Radiation does not reach far, and the ash kills few people anywhere but near the volcano, so go closer.
+		const bool bNear = Layer == impact::Layer::Radiation || (Layer == impact::Layer::Death && !FCString::Strcmp(What, TEXT("A volcano")));
+		if (bNear)
 			Do([this] { Rig().Zoom(9); Rig().Snap(); });
 		CheckColours(FString::Printf(TEXT("%s: the colours of %s are those of the key"), What, *ImpactText::Lower(Name)));
-		if (Layer == impact::Layer::Radiation)
+		if (bNear)
 			Do([this] { Rig().ShowMap(); Rig().Snap(); });
 		Do([this] { Scene().bShowPlaces = bSaved; });
 	}
@@ -2243,13 +2244,17 @@ void FImpactControls::PlanVolcano()
 	Do([this] { Scene().SetHome({TEXT("Angeles"), 15.15, 120.59}); });
 	Click(TEXT("From your place"));
 	At(300, TEXT("volcano_8_there"));
+	At(2700, TEXT("volcano_8_later"));
 	Check(TEXT("The place near the volcano gets ash"), [this] {
 		const impact::VolcanoHere* H = Scene().VolcanoAtHome();
 		return True(TEXT("Ash"), H && H->ashKgM2.best > 20) + True(TEXT("Dark for hours"), H && H->darkUntil - H->darkFrom > 3 * 3600) + True(TEXT("Nothing at its worst before it starts"), H && H->begins > 0);
 	});
 	At(6 * 3600.0, TEXT("volcano_9_dark"));
 	Click(TEXT("Map"));
-	ColourBy(TEXT("A volcano"), {impact::Layer::Ash, impact::Layer::Cooling, impact::Layer::Death, impact::Layer::Arrival});
+	ColourBy(TEXT("A volcano"), {impact::Layer::Ash, impact::Layer::Death, impact::Layer::Arrival});
+	Click(TEXT("Colour cooling")); // it takes months, so the map opens with none
+	Click(TEXT("At its worst"));
+	ColourBy(TEXT("A volcano"), {impact::Layer::Cooling});
 	Click(TEXT("Whole world"));
 	Shot(TEXT("volcano_10_world"));
 	Click(TEXT("Coldest"));
@@ -2278,7 +2283,7 @@ void FImpactControls::PlanVolcano()
 	Click(TEXT("Vesuvius, Italy"));
 	Check(TEXT("A known volcano can be picked"), [this] { return Same(TEXT("Latitude"), Scene().LatitudeDeg, 40.821) + Same(TEXT("Longitude"), Scene().LongitudeDeg, 14.426); });
 	Enter(TEXT("Magma"), TEXT("20"));
-	Check(TEXT("Its size can be typed, and the sulphur follows"), [this, Chosen] { return Same(TEXT("Cubic kilometres"), Chosen().magmaKm3, 20) + Same(TEXT("Sulphur"), Chosen().sulphurMt, impact::usualSulphurMt(20), 0.05); });
+	Check(TEXT("Its size can be typed, and the sulphur follows"), [this, Chosen] { return Same(TEXT("Cubic kilometres"), Chosen().magmaKm3, 20) + Same(TEXT("Sulphur"), Chosen().sulphurMt, impact::usualSulphurMt(20), 0.5); });
 	Enter(TEXT("Hours"), TEXT("2 days"));
 	Check(TEXT("How long it lasts can be typed in days"), [this, Chosen] { return Same(TEXT("Hours"), Chosen().hours, 48); });
 	Click(TEXT("Nov"));

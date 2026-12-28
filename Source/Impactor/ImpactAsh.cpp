@@ -74,6 +74,50 @@ double AImpactScene::VolcanoEnd() const
 // Each second takes it a third further, so that the first minutes and the last years get as much room.
 double AImpactScene::VolcanoRate() const { return Time < 0 ? 1 : FMath::RoundToDouble(FMath::Clamp(Time / 3, 15.0, EndTime() / 25)); }
 
+double AImpactScene::VolcanoLater() const { return FMath::SmoothStep(1.0, 12.0, Time / 86400 - Mountain.Scenario().hours / 24); }
+
+// As far apart as the ash is worked out, but never so far that the sheet would cut through the ground between two of them.
+const TArray<double>& AImpactScene::VeilRings()
+{
+	static const TArray<double> Rings = [] {
+		constexpr double Longest = 400e3, Last = 0.999 * UE_DOUBLE_PI * impact::kEarthRadiusM;
+		TArray<double> Out{0};
+		for (int32 i = 0; i < AshFall::kRings && Out.Last() < Last; ++i)
+		{
+			const double From = Out.Last(), To = FMath::Min(AshFall::ringM(i), Last);
+			const int32 Steps = FMath::Max(1, FMath::CeilToInt32((To - From) / Longest));
+			for (int32 k = 1; k <= Steps; ++k)
+				Out.Add(FMath::Lerp(From, To, static_cast<double>(k) / Steps));
+		}
+		return Out;
+	}();
+	return Rings;
+}
+
+double AImpactScene::AshOver(const FVector& Out) const
+{
+	if (Aloft.empty())
+		return 0;
+	const double Metres = FMath::Acos(FMath::Clamp(Out.Z, -1.0, 1.0)) * impact::kEarthRadiusM;
+	const double Turned = (FMath::Atan2(Out.Y, Out.X) + FMath::DegreesToRadians(HeadingDeg)) / UE_DOUBLE_TWO_PI * AshFall::kWays;
+	const int32 Ring = FMath::Clamp(FMath::RoundToInt32(AshFall::ringAt(Metres)), 0, AshFall::kRings - 1), Column = (FMath::RoundToInt32(Turned) % AshFall::kWays + AshFall::kWays) % AshFall::kWays;
+	return Aloft[Ring * AshFall::kWays + Column];
+}
+
+// Whether the ash is between somebody who looks from here and a place on the ground, both from the centre of the Earth.
+bool AImpactScene::IsUnderAsh(const FVector& From, const FVector& Place) const
+{
+	if (!Veil->IsVisible() || !Mountain.Known())
+		return false;
+	const impact::Volcano& V = *Mountain.Known()->Volcano;
+	const double High = impact::kEarthRadiusM + impact::Umbrella(V.eruption, V.latitudeDeg).heightM;
+	if (From.Size() < High)
+		return false;
+	const FVector Ray = Place - From;
+	const double A = Ray.SizeSquared(), B = FVector::DotProduct(From, Ray), C = From.SizeSquared() - High * High;
+	return AshOver((From + Ray * ((-B - FMath::Sqrt(FMath::Max(B * B - A * C, 0.0))) / A)).GetSafeNormal()) > 1;
+}
+
 // Follows the cloud as it spreads, until there is only the haze around the whole Earth.
 double AImpactScene::VolcanoDistance(FVector& Target) const
 {
@@ -85,7 +129,7 @@ double AImpactScene::VolcanoDistance(FVector& Target) const
 		const impact::CloudFilm::Frame Picture = Known->Film->between(Known->Film->frameAt(FMath::Max(Time, Known->ClimbSeconds)));
 		High = Picture.cloudTopM, Wide = Picture.cloudRadiusM;
 	}
-	const double Later = FMath::SmoothStep(1.0, 12.0, Time / 86400 - Mountain.Scenario().hours / 24);
+	const double Later = VolcanoLater();
 	const double Near = FMath::Min(FMath::Max(2.6 * High, 2.4 * Wide), Whole);
 	Target = FMath::Lerp(FVector(0, 0, 0.45 * High), FVector(0, 0, -impact::kEarthRadiusM), FMath::Max(Later, FMath::SmoothStep(0.3, 1.0, Near / Whole)));
 	return FMath::Lerp(Near, Whole, Later);
@@ -108,7 +152,8 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 	}
 	Cloud->Show(Stands, -Sun->GetForwardVector(), GroundMaterial);
 
-	constexpr int32 Rows = AshFall::kRings + 1, Columns = AshFall::kWays + 1, Texels = 96;
+	constexpr int32 Columns = AshFall::kWays + 1, Texels = 96;
+	const int32 Rows = VeilRings().Num();
 	Veil->SetVisibility(bSeen && bShowMushroom);
 	if (bRuns)
 	{
@@ -122,15 +167,17 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 		for (int32 i = 0; i <= 36; ++i)
 			Haze.Add(static_cast<uint8>(FMath::RoundToInt32(255 * (1 - FMath::Exp(-V.eruption.hazeDepth(5 * i - 90, Time))))));
 		for (int32 Row = 0; Row < Rows; ++Row)
+		{
+			const double Metres = VeilRings()[Row], Ring = FMath::Clamp(AshFall::ringAt(FMath::Max(Metres, 1.0)), 0.0, AshFall::kRings - 1.001);
+			const int32 Inner = FMath::FloorToInt32(Ring);
 			for (int32 Column = 0; Column < Columns; ++Column)
 			{
-				const double Metres = Row ? FMath::Min(AshFall::ringM(Row - 1), 0.999 * UE_DOUBLE_PI * impact::kEarthRadiusM) : 0;
 				const double Bearing = UE_DOUBLE_TWO_PI * (Column % AshFall::kWays) / AshFall::kWays - FMath::DegreesToRadians(HeadingDeg);
 				const double Angle = Metres / impact::kEarthRadiusM, Radius = impact::kEarthRadiusM + Flat.heightM;
 				const FVector Out(FMath::Sin(Angle) * FMath::Cos(Bearing), FMath::Sin(Angle) * FMath::Sin(Bearing), FMath::Cos(Angle));
 				float Deep = 0;
 				if (Row)
-					Deep = Aloft[(Row - 1) * AshFall::kWays + Column % AshFall::kWays];
+					Deep = FMath::Lerp(Aloft[Inner * AshFall::kWays + Column % AshFall::kWays], Aloft[(Inner + 1) * AshFall::kWays + Column % AshFall::kWays], static_cast<float>(Ring - Inner));
 				else for (int32 i = 0; i < AshFall::kWays; ++i)
 					Deep += Aloft[i] / AshFall::kWays;
 				const int32 At = Row * Columns + Column;
@@ -138,6 +185,7 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 				const double Latitude = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(ToEarth(Out).Z, -1.0, 1.0)));
 				VeilCover[At] = FColor(Haze[FMath::RoundToInt32((Latitude + 90) / 5)], static_cast<uint8>(FMath::RoundToInt32(255 * FMath::Min(FMath::Log2(1 + Deep) / 16, 1.f))), 0, static_cast<uint8>(FMath::RoundToInt32(255 * (1 - FMath::Exp(-Deep)))));
 			}
+		}
 		Veil->UpdateMeshSection(0, VeilPoints, {}, {}, VeilCover, {});
 		VeilMaterial->SetScalarParameterValue(TEXT("Spread"), static_cast<float>(FMath::Max(Flat.radiusM(Since), 20e3)));
 		VeilMaterial->SetScalarParameterValue(TEXT("Below"), (Eye / 100 + FVector(0, 0, impact::kEarthRadiusM)).Size() < impact::kEarthRadiusM + Flat.heightM ? 1 : 0);
@@ -167,18 +215,15 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 	GroundMaterial->SetVectorParameterValue(TEXT("Dusty"), FLinearColor(1, 0, 0, 0));
 	if (bSeen)
 		GroundMaterial->SetVectorParameterValue(TEXT("Look"), FLinearColor(bShowPlaces ? 1.f : 0.f, 0, 0, AshFall::kWays));
-	// Somebody under it is in the dark.
-	double Above = 0;
+	// Somebody under it is in the dark, but for what comes from the open sky beyond its edge.
+	impact::AshFall::Daylight Light;
 	if (bSeen && bLookFromHome)
 	{
 		const FVector2D Here = ObserverPlace();
-		const double Ring = AshFall::ringAt(Known->Volcano->distanceM(Here.X, Here.Y));
-		const FVector Out = ObserverOut();
-		const double Turned = (FMath::Atan2(Out.Y, Out.X) + FMath::DegreesToRadians(HeadingDeg)) / UE_DOUBLE_TWO_PI * AshFall::kWays;
-		Above = Aloft[FMath::Clamp(FMath::RoundToInt32(Ring), 0, AshFall::kRings - 1) * AshFall::kWays + (FMath::RoundToInt32(Turned) % AshFall::kWays + AshFall::kWays) % AshFall::kWays];
+		Light = Known->Volcano->ash.daylight(Here.X, Here.Y, Time - 0.7 * Known->ClimbSeconds);
 	}
-	const double Through = impact::lightThrough(Above);
-	Sun->SetIntensity(static_cast<float>(5 * Through));
+	Sun->SetIntensity(static_cast<float>(5 * FMath::Max(Light.horizon, Light.through)));
+	Daylight->SetIntensity(static_cast<float>(5 * Light.through));
 	if (bLookFromHome)
-		SkyLight->SetIntensity(static_cast<float>(FMath::Max(Through, 0.002)));
+		SkyLight->SetIntensity(static_cast<float>(FMath::Clamp((Light.through + Light.aside) / 0.15, 0.002, 1.0)));
 }

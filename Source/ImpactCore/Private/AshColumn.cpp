@@ -202,7 +202,7 @@ CloudFilm filmOf(const Eruption &eruption, const AshFall &ash, double latitudeDe
         f.seconds = now;
         f.smokeRadiusM = std::min(lump, 1.2 * body), f.smokeMiddleM = front / 2;
         f.topM = 1.12 * std::max(front, 0.02 * high) + 0.3 * f.smokeRadiusM, f.smokeTopM = f.topM;
-        f.cloudRadiusM = std::max(spread, body), f.radiusM = std::min(std::max(1.25 * spread, 2.2 * body), kWidest), f.cloudTopM = front;
+        f.cloudRadiusM = std::max(spread, body), f.radiusM = std::min(std::max(1.4 * spread, 2.2 * body), kWidest), f.cloudTopM = front;
         f.hottestK = AshColumn::kMagmaK;
         f.cellM = 0.05 * f.smokeRadiusM;
         film.frames.push_back(f);
@@ -235,7 +235,7 @@ CloudFilm filmOf(const Eruption &eruption, const AshFall &ash, double latitudeDe
                     const auto at = [&](int q, int l) { return static_cast<double>(grains[static_cast<std::size_t>(q * AshFall::kLevels + l)]); };
                     loose = (at(a, b) * (1 - x) + at(a + 1, b) * x) * (1 - y) + (at(a, b + 1) * (1 - x) + at(a + 1, b + 1) * x) * y;
                 }
-                const double kelvin = air + within * (s.kelvin - air), dust = std::max(column, loose) * std::clamp((kWidest - r) / (0.2 * kWidest), 0.0, 1.0), frozen = kelvin < 253 ? ice : 0;
+                const double kelvin = air + within * (s.kelvin - air), dust = std::max(column, loose) * std::clamp((kWidest - r) / (0.2 * kWidest), 0.0, 1.0) * std::clamp((f.radiusM - r) / (0.1 * f.radiusM), 0.0, 1.0), frozen = kelvin < 253 ? ice : 0;
                 film.matter.push_back({static_cast<float>(dust / CloudFilm::kDustM2Kg), static_cast<float>(dust * frozen / CloudFilm::kDropsM2Kg), 0.0F, static_cast<float>(kelvin)});
                 film.motion.push_back({static_cast<float>(r < radius ? 0 : grows * std::min(1.0, r / spread)), static_cast<float>(within * s.upMps), 0.0F, 0.0F});
             }

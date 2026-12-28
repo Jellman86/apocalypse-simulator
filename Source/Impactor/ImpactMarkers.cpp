@@ -589,7 +589,7 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 			continue;
 		const FVector Out3 = X * P.Out.X + Y * P.Out.Y + Z * P.Out.Z;
 		FVector2D At;
-		if (Out3.Z > Crater || !Canvas.Project(Out3 * R, At) || !Screen.IsInside(At) || Behind(Out3 * R))
+		if (Out3.Z > Crater || !Canvas.Project(Out3 * R, At) || !Screen.IsInside(At) || Behind(Out3 * R) || (S.IsVolcano() && S.IsUnderAsh(Canvas.Eye, Out3 * R)))
 			continue;
 		if (++Tried > MostTried)
 			break;

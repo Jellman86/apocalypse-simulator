@@ -181,10 +181,16 @@ float3 p=Where/100.;
 float3 out3=float3(p.xy,p.z+R);
 float r=R*atan2(length(p.xy),out3.z);
 float pixel=max(length(fwidth(p))*.6,1e-4);
+// Seen at a slant, a pixel covers a long strip of ground. The pictures keep what is sharp across it, and so do the grains,
+// though not as much, for they would flicker.
+float3 acrossX=ddx(p), acrossY=ddy(p);
+bool sideways=length(acrossX)>length(acrossY);
+float slant=clamp(max(length(acrossX),length(acrossY))/max(min(length(acrossX),length(acrossY)),1e-6),1.,8.), fine=pixel/sqrt(slant);
+int looks=int(ceil(slant));
 
 float grain=0., weight=0., cell=2.;
 for(int k=0;k<11;k++) {
- float seen=smoothstep(1.5,6.,cell/pixel)*smoothstep(4000.,300.,cell/pixel);
+ float seen=smoothstep(1.5,6.,cell/fine)*smoothstep(4000.,300.,cell/fine);
  if(seen>0.) { grain+=n.at(p/cell+k*17.3)*seen; weight+=seen; }
  cell*=3.7;
 }
@@ -203,22 +209,25 @@ float water=smoothstep(2.,5.,map.b/max(map.r,1e-4));
 // Satellite pictures around the place that matters, each laid over the wider one before.
 float3 apart=float3(d.xy*R,(d.z-1.)*R)-SharpAt;
 float2 at=float2(dot(apart,SharpEast),-dot(apart,SharpNorth))/24000.;
-float4 s=Texture2DSampleLevel(Near2,Near2Sampler,at/64.+.5,log2(pixel/750.));
+float2 strip=sideways ? ddx(at) : ddy(at);
+float4 s;
+#define LOOK(T,Wide,Metres) { s=0.; for(int k=0;k<looks;k++) s+=Texture2DSampleLevel(T,T##Sampler,(at+strip*((k+.5)/looks-.5))/Wide+.5,log2(pixel/slant/Metres)); s/=looks; }
+LOOK(Near2,64.,750.)
 float seen=s.a*Sharp.b*(1.-smoothstep(.40,.49,max(abs(at.x),abs(at.y))/64.));
 // They are brighter than the map in places, so give them its colours averaged over 48 km.
 float3 match=clamp((Texture2DSampleLevel(Earth,EarthSampler,uv,3.3).rgb+.01)/(Texture2DSampleLevel(Near2,Near2Sampler,at/64.+.5,6.).rgb+.01),.35,1.6);
 match=lerp(1.,match,seen);
 map=lerp(map,s.rgb*match,seen), finest=lerp(finest,750.,seen);
-s=Texture2DSampleLevel(Near1,Near1Sampler,at/8.+.5,log2(pixel/94.));
+LOOK(Near1,8.,94.)
 seen=s.a*Sharp.g*(1.-smoothstep(.40,.49,max(abs(at.x),abs(at.y))/8.));
 map=lerp(map,s.rgb*match,seen), finest=lerp(finest,94.,seen);
-s=Texture2DSampleLevel(Near0,Near0Sampler,at+.5,log2(pixel/11.7));
+LOOK(Near0,1.,11.7)
 seen=s.a*Sharp.r*(1.-smoothstep(.40,.49,max(abs(at.x),abs(at.y))));
 map=lerp(map,s.rgb*match,seen), finest=lerp(finest,11.7,seen);
 
 // Below the detail of the pictures, noise stands in for texture.
 float far=smoothstep(150.,2500.,pixel);
-float3 c=(map*1.15+.004)*lerp(.62+.76*grain,1.,smoothstep(.05*finest,.6*finest,pixel));
+float3 c=(map*1.15+.004)*lerp(.62+.76*grain,1.,smoothstep(.05*finest,.6*finest,fine));
 
 // The waves of a tsunami. How high they stand and where they are comes from the simulation. Colours and the light on
 // their slopes are drawn, because even a wave of 100 m is far too flat to see from space.
@@ -891,6 +900,7 @@ finish(ash)
 CLOUD = """
 struct Mist {
  float power;
+ float flat; // 1 for the wide cloud of a volcano, 0 for a mushroom cloud
  float4 at(Texture3D t,SamplerState s,float3 p,float4 size) {
   float2 q=float2(pow(length(p.xy)/size.x,power),(p.z-size.y)/(size.z-size.y));
   return t.SampleLevel(s,float3(q,size.w),0)*float4((step(q.x,1.)*step(abs(q.y-.5),.5)).xxx,1.);
@@ -903,14 +913,25 @@ struct Mist {
  // Lumps in the air at q, which has been moving at v for some time. Two sets take turns, so that neither is ever
  // pulled far out of shape.
  float lumps(Texture3D t,SamplerState s,float3 q,float3 v,float4 turn,float3 seed) {
+  float big=0.;
+  if(flat>0.) {
+   // The picture repeats, which shows across a cloud that is much wider than its lumps. So larger ones, turned, push these
+   // about and lie under them.
+   float3 far=float3(.8*q.x-.6*q.y,.6*q.x+.8*q.y,q.z);
+   float4 w=t.SampleLevel(s,far*.171+seed.zxy,0), m=t.SampleLevel(s,far.yxz*.43+1.1*(w.rgb-.5)+seed.yzx,0);
+   q+=1.2*(w.gbr-.5)+.35*(m.gbr-.5);
+   big=.62*(m.r+.4*m.a-.63)+.5*(w.a-.5);
+  }
   float4 a=t.SampleLevel(s,q-v*turn.x+seed,0), b=t.SampleLevel(s,q-v*turn.y+seed.yzx+.37,0);
   float bump=((a.r+.4*a.a-.63)*turn.z+(b.r+.4*b.a-.63)*turn.w)/length(turn.zw);
+  if(flat>0.) bump=.62*bump+big;
   return bump<0. ? .6*bump : bump; // or the creases would turn into holes
  }
  float3 stops(float4 m) { return m.rrr+m.ggg+m.b*float3(.030,.244,1.); } // per km, in red, green and blue
 };
 Mist mist;
 mist.power=Turn.z;
+mist.flat=1.-step(.9,Turn.w);
 float3 up=normalize(Axis.xyz);
 float3 ex=normalize(cross(up,abs(up.z)<.9 ? float3(0,0,1) : float3(0,1,0))), ey=cross(up,ex);
 float3x3 turned=float3x3(ex,ey,up);
@@ -975,7 +996,9 @@ for(int i=0;i<140 && t<to;i++) {
   float3 white=(m.g+m.r*float3(.97,.94,.88))/max(mist.stops(m),1e-9); // share of light that is scattered, not swallowed
   float3 dim=sqrt((1.-white)/(1.-.8*white)), sheen=(1.-dim)/(1.+dim), fades=sqrt(3.*(1.-white)*(1.-.8*white));
   float3 lit=5.*float3(.95,.88,.78)/12.566*(.5*white*phase1*exp(-deep)+sheen*(3.5*exp(-.5*deep)+2./(2.+.2*deep)*exp(-fades*deep)));
-  lit+=sheen*(float3(.16,.22,.32)*(2./(2.+.2*over))+.05);
+  // Deep under a cloud as wide as that of a volcano hardly anything is left of the light from the sky and from all around.
+  float3 dark=lerp(1.,.12+.88*exp(-.03*deep),mist.flat);
+  lit+=sheen*(float3(.16,.22,.32)*(2./(2.+.2*over))+.05)*dark;
   float3 part3=1.-exp(-stop*stride);
   float skin=min(m.a,Skin*(1.-.3*clamp(bump,-.6,.8)));
   light+=through*part3*(lit*(1.-hot*smoothstep(900.,1800.,skin))+h.glow(skin)*hot);

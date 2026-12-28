@@ -271,6 +271,7 @@ namespace
 // The number of the picture of the veil at a moment, with parts of a number in between.
 constexpr double kFirstPicture = 300;
 double pictureOf(double seconds, double last) { return std::log(std::max(seconds, 1.0) / kFirstPicture) / std::log(last / kFirstPicture) * (AshFall::kPictures - 1); }
+double pictureAt(int i, double last) { return kFirstPicture * std::pow(last / kFirstPicture, i / (AshFall::kPictures - 1.0)); }
 } // namespace
 
 double AshFall::ringM(int ring) { return (edgeOfRing(ring) + edgeOfRing(ring + 1)) / 2; }
@@ -311,6 +312,7 @@ AshFall::AshFall(const Eruption &eruption, double latitudeDeg, double longitudeD
 
     constexpr std::size_t kCells = kMoments * kRings * kWays, kSeen = kPictures * kRings * kWays;
     m_last = last;
+    m_flatM = cloud.heightM, m_topM = top;
     m_aloft.assign(kSeen, 0);
     constexpr std::size_t kSide = kPictures * kRings * kLevels;
     m_side.assign(kSide, 0);
@@ -344,7 +346,8 @@ AshFall::AshFall(const Eruption &eruption, double latitudeDeg, double longitudeD
             double high = 2; // below the top, as a share of the height: y exp(-A y), [M16] Eq. 1
             while (high > 1)
                 high = -(std::log(dice.next()) + std::log(dice.next())) / kSuzuki;
-            double z = top * (1 - high), t = cloud.seconds * (n + 0.5) / grains;
+            const double leaves = cloud.seconds * (n + 0.5) / grains;
+            double z = top * (1 - high), t = leaves;
             Vector p = vent;
             Weather::Wind now = luck(dice, {}, 1e12);
             const double bearing = 2 * kAshPi * dice.next();
@@ -353,7 +356,10 @@ AshFall::AshFall(const Eruption &eruption, double latitudeDeg, double longitudeD
             int picture = std::max(0, static_cast<int>(std::ceil(pictureOf(t, last))));
             while (z > 0 && t < last)
             {
-                const double falls = fallSpeed(wide, density, shape, z), step = std::clamp(600 / falls, 20.0, 1800.0);
+                // Short steps to begin with, for the flat cloud pushes a grain out fastest when that has just come into it.
+                const double falls = fallSpeed(wide, density, shape, z), step = std::clamp(600 / falls, 20.0, std::min(1800.0, 60 + 0.5 * (t - leaves)));
+                const Vector before = p;
+                const double highBefore = z;
                 const double lat = latitudeOf(p), lon = longitudeOf(p);
                 Weather::Wind w = weather.wind(monthAt(t), lat, lon, z);
                 const Weather::Wind s = weather.scatter(monthAt(t), lat, z);
@@ -381,10 +387,15 @@ AshFall::AshFall(const Eruption &eruption, double latitudeDeg, double longitudeD
                 }
                 carry(p, w, step);
                 z -= falls * step, t += step;
-                for (; picture < kPictures && z > 0 && pictureOf(t, last) >= picture; ++picture)
+                for (; picture < kPictures && pictureAt(picture, last) <= t; ++picture)
                 {
-                    const Spot at = spotOf(latitudeOf(p), longitudeOf(p));
-                    const Pair ring = along(at.ring, kRings), side = around(at.way, kWays), level = along(z / top * kLevels - 0.5, kLevels);
+                    // Where it was on the way there at the time of the picture.
+                    const double reached = std::clamp((pictureAt(picture, last) - t + step) / step, 0.0, 1.0), highThen = highBefore + (z - highBefore) * reached;
+                    if (highThen <= 0)
+                        break;
+                    const Vector then = (before * (1 - reached) + p * reached).unit();
+                    const Spot at = spotOf(latitudeOf(then), longitudeOf(then));
+                    const Pair ring = along(at.ring, kRings), side = around(at.way, kWays), level = along(highThen / top * kLevels - 0.5, kLevels);
                     for (int corner = 0; corner < 4; ++corner)
                     {
                         const int row = picture * kRings + (corner & 1 ? ring.second : ring.first);
@@ -464,16 +475,28 @@ AshFall::AshFall(const Eruption &eruption, double latitudeDeg, double longitudeD
             for (int way = 0; way < kWays; ++way)
                 cells[ring * kWays + way] /= static_cast<float>(areaOfRing(ring) / kWays);
         float *aside = &m_side[static_cast<std::size_t>(picture * kRings * kLevels)];
-        double disc = 0;
-        for (int ring = 0; ring < near; ++ring)
-            disc += areaOfRing(ring);
+        // At each height the grains reach as far as they do: high up they spread with the flat cloud, and lower down they are
+        // still close to the column. Spread evenly over a disc, their mean square distance is half the square of its radius.
+        const std::vector<float> counted(aside, aside + kRings * kLevels);
         for (int level = 0; level < kLevels; ++level)
         {
-            double all = 0;
-            for (int ring = 0; ring < near; ++ring)
-                all += static_cast<double>(aside[ring * kLevels + level]);
+            double all = 0, squares = 0, count = 0;
+            for (int l = std::max(level - 2, 0); l <= std::min(level + 2, kLevels - 1); ++l)
+                for (int ring = 0; ring < near; ++ring)
+                {
+                    const double here = static_cast<double>(counted[static_cast<std::size_t>(ring * kLevels + l)]);
+                    count += here, squares += here * ringM(ring) * ringM(ring);
+                    all += l == level ? here : 0;
+                }
+            const double reach = count > 0 ? std::sqrt(2 * squares / count) : 0;
+            int wide = 1;
+            while (wide < near && edgeOfRing(wide) < reach)
+                ++wide;
+            double disc = 0;
+            for (int ring = 0; ring < wide; ++ring)
+                disc += areaOfRing(ring);
             for (int ring = 0; ring < kRings; ++ring)
-                aside[ring * kLevels + level] = static_cast<float>((ring < near && near < kRings ? all / disc : static_cast<double>(aside[ring * kLevels + level]) / areaOfRing(ring)) / (top / kLevels));
+                aside[ring * kLevels + level] = static_cast<float>((ring >= near || near >= kRings ? static_cast<double>(counted[static_cast<std::size_t>(ring * kLevels + level)]) / areaOfRing(ring) : ring < wide ? all / disc : 0) / (top / kLevels));
         }
     }
     // From kilograms in each cell and stretch of time to kilograms a square metre up to each moment.
@@ -542,16 +565,29 @@ double AshFall::secondsAt(double latitudeDeg, double longitudeDeg, double share)
 
 namespace
 {
-// Before the first picture the ash grows from nothing, and after the last one it stays: a few of the finest grains.
+// Before the first picture the ash is that of the first one, but closer together, as Umbrella::radiusM grows with the power 2/3 of
+// time while its mass grows evenly. After the last one it stays: a few of the finest grains.
 void between(const std::vector<float> &pictures, double seconds, double last, std::size_t cells, std::vector<float> &out)
 {
     out.assign(cells, 0);
     if (seconds <= 0)
         return;
+    if (seconds < kFirstPicture)
+    {
+        const double age = std::max(seconds, 10.0) / kFirstPicture, closer = std::pow(age, -2.0 / 3), deeper = std::min(seconds, 10.0) / 10 * age * closer * closer;
+        const std::size_t across = cells / AshFall::kRings;
+        for (int ring = 0; ring < AshFall::kRings; ++ring)
+        {
+            const Pair from = along(AshFall::ringAt(AshFall::ringM(ring) * closer), AshFall::kRings);
+            for (std::size_t i = 0; i < across; ++i)
+                out[static_cast<std::size_t>(ring) * across + i] = static_cast<float>(deeper * ((1 - from.share) * static_cast<double>(pictures[static_cast<std::size_t>(from.first) * across + i]) + from.share * static_cast<double>(pictures[static_cast<std::size_t>(from.second) * across + i])));
+        }
+        return;
+    }
     const Pair which = along(pictureOf(seconds, last), AshFall::kPictures);
-    const float grown = static_cast<float>(std::min(1.0, seconds / kFirstPicture)), share = static_cast<float>(which.share);
+    const float share = static_cast<float>(which.share);
     for (std::size_t i = 0; i < cells; ++i)
-        out[i] = grown * ((1 - share) * pictures[static_cast<std::size_t>(which.first) * cells + i] + share * pictures[static_cast<std::size_t>(which.second) * cells + i]);
+        out[i] = (1 - share) * pictures[static_cast<std::size_t>(which.first) * cells + i] + share * pictures[static_cast<std::size_t>(which.second) * cells + i];
 }
 } // namespace
 void AshFall::veil(double seconds, std::vector<float> &depth) const { between(m_aloft, seconds, m_last, kRings * kWays, depth); }
@@ -559,20 +595,87 @@ void AshFall::side(double seconds, std::vector<float> &perMetre) const { between
 
 double lightThrough(double depth) { return 2 / (2 + 0.2 * depth) * std::exp(-0.21 * depth); }
 
+// Under a cloud one still sees the sky beyond its edge. A flat piece of ground gets h^2 / (a^2 + h^2) of the light of an even sky
+// from beyond an edge at the distance a and the height h, on average over all ways round. That is geometry. The rest is our own
+// estimate: 15% of daylight comes from the sky and not from the sun, and air dims light by 63% every 37 km. The latter gives the 5 lux
+// or so of a total eclipse, in the middle of a shadow of 100 km. Ash that falls through the air near the ground dims it much more.
+namespace
+{
+constexpr double kFromSky = 0.15, kSeesM = 37e3, kNearGroundM = 3000;
+constexpr int kLooks = 16, kPaces = 16;
+double paceM(int i) { return 4000 * std::pow(1.4, i); } // out to 620 km
+} // namespace
+
+std::vector<AshFall::Spot> AshFall::spotsAround(double latitudeDeg, double longitudeDeg) const
+{
+    std::vector<Spot> out{spotOf(latitudeDeg, longitudeDeg)};
+    const Vector here = place(latitudeDeg, longitudeDeg), east = eastOf(here), north = northOf(here, east);
+    for (int look = 0; look < kLooks; ++look)
+        for (int pace = 0; pace < kPaces; ++pace)
+        {
+            const double way = 2 * kAshPi * look / kLooks, angle = paceM(pace) / kEarthRadiusM;
+            const Vector there = here * std::cos(angle) + (east * std::sin(way) + north * std::cos(way)) * std::sin(angle);
+            out.push_back(spotOf(latitudeOf(there), longitudeOf(there)));
+        }
+    return out;
+}
+
+AshFall::Daylight AshFall::daylightAt(const std::vector<Spot> &spots, double seconds) const
+{
+    std::vector<float> depth, metre;
+    veil(seconds, depth);
+    side(seconds, metre);
+    const auto deep = [&](const Spot &spot) {
+        const Pair ring = along(spot.ring, kRings), way = around(spot.way, kWays);
+        double out = 0;
+        for (int corner = 0; corner < 4; ++corner)
+            out += (corner & 1 ? ring.share : 1 - ring.share) * (corner & 2 ? way.share : 1 - way.share) *
+                   static_cast<double>(depth[static_cast<std::size_t>((corner & 1 ? ring.second : ring.first) * kWays + (corner & 2 ? way.second : way.first))]);
+        return out;
+    };
+    // How much a metre of the air near the ground dims light. `side` is an average all around the volcano, so it goes up or down
+    // with how much ash there is above this place.
+    const int low = std::max(1, static_cast<int>(kNearGroundM / m_topM * kLevels));
+    const auto dims = [&](const Spot &spot, double over) {
+        const std::size_t ring = static_cast<std::size_t>(std::clamp(static_cast<int>(std::lround(spot.ring)), 0, kRings - 1));
+        double all = 0, usual = 0;
+        for (int l = 0; l < low; ++l)
+            all += static_cast<double>(metre[ring * kLevels + static_cast<std::size_t>(l)]) / low;
+        for (std::size_t w = 0; w < kWays; ++w)
+            usual += static_cast<double>(depth[ring * kWays + w]) / kWays;
+        return usual > 0 ? all * std::min(over / usual, 10.0) : 0;
+    };
+    Daylight out;
+    out.horizon = 0;
+    const double here = deep(spots[0]);
+    out.through = lightThrough(here);
+    for (int look = 0; look < kLooks; ++look)
+    {
+        double at = 0, lost = 0;
+        bool open = here < 1;
+        for (int pace = 0; pace < kPaces && !open; ++pace)
+        {
+            const Spot &spot = spots[static_cast<std::size_t>(1 + look * kPaces + pace)];
+            const double over = deep(spot), next = paceM(pace);
+            open = over < 1;
+            lost += (next - at) * (1 / kSeesM + dims(spot, over));
+            at = next;
+        }
+        if (open)
+            out.horizon += std::exp(-lost) / kLooks, out.aside += kFromSky / kLooks * m_flatM * m_flatM / (at * at + m_flatM * m_flatM) * std::exp(-lost);
+    }
+    return out;
+}
+
+AshFall::Daylight AshFall::daylight(double latitudeDeg, double longitudeDeg, double seconds) const { return daylightAt(spotsAround(latitudeDeg, longitudeDeg), seconds); }
+
 std::pair<double, double> AshFall::darkness(double latitudeDeg, double longitudeDeg, double share) const
 {
-    const Spot spot = spotOf(latitudeDeg, longitudeDeg);
-    const Pair ring = along(spot.ring, kRings), way = around(spot.way, kWays);
+    const std::vector<Spot> spots = spotsAround(latitudeDeg, longitudeDeg);
     std::pair<double, double> out{0, 0};
-    std::vector<float> depth;
     for (double t = 600; t < m_last; t *= 1.05)
     {
-        veil(t, depth);
-        double here = 0;
-        for (int corner = 0; corner < 4; ++corner)
-            here += (corner & 1 ? ring.share : 1 - ring.share) * (corner & 2 ? way.share : 1 - way.share) *
-                    static_cast<double>(depth[static_cast<std::size_t>((corner & 1 ? ring.second : ring.first) * kWays + (corner & 2 ? way.second : way.first))]);
-        if (lightThrough(here) >= share)
+        if (daylightAt(spots, t).all() >= share)
             continue;
         if (out.second <= 0)
             out.first = t;

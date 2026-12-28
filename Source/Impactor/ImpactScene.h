@@ -69,6 +69,7 @@ public:
 	bool IsQuake() const { return Event == EEvent::Quake; }
 	bool IsStar() const { return Event == EEvent::Star; }
 	bool IsVolcano() const { return Event == EEvent::Volcano; }
+	bool IsUnderAsh(const FVector& From, const FVector& Place) const;
 	bool IsSolar() const { return Event == EEvent::Solar; }
 
 	// Nuclear weapons. In ImpactNuclear.cpp.
@@ -291,6 +292,9 @@ private:
 	double VolcanoEnd() const;
 	double VolcanoRate() const;
 	double VolcanoDistance(FVector& Target) const;
+	double VolcanoLater() const; // 0 while the cloud spreads to 1 when only the haze around the whole Earth is left
+	static const TArray<double>& VeilRings(); // metres from the volcano
+	double AshOver(const FVector& Out) const; // how deep the ash is optically above a place
 	void TickVolcano();
 	void UpdateVolcano(const FVector& Eye);
 	FImpactSun Gale;

@@ -91,7 +91,16 @@ class IMPACTCORE_API AshFall
     // for each ring, from the ground to the top of the column.
     static constexpr int kLevels = 48;
     void side(double seconds, std::vector<float> &perMetre) const;
-    // From when until when less light than this share gets through to the ground. Both are 0 if there is always more.
+    // How light it is on the ground, as a share of a bright day: what gets through the ash overhead, and what comes from the
+    // open sky beyond its edge.
+    struct Daylight
+    {
+        double through = 1.0, aside = 0.0;
+        double horizon = 1.0; // how bright that sky still looks from here, as a share of its usual brightness
+        double all() const { return through + aside < 1 ? through + aside : 1; }
+    };
+    Daylight daylight(double latitudeDeg, double longitudeDeg, double seconds) const;
+    // From when until when it is darker on the ground than this share of a bright day. Both are 0 if it never is.
     std::pair<double, double> darkness(double latitudeDeg, double longitudeDeg, double share) const;
     double shadeM2Kg() const { return m_shade; } // of a kilogram of ash as it leaves the volcano
     static double momentAt(int i); // seconds. Ash is counted up to each of these
@@ -103,11 +112,14 @@ class IMPACTCORE_API AshFall
     std::vector<float> m_aloft, m_side; // by picture, ring and way, and by picture, ring and level
     double m_shade = 0.0;
     double m_last = 0.0;        // seconds, of the last picture
+    double m_flatM = 0.0, m_topM = 0.0; // heights of the flat cloud and of the top of the column
     struct Spot
     {
         double ring = 0.0, way = 0.0;
     };
     Spot spotOf(double latitudeDeg, double longitudeDeg) const;
+    std::vector<Spot> spotsAround(double latitudeDeg, double longitudeDeg) const;
+    Daylight daylightAt(const std::vector<Spot> &spots, double seconds) const;
     double read(int kind, int moment, const Spot &spot) const;
 };
 } // namespace impact

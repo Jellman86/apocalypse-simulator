@@ -251,7 +251,7 @@ void AImpactScene::BeginPlay()
 	MakeGrid(Ground, InnerRings + OuterRings + GlobeRings, Segments + 1, GroundMaterial);
 	MakeGrid(HomeGround, HomeRings, Segments + 1, GroundMaterial);
 	VeilMaterial = Instance(TEXT("/Game/Materials/M_Ash.M_Ash"));
-	MakeGrid(Veil, impact::AshFall::kRings + 1, impact::AshFall::kWays + 1, VeilMaterial);
+	MakeGrid(Veil, VeilRings().Num(), impact::AshFall::kWays + 1, VeilMaterial);
 	Veil->SetTranslucentSortPriority(-1); // under the cloud itself
 	Laid = ImpactPicture::Make(impact::AshFall::kWays, 96, PF_G16R16F, true);
 	UMaterialInstanceDynamic* TrailMaterial = Instance(GlowPath);
@@ -1081,11 +1081,13 @@ void AImpactScene::Tick(float DeltaSeconds)
 	StarMaterial->SetScalarParameterValue(TEXT("Strength"), static_cast<float>(FMath::Max(Night, FMath::SmoothStep(60000.0, 250000.0, AltitudeM))));
 	SetSphere(Stars, Eye / Cm, FVector(2e8));
 	// The map is lit from behind the viewer's left shoulder, wherever on Earth it is.
-	Sun->SetRelativeRotation(bFromAbove ? (Look.Quaternion() * FRotator(-28, 32, 0).Quaternion()).Rotator() : IsSolar() ? (-ToSun()).Rotation() : FRotator(-28, 20, 0));
+	const FQuat Behind = Look.Quaternion() * FRotator(-28, 32, 0).Quaternion(), Usual = FRotator(-28, 20, 0).Quaternion();
+	const double Later = IsVolcano() && !bLookFromHome ? VolcanoLater() : 0;
+	Sun->SetRelativeRotation((bFromAbove ? Behind : IsSolar() ? (-ToSun()).Rotation().Quaternion() : Later > 0 ? FQuat::Slerp(Usual, Behind, Later) : Usual).Rotator());
 	const impact::Frame Frame = Simulation->frameAt(Time);
 
 	Sun->SetDynamicShadowDistanceMovableLight(FMath::Min(ViewM * 3, 2e6) * Cm);
-	if (const bool bWhole = bFromAbove || IsSolar(); bWhole != Daylight->IsVisible())
+	if (const bool bWhole = bFromAbove || IsSolar() || IsVolcano(); bWhole != Daylight->IsVisible())
 	{
 		Daylight->SetVisibility(bWhole);
 		Sun->SetLightingChannels(!bWhole, false, bWhole); // nothing is on the last one

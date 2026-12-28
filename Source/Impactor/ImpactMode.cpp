@@ -207,6 +207,8 @@ void AImpactPawn::Tick(float DeltaSeconds)
 			const FVector Target = View == EView::Planet ? (bWayIn ? -0.08 : Scene->IsSolar() ? 0.98 : 0.42) * Centre : Scene->SuggestedTarget();
 			DistanceM *= FMath::Pow(Distance / DistanceM, Ease);
 			TargetM += (Target - TargetM) * Ease;
+			if (Scene->IsVolcano() && View != EView::Planet) // its cloud gets so wide that it has to be seen from higher up
+				PitchDeg += (FMath::Max(PitchDeg, FMath::GetMappedRangeValueClamped(FVector2D(FMath::Loge(2e5), FMath::Loge(3e6)), FVector2D(24, 60), FMath::Loge(Distance))) - PitchDeg) * Ease;
 		}
 		else
 		{
