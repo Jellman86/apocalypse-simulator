@@ -1150,6 +1150,8 @@ finish(houses)
 #             hotter than bulges, which have been outside for longer, is drawn
 #   Edge    = over how many metres the simulation blurs the surface, two of its cells. The surface of the fireball is as
 #             hot as the gas that far inside, or the blur would hide it behind a layer of cold dust
+#   The rock that rises above the wide cloud of a volcano falls back and bobs, once in 2 pi / N, five minutes in the stratosphere. That
+#   sends out rings of waves like a stone in a pond: satellites see them. How long and high they are is drawn.
 #   Turn    = how often the billows have turned over, how many seconds they are carried along each time, the power of the
 #             distance from the axis that goes evenly across the picture, and how much shorter steps are near the ground
 CLOUD = """
@@ -1169,14 +1171,15 @@ struct Mist {
  }
  float3 push; // what the large lumps around here do to the small ones
  float big, calm;
- void around(Texture3D t,SamplerState s,float3 q,float3 seed) {
+ float wave; // of the rings
+ void around(Texture3D t,SamplerState s,float3 q,float3 seed,float rim) {
   push=0.; big=0.; calm=1.;
   if(flat>0.) {
    // The picture repeats, which shows across a cloud that is much wider than its lumps. So larger ones, turned, push these
    // about and lie under them. Further out the air has had more time to calm down.
    float3 far=float3(.8*q.x-.6*q.y,.6*q.x+.8*q.y,q.z);
    float4 w=t.SampleLevel(s,far*min(.171,1.5*ring)+seed.zxy,0), m=t.SampleLevel(s,far.yxz*.43+seed.yzx,0);
-   calm=1.-.6*saturate(1.2*length(q.xy)*ring);
+   calm=1.-.6*saturate(1.2*length(q.xy)*ring)*(1.-rim); // but its edge is ragged
    push=.5*(w.gbr-.5);
    big=.55*calm*(m.r+.4*m.a-.63)+1.5*(.7*w.r+.3*w.a-.5);
   }
@@ -1187,7 +1190,7 @@ struct Mist {
   q+=push;
   float4 a=t.SampleLevel(s,q-v*turn.x+seed,0), b=t.SampleLevel(s,q-v*turn.y+seed.yzx+.37,0);
   float bump=((a.r+.4*a.a-.63)*turn.z+(b.r+.4*b.a-.63)*turn.w)/length(turn.zw);
-  if(flat>0.) bump=.75*calm*fine*bump+big;
+  if(flat>0.) bump=.75*calm*fine*bump+big+wave;
   return bump<0. ? .6*bump : bump; // or the creases would turn into holes
  }
  float3 stops(float4 m) { return m.rrr+m.ggg+m.b*float3(.030,.244,1.); } // per km, in red, green and blue
@@ -1272,7 +1275,8 @@ for(int i=0;i<140./Strides && t<to;i++) {
  float rise=(p.z-Size.y)/(Size.z-Size.y);
  float3 v=float3(side*(m0.x-r*Grow.x),m0.y-lerp(Grow.y,Grow.z,rise))/scale;
  float3 low=float3(0,0,Size.y);
- mist.around(Billows,BillowsSampler,(p-low)/scale,seed);
+ mist.wave=mist.flat*950.*sqrt(26000./(26000.+r))*smoothstep(4000.,16000.,r)*n.y*sin(6.2832*(r/13000.-Axis.w/314.))/max(swell,1.);
+ mist.around(Billows,BillowsSampler,(p-low)/scale,seed,abs(n.x));
  float bump=mist.lumps(Billows,BillowsSampler,(p-low)/scale,v,turn,seed);
  float4 m=mist.at(Matter,MatterSampler,p-out3*bump,Size);
  // Fog beyond the hot air lies in thin sheets, as damp air does. Where they are is drawn, and how much water there is in all is not.
