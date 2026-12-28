@@ -133,7 +133,7 @@ double AImpactScene::QuakeDistance(FVector& Target) const
 // Nothing of an asteroid or a bomb. For stars too.
 void AImpactScene::PaintQuake()
 {
-	GroundMaterial->SetVectorParameterValue(TEXT("Fronts"), FLinearColor(0, -1e6f, bFromAbove ? -1e6f : static_cast<float>(ObserverM), 0));
+	GroundMaterial->SetVectorParameterValue(TEXT("Fronts"), FLinearColor(0, -1e6f, bFromAbove || IsStar() || IsSolar() ? -1e6f : static_cast<float>(ObserverM), 0));
 	GroundMaterial->SetVectorParameterValue(TEXT("Since"), FLinearColor(0, 0, 0, 0));
 	GroundMaterial->SetVectorParameterValue(TEXT("Zones"), FLinearColor(0, 0, 0, bShowClouds && !bFromAbove ? 1.f : 0.f));
 	GroundMaterial->SetVectorParameterValue(TEXT("Look"), FLinearColor(bShowPlaces ? 1.f : 0.f, 0, 0, 0));

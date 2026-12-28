@@ -298,7 +298,7 @@ private:
 	double SolarRate() const;
 	double SolarDistance(FVector& Target) const;
 	void TickSolar();
-	void UpdateSolar();
+	void UpdateSolar(double Space); // 0 on the ground to 1 out in space
 	mutable impact::SolarHere GaleHere;
 	mutable uint32 GaleBy = 0;
 	mutable FVector2D GaleAt = FVector2D(1e9);

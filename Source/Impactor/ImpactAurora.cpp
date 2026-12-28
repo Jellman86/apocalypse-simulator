@@ -1,11 +1,8 @@
 // The part of the scene that shows storms from the Sun.
 #include "ImpactScene.h"
 
-#include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
-
-static TAutoConsoleVariable<float> LightsGain(TEXT("impact.Lights"), 0.15f, TEXT("Brightness of the northern lights"));
 
 void AImpactScene::LaySolar(const impact::SolarScenario& Next, FImpactSun::EWhen When)
 {
@@ -99,8 +96,9 @@ FVector AImpactScene::ToLights() const
 }
 
 // Where the lights stand comes from the model, and so does how much of the Earth they cover. How bright they look and
-// their curtains are drawn: see M_Aurora.
-void AImpactScene::UpdateSolar()
+// their curtains are drawn: see M_Aurora. An eye on the ground at night gets used to the dark, so there they look brighter
+// and faint ones do not fall behind as much.
+void AImpactScene::UpdateSolar(double Space)
 {
 	const impact::SolarStorm& S = Gale.Storm();
 	const double Strength = -S.strengthNt(Time), Edge = S.lightsEdge(-Strength);
@@ -109,11 +107,11 @@ void AImpactScene::UpdateSolar()
 		return;
 	Lights->SetWorldLocation(FVector(0, 0, -impact::kEarthRadiusM) * 100);
 	Lights->SetWorldScale3D(FVector((impact::kEarthRadiusM + 500e3) * 100));
-	LightsMaterial->SetScalarParameterValue(TEXT("Strength"), LightsGain.GetValueOnGameThread());
 	const FVector Pole = FromEarth(FImpactSun::ToMagneticPole()), Sunwards = ToSun();
 	LightsMaterial->SetVectorParameterValue(TEXT("Axis"), FLinearColor(static_cast<float>(Pole.X), static_cast<float>(Pole.Y), static_cast<float>(Pole.Z), static_cast<float>(DanceS)));
 	LightsMaterial->SetVectorParameterValue(TEXT("Day"), FLinearColor(Sunwards));
 	// The side towards the pole hardly moves. There is always a little to see, and never more than the eye can take.
-	const double Inner = FMath::Clamp(FMath::Max(Edge + 7, 73.0), 0.0, 85.0), Shines = FMath::Clamp(0.16 + Strength / 500, 0.16, 1.6);
+	const double Inner = FMath::Clamp(FMath::Max(Edge + 7, 73.0), 0.0, 85.0), Shines = FMath::Clamp(0.16 + Strength / 500, 0.16, 1.6), Dark = FMath::Clamp(0.5 + Strength / 900, 0.5, 1.4);
+	LightsMaterial->SetScalarParameterValue(TEXT("Strength"), static_cast<float>(FMath::Lerp(0.5 * Dark / Shines, 0.08, Space)));
 	LightsMaterial->SetVectorParameterValue(TEXT("Band"), FLinearColor(static_cast<float>(FMath::DegreesToRadians(Edge)), static_cast<float>(FMath::DegreesToRadians(Inner)), static_cast<float>(Shines), static_cast<float>(FMath::Clamp(0.25 + Strength / 700, 0.25, 1.0))));
 }

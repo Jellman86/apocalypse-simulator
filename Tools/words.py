@@ -79,7 +79,7 @@ def tables():
     out |= {plain(t) for t in re.findall(r'TEXT\("((?:[^"\\]|\\.)*)"\)', history)}
     compass = re.search(r"Names\[\] = \{(.*?)\};", (ROOT / "Source/Impactor/ImpactText.cpp").read_text(encoding="utf-8"), re.S)
     out |= {plain(t) for t in LITERAL.findall(compass[1])}
-    for name in ("Simulation", "Zones", "Nuclear", "Strike", "Deaths", "Sea", "Layers", "Reentry"):
+    for name in ("Simulation", "Zones", "Nuclear", "Strike", "Deaths", "Sea", "Layers", "Reentry", "Quake", "QuakeList", "Star", "Volcano", "SolarStorm"):
         source = (ROOT / f"Source/ImpactCore/Private/{name}.cpp").read_text(encoding="utf-8")
         source = re.sub(r"^\s*(#|//).*$", "", source, flags=re.M)
         source = re.sub(r'(?<!\\)"\s*\n\s*"', "", source)  # one text on two lines

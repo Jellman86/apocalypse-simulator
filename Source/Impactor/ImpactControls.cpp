@@ -21,7 +21,6 @@
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "GenericPlatform/ICursor.h"
 #include "HAL/FileManager.h"
-#include "HAL/IConsoleManager.h"
 #include "HAL/PlatformMisc.h"
 #include "ImageCore.h"
 #include "ImageUtils.h"
@@ -2052,33 +2051,35 @@ void FImpactControls::PlanStar()
 }
 
 // Storms from the Sun: the real ones, then one of the user's own.
-// Only the northern lights, without the panels.
+// Only pictures of the northern lights, which take a while to get right.
 void FImpactControls::PlanLights()
 {
+	const auto At = [this](const TCHAR* Name, bool bSpace, TFunction<double()> Seconds) {
+		Do([this, bSpace, Seconds] {
+			Scene().bPlaying = false;
+			Scene().SetTime(Seconds());
+			bSpace ? Rig().ShowPlanet() : Rig().LookFromHome();
+			Rig().Snap();
+		});
+		Wait(0.7);
+		Shot(FString(TEXT("lights_")) + Name);
+	};
+	const auto Best = [this] { return Scene().Solar().Storm().strongestSeconds(); };
+	const auto Seen = [this] { return Scene().SolarAtHome().seenBest; };
 	Do([this] { Scene().SetHome({TEXT("Geneva, Switzerland"), 46.2, 6.15}); });
 	Watch(TEXT("carrington"));
-	for (const float Gain : {0.05f, 0.12f, 0.3f})
-	{
-		Do([this, Gain] {
-			IConsoleManager::Get().FindConsoleVariable(TEXT("impact.Lights"))->Set(Gain);
-			Scene().bPlaying = false;
-			Scene().SetTime(Scene().Solar().Storm().strongestSeconds());
-			Rig().ShowPlanet();
-			Rig().Snap();
-		});
-		Wait(0.7);
-		Shot(FString::Printf(TEXT("lights_space_%.0f"), 100 * Gain));
-		Do([this] {
-			Scene().SetTime(Scene().SolarAtHome().seenBest);
-			Rig().LookFromHome();
-			Rig().Snap();
-		});
-		Wait(0.7);
-		Shot(FString::Printf(TEXT("lights_place_%.0f"), 100 * Gain));
-	}
-	Do([this] { Scene().SetTime(60); Rig().ShowPlanet(); Rig().Snap(); });
-	Wait(0.7);
-	Shot(TEXT("lights_flare"));
+	At(TEXT("1859_space"), true, Best);
+	At(TEXT("1859_flare"), true, [] { return 60.0; });
+	At(TEXT("1859_geneva"), false, Seen);
+	Do([this] { Scene().SetHome({TEXT("Quebec, Canada"), 46.8, -71.2}); });
+	At(TEXT("1859_quebec"), false, Seen);
+	At(TEXT("1859_quebec_day"), false, [this] { return Scene().Solar().Storm().strongestSeconds() + 9 * 3600; });
+	Do([this] { Scene().SetHome({TEXT("Miami, United States"), 25.8, -80.2}); });
+	At(TEXT("1859_miami"), false, Seen);
+	Watch(TEXT("may2024"));
+	At(TEXT("2024_space"), true, Best);
+	Do([this] { Scene().SetHome({TEXT("Geneva, Switzerland"), 46.2, 6.15}); });
+	At(TEXT("2024_geneva"), false, Seen);
 }
 
 void FImpactControls::PlanSolar()

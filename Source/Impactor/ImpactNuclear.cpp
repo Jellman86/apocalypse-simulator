@@ -7,6 +7,7 @@
 #include "ImpactOcean.h"
 
 #include "Components/DirectionalLightComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
 
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
@@ -41,7 +42,10 @@ void AImpactScene::SetEvent(EEvent Which)
 	LendMeshes();
 	LayRings();
 	// Unreal dims the Sun for the whole Earth by how low it stands over ground zero, unless it is told to look at every place.
+	// It counts everything below the bottom of the air as lying in the Earth's shadow, and far from ground zero the globe is
+	// made of flat pieces that dip up to 2.2 km below the true sphere.
 	Sun->bPerPixelAtmosphereTransmittance = IsSolar();
+	Sky->SetBottomRadius(static_cast<float>(impact::kEarthRadiusM / 1000 - (IsSolar() ? 2.5 : 0.0)));
 	Sun->MarkRenderStateDirty();
 	RestartFluid(); // stops it, or starts it again
 	Restart();

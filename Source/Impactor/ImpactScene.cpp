@@ -1115,7 +1115,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	bVeiled = IsVolcano();
 	if (IsStar())
 		UpdateStar(Eye);
-	UpdateSolar();
+	UpdateSolar(Space);
 	// Slightly behind first contact there is nothing to simulate, only undisturbed ground.
 	const bool bMeasured = IsOverlayOn();
 	Fluid->Show(FluidSeconds(), Eye / Cm, bShowDebris && !bMeasured, bShowSky && !bCutaway && !bMeasured, bCutaway);

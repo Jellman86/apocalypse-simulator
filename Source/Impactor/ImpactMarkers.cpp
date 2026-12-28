@@ -316,8 +316,8 @@ void SPlaceMarkers::DrawStorm(const FCanvas& Canvas) const
 {
 	const AImpactScene& S = Canvas.Scene;
 	const impact::SolarStorm& Storm = S.Solar().Storm();
-	// A circle at this many degrees around a direction, named at its lowest point.
-	const auto Circle = [&](const FVector& Middle, double Deg, const FString& Name) {
+	// A circle at this many degrees around a direction, named in the middle or at its lowest point.
+	const auto Circle = [&](const FVector& Middle, double Deg, const FString& Name, bool bInside = false) {
 		const FVector Side = FVector::CrossProduct(Middle, FMath::Abs(Middle.Z) < 0.9 ? FVector::UpVector : FVector::ForwardVector).GetSafeNormal(), Other = FVector::CrossProduct(Middle, Side);
 		const double Angle = FMath::DegreesToRadians(Deg);
 		TArray<FVector3f> Edge;
@@ -328,7 +328,9 @@ void SPlaceMarkers::DrawStorm(const FCanvas& Canvas) const
 		for (const FVector3f& Point : Edge)
 			if (FVector2D At; Canvas.OnGround(FVector(Point), At) && Canvas.Area.IsInside(At) && At.Y > Lowest.Y)
 				Lowest = At;
-		if (Lowest.Y > Canvas.Area.Min.Y)
+		if (FVector2D At; bInside && Canvas.OnGround(Middle, At) && Canvas.Area.IsInside(At))
+			Canvas.Label(At, Name, 8);
+		else if (Lowest.Y > Canvas.Area.Min.Y)
 			Canvas.Label(Lowest, Name, 8);
 	};
 	if (S.IsOverlayOn())
@@ -336,7 +338,7 @@ void SPlaceMarkers::DrawStorm(const FCanvas& Canvas) const
 	constexpr double Dead = 10; // MHz: most of what ships and aircraft talk on far from land is below that
 	const FVector2D Noon = AImpactScene::PlaceOf(S.Solar().ToSun(S.GetTime()));
 	if (const double Most = Storm.radioMHz(Noon.X, Noon.Y, S.GetTime()); Most > 1.05 * Dead)
-		Circle(S.ToSun(), FMath::RadiansToDegrees(FMath::Acos(FMath::Pow(Dead / Most, 1 / 0.75))), Say(TEXT("Short-wave radio is dead in here"))); // the same law as in SolarStorm::radioMHz
+		Circle(S.ToSun(), FMath::RadiansToDegrees(FMath::Acos(FMath::Pow(Dead / Most, 1 / 0.75))), Say(TEXT("Short-wave radio is dead in here")), true); // the same law as in SolarStorm::radioMHz
 	if (Canvas.Rig.IsMap() && S.GetTime() >= Storm.arrivalSeconds())
 	{
 		const double Edge = 90 - Storm.lightsEdge(Storm.strengthNt(S.GetTime()));
