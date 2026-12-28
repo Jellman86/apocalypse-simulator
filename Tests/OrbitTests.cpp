@@ -62,6 +62,23 @@ static void planets()
     inside("the oval of the Earth", earth.oval, 0.013, 0.021);
     inside("a month in days", moon.years * 365.25, 26.5, 28.5);
 
+    // The Sun stands over the tropics in June and December, and is weakest in July.
+    const Lamp june = lampOf(solarSystem(9668.0), World::Sun, 1), december = lampOf(solarSystem(9851.0), World::Sun, 1); // 21 June and 21 December 2026
+    inside("the Sun in June, degrees north", june.northDeg, 23.40, 23.45);
+    inside("and in December", december.northDeg, -23.45, -23.40);
+    inside("sunlight in December against June", december.share / june.share, 1.06, 1.07);
+    inside("the pull of the Sun on the sea", tideOf(solarSystem(0), World::Sun), 0.46, 0.50);
+    // Measured: the Sun 1, Sirius 25 and Barnard's star 0.0035 times the light of the Sun.
+    PassingStar star;
+    inside("a star like the Sun", starOf(star).light, 0.95, 1.05);
+    inside("and its warmth", starOf(star).kelvin, 5700, 5850);
+    star.massSuns = 2.06;
+    inside("a star like Sirius", starOf(star).light, 20, 30);
+    inside("and its warmth", starOf(star).kelvin, 8500, 10500);
+    star.massSuns = 0.16;
+    inside("a star like Barnard's", starOf(star).light, 0.002, 0.005);
+    inside("a full Moon in magnitudes", magnitudeOf(2.5e-6), -13, -12);
+
     Bodies b = solarSystem(0);
     const double before = energy(b), start = now();
     Gravity gravity;

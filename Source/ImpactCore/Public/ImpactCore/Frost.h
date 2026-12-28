@@ -4,19 +4,13 @@
 
 #include "ImpactCore/Ash.h"
 #include "ImpactCore/Climate.h"
+#include "ImpactCore/Orbits.h"
 
 #include <array>
 #include <vector>
 
 namespace impact
 {
-// What reaches the Earth, as a share of today's average, and where it comes from.
-struct Lamp
-{
-    double share = 1.0;
-    double northDeg = 0.0; // how far north of the equator it stands overhead
-};
-
 class IMPACTCORE_API Frost
 {
   public:

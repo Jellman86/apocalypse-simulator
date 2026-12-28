@@ -77,6 +77,13 @@ struct PassingStar
     bool shines = true;
 };
 
+// A grown star of this mass: how bright and how large it is, and how hot on its surface. No light below 0.08 suns, where no star can burn.
+struct StarFacts
+{
+    double light = 1.0, radiusSuns = 1.0, kelvin = 5772.0; // light as a share of the Sun's
+};
+IMPACTCORE_API StarFacts starOf(const PassingStar &star);
+
 // How the orbit of one body around another looks. Closed when `oval` is under 1.
 struct OrbitShape
 {
@@ -100,6 +107,18 @@ class IMPACTCORE_API Gravity
     double m_error, m_next = 0.5;
 };
 IMPACTCORE_API double energy(const Bodies &bodies);
+
+// What reaches the Earth from the Sun or from the visitor, as a share of the sunlight at 1 au, and how far north of the equator it stands.
+struct Lamp
+{
+    double share = 1.0;
+    double northDeg = 0.0;
+};
+IMPACTCORE_API Lamp lampOf(const Bodies &bodies, World world, double light);
+// How bright that looks, in magnitudes: the Sun is -26.7, a full Moon -12.7, the brightest star -1.5.
+IMPACTCORE_API double magnitudeOf(double share);
+// How strongly something pulls at the seas of the Earth, against the Moon as it is now.
+IMPACTCORE_API double tideOf(const Bodies &bodies, World world);
 
 enum class Fate
 {

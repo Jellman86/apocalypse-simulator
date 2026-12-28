@@ -147,6 +147,42 @@ Bodies solarSystem(double day)
     return b;
 }
 
+StarFacts starOf(const PassingStar &star)
+{
+    // Eker et al. 2018, https://arxiv.org/abs/1807.02568, Tables 4 and 5: measured in pairs of stars from 0.179 to 31 suns.
+    StarFacts s;
+    const double m = star.massSuns, power = std::log10(m);
+    if (!star.shines || m < 0.08)
+        return {0, m > 0 ? 0.1 : 0, 0};
+    s.light = std::pow(10, m <= 0.45 ? 2.028 * power - 0.976 : m <= 0.72 ? 4.572 * power - 0.102 : m <= 1.05 ? 5.743 * power - 0.007 : m <= 2.4 ? 4.329 * power + 0.010 : m <= 7 ? 3.967 * power + 0.093 : 2.865 * power + 1.105);
+    if (m <= 1.5)
+    {
+        s.radiusSuns = 0.438 * m * m + 0.479 * m + 0.075;
+        s.kelvin = 5772 * std::pow(s.light / (s.radiusSuns * s.radiusSuns), 0.25);
+    }
+    else
+    {
+        s.kelvin = std::pow(10, -0.170 * power * power + 0.888 * power + 3.671);
+        s.radiusSuns = std::sqrt(s.light) * std::pow(5772 / s.kelvin, 2);
+    }
+    return s;
+}
+
+Lamp lampOf(const Bodies &b, World world, double light)
+{
+    const Space to = b.at[id(world)] - b.at[id(World::Earth)];
+    const double far = length(to), tilt = 23.4392911 * kOrbitRad; // the axis leans away from longitude 270
+    return {light / (far * far), std::asin(std::clamp((to.y * std::sin(tilt) + to.z * std::cos(tilt)) / far, -1.0, 1.0)) / kOrbitRad};
+}
+
+double magnitudeOf(double share) { return -26.74 - 2.5 * std::log10(share); }
+
+double tideOf(const Bodies &b, World world)
+{
+    const auto pull = [](double mass, double far) { return mass / (far * far * far); };
+    return pull(b.pull[id(world)], length(b.at[id(world)] - b.at[id(World::Earth)])) / pull(kSunPull * factsOf(World::Moon).massSuns, 384400e3 / kAuM);
+}
+
 OrbitShape orbitOf(const Bodies &b, World world, World around)
 {
     const Space r = b.at[id(world)] - b.at[id(around)], v = b.moves[id(world)] - b.moves[id(around)];
@@ -258,8 +294,8 @@ Passage::Passage(const PassingStar &star)
 void Passage::reach(double days)
 {
     const double solid = 1000 / kAuM;
-    // Radius of a star like the Sun, as mass to the power 0.8; of anything lighter than 0.08 suns, as large as Jupiter.
-    const double visitor = m_star.shines ? (m_star.massSuns > 0.08 ? 695700 * std::pow(m_star.massSuns, 0.8) : 69911) : 0;
+    // A dark visitor is a black hole, or a planet about as large as Jupiter.
+    const double visitor = m_star.massSuns < 0.08 ? 69911 : m_star.shines ? 695700 * starOf(m_star).radiusSuns : 0;
     while (reached() < days && m_hit == World::Earth)
     {
         Bodies b;
