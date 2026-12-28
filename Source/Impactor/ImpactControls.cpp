@@ -2355,6 +2355,7 @@ void FImpactControls::PlanSky()
 	Enter(TEXT("Impact"), TEXT("45.76, 4.95"));
 	Enter(TEXT("Yield"), TEXT("0.3 Mt"));
 	Until(5, [this] { return Tagged(TEXT("Sky there")).IsValid(); });
+	Reveal([this] { return Tagged(TEXT("Sky there")); });
 	Click(TEXT("Sky there"));
 	Wait(0.3);
 	Reveal([this] { return Tagged(TEXT("Hour value")); });
@@ -3211,7 +3212,8 @@ void FImpactControls::PlanWaiting()
 	Check(TEXT("And the tsunami goes on"), [this, Is] { return True(TEXT("Off"), Is(EState::Off)) + True(TEXT("Playing"), Scene().bPlaying) + True(TEXT("Still at it"), Scene().GetOcean()->IsRunning()); });
 	Check(TEXT("The log says what is going on"), [] {
 		FString Log;
-		return True(TEXT("There"), FFileHelper::LoadFileToString(Log, *(FImpactLog::Folder() / TEXT("Simulator.log")), FFileHelper::EHashOptions::None, FILEREAD_AllowWrite)) + True(TEXT("Asteroid"), Log.Contains(TEXT("Now: asteroid"))) + True(TEXT("Tsunami"), Log.Contains(TEXT("Begins: sea")));
+		const bool bThere = FFileHelper::LoadFileToString(Log, *(FImpactLog::Folder() / TEXT("Simulator.log")), FFileHelper::EHashOptions::None, FILEREAD_AllowWrite);
+		return True(TEXT("There"), bThere) + True(TEXT("Asteroid"), Log.Contains(TEXT("Now: asteroid"))) + True(TEXT("Tsunami"), Log.Contains(TEXT("Begins: sea")));
 	});
 
 	// No jokes where people died.
@@ -3237,6 +3239,7 @@ void FImpactControls::PlanWaiting()
 
 	// And as it was before, for those who would rather watch it grow.
 	Take(TEXT("weapon"));
+	Enter(TEXT("Yield"), TEXT("0.7 Mt")); // whatever has been worked out before is still known
 	Click(TEXT("Work first"));
 	Click(TEXT("Simulate"));
 	Wait(0.3);
