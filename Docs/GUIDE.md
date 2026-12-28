@@ -14,7 +14,7 @@ This guide is for you if you have the app and know no physics. The words in **bo
 
 ## 1. What it is
 
-The app shows what happens when an asteroid hits the Earth or a nuclear weapon explodes. You choose what comes down, where on the real Earth, and where you are. It then says what reaches your place, when, and how many people die.
+The app shows what happens when an asteroid hits the Earth, a fault breaks, a volcano erupts, a star explodes, a storm comes from the Sun or a nuclear weapon goes off. You choose what happens, where on the real Earth, and where you are. It then says what reaches your place, when, and how many people die.
 
 It is for learning and exploring. **Do not use it to plan for an emergency.** Some numbers are good to about a quarter, and others are guesses. [How far to trust each number](EVIDENCE.md) compares them with real events.
 
@@ -52,7 +52,7 @@ The line in large letters says that nobody in Lisbon dies on the first day. The 
 
 ## 3. The settings
 
-There are three kinds: **Asteroid**, **Nuclear weapon** and **War plan**. You can change between them at the top of the settings.
+There are seven kinds: **Asteroid**, **Earthquake**, **Volcano**, **Exploding star**, **Solar storm**, **Nuclear bomb** and **War plan**. You can change between them at the top of the settings.
 
 You can drag every slider, click a word below it, or click the number and type. Type the unit too, for example `300 m` or `12.5 km`. If the app cannot read what you typed, it shows an example in red.
 
@@ -72,7 +72,56 @@ Here is an example of what the material does. A stone 60 m wide that comes in at
 
 **More settings** has the mass, the density (how heavy it is for its size), the strength, the ground, the depth of the water and the exact position. You can leave all of them alone. For asteroids of 10 km or more, on land or in shallow water, you also find **Detailed impact simulation**. Higher detail shows more but takes longer.
 
-### A nuclear weapon
+### An earthquake
+
+| Setting | What it changes |
+|---|---|
+| **Magnitude** | How much energy is set free. One more, say from 6 to 7, means 32 times the energy. |
+| **How the ground breaks** | **Plates** is the contact where one plate of the Earth's surface slides under another. The strongest earthquakes are of this kind, and most tsunamis. **Sideways**, **Up** and **Down** are the other ways in which the two sides of a fault can move. |
+| **Depth** | Where the break starts. A deep one shakes a wide area less strongly. |
+| **Fault runs towards** | The direction of the fault. For **Plates** you do not see it, because the app knows the real shape of the plates. |
+| **Starts under** | Where it starts. The fault breaks to both sides from there, over hundreds of kilometres in a large earthquake. |
+
+If the sea floor moves, a tsunami follows. The number of dead counts the shaking and not the tsunami.
+
+### A volcano
+
+| Setting | What it changes |
+|---|---|
+| **Molten rock** | How much comes out, in cubic kilometres. Pinatubo had 5 in 1991. |
+| **Lasts** | The same rock in less time makes a higher column of ash. |
+| **Erupts in** | The month. The app uses the usual winds of that month to carry the ash away. |
+| **Erupts at** | Anywhere you like. Below it is a list of well-known volcanoes. |
+
+**More settings** has the sulphur dioxide. It turns into a haze high up that dims the sun, so it decides how cold the world gets. It also has the share of the rock that is blown out as ash. The rest runs over the ground as glowing flows, which kill everybody they reach.
+
+The number of dead is for the case that nobody left in time. At real volcanoes most people did.
+
+### An exploding star
+
+| Setting | What it changes |
+|---|---|
+| **Gamma-ray burst**, **Supernova** or **Flare** | What kind of explosion it is. |
+| **How far away** | In light years (ly), the distance that light travels in a year. |
+| **Strength** | Against a usual one of its kind. You find it in **More settings**, together with the time of the year. |
+| **Stands right above** | The place on the Earth right below the star. The side that faces away from it is spared at first. |
+
+The star kills nobody at once. Its rays destroy part of the ozone layer, and the sun burns more strongly for years. The page **Your place** says how much more.
+
+### A storm from the Sun
+
+| Setting | What it changes |
+|---|---|
+| **Flare** | The flash of X-rays that comes first. It cuts off long-distance radio on the day side. X10 is ten times as strong as X1, and M1 ten times weaker. |
+| **Speed of the cloud** | How soon the cloud of gas gets here, and how hard it hits. |
+| **Its magnetic field** | How strongly it points south. This matters most. A cloud that points north does next to nothing. |
+| **Night** or **Day** | Whether it is dark at your place at the height of the storm. The northern lights can only be seen in the dark. |
+
+In **More settings** you can weaken the Earth's own magnetic field, which protects us. With a tenth of today's, the lights of a strong storm reach the equator.
+
+Nobody dies of the storm itself. The app says how hard it pulls on power lines at your place, against the day in 1989 when the grid of Quebec went down.
+
+### A nuclear bomb
 
 ![The settings of a weapon of 800 kilotons that explodes on the ground in Lyon. Rings on the map show how far each effect reaches, and yellow lines show the fallout blowing east.](images/settings-weapon.jpg)
 
@@ -103,7 +152,7 @@ The results have up to four pages. Click their names below the headline.
 
 **Damage** is about the event itself: how many people are killed, its energy, the crater, and below that, how far each effect reaches.
 
-**Whole world** is only for asteroids. It shows how much warmer the air gets on average, the worst effects at several distances, and when a tsunami reaches ports around the world.
+**Whole world** is there when the event reaches that far. For an asteroid it shows how much warmer the air gets on average, the worst effects at several distances, and when a tsunami reaches ports around the world. After a large eruption or a nuclear war it shows how much colder the world gets, for how many years, and who doubts it.
 
 **In reality** is only for real events. See [part 7](#7-real-events).
 
@@ -191,7 +240,7 @@ Under **What to show** at the top right you can hide things, such as the place n
 
 ## 7. Real events
 
-The first screen has a list called **Or watch a real event**. It has ten events, from the asteroid over Chelyabinsk in 2013 to the one that ended the dinosaurs 66 million years ago. Click one, and it starts at once.
+The first screen has a list called **Or watch a real event**. It has 26 events, from the northern lights of May 2024 to the asteroid that ended the dinosaurs 66 million years ago. Click one, and it starts at once.
 
 Then click the page **In reality**. On the left is what is known, and on the right is what the app says about the same thing.
 
@@ -203,7 +252,7 @@ You cannot compare the total number of dead directly. The app counts the people 
 
 If you change a setting, the page **In reality** goes away, because it is no longer the same event.
 
-Below the real events are two that never happened: the asteroid 2024 YR4, which will miss the Earth, and an asteroid 500 km wide. 2024 YR4 has a page **In reality** too, with what is known about the asteroid.
+Below the real events are nine that have not happened. Some will one day, such as the next great earthquake off the Pacific Northwest or the explosion of the star Betelgeuse. Others just missed us, like the solar storm of July 2012. The last one, an asteroid 500 km wide, is far larger than any that comes near the Earth. Most of them have a page **In reality** too, with what is known.
 
 ## 8. Saving, languages and privacy
 
