@@ -2438,8 +2438,10 @@ void FImpactControls::PlanSpoiled()
 			return True(TEXT("Most of it is still there"), Light->Last() > 0.3 * (*Light)[0]);
 		});
 	}
+	Do([this] { Rig().Orbit(std::numeric_limits<double>::quiet_NaN(), 0); });
+	Wait(0.5);
 	Look(TEXT("spoiled_after"));
-	Check(TEXT("Nothing of it stays"), [Light] { return Same(TEXT("Brightness"), Light->Last(), (*Light)[0], 0.15 * (*Light)[0]); });
+	Check(TEXT("The camera finds its way back, and nothing stays of all that"), [Light] { return Same(TEXT("Brightness"), Light->Last(), (*Light)[0], 0.15 * (*Light)[0]); });
 }
 
 // One bomb as somebody would try it, in real time, with the picture set by itself. Run it with EXTRA=-ImpactFrames.
