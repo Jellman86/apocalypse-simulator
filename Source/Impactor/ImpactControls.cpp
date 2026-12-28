@@ -33,6 +33,8 @@
 #include "Misc/Paths.h"
 #include "RenderTimer.h"
 #include "ShaderCompiler.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "UObject/UObjectIterator.h"
 #include "UnrealClient.h"
 #include "Widgets/SWidget.h"
 #include "Widgets/SWindow.h"
@@ -709,7 +711,7 @@ void FImpactControls::Plan()
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
 		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
-		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth},
+		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide")};
 	FString Asked;
@@ -2356,6 +2358,56 @@ void FImpactControls::PlanStar()
 	Shot(TEXT("star_7_you"));
 	Take(TEXT("quake"));
 	Check(TEXT("An earthquake has a place of its own"), [this] { return True(TEXT("Quake"), Scene().IsQuake()) + True(TEXT("Not in Lyon"), FMath::Abs(Scene().LatitudeDeg - 45.75) > 0.5); });
+}
+
+// A number that is not one gets into the materials for some seconds. In the glare and from one picture to the next it would spread over all
+// of the screen, and leave it black.
+void FImpactControls::PlanSpoiled()
+{
+	const TSharedRef<TArray<double>> Light = MakeShared<TArray<double>>(); // how bright the picture is
+	const TSharedRef<FDelegateHandle> Spoiling = MakeShared<FDelegateHandle>();
+	const auto Look = [this, Light](const TCHAR* Name) {
+		Wait(0.8);
+		Do([this, Light] {
+			const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
+			*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [Handle, Light](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
+				UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+				double Sum = 0;
+				int32 Of = 0;
+				for (int32 Y = Height / 20; Y < 17 * Height / 20; Y += 5)
+					for (int32 X = 3 * Width / 10; X < 4 * Width / 5; X += 5, ++Of)
+						Sum += Pixels[Y * Width + X].G;
+				Light->Add(Sum / FMath::Max(Of, 1));
+			});
+			FScreenshotRequest::RequestScreenshot(false);
+		});
+		Wait(0.2);
+		Shot(Name);
+	};
+	Take(TEXT("weapon"));
+	Enter(TEXT("Impact"), TEXT("lyon"));
+	Click(TEXT("Simulate"));
+	Until(60, [this] { return Scene().GetCloud()->IsReady(); });
+	Do([this] { Scene().bPlaying = false; Scene().SetTime(3); Rig().Follow(); Rig().Snap(); });
+	Look(TEXT("spoiled_before"));
+	for (const TCHAR* Name : {TEXT("Color"), TEXT("Grow"), TEXT("Fronts")}) // of the fireball, the cloud and the ground
+	{
+		Do([Spoiling, Name] {
+			*Spoiling = FWorldDelegates::OnWorldPostActorTick.AddLambda([Name](UWorld*, ELevelTick, float) {
+				constexpr float None = std::numeric_limits<float>::quiet_NaN();
+				for (TObjectIterator<UMaterialInstanceDynamic> It; It; ++It)
+					It->SetVectorParameterValue(Name, FLinearColor(None, None, None, None));
+			});
+		});
+		Look(*FString::Printf(TEXT("spoiled_%s"), Name));
+		Do([Spoiling] { FWorldDelegates::OnWorldPostActorTick.Remove(*Spoiling); });
+		Check(FString::Printf(TEXT("There is a picture whatever happens to %s"), Name), [Light, Name] {
+			UE_LOG(LogTemp, Display, TEXT("SPOILED %s: %.1f of %.1f"), Name, Light->Last(), (*Light)[0]);
+			return True(TEXT("Most of it is still there"), Light->Last() > 0.3 * (*Light)[0]);
+		});
+	}
+	Look(TEXT("spoiled_after"));
+	Check(TEXT("Nothing of it stays"), [Light] { return Same(TEXT("Brightness"), Light->Last(), (*Light)[0], 0.15 * (*Light)[0]); });
 }
 
 // One bomb as somebody would try it, in real time, with the picture set by itself. Run it with EXTRA=-ImpactFrames.

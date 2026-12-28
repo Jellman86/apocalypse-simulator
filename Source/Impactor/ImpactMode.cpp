@@ -251,8 +251,11 @@ void AImpactPawn::Tick(float DeltaSeconds)
 			const bool bGlobe = View == EView::Planet || View == EView::Orbits, bWhole = Scene->IsSolar() || Scene->IsEverywhere();
 			const double Distance = bGlobe ? (bWayIn ? 2.7 : bWhole ? 2.95 : 2.35) * R : Scene->SuggestedDistance();
 			const FVector Target = bGlobe ? (bWayIn ? -0.08 : bWhole ? 0.98 : 0.42) * Centre : Scene->SuggestedTarget();
-			DistanceM *= FMath::Pow(Distance / DistanceM, Ease);
-			TargetM += (Target - TargetM) * Ease;
+			if (Distance > 0 && FMath::IsFinite(Distance) && !Target.ContainsNaN())
+			{
+				DistanceM *= FMath::Pow(Distance / DistanceM, Ease);
+				TargetM += (Target - TargetM) * Ease;
+			}
 			if (Scene->IsVolcano() && View != EView::Planet) // its cloud gets so wide that it has to be seen from higher up
 				PitchDeg += (FMath::Max(PitchDeg, FMath::GetMappedRangeValueClamped(FVector2D(FMath::Loge(2e5), FMath::Loge(3e6)), FVector2D(24, 60), FMath::Loge(Distance))) - PitchDeg) * Ease;
 		}
@@ -289,6 +292,15 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		Eye = Centre + Around.RotateVector(End.GetSafeNormal()) * (R + Height);
 		Look = FQuat::Slerp(Look, FRotationMatrix::MakeFromXZ(Scene->FromEarth(From.Forward), Scene->FromEarth(From.Up)).ToQuat(), Flight);
 		Flight *= FMath::Exp(-DeltaSeconds * 3.0);
+	}
+	// The camera remembers where it was, so without this a single bad number would leave the screen black for good.
+	if (Eye.ContainsNaN() || Look.ContainsNaN() || !FMath::IsFinite(DistanceM) || DistanceM <= 0)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("The camera got lost: view %d, distance %g m, map %g m up over %g, %g"), static_cast<int32>(View), DistanceM, GlobeHeightM, MiddleLatitude, MiddleLongitude);
+		TargetM = FVector::ZeroVector, YawDeg = -90, PitchDeg = 16, DistanceM = 2e5, GlobeHeightM = WholeGlobeM, MiddleLatitude = Scene->LatitudeDeg, MiddleLongitude = Scene->LongitudeDeg;
+		TurnDeg = 0, UpDeg = 14, FieldDeg = WideDeg, ShakenS = 0, Flight = 0;
+		bSnap = true;
+		return;
 	}
 	Last = {Scene->ToEarth(Eye - Centre), Scene->ToEarth(Look.GetForwardVector()), Scene->ToEarth(Look.GetUpVector())};
 	SetActorLocationAndRotation(Eye * 100, Look);

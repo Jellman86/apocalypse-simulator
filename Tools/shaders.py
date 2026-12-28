@@ -61,6 +61,7 @@ current = "?"
 class Library:
     def create_material_expression(self, mat, kind, *rest):
         made = Node(kind)
+        made.get_typed_outer = lambda *a: mat
         if made.kind == "Custom":
             found.append((mat.name, made))
         return made
@@ -193,7 +194,7 @@ class Compiler:
 
 
 COMMON = """
-struct FView { uint StateFrameIndexMod8; float RealTimeSeconds; float GameTime; };
+struct FView { float PreExposure; uint StateFrameIndexMod8; float RealTimeSeconds; float GameTime; };
 struct FParameters { float4 SvPosition; };
 static FView View; static FParameters Parameters;
 #define Texture2DSampleLevel(T,S,U,L) T.SampleLevel(S,U,L)

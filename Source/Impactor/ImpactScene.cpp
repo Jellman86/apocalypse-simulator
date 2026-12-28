@@ -1275,6 +1275,8 @@ void AImpactScene::Tick(float DeltaSeconds)
 	FPostProcessSettings& Lens = Post->Settings;
 	Lens.BloomIntensity = bMeasured ? 0 : 0.8f;
 	static const IConsoleVariable* ByDay = IConsoleManager::Get().FindConsoleVariable(TEXT("r.DefaultFeature.AutoExposure.Bias"));
+	if (!FMath::IsFinite(EyeStops))
+		EyeStops = 0; // rather than a black picture
 	Lens.bOverride_AutoExposureBias = EyeStops != 0;
 	Lens.AutoExposureBias = (ByDay ? ByDay->GetFloat() : 1.f) + static_cast<float>(EyeStops);
 	Lens.VignetteIntensity = bMeasured ? 0 : 0.2f;

@@ -56,6 +56,7 @@ private:
 	void PlanTouch();
 	void PlanWaiting();
 	void PlanMap();
+	void PlanSpoiled();
 	void PlanChance();
 	FString AtRandom(FRandomStream& Dice); // what a visitor in a hurry might do next, and what that was
 	void PlanArt();
