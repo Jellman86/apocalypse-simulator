@@ -129,7 +129,7 @@ FString SImpactPanel::Expectation() const
 	const Summary& S = Scene->Sim().summary();
 	FString Text = S.outcome == Outcome::Airburst ? Say(TEXT("It bursts {0} above the ground and leaves no crater."), {Metres(S.burstAltitudeM)})
 				   : Scene->GetScenario().waterDepthM > 0 && S.waterCraterDiameterM > 0 ? Say(TEXT("It opens a hole {0} wide in the sea and sends out tsunamis."), {Metres(TwoFigures(S.waterCraterDiameterM))})
-				   : S.craterDiameterM.best > 0 ? Say(TEXT("It leaves a crater {0} wide."), {Metres(TwoFigures(S.craterDiameterM.best))}) : FString();
+				   : S.craterDiameterM.best > 0 ? Say(TEXT("It leaves a crater {0} wide."), {Between(S.craterDiameterM, [](double V) { return Metres(TwoFigures(V)); })}) : FString();
 	const FString Often = S.recurrenceYears > 4.5e9 ? Say(TEXT("Nothing this big has hit since the Earth was young.")) : Say(TEXT("An impact this big or bigger happens about every {0}."), {Years(S.recurrenceYears)});
 	return Then(Text, Often);
 }

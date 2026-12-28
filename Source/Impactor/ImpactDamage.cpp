@@ -324,12 +324,12 @@ TSharedRef<SWidget> SImpactPanel::RingList()
 				const TOptional<FImpactShare> Killed = Scene->KilledIn(i);
 				const bool bYou = !Scene->GetHome().Name.IsEmpty() && (!IsRock() ? IsHit(*Ring()) : Scene->ObserverM <= Scene->EdgeOf(*Ring(), Scene->ObserverBearing()));
 				const bool bOne = *People < 1.5;
-				const FString Who = *People < 0.5 ? Say(TEXT("Nobody lives there.")) : bOne ? Say(bYou ? TEXT("1 person lives there, and you.") : TEXT("1 person lives there."))
+				const FString Who = *People < 0.5 ? Say(TEXT("Nobody lives there.")) : *People < 9.5 ? Say(bYou ? TEXT("Hardly anybody lives there, but you do.") : TEXT("Hardly anybody lives there.")) : bOne ? Say(bYou ? TEXT("1 person lives there, and you.") : TEXT("1 person lives there."))
 					: Say(bYou ? TEXT("{0} people live there, and you.") : TEXT("{0} people live there."), {Many(TwoFigures(*People))});
 				const FString Share = Killed ? Killed->Text() : FString();
 				const TOptional<FImpactShare> Edge = Share.IsEmpty() ? TOptional<FImpactShare>() : Scene->KilledNearEdge(i);
 				const FString There = Edge ? Edge->Text() : Share;
-				const FString Die = !Killed || *People < 0.5 ? FString() : Share.IsEmpty() ? (Killed->Killed < 1.5 ? Say(TEXT("None of them die.")) : Say(TEXT("About {0} of them die."), {Many(TwoFigures(Killed->Killed))}))
+				const FString Die = !Killed || *People < 9.5 ? FString() : Share.IsEmpty() ? (Killed->Killed < 1.5 ? Say(TEXT("None of them die.")) : Say(TEXT("About {0} of them die."), {Many(TwoFigures(Killed->Killed))}))
 					: There == Share ? Say(TEXT("{0} die."), {Upper(Share)}) : There.IsEmpty() ? Say(TEXT("{0} die, but near the edge hardly anybody."), {Upper(Share)}) : Say(TEXT("{0} die, and near the edge {1}."), {Upper(Share), There});
 				const FString When = Ring()->kind == ZoneKind::Fallout ? Say(TEXT("Radiation dose over {0} in the first day."), {Say(Ring()->limit)}) : Ring()->kind == ZoneKind::Radiation ? Say(TEXT("Within the first minute."))
 					: Ring()->seconds >= 1 ? Say(TEXT("After {0}."), {Seconds(Ring()->seconds)}) : FString();
@@ -394,7 +394,7 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 		}, [Which](double V) { return Which == 0 ? (V == 0 ? Say(TEXT("before")) : Degrees(V)) : Which == 1 ? Num(V) + TEXT("\u00A0km/h") : Heat(V); }, Which == 0 ? 0.1 : 1e-6};
 	}), 10);
 	Put(Day, Words([this] { return WorldChart == 2 ? Say(TEXT("Heat reaching the ground from glowing debris and hot air. Day-and-night sunshine averages 0.2 kW/m² across Earth.")) : Say(TEXT("This is only the first day.")); }, 14, false, Soft), 8);
-	Put(Box, When([Around] { return Around() != nullptr; }, Day), 14);
+	Put(Box, When([this, Around] { return Around() && (Planet(Around()).AirK.Value - kCalmAirK >= 0.05 || Planet(Around()).HeatWm2.Value >= 20); }, Day), 14); // or the lines would be flat
 	Put(Box, When([this] { return IsDark(); }, DarkPage()), 24);
 	Put(Box, When([this] { return IsRock() && impact::steamsUp(Scene->Sim().summary().entryEnergyJ); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("The years after")), 17, true) ]
@@ -423,11 +423,20 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 				return !A ? FString(TEXT("…")) : Planet(A).Far[i].airK.value == 0 ? bFirst ? Say(TEXT("buried")) : FString(TEXT("–")) : Simulated(Planet(A).Far[i]);
 			};
 		};
-		Cell(0, i + 1, [Far] { return Kilometres(Far); });
-		Cell(1, i + 1, Either([](const Outlook& O) { return Pressure(O.overpressurePa.value); }, [](const Effects& E) { return Pressure(E.overpressurePa); }, true));
-		Cell(2, i + 1, Either([](const Outlook& O) { return Wind(O.windMps.value); }, [](const Effects& E) { return Wind(E.windMps); }));
-		Cell(3, i + 1, Either([](const Outlook& O) { return Degrees(O.airK.value - kCalmAirK); }, [](const Effects& E) { return E.airWarmingK > 0 ? Degrees(E.airWarmingK) : FString(TEXT("–")); }));
-		Cell(4, i + 1, [this, Far] { return Scene->Sim().summary().hasSeismic ? FString::Printf(TEXT("%.0f"), Scene->Sim().effectsAt(Far).shakingIntensity) : FString(TEXT("–")); });
+		// Down to the last distance at which somebody could notice something.
+		const auto Calm = [this, Around, i, Far] {
+			const Effects E = Scene->Sim().effectsAt(Far);
+			const bool bShakes = Scene->Sim().summary().hasSeismic && E.shakingIntensity >= 1.5;
+			const std::shared_ptr<const Air> A = Scene->IsFluid() ? Around() : nullptr;
+			return !bShakes && (Scene->IsFluid() ? A && Planet(A).Far[i].airK.value > 0 && Planet(A).Far[i].overpressurePa.value < kHeardPa && Planet(A).Far[i].airK.value - kCalmAirK < 0.05
+				: E.overpressurePa < kHeardPa && E.airWarmingK < 0.05);
+		};
+		const auto Unless = [Calm](FWords Text) { return [Calm, Text] { return Calm() ? FString() : Text(); }; };
+		Cell(0, i + 1, Unless([Far] { return Kilometres(Far); }));
+		Cell(1, i + 1, Unless(Either([](const Outlook& O) { return Pressure(O.overpressurePa.value); }, [](const Effects& E) { return Pressure(E.overpressurePa); }, true)));
+		Cell(2, i + 1, Unless(Either([](const Outlook& O) { return Wind(O.windMps.value); }, [](const Effects& E) { return Wind(E.windMps); })));
+		Cell(3, i + 1, Unless(Either([](const Outlook& O) { return Degrees(O.airK.value - kCalmAirK); }, [](const Effects& E) { return E.airWarmingK > 0 ? Degrees(E.airWarmingK) : FString(TEXT("–")); })));
+		Cell(4, i + 1, Unless([this, Far] { return Scene->Sim().summary().hasSeismic ? FString::Printf(TEXT("%.0f"), Scene->Sim().effectsAt(Far).shakingIntensity) : FString(TEXT("–")); }));
 	}
 	Put(Box, Grid, 10);
 	Put(Box, Words(Say(TEXT("Shaking is on a scale from 1, which nobody feels, to 12, which leaves nothing standing.")), 14, false, Soft), 2);

@@ -2138,7 +2138,13 @@ void FImpactControls::PlanViews()
 	Watch(TEXT("tunguska"));
 	Click(TEXT("Close up"));
 	for (const double T : {0.0, 2.0, 30.0})
+	{
 		At(T, *FString::Printf(TEXT("views_tunguska_%+04.0f"), T));
+		Check(TEXT("The burst is in the picture"), [this] {
+			const FVector Eye = Rig().GetActorLocation() / 100, Burst(Scene().AsteroidAt(0).X, 0, Scene().Sim().summary().burstAltitudeM), Seen = Rig().GetActorTransform().InverseTransformVectorNoScale(Burst - Eye);
+			return True(*FString::Printf(TEXT("%.1f km ahead, %.1f to the right, %.1f up, eye at %.1f %.1f %.1f km, %.1f km asked for"), Seen.X / 1000, Seen.Y / 1000, Seen.Z / 1000, Eye.X / 1000, Eye.Y / 1000, Eye.Z / 1000, Scene().SuggestedDistance() / 1000), Seen.X > 0 && FMath::Abs(Seen.Y / Seen.X) < 0.3 && FMath::Abs(Seen.Z / Seen.X) < 0.3);
+		});
+	}
 }
 
 // Events in which people died.

@@ -129,12 +129,28 @@ TSharedRef<SWidget> Rule()
 
 // The bar lies beside the content instead of pushing it aside, which could make it wrap to more lines, need the bar no
 // longer, and so on for ever.
+static TArray<TWeakPtr<SScrollBox>>& Scrolls()
+{
+	static TArray<TWeakPtr<SScrollBox>> All;
+	return All;
+}
+
+void ToTheTop()
+{
+	for (const TWeakPtr<SScrollBox>& One : Scrolls())
+		if (const TSharedPtr<SScrollBox> Box = One.Pin())
+			Box->ScrollToStart();
+}
+
 TSharedRef<SWidget> Scrolling(TSharedRef<SWidget> Content)
 {
 	static const FScrollBoxStyle Plain = FScrollBoxStyle().SetTopShadowBrush(FSlateNoResource()).SetBottomShadowBrush(FSlateNoResource()).SetLeftShadowBrush(FSlateNoResource()).SetRightShadowBrush(FSlateNoResource());
 	const TSharedRef<SScrollBar> Bar = SNew(SScrollBar).Thickness(FVector2D(6, 6)).Padding(0);
+	const TSharedRef<SScrollBox> Box = SNew(SScrollBox).Style(&Plain).ExternalScrollbar(Bar) + SScrollBox::Slot()[ Content ];
+	Scrolls().RemoveAll([](const TWeakPtr<SScrollBox>& One) { return !One.IsValid(); });
+	Scrolls().Add(Box);
 	return SNew(SOverlay)
-		+ SOverlay::Slot()[ SNew(SScrollBox).Style(&Plain).ExternalScrollbar(Bar) + SScrollBox::Slot()[ Content ] ]
+		+ SOverlay::Slot()[ Box ]
 		+ SOverlay::Slot().HAlign(HAlign_Right).Padding(0, 0, -18, 0)[ Bar ];
 }
 
@@ -182,12 +198,19 @@ private:
 };
 } // namespace
 
+// Apple's Human Interface Guidelines ask for 44 points, which are 46 of the units here on the smallest iPad.
+bool ForFingers()
+{
+	static const bool bFingers = PLATFORM_IOS || FParse::Param(FCommandLine::Get(), TEXT("Fingers"));
+	return bFingers;
+}
+
 TSharedRef<SWidget> Small(FWords Text, FAct Action, FName Tag, float Size)
 {
 	return SNew(SHorizontalBox)
 		.Visibility_Lambda([Text] { return Text().IsEmpty() ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; })
 		+ SHorizontalBox::Slot().AutoWidth()[ Press(FLook::Get().Small, MoveTemp(Action), Tag,
-			SNew(STextBlock).Font(Font(Size, true)).ColorAndOpacity(Ink).Text_Lambda([Text] { return FText::FromString(Text()); }), FMargin(11, 5)) ];
+			SNew(STextBlock).Font(Font(Size, true)).ColorAndOpacity(Ink).Text_Lambda([Text] { return FText::FromString(Text()); }), ForFingers() ? FMargin(15, 14) : FMargin(11, 5)) ];
 }
 TSharedRef<SWidget> Small(const FString& Text, FAct Action, FName Tag, float Size) { return Small([Text] { return Text; }, MoveTemp(Action), Tag, Size); }
 
@@ -196,7 +219,7 @@ TSharedRef<SWidget> Link(const FString& Text, FAct Action, FName Tag, float Size
 	return SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth()[ Press(FLook::Get().Bare, MoveTemp(Action), Tag, SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight()[ SNew(STextBlock).Font(Font(Size)).ColorAndOpacity(Ink).Text(FText::FromString(Text)) ]
-			+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).HeightOverride(1)[ SNew(SImage).Image(&FLook::Get().White).ColorAndOpacity(Soft) ] ]) ];
+			+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).HeightOverride(1)[ SNew(SImage).Image(&FLook::Get().White).ColorAndOpacity(Soft) ] ], FMargin(0, ForFingers() ? 13 : 0)) ];
 }
 
 TSharedRef<SWidget> PlayMark(FTest Running) { return SNew(SPlayMark, MoveTemp(Running)); }
@@ -232,7 +255,7 @@ TSharedRef<SWidget> Switch(const TArray<FOption>& Options, bool bWide)
 		const auto Lit = [Chosen = O.Chosen] { return Chosen(); };
 		const TSharedRef<SWidget> One = SNew(SBox).Visibility_Lambda([Fits = O.Fits] { return !Fits || Fits() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 			[ SNew(SBorder).Padding(1).BorderImage(&FLook::Get().White).BorderBackgroundColor(Faint)
-				[ Press(FLook::Get().Row, O.Pick, FName(O.Name), SNew(SBorder).Padding(FMargin(bWide ? 4 : 13, 8)).HAlign(HAlign_Center).BorderImage(&FLook::Get().White)
+				[ Press(FLook::Get().Row, O.Pick, FName(O.Name), SNew(SBorder).Padding(FMargin(bWide ? 4 : 13, ForFingers() ? 15 : 8)).HAlign(HAlign_Center).BorderImage(&FLook::Get().White)
 					.BorderBackgroundColor_Lambda([Lit] { return FSlateColor(Lit() ? Ink : Dark); })
 					[ SNew(STextBlock).Text(FText::FromString(O.Name)).Font_Lambda([Lit] { return Font(14, Lit()); }).ColorAndOpacity_Lambda([Lit] { return FSlateColor(Lit() ? Hex(0x111111) : Ink); }) ]) ] ];
 		const FMargin Overlap(bFirst ? 0 : -1, 0, 0, 0); // one line between them, not two
@@ -254,7 +277,7 @@ TSharedRef<SWidget> Tabs(const TArray<FOption>& Options)
 		Box->AddSlot().AutoWidth()
 			[ SNew(SBox).Padding(FMargin(0, 0, 16, 0)).Visibility_Lambda([Fits = O.Fits] { return !Fits || Fits() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 				[ Press(FLook::Get().Bare, O.Pick, FName(O.Name), SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[ SNew(STextBlock).Text(FText::FromString(O.Name)).Font(Font(15, true)).ColorAndOpacity_Lambda([Lit] { return FSlateColor(Lit() ? Ink : Soft); }) ]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, ForFingers() ? 16 : 0, 0, 8)[ SNew(STextBlock).Text(FText::FromString(O.Name)).Font(Font(15, true)).ColorAndOpacity_Lambda([Lit] { return FSlateColor(Lit() ? Ink : Soft); }) ]
 					+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).HeightOverride(3)[ SNew(SImage).Image(&FLook::Get().White).ColorAndOpacity_Lambda([Lit] { return FSlateColor(Lit() ? Ink : FLinearColor::Transparent); }) ] ]) ] ];
 	}
 	return SNew(SVerticalBox) + SVerticalBox::Slot().AutoHeight()[ Box ] + SVerticalBox::Slot().AutoHeight()[ Rule() ];

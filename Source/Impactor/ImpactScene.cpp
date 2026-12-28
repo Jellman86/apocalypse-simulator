@@ -1203,8 +1203,8 @@ double AImpactScene::SuggestedDistance() const
 	const impact::Frame Frame = Simulation->frameAt(Time);
 	const FVector Asteroid = AsteroidAt(FMath::Min(Time, 0.0));
 	const double Falling = Time < 0 ? 2.6 * FMath::Max(Asteroid.Z, -Asteroid.X * 0.7) : 0;
-	if (S.outcome == impact::Outcome::Airburst)
-		return FMath::Max(S.burstAltitudeM * 3.2, Falling);
+	if (S.outcome == impact::Outcome::Airburst) // with its trail, which gets much wider than it is at first
+		return FMath::Max3(S.burstAltitudeM * 3.2, 12 * WakeWideM, Falling);
 	const double Crater = Fluid->IsRunning() ? S.transientDiameterM.best * 3.4 : Simulation->splash() ? 5 * Simulation->splash()->radiusM() : FMath::Max(S.craterDiameterM.best * 2.4, 200.0);
 	if (Time < 0)
 		return FMath::Max(Crater * 2, Falling);
@@ -1225,7 +1225,7 @@ FVector AImpactScene::SuggestedTarget() const
 	const impact::Summary& S = Simulation->summary();
 	const FVector P = AsteroidAt(FMath::Min(Time, 0.0));
 	if (S.outcome == impact::Outcome::Airburst)
-		return FVector(Time < 0 ? P.X * 0.5 : 0, 0, FMath::Max(S.burstAltitudeM, P.Z) * 0.5);
+		return FVector(Time < 0 ? P.X * 0.5 : AsteroidAt(0).X, 0, FMath::Max(S.burstAltitudeM, P.Z) * 0.5);
 	return Time < 0 ? P * 0.5 : FVector(0, 0, 0.53 * CloudNow().cloudTopM);
 }
 
@@ -1524,6 +1524,7 @@ void AImpactScene::UpdateWake()
 		TArray<int32> Triangles;
 		TArray<FVector2D> Across, Along, Own, Slopes;
 		double Most = 0, Metres = 0;
+		WakeWideM = 0;
 		for (const impact::Simulation::Wake& W : Path)
 			Most = FMath::Max(Most, W.joulesPerM);
 		FVector Behind = FVector::ZeroVector;
@@ -1534,7 +1535,7 @@ void AImpactScene::UpdateWake()
 			if (W.joulesPerM < 0.004 * Most || (Points.Num() && FVector::Distance(At, Behind) < 300))
 				continue;
 			Metres += Points.Num() ? FVector::Distance(At, Behind) : 0;
-			Behind = At;
+			Behind = At, WakeWideM = FMath::Max(WakeWideM, W.radiusM);
 			constexpr double StopsM2Kg = 200; // light stopped by a kilogram of grains some micrometres wide
 			for (const double Side : {-1.0, 1.0})
 			{

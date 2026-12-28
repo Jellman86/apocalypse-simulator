@@ -33,6 +33,8 @@ void Put(const TSharedRef<SVerticalBox>& Into, TSharedRef<SWidget> Widget, float
 TSharedRef<SWidget> Rule(); // a thin line across
 TSharedRef<SWidget> Scrolling(TSharedRef<SWidget> Content);
 
+bool ForFingers(); // whether everything one can press has to be as large as a fingertip
+void ToTheTop();   // of everything that scrolls
 TSharedRef<SWidget> Small(FWords Text, FAct Action, FName Tag, float Size = 14); // a button that is no larger than its words
 TSharedRef<SWidget> Small(const FString& Text, FAct Action, FName Tag, float Size = 14);
 TSharedRef<SWidget> Link(const FString& Text, FAct Action, FName Tag, float Size = 15); // to a page on the internet

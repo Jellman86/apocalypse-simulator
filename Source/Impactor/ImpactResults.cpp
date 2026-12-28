@@ -146,7 +146,7 @@ FString SImpactPanel::Headline() const
 		return Say(Suits(bGround ? TEXT("{0} explode on the ground in {1}") : TEXT("{0} explode over {1}"), TEXT("{0} explode near {1}"), TEXT("{0} explode at {1}"), TEXT("")), {What, Place});
 	}
 	const Scenario& C = Scene->GetScenario();
-	const FString Size = Metres(C.diameterM);
+	const FString Size = Metres(IsReal() ? TwoFigures(C.diameterM) : C.diameterM); // nobody knows the real ones any better
 	const bool bAn = NeedsAn(Size);
 	const std::string Rock = madeOf(C.densityKgM3).id;
 	const FString What = Rock == "iron" ? Say(bAn ? TEXT("An {0} iron asteroid") : TEXT("A {0} iron asteroid"), {Size}) : Rock == "stone" ? Say(bAn ? TEXT("An {0} stone asteroid") : TEXT("A {0} stone asteroid"), {Size})
@@ -393,14 +393,21 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 
 	const auto Around = [this] { return Scene.IsValid() ? Scene->GetAir() : nullptr; };
 	const auto Fluid = [this] { return Scene.IsValid() && Scene->IsFluid(); };
+	// Until one is chosen, the temperature, or the pressure where the air gets no warmer.
+	const auto Kind = [this, Around, Fluid] {
+		if (HomeChart >= 0)
+			return Fluid() || HomeChart == 3 ? HomeChart : 0;
+		const std::shared_ptr<const impact::Air> A = Around();
+		return A && Fluid() && Here(A).airK.value > 0 && Here(A).airK.value - kCalmAirK < 0.05 ? 2 : 0;
+	};
 	const TSharedRef<SVerticalBox> Air = SNew(SVerticalBox);
-	Put(Air, Words([this, Fluid] {
-		const int32 Which = Fluid() || HomeChart == 3 ? HomeChart : 0;
+	Put(Air, Words([this, Kind] {
+		const int32 Which = Kind();
 		return Which == 0 ? Say(TEXT("Air temperature here")) : Which == 1 ? Say(TEXT("Wind here")) : Which == 2 ? Say(TEXT("Air pressure here")) : Say(TEXT("Heat from the sky here"));
 	}, 15, true));
-	Put(Air, Words([this, Around, Fluid] {
+	Put(Air, Words([this, Around, Kind] {
 		const std::shared_ptr<const impact::Air> A = Around();
-		if (!A || (Fluid() ? HomeChart != 0 : HomeChart == 3))
+		if (!A || Kind() != 0)
 			return FString();
 		const Outlook& O = Here(A);
 		if (O.airK.value <= 0)
@@ -408,10 +415,10 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 		const double Warmer = O.airK.value - kCalmAirK;
 		return Warmer < 0.05 ? Say(TEXT("No warmer than before")) : Say(TEXT("{0} warmer at its peak, {1} after the impact"), {Degrees(Warmer, false), Seconds(O.airK.seconds)});
 	}, 15, false, Soft), 3);
-	Put(Air, Switch({{Say(TEXT("Temperature")), [this] { HomeChart = 0; }, [this] { return HomeChart == 0; }}, {Say(TEXT("Wind")), [this] { HomeChart = 1; }, [this] { return HomeChart == 1; }, Fluid},
-		{Say(TEXT("Pressure")), [this] { HomeChart = 2; }, [this] { return HomeChart == 2; }, Fluid}, {Say(TEXT("Heat")), [this] { HomeChart = 3; }, [this] { return HomeChart == 3; }}}, false), 10);
-	Put(Air, SNew(SDayChart).Tag("Day here").Scene(Scene).Series([this, Fluid]() -> SDayChart::FSeries {
-		const int32 Which = Fluid() || HomeChart == 3 ? HomeChart : 0;
+	Put(Air, Switch({{Say(TEXT("Temperature")), [this] { HomeChart = 0; }, [Kind] { return Kind() == 0; }}, {Say(TEXT("Wind")), [this] { HomeChart = 1; }, [Kind] { return Kind() == 1; }, Fluid},
+		{Say(TEXT("Pressure")), [this] { HomeChart = 2; }, [Kind] { return Kind() == 2; }, Fluid}, {Say(TEXT("Heat")), [this] { HomeChart = 3; }, [Kind] { return Kind() == 3; }}}, false), 10);
+	Put(Air, SNew(SDayChart).Tag("Day here").Scene(Scene).Series([this, Kind]() -> SDayChart::FSeries {
+		const int32 Which = Kind();
 		const double Away = Scene->ObserverM, Bearing = Scene->ObserverBearing();
 		const std::shared_ptr<const impact::Air> Of = Scene->GetAir();
 		if (!Of)
@@ -431,7 +438,10 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	// A chart only where there is something to see: a twentieth of a degree, or a tenth of the sun's heat.
 	const auto Changes = [this, Around, Fluid] {
 		const std::shared_ptr<const impact::Air> A = Around();
-		return A && (Fluid() || Here(A).airK.value - kCalmAirK >= 0.05 || Here(A).groundFluxWm2.value >= 100);
+		if (!A)
+			return false;
+		const Outlook& O = Here(A);
+		return O.airK.value - kCalmAirK >= 0.05 || O.groundFluxWm2.value >= 100 || (Fluid() && (O.airK.value <= 0 || O.overpressurePa.value >= kHeardPa));
 	};
 	Put(Box, When(Changes, Air), 24);
 	Put(Box, Words([this, Changes] {

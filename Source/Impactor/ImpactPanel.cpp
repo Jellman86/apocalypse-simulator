@@ -213,6 +213,7 @@ void SImpactPanel::GoTo(EScreen Which)
 	Part = EPart::Whole;
 	Mistake.Empty();
 	Saved.Empty();
+	ToTheTop();
 	if (!Scene.IsValid())
 		return;
 	if (Controller())

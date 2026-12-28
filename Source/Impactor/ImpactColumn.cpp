@@ -213,7 +213,7 @@ TSharedRef<SWidget> SImpactPanel::Aftermath()
 				+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[ Words(Say(TEXT("The aftermath")), 19, true) ]
 				+ SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Close")), [this] { if (Scene.IsValid()) Scene->bPlayedOut = false; }, "Aftermath close", 13) ] ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 12)
-			[ SNew(SBox).WidthOverride(560)[ Words(Say(TEXT("That was all of it. Point at the map to read what happened there, or drag the time back to look at any moment again.")), 15, false, Soft) ] ]
+			[ SNew(SBox).WidthOverride(560)[ Words([this] { return Rig() && Rig()->IsMap() ? Say(TEXT("That was all of it. Point at the map to read what happened there, or drag the time back to look at any moment again.")) : Say(TEXT("That was all of it. Open the map and point at a place to read what happened there, or drag the time back to look at any moment again.")); }, 15, false, Soft) ] ]
 			+ SVerticalBox::Slot().AutoHeight()[ Ways ] ]);
 }
 

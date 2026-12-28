@@ -1308,12 +1308,13 @@ if(Wake>.5) {
  float age=Upward.w-Own.y;
  if(age<=0.) return 0.;
  float wide=(.3+.7*(1.-exp(-age/2.5)))*(1.+min(age,1200.)/260.), m=Side.y*wide*1.25, across=Side.x*1.25;
- float2 q=float2(across*wide,Along.x/max(Side.y,1.));
- float n=0., all=0., share=.5, s=1.1, pixel=max(length(fwidth(q)),1e-4);
- for(int k=0;k<4;k++) {
-  float seen=smoothstep(1.,4.,s/pixel);
-  n+=share*seen*Dice.SampleLevel(DiceSampler,float3(q/s/8.+k*.31,age*.0006+k*.37),0).r; all+=share*seen;
-  s*=.48; share*=.62;
+ float2 q=float2(across*wide*Side.y,Along.x);
+ // In fixed sizes that take over from one another, as for the smoke below.
+ float size=max(log2(max(Side.y,30.)/30.),0.), n=0., all=0., pixel=max(length(fwidth(q)),.01);
+ for(int k=0;k<5;k++) {
+  float d=frac(size)+k, j=floor(size)+1.-k, s=33.*exp2(j);
+  float share=(d<1. ? d : pow(.62,d-1.))*saturate(5.-d)*smoothstep(1.,4.,s/pixel);
+  n+=share*Dice.SampleLevel(DiceSampler,float3(q/s/8.+j*.31,age*.0006+j*.37),0).r; all+=share;
  }
  n=all>0. ? n/all : .5;
  // The hot air in it turns over and draws it apart into two.

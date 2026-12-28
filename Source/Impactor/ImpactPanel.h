@@ -369,7 +369,7 @@ private:
 	EScreen Screen = EScreen::Start;
 	bool bBegun = false; // once there is a camera to point
 	EPage Page = EPage::Place;
-	int32 HomeChart = 0, WorldChart = 0, SunLine = 0, LightsLine = 0, WarmthLine = 0, ShoreLine = 0;
+	int32 HomeChart = -1, WorldChart = 0, SunLine = 0, LightsLine = 0, WarmthLine = 0, ShoreLine = 0;
 	TWeakObjectPtr<AImpactScene> Scene;
 	FString Saved; // the folder with the numbers, or what went wrong
 	bool bSaved = false;

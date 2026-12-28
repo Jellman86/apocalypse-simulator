@@ -394,7 +394,7 @@ private:
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Wake; // the trail of dust that an asteroid leaves in the air
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> WakeMaterial;
 	const impact::Simulation* WakeOf = nullptr;
-	double WakeShortM = 0;
+	double WakeShortM = 0, WakeWideM = 0;
 	void UpdateWake();
 	// The light of an asteroid that falls apart in the air, on what stands `Out` from the Earth's centre: suns, and which way it is.
 	double ShineOn(const FVector& Out, FVector& ToFire) const;
