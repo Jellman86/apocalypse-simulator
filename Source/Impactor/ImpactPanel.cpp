@@ -181,6 +181,7 @@ bool SImpactPanel::IsSolar() const { return Scene.IsValid() && Scene->IsSolar();
 bool SImpactPanel::IsPass() const { return Scene.IsValid() && Scene->IsPass(); }
 bool SImpactPanel::IsStill() const { return Scene.IsValid() && Scene->IsStill(); }
 bool SImpactPanel::IsSunlight() const { return Scene.IsValid() && Scene->IsSunlight(); }
+bool SImpactPanel::IsDark() const { return Screen == EScreen::Results && Scene.IsValid() && Scene->GetsDark(); }
 bool SImpactPanel::HasWorld() const { return IsRock() || (IsNuclear() && Scene->YearsAfter() && Scene->YearsAfter()->Matters()) || (IsQuake() && Scene->Tremor().MovesSea()) || (IsVolcano() && Scene->Vent().Known() && Scene->Vent().Known()->Volcano->eruption.coldestWorld().best >= 0.05); }
 SImpactPanel::EKind SImpactPanel::Kind() const { return IsQuake() ? EKind::Quake : IsStar() ? EKind::Star : IsVolcano() ? EKind::Volcano : IsSolar() ? EKind::Solar : IsPass() ? EKind::Pass : IsStill() ? EKind::Still : IsSunlight() ? EKind::Sunlight : IsWar() ? EKind::War : IsNuclear() ? EKind::Weapon : EKind::Asteroid; }
 

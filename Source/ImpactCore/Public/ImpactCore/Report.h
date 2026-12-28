@@ -11,6 +11,7 @@
 #include "ImpactCore/SuddenStop.h"
 #include "ImpactCore/Sea.h"
 #include "ImpactCore/Strike.h"
+#include "ImpactCore/Veil.h"
 #include "ImpactCore/Winter.h"
 
 namespace impact
@@ -62,6 +63,7 @@ IMPACTCORE_API std::string hoursCsv(const SuddenStop &stop, double latitudeDeg, 
 IMPACTCORE_API std::string toJson(const Volcano &volcano, const Weather &weather, const VolcanoToll *toll, double latitudeDeg, double longitudeDeg);
 IMPACTCORE_API std::string monthsCsv(const Volcano &volcano, const Weather &weather, double latitudeDeg, double longitudeDeg);
 IMPACTCORE_API std::string monthsCsv(const Winter &winter, double latitudeDeg, double longitudeDeg);
+IMPACTCORE_API std::string monthsCsv(const DarkSpread &years, double latitudeDeg, double longitudeDeg); // when it matters
 
 // Results of the fluid simulation, with its resolution and error so that they can be judged.
 IMPACTCORE_API std::string fluidJson(const Scenario &scenario, const FluidSettings &settings, const FluidProgress &progress, const Air *air);

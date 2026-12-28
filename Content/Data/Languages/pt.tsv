@@ -507,6 +507,7 @@ Fault runs towards	A falha segue para
 Feb	Fev
 Felt indoors, like a passing lorry	Sente-se em ambientes fechados, como um caminhão passando
 Fewer settings	Menos ajustes
+Fine dust	Poeira fina
 Finest	Qualidade máxima
 Fireball	Bola de fogo
 Fires and landslides could kill more.	Incêndios e deslizamentos de terra poderiam matar mais gente.
@@ -529,6 +530,7 @@ Flying debris	Detritos no ar
 Fog, because the air cools behind the blast	Neblina, porque o ar esfria depois da onda de choque
 Following the ash through the wind	Seguindo a cinza no vento
 Following the star and the planets	Seguindo a estrela e os planetas
+For an impact in June. Harvests would fail. How many would die of hunger is not simulated.	Para um impacto em junho. As colheitas falhariam. Não se simula quantos morreriam de fome.
 Forecast	Previsão
 Forest flattened	Floresta derrubada
 France: M51, 100 kt	França: M51, 100 kt
@@ -606,6 +608,7 @@ Hotter than any month ever measured	Mais quente que qualquer mês já medido
 Hotter than any usual summer	Mais quente que qualquer verão normal
 Houses and trees	Casas e árvores
 How close to the Sun	A que distância do Sol
+How cold it gets appears when it is done.	O frio que fará aparece quando terminar.
 How deep the water is here	Profundidade da água aqui
 How far away	A que distância
 How far each kind of harm reaches. The Damage tab has the full list.	Até onde chega cada tipo de dano. A lista completa está na aba Danos.
@@ -627,6 +630,7 @@ How many bombs	Quantas bombas
 How much colder it gets here	Quanto esfria aqui
 How much colder it is than usual, in the coldest month	Quanto mais frio que o normal faz no mês mais frio
 How much colder it is than usual, this month	Quanto mais frio que o normal faz neste mês
+How much colder than usual the coldest month gets	Quanto mais frio que o normal fica o mês mais frio
 How much colder the coldest month gets, if all of the smoke rises high	Quanto mais frio que o normal faz no mês mais frio, se toda a fumaça subir muito alto
 How much sunlight is left?	Quanta luz solar resta?
 How much warmer the air gets, at its hottest	Quanto o ar esquenta, no máximo
@@ -664,9 +668,10 @@ In the air	No ar
 In the end	No final
 In the end it is {0} deep. Whoever stays drowns.	No final, são {0} de profundidade. Quem ficar se afoga.
 In the first days	Nos primeiros dias
+In the year after, no month is warm and light enough for crops to grow.	No ano seguinte, nenhum mês é quente e claro o bastante para as culturas.
 In the year after, no month is warm enough for crops to grow.	No ano seguinte, nenhum mês é quente o bastante para as plantações crescerem.
+In the year after, only {0} of the {1} months that crops usually have are warm and light enough.	No ano seguinte, só {0} dos {1} meses habituais de cultivo são quentes e claros o bastante.
 In the year after, only {0} of the {1} months that crops usually have are warm enough.	No ano seguinte, só {0} dos {1} meses em que as plantações costumam crescer são quentes o bastante.
-In the years afterwards, dust and soot blocking the sun can make the world colder than before. That is not simulated here.	Nos anos seguintes, a poeira e a fuligem que tapam o sol podem deixar o mundo mais frio do que antes. Isso não é simulado aqui.
 Indian Ocean	Oceano Índico
 Injured	Feridos
 Inside the fireball: everything incinerated	Dentro da bola de fogo: tudo é incinerado
@@ -684,6 +689,7 @@ It does nobody any harm.	Não faz mal a ninguém.
 It does not sound like much. The ice comes down from the poles and does not stop.	Não parece muito. Mas o gelo desce dos polos e não para mais.
 It fades over months	Apaga-se ao longo de meses
 It feels no hotter than strong sunshine	Não esquenta mais do que um sol forte
+It gets about {0} colder here than usual. Other estimates go from {1} to {2}.	Aqui fica cerca de {0} mais frio do que o normal. Outras estimativas vão de {1} a {2}.
 It gets as hot as {0} here, and as cold as {1}.	Aqui a temperatura sobe até {0} e cai até {1}.
 It gets dark at once, and then colder every day	Escurece de repente e depois esfria a cada dia
 It gets dark, and it stays dark.	Escurece, e continua escuro.
@@ -1089,6 +1095,9 @@ Some games are best not played at all.	Alguns jogos é melhor nem jogar.
 Some nausea and vomiting, with recovery expected	Algumas náuseas e vômitos; a recuperação é esperada
 Some studies find that hardly any of the smoke gets that high. Then it stays as it is.	Segundo alguns estudos, quase nada da fumaça chega tão alto. Nesse caso, tudo fica como está.
 Some windows break	Algumas janelas se quebram
+Soot	Fuligem
+Soot and dust: Toon et al. 2016. Compared with Coupe et al. 2019 and Tabor et al. 2020.	Fuligem e poeira: Toon et al. 2016. Comparado com Coupe et al. 2019 e Tabor et al. 2020.
+Soot from the fires, fine dust and sulphur get above the weather, where no rain can wash them out. They dim the sun all over the world until they have sunk back down.	A fuligem dos incêndios, a poeira fina e o enxofre sobem acima das nuvens, onde nenhuma chuva os lava. Escurecem o sol em todo o mundo até voltarem a descer.
 Soot: Toon et al. 2007. Cold, sunlight and food: Xia et al. 2022, for a war in May. Against it: Reisner et al. 2018 and Wagman et al. 2020.	Fuligem: Toon et al. 2007. Frio, luz solar e alimentos: Xia et al. 2022, para uma guerra em maio. Em contrário: Reisner et al. 2018 e Wagman et al. 2020.
 Sources: {0}	Fontes: {0}
 Southern California	Sul da Califórnia
@@ -1129,6 +1138,7 @@ Strongest wind on the first day	Vento mais forte do primeiro dia
 Such a storm also upsets satellites and satellite navigation. That is not simulated, and neither is how long the power would stay off.	Uma tempestade assim também atrapalha os satélites e a navegação por satélite. Isso não é simulado, nem quanto tempo a eletricidade ficaria cortada.
 Such an impact melts the surface of the whole Earth	Um impacto assim derrete a superfície de toda a Terra
 Such long days and nights would ruin harvests everywhere. How many would die of hunger is not simulated.	Dias e noites tão longos arruinariam as colheitas em toda parte. Quanta gente morreria de fome não é simulado.
+Sulphur	Enxofre
 Sulphur dioxide	Dióxido de enxofre
 Sulphur dioxide turns into a haze high above the weather. It spreads around the world and keeps out some of the sunlight until it has rained out. The land cools more than the sea, by up to {0}.	O dióxido de enxofre se transforma em uma névoa muito acima das nuvens. Ela se espalha pelo mundo e barra parte da luz do sol até ser levada pela chuva. A terra esfria mais do que o mar: até {0} a menos.
 Sun	Sol
@@ -1431,6 +1441,7 @@ Third-degree burns, and grass and paper catch fire	Queimaduras de terceiro grau;
 Third-degree burns, and plywood catches fire	Queimaduras de terceiro grau; madeira compensada pega fogo
 This impact is too small to warm the air here for more than a moment.	Este impacto é pequeno demais para aquecer o ar daqui por mais do que um momento.
 This impact is too small to warm the world's air.	Este impacto é pequeno demais para aquecer o ar do mundo.
+This is only the first day.	Isto é só o primeiro dia.
 Thrown out	Expulsa
 Tick what to show on the map. Distances are from the middle.	Marque o que deve aparecer no mapa. As distâncias são a partir do centro.
 Tides	Marés
@@ -1441,6 +1452,7 @@ Time until the strong shaking arrives	Tempo até a chegada do tremor forte
 Toba	Toba
 Toba, Indonesia	Toba, Indonésia
 Too close to the Sun	Perto demais do Sol
+Too dark for plants	Escuro demais para as plantas
 Too heavy for a planet and too light to shine like a star.	Pesado demais para ser um planeta e leve demais para brilhar como uma estrela.
 Too little sun to burn	Sol fraco demais para queimar
 Too weak to break windows. {0} of extra air pressure	Fraco demais para quebrar janelas. {0} de pressão adicional do ar
@@ -1569,6 +1581,7 @@ Work it out	Calcular
 Work out the rest	Calcular o resto
 Working out how hot the air gets	Calculando quanto o ar esquenta
 Working out how warm it gets	Calculando as temperaturas
+Working out the years after	A calcular os anos seguintes
 Working out what happens here…	Calculando o que acontece aqui…
 Working out where the sea goes	Calculando para onde vai o mar
 Working out where the sea goes…	Calculando para onde vai o mar…
@@ -1632,6 +1645,7 @@ after the flare	após a erupção
 after the ground stopped	após a parada
 after the impact	após o impacto
 all buildings destroyed	todos os prédios destruídos
+all over the world on average, in the coldest year. Other estimates go from {0} to {1}.	em média em todo o mundo, no ano mais frio. Outras estimativas vão de {0} a {1}.
 all over the world on average, {0} after the war	na média do mundo todo, {0} após a guerra
 allegedly	supostamente
 an eruption this big or bigger about every {0}, somewhere on Earth	uma erupção deste tamanho ou maior mais ou menos a cada {0}, em algum lugar da Terra
@@ -1713,6 +1727,8 @@ flare	erupção
 flash	clarão
 flying rock	muro de rocha
 for a big city	grande cidade
+for about {0}	durante cerca de {0}
+for {0} at most	durante {0} no máximo
 from a few cm to over 1 m	de alguns cm a mais de 1 m
 from its density	conforme a densidade
 from {0} of sulphur dioxide	de {0} de dióxido de enxofre
@@ -1725,6 +1741,7 @@ goes with the star	vai embora com a estrela
 ground shift	solo deslocado
 half	metade
 harder than in any tornado ever measured, where another {0} live	mais forte que em qualquer tornado já medido, e atinge ainda {0}
+hardly any	quase nada
 hardly anybody	quase ninguém
 hardly disturbed	quase sem alteração
 heavy, downwind	muita, na direção do vento

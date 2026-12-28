@@ -114,6 +114,7 @@ private:
 	bool IsWarmth() const { return IsPass() || IsSunlight(); }
 	bool IsEverywhere() const { return IsWarmth() || IsStill(); }
 	bool HasPlace() const { return !IsWar() && !IsSolar() && !IsEverywhere(); } // or it happens to the whole Earth
+	bool IsDark() const; // an asteroid that dims the sun for years
 	bool HasWorld() const; // whether the whole world notices enough of it for a page of its own
 	EKind Kind() const;
 	FString ImpactPlace() const;
@@ -279,6 +280,7 @@ private:
 	TSharedRef<SWidget> DamagePage();
 	TSharedRef<SWidget> WorldPage();
 	TSharedRef<SWidget> ColdPage(); // that of a volcano
+	TSharedRef<SWidget> DarkPage();
 	TSharedRef<SWidget> YearsPage(); // and of a nuclear war
 	TSharedRef<SWidget> RingList();
 	TSharedRef<SWidget> WarNotes();

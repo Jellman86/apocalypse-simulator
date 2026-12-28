@@ -40,6 +40,8 @@ void FImpactProgress::Follow(const AImpactScene& Scene)
 		Now.Add({"blast", Say(TEXT("Simulating the blast in 3D")), Scene.Sim().simulatedBlast() ? Say(TEXT("The numbers come from a rougher run until it is done.")) : Say(TEXT("The numbers are quick estimates until it is done.")), Scene.GetBlast()->Progress().share});
 	if (const TOptional<double> Air = Scene.GetSkyProgress(); bRuns && Air)
 		Now.Add({"air", Say(TEXT("Working out how hot the air gets")), Say(TEXT("The temperatures appear when it is done.")), *Air});
+	if (const TOptional<double> Dark = Scene.GetDarkProgress(); bRuns && Dark)
+		Now.Add({"dark", Say(TEXT("Working out the years after")), Say(TEXT("How cold it gets appears when it is done.")), *Dark});
 	if (bRuns && Scene.GetCloud()->IsWorking())
 		Now.Add({"cloud", Say(TEXT("Simulating the mushroom cloud")), Scene.GetCloud()->IsReady() ? Say(TEXT("The close-up shows a rougher one until it is done.")) : Say(TEXT("The close-up shows it once there is a first version.")), Scene.GetCloud()->GetProgress()});
 	if (const impact::SeaProgress Sea = Scene.GetOcean()->Progress(); bRuns && Scene.GetOcean()->IsRunning() && !Sea.finished)

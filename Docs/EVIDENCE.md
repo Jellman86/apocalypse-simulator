@@ -28,6 +28,7 @@ An AI agent that did not write the model made the first round of comparisons. It
 - How thick the debris of a large impact lies
 - How high a tsunami runs up an open coast
 - The tsunami of an earthquake, at sea and on far coasts
+- How cold the years after a large asteroid get, if one knew how much soot and dust there was. That is known only within a factor of ten
 - How much of the ozone layer a gamma-ray burst destroys, against the one study that it is read from
 - How cold the world gets after an eruption of known size. We show about 0.8 times what large climate models find
 - How high the ash of a volcano rises
@@ -471,6 +472,21 @@ The places, numbers and yields come from the documents that [SCENARIOS.md](SCENA
 | Second summer in Iowa, Kazakhstan and the Amazon, same war | 20 to 30, 25 to 35 and 7.5 to 12.5 °C colder | 14, 22 and 13 °C | same, Fig. 9 |
 
 All of the evidence is other models. Nobody knows how much smoke really gets high enough.
+
+## The dark years after an asteroid
+
+[DARK.md](DARK.md) has the method and the numbers year by year. `Tests/DarkTests.cpp` repeats everything here.
+
+| Case | Evidence | Simulator | Source |
+|---|---|---|---|
+| Cooling after Pinatubo in 1991 | 0.5 °C, measured | 0.5 °C | [Soden et al. 2002](https://doi.org/10.1126/science.296.5568.727) |
+| 150 million tonnes of soot | 8.8 and 9.6 °C | 8.6 °C | [Coupe et al. 2019](https://climate.envsci.rutgers.edu/pdf/CoupeNWjgr.pdf) |
+| Sulphur of the asteroid that killed the dinosaurs | 13 °C | 14 °C | [Tabor et al. 2020](https://doi.org/10.1029/2019GL085572) |
+| Its soot | 16 °C | 10 °C | same |
+| Its fine dust | 4.5 °C | 1.7 °C | same |
+| All of it together | 24 and 27 °C in two other models | 13 °C | [Morgan et al. 2022](https://par.nsf.gov/servlets/purl/10349743) |
+
+Only Pinatubo was measured. The rest are other models, and they differ from each other by a factor of two.
 
 ## What we could not check
 

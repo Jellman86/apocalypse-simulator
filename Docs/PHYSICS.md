@@ -108,7 +108,7 @@ The paper stops debris below 200 Mt at the ground, because the atmosphere holds 
 
 **On the far side of the Earth** it is less reliable. Everything here is the same in all directions around the impact, so debris and waves from all sides meet at one point opposite it, and the last 1,000 km or so before that point come out too hot. The turning Earth would spread them out.
 
-**What "air temperature" leaves out:** the direct heat of the blast and the fireball near the crater, fires, and everything after the first day. Dust and soot then block the sun for years, and it becomes much colder.
+**What "air temperature" leaves out:** the direct heat of the blast and the fireball near the crater, fires, and everything after the first day. Dust and soot then block the sun for years, and it becomes much colder: [the years after an asteroid](DARK.md).
 
 ## Validation
 

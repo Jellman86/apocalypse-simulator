@@ -692,6 +692,12 @@ FImpactSums FImpactSums::About(const AImpactScene& Scene)
 			for (const TCHAR* One : Flow)
 				F.Add(One);
 		F.Add(TEXT("P = \\frac{1}{1 + e^{−b(p − p_0)}}"));
+		if (Known.outcome == impact::Outcome::Crater && Known.entryEnergyMt >= 200)
+		{
+			// Of the haze that stays: Veil.
+			F.Add(TEXT("\\frac{dn_k}{dt} = \\frac{1}{2}\\sum_{i+j=k}K_{ij}n_in_j − n_k\\sum_{i}K_{ik}n_i"));
+			F.Add(TEXT("v = \\frac{2ρ_pgr^2}{9η}C_c"));
+		}
 	}
 	return Out;
 }

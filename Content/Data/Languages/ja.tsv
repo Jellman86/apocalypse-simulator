@@ -489,6 +489,7 @@ Fault runs towards	断層の走る方角
 Feb	2月
 Felt indoors, like a passing lorry	屋内で、トラックが通ったような揺れを感じる
 Fewer settings	詳しい設定を閉じる
+Fine dust	細かいちり
 Finest	最高画質
 Fireball	火球
 Fires and landslides could kill more.	火災や土砂崩れで、死者がさらに増える可能性があります。
@@ -511,6 +512,7 @@ Flying debris	飛び散る破片
 Fog, because the air cools behind the blast	爆風の後ろで空気が冷えてできた霧
 Following the ash through the wind	風に運ばれる火山灰を計算中
 Following the star and the planets	星と惑星の動きを計算中
+For an impact in June. Harvests would fail. How many would die of hunger is not simulated.	6月に衝突した場合です。作物は実りません。餓死する人の数はシミュレーションしていません。
 Forecast	予測
 Forest flattened	なぎ倒された森
 France: M51, 100 kt	フランス：M51、100 kt
@@ -588,6 +590,7 @@ Hotter than any month ever measured	観測史上最も暑い月より暑い
 Hotter than any usual summer	平年のどの夏よりも暑い
 Houses and trees	家と木
 How close to the Sun	太陽にどこまで近づくか
+How cold it gets appears when it is done.	どれだけ寒くなるかは、計算が終わると表示されます。
 How deep the water is here	ここの水の深さ
 How far away	距離
 How far each kind of harm reaches. The Damage tab has the full list.	被害の種類ごとに、届く範囲を示します。すべての一覧は「被害」タブにあります。
@@ -609,6 +612,7 @@ How many bombs	爆弾の数
 How much colder it gets here	ここはどれだけ寒くなるか
 How much colder it is than usual, in the coldest month	最も寒い月に、平年よりどれだけ寒いか
 How much colder it is than usual, this month	この月に、平年よりどれだけ寒いか
+How much colder than usual the coldest month gets	最も寒い月に平年よりどれだけ寒くなるか
 How much colder the coldest month gets, if all of the smoke rises high	煙がすべて高く昇った場合に、最も寒い月がどれだけ寒くなるか
 How much sunlight is left?	日光はどれだけ残りますか？
 How much warmer the air gets, at its hottest	気温が最も高いときの上昇幅
@@ -646,9 +650,10 @@ In the air	空中
 In the end	最終的な状態
 In the end it is {0} deep. Whoever stays drowns.	最終的な深さは{0}です。残った人はおぼれます。
 In the first days	最初の数日間
+In the year after, no month is warm and light enough for crops to grow.	その後の1年は、作物が育つほど暖かく明るい月がありません。
 In the year after, no month is warm enough for crops to grow.	その後の1年間、作物が育つほど暖かい月はありません。
+In the year after, only {0} of the {1} months that crops usually have are warm and light enough.	その後の1年で、作物が育つほど暖かく明るい月は、ふだんの{1}か月のうち{0}か月だけです。
 In the year after, only {0} of the {1} months that crops usually have are warm enough.	その後の1年間で、作物が育つほど暖かい月は、普段の{1}か月のうち{0}か月だけです。
-In the years afterwards, dust and soot blocking the sun can make the world colder than before. That is not simulated here.	その後の数年間は、ちりやすすが日差しをさえぎり、世界が以前より寒くなることがあります。ここでは計算していません。
 Indian Ocean	インド洋
 Injured	負傷者
 Inside the fireball: everything incinerated	火球の中：すべてが焼き尽くされる
@@ -666,6 +671,7 @@ It does nobody any harm.	誰にも害はありません。
 It does not sound like much. The ice comes down from the poles and does not stop.	たいしたことではないように聞こえます。しかし氷は極から広がり、止まりません。
 It fades over months	数か月かけて暗くなる
 It feels no hotter than strong sunshine	強い日差しより熱くは感じない
+It gets about {0} colder here than usual. Other estimates go from {1} to {2}.	ここは平年より約{0}寒くなります。ほかの見積もりでは{1}から{2}です。
 It gets as hot as {0} here, and as cold as {1}.	ここの気温は、最高で{0}、最低で{1}になります。
 It gets dark at once, and then colder every day	一瞬で暗くなり、日ごとに寒くなる
 It gets dark, and it stays dark.	暗くなり、そのまま明るくなりません。
@@ -1071,6 +1077,9 @@ Some games are best not played at all.	やらないのが一番のゲームも�
 Some nausea and vomiting, with recovery expected	軽い吐き気や嘔吐が出るが、回復する見込み
 Some studies find that hardly any of the smoke gets that high. Then it stays as it is.	煙がそれほど高く昇ることはほとんどない、とする研究もあります。その場合、気温は今と変わりません。
 Some windows break	一部の窓ガラスが割れる
+Soot	すす
+Soot and dust: Toon et al. 2016. Compared with Coupe et al. 2019 and Tabor et al. 2020.	すすとちり：Toon et al. 2016。Coupe et al. 2019、Tabor et al. 2020 と比較。
+Soot from the fires, fine dust and sulphur get above the weather, where no rain can wash them out. They dim the sun all over the world until they have sunk back down.	火災のすす、細かいちり、硫黄が、雨で洗い流されない雲の上まで昇ります。落ちてくるまで、世界中で日光をさえぎります。
 Soot: Toon et al. 2007. Cold, sunlight and food: Xia et al. 2022, for a war in May. Against it: Reisner et al. 2018 and Wagman et al. 2020.	すす：Toon et al. 2007。寒さ、日差し、食料：Xia et al. 2022（5月に起きた戦争の場合）。反対の立場：Reisner et al. 2018、Wagman et al. 2020。
 Sources: {0}	出典：{0}
 Southern California	カリフォルニア州南部
@@ -1111,6 +1120,7 @@ Strongest wind on the first day	1日目の最大風速
 Such a storm also upsets satellites and satellite navigation. That is not simulated, and neither is how long the power would stay off.	このような太陽嵐は、人工衛星や衛星による位置測定も乱します。ここではそれも、停電がどれだけ続くかも計算していません。
 Such an impact melts the surface of the whole Earth	この衝突で、地球の表面全体が溶ける
 Such long days and nights would ruin harvests everywhere. How many would die of hunger is not simulated.	これほど長い昼と夜が続けば、世界中で凶作になります。飢えで何人が死亡するかは計算していません。
+Sulphur	硫黄
 Sulphur dioxide	二酸化硫黄
 Sulphur dioxide turns into a haze high above the weather. It spreads around the world and keeps out some of the sunlight until it has rained out. The land cools more than the sea, by up to {0}.	二酸化硫黄は、雨雲よりずっと高いところでもやになります。もやは世界中に広がり、雨に洗い流されるまで日差しの一部をさえぎります。気温は海より陸で大きく下がり、最大で{0}低くなります。
 Sun	太陽
@@ -1413,6 +1423,7 @@ Third-degree burns, and grass and paper catch fire	3度のやけどを負い、�
 Third-degree burns, and plywood catches fire	3度のやけどを負い、合板に火がつく
 This impact is too small to warm the air here for more than a moment.	この衝突は小さく、ここの空気が暖まるとしても一瞬だけです。
 This impact is too small to warm the world's air.	この衝突は小さく、世界の気温は上がりません。
+This is only the first day.	これは最初の1日だけです。
 Thrown out	太陽系の外へ放り出される
 Tick what to show on the map. Distances are from the middle.	地図に表示するものを選んでください。距離は中心から測ったものです。
 Tides	潮の満ち引き
@@ -1423,6 +1434,7 @@ Time until the strong shaking arrives	強い揺れが届くまでの時間
 Toba	トバ火山
 Toba, Indonesia	インドネシア・トバ火山
 Too close to the Sun	太陽に近すぎる
+Too dark for plants	植物には暗すぎる期間
 Too heavy for a planet and too light to shine like a star.	惑星にしては重すぎ、星のように輝くには軽すぎます。
 Too little sun to burn	日焼けするほどの日差しはない
 Too weak to break windows. {0} of extra air pressure	窓ガラスを割るほど強くない。気圧の上昇は{0}
@@ -1551,6 +1563,7 @@ Work it out	計算する
 Work out the rest	残りも計算する
 Working out how hot the air gets	気温の上昇を計算中
 Working out how warm it gets	気温を計算中
+Working out the years after	その後の年月を計算しています
 Working out what happens here…	ここで何が起こるかを計算中…
 Working out where the sea goes	海の行き先を計算中
 Working out where the sea goes…	海の行き先を計算中…
@@ -1614,6 +1627,7 @@ after the flare	フレアからの時間
 after the ground stopped	停止からの時間
 after the impact	衝突からの時間
 all buildings destroyed	すべての建物が全壊
+all over the world on average, in the coldest year. Other estimates go from {0} to {1}.	最も寒い年の世界平均です。ほかの見積もりでは{0}から{1}です。
 all over the world on average, {0} after the war	世界全体の平均（戦争から{0}後）
 allegedly	らしい
 an eruption this big or bigger about every {0}, somewhere on Earth	この規模以上の噴火は、地球のどこかで約{0}に1回
@@ -1695,6 +1709,8 @@ flare	フレア
 flash	熱線
 flying rock	飛んできた岩
 for a big city	大都市向け
+for about {0}	約{0}
+for {0} at most	最長で{0}
 from a few cm to over 1 m	数cmから1 m超
 from its density	密度から計算
 from {0} of sulphur dioxide	二酸化硫黄{0}から生じる
@@ -1707,6 +1723,7 @@ goes with the star	星に連れ去られる
 ground shift	地面のずれ
 half	半分
 harder than in any tornado ever measured, where another {0} live	さらに{0}が、これまでに観測されたどの竜巻よりも強い風を受ける
+hardly any	ほとんどなし
 hardly anybody	ほとんどなし
 hardly disturbed	ほとんど乱れない
 heavy, downwind	風下に大量

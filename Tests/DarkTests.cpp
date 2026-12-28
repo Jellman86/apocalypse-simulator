@@ -51,8 +51,10 @@ int main(int count, char **)
     {
         const DarkYears none({}, *relief, *weather, 150);
         inside("a clear sky lets all the light through", none.light(100), 1, 1);
-        inside("and changes no temperature, degrees after 20 years", none.world(20 * year) - none.usual(0, 0, 0) - (none.world(0) - none.usual(0, 0, 0)), -0.1, 0.1);
-        inside("the coldest year without any haze", none.coldest(), -0.1, 0.1);
+        inside("and changes no temperature, degrees after 20 years", none.colderWorld(20 * year), -0.1, 0.1);
+        inside("in Moscow, the coldest month", none.coldest(55.75, 37.62), 0, 0.4);
+        inside("crops grow there as usual", none.growing(55.75, 37.62).months - none.growing(55.75, 37.62).usual, 0, 0);
+        inside("the coldest year without any haze", none.coldestWorld(), -0.1, 0.1);
     }
 
     const std::vector<Known> known = {
@@ -82,7 +84,7 @@ int main(int count, char **)
             std::printf("%s\n   colder by year, here and theirs:", known[n].name);
         for (std::size_t y = 0; y < known[n].colder.size(); ++y)
         {
-            const double here = d.usualWorld() - average(y * year, (y + 1) * year, [&](double t) { return d.world(t); });
+            const double here = average(y * year, (y + 1) * year, [&](double t) { return d.colderWorld(t); });
             worst = std::max(worst, here), theirs = std::max(theirs, known[n].colder[y]);
             if (table)
                 std::printf("  %.1f %.1f", here, known[n].colder[y]);
@@ -136,12 +138,30 @@ int main(int count, char **)
         const VeilLoads sea = hit(1000, 0, -140);
         inside("1 km into the deep sea: no rock to speak of", (sea.most.rock + sea.most.sulphur + sea.most.soot) / (one.most.rock + one.most.sulphur + one.most.soot), 0, 0.02);
         const DarkYears after(one.best, *relief, *weather, 150);
-        inside("1 km on land, best estimate: the coldest year", after.coldest(), 1, 4);
+        inside("1 km on land, best estimate: the coldest year", after.coldestWorld(), 1, 4);
         const VeilLoads yucatan = hit(10000, 21.3, -89.5), france = hit(10000, 45.76, 4.84);
         inside("gypsum under Yucatan: times as much sulphur as in France", yucatan.best.sulphur / france.best.sulphur, 4, 14);
         // From dust on a rock in Italy to the whole of the land: everybody finds a deep winter for Chicxulub.
         for (const VeilLoad *load : {&yucatan.least, &yucatan.best, &yucatan.most})
-            inside("10 km at Yucatan: the coldest year", DarkYears(*load, *relief, *weather, 150).coldest(), 9, 27);
+            inside("10 km at Yucatan: the coldest year", DarkYears(*load, *relief, *weather, 150).coldestWorld(), 9, 27);
+    }
+    // All of it together, as the app asks for it.
+    {
+        Scenario s;
+        s.diameterM = 2000, s.speedMps = 20e3;
+        Work told;
+        const DarkSpread spread = darkYearsOf(Simulation(s), *relief, *weather, 45.76, 4.84, &told);
+        const Range world = spread.over([](const DarkYears &y) { return y.coldestWorld(); }), here = spread.over([](const DarkYears &y) { return y.coldest(45.76, 4.84); });
+        inside("2 km: the coldest year of the world", world.best, 2, 7);
+        inside("the range holds the best estimate", world.low <= world.best && world.best <= world.high && world.low < world.high, 1, 1);
+        inside("land cools more than the whole world", here.best / world.best, 1.2, 4);
+        inside("how far it has got", told.done, 0.999, 1.001);
+        const Winter::Growing g = spread.most->growing(45.76, 4.84);
+        inside("months for crops in Lyon usually", g.usual, 8, 11);
+        inside("and in the year after", g.months, 1, 7);
+        inside("it matters", spread.matters(), 1, 1);
+        s.diameterM = 60;
+        inside("an asteroid of 60 m does not", darkYearsOf(Simulation(s), *relief, *weather, 45.76, 4.84).matters(), 0, 0);
     }
     std::printf("%d checks, %d failed\n", checks, failures);
     return failures > 0;

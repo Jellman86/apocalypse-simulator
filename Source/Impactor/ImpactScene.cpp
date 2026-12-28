@@ -204,6 +204,7 @@ void AImpactScene::EndPlay(const EEndPlayReason::Type Reason)
 	Mountain.Stop();
 	if (SkyTask)
 		SkyTask->stop = true;
+	Haze.Stop();
 	Shock->Stop();
 	Cloud->Stop();
 	Ocean->Stop();
@@ -528,6 +529,8 @@ void AImpactScene::FollowSky()
 	SkyTask = std::make_shared<impact::Work>();
 	SkyWork = FImpactWork::Start([Of = *Simulation, Mine = SkyTask]() -> std::shared_ptr<const impact::Reentry> { return std::make_shared<const impact::Reentry>(Of, impact::Reentry::kDay, Mine.get()); });
 }
+
+uint64 AImpactScene::HazeOf() const { return HashCombine(ScenarioNumber, GetTypeHash(FVector2D(LatitudeDeg, LongitudeDeg))); }
 
 std::shared_ptr<const impact::Air> AImpactScene::GetAir() const
 {
@@ -1267,6 +1270,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	Imagery->Show(PicturesAt(), bSatellite);
 	FollowBlast();
 	FollowSky();
+	Haze.Tick(HazeOf(), IsRock() && Setup == ESetup::None ? Simulation.Get() : nullptr, LatitudeDeg, LongitudeDeg);
 	FollowSea();
 	Progress.Follow(*this);
 	UpdateMaterials(Frame);
@@ -1636,6 +1640,8 @@ FString AImpactScene::Export() const
 				   ? Folder
 				   : FString();
 	}
+	if (GetsDark())
+		Save(TEXT("years_after.csv"), impact::monthsCsv(DarkYears()->Years, ObserverPlace().X, ObserverPlace().Y));
 	if (IsQuake())
 	{
 		const std::shared_ptr<const impact::People> People = FImpactPlaces::People();

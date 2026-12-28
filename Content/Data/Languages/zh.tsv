@@ -488,6 +488,7 @@ Fault runs towards	断层走向
 Feb	2 月
 Felt indoors, like a passing lorry	室内有感，像卡车驶过
 Fewer settings	收起更多设置
+Fine dust	细尘
 Finest	最精细
 Fireball	火球
 Fires and landslides could kill more.	火灾和山体滑坡还可能造成更多死亡。
@@ -510,6 +511,7 @@ Flying debris	飞溅的碎屑
 Fog, because the air cools behind the blast	冲击波过后空气变冷形成的雾
 Following the ash through the wind	正在计算火山灰随风飘散
 Following the star and the planets	正在计算恒星和行星的运行
+For an impact in June. Harvests would fail. How many would die of hunger is not simulated.	按六月撞击计算。庄稼会绝收。有多少人会饿死，这里没有模拟。
 Forecast	预测
 Forest flattened	被夷平的森林
 France: M51, 100 kt	法国：M51，100 kt
@@ -587,6 +589,7 @@ Hotter than any month ever measured	比有记录以来最热的月份还热
 Hotter than any usual summer	比往年任何夏天都热
 Houses and trees	房屋和树木
 How close to the Sun	离太阳有多近
+How cold it gets appears when it is done.	算完后会显示会有多冷。
 How deep the water is here	这里的水深
 How far away	距离
 How far each kind of harm reaches. The Damage tab has the full list.	每种危害的影响范围。完整列表见“破坏情况”页。
@@ -608,6 +611,7 @@ How many bombs	核弹数量
 How much colder it gets here	这里会冷多少
 How much colder it is than usual, in the coldest month	最冷的月份比常年低多少
 How much colder it is than usual, this month	本月比常年低多少
+How much colder than usual the coldest month gets	最冷的那个月比平常冷多少
 How much colder the coldest month gets, if all of the smoke rises high	如果浓烟全部升到高空，最冷的月份会降温多少
 How much sunlight is left?	还剩多少阳光？
 How much warmer the air gets, at its hottest	气温最高时比之前高多少
@@ -645,9 +649,10 @@ In the air	空中
 In the end	最终
 In the end it is {0} deep. Whoever stays drowns.	最终水深 {0}。留下的人会淹死。
 In the first days	最初几天
+In the year after, no month is warm and light enough for crops to grow.	之后的一年里，没有一个月的温度和光照足够庄稼生长。
 In the year after, no month is warm enough for crops to grow.	随后的一年里，没有一个月暖和到庄稼能够生长。
+In the year after, only {0} of the {1} months that crops usually have are warm and light enough.	之后的一年里，平常适合庄稼生长的{1}个月中，只有{0}个月的温度和光照足够。
 In the year after, only {0} of the {1} months that crops usually have are warm enough.	随后的一年里，平时适合庄稼生长的 {1} 个月中，只有 {0} 个月足够暖和。
-In the years afterwards, dust and soot blocking the sun can make the world colder than before. That is not simulated here.	在随后的几年里，尘埃和烟尘遮挡阳光，可能使世界比原来更冷。这里没有模拟这一点。
 Indian Ocean	印度洋
 Injured	受伤
 Inside the fireball: everything incinerated	火球内：一切化为灰烬
@@ -665,6 +670,7 @@ It does nobody any harm.	它不会伤害任何人。
 It does not sound like much. The ice comes down from the poles and does not stop.	听起来不算多，但冰会从两极蔓延，再也停不下来。
 It fades over months	几个月内逐渐变暗
 It feels no hotter than strong sunshine	感觉不会比强烈阳光更热
+It gets about {0} colder here than usual. Other estimates go from {1} to {2}.	这里会比平常冷约{0}。其他估计为{1}到{2}。
 It gets as hot as {0} here, and as cold as {1}.	这里最热时达到 {0}，最冷时降到 {1}。
 It gets dark at once, and then colder every day	瞬间变黑，然后一天比一天冷
 It gets dark, and it stays dark.	天黑了，而且一直黑下去。
@@ -1070,6 +1076,9 @@ Some games are best not played at all.	有些游戏最好根本别玩。
 Some nausea and vomiting, with recovery expected	会有恶心、呕吐，预计可以康复
 Some studies find that hardly any of the smoke gets that high. Then it stays as it is.	有些研究认为，浓烟几乎升不到那么高。那样的话，气温就不会变化。
 Some windows break	部分窗户破碎
+Soot	烟尘
+Soot and dust: Toon et al. 2016. Compared with Coupe et al. 2019 and Tabor et al. 2020.	烟尘和尘埃：Toon et al. 2016。与 Coupe et al. 2019 和 Tabor et al. 2020 比较。
+Soot from the fires, fine dust and sulphur get above the weather, where no rain can wash them out. They dim the sun all over the world until they have sunk back down.	火灾的烟尘、细尘和硫会升到云层之上，雨水冲不走它们。在沉降下来之前，它们会让全世界的阳光变暗。
 Soot: Toon et al. 2007. Cold, sunlight and food: Xia et al. 2022, for a war in May. Against it: Reisner et al. 2018 and Wagman et al. 2020.	烟尘：Toon et al. 2007。寒冷、阳光和粮食：Xia et al. 2022，假设战争发生在 5 月。持相反意见：Reisner et al. 2018 和 Wagman et al. 2020。
 Sources: {0}	资料来源：{0}
 Southern California	加利福尼亚州南部
@@ -1110,6 +1119,7 @@ Strongest wind on the first day	第一天的最大风速
 Such a storm also upsets satellites and satellite navigation. That is not simulated, and neither is how long the power would stay off.	这样的风暴还会干扰卫星和卫星导航。这一点没有模拟，停电会持续多久也没有模拟。
 Such an impact melts the surface of the whole Earth	这样的撞击会使整个地球表面熔化
 Such long days and nights would ruin harvests everywhere. How many would die of hunger is not simulated.	这么长的白天和黑夜会使各地庄稼歉收。会有多少人饿死，这里没有模拟。
+Sulphur	硫
 Sulphur dioxide	二氧化硫
 Sulphur dioxide turns into a haze high above the weather. It spreads around the world and keeps out some of the sunlight until it has rained out. The land cools more than the sea, by up to {0}.	二氧化硫在云雨之上的高空变成薄霾，扩散到全世界，遮挡一部分阳光，直到被雨水带走。陆地比海洋降温更多，最多 {0}。
 Sun	太阳
@@ -1412,6 +1422,7 @@ Third-degree burns, and grass and paper catch fire	三度烧伤，草和纸张�
 Third-degree burns, and plywood catches fire	三度烧伤，胶合板起火
 This impact is too small to warm the air here for more than a moment.	这次撞击太小，最多只能让这里的空气短暂升温。
 This impact is too small to warm the world's air.	这次撞击太小，不会使全球气温升高。
+This is only the first day.	这只是第一天。
 Thrown out	被抛出太阳系
 Tick what to show on the map. Distances are from the middle.	勾选要在地图上显示的内容。距离从中心算起。
 Tides	潮汐
@@ -1422,6 +1433,7 @@ Time until the strong shaking arrives	强烈震动到达所需的时间
 Toba	多巴
 Toba, Indonesia	印度尼西亚多巴
 Too close to the Sun	离太阳太近
+Too dark for plants	对植物来说太暗
 Too heavy for a planet and too light to shine like a star.	比行星重，却又太轻，无法像恒星那样发光。
 Too little sun to burn	阳光太弱，不会晒伤
 Too weak to break windows. {0} of extra air pressure	太弱，震不碎窗户。气压升高 {0}
@@ -1550,6 +1562,7 @@ Work it out	开始计算
 Work out the rest	算完剩下的部分
 Working out how hot the air gets	正在计算气温会升到多高
 Working out how warm it gets	正在计算气温
+Working out the years after	正在计算之后的几年
 Working out what happens here…	正在计算这里会发生什么…
 Working out where the sea goes	正在计算海水流向哪里
 Working out where the sea goes…	正在计算海水流向哪里…
@@ -1613,6 +1626,7 @@ after the flare	耀斑后
 after the ground stopped	地面停住后
 after the impact	撞击后
 all buildings destroyed	所有建筑被毁
+all over the world on average, in the coldest year. Other estimates go from {0} to {1}.	最冷一年的全球平均值。其他估计为{0}到{1}。
 all over the world on average, {0} after the war	全球平均，战后 {0}
 allegedly	据说
 an eruption this big or bigger about every {0}, somewhere on Earth	在地球某处，这样或更大规模的喷发大约每 {0}发生一次
@@ -1694,6 +1708,8 @@ flare	耀斑
 flash	热辐射
 flying rock	飞来的岩石
 for a big city	用于大城市
+for about {0}	约{0}
+for {0} at most	最多{0}
 from a few cm to over 1 m	几 cm 至 1 m 以上
 from its density	由密度推算
 from {0} of sulphur dioxide	来自 {0}二氧化硫
@@ -1706,6 +1722,7 @@ goes with the star	随那颗恒星而去
 ground shift	地面位移
 half	一半
 harder than in any tornado ever measured, where another {0} live	另有{0}会遇到比有观测记录以来任何龙卷风都强的风
+hardly any	几乎没有
 hardly anybody	几乎没有
 hardly disturbed	几乎不受干扰
 heavy, downwind	下风向大量

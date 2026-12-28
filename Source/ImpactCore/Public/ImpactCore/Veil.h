@@ -6,8 +6,11 @@
 #include "ImpactCore/Relief.h"
 #include "ImpactCore/Simulation.h"
 #include "ImpactCore/WarmYears.h"
+#include "ImpactCore/Winter.h"
 #include "ImpactCore/Work.h"
 
+#include <functional>
+#include <memory>
 #include <vector>
 
 namespace impact
@@ -42,8 +45,9 @@ class IMPACTCORE_API Veil
     double sootKg(double days) const { return at(m_soot, days); }
     double restKg(double days) const { return at(m_rest, days); } // acid with its water, and dust
 
-  private:
     static double at(const std::vector<float> &line, double days);
+
+  private:
     std::vector<float> m_light, m_gives, m_keeps, m_soot, m_rest; // step by step, from the first moment
 };
 
@@ -52,17 +56,36 @@ class IMPACTCORE_API DarkYears : public WarmYears
 {
   public:
     static constexpr double kYears = 25;
+    static constexpr double kTooDark = 0.01; // the share of the usual light below which hardly any plant can live. [T16]
     // It starts on this day of the year. `work` counts from 0 to 1.
     DarkYears(const VeilLoad &load, const Relief &relief, const Weather &weather, double dayOfYear, Work *work = nullptr);
 
     double light(double days) const { return m_veil.light(days); }
     const Veil &veil() const { return m_veil; }
-    double coldest() const { return m_coldest; }         // how much colder than usual the world is at its worst, averaged over a year
-    double coldestDays() const { return m_coldestDays; } // the middle of that year
-    double darkDays() const;                             // for so long there is too little light for plants to live on. 1% of the usual
+    // How much colder than usual at this time of the year. Degrees, less than zero where it is warmer
+    double colder(double latitudeDeg, double longitudeDeg, double days) const { return usual(latitudeDeg, longitudeDeg, days) - celsius(latitudeDeg, longitudeDeg, days); }
+    double colderWorld(double days) const;
+    double coldest(double latitudeDeg, double longitudeDeg) const; // of all months
+    double coldestWorld() const { return m_coldest; }              // of all years, each on average
+    double coldestDays() const { return m_coldestDays; }           // the middle of that year
+    double darkDays() const;                                       // for so long it is too dark for plants
+    // Of the first twelve months: how many are warm and light enough for crops, above 5 degrees on average, and how many usually are.
+    Winter::Growing growing(double latitudeDeg, double longitudeDeg) const;
 
   private:
     Veil m_veil;
     double m_coldest = 0.0, m_coldestDays = 0.0;
+    std::vector<float> m_colder; // the world, every kStepDays
 };
+
+// The same years for the least, the best and the most that could be up there.
+struct DarkSpread
+{
+    VeilLoads loads;
+    std::shared_ptr<const DarkYears> least, best, most; // null when next to nothing gets up there
+    IMPACTCORE_API Range over(const std::function<double(const DarkYears &)> &of) const; // more does not always mean colder, so by size
+    bool matters() const { return most && most->coldestWorld() >= 0.1; }
+};
+// `work` counts from 0 to 1.
+IMPACTCORE_API DarkSpread darkYearsOf(const Simulation &impact, const Relief &relief, const Weather &weather, double latitudeDeg, double longitudeDeg, Work *work = nullptr);
 } // namespace impact

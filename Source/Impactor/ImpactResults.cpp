@@ -70,6 +70,20 @@ static bool NeedsAn(const FString& Number)
 	return Whole.StartsWith(TEXT("8")) || Whole == TEXT("11") || Whole == TEXT("18");
 }
 
+namespace
+{
+// What is left of the months in which crops can grow, in the year after. Empty when it is all of them.
+FString Harvest(const impact::Winter::Growing& G, bool bDark)
+{
+	if (G.months >= G.usual)
+		return FString();
+	if (G.months < 1)
+		return bDark ? Say(TEXT("In the year after, no month is warm and light enough for crops to grow.")) : Say(TEXT("In the year after, no month is warm enough for crops to grow."));
+	return bDark ? Say(TEXT("In the year after, only {0} of the {1} months that crops usually have are warm and light enough."), {Num(G.months), Num(G.usual)})
+				 : Say(TEXT("In the year after, only {0} of the {1} months that crops usually have are warm enough."), {Num(G.months), Num(G.usual)});
+}
+} // namespace
+
 FString SImpactPanel::Headline() const
 {
 	if (const War* W = IsWar() ? Scene->Attack().War() : nullptr)
@@ -341,11 +355,21 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			const std::shared_ptr<const impact::Weather> Usual = FImpactVolcano::Weather();
 			if (!Usual)
 				return FString();
-			const impact::Winter::Growing G = After.Years->growing(*Usual, Here.X, Here.Y);
-			return G.months >= G.usual ? FString() : G.months < 1 ? Say(TEXT("In the year after, no month is warm enough for crops to grow.")) : Say(TEXT("In the year after, only {0} of the {1} months that crops usually have are warm enough."), {Num(G.months), Num(G.usual)});
+			return Harvest(After.Years->growing(*Usual, Here.X, Here.Y), false);
 		}), 15) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ ColdChart(false, "Years after here") ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Some studies find that hardly any of the smoke gets that high. Then it stays as it is.")), 14, false, Soft) ]), 24);
+
+	const auto After = [this](TFunction<FString(const impact::DarkSpread&, const FVector2D&)> Text) { return [this, Text] { return IsDark() ? Text(Scene->DarkYears()->Years, Scene->ObserverPlace()) : FString(); }; };
+	Put(Box, When([this] { return IsDark(); }, SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("The years after")), 17, true) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ Words(After([](const impact::DarkSpread& Years, const FVector2D& Here) {
+			const impact::Range Most = Years.over([&](const impact::DarkYears& Y) { return Y.coldest(Here.X, Here.Y); });
+			return Say(TEXT("It gets about {0} colder here than usual. Other estimates go from {1} to {2}."), {Degrees(Most.best, false), Degrees(Most.low, false), Degrees(Most.high, false)});
+		}), 15) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(After([](const impact::DarkSpread& Years, const FVector2D& Here) { return Harvest(Years.best->growing(Here.X, Here.Y), true); }), 15) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ ColdChart(false, "Years after here") ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Compared with a usual year, month by month. Single days can be much warmer or colder than that.")), 14, false, Soft) ]), 24);
 
 	const auto Around = [this] { return Scene.IsValid() ? Scene->GetAir() : nullptr; };
 	const auto Fluid = [this] { return Scene.IsValid() && Scene->IsFluid(); };
@@ -457,6 +481,13 @@ TSharedRef<SWidget> SImpactPanel::ColdChart(bool bWorld, FName Tag)
 			const FVector2D There = Scene->ObserverPlace();
 			return {HashCombine(GetTypeHash(After->Of), GetTypeHash(There)), impact::Winter::kYears * impact::kYearS,
 				[Of = After->Years, There, bWorld](double T) { return -(bWorld ? Of->colderWorld(T) : Of->colder(There.X, There.Y, T)); }, Cold, 0.01, nullptr, true};
+		}
+		if (IsDark())
+		{
+			const FVector2D There = Scene->ObserverPlace();
+			const FImpactDark::FKnown& After = *Scene->DarkYears();
+			return {HashCombine(GetTypeHash(After.Of), GetTypeHash(There)), 15 * impact::kYearS,
+				[Of = After, There, bWorld](double T) { const double Days = T / 86400; return -(bWorld ? Of.Years.best->colderWorld(Days) : Of.Years.best->colder(There.X, There.Y, Days)); }, Cold, 0.01, nullptr, true};
 		}
 		const FImpactVolcano::FKnown* Known = IsVolcano() && Screen == EScreen::Results ? Scene->Vent().Known() : nullptr;
 		if (!Known)

@@ -470,6 +470,7 @@ Fault runs towards
 Feb
 Felt indoors, like a passing lorry
 Fewer settings
+Fine dust
 Finest
 Fireball
 Fires and landslides could kill more.
@@ -492,6 +493,7 @@ Flying debris
 Fog, because the air cools behind the blast
 Following the ash through the wind
 Following the star and the planets
+For an impact in June. Harvests would fail. How many would die of hunger is not simulated.
 Forecast
 Forest flattened
 France: M51, 100 kt
@@ -569,6 +571,7 @@ Hotter than any month ever measured
 Hotter than any usual summer
 Houses and trees
 How close to the Sun
+How cold it gets appears when it is done.
 How deep the water is here
 How far away
 How far each kind of harm reaches. The Damage tab has the full list.
@@ -590,6 +593,7 @@ How many bombs
 How much colder it gets here
 How much colder it is than usual, in the coldest month
 How much colder it is than usual, this month
+How much colder than usual the coldest month gets
 How much colder the coldest month gets, if all of the smoke rises high
 How much sunlight is left?
 How much warmer the air gets, at its hottest
@@ -627,9 +631,10 @@ In the air
 In the end
 In the end it is {0} deep. Whoever stays drowns.
 In the first days
+In the year after, no month is warm and light enough for crops to grow.
 In the year after, no month is warm enough for crops to grow.
+In the year after, only {0} of the {1} months that crops usually have are warm and light enough.
 In the year after, only {0} of the {1} months that crops usually have are warm enough.
-In the years afterwards, dust and soot blocking the sun can make the world colder than before. That is not simulated here.
 Indian Ocean
 Injured
 Inside the fireball: everything incinerated
@@ -647,6 +652,7 @@ It does nobody any harm.
 It does not sound like much. The ice comes down from the poles and does not stop.
 It fades over months
 It feels no hotter than strong sunshine
+It gets about {0} colder here than usual. Other estimates go from {1} to {2}.
 It gets as hot as {0} here, and as cold as {1}.
 It gets dark at once, and then colder every day
 It gets dark, and it stays dark.
@@ -1052,6 +1058,9 @@ Some games are best not played at all.
 Some nausea and vomiting, with recovery expected
 Some studies find that hardly any of the smoke gets that high. Then it stays as it is.
 Some windows break
+Soot
+Soot and dust: Toon et al. 2016. Compared with Coupe et al. 2019 and Tabor et al. 2020.
+Soot from the fires, fine dust and sulphur get above the weather, where no rain can wash them out. They dim the sun all over the world until they have sunk back down.
 Soot: Toon et al. 2007. Cold, sunlight and food: Xia et al. 2022, for a war in May. Against it: Reisner et al. 2018 and Wagman et al. 2020.
 Sources: {0}
 Southern California
@@ -1092,6 +1101,7 @@ Strongest wind on the first day
 Such a storm also upsets satellites and satellite navigation. That is not simulated, and neither is how long the power would stay off.
 Such an impact melts the surface of the whole Earth
 Such long days and nights would ruin harvests everywhere. How many would die of hunger is not simulated.
+Sulphur
 Sulphur dioxide
 Sulphur dioxide turns into a haze high above the weather. It spreads around the world and keeps out some of the sunlight until it has rained out. The land cools more than the sea, by up to {0}.
 Sun
@@ -1394,6 +1404,7 @@ Third-degree burns, and grass and paper catch fire
 Third-degree burns, and plywood catches fire
 This impact is too small to warm the air here for more than a moment.
 This impact is too small to warm the world's air.
+This is only the first day.
 Thrown out
 Tick what to show on the map. Distances are from the middle.
 Tides
@@ -1404,6 +1415,7 @@ Time until the strong shaking arrives
 Toba
 Toba, Indonesia
 Too close to the Sun
+Too dark for plants
 Too heavy for a planet and too light to shine like a star.
 Too little sun to burn
 Too weak to break windows. {0} of extra air pressure
@@ -1532,6 +1544,7 @@ Work it out
 Work out the rest
 Working out how hot the air gets
 Working out how warm it gets
+Working out the years after
 Working out what happens here…
 Working out where the sea goes
 Working out where the sea goes…
@@ -1595,6 +1608,7 @@ after the flare
 after the ground stopped
 after the impact
 all buildings destroyed
+all over the world on average, in the coldest year. Other estimates go from {0} to {1}.
 all over the world on average, {0} after the war
 allegedly
 an eruption this big or bigger about every {0}, somewhere on Earth
@@ -1676,6 +1690,8 @@ flare
 flash
 flying rock
 for a big city
+for about {0}
+for {0} at most
 from a few cm to over 1 m
 from its density
 from {0} of sulphur dioxide
@@ -1688,6 +1704,7 @@ goes with the star
 ground shift
 half
 harder than in any tornado ever measured, where another {0} live
+hardly any
 hardly anybody
 hardly disturbed
 heavy, downwind

@@ -10,13 +10,16 @@
 // [T20] Tabor et al. (2020), Geophysical Research Letters 47, e60121. [C13] Ciais et al. (2013), IPCC AR5 WG1, chapter 6.
 // [M90] Melosh, Schneider, Zahnle & Latham (1990), Nature 343, 251. [A17] Artemieva et al. (2017), Geophysical Research Letters 44, 10180.
 #include "ImpactCore/Veil.h"
+#include "ImpactCore/Reentry.h"
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <complex>
 #include <cstddef>
 #include <functional>
+#include <future>
 #include <numeric>
 
 namespace impact
@@ -571,36 +574,113 @@ double Veil::at(const std::vector<float> &line, double days)
 
 DarkYears::DarkYears(const VeilLoad &load, const Relief &relief, const Weather &weather, double dayOfYear, Work *work) : WarmYears(weather), m_veil(load, kYears, work)
 {
-    constexpr double year = 365.25, last = kYears * year;
+    constexpr double year = 365.25, last = kYears * year, kStepDays = Veil::kStepDays;
     Frost frost(relief, weather, dayOfYear);
     begin(frost, dayOfYear);
+    // The world today, on 73 days of the year.
+    std::array<double, 74> today{};
+    for (size_t t = 0; t < today.size(); ++t)
+    {
+        double area = 0;
+        for (size_t i = 0; i < Climate::kCells; ++i)
+        {
+            const double part = std::cos(Climate::latitudeOf(static_cast<int>(i) / Climate::kColumns) * kVeilPi / 180);
+            today[t] += part * frost.today(i, dayOfYear + 5 * static_cast<double>(t) * year / 365), area += part;
+        }
+        today[t] /= area;
+    }
+    const auto colderNow = [&](double t) {
+        const double x = std::fmod(t, year) / year * 73;
+        const size_t i = std::min(static_cast<size_t>(x), size_t{72});
+        return today[i] + (x - static_cast<double>(i)) * (today[i + 1] - today[i]) - frost.world();
+    };
     double mapped = -1e9, sum = 0, days = 0;
     // The first days one by one, because the land cools fastest then, and a map of every month later on.
-    std::vector<std::pair<double, double>> sums{{0, 0}}; // of the temperature, over the days so far
+    std::vector<std::pair<double, double>> sums{{0, 0}}; // of how much colder it is, over the days so far
     for (;;)
     {
-        const double step = days < 10 ? 1 : kStepDays;
-        const bool map = days - mapped > (days < 60 ? 0.0 : 6 * kStepDays - 0.5);
+        const double step = days < 10 ? 1 : Veil::kStepDays;
+        const bool map = days - mapped > (days < 60 ? 0.0 : 6 * Veil::kStepDays - 0.5);
         note(frost, days, map);
+        if (static_cast<double>(m_colder.size()) * kStepDays <= days + 0.5)
+            m_colder.push_back(static_cast<float>(colderNow(days)));
         if (map)
             mapped = days;
         if (days >= last || (work && work->stop))
             break;
         frost.step(step, Frost::todaysSun(std::fmod(dayOfYear - 1 + days + 0.5 * step, year) + 1), {0.0, 0.0}, m_veil.shade(days + 0.5 * step));
-        days += step, sum += frost.world() * step;
+        days += step, sum += colderNow(days) * step;
         sums.push_back({days, sum});
     }
     for (size_t i = 0, j = 0; j < sums.size(); ++j)
         for (; sums[j].first - sums[i].first >= year; ++i)
-            if (const double colder = usualWorld() - (sums[j].second - sums[i].second) / (sums[j].first - sums[i].first); colder > m_coldest)
-                m_coldest = colder, m_coldestDays = (sums[j].first + sums[i].first) / 2;
+            if (const double here = (sums[j].second - sums[i].second) / (sums[j].first - sums[i].first); here > m_coldest)
+                m_coldest = here, m_coldestDays = (sums[j].first + sums[i].first) / 2;
 }
 
 double DarkYears::darkDays() const
 {
     double dark = 0;
     for (double d = 0; d < kYears * 365.25; d += Veil::kStepDays)
-        dark += m_veil.light(d) < 0.01 ? Veil::kStepDays : 0;
+        dark += m_veil.light(d) < kTooDark ? Veil::kStepDays : 0;
     return dark;
+}
+
+double DarkYears::colderWorld(double days) const { return Veil::at(m_colder, days); }
+
+double DarkYears::coldest(double latitudeDeg, double longitudeDeg) const
+{
+    double most = 0;
+    for (int month = 0; month < static_cast<int>(12 * kYears); ++month)
+        most = std::max(most, colder(latitudeDeg, longitudeDeg, (month + 0.5) * 365.25 / 12));
+    return most;
+}
+
+Winter::Growing DarkYears::growing(double latitudeDeg, double longitudeDeg) const
+{
+    Winter::Growing out;
+    for (int month = 0; month < 12; ++month)
+    {
+        const double days = (month + 0.5) * 365.25 / 12;
+        const bool grows = usual(latitudeDeg, longitudeDeg, days) > 5;
+        out.usual += grows;
+        // The maps are good to about a third of a degree.
+        out.months += grows && (celsius(latitudeDeg, longitudeDeg, days) > 5 || colder(latitudeDeg, longitudeDeg, days) < 0.4) && light(days) > kTooDark;
+    }
+    return out;
+}
+
+Range DarkSpread::over(const std::function<double(const DarkYears &)> &of) const
+{
+    const double a = of(*least), b = of(*best), c = of(*most);
+    return {std::min({a, b, c}), b, std::max({a, b, c})};
+}
+
+DarkSpread darkYearsOf(const Simulation &impact, const Relief &relief, const Weather &weather, double latitudeDeg, double longitudeDeg, Work *work)
+{
+    constexpr double june = 166; // nobody has said when it comes
+    DarkSpread out;
+    // The heat of the sky lights fires far away.
+    Simulation whole = impact;
+    if (!whole.sky() && Reentry::suits(whole))
+        whole.use(std::make_shared<const Reentry>(whole, 6 * 3600.0));
+    out.loads = veilOf(whole, relief, latitudeDeg, longitudeDeg);
+    if (const VeilLoad &most = out.loads.most; most.soot + most.sulphur + most.rock + most.vapour < 1e8) // a hundredth of Pinatubo
+        return out;
+    Work part[3];
+    std::array<std::future<std::shared_ptr<const DarkYears>>, 3> all;
+    const VeilLoad *const loads[] = {&out.loads.least, &out.loads.best, &out.loads.most};
+    for (size_t i = 0; i < 3; ++i)
+        all[i] = std::async(std::launch::async, [&, i] { return std::make_shared<const DarkYears>(*loads[i], relief, weather, june, &part[i]); });
+    for (size_t i = 0; i < 3; ++i)
+        while (all[i].wait_for(std::chrono::milliseconds(20)) != std::future_status::ready)
+            if (work)
+            {
+                work->done = (part[0].done + part[1].done + part[2].done) / 3;
+                for (Work &one : part)
+                    one.stop = work->stop.load();
+            }
+    out.least = all[0].get(), out.best = all[1].get(), out.most = all[2].get();
+    return out;
 }
 } // namespace impact

@@ -104,7 +104,7 @@ template <typename Type> uint64 Mix(uint64 Seed, const Type& Value) { return Cit
 
 TConstArrayView<Layer> UImpactOverlay::All(const AImpactScene& Scene)
 {
-	static constexpr Layer Asteroid[] = {Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Debris, Layer::Tsunami, Layer::Death, Layer::Arrival};
+	static constexpr Layer Asteroid[] = {Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Debris, Layer::Tsunami, Layer::Cooling, Layer::Death, Layer::Arrival};
 	static constexpr Layer Bombs[] = {Layer::Pressure, Layer::Wind, Layer::Flash, Layer::Radiation, Layer::Fallout, Layer::Cooling, Layer::Death, Layer::Arrival};
 	static constexpr Layer Quake[] = {Layer::Shaking, Layer::Moved, Layer::Tsunami, Layer::Death, Layer::Arrival};
 	static constexpr Layer Star[] = {Layer::Sunburn, Layer::Ozone};
@@ -131,6 +131,8 @@ bool UImpactOverlay::Happens(const AImpactScene& Scene, Layer Of)
 		return Scene.Slowed().Slowing().sudden ? Scene.Slowed().Rush() && Scene.Slowed().Rush()->extremes() : Scene.Slowed().Known() != nullptr;
 	if (Scene.IsVolcano())
 		return Scene.Vent().Known() && impact::happens(Of, *Scene.Vent().Known()->Volcano);
+	if (Of == Layer::Cooling)
+		return Scene.GetsDark();
 	if (Of == Layer::Tsunami)
 		return UImpactOcean::CanRaise(Scene.Sim());
 	if (Scene.IsFluid())
@@ -241,7 +243,7 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 
 	// What the picture depends on. Moving pictures change with the time, but not before the last one is finished.
 	uint64 Key = Mix(Mix(Mix(1, Of), bMoment), Scene.GetEvent());
-	const bool bYears = Scene.IsNuclear() && Of == Layer::Cooling;
+	const bool bYears = (Scene.IsNuclear() || Scene.IsRock()) && Of == Layer::Cooling;
 	const bool bSheet = (Scene.IsNuclear() && !bYears) || (Scene.IsQuake() && Of != Layer::Tsunami);
 	uint64 Felt = 0;
 	if (bSheet)
@@ -305,9 +307,15 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 	if (bYears)
 	{
 		Lay(EKind::World, 144, 72);
-		Work = FImpactWork::Start([Field, Years = Scene.YearsAfter()->Years]() -> TSharedPtr<const FField> {
+		// How much colder the coldest month gets at each place.
+		TFunction<double(double, double)> Coldest;
+		if (Scene.IsRock())
+			Coldest = [Known = *Scene.DarkYears()](double Latitude, double Longitude) { return Known.Years.best->coldest(Latitude, Longitude); };
+		else
+			Coldest = [Years = Scene.YearsAfter()->Years](double Latitude, double Longitude) { return Years->coldest(Latitude, Longitude); };
+		Work = FImpactWork::Start([Field, Coldest = MoveTemp(Coldest)]() -> TSharedPtr<const FField> {
 			for (int32 i = 0; i < Field->Values.Num(); ++i)
-				Write(*Field, i, FMath::Max(0.0, Years->coldest((i / Field->Columns + 0.5) / Field->Rows * 180 - 90, (i % Field->Columns + 0.5) / Field->Columns * 360 - 180)));
+				Write(*Field, i, FMath::Max(0.0, Coldest((i / Field->Columns + 0.5) / Field->Rows * 180 - 90, (i % Field->Columns + 0.5) / Field->Columns * 360 - 180)));
 			Mend(*Field);
 			return Field;
 		});
@@ -577,6 +585,8 @@ std::optional<impact::Reading> UImpactOverlay::At(const AImpactScene& Scene, dou
 	const bool bMoment = bNow && HasNow(Scene, Of);
 	if (Scene.IsNuclear() && Of == Layer::Cooling)
 		return impact::Reading{FMath::Max(0.0, Scene.YearsAfter()->Years->coldest(LatitudeDeg, LongitudeDeg))};
+	if (Scene.IsRock() && Of == Layer::Cooling)
+		return impact::Reading{Scene.DarkYears()->Years.best->coldest(LatitudeDeg, LongitudeDeg)};
 	if (Scene.IsNuclear())
 		return impact::read(Of, Scene.Attack().Strike().at(LatitudeDeg, LongitudeDeg));
 	if (Of == Layer::Tsunami)

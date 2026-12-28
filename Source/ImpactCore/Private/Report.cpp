@@ -608,6 +608,20 @@ std::string monthsCsv(const Winter &winter, double latitudeDeg, double longitude
     return out;
 }
 
+std::string monthsCsv(const DarkSpread &years, double latitudeDeg, double longitudeDeg)
+{
+    std::string out = "month,world_colder_low_k,world_colder_best_k,world_colder_high_k,here_colder_low_k,here_colder_best_k,here_colder_high_k,sunlight_low,sunlight_best,sunlight_high,soot_best_kg,dust_and_acid_best_kg\n";
+    for (int month = 0; month < static_cast<int>(12 * DarkYears::kYears); ++month)
+    {
+        const double days = (month + 0.5) * 365.25 / 12;
+        out += number(month);
+        for (const Range &r : {years.over([&](const DarkYears &y) { return y.colderWorld(days); }), years.over([&](const DarkYears &y) { return y.colder(latitudeDeg, longitudeDeg, days); }), years.over([&](const DarkYears &y) { return y.light(days); })})
+            out += "," + number(r.low) + "," + number(r.best) + "," + number(r.high);
+        out += "," + number(years.best->veil().sootKg(days)) + "," + number(years.best->veil().restKg(days)) + "\n";
+    }
+    return out;
+}
+
 std::string effectsCsv(const Nuclear &bomb, const std::vector<double> &distancesM)
 {
     std::string out = "distance_m,overpressure_pa,wind_m_s,blast_arrival_s,blast_duration_s,heat_j_m2,heat_duration_s,radiation_low_gy,radiation_best_gy,radiation_high_gy\n";

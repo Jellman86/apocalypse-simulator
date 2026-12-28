@@ -739,7 +739,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("hand")};
@@ -3334,6 +3334,64 @@ void FImpactControls::PlanStill()
 }
 
 // A Sun that goes out or changes: the imagined ones, then one of the user's own.
+// The cold years after a large asteroid.
+void FImpactControls::PlanDark()
+{
+	const auto Lyon = [this](double Metres) {
+		Do([this, Metres] {
+			impact::Scenario S;
+			S.diameterM = Metres, S.speedMps = 20000;
+			Scene().LatitudeDeg = 45.76, Scene().LongitudeDeg = 4.84;
+			Scene().SetScenario(S, true);
+			Scene().bPlaying = false;
+			Scene().SetHome({TEXT("Madrid, Spain"), 40.42, -3.7});
+		});
+	};
+	const auto Known = [this]() -> const impact::DarkSpread* { return Scene().DarkYears() ? &Scene().DarkYears()->Years : nullptr; };
+	const auto World = [Known](const impact::DarkYears& Y) { return Y.coldestWorld(); };
+	Watch(TEXT("chicxulub"));
+	Do([this] { Scene().SetHome({TEXT("London, England"), 51.5, -0.12}); Scene().bPlaying = false; });
+	Trace("dark", 120, [Known] { return Known() != nullptr; });
+	CheckTrace(TEXT("The years after have a progress bar"));
+	Check(TEXT("Chicxulub makes a long winter"), [Known, World] {
+		if (!Known())
+			return FString(TEXT("not worked out"));
+		const impact::Range Most = Known()->over(World);
+		return True(*FString::Printf(TEXT("%.1f, %.1f and %.1f degrees"), Most.low, Most.best, Most.high), Known()->matters() && Most.low > 9 && Most.high < 27);
+	});
+	Click(TEXT("Damage"));
+	Click(TEXT("Whole world"));
+	Reveal([this] { return Tagged(TEXT("Years after everywhere")); });
+	Shot(TEXT("dark_1_world"));
+	Reveal([this] { return Tagged(TEXT("Coldest after")); });
+	Shot(TEXT("dark_2_world_below"));
+	Click(TEXT("Coldest after"));
+	Check(TEXT("The button shows the cold on the map"), [this] { return True(TEXT("Cold"), Scene().GetOverlay()->Chosen == impact::Layer::Cooling) + True(TEXT("Map"), Rig().IsMap()); });
+	Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+	Do([this] { Rig().Snap(); });
+	Wait(1);
+	Shot(TEXT("dark_3_map"));
+	Click(TEXT("Your place"));
+	Reveal([this] { return Tagged(TEXT("Years after here")); });
+	Shot(TEXT("dark_4_here"));
+	Lyon(1000);
+	Check(TEXT("A new asteroid does not keep the cold of the last one"), [Known] { return True(TEXT("Nothing yet"), Known() == nullptr); });
+	Until(60, [Known] { return Known() != nullptr; });
+	Check(TEXT("One of a kilometre cools the world by a few degrees"), [this, Known, World] {
+		return !Known() ? FString(TEXT("not worked out")) : True(*FString::Printf(TEXT("%.1f degrees"), Known()->over(World).best), Known()->over(World).best > 1 && Known()->over(World).best < 4) + True(TEXT("On the map"), Scene().GetOverlay()->Happens(Scene(), impact::Layer::Cooling));
+	});
+	Click(TEXT("Damage"));
+	Click(TEXT("Whole world"));
+	Reveal([this] { return Tagged(TEXT("Coldest after")); });
+	Shot(TEXT("dark_5_kilometre"));
+	Lyon(60);
+	Until(60, [Known] { return Known() != nullptr; });
+	Wait(0.5);
+	Check(TEXT("One of sixty metres does not"), [this, Known] { return True(TEXT("Worked out"), Known() != nullptr) + True(TEXT("No winter"), !Scene().GetsDark()) + True(TEXT("Nothing about it in the panel"), !Tagged(TEXT("Years after everywhere")).IsValid()) + True(TEXT("Not on the map"), !Scene().GetOverlay()->Happens(Scene(), impact::Layer::Cooling)); });
+	Click(TEXT("Your place"));
+	Do([this] { Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });
+}
+
 void FImpactControls::PlanSunlight()
 {
 	using ESetup = AImpactScene::ESetup;

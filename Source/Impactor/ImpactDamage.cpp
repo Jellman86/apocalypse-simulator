@@ -388,8 +388,9 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 			return !W ? std::numeric_limits<double>::quiet_NaN() : Which == 0 ? W->airK - kCalmAirK : Which == 1 ? W->windMps * 3.6 : W->groundFluxWm2;
 		}, [Which](double V) { return Which == 0 ? (V == 0 ? Say(TEXT("before")) : Degrees(V)) : Which == 1 ? Num(V) + TEXT("\u00A0km/h") : Heat(V); }, Which == 0 ? 0.1 : 1e-6};
 	}), 10);
-	Put(Day, Words([this] { return WorldChart == 2 ? Say(TEXT("Heat reaching the ground from glowing debris and hot air. Day-and-night sunshine averages 0.2 kW/m² across Earth.")) : Say(TEXT("In the years afterwards, dust and soot blocking the sun can make the world colder than before. That is not simulated here.")); }, 14, false, Soft), 8);
+	Put(Day, Words([this] { return WorldChart == 2 ? Say(TEXT("Heat reaching the ground from glowing debris and hot air. Day-and-night sunshine averages 0.2 kW/m² across Earth.")) : Say(TEXT("This is only the first day.")); }, 14, false, Soft), 8);
 	Put(Box, When([Around] { return Around() != nullptr; }, Day), 14);
+	Put(Box, When([this] { return IsDark(); }, DarkPage()), 24);
 
 	// The same impact felt from further and further away.
 	Put(Box, Words(Say(TEXT("Worst effects by distance")), 17, true), 24);
@@ -493,6 +494,49 @@ TSharedRef<SWidget> SImpactPanel::ColdPage()
 	Put(Box, Words(Say(TEXT("What that means")), 17, true), 24);
 	Put(Box, Words(Say(TEXT("After Tambora erupted in 1815, much of the northern half of the world cooled by less than a degree. That was enough to ruin harvests in Europe and North America.")), 15, false, Soft), 4);
 	Put(Box, Words(Known([](const Eruption& E) { return E.coldestWorld().best < 1.5 ? FString() : Say(TEXT("At the height of the last ice age, the whole world was about 6 °C colder than before the age of industry.")); }), 15, false, Soft), 8);
+	return Box;
+}
+
+// Soot, dust and sulphur after a large asteroid.
+TSharedRef<SWidget> SImpactPanel::DarkPage()
+{
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	const auto Known = [this](TFunction<FString(const DarkSpread&)> Text) { return [this, Text] { return IsDark() && Page == EPage::World ? Text(Scene->DarkYears()->Years) : FString(); }; };
+	Put(Box, Words(Say(TEXT("The years after")), 17, true));
+	Put(Box, Words(Say(TEXT("Soot from the fires, fine dust and sulphur get above the weather, where no rain can wash them out. They dim the sun all over the world until they have sunk back down.")), 15, false, Soft), 4);
+	Put(Box, Words(Known([](const DarkSpread& Y) { return Degrees(-Y.best->coldestWorld()); }), 34, true), 14);
+	Put(Box, Words(Known([](const DarkSpread& Y) {
+		const Range Most = Y.over([](const DarkYears& One) { return One.coldestWorld(); });
+		return Say(TEXT("all over the world on average, in the coldest year. Other estimates go from {0} to {1}."), {Degrees(-Most.low), Degrees(-Most.high)});
+	}), 15, false, Soft), 2);
+	Put(Box, ColdChart(true, "Years after everywhere"), 14);
+	const auto Fact = [&Box](const FString& Name, TFunction<FString()> Text, float Above = 0) {
+		Put(Box, SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(0.42f)[ Words(Name, 15, false, Soft) ]
+			+ SHorizontalBox::Slot().FillWidth(0.58f)[ Words(MoveTemp(Text), 15) ], Above);
+	};
+	const auto Spread = [](double Low, double High) { return High < 1.3 * Low ? Tonnes(TwoFigures(High)) : Say(TEXT("{0} to {1}"), {Tonnes(TwoFigures(Low)), Tonnes(TwoFigures(High))}); };
+	Fact(Say(TEXT("Soot")), Known([Spread](const DarkSpread& Y) { return Y.loads.most.soot < 1e6 ? Say(TEXT("hardly any")) : Spread(Y.loads.least.soot, Y.loads.most.soot); }), 14);
+	Fact(Say(TEXT("Fine dust")), Known([Spread](const DarkSpread& Y) { return Spread(Y.loads.least.rock, Y.loads.most.rock + Y.loads.most.vapour); }), 8);
+	Fact(Say(TEXT("Sulphur")), Known([](const DarkSpread& Y) { return Tonnes(TwoFigures(Y.loads.best.sulphur)); }), 8);
+	Fact(Say(TEXT("Sunlight")), Known([](const DarkSpread& Y) {
+		double Least = 1;
+		for (double Days = 0; Days < 365; Days += Veil::kStepDays)
+			Least = FMath::Min(Least, Y.best->light(Days));
+		return Say(TEXT("{0} less at the worst time"), {Percent(FMath::RoundToInt32(100 * (1 - Least)))});
+	}), 8);
+	Fact(Say(TEXT("Too dark for plants")), Known([](const DarkSpread& Y) {
+		const Range Days = Y.over([](const DarkYears& One) { return One.darkDays(); });
+		return Days.high <= 0 ? Say(TEXT("never")) : Days.best <= 0 ? Say(TEXT("for {0} at most"), {Seconds(86400 * Days.high)}) : Say(TEXT("for about {0}"), {Seconds(86400 * Days.best)});
+	}), 8);
+	Put(Box, Small(Say(TEXT("See where it gets coldest")), [this] {
+		Scene->GetOverlay()->Chosen = Layer::Cooling;
+		if (Rig())
+			Rig()->ShowMap();
+	}, "Coldest after"), 14);
+	Put(Box, Words(Known([](const DarkSpread& Y) { return Y.best->coldestWorld() < 1.5 ? FString() : Say(TEXT("At the height of the last ice age, the whole world was about 6 °C colder than before the age of industry.")); }), 15, false, Soft), 14);
+	Put(Box, Words(Say(TEXT("For an impact in June. Harvests would fail. How many would die of hunger is not simulated.")), 15, false, Soft), 8);
+	Put(Box, Words(Say(TEXT("Soot and dust: Toon et al. 2016. Compared with Coupe et al. 2019 and Tabor et al. 2020.")), 13, false, Soft), 12);
 	return Box;
 }
 

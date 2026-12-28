@@ -12,6 +12,7 @@
 #include "ImpactSunlight.h"
 #include "ImpactStill.h"
 #include "ImpactProgress.h"
+#include "ImpactDark.h"
 #include "ImpactReady.h"
 #include "ImpactQuake.h"
 #include "ImpactStar.h"
@@ -87,6 +88,9 @@ public:
 	// Nuclear weapons. In ImpactNuclear.cpp.
 	const FImpactAttack& Attack() const { return Bombs; }
 	const FImpactWinter::FKnown* YearsAfter() const { return IsNuclear() ? Smoke.Known(Bombs) : nullptr; } // the smoke and the cold. Null until worked out
+	const FImpactDark::FKnown* DarkYears() const { return IsRock() ? Haze.Known(HazeOf()) : nullptr; } // the same for an asteroid
+	bool GetsDark() const { return DarkYears() && DarkYears()->Years.matters(); }
+	TOptional<double> GetDarkProgress() const { return IsRock() ? Haze.GetProgress() : TOptional<double>(); }
 	void SetPlan(const FImpactAttack::FPlan& Plan, bool bRestart); // ignored when it cannot be used
 	void LoadExplosion(const impact::NuclearPreset& Preset);	   // with its place, if it has one
 	double SinceBurst() const { return Time - Bombs.Burst().seconds; } // the main one
@@ -444,6 +448,8 @@ private:
 	mutable FVector2D FeltAt = FVector2D(1e9);
 	FImpactAttack Bombs;
 	FImpactWinter Smoke;
+	FImpactDark Haze;
+	uint64 HazeOf() const; // which impact it is about
 	FVector2D BombsAt = FVector2D::ZeroVector; // where they were laid out
 	void LayBombs(const FImpactAttack::FPlan& Plan, double Latitude, double Longitude);
 	double NuclearEnd() const;
