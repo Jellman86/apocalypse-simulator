@@ -2247,6 +2247,10 @@ void FImpactControls::PlanSpeed()
 			Wait(2);
 			Tell(FString::Printf(TEXT("edges %d"), Size));
 			Picture(FString::Printf(TEXT("speed_edges_%d"), Size));
+			Do([Size] { FImpactPace::Pretend(1, Size); });
+			Wait(6);
+			Tell(FString::Printf(TEXT("edges %d in time"), Size));
+			Picture(FString::Printf(TEXT("speed_edges_%d_in_time"), Size));
 		}
 	if (Wants(TEXT("bomb")))
 	{
