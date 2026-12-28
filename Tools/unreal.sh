@@ -5,6 +5,7 @@
 # Two more take pictures without checking anything: art, without the panels, for icons and documentation, and lights, of the
 # northern lights. For a larger picture: SIZE=2048x2048 Tools/unreal.sh controls art
 # guide takes the pictures of Docs/GUIDE.md, and Art/guide.py puts them there. speed measures for Docs/SPEED.md.
+# chance does hundreds of things at random and looks after each whether there is still a picture: EXTRA="-ImpactSeed=2 -ImpactTurns=600".
 # smooth logs how steadily it draws while a simulation runs, second by second: EXTRA=-ImpactFrames Tools/unreal.sh controls smooth
 set -u
 cd "${0:A:h}/.."

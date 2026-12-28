@@ -709,9 +709,9 @@ void FImpactControls::Plan()
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
 		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
-		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth},
+		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth},
 	};
-	const TArray<FString> OnlyWhenNamed = {TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide")};
+	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide")};
 	FString Asked;
 	FParse::Value(FCommandLine::Get(), TEXT("-ControlsOnly="), Asked);
 	TArray<FString> Only;
@@ -2351,6 +2351,129 @@ void FImpactControls::PlanStar()
 }
 
 // One bomb as somebody would try it, in real time, with the picture set by itself. Run it with EXTRA=-ImpactFrames.
+// Hundreds of things done at random, with a look after each whether there is still a picture. -ImpactSeed= for others, -ImpactTurns= for more.
+void FImpactControls::PlanChance()
+{
+	int32 Seed = 1, Turns = 300;
+	FParse::Value(FCommandLine::Get(), TEXT("-ImpactSeed="), Seed);
+	FParse::Value(FCommandLine::Get(), TEXT("-ImpactTurns="), Turns);
+	struct FState
+	{
+		FRandomStream Dice;
+		TArray<FString> Did;
+		int32 Dark = 0, Most = 0, Looks = 0;
+		FString Problem;
+	};
+	const TSharedRef<FState> S = MakeShared<FState>();
+	S->Dice.Initialize(Seed);
+	for (int32 i = 0; i < Turns; ++i)
+	{
+		Do([this, S] {
+			S->Did.Add(AtRandom(S->Dice));
+			UE_LOG(LogTemp, Display, TEXT("CHANCE %d %s"), S->Did.Num(), *S->Did.Last());
+		});
+		Do([this] { Button(false); });
+		Wait(0.25 + 0.01 * (i * 37 % 60));
+		Do([this, S] {
+			const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
+			*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [this, Handle, S](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
+				UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+				++S->Looks;
+				int32 Brightest = 0;
+				for (int32 Y = Height / 20; Y < 17 * Height / 20; Y += 3)
+					for (int32 X = 3 * Width / 10; X < 4 * Width / 5; X += 3)
+						Brightest = FMath::Max(Brightest, FMath::Max3<int32>(Pixels[Y * Width + X].R, Pixels[Y * Width + X].G, Pixels[Y * Width + X].B));
+				S->Dark = Brightest < 6 ? S->Dark + 1 : 0;
+				S->Most = FMath::Max(S->Most, S->Dark);
+				if (S->Dark == 2)
+				{
+					FString Lately;
+					for (int32 k = FMath::Max(0, S->Did.Num() - 12); k < S->Did.Num(); ++k)
+						Lately += S->Did[k] + TEXT("; ");
+					S->Problem += FString::Printf(TEXT("Black after turn %d: %s. "), S->Did.Num(), *Lately);
+					FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Controls") / FString::Printf(TEXT("%02d_chance_black.png"), ++Shots), true, false);
+				}
+			});
+			FScreenshotRequest::RequestScreenshot(false);
+		});
+	}
+	Check(TEXT("There was always a picture"), [S, Turns] { return S->Problem + True(TEXT("Looked each time"), S->Looks > 0.9 * Turns); });
+}
+
+FString FImpactControls::AtRandom(FRandomStream& Dice)
+{
+	int32 Wide = 0, High = 0;
+	Player().GetViewportSize(Wide, High);
+	const auto Somewhere = [&] { return FVector2D(Dice.FRandRange(0.28f, 0.82f) * Wide, Dice.FRandRange(0.05f, 0.85f) * High); };
+	FSlateApplication& Slate = FSlateApplication::Get();
+	const int32 What = Dice.RandRange(0, 19);
+	if (What < 5)
+	{
+		// Any button that there is, but for those that leave the app.
+		TArray<TSharedPtr<SWidget>> All;
+		Find([&All](SWidget& Widget) {
+			const FString Tag = Widget.GetTag().ToString();
+			if (Widget.GetType() == TEXT("SButton") && Tag != TEXT("None") && !Tag.Contains(TEXT("http")) && !Tag.Contains(TEXT("older")) && !Tag.Contains(TEXT("Save")) && !Tag.Contains(TEXT("anguage")) && !Tag.Contains(TEXT("bout")))
+				All.Add(Widget.AsShared());
+			return false;
+		});
+		if (All.IsEmpty())
+			return TEXT("nothing");
+		const TSharedPtr<SWidget> One = All[Dice.RandRange(0, All.Num() - 1)];
+		Move(Centre(One));
+		Button(true);
+		return One->GetTag().ToString();
+	}
+	if (What < 8)
+	{
+		const FKey Keys[] = {EKeys::M, EKeys::F, EKeys::P, EKeys::H, EKeys::SpaceBar, EKeys::R, EKeys::Escape};
+		const FKey One = Keys[Dice.RandRange(0, UE_ARRAY_COUNT(Keys) - 1)];
+		Key(One);
+		return One.ToString();
+	}
+	if (What < 11)
+	{
+		const float By = static_cast<float>(Dice.RandRange(-9, 9));
+		Move(Somewhere());
+		Slate.OnMouseWheel(By);
+		return FString::Printf(TEXT("wheel %g"), By);
+	}
+	if (What < 14)
+		if (const TSharedPtr<SWidget> Line = Tagged(TEXT("Timeline")))
+		{
+			const double Share = Dice.FRand();
+			Move(OnTrack(TEXT("Timeline"), Share));
+			Button(true);
+			return FString::Printf(TEXT("timeline %.2f"), Share);
+		}
+	if (What < 16)
+	{
+		// An event that need not be simulated for minutes.
+		const TCHAR* const Events[] = {TEXT("tunguska"), TEXT("chelyabinsk"), TEXT("hiroshima"), TEXT("carrington"), TEXT("tohoku2011"), TEXT("pinatubo"), TEXT("wr104"), TEXT("toba")};
+		const TCHAR* const Kinds[] = {TEXT("weapon"), TEXT("asteroid"), TEXT("quake"), TEXT("volcano"), TEXT("star"), TEXT("solar"), TEXT("pass"), TEXT("still"), TEXT("war")};
+		Mode.Panel->GoTo(SImpactPanel::EScreen::Start);
+		if (Dice.FRand() < 0.5f)
+		{
+			const FString Kind = Kinds[Dice.RandRange(0, UE_ARRAY_COUNT(Kinds) - 1)];
+			if (const TSharedPtr<SWidget> One = Tagged(TEXT("Start ") + Kind))
+				Move(Centre(One)), Button(true);
+			return TEXT("start ") + Kind;
+		}
+		const TCHAR* Id = Events[Dice.RandRange(0, UE_ARRAY_COUNT(Events) - 1)];
+		if (const TSharedPtr<SWidget> One = Tagged(Id))
+			Move(Centre(One)), Button(true);
+		return Id;
+	}
+	const FVector2D From = Somewhere(), To = Somewhere();
+	const EMouseButtons::Type Which = Dice.FRand() < 0.7f ? EMouseButtons::Left : EMouseButtons::Right;
+	Move(From);
+	Slate.OnMouseDown(Mode.GetWorld()->GetGameViewport()->GetWindow()->GetNativeWindow(), Which, From);
+	for (int32 i = 1; i <= 4; ++i)
+		Move(FMath::Lerp(From, To, i / 4.0));
+	Slate.OnMouseUp(Which, To);
+	return FString::Printf(TEXT("drag %d %d to %d %d"), FMath::RoundToInt32(From.X), FMath::RoundToInt32(From.Y), FMath::RoundToInt32(To.X), FMath::RoundToInt32(To.Y));
+}
+
 // Turning the map, and finding one's way on it.
 void FImpactControls::PlanMap()
 {

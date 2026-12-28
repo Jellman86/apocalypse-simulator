@@ -56,6 +56,8 @@ private:
 	void PlanTouch();
 	void PlanWaiting();
 	void PlanMap();
+	void PlanChance();
+	FString AtRandom(FRandomStream& Dice); // what a visitor in a hurry might do next, and what that was
 	void PlanArt();
 	FString CutOff() const; // text on the screen that does not fit where it is
 	FString CutBefore; // what it said a moment ago
