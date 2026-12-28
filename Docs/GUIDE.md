@@ -159,7 +159,7 @@ This is the storm of 1859 as you would see it from Quebec on a clear night. They
 | **Speed** | Far from the Sun. The slower it is, the longer it pulls at us. |
 | **Try another side and day** | Lets chance decide where it comes from, and where the Earth is on its orbit just then. |
 
-While you change them, the solar system on the right shows where everything goes. The text above the button **Simulate** says what becomes of the Earth, and how often a star like this would take it away from the Sun. In **More settings** you can set the date and the direction yourself.
+While you change them, the solar system on the right shows where everything goes. The text above the large white button says what becomes of the Earth, and how often a star like this would take it away from the Sun. In **More settings** you can set the date and the direction yourself.
 
 ![The solar system a year after a star took the Earth along. A blue line shows the new orbit of the Earth around the other star, and Saturn drifts away.](images/passing-star.jpg)
 
