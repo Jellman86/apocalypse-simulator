@@ -110,7 +110,7 @@ int32 SDayChart::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSl
 
 	const bool bPoint = IsHovered();
 	const double Share = bPoint ? ShareAt(Geometry, FVector2D(FSlateApplication::Get().GetCursorPos())) : FMath::Clamp(S->AirSeconds() / Of.Until, 0.0, 1.0);
-	if (!bPoint && (S->AirSeconds() <= 0 || Of.bApart))
+	if (!bPoint && (S->AirSeconds() <= 0 || S->AirSeconds() > 1.02 * Of.Until || Of.bApart)) // before it begins, or long after
 		return Layer + 3;
 	const double V = Values[FMath::RoundToInt32(Share * ChartSteps)];
 	Line({FVector2D(At(Share, 0).X, ChartTop - 2), FVector2D(At(Share, 0).X, ChartTop + Plot.Y)}, Hex(0x8a8a86), 1, 1);
