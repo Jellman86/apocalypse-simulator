@@ -19,6 +19,7 @@ namespace impact
 namespace
 {
 constexpr double kLayerPi = 3.14159265358979323846, kLayerRad = kLayerPi / 180, kLayerFarM = kLayerPi * kEarthRadiusM;
+constexpr double kLayerMonthS = 365.25 / 12 * 86400;
 constexpr double kDebrisKgM3 = 2700.0; // of the fluid simulation's rock
 
 struct Word
@@ -54,6 +55,15 @@ constexpr Word kDebrisWords[] = {
     {0.1, "Brings weak roofs down"},
     {0.01, "Covers everything, like ash from a volcano"},
     {0.001, "A thin layer"},
+    {0, "A film of dust"},
+};
+
+// U.S. Geological Survey, https://volcanoes.usgs.gov/volcanic_ash/: roads_highways.html, agriculture.html, buildings.html
+constexpr Word kAshWords[] = {
+    {0.3, "Most roofs fall in"},
+    {0.1, "Weak roofs fall in, and no road can be used"},
+    {0.05, "Roads cannot be used when it is wet"},
+    {0.001, "Hides the markings on roads, and makes them slippery"},
     {0, "A film of dust"},
 };
 
@@ -103,6 +113,8 @@ const LayerScale &scale(Layer layer, bool giant)
         {"moved", {0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30}},
         {"ozone", {0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6, 0.8}},
         {"sunburn", {3, 6, 8, 11, 15, 20, 30, 50}}, // up to 11 the bounds of the World Health Organization, where "extreme" begins
+        {"ash", {0.0001, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1}},
+        {"cooling", {0.1, 0.2, 0.5, 1, 2, 4, 8, 16}},
     };
     return scales[static_cast<int>(layer)];
 }
@@ -477,6 +489,34 @@ void layFallout(std::vector<float> &out, const Strike &strike, const Sheet &shee
     }
 }
 } // namespace
+
+bool happens(Layer layer, const Volcano &volcano)
+{
+    return layer == Layer::Ash || layer == Layer::Arrival || layer == Layer::Death || (layer == Layer::Cooling && volcano.eruption.coldestWorld().best >= 0.03);
+}
+
+std::optional<Reading> read(Layer layer, const Volcano &volcano, double latitudeDeg, double longitudeDeg, std::optional<double> seconds)
+{
+    if (!happens(layer, volcano))
+        return std::nullopt;
+    if (layer == Layer::Cooling)
+    {
+        double most = 0;
+        if (seconds)
+            most = volcano.eruption.colder(latitudeDeg, longitudeDeg, *seconds).best;
+        else for (double t = kLayerMonthS / 2; t < 4 * 12 * kLayerMonthS; t += kLayerMonthS) // the droplets are gone by then
+            most = std::max(most, volcano.eruption.colder(latitudeDeg, longitudeDeg, t).best);
+        return Reading{most};
+    }
+    // Ash that is spread more thinly than one grain on a fingernail counts as none: a hundredth of a millimetre.
+    const double metres = (seconds ? volcano.ash.kgPerM2(latitudeDeg, longitudeDeg, *seconds) : volcano.ash.kgPerM2(latitudeDeg, longitudeDeg)).best / AshFall::kDensity;
+    if (layer == Layer::Arrival)
+        return metres >= 1e-4 ? std::optional(Reading{volcano.ash.secondsAt(latitudeDeg, longitudeDeg, 0.02)}) : std::nullopt;
+    const bool flows = volcano.distanceM(latitudeDeg, longitudeDeg) < volcano.flowsM();
+    if (layer == Layer::Death)
+        return Reading{flows ? 1.0 : killedByRoofs(metres * AshFall::kDensity)};
+    return flows ? Reading{metres, "Under glowing ash flows"} : Reading{metres, word(kAshWords, metres)};
+}
 
 bool happens(Layer layer, const Star &star) { return (layer == Layer::Ozone || layer == Layer::Sunburn) && star.worstOfWorld() >= 0.001; }
 

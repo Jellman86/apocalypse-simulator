@@ -366,6 +366,52 @@ std::string monthsCsv(const Star &star, double latitudeDeg, double longitudeDeg)
     return out;
 }
 
+std::string toJson(const Volcano &volcano, const Weather &weather, const VolcanoToll *toll, double latitudeDeg, double longitudeDeg)
+{
+    const Eruption &eruption = volcano.eruption;
+    const VolcanoScenario &s = eruption.scenario();
+    JsonObject all, vent, world, killed, here;
+    const auto range = [](JsonObject &to, const char *name, const Range &r) {
+        JsonObject o;
+        o.add("low", r.low), o.add("best", r.best), o.add("high", r.high);
+        to.raw(name, o.str());
+    };
+    vent.add("latitude_deg", volcano.latitudeDeg), vent.add("longitude_deg", volcano.longitudeDeg);
+    all.raw("volcano", vent.str());
+    all.add("magma_km3", s.magmaKm3), all.add("hours", s.hours), all.add("sulphur_dioxide_million_tonnes", s.sulphurMt), all.add("month", s.month + 1), all.add("share_that_rises_as_ash", s.ashShare);
+    all.add("ash_kg", eruption.ashKg()), all.add("ash_kg_per_second", eruption.kgPerSecond()), all.add("height_of_the_cloud_m", eruption.columnM());
+    range(all, "ground_under_glowing_flows_m2", eruption.flowsM2()), range(all, "longest_flow_m", eruption.flowsReachM());
+    for (const auto &[name, kg] : {std::pair{"ground_with_a_metre_of_ash_m2", 1000.0}, {"ground_with_ten_centimetres_m2", 100.0}, {"ground_with_a_centimetre_m2", 10.0}, {"ground_with_a_millimetre_m2", 1.0}})
+        all.add(name, volcano.ash.areaM2(kg));
+    range(world, "sunlight_lost_at_worst_w_m2", eruption.darkening()), range(world, "colder_at_worst_k", eruption.coldestWorld()), world.add("coldest_after_s", eruption.coldestSeconds());
+    all.raw("world", world.str());
+    if (toll)
+    {
+        range(killed, "in_the_first_days", toll->killed);
+        killed.add("in_glowing_flows", toll->inFlows), killed.add("under_roofs", toll->underRoofs), killed.add("people_with_a_centimetre_of_ash", toll->ashPeople);
+        all.raw("killed_if_nobody_leaves", killed.str());
+    }
+    const VolcanoHere at = volcanoAt(eruption, volcano.ash, weather, volcano.latitudeDeg, volcano.longitudeDeg, latitudeDeg, longitudeDeg);
+    here.add("latitude_deg", latitudeDeg), here.add("longitude_deg", longitudeDeg), here.add("distance_m", at.distanceM), here.flag("under_glowing_flows", at.flows);
+    range(here, "ash_kg_m2", at.ashKgM2), here.add("ash_begins_s", at.begins), here.add("half_of_it_is_down_s", at.half), here.add("ash_ends_s", at.ends);
+    range(here, "chance_of_dying", at.killed), range(here, "colder_at_worst_k", at.colder), here.add("coldest_after_s", at.coldestSeconds);
+    here.add("usual_months_warm_enough_for_plants", at.usualMonths), here.add("such_months_in_the_coldest_year", at.months);
+    all.raw("your_location", here.str());
+    return all.str() + "\n";
+}
+
+std::string monthsCsv(const Volcano &volcano, const Weather &weather, double latitudeDeg, double longitudeDeg)
+{
+    std::string out = "month,world_colder_k,here_colder_low_k,here_colder_best_k,here_colder_high_k,usual_temperature_c,temperature_c\n";
+    for (int month = 0; month < 12 * static_cast<int>(Eruption::kYears); ++month)
+    {
+        const double seconds = (month + 0.5) * kMonthS, usual = weather.celsius((volcano.eruption.scenario().month + month) % 12 + 0.5, latitudeDeg, longitudeDeg);
+        const Range colder = volcano.eruption.colder(latitudeDeg, longitudeDeg, seconds);
+        out += number(month) + "," + number(volcano.eruption.colderWorld(seconds).best) + "," + number(colder.low) + "," + number(colder.best) + "," + number(colder.high) + "," + number(usual) + "," + number(usual - colder.best) + "\n";
+    }
+    return out;
+}
+
 std::string effectsCsv(const Nuclear &bomb, const std::vector<double> &distancesM)
 {
     std::string out = "distance_m,overpressure_pa,wind_m_s,blast_arrival_s,blast_duration_s,heat_j_m2,heat_duration_s,radiation_low_gy,radiation_best_gy,radiation_high_gy\n";

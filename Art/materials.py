@@ -100,7 +100,8 @@ def vector(mat, name):
 #   Lights = the lights of towns at night, and Sun = towards the sun
 #   SheetUp, SheetEast, SheetNorth = that place and its axes, as seen in the scene
 #   Mist, MistSize, MistLean, MistSun = Matter, Size, Lean and SunDirection of the mushroom cloud at ground zero, for its
-#            shadow. See M_Cloud. The last number of MistLean is how much of the cloud there is (0 to 1)
+#            shadow. See M_Cloud. The last number of MistLean is how much of the cloud there is (0 to 1), and that of
+#            MistSun is the power of the distance from the axis, the third of Turn there
 NOISE = """
 struct Noise {
  float hash(float3 p) {
@@ -323,7 +324,7 @@ lines+=float3(.55,.95,.5)*n.ring(r,Fronts.y,pixel*1.,pixel)*.4;
 lines+=float3(1.,.645,.014)*n.ring(r,Fronts.z,pixel*1.,pixel)*.9*step(.5,frac(atan2(p.y,p.x)*19.1));
 // The shadow of the mushroom cloud: how much dust and water lies between here and the sun.
 if(MistLean.w>0.) {
- float3 q3=p, sun=normalize(MistSun);
+ float3 q3=float3(p.xy*(r/max(length(p.xy),1.)),length(out3)-R), sun=normalize(MistSun.xyz);
  q3.xy-=MistLean.xy*q3.z; sun.xy-=MistLean.xy*sun.z;
  float a=dot(sun.xy,sun.xy), b=dot(q3.xy,sun.xy), root=b*b-a*(dot(q3.xy,q3.xy)-MistSize.x*MistSize.x);
  if(root>0.) {
@@ -333,7 +334,7 @@ if(MistLean.w>0.) {
    float deep=0.;
    for(int k=0;k<24;k++) {
     float3 m=q3+sun*lerp(from,to,(k+.5)/24.);
-    float3 stops=Texture3DSampleLevel(Mist,MistSampler,float3(length(m.xy)/MistSize.x,(m.z-MistSize.y)/(MistSize.z-MistSize.y),MistSize.w),0).rgb;
+    float3 stops=Texture3DSampleLevel(Mist,MistSampler,float3(pow(length(m.xy)/MistSize.x,MistSun.w),(m.z-MistSize.y)/(MistSize.z-MistSize.y),MistSize.w),0).rgb;
     deep+=stops.r+stops.g+.244*stops.b;
    }
    deep*=(to-from)/24000.;
@@ -397,8 +398,8 @@ def import_texture(file, **properties):
 
 
 def map_inputs(mat):
-    result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Since", "Look", "Melt", "Sharp", "Tide", "Paint", "MistSize", "MistLean", "Foam")}
-    result |= {name: (vector(mat, name), "RGB") for name in ("MistSun", "Sun", "East", "North", "Up", "SharpAt", "SharpEast", "SharpNorth", "SheetUp", "SheetEast", "SheetNorth")}
+    result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Since", "Look", "Melt", "Sharp", "Tide", "Paint", "MistSize", "MistLean", "MistSun", "Foam")}
+    result |= {name: (vector(mat, name), "RGB") for name in ("Sun", "East", "North", "Up", "SharpAt", "SharpEast", "SharpNorth", "SheetUp", "SheetEast", "SheetNorth")}
     for name, texture in {"Earth": earth, "Lights": lights, "Borders": borders, "Near0": earth, "Near1": earth, "Near2": earth, "Waves": borders, "Crest": borders, "Blast": borders, "Field": borders, "Ramp": borders, "Buried": borders}.items():
         result[name] = (node(mat, "TextureObjectParameter", parameter_name=name, texture=texture, sampler_type=KINDS[texture]), "")
     result["Mist"] = volume(mat, "Mist")
@@ -717,7 +718,7 @@ output(mask(dust, sheet, "rgb"), "", "EMISSIVE_COLOR")
 output(mask(dust, sheet, "a"), "", "OPACITY")
 finish(dust)
 
-# The mushroom cloud, inside a box around it. Light is followed through it in steps, from the eye and at each step
+# The mushroom cloud, or the cloud of a volcano, inside a box around it. Light is followed through it in steps, from the eye and at each step
 # towards the sun. How much dust, water and brown gas there is, how hot it is and how it moves come from the simulation
 # (CloudFilm in the physics core) by distance from the axis, height and time. The simulation is the same on every side
 # and knows nothing smaller than its cells, so the billows are drawn: they push the simulated surface in and out, and
@@ -737,11 +738,19 @@ finish(dust)
 #             hotter than bulges, which have been outside for longer, is drawn
 #   Edge    = over how many metres the simulation blurs the surface, two of its cells. The surface of the fireball is as
 #             hot as the gas that far inside, or the blur would hide it behind a layer of cold dust
+#   Turn    = how often the billows have turned over, how many seconds they are carried along each time, the power of the
+#             distance from the axis that goes evenly across the picture, and how much shorter steps are near the ground
 CLOUD = """
 struct Mist {
+ float power;
  float4 at(Texture3D t,SamplerState s,float3 p,float4 size) {
-  float2 q=float2(length(p.xy)/size.x,(p.z-size.y)/(size.z-size.y));
+  float2 q=float2(pow(length(p.xy)/size.x,power),(p.z-size.y)/(size.z-size.y));
   return t.SampleLevel(s,float3(q,size.w),0)*float4((step(q.x,1.)*step(abs(q.y-.5),.5)).xxx,1.);
+ }
+ // The Earth is round: the distance along the ground, and the height above it. The arc for the slope x is x-x^3/3+x^5/5.
+ float3 level(float3 p) {
+  float l=length(p.xy), h=6371000.+p.z, x=l/h, arc=6371000.*x*(1.-x*x*(1./3.-.2*x*x));
+  return float3(l>1. ? p.xy*(arc/l) : p.xy,(l*l+p.z*(12742000.+p.z))/(sqrt(l*l+h*h)+6371000.));
  }
  // Lumps in the air at q, which has been moving at v for some time. Two sets take turns, so that neither is ever
  // pulled far out of shape.
@@ -753,6 +762,7 @@ struct Mist {
  float3 stops(float4 m) { return m.rrr+m.ggg+m.b*float3(.030,.244,1.); } // per km, in red, green and blue
 };
 Mist mist;
+mist.power=Turn.z;
 float3 up=normalize(Axis.xyz);
 float3 ex=normalize(cross(up,abs(up.z)<.9 ? float3(0,0,1) : float3(0,1,0))), ey=cross(up,ex);
 float3x3 turned=float3x3(ex,ey,up);
@@ -767,16 +777,14 @@ float R=Size.x, L=min(R,1.05*Smoke.z);
 float a=dot(d.xy,d.xy), b=dot(o.xy,d.xy), c=dot(o.xy,o.xy)-R*R, root=b*b-a*c;
 if(root<=0. || a<1e-12) return 0.;
 root=sqrt(root);
-float2 slab=(Size.yz-o.z)/(abs(d.z)<1e-5 ? 1e-5 : d.z);
+float2 slab=(Size.yz-float2(R*R/12742000.,0.)-o.z)/(abs(d.z)<1e-5 ? 1e-5 : d.z);
 float from=max(max((-b-root)/a,min(slab.x,slab.y)),0.), to=min(min((-b+root)/a,max(slab.x,slab.y)),length(Where-Eye)/100.*SceneZ/max(PixelZ,1.));
 if(to<=from) return 0.;
 float fine=max(2.*L,Size.z-Size.y)/64., coarse=max(2.*R,Size.z-Size.y)/64.;
 float grain=frac(52.9829189*frac(dot(Parameters.SvPosition.xy,float2(.06711056,.00583715)))+.618034*View.StateFrameIndexMod8);
-// The billows turn over as time goes by in proportion to their age.
-float turns=log(max(Axis.w,.01))/log(1.15);
-float2 phase=frac(float2(turns,turns+.5));
-float4 turn=float4((phase-.5)*Axis.w*.14,1.-abs(2.*phase-1.));
-float3 seed=frac(floor(turns+float3(0.,.5,0.))*float3(.7548777,.5698403,.3819660));
+float2 phase=frac(float2(Turn.x,Turn.x+.5));
+float4 turn=float4((phase-.5)*Turn.y,1.-abs(2.*phase-1.));
+float3 seed=frac(floor(Turn.x+float3(0.,.5,0.))*float3(.7548777,.5698403,.3819660));
 float scale=1.3*L;
 // Scattering by grains and drops much larger than the wavelength is mostly forwards. Light that has bounced about for
 // long gets as deep as Bohren (1987) works out for clouds, and dust swallows a little of it at every bounce.
@@ -784,10 +792,10 @@ float phase1=.64/pow(max(1.+.36-1.2*facing,.01),1.5);
 float3 light=0., through=1.;
 float t=from+fine*grain;
 for(int i=0;i<140 && t<to;i++) {
- float3 p=o+d*t;
+ float3 p=mist.level(o+d*t);
  float4 m0=mist.at(Motion,MotionSampler,p,Size);
  float r=length(p.xy);
- float stride=max(r/Smoke.x,p.z/Smoke.y)<1.35 ? fine : coarse;
+ float stride=(max(r/Smoke.x,p.z/Smoke.y)<1.35 ? fine : coarse)*lerp(Turn.w,1.,saturate(3.*(p.z-Size.y)/(Size.z-Size.y)));
  float swell=.40*min(L,.12*L+1.4*r)*(1.-.9*smoothstep(1.,1.3,max(r/Smoke.x,p.z/Smoke.y)));
  float gap=m0.w*R-.42*swell;
  // In whole strides, or all pixels would end up at the same distances from it and show as contour lines.
@@ -841,7 +849,7 @@ seen = custom(
     HEAT + CLOUD,
     {
         **{name: volume(cloud, name) for name in ("Matter", "Motion", "Billows")},
-        **{name: (vector(cloud, name), "RGBA") for name in ("Base", "Axis", "Size", "Grow", "Lean", "Smoke")},
+        **{name: (vector(cloud, name), "RGBA") for name in ("Base", "Axis", "Size", "Grow", "Lean", "Smoke", "Turn")},
         "Sun": (vector(cloud, "SunDirection"), "RGB"),
         "Skin": (node(cloud, "ScalarParameter", parameter_name="Skin", default_value=0), ""),
         "Edge": (node(cloud, "ScalarParameter", parameter_name="Edge", default_value=0), ""),

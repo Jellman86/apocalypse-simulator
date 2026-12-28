@@ -80,13 +80,20 @@ class IMPACTCORE_API AshFall
     static constexpr int kPictures = 44;
     void veil(double seconds, std::vector<float> &depth) const;
     static double ringM(int ring); // the middle of it, from the volcano
+    static double ringAt(double metres); // the other way round, with parts of a ring
+    // The same cut open: how much light a metre of the way stops, by ring and by height, averaged over all ways. kLevels numbers
+    // for each ring, from the ground to the top of the column.
+    static constexpr int kLevels = 48;
+    void side(double seconds, std::vector<float> &perMetre) const;
+    double shadeM2Kg() const { return m_shade; } // of a kilogram of ash as it leaves the volcano
     static double momentAt(int i); // seconds. Ash is counted up to each of these
 
   private:
     double m_latitude = 0.0, m_longitude = 0.0, m_landed = 0.0;
     // Ash that is down by each moment: by kind of clump, moment, ring and way.
     std::array<std::vector<float>, 2> m_down;
-    std::vector<float> m_aloft; // by picture, ring and way
+    std::vector<float> m_aloft, m_side; // by picture, ring and way, and by picture, ring and level
+    double m_shade = 0.0;
     double m_last = 0.0;        // seconds, of the last picture
     struct Spot
     {

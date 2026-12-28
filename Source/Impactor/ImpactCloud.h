@@ -22,6 +22,7 @@ public:
 
 	// Call it every frame with what explodes, or null. Work starts once that has stayed the same for a moment.
 	void Follow(const impact::CloudCause* Cause, bool bMayStart);
+	void Use(const std::shared_ptr<const impact::CloudFilm>& Ready); // the same for one that was worked out elsewhere, or null
 	bool IsWorking() const { return Run != nullptr || Preparing.IsValid(); }
 	bool IsReady() const { return Film != nullptr; }
 	double GetProgress() const { return Run ? Run->progress().share : Preparing.IsValid() ? 1 : 0; }
@@ -35,6 +36,7 @@ public:
 		double Seconds = 0;
 		double Share = 1;  // less while it takes over from the fireball
 		double SkinK = 0; // how hot it looks from outside where it is hotter within
+		bool bLasting = false; // it is fed for hours, so it neither ages nor thins out by itself
 	};
 	bool bShadow = true;
 	static constexpr int32 Most = 12;
@@ -50,6 +52,7 @@ private:
 		TArray<FFloat16Color> Matter, Motion;
 	};
 	static FPicture Prepare(std::shared_ptr<const impact::CloudFilm> Film);
+	void Develop();
 	std::shared_ptr<impact::CloudRun> Run;
 	std::shared_ptr<const impact::CloudFilm> Film, Latest; // the one on the screen, and the best there is
 	TFuture<FPicture> Preparing;
@@ -61,6 +64,7 @@ private:
 	TArray<FResult> Results; // the last few that were finished
 	TOptional<impact::CloudCause> Now;
 	double Since = 0; // when that last changed
+	double Turned = 0, TurnedAt = 0, TurnedClock = 0; // how often the billows of a lasting cloud have turned over, and when that was
 
 	TFuture<TArray<FColor>> Carving; // the billows, which are made once
 	UPROPERTY() TObjectPtr<UVolumeTexture> Billows;

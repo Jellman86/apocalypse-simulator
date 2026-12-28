@@ -34,6 +34,7 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Star.cpp
   Source/ImpactCore/Private/Aftermath.cpp
   Source/ImpactCore/Private/Ash.cpp
+  Source/ImpactCore/Private/AshColumn.cpp
   Source/ImpactCore/Private/Climate.cpp
   Source/ImpactCore/Private/Volcano.cpp
   Source/ImpactCore/Private/Deaths.cpp)
@@ -139,3 +140,7 @@ add_test(NAME climate COMMAND climate_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SO
 add_executable(ash_tests Tests/AshTests.cpp)
 target_link_libraries(ash_tests PRIVATE ImpactCore)
 add_test(NAME ash COMMAND ash_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
+add_executable(column_tests Tests/ColumnTests.cpp)
+target_link_libraries(column_tests PRIVATE ImpactCore)
+add_test(NAME column COMMAND column_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})

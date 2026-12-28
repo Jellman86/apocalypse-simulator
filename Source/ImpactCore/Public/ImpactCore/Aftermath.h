@@ -4,11 +4,29 @@
 
 #include "ImpactCore/Ash.h"
 #include "ImpactCore/People.h"
+#include "ImpactCore/Strike.h"
 
 #include <atomic>
 
 namespace impact
 {
+// An eruption, the ash that falls from it, and where that is.
+struct IMPACTCORE_API Volcano
+{
+    double latitudeDeg = 0.0, longitudeDeg = 0.0;
+    Eruption eruption;
+    AshFall ash;
+    // Takes about half a second on all processors. `land` is from Climate::landOf.
+    Volcano(const VolcanoScenario &scenario, double latitude, double longitude, const Weather &weather, const std::vector<float> &land,
+        std::atomic<float> *progress = nullptr, const std::atomic<bool> *stop = nullptr)
+        : latitudeDeg(latitude), longitudeDeg(longitude), eruption(scenario, latitude, land), ash(eruption, latitude, longitude, weather, 0, 160000, 0, progress, stop)
+    {
+    }
+    double flowsM() const; // as wide as a circle of the same area as the ground under the flows
+    double distanceM(double latitude, double longitude) const;
+    double harmlessSeconds() const; // when the world is no longer a tenth as much colder as at the worst time
+};
+
 struct VolcanoHere
 {
     double distanceM = 0.0;
@@ -32,5 +50,7 @@ struct VolcanoToll
     double ashPeople = 0.0;                 // with at least 10 kg/m2 of ash, a centimetre
 };
 IMPACTCORE_API VolcanoToll volcanoToll(const Eruption &eruption, const AshFall &ash, const People &people, double ventLatitude, double ventLongitude,
-    const std::atomic<bool> *stop = nullptr);
+    const std::atomic<bool> *stop = nullptr, std::vector<StrikeRing> *rings = nullptr); // also counts the people in each of these
+// The ground under the flows, as a circle, and the lines around everywhere with so much ash. Nobody is counted yet.
+IMPACTCORE_API std::vector<StrikeRing> volcanoRings(const Volcano &volcano);
 } // namespace impact

@@ -23,6 +23,17 @@ double apartM(double latitude1, double longitude1, double latitude2, double long
 double circleM(double m2) { return kEarthRadiusM * std::acos(1 - std::min(1.0, m2 / (2 * kAfterPi * kEarthRadiusM * kEarthRadiusM))); }
 } // namespace
 
+double Volcano::flowsM() const { return circleM(eruption.flowsM2().best); }
+double Volcano::distanceM(double latitude, double longitude) const { return apartM(latitudeDeg, longitudeDeg, latitude, longitude); }
+double Volcano::harmlessSeconds() const
+{
+    double last = 0;
+    for (double t = 0; t < Eruption::kYears * 365.25 * 86400; t += kAfterMonthS)
+        if (eruption.colderWorld(t).best > 0.1 * eruption.coldestWorld().best)
+            last = t + kAfterMonthS;
+    return last;
+}
+
 VolcanoHere volcanoAt(const Eruption &eruption, const AshFall &ash, const Weather &weather, double ventLatitude, double ventLongitude,
     double latitudeDeg, double longitudeDeg)
 {
@@ -62,12 +73,93 @@ VolcanoHere volcanoAt(const Eruption &eruption, const AshFall &ash, const Weathe
     return here;
 }
 
-VolcanoToll volcanoToll(const Eruption &eruption, const AshFall &ash, const People &people, double ventLatitude, double ventLongitude, const std::atomic<bool> *stop)
+namespace
+{
+struct AshLevel
+{
+    const char *name, *limit;
+    double kgM2;
+    bool main;
+};
+constexpr const char *kFlows = "Glowing ash flows";
+// U.S. Geological Survey, https://volcanoes.usgs.gov/volcanic_ash/buildings.html and roads_highways.html
+constexpr AshLevel kAshLevels[] = {
+    {"Most roofs fall in", "30 cm of ash", 300, true},
+    {"Weak roofs fall in", "10 cm of ash", 100, true},
+    {"Ash covers everything", "1 cm of ash", 10, true},
+    {"Ash hides road markings", "1 mm of ash", 1, false},
+};
+} // namespace
+
+std::vector<StrikeRing> volcanoRings(const Volcano &volcano)
+{
+    std::vector<StrikeRing> out;
+    constexpr int kWays = 144;
+    const double lat = volcano.latitudeDeg * kAfterRad, lon = volcano.longitudeDeg * kAfterRad;
+    const auto place = [&](double metres, double bearing) {
+        const double far = metres / kEarthRadiusM, up = std::asin(std::clamp(std::sin(lat) * std::cos(far) + std::cos(lat) * std::sin(far) * std::cos(bearing), -1.0, 1.0));
+        const double side = lon + std::atan2(std::sin(bearing) * std::sin(far) * std::cos(lat), std::cos(far) - std::sin(lat) * std::sin(up));
+        return Position{up / kAfterRad, std::remainder(side / kAfterRad, 360.0)};
+    };
+    const auto around = [&](auto &&reach) {
+        Line line;
+        for (int i = 0; i <= kWays; ++i)
+            line.push_back(place(reach(2 * kAfterPi * (i % kWays) / kWays), 2 * kAfterPi * (i % kWays) / kWays));
+        return line;
+    };
+    if (const double wide = volcano.flowsM(); wide > 0)
+    {
+        StrikeRing ring;
+        ring.zone = {ZoneKind::Ground, kFlows, "as much ground as real ones cover", wide, volcano.eruption.scenario().hours * 3600, true};
+        ring.edge.push_back(around([&](double) { return wide; }));
+        out.push_back(std::move(ring));
+    }
+    for (const AshLevel &level : kAshLevels)
+    {
+        const double furthest = volcano.ash.furthestM(level.kgM2);
+        if (furthest <= 0)
+            continue;
+        // In each direction the furthest place that has as much.
+        const Line line = around([&](double bearing) {
+            const auto enough = [&](double metres) {
+                const Position p = place(metres, bearing);
+                return volcano.ash.kgPerM2(p.latitudeDeg, p.longitudeDeg).best >= level.kgM2;
+            };
+            constexpr int kSteps = 60;
+            double far = furthest;
+            for (int i = 0; i < kSteps && !enough(far); ++i)
+                far *= 0.93;
+            if (far < furthest && enough(far))
+                for (double low = far, high = far / 0.93; high - low > 0.01 * low;)
+                    (enough((low + high) / 2) ? low : high) = (low + high) / 2, far = low;
+            return enough(far) ? far : 0.0;
+        });
+        StrikeRing ring;
+        ring.zone = {ZoneKind::Debris, level.name, level.limit, circleM(volcano.ash.areaM2(level.kgM2)), 0, level.main};
+        for (const Position &p : line)
+            ring.zone.seconds = std::max(ring.zone.seconds, volcano.ash.secondsAt(p.latitudeDeg, p.longitudeDeg, 0.95));
+        ring.edge.push_back(line);
+        out.push_back(std::move(ring));
+    }
+    return out;
+}
+
+VolcanoToll volcanoToll(const Eruption &eruption, const AshFall &ash, const People &people, double ventLatitude, double ventLongitude, const std::atomic<bool> *stop,
+    std::vector<StrikeRing> *rings)
 {
     VolcanoToll out;
+    std::vector<double> limits; // of the rings, in kg/m2, or 0 for the flows
+    if (rings)
+        for (const StrikeRing &ring : *rings)
+        {
+            limits.push_back(0);
+            for (const AshLevel &level : kAshLevels)
+                if (ring.zone.name == level.name)
+                    limits.back() = level.kgM2;
+        }
     const Range flows = eruption.flowsM2();
     const double least = circleM(flows.low), usual = circleM(flows.best), most = circleM(flows.high);
-    people.visit(ventLatitude, ventLongitude, std::max(ash.furthestM(kCentimetre), most), [&](double latitude, double longitude, double distance, double living) {
+    people.visit(ventLatitude, ventLongitude, std::max(ash.furthestM(rings ? 1 : kCentimetre), most), [&](double latitude, double longitude, double distance, double living) {
         if (stop && *stop)
             return;
         const Range kg = ash.kgPerM2(latitude, longitude);
@@ -78,7 +170,16 @@ VolcanoToll volcanoToll(const Eruption &eruption, const AshFall &ash, const Peop
         else
             out.underRoofs += living * killedByRoofs(kg.best);
         out.ashPeople += kg.best >= kCentimetre ? living : 0;
+        for (std::size_t i = 0; i < limits.size(); ++i)
+            if (limits[i] > 0 ? kg.best >= limits[i] : distance < usual)
+                (*rings)[i].people += living, (*rings)[i].killed += living * (distance < usual ? 1 : killedByRoofs(kg.best));
     });
+    if (rings)
+        for (StrikeRing &ring : *rings)
+        {
+            ring.killedByDay = ring.killed;
+            ring.share = ring.shareByDay = ring.people > 0 ? ring.killed / ring.people : ring.zone.kind == ZoneKind::Ground ? 1 : 0;
+        }
     out.flowsPeople = out.inFlows, out.killed.best = out.inFlows + out.underRoofs;
     return out;
 }

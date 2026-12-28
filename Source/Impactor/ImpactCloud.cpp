@@ -73,11 +73,13 @@ static void MeasureGaps(const impact::CloudFilm& Film, int32 Frame, TArrayView<F
 	constexpr int32 Columns = impact::CloudFilm::kColumns, Rows = impact::CloudFilm::kRows;
 	const impact::CloudFilm::Frame& F = Film.frames[Frame];
 	const float Up = static_cast<float>((F.topM - F.baseM) / Rows / (F.radiusM / Columns)); // height of a point over its width
+	const auto Out1 = [&Film](int32 i) { return static_cast<float>(Columns * Film.columnAt(i)); };
+	const double Thick = Film.power < 1 ? FMath::Min(F.radiusM, F.smokeRadiusM) : F.radiusM; // a flat cloud is much wider than it is thick
 	TArray<float> Level; // above zero inside
 	for (int32 i = 0; i < Columns * Rows; ++i)
 	{
 		const impact::CloudFilm::Point& P = Film.matter[Frame * Columns * Rows + i];
-		const double Stops = (impact::CloudFilm::kDustM2Kg * P[0] + impact::CloudFilm::kDropsM2Kg * P[1] + impact::CloudFilm::kBrownM2Kg[1] * P[2]) * 0.1 * F.radiusM;
+		const double Stops = (impact::CloudFilm::kDustM2Kg * P[0] + impact::CloudFilm::kDropsM2Kg * P[1] + impact::CloudFilm::kBrownM2Kg[1] * P[2]) * 0.1 * Thick;
 		Level.Add(static_cast<float>(FMath::Loge(FMath::Max(Stops, 1e-6) / 0.29)));
 	}
 	// The surface as short straight pieces, one or two for every square of four points that it crosses.
@@ -92,7 +94,7 @@ static void MeasureGaps(const impact::CloudFilm& Film, int32 Frame, TArrayView<F
 				const FIntPoint A = Corners[k], B = Corners[(k + 1) % 4];
 				const float Here = Level[A.Y * Columns + A.X], There = Level[B.Y * Columns + B.X];
 				if ((Here > 0) != (There > 0))
-					Crossings.Add(FMath::Lerp(FVector2f(A.X, A.Y * Up), FVector2f(B.X, B.Y * Up), Here / (Here - There)));
+					Crossings.Add(FMath::Lerp(FVector2f(Out1(A.X), A.Y * Up), FVector2f(Out1(B.X), B.Y * Up), Here / (Here - There)));
 			}
 			for (int32 k = 0; k + 1 < Crossings.Num(); k += 2)
 				Surface.Emplace(Crossings[k], Crossings[k + 1]);
@@ -100,7 +102,7 @@ static void MeasureGaps(const impact::CloudFilm& Film, int32 Frame, TArrayView<F
 	for (int32 Row = 0; Row < Rows; ++Row)
 		for (int32 i = 0; i < Columns; ++i)
 		{
-			const FVector2f At(i, Row * Up);
+			const FVector2f At(Out1(i), Row * Up);
 			float Best = FMath::Square(4.f * Columns);
 			for (const TPair<FVector2f, FVector2f>& Piece : Surface)
 			{
@@ -212,6 +214,24 @@ void UImpactCloud::Follow(const impact::CloudCause* Cause, bool bMayStart)
 	else if (!Latest && bMayStart && Clock - Since > 1)
 		Run = std::make_shared<impact::CloudRun>(*Cause, 128, 4);
 
+	Develop();
+}
+
+void UImpactCloud::Use(const std::shared_ptr<const impact::CloudFilm>& Ready)
+{
+	if (Ready != Latest)
+	{
+		Stop();
+		Now.Reset();
+		Film = nullptr;
+		Latest = Ready;
+		Preparing = {};
+	}
+	Develop();
+}
+
+void UImpactCloud::Develop()
+{
 	if (Preparing.IsValid() && Preparing.IsReady())
 	{
 		FPicture Picture = Preparing.Consume();
@@ -249,11 +269,22 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 		const auto Speed = [&](double FFrame::*What) { return (B.*What - A.*What) / FMath::Max(B.seconds - A.seconds, 1e-6); };
 		// The wind grows with height, so that it carries the cloud along and leaves the foot of the stem. Afterwards the
 		// cloud thins out over an hour or so. Neither is simulated.
-		const double Late = FMath::Max(0.0, S.Seconds - impact::CloudRun::kUntil), Thin = FMath::Exp(-Late / 1800);
+		const double Late = S.bLasting ? 0 : FMath::Max(0.0, S.Seconds - impact::CloudRun::kUntil), Thin = FMath::Exp(-Late / 1800);
 		const FVector Lean = 2 * S.WindMps * S.Seconds / FMath::Max(F.topM, 1.0);
 		const double Wide = F.radiusM + Lean.Size() * F.topM;
-		Boxes[i]->SetWorldLocationAndRotation((S.BaseM + S.Up * 0.5 * (F.baseM + F.topM)) * Cm, FRotationMatrix::MakeFromZ(S.Up).Rotator());
-		Boxes[i]->SetWorldScale3D(FVector(Wide, Wide, 0.5 * (F.topM - F.baseM)) * Cm);
+		const double Bottom = F.baseM - F.radiusM * F.radiusM / (2 * impact::kEarthRadiusM); // the Earth is round
+		Boxes[i]->SetWorldLocationAndRotation((S.BaseM + S.Up * 0.5 * (Bottom + F.topM)) * Cm, FRotationMatrix::MakeFromZ(S.Up).Rotator());
+		Boxes[i]->SetWorldScale3D(FVector(Wide, Wide, 0.5 * (F.topM - Bottom)) * Cm);
+		// The billows turn over as time goes by in proportion to their age, or, where new ash keeps coming, as fast as that rises
+		// by the length of one. When the clock runs fast that would only flicker, so then they do so every second and a half.
+		double Turns = FMath::Loge(FMath::Max(S.Seconds, 0.01)) / FMath::Loge(1.15), Swing = 0.14 * S.Seconds;
+		if (S.bLasting)
+		{
+			const double Clock = FPlatformTime::Seconds();
+			Swing = 0.65 * F.smokeRadiusM / 250;
+			Turned = FMath::Fmod(Turned + FMath::Min(FMath::Abs(S.Seconds - TurnedAt) / Swing, (Clock - TurnedClock) / 1.5), 1000.0);
+			TurnedAt = S.Seconds, TurnedClock = Clock, Turns = Turned;
+		}
 
 		UMaterialInstanceDynamic* M = Materials[i];
 		M->SetTextureParameterValue(TEXT("Matter"), Matter);
@@ -261,6 +292,7 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 		M->SetTextureParameterValue(TEXT("Billows"), Billows);
 		M->SetVectorParameterValue(TEXT("Base"), Pack(S.BaseM.X, S.BaseM.Y, S.BaseM.Z, Thin));
 		M->SetVectorParameterValue(TEXT("Axis"), Pack(S.Up.X, S.Up.Y, S.Up.Z, S.Seconds));
+		M->SetVectorParameterValue(TEXT("Turn"), Pack(Turns, Swing, Film->power, S.bLasting ? 0.25 : 1));
 		M->SetVectorParameterValue(TEXT("Size"), Pack(F.radiusM, F.baseM, F.topM, (Frame + 0.5) / impact::CloudFilm::kFrames));
 		M->SetVectorParameterValue(TEXT("Grow"), Pack(Speed(&FFrame::radiusM) / F.radiusM, Speed(&FFrame::baseM), Speed(&FFrame::topM), S.Share));
 		M->SetVectorParameterValue(TEXT("Lean"), Pack(Lean.X, Lean.Y, Lean.Z, 0));
@@ -273,7 +305,7 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 			Ground->SetTextureParameterValue(TEXT("Mist"), Matter);
 			Ground->SetVectorParameterValue(TEXT("MistSize"), Pack(F.radiusM, F.baseM, F.topM, (Frame + 0.5) / impact::CloudFilm::kFrames));
 			Ground->SetVectorParameterValue(TEXT("MistLean"), Pack(Lean.X, Lean.Y, 0, S.Share * Thin));
-			Ground->SetVectorParameterValue(TEXT("MistSun"), Pack(ToSun.X, ToSun.Y, ToSun.Z, 0));
+			Ground->SetVectorParameterValue(TEXT("MistSun"), Pack(ToSun.X, ToSun.Y, ToSun.Z, Film->power));
 		}
 	}
 }

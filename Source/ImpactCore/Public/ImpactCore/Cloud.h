@@ -136,6 +136,10 @@ struct IMPACTCORE_API CloudCause
 struct IMPACTCORE_API CloudFilm
 {
     static constexpr int kColumns = 96, kRows = 128, kFrames = 48; // outwards, upwards, and in time
+    // Column i of a picture is at ((i + 1/2) / kColumns)^(1 / power) of its radius: with less than 1 they are closer together
+    // near the axis.
+    double power = 1.0;
+    double columnAt(double i) const { return std::pow((i + 0.5) / kColumns, 1 / power); }
     // How much light a kilogram stops, 3 / (2 r density), for dust grains and drops with a radius of 10 micrometres.
     static constexpr double kDustM2Kg = 58, kDropsM2Kg = 150;
     // And for the bomb's own smoke: grains of iron oxide, 0.5 micrometres across. [GD] Sec. 9.48 only has 0.01 to 20.

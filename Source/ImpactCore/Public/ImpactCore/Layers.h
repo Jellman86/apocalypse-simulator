@@ -2,6 +2,7 @@
 // somebody who is there.
 #pragma once
 
+#include "ImpactCore/Aftermath.h"
 #include "ImpactCore/Air.h"
 #include "ImpactCore/Deaths.h"
 #include "ImpactCore/Quake.h"
@@ -31,8 +32,10 @@ enum class Layer
     Moved,     // how far the ground shifts for good, m
     Ozone,     // share of the ozone layer that is gone
     Sunburn,   // UV index at noon under a clear sky
+    Ash,       // m of it on the ground
+    Cooling,   // of the air, degrees, in the coldest month after an eruption
 };
-inline constexpr int kLayers = 15;
+inline constexpr int kLayers = 17;
 
 // A map has a colour for each stop and changes evenly from one to the next, on a logarithmic scale between them.
 struct LayerScale
@@ -69,12 +72,15 @@ IMPACTCORE_API std::optional<Reading> read(Layer layer, const StrikeHere &here);
 IMPACTCORE_API std::optional<Reading> read(Layer layer, const Quake &quake, const QuakeHere &here, const Countries::Country *country);
 // Of an exploding star, on the worst day or, if a time is given, on that day.
 IMPACTCORE_API std::optional<Reading> read(Layer layer, const Star &star, double latitudeDeg, double longitudeDeg, std::optional<double> seconds = std::nullopt);
+// Of an eruption, in the end or at its worst, or, if a time is given, by then or then. Arrival is that of the ash.
+IMPACTCORE_API std::optional<Reading> read(Layer layer, const Volcano &volcano, double latitudeDeg, double longitudeDeg, std::optional<double> seconds = std::nullopt);
 
 // Whether there is anything of the kind anywhere.
 IMPACTCORE_API bool happens(Layer layer, const Simulation &impact);
 IMPACTCORE_API bool happens(Layer layer, const Strike &strike);
 IMPACTCORE_API bool happens(Layer layer, const Quake &quake);
 IMPACTCORE_API bool happens(Layer layer, const Star &star);
+IMPACTCORE_API bool happens(Layer layer, const Volcano &volcano);
 
 // The values for a whole attack on a square of the globe: `size` by `size` cells, rows from south to north, in which
 // distances and directions from the middle are true. No value is NaN. Takes from milliseconds to a second, so keep it off
