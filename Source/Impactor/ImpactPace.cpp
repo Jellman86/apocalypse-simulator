@@ -106,7 +106,11 @@ void FImpactPace::Pretend(double As, int32 OfSize)
 // A phone's pixels are so small that fewer of them will do.
 float FImpactPace::Pixels() { return FMath::Clamp(FMath::Sqrt(FMath::Min(Now, 1.f)), Card == 0 ? 0.35f : 0.45f, 1.f); }
 
-float FImpactPace::Strides() { return Now < 1 ? FMath::Lerp(Card < 2 ? 1.8f : 1.4f, 1.f, Now) : FMath::Pow(Now, -0.6f); }
+float FImpactPace::Strides()
+{
+	static constexpr float Longest[] = {2.4f, 1.8f, 1.4f, 1.4f};
+	return Now < 1 ? FMath::Lerp(Longest[Card], 1.f, Now) : FMath::Pow(Now, -0.6f);
+}
 
 void FImpactPace::Apply()
 {
