@@ -62,7 +62,7 @@ double AImpactScene::StillRate() const
 	const double Usual = StillEnd() / WholeS;
 	if (!bLookFromHome || !Brake.Known())
 		return Usual;
-	const FVector2D Here = ObserverPlace();
+	const FVector2D Here = ShorePlace();
 	const std::optional<double> When = Brake.Known()->Earth->changesAt(Here.X, Here.Y, true);
 	const double Comes = When ? Brake.Slowing().secondsAt(*When) : -1;
 	return Comes < 0 ? Usual : FMath::Clamp(FMath::Abs(Time - Comes) / 3, 86400.0, Usual);
@@ -70,7 +70,7 @@ double AImpactScene::StillRate() const
 
 double AImpactScene::SeaComesS() const
 {
-	const FVector2D Here = ObserverPlace();
+	const FVector2D Here = ShorePlace();
 	if (IsMoon())
 	{
 		const impact::Tides* Sea = Orbiter.Sea();
@@ -98,12 +98,12 @@ double AImpactScene::FloodM() const
 {
 	if (IsMoon())
 	{
-		const FVector2D At = ObserverPlace();
+		const FVector2D At = ShorePlace();
 		return Setup == ESetup::None && Orbiter.Sea() && !UImpactOcean::Relief()->at(At.X, At.Y).ocean ? Orbiter.Sea()->at(At.X, At.Y, Time).waterM : 0;
 	}
 	if (!IsStill() || Setup != ESetup::None || !Brake.Known())
 		return 0;
-	const FVector2D Here = ObserverPlace();
+	const FVector2D Here = ShorePlace();
 	if (Brake.Slowing().sudden)
 		return Brake.Rush() && !UImpactOcean::Relief()->at(Here.X, Here.Y).ocean ? Brake.Rush()->at(Here.X, Here.Y, Time).waterM : 0;
 	const impact::StillEarth::Spot There = Brake.Known()->Earth->at(Here.X, Here.Y, Turning(), true);
@@ -119,9 +119,9 @@ void AImpactScene::UpdateStill(const FVector& Eye)
 		{
 			GroundMaterial->SetVectorParameterValue(TEXT("Dusty"), FLinearColor(0, 0, 0, 0));
 			GroundMaterial->SetScalarParameterValue(TEXT("Drift"), 0);
-			UpdateDust(Eye);
 		}
 		bStilled = false;
+		UpdateDust(Eye);
 		return;
 	}
 	bStilled = true;
@@ -212,17 +212,30 @@ void AImpactScene::UpdateStill(const FVector& Eye)
 }
 
 // Whoever stands on the ground in a sudden stop sees the dust that the wind has taken off it, and little else. How far one sees in
-// it, how high it reaches and how much daylight comes through follow from how much there is.
+// it, how high it reaches and how much daylight comes through follow from how much there is. Elsewhere it is the dust of the houses that
+// have fallen around them, and the smoke of those that burn. How far one sees in those is our own.
 void AImpactScene::UpdateDust(const FVector& Eye)
 {
 	impact::SuddenStop::Dust Here;
-	if (IsStill() && Brake.Rush() && bLookFromHome && Setup == ESetup::None && Time > 0 && !IsOverlayOn() && Brake.Rush()->progress().seconds > 0)
+	FLinearColor Bounced(0.97f, 0.94f, 0.88f); // the share of each colour that its grains send on
+	const bool bStop = IsStill();
+	if (bStop && Brake.Rush() && bLookFromHome && Setup == ESetup::None && Time > 0 && !IsOverlayOn() && Brake.Rush()->progress().seconds > 0)
 	{
-		const FVector2D At = ObserverPlace();
+		const FVector2D At = ShorePlace();
 		Here = Brake.Rush()->dust(At.X, At.Y, Time, SeaComesS());
 	}
+	else if (!bStop && Houses->IsShown() && Setup == ESetup::None && !IsOverlayOn())
+	{
+		constexpr double DustHighM = 70, SmokeHighM = 900;
+		const double Ruins = Houses->Dusty() / 180, Fumes = Houses->Smoky() / 2500;
+		if (Ruins + Fumes > 1e-5)
+		{
+			Here.perM = Ruins + Fumes, Here.highM = (Ruins * DustHighM + Fumes * SmokeHighM) / Here.perM;
+			Bounced = FMath::Lerp(Bounced, FLinearColor(0.72f, 0.69f, 0.66f), static_cast<float>(Fumes * SmokeHighM / (Ruins * DustHighM + Fumes * SmokeHighM)));
+		}
+	}
 	const bool bDusty = Here.perM > 0;
-	Streaks->SetVisibility(bDusty);
+	Streaks->SetVisibility(bDusty && bStop);
 	if (bDusty != Dust->IsVisible())
 	{
 		Dust->SetVisibility(bDusty);
@@ -243,8 +256,15 @@ void AImpactScene::UpdateDust(const FVector& Eye)
 	// the same in all directions but for the glow around the Sun: Henyey & Greenstein (1941) with 0.6, as in M_Cloud.
 	const FLinearColor Shine = FLinearColor(Daylight->LightColor) * 5;
 	const auto Through = [&](double White) { return static_cast<float>(White * High * impact::lightThrough(Depth, White) / UE_DOUBLE_PI); };
-	const FLinearColor Murk = Shine * FLinearColor(Through(0.97), Through(0.94), Through(0.88));
+	const FLinearColor Murk = Shine * FLinearColor(Through(Bounced.R), Through(Bounced.G), Through(Bounced.B));
 	Dust->SetFogInscatteringColor(Murk);
+	Dust->SetDirectionalInscatteringColor(Shine * Bounced * static_cast<float>(0.8 * Straight));
+	// The Sun lights the ground through the dust, but the sky above it as brightly as before.
+	Sun->SetIntensity(static_cast<float>(5 * Straight));
+	Sky->SetSkyLuminanceFactor(FLinearColor::White * static_cast<float>(1 / Straight));
+	EyeStops += FMath::Log2(FMath::Clamp(1 / FMath::Sqrt(FMath::Max(impact::lightThrough(Depth), 1e-9)), 1.0, 30.0)); // as under volcanic ash
+	if (!bStop)
+		return;
 	// It flies as fast as the wind near the ground, on the clock of whoever watches.
 	const FVector2D Place = ObserverPlace();
 	const impact::SuddenStop::Here Blows = Brake.Rush()->at(Place.X, Place.Y, Time);
@@ -256,11 +276,6 @@ void AImpactScene::UpdateDust(const FVector& Eye)
 	StreakMaterial->SetVectorParameterValue(TEXT("Wind"), FLinearColor(Towards.X, Towards.Y, Towards.Z, Here.perM));
 	StreakMaterial->SetVectorParameterValue(TEXT("Tint"), Murk);
 	StreakMaterial->SetScalarParameterValue(TEXT("Moved"), static_cast<float>(StreakM));
-	Dust->SetDirectionalInscatteringColor(Shine * FLinearColor(0.97f, 0.94f, 0.88f) * static_cast<float>(0.8 * Straight));
-	// The Sun lights the ground through the dust, but the sky above it as brightly as before.
-	Sun->SetIntensity(static_cast<float>(5 * Straight));
-	Sky->SetSkyLuminanceFactor(FLinearColor::White * static_cast<float>(1 / Straight));
-	EyeStops = FMath::Log2(FMath::Clamp(1 / FMath::Sqrt(FMath::Max(impact::lightThrough(Depth), 1e-9)), 1.0, 30.0)); // as under volcanic ash
 }
 
 // The Earth goes round thousands of times while one watches, far too fast to show. Each turn that is drawn stands for many, always the

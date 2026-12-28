@@ -117,6 +117,6 @@ int32 SDayChart::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSl
 		const FVector2D Dot(9, 9);
 		FSlateDrawElement::MakeBox(Out, Layer + 2, Geometry.ToPaintGeometry(Dot, FSlateLayoutTransform(At(Share, V) - Dot / 2)), &ImpactUi::FLook::Get().Round, ESlateDrawEffect::None, Ink);
 	}
-	Text(FVector2D(At(Share, 0).X, 0), Share < 0.5 ? 0 : 1, Say(TEXT("{0} after {1}"), {FMath::IsFinite(V) ? (Of.Tell ? Of.Tell(V) : Of.Write(V)) : S->IsSolar() ? Say(TEXT("daylight")) : Say(TEXT("no air left")), Seconds(FMath::Max(1.0, Share * Of.Until))}), Font(14, true), Ink);
+	Text(FVector2D(At(Share, 0).X, 0), Share < 0.5 ? 0 : 1, Say(TEXT("{0} after {1}"), {FMath::IsFinite(V) ? (Of.Tell ? Of.Tell(V) : Of.Write(V)) : S->IsSolar() ? Say(TEXT("daylight")) : S->IsMoon() ? Say(TEXT("not worked out yet")) : Say(TEXT("no air left")), Seconds(FMath::Max(1.0, Share * Of.Until))}), Font(14, true), Ink);
 	return Layer + 3;
 }

@@ -156,6 +156,7 @@ public:
 	void SetStill(const impact::Slowing& Slowing, bool bRestart); // ignored when it cannot be used
 	void LoadStill(const impact::ImaginedStop& Stop);
 	double Turning() const; // how fast it turns at the moment shown, as a share of today's speed
+	double SeaComesS() const; // to the observer's place after a sudden stop or with the Moon, or -1
 	double FloodM() const;  // how deep the observer's place is under the sea by then
 
 	// A Moon that comes closer. In ImpactNearing.cpp. Time counts from when it sets out.
@@ -177,6 +178,7 @@ public:
 
 	// Where the observer is, whether a place was chosen or only a distance.
 	FVector2D ObserverPlace() const; // latitude and longitude
+	FVector2D ShorePlace() const;	 // the same, or the nearest land where a town stands by the sea and the relief, in steps of some 10 km, has only water
 	static FVector2D PlaceOf(const FVector& EarthDirection);
 
 	// The warmed air and the glowing sky after a large impact. From the fluid simulation where it runs, otherwise from
@@ -252,6 +254,10 @@ public:
 	double ObserverBearing() const; // radians from the asteroid's direction of travel, towards the right
 	FVector ObserverOut() const; // from Earth's centre, in the scene's axes
 	double ObserverEyeM() const; // height of their eyes above the undisturbed ground
+	double MoonEyeRadii() const; // how far from the Earth's centre it is seen from in space, so that the Moon gets into the picture
+	FVector ObserverEye() const;  // where they are, in metres from the Earth's centre: on a roof nearby if houses stand in the way
+	FVector ToLight() const;	  // the sun that lights them
+	FVector ObserverLook() const; // which way along the ground there is something to see
 
 	// Where on Earth it happens, and the compass direction the asteroid travels. The scene always has it arriving from
 	// -X. Moving the place sets the depth of the water to that of the sea there.
@@ -379,6 +385,14 @@ private:
 	const impact::StrikeHere& AttackedHere() const;
 	void UpdateHouses();
 	bool bFlashing = false;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Wake; // the trail of dust that an asteroid leaves in the air
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> WakeMaterial;
+	const impact::Simulation* WakeOf = nullptr;
+	double WakeShortM = 0;
+	void UpdateWake();
+	// The light of an asteroid that falls apart in the air, on what stands `Out` from the Earth's centre: suns, and which way it is.
+	double ShineOn(const FVector& Out, FVector& ToFire) const;
+	mutable FVector2D ShoreOf = FVector2D(1e9, 0), ShoreAt = FVector2D::ZeroVector;
 	double DazzledStops = 0; // how far the picture is darkened because of the fireball, in steps of two
 	mutable const impact::Simulation* HitBy = nullptr;
 	mutable FVector2D HitAt = FVector2D(1e9);
@@ -432,7 +446,6 @@ private:
 	double StillRate() const;
 	double StillDistance(FVector& Target) const;
 	double StillSpin() const;
-	double SeaComesS() const; // to the observer's place after a sudden stop or with the Moon, or -1
 	void UpdateDust(const FVector& Eye);
 	void TickStill();
 	void UpdateStill(const FVector& Eye);

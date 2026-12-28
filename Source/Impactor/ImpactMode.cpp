@@ -219,11 +219,8 @@ void AImpactPawn::Tick(float DeltaSeconds)
 	else if (View == EView::Home)
 	{
 		const FVector Up = Scene->ObserverOut();
-		Eye = Centre + Up * (R + Scene->ObserverEyeM());
-		// A Moon that comes closer goes along above the equator, and the Sun from side to side: so towards the equator.
-		const FVector Equatorwards = Scene->FromEarth(FVector::UpVector) * (FVector::DotProduct(Up, Scene->FromEarth(FVector::UpVector)) > 0 ? -1 : 1);
-		const FVector Across = FVector::CrossProduct(Up, (Scene->IsSolar() ? Scene->ToLights() : Scene->IsMoon() ? Equatorwards : Scene->IsEverywhere() ? Scene->ToLamp(impact::Orb::Earth) : FVector::UpVector) - Up).GetSafeNormal(1e-12, FVector::RightVector); // to the left of what there is to see
-		const FVector Level = FVector::CrossProduct(Across, Up).RotateAngleAxis(TurnDeg, Up);
+		Eye = Centre + Scene->ObserverEye();
+		const FVector Level = Scene->ObserverLook().RotateAngleAxis(TurnDeg, Up);
 		// Up to a star or to the lights, but not so far that nothing of the ground is left to be seen.
 		const double Raised = FMath::DegreesToRadians(FMath::Min(89.0, UpDeg + (Scene->IsStar() ? FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, FVector::UpVector), -1.0, 1.0))) - 14, 0.0, 40.0) : Scene->IsSolar() ? FMath::Clamp(Scene->SolarAtHome().seenDeg - 14, 0.0, 3.0) : Scene->IsMoon() ? 5.0 : Scene->IsEverywhere() ? FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, Scene->ToLamp(impact::Orb::Earth)), -1.0, 1.0))) - 26, 0.0, 3.0) : 0)));
 		Look = FRotationMatrix::MakeFromXZ(Level * FMath::Cos(Raised) + Up * FMath::Sin(Raised), Up).ToQuat();
@@ -248,13 +245,15 @@ void AImpactPawn::Tick(float DeltaSeconds)
 			const double Ease = bMoved || bSnap ? 1.0 : 1 - FMath::Exp(-DeltaSeconds * 2.0);
 			const bool bWayIn = Scene->GetSetup() == AImpactScene::ESetup::Path;
 			const bool bGlobe = View == EView::Planet || View == EView::Orbits, bWhole = Scene->IsSolar() || Scene->IsEverywhere();
-			const double Distance = bGlobe ? (bWayIn ? 2.7 : bWhole ? 2.95 : 2.35) * R : Scene->SuggestedDistance();
+			const double Distance = bGlobe ? (bWayIn ? 2.7 : Scene->IsMoon() ? Scene->MoonEyeRadii() : bWhole ? 2.95 : 2.35) * R : Scene->SuggestedDistance();
 			const FVector Target = bGlobe ? (bWayIn ? -0.08 : bWhole ? 0.98 : 0.42) * Centre : Scene->SuggestedTarget();
 			if (Distance > 0 && FMath::IsFinite(Distance) && !Target.ContainsNaN())
 			{
 				DistanceM *= FMath::Pow(Distance / DistanceM, Ease);
 				TargetM += (Target - TargetM) * Ease;
 			}
+			if (Scene->IsMoon() && View == EView::Planet)
+				PitchDeg = 90 + 8 - Scene->LatitudeDeg; // from a little above the way of the Moon, so that it passes in front and behind
 			if (Scene->IsVolcano() && View != EView::Planet) // its cloud gets so wide that it has to be seen from higher up
 				PitchDeg += (FMath::Max(PitchDeg, FMath::GetMappedRangeValueClamped(FVector2D(FMath::Loge(2e5), FMath::Loge(3e6)), FVector2D(24, 60), FMath::Loge(Distance))) - PitchDeg) * Ease;
 		}

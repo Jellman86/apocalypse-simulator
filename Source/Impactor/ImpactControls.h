@@ -50,6 +50,8 @@ private:
 	void PlanSmooth();
 	void PlanVolcano();
 	void PlanHomes();
+	void PlanViews();
+	void PlanReal();
 	void PlanCloud();
 	void PlanWar();
 	void PlanSea();

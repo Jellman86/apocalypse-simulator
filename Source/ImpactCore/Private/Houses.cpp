@@ -1,5 +1,7 @@
 #include "ImpactCore/Houses.h"
 
+#include "ImpactCore/Simulation.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -24,6 +26,10 @@ double housesDown(double overpressurePa) { return fallen(overpressurePa, 1.7 * 6
 // The rings on the map: from where brick buildings of several floors collapse (42.6 kPa, Collins, Melosh & Marcus 2005, Table 4) to where
 // concrete ones do (20 psi). The two shares are again our own reading.
 double strongHousesDown(double overpressurePa) { return fallen(overpressurePa, 42600, 20 * 6894.76); }
+
+// The two rings on the map again: some at 0.7 kPa, most at 6.9 kPa. Glasstone & Dolan (1977), Table 5.145, give 3.5 to 7 kPa for those of
+// houses.
+double windowsBroken(double overpressurePa) { return fallen(overpressurePa, kWindowBreakPa, 6900); }
 
 // Collins, Melosh & Marcus (2005), Table 4, after Glasstone & Dolan: 30% of the trees are down at 40 m/s, and 90% at 62 m/s.
 double treesDown(double windMps)

@@ -25,7 +25,7 @@ double Harder(const NearMoon& M) { return NearMoon::pull(M.distanceM).highM / Ne
 double SImpactPanel::HidesAt() const
 {
 	const NearMoon& M = Scene->Nearing().Moon();
-	const FVector2D At = Scene->ObserverPlace();
+	const FVector2D At = Scene->ShorePlace();
 	if (HidesFor.Key != Scene->Nearing().Version() || HidesFor.Value != At)
 	{
 		HidesFor = {Scene->Nearing().Version(), At};
@@ -53,7 +53,7 @@ FString SImpactPanel::MoonVerdict() const
 	const Tides* Sea = Scene->Nearing().Sea();
 	if (!Sea || !Sea->extremes())
 		return Say(TEXT("Working out where the sea goes…"));
-	const FVector2D At = Scene->ObserverPlace();
+	const FVector2D At = Scene->ShorePlace();
 	const Tides::Story Here = Sea->story(At.X, At.Y);
 	if (Sea->at(At.X, At.Y, 0).groundM < 0)
 		return Say(TEXT("There is sea here. It falls by up to {0} and rises by up to {1}."), {Rough(-Here.lowestM), Rough(Here.highestM)});
@@ -69,7 +69,7 @@ FString SImpactPanel::MoonVerdict() const
 void SImpactPanel::TellMoon(TFunctionRef<void(FEvent)> Add) const
 {
 	const NearMoon& M = Scene->Nearing().Moon();
-	const FVector2D At = Scene->ObserverPlace();
+	const FVector2D At = Scene->ShorePlace();
 	const double Comes = M.comesDays * 86400;
 	const auto Looks = [](double DistanceM) { return Say(TEXT("It looks {0} times as wide as today"), {Num(TwoFigures(NearMoon::widthDeg(DistanceM) / NearMoon::widthDeg(NearMoon::kTodayM)))}); };
 	Add({0, Say(TEXT("start")), Say(TEXT("The Moon sets out")), Say(TEXT("It is {0} away, as it is today"), {Metres(ThreeFigures(NearMoon::kTodayM))})});
@@ -100,11 +100,13 @@ TSharedRef<SWidget> SImpactPanel::TideChart()
 		const std::shared_ptr<const Tides> Sea = Screen == EScreen::Results && IsMoon() ? Scene->Nearing().SharedSea() : nullptr;
 		if (!Sea || Sea->progress().seconds <= 0)
 			return {};
-		const FVector2D At = Scene->ObserverPlace();
+		const FVector2D At = Scene->ShorePlace();
 		const uint64 Key = HashCombine(HashCombine(GetTypeHash(TideLine), GetTypeHash(FMath::FloorToInt32(Sea->progress().seconds / 7200))), HashCombine(GetTypeHash(Sea.get()), GetTypeHash(At)));
+		constexpr double Nothing = std::numeric_limits<double>::quiet_NaN();
+		const double Known = Sea->progress().seconds; // no further than it has been worked out
 		if (TideLine == 0)
-			return {Key, Scene->EndTime(), [Sea, At](double T) { return Sea->at(At.X, At.Y, T).waterM; }, [](double V) { return Rough(V); }, 1};
-		return {Key, Scene->EndTime(), [Sea, At](double T) { return Sea->at(At.X, At.Y, T).seaM; }, [](double V) { return (V < 0 ? TEXT("−") : TEXT("")) + Rough(FMath::Abs(V)); }, 1, nullptr, false, [](double V) { return V < 0 ? Say(TEXT("{0} lower than today"), {Rough(-V)}) : Say(TEXT("{0} higher than today"), {Rough(V)}); }};
+			return {Key, Scene->EndTime(), [Sea, At, Known](double T) { return T > Known ? Nothing : Sea->at(At.X, At.Y, T).waterM; }, [](double V) { return Rough(V); }, 1};
+		return {Key, Scene->EndTime(), [Sea, At, Known](double T) { return T > Known ? Nothing : Sea->at(At.X, At.Y, T).seaM; }, [](double V) { return (V < 0 ? TEXT("−") : TEXT("")) + Rough(FMath::Abs(V)); }, 1, nullptr, false, [](double V) { return V < 0 ? Say(TEXT("{0} lower than today"), {Rough(-V)}) : Say(TEXT("{0} higher than today"), {Rough(V)}); }};
 	}), 10);
 	return Box;
 }

@@ -126,6 +126,7 @@ AImpactScene::AImpactScene()
 	};
 	Ground = MakeProcedural(TEXT("Ground"), true);
 	HomeGround = MakeProcedural(TEXT("HomeGround"), false);
+	Wake = MakeProcedural(TEXT("Wake"), false);
 	Trail = MakeProcedural(TEXT("Trail"), false);
 	Curtain = MakeProcedural(TEXT("Curtain"), false);
 
@@ -265,7 +266,12 @@ void AImpactScene::BeginPlay()
 	FRandomStream Hand(1859);
 	for (int32 i = 0; i < 64 * 64 * 64; ++i)
 		Dice.Add(FFloat16(Hand.FRand()));
-	LightsMaterial->SetTextureParameterValue(TEXT("Dice"), ImpactPicture::MakeVolume(FIntVector(64), PF_R16F, Dice.GetData(), Dice.Num() * sizeof(FFloat16), TA_Wrap));
+	UTexture* AnyNumbers = ImpactPicture::MakeVolume(FIntVector(64), PF_R16F, Dice.GetData(), Dice.Num() * sizeof(FFloat16), TA_Wrap);
+	LightsMaterial->SetTextureParameterValue(TEXT("Dice"), AnyNumbers);
+	Houses->SetDice(AnyNumbers);
+	WakeMaterial = Instance(TEXT("/Game/Materials/M_Smoke.M_Smoke"));
+	WakeMaterial->SetTextureParameterValue(TEXT("Dice"), AnyNumbers);
+	WakeMaterial->SetScalarParameterValue(TEXT("Wake"), 1);
 	Lights->SetVisibility(false);
 	DustMaterial = Instance(TEXT("/Game/Materials/M_Dust.M_Dust"));
 	BuildRock();
@@ -416,12 +422,46 @@ FVector AImpactScene::ObserverOut() const
 double AImpactScene::ObserverEyeM() const
 {
 	const double Edge = FMath::Min(6 * Scenario.diameterM, 1.2 * impact::kEarthRadiusM);
-	return 30 + FloodM() + (Fluid->IsRunning() ? ObserverM < Edge ? FluidSpacing() : 0.0 : FMath::Max(0.0, GroundHeight(ObserverM)));
+	return Houses->Lookout().Z + FloodM() + (Fluid->IsRunning() ? ObserverM < Edge ? FluidSpacing() : 0.0 : FMath::Max(0.0, GroundHeight(ObserverM)));
+}
+
+FVector AImpactScene::ObserverEye() const
+{
+	const FVector Out = ObserverOut(), North = FVector::VectorPlaneProject(FromEarth(FVector::UpVector), Out).GetSafeNormal(1e-9, FVector::ForwardVector), Spot = Houses->Lookout();
+	return Out * (impact::kEarthRadiusM + ObserverEyeM()) + North * Spot.X + FVector::CrossProduct(Out, North) * Spot.Y;
+}
+
+FVector AImpactScene::ToLight() const { return -Sun->GetForwardVector(); }
+
+FVector AImpactScene::ObserverLook() const
+{
+	const FVector Up = ObserverOut(), Pole = FromEarth(FVector::UpVector);
+	// A Moon that comes closer goes along above the equator, and the Sun from side to side: so towards the equator.
+	const FVector To = IsSolar() ? ToLights() : IsMoon() ? Pole * (FVector::DotProduct(Up, Pole) > 0 ? -1 : 1) : IsEverywhere() ? ToLamp(impact::Orb::Earth) : FVector::UpVector;
+	const FVector Left = FVector::CrossProduct(Up, To - Up).GetSafeNormal(1e-12, FVector::RightVector);
+	return FVector::CrossProduct(Left, Up);
 }
 
 double AImpactScene::GroundHeight(double DistanceM) const
 {
 	return IsRock() ? SurfaceHeights({DistanceM}, Time)[0] : IsNuclear() ? Bombs.Bomb().groundHeight(DistanceM, SinceBurst()) : 0;
+}
+
+FVector2D AImpactScene::ShorePlace() const
+{
+	const FVector2D Place = ObserverPlace();
+	const impact::Relief* Floor = UImpactOcean::Relief().get();
+	if (ShoreOf != Place && Floor && FImpactPlaces::People())
+	{
+		ShoreOf = ShoreAt = Place;
+		constexpr double TownM = 3000, FarthestM = 30e3;
+		if (Floor->at(Place.X, Place.Y).ocean && FImpactPlaces::People()->within(Place.X, Place.Y, TownM) > 1000)
+			for (double Metres = 2000; Metres <= FarthestM && ShoreAt == Place; Metres += 2000)
+				for (double Degrees = 0; Degrees < 360 && ShoreAt == Place; Degrees += 30)
+					if (const FVector2D Next = PlaceFrom(Place.X, Place.Y, Metres, Degrees); !Floor->at(Next.X, Next.Y).ocean)
+						ShoreAt = Next;
+	}
+	return ShoreOf == Place ? ShoreAt : Place;
 }
 
 FVector2D AImpactScene::PlaceFrom(double Latitude, double Longitude, double Metres, double Degrees)
@@ -1296,6 +1336,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	UpdateHomeGround();
 	UpdateHouses();
 	UpdateTrail(Frame, Eye, ViewM);
+	UpdateWake();
 	UpdateCurtain();
 	const impact::NuclearFrame Explosion = IsNuclear() ? Bombs.Bomb().frameAt(SinceBurst()) : impact::NuclearFrame();
 	if (!IsVolcano())
@@ -1458,11 +1499,74 @@ void AImpactScene::UpdateTrail(const impact::Frame& Frame, const FVector& Eye, d
 		const double Heat = FMath::Pow(P.depositionJPerM / PeakDeposition, 0.35);
 		const double Half = FMath::Max(P.widthM * 0.5, ViewM * 0.0022 * (0.3 + 0.7 * Heat));
 		const FVector Side = FVector::CrossProduct(Path, Eye - Centre).GetSafeNormal() * Half * Cm;
-		const uint8 Alpha = static_cast<uint8>(255 * FMath::Clamp(Heat, 0.0, 1.0));
+		const uint8 Alpha = static_cast<uint8>(255 * FMath::Clamp(Heat, 0.0, 1.0) * FMath::Exp(-FMath::Max(Time, 0.0) / 3));
 		Points.Append({Centre - Side, Centre + Side});
 		Colours.Append({FColor(255, 170, 90, Alpha), FColor(255, 170, 90, Alpha)});
 	}
 	Trail->UpdateMeshSection(0, Points, {}, {}, Colours, {});
+}
+
+// How thick the trail is, how much dust there is in it and how long it takes to come follow from the energy that goes into each metre
+// of the path. How it spreads and rises afterwards, and its billows, are drawn.
+void AImpactScene::UpdateWake()
+{
+	const bool bThere = IsRock() && Setup == ESetup::None && !bFromAbove && Simulation->summary().outcome == impact::Outcome::Airburst;
+	Wake->SetVisibility(bThere);
+	if (!bThere)
+		return;
+	if (WakeOf != Simulation.Get() || WakeShortM != Simulation->summary().blastShortM)
+	{
+		WakeOf = Simulation.Get(), WakeShortM = Simulation->summary().blastShortM;
+		Wake->ClearAllMeshSections();
+		const std::vector<impact::Simulation::Wake> Path = Simulation->wake();
+		TArray<FVector> Points, Normals;
+		TArray<int32> Triangles;
+		TArray<FVector2D> Across, Along, Own, Slopes;
+		double Most = 0, Metres = 0;
+		for (const impact::Simulation::Wake& W : Path)
+			Most = FMath::Max(Most, W.joulesPerM);
+		FVector Behind = FVector::ZeroVector;
+		const double Lean = FMath::DegreesToRadians(Scenario.angleDeg);
+		for (const impact::Simulation::Wake& W : Path)
+		{
+			const FVector At(-W.downrangeM, 0, W.altitudeM);
+			if (W.joulesPerM < 0.004 * Most || (Points.Num() && FVector::Distance(At, Behind) < 300))
+				continue;
+			Metres += Points.Num() ? FVector::Distance(At, Behind) : 0;
+			Behind = At;
+			constexpr double StopsM2Kg = 200; // light stopped by a kilogram of grains some micrometres wide
+			for (const double Side : {-1.0, 1.0})
+			{
+				Points.Add(At * Cm);
+				Normals.Add(FVector::UpVector);
+				Across.Add(FVector2D(Side, W.radiusM));
+				Along.Add(FVector2D(Metres, StopsM2Kg * W.dustKgPerM / (2 * W.radiusM)));
+				Own.Add(FVector2D(W.joulesPerM / Most, W.timeSeconds));
+				Slopes.Add(FVector2D(FMath::Cos(Lean), -FMath::Sin(Lean)));
+			}
+			if (const int32 V = Points.Num() - 2; V > 0)
+				Triangles.Append({V - 2, V - 1, V + 1, V - 2, V + 1, V});
+		}
+		if (!Triangles.IsEmpty())
+		{
+			Wake->CreateMeshSection(0, Points, Triangles, Normals, Across, Along, Own, Slopes, {}, {}, false);
+			Wake->SetMaterial(0, WakeMaterial);
+		}
+	}
+	const FVector Shines = ToLight();
+	WakeMaterial->SetVectorParameterValue(TEXT("Along"), FLinearColor(1, 0, 0, 0));
+	WakeMaterial->SetVectorParameterValue(TEXT("Up"), FLinearColor(0, 0, 1, static_cast<float>(Time)));
+	WakeMaterial->SetVectorParameterValue(TEXT("SunDirection"), FLinearColor(Shines.X, Shines.Y, Shines.Z, 1));
+}
+
+double AImpactScene::ShineOn(const FVector& Out, FVector& ToFire) const
+{
+	if (!IsRock() || Setup != ESetup::None)
+		return 0;
+	const impact::Simulation::Shine S = Simulation->shineAt(Time);
+	const FVector There = FVector(-S.downrangeM, 0, S.altitudeM) - (Out * impact::kEarthRadiusM - FVector(0, 0, impact::kEarthRadiusM));
+	ToFire = There.GetSafeNormal(1e-6, FVector::UpVector);
+	return S.watts > 0 && FVector::DotProduct(ToFire, Out) > 0 ? S.wattsPerM2(FMath::Max(There.Size(), 100.0)) / 1000 : 0;
 }
 
 void AImpactScene::UpdateCurtain()
@@ -1540,6 +1644,14 @@ void AImpactScene::UpdateSpheres(const impact::Frame& Frame, const FVector& Eye,
 	const bool bMark = Setup == ESetup::None && Time < 0 && Time > Orbit.back().seconds && P.depositionJPerM > 0;
 	SetSphere(Glow, Head, FVector(bMark ? FMath::Max(P.widthM, ViewM * 0.008 * (0.35 + 0.65 * Heat)) : 0));
 	GlowMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(1, 0.62f, 0.3f) * static_cast<float>(2 + 14 * Heat));
+	// One that falls apart in the air shines on as the model says until its energy is gone. It is brighter than any screen: its glare
+	// grows with the root of the light.
+	if (const impact::Simulation::Shine Now = bAirburst && Setup == ESetup::None ? Simulation->shineAt(Time) : impact::Simulation::Shine(); Now.watts > 0)
+	{
+		const double Suns = Now.wattsPerM2(FMath::Max(S.burstAltitudeM, 1000.0)) / 1000, Glare = FMath::Sqrt(Suns);
+		SetSphere(Glow, FVector(-Now.downrangeM, 0, Now.altitudeM), FVector(Suns < 1e-3 ? 0.0 : FMath::Max(P.widthM, ViewM * 0.012 * FMath::Min(Glare, 4.0) + ViewM * 0.002)));
+		GlowMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(1, 0.86f, 0.66f) * static_cast<float>(FMath::Pow(2, DazzledStops) * (3 + 30 * Glare)));
+	}
 
 	// Eqs. 32-35: a 3000 K ball that fades as its heat is spent.
 	SetSphere(Fireball, FVector::ZeroVector, FVector(Frame.fireballHeat > 0 && !Fluid->IsRunning() ? FireballDrawnM(Frame) : 0));

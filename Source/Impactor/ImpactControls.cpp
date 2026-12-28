@@ -52,6 +52,7 @@ FString Same(const TCHAR* What, double Is, double Wanted, double Tolerance = 1e-
 	return FMath::Abs(Is - Wanted) <= Tolerance ? FString() : FString::Printf(TEXT("%s is %g, not %g. "), What, Is, Wanted);
 }
 using EScreen = SImpactPanel::EScreen;
+using EPage = SImpactPanel::EPage;
 FString True(const TCHAR* What, bool bIs) { return bIs ? FString() : FString::Printf(TEXT("%s: no. "), What); }
 
 FString ExportRoot() { return AImpactScene::ExportRoot(); }
@@ -739,7 +740,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("hand")};
@@ -1656,7 +1657,7 @@ void FImpactControls::PlanPlaces()
 	Wait(3);
 	Check(TEXT("The view from your place stands there"), [this] {
 		const FVector Eye = Rig().GetActorLocation() / 100 + FVector(0, 0, impact::kEarthRadiusM);
-		return True(TEXT("View"), Rig().IsAtHome()) + Same(TEXT("Metres from the place"), FVector::Distance(Eye, Scene().ObserverOut() * Eye.Size()), 0, 5) + Same(TEXT("Height"), Eye.Size() - impact::kEarthRadiusM, 30, 5);
+		return True(TEXT("View"), Rig().IsAtHome()) + Same(TEXT("Metres from the place"), FVector::Distance(Eye, Scene().ObserverOut() * Eye.Size()), 0, 320) + Same(TEXT("Height"), Eye.Size() - impact::kEarthRadiusM, Scene().GetHouses()->Lookout().Z, 5);
 	});
 	Shot(TEXT("place_from_there"));
 	Do([this] { Saved = Rig().GetActorRotation().Yaw; });
@@ -2004,6 +2005,106 @@ void FImpactControls::PlanCloud()
 }
 
 // Houses and trees around the observer, while different things happen to them.
+// What somebody sees who stands in a town, among high houses and by the water.
+void FImpactControls::PlanViews()
+{
+	using FFate = UImpactHouses::FFate;
+	const auto Built = [this] {
+		Do([this] { Rig().Snap(); });
+		Wait(0.5);
+		Until(25, [this] { return !Scene().GetHouses()->IsWorking() && Scene().GetHouses()->IsShown(); });
+	};
+	const auto At = [this](double Seconds, const TCHAR* Name) {
+		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); Rig().Snap(); });
+		Wait(0.9);
+		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Shot(Name);
+	};
+	Do([this] { Scene().SetHome({TEXT("Paris"), 48.8534, 2.3488}); });
+	Take(TEXT("weapon"));
+	Enter(TEXT("Impact"), TEXT("48.87, 2.39"));
+	Enter(TEXT("Yield"), TEXT("100 kt"));
+	Click(TEXT("Simulate"));
+	Click(TEXT("From your place"));
+	Built();
+	At(-1, TEXT("views_paris_1"));
+	Check(TEXT("From above the roofs"), [this] { const FVector Eye = Scene().GetHouses()->Lookout(); return True(*FString::Printf(TEXT("%.0f m away and %.0f m up"), FVector2D(Eye).Size(), Eye.Z), Eye.Z >= 30 && Eye.Z < 260 && FVector2D(Eye).Size() < 320); });
+	At(1, TEXT("views_paris_2"));
+	Check(TEXT("The blast breaks windows"), [this] { const FFate F = Scene().HousesAtHome(); return True(*FString::Printf(TEXT("%.2f"), F.Broken), F.Broken > 0.5); });
+	for (const double T : {15.0, 40.0, 300.0, 1800.0, 7200.0})
+		At(T, *FString::Printf(TEXT("views_paris_%05.0f"), T));
+	Check(TEXT("Houses burn, and their smoke is there"), [this] { const FFate F = Scene().HousesAtHome(); return True(*FString::Printf(TEXT("%.2f burn"), F.Ablaze), F.Ablaze > 0.02 || F.Burnt < 0.02); });
+	Do([this] { Scene().SetHome({TEXT("Belleville"), 48.877, 2.37}); });
+	Built();
+	for (const double T : {-1.0, 8.0, 60.0, 600.0, 7200.0})
+		At(T, *FString::Printf(TEXT("views_near_%05.0f"), T));
+	Check(TEXT("Nearer by they do burn"), [this] { return True(TEXT("Fire"), Scene().HousesAtHome().Ablaze > 0.3); });
+
+	// High houses all around.
+	Do([this] { Scene().SetHome({TEXT("Milwaukee"), 43.0389, -87.9065}); });
+	Take(TEXT("asteroid"));
+	Enter(TEXT("Impact"), TEXT("chicago"));
+	Enter(TEXT("Diameter"), TEXT("500"));
+	Click(TEXT("Simulate"));
+	Click(TEXT("From your place"));
+	Built();
+	for (const double T : {-1.0, 3.0, 60.0, 400.0})
+		At(T, *FString::Printf(TEXT("views_milwaukee_%05.0f"), T));
+
+	// By the water no tree stands in it.
+	Do([this] { Scene().SetHome({TEXT("Bayonne"), 40.6687, -74.1143}); });
+	Built();
+	At(-1, TEXT("views_bayonne"));
+
+	// The most filmed one of all.
+	Watch(TEXT("chelyabinsk"));
+	Do([this] { Scene().SetHome({TEXT("Chelyabinsk"), 55.154, 61.4291}); });
+	Wait(1);
+	Click(TEXT("Close up"));
+	for (const double T : {-3.0, -1.0, 0.0, 1.0, 4.0, 15.0, 60.0, 240.0})
+		At(T, *FString::Printf(TEXT("views_meteor_%+04.0f"), T));
+	Click(TEXT("From your place"));
+	Built();
+	for (const double T : {-3.0, -1.0, 0.0, 1.0, 4.0, 15.0, 60.0, 240.0})
+		At(T, *FString::Printf(TEXT("views_meteor_below_%+04.0f"), T));
+	Check(TEXT("It lights up the town like several suns"), [this] { Scene().SetTime(0); const double Suns = Scene().HousesAtHome().Suns; return True(*FString::Printf(TEXT("%.1f suns"), Suns), Suns > 3 && Suns < 60); });
+	Watch(TEXT("tunguska"));
+	Click(TEXT("Close up"));
+	for (const double T : {0.0, 2.0, 30.0})
+		At(T, *FString::Printf(TEXT("views_tunguska_%+04.0f"), T));
+}
+
+// Events in which people died.
+void FImpactControls::PlanReal()
+{
+	Do([this] { Scene().SetHome({TEXT("Paris"), 48.8534, 2.3488}); });
+	for (const TCHAR* Which : {TEXT("hiroshima"), TEXT("tohoku2011"), TEXT("nepal2015")})
+	{
+		Watch(Which);
+		Check(FString::Printf(TEXT("\"%s\" begins with what really happened"), Which), [this] { return True(TEXT("In reality"), Mode.Panel->GetScreen() == EScreen::Results && Mode.Panel->GetPage() == EPage::Real); });
+		Shot(FString::Printf(TEXT("real_%s"), Which));
+	}
+	Watch(TEXT("hiroshima"));
+	Do([this] { Scene().StopWorking(); });
+	Wait(0.5);
+	Watch(TEXT("tohoku2011"));
+	Until(60, [this] { return Scene().GetProgress().Tasks().IsEmpty(); });
+	Check(TEXT("Stopping one early says nothing about the next"), [this] { return True(TEXT("Whole"), !Scene().WasCut()); });
+	Do([this] { Scene().SetHome({TEXT("Ishinomaki"), 38.4344, 141.303}); });
+	Click(TEXT("Your place"));
+	Wait(0.5);
+	Shot(TEXT("real_ishinomaki"));
+	Check(TEXT("The tsunami comes first there"), [this] { return CutOff(); });
+	Click(TEXT("Damage"));
+	Shot(TEXT("real_ishinomaki_damage"));
+	Watch(TEXT("hiroshima"));
+	Take(TEXT("asteroid"));
+	Check(TEXT("An asteroid does not go to where a real bomb fell"), [this] { return True(TEXT("Elsewhere"), FMath::Abs(Scene().LatitudeDeg - 34.3946) + FMath::Abs(Scene().LongitudeDeg - 132.4548) > 1); });
+	Watch(TEXT("hiroshima"));
+	Take(TEXT("weapon"));
+	Check(TEXT("Nor does a bomb of one's own"), [this] { return True(TEXT("Elsewhere"), FMath::Abs(Scene().LatitudeDeg - 34.3946) + FMath::Abs(Scene().LongitudeDeg - 132.4548) > 1); });
+}
+
 void FImpactControls::PlanHomes()
 {
 	using FFate = UImpactHouses::FFate;
@@ -3413,8 +3514,7 @@ void FImpactControls::PlanMoon()
 			return True(TEXT("The one that was picked"), Name() == Which) + True(TEXT("A Moon that comes closer"), Scene().IsMoon() && !Scene().IsFluid()) + True(TEXT("Seen from space"), Rig().GetView() == AImpactPawn::EView::Planet) + CutOff();
 		});
 		At(0, *FString::Printf(TEXT("moon_1_%s_a"), Which));
-		At(1.8 * Day, *FString::Printf(TEXT("moon_1_%s_b"), Which));
-		for (const double Hours : {60.0, 66.0, 72.0, 90.0, 120.0})
+		for (const double Hours : {60.0, 72.0, 74.0, 76.0, 78.0, 90.0, 120.0})
 			At(Hours * Hour, *FString::Printf(TEXT("moon_1_%s_%03.0f"), Which, Hours));
 		Click(TEXT("Damage"));
 		Shot(FString::Printf(TEXT("moon_2_%s_damage"), Which));
@@ -3435,7 +3535,7 @@ void FImpactControls::PlanMoon()
 	CheckLit(TEXT("The Earth is lit, seen from space"));
 	Click(TEXT("Map"));
 	At(90 * Hour, TEXT("moon_3_map"));
-	ColourBy(TEXT("A Moon that comes closer"), {impact::Layer::Level, impact::Layer::Flood, impact::Layer::Height});
+	ColourBy(TEXT("A Moon that comes closer"), {impact::Layer::Level, impact::Layer::Height});
 	Click(TEXT("Colour nothing"));
 	Shot(TEXT("moon_3_coasts"));
 
@@ -3444,8 +3544,11 @@ void FImpactControls::PlanMoon()
 	Ready();
 	Do([this] { Scene().SetHome({TEXT("Singapore"), 1.29, 103.85}); });
 	Wait(1);
+	Check(TEXT("The sea comes to a town that has only water around it on a coarse map"), [this] { return True(TEXT("It comes"), Scene().SeaComesS() > 0); });
+	Do([this] { Scene().SetHome({TEXT("Madrid"), 40.42, -3.70}); });
+	Wait(1);
 	Click(TEXT("From your place"));
-	for (const double Hours : {0.0, 40.0, 60.0, 72.0, 74.0, 76.0, 78.0, 80.0, 82.0, 84.0, 86.0, 88.0, 90.0, 92.0, 94.0, 96.0})
+	for (const double Hours : {0.0, 40.0, 60.0, 72.0, 73.0, 74.0, 75.0, 76.0, 77.0, 78.0, 80.0, 82.0, 84.0, 86.0, 88.0, 90.0})
 		At(Hours * Hour, *FString::Printf(TEXT("moon_4_ground_%03.0f"), Hours));
 	Do([this] {
 		// The first time that the Moon stands before the Sun there.
@@ -3462,13 +3565,16 @@ void FImpactControls::PlanMoon()
 		Wait(1.5);
 		Shot(FString::Printf(TEXT("moon_5_eclipse_%05.0f"), Later + 1800));
 	}
+	Click(TEXT("Map"));
+	ColourBy(TEXT("A near Moon"), {impact::Layer::Flood});
+	Click(TEXT("Colour nothing"));
 	Click(TEXT("From space"));
-	Do([this] { Scene().SetTime(FMath::Max(0.0, Saved + 300)); Rig().Snap(); });
+	Do([this] { Scene().SetTime(FMath::Max(0.0, Saved + 300)); /* the Moon stands before the Sun */ Rig().Snap(); });
 	Wait(1.5);
 	Shot(TEXT("moon_5_eclipse_space"));
 	Do([this] { Scene().bAutoRate = true; Scene().SetTime(0); Scene().bPlaying = true; Saved = FPlatformTime::Seconds(); });
-	Until(150, [this] { return !Scene().bPlaying; });
-	Check(TEXT("It takes a minute or so to watch"), [this] { const double Took = FPlatformTime::Seconds() - Saved; return True(*FString::Printf(TEXT("%.0f seconds"), Took), Took > 45 && Took < 100); });
+	Until(240, [this] { return !Scene().bPlaying; });
+	Check(TEXT("It takes two minutes or so to watch"), [this] { const double Took = FPlatformTime::Seconds() - Saved; return True(*FString::Printf(TEXT("%.0f seconds"), Took), Took > 60 && Took < 200); });
 	Do([this] { OldExports = ExportFolders(); });
 	Click(TEXT("Save"));
 	Check(TEXT("The numbers of a near Moon can be saved"), [this] {
@@ -3484,6 +3590,7 @@ void FImpactControls::PlanMoon()
 
 	// One of the user's own.
 	Take(TEXT("moon"));
+	Wait(1);
 	Check(TEXT("Its settings, beside the map"), [this] { return True(TEXT("Moon"), Scene().IsMoon()) + True(TEXT("Settings"), Scene().GetSetup() == ESetup::Map) + True(TEXT("No place to pick for it"), !Scene().bPlacing) + CutOff(); });
 	Shot(TEXT("moon_6_setup"));
 	Enter(TEXT("Moon distance"), TEXT("60000"));

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <limits>
 #include <utility>
 
@@ -560,6 +561,29 @@ void damage()
     near("shaking: speed at intensity 6", six->groundSpeedMps, 0.098, 0.05);
 
     truth("burns: none from sunshine", !secondsToBurn(999));
+    {
+        // Light of the fireball over Chelyabinsk: satellites measured 3.75e14 J (CNEOS, https://cneos.jpl.nasa.gov/fireballs/).
+        const auto named = [](const char *id) { return std::find_if(presets().begin(), presets().end(), [id](const Preset &p) { return !std::strcmp(p.id, id); })->scenario; };
+        const Simulation c(named("chelyabinsk"));
+        double joules = 0, most = 0;
+        for (double t = -10; t < 20; t += 0.01)
+        {
+            const double w = c.shineAt(t).watts;
+            joules += 0.01 * w, most = std::max(most, w);
+        }
+        std::printf("Chelyabinsk: %.3g J of light, at most %.3g W, %.0f W/m2 below it\n", joules, most, c.shineAt(0).wattsPerM2(c.shineAt(0).altitudeM));
+        truth("light of Chelyabinsk: within half of what was measured", joules / 3.75e14 > 0.67 && joules / 3.75e14 < 1.5);
+        const std::vector<Simulation::Wake> trail = c.wake();
+        double dust = 0, widest = 0;
+        for (std::size_t i = 1; i < trail.size(); ++i)
+        {
+            const double way = std::hypot(trail[i].altitudeM - trail[i - 1].altitudeM, trail[i].downrangeM - trail[i - 1].downrangeM);
+            dust += 0.5 * way * (trail[i].dustKgPerM + trail[i - 1].dustKgPerM), widest = std::max(widest, trail[i].radiusM);
+        }
+        std::printf("Its trail: %.3g kg, %.0f m from the middle to the edge, down to %.1f km\n", dust, widest, trail.back().altitudeM / 1000);
+        near("all of it ends up in the trail", dust / (2 * c.entry().front().energyJ / std::pow(c.entry().front().speedMps, 2)), 1, 0.1);
+        truth("none under Chicxulub", Simulation(named("chicxulub")).wake().empty());
+    }
     near("burns: 5 kW/m2", *secondsToBurn(5000), 40, 1e-9);
     truth("burns: between two rows", *secondsToBurn(7000) > 20 && *secondsToBurn(7000) < 30);
     near("burns: far off the table", *secondsToBurn(1.2e6), 0.11, 1e-9);

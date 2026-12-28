@@ -250,6 +250,20 @@ class IMPACTCORE_API Simulation
     double speedAt(double altitudeM) const;
     double widthAt(double altitudeM) const;
     const std::vector<EntryPoint> &entry() const { return m_entry; }
+    // The light that it gives off while it falls apart in the air, and what hangs there afterwards. See Docs/PHYSICS.md.
+    struct Shine
+    {
+        double watts = 0.0, altitudeM = 0.0, downrangeM = 0.0;
+        // On a surface that faces it. The Sun gives some 1000.
+        double wattsPerM2(double metresAway) const;
+    };
+    Shine shineAt(double timeSeconds) const;
+    struct Wake // the trail of hot air and dust at one place on its path
+    {
+        double timeSeconds = 0.0, altitudeM = 0.0, downrangeM = 0.0;
+        double joulesPerM = 0.0, radiusM = 0.0, dustKgPerM = 0.0;
+    };
+    std::vector<Wake> wake() const; // empty where the model does not work out what happens in the air
 
     // Something that bursts in the air never gets to the ground, so there ground zero is where the blast is worst. By
     // default the blast is that of a formula. This puts a simulated one in its place, and moves the path to match it.

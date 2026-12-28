@@ -1,0 +1,32 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "ImpactTown.h"
+#include "ImpactSmoke.generated.h"
+
+class UMaterialInstanceDynamic;
+class UProceduralMeshComponent;
+class UTexture;
+
+// Smoke and flames above the houses around the observer that burn. How many of them burn comes from the model. How high the smoke
+// rises, how far the wind bends it and how dark it is follow from the heat of a burning house. Its billows and the flames are drawn.
+UCLASS()
+class UImpactSmoke : public UObject
+{
+	GENERATED_BODY()
+
+public:
+	void Build(AActor& Owner);
+	void SetDice(UTexture* Dice); // random numbers for the billows
+	// `At` is the mesh of the houses. `Ablaze` is the share of them that burns. The wind goes `To` (x is north, y is east).
+	void Show(const TArray<FImpactTown::FBlock>& Blocks, const UProceduralMeshComponent& At, const FVector2D& To, double WindMps, double Ablaze, const FVector& ToSun);
+	void Hide();
+	bool IsShown() const;
+
+private:
+	void Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2D& To, double WindMps);
+	FVector4 Laid = FVector4(0, 0, 0, 0); // the wind and the houses that it is for
+	double Clock = 0, WindHere = 5;
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Mesh;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Material;
+};

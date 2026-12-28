@@ -31,7 +31,7 @@ FString SImpactPanel::RushVerdict() const
 	const SuddenStop* Rush = Scene->Slowed().Rush();
 	if (!Rush || !Rush->extremes())
 		return Say(TEXT("Working out where the sea goes…"));
-	const FVector2D At = Scene->ObserverPlace();
+	const FVector2D At = Scene->ShorePlace();
 	const SuddenStop::Story Here = Rush->story(At.X, At.Y);
 	const FString Gust = Wind(Here.strongestMps);
 	const double Lost = SuddenStop::groundSpeedMps(At.X, Scene->Slowed().Slowing().turning);
@@ -48,7 +48,7 @@ FString SImpactPanel::RushVerdict() const
 void SImpactPanel::TellRush(TFunctionRef<void(FEvent)> Add) const
 {
 	const SuddenStop* Rush = Scene->Slowed().Rush();
-	const FVector2D At = Scene->ObserverPlace();
+	const FVector2D At = Scene->ShorePlace();
 	Add({0, Say(TEXT("stop")), Say(TEXT("The ground stops")), Say(TEXT("Everything else goes on to the east, here at {0}"), {Wind(SuddenStop::groundSpeedMps(At.X, Scene->Slowed().Slowing().turning))})});
 	if (!Rush)
 		return;
@@ -88,7 +88,7 @@ FString SImpactPanel::StillVerdict() const
 	const FImpactStill::FKnown* Known = IsStill() ? Scene->Slowed().Known() : nullptr;
 	if (!Known)
 		return Say(TEXT("Working out where the sea goes…"));
-	const FVector2D At = Scene->ObserverPlace();
+	const FVector2D At = Scene->ShorePlace();
 	const Slowing& S = Scene->Slowed().Slowing();
 	const StillEarth::Spot End = Known->Earth->at(At.X, At.Y, S.turning, true);
 	const std::optional<double> When = Known->Earth->changesAt(At.X, At.Y, true);
@@ -107,7 +107,7 @@ void SImpactPanel::TellStill(TFunctionRef<void(FEvent)> Add) const
 	if (!Known)
 		return;
 	const Slowing& S = Scene->Slowed().Slowing();
-	const FVector2D At = Scene->ObserverPlace();
+	const FVector2D At = Scene->ShorePlace();
 	const StillEarth& E = *Known->Earth;
 	// How the days grow. Each with how the sea stands by then.
 	for (const double Hours : {25.0, 30.0, 48.0, 7 * 24.0, 30 * 24.0})
@@ -155,7 +155,7 @@ TSharedRef<SWidget> SImpactPanel::ShoreChart()
 		const FImpactStill::FKnown* Known = Screen == EScreen::Results && IsStill() ? Scene->Slowed().Known() : nullptr;
 		if (!Known)
 			return {};
-		const FVector2D At = Scene->ObserverPlace();
+		const FVector2D At = Scene->ShorePlace();
 		if (IsRush())
 		{
 			const std::shared_ptr<const SuddenStop> Rush = Scene->Slowed().SharedRush();

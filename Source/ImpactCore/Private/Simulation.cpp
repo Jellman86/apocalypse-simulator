@@ -759,6 +759,68 @@ Effects Simulation::effectsAt(double distanceM, Bearing bearing) const
     return e;
 }
 
+// Brown et al. (2002), Nature 420, 294: E = 8.2508 E0^0.885, both in kilotons, for the energy E of a fireball of which E0 leaves as light.
+// It comes from fireballs up to some kilotons. Larger ones are given no more than the third that a nuclear explosion sends out as heat.
+static double lightShare(double joules)
+{
+    const double kt = joules / (kJoulesPerMt / 1000);
+    return kt <= 0 ? 0 : std::min(std::pow(kt / 8.2508, 1 / 0.885) / kt, 1.0 / 3);
+}
+
+double Simulation::Shine::wattsPerM2(double metresAway) const { return watts / (4 * kPi * metresAway * metresAway); }
+
+Simulation::Shine Simulation::shineAt(double timeSeconds) const
+{
+    const EntryPoint p = frameAt(std::min(timeSeconds, 0.0)).impactor;
+    Shine s{0, p.altitudeM, p.downrangeM};
+    const double all = m_entry.front().energyJ, perM = p.depositionJPerM * m_sinAngle;
+    if (!m_modelEntry || perM <= 0)
+        return s;
+    double watts = perM * p.speedMps;
+    if (timeSeconds > 0)
+    {
+        if (m_summary.outcome != Outcome::Airburst)
+            return s;
+        // What is left after the burst goes over the same stretch as at that moment, so its speed falls by the root of that.
+        const double stretch = p.energyJ / perM, way = 2 * stretch * std::log(1 + p.speedMps * timeSeconds / (2 * stretch));
+        watts *= std::exp(-1.5 * way / stretch);
+        s.altitudeM -= way * m_sinAngle;
+        s.downrangeM -= way * std::cos(m_scenario.angleDeg * kPi / 180);
+        if (s.altitudeM <= 0)
+            return {};
+    }
+    s.watts = watts * lightShare(all);
+    return s;
+}
+
+std::vector<Simulation::Wake> Simulation::wake() const
+{
+    std::vector<Wake> out;
+    const double all = m_entry.front().energyJ, mass = 2 * all / (m_entry.front().speedMps * m_entry.front().speedMps), warms = 1 - lightShare(all);
+    const auto add = [&](double t, double altitude, double downrange, double perM) {
+        // Air that takes up this much heat at the same pressure grows by (gamma - 1) / gamma E / p.
+        const double pressure = 101325 * std::exp(-altitude / kScaleHeightM), square = 0.4 / 1.4 * warms * perM / pressure;
+        out.push_back({t, altitude, downrange, perM, std::sqrt(square / kPi), mass * perM / all});
+    };
+    if (!m_modelEntry)
+        return out;
+    for (const EntryPoint &p : m_entry)
+        if (p.depositionJPerM > 0 && p.altitudeM < 70e3)
+            add(p.timeSeconds, p.altitudeM, p.downrangeM, p.depositionJPerM * m_sinAngle);
+    if (out.empty() || m_summary.outcome != Outcome::Airburst)
+        return out;
+    const EntryPoint &last = m_entry.back();
+    const double perM = last.depositionJPerM * m_sinAngle, stretch = last.energyJ / perM;
+    for (int i = 1; i <= 24; ++i)
+    {
+        const double way = stretch * 0.125 * i, altitude = last.altitudeM - way * m_sinAngle;
+        if (altitude <= 0)
+            break;
+        add((std::exp(way / (2 * stretch)) - 1) * 2 * stretch / last.speedMps, altitude, last.downrangeM - way * std::cos(m_scenario.angleDeg * kPi / 180), perM * std::exp(-way / stretch));
+    }
+    return out;
+}
+
 Frame Simulation::frameAt(double timeSeconds) const
 {
     const Summary &m = m_summary;

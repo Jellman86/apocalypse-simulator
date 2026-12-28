@@ -31,6 +31,15 @@ public:
 	TArray<FColor> Colours;
 	int32 Houses = 0, Trees = 0;
 	bool bReal = false;
+	struct FBlock
+	{
+		TArray<FVector2D, TInlineAllocator<4>> Corners;
+		FVector2D Middle = FVector2D::ZeroVector;
+		double Top = 0;
+	};
+	TArray<FBlock> Blocks; // every building again, for where one can see from
+	// The eyes of somebody who wants to look that way: 30 m above the place itself, or on a roof nearby if houses stand in front of it.
+	static FVector Lookout(const TArray<FBlock>& Blocks, const FVector2D& Toward);
 
 	static FImpactTown Invent(double PeopleKm2, double Wooded, double LatitudeDeg, uint32 Seed);
 	static FImpactTown Of(const impact::StreetMap& Map, double Wooded, double LatitudeDeg, uint32 Seed);

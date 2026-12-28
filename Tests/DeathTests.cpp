@@ -191,6 +191,9 @@ void houses()
     between("none at 0.5 psi", housesDown(0.5 * psi), 0, 0.001); // where only the glass breaks
     near("some bigger ones at 42.6 kPa", strongHousesDown(42600), 0.05, 0.01);
     near("nearly all at 20 psi", strongHousesDown(20 * psi), 0.95, 0.01);
+    near("some windows at 0.7 kPa", windowsBroken(700), 0.05, 0.01);
+    near("most windows at 6.9 kPa", windowsBroken(6900), 0.95, 0.01);
+    between("no windows at 0.1 kPa", windowsBroken(100), 0, 0.001);
     near("trees at 40 m/s", treesDown(40), 0.30, 0.01);
     near("trees at 62 m/s", treesDown(62), 0.90, 0.01);
     between("no trees in a breeze", treesDown(10), 0, 0.001);

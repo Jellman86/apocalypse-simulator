@@ -24,6 +24,8 @@ void AImpactScene::LayPass()
 	LatitudeDeg = Home.Name.IsEmpty() ? Stand.LatitudeDeg : Home.LatitudeDeg;
 	LongitudeDeg = Home.Name.IsEmpty() ? Stand.LongitudeDeg : Home.LongitudeDeg;
 	StandsFor = FVector2D(LatitudeDeg, LongitudeDeg);
+	if (IsMoon())
+		LatitudeDeg = FMath::Max(LatitudeDeg, 20.0); // the view from space is from the south of it, and has to get above the equator
 	SnowedAt = -1e9;
 	bZonesOld = true;
 }

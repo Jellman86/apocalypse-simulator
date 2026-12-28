@@ -23,6 +23,8 @@ void UImpactHouses::Build(AActor& Owner)
 	Mesh->SetVisibility(false);
 	Mesh->RegisterComponent();
 	Material = UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_Houses.M_Houses")), this);
+	Smoke = NewObject<UImpactSmoke>(this);
+	Smoke->Build(Owner);
 }
 
 bool UImpactHouses::IsShown() const { return Mesh && Mesh->IsVisible() && Mesh->GetNumSections() > 0; }
@@ -50,6 +52,13 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 		const FImpactTown Town = Making.Consume();
 		Laid = Asked;
 		Count = Town.Houses, bReal = Town.bReal;
+		// A fifth of the ground under roofs is a town with houses close together.
+		double Roofed = 0;
+		for (const FImpactTown::FBlock& Block : Town.Blocks)
+			for (int32 i = 0; i < Block.Corners.Num() && Block.Middle.Size() < 800; ++i)
+				Roofed += 0.5 * FVector2D::CrossProduct(Block.Corners[i], Block.Corners[(i + 1) % Block.Corners.Num()]);
+		Built = FMath::Min(1.0, FMath::Abs(Roofed) / (UE_DOUBLE_PI * 800 * 800) / 0.2);
+		Blocks = Town.Blocks, Looked = FVector2D::ZeroVector;
 		Mesh->ClearAllMeshSections();
 		if (!Town.Triangles.IsEmpty())
 		{
@@ -80,13 +89,19 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 	}
 	Mesh->SetVisibility(bOn && Laid && *Laid == Now);
 	if (!Mesh->IsVisible())
+	{
+		Eye = FVector(0, 0, 30), Looked = FVector2D::ZeroVector;
+		Smoke->Hide();
 		return;
+	}
 
 	const FVector East = FVector::CrossProduct(Place.Out, Place.North); // the scene is left-handed
 	Mesh->SetWorldLocationAndRotation((Place.Out * impact::kEarthRadiusM - FVector(0, 0, impact::kEarthRadiusM)) * 100, FMatrix(Place.North, East, Place.Out, FVector::ZeroVector).Rotator());
 	const auto Level = [&](const FVector& V) { return FVector2D(FVector::DotProduct(V, Place.North), FVector::DotProduct(V, East)).GetSafeNormal(); };
 	const auto Set = [this](const TCHAR* Name, double X, double Y, double Z, double W) { Material->SetVectorParameterValue(Name, FLinearColor(static_cast<float>(X), static_cast<float>(Y), static_cast<float>(Z), static_cast<float>(W))); };
 	const FVector2D Way = Level(Fate.Way), To = Level(Place.Toward);
+	if (const FVector2D Look = Level(Place.Look); Looked.IsZero() || FVector2D::DotProduct(Looked, Look) < 0.97)
+		Looked = Look, Eye = FImpactTown::Lookout(Blocks, Look);
 	Set(TEXT("AxisX"), Place.North.X, Place.North.Y, Place.North.Z, 0);
 	Set(TEXT("AxisY"), East.X, East.Y, East.Z, 0);
 	Set(TEXT("AxisZ"), Place.Out.X, Place.Out.Y, Place.Out.Z, 0);
@@ -95,6 +110,9 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 	Set(TEXT("Load"), Fate.Cover, Fate.Roofs, Fate.SwayM, Fate.SwayHertz);
 	Set(TEXT("Clock"), Fate.Clock, Fate.Spread, Fate.Strong, Fate.Lit);
 	Set(TEXT("Fire"), To.X, To.Y, Fate.Snow, 0);
+	Set(TEXT("Harm"), Fate.Broken, Fate.Ablaze, 0, 0);
+	Raised = Fate.Dusty, Burning = Fate.Ablaze;
+	Smoke->Show(Blocks, *Mesh, Fate.WindTo.IsZero() ? FVector2D(0, 1) : Level(Fate.WindTo), Fate.WindMps, Fate.Ablaze, Place.Sun);
 }
 
 // ---- What the model says about the observer's place ------------------------------------------------------------------
@@ -113,7 +131,7 @@ UImpactHouses::FFate AImpactScene::HousesAtHome() const
 	}(IsQuake() ? QuakeAtHome().intensity.best : IsRock() ? EffectsHere().shakingIntensity : 0);
 	const auto Hit = [&](double Seconds, double Pa, double Mps, const FVector& Going) {
 		Fate.Down = impact::housesDown(Pa), Fate.Strong = impact::strongHousesDown(Pa), Fate.Felled = impact::treesDown(Mps);
-		Fate.Seconds = Time - Seconds, Fate.Way = Going;
+		Fate.Seconds = Time - Seconds, Fate.Way = Going, Fate.Broken = impact::windowsBroken(Pa);
 		// A shock goes faster than sound, by how much stronger it is: Glasstone & Dolan (1977), Eq. 3.55.1.
 		Fate.SpeedMps = 340 * FMath::Sqrt(1 + 6 * Pa / (7 * 101325));
 		Fate.Swept = FMath::SmoothStep(60e3, 200e3, Pa); // our own
@@ -213,6 +231,26 @@ UImpactHouses::FFate AImpactScene::HousesAtHome() const
 		const double Since = Time - Solar().Storm().strongestSeconds();
 		Fate.Lit = PowerAgainstQuebec() >= 0.95 && Since >= 0 && Since < 9 * 3600 ? 0 : 0.5 * FMath::SmoothStep(-0.05, 0.10, -FVector::DotProduct(Out, ToSun()));
 	}
+	if (IsNuclear() || IsRock())
+	{
+		// In Hiroshima the single fires had grown together after some twenty minutes, were at their worst after two to three hours and
+		// had burnt out after six: Glasstone & Dolan (1977), 7.71 to 7.73. Until then a few burn.
+		const double Since = Time - (IsNuclear() ? AttackedHere().heatSeconds : 0.0);
+		Fate.Ablaze = Fate.Burnt * FMath::Lerp(0.12, 1.0, FMath::SmoothStep(60.0, 1800.0, Since)) * (1 - FMath::SmoothStep(3.0 * 3600, 8.0 * 3600, Since));
+		if (IsNuclear())
+		{
+			const impact::NuclearScenario& Bomb = Bombs.Strike().bursts()[FMath::Max(AttackedHere().heatFrom, 0)].weapon;
+			const double To = FMath::DegreesToRadians(Bomb.windToDeg);
+			Fate.WindMps = FMath::Clamp(Bomb.windMps, 1.0, 20.0);
+			Fate.WindTo = FromEarth(FRotator(Place.X + 90, Place.Y, 0).Vector()) * FMath::Cos(To) + FromEarth(FRotator(0, Place.Y + 90, 0).Vector()) * FMath::Sin(To);
+		}
+	}
+	// The dust of the houses that fall hangs over the town for some minutes. How long is our own.
+	if (Fate.Seconds > 0 && !IsStill() && !IsWarmth() && !IsVolcano())
+		Fate.Dusty = Fate.Down * FMath::SmoothStep(0.0, 6.0 + Fate.Spread, Fate.Seconds) * FMath::Exp(-Fate.Seconds / 400);
+	if (FVector ToFire; IsRock())
+		if (const double Suns = ShineOn(Out, ToFire); Suns > Fate.Suns)
+			Fate.Suns = Suns, Fate.ToFire = ToFire;
 	Fate.Clock = FMath::Fmod(FPlatformTime::Seconds(), 1000.0);
 	return Fate;
 }
@@ -244,9 +282,11 @@ void AImpactScene::UpdateHouses()
 	const bool bThere = bLookFromHome && Setup == ESetup::None;
 	const FVector Out = ObserverOut();
 	const FVector2D Place = ObserverPlace();
-	const UImpactHouses::FFate Fate = bThere ? HousesAtHome() : UImpactHouses::FFate();
+	UImpactHouses::FFate Fate = bThere ? HousesAtHome() : UImpactHouses::FFate();
+	if (!bThere && !bFromAbove)
+		Fate.Suns = ShineOn(FVector::UpVector, Fate.ToFire); // the land below an asteroid that bursts lights up too
 	const FVector North = FromEarth(FRotator(Place.X + 90, Place.Y, 0).Vector());
-	Houses->Show(bThere && bShowHouses, bSatellite, {Place, Out, North, FVector::VectorPlaneProject(FVector::UpVector - Out, Out).GetSafeNormal()}, Fate);
+	Houses->Show(bThere && bShowHouses, bSatellite, {Place, Out, North, FVector::VectorPlaneProject(FVector::UpVector - Out, Out).GetSafeNormal(), ObserverLook(), ToLight()}, Fate);
 
 	// The fireball lights the place like a second sun, up to hundreds of times as bright. A film or an eye can only make up for part of that:
 	// here for the square root of it, so that the sky turns dark while the ground is glaring. That and the limit are our own.

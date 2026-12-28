@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Async/Future.h"
+#include "ImpactSmoke.h"
 #include "ImpactStreets.h"
 #include "ImpactTown.h"
 #include "ImpactHouses.generated.h"
@@ -34,13 +35,21 @@ public:
 		double Suns = 0;			 // light of the fireball on a surface that faces it, against that of the sun
 		FVector ToFire = FVector::ZeroVector; // from the observer
 		double Lit = 0;				 // share of windows with light in them
+		double Broken = 0;			 // share of windows that the blast breaks
+		double Ablaze = 0;			 // share of the houses that are on fire
+		double WindMps = 5;			 // which carries the smoke off
+		FVector WindTo = FVector::ZeroVector; // zero: to the east
+		double Dusty = 0;			 // share of all houses whose dust is in the air
 	};
 	void Build(AActor& Owner);
+	void SetDice(UTexture* Dice) { Smoke->SetDice(Dice); }
 	struct FPlace
 	{
 		FVector2D At;		// latitude and longitude
 		FVector Out, North; // from the Earth's centre and along the ground, in the scene
 		FVector Toward;		// along the ground to ground zero
+		FVector Look;		// along the ground to what there is to see
+		FVector Sun;
 	};
 	// Call it every frame. The street map is only asked for over the internet when `bMap` is set.
 	void Show(bool bOn, bool bMap, const FPlace& Place, const FFate& Fate);
@@ -48,6 +57,9 @@ public:
 	bool IsShown() const;
 	bool IsReal() const { return bReal && IsShown(); }
 	int32 Houses() const { return Count; }
+	double Dusty() const { return Raised * Built; } // against a town whose houses have all just fallen, 0 to 1
+	double Smoky() const { return Burning * Built; } // the same for one in which all burn
+	FVector Lookout() const { return Eye; } // metres north, east and up from the place on the ground: where one sees best from
 
 private:
 	static double WoodedAt(const FVector2D& Place);
@@ -61,7 +73,12 @@ private:
 	};
 	TOptional<FAsked> Laid, Asked; // what the houses are for
 	int32 Count = 0;
+	double Built = 0, Raised = 0, Burning = 0;
+	TArray<FImpactTown::FBlock> Blocks;
+	FVector2D Looked = FVector2D::ZeroVector; // which way, when `Eye` was found
+	FVector Eye = FVector(0, 0, 30);
 	bool bReal = false;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Mesh;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Material;
+	UPROPERTY() TObjectPtr<UImpactSmoke> Smoke;
 };

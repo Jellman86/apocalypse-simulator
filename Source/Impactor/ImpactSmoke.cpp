@@ -1,0 +1,129 @@
+#include "ImpactSmoke.h"
+
+#include "ImpactPace.h"
+
+#include "Engine/Texture.h"
+#include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Math/RandomStream.h"
+#include "ProceduralMeshComponent.h"
+
+namespace
+{
+constexpr double kHouseWatts = 20e6;   // some ten tonnes of wood and other things that burn, at 17 MJ/kg, over two to three hours: our own
+constexpr double kSootShare = 0.02;	   // of what burns, as in a city: Toon et al. (2007), Table 13
+constexpr double kStopsM2Kg = 8700;	   // light stopped by a kilogram of soot from flames: Mulholland & Croarkin (2000), Fire and Materials 24, 227
+constexpr double kWoodJKg = 17e6;
+constexpr double kSmokeM2S = kHouseWatts / kWoodJKg * kSootShare * kStopsM2Kg; // light that one house puts out of the way in a second
+} // namespace
+
+void UImpactSmoke::Build(AActor& Owner)
+{
+	Mesh = NewObject<UProceduralMeshComponent>(&Owner, TEXT("Smoke"));
+	Mesh->SetupAttachment(Owner.GetRootComponent());
+	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Mesh->SetCastShadow(false);
+	Mesh->SetVisibility(false);
+	Mesh->SetBoundsScale(3); // the strips are turned towards the eye by the graphics card
+	Mesh->RegisterComponent();
+	Material = UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_Smoke.M_Smoke")), this);
+}
+
+void UImpactSmoke::SetDice(UTexture* Dice) { Material->SetTextureParameterValue(TEXT("Dice"), Dice); }
+bool UImpactSmoke::IsShown() const { return Mesh && Mesh->IsVisible(); }
+
+void UImpactSmoke::Hide()
+{
+	if (Mesh)
+		Mesh->SetVisibility(false);
+}
+
+// One strip along the middle of the smoke of each house that is drawn, and one for its flames.
+void UImpactSmoke::Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2D& To, double WindMps)
+{
+	static constexpr int32 Fires[] = {14, 24, 36, 70}; // for a phone, a tablet, a laptop and a large graphics card
+	const int32 Most = Fires[FImpactPace::Size()];
+	FRandomStream Dice(Blocks.Num() + 77);
+	TArray<const FImpactTown::FBlock*> Burning;
+	double Closest = 45;
+	for (int32 Try = 0; Try < 60 * Most && Burning.Num() < Most && Blocks.Num(); ++Try)
+	{
+		const FImpactTown::FBlock& Block = Blocks[Dice.RandHelper(Blocks.Num())];
+		const double Far = Block.Middle.Size();
+		if (Far < Closest || Far > 1400)
+			continue;
+		// Not all of them close together.
+		if (!Burning.ContainsByPredicate([&](const FImpactTown::FBlock* Other) { return (Other->Middle - Block.Middle).SizeSquared() < FMath::Square(0.12 * Far); }))
+			Burning.Add(&Block);
+	}
+
+	TArray<FVector> Points, Normals;
+	TArray<int32> Triangles;
+	TArray<FVector2D> Across, Along, Own, Way;
+	const FVector2D Out = To.IsNearlyZero() ? FVector2D(1, 0) : To.GetSafeNormal();
+	const double Wind = FMath::Max(WindMps, 1.0);
+	for (int32 i = 0; i < Burning.Num(); ++i)
+	{
+		const FImpactTown::FBlock& Block = *Burning[i];
+		// Each stands for a different number of houses.
+		const double Seed = Dice.FRand(), Rank = (i + 0.5) / Burning.Num(), Heat = Dice.FRandRange(0.6f, 2.8f), Foot = FMath::Max(0.6 * Block.Top, 2.0);
+		// Briggs (1975): hot smoke in a wind rises 1.6 F^1/3 x^2/3 / u, with the flux of buoyancy F = g Q / (pi cp rho T). It gets
+		// wider by 0.6 of what it rises, and about 0.4 of that looks solid.
+		const double Flux = 9.81 * Heat * kHouseWatts / (UE_DOUBLE_PI * 1005 * 1.2 * 288), Lift = 1.6 * FMath::Pow(Flux, 1.0 / 3) / Wind;
+		const auto Strip = [&](bool bFlames) {
+			const int32 Steps = bFlames ? 3 : 20;
+			const int32 First = Points.Num();
+			for (int32 k = 0; k <= Steps; ++k)
+			{
+				const double X = bFlames ? 0.8 * k : 900 * FMath::Pow(static_cast<double>(k) / Steps, 2.2), Up = bFlames ? (6 + 5 * Heat) * k / Steps : Lift * FMath::Pow(X, 2.0 / 3);
+				const double Wide = bFlames ? 3 + 1.6 * Heat : 4 + 0.6 * 0.7 * Up;
+				const double Slope = bFlames ? 6 : Lift * 2 / 3 / FMath::Pow(FMath::Max(X, 1.0), 1.0 / 3);
+				const double Stops = kSmokeM2S * Heat / (Wind * 2 * Wide); // through the middle
+				for (const double Side : {-1.0, 1.0})
+				{
+					Points.Add(FVector(Block.Middle + Out * X, Foot + Up) * 100);
+					Normals.Add(FVector::UpVector);
+					Across.Add(FVector2D(Side, Wide));
+					Along.Add(FVector2D(FMath::Sqrt(X * X + Up * Up), bFlames ? -1 : Stops));
+					Own.Add(FVector2D(Seed, Rank));
+					Way.Add(FVector2D(1, Slope).GetSafeNormal());
+				}
+				if (k)
+				{
+					const int32 V = First + 2 * k;
+					Triangles.Append({V - 2, V - 1, V + 1, V - 2, V + 1, V});
+				}
+			}
+		};
+		Strip(true);
+		Strip(false);
+	}
+	Mesh->ClearAllMeshSections();
+	if (!Triangles.IsEmpty())
+	{
+		Mesh->CreateMeshSection(0, Points, Triangles, Normals, Across, Along, Own, Way, {}, {}, false);
+		Mesh->SetMaterial(0, Material);
+	}
+}
+
+void UImpactSmoke::Show(const TArray<FImpactTown::FBlock>& Blocks, const UProceduralMeshComponent& At, const FVector2D& To, double WindMps, double Ablaze, const FVector& ToSun)
+{
+	if (Ablaze <= 0 || Blocks.IsEmpty())
+	{
+		Hide();
+		return;
+	}
+	if (const FVector4 Now(To.X, To.Y, WindMps, Blocks.Num() + Blocks[0].Middle.X); !(Now - Laid).IsNearlyZero3(1e-3) || !FMath::IsNearlyEqual(Now.W, Laid.W, 1e-3))
+	{
+		Laid = Now, WindHere = WindMps;
+		Lay(Blocks, To, WindMps);
+	}
+	Clock = FMath::Fmod(Clock + Mesh->GetWorld()->GetDeltaSeconds(), 3600.0); // on the clock of whoever watches, or it would be a blur
+	Mesh->SetWorldTransform(At.GetComponentTransform());
+	Mesh->SetVisibility(true);
+	const FVector Along = At.GetComponentTransform().TransformVectorNoScale(FVector(To.IsNearlyZero() ? FVector2D(1, 0) : To.GetSafeNormal(), 0));
+	const FVector Up = At.GetComponentTransform().GetUnitAxis(EAxis::Z);
+	Material->SetVectorParameterValue(TEXT("Along"), FLinearColor(Along.X, Along.Y, Along.Z, WindHere));
+	Material->SetVectorParameterValue(TEXT("Up"), FLinearColor(Up.X, Up.Y, Up.Z, Clock));
+	Material->SetVectorParameterValue(TEXT("SunDirection"), FLinearColor(ToSun.X, ToSun.Y, ToSun.Z, Ablaze));
+}

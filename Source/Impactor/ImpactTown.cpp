@@ -49,11 +49,13 @@ public:
 	void MarkTriangle(const FVector2D& A, const FVector2D& B, const FVector2D& C)
 	{
 		const FVector2D Low = FVector2D::Min(A, FVector2D::Min(B, C)), Top = FVector2D::Max(A, FVector2D::Max(B, C));
-		if ((Top - Low).GetMax() > 1000)
+		// Of a lake or a sea only what is near enough.
+		constexpr double Edge = FImpactTown::ReachM;
+		if (Low.X > Edge || Low.Y > Edge || Top.X < -Edge || Top.Y < -Edge)
 			return;
 		const double Whole = FVector2D::CrossProduct(B - A, C - A);
-		for (double X = Low.X; X <= Top.X + Cell; X += Cell)
-			for (double Y = Low.Y; Y <= Top.Y + Cell; Y += Cell)
+		for (double X = FMath::Max(Low.X, -Edge); X <= FMath::Min(Top.X, Edge) + Cell; X += Cell)
+			for (double Y = FMath::Max(Low.Y, -Edge); Y <= FMath::Min(Top.Y, Edge) + Cell; Y += Cell)
 			{
 				const FVector2D P(FMath::Min(X, Top.X), FMath::Min(Y, Top.Y));
 				const double U = FVector2D::CrossProduct(B - P, C - P), V = FVector2D::CrossProduct(C - P, A - P), W = FVector2D::CrossProduct(A - P, B - P);
@@ -117,6 +119,10 @@ void FImpactTown::Build(const std::vector<MapRing>& Rings, double Foot, double T
 		Of.Middle += Corner(i) / Count;
 	Of.Dice = FVector2D(Dice.FRand(), Dice.FRand());
 	Of.Tall = Top;
+	FBlock& Block = Blocks.AddDefaulted_GetRef();
+	for (int32 i = 0; i < Count; ++i)
+		Block.Corners.Add(Corner(i));
+	Block.Middle = Of.Middle, Block.Top = Top;
 	const double Area = impact::ringAreaM2(Outline);
 	Of.bStrong = Top > 12 || Area > 900;
 	const FColor Paint = Shaded(Of.bStrong && Dice.FRand() < 0.7 ? Any(Slabs, Dice) : Any(Walls, Dice), Dice.FRandRange(0.9f, 1.06f)), Tile = Any(Tops, Dice);
@@ -291,6 +297,70 @@ void FImpactTown::Spread(const std::vector<MapRing>& Rings, EKind Kind, double Z
 		}
 	for (const int i : impact::triangles(Rings))
 		Triangles.Add(First + i);
+}
+
+// How far the houses hide the sky to both sides of the way there, as an angle, against how far one would have to go for a better view
+// and how high up. What weighs how much is our own.
+FVector FImpactTown::Lookout(const TArray<FBlock>& Blocks, const FVector2D& Toward)
+{
+	constexpr double StandM = 30, FarthestM = 260, OutlookM = 1000;
+	constexpr int32 Most = 80, Rays = 17;
+	const FVector2D Ahead = Toward.IsNearlyZero() ? FVector2D(1, 0) : Toward.GetSafeNormal();
+	TArray<FVector2D, TInlineAllocator<Rays>> Ways;
+	for (int32 i = 0; i < Rays; ++i)
+		Ways.Add(Ahead.GetRotated(5.0 * (i - Rays / 2)));
+	const auto Cost = [&](const FVector& From) {
+		const FVector2D At(From);
+		double Highest[Rays];
+		for (double& Up : Highest)
+			Up = -0.03;
+		for (const FBlock& Block : Blocks)
+		{
+			const FVector2D Off = Block.Middle - At;
+			if (Block.Top < From.Z - 0.03 * Off.Size() || Off.SizeSquared() > OutlookM * OutlookM)
+				continue;
+			const int32 Count = Block.Corners.Num();
+			for (int32 i = 0; i < Count; ++i)
+			{
+				const FVector2D A = Block.Corners[i] - At, Edge = Block.Corners[(i + 1) % Count] - Block.Corners[i];
+				for (int32 k = 0; k < Rays; ++k)
+				{
+					const double Across = FVector2D::CrossProduct(Ways[k], Edge);
+					if (FMath::Abs(Across) < 1e-9)
+						continue;
+					const double Metres = FVector2D::CrossProduct(A, Edge) / Across, Along = FVector2D::CrossProduct(A, Ways[k]) / Across;
+					if (Metres > 0 && Along >= 0 && Along <= 1)
+						Highest[k] = FMath::Max(Highest[k], FMath::Atan2(Block.Top - From.Z, FMath::Max(Metres, 1.0)));
+				}
+			}
+		}
+		double Sum = 0, Whole = 0;
+		for (int32 k = 0; k < Rays; ++k)
+		{
+			const double Counts = 1 - 0.08 * FMath::Abs(k - Rays / 2);
+			Sum += Counts * FMath::Min(FMath::RadiansToDegrees(Highest[k] + 0.03), 40.0), Whole += Counts;
+		}
+		return Sum / Whole + 0.008 * At.Size() + 0.015 * FMath::Max(0.0, From.Z - StandM);
+	};
+	FVector Best(0, 0, StandM);
+	double Least = Cost(Best);
+	TArray<const FBlock*> Near;
+	for (const FBlock& Block : Blocks)
+		if (Block.Middle.Size() < FarthestM)
+			Near.Add(&Block);
+	Near.Sort([](const FBlock& A, const FBlock& B) { return A.Middle.SizeSquared() < B.Middle.SizeSquared(); });
+	for (int32 i = 0; i < FMath::Min(Near.Num(), Most) && Least > 2; ++i)
+	{
+		// At the edge of the roof, so that one looks past it.
+		FVector2D Edge = Near[i]->Middle;
+		for (const FVector2D& Corner : Near[i]->Corners)
+			if (FVector2D::DotProduct(Corner - Edge, Ahead) > 0)
+				Edge = Corner;
+		const FVector At(Edge + Ahead, FMath::Max(StandM, Near[i]->Top + 3));
+		if (const double Now = Cost(At); Now < Least)
+			Least = Now, Best = At;
+	}
+	return Best;
 }
 
 bool FImpactTown::Fits(const impact::StreetMap& Map, double PeopleKm2)

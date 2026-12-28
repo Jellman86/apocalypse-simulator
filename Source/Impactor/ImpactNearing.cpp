@@ -46,10 +46,11 @@ void AImpactScene::TickMoon()
 
 double AImpactScene::MoonEnd() const { return Orbiter.Sea() && Orbiter.Sea()->progress().cut ? Orbiter.Sea()->progress().until : Orbiter.Moon().days * 86400; }
 
-// Evenly, but whoever stands on the ground wants to see the sea come.
+// Evenly, but not so fast that the Moon is a blur, and whoever stands on the ground wants to see the sea come.
 double AImpactScene::MoonRate() const
 {
-	const double Usual = Orbiter.Moon().days * 86400 / WholeS;
+	constexpr double RoundS = 4; // that it takes to go round once
+	const double Usual = FMath::Min(Orbiter.Moon().days * 86400 / WholeS, NearMoon::monthS(MoonAway()) / RoundS);
 	const double Comes = bLookFromHome ? SeaComesS() : -1;
 	return Comes < 0 ? Usual : FMath::Clamp(FMath::Abs(Time - Comes) / 3, 900.0, Usual);
 }
@@ -62,14 +63,19 @@ FVector AImpactScene::ToMoon() const
 	return FromEarth(FRotator(At.latitudeDeg, At.longitudeDeg, 0).Vector());
 }
 
-// The view goes along with the Moon, so that it always stands at the same place beside the Earth, which turns below it.
+// The Sun always shines from the same side: the Earth turns below the eye, and the Moon goes round behind it and in front of it.
 double AImpactScene::MoonSpin() const
 {
 	if (Setup != ESetup::None || bLookFromHome || bFromAbove)
 		return 0;
-	constexpr double Beside = 27, EyeAt = 2.95; // degrees in the picture, and radii of the Earth
-	const double Behind = Beside + FMath::RadiansToDegrees(FMath::Asin(FMath::Min(1.0, EyeAt * FMath::Sin(FMath::DegreesToRadians(Beside)) * impact::kEarthRadiusM / MoonAway())));
-	return FMath::UnwindDegrees(Orbiter.Moon().moon(Time).longitudeDeg + 180 - Behind - LongitudeDeg);
+	constexpr double Aside = 38; // degrees from the middle of the day
+	return FMath::UnwindDegrees(Orbiter.Moon().sunAt(Time).longitudeDeg + Aside - LongitudeDeg);
+}
+
+double AImpactScene::MoonEyeRadii() const
+{
+	const double Radii = MoonAway() / impact::kEarthRadiusM;
+	return FMath::Lerp(FMath::Min(1.2 * Radii + 0.8, 7.5), 3.4, FMath::SmoothStep(8.0, 14.0, Radii));
 }
 
 // What the observer sees by: sunlight or what is left of it at dusk, less what the Moon hides, and the light of the Moon. As shares of

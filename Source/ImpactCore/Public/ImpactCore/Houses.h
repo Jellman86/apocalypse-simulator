@@ -9,6 +9,8 @@ namespace impact
 IMPACTCORE_API double housesDown(double overpressurePa);
 // The same for bigger buildings of brick or concrete.
 IMPACTCORE_API double strongHousesDown(double overpressurePa);
+// The share of windows that it breaks.
+IMPACTCORE_API double windowsBroken(double overpressurePa);
 // The share of trees that a wind blows over.
 IMPACTCORE_API double treesDown(double windMps);
 // The share of roofs that fall in under ash or rock of this weight.
