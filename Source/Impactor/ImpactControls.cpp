@@ -1006,9 +1006,22 @@ void FImpactControls::PlanGuide()
 	Click(TEXT("Solar system"));
 	At(Is(365.25 * Day), TEXT("passing-star"));
 	Click(TEXT("From your place"));
-	At(Is(0), TEXT("two-suns"));
+	At([this] {
+		// When both stand in the sky not far from each other, and the star is bright.
+		double Best = 0, Least = UE_BIG_NUMBER;
+		for (double Seconds = -100 * Day; Seconds < 300 * Day; Seconds += Day)
+		{
+			Scene().SetTime(Seconds);
+			const FVector One = Scene().ToLamp(impact::Orb::Sun), Two = Scene().ToLamp(impact::Orb::Visitor), Up = Scene().ObserverOut();
+			const double Apart = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(One | Two, -1.0, 1.0))), Low = FMath::RadiansToDegrees(FMath::Asin(FMath::Min(One | Up, Two | Up)));
+			const double Off = FMath::Abs(Apart - 16) + 4 * FMath::Max(0.0, 12 - Low) + 0.5 * FMath::Max(0.0, Low - 30);
+			if (Off < Least)
+				Least = Off, Best = Seconds;
+		}
+		return Best;
+	}, TEXT("two-suns"));
 
-	Do([this] { Scene().SetHome({TEXT("Singapore"), 1.29, 103.85}); }); // where the sea gives way to land
+	Do([this] { Scene().SetHome({TEXT("Ulaanbaatar, Mongolia"), 47.92, 106.92}); }); // with a view of Indonesia, where the sea gives way to land
 	Watch(TEXT("still"));
 	Until(120, [this] { return Scene().Slowed().Known() && Scene().Slowed().Lives(0); });
 	Click(TEXT("Damage"));
