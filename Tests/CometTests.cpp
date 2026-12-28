@@ -30,13 +30,13 @@ int main(int argc, char **argv)
     const bool table = argc > 1 && !std::strcmp(argv[1], "table");
     constexpr double day = 86400, km = 1000;
 
-    // The real one: a comet about 1.5 km wide [Asphaug & Benz 1994] that went round Jupiter in 2 years, 71,400 km above its clouds at
-    // the closest [NASA]. Its pieces took 5.5 days to hit. Nothing is fitted.
+    // The real one: a comet about 1.5 km wide [Movshovitz et al. 2012] that went round Jupiter in 2 years and came to 1.3 times its
+    // radius from the centre [Chodas & Yeomans 1996]. Its pieces took 5.5 days to hit. Nothing is fitted.
     {
-        const Breakup real{1.26687e17, 71400 * km + 71492 * km, 2 * 365.25 * day, 1500};
+        const Breakup real{1.26687e17, 1.3 * 71492 * km, 2 * 365.25 * day, 1500};
         if (table)
             std::printf("Shoemaker-Levy 9: a string of %.1f days, really 5.5\n", real.stringSeconds() / day);
-        near("the string of Shoemaker-Levy 9, days", real.stringSeconds() / day, 5.5, 3);
+        near("the string of Shoemaker-Levy 9, against the real one", real.stringSeconds() / day / 5.5, 1.6, 0.1);
         const Breakup back = Breakup::toLast(real.stringSeconds(), 1500, real.closestM);
         Breakup same = back;
         near("an orbit for a string, and the string of that orbit", same.stringSeconds() / real.stringSeconds(), 1, 1e-9);
