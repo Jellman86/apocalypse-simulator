@@ -4,6 +4,7 @@
 #include "Async/Future.h"
 #include "GameFramework/Actor.h"
 #include "ImpactAttack.h"
+#include "ImpactComet.h"
 #include "ImpactCore/Cloud.h"
 #include "ImpactCore/Fluid.h"
 #include "ImpactCore/Reentry.h"
@@ -89,6 +90,19 @@ public:
 	const impact::LayerScale& ScaleOf(impact::Layer Of) const { return impact::scale(Of, IsFast(), IsVolcano()); }
 	bool IsMoon() const { return Event == EEvent::Moon; }
 	bool IsEverywhere() const { return IsWarmth() || IsStill() || IsMoon(); } // it happens to the whole Earth, and ground zero is the observer's place
+
+	// A comet in pieces. In ImpactPieces.cpp. The piece that is shown is the asteroid in everything else here, and the map, the rings and
+	// the people killed are of all of them.
+	const FImpactComet& Comet() const { return Swarm; }
+	bool IsComet() const { return IsRock() && Swarm.bOn; }
+	const FImpactComet::FKnown* AllPieces() const { return IsComet() ? Swarm.Known() : nullptr; } // null until worked out
+	const impact::Comet::Here* PiecesAtHome() const; // where the observer is, likewise
+	double SinceFirst() const { return IsComet() ? Swarm.Piece().seconds : 0; } // when the one that is shown hits, after the first
+	void SetComet(bool bOn); // or a single asteroid. Each keeps its settings
+	void SetCometPlan(const FImpactComet::FPlan& Plan); // ignored when it cannot be used
+	void LoadComet(const impact::ImaginedComet& One);
+	const char* WhichComet() const; // the id of the example that this is, or null
+	void SetPiece(int32 Which);		// shows this one, from its start. The settings are those of the first
 
 	// Nuclear weapons. In ImpactNuclear.cpp.
 	const FImpactAttack& Attack() const { return Bombs; }
@@ -186,6 +200,7 @@ public:
 	// The time of day at the observer's place when it happens, in hours by the Sun, for the events that can come at any time. Those that
 	// really happened keep their own until the user picks another. ImpactSky.cpp.
 	bool HasHours() const;
+	bool HasLater() const;
 	double HomeSunkM() const { return SunkM; } // how far the round ground around the observer is out of the way
 	const char* Famous() const; // the id of the real event that this is, or null
 	TOptional<double> RealHour() const;
@@ -574,6 +589,11 @@ private:
 	mutable impact::QuakeHere FeltHere;
 	mutable uint32 FeltBy = 0;
 	mutable FVector2D FeltAt = FVector2D(1e9);
+	FImpactComet Swarm;
+	void TickComet();
+	mutable const impact::Comet* PelteredBy = nullptr;
+	mutable FVector2D PelteredAt = FVector2D(1e9);
+	mutable impact::Comet::Here Peltered;
 	FImpactAttack Bombs;
 	FImpactWinter Smoke;
 	FImpactDark Haze;

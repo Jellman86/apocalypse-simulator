@@ -277,7 +277,7 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		double Reach;
 		FVector2D Middle = Scene->MapMiddle(Reach);
 		Middle.X = FMath::Clamp(Middle.X, -85.0, 85.0);
-		Reach = FMath::Clamp(1.2 * Reach, 1000.0, (Scene->IsRock() ? 0.55 : 0.8) * R);
+		Reach = FMath::Clamp(1.2 * Reach, 1000.0, (Scene->IsRock() && !Scene->IsComet() ? 0.55 : 0.8) * R);
 		double Away = Reach / HalfHeight + R * (1 - FMath::Cos(Reach / R));
 		if (Scene->GetSetup() == AImpactScene::ESetup::Path)
 		{

@@ -206,6 +206,7 @@ TSharedRef<SWidget> SImpactPanel::Aftermath()
 		if (Controller())
 			Controller()->PickHome(true);
 	}, "Aftermath elsewhere");
+	Way([this] { return IsComet() && Scene->Comet().Shown + 1 < static_cast<int32>(Scene->Comet().Pieces().size()); }, TEXT("Next piece"), [this] { ShowPiece(Scene->Comet().Shown + 1); }, "Aftermath next");
 	Way([] { return true; }, TEXT("Simulate it again"), [this] { if (Scene.IsValid()) Scene->Restart(); }, "Aftermath again");
 	return When([this] { return Screen == EScreen::Results && Scene.IsValid() && Scene->bPlayedOut && !Scene->bPickingHome && !Scene->Readying().IsOn(); },
 		SNew(SPane).BorderImage(&FLook::Get().Panel).Padding(FMargin(18, 13, 14, 16))

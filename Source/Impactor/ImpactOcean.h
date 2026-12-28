@@ -28,6 +28,7 @@ public:
 	static void Load(); // the sea floor, on another thread
 	static std::shared_ptr<const impact::Relief> Relief(); // null until loaded
 	static double DepthAt(double LatitudeDeg, double LongitudeDeg); // of the sea; 0 on land
+	static double DepthOn(const impact::Relief& Floor, double LatitudeDeg, double LongitudeDeg); // the same on any thread
 	static bool CanRaise(const impact::Simulation& Impact);			// whether its waves are worth working out
 
 	// What has happened. The number is that of the scenario, and changes with it. Call it every frame: work starts once

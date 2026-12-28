@@ -765,7 +765,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("hand")};
@@ -3791,6 +3791,136 @@ void FImpactControls::PlanDark()
 	Check(TEXT("One of sixty metres does not"), [this, Known] { return True(TEXT("Worked out"), Known() != nullptr) + True(TEXT("No winter"), !Scene().GetsDark()) + True(TEXT("Nothing about it in the panel"), !Tagged(TEXT("Years after everywhere")).IsValid()) + True(TEXT("Not on the map"), !Scene().GetOverlay()->Happens(Scene(), impact::Layer::Cooling)); });
 	Click(TEXT("Your place"));
 	Do([this] { Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });
+}
+
+void FImpactControls::PlanComet()
+{
+	using EView = AImpactPawn::EView;
+	const auto Ready = [this] { Until(120, [this] { return Scene().Comet().IsCurrent() && Scene().GetProgress().Tasks().IsEmpty(); }); };
+	const auto At = [this](double Seconds, const TCHAR* Name) {
+		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(FMath::Clamp(Seconds, Scene().StartTime(), Scene().EndTime())); Rig().Snap(); });
+		Wait(1.2);
+		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Shot(Name);
+	};
+	const auto Shown = [this](int32 Which) {
+		const impact::CometPiece& P = Scene().Comet().Pieces()[Which];
+		return Same(TEXT("Piece"), Scene().Comet().Shown, Which, 0) + Same(TEXT("Latitude"), Scene().LatitudeDeg, P.latitudeDeg, 1e-9) + Same(TEXT("Longitude"), Scene().LongitudeDeg, P.longitudeDeg, 1e-9) + Same(TEXT("Angle"), Scene().GetScenario().angleDeg, P.angleDeg, 1e-9);
+	};
+	Watch(TEXT("levy"));
+	Do([this] { Scene().SetHome({TEXT("Naples, Campania, Italy"), 40.8518, 14.2681}); });
+	Ready();
+	Check(TEXT("The comet of 1994 in the list"), [this, Shown] {
+		const FImpactComet::FKnown* All = Scene().AllPieces();
+		return !All ? FString(TEXT("Not worked out")) : True(TEXT("A comet in pieces"), Scene().IsComet()) + Same(TEXT("Pieces"), static_cast<double>(Scene().Comet().Pieces().size()), 20, 0) + Shown(0)
+			+ True(*FString::Printf(TEXT("%.2f million killed"), All->Toll.killed / 1e6), All->Toll.killed > 5e5 && All->Toll.killed < 2e7) + True(TEXT("Rings"), All->Edges.Num() > 5);
+	});
+	Shot(TEXT("comet_1_close_a"));
+	At(20, TEXT("comet_1_close_20"));
+	At(90, TEXT("comet_1_close_90"));
+	Click(TEXT("Damage"));
+	Shot(TEXT("comet_1_damage"));
+	Check(TEXT("The page about its damage fits"), [this] { return CutOff(); });
+	Click(TEXT("Map"));
+	Wait(3);
+	Shot(TEXT("comet_1_map"));
+	Click(TEXT("Your place"));
+	Shot(TEXT("comet_1_place"));
+	Check(TEXT("The page about one's place fits"), [this] { return CutOff(); });
+	Check(TEXT("Its worst piece is found"), [this] {
+		const impact::Comet::Here* H = Scene().PiecesAtHome();
+		return !H ? FString(TEXT("Not worked out")) : True(*FString::Printf(TEXT("%d, %.0f km away at the least, %.2g killed"), H->worst + 1, H->closestM / 1000, H->killed), H->worst >= 0 && H->closestM < 1e6);
+	});
+	Click(TEXT("Piece after"));
+	Wait(4);
+	Check(TEXT("The next piece"), [Shown] { return Shown(1); });
+	Shot(TEXT("comet_2_next"));
+	Check(TEXT("It keeps the map and the page"), [this] { return True(TEXT("Map"), Rig().GetView() == EView::Map) + True(TEXT("Not worked out again"), Scene().Comet().IsCurrent()); });
+	Click(TEXT("Piece before"));
+	Click(TEXT("Piece before"));
+	Wait(4);
+	Check(TEXT("Before the first comes the last"), [Shown] { return Shown(19); });
+	Shot(TEXT("comet_2_last"));
+	Reveal([this] { return Tagged(TEXT("Worst piece")); });
+	Click(TEXT("Worst piece"));
+	Wait(3);
+	Check(TEXT("Straight to the worst one"), [this, Shown] { return Shown(Scene().PiecesAtHome()->worst) + True(TEXT("The button has done its work"), !Tagged(TEXT("Worst piece")).IsValid() || !Tagged(TEXT("Worst piece"))->GetVisibility().IsVisible()); });
+	Ready();
+	Shot(TEXT("comet_2_worst"));
+	Click(TEXT("From your place"));
+	At(5, TEXT("comet_3_home_005"));
+	At(60, TEXT("comet_3_home_060"));
+	At(400, TEXT("comet_3_home_400"));
+	Click(TEXT("Map"));
+	ColourBy(TEXT("A comet in pieces"), {impact::Layer::Pressure, impact::Layer::Wind, impact::Layer::Shaking, impact::Layer::Debris, impact::Layer::Death, impact::Layer::Arrival});
+	Click(TEXT("Colour nothing"));
+	Do([this] { Scene().SetTime(Scene().EndTime()); Scene().bPlaying = true; });
+	Wait(1);
+	Shot(TEXT("comet_4_aftermath"));
+
+	// The settings are those of the first piece, whichever was shown.
+	Click(TEXT("Change it"));
+	Wait(2);
+	Check(TEXT("Back to its settings"), [this, Shown] { return Shown(0) + True(TEXT("Still a comet"), Scene().IsComet()) + Same(TEXT("Size"), Scene().GetScenario().diameterM, 500, 0) + CutOff(); });
+	Shot(TEXT("comet_5_settings"));
+	Enter(TEXT("Pieces"), TEXT("5"));
+	Wait(1);
+	Check(TEXT("Fewer pieces"), [this] { return Same(TEXT("Pieces"), static_cast<double>(Scene().Comet().Pieces().size()), 5, 0); });
+	Enter(TEXT("Pieces"), TEXT("99"));
+	Check(TEXT("But not too many"), [this] { return Same(TEXT("Pieces"), static_cast<double>(Scene().Comet().Pieces().size()), 5, 0) + True(TEXT("Says so"), !ErrorShown(TEXT("Pieces")).IsEmpty()); });
+	Enter(TEXT("Comet lasts"), TEXT("2 days"));
+	Check(TEXT("Within two days"), [this] { return Same(TEXT("Seconds"), Scene().Comet().Plan.Seconds, 2 * 86400, 1); });
+	Enter(TEXT("Piece size"), TEXT("4 km"));
+	Click(TEXT("Within minutes"));
+	Wait(1);
+	Check(TEXT("Straight in, and faster"), [this] {
+		const std::vector<impact::CometPiece>& All = Scene().Comet().Pieces();
+		return Same(TEXT("Speed"), Scene().GetScenario().speedMps, 51000, 0) + Same(TEXT("Size"), Scene().GetScenario().diameterM, 4000, 0) + True(TEXT("Within an hour"), All.back().seconds < 3600);
+	});
+	Reveal([this] { return Tagged(TEXT("Comet speed value")); });
+	Enter(TEXT("Comet speed"), TEXT("12 km/s"));
+	Check(TEXT("But not slower than it can come"), [this] { return Same(TEXT("Speed"), Scene().GetScenario().speedMps, 51000, 0) + True(TEXT("Says so"), !ErrorShown(TEXT("Comet speed")).IsEmpty()); });
+	Enter(TEXT("Comet speed"), TEXT("30 km/s"));
+	Shot(TEXT("comet_5_straight"));
+	Click(TEXT("Simulate"));
+	Ready();
+	Until(90, [this] { return Scene().GetsDark(); });
+	Check(TEXT("Five of 4 km: years of cold"), [this] {
+		if (!Scene().GetsDark())
+			return FString(TEXT("Not worked out"));
+		const double Colder = Scene().DarkYears()->Years.best->coldestWorld();
+		return True(*FString::Printf(TEXT("%.1f degrees"), Colder), Colder > 3 && Colder < 9);
+	});
+	Click(TEXT("Whole world"));
+	Shot(TEXT("comet_6_world"));
+	Check(TEXT("The page about the world fits"), [this] { return CutOff(); });
+	ColourBy(TEXT("A large comet in pieces"), {impact::Layer::SkyHeat, impact::Layer::Cooling, impact::Layer::Death});
+	Click(TEXT("Colour nothing"));
+	Click(TEXT("Damage"));
+	Shot(TEXT("comet_6_damage"));
+
+	// An asteroid keeps settings of its own.
+	Click(TEXT("Change it"));
+	Click(TEXT("Asteroid"));
+	Wait(1);
+	Check(TEXT("And back to an asteroid"), [this] { return True(TEXT("Not a comet"), !Scene().IsComet() && Scene().IsRock()) + True(TEXT("Not its size"), Scene().GetScenario().diameterM != 4000); });
+	Click(TEXT("Broken comet"));
+	Wait(1);
+	Check(TEXT("And to the comet again"), [this] { return True(TEXT("A comet"), Scene().IsComet()) + Same(TEXT("Size"), Scene().GetScenario().diameterM, 4000, 0) + Same(TEXT("Pieces"), static_cast<double>(Scene().Comet().Pieces().size()), 5, 0); });
+	Watch(TEXT("swarm"));
+	Ready();
+	Click(TEXT("Map"));
+	Wait(3);
+	Shot(TEXT("comet_7_swarm"));
+	Check(TEXT("Thirteen within minutes"), [this] { return Same(TEXT("Pieces"), static_cast<double>(Scene().Comet().Pieces().size()), 13, 0) + CutOff(); });
+	for (const int32 Which : {4, 9})
+	{
+		Do([this, Which] { Mode.Panel->ShowPiece(Which); });
+		Ready();
+		Shot(FString::Printf(TEXT("comet_7_swarm_%d"), Which + 1));
+	}
+	Take(TEXT("weapon"));
+	Check(TEXT("A bomb after a comet"), [this] { return True(TEXT("No comet"), !Scene().IsComet() && Scene().IsNuclear()); });
 }
 
 void FImpactControls::PlanMoon()

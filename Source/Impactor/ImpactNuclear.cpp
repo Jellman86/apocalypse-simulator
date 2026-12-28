@@ -17,6 +17,7 @@ void AImpactScene::SetEvent(EEvent Which)
 {
 	if (Event == Which)
 		return;
+	SetPiece(0);
 	if (GetStand())
 	{
 		Stand = FHome();

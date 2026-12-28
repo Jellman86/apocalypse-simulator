@@ -20,8 +20,8 @@ public:
 	// Null until it has been worked out for this one.
 	const FKnown* Known(uint64 Of) const { return Latest && Latest->Of == Of ? Latest.Get() : nullptr; }
 	TOptional<double> GetProgress() const { return Work.IsValid() && Done ? Done->done.load() : TOptional<double>(); }
-	// Collects what the other thread has done, and gives it this one if it is new. Null for nothing.
-	void Tick(uint64 Of, const impact::Simulation* Impact, double LatitudeDeg, double LongitudeDeg);
+	// Collects what the other thread has done, and gives it this one if it is new: an asteroid, or a comet in pieces. Null for nothing.
+	void Tick(uint64 Of, const impact::Simulation* Impact, double LatitudeDeg, double LongitudeDeg, const std::shared_ptr<const impact::Comet>& Comet = nullptr);
 	void Stop();
 
 private:

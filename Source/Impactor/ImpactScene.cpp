@@ -206,6 +206,7 @@ void AImpactScene::EndPlay(const EEndPlayReason::Type Reason)
 {
 	Super::EndPlay(Reason);
 	Bombs.Stop();
+	Swarm.Stop();
 	Fault.Stop();
 	Mountain.Stop();
 	if (SkyTask)
@@ -353,6 +354,7 @@ void AImpactScene::BuildRock()
 void AImpactScene::LoadPreset(const impact::Preset& Preset)
 {
 	SetEvent(EEvent::Asteroid);
+	SetComet(false);
 	LatitudeDeg = Preset.latitudeDeg;
 	LongitudeDeg = Preset.longitudeDeg;
 	HeadingDeg = Preset.headingDeg;
@@ -411,7 +413,7 @@ void AImpactScene::FollowHome()
 
 FString AImpactScene::PlaceWord() const
 {
-	return IsNuclear() ? ImpactText::Say(TEXT("Explosion")) : IsQuake() ? ImpactText::Say(TEXT("Where it starts")) : IsStar() ? ImpactText::Say(TEXT("Right under the star")) : IsVolcano() ? ImpactText::Say(TEXT("Volcano")) : Simulation->summary().outcome == impact::Outcome::Airburst ? ImpactText::Say(TEXT("Burst")) : ImpactText::Say(TEXT("Impact"));
+	return IsComet() ? ImpactText::Say(TEXT("Piece {0}"), {Swarm.Shown + 1}) : IsNuclear() ? ImpactText::Say(TEXT("Explosion")) : IsQuake() ? ImpactText::Say(TEXT("Where it starts")) : IsStar() ? ImpactText::Say(TEXT("Right under the star")) : IsVolcano() ? ImpactText::Say(TEXT("Volcano")) : Simulation->summary().outcome == impact::Outcome::Airburst ? ImpactText::Say(TEXT("Burst")) : ImpactText::Say(TEXT("Impact"));
 }
 
 FVector AImpactScene::ObserverOut() const
@@ -580,7 +582,7 @@ void AImpactScene::FollowSky()
 	SkyWork = FImpactWork::Start([Of = *Simulation, Mine = SkyTask]() -> std::shared_ptr<const impact::Reentry> { return std::make_shared<const impact::Reentry>(Of, impact::Reentry::kDay, Mine.get()); });
 }
 
-uint64 AImpactScene::HazeOf() const { return HashCombine(ScenarioNumber, GetTypeHash(FVector2D(LatitudeDeg, LongitudeDeg))); }
+uint64 AImpactScene::HazeOf() const { return IsComet() ? (1ull << 32) + Swarm.Version() : HashCombine(ScenarioNumber, GetTypeHash(FVector2D(LatitudeDeg, LongitudeDeg))); }
 
 std::shared_ptr<const impact::Air> AImpactScene::GetAir() const
 {
@@ -633,12 +635,12 @@ FVector AImpactScene::FromEarth(const FVector& EarthDirection) const { return Ea
 
 const TArray<FImpactAttack::FEdge>* AImpactScene::Edges() const
 {
-	return IsNuclear() && Bombs.Reach() ? &Bombs.Reach()->Edges : IsQuake() && Fault.Reach() ? &Fault.Reach()->Edges : IsVolcano() && Mountain.Known() ? &Mountain.Known()->Edges : nullptr;
+	return AllPieces() ? &AllPieces()->Edges : IsNuclear() && Bombs.Reach() ? &Bombs.Reach()->Edges : IsQuake() && Fault.Reach() ? &Fault.Reach()->Edges : IsVolcano() && Mountain.Known() ? &Mountain.Known()->Edges : nullptr;
 }
 
 const std::vector<impact::Zone>& AImpactScene::Zones() const
 {
-	if (!IsRock())
+	if (!IsRock() || IsComet())
 	{
 		const TArray<FImpactAttack::FEdge>* All = Edges();
 		if (ZonesFrame != GFrameCounter || ZonesOf != All)
@@ -682,7 +684,7 @@ void AImpactScene::SwitchRing(const impact::Zone& Zone) { RingSwitches.Add(FName
 
 double AImpactScene::EdgeOf(const impact::Zone& Zone, double Bearing) const
 {
-	return !IsRock() || Fluid->IsRunning() ? Zone.radiusM : impact::edge(*Simulation, Zone, Bearing);
+	return !IsRock() || IsComet() || Fluid->IsRunning() ? Zone.radiusM : impact::edge(*Simulation, Zone, Bearing);
 }
 
 FString AImpactScene::ReachOf(const impact::Zone& Zone) const
@@ -695,14 +697,14 @@ FString AImpactScene::ReachOf(const impact::Zone& Zone) const
 	return ImpactText::Between({Least, Zone.radiusM, Most}, ImpactText::Rough);
 }
 
-bool AImpactScene::HasCounted() const { return IsNuclear() ? Bombs.Reach() && Bombs.Reach()->bPeople : IsVolcano() ? Mountain.Known() && Mountain.Known()->bPeople : IsQuake() && Fault.Reach() && Fault.Reach()->bPeople; }
+bool AImpactScene::HasCounted() const { return IsComet() ? AllPieces() && AllPieces()->bWhole : IsNuclear() ? Bombs.Reach() && Bombs.Reach()->bPeople : IsVolcano() ? Mountain.Known() && Mountain.Known()->bPeople : IsQuake() && Fault.Reach() && Fault.Reach()->bPeople; }
 
 TOptional<double> AImpactScene::PeopleIn(int32 Zone) const
 {
 	const std::vector<impact::Zone>& All = Zones();
 	if (Zone < 0 || Zone >= static_cast<int32>(All.size()))
 		return {};
-	if (!IsRock())
+	if (!IsRock() || IsComet())
 		return HasCounted() ? (*Edges())[Zone].People : TOptional<double>();
 	if (All[Zone].kind == impact::ZoneKind::Blast && !Fluid->IsRunning())
 	{
@@ -762,7 +764,7 @@ TOptional<FImpactShare> AImpactScene::KilledIn(int32 Zone) const
 {
 	if (Zone < 0 || Zone >= static_cast<int32>(Zones().size()))
 		return {};
-	if (!IsRock())
+	if (!IsRock() || IsComet())
 		return HasCounted() ? (*Edges())[Zone].Share : TOptional<FImpactShare>();
 	const TArray<FImpactShare>* All = Shares();
 	return All ? (*All)[Zone] : TOptional<FImpactShare>();
@@ -772,7 +774,7 @@ TOptional<FImpactShare> AImpactScene::KilledNearEdge(int32 Zone) const
 {
 	const TOptional<FImpactShare> All = KilledIn(Zone);
 	const auto Living = [this](int32 Of, const FImpactShare& Share) { return IsRock() ? Share.People : PeopleIn(Of).Get(0); };
-	if (!All || (IsNuclear() && Bombs.War())) // whose rings are many circles of different sizes
+	if (!All || (IsNuclear() && Bombs.War()) || IsComet()) // whose rings are many circles of different sizes
 		return {};
 	const double People = Living(Zone, *All);
 	FImpactShare Inner;
@@ -791,6 +793,8 @@ TOptional<FImpactShare> AImpactScene::KilledNearEdge(int32 Zone) const
 
 TOptional<FImpactShare> AImpactScene::KilledInAll() const
 {
+	if (IsComet())
+		return HasCounted() ? FImpactShare{0, 0, AllPieces()->Toll.killed, AllPieces()->Toll.killed} : TOptional<FImpactShare>();
 	const TArray<FImpactShare>* All = Shares();
 	return All ? All->Last() : TOptional<FImpactShare>();
 }
@@ -812,6 +816,8 @@ TOptional<FImpactShare> AImpactScene::KilledHere() const
 		const impact::VolcanoHere* Here = VolcanoAtHome();
 		return Here ? FImpactShare{Here->killed.best, Here->killed.best} : TOptional<FImpactShare>();
 	}
+	if (IsComet())
+		return HasCounted() ? FImpactShare{PiecesAtHome()->killed, PiecesAtHome()->killed} : TOptional<FImpactShare>();
 	if (!Shares())
 		return {};
 	const double Share = ChanceAt(ObserverM, ObserverBearing());
@@ -867,6 +873,11 @@ FVector2D AImpactScene::MapMiddle(double& ReachM) const
 		}
 		return (!IsStar() || Setup == ESetup::None) && !Home.Name.IsEmpty() ? FVector2D(Home.LatitudeDeg, Home.LongitudeDeg) : FVector2D(LatitudeDeg, LongitudeDeg);
 	}
+	if (IsComet())
+	{
+		ReachM = impact::kEarthRadiusM; // they come down all around it
+		return FVector2D(LatitudeDeg, LongitudeDeg);
+	}
 	const FVector Middle = IsNuclear() ? FromEarth(Bombs.Middle()) : IsQuake() ? FromEarth(Fault.Middle()) : FVector::UpVector;
 	double Rings = IsRock() ? 3 * Scenario.diameterM : 1000;
 	// Ash goes much further to one side than to the others.
@@ -900,7 +911,7 @@ double AImpactScene::FindPlace(const FVector& EyeM, const FVector& Ray, double& 
 
 void AImpactScene::SetScenario(const impact::Scenario& NewScenario, bool bRestart)
 {
-	if (!impact::validate(NewScenario).empty())
+	if (!impact::validate(NewScenario).empty() || (IsComet() && Swarm.Shown == 0 && !Swarm.Problem(NewScenario, LatitudeDeg, LongitudeDeg, HeadingDeg).IsEmpty()))
 		return;
 	const bool bAtEnd = Simulation && Time >= EndTime() - 0.01;
 	Scenario = NewScenario;
@@ -1246,6 +1257,7 @@ double AImpactScene::FireballDrawnM(const impact::Frame& Frame) const
 void AImpactScene::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	TickComet();
 	if (IsNuclear())
 		TickNuclear();
 	if (IsQuake())
@@ -1368,7 +1380,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	Imagery->Show(PicturesAt(), bSatellite);
 	FollowBlast();
 	FollowSky();
-	Haze.Tick(HazeOf(), IsRock() && Setup == ESetup::None ? Simulation.Get() : nullptr, LatitudeDeg, LongitudeDeg);
+	Haze.Tick(HazeOf(), IsRock() && !IsComet() && Setup == ESetup::None ? Simulation.Get() : nullptr, LatitudeDeg, LongitudeDeg, IsComet() && Setup == ESetup::None && Swarm.IsCurrent() ? Swarm.Known()->Comet : nullptr);
 	FollowSea();
 	Progress.Follow(*this);
 	UpdateMaterials(Frame);
@@ -1884,6 +1896,8 @@ FString AImpactScene::Export() const
 		return Orbiter.Sea() && Orbiter.Sea()->extremes() && Save(TEXT("summary.json"), impact::toJson(*Orbiter.Sea(), Orbiter.Toll() ? &*Orbiter.Toll() : nullptr, Here.X, Here.Y)) && Save(TEXT("hours.csv"), impact::hoursCsv(*Orbiter.Sea(), Here.X, Here.Y)) ? Folder : FString();
 	}
 	const impact::Site Place{LatitudeDeg, LongitudeDeg, HeadingDeg, ObserverBearing()};
+	if (HasCounted())
+		Save(TEXT("pieces.csv"), impact::piecesCsv(*AllPieces()->Comet, AllPieces()->Toll)); // the other files are about the one that is shown
 	const bool bSaved = Save(TEXT("summary.json"), impact::toJson(*Simulation, {ObserverM}, &Place)) &&
 						Save(TEXT("effects_by_distance.csv"), impact::effectsCsv(*Simulation, Distances)) &&
 						Save(TEXT("entry.csv"), impact::entryCsv(*Simulation));

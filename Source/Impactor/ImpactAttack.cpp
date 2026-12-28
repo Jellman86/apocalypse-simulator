@@ -93,7 +93,7 @@ void FImpactAttack::Set(const FPlan& Plan, double LatitudeDeg, double LongitudeD
 		bFallout = Current->weapon(i).summary().makesFallout && Current->weapon(i).falloutAt(0, 0);
 }
 
-static TArray<TArray<FVector3f>> OnGlobe(const std::vector<impact::Line>& Lines)
+TArray<TArray<FVector3f>> FImpactAttack::OnGlobe(const std::vector<impact::Line>& Lines)
 {
 	TArray<TArray<FVector3f>> Out;
 	for (const impact::Line& Line : Lines)

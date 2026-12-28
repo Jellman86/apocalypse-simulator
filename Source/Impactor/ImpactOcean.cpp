@@ -51,9 +51,12 @@ std::shared_ptr<const impact::Relief> UImpactOcean::Relief() { return bReliefRea
 double UImpactOcean::DepthAt(double LatitudeDeg, double LongitudeDeg)
 {
 	const std::shared_ptr<const impact::Relief> Floor = Relief();
-	if (!Floor)
-		return 0;
-	const impact::Place Here = Floor->at(LatitudeDeg, LongitudeDeg);
+	return Floor ? DepthOn(*Floor, LatitudeDeg, LongitudeDeg) : 0;
+}
+
+double UImpactOcean::DepthOn(const impact::Relief& Floor, double LatitudeDeg, double LongitudeDeg)
+{
+	const impact::Place Here = Floor.at(LatitudeDeg, LongitudeDeg);
 	return Here.ocean ? FMath::Clamp(FMath::RoundToDouble(-Here.heightM / 10) * 10, 10.0, 11000.0) : 0; // the map is no finer
 }
 

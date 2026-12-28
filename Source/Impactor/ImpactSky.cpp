@@ -154,15 +154,18 @@ TOptional<double> AImpactScene::RealHour() const
 	return Day ? 24 * FMath::Frac(*Day + ObserverPlace().Y / 360 + 1) : TOptional<double>();
 }
 
+// Whether the later pieces of a comet come at other times of the day. Without a place of their own the observer goes along with them.
+bool AImpactScene::HasLater() const { return IsComet() && Swarm.Shown > 0 && !Home.Name.IsEmpty(); }
+
 double AImpactScene::GetHour() const
 {
 	const TOptional<double> Real = bOwnHour ? TOptional<double>() : RealHour();
-	return Real ? *Real : Heavens.Hour;
+	return Real ? *Real : HasLater() ? 24 * FMath::Frac((Heavens.Hour + SinceFirst() / 3600) / 24) : Heavens.Hour;
 }
 
 void AImpactScene::SetHour(double Hour)
 {
-	Heavens.Hour = FMath::Clamp(Hour, 0.0, 24.0);
+	Heavens.Hour = HasLater() ? 24 * FMath::Frac((Hour - SinceFirst() / 3600) / 24) : FMath::Clamp(Hour, 0.0, 24.0);
 	bOwnHour = true;
 	Heavens.Remember();
 }
@@ -193,7 +196,7 @@ AImpactScene::FDaytime AImpactScene::DaytimeAtHome() const
 		// The droplets sink within hours. Dust and smoke go round the world and stay for months: they are there once the droplets have come.
 		const FDebris& Down = DebrisAtHome();
 		const double Come = Down.AloftKgM2 + Down.DownKgM2, All = EffectsHere().ejectaThicknessM * 2700;
-		Now.Veiled = Down.Through * (GetsDark() && DarkYears()->Years.best && Come > 0 ? FMath::Lerp(1.0, DarkYears()->Years.best->light(FMath::Max(Time, 0.0) / 86400), FMath::Clamp(Come / FMath::Max(All, 1e-3), 0.0, 1.0)) : 1);
+		Now.Veiled = Down.Through * (GetsDark() && DarkYears()->Years.best && Come > 0 ? FMath::Lerp(1.0, DarkYears()->Years.best->light(FMath::Max(Time + SinceFirst(), 0.0) / 86400), FMath::Clamp(Come / FMath::Max(All, 1e-3), 0.0, 1.0)) : 1);
 	}
 	Now.Night = FMath::SmoothStep(2.5, 4.0, -FMath::LogX(10, FMath::Max(Now.Sun * Now.Veiled * (IsVolcano() && bLookFromHome ? UnderAsh : 1.0), 1e-9)));
 	return Now;

@@ -33,14 +33,14 @@ TSharedRef<SWidget> SImpactPanel::Seasons(TFunction<int()> Read, TFunction<void(
 TSharedRef<SWidget> SImpactPanel::SetupScreen()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, Words([this] { return IsQuake() ? Say(TEXT("How strong, and where?")) : IsStar() ? Say(TEXT("What explodes, and how far away?")) : IsVolcano() ? Say(TEXT("How large, and where?")) : IsSolar() ? Say(TEXT("How strong is the storm?")) : IsPass() ? Say(TEXT("What passes, and how close?")) : IsStill() ? Say(TEXT("How slowly does it turn?")) : IsSunlight() ? Say(TEXT("How much sunlight is left?")) : IsMoon() ? Say(TEXT("How close does it come?")) : IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
+	Put(Box, Words([this] { return IsQuake() ? Say(TEXT("How strong, and where?")) : IsStar() ? Say(TEXT("What explodes, and how far away?")) : IsVolcano() ? Say(TEXT("How large, and where?")) : IsSolar() ? Say(TEXT("How strong is the storm?")) : IsPass() ? Say(TEXT("What passes, and how close?")) : IsStill() ? Say(TEXT("How slowly does it turn?")) : IsSunlight() ? Say(TEXT("How much sunlight is left?")) : IsMoon() ? Say(TEXT("How close does it come?")) : IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : IsComet() ? Say(TEXT("How many pieces, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
 	const auto Of = [this](EKind Which) { return [this, Which] { return Kind() == Which; }; };
 	// Two in a row where possible: the words are long in most languages.
 	Put(Box, Switch({{Say(TEXT("Asteroid")), [this] { Take(EKind::Asteroid); }, Of(EKind::Asteroid)}, {Say(TEXT("Earthquake")), [this] { Take(EKind::Quake); }, Of(EKind::Quake)}}), 14);
 	Put(Box, Switch({{Say(TEXT("Volcano")), [this] { Take(EKind::Volcano); }, Of(EKind::Volcano)}, {Say(TEXT("Earth stops")), [this] { Take(EKind::Still); }, Of(EKind::Still)}}), -1);
 	Put(Box, Switch({{Say(TEXT("Exploding star")), [this] { Take(EKind::Star); }, Of(EKind::Star)}, {Say(TEXT("Passing star")), [this] { Take(EKind::Pass); }, Of(EKind::Pass)}}), -1);
 	Put(Box, Switch({{Say(TEXT("Solar storm")), [this] { Take(EKind::Solar); }, Of(EKind::Solar)}, {Say(TEXT("Sun goes out")), [this] { Take(EKind::Sunlight); }, Of(EKind::Sunlight)}}), -1);
-	Put(Box, Switch({{Say(TEXT("Moon comes closer")), [this] { Take(EKind::Moon); }, Of(EKind::Moon)}}), -1);
+	Put(Box, Switch({{Say(TEXT("Broken comet")), [this] { Take(EKind::Comet); }, Of(EKind::Comet)}, {Say(TEXT("Moon comes closer")), [this] { Take(EKind::Moon); }, Of(EKind::Moon)}}), -1);
 	Put(Box, Switch({{Say(TEXT("Nuclear bomb")), [this] { Take(EKind::Weapon); }, Of(EKind::Weapon)}, {Say(TEXT("War plan")), [this] { Take(EKind::War); }, Of(EKind::War)}}), -1);
 	Put(Box, When([this] { return RealAgain && RealKind == Kind() && !IsReal(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("You have changed it, so this is no longer what really happened.")), 15, false, Soft) ]
@@ -49,7 +49,7 @@ TSharedRef<SWidget> SImpactPanel::SetupScreen()
 			Load();
 			GoTo(EScreen::Setup);
 		}, "Real again") ]), 14);
-	Put(Box, When(Of(EKind::Asteroid), AsteroidSettings()));
+	Put(Box, When([this] { return IsRock(); }, AsteroidSettings()));
 	Put(Box, When(Of(EKind::Quake), QuakeSettings()));
 	Put(Box, When(Of(EKind::Star), StarSettings()));
 	Put(Box, When(Of(EKind::Volcano), VolcanoSettings()));
@@ -126,6 +126,8 @@ FString SImpactPanel::Expectation() const
 		return SunlightExpectation();
 	if (IsMoon())
 		return MoonExpectation();
+	if (IsComet())
+		return CometExpectation();
 	const Summary& S = Scene->Sim().summary();
 	FString Text = S.outcome == Outcome::Airburst ? Say(TEXT("It bursts {0} above the ground and leaves no crater."), {Metres(S.burstAltitudeM)})
 				   : Scene->GetScenario().waterDepthM > 0 && S.waterCraterDiameterM > 0 ? Say(TEXT("It opens a hole {0} wide in the sea and sends out tsunamis."), {Metres(TwoFigures(S.waterCraterDiameterM))})
@@ -146,8 +148,15 @@ TSharedRef<SWidget> SImpactPanel::Expander(const FString& Name, const FString& C
 
 TSharedRef<SWidget> SImpactPanel::AsteroidSettings()
 {
-	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, Control({.Label = Say(TEXT("Size")), .Tag = "Diameter", .Low = 1, .High = 500000, .Units = kLength, .Format = LengthOf,
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox), Lone = SNew(SVerticalBox), Broken = SNew(SVerticalBox);
+	const FTest IsLone = [this] { return !IsComet(); }, IsBroken = [this] { return IsComet(); }, IsStraight = [this] { return IsComet() && !Scene->Comet().Plan.bCircling; };
+	Put(Broken, CometSettings());
+	Put(Broken, Control({.Label = Say(TEXT("Size of each piece")), .Tag = "Piece size", .Low = 10, .High = 9000, .Units = kLength, .Format = LengthOf,
+		.Marks = {{Say(TEXT("Tunguska")), 60}, {Say(TEXT("Shoemaker-Levy 9")), 500}}}, &Scenario::diameterM), 16);
+	Put(Broken, When(IsStraight, Control({.Label = Say(TEXT("Speed")), .Tag = "Comet speed", .Low = 16600, .High = 72000, .Step = 100, .Units = {{TEXT("km/s"), 1000}, {TEXT("m/s"), 1}},
+		.Format = [](double V) { return Exact(V / 1000) + TEXT("\u00A0km/s"); }, .Marks = {{Say(TEXT("comets")), 51000}, {Say(TEXT("fastest")), 72000}}}, &Scenario::speedMps)), 12);
+	Put(Box, When(IsBroken, Broken), 18);
+	Put(Lone, Control({.Label = Say(TEXT("Size")), .Tag = "Diameter", .Low = 1, .High = 500000, .Units = kLength, .Format = LengthOf,
 		.Marks = {{Say(TEXT("car")), 4}, {Say(TEXT("Tunguska")), 60}, {Say(TEXT("dinosaur killer")), 18000}}}, &Scenario::diameterM), 18);
 
 	TArray<FOption> Rocks;
@@ -157,12 +166,13 @@ TSharedRef<SWidget> SImpactPanel::AsteroidSettings()
 			if (!FCStringAnsi::Strcmp(M.id, Name.Key))
 				Rocks.Add({Say(Name.Value), [this, &M] { ChangeRock([&M](Scenario& S) { S.densityKgM3 = M.densityKgM3, S.speedMps = M.speedMps, S.strengthPa = 0; }); },
 					[this, &M] { return Scene.IsValid() && &madeOf(Scene->GetScenario().densityKgM3) == &M; }});
-	Put(Box, Words(Say(TEXT("Made of")), 15, true), 8);
-	Put(Box, Switch(Rocks), 8);
-	Put(Box, Words([this] { return Scene.IsValid() ? Say(madeOf(Scene->GetScenario().densityKgM3).about) : FString(); }, 14, false, Soft), 6);
+	Put(Lone, Words(Say(TEXT("Made of")), 15, true), 8);
+	Put(Lone, Switch(Rocks), 8);
+	Put(Lone, Words([this] { return Scene.IsValid() ? Say(madeOf(Scene->GetScenario().densityKgM3).about) : FString(); }, 14, false, Soft), 6);
 
-	Put(Box, Control({.Label = Say(TEXT("Speed")), .Tag = "Speed", .Low = 11000, .High = 72000, .Step = 100, .Units = {{TEXT("km/s"), 1000}, {TEXT("m/s"), 1}},
+	Put(Lone, Control({.Label = Say(TEXT("Speed")), .Tag = "Speed", .Low = 11000, .High = 72000, .Step = 100, .Units = {{TEXT("km/s"), 1000}, {TEXT("m/s"), 1}},
 		.Format = [](double V) { return Exact(V / 1000) + TEXT("\u00A0km/s"); }, .Marks = {{Say(TEXT("asteroids")), 17000}, {Say(TEXT("comets")), 51000}, {Say(TEXT("fastest")), 72000}}}, &Scenario::speedMps), 16);
+	Put(Box, When(IsLone, Lone));
 	Put(Box, Control({.Label = Say(TEXT("Angle")), .Tag = "Angle", .Low = 5, .High = 90, .Step = 0.5, .Units = kPlain, .Format = AngleOf,
 		.Marks = {{Say(TEXT("shallow")), 10}, {Say(TEXT("most likely")), 45}, {Say(TEXT("straight down")), 90}}}, &Scenario::angleDeg), 12);
 	Put(Box, Control({.Label = Say(TEXT("Comes from")), .Tag = "Heading", .Low = 0, .High = 360, .Step = 1, .Units = kPlain, .Format = AngleOf,
@@ -186,7 +196,7 @@ TSharedRef<SWidget> SImpactPanel::AsteroidSettings()
 		for (const FString& Form : UnitsIn(TEXT("{0} tonnes")))
 			Weights.Add({Step.Key + Form, 1e3 * Step.Value});
 	Put(More, Control({.Label = Say(TEXT("Mass")), .Tag = "Mass", .Low = 500 * Volume(1), .High = 10000 * Volume(500000),
-		.Units = MoveTemp(Weights), .Format = Tonnes,
+		.Units = MoveTemp(Weights), .Format = Tonnes, .Note = [this] { return IsComet() ? Say(TEXT("of each piece")) : FString(); },
 		.Read = [this] { return Scene.IsValid() ? Scene->Sim().summary().massKg : 1.0; },
 		.Write = [this](double Kg) { ChangeRock([Kg](Scenario& S) { S.diameterM = FMath::Clamp(ThreeFigures(FMath::Pow(Kg / S.densityKgM3 * 6 / UE_DOUBLE_PI, 1.0 / 3)), 1.0, 500000.0); }); },
 		.Problem = [this](double Kg) {
@@ -227,7 +237,7 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 		return SNew(SHorizontalBox) + SHorizontalBox::Slot().VAlign(VAlign_Center)[ Left ] + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Right ];
 	};
 	Put(Box, When([this] { return HasPlace(); }, SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Head(Words([this] { return IsNuclear() ? Say(TEXT("Where it explodes")) : IsQuake() ? Say(TEXT("Starts under")) : IsStar() ? Say(TEXT("Stands right above")) : IsVolcano() ? Say(TEXT("Erupts at")) : Say(TEXT("Hits")); }, 15, true), Words(Say(TEXT("or pick it on the map")), 14, false, Soft)) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Head(Words([this] { return IsNuclear() ? Say(TEXT("Where it explodes")) : IsQuake() ? Say(TEXT("Starts under")) : IsStar() ? Say(TEXT("Stands right above")) : IsVolcano() ? Say(TEXT("Erupts at")) : IsComet() ? Say(TEXT("The first piece hits")) : Say(TEXT("Hits")); }, 15, true), Words(Say(TEXT("or pick it on the map")), 14, false, Soft)) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 18)
 		[ Search("Impact", [this] { return Scene.IsValid() ? ImpactPlace() : FString(); }, Say(TEXT("Town or coordinates")), [this](const FString&, double Latitude, double Longitude) { SetImpactPlace(Latitude, Longitude); },
 			[this] {

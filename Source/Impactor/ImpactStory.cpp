@@ -76,6 +76,15 @@ bool SImpactPanel::IsHit(const Zone& Zone) const
 	}
 	if (IsQuake())
 		return Scene->QuakeAtHome().intensity.best >= FCStringAnsi::Atof(FCStringAnsi::Strchr(Zone.limit, ' ')) - 0.5; // "intensity 8 of 12", which begins at 7.5
+	if (IsComet())
+	{
+		const FImpactComet::FKnown* All = Scene->AllPieces();
+		const FVector2D Here = Scene->ObserverPlace();
+		for (int32 i = 0; All && i < All->Edges.Num(); ++i)
+			if (All->Edges[i].Zone.kind == Zone.kind && !FCStringAnsi::Strcmp(All->Edges[i].Zone.name, Zone.name))
+				return All->Comet->reaches(All->Radii[i], Here.X, Here.Y);
+		return false;
+	}
 	const FImpactAttack& A = Scene->Attack();
 	if (Zone.kind == ZoneKind::Fallout)
 	{

@@ -14,6 +14,8 @@ void FImpactProgress::Follow(const AImpactScene& Scene)
 	TArray<FTask> Now;
 	if (Scene.IsNuclear() && !Scene.Attack().IsReachCurrent())
 		Now.Add({"people", Say(TEXT("Counting the people in the area")), Say(TEXT("The number of deaths appears when it is done.")), Scene.Attack().GetProgress()});
+	if (Scene.IsComet() && Scene.GetSetup() == AImpactScene::ESetup::None && !Scene.Comet().IsCurrent())
+		Now.Add({"people", Say(TEXT("Counting the people in the area")), Say(TEXT("The number of deaths appears when it is done.")), Scene.Comet().GetProgress()});
 	if (Scene.IsQuake() && !Scene.Tremor().IsReachCurrent())
 		Now.Add({"people", Say(TEXT("Counting the people in the area")), Say(TEXT("The number of deaths appears when it is done.")), Scene.Tremor().GetProgress()});
 	if (Scene.IsVolcano() && !Scene.Vent().IsCurrent())

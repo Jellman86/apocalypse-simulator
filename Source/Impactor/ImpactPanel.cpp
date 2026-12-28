@@ -192,7 +192,7 @@ bool SImpactPanel::IsSunlight() const { return Scene.IsValid() && Scene->IsSunli
 bool SImpactPanel::IsMoon() const { return Scene.IsValid() && Scene->IsMoon(); }
 bool SImpactPanel::IsDark() const { return Screen == EScreen::Results && Scene.IsValid() && Scene->GetsDark(); }
 bool SImpactPanel::HasWorld() const { return IsRock() || (IsNuclear() && Scene->YearsAfter() && Scene->YearsAfter()->Matters()) || (IsQuake() && Scene->Tremor().MovesSea()) || (IsVolcano() && Scene->Vent().Known() && Scene->Vent().Known()->Volcano->eruption.coldestWorld().best >= 0.05); }
-SImpactPanel::EKind SImpactPanel::Kind() const { return IsQuake() ? EKind::Quake : IsStar() ? EKind::Star : IsVolcano() ? EKind::Volcano : IsSolar() ? EKind::Solar : IsPass() ? EKind::Pass : IsStill() ? EKind::Still : IsSunlight() ? EKind::Sunlight : IsMoon() ? EKind::Moon : IsWar() ? EKind::War : IsNuclear() ? EKind::Weapon : EKind::Asteroid; }
+SImpactPanel::EKind SImpactPanel::Kind() const { return IsQuake() ? EKind::Quake : IsStar() ? EKind::Star : IsVolcano() ? EKind::Volcano : IsSolar() ? EKind::Solar : IsPass() ? EKind::Pass : IsStill() ? EKind::Still : IsSunlight() ? EKind::Sunlight : IsMoon() ? EKind::Moon : IsWar() ? EKind::War : IsNuclear() ? EKind::Weapon : IsComet() ? EKind::Comet : EKind::Asteroid; }
 
 void SImpactPanel::Tell(const FString& Code)
 {
@@ -292,6 +292,7 @@ void SImpactPanel::GoTo(EScreen Which)
 			Rig()->Follow();
 		return;
 	}
+	Scene->SetPiece(0); // whose settings they are
 	Scene->SetSetup(IsRock() ? AImpactScene::ESetup::Path : AImpactScene::ESetup::Map);
 	if (Rig())
 		IsPass() && Which == EScreen::Setup ? Rig()->ShowOrbits() : Rig()->ShowMap();
@@ -303,8 +304,10 @@ void SImpactPanel::Take(EKind Which)
 		return;
 	using EEvent = AImpactScene::EEvent;
 	const bool bRock = IsRock();
-	Scene->SetEvent(Which == EKind::Asteroid ? EEvent::Asteroid : Which == EKind::Quake ? EEvent::Quake : Which == EKind::Star ? EEvent::Star : Which == EKind::Volcano ? EEvent::Volcano : Which == EKind::Solar ? EEvent::Solar : Which == EKind::Pass ? EEvent::Pass : Which == EKind::Still ? EEvent::Still : Which == EKind::Sunlight ? EEvent::Sunlight : Which == EKind::Moon ? EEvent::Moon : EEvent::Weapon);
-	if (Which == EKind::Asteroid && !bRock)
+	Scene->SetEvent(Which == EKind::Asteroid || Which == EKind::Comet ? EEvent::Asteroid : Which == EKind::Quake ? EEvent::Quake : Which == EKind::Star ? EEvent::Star : Which == EKind::Volcano ? EEvent::Volcano : Which == EKind::Solar ? EEvent::Solar : Which == EKind::Pass ? EEvent::Pass : Which == EKind::Still ? EEvent::Still : Which == EKind::Sunlight ? EEvent::Sunlight : Which == EKind::Moon ? EEvent::Moon : EEvent::Weapon);
+	if (IsRock())
+		Scene->SetComet(Which == EKind::Comet);
+	if (IsRock() && !bRock)
 	{
 		// Nor does it fall where a real bomb did.
 		const FVector2D Place = Scene->ChosenPlace.Get(Scene->FirstPlace);
@@ -394,6 +397,14 @@ void SImpactPanel::Watch(const impact::ImaginedMoon& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadMoon(Event);
+	Real(nullptr);
+	Begin(true);
+}
+
+void SImpactPanel::Watch(const impact::ImaginedComet& Event)
+{
+	Scene->SetSetup(AImpactScene::ESetup::Path);
+	Scene->LoadComet(Event);
 	Real(nullptr);
 	Begin(true);
 }
@@ -494,7 +505,8 @@ TSharedRef<SWidget> SImpactPanel::Control(FControl Settings, double impact::Scen
 	Settings.Problem = [this, Field](double V) {
 		impact::Scenario Next = Scene->GetScenario();
 		Next.*Field = V;
-		return Say(impact::validate(Next).c_str());
+		const FString Wrong = Say(impact::validate(Next).c_str());
+		return Wrong.IsEmpty() && Scene->IsComet() ? Scene->Comet().Problem(Next, Scene->LatitudeDeg, Scene->LongitudeDeg, Scene->HeadingDeg) : Wrong;
 	};
 	return Control(MoveTemp(Settings));
 }

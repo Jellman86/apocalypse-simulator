@@ -142,6 +142,8 @@ bool UImpactOverlay::Happens(const AImpactScene& Scene, Layer Of)
 		return Scene.GetsDark();
 	if (Of == Layer::Tsunami)
 		return UImpactOcean::CanRaise(Scene.Sim());
+	if (Scene.IsComet())
+		return Scene.AllPieces() && impact::happens(Of, *Scene.AllPieces()->Comet);
 	if (Scene.IsFluid())
 		return Of != Layer::Flash;
 	return Of == Layer::Warming || Of == Layer::SkyHeat ? impact::Reentry::suits(Scene.Sim()) : impact::happens(Of, Scene.Sim());
@@ -153,6 +155,8 @@ bool UImpactOverlay::HasNow(const AImpactScene& Scene, Layer Of)
 		return false;
 	if (Of == Layer::Tsunami || Scene.IsStar())
 		return true;
+	if (Scene.IsComet()) // whose map is of all pieces
+		return false;
 	if (Scene.IsQuake())
 		return Of == Layer::Shaking;
 	if (Scene.IsVolcano())
@@ -251,7 +255,7 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 	// What the picture depends on. Moving pictures change with the time, but not before the last one is finished.
 	uint64 Key = Mix(Mix(Mix(1, Of), bMoment), Scene.GetEvent());
 	const bool bYears = (Scene.IsNuclear() || Scene.IsRock()) && Of == Layer::Cooling;
-	const bool bSheet = (Scene.IsNuclear() && !bYears) || (Scene.IsQuake() && Of != Layer::Tsunami);
+	const bool bSheet = (Scene.IsNuclear() && !bYears) || ((Scene.IsQuake() || Scene.IsComet()) && Of != Layer::Tsunami && !bYears);
 	uint64 Felt = 0;
 	if (bSheet)
 	{
@@ -263,7 +267,7 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 			SheetHalfM = Half;
 			SheetAt = Middle;
 		}
-		Key = Mix(Mix(Mix(Key, Scene.IsNuclear() ? Scene.Attack().Version() : Scene.Tremor().Version()), SheetHalfM), SheetAt);
+		Key = Mix(Mix(Mix(Key, Scene.IsNuclear() ? Scene.Attack().Version() : Scene.IsComet() ? 2 * Scene.AllPieces()->Of + Scene.AllPieces()->bWhole : Scene.Tremor().Version()), SheetHalfM), SheetAt);
 		Felt = Key;
 		if (bMoment)
 			Key = Mix(Key, FMath::Max(Scene.GetTime(), 0.0));
@@ -335,6 +339,18 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 		Field->LatitudeDeg = SheetAt.X, Field->LongitudeDeg = SheetAt.Y, Field->HalfM = SheetHalfM;
 		Work = FImpactWork::Start([Field, Attack = Scene.Attack().Shared()]() -> TSharedPtr<const FField> {
 			const std::vector<float> Values = impact::strikeMap(*Attack, Field->Layer, Field->LatitudeDeg, Field->LongitudeDeg, Field->HalfM, Field->Columns);
+			for (int32 i = 0; i < Field->Values.Num(); ++i)
+				Write(*Field, i, Values[i]);
+			Mend(*Field);
+			return Field;
+		});
+	}
+	else if (bSheet && Scene.IsComet())
+	{
+		Lay(EKind::Sheet, SheetSize, SheetSize);
+		Field->LatitudeDeg = SheetAt.X, Field->LongitudeDeg = SheetAt.Y, Field->HalfM = SheetHalfM;
+		Work = FImpactWork::Start([Field, Comet = Scene.AllPieces()->Comet]() -> TSharedPtr<const FField> {
+			const std::vector<float> Values = impact::cometMap(*Comet, Field->Layer, Field->LatitudeDeg, Field->LongitudeDeg, Field->HalfM, Field->Columns);
 			for (int32 i = 0; i < Field->Values.Num(); ++i)
 				Write(*Field, i, Values[i]);
 			Mend(*Field);
@@ -618,6 +634,8 @@ std::optional<impact::Reading> UImpactOverlay::At(const AImpactScene& Scene, dou
 		const double Place = PlaceAt(Scene, LatitudeDeg, LongitudeDeg);
 		return Place >= 0 ? std::optional(impact::Reading{Scene.ScaleOf(Of).value(Place)}) : std::nullopt;
 	}
+	if (Scene.IsComet())
+		return impact::read(Of, *Scene.AllPieces()->Comet, LatitudeDeg, LongitudeDeg);
 	if (Scene.IsQuake())
 	{
 		const impact::Quake& Quake = Scene.Tremor().Quake();

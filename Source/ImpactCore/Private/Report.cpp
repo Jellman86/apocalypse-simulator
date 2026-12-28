@@ -808,4 +808,20 @@ std::string seaCsv(const std::vector<SeaPlace> &places)
     }
     return out;
 }
+
+std::string piecesCsv(const Comet &comet, const Comet::Toll &toll)
+{
+    std::string out = "piece,after_the_first_s,latitude_deg,longitude_deg,heading_deg,angle_deg,diameter_m,speed_m_s,water_depth_m,burst_altitude_m,crater_diameter_m,energy_mt,killed_if_alone\n";
+    for (std::size_t i = 0; i < comet.pieces().size(); ++i)
+    {
+        const CometPiece &p = comet.pieces()[i];
+        const Scenario &s = comet.hit(i).scenario();
+        const Summary &m = comet.hit(i).summary();
+        out += std::to_string(i + 1);
+        for (const double v : {p.seconds, p.latitudeDeg, p.longitudeDeg, p.headingDeg, s.angleDeg, s.diameterM, s.speedMps, s.waterDepthM, m.outcome == Outcome::Airburst ? m.burstAltitudeM : 0.0, m.craterDiameterM.best, m.entryEnergyMt})
+            out += "," + number(v);
+        out += "," + (i < toll.alone.size() ? number(toll.alone[i]) : std::string()) + "\n";
+    }
+    return out;
+}
 } // namespace impact

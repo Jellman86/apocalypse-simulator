@@ -32,6 +32,8 @@ struct Scenario
     double targetDensityKgM3 = 2500.0;
     double waterDepthM = 0.0;       // 0 = land
     double strengthPa = 0.0;        // 0 = estimate from density (Eq. 9)
+
+    bool operator==(const Scenario &) const = default;
 };
 
 // Empty when the scenario is usable, otherwise a message for the user.

@@ -45,6 +45,8 @@ TArray<FString> SImpactPanel::Remarks() const
 		Say(TEXT("Briefing the cockroaches. They seem quietly confident.")),
 	};
 	const auto Own = [&](const TCHAR* Text) { All.Add(Say(Text)); };
+	if (IsComet())
+		Own(TEXT("One piece at a time, please."));
 	if (IsRock())
 	{
 		Own(TEXT("The dinosaurs would like a word about this."));

@@ -143,6 +143,8 @@ int32 SPlaceMarkers::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 		DrawRings(Canvas);
 	if (Source->IsNuclear() && bGlobe)
 		DrawBombs(Canvas);
+	if (Source->IsComet() && bGlobe)
+		DrawPieces(Canvas);
 	if (Source->IsQuake() && bGlobe)
 		DrawFault(Canvas);
 	if (Source->IsStar() && bGlobe)
@@ -217,7 +219,7 @@ static void ForEachEdge(const AImpactScene& Scene, TFunctionRef<void(const impac
 	{
 		if (!Scene.IsRingOn(Zones[i]))
 			continue;
-		if (!Scene.IsRock())
+		if (!Scene.IsRock() || Scene.IsComet())
 		{
 			const FMatrix44f ToScene = FromEarth(Scene);
 			TArray<TArray<FVector3f>> Lines = (*Scene.Edges())[i].Lines;
@@ -405,6 +407,24 @@ void SPlaceMarkers::DrawBombs(const FCanvas& Canvas) const
 		const double Since = S.GetTime() - Bursts[i].seconds, Flash = bRunning && Since >= 0 ? FMath::Exp(-Since / FMath::Max(1.0, S.Rate)) : 0;
 		const FLinearColor Colour = bRunning && Since < 0 ? FLinearColor(0.6f, 0.6f, 0.6f, 0.8f) : FLinearColor(1, 0.97f, 0.9f);
 		Canvas.Dot(At, 5 + 22 * Flash, Colour, Flash > 0.05 ? &FlashBrush : &DotBrush);
+	}
+	Canvas.Layer += 1;
+}
+
+// Where the other pieces of a comet hit, with their numbers. Those that are still to come at the moment shown are grey.
+void SPlaceMarkers::DrawPieces(const FCanvas& Canvas) const
+{
+	const AImpactScene& S = Canvas.Scene;
+	const std::vector<impact::CometPiece>& All = S.Comet().Pieces();
+	const bool bRunning = S.GetSetup() == AImpactScene::ESetup::None;
+	const double Now = S.SinceFirst() + S.GetTime();
+	for (int32 i = 0; i < static_cast<int32>(All.size()); ++i)
+	{
+		FVector2D At;
+		if (i == S.Comet().Shown || !Canvas.OnGround(S.FromEarth(FRotator(All[i].latitudeDeg, All[i].longitudeDeg, 0).Vector()), At) || !Canvas.Area.IsInside(At))
+			continue;
+		Canvas.Dot(At, 5, bRunning && All[i].seconds > Now ? FLinearColor(0.6f, 0.6f, 0.6f, 0.8f) : FLinearColor(1, 0.97f, 0.9f), &DotBrush);
+		Canvas.Label(At, FString::FromInt(i + 1));
 	}
 	Canvas.Layer += 1;
 }

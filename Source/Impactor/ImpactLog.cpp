@@ -49,7 +49,8 @@ FString About(const AImpactScene& Scene)
 	if (Scene.IsRock())
 	{
 		const impact::Scenario& S = Scene.GetScenario();
-		return FString::Printf(TEXT("asteroid of %.4g km, %.0f kg/m3, %.4g km/s, %.0f degrees, sea %.0f m deep%s"), S.diameterM / 1000, S.densityKgM3, S.speedMps / 1000, S.angleDeg, S.waterDepthM, Scene.IsFluid() ? TEXT(", simulated in full") : TEXT(""));
+		return (Scene.IsComet() ? FString::Printf(TEXT("piece %d of %d of a comet, "), Scene.Comet().Shown + 1, static_cast<int32>(Scene.Comet().Pieces().size())) : FString()) +
+			FString::Printf(TEXT("asteroid of %.4g km, %.0f kg/m3, %.4g km/s, %.0f degrees, sea %.0f m deep%s"), S.diameterM / 1000, S.densityKgM3, S.speedMps / 1000, S.angleDeg, S.waterDepthM, Scene.IsFluid() ? TEXT(", simulated in full") : TEXT(""));
 	}
 	return Scene.IsNuclear() ? FString::Printf(TEXT("%d nuclear bombs"), static_cast<int32>(Scene.Attack().Strike().bursts().size())) : FString(Scene.IsQuake() ? TEXT("earthquake") : Scene.IsStar() ? TEXT("exploding star") : Scene.IsVolcano() ? TEXT("volcano") : Scene.IsSolar() ? TEXT("solar storm")
 		: Scene.IsPass() ? TEXT("passing star") : Scene.IsSunlight() ? TEXT("change of sunlight") : Scene.IsMoon() ? TEXT("Moon comes closer") : Scene.IsStill() ? TEXT("Earth stops turning") : TEXT("something else"));

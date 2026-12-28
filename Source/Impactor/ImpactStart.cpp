@@ -64,6 +64,8 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 		{"wr104", TEXT("One day, perhaps"), TEXT("WR 104 points at us"), TEXT("A gamma-ray burst that strips a third of the ozone layer")},
 		{"yellowstone", TEXT("One day, perhaps"), TEXT("Yellowstone erupts again"), TEXT("As large as 640,000 years ago, with ash over most of North America")},
 		{"betelgeuse", TEXT("One day"), TEXT("Betelgeuse explodes"), TEXT("The star in Orion's shoulder. You could see it by day")},
+		{"levy", TEXT("Hardly ever"), TEXT("Shoemaker-Levy 9 hits the Earth"), TEXT("Twenty hits in five and a half days, as on Jupiter in 1994")},
+		{"swarm", TEXT("Hardly ever"), TEXT("A comet breaks up on its way"), TEXT("Thirteen hits within minutes, from Newfoundland to the Indian Ocean")},
 		{"dark", TEXT("Hardly ever"), TEXT("Alone in the dark"), TEXT("A passing star throws the Earth out of the solar system")},
 		{"taken", TEXT("Hardly ever"), TEXT("A new sun"), TEXT("A passing star takes the Earth along")},
 		{"oval", TEXT("Hardly ever"), TEXT("Years of extremes"), TEXT("A passing star leaves the Earth on an oval orbit")},
@@ -86,6 +88,7 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 	Put(Box, Words(Say(TEXT("Common Apocalypse Simulator")), 30, true));
 	Put(Box, Words(Say(TEXT("Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, send one through the solar system, put out the Sun, stop the Earth from turning, or pull the Moon closer. See what it does, and whether you would live through it.")), 16, false, Soft), 6);
 	Put(Box, Choice(Say(TEXT("An asteroid or comet")), Say(TEXT("From the size of a car to a small moon")), [this] { Take(EKind::Asteroid); }, "Start asteroid"), 20);
+	Put(Box, Choice(Say(TEXT("A comet in pieces")), Say(TEXT("One hit after another, all around the Earth")), [this] { Take(EKind::Comet); }, "Start comet"), 9);
 	Put(Box, Choice(Say(TEXT("An earthquake")), Say(TEXT("With a tsunami, if it moves the sea floor")), [this] { Take(EKind::Quake); }, "Start quake"), 9);
 	Put(Box, Choice(Say(TEXT("A volcano")), Say(TEXT("Ash over whole countries, and years of cold")), [this] { Take(EKind::Volcano); }, "Start volcano"), 9);
 	Put(Box, Choice(Say(TEXT("An exploding star")), Say(TEXT("What its rays do to the ozone layer, and to you")), [this] { Take(EKind::Star); }, "Start star"), 9);
@@ -123,6 +126,9 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 				if (!FCStringAnsi::Strcmp(P.id, One.Id))
 					Go = [this, &P] { Watch(P); };
 			for (const ImaginedMoon& P : imaginedMoons())
+				if (!FCStringAnsi::Strcmp(P.id, One.Id))
+					Go = [this, &P] { Watch(P); };
+			for (const ImaginedComet& P : imaginedComets())
 				if (!FCStringAnsi::Strcmp(P.id, One.Id))
 					Go = [this, &P] { Watch(P); };
 			for (const ImaginedStop& P : imaginedStops())

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "ImpactAttack.h"
+#include "ImpactComet.h"
 #include "ImpactCore/Air.h"
 #include "ImpactCore/Layers.h"
 #include "ImpactReady.h"
@@ -65,6 +66,7 @@ public:
 		Still,
 		Sunlight,
 		Moon,
+		Comet,
 	};
 	enum class EPage // of the results
 	{
@@ -87,6 +89,8 @@ public:
 	void Watch(const impact::ImaginedStop& Event);
 	void Watch(const impact::ImaginedSun& Event);
 	void Watch(const impact::ImaginedMoon& Event);
+	void Watch(const impact::ImaginedComet& Event);
+	void ShowPiece(int32 Which); // of a comet, from its start. After the last comes the first
 	void Simulate();
 	void Cancel(); // what is being worked out, and back to where it came from
 	void ShowPage(EPage Which) { Page = Which; }
@@ -114,6 +118,7 @@ private:
 	bool IsStill() const;
 	bool IsSunlight() const;
 	bool IsMoon() const;
+	bool IsComet() const; // in pieces, which is an asteroid as well
 	bool IsWarmth() const { return IsPass() || IsSunlight(); }
 	bool IsEverywhere() const { return IsWarmth() || IsStill() || IsMoon(); }
 	bool HasPlace() const { return !IsWar() && !IsSolar() && !IsEverywhere(); } // or it happens to the whole Earth
@@ -270,6 +275,16 @@ private:
 	mutable TPair<uint32, FVector2D> HidesFor = {0, FVector2D(1e9)};
 	mutable double HidesS = -1;
 
+	// ---- ImpactCometPage.cpp: a comet in pieces
+	TSharedRef<SWidget> CometSettings();
+	void ChangeComet(TFunctionRef<void(FImpactComet::FPlan&)> Change);
+	FString CometExpectation() const;
+	FString CometHeadline() const;
+	FString CometVerdict() const;
+	TSharedRef<SWidget> PieceSteps(); // which one is shown, and the way to the others
+	TSharedRef<SWidget> WorstPiece();
+	TSharedRef<SWidget> CometFacts();
+
 	// ---- ImpactWaiting.cpp: until everything is worked out
 	TSharedRef<SWidget> WaitingScreen();
 	void TickWaiting();
@@ -301,6 +316,7 @@ private:
 
 	// ---- ImpactDamage.cpp
 	TSharedRef<SWidget> DamagePage();
+	static FString Tnt(double Mt); // so much of it, in words
 	TSharedRef<SWidget> WorldPage();
 	TSharedRef<SWidget> ColdPage(); // that of a volcano
 	TSharedRef<SWidget> DarkPage();

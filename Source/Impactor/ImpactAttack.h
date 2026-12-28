@@ -49,6 +49,7 @@ public:
 		double People = 0;
 		TOptional<FImpactShare> Share; // killed. Unset for fallout
 	};
+	static TArray<TArray<FVector3f>> OnGlobe(const std::vector<impact::Line>& Lines);
 	struct FReach
 	{
 		TArray<FEdge> Edges;

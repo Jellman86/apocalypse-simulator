@@ -18,7 +18,7 @@ using namespace impact;
 using namespace ImpactText;
 using namespace ImpactUi;
 
-static FString Tnt(double Mt)
+FString SImpactPanel::Tnt(double Mt)
 {
 	const double Times = 1000 * Mt / HiroshimaKt;
 	return Times >= 1.5 ? Say(TEXT("{0} of TNT, {1} times the Hiroshima bomb"), {Energy(Mt), Big(TwoFigures(Times))}) : Say(TEXT("{0} of TNT"), {Energy(Mt)});
@@ -32,16 +32,19 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	// ---- An asteroid. The formulas give way to the fluid simulation when it is running.
 	const auto S = [this]() -> const Summary& { return Scene->Sim().summary(); };
 	const auto Quick = [this](FWords Text) { return [this, Text] { return Scene->IsFluid() ? FString() : Text(); }; };
+	Put(Rock, When([this] { return IsComet(); }, CometFacts()));
 	Put(Rock, Fact(Say(TEXT("Killed")), [this] {
+		if (IsComet())
+			return FString();
 		const TOptional<FImpactShare> All = Scene->KilledInAll();
 		return !All ? Say(TEXT("counting…")) : Say(TEXT("{0} on the first day"), {About(All->Killed)});
 	}));
 	Put(Rock, Fact(FString(), [this] {
 		const TOptional<FImpactShare> All = Scene->KilledInAll();
-		return !All || All->Killed < 1 ? FString() : Say(Scene->GetScenario().waterDepthM > 0 ? TEXT("Tsunamis, fires, hunger and cold would kill more later.") : TEXT("Fires, hunger and cold would kill more later."));
+		return !All || All->Killed < 1 || IsComet() ? FString() : Say(Scene->GetScenario().waterDepthM > 0 ? TEXT("Tsunamis, fires, hunger and cold would kill more later.") : TEXT("Fires, hunger and cold would kill more later."));
 	}));
 	Put(Rock, Fact(Say(TEXT("Energy")), [S] { return Tnt(S().entryEnergyMt); }));
-	Put(Rock, Fact(Say(TEXT("How often")), [S] { return S().recurrenceYears > 4.5e9 ? Say(TEXT("not once since the Earth was young")) : Say(TEXT("an impact this big or bigger about every {0}, somewhere on Earth"), {Years(S().recurrenceYears)}); }));
+	Put(Rock, Fact(Say(TEXT("How often")), [this, S] { return IsComet() ? FString() : S().recurrenceYears > 4.5e9 ? Say(TEXT("not once since the Earth was young")) : Say(TEXT("an impact this big or bigger about every {0}, somewhere on Earth"), {Years(S().recurrenceYears)}); }));
 	Put(Rock, Fact(Say(TEXT("Breaks up")), [S] { return S().breaksUp ? Say(TEXT("{0} up"), {Metres(S().breakupAltitudeM)}) : FString(); }));
 	Put(Rock, Fact(Say(TEXT("Impact speed")), [S] { return S().outcome == Outcome::Crater ? Num(S().finalSpeedMps / 1000) + TEXT("\u00A0km/s") : FString(); }));
 	Put(Rock, Fact(Say(TEXT("Hole in the sea")), Quick([S] { return S().waterCraterDiameterM > 0 ? Say(TEXT("{0} wide"), {Metres(TwoFigures(S().waterCraterDiameterM))}) : FString(); })));
@@ -323,7 +326,7 @@ TSharedRef<SWidget> SImpactPanel::RingList()
 				if (!People)
 					return FString();
 				const TOptional<FImpactShare> Killed = Scene->KilledIn(i);
-				const bool bYou = !Scene->GetHome().Name.IsEmpty() && (!IsRock() ? IsHit(*Ring()) : Scene->ObserverM <= Scene->EdgeOf(*Ring(), Scene->ObserverBearing()));
+				const bool bYou = !Scene->GetHome().Name.IsEmpty() && (!IsRock() || IsComet() ? IsHit(*Ring()) : Scene->ObserverM <= Scene->EdgeOf(*Ring(), Scene->ObserverBearing()));
 				const FString Who = *People < 0.5 ? Say(TEXT("Nobody lives there.")) : *People < 9.5 ? Say(bYou ? TEXT("Hardly anybody lives there, but you do.") : TEXT("Hardly anybody lives there."))
 					: Say(bYou ? TEXT("{0} people live there, and you.") : TEXT("{0} people live there."), {Many(TwoFigures(*People))});
 				const FString Share = Killed ? Killed->Text() : FString();
@@ -364,6 +367,7 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 	const auto Around = [this] { return IsRock() ? Scene->GetAir() : nullptr; };
 	const auto Fluid = [this] { return Scene.IsValid() && Scene->IsFluid(); };
 
+	Put(Box, When([this] { return IsComet(); }, SNew(SBox).Padding(FMargin(0, 0, 0, 16))[ Words([this] { return IsComet() ? Say(IsDark() ? TEXT("The numbers for the first day are those of piece {0} alone. The years after are those of the whole comet.") : TEXT("These numbers are those of piece {0} alone."), {Scene->Comet().Shown + 1}) : FString(); }, 15, false, Soft) ]));
 	Put(Box, Words(Say(TEXT("The air all over the world")), 15, true));
 	Put(Box, Words([this, Around, Fluid] {
 		if (!IsRock())
@@ -531,7 +535,7 @@ TSharedRef<SWidget> SImpactPanel::DarkPage()
 		return Least == Greatest ? Say(TEXT("all over the world on average, in the coldest year.")) : Say(TEXT("all over the world on average, in the coldest year. Other estimates go from {0} to {1}."), {Least, Greatest});
 	}), 15, false, Soft), 2);
 	// Dai & Timmermann 2025, their case with the most dust. This model gets less of it up there.
-	Put(Box, When([this] { return IsDark() && Scene->GetScenario().diameterM >= 350 && Scene->GetScenario().diameterM <= 800; },
+	Put(Box, When([this] { return IsDark() && !IsComet() && Scene->GetScenario().diameterM >= 350 && Scene->GetScenario().diameterM <= 800; },
 		Words(Say(TEXT("A study of an asteroid 500 m across found that it could get up to 4 °C colder, if 400 million tonnes of dust rise that high.")), 15, false, Soft)), 6);
 	Put(Box, ColdChart(true, "Years after everywhere"), 14);
 	const auto Fact = [&Box](const FString& Name, TFunction<FString()> Text, float Above = 0) {

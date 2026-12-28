@@ -24,6 +24,7 @@ constexpr double kTurnS = 86164.1;        // of the Earth against the stars
 constexpr double kLeastTan = 0.05;        // see awayFromString()
 constexpr double kShallowestDeg = 5;      // below that it may fly on
 constexpr int kMostPieces = 60;
+constexpr double kWidestM = 9000;         // larger ones are simulated as a fluid, one at a time
 
 // When the pieces of Shoemaker-Levy 9 hit, in hours after the first: A to W without J, M and P1, which had faded away, by the times
 // accepted at NASA's archive, https://nssdc.gsfc.nasa.gov/planetary/impact.html
@@ -57,11 +58,29 @@ double aroundRad(double asideM, double approach)
 std::string validate(const CometScenario &s)
 {
     if (const std::string wrong = validate(s.piece); !wrong.empty()) return wrong;
+    if (!(s.piece.diameterM <= kWidestM)) return "A piece of a comet can be up to 9 km wide.";
     if (!(s.pieces >= 2 && s.pieces <= kMostPieces)) return "There must be between 2 and 60 pieces.";
     if (!(std::abs(s.latitudeDeg) <= 90 && std::abs(s.longitudeDeg) <= 360 && std::abs(s.headingDeg) <= 360)) return "The place must be on Earth.";
     if (s.circling && !(s.seconds >= 60 && s.seconds <= 30 * 86400.0)) return "From the first to the last piece it must take between 1 minute and 30 days.";
     if (!s.circling && !(s.piece.speedMps >= 16600)) return "A comet that comes straight from its way around the Sun hits at 16.6 km/s or more.";
     return {};
+}
+
+const std::vector<ImaginedComet> &imaginedComets()
+{
+    // Pieces of loose ice and dust. How large those of Shoemaker-Levy 9 were is not known well: half a kilometre is in the middle of what
+    // Docs/COMET.md quotes. They would come back to the Earth as fast as anything that goes round it on a very long orbit.
+    static const std::vector<ImaginedComet> all = [] {
+        CometScenario round;
+        round.piece.diameterM = 500, round.piece.densityKgM3 = 500, round.piece.speedMps = 11100;
+        round.latitudeDeg = 40.4168, round.longitudeDeg = -3.7038, round.headingDeg = 80;
+        CometScenario straight;
+        straight.piece.diameterM = 300, straight.piece.densityKgM3 = 500, straight.piece.speedMps = 51000, straight.piece.angleDeg = 25;
+        straight.latitudeDeg = 47.5615, straight.longitudeDeg = -52.7126, straight.headingDeg = 250;
+        straight.pieces = 13, straight.circling = false;
+        return std::vector<ImaginedComet>{{"levy", "Shoemaker-Levy 9 hits the Earth", round}, {"swarm", "A comet breaks up on its way", straight}};
+    }();
+    return all;
 }
 
 std::vector<CometPiece> cometPieces(const CometScenario &s)
@@ -140,7 +159,7 @@ Comet::Here Comet::at(double latitudeDeg, double longitudeDeg) const
 {
     Here out;
     out.closestM = 1e12;
-    double lives = 1;
+    double lives = 1, danger = -1;
     for (std::size_t i = 0; i < m_pieces.size(); ++i)
     {
         const CometPiece &p = m_pieces[i];
@@ -162,7 +181,10 @@ Comet::Here Comet::at(double latitudeDeg, double longitudeDeg) const
         out.debris.much = lying;
         out.closestM = std::min(out.closestM, way.distanceM);
         out.heard += m_hits[i]->heardAt(way.distanceM, turn);
-        lives *= 1 - riskAt(*m_hits[i], way.distanceM, turn).all();
+        const double risk = riskAt(*m_hits[i], way.distanceM, turn).all();
+        lives *= 1 - risk;
+        if (const double bad = risk > 1e-7 ? 1 + risk : e.overpressurePa / 1e9; bad > danger)
+            danger = bad, out.worst = static_cast<int>(i);
     }
     out.killed = 1 - lives;
     return out;
@@ -214,7 +236,17 @@ std::vector<Comet::Ring> Comet::rings(std::vector<std::vector<double>> &radii) c
     for (std::size_t k = 0; k < out.size(); ++k)
         if (out[k].zone.radiusM < 0.99 * kCometPi * kEarthRadiusM) // otherwise it happens everywhere and has no edge
             out[k].edge = outline(middles, radii[k]);
+    for (std::size_t k = 0; k < out.size(); ++k)
+        out[k].radiiM = radii[k];
     return out;
+}
+
+bool Comet::reaches(const std::vector<double> &radiiM, double latitudeDeg, double longitudeDeg) const
+{
+    for (std::size_t i = 0; i < radiiM.size() && i < m_pieces.size(); ++i)
+        if (radiiM[i] > 0 && bearingTo(m_pieces[i].latitudeDeg, m_pieces[i].longitudeDeg, latitudeDeg, longitudeDeg).distanceM <= radiiM[i])
+            return true;
+    return false;
 }
 
 Comet::Reach Comet::reach(const People *people, Work *work) const

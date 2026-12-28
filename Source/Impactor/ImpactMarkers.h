@@ -35,6 +35,7 @@ private:
 	void DrawStorm(const FCanvas& Canvas) const;
 	void DrawJourney(const FCanvas& Canvas) const;
 	void DrawBombs(const FCanvas& Canvas) const;
+	void DrawPieces(const FCanvas& Canvas) const;
 	void DrawRingNames(const FCanvas& Canvas, bool bRings) const;
 	void DrawStops(const FCanvas& Canvas) const;
 	void DrawGroundZero(const FCanvas& Canvas) const;

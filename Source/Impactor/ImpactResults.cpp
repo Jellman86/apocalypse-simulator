@@ -38,6 +38,7 @@ TSharedRef<SWidget> SImpactPanel::ResultsScreen()
 	return SNew(SVerticalBox)
 		// Room for two lines, so that what is below does not move about.
 		+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).MinDesiredHeight(58)[ Words([this] { return Scene.IsValid() && Screen == EScreen::Results ? Headline() : FString(); }, 23, true) ] ]
+		+ SVerticalBox::Slot().AutoHeight()[ When([this] { return IsComet(); }, PieceSteps()) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 16)
 		[ Tabs({{Say(TEXT("Your place")), To(EPage::Place), On(EPage::Place)}, {Say(TEXT("Damage")), To(EPage::Damage), On(EPage::Damage)},
 			{Say(TEXT("Whole world")), To(EPage::World), On(EPage::World), [this] { return HasWorld(); }}, {Say(TEXT("In reality")), To(EPage::Real), On(EPage::Real), [this] { return IsReal() && !IsForecast(); }}, {Say(TEXT("Forecast")), To(EPage::Real), On(EPage::Real), [this] { return IsForecast(); }}}) ]
@@ -145,6 +146,8 @@ FString SImpactPanel::Headline() const
 		const FString What = Say(TEXT("{0} nuclear bombs of {1} each"), {Num(Plan.Count), Size});
 		return Say(Suits(bGround ? TEXT("{0} explode on the ground in {1}") : TEXT("{0} explode over {1}"), TEXT("{0} explode near {1}"), TEXT("{0} explode at {1}"), TEXT("")), {What, Place});
 	}
+	if (IsComet())
+		return CometHeadline();
 	const Scenario& C = Scene->GetScenario();
 	const FString Size = Metres(IsReal() ? TwoFigures(C.diameterM) : C.diameterM); // nobody knows the real ones any better
 	const bool bAn = NeedsAn(Size);
@@ -224,6 +227,8 @@ FString SImpactPanel::Verdict() const
 		return SunlightVerdict();
 	if (IsMoon())
 		return MoonVerdict();
+	if (IsComet())
+		return CometVerdict();
 	double Share = 0, Outdoors = 0;
 	if (IsNuclear())
 		Share = HereAttacked().risk().all(), Outdoors = HereAttacked().risk(BombRisk::kOutdoors).all();
@@ -351,6 +356,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 		const StrikeHere& H = HereAttacked();
 		return !H.fallout.empty() && H.falloutGy(0, H.falloutSeconds + 86400) > 0.1 ? Say(TEXT("That does not count the fallout, which comes later and kills more slowly.")) : FString();
 	}, 15, false, Soft), 4);
+	Put(Box, When([this] { return IsComet(); }, WorstPiece()), 8);
 	Put(Box, EventList(), 16);
 	Put(Box, DoseTable(), 22);
 	Put(Box, When([this] { return IsStar() && Scene->Shine().Harms(); }, SunChart()), 24);

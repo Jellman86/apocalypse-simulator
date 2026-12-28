@@ -23,6 +23,8 @@ struct CometScenario
     // round the Sun, and then the Earth moves out of the way of the string within minutes.
     bool circling = true;
     double seconds = 5.5 * 86400; // from the first to the last, if it goes round the Earth
+
+    bool operator==(const CometScenario &) const = default;
 };
 IMPACTCORE_API std::string validate(const CometScenario &scenario);
 
@@ -32,6 +34,14 @@ struct CometPiece
     double latitudeDeg = 0.0, longitudeDeg = 0.0, headingDeg = 90.0;
     double angleDeg = 45.0;
 };
+// To begin with. None of them is on its way.
+struct ImaginedComet
+{
+    const char *id, *name;
+    CometScenario scenario;
+};
+IMPACTCORE_API const std::vector<ImaginedComet> &imaginedComets();
+
 // The one that hits the chosen place, and the others in the order in which they follow.
 IMPACTCORE_API std::vector<CometPiece> cometPieces(const CometScenario &scenario);
 
@@ -64,6 +74,7 @@ class IMPACTCORE_API Comet
     const std::vector<CometPiece> &pieces() const { return m_pieces; }
     const Simulation &hit(std::size_t piece) const { return *m_hits[piece]; }
     double energyJ() const; // of all of them together
+    bool reaches(const std::vector<double> &radiiM, double latitudeDeg, double longitudeDeg) const; // whether a place is inside a ring
 
     // What one place gets, from whichever piece does the most of it, and when, in seconds after the chosen one.
     struct Blow
@@ -76,6 +87,7 @@ class IMPACTCORE_API Comet
         Blow pressure, wind, heat, shaking, debris; // Pa, m/s, J/m2, intensity and m
         double closestM = 0.0;
         double killed = 0.0; // the chance of dying of any of them, from 0 to 1
+        int worst = 0;       // the piece that is the most dangerous here, or the loudest if none is
         int heard = 0;       // how many of them one hears
     };
     Here at(double latitudeDeg, double longitudeDeg) const;
@@ -96,6 +108,7 @@ class IMPACTCORE_API Comet
     {
         Zone zone; // as zones() has it, with the furthest of any
         std::vector<Line> edge;
+        std::vector<double> radiiM; // around each piece
         double people = 0.0, killed = 0.0; // inside, by any piece
     };
     struct Reach

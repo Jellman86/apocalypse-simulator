@@ -10,6 +10,7 @@
 #include "ImpactCore/StillEarth.h"
 #include "ImpactCore/SuddenStop.h"
 #include "ImpactCore/Tides.h"
+#include "ImpactCore/Comet.h"
 #include "ImpactCore/Sea.h"
 #include "ImpactCore/Strike.h"
 #include "ImpactCore/Veil.h"
@@ -87,4 +88,6 @@ struct SeaPlace
     SeaAt sea;
 };
 IMPACTCORE_API std::string seaCsv(const std::vector<SeaPlace> &places);
+// The pieces of a comet, one a line, and the people that each would have killed had it been the only one.
+IMPACTCORE_API std::string piecesCsv(const Comet &comet, const Comet::Toll &toll);
 } // namespace impact

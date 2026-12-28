@@ -43,6 +43,7 @@ private:
 	void PlanStill();
 	void PlanSunlight();
 	void PlanMoon();
+	void PlanComet();
 	void PlanDark();
 	void PlanLights();
 	void PlanGuide();
