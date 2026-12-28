@@ -628,6 +628,34 @@ void FImpactControls::CheckTrace(const FString& Name)
 	});
 }
 
+// The picture has to change when the cloud is taken away.
+void FImpactControls::CheckCloudSeen(const FString& Name)
+{
+	const auto Capture = [this](TFunction<void(const TArray<FColor>&)> Use) {
+		Wait(0.6);
+		Do([this, Use] {
+			const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
+			*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [Handle, Use](int32, int32, const TArray<FColor>& Pixels) {
+				Use(Pixels);
+				UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+			});
+			FScreenshotRequest::RequestScreenshot(false);
+		});
+	};
+	Do([this] { Scene().bShowMushroom = Scene().GetCloud()->bShadow = false; });
+	Capture([this](const TArray<FColor>& Pixels) { Without = Pixels; });
+	Do([this] { Scene().bShowMushroom = true; });
+	const TSharedRef<int32> Changed = MakeShared<int32>(-1);
+	Capture([this, Changed](const TArray<FColor>& Pixels) {
+		*Changed = 0;
+		for (int32 i = 0; i < FMath::Min(Pixels.Num(), Without.Num()); ++i)
+			*Changed += FMath::Abs(Pixels[i].R - Without[i].R) + FMath::Abs(Pixels[i].G - Without[i].G) + FMath::Abs(Pixels[i].B - Without[i].B) > 40;
+	});
+	Wait(0.2);
+	Do([this] { Scene().GetCloud()->bShadow = true; });
+	Check(Name, [this, Changed] { return *Changed > 0.004 * Without.Num() ? FString() : FString::Printf(TEXT("Only %d of %d pixels show it. "), *Changed, Without.Num()); });
+}
+
 void FImpactControls::CheckCloud(const FString& Name)
 {
 	Render(100);
@@ -1926,7 +1954,11 @@ void FImpactControls::PlanCloud()
 	Check(TEXT("Dry air: no fog"), [this] { return True(TEXT("None"), !FogAt(2.5)); });
 	for (const int32 Seconds : {2, 10, 30, 120, 400})
 		At(Seconds, *FString::Printf(TEXT("cloud_16kt_%d"), Seconds));
-	At(900, TEXT("cloud_16kt_900"));
+	for (const int32 Seconds : {400, 600, 700, 800, 900})
+	{
+		At(Seconds, *FString::Printf(TEXT("cloud_16kt_%d_blown"), Seconds));
+		CheckCloudSeen(FString::Printf(TEXT("It is still to be seen after %d s"), Seconds));
+	}
 	Check(TEXT("The wind does not carry it out of the picture"), [this] {
 		const impact::NuclearScenario& Bomb = Scene().Attack().Burst().weapon;
 		const impact::NuclearFrame Cloud = Scene().Attack().Bomb().frameAt(900);

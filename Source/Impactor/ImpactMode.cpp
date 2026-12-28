@@ -290,7 +290,11 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		const double Sideways = FMath::Abs(High / Low - 1) > 0.01 ? (Height - Low) / (High - Low) : Flight;
 		const FQuat Around = FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenVectors(End, Start), Sideways);
 		Eye = Centre + Around.RotateVector(End.GetSafeNormal()) * (R + Height);
-		Look = FQuat::Slerp(Look, FRotationMatrix::MakeFromXZ(Scene->FromEarth(From.Forward), Scene->FromEarth(From.Up)).ToQuat(), Flight);
+		// From one place on the map to another it looks straight down all the way, so that one can take hold of the map at any time.
+		if (View == EView::Map && FVector::DotProduct(From.Forward, -From.Eye.GetSafeNormal()) > 0.99999)
+			Look = FRotationMatrix::MakeFromXZ(Centre - Eye, Scene->FromEarth(FVector::UpVector)).ToQuat();
+		else
+			Look = FQuat::Slerp(Look, FRotationMatrix::MakeFromXZ(Scene->FromEarth(From.Forward), Scene->FromEarth(From.Up)).ToQuat(), Flight);
 		Flight *= FMath::Exp(-DeltaSeconds * 3.0);
 	}
 	// The camera remembers where it was, so without this a single bad number would leave the screen black for good.

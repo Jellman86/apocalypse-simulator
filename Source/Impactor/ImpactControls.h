@@ -86,6 +86,7 @@ private:
 	void CheckMap(const FString& Name);
 	void CheckColours(const FString& Name);
 	void CheckCloud(const FString& Name);
+	void CheckCloudSeen(const FString& Name);
 	bool FogAt(double Seconds);
 	// Waits as Until() does while a background task runs, and notes how its progress bar moves.
 	void Trace(FName Kind, double Seconds, TFunction<bool()> Ready);
