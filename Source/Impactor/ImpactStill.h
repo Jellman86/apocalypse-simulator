@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "ImpactCore/StillEarth.h"
+#include "ImpactCore/SuddenStop.h"
 
 #include "Async/Future.h"
 
@@ -29,8 +30,13 @@ public:
 	TOptional<impact::StillEarth::Lives> Lives(double Turning) const; // unset until they have been counted
 	uint32 Version() const { return Changes; }
 	double GetProgress() const { return Latest ? 0.8 + (bCounted ? 0.2 : 0.0) : 0.8 * Doing->done.load(); }
-	void Tick();
+	void Tick(bool bShown); // a sudden stop is only worked out while it is shown
 	void Stop() const { Doing->stop = true; } // it need not finish
+
+	// If it stops at once, what the sea and the air do. Null until it runs. It is still being worked out while one watches.
+	const impact::SuddenStop* Rush() const { return Rushing.get(); }
+	std::shared_ptr<const impact::SuddenStop> SharedRush() const { return Rushing; }
+	const TOptional<impact::SuddenStop::Toll>& Toll() const { return Dead; } // unset until the end is known and they have been counted
 
 private:
 	impact::Slowing Chosen = impact::imaginedStops().front().slowing;
@@ -40,5 +46,9 @@ private:
 	TFuture<TArray<impact::StillEarth::Lives>> Count;
 	TArray<impact::StillEarth::Lives> Counted;
 	bool bCounted = false;
+	std::shared_ptr<const impact::SuddenStop> Rushing;
+	double RushingTo = -1; // the speed that is left
+	TOptional<impact::SuddenStop::Toll> Dead;
+	TFuture<impact::SuddenStop::Toll> Bury;
 	std::shared_ptr<impact::Work> Doing = std::make_shared<impact::Work>();
 };

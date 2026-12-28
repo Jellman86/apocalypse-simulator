@@ -2,6 +2,7 @@
 
 #include "ImpactMap.h"
 #include "ImpactOcean.h"
+#include "ImpactPace.h"
 #include "ImpactText.h"
 #include "ImpactWork.h"
 
@@ -20,7 +21,7 @@ void FImpactStill::Set(const impact::Slowing& Next)
 const char* FImpactStill::Imagined() const
 {
 	for (const impact::ImaginedStop& S : impact::imaginedStops())
-		if (S.slowing.turning == Chosen.turning && S.slowing.years == Chosen.years)
+		if (S.slowing.turning == Chosen.turning && S.slowing.sudden == Chosen.sudden && (Chosen.sudden || S.slowing.years == Chosen.years))
 			return S.id;
 	return nullptr;
 }
@@ -52,8 +53,21 @@ TOptional<impact::StillEarth::Lives> FImpactStill::Lives(double Turning) const
 	return impact::StillEarth::Lives{FMath::Lerp(Counted[i].drowned, Counted[i + 1].drowned, At - i), FMath::Lerp(Counted[i].noAir, Counted[i + 1].noAir, At - i)};
 }
 
-void FImpactStill::Tick()
+void FImpactStill::Tick(bool bShown)
 {
+	if (Rushing && (!Chosen.sudden || RushingTo != Chosen.turning))
+		Rushing.reset(), Dead.Reset(), Bury = {};
+	if (bShown && Chosen.sudden && Latest && !Rushing)
+	{
+		impact::StopSettings Settings;
+		Settings.along = FImpactPace::Size() < 2 ? 64 : 96; // tablets and phones have less memory and slower processors
+		Rushing = std::make_shared<const impact::SuddenStop>(UImpactOcean::Relief(), Latest->Earth, Chosen.turning, Settings);
+		RushingTo = Chosen.turning;
+	}
+	if (Bury.IsValid() && Bury.IsReady())
+		Dead = Bury.Consume();
+	if (const std::shared_ptr<const impact::People> People = FImpactPlaces::People(); People && Rushing && !Dead && !Bury.IsValid() && Rushing->progress().finished)
+		Bury = FImpactWork::Start([People, Floor = UImpactOcean::Relief(), Worst = Rushing->extremes(), Left = RushingTo] { return impact::SuddenStop::toll(*Worst, *Floor, *People, Left); });
 	if (Work.IsValid() && Work.IsReady())
 		Latest = Work.Consume();
 	if (Count.IsValid() && Count.IsReady())

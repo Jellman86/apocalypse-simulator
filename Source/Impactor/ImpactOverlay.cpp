@@ -110,8 +110,8 @@ TConstArrayView<Layer> UImpactOverlay::All(const AImpactScene& Scene)
 	static constexpr Layer Volcano[] = {Layer::Ash, Layer::Cooling, Layer::Death, Layer::Arrival};
 	static constexpr Layer Solar[] = {Layer::Lights, Layer::Power, Layer::Radio};
 	static constexpr Layer Pass[] = {Layer::Celsius, Layer::Change};
-	static constexpr Layer Still[] = {Layer::Height, Layer::Breath};
-	return Scene.IsNuclear() ? MakeArrayView(Bombs) : Scene.IsQuake() ? MakeArrayView(Quake) : Scene.IsStar() ? MakeArrayView(Star) : Scene.IsVolcano() ? MakeArrayView(Volcano) : Scene.IsSolar() ? MakeArrayView(Solar) : Scene.IsPass() ? MakeArrayView(Pass) : Scene.IsStill() ? MakeArrayView(Still) : MakeArrayView(Asteroid);
+	static constexpr Layer Still[] = {Layer::Height, Layer::Breath}, Rushing[] = {Layer::Height, Layer::Wind};
+	return Scene.IsNuclear() ? MakeArrayView(Bombs) : Scene.IsQuake() ? MakeArrayView(Quake) : Scene.IsStar() ? MakeArrayView(Star) : Scene.IsVolcano() ? MakeArrayView(Volcano) : Scene.IsSolar() ? MakeArrayView(Solar) : Scene.IsPass() ? MakeArrayView(Pass) : Scene.IsStill() ? (Scene.Slowed().Slowing().sudden ? MakeArrayView(Rushing) : MakeArrayView(Still)) : MakeArrayView(Asteroid);
 }
 
 bool UImpactOverlay::Happens(const AImpactScene& Scene, Layer Of)
@@ -127,7 +127,7 @@ bool UImpactOverlay::Happens(const AImpactScene& Scene, Layer Of)
 	if (Scene.IsPass())
 		return Scene.Passing().Known() != nullptr;
 	if (Scene.IsStill())
-		return Scene.Slowed().Known() != nullptr;
+		return Scene.Slowed().Slowing().sudden ? Scene.Slowed().Rush() && Scene.Slowed().Rush()->extremes() : Scene.Slowed().Known() != nullptr;
 	if (Scene.IsVolcano())
 		return Scene.Vent().Known() && impact::happens(Of, *Scene.Vent().Known()->Volcano);
 	if (Of == Layer::Tsunami)
@@ -265,7 +265,7 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 		if (Scene.IsPass())
 			Key = Mix(Key, FMath::RoundToDouble(Scene.PassDays() / 5));
 		if (Scene.IsStill())
-			Key = Mix(Key, FMath::RoundToDouble(200 * (1 - FMath::Square(Scene.Turning()))));
+			Key = Scene.Slowed().Rush() ? Mix(Mix(Key, Scene.Slowed().Rush()), Of == Layer::Wind ? FMath::RoundToDouble(Scene.Slowed().Rush()->progress().seconds / 7200) : FMath::RoundToDouble(Scene.GetTime() / 120)) : Mix(Key, FMath::RoundToDouble(200 * (1 - FMath::Square(Scene.Turning()))));
 		if (Of == Layer::Tsunami)
 			Key = Mix(Mix(Mix(Key, Sea.get()), Sea ? FMath::FloorToInt32(Sea->progress().seconds / 600) : 0), Place);
 		else
@@ -379,10 +379,11 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 	else if (Scene.IsStill())
 	{
 		Lay(EKind::World, 720, 360);
-		Work = FImpactWork::Start([Field, Earth = Scene.Slowed().Known()->Earth, Turning = Scene.Turning()]() -> TSharedPtr<const FField> {
+		Work = FImpactWork::Start([Field, Earth = Scene.Slowed().Known()->Earth, Turning = Scene.Turning(), Rush = Scene.Slowed().Slowing().sudden ? Scene.Slowed().SharedRush() : nullptr, Seconds = Scene.GetTime()]() -> TSharedPtr<const FField> {
 			for (int32 i = 0; i < Field->Values.Num(); ++i)
 			{
-				const std::optional<impact::Reading> There = impact::read(Field->Layer, *Earth, (i / Field->Columns + 0.5) / Field->Rows * 180 - 90, (i % Field->Columns + 0.5) / Field->Columns * 360 - 180, Turning);
+				const double Latitude = (i / Field->Columns + 0.5) / Field->Rows * 180 - 90, Longitude = (i % Field->Columns + 0.5) / Field->Columns * 360 - 180;
+				const std::optional<impact::Reading> There = Rush ? impact::read(Field->Layer, *Rush, Latitude, Longitude, Seconds) : impact::read(Field->Layer, *Earth, Latitude, Longitude, Turning);
 				Write(*Field, i, There ? std::optional(There->value) : std::nullopt);
 			}
 			return Field;
@@ -597,6 +598,8 @@ std::optional<impact::Reading> UImpactOverlay::At(const AImpactScene& Scene, dou
 		return impact::read(Of, Scene.Shine().Star(), LatitudeDeg, LongitudeDeg, bMoment ? std::optional<double>(Scene.GetTime()) : std::nullopt);
 	if (Scene.IsPass())
 		return Scene.Passing().Known() ? impact::read(Of, *Scene.Passing().Known()->Pass, LatitudeDeg, LongitudeDeg, Scene.PassDays()) : std::nullopt;
+	if (Scene.IsStill() && Scene.Slowed().Slowing().sudden)
+		return Scene.Slowed().Rush() ? impact::read(Of, *Scene.Slowed().Rush(), LatitudeDeg, LongitudeDeg, Scene.GetTime()) : std::nullopt;
 	if (Scene.IsStill())
 		return Scene.Slowed().Known() ? impact::read(Of, *Scene.Slowed().Known()->Earth, LatitudeDeg, LongitudeDeg, Scene.Turning()) : std::nullopt;
 	if (Scene.IsSolar())

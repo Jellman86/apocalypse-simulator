@@ -897,7 +897,7 @@ double AImpactScene::BestRate() const
 	return FMath::RoundToDouble(FMath::Clamp(Steady - Left / 2, 1.0, FMath::Max3(Steady, SuggestedRate(), -Left / 15)));
 }
 
-double AImpactScene::StartTime() const { return IsRock() ? Orbit.front().seconds : IsSolar() ? -600 : IsPass() ? PassStart() : IsStill() ? 0 : -3; } // a flare takes some minutes to brighten
+double AImpactScene::StartTime() const { return IsRock() ? Orbit.front().seconds : IsSolar() ? -600 : IsPass() ? PassStart() : IsStill() && !Brake.Slowing().sudden ? 0 : -3; } // a flare takes some minutes to brighten
 
 // From as far away as Earth is wide.
 void AImpactScene::LayPath()
@@ -1098,7 +1098,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 				Next = FMath::Max(Time, Known);
 			}
 		}
-		if ((IsPass() && !Wanderer.IsCurrent()) || (IsStill() && !Brake.Known()))
+		if ((IsPass() && !Wanderer.IsCurrent()) || (IsStill() && (!Brake.Known() || (Brake.Slowing().sudden && (!Brake.Rush() || (!Brake.Rush()->progress().finished && Next > Brake.Rush()->progress().seconds))))))
 		{
 			bWaiting = true;
 			Next = Time;
@@ -1564,7 +1564,8 @@ FString AImpactScene::Export() const
 	{
 		const FImpactStill::FKnown* Known = Brake.Known();
 		const FVector2D Here = ObserverPlace();
-		return Known && Save(TEXT("summary.json"), impact::toJson(*Known->Earth, Brake.Slowing(), FImpactPlaces::People().get(), Here.X, Here.Y)) && Save(TEXT("years.csv"), impact::yearsCsv(*Known->Earth, Brake.Slowing(), Here.X, Here.Y)) ? Folder : FString();
+		return Known && (!Brake.Slowing().sudden || Brake.Rush()) && Save(TEXT("summary.json"), impact::toJson(*Known->Earth, Brake.Slowing(), FImpactPlaces::People().get(), Here.X, Here.Y)) && Save(Brake.Slowing().sudden ? TEXT("first_days.json") : TEXT("years.csv"), Brake.Slowing().sudden ? impact::toJson(*Brake.Rush(), Brake.Toll() ? &*Brake.Toll() : nullptr, Brake.Slowing().turning, Here.X, Here.Y) : impact::yearsCsv(*Known->Earth, Brake.Slowing(), Here.X, Here.Y)) &&
+					   (!Brake.Slowing().sudden || Save(TEXT("hours.csv"), impact::hoursCsv(*Brake.Rush(), Here.X, Here.Y))) ? Folder : FString();
 	}
 	const impact::Site Place{LatitudeDeg, LongitudeDeg, HeadingDeg, ObserverBearing()};
 	const bool bSaved = Save(TEXT("summary.json"), impact::toJson(*Simulation, {ObserverM}, &Place)) &&

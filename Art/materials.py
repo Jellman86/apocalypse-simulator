@@ -103,7 +103,8 @@ def vector(mat, name):
 #            longitude and latitude (0 or 1)
 #            Its third number is how much of the turning of the Earth is lost (1 less the square of its speed against today's), and
 #            above 0 Buried is by longitude and latitude too: when the sea comes to land and when it leaves its floor, on the same
-#            scale, how high the ground lies and how far the sea rises in the end, in kilometres. With the fourth it is all sea
+#            scale, how high the ground lies and how far the sea rises in the end, in kilometres. With the fourth at 1 it is all sea.
+#            With 2 more, Waves is by longitude and latitude and says how high the sea stands at this moment, in kilometres
 #   Mist, MistSize, MistLean, MistSun = Matter, Size, Lean and SunDirection of the mushroom cloud at ground zero, for its
 #            shadow. See M_Cloud. The last number of MistLean is how much of the cloud there is (0 to 1), and that of
 #            MistSun is the power of the distance from the axis, the third of Turn there
@@ -239,12 +240,21 @@ if(Dusty.z>0.) {
  float2 at4=float2(uv.x,1.-uv.y), cell4=float2(1./2160.,1./1080.);
  #define FLOOR(X,Y) Texture2DSampleLevel(Buried,BuriedSampler,at4+float2(X,Y)*cell4,0.)
  float4 sea4=FLOOR(0.,0.);
- float comes=max(smoothstep(-.002,.002,Dusty.z-sea4.r),Dusty.w), goes=smoothstep(-.002,.002,Dusty.z-sea4.g)*(1.-Dusty.w);
- float deep4=max(Dusty.z*sea4.a-sea4.b,0.);
+ bool rush=Dusty.w>1.5;
+ float under=rush ? Dusty.w-2. : Dusty.w;
+ float comes=max(smoothstep(-.002,.002,Dusty.z-sea4.r),under), goes=smoothstep(-.002,.002,Dusty.z-sea4.g)*(1.-under);
+ float deep4=max(Dusty.z*sea4.a-sea4.b,0.), mud=0.;
+ if(rush) {
+  float level=Texture2DSampleLevel(Waves,WavesSampler,at4,0.).r;
+  deep4=max(level-sea4.b,0.);
+  comes=max(smoothstep(0.,.03,level-sea4.b),under), goes=1.-comes;
+  // What the water has torn from the land makes it brown where it is shallow.
+  mud=exp(-deep4/.7)*(1.-water);
+ }
  // Light from the north-west on its mountains, steeper than they are.
  float lit=clamp(1.+.22*((FLOOR(1.,0.).b-FLOOR(-1.,0.).b)-(FLOOR(0.,1.).b-FLOOR(0.,-1.).b)),.55,1.5);
  float3 bed=lerp(float3(.36,.30,.21),float3(.13,.125,.125),smoothstep(.1,4.5,-sea4.b))*(.8+.4*grain)*lit;
- float3 brine=lerp(float3(.030,.105,.130),float3(.010,.028,.066),1.-exp(-deep4/.15));
+ float3 brine=lerp(lerp(float3(.030,.105,.130),float3(.010,.028,.066),1.-exp(-deep4/.15)),float3(.150,.115,.075),.8*mud);
  drowned=(1.-water)*comes;
  c=lerp(lerp(c,bed,water*goes),brine,drowned);
  water=max(water*(1.-goes),comes);

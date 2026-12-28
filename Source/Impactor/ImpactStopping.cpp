@@ -2,6 +2,7 @@
 #include "ImpactScene.h"
 
 #include "ImpactOcean.h"
+#include "ImpactWork.h"
 #include "ImpactPicture.h"
 
 #include "Async/ParallelFor.h"
@@ -34,16 +35,28 @@ void AImpactScene::TickStill()
 {
 	if (WandererFor != FVector2D(Home.LatitudeDeg, Home.LongitudeDeg))
 		LayPass();
-	Brake.Tick();
+	Brake.Tick(Setup == ESetup::None);
 }
 
 double AImpactScene::Turning() const { return IsStill() ? Brake.Slowing().at(Time) : 1; }
 
-double AImpactScene::StillEnd() const { return 1.05 * Brake.Slowing().years * impact::kYearS; }
+double AImpactScene::StillEnd() const { return Brake.Slowing().sudden ? impact::StopSettings().hours * 3600 : 1.05 * Brake.Slowing().years * impact::kYearS; }
 
 // Evenly, but from the observer's place the days around the one on which the sea comes are the ones to see.
 double AImpactScene::StillRate() const
 {
+	if (Brake.Slowing().sudden)
+	{
+		// Most of it happens in the first hours. From the observer's place the water is worth waiting for as well.
+		double Fast = bLookFromHome ? FMath::Clamp(Time / 4, 1.0, StillEnd() / 30) : FMath::Clamp(Time / 12, 400.0, StillEnd() / 30);
+		if (bLookFromHome && Brake.Rush())
+		{
+			const FVector2D Here = ObserverPlace();
+			if (const double Comes = Brake.Rush()->story(Here.X, Here.Y).comesS; Comes >= 0)
+				Fast = FMath::Min(Fast, FMath::Max(FMath::Abs(Time - Comes) / 3, 20.0));
+		}
+		return Fast;
+	}
 	const double Usual = StillEnd() / WholeS;
 	if (!bLookFromHome || !Brake.Known())
 		return Usual;
@@ -64,6 +77,8 @@ double AImpactScene::FloodM() const
 	if (!IsStill() || Setup != ESetup::None || !Brake.Known())
 		return 0;
 	const FVector2D Here = ObserverPlace();
+	if (Brake.Slowing().sudden)
+		return Brake.Rush() && !UImpactOcean::Relief()->at(Here.X, Here.Y).ocean ? Brake.Rush()->at(Here.X, Here.Y, Time).waterM : 0;
 	const impact::StillEarth::Spot There = Brake.Known()->Earth->at(Here.X, Here.Y, Turning(), true);
 	return There.water ? FMath::Max(0.0, -There.aboveSeaM) : 0;
 }
@@ -72,6 +87,7 @@ void AImpactScene::UpdateStill()
 {
 	if (!IsStill())
 	{
+		Rushed = {}, RushedOf = nullptr, bRushShown = false;
 		if (bStilled)
 			GroundMaterial->SetVectorParameterValue(TEXT("Dusty"), FLinearColor(0, 0, 0, 0));
 		bStilled = false;
@@ -124,11 +140,36 @@ void AImpactScene::UpdateStill()
 		NewSea = ImpactPicture::Make(Columns, Rows, PF_FloatRGBA, true);
 		ImpactPicture::Send(NewSea, Cells);
 	}
-	const bool bShown = NewSea && Setup == ESetup::None;
+	// The sea that runs over the land, as it is at this moment. Another thread draws one map after the other.
+	const bool bRushes = Brake.Slowing().sudden;
+	if (Rushed.IsValid() && Rushed.IsReady())
+	{
+		if (!RushSea)
+			RushSea = ImpactPicture::Make(RushWide, RushWide / 2, PF_R16F, true);
+		ImpactPicture::Send(RushSea, Rushed.Consume());
+		bRushShown = RushedOf == Brake.Rush();
+	}
+	if (bRushes && Brake.Rush() && Brake.Rush()->progress().seconds > 0 && !Rushed.IsValid() && (RushedOf != Brake.Rush() || RushedAt != Time))
+	{
+		RushedOf = Brake.Rush(), RushedAt = Time;
+		Rushed = FImpactWork::Start([Stop = Brake.SharedRush(), Seconds = Time] {
+			std::vector<float> Metres;
+			Stop->waters(Seconds, RushWide, RushWide / 2, Metres);
+			TArray<FFloat16> Out;
+			Out.SetNumUninitialized(static_cast<int32>(Metres.size()));
+			for (int32 i = 0; i < Out.Num(); ++i)
+				Out[i] = FMath::Max(Metres[i] / 1000, -60.f); // where there is none it is far below any ground
+			return Out;
+		});
+	}
+	const bool bShown = NewSea && Setup == ESetup::None && (!bRushes || (bRushShown && Time > 0));
 	if (bShown)
 		GroundMaterial->SetTextureParameterValue(TEXT("Buried"), NewSea);
+	if (bShown && bRushes)
+		GroundMaterial->SetTextureParameterValue(TEXT("Waves"), RushSea);
 	const double Turns1 = Turning();
-	GroundMaterial->SetVectorParameterValue(TEXT("Dusty"), FLinearColor(0, 0, bShown ? static_cast<float>(FMath::Max(1 - Turns1 * Turns1, 1e-5)) : 0.f, bShown && bLookFromHome && FloodM() > 0 ? 1.f : 0.f));
+	const bool bUnder = bShown && bLookFromHome && FloodM() > 0;
+	GroundMaterial->SetVectorParameterValue(TEXT("Dusty"), FLinearColor(0, 0, bShown ? static_cast<float>(FMath::Max(1 - Turns1 * Turns1, 1e-5)) : 0.f, (bUnder ? 1.f : 0.f) + (bRushes ? 2.f : 0.f)));
 	GroundMaterial->SetVectorParameterValue(TEXT("Zones"), FLinearColor(0, 0, 0, bShowClouds && !bFromAbove ? 1.f : 0.f));
 }
 
@@ -138,6 +179,8 @@ double AImpactScene::StillSpin() const
 {
 	if (Setup != ESetup::None || bLookFromHome || bFromAbove)
 		return 0;
+	if (Brake.Slowing().sudden)
+		return -360 * FMath::Frac(Brake.Slowing().turned(Time));
 	const double Today = Brake.Slowing().years * impact::kYearS / 86164.1; // in all the time, if nothing changed
 	return -360 * FMath::Frac(Turns * Brake.Slowing().turned(Time) / Today);
 }

@@ -21,8 +21,60 @@ constexpr double ThinnestKPa = StillEarth::highestTownKPa; // below that nobody 
 double LongerS(const Slowing& S) { return 86400 * (1 - S.turning) / (S.years * 365.25); }
 } // namespace
 
+bool SImpactPanel::IsRush() const { return IsStill() && Scene->Slowed().Slowing().sudden; }
+
+FString SImpactPanel::RushVerdict() const
+{
+	const auto Red = [](const FString& Text) { return TEXT("<red>") + Text + TEXT("</>"); };
+	const SuddenStop* Rush = Scene->Slowed().Rush();
+	if (!Rush || !Rush->extremes())
+		return Say(TEXT("Working out where the sea goes…"));
+	const FVector2D At = Scene->ObserverPlace();
+	const SuddenStop::Story Here = Rush->story(At.X, At.Y);
+	const FString Wind = Speed(Here.strongestMps);
+	const double Lost = SuddenStop::groundSpeedMps(At.X, Scene->Slowed().Slowing().turning);
+	if (Lost > SuddenStop::kThrownMps)
+		return Then(Red(Say(TEXT("Nobody lives through this here."))), Then(Say(TEXT("People and houses go on at {0} when the ground stops."), {Speed(Lost)}),
+			Here.comesS >= 0 && Here.deepestM >= 2 ? Say(TEXT("After {0} the sea comes, up to {1} deep."), {Seconds(Here.comesS), Rough(Here.deepestM)}) : Say(TEXT("The sea does not get here."))));
+	if (Here.comesS >= 0 && Here.deepestM >= 2)
+		return Then(Red(Say(TEXT("Nobody lives through this here."))), Say(TEXT("After {0} the sea comes, up to {1} deep."), {Seconds(Here.comesS), Rough(Here.deepestM)}));
+	if (Here.strongestMps > SuddenStop::kStrongestTornadoMps)
+		return Then(Red(Say(TEXT("Nobody lives through this here."))), Say(TEXT("The air goes on at {0}, faster than in any tornado ever measured. The sea does not get here."), {Wind}));
+	return Then(Say(TEXT("The wind blows at up to {0}."), {Wind}), Say(TEXT("The sea does not get here.")));
+}
+
+void SImpactPanel::TellRush(TFunctionRef<void(FEvent)> Add) const
+{
+	const SuddenStop* Rush = Scene->Slowed().Rush();
+	const FVector2D At = Scene->ObserverPlace();
+	Add({0, Say(TEXT("stop")), Say(TEXT("The ground stops")), Say(TEXT("Everything else goes on to the east, here at {0}"), {Speed(SuddenStop::groundSpeedMps(At.X, Scene->Slowed().Slowing().turning))})});
+	if (!Rush)
+		return;
+	const SuddenStop::Progress Run = Rush->progress();
+	const SuddenStop::Story Here = Rush->story(At.X, At.Y);
+	if (Here.comesS >= 0)
+	{
+		const SuddenStop::Here Then1 = Rush->at(At.X, At.Y, Here.comesS);
+		Add({Here.comesS, Say(TEXT("sea")), Say(TEXT("The sea gets here")), Say(TEXT("It runs at {0}"), {Speed(FMath::Sqrt(FMath::Square(Then1.waterEastMps) + FMath::Square(Then1.waterNorthMps)))})});
+		Add({Here.deepestS, Say(TEXT("deepest")), Say(TEXT("The water stands at its highest")), Say(TEXT("{0} deep"), {Rough(Here.deepestM)})});
+	}
+	if (Here.leavesS >= 0)
+		Add({Here.leavesS, Say(TEXT("dry")), Say(TEXT("The water has run off")), FString()});
+	if (Here.calmS > 0 && Here.calmS < Run.seconds - 3 * 3600)
+		Add({Here.calmS, Say(TEXT("calmer")), Say(TEXT("The wind is no longer as strong as in a hurricane")), FString()});
+	// The moment at which most of the land is under water, all over the world.
+	double Most = 0, When = 0;
+	for (double T = 1800; T <= Run.seconds; T += 1800)
+		if (const double Wet = Rush->whole(T).landWet; Wet > Most)
+			Most = Wet, When = T;
+	if (Most > 0.01)
+		Add({When, Say(TEXT("most")), Say(TEXT("{0} of all land is under water"), {Percent(FMath::RoundToInt32(100 * Most))}), Say(TEXT("From now on more runs off than comes"))});
+}
+
 FString SImpactPanel::StillVerdict() const
 {
+	if (IsRush())
+		return RushVerdict();
 	const auto Red = [](const FString& Text) { return TEXT("<red>") + Text + TEXT("</>"); };
 	const FImpactStill::FKnown* Known = IsStill() ? Scene->Slowed().Known() : nullptr;
 	if (!Known)
@@ -40,6 +92,8 @@ FString SImpactPanel::StillVerdict() const
 
 void SImpactPanel::TellStill(TFunctionRef<void(FEvent)> Add) const
 {
+	if (IsRush())
+		return TellRush(Add);
 	const FImpactStill::FKnown* Known = Scene->Slowed().Known();
 	if (!Known)
 		return;
@@ -86,13 +140,23 @@ void SImpactPanel::TellStill(TFunctionRef<void(FEvent)> Add) const
 TSharedRef<SWidget> SImpactPanel::ShoreChart()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, Words([this] { return ShoreLine == 0 ? Say(TEXT("How high the ground here lies above the sea")) : Say(TEXT("Air pressure here")); }, 15, true));
+	Put(Box, Words([this] { return IsRush() ? (ShoreLine == 0 ? Say(TEXT("How deep the water is here")) : Say(TEXT("The wind here"))) : ShoreLine == 0 ? Say(TEXT("How high the ground here lies above the sea")) : Say(TEXT("Air pressure here")); }, 15, true));
 	Put(Box, Switch({{Say(TEXT("Sea")), [this] { ShoreLine = 0; }, [this] { return ShoreLine == 0; }}, {Say(TEXT("Air")), [this] { ShoreLine = 1; }, [this] { return ShoreLine == 1; }}}, false), 10);
 	Put(Box, SNew(SDayChart).Tag("Shore here").Scene(Scene).Series([this]() -> SDayChart::FSeries {
 		const FImpactStill::FKnown* Known = Screen == EScreen::Results && IsStill() ? Scene->Slowed().Known() : nullptr;
 		if (!Known)
 			return {};
 		const FVector2D At = Scene->ObserverPlace();
+		if (IsRush())
+		{
+			const std::shared_ptr<const SuddenStop> Rush = Scene->Slowed().SharedRush();
+			if (!Rush || Rush->progress().seconds <= 0)
+				return {};
+			const uint64 Key = HashCombine(HashCombine(GetTypeHash(ShoreLine), GetTypeHash(FMath::FloorToInt32(Rush->progress().seconds / 3600))), HashCombine(GetTypeHash(Rush.get()), GetTypeHash(At)));
+			if (ShoreLine == 1)
+				return {Key, Scene->EndTime(), [Rush, At](double T) { const SuddenStop::Here H = Rush->at(At.X, At.Y, T); return H.nearGround * FMath::Sqrt(FMath::Square(H.windEastMps) + FMath::Square(H.windNorthMps)); }, [](double V) { return Speed(V); }, 1 / 3.6};
+			return {Key, Scene->EndTime(), [Rush, At](double T) { return Rush->at(At.X, At.Y, T).waterM; }, [](double V) { return Rough(V); }, 1};
+		}
 		const uint64 Key = HashCombine(HashCombine(GetTypeHash(ShoreLine), Scene->Slowed().Version()), GetTypeHash(At));
 		const auto There = [Earth = Known->Earth, S = Scene->Slowed().Slowing(), At](double T) { return Earth->at(At.X, At.Y, S.at(T), true); };
 		if (ShoreLine == 1)
@@ -120,10 +184,22 @@ TSharedRef<SWidget> SImpactPanel::StillPage()
 		return L ? Text(*L) : Say(TEXT("still counting…"));
 	}; };
 	Put(Box, When([Story] { return !Story().IsEmpty(); }, SNew(SBox).Padding(FMargin(0, 0, 0, 12))[ Words(Story) ]));
+	// After a sudden stop, first what the sea and the air do on their way.
+	const auto Rushing = [this](TFunction<FString(const SuddenStop&)> Text) { return [this, Text] { const SuddenStop* Rush = IsRush() ? Scene->Slowed().Rush() : nullptr; return Rush && Rush->extremes() ? Text(*Rush) : FString(); }; };
+	const auto Tolled = [this](TFunction<FString(const SuddenStop::Toll&)> Text) { return [this, Text] { return !IsRush() ? FString() : Scene->Slowed().Toll() ? Text(*Scene->Slowed().Toll()) : Say(TEXT("still counting…")); }; };
+	const TSharedRef<SVerticalBox> First = SNew(SVerticalBox);
+	Put(First, Words(Say(TEXT("In the first days")), 17, true));
+	Put(First, Fact(Say(TEXT("People")), Tolled([](const SuddenStop::Toll& T) { return T.thrown < 1 ? FString() : Say(TEXT("{0} go on faster than {1} when the ground stops"), {About(T.thrown), Speed(SuddenStop::kThrownMps)}); })), 8);
+	Put(First, Fact(Say(TEXT("Sea")), Tolled([](const SuddenStop::Toll& T) { return Say(TEXT("comes to where {0} live"), {About(T.flooded)}); })));
+	Put(First, Fact(Say(TEXT("Wind")), Tolled([](const SuddenStop::Toll& T) { return T.blown < 1 ? FString() : Say(TEXT("harder than in any tornado ever measured for {0} more"), {About(T.blown)}); })));
+	Put(First, Fact(Say(TEXT("Land")), Rushing([this](const SuddenStop& S) { return Say(TEXT("{0} of it is under water now"), {Percent(FMath::RoundToInt32(100 * S.whole(Scene->GetTime()).landWet))}); })));
+	Put(First, Fact(Say(TEXT("Warmer air")), Rushing([](const SuddenStop& S) { return Say(TEXT("by about {0} from the friction, if none of the heat gets away"), {Degrees(S.whole(1e9).airWarmerC)}); })));
+	Put(First, Fact(Say(TEXT("Warmer sea")), Rushing([](const SuddenStop& S) { return Say(TEXT("by about {0} for the same reason"), {Degrees(S.whole(1e9).seaWarmerC)}); })));
+	Put(Box, When([this] { return IsRush(); }, SNew(SBox).Padding(FMargin(0, 0, 0, 18))[ First ]));
 	Put(Box, Words(Say(TEXT("In the end")), 17, true));
 	Put(Box, Fact(Say(TEXT("One day")), [this] { return IsStill() ? Say(TEXT("lasts {0}"), {DayLong(StillEarth::dayHours(Scene->Slowed().Slowing().turning))}) : FString(); }), 8);
-	Put(Box, Fact(Say(TEXT("Must leave")), Lives([](const StillEarth::Lives& L) { return Say(TEXT("{0}, who live where the sea will be"), {About(L.drowned)}); })));
-	Put(Box, Fact(Say(TEXT("Thin air")), Lives([](const StillEarth::Lives& L) { return L.noAir < 1 ? FString() : Say(TEXT("{0} would have to go lower, because nobody can live in it for good"), {About(L.noAir)}); })));
+	Put(Box, Fact(Say(TEXT("Must leave")), Lives([this](const StillEarth::Lives& L) { return IsRush() ? FString() : Say(TEXT("{0}, who live where the sea will be"), {About(L.drowned)}); })));
+	Put(Box, Fact(Say(TEXT("Thin air")), Lives([this](const StillEarth::Lives& L) { return L.noAir < 1 || IsRush() ? FString() : Say(TEXT("{0} would have to go lower, because nobody can live in it for good"), {About(L.noAir)}); })));
 	Put(Box, Fact(Say(TEXT("Sea")), Of([](const StillEarth::Whole& W) { return Say(TEXT("up to {0} higher in the far north and south, and up to {1} lower at the equator"), {Rough(W.highestRiseM), Rough(-W.deepestFallM)}); })));
 	Put(Box, Fact(Say(TEXT("Flooded")), Of([Km2](const StillEarth::Whole& W) { return Km2(W.floodedKm2); })));
 	Put(Box, Fact(Say(TEXT("New land")), Of([Km2](const StillEarth::Whole& W) { return Km2(W.driedKm2); })));
@@ -132,7 +208,7 @@ TSharedRef<SWidget> SImpactPanel::StillPage()
 		const double More = Known() ? 100 * Known()->Earth->at(0, 0, Scene->Slowed().Slowing().turning).heavier : 0;
 		return More < 0.01 ? FString() : Say(TEXT("everything weighs {0}% more at the equator"), {Fixed(More, 2)});
 	}));
-	Put(Box, Fact(Say(TEXT("How often")), [this] { return IsStill() ? Say(TEXT("never this fast. The Moon slows the Earth as well, but so gently that a day will take 200 million years to last 25 hours")) : FString(); }));
+	Put(Box, Fact(Say(TEXT("How often")), [this] { return IsRush() ? Say(TEXT("never")) : IsStill() ? Say(TEXT("never this fast. The Moon slows the Earth as well, but so gently that a day will take 200 million years to last 25 hours")) : FString(); }));
 
 	// Large cities.
 	struct FCity
@@ -186,6 +262,8 @@ TSharedRef<SWidget> SImpactPanel::StillPage()
 FString SImpactPanel::StillHeadline() const
 {
 	const Slowing& S = Scene->Slowed().Slowing();
+	if (S.sudden)
+		return S.turning <= 0 ? Say(TEXT("The Earth stops at once")) : Say(TEXT("All at once a day lasts {0}"), {DayLong(StillEarth::dayHours(S.turning))});
 	return S.turning <= 0 ? Say(TEXT("The Earth stops turning")) : Say(TEXT("The Earth slows down until a day lasts {0}"), {DayLong(StillEarth::dayHours(S.turning))});
 }
 
@@ -195,6 +273,8 @@ FString SImpactPanel::StillExpectation() const
 	const Slowing& S = Slowed.Slowing();
 	const FImpactStill::FKnown* Known = Slowed.Known();
 	const FString Day = Say(TEXT("One day would last {0}."), {DayLong(StillEarth::dayHours(S.turning))});
+	if (S.sudden)
+		return Then(Day, Say(TEXT("The sea and the air would go on at up to {0}."), {Speed(SuddenStop::groundSpeedMps(0, S.turning))}));
 	if (!Known)
 		return Day;
 	const TOptional<StillEarth::Lives> L = Slowed.Lives(S.turning);
@@ -229,9 +309,15 @@ TSharedRef<SWidget> SImpactPanel::StillSettings()
 	Put(Box, One({.Label = Say(TEXT("Speed in the end")), .Tag = "Turning", .Low = 0, .High = 99, .Step = 1, .Units = {{TEXT("%"), 1}, {TEXT(""), 1}}, .Format = [](double V) { return V < 0.05 ? Say(TEXT("stands still")) : Say(TEXT("{0}%"), {Exact(ThreeFigures(V))}); },
 		.Marks = {{Say(TEXT("still")), 0}, {Say(TEXT("half")), 50}, {Say(TEXT("today")), 99}}}, [](const Slowing& S) { return 100 * S.turning; }, [](Slowing& S, double V) { S.turning = V / 100; }), 18);
 	Put(Box, Words([this] { return !Scene.IsValid() ? FString() : Scene->Slowed().Slowing().turning <= 0 ? Say(TEXT("One day then lasts a whole year, and the Sun rises in the west.")) : Say(TEXT("Of how fast it turns today. One day then lasts {0}."), {DayLong(StillEarth::dayHours(Scene->Slowed().Slowing().turning))}); }, 14, false, Soft), 2);
-	Put(Box, One({.Label = Say(TEXT("How long that takes")), .Tag = "Slowing years", .Low = 1, .High = 200, .Units = {{TEXT(""), 1}}, .Format = [](double V) { return V < 1.005 ? Say(TEXT("1 year")) : Say(TEXT("{0} years"), {Exact(ThreeFigures(V))}); },
+	const auto Sudden = [this] { return IsRush(); };
+	const auto Gradual = [this] { return !IsRush(); };
+	Put(Box, Switch({{Say(TEXT("Slowly")), [this] { ChangeStill([](Slowing& S) { S.sudden = false; }); }, Gradual}, {Say(TEXT("At once")), [this] { ChangeStill([](Slowing& S) { S.sudden = true; }); }, Sudden}}), 16);
+	const TSharedRef<SVerticalBox> Slow = SNew(SVerticalBox);
+	Put(Slow, One({.Label = Say(TEXT("How long that takes")), .Tag = "Slowing years", .Low = 1, .High = 200, .Units = {{TEXT(""), 1}}, .Format = [](double V) { return V < 1.005 ? Say(TEXT("1 year")) : Say(TEXT("{0} years"), {Exact(ThreeFigures(V))}); },
 		.Marks = {{Say(TEXT("ten years")), 10}, {Say(TEXT("a lifetime")), 80}}}, [](const Slowing& S) { return S.years; }, [](Slowing& S, double V) { S.years = V; }), 14);
-	Put(Box, Words([this] { return Scene.IsValid() ? Say(TEXT("At first every day is {0} longer than the one before."), {Seconds(LongerS(Scene->Slowed().Slowing()))}) : FString(); }, 14, false, Soft), 2);
+	Put(Slow, Words([this] { return Scene.IsValid() ? Say(TEXT("At first every day is {0} longer than the one before."), {Seconds(LongerS(Scene->Slowed().Slowing()))}) : FString(); }, 14, false, Soft), 2);
+	Put(Box, When(Gradual, Slow));
+	Put(Box, When(Sudden, Words(Say(TEXT("The ground stops from one moment to the next. Everything that is not part of the rock goes on to the east: people, houses, the sea and the air.")), 14, false, Soft)), 6);
 	Put(Box, Words(Say(TEXT("Nothing we know of could do this. If it did happen, this is where the sea would go.")), 14), 16);
 	Put(Box, PlaceSettings(), 18);
 	Put(Box, SNew(SBox), 20);

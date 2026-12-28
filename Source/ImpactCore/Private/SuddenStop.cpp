@@ -270,6 +270,7 @@ SuddenStop::Here SuddenStop::at(double latitudeDeg, double longitudeDeg, double 
     const Place place = m_relief->at(latitudeDeg, longitudeDeg);
     const double ground = place.ocean ? place.heightM : std::max(place.heightM, 0.0);
     const auto over = [&](const Snapshot &s) { return std::max(0.0, surface(spot, [&](std::size_t i) { return s.surface(i, cells->ground); }) - ground); };
+    h.groundM = ground;
     h.waterM = std::lerp(over(*two.before), over(*two.after), two.part);
     h.waterEastMps = mix(&Snapshot::waterEast, unpackSpeed), h.waterNorthMps = mix(&Snapshot::waterNorth, unpackSpeed);
     h.windEastMps = mix(&Snapshot::windEast, unpackSpeed), h.windNorthMps = mix(&Snapshot::windNorth, unpackSpeed);
@@ -376,11 +377,13 @@ double SuddenStop::Extremes::strongestMps(double latitudeDeg, double longitudeDe
     return wind;
 }
 
-SuddenStop::Toll SuddenStop::toll(const Extremes &extremes, const Relief &relief, const People &people)
+SuddenStop::Toll SuddenStop::toll(const Extremes &extremes, const Relief &relief, const People &people, double turning)
 {
     Toll t;
     people.visit(0, 0, std::numbers::pi * kEarthRadiusM * 1.01, [&](double latitude, double longitude, double, double count) {
         const Place p = relief.at(latitude, longitude);
+        if (groundSpeedMps(latitude, turning) > kThrownMps)
+            t.thrown += count;
         if (extremes.deepestM(latitude, longitude, p.ocean ? 0 : std::max(p.heightM, 0.0)) >= 2)
             t.flooded += count;
         else if (extremes.strongestMps(latitude, longitude) > kStrongestTornadoMps)

@@ -2503,8 +2503,62 @@ void FImpactControls::PlanStill()
 	At(5, TEXT("still_5_slow"));
 	Check(TEXT("A day of 30 hours"), [this] { return Same(TEXT("Hours"), StillEarth::dayHours(Scene().Turning()), 30, 0.01) + True(TEXT("People who must leave"), FMath::IsWithin(Scene().Slowed().Lives(Scene().Turning())->drowned, 1e9, 1.3e9)); });
 
+	// All at once: the sea and the air run on.
+	const auto Rush = [this] { return Scene().Slowed().Rush(); };
+	Watch(TEXT("sudden"));
+	Until(90, [this, Rush] { return Rush() && Rush()->progress().finished && Scene().Slowed().Toll() && Scene().GetProgress().Tasks().IsEmpty(); });
+	Check(TEXT("The sudden stop is worked out"), [this, Rush] {
+		if (!Rush() || !Rush()->progress().finished)
+			return FString(TEXT("Not finished"));
+		return True(TEXT("Hours"), FMath::IsNearlyEqual(Scene().EndTime(), 120.0 * 3600)) + True(*FString::Printf(TEXT("%.1f seconds of work"), Rush()->progress().workSeconds), Rush()->progress().workSeconds > 0.1) + True(TEXT("Most of the land goes under"), Rush()->whole(12 * 3600).landWet > 0.85);
+	});
+	for (const double Hour : {0.0, 0.2, 1.0, 3.0, 6.0, 12.0, 24.0, 48.0, 120.0})
+		At(Hour * 3600 / Year, *FString::Printf(TEXT("rush_1_%05.1f"), Hour));
+	At(3 * 3600 / Year, TEXT("rush_1_three"));
+	Click(TEXT("Damage"));
+	Shot(TEXT("rush_2_damage"));
+	Click(TEXT("Your place"));
+	Check(TEXT("The sea is in London within the hour"), [this, Rush] { const impact::SuddenStop::Story Here = Rush()->story(51.51, -0.13); return True(*FString::Printf(TEXT("%.0f s, %.0f m"), Here.comesS, Here.deepestM), Here.comesS > 0 && Here.comesS < 3600 && Here.deepestM > 1000) + CutOff(); });
+	Shot(TEXT("rush_2_place"));
+	Click(TEXT("Air"));
+	Shot(TEXT("rush_2_air"));
+	Click(TEXT("Sea"));
+	Click(TEXT("Map"));
+	At(2 * 3600 / Year, TEXT("rush_3_map"));
+	ColourBy(TEXT("A sudden stop"), {impact::Layer::Height, impact::Layer::Wind});
+	Click(TEXT("Colour nothing"));
+	Click(TEXT("From your place"));
+	At(-1 / Year, TEXT("rush_4_before"));
+	Check(TEXT("Every house is down at once"), [this] { const UImpactHouses::FFate F = Scene().HousesAtHome(); return True(TEXT("Down"), F.Down == 1 && F.Strong == 1); });
+	At(0.7 / Year, TEXT("rush_4_first"));
+	At(20 / Year, TEXT("rush_4_wind"));
+	Do([this, Rush] { Scene().SetTime(Rush()->story(51.51, -0.13).comesS + 20); Rig().Snap(); });
+	Wait(1.5);
+	Shot(TEXT("rush_4_comes"));
+	Check(TEXT("The water stands around the observer"), [this] { const double Deep = Scene().FloodM(); return True(*FString::Printf(TEXT("%.1f m"), Deep), Deep > 0.5); });
+	Click(TEXT("From space"));
+	Do([this] { Scene().bAutoRate = true; Scene().SetTime(0); Scene().bPlaying = true; Saved = FPlatformTime::Seconds(); });
+	Until(150, [this] { return !Scene().bPlaying; });
+	Check(TEXT("The first days take 30 to 90 seconds to watch"), [this] { const double Took = FPlatformTime::Seconds() - Saved; return True(*FString::Printf(TEXT("%.0f seconds"), Took), Took > 30 && Took < 90); });
+	Do([this] { OldExports = ExportFolders(); });
+	Click(TEXT("Save"));
+	Check(TEXT("The numbers of a sudden stop can be saved"), [this] {
+		TArray<FString> New = ExportFolders().FilterByPredicate([this](const FString& Folder) { return !OldExports.Contains(Folder); });
+		if (New.Num() != 1)
+			return FString::Printf(TEXT("%d new folders"), New.Num());
+		FString Problem;
+		for (const TCHAR* Name : {TEXT("summary.json"), TEXT("first_days.json"), TEXT("hours.csv")})
+			Problem += True(Name, IFileManager::Get().FileSize(*(ExportRoot() / New[0] / Name)) > 60);
+		IFileManager::Get().DeleteDirectory(*(ExportRoot() / New[0]), false, true);
+		return Problem;
+	});
+
 	// One of the user's own.
 	Take(TEXT("still"));
+	Click(TEXT("At once"));
+	Check(TEXT("It can stop at once"), [this] { return True(TEXT("Sudden"), Scene().Slowed().Slowing().sudden) + CutOff(); });
+	Shot(TEXT("rush_5_setup"));
+	Click(TEXT("Slowly"));
 	Check(TEXT("Its settings, beside the map"), [this] { return True(TEXT("Still"), Scene().IsStill()) + True(TEXT("Settings"), Scene().GetSetup() == ESetup::Map) + CutOff(); });
 	Shot(TEXT("still_6_setup"));
 	Enter(TEXT("Turning"), TEXT("50"));

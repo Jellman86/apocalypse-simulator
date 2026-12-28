@@ -194,6 +194,13 @@ UImpactHouses::FFate AImpactScene::HousesAtHome() const
 	}
 	else if (IsPass())
 		Fate.Snow = SnowAt(Place.X, Place.Y);
+	else if (IsStill() && Slowed().Slowing().sudden)
+	{
+		// The ground is gone from under them, everywhere at the same moment. How far the pieces fly is our own.
+		const double Lost = impact::SuddenStop::groundSpeedMps(Place.X, Slowed().Slowing().turning);
+		if (Lost > impact::SuddenStop::kRuinMps)
+			Fate.Down = Fate.Strong = Fate.Felled = 1, Fate.Swept = FMath::SmoothStep(20.0, 100.0, Lost), Fate.Seconds = Time, Fate.SpeedMps = 1e5, Fate.Way = FromEarth(FRotator(0, Place.Y + 90, 0).Vector());
+	}
 	else if (IsSolar())
 	{
 		// Half of the windows are lit at night. Where the storm pulls on power lines as hard as it did in Quebec in 1989, they go dark for

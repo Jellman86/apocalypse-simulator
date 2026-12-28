@@ -363,6 +363,12 @@ private:
 	void UpdateStill();
 	bool bStilled = false;				// the last picture was of this
 	UPROPERTY() TObjectPtr<UTexture2D> NewSea; // when it comes to each place or leaves it
+	static constexpr int32 RushWide = 1080;
+	UPROPERTY() TObjectPtr<UTexture2D> RushSea; // how high it stands at this moment after a sudden stop, in kilometres
+	TFuture<TArray<FFloat16>> Rushed;
+	const void* RushedOf = nullptr;
+	double RushedAt = 0;
+	bool bRushShown = false;
 	void LaySolar(const impact::SolarScenario& Scenario, FImpactSun::EWhen When);
 	double SolarRate() const;
 	double SolarDistance(FVector& Target) const;

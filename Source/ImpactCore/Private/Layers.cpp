@@ -612,6 +612,19 @@ std::optional<Reading> read(Layer layer, const StarPass &pass, double latitudeDe
     return std::nullopt;
 }
 
+std::optional<Reading> read(Layer layer, const SuddenStop &stop, double latitudeDeg, double longitudeDeg, double seconds)
+{
+    if (layer == Layer::Height)
+    {
+        const SuddenStop::Here here = stop.at(latitudeDeg, longitudeDeg, seconds);
+        return Reading{here.waterM > 1 ? -here.waterM : here.groundM, ""};
+    }
+    const auto worst = stop.extremes();
+    if (layer == Layer::Wind && worst)
+        return wind(worst->strongestMps(latitudeDeg, longitudeDeg));
+    return std::nullopt;
+}
+
 std::optional<Reading> read(Layer layer, const StillEarth &earth, double latitudeDeg, double longitudeDeg, double turning)
 {
     const StillEarth::Spot now = earth.at(latitudeDeg, longitudeDeg, turning);

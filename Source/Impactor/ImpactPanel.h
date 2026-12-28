@@ -215,6 +215,9 @@ private:
 	FString StillExpectation() const;
 	FString StillHeadline() const;
 	FString StillVerdict() const;
+	FString RushVerdict() const; // after a sudden stop
+	void TellRush(TFunctionRef<void(FEvent)> Add) const;
+	bool IsRush() const;
 	void TellStill(TFunctionRef<void(FEvent)> Add) const;
 	TSharedRef<SWidget> ShoreChart();
 	TSharedRef<SWidget> StillPage();

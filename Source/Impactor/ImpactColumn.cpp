@@ -179,7 +179,7 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 {
 	// The fall takes the first fifth of the line. After the impact, early moments get more room, above all in a whole day.
 	const auto Fall = [this] { return IsRock() ? 0.2 : IsPass() ? 0.3 : IsStill() ? 0.0 : 0.04; };
-	const auto Bend = [this] { return IsStill() ? 1.0 : Scene->EndTime() > 5 * 3600 ? 4.0 : 2.5; };
+	const auto Bend = [this] { return IsStill() && !IsRush() ? 1.0 : Scene->EndTime() > 5 * 3600 ? 4.0 : 2.5; };
 	const auto PlaceOf = [this, Fall, Bend](double T) {
 		return T < 0 ? Fall() * (1 - FMath::Pow(FMath::Min(1.0, T / Scene->StartTime()), 1 / 3.0)) : Fall() + (1 - Fall()) * FMath::Pow(FMath::Min(1.0, T / Scene->EndTime()), 1 / Bend());
 	};
@@ -196,6 +196,8 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 			return Say(bBefore ? TEXT("before the eruption") : TEXT("after it begins"));
 		if (IsPass())
 			return Say(IsClosest() ? TEXT("closest to the Sun") : bBefore ? TEXT("until it is closest") : TEXT("after it was closest"));
+		if (IsRush())
+			return Say(TEXT("after the ground stopped"));
 		if (IsStill())
 			return Say(TEXT("one day lasts {0}"), {DayLong(StillEarth::dayHours(Scene->Turning()))});
 		if (IsSolar())
@@ -261,7 +263,7 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 				if (!Scene.IsValid() || Screen != EScreen::Results)
 					return Out;
 				const auto Mark = [&](double Seconds, const FString& Name) { Out.Add({PlaceOf(Seconds), Name, [this, Seconds] { Scene->SetTime(Seconds); }}); };
-				Mark(0, IsNuclear() ? Say(TEXT("Explosion")) : IsQuake() ? Say(TEXT("Earthquake")) : IsStar() ? Say(TEXT("Rays")) : IsVolcano() ? Say(TEXT("Eruption")) : IsSolar() ? Say(TEXT("Flare")) : IsPass() ? Say(TEXT("Closest to the Sun")) : IsStill() ? Say(TEXT("Slows down")) : Scene->Sim().summary().outcome == Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
+				Mark(0, IsNuclear() ? Say(TEXT("Explosion")) : IsQuake() ? Say(TEXT("Earthquake")) : IsStar() ? Say(TEXT("Rays")) : IsVolcano() ? Say(TEXT("Eruption")) : IsSolar() ? Say(TEXT("Flare")) : IsPass() ? Say(TEXT("Closest to the Sun")) : IsRush() ? Say(TEXT("Stop")) : IsStill() ? Say(TEXT("Slows down")) : Scene->Sim().summary().outcome == Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
 				const double Clock0 = StoryStart();
 				for (const FEvent& E : Story())
 					if (E.Seconds + Clock0 <= Scene->EndTime())

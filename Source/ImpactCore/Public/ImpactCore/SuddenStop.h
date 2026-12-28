@@ -43,7 +43,8 @@ class IMPACTCORE_API SuddenStop
     // At one place. Later times than have been worked out give the latest.
     struct Here
     {
-        double waterM = 0; // deep, over the ground of this place and not the average around it
+        double groundM = 0; // above the sea of today
+        double waterM = 0;  // deep, over the ground of this place and not the average around it
         double waterEastMps = 0, waterNorthMps = 0;
         double windEastMps = 0, windNorthMps = 0; // of the air as a whole
         double nearGround = 1;                  // the share of that at 10 m above the ground
@@ -91,9 +92,15 @@ class IMPACTCORE_API SuddenStop
     // tornado that has been measured.
     struct Toll
     {
+        double thrown = 0; // see kThrownMps
         double flooded = 0, blown = 0;
     };
-    static Toll toll(const Extremes &extremes, const Relief &relief, const People &people);
+    static Toll toll(const Extremes &extremes, const Relief &relief, const People &people, double turning);
+    // Whatever is not part of the rock goes on at the speed that the ground has lost. From this speed on nobody can expect
+    // to live when something stops them: it is that of a fall from 46 metres. Our own limit.
+    static constexpr double kThrownMps = 30;
+    // The strongest shaking of earthquakes, intensity X and more, moves the ground at 1.16 m/s: Wald et al. (1999).
+    static constexpr double kRuinMps = 1.16;
     static constexpr double kStrongestTornadoMps = 135; // Bridge Creek 1999, 60 m above the ground: Wurman et al. 2007
 
     static double groundSpeedMps(double latitudeDeg, double turning); // that is lost at once, eastwards

@@ -296,6 +296,8 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			const FPassHere* H = PassHere();
 			return H && H->Most >= 3 && H->Dead < 0 && H->Scorched < 0 ? Say(TEXT("Harvests would fail. How many would die of hunger is not simulated.")) : FString();
 		}
+		if (IsRush())
+			return Say(TEXT("A bunker does not help: it stops with the ground, and the people in it do not."));
 		if (IsStill()) // three days
 			return StillEarth::turning(72) > Scene->Slowed().Slowing().turning ? Say(TEXT("Days and nights that last for weeks would ruin harvests everywhere. How many would die of hunger is not simulated.")) : FString();
 		if (IsVolcano())

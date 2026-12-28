@@ -1,5 +1,7 @@
 // Checks the thin layer of water or air that moves over the globe against what must come out, and the sudden stop of the Earth.
 //   shell_tests [table]
+#include "ImpactCore/Layers.h"
+#include "ImpactCore/Report.h"
 #include "ImpactCore/Shell.h"
 #include "ImpactCore/SuddenStop.h"
 
@@ -177,9 +179,15 @@ int main(int count, char **words)
             off += share * std::abs(fine->at(la, lo, 48 * 3600.0).waterM - (spot.water ? std::max(0.0, -spot.aboveSeaM) : 0)), all += share;
         }
     inside("Depth after two days against that of the resting sea, m off on average", off / all, 0, 450);
-    const auto toll = SuddenStop::toll(*fine->extremes(), *relief, *people);
+    const auto toll = SuddenStop::toll(*fine->extremes(), *relief, *people, 0);
+    inside("People on ground that loses more than 30 m/s, share", toll.thrown / people->total(), 0.99999, 1);
     inside("People where the water came, share", toll.flooded / people->total(), 0.9, 1);
     inside("And where it did not, but the wind did", toll.blown / people->total(), 0.002, 0.1);
+    inside("Saved numbers", static_cast<double>(toJson(*fine, &toll, 0, 51.5, 0.1).size()), 600, 1600);
+    const std::string hours = hoursCsv(*fine, 51.5, 0.1);
+    inside("And hours", static_cast<double>(std::count(hours.begin(), hours.end(), '\n')), 155, 160);
+    inside("Height at London on the map after two hours, m under water", read(Layer::Height, *fine, 51.5, -0.1, 7200)->value, -4000, -1000);
+    inside("The strongest wind there, m/s", read(Layer::Wind, *fine, 51.5, -0.1, 7200)->value, 200, 320);
     const auto gentle = run(24, 0.99);
     inside("A stop by a hundredth floods much less land", gentle->whole(6 * 3600.0).landWet, 0, 0.1);
     inside("And blows at no more than a storm, m/s", gentle->extremes()->strongestMps(0, 36.8), 2, 8);

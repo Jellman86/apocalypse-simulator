@@ -1,8 +1,8 @@
 # The Earth stops turning
 
-Nothing known could do this. What follows from it is plain physics all the same, and the app works it out on the real map. The physics is in `ImpactCore` (`StillEarth`).
+Nothing known could do this. What follows from it is plain physics all the same, and the app works it out on the real map. The physics is in `ImpactCore`: `StillEarth` for the slow way, `SuddenStop` and `Shell` for the first days after a stop from one moment to the next.
 
-You choose how fast the Earth still turns in the end (0 to 99% of today) and how many years it takes (1 to 200). It slows evenly, as if somebody kept the same brake on all the time.
+You choose how fast the Earth still turns in the end (0 to 99% of today) and how many years it takes (1 to 200). It slows evenly, as if somebody kept the same brake on all the time. Or it does so at once: see [below](#all-at-once).
 
 **On its own** the Earth slows by about 1.8 thousandths of a second in a day's length per century ([Stephenson et al. 2016](https://doi.org/10.1098/rspa.2016.0404)). At that rate it takes 200 million years until a day lasts 25 hours.
 
@@ -65,4 +65,41 @@ Nobody has measured a slower Earth, so this can be compared with sums and other 
 - **The way of the water.** The sea is always level at the speed of the moment. With a year or more to move, it is.
 - **Ice.** Greenland and Antarctica keep theirs, although part of it would float off.
 - **The magnetic field.** It comes from the liquid iron below, which would go on turning for a while.
-- **A sudden stop**, with the air and the sea running on at 465 m/s at the equator.
+
+## All at once
+
+The ground stops from one moment to the next. Whatever is not part of the rock goes on to the east at the speed that the ground had: 465 m/s at the equator, 289 m/s in London, nothing at the poles. That is the end of every house and of almost everybody. The strongest earthquakes move the ground at a little over 1 m/s ([Wald et al. 1999](https://doi.org/10.1193/1.1586058)), and to be stopped at 30 m/s is like a fall from 46 metres. The app counts nobody as alive from there on, which is our own limit.
+
+What the sea and the air do after that is worked out for the first five days, on the whole globe.
+
+| Part | How |
+|---|---|
+| The sea and the air | Two thin layers that move over the real map: the shallow water equations on a rotating ball, for a ground that turns at whatever speed is left |
+| The grid | The six sides of a cube blown up to a ball, with 96 × 96 cells each (64 × 64 on phones and tablets). A cell is about 100 km wide |
+| From cell to cell | The HLLC flux ([Toro 2009](https://doi.org/10.1007/b79761)), with the depth at each edge put together as in [Audusse et al. 2004](https://doi.org/10.1137/S1064827503431090), so that a sea at rest over mountains stays at rest. Two stages for each step (Heun) |
+| The start | Both layers at rest on the turning Earth of today, bulge and all, and then the ground is taken out from under them |
+| The air | At 15 °C all over, thinner with height. A mountain only stops the air below its top |
+| Friction of the sea | Manning's n = 0.025, as for the tsunamis ([SEA.md](SEA.md)) |
+| Friction of the air | The law of the wall, for land with a roughness of 0.5 m (Stull 1988) and for the sea 0.0024 m, which gives the drag in hurricanes that [Donelan et al. 2004](https://doi.org/10.1029/2004GL019460) measured |
+| Wind near the ground | The slow air at the bottom gets thicker with time. The wind that the app shows is that at 10 m |
+
+| What it finds | |
+|---|---|
+| Energy of the sea's motion | @SEAJ@ |
+| Land under water | @LAND@ |
+| London | @LONDON@ |
+| New York, Madrid, Tokyo | @CITIES@ |
+| Lhasa | @LHASA@ |
+| Warmer by friction | @WARM@ |
+| People who live where the water stands two metres deep or more | @FLOOD@ |
+
+| Checked against | Result |
+|---|---|
+| Water and air at rest over the real relief of the Earth | Stay at rest to 0.0003 m/s |
+| A ball of water that turns as one | Keeps 99% of its energy of motion or more per day |
+| A small wave that runs round the globe, against its exact sum of Legendre functions | 9% off on the far side with 96 cells, 24% with 48 |
+| Our own tsunami model, which works in another way on another grid | 75% of the land under water after 4.5 hours in one, 76% in the other. 94% at the worst in both |
+| The level at which the sea comes to rest, against the slow way above | Closing in on it: see `Tests/ShellTests.cpp` |
+| Water and air kept | To rounding |
+
+**Left out here:** the heat of the friction goes into no wind and no steam, and the water does not feel the air. Waves, spray and rubble are too small for cells of 100 km. The water over a town is that of its whole cell, laid over the real height of the town. The stop itself does nothing to the rock, which would certainly break.

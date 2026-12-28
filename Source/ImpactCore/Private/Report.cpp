@@ -436,7 +436,7 @@ std::string toJson(const StillEarth &earth, const Slowing &slowing, const People
 {
     JsonObject all, world, lives, here;
     const double turning = slowing.turning;
-    all.add("slows_down_over_years", slowing.years), all.add("turns_in_the_end_at_this_share_of_todays_speed", turning), all.add("day_in_the_end_hours", StillEarth::dayHours(turning));
+    all.add("slows_down_over_years", slowing.sudden ? 0.0 : slowing.years), all.add("turns_in_the_end_at_this_share_of_todays_speed", turning), all.add("day_in_the_end_hours", StillEarth::dayHours(turning));
     const StillEarth::Whole w = earth.world(turning);
     world.add("land_share", w.landShare), world.add("land_share_today", earth.world(1).landShare), world.add("land_flooded_m2", w.floodedKm2 * 1e6), world.add("sea_floor_dried_m2", w.driedKm2 * 1e6);
     world.add("sea_rises_at_most_m", w.highestRiseM), world.add("sea_falls_at_most_m", -w.deepestFallM), world.add("air_pressure_at_the_sea_pa", w.airAtSeaKPa * 1000);
@@ -454,6 +454,53 @@ std::string toJson(const StillEarth &earth, const Slowing &slowing, const People
         here.add("sea_comes_or_goes_after_years", slowing.secondsAt(*when) / kYearS), here.add("day_then_hours", StillEarth::dayHours(*when));
     all.raw("your_location", here.str());
     return all.str() + "\n";
+}
+
+std::string toJson(const SuddenStop &stop, const SuddenStop::Toll *toll, double turning, double latitudeDeg, double longitudeDeg)
+{
+    JsonObject all, world, people, here;
+    const SuddenStop::Progress p = stop.progress();
+    all.add("hours_simulated", p.seconds / 3600), all.add("turns_on_at_this_share_of_todays_speed", turning);
+    double most = 0, when = 0;
+    for (double t = 1800; t <= p.seconds; t += 1800)
+        if (const double wet = stop.whole(t).landWet; wet > most)
+            most = wet, when = t;
+    const SuddenStop::Whole start = stop.whole(0), end = stop.whole(p.seconds);
+    world.add("land_under_water_at_most_share", most), world.add("that_is_after_hours", when / 3600), world.add("land_under_water_in_the_end_share", end.landWet);
+    world.add("sea_energy_of_motion_at_the_start_j", start.seaMovingJ), world.add("air_energy_of_motion_at_the_start_j", start.airMovingJ);
+    world.add("sea_warmed_by_friction_k", end.seaWarmerC), world.add("air_warmed_by_friction_k", end.airWarmerC);
+    all.raw("world", world.str());
+    if (toll)
+    {
+        people.add("go_on_faster_than_30_m_per_s_when_the_ground_stops", toll->thrown), people.add("live_where_the_sea_comes", toll->flooded), people.add("live_elsewhere_in_wind_above_135_m_per_s", toll->blown);
+        all.raw("people", people.str());
+    }
+    const SuddenStop::Story s = stop.story(latitudeDeg, longitudeDeg);
+    here.add("latitude_deg", latitudeDeg), here.add("longitude_deg", longitudeDeg), here.add("ground_above_the_sea_of_today_m", stop.at(latitudeDeg, longitudeDeg, 0).groundM);
+    here.add("speed_the_ground_loses_m_per_s", SuddenStop::groundSpeedMps(latitudeDeg, turning));
+    if (s.comesS >= 0)
+        here.add("sea_comes_after_hours", s.comesS / 3600);
+    here.add("water_at_its_deepest_m", s.deepestM);
+    if (s.leavesS >= 0)
+        here.add("water_gone_after_hours", s.leavesS / 3600);
+    here.add("strongest_wind_m_per_s", s.strongestMps);
+    all.raw("your_location", here.str());
+    return all.str() + "\n";
+}
+
+std::string hoursCsv(const SuddenStop &stop, double latitudeDeg, double longitudeDeg)
+{
+    std::string out = "hours,water_here_m,water_here_east_m_per_s,water_here_north_m_per_s,wind_here_east_m_per_s,wind_here_north_m_per_s,land_under_water_share\n";
+    const double until = stop.progress().seconds;
+    // Every five minutes for the first six hours, then every half hour.
+    for (double t = 0; t <= until; t += t < 6 * 3600 ? 300 : 1800)
+    {
+        const SuddenStop::Here h = stop.at(latitudeDeg, longitudeDeg, t);
+        for (const double v : {t / 3600, h.waterM, h.waterEastMps, h.waterNorthMps, h.nearGround * h.windEastMps, h.nearGround * h.windNorthMps})
+            out += number(v) + ",";
+        out += number(stop.whole(t).landWet) + "\n";
+    }
+    return out;
 }
 
 std::string yearsCsv(const StillEarth &earth, const Slowing &slowing, double latitudeDeg, double longitudeDeg)
