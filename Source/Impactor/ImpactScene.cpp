@@ -242,6 +242,7 @@ void AImpactScene::BeginPlay()
 	const TCHAR* GlowPath = TEXT("/Game/Materials/M_Glow.M_Glow");
 	GroundMaterial = Instance(TEXT("/Game/Materials/M_Ground.M_Ground"));
 	GlowMaterial = Instance(GlowPath);
+	GlowMaterial->SetScalarParameterValue(TEXT("Glare"), 1);
 	FireballMaterial = Instance(GlowPath);
 	BlastMaterial = Instance(GlowPath);
 	BlastMaterial->SetScalarParameterValue(TEXT("Rim"), 1);
@@ -1642,21 +1643,27 @@ void AImpactScene::UpdateSpheres(const impact::Frame& Frame, const FVector& Eye,
 	// A marker for bodies too small to see, as bright as the energy being released. The model does not
 	// calculate this for bodies of 1 km or more, so they get none.
 	const bool bMark = Setup == ESetup::None && Time < 0 && Time > Orbit.back().seconds && P.depositionJPerM > 0;
-	SetSphere(Glow, Head, FVector(bMark ? FMath::Max(P.widthM, ViewM * 0.008 * (0.35 + 0.65 * Heat)) : 0));
+	// The glare reaches six times as far as its core. Drawn at a tenth of the way it looks the same and does not get into the ground.
+	const auto Dazzle = [&](const FVector& At, double CoreM) {
+		constexpr double Nearer = 0.1;
+		DazzleAt = At, DazzleM = CoreM;
+		SetSphere(Glow, Eye + (At - Eye) * Nearer, FVector(6 * CoreM * Nearer));
+	};
+	Dazzle(Head, bMark ? FMath::Max(P.widthM, ViewM * 0.008 * (0.35 + 0.65 * Heat)) : 0);
 	GlowMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(1, 0.62f, 0.3f) * static_cast<float>(2 + 14 * Heat));
 	// One that falls apart in the air shines on as the model says until its energy is gone. It is brighter than any screen: its glare
 	// grows with the root of the light.
 	if (const impact::Simulation::Shine Now = bAirburst && Setup == ESetup::None ? Simulation->shineAt(Time) : impact::Simulation::Shine(); Now.watts > 0)
 	{
 		const double Suns = Now.wattsPerM2(FMath::Max(S.burstAltitudeM, 1000.0)) / 1000, Glare = FMath::Sqrt(Suns);
-		SetSphere(Glow, FVector(-Now.downrangeM, 0, Now.altitudeM), FVector(Suns < 1e-3 ? 0.0 : FMath::Max(P.widthM, ViewM * 0.012 * FMath::Min(Glare, 4.0) + ViewM * 0.002)));
+		Dazzle(FVector(-Now.downrangeM, 0, Now.altitudeM), Suns < 1e-3 ? 0.0 : FMath::Max(P.widthM, ViewM * 0.012 * FMath::Min(Glare, 4.0) + ViewM * 0.002));
 		GlowMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(1, 0.86f, 0.66f) * static_cast<float>(FMath::Pow(2, DazzledStops) * (3 + 30 * Glare)));
 	}
 
 	// Eqs. 32-35: a 3000 K ball that fades as its heat is spent.
 	SetSphere(Fireball, FVector::ZeroVector, FVector(Frame.fireballHeat > 0 && !Fluid->IsRunning() ? FireballDrawnM(Frame) : 0));
 	const impact::Colour Hot = impact::glowColour(3000);
-	FireballMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(Hot.r, Hot.g, Hot.b) * static_cast<float>(FMath::Pow(2, DazzledStops) * 1.6 * Frame.fireballHeat * (1 - CloudShare(Time > 0 ? 1 - Frame.fireballHeat : 0))));
+	FireballMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(Hot.r, Hot.g, Hot.b) * static_cast<float>(FMath::Pow(2, DazzledStops) * 1.2 * Frame.fireballHeat * (1 - CloudShare(Time > 0 ? 1 - Frame.fireballHeat : 0))));
 	FireballMaterial->SetScalarParameterValue(TEXT("Boil"), static_cast<float>(FMath::Max(Time, 1e-3)));
 	FireballMaterial->SetScalarParameterValue(TEXT("Soft"), static_cast<float>(8 * Frame.fireballRadiusM)); // centimetres
 

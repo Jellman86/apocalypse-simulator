@@ -27,6 +27,8 @@ class IMPACTCORE_API WarmYears
     double celsius(double latitudeDeg, double longitudeDeg, double days) const;
     double usual(double latitudeDeg, double longitudeDeg, double days) const; // had nothing changed
     double usualWorld() const { return m_usualWorld; }                        // the average of today's whole year
+    double usualWarmest() const { return m_usualWarmest; }                    // its warmest and coldest months. The world is warmer in July
+    double usualColdest() const { return m_usualColdest; }
     double iceM(double latitudeDeg, double longitudeDeg, double days) const;  // on the sea there
     // The first day on which it is colder, or hotter, than this. Less than zero for never.
     double firstDay(double latitudeDeg, double longitudeDeg, double limit, bool colder) const;
@@ -53,6 +55,6 @@ class IMPACTCORE_API WarmYears
     std::vector<Whole> m_whole;
     std::vector<Map> m_maps;
     std::vector<std::array<float, 12>> m_usual; // of each cell and month today
-    double m_usualWorld = 0.0, m_startOfYear = 0;
+    double m_usualWorld = 0.0, m_usualWarmest = 0.0, m_usualColdest = 0.0, m_startOfYear = 0;
 };
 } // namespace impact

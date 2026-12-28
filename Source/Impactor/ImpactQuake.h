@@ -12,6 +12,7 @@ public:
 	// Null until loaded.
 	static std::shared_ptr<const impact::Faults> Faults();
 	static std::shared_ptr<const impact::Countries> Countries();
+	static std::shared_ptr<const impact::PlateEdges> Edges();
 	static FString Problem(const impact::QuakeScenario& Scenario); // empty when it can be used
 
 	FImpactQuake();

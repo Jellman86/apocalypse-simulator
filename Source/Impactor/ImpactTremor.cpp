@@ -21,21 +21,32 @@ bool AImpactScene::HasPlate() const
 	return Plate && Plate->depthM <= impact::Faults::kStuckM;
 }
 
-// Between plates where one is known to slide under the other. Elsewhere it has to be a fault in the crust, and nobody can
-// tell which way that would slip, so it is the kind that needs no slope to be guessed.
-void AImpactScene::MoveFault()
+// Where two plates meet, for the direction of a fault near them. Nothing if that is far away or not known yet.
+std::optional<impact::PlateEdges::Near> AImpactScene::NearestEdge() const
+{
+	const std::shared_ptr<const impact::PlateEdges> Edges = FImpactQuake::Edges();
+	return Edges ? Edges->nearest(LatitudeDeg, LongitudeDeg, impact::PlateEdges::kReachM) : std::nullopt;
+}
+
+// Between plates where one is known to slide under the other. Elsewhere it has to be a fault in the crust. Near the edge of two plates
+// it goes with them. Far from any nobody can tell which way it would slip, so it is the kind that needs no slope to be guessed.
+impact::QuakeScenario AImpactScene::UsualFault(std::optional<impact::FaultKind> Kind, double Magnitude) const
 {
 	using impact::FaultKind;
-	impact::QuakeScenario Next = Fault.Scenario();
-	const bool bPlate = HasPlate();
-	if (FImpactQuake::Faults() && bPlate != (Next.kind == FaultKind::Subduction))
-	{
-		const FaultKind Kind = bPlate ? FaultKind::Subduction : FaultKind::StrikeSlip;
-		Next = impact::typicalQuake(Kind, FMath::Min(Next.magnitude, impact::greatestMagnitude(Kind)));
-	}
-	Next.lengthM.reset(); // that of a real earthquake somewhere else
-	Next.start = 0.5;
-	LayFault(Next);
+	if (!Kind && HasPlate())
+		Kind = FaultKind::Subduction;
+	if (Kind == FaultKind::Subduction)
+		return impact::typicalQuake(FaultKind::Subduction, Magnitude);
+	if (const std::optional<impact::PlateEdges::Near> Edge = NearestEdge())
+		return impact::usualQuake(*Edge, UImpactOcean::Relief().get(), LatitudeDeg, LongitudeDeg, Kind, Magnitude);
+	const FaultKind Which = Kind.value_or(FaultKind::StrikeSlip);
+	return impact::typicalQuake(Which, FMath::Min(Magnitude, impact::greatestMagnitude(Which)));
+}
+
+void AImpactScene::MoveFault()
+{
+	// Without the length and the start of a real earthquake somewhere else.
+	LayFault(UsualFault({}, Fault.Scenario().magnitude));
 }
 
 void AImpactScene::SetQuake(const impact::QuakeScenario& Next, bool bRestart)

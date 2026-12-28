@@ -14,6 +14,7 @@
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SGridPanel.h"
+#include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/Text/SRichTextBlock.h"
 
 using namespace impact;
@@ -31,27 +32,33 @@ TSharedRef<SWidget> SImpactPanel::ResultsScreen()
 	Put(Box, When([this] { return Page == EPage::Real && IsReal(); }, RealPage()));
 	Put(Box, SNew(SBox), 20);
 
+	// Working it out took a while, so one click is not enough to lose it.
+	const TSharedRef<double> Asked = MakeShared<double>(0);
+	const auto IsAsked = [](double When_) { return FPlatformTime::Seconds() - When_ < 5; };
 	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Words([this] { return Scene.IsValid() && Screen == EScreen::Results ? Headline() : FString(); }, 23, true) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
-		[ SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 16, 0)[ Small(Say(TEXT("Change settings")), [this] { GoTo(EScreen::Setup); }, "Change it") ]
-			+ SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Start again")), [this] { GoTo(EScreen::Start); }, "Start again") ] ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 18, 0, 16)
+		// Room for two lines, so that what is below does not move about.
+		+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).MinDesiredHeight(58)[ Words([this] { return Scene.IsValid() && Screen == EScreen::Results ? Headline() : FString(); }, 23, true) ] ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 16)
 		[ Tabs({{Say(TEXT("Your place")), To(EPage::Place), On(EPage::Place)}, {Say(TEXT("Damage")), To(EPage::Damage), On(EPage::Damage)},
 			{Say(TEXT("Whole world")), To(EPage::World), On(EPage::World), [this] { return HasWorld(); }}, {Say(TEXT("In reality")), To(EPage::Real), On(EPage::Real), [this] { return IsReal() && !IsForecast(); }}, {Say(TEXT("Forecast")), To(EPage::Real), On(EPage::Real), [this] { return IsForecast(); }}}) ]
 		+ SVerticalBox::Slot().FillHeight(1)[ Scrolling(Box) ]
 		+ SVerticalBox::Slot().AutoHeight()[ WorkList() ]
 		+ SVerticalBox::Slot().AutoHeight()[ Rule() ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)
-		[ SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()[ Button(Say(TEXT("Save the numbers")), [this] {
+		[ SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(8, 8))
+			+ SWrapBox::Slot()[ Small(Say(TEXT("Change settings")), [this] { GoTo(EScreen::Setup); }, "Change it") ]
+			+ SWrapBox::Slot()[ Small([Asked, IsAsked] { return IsAsked(*Asked) ? Say(TEXT("Throw this away?")) : Say(TEXT("Start again")); }, [this, Asked, IsAsked] {
+				const bool bSure = IsAsked(*Asked);
+				*Asked = bSure ? 0 : FPlatformTime::Seconds();
+				if (bSure)
+					GoTo(EScreen::Start);
+			}, "Start again") ]
+			+ SWrapBox::Slot()[ Small(Say(TEXT("Save the numbers")), [this] {
 				Saved = Scene.IsValid() ? Scene->Export() : FString();
 				bSaved = !Saved.IsEmpty();
 				if (!bSaved)
 					Saved = Say(TEXT("Could not save the files. Is the disk full?"));
-			}, "Save") ]
-			+ SHorizontalBox::Slot() ]
+			}, "Save") ] ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words([this] { return bSaved && !Saved.IsEmpty() ? FString() : Saved; }, 14, false, Bad) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Small([this] { return bSaved && !Saved.IsEmpty() ? Say(TEXT("Saved. Show the folder")) : FString(); }, [this] { FPlatformProcess::ExploreFolder(*Saved); }, "Show folder", 14) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Words([this] { return bSaved && !Saved.IsEmpty() && Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(TEXT("The files say where your place is.")) : FString(); }, 14, false, Soft) ]
@@ -198,7 +205,7 @@ FString SImpactPanel::Verdict() const
 		const VolcanoHere* H = Scene->VolcanoAtHome();
 		return !H ? Say(TEXT("Working out who lives and who dies here…")) : H->flows ? Red(Say(TEXT("Nobody who stays here survives.")))
 			: H->killed.best >= 0.0005 ? Say(TEXT("If nobody leaves, about {0} people here die under roofs that fall in."), {Red(OneIn(H->killed.best))})
-			: H->ashKgM2.best >= 0.1 ? Say(TEXT("The ash does harm here, but hardly anybody dies of it.")) : H->colder.best >= 0.1 ? Say(TEXT("No ash falls here. All you notice is the cold.")) : Say(TEXT("You would not notice a thing."));
+			: H->ashKgM2.best >= 0.1 ? Say(TEXT("The ash does harm here, but hardly anybody dies of it.")) : H->colder.best >= 1 ? Say(TEXT("No ash falls here. All you notice is the cold.")) : H->colder.best >= 0.1 ? Say(TEXT("You would not notice it, but thermometers would.")) : Say(TEXT("You would not notice a thing."));
 	}
 	if (IsSolar())
 	{
@@ -260,7 +267,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 
 	// "Zurich", and on the line below that "Zurich, Switzerland".
 	const auto Home = [this](bool bTown) {
-		FString Town = Scene.IsValid() ? Scene->GetHome().Name : FString(), Rest;
+		FString Town = Scene.IsValid() ? SayPlace(Scene->GetHome().Name) : FString(), Rest;
 		if (!Town.Contains(TEXT("°")))
 			Town.Split(TEXT(", "), &Town, &Rest);
 		return bTown ? Town : Rest;

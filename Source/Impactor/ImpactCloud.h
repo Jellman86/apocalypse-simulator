@@ -45,6 +45,7 @@ public:
 	bool bShadow = true;
 	static constexpr int32 Most = 12;
 	void Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UMaterialInstanceDynamic* Ground); // the first of them throws its shadow there
+	bool Hides(const FVector& EyeM, const FVector& PlaceM) const; // whether the upper part of one of them is in the way, roughly
 	virtual void BeginDestroy() override;
 
 	void Stop();
@@ -72,6 +73,12 @@ private:
 	TOptional<impact::CloudCause> Now;
 	double Since = 0; // when that last changed
 	bool bSettled = false;
+	struct FBall
+	{
+		FVector BaseM, Up;
+		double RadiusM, LowM, HighM;
+	};
+	TArray<FBall> Seen; // what there is to be seen of each of them now
 	double Turned = 0, TurnedAt = 0, TurnedClock = 0; // how often the billows of a lasting cloud have turned over, and when that was
 
 	TFuture<TArray<FColor>> Carving; // the billows, which are made once

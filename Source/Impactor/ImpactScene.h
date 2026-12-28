@@ -77,6 +77,7 @@ public:
 	bool IsQuake() const { return Event == EEvent::Quake; }
 	bool IsStar() const { return Event == EEvent::Star; }
 	bool IsVolcano() const { return Event == EEvent::Volcano; }
+	bool IsBehindCloud(const FVector& EyeM, const FVector& PlaceM) const;
 	bool IsUnderAsh(const FVector& From, const FVector& Place) const;
 	bool IsSolar() const { return Event == EEvent::Solar; }
 	bool IsPass() const { return Event == EEvent::Pass; }
@@ -103,6 +104,8 @@ public:
 	const FImpactQuake& Tremor() const { return Fault; }
 	void SetQuake(const impact::QuakeScenario& Scenario, bool bRestart); // ignored when it cannot be used
 	void LoadQuake(const impact::FamousQuake& Famous);
+	std::optional<impact::PlateEdges::Near> NearestEdge() const;
+	impact::QuakeScenario UsualFault(std::optional<impact::FaultKind> Kind, double Magnitude) const; // at the place where it starts
 	bool HasPlate() const; // whether one plate slides under another there, shallow enough to stick
 	const impact::QuakeHere& QuakeAtHome() const; // where the observer is
 	impact::Swing SwingAtHome() const;			  // how the ground there moves at this moment
@@ -313,6 +316,9 @@ public:
 
 	bool bNothingYet = false;  // nothing has been chosen, so there is only the Earth to show
 	bool bPlacing = false;	   // a click on the map moves ground zero there
+	FVector DazzleAt = FVector::ZeroVector; // the asteroid that shines in the air, in metres, and how wide it is drawn
+	double DazzleM = 0;
+	double PlacingFrom = 0;	   // but not before this moment, by FPlatformTime
 	bool bPickingHome = false; // the next click on the map says where the observer is
 	bool bShowFireball = true;
 	bool bShowMushroom = true;

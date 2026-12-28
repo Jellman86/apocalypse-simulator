@@ -161,6 +161,9 @@ int main(int count, char **)
         inside("and in the year after", g.months, 1, 7);
         inside("it matters", spread.matters(), 1, 1);
         s.diameterM = 60;
+        s.diameterM = 500000;
+        inside("one of 500 km boils the sea instead", darkYearsOf(Simulation(s), *relief, *weather, 45.76, 4.84).matters() || !steamsUp(Simulation(s).summary().entryEnergyJ), 0, 0);
+        s.diameterM = 60;
         inside("an asteroid of 60 m does not", darkYearsOf(Simulation(s), *relief, *weather, 45.76, 4.84).matters(), 0, 0);
     }
     std::printf("%d checks, %d failed\n", checks, failures);

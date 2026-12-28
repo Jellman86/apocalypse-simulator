@@ -18,13 +18,14 @@ class UImpactSmoke : public UObject
 public:
 	void Build(AActor& Owner);
 	void SetDice(UTexture* Dice); // random numbers for the billows
-	// `At` is the mesh of the houses. `Ablaze` is the share of them that burns. The wind goes `To` (x is north, y is east).
-	void Show(const TArray<FImpactTown::FBlock>& Blocks, const UProceduralMeshComponent& At, const FVector2D& To, double WindMps, double Ablaze, const FVector& ToSun);
+	// `Look` is where the eye looks, which is where most of what is drawn should be. `At` is the mesh of the houses. `Ablaze` is the share of them that burns. The wind goes `To` (x is north, y is east).
+	void Show(const TArray<FImpactTown::FBlock>& Blocks, const UProceduralMeshComponent& At, const FVector2D& To, double WindMps, const FVector2D& Look, double Ablaze, const FVector& ToSun);
 	void Hide();
 	bool IsShown() const;
 
 private:
-	void Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2D& To, double WindMps);
+	void Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2D& To, double WindMps, const FVector2D& Look);
+	FVector2D Looked = FVector2D::ZeroVector;
 	FVector4 Laid = FVector4(0, 0, 0, 0); // the wind and the houses that it is for
 	double Clock = 0, WindHere = 5;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Mesh;

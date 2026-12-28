@@ -42,6 +42,13 @@ TSharedRef<SWidget> SImpactPanel::SetupScreen()
 	Put(Box, Switch({{Say(TEXT("Solar storm")), [this] { Take(EKind::Solar); }, Of(EKind::Solar)}, {Say(TEXT("Sun goes out")), [this] { Take(EKind::Sunlight); }, Of(EKind::Sunlight)}}), -1);
 	Put(Box, Switch({{Say(TEXT("Moon comes closer")), [this] { Take(EKind::Moon); }, Of(EKind::Moon)}}), -1);
 	Put(Box, Switch({{Say(TEXT("Nuclear bomb")), [this] { Take(EKind::Weapon); }, Of(EKind::Weapon)}, {Say(TEXT("War plan")), [this] { Take(EKind::War); }, Of(EKind::War)}}), -1);
+	Put(Box, When([this] { return RealAgain && RealKind == Kind() && !IsReal(); }, SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("You have changed it, so this is no longer what really happened.")), 15, false, Soft) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Small(Say(TEXT("Back to what happened")), [this] {
+			const TFunction<void()> Load = RealAgain;
+			Load();
+			GoTo(EScreen::Setup);
+		}, "Real again") ]), 14);
 	Put(Box, When(Of(EKind::Asteroid), AsteroidSettings()));
 	Put(Box, When(Of(EKind::Quake), QuakeSettings()));
 	Put(Box, When(Of(EKind::Star), StarSettings()));
@@ -562,9 +569,9 @@ TSharedRef<SWidget> SImpactPanel::QuakeSettings()
 	const auto Is = [this, Now](FaultKind Kind) { return [this, Now, Kind] { return Scene.IsValid() && Now().kind == Kind; }; };
 	const auto Make = [this](FaultKind Kind) {
 		return [this, Kind] {
-			ChangeQuake([Kind](QuakeScenario& S) {
+			ChangeQuake([this, Kind](QuakeScenario& S) {
 				const double Start = S.start;
-				S = typicalQuake(Kind, FMath::Min(S.magnitude, greatestMagnitude(Kind)));
+				S = Scene->UsualFault(Kind, S.magnitude);
 				S.start = Start;
 			});
 		};
@@ -585,6 +592,22 @@ TSharedRef<SWidget> SImpactPanel::QuakeSettings()
 	}, 14, false, Soft), 6);
 
 	const auto Plate = [this] { return Scene.IsValid() && Scene->Tremor().Quake().onKnownPlate(); };
+	// Where the direction comes from, and whether faults there are known to be that strong.
+	Put(Box, Words([this, Now, Plate] {
+		if (!Scene.IsValid() || !IsQuake() || Plate() || IsReal() || !FImpactQuake::Edges())
+			return FString();
+		const std::optional<PlateEdges::Near> Edge = Scene->NearestEdge();
+		if (!Edge)
+			return Say(TEXT("No edge of two plates is near, so the direction of the fault is a guess."));
+		const double Off = FMath::Abs(FMath::FindDeltaAngleDegrees(2 * Now().strikeDeg, 2 * Edge->strikeDeg)) / 2; // it has no front and no back
+		return Off < 1 ? Say(TEXT("The fault runs the way the edge of two plates does, {0} from here."), {Rough(Edge->distanceM)})
+					   : Say(TEXT("The edge of two plates is {0} from here and runs another way, towards {1}."), {Rough(Edge->distanceM), Compass(Edge->strikeDeg)});
+	}, 14, false, Soft), 8);
+	Put(Box, Words([this, Now, Plate] {
+		const std::optional<PlateEdges::Near> Edge = Scene.IsValid() && IsQuake() && !Plate() && !IsReal() ? Scene->NearestEdge() : std::nullopt;
+		const double Greatest = Edge ? Edge->greatest() : 0;
+		return Greatest > 0 && Now().magnitude > Greatest + 0.05 ? Say(TEXT("Hardly any earthquake on an edge like this is stronger than magnitude {0}."), {Fixed(Greatest, 1)}) : FString();
+	}, 14, false, Bad), 8);
 	const auto Free = [Plate] { return !Plate(); };
 	const TSharedRef<SVerticalBox> Shape = SNew(SVerticalBox), More = SNew(SVerticalBox);
 	Put(Shape, QuakeControl({.Label = Say(TEXT("Depth")), .Tag = "Depth", .Low = 0, .High = 70000, .Step = 1000, .Units = kLength, .Format = LengthOf, .Note = [] { return Say(TEXT("where it starts")); }},

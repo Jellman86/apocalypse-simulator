@@ -24,7 +24,10 @@ struct IMPACTCORE_API Volcano
     }
     double flowsM() const; // as wide as a circle of the same area as the ground under the flows
     double distanceM(double latitude, double longitude) const;
-    double harmlessSeconds() const; // when the world is no longer a tenth as much colder as at the worst time
+    // When the cold is lost in the ordinary ups and downs of the weather. Around the trend of the 21 years about it, the average
+    // of the world for one year scatters by 0.10 degrees: NASA GISTEMP v4, 1880 to 2025, https://data.giss.nasa.gov/gistemp/.
+    double harmlessSeconds() const;
+    static constexpr double kOrdinaryK = 0.2; // twice that
 };
 
 struct VolcanoHere

@@ -106,9 +106,25 @@ void SImpactPanel::Build()
 	const TSharedRef<SWidget> Right = Column();
 	const TSharedRef<SWidget> OnMap = MapButtons();
 	const TSharedRef<SWidget> After = Aftermath();
-	const TSharedRef<SWidget> Help = SNew(SBorder).BorderImage(&Look.White).BorderBackgroundColor(Ink).Padding(FMargin(14, 8))
-		.Visibility_Lambda([this] { return Scene.IsValid() && Scene->bPickingHome ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-		[ SNew(STextBlock).Font(Font(15, true)).ColorAndOpacity(Hex(0x111111)).Text(FText::FromString(PLATFORM_IOS ? Say(TEXT("Pick your place on the map.")) : Say(TEXT("Click where you are. Press Esc to cancel.")))) ];
+	// The other screens have a box to type in on the left already.
+	const TSharedRef<SWidget> Help = SNew(SVerticalBox)
+		.Visibility_Lambda([this] { return Scene.IsValid() && Scene->bPickingHome ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+		+ SVerticalBox::Slot().AutoHeight()
+		[ SNew(SBorder).BorderImage(&Look.White).BorderBackgroundColor(Ink).Padding(FMargin(14, 8)).HAlign(HAlign_Center).Visibility(EVisibility::HitTestInvisible)
+			[ SNew(STextBlock).Font(Font(15, true)).ColorAndOpacity(Hex(0x111111)).Text_Lambda([this] {
+				return FText::FromString(Screen == EScreen::Start ? Say(TEXT("Type your town, or click where you are.")) : PLATFORM_IOS ? Say(TEXT("Pick your place on the map.")) : Say(TEXT("Click where you are. Press Esc to cancel.")));
+			}) ] ]
+		+ SVerticalBox::Slot().AutoHeight()
+		[ When([this] { return Screen == EScreen::Start; }, SNew(SBox).WidthOverride(400)[ SNew(SPane).BorderImage(&Look.Panel).Padding(FMargin(14, 12))[ HomeSearch(Say(TEXT("Your town")), "First home") ] ]) ];
+
+	// The licence asks for this wherever the pictures are shown.
+	const TSharedRef<SWidget> Credit = SNew(SBorder).BorderImage(&Look.White).BorderBackgroundColor(Dark.CopyWithNewOpacity(0.55f)).Padding(FMargin(8, 3))
+		.Visibility_Lambda([this] { return Scene.IsValid() && Scene->GetImagery() && !(Rig() && Rig()->IsOrbits()) && (Scene->GetImagery()->IsShown() || Scene->GetHouses()->IsReal()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+		[ SNew(STextBlock).Font(Font(11)).ColorAndOpacity(Hex(0xd8d8d4)).Justification(ETextJustify::Right).Text_Lambda([this] {
+			const FString Ground = Scene.IsValid() && Scene->GetImagery()->IsShown() ? TEXT("EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)") : TEXT("");
+			const FString Streets = Scene.IsValid() && Scene->GetHouses()->IsReal() ? FImpactStreets::Credit : TEXT("");
+			return FText::FromString(Ground + (Ground.IsEmpty() || Streets.IsEmpty() ? TEXT("") : TEXT("\n")) + Streets);
+		}) ];
 
 	ChildSlot
 	[
@@ -126,7 +142,7 @@ void SImpactPanel::Build()
 			.Room_Lambda([this] { return Screen == EScreen::Results ? FMargin(SideWidth, 0, ColumnWidth, BarHeight) : FMargin(SideWidth, 0, 0, 0); })
 			.Visibility_Lambda([this] { return IsPass() && Screen != EScreen::Start && Rig() && Rig()->IsOrbits() ? EVisibility::Visible : EVisibility::Collapsed; }) ]
 		+ SOverlay::Slot()
-		[ SNew(SPlaceMarkers).Scene(Scene).Above({Side, Right, Bottom, Help, OnMap, After}) ]
+		[ SNew(SPlaceMarkers).Scene(Scene).Above({Side, Right, Bottom, Help, OnMap, After, Credit}) ]
 		+ SOverlay::Slot()
 		[ SNew(SHorizontalBox).Visibility(EVisibility::SelfHitTestInvisible)
 			+ SHorizontalBox::Slot().AutoWidth()[ Side ]
@@ -138,15 +154,7 @@ void SImpactPanel::Build()
 					+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top)[ Right ]
 					+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(16)[ OnMap ]
 					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(16, 16, 16, 62)[ After ]
-					+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom)
-					[ // The licence asks for this wherever the pictures are shown.
-						SNew(SBorder).BorderImage(&Look.White).BorderBackgroundColor(Dark.CopyWithNewOpacity(0.55f)).Padding(FMargin(8, 3))
-						.Visibility_Lambda([this] { return Scene.IsValid() && Scene->GetImagery() && !(Rig() && Rig()->IsOrbits()) && (Scene->GetImagery()->IsShown() || Scene->GetHouses()->IsReal()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-						[ SNew(STextBlock).Font(Font(11)).ColorAndOpacity(Hex(0xd8d8d4)).Justification(ETextJustify::Right).Text_Lambda([this] {
-							const FString Ground = Scene.IsValid() && Scene->GetImagery()->IsShown() ? TEXT("EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)") : TEXT("");
-							const FString Streets = Scene.IsValid() && Scene->GetHouses()->IsReal() ? FImpactStreets::Credit : TEXT("");
-							return FText::FromString(Ground + (Ground.IsEmpty() || Streets.IsEmpty() ? TEXT("") : TEXT("\n")) + Streets);
-						}) ] ] ]
+					+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom)[ Credit ] ]
 				+ SVerticalBox::Slot().AutoHeight()[ Bottom ] ] ]
 		]
 		+ SOverlay::Slot()[ WaitingScreen() ]
@@ -210,6 +218,7 @@ void SImpactPanel::GoTo(EScreen Which)
 	if (Controller())
 		Controller()->PickHome(false);
 	Scene->bPlacing = Which == EScreen::Setup && HasPlace();
+	Scene->PlacingFrom = FPlatformTime::Seconds() + 0.5; // the second click of two on a button is not meant for the map behind it
 	Scene->bNothingYet = Which == EScreen::Start;
 	Scene->GetOverlay()->Chosen.Reset();
 	Scene->bShowRings = true;
@@ -230,7 +239,7 @@ void SImpactPanel::GoTo(EScreen Which)
 			// Most of them do nothing that a map could show. What the others do takes years.
 			if (Scene->Shine().Harms())
 				Scene->GetOverlay()->Chosen = impact::Layer::Sunburn;
-			Scene->GetOverlay()->bNow = false;
+			Scene->GetOverlay()->bNow = true;
 			if (Rig())
 				Rig()->ShowMap();
 		}
@@ -311,6 +320,7 @@ void SImpactPanel::Take(EKind Which)
 	}
 	else if (Which == EKind::War)
 		ChangePlan([](FImpactAttack::FPlan& P) { P.War = FMath::Max(P.War, 0); });
+	RealAgain = nullptr;
 	GoTo(EScreen::Setup);
 }
 
@@ -318,6 +328,7 @@ void SImpactPanel::Watch(const impact::Preset& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Path);
 	Scene->LoadPreset(Event);
+	Real(IsReal() ? TFunction<void()>([this, Event] { Scene->LoadPreset(Event); }) : nullptr);
 	Begin(true);
 }
 
@@ -326,6 +337,7 @@ void SImpactPanel::Watch(const impact::NuclearPreset& Event)
 	Scene->SetEvent(AImpactScene::EEvent::Weapon);
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadExplosion(Event);
+	Real(IsReal() ? TFunction<void()>([this, Event] { Scene->LoadExplosion(Event); }) : nullptr);
 	Begin(true);
 }
 
@@ -333,6 +345,7 @@ void SImpactPanel::Watch(const impact::FamousQuake& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadQuake(Event);
+	Real(IsReal() ? TFunction<void()>([this, Event] { Scene->LoadQuake(Event); }) : nullptr);
 	Begin(true);
 }
 
@@ -340,6 +353,7 @@ void SImpactPanel::Watch(const impact::FamousStar& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadStar(Event);
+	Real(IsReal() ? TFunction<void()>([this, Event] { Scene->LoadStar(Event); }) : nullptr);
 	Begin(true);
 }
 
@@ -347,6 +361,7 @@ void SImpactPanel::Watch(const impact::FamousEruption& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadVolcano(Event);
+	Real(IsReal() ? TFunction<void()>([this, Event] { Scene->LoadVolcano(Event); }) : nullptr);
 	Begin(true);
 }
 
@@ -354,6 +369,7 @@ void SImpactPanel::Watch(const impact::FamousSolarStorm& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadSolar(Event);
+	Real(IsReal() ? TFunction<void()>([this, Event] { Scene->LoadSolar(Event); }) : nullptr);
 	Begin(true);
 }
 
@@ -361,6 +377,7 @@ void SImpactPanel::Watch(const impact::ImaginedPass& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadPass(Event);
+	Real(nullptr);
 	Begin(true);
 }
 
@@ -368,6 +385,7 @@ void SImpactPanel::Watch(const impact::ImaginedStop& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadStill(Event);
+	Real(nullptr);
 	Begin(true);
 }
 
@@ -375,6 +393,7 @@ void SImpactPanel::Watch(const impact::ImaginedMoon& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadMoon(Event);
+	Real(nullptr);
 	Begin(true);
 }
 
@@ -382,7 +401,15 @@ void SImpactPanel::Watch(const impact::ImaginedSun& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadSunlight(Event);
+	Real(nullptr);
 	Begin(true);
+}
+
+// How to get a real event back once its settings have been changed.
+void SImpactPanel::Real(TFunction<void()> Load)
+{
+	RealAgain = MoveTemp(Load);
+	RealKind = Kind();
 }
 
 void SImpactPanel::Simulate() { Begin(false); }
@@ -561,7 +588,7 @@ TSharedRef<SWidget> SImpactPanel::Search(FName Tag, FWords Now, const FString& H
 	};
 	const TSharedRef<SEditableText> Text = SNew(SEditableText)
 		.Tag(FName(Tag.ToString() + TEXT(" value")))
-		.Font(Font(15)).ColorAndOpacity(Ink).HintText(FText::FromString(Hint)).SelectAllTextWhenFocused(true)
+		.Font(Font(15)).ColorAndOpacity(Ink).HintText(FText::FromString(Hint)).SelectAllTextWhenFocused(true).ClearKeyboardFocusOnCommit(false) // what was not found can be put right
 		.Text_Lambda([Now] { return FText::FromString(Now()); })
 		.OnKeyDownHandler_Lambda([State](const FGeometry&, const FKeyEvent& Key) {
 			if (Key.GetKey() != EKeys::Escape)
@@ -578,8 +605,13 @@ TSharedRef<SWidget> SImpactPanel::Search(FName Tag, FWords Now, const FString& H
 				Look(Typed.ToString());
 		})
 		.OnTextCommitted_Lambda([State, Choose, Now](const FText& Typed, ETextCommit::Type How) {
-			if (How != ETextCommit::OnEnter || Typed.IsEmpty() || Typed.ToString() == Now())
+			if (How != ETextCommit::OnEnter)
 				return;
+			if (Typed.IsEmpty() || Typed.ToString() == Now())
+			{
+				LeaveTheKeyboard();
+				return;
+			}
 			if (State->Found.IsEmpty())
 				State->Problem = Say(TEXT("No town called “{0}”. Try another spelling, or coordinates like 51.5, -0.12"), {Typed.ToString()});
 			else
@@ -610,14 +642,16 @@ TSharedRef<SWidget> SImpactPanel::Search(FName Tag, FWords Now, const FString& H
 						Choose(i);
 					return FReply::Handled();
 				})
-				[ SNew(STextBlock).Font(Font(15)).ColorAndOpacity(Ink).AutoWrapText(true).Text_Lambda([State, i] { return State->Found.IsValidIndex(i) ? FText::FromString(State->Found[i].Name) : FText(); }) ] ];
+				[ SNew(STextBlock).Font(Font(15)).ColorAndOpacity(Ink).AutoWrapText(true).Text_Lambda([State, i] { return State->Found.IsValidIndex(i) ? FText::FromString(SayPlace(State->Found[i].Name)) : FText(); }) ] ];
 	return Box;
 }
 
-TSharedRef<SWidget> SImpactPanel::HomeSearch(const FString& Hint)
+TSharedRef<SWidget> SImpactPanel::HomeSearch(const FString& Hint, FName Tag)
 {
-	return Search("Home", [this] { return Scene.IsValid() ? Scene->GetHome().Name : FString(); }, Hint, [this](const FString& Name, double Latitude, double Longitude) {
+	return Search(Tag, [this] { return Scene.IsValid() ? SayPlace(Scene->GetHome().Name) : FString(); }, Hint, [this](const FString& Name, double Latitude, double Longitude) {
 		Scene->SetHome({Name, Latitude, Longitude});
+		if (Scene->bPickingHome && Controller())
+			Controller()->PickHome(false);
 		if (IsWar())
 			Scene->SetGroundZero(Latitude, Longitude); // the explosion nearest to it becomes the main one
 		// Both of them, if they are anywhere near each other, or else what has just been chosen. One bomb would be too small to see.
@@ -638,8 +672,8 @@ FString SImpactPanel::ImpactPlace() const
 	const FVector2D At(Scene->LatitudeDeg, Scene->LongitudeDeg);
 	if (At != NamedAt || !FImpactPlaces::Get())
 	{
-		TownName = AImpactScene::NameOf(At.X, At.Y, &bPlaceNear);
-		PlaceName = AImpactScene::NameOf(At.X, At.Y);
+		TownName = SayPlace(AImpactScene::NameOf(At.X, At.Y, &bPlaceNear));
+		PlaceName = SayPlace(AImpactScene::NameOf(At.X, At.Y));
 	}
 	NamedAt = FImpactPlaces::Get() ? At : FVector2D(1e9);
 	return PlaceName;

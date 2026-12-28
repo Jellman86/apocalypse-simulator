@@ -89,7 +89,7 @@ void AImpactScene::UpdateStar(const FVector& Eye)
 	const FVector Spot = Eye / 100 + FVector::UpVector * FarM;
 	Glow->SetVisibility(Fade > 0.003 && !bFromAbove);
 	Glow->SetWorldLocation(Spot * 100);
-	Glow->SetWorldScale3D(FVector(FarM * Wide * 100));
+	Glow->SetWorldScale3D(FVector(6 * FarM * Wide * 100)); // with its glare
 	GlowMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.72f, 0.84f, 1) * static_cast<float>(60 * Fade));
 
 	const double Glare = bLong ? 0 : 2e-3 * FMath::Sqrt(20.0) * Bright.Star().raysJm2() / FMath::Max(S.seconds, 0.2); // W/m2, the middle of the range in Star.cpp

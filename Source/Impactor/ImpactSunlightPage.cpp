@@ -83,7 +83,7 @@ TSharedRef<SWidget> SImpactPanel::SunlightPage()
 	Put(Box, CityWarmth(), 16);
 	Put(Box, Words(Of([](const SunChange& C) {
 		return Then(Say(TEXT("The temperatures are a sketch. They follow the heat of the land, the sea and the ice, but they leave out clouds that thicken or vanish.")),
-			C.share > 1.05 ? Say(TEXT("With more light than 110% the sea would begin to boil away for good. That is not simulated.")) : FString());
+			C.share <= 0 && C.years <= 0 ? Say(TEXT("Some books say −73 °C after a year. That leaves out how long the sea keeps its heat, and the ice that then covers it.")) : C.share > 1.05 ? Say(TEXT("With more light than 110% the sea would begin to boil away for good. That is not simulated.")) : FString());
 	}), 14, false, Soft), 14);
 	return Box;
 }
@@ -137,7 +137,7 @@ TSharedRef<SWidget> SImpactPanel::SunlightSettings()
 	};
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	Put(Box, One({.Label = Say(TEXT("Sunlight that is left")), .Tag = "Sunlight", .Low = 0, .High = 100 * SunYears::kBoils, .Step = 1, .Units = {{TEXT("%"), 1}, {TEXT(""), 1}}, .Format = [](double V) { return V < 0.05 ? Say(TEXT("none")) : Say(TEXT("{0}%"), {Exact(ThreeFigures(V))}); },
-		.Marks = {{Say(TEXT("none")), 0}, {Say(TEXT("half")), 50}, {Say(TEXT("today")), 100}}}, [](const SunChange& C) { return 100 * C.share; }, [](SunChange& C, double V) { C.share = V / 100; }), 18);
+		.Marks = {{Say(TEXT("no light")), 0}, {Say(TEXT("half as bright")), 50}, {Say(TEXT("today")), 100}}}, [](const SunChange& C) { return 100 * C.share; }, [](SunChange& C, double V) { C.share = V / 100; }), 18);
 	Put(Box, Words([this, Now] { return !Scene.IsValid() ? FString() : Now().share <= 0 ? Say(TEXT("The Sun goes out. Its last light takes eight minutes to get here.")) : InItsLife(Now().share); }, 14, false, Soft), 2);
 	Put(Box, One({.Label = Say(TEXT("How long that takes")), .Tag = "Sunlight years", .Low = 0, .High = 200, .Step = 1, .Units = {{TEXT(""), 1}}, .Format = [](double V) { return V < 0.005 ? Say(TEXT("at once")) : V < 1.005 ? Say(TEXT("1 year")) : Say(TEXT("{0} years"), {Exact(ThreeFigures(V))}); },
 		.Marks = {{Say(TEXT("at once")), 0}, {Say(TEXT("a lifetime")), 80}}}, [](const SunChange& C) { return C.years; }, [](SunChange& C, double V) { C.years = V; }), 14);

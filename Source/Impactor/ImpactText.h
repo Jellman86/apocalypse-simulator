@@ -65,6 +65,7 @@ void Speak(const FString& Code); // and remember it. Text that is on the screen 
 // in the file of the language. {0}, {1} and so on are filled in afterwards.
 FString Say(const TCHAR* English, std::initializer_list<FStringFormatArg> Parts = {});
 FString Say(const char* English, std::initializer_list<FStringFormatArg> Parts = {}); // from the physics core
+FString SayPlace(const FString& Place); // "Geneva, Switzerland" with the country in the language of the interface. Places are remembered in English
 FString Some(double V, const TCHAR* One, const TCHAR* Many); // "1 hour" or "{0} hours". One can be null if English needs no other word
 FString Then(const FString& First, const FString& Second);   // two sentences, the first with its full stop. Either can be empty
 FString Join(const FString& First, const FString& Second);   // the same with a full stop put between them
@@ -122,6 +123,7 @@ inline constexpr double HiroshimaKt = 16; // as in nuclearPresets()
 
 // The air model works with the average of the whole column. Its change is put on top of today's average at the ground.
 inline double GroundC(double ColumnK) { return 15 + ColumnK - impact::kCalmAirK; }
+inline constexpr double kWorldC = 14; // the whole world on average over the year, as the simulation of the climate has it. OrbitTests.cpp checks that
 
 // ---- What a map can be coloured by
 FString NameOf(impact::Layer Layer, EImpactEvent Event);

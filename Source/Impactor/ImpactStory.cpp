@@ -136,6 +136,13 @@ const TArray<SImpactPanel::FEvent>& SImpactPanel::Story() const
 
 double SImpactPanel::StoryStart() const { return IsRock() ? Scene->GetTime() - Scene->AirSeconds() : 0; }
 
+// A blast that breaks nothing any more.
+SImpactPanel::FEvent SImpactPanel::Boom(double Seconds, double Pa)
+{
+	return Pa >= kHeardPa ? FEvent{Seconds, Say(TEXT("boom")), Say(TEXT("You hear a boom")), Say(TEXT("Too weak to break windows. {0} of extra air pressure"), {Pressure(Pa)})}
+						  : FEvent{Seconds, Say(TEXT("pressure wave")), Say(TEXT("Only instruments notice it")), Say(TEXT("The blast wave passes, too deep and too weak to hear. {0} of extra air pressure"), {Pressure(Pa)})};
+}
+
 void SImpactPanel::TellRock(TFunctionRef<void(FEvent)> Add) const
 {
 	const Summary& S = Scene->Sim().summary();
@@ -144,7 +151,7 @@ void SImpactPanel::TellRock(TFunctionRef<void(FEvent)> Add) const
 		if (Pa >= kWindowBreakPa)
 			Add({Seconds, Say(TEXT("blast")), Say(TEXT("The blast hits")), Join(Damage, Say(TEXT("Wind of {0}, and {1} of extra air pressure"), {Wind(Mps), Pressure(Pa)}))});
 		else if (Pa > 1)
-			Add({Seconds, Say(TEXT("boom")), Say(TEXT("You hear a boom")), Say(TEXT("Too weak to break windows. {0} of extra air pressure"), {Pressure(Pa)})});
+			Add(Boom(Seconds, Pa));
 	};
 	const auto Glow = [&Add](double Seconds, double FluxWm2) {
 		if (FluxWm2 < 100)
@@ -356,7 +363,8 @@ void SImpactPanel::TellVolcano(TFunctionRef<void(FEvent)> Add) const
 			: Say(TEXT("Only {0} of the {1} months that crops usually have to grow are warm enough"), {H->months, H->usualMonths});
 		Add({H->coldestSeconds, Say(TEXT("coldest")), Say(TEXT("The coldest time")), Join(H->colder.high - H->colder.low < 0.15 ? Say(TEXT("{0} colder than usual"), {Degrees(H->colder.best, false)})
 			: Say(TEXT("{0} colder than usual. Other estimates go from {1} to {2}"), {Degrees(H->colder.best, false), Degrees(H->colder.low, false), Degrees(H->colder.high, false)}), Growing)});
-		Add({Known->Volcano->harmlessSeconds(), Say(TEXT("warm again")), Say(TEXT("The cold is over")), Say(TEXT("The haze has rained out, and 90% of the cooling is over, averaged over the whole world"))});
+		if (Known->Volcano->harmlessSeconds() > H->coldestSeconds)
+			Add({Known->Volcano->harmlessSeconds(), Say(TEXT("warm again")), Say(TEXT("The cold is over")), Say(TEXT("The world is less than 0.2 °C colder than usual. One year differs from the next by as much"))});
 	}
 }
 
@@ -373,15 +381,22 @@ void SImpactPanel::TellAttack(TFunctionRef<void(FEvent)> Add) const
 	if (H.heatFrom >= 0 && H.heat.exposureJm2 > 1000)
 		Add({H.heatSeconds, Say(TEXT("flash")), Say(TEXT("A flash of heat")),
 			Join(Join(H.heat.burn == NuclearBurn::None ? Say(TEXT("Bare skin feels warm")) : Say(TEXT("{0} on bare skin outdoors"), {Say(toString(H.heat.burn))}), Say(TEXT("{0} of heat within {1}"), {ImpactText::Write(Layer::Flash, H.heat.exposureJm2), ImpactText::Seconds(H.heat.seconds)})), From(H.heatFrom, H.heatDistanceM))});
-	if (H.promptGy.best > 0.01)
+	const bool bDead = H.risk(BombRisk::kOutdoors).all() >= 0.9; // then what they would have felt or fallen ill with later no longer matters
+	if (H.promptGy.best > 0.01 && (!bDead || H.promptGy.best >= 6))
 		Add({H.heatSeconds + 1, Say(TEXT("radiation")), Say(TEXT("Radiation from the fireball")), Join(Say(radiationEffect(H.promptGy.best)), Say(TEXT("{0} outdoors in the first minute"), {Dose(H.promptGy.best)}))});
 	if (H.blastFrom >= 0 && H.blast.overpressurePa > 1)
 	{
-		const bool bHarm = H.blast.overpressurePa >= kWindowBreakPa;
-		Add({H.blastSeconds, bHarm ? Say(TEXT("blast")) : Say(TEXT("boom")), bHarm ? Say(TEXT("The blast hits")) : Say(TEXT("You hear a boom")),
-			Join(bHarm ? Join(Say(H.blast.damage), Say(TEXT("Wind of {0}, and {1} of extra air pressure"), {Wind(H.blast.windMps), Pressure(H.blast.overpressurePa)})) : Say(TEXT("Too weak to break windows. {0} of extra air pressure"), {Pressure(H.blast.overpressurePa)}), From(H.blastFrom, H.blastDistanceM))});
+		FEvent One = Boom(H.blastSeconds, H.blast.overpressurePa);
+		if (H.blast.overpressurePa >= kWindowBreakPa)
+		{
+			One = {H.blastSeconds, Say(TEXT("blast")), Say(TEXT("The blast hits")), Join(Say(H.blast.damage), Say(TEXT("Wind of {0}, and {1} of extra air pressure"), {Wind(H.blast.windMps), Pressure(H.blast.overpressurePa)}))};
+			if (H.blastDistanceM < 0.6 * Bursts[H.blastFrom].weapon.burstHeightM)
+				One.Detail = Join(One.Detail, Say(TEXT("Right under the bomb the blast comes from above, so there is little wind")));
+		}
+		One.Detail = Join(One.Detail, From(H.blastFrom, H.blastDistanceM));
+		Add(One);
 	}
-	if (const double Day = H.falloutGy(0, H.falloutSeconds + 86400); !H.fallout.empty() && Day > 0.001)
+	if (const double Day = H.falloutGy(0, H.falloutSeconds + 86400); !H.fallout.empty() && Day > 0.001 && !bDead)
 		Add({H.falloutSeconds, Say(TEXT("fallout")), Say(TEXT("Fallout comes down")),
 			Join(Say(radiationEffect(Day)), Say(TEXT("{0} if you stay outdoors for the next day, {1} in a basement"), {Dose(Day), Dose(H.falloutGy(0, H.falloutSeconds + 86400, 10))}))});
 }

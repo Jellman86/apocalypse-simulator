@@ -32,7 +32,7 @@ double Volcano::harmlessSeconds() const
 {
     double last = 0;
     for (double t = 0; t < Eruption::kYears * 365.25 * 86400; t += kAfterMonthS)
-        if (eruption.colderWorld(t).best > 0.1 * eruption.coldestWorld().best)
+        if (eruption.colderWorld(t).best > kOrdinaryK)
             last = t + kAfterMonthS;
     return last;
 }

@@ -86,6 +86,9 @@ struct DarkSpread
     IMPACTCORE_API Range over(const std::function<double(const DarkYears &)> &of) const; // more does not always mean colder, so by size
     bool matters() const { return most && most->coldestWorld() >= 0.1; }
 };
-// `work` counts from 0 to 1.
+// Whether the energy could turn more sea water into steam than there is air. None of this holds then: it asks how much a dimmer Sun cools
+// the air of today.
+IMPACTCORE_API bool steamsUp(double energyJ);
+// `work` counts from 0 to 1. Nothing at all where it steams up.
 IMPACTCORE_API DarkSpread darkYearsOf(const Simulation &impact, const Relief &relief, const Weather &weather, double latitudeDeg, double longitudeDeg, Work *work = nullptr);
 } // namespace impact

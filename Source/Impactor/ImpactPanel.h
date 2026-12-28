@@ -148,7 +148,7 @@ private:
 	TSharedRef<SWidget> Control(FControl Settings, double impact::Scenario::*Field);
 	// A box to search for a place in. It shows the one chosen until something else is typed.
 	TSharedRef<SWidget> Search(FName Tag, FWords Now, const FString& Hint, TFunction<void(const FString& Name, double Latitude, double Longitude)> Chosen, FWords Side = nullptr);
-	TSharedRef<SWidget> HomeSearch(const FString& Hint);
+	TSharedRef<SWidget> HomeSearch(const FString& Hint, FName Tag = "Home");
 	void SetImpactPlace(double Latitude, double Longitude);
 	FString Mistake; // in what was typed last, and under which control to show it until something changes
 	FName MistakeAt;
@@ -195,6 +195,7 @@ private:
 		FString Short; // for the timeline
 		FString Title, Detail;
 	};
+	static FEvent Boom(double Seconds, double Pa); // a blast that breaks nothing any more
 
 	// ---- ImpactPassPage.cpp: a passing star
 	TSharedRef<SWidget> PassSettings();
@@ -231,7 +232,7 @@ private:
 		double Zero = 0, Last = 0; // Zero is where the clock of the app stands at 0
 		FPeak Hot = {-1e9}, Cold = {1e9}, WorldHot = {-1e9}, WorldCold = {1e9}; // degrees Celsius
 		FPeak Near = {0};														 // au, from the Earth to the star
-		double UsualHot = -1e9, UsualCold = 1e9, WorldNow = 0, Most = 0, Brightest = 0, Tide = 0, Frozen = 0;
+		double UsualHot = -1e9, UsualCold = 1e9, WorldNow = 0, WorldUsualHot = 0, WorldUsualCold = 0, Most = 0, Brightest = 0, Tide = 0, Frozen = 0;
 		double Hotter = -1, Colder = -1, Deep = -1, Sealed = -1, Scorched = -1, Dead = -1, DryIce = -1;
 	};
 	const FWarmHere* WarmHere() const; // null until it has been worked out
@@ -279,6 +280,9 @@ private:
 	double GoneAt = -1;
 	bool bFromList = false; // an event of the start screen, and not one with settings of the user's own
 	void Begin(bool bList);
+	TFunction<void()> RealAgain; // brings back the real event that the settings started from
+	EKind RealKind = EKind::Asteroid;
+	void Real(TFunction<void()> Load);
 
 	// ---- ImpactResults.cpp
 	TSharedRef<SWidget> ResultsScreen();

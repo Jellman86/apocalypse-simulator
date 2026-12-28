@@ -51,6 +51,7 @@ private:
 	void PlanVolcano();
 	void PlanHomes();
 	void PlanViews();
+	void PlanSlips();
 	void PlanReal();
 	void PlanCloud();
 	void PlanWar();

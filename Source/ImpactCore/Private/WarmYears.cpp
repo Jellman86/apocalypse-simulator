@@ -1,6 +1,7 @@
 #include "ImpactCore/WarmYears.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace impact
@@ -31,14 +32,17 @@ void WarmYears::begin(const Frost &frost, double dayOfYear)
         for (int month = 0; month < 12; ++month)
             m_usual[i][static_cast<std::size_t>(month)] = static_cast<float>(frost.today(i, (month + 0.5) * kNotedYear / 12));
     double area = 0;
+    std::array<double, 12> months{};
     for (std::size_t i = 0; i < m_usual.size(); ++i)
     {
         const double part = std::cos(Climate::latitudeOf(static_cast<int>(i) / Climate::kColumns) * 3.14159265358979 / 180);
         area += part;
-        for (const float month : m_usual[i])
-            m_usualWorld += part * month / 12;
+        for (std::size_t m = 0; m < months.size(); ++m)
+            months[m] += part * m_usual[i][m];
     }
-    m_usualWorld /= area;
+    for (double &month : months)
+        month /= area, m_usualWorld += month / 12;
+    m_usualColdest = *std::min_element(months.begin(), months.end()), m_usualWarmest = *std::max_element(months.begin(), months.end());
 }
 
 void WarmYears::note(const Frost &frost, double days, bool withMap)

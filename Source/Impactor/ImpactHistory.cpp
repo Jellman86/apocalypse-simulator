@@ -129,6 +129,7 @@ FString SpeedHere(const AImpactScene& S) { return Num(TwoFigures(S.Solar().Storm
 const FImpactVolcano::FKnown* Vent(const AImpactScene& S) { return S.Vent().Known(); }
 FString AshTop(const AImpactScene& S) { return !Vent(S) ? Say(TEXT("still simulating…")) : Up(Vent(S)->Volcano->eruption.columnM()); }
 FString Buried(const AImpactScene& S) { return !Vent(S) ? Say(TEXT("still simulating…")) : Say(TEXT("bury {0} km²"), {Many(TwoFigures(Vent(S)->Volcano->eruption.flowsM2().best / 1e6))}); }
+FString ColdFor(const AImpactScene& S) { return !Vent(S) ? Say(TEXT("still simulating…")) : Say(TEXT("{0}. The sea in this model takes too long to warm up again"), {Seconds(Vent(S)->Volcano->harmlessSeconds())}); }
 FString Colder(const AImpactScene& S) { return !Vent(S) ? Say(TEXT("still simulating…")) : Say(TEXT("{0} colder on average"), {Degrees(Vent(S)->Volcano->eruption.coldestWorld().best, false)}); }
 FString Unwarned(const AImpactScene& S) { return !Vent(S) || !Vent(S)->bPeople ? Say(TEXT("counting…")) : Say(TEXT("{0} of today's people, if nobody left"), {Many(TwoFigures(Vent(S)->Toll.killed.best))}); }
 // How deep the ash lies somewhere. In thousandths of a degree.
@@ -179,11 +180,13 @@ const TArray<FHappening>& Happenings()
 			TEXT("Wulf et al. 2014, EGU2014-6040.")},
 		{"chicxulub", TEXT("Chicxulub, Mexico"), TEXT("66 million years ago, Mexico. The dinosaurs died out after it."),
 			{{TEXT("Crater"), TEXT("180 to 200 km wide"), &Wide},
+				{TEXT("Size"), TEXT("10 to 15 km, say most estimates"), [](const AImpactScene& S) { return Say(TEXT("{0}, the size that makes the right crater in this model"), {Metres(S.GetScenario().diameterM)}); }},
+				{TEXT("How often"), TEXT("one of 10 km every 250 million years, says a study of 2021"), [](const AImpactScene& S) { return Say(TEXT("one of {0} every {1}"), {Metres(S.GetScenario().diameterM), Years(Rock(S).recurrenceYears)}); }},
 				{TEXT("Earthquake"), TEXT("magnitude 10 to 11"), [](const AImpactScene& S) { return Say(TEXT("magnitude {0}"), {Fixed(Rock(S).seismicMagnitude.best, 1)}); }},
 				{TEXT("Debris at 300 km"), TEXT("10 to 80 m deep"), &Debris<300>},
 				{TEXT("Debris at 2,250 km"), TEXT("1 to 10 cm"), &Debris<2250>},
 				{TEXT("Debris at 9,500 km"), TEXT("1 to 10 mm"), &Debris<9500>}},
-			TEXT("Schulte et al. 2010, Science 327, 1214. DePalma et al. 2019, PNAS 116, 8190.")},
+			TEXT("Schulte et al. 2010, Science 327, 1214. DePalma et al. 2019, PNAS 116, 8190. Nesvorný et al. 2021, Icarus 368, 114621.")},
 		{"eltanin", TEXT("the sea off Cape Horn"), TEXT("About 2.5 million years ago, west of Cape Horn. The only asteroid known to have hit the deep ocean, found by the pieces it left in the mud."),
 			{{TEXT("Size"), TEXT("1 to 2 km"), &Across},
 				{TEXT("Sea depth there"), TEXT("4 to 5 km deep"), [](const AImpactScene& S) { return Say(TEXT("{0} deep"), {Metres(S.GetScenario().waterDepthM)}); }},
@@ -237,8 +240,10 @@ const TArray<FHappening>& Happenings()
 			TEXT("NOAA Significant Earthquake Database. GPS station KKN4, Remote Sensing 8, 559.")},
 		{"tohoku2011", TEXT("Japan"), TEXT("11 March 2011. The strongest ever measured in Japan. Its tsunami ran over the sea walls and wrecked the Fukushima nuclear power station."),
 			{{TEXT("Killed"), TEXT("18,423, about 17,000 of them by the tsunami"), &Shaken},
+				{TEXT("Highest place the wave reached"), TEXT("nearly 40 m above the sea"), [](const AImpactScene&) { return Say(TEXT("not worked out. The wave is followed to the shore, but not up the valleys")); }},
+				{TEXT("The fault slipped by"), TEXT("about 50 m in places"), [](const AImpactScene& S) { return MostSlip(S) + TEXT(". ") + Say(TEXT("The model spreads the slip more evenly")); }},
 				{TEXT("The Oshika Peninsula"), TEXT("moved 5.3 m and sank 1.2 m"), &MovedAt<38301, 141501>}},
-			TEXT("NOAA Significant Earthquake Database. Geospatial Information Authority of Japan, 2011.")},
+			TEXT("NOAA Significant Earthquake Database. Geospatial Information Authority of Japan, 2011. JAMSTEC 2011. Mori et al. 2011, Geophys. Res. Lett. 38, L00G14.")},
 		{"haiti2010", TEXT("Haiti"), TEXT("12 January 2010. It struck beside the capital, where few buildings could withstand it."),
 			{{TEXT("Killed"), TEXT("316,000, says the government. Others say far fewer"), &Shaken}},
 			TEXT("NOAA Significant Earthquake Database.")},
@@ -306,8 +311,9 @@ const TArray<FHappening>& Happenings()
 			{{TEXT("Ash cloud"), TEXT("35 km up"), &AshTop},
 				{TEXT("Glowing flows"), TEXT("buried 400 km²"), &Buried},
 				{TEXT("The whole world"), TEXT("0.5 °C colder"), &Colder},
+				{TEXT("The cold lasted"), TEXT("about two years"), &ColdFor},
 				{TEXT("Killed"), TEXT("189 under roofs that fell in"), &Unwarned}},
-			TEXT("Newhall, Hendley and Stauffer 1997, USGS Fact Sheet 113-97. Newhall and Punongbayan 1996, Fire and Mud.")},
+			TEXT("Newhall, Hendley and Stauffer 1997, USGS Fact Sheet 113-97. Newhall and Punongbayan 1996, Fire and Mud. NASA Earth Observatory.")},
 		{"tambora", TEXT("Tambora"), TEXT("10 April 1815, Indonesia. The largest eruption that people have written about. In the cold summer that followed, harvests failed in Europe and North America."),
 			{{TEXT("Ash cloud"), TEXT("43 km up"), &AshTop},
 				{TEXT("The whole world"), TEXT("0.4 to 0.8 °C colder in the tropics and the north"), &Colder},

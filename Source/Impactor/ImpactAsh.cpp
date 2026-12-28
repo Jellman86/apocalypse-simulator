@@ -63,12 +63,12 @@ void AImpactScene::TickVolcano()
 	Mountain.Tick();
 }
 
-// Until the world is as warm as before, or the ash is down.
+// Until the cold is lost in the weather, or the ash is down.
 double AImpactScene::VolcanoEnd() const
 {
 	const FImpactVolcano::FKnown* Known = Mountain.Known();
 	const double Ash = Mountain.Scenario().hours * 3600 + 3 * 86400;
-	return Known && Known->Volcano->eruption.coldestWorld().best >= 0.03 ? FMath::Max(Ash, Known->Volcano->harmlessSeconds()) : Ash;
+	return Known && Known->Volcano->eruption.coldestWorld().best >= 0.03 ? FMath::Max3(Ash, Known->Volcano->harmlessSeconds(), Known->Volcano->eruption.coldestSeconds() + 30 * 86400) : Ash;
 }
 
 // Each second takes it a third further, so that the first minutes and the last years get as much room.
@@ -161,6 +161,9 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 		S.Seconds = Time;
 		S.SkinK = impact::AshColumn::kMagmaK;
 		S.bLasting = true;
+		// Once nothing new comes up, the winds pull it apart: from then on it is the sheet that drifts with them. How fast one takes over is drawn.
+		const double Feeds = Mountain.Scenario().hours * 3600;
+		S.Share = 1 - FMath::SmoothStep(Feeds, 1.2 * Feeds, Time);
 		if (bLookFromHome)
 			S.Aside = Around;
 		// Grains of ash that rub against each other make lightning for as long as the eruption lasts. When and where it strikes is drawn. In

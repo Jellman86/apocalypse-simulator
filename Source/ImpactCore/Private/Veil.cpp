@@ -656,10 +656,15 @@ Range DarkSpread::over(const std::function<double(const DarkYears &)> &of) const
     return {std::min({a, b, c}), b, std::max({a, b, c})};
 }
 
+// The air weighs 5.15e18 kg (Trenberth & Smith 2005, J. Climate 18, 864). To heat water from 15 to 100 C and boil it takes 85 x 4190 + 2.26e6 J/kg.
+bool steamsUp(double energyJ) { return energyJ > 5.15e18 * (85 * 4190 + 2.26e6); }
+
 DarkSpread darkYearsOf(const Simulation &impact, const Relief &relief, const Weather &weather, double latitudeDeg, double longitudeDeg, Work *work)
 {
     constexpr double june = 166; // nobody has said when it comes
     DarkSpread out;
+    if (steamsUp(impact.summary().entryEnergyJ))
+        return out;
     // The heat of the sky lights fires far away.
     Simulation whole = impact;
     if (!whole.sky() && Reentry::suits(whole))

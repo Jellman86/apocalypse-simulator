@@ -26,15 +26,15 @@ double DistanceOf(double Row, int32 Rows) { return InnerM * (FMath::Pow(1 + Furt
 double RowOf(double Metres, int32 Rows) { return FMath::Loge(1 + Metres / InnerM) / FMath::Loge(1 + FurthestM / InnerM) * (Rows - 1); }
 
 // From dark to light, so that more always looks brighter, for colour-blind eyes too. One hue or two neighbouring ones
-// for each, and a different one for each quantity. They lie evenly between the first stop of the scale and the last.
+// for most, several where the steps in between matter, and different ones for each quantity. They lie evenly between the first stop of the scale and the last.
 TConstArrayView<uint32> RampColours(Layer Of)
 {
-	static constexpr uint32 Pressure[] = {0x0b2545, 0x174a8a, 0x2f7fd6, 0x86bdf2, 0xd8f0ff};
+	static constexpr uint32 Pressure[] = {0x0b1f45, 0x174a8a, 0x2f7fd6, 0x6d8df0, 0xb08cf0, 0xe89ad6, 0xfdbfae, 0xfff1c9};
 	static constexpr uint32 Wind[] = {0x12343b, 0x0f5257, 0x12756b, 0x2f9a6b, 0x74bd5a, 0xbfd84f, 0xf6ec7a, 0xfffde0};
 	static constexpr uint32 Warming[] = {0x3b0f0a, 0x8f2f10, 0xe2571e, 0xf6a23f, 0xffe9a0};
 	static constexpr uint32 Flash[] = {0x3a0b2e, 0x8a1c3f, 0xe0452c, 0xf69a55, 0xffd9a0};
 	static constexpr uint32 SkyHeat[] = {0x35091c, 0x7d1230, 0xc92f36, 0xf07f4c, 0xffe0b0};
-	static constexpr uint32 Shaking[] = {0x2a1140, 0x5a2685, 0x9a41bb, 0xcf7fe0, 0xf0c0fb};
+	static constexpr uint32 Shaking[] = {0x1b1038, 0x43207a, 0x7a2a8f, 0xb5367a, 0xe4566a, 0xf58a5a, 0xfbbf66, 0xfcf3b4};
 	static constexpr uint32 Debris[] = {0x2d2013, 0x65472a, 0xa4743d, 0xd0ac7c, 0xf3e2c0};
 	static constexpr uint32 Tsunami[] = {0x032b3a, 0x0b6272, 0x19a3b0, 0x7fd8dc, 0xeafffa};
 	static constexpr uint32 Radiation[] = {0x1c2a05, 0x45610b, 0x7f9d16, 0xbcd24a, 0xf3f9b8};

@@ -777,6 +777,7 @@ assert lib.connect_material_expressions(node(gale, "Constant", r=400), "", near,
 output(near, "", "OPACITY")
 finish(gale)
 
+# Glare = 1 is a light too bright to look at: a small core and the glare around it, which thins out towards the edge of the ball. It is drawn.
 # Additive light. Rim = 0 is brightest in the middle (fireballs); Rim = 1 is brightest at the edge (shells).
 # Ribbon = 1 takes colour and fade from the vertices instead (the entry trail). Boil = seconds since a fireball was
 # born, or 0 for none. It covers the surface with cells of hot gas and cooler gaps between them, which are drawn: the
@@ -802,6 +803,7 @@ float3 p=Where/100.;
 float altitude=length(float3(p.xy,p.z+6371000.))-6371000.;
 shell*=exp(-max(0.,altitude)/8000.);
 float shape=lerp(body,shell,Rim);
+float3 hue=1.;
 if(Boil>0.) {
  // Every octave is turned against the last, so that the grid of the noise does not show.
  float3x3 turn=float3x3(0.,.8,.6,-.8,.36,-.48,-.6,-.48,.64);
@@ -813,12 +815,15 @@ if(Boil>0.) {
   churn+=weight*(1.-abs(2.*n.at(q+age*(i%2?-1.:1.)*(1.+.4*i))-1.));
   q=mul(turn,q)*2.13+7.7; weight*=.55;
  }
- shape*=lerp(.3,1.7,smoothstep(.38,.86,churn));
+ float seen=smoothstep(.38,.86,churn);
+ shape*=lerp(.22,1.7,seen); hue=lerp(float3(1.,.45,.18),1.,sqrt(seen)); // the gaps are cooler, and so redder
 }
 shape*=lerp(1.,Meet,step(1e-6,Boil));
+float off=sqrt(saturate(1.-facing*facing)); // from the middle, 0 to 1
+shape=lerp(shape,exp(-70.*off*off)+.02*pow(1.-off,2.)/(1.+30.*off*off),Glare);
 // Only the half that faces this way, brightest in the middle of it.
 shape*=lerp(saturate(dot(normalize(Up),Side.xyz)),1.,Side.w);
-return float4(Color.rgb*lerp(shape.xxx,Tint*Fade*9.,Ribbon),1.);
+return float4(Color.rgb*hue*lerp(shape.xxx,Tint*Fade*9.,Ribbon),1.);
 """,
     {
         "View": (node(glow, "CameraVectorWS"), ""),
@@ -834,6 +839,7 @@ return float4(Color.rgb*lerp(shape.xxx,Tint*Fade*9.,Ribbon),1.);
         "Rim": (node(glow, "ScalarParameter", parameter_name="Rim", default_value=0), ""),
         "Boil": (node(glow, "ScalarParameter", parameter_name="Boil", default_value=0), ""),
         "Meet": (meets, ""),
+        "Glare": (node(glow, "ScalarParameter", parameter_name="Glare", default_value=0), ""),
         "Side": (
             node(glow, "VectorParameter", parameter_name="Side", default_value=u.LinearColor(0, 0, 0, 1)),
             "RGBA",
@@ -1076,6 +1082,11 @@ struct Fate {
  // How far it has come down, 0 to 1. The bigger, the longer it takes.
  float house(float2 base,float2 luck,float4 blow,float share,float4 clock,float tall) {
   return luck.x<share ? smoothstep(0.,(.5+.6*luck.y)*sqrt(max(tall,4.)/6.),when(base,luck,blow,clock)-.15*luck.y) : 0.; }
+ // Patches of about one unit across, from 0 to 1.
+ float patch(float2 p) {
+  float2 i=floor(p), f=p-i; f=f*f*(3.-2.*f);
+  float a=hash(dot(i,float2(7.13,31.7))), b=hash(dot(i+float2(1.,0.),float2(7.13,31.7))), c=hash(dot(i+float2(0.,1.),float2(7.13,31.7))), d=hash(dot(i+1.,float2(7.13,31.7)));
+  return lerp(lerp(a,b,f.x),lerp(c,d,f.x),f.y); }
  float tree(float2 base,float2 luck,float4 blow,float4 fall,float4 clock) { float k=luck.x<fall.y ? smoothstep(0.,1.+.9*luck.y,when(base,luck,blow,clock)-.2*luck.y) : 0.; return k*k; }
 };
 Fate fate;
@@ -1157,7 +1168,10 @@ float rough=Kind.x>6.5 ? .12 : Kind.x>5.5 ? .45 : .9;
 float up=dot(N,AxisZ);
 float2 side=float2(dot(N,AxisX),dot(N,AxisY));
 if(Kind.x<1.5) {
- float k=fate.house(base,Luck,Blow,fate.share(Kind,Fall,Clock),Clock,High.y);
+ float share=fate.share(Kind,Fall,Clock), k=fate.house(base,Luck,Blow,share,Clock,High.y);
+ // Those that still stand are the worse for it the closer they came to falling.
+ float hit=fate.when(base,Luck,Blow,float4(0.,0.,0.,0.))>0. ? 1. : 0., torn=hit*(1.-k)*smoothstep(.12,1.,share/max(Luck.x,.01));
+ c=lerp(c,float3(.27,.24,.205),.55*hit*saturate(1.4*max(Fall.x,share))); // dust
  if(Kind.x<.5) {
   // Windows, a storey at a time.
   float2 mine=floor(64.*Luck+.5); // the same all over the house. Tiny differences would light every spot of a window on its own
@@ -1190,11 +1204,24 @@ if(Kind.x<1.5) {
   rough=lerp(rough,.07,pane*.9);
   float lit=dice<Clock.w*(.25+.9*kind)*(1.-broken) ? 1. : 0.;
   shine=glass*(1.-k)*lit*float3(1.,.66,.32)*(.5+.9*fate.hash(one.x*7.7+one.y*3.3+mine.x*.8));
-  // On fire: behind every window, licking up the wall above it.
+  // Pieces of the wall have come off, more of them high up. Behind are dark rooms between the floors.
+  float2 spot=wall+mine*3.7+17.*floor(side*2.+.5);
+  float gap=.62*fate.patch(spot*float2(.21,.33))+.27*fate.patch(spot*float2(.63,.9))+.11*fate.patch(spot*float2(2.3,2.9));
+  gap=torn*smoothstep(-.02,.02,torn*(.34+.26*High.x/max(High.y,1.))-gap*.92+.06);
+  float slab=saturate((in1.y-.43)/soft.y+.5)*(1.-far1)+.14*far1;
+  c=lerp(c,lerp(float3(.028,.025,.022)*(.6+1.3*fate.hash(dice*3.1)),float3(.30,.28,.25),slab),gap);
+  rough=lerp(rough,.95,gap); shine*=1.-gap;
+  // On fire: in some of the rooms, with soot on the wall above. The flames fill a window from below.
   float ablaze=1.-smoothstep(Harm.y-.04,Harm.y,fate.hash(mine.x*1.7+mine.y*6.1)+1e-3);
-  float flick=.65+.35*sin(Clock.x*(9.+5.*dice)+dice*40.)*sin(Clock.x*(5.3+3.*dice)+3.);
-  shine+=ablaze*(1.-k)*(glass*flick*float3(9.,2.9,.45)+1.2*float3(1.,.25,.03)*exp(-8.*max(in1.x-half1.x,0.))*saturate(frac(wall.y)-.5)*flick);
-  c*=1.-.75*ablaze*saturate(.35+frac(wall.y));
+  float2 near1=float2(.23,.41);
+  float here=smoothstep(.50,.62,fate.patch((one+mine)*near1)), below=smoothstep(.50,.62,fate.patch((one+mine-float2(0.,1.))*near1));
+  float flick=.7+.3*sin(Clock.x*(9.+5.*dice)+dice*40.)*sin(Clock.x*(5.3+3.*dice)+3.);
+  float rise=.5+.5*in2.y, tongue=.5+.5*sin(in2.x*5.+dice*20.+2.*sin(Clock.x*(3.+2.*dice)+in2.x*3.))*sin(Clock.x*(7.+3.*dice)+in2.x*9.);
+  float flame=lerp(smoothstep(0.,.45,(.55+.5*tongue)*(1.15-.35*abs(in2.x))-rise),.55,far1)*flick;
+  float open=max(glass,.8*gap);
+  shine=lerp(shine,open*(flame*lerp(float3(2.6,.62,.06),float3(4.2,1.9,.35),saturate(flame*1.3-rise*.6))+float3(.30,.07,.008)),ablaze*here*(1.-k));
+  float up1=frac(wall.y)-.5, over=max(here*smoothstep(half1.y-.05,half1.y+.05,up1),below*smoothstep(half1.y,-.5,up1+.0)*.9);
+  c*=1.-ablaze*(1.-k)*(.86*over*exp(-3.*max(in1.x-half1.x,0.))+.25+.4*here*glass);
  }
  float speck=fate.hash(floor(dot(At,float3(.021,.033,.027))));
  c=lerp(c,float3(.22,.18,.145)*(.55+.9*speck),.6*k);
@@ -1233,7 +1260,7 @@ finish(houses)
 # Smoke and flames of the houses that burn around the observer. The way the smoke goes and how much light it stops come from the model
 # (ImpactSmoke.cpp). Its billows and the flames are drawn.
 #   Side   = -1 to 1 across the strip, and half its width in metres
-#   Along  = metres from the fire, and the depth of the smoke through the middle, or -1 for flames
+#   Along  = metres from the fire, and the depth of the smoke through the middle. For flames 0 to 12 from their foot to their tip, and -1
 #   Own    = a number from 0 to 1 for each fire, and its rank: it burns while a larger share of the houses does
 #   Tilt   = the way of the strip, with the wind and upwards
 #   Wind   = where it blows to, and metres per second
@@ -1316,12 +1343,13 @@ if(Along.y<0.) {
  return float4(lerp(float3(5.,1.0,.08),float3(9.,4.6,1.1),smoothstep(.3,1.,f))*f,.25*f);
 }
 // Eddies carried along by the wind, larger ones further out. Those too small to be seen are left out.
-float size=max(7.,.75*Side.y), pixel=max(length(fwidth(float2(x,Along.x))),.01), n=0., all=0., share=.5, s=size;
+// Their sizes are fixed steps that take over from one another, or those that grow on the way would be drawn out into fringes.
+float size=max(log2(max(.75*Side.y,7.)/7.),0.), pixel=max(length(fwidth(float2(x,Along.x))),.01), n=0., all=0.;
 float2 q=float2(x,Along.x-t*max(Wind.w,1.)*1.2);
-for(int k=0;k<4;k++) {
- float seen=smoothstep(1.,4.,s/pixel);
- n+=share*seen*Dice.SampleLevel(DiceSampler,float3(q/s/8.+Own.x*(3.1+k),t*.006+Own.x*9.+k*.37),0).r; all+=share*seen;
- s*=.47; share*=.6;
+for(int k=0;k<5;k++) {
+ float d=frac(size)+k, j=floor(size)+1.-k, s=7.*exp2(j);
+ float share=(d<1. ? d : pow(.6,d-1.))*saturate(5.-d)*smoothstep(1.,4.,s/pixel);
+ n+=share*Dice.SampleLevel(DiceSampler,float3(q/s/8.+Own.x*3.1+j*.37,t*.006+Own.x*9.+j*.41),0).r; all+=share;
 }
 n=all>0. ? n/all : .5;
 float edge=.62+.75*(n-.35);                              // the outline goes in and out
@@ -1494,12 +1522,13 @@ for(int i=0;i<140./Strides && t<to;i++) {
  mist.around(Billows,BillowsSampler,(p-low)/scale,seed,abs(n.x));
  float bump=mist.lumps(Billows,BillowsSampler,(p-low)/scale,v,turn,seed);
  float4 m=mist.at(Matter,MatterSampler,p-out3*bump,Size);
- // Fog beyond the hot air lies in thin sheets, as damp air does. Where they are is drawn, and how much water there is in all is not.
+ // Fog beyond the hot air lies in thin sheets, for only damp layers turn white and dry ones between them stay clear. The model has one
+ // dampness for all of them. Where they are is drawn, and that one can see through them.
  float calm=(1.-mist.flat)*smoothstep(1.,1.3,max(r/Smoke.x,p.z/Smoke.y));
  if(calm>0. && m.g>0.) {
   float3 q=float3(p.xy*.30,p.z*1.7)/L;
   float sheet=.62*Billows.SampleLevel(BillowsSampler,q+.21,0).r+.38*Billows.SampleLevel(BillowsSampler,q.yxz*2.7+.43,0).r;
-  m.g*=lerp(1.,.12+1.9*smoothstep(.28,.62,sheet),calm);
+  m.g*=lerp(1.,.30*smoothstep(.43,.64,sheet),calm);
  }
  if(Skin>800.) m.a=max(m.a,mist.at(Matter,MatterSampler,p-out3*bump-float3(side*n.x,n.y)*Edge,Size).a);
  float hot=smoothstep(900.,1500.,m.a);
@@ -1523,6 +1552,11 @@ for(int i=0;i<140./Strides && t<to;i++) {
   // Deep under a cloud as wide as that of a volcano hardly anything is left of the light from the sky and from all around.
   float3 dark=lerp(1.,Aside+(1.-Aside)*exp(-.06*deep),mist.flat);
   lit+=sheen*(float3(.16,.22,.32)*(2./(2.+.2*over))+.05)*dark;
+  // The fireball shines on the fog around it like a lamp, less by its share of what one sees from there.
+  if(calm>0. && Skin>800.) {
+   float3 away=p-float3(0.,0.,max(Smoke.y-Smoke.x,0.));
+   lit+=calm*h.glow(Skin)*Glare*.25*white*Smoke.x*Smoke.x/max(dot(away,away),Smoke.x*Smoke.x);
+  }
   if(Bolt.w>0.) lit+=Bolt.w*float3(.50,.60,1.)*1.6/pow(1.+dot(p-heart,p-heart)/(.03*L*L),2.);
   float3 part3=1.-exp(-stop*stride);
   float skin=min(m.a,Skin*(1.-.3*clamp(bump,-.6,.8)));

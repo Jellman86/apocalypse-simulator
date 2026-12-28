@@ -50,11 +50,14 @@ static FString LanguageFolder() { return FPaths::ProjectContentDir() / TEXT("Dat
 static FTranslations ReadLanguage(const FString& Code)
 {
 	FTranslations Out;
-	TArray<FString> Lines;
-	FFileHelper::LoadFileToStringArray(Lines, *(LanguageFolder() / Code + TEXT(".tsv")));
-	for (const FString& Line : Lines)
-		if (FString English, Theirs; !Line.StartsWith(TEXT("#")) && Line.Split(TEXT("\t"), &English, &Theirs) && !Theirs.IsEmpty())
-			Out.Add(MoveTemp(English), MoveTemp(Theirs));
+	for (const FString& Folder : {LanguageFolder() / TEXT("Countries"), LanguageFolder()})
+	{
+		TArray<FString> Lines;
+		FFileHelper::LoadFileToStringArray(Lines, *(Folder / Code + TEXT(".tsv")));
+		for (const FString& Line : Lines)
+			if (FString English, Theirs; !Line.StartsWith(TEXT("#")) && Line.Split(TEXT("\t"), &English, &Theirs) && !Theirs.IsEmpty())
+				Out.Add(MoveTemp(English), MoveTemp(Theirs));
+	}
 	return Out;
 }
 
@@ -142,6 +145,19 @@ FString Say(const TCHAR* English, std::initializer_list<FStringFormatArg> Parts)
 	return Parts.size() == 0 ? Text : FString::Format(*Text, FStringFormatOrderedArguments(Parts));
 }
 FString Say(const char* English, std::initializer_list<FStringFormatArg> Parts) { return Say(*FString(UTF8_TO_TCHAR(English)), Parts); }
+
+FString SayPlace(const FString& Place)
+{
+	// The country is at the end, and some have a comma of their own. City states have nothing before it.
+	for (int32 From = 0; From != INDEX_NONE;)
+	{
+		if (const FString* Theirs = Spoken.Words.Find(Place.Mid(From)))
+			return Place.Left(From) + *Theirs;
+		const int32 Comma = Place.Find(TEXT(", "), ESearchCase::CaseSensitive, ESearchDir::FromStart, From);
+		From = Comma == INDEX_NONE ? INDEX_NONE : Comma + 2;
+	}
+	return Place;
+}
 
 // Some languages have more than one form after a number. Their files have them all, with a | between them.
 // Polish has one after 2, 3 and 4, 22, 23 and 24 and so on, one for other whole numbers, and maybe one for parts such as 2.5.
@@ -449,7 +465,7 @@ FString NameOf(Layer Of, EImpactEvent Event)
 	case Layer::Death: return Say(TEXT("Chance of dying"));
 	case Layer::Moved: return Say(TEXT("Ground shift"));
 	case Layer::Ozone: return Say(TEXT("Ozone lost"));
-	case Layer::Sunburn: return Say(TEXT("Burning sun"));
+	case Layer::Sunburn: return Say(TEXT("Sunburn"));
 	case Layer::Ash: return Say(TEXT("Volcanic ash"));
 	case Layer::Cooling: return Say(TEXT("Cold"));
 	case Layer::Lights: return Say(TEXT("Northern lights"));

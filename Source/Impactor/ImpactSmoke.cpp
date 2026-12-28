@@ -10,7 +10,8 @@
 
 namespace
 {
-constexpr double kHouseWatts = 20e6;   // some ten tonnes of wood and other things that burn, at 17 MJ/kg, over two to three hours: our own
+constexpr double kHouseWatts = 20e6;
+constexpr double kFloorWattsM2 = 780e6 / 9000; // what there is to burn on a square metre of a home, EN 1991-1-2, Table E.4, over two to three hours: our own
 constexpr double kSootShare = 0.02;	   // of what burns, as in a city: Toon et al. (2007), Table 13
 constexpr double kStopsM2Kg = 8700;	   // light stopped by a kilogram of soot from flames: Mulholland & Croarkin (2000), Fire and Materials 24, 227
 constexpr double kWoodJKg = 17e6;
@@ -39,9 +40,9 @@ void UImpactSmoke::Hide()
 }
 
 // One strip along the middle of the smoke of each house that is drawn, and one for its flames.
-void UImpactSmoke::Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2D& To, double WindMps)
+void UImpactSmoke::Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2D& To, double WindMps, const FVector2D& Look)
 {
-	static constexpr int32 Fires[] = {14, 24, 36, 70}; // for a phone, a tablet, a laptop and a large graphics card
+	static constexpr int32 Fires[] = {16, 28, 44, 90}; // for a phone, a tablet, a laptop and a large graphics card
 	const int32 Most = Fires[FImpactPace::Size()];
 	FRandomStream Dice(Blocks.Num() + 77);
 	TArray<const FImpactTown::FBlock*> Burning;
@@ -52,7 +53,9 @@ void UImpactSmoke::Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2
 		const double Far = Block.Middle.Size();
 		if (Far < Closest || Far > 1400)
 			continue;
-		// Not all of them close together.
+		// Two of three where one looks, and not all of them close together.
+		if (Try % 3 != 0 && FVector2D::DotProduct(Block.Middle, Look) < 0.6 * Far)
+			continue;
 		if (!Burning.ContainsByPredicate([&](const FImpactTown::FBlock* Other) { return (Other->Middle - Block.Middle).SizeSquared() < FMath::Square(0.12 * Far); }))
 			Burning.Add(&Block);
 	}
@@ -65,8 +68,13 @@ void UImpactSmoke::Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2
 	for (int32 i = 0; i < Burning.Num(); ++i)
 	{
 		const FImpactTown::FBlock& Block = *Burning[i];
-		// Each stands for a different number of houses.
-		const double Seed = Dice.FRand(), Rank = (i + 0.5) / Burning.Num(), Heat = Dice.FRandRange(0.6f, 2.8f), Foot = FMath::Max(0.6 * Block.Top, 2.0);
+		double Area = 0;
+		for (int32 k = 0; k < Block.Corners.Num(); ++k)
+			Area += 0.5 * FVector2D::CrossProduct(Block.Corners[k], Block.Corners[(k + 1) % Block.Corners.Num()]);
+		Area = FMath::Abs(Area);
+		// By how much floor there is, and each may stand for a neighbour too.
+		const double Seed = Dice.FRand(), Rank = (i + 0.5) / Burning.Num(), Foot = FMath::Max(0.8 * Block.Top, 2.0);
+		const double Heat = FMath::Clamp(Area * FMath::Max(Block.Top / 2.9, 1.0) * kFloorWattsM2 / kHouseWatts, 0.5, 25.0) * Dice.FRandRange(0.7f, 2.0f), Flames = FMath::Pow(Heat, 0.4);
 		// Briggs (1975): hot smoke in a wind rises 1.6 F^1/3 x^2/3 / u, with the flux of buoyancy F = g Q / (pi cp rho T). It gets
 		// wider by 0.6 of what it rises, and about 0.4 of that looks solid.
 		const double Flux = 9.81 * Heat * kHouseWatts / (UE_DOUBLE_PI * 1005 * 1.2 * 288), Lift = 1.6 * FMath::Pow(Flux, 1.0 / 3) / Wind;
@@ -75,8 +83,8 @@ void UImpactSmoke::Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2
 			const int32 First = Points.Num();
 			for (int32 k = 0; k <= Steps; ++k)
 			{
-				const double X = bFlames ? 0.8 * k : 900 * FMath::Pow(static_cast<double>(k) / Steps, 2.2), Up = bFlames ? (6 + 5 * Heat) * k / Steps : Lift * FMath::Pow(X, 2.0 / 3);
-				const double Wide = bFlames ? 3 + 1.6 * Heat : 4 + 0.6 * 0.7 * Up;
+				const double X = bFlames ? 0.8 * k : 900 * FMath::Pow(static_cast<double>(k) / Steps, 2.2), Up = bFlames ? (5 + 7 * Flames) * k / Steps : Lift * FMath::Pow(X, 2.0 / 3);
+				const double Wide = bFlames ? 2 + 2.4 * Flames : FMath::Clamp(0.3 * FMath::Sqrt(Area), 4.0, 15.0) + 0.6 * 0.7 * Up;
 				const double Slope = bFlames ? 6 : Lift * 2 / 3 / FMath::Pow(FMath::Max(X, 1.0), 1.0 / 3);
 				const double Stops = kSmokeM2S * Heat / (Wind * 2 * Wide); // through the middle
 				for (const double Side : {-1.0, 1.0})
@@ -84,7 +92,7 @@ void UImpactSmoke::Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2
 					Points.Add(FVector(Block.Middle + Out * X, Foot + Up) * 100);
 					Normals.Add(FVector::UpVector);
 					Across.Add(FVector2D(Side, Wide));
-					Along.Add(FVector2D(FMath::Sqrt(X * X + Up * Up), bFlames ? -1 : Stops));
+					Along.Add(FVector2D(bFlames ? 12.0 * k / Steps : FMath::Sqrt(X * X + Up * Up), bFlames ? -1 : Stops));
 					Own.Add(FVector2D(Seed, Rank));
 					Way.Add(FVector2D(1, Slope).GetSafeNormal());
 				}
@@ -106,17 +114,17 @@ void UImpactSmoke::Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2
 	}
 }
 
-void UImpactSmoke::Show(const TArray<FImpactTown::FBlock>& Blocks, const UProceduralMeshComponent& At, const FVector2D& To, double WindMps, double Ablaze, const FVector& ToSun)
+void UImpactSmoke::Show(const TArray<FImpactTown::FBlock>& Blocks, const UProceduralMeshComponent& At, const FVector2D& To, double WindMps, const FVector2D& Look, double Ablaze, const FVector& ToSun)
 {
 	if (Ablaze <= 0 || Blocks.IsEmpty())
 	{
 		Hide();
 		return;
 	}
-	if (const FVector4 Now(To.X, To.Y, WindMps, Blocks.Num() + Blocks[0].Middle.X); !(Now - Laid).IsNearlyZero3(1e-3) || !FMath::IsNearlyEqual(Now.W, Laid.W, 1e-3))
+	if (const FVector4 Now(To.X, To.Y, WindMps, Blocks.Num() + Blocks[0].Middle.X); !(Now - Laid).IsNearlyZero3(1e-3) || !FMath::IsNearlyEqual(Now.W, Laid.W, 1e-3) || FVector2D::DotProduct(Look, Looked) < 0.9)
 	{
-		Laid = Now, WindHere = WindMps;
-		Lay(Blocks, To, WindMps);
+		Laid = Now, WindHere = WindMps, Looked = Look;
+		Lay(Blocks, To, WindMps, Look);
 	}
 	Clock = FMath::Fmod(Clock + Mesh->GetWorld()->GetDeltaSeconds(), 3600.0); // on the clock of whoever watches, or it would be a blur
 	Mesh->SetWorldTransform(At.GetComponentTransform());

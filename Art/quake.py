@@ -2,12 +2,13 @@
 # requires-python = ">=3.10"
 # dependencies = ["numpy", "netCDF4", "pillow"]
 # ///
-"""Make the two files that earthquakes need, for ImpactCore's Quake.h.
+"""Make the three files that earthquakes need, for ImpactCore's Quake.h.
 
 Content/Data/Faults.bin     how deep the plates lie where one slides under another
 Content/Data/Countries.bin  which country is where, and how deadly shaking has been in it
+Content/Data/Edges.bin      where two plates meet, and how they move there
 
-Run with: uv run Art/quake.py
+Run with: uv run Art/quake.py, or name some of them: uv run Art/quake.py edges
 Slab2 (140 MB) has to be saved by hand as Saved/Quake/slab2.tar.gz, because its site refuses scripts:
 https://www.sciencebase.gov/catalog/item/5aa1b00ee4b0b1c392e86467
 Sources are credited in Art/Source/CREDITS.md. Docs/QUAKES.md explains what they are used for.
@@ -17,6 +18,7 @@ import io
 import os
 import re
 import struct
+import sys
 import tarfile
 import urllib.request
 import zipfile
@@ -31,6 +33,9 @@ DATA = os.path.join(HERE, "..", "Content", "Data")
 DEATHS = "https://raw.githubusercontent.com/usgs/pager/master/losspager/data/fatality.xml"
 BORDERS = "https://naciscdn.org/naturalearth/50m/cultural/ne_50m_admin_0_map_units.zip"
 STATES = "https://naciscdn.org/naturalearth/50m/cultural/ne_50m_admin_1_states_provinces.zip"
+
+EDGES = "https://raw.githubusercontent.com/fraxen/tectonicplates/master/original/PB2002_steps.dat.txt"
+CLASSES = ("CRB", "CTF", "CCB", "OSR", "OTF", "OCB", "SUB")  # in the order of PlateEdges::Kind
 
 STEP = 0.1  # degrees between points, in both files
 DEEPEST = 70  # km. Plates do not stick to each other below about 50
@@ -158,7 +163,20 @@ def countries():
     print(f"{len(known)} countries, {len(data) / 1e3:.0f} kB")
 
 
+def edges():
+    """The columns are described in PB2002_steps_desc.txt beside the file."""
+    out = []
+    for line in fetch(EDGES).decode().splitlines():
+        ends = [float(line[a:b]) for a, b in ((12, 20), (21, 28), (29, 37), (38, 45))]
+        apart, right = float(line[66:72]), float(line[73:79])
+        out.append(struct.pack("<6fB", *ends, apart, right, CLASSES.index(re.sub("[^A-Z]", "", line[90:96]))))
+    data = b"EDGE" + struct.pack("<I", len(out)) + b"".join(out)
+    with open(os.path.join(DATA, "Edges.bin"), "wb") as f:
+        f.write(data)
+    print(f"{len(out)} pieces of the edges of plates, {len(data) / 1e3:.0f} kB")
+
+
 if __name__ == "__main__":
     os.makedirs(KEEP, exist_ok=True)
-    faults()
-    countries()
+    for make in [globals()[name] for name in sys.argv[1:]] or (faults, countries, edges):
+        make()

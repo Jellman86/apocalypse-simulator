@@ -54,7 +54,7 @@ void AImpactPawn::ShowPlanet()
 	YawDeg = -90;
 	// Low over the horizon to see what rises from an impact, and nearly from above to see all of the lights.
 	const AImpactScene* Scene = FindScene(this);
-	PitchDeg = Scene && Scene->IsSolar() ? 68 : Scene && Scene->IsEverywhere() ? 40 : 24;
+	PitchDeg = Scene && (Scene->IsSolar() || Scene->IsStar()) ? 68 : Scene && Scene->IsEverywhere() ? 40 : 24;
 }
 
 void AImpactPawn::ShowOrbits()
@@ -463,7 +463,8 @@ void AImpactController::LetGo(bool bPlaces)
 void AImpactController::StartDrag()
 {
 	bDragging = true;
-	bClick = Pointer(PressedAt);
+	const AImpactScene* Scene = FindScene(this);
+	bClick = Pointer(PressedAt) && (!Scene || Scene->bPickingHome || FPlatformTime::Seconds() >= Scene->PlacingFrom);
 	if (Rig() && Rig()->IsMap() && Rig()->IsFlying())
 		Rig()->HoldMap();
 	DraggedTo = PressedAt;

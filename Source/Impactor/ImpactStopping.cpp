@@ -231,7 +231,7 @@ void AImpactScene::UpdateDust(const FVector& Eye)
 		if (Ruins + Fumes > 1e-5)
 		{
 			Here.perM = Ruins + Fumes, Here.highM = (Ruins * DustHighM + Fumes * SmokeHighM) / Here.perM;
-			Bounced = FMath::Lerp(Bounced, FLinearColor(0.72f, 0.69f, 0.66f), static_cast<float>(Fumes * SmokeHighM / (Ruins * DustHighM + Fumes * SmokeHighM)));
+			Bounced = FMath::Lerp(Bounced, FLinearColor(0.62f, 0.585f, 0.55f), static_cast<float>(Fumes * SmokeHighM / (Ruins * DustHighM + Fumes * SmokeHighM)));
 		}
 	}
 	const bool bDusty = Here.perM > 0;

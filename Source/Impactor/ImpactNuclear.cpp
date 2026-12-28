@@ -119,7 +119,9 @@ double AImpactScene::NuclearRate() const
 	if (bFromAbove && Last > 0)
 		return Time < Last ? Whole : FMath::RoundToDouble(FMath::Clamp((Time - Last) / 6, Whole, 3000.0));
 	const double Since = SinceBurst();
-	return FMath::RoundToDouble(Since < 0 ? FMath::Clamp(-Since / 3, 1.0, 4 * Whole) : FMath::Clamp(Since / 6, 1.0, 3000.0));
+	// The cloud is at its finest between one minute and three, so they get three times as long.
+	const double Finest = Since > 0 ? FMath::Exp(-FMath::Square(FMath::Loge(Since / 100) / 0.9)) : 0;
+	return FMath::RoundToDouble(Since < 0 ? FMath::Clamp(-Since / 3, 1.0, 4 * Whole) : FMath::Clamp(Since / (6 + 12 * Finest), 1.0, 3000.0));
 }
 
 // The whole fireball to begin with, and the cloud as it climbs.
@@ -251,6 +253,8 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 		S.Glare = FMath::Pow(2, DazzledStops);
 	Cloud->Show(Stands, -Sun->GetForwardVector(), GroundMaterial);
 }
+
+bool AImpactScene::IsBehindCloud(const FVector& EyeM, const FVector& PlaceM) const { return IsNuclear() && Cloud->Hides(EyeM, PlaceM); }
 
 // Damage appears as the blast passes, and burns with the flash.
 void AImpactScene::PaintNuclear(const impact::NuclearFrame& Frame)

@@ -8,6 +8,7 @@
 #include "ImpactCore/Strike.h"
 #include "ImpactCore/Work.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -89,8 +90,45 @@ struct QuakeScenario
     std::optional<double> lengthM; // of the part that breaks, if known
     double start = 0.5;            // how far along that part it starts, from 0 to 1
 };
+// Where two plates meet and how they move there, from Content/Data/Edges.bin: P. Bird (2003), Geochem. Geophys. Geosyst. 4, 1027.
+class IMPACTCORE_API PlateEdges
+{
+  public:
+    static std::optional<PlateEdges> read(const void *data, std::size_t bytes);
+    static std::optional<PlateEdges> load(const std::string &path);
+
+    enum class Kind
+    {
+        Rift, Slide, Collision, Ridge, SlideAtSea, CollisionAtSea, Subduction, // the first three on land
+    };
+    struct Near
+    {
+        double distanceM = 0.0;
+        double strikeDeg = 0.0;             // the way the edge runs, or just as well the opposite way
+        double apartMm = 0.0, rightMm = 0.0; // a year: away from each other, and to the right as seen from across it
+        Kind kind = Kind::Slide;
+        // Hardly any earthquake on such edges is stronger: the corner magnitudes of Bird and Kagan (2004), Bull. Seismol. Soc. Am.
+        // 94, 2380. 0 where theirs depends on how fast the plates move.
+        IMPACTCORE_API double greatest() const;
+    };
+    std::optional<Near> nearest(double latitudeDeg, double longitudeDeg, double withinM) const;
+    static constexpr double kReachM = 250e3; // further away nothing is said about which way a fault runs. Our own choice
+
+  private:
+    struct Step
+    {
+        std::array<double, 3> from, to; // directions from the middle of the Earth
+        double apart = 0.0, right = 0.0;
+        Kind kind = Kind::Slide;
+    };
+    std::vector<Step> m_steps;
+};
+
 // Usual slope, slip and depth of its kind.
 IMPACTCORE_API QuakeScenario typicalQuake(FaultKind kind, double magnitude);
+// The same along the edge of two plates. Without a kind it moves the way the plates mostly do. Where one side is pushed up over the
+// other, it slopes down towards the higher land, which is what such faults pile up.
+IMPACTCORE_API QuakeScenario usualQuake(const PlateEdges::Near &edge, const Relief *relief, double latitudeDeg, double longitudeDeg, std::optional<FaultKind> kind, double magnitude);
 IMPACTCORE_API double greatestMagnitude(FaultKind kind); // that validate() accepts
 // Empty if fine, otherwise what is wrong.
 IMPACTCORE_API std::string validate(const QuakeScenario &scenario);

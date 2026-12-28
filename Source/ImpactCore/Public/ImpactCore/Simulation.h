@@ -330,4 +330,7 @@ inline constexpr double kGravity = 9.81;
 inline constexpr double kJoulesPerMt = 4.184e15;
 inline constexpr double kMeltK = 2000.0; // assumed starting temperature of impact melt
 inline constexpr double kWindowBreakPa = 700.0; // small windows start to fail
+// What Simulation has for Tunguska 1908 at 1,200 km, which is about how far away people still heard it (Krinov 1949, as quoted in
+// https://arxiv.org/abs/2206.13930; 1000 km says https://www.rmg.co.uk/stories/space-astronomy/tunguska-event). What gets further is too deep and too weak for ears.
+inline constexpr double kHeardPa = 20.0;
 } // namespace impact

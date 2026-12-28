@@ -300,6 +300,75 @@ std::optional<Position> Faults::nearest(double latitudeDeg, double longitudeDeg,
     return std::nullopt;
 }
 
+std::optional<PlateEdges> PlateEdges::read(const void *data, std::size_t bytes)
+{
+    const auto *from = static_cast<const unsigned char *>(data);
+    Bytes in{from, from + bytes};
+    if (!data || in.text(4) != "EDGE")
+        return std::nullopt;
+    PlateEdges out;
+    const std::uint32_t count = in.whole(4);
+    if (!in.ok || count == 0 || count > 100000)
+        return std::nullopt;
+    const auto direction = [&in] {
+        const double longitude = in.real() * kQuakePi / 180, latitude = in.real() * kQuakePi / 180;
+        return std::array<double, 3>{std::cos(latitude) * std::cos(longitude), std::cos(latitude) * std::sin(longitude), std::sin(latitude)};
+    };
+    for (std::uint32_t i = 0; i < count && in.ok; ++i)
+    {
+        Step s;
+        s.from = direction(), s.to = direction();
+        s.apart = in.real(), s.right = in.real();
+        const std::uint32_t kind = in.whole(1);
+        if (kind > static_cast<std::uint32_t>(Kind::Subduction))
+            return std::nullopt;
+        s.kind = static_cast<Kind>(kind);
+        out.m_steps.push_back(s);
+    }
+    return in.ok && in.at == in.end ? std::optional(std::move(out)) : std::nullopt;
+}
+
+double PlateEdges::Near::greatest() const
+{
+    switch (kind)
+    {
+    case Kind::Rift: return 7.64;
+    case Kind::Slide: return 8.01;
+    case Kind::Collision: return 8.46;
+    case Kind::CollisionAtSea: return 8.04;
+    case Kind::Subduction: return 9.58;
+    case Kind::Ridge:
+    case Kind::SlideAtSea: return 0;
+    }
+    return 0;
+}
+
+std::optional<PlateEdges::Near> PlateEdges::nearest(double latitudeDeg, double longitudeDeg, double withinM) const
+{
+    using Vector = std::array<double, 3>;
+    const auto dot = [](const Vector &a, const Vector &b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
+    const double latitude = latitudeDeg * kQuakePi / 180, longitude = longitudeDeg * kQuakePi / 180;
+    const Vector here{std::cos(latitude) * std::cos(longitude), std::cos(latitude) * std::sin(longitude), std::sin(latitude)};
+    const Step *best = nullptr;
+    double least = withinM / kEarthRadiusM; // the pieces are short enough to be taken for straight
+    for (const Step &s : m_steps)
+    {
+        const Vector along{s.to[0] - s.from[0], s.to[1] - s.from[1], s.to[2] - s.from[2]}, away{here[0] - s.from[0], here[1] - s.from[1], here[2] - s.from[2]};
+        const double part = std::clamp(dot(along, away) / std::max(dot(along, along), 1e-18), 0.0, 1.0);
+        const Vector gap{away[0] - part * along[0], away[1] - part * along[1], away[2] - part * along[2]};
+        if (const double apart = std::sqrt(dot(gap, gap)); apart < least)
+            least = apart, best = &s;
+    }
+    if (!best)
+        return std::nullopt;
+    Near out;
+    out.distanceM = least * kEarthRadiusM, out.apartMm = best->apart, out.rightMm = best->right, out.kind = best->kind;
+    const Vector east{-std::sin(longitude), std::cos(longitude), 0}, north{-std::sin(latitude) * std::cos(longitude), -std::sin(latitude) * std::sin(longitude), std::cos(latitude)};
+    const Vector along{best->to[0] - best->from[0], best->to[1] - best->from[1], best->to[2] - best->from[2]};
+    out.strikeDeg = std::fmod(std::atan2(dot(along, east), dot(along, north)) * 180 / kQuakePi + 360, 360.0);
+    return out;
+}
+
 std::optional<Countries> Countries::read(const void *data, std::size_t bytes)
 {
     const auto *from = static_cast<const unsigned char *>(data);
@@ -327,6 +396,12 @@ std::optional<Countries> Countries::read(const void *data, std::size_t bytes)
         out.m_cells.insert(out.m_cells.end(), length, static_cast<std::uint8_t>(country));
     }
     return in.ok && in.at == in.end && cells > 0 ? std::optional(std::move(out)) : std::nullopt;
+}
+
+std::optional<PlateEdges> PlateEdges::load(const std::string &path)
+{
+    const std::vector<char> bytes = contents(path);
+    return read(bytes.data(), bytes.size());
 }
 
 std::optional<Countries> Countries::load(const std::string &path)
@@ -372,6 +447,27 @@ QuakeScenario typicalQuake(FaultKind kind, double magnitude)
     case FaultKind::Reverse: out.dipDeg = 30, out.rakeDeg = 90; break;
     case FaultKind::Normal: out.dipDeg = 60, out.rakeDeg = -90; break;
     case FaultKind::StrikeSlip: break;
+    }
+    return out;
+}
+
+QuakeScenario usualQuake(const PlateEdges::Near &edge, const Relief *relief, double latitudeDeg, double longitudeDeg, std::optional<FaultKind> kind, double magnitude)
+{
+    const FaultKind here = std::abs(edge.rightMm) >= std::abs(edge.apartMm) ? FaultKind::StrikeSlip : edge.apartMm > 0 ? FaultKind::Normal : FaultKind::Reverse;
+    QuakeScenario out = typicalQuake(kind.value_or(here), std::min(magnitude, greatestMagnitude(kind.value_or(here))));
+    out.strikeDeg = edge.strikeDeg;
+    if (out.kind == FaultKind::StrikeSlip)
+        out.rakeDeg = edge.rightMm > 0 ? 180 : 0;
+    if (out.kind == FaultKind::Reverse && relief)
+    {
+        double right = 0, left = 0;
+        for (const double far : {40e3, 80e3, 120e3})
+        {
+            const Position a = positionAt(latitudeDeg, longitudeDeg, far, edge.strikeDeg + 90), b = positionAt(latitudeDeg, longitudeDeg, far, edge.strikeDeg - 90);
+            right += relief->at(a.latitudeDeg, a.longitudeDeg).heightM, left += relief->at(b.latitudeDeg, b.longitudeDeg).heightM;
+        }
+        if (left > right)
+            out.strikeDeg = std::fmod(edge.strikeDeg + 180, 360.0);
     }
     return out;
 }

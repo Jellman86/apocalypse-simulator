@@ -37,7 +37,7 @@ const SImpactPanel::FWarmHere* SImpactPanel::WarmHere() const
 		const double C = Years->usual(At.X, At.Y, Days);
 		H.UsualHot = FMath::Max(H.UsualHot, C), H.UsualCold = FMath::Min(H.UsualCold, C);
 	}
-	H.WorldNow = Years->usualWorld();
+	H.WorldNow = Years->usualWorld(), H.WorldUsualHot = Years->usualWarmest(), H.WorldUsualCold = Years->usualColdest();
 	for (double Days = 0; Days <= H.Last; Days += WarmYears::kStepDays)
 	{
 		const double C = Years->celsius(At.X, At.Y, Days), World = Years->world(Days), Frozen = Years->frozenSea(Days);
@@ -151,7 +151,7 @@ FString SImpactPanel::WorldWarmth() const
 	if (!Now)
 		return FString();
 	const FWarmHere& H = *Now;
-	const bool bHot = H.WorldHot.C > H.WorldNow + 1, bCold = H.WorldCold.C < H.WorldNow - 1;
+	const bool bHot = H.WorldHot.C > H.WorldUsualHot + 1, bCold = H.WorldCold.C < H.WorldUsualCold - 1;
 	if (H.WorldHot.C > 60) // which is where the model ends
 		return bCold && H.WorldCold.Days > H.WorldHot.Days ? Say(TEXT("{0} on average now, then hotter than {1}, and {2} later on"), {Celsius(H.WorldNow), Celsius(60), Celsius(H.WorldCold.C)}) : Say(TEXT("{0} on average now, then hotter than {1}"), {Celsius(H.WorldNow), Celsius(60)});
 	return bHot && bCold ? Say(TEXT("{0} on average now, then up to {1} and down to {2}"), {Celsius(H.WorldNow), Celsius(H.WorldHot.C), Celsius(H.WorldCold.C)})

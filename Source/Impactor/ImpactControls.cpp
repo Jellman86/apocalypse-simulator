@@ -191,6 +191,7 @@ void FImpactControls::Shot(const FString& Name)
 
 void FImpactControls::ClickAt(TFunction<FVector2D()> Where)
 {
+	Until(1, [this] { return FPlatformTime::Seconds() >= Scene().PlacingFrom; }); // the map listens again only then
 	Do([this, Where] { Move(Where()); });
 	// Once more, because a list that has just been scrolled can take a few frames to settle.
 	Do([this, Where] { Move(Where()); });
@@ -740,7 +741,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("hand")};
@@ -1107,6 +1108,72 @@ void FImpactControls::PlanGuide()
 }
 
 // From opening the app to watching an asteroid of one's own, with the mouse.
+// What a stranger did that went wrong.
+void FImpactControls::PlanSlips()
+{
+	using ESetup = AImpactScene::ESetup;
+	Do([this] { Mode.Panel->GoTo(EScreen::Start); });
+	Check(TEXT("The town can be typed in before anything else"), [this] { return True(TEXT("A field for it"), Tagged(TEXT("First home")).IsValid()); });
+	Enter(TEXT("First home"), TEXT("lisbon"));
+	Check(TEXT("And that is where one is"), [this] { return True(TEXT("Lisbon"), Scene().GetHome().Name.StartsWith(TEXT("Lisbon"))); });
+	Wait(3);
+	Shot(TEXT("slips_1_town"));
+
+	// The second click on a button is not meant for the map that shows up behind it.
+	Watch(TEXT("tohoku2011"));
+	Click(TEXT("Change settings"));
+	Click(TEXT("Cancel"));
+	Do([this] { Button(true); });
+	Do([this] { Button(false); });
+	Check(TEXT("A second click on Cancel changes nothing"), [this] { return Same(TEXT("Magnitude"), Scene().Tremor().Scenario().magnitude, 9.1) + Same(TEXT("Latitude"), Scene().LatitudeDeg, 38.297, 0.1); });
+	Watch(TEXT("tohoku2011"));
+	Click(TEXT("Change settings"));
+	Wait(0.6);
+	Shot(TEXT("slips_2_real"));
+	Drag(TEXT("Magnitude"), 0.3);
+	Check(TEXT("One hears that it is no longer the real one"), [this] { return True(TEXT("Another one"), Scene().Tremor().Scenario().magnitude < 9) + True(TEXT("A way back"), Tagged(TEXT("Real again")).IsValid()); });
+	Shot(TEXT("slips_3_not_real"));
+	Click(TEXT("Real again"));
+	Check(TEXT("And can go back to it"), [this] { return Same(TEXT("Magnitude"), Scene().Tremor().Scenario().magnitude, 9.1); });
+
+	// Along the coast to the south of Istanbul the plates go past each other from east to west.
+	Take(TEXT("quake"));
+	Enter(TEXT("Impact"), TEXT("istanbul"));
+	Wait(0.6);
+	Check(TEXT("A fault runs as the plates do"), [this] {
+		const double Along = FMath::Fmod(Scene().Tremor().Scenario().strikeDeg + 360, 180);
+		return True(*FString::Printf(TEXT("%.0f degrees"), Along), FMath::Abs(Along - 90) < 25);
+	});
+	Shot(TEXT("slips_4_istanbul"));
+
+	// Many keys at once, and then the button.
+	Do([this] { Scene().SetObserver(1e5); });
+	Watch(TEXT("tsar_bomba"));
+	Until(90, [this] { return !Scene().Readying().IsWorking(); });
+	for (int32 Time = 0; Time < 3; ++Time)
+	{
+		for (const FKey& Which : {EKeys::Escape, EKeys::R, EKeys::M, EKeys::H, EKeys::F, EKeys::SpaceBar, EKeys::F, EKeys::SpaceBar})
+			Press(Which);
+		Wait(0.3 + 0.9 * Time);
+		Click(TEXT("Close up"));
+		Do([this] { Scene().bPlaying = false; Scene().SetTime(3.8); });
+		Wait(3);
+		Check(TEXT("After many keys the explosion is in the middle"), [this] {
+			const FVector Middle = Scene().SuggestedTarget(), Eye = Rig().GetActorLocation() / 100, Ahead = Rig().GetActorRotation().Vector();
+			const double Off = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct((Middle - Eye).GetSafeNormal(), Ahead), -1.0, 1.0)));
+			return True(TEXT("Close-up"), Rig().GetView() == AImpactPawn::EView::CloseUp) + True(*FString::Printf(TEXT("%.1f degrees off, %.1f km away instead of %.1f"), Off, (Middle - Eye).Size() / 1000, Scene().SuggestedDistance() / 1000), Off < 5 && (Middle - Eye).Size() < 1.5 * Scene().SuggestedDistance());
+		});
+		Shot(FString::Printf(TEXT("slips_5_keys_%d"), Time));
+	}
+
+	// A run is not thrown away by one click.
+	Click(TEXT("Start again"));
+	Check(TEXT("It asks first"), [this] { return True(TEXT("Still there"), Mode.Panel->GetScreen() == EScreen::Results); });
+	Shot(TEXT("slips_6_sure"));
+	Click(TEXT("Start again"));
+	Check(TEXT("Then it starts again"), [this] { return True(TEXT("Start"), Mode.Panel->GetScreen() == EScreen::Start); });
+}
+
 void FImpactControls::PlanStart()
 {
 	using ESetup = AImpactScene::ESetup;
@@ -1234,6 +1301,7 @@ void FImpactControls::PlanEvents()
 	Click(TEXT("Close up"));
 	Check(TEXT("Close up"), [this] { return True(TEXT("Close-up"), Rig().GetView() == AImpactPawn::EView::CloseUp); });
 	Click(TEXT("Start again"));
+	Click(TEXT("Start again")); // it asks first
 	Check(TEXT("Start again"), [this] { return True(TEXT("Start"), Mode.Panel->GetScreen() == EScreen::Start); });
 }
 
@@ -2043,7 +2111,7 @@ void FImpactControls::PlanViews()
 	Do([this] { Scene().SetHome({TEXT("Milwaukee"), 43.0389, -87.9065}); });
 	Take(TEXT("asteroid"));
 	Enter(TEXT("Impact"), TEXT("chicago"));
-	Enter(TEXT("Diameter"), TEXT("500"));
+	Enter(TEXT("Diameter"), TEXT("500 m"));
 	Click(TEXT("Simulate"));
 	Click(TEXT("From your place"));
 	Built();

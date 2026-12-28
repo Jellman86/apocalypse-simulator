@@ -377,7 +377,7 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 		if (!IsRock())
 			return FString();
 		if (const std::shared_ptr<const Air> A = Around())
-			return Say(TEXT("on average, {0} after the impact. That makes {1} where it is usually 15 °C."), {Seconds(Planet(A).AirK.Seconds), Celsius(GroundC(Planet(A).AirK.Value))});
+			return Say(TEXT("on average, {0} after the impact. That makes {1} instead of {2}."), {Seconds(Planet(A).AirK.Seconds), Celsius(kWorldC + Planet(A).AirK.Value - kCalmAirK), Celsius(kWorldC)});
 		return Fluid() ? Say(TEXT("The simulation has not got that far yet.")) : Scene->Sim().summary().mostAirWarmingK < 0.05 ? Say(TEXT("This impact is too small to warm the world's air."))
 			: Say(TEXT("at most, if all the impact's energy went into the air."));
 	}, 15, false, Soft), 2);
@@ -396,6 +396,9 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 	Put(Day, Words([this] { return WorldChart == 2 ? Say(TEXT("Heat reaching the ground from glowing debris and hot air. Day-and-night sunshine averages 0.2 kW/m² across Earth.")) : Say(TEXT("This is only the first day.")); }, 14, false, Soft), 8);
 	Put(Box, When([Around] { return Around() != nullptr; }, Day), 14);
 	Put(Box, When([this] { return IsDark(); }, DarkPage()), 24);
+	Put(Box, When([this] { return IsRock() && impact::steamsUp(Scene->Sim().summary().entryEnergyJ); }, SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("The years after")), 17, true) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(Say(TEXT("The energy of this impact could turn more sea water into steam than there is air. What the Earth is like after that is not simulated.")), 15, false, Soft) ]), 24);
 
 	// The same impact felt from further and further away.
 	Put(Box, Words(Say(TEXT("Worst effects by distance")), 17, true), 24);
@@ -515,6 +518,9 @@ TSharedRef<SWidget> SImpactPanel::DarkPage()
 		const FString Least = Degrees(-Most.low), Greatest = Degrees(-Most.high);
 		return Least == Greatest ? Say(TEXT("all over the world on average, in the coldest year.")) : Say(TEXT("all over the world on average, in the coldest year. Other estimates go from {0} to {1}."), {Least, Greatest});
 	}), 15, false, Soft), 2);
+	// Dai & Timmermann 2025, their case with the most dust. This model gets less of it up there.
+	Put(Box, When([this] { return IsDark() && Scene->GetScenario().diameterM >= 350 && Scene->GetScenario().diameterM <= 800; },
+		Words(Say(TEXT("A study of an asteroid 500 m across found up to 4 °C, if 400 million tonnes of dust get up there.")), 15, false, Soft)), 6);
 	Put(Box, ColdChart(true, "Years after everywhere"), 14);
 	const auto Fact = [&Box](const FString& Name, TFunction<FString()> Text, float Above = 0) {
 		Put(Box, SNew(SHorizontalBox)
@@ -542,7 +548,7 @@ TSharedRef<SWidget> SImpactPanel::DarkPage()
 	}, "Coldest after"), 14);
 	Put(Box, Words(Known([](const DarkSpread& Y) { return Y.best->coldestWorld() < 1.5 ? FString() : Say(TEXT("At the height of the last ice age, the whole world was about 6 °C colder than before the age of industry.")); }), 15, false, Soft), 14);
 	Put(Box, Words(Say(TEXT("For an impact in June. Harvests would fail. How many would die of hunger is not simulated.")), 15, false, Soft), 8);
-	Put(Box, Words(Say(TEXT("Soot and dust: Toon et al. 2016. Compared with Coupe et al. 2019 and Tabor et al. 2020.")), 13, false, Soft), 12);
+	Put(Box, Words(Say(TEXT("Soot and dust: Toon et al. 2016. Compared with Coupe et al. 2019, Tabor et al. 2020 and Dai and Timmermann 2025.")), 13, false, Soft), 12);
 	return Box;
 }
 

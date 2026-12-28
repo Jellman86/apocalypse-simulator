@@ -1,5 +1,6 @@
 #include "ImpactMap.h"
 
+#include "ImpactOcean.h"
 #include "ImpactWork.h"
 
 #include "ImpactCore/People.h"
@@ -179,8 +180,21 @@ struct UImpactImagery::FPicture
 		const double E = X * HalfM / R, N = Y * HalfM / R;
 		return Middle * FMath::Sqrt(1 - E * E - N * N) + East * E + North * N;
 	}
+	std::shared_ptr<const impact::Relief> Relief;
+	uint8 Shows(const uint8* Colour, const FVector& Place) const;
 	void Draw();
 };
+
+// The satellites only looked at the sea near the coasts, and each strip has a brightness of its own. So where the sea is deep, and it
+// looks like water, the picture gives way to the map of the whole world.
+uint8 UImpactImagery::FPicture::Shows(const uint8* Colour, const FVector& Place) const
+{
+	if (!Relief || Colour[1] > Colour[0] + 10)
+		return 255;
+	const impact::Place Bed = Relief->at(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Place.Z, -1.0, 1.0))), FMath::RadiansToDegrees(FMath::Atan2(Place.Y, Place.X)));
+	const double Deep = Bed.ocean ? FMath::SmoothStep(3.0, 15.0, -Bed.heightM) : 0, Blue = FMath::Clamp((Colour[0] - Colour[2] - 5) / 15.0, 0.0, 1.0);
+	return static_cast<uint8>(FMath::RoundToInt32(255 * (1 - Deep * Blue)));
+}
 
 void UImpactImagery::FPicture::Draw()
 {
@@ -190,7 +204,8 @@ void UImpactImagery::FPicture::Draw()
 		uint8* To = Pixels[0].GetData() + 4ll * Row * Size;
 		for (int32 Column = 0; Column < Size; ++Column, To += 4)
 		{
-			FVector2D At = OnMap(Out(2 * (Column + 0.5) / Size - 1, 1 - 2 * (Row + 0.5) / Size)) - FVector2D(Left, Top);
+			const FVector Place = Out(2 * (Column + 0.5) / Size - 1, 1 - 2 * (Row + 0.5) / Size);
+			FVector2D At = OnMap(Place) - FVector2D(Left, Top);
 			At.X = FMath::Fmod(At.X + 2 * Around, Around); // across the date line
 			At = At * TileSize - FVector2D(0.5);
 			const int32 X = FMath::FloorToInt32(At.X), Y = FMath::FloorToInt32(At.Y);
@@ -212,7 +227,7 @@ void UImpactImagery::FPicture::Draw()
 				continue;
 			for (int32 c = 0; c < 3; ++c)
 				To[c] = static_cast<uint8>(Sum[c] / Weight + 0.5f);
-			To[3] = 255;
+			To[3] = Shows(To, Place);
 		}
 	});
 	for (int32 Mip = 1; Mip < UE_ARRAY_COUNT(Pixels); ++Mip)
@@ -259,6 +274,7 @@ double UImpactImagery::GetProgress() const
 void UImpactImagery::Load(int32 Level)
 {
 	const TSharedRef<FPicture> Picture = MakeShared<FPicture>();
+	Picture->Relief = UImpactOcean::Relief();
 	Picture->HalfM = HalfWidthM[Level];
 	Picture->Middle = Middle;
 	Picture->East = FVector::CrossProduct(FVector::UpVector, Middle).GetSafeNormal(1e-12, FVector::RightVector);

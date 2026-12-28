@@ -12,7 +12,8 @@ namespace
 {
 std::shared_ptr<const impact::Faults> LoadedFaults;
 std::shared_ptr<const impact::Countries> LoadedCountries;
-std::atomic<bool> bFaultsReady{false}, bCountriesReady{false};
+std::shared_ptr<const impact::PlateEdges> LoadedEdges;
+std::atomic<bool> bFaultsReady{false}, bCountriesReady{false}, bEdgesReady{false};
 
 template <class Type> void ReadData(const TCHAR* Name, std::shared_ptr<const Type>& Into, std::atomic<bool>& bReady)
 {
@@ -49,11 +50,13 @@ void FImpactQuake::Load()
 	FImpactWork::Start([] {
 		ReadData(TEXT("Faults.bin"), LoadedFaults, bFaultsReady);
 		ReadData(TEXT("Countries.bin"), LoadedCountries, bCountriesReady);
+		ReadData(TEXT("Edges.bin"), LoadedEdges, bEdgesReady);
 	});
 }
 
 std::shared_ptr<const impact::Faults> FImpactQuake::Faults() { return bFaultsReady ? LoadedFaults : nullptr; }
 std::shared_ptr<const impact::Countries> FImpactQuake::Countries() { return bCountriesReady ? LoadedCountries : nullptr; }
+std::shared_ptr<const impact::PlateEdges> FImpactQuake::Edges() { return bEdgesReady ? LoadedEdges : nullptr; }
 FString FImpactQuake::Problem(const impact::QuakeScenario& Scenario) { return ImpactText::Say(impact::validate(Scenario).c_str()); }
 
 FImpactQuake::FImpactQuake()

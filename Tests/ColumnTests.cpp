@@ -124,7 +124,11 @@ int main(int argc, char **argv)
         truth(name + "layers", ash && now && cold && dead && ash->value >= now->value && cold->value > 0 && dead->value == 1 && !read(Layer::Wind, v, 0, 0));
         const std::string json = toJson(v, *weather, nullptr, 50, 10), csv = monthsCsv(v, *weather, 50, 10);
         truth(name + "saved numbers", json.find("nan") == std::string::npos && json.find("\"height_of_the_cloud_m\"") != std::string::npos && std::count(csv.begin(), csv.end(), '\n') == 181);
-        inside(name + "the cold ends", v.harmlessSeconds() / (365.25 * 86400), 1, 15);
+        inside(name + "the cold ends", v.harmlessSeconds() / (365.25 * 86400), v.eruption.coldestWorld().best > Volcano::kOrdinaryK ? 1 : 0, 15);
+        // Almost two years, says https://science.nasa.gov/earth/earth-observer/global-effects-of-mount-pinatubo-1510/. The sea of [G13], a
+        // single layer 100 m deep, takes too long to warm up again. The app says so.
+        if (std::string(f.id) == "pinatubo")
+            inside("the cold after Pinatubo, years", v.harmlessSeconds() / (365.25 * 86400), 2, 6);
     }
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures != 0;

@@ -167,10 +167,10 @@ int32 SPlaceMarkers::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 		DrawRingNames(Canvas, bRings);
 	DrawPointer(Canvas);
 	const int32 Top = Canvas.Layer;
-	Canvas.Layer = Layer; // underneath, and out of the way of the rest
+	Canvas.Layer = bGlobe ? Top : Layer; // out of the way of the other words, but never crossed out by the rings
 	if (Source->bShowPlaces && !Rig->IsAtHome())
 		DrawTowns(Canvas);
-	return Top;
+	return Top + 2;
 }
 
 TArray<FBox2D> SPlaceMarkers::Cards(const FGeometry& Geometry) const
@@ -586,6 +586,8 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 		const double Along = FVector::DotProduct(ToRock, Ray);
 		return bRock && Along > 0 && Along < FVector::Distance(FromCentre, Canvas.Eye) && (ToRock - Ray * Along).Size() < RockM;
 	};
+	if (FVector2D Middle, Rim; S.IsRock() && S.DazzleM > 0 && Canvas.Project(S.DazzleAt + FVector(0, 0, R), Middle) && Canvas.Project(S.DazzleAt + FVector(0, 0, R + 1.5 * S.DazzleM), Rim))
+		Canvas.Taken.Add(FBox2D::BuildAABB(Middle, FVector2D((Rim - Middle).Size()))); // nobody could read them in that light
 	const FSlateFontInfo Small = Font(13), Large = Font(15);
 	const FBox2D Screen = Canvas.Area.ExpandBy(-4);
 	// To measure a name takes long, and thousands are tried for each picture. So their sizes are kept, and nothing is measured where not
@@ -601,7 +603,7 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 			continue;
 		const FVector Out3 = X * P.Out.X + Y * P.Out.Y + Z * P.Out.Z;
 		FVector2D At;
-		if (Out3.Z > Crater || !Canvas.Project(Out3 * R, At) || !Screen.IsInside(At) || Behind(Out3 * R) || (S.IsVolcano() && S.IsUnderAsh(Canvas.Eye, Out3 * R)))
+		if (Out3.Z > Crater || !Canvas.Project(Out3 * R, At) || !Screen.IsInside(At) || Behind(Out3 * R) || (S.IsVolcano() ? S.IsUnderAsh(Canvas.Eye, Out3 * R) : S.IsBehindCloud(Canvas.Eye + Centre, Out3 * R + Centre)))
 			continue;
 		if (++Tried > MostTried)
 			break;
@@ -630,7 +632,8 @@ void SPlaceMarkers::DrawGroundZero(const FCanvas& Canvas) const
 		return;
 	Canvas.Ring(At, 5.5, Ink);
 	const FString Name = S.IsNuclear() ? UTF8_TO_TCHAR(S.Attack().Burst().place.c_str()) : FString();
-	Canvas.Label(At, !Name.IsEmpty() ? Name : S.PlaceWord());
+	if (Name.IsEmpty() || !S.GetHome().Name.StartsWith(Name + TEXT(","))) // which has its own mark, with the same name
+		Canvas.Label(At, !Name.IsEmpty() ? Name : S.PlaceWord());
 	Canvas.Layer += 4;
 }
 
@@ -694,7 +697,7 @@ void SPlaceMarkers::DrawObserver(const FCanvas& Canvas) const
 	FVector2D At;
 	if (!Canvas.Rig.IsAtHome())
 	{
-		FString Town = S.GetHome().Name, Rest;
+		FString Town = ImpactText::SayPlace(S.GetHome().Name), Rest;
 		if (Town.Contains(TEXT("°")) || Town.IsEmpty())
 			Town = Say(TEXT("You"));
 		else
@@ -740,7 +743,7 @@ void SPlaceMarkers::DrawObserver(const FCanvas& Canvas) const
 		{
 			Canvas.Line({At + FVector2D(0, 34), At + FVector2D(0, 10)}, Ink);
 			Canvas.Line({At + FVector2D(-6, 17), At + FVector2D(0, 10), At + FVector2D(6, 17)}, Ink);
-			Canvas.Label(At + FVector2D(0, 24), S.IsNuclear() ? Say(TEXT("The explosion is {0} that way"), {Metres(S.ObserverM)}) : S.IsQuake() ? Say(TEXT("The earthquake starts {0} that way"), {Metres(S.ObserverM)}) : S.IsVolcano() ? Say(TEXT("The volcano is {0} that way"), {Metres(S.ObserverM)}) : Say(TEXT("The impact is {0} that way"), {Metres(S.ObserverM)}));
+			Canvas.Label(At + FVector2D(0, 24), S.IsNuclear() || (S.IsRock() && S.Sim().summary().outcome == impact::Outcome::Airburst) ? Say(TEXT("The explosion is {0} that way"), {Metres(S.ObserverM)}) : S.IsQuake() ? Say(TEXT("The earthquake starts {0} that way"), {Metres(S.ObserverM)}) : S.IsVolcano() ? Say(TEXT("The volcano is {0} that way"), {Metres(S.ObserverM)}) : Say(TEXT("The impact is {0} that way"), {Metres(S.ObserverM)}));
 			// Or a black picture would look like a fault.
 			if (const impact::VolcanoHere* Ash = S.IsVolcano() ? S.VolcanoAtHome() : nullptr; Ash && S.GetTime() > Ash->darkFrom && S.GetTime() < Ash->darkUntil)
 			{
@@ -775,7 +778,7 @@ void SPlaceMarkers::DrawPointer(const FCanvas& Canvas) const
 	if (bChoosing)
 	{
 		if (PointedAt != FVector2D(Latitude, Longitude))
-			PointedName = AImpactScene::NameOf(Latitude, Longitude);
+			PointedName = ImpactText::SayPlace(AImpactScene::NameOf(Latitude, Longitude));
 		PointedAt = FVector2D(Latitude, Longitude);
 		Loud = PointedName;
 	}

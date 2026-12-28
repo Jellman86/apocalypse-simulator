@@ -243,6 +243,19 @@ void UImpactCloud::Develop()
 		Preparing = FImpactWork::Start([Of = Latest] { return Prepare(Of); });
 }
 
+bool UImpactCloud::Hides(const FVector& EyeM, const FVector& PlaceM) const
+{
+	for (const FBall& B : Seen)
+	{
+		// Where the line of sight comes closest to the axis.
+		const FVector From = EyeM - B.BaseM, Ray = PlaceM - EyeM, Side = Ray - B.Up * FVector::DotProduct(Ray, B.Up), Out = From - B.Up * FVector::DotProduct(From, B.Up);
+		const double Along = FMath::Clamp(-FVector::DotProduct(Out, Side) / FMath::Max(Side.SizeSquared(), 1.0), 0.0, 1.0), High = FVector::DotProduct(From + Ray * Along, B.Up);
+		if ((Out + Side * Along).Size() < B.RadiusM && High > B.LowM && High < B.HighM)
+			return true;
+	}
+	return false;
+}
+
 void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UMaterialInstanceDynamic* Ground)
 {
 	if (Carving.IsValid() && Carving.IsReady())
@@ -252,6 +265,7 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 	}
 	const auto Pack = [](double X, double Y, double Z, double W) { return FLinearColor(static_cast<float>(X), static_cast<float>(Y), static_cast<float>(Z), static_cast<float>(W)); };
 	Ground->SetVectorParameterValue(TEXT("MistLean"), FLinearColor(0, 0, 0, 0));
+	Seen.Reset();
 	for (int32 i = 0; i < Boxes.Num(); ++i)
 	{
 		const bool bOn = Film && Matter && Billows && Stands.IsValidIndex(i) && Stands[i].Seconds > 0;
@@ -271,6 +285,8 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 		const double Late = S.bLasting ? 0 : FMath::Max(0.0, S.Seconds - impact::CloudRun::kUntil), Thin = FMath::Exp(-Late / 1800);
 		const FVector Lean = 2 * S.WindMps * S.Seconds / FMath::Max(F.topM, 1.0);
 		const double Wide = F.radiusM + Lean.Size() * F.topM;
+		if (S.Share > 0.3)
+			Seen.Add({S.BaseM + Lean * F.smokeTopM, S.Up, 0.9 * F.smokeRadiusM, FMath::Max(F.smokeTopM - 1.6 * F.smokeRadiusM, 0.0), F.smokeTopM});
 		const double Bottom = F.baseM - F.radiusM * F.radiusM / (2 * impact::kEarthRadiusM); // the Earth is round
 		Boxes[i]->SetWorldLocationAndRotation((S.BaseM + S.Up * 0.5 * (Bottom + F.topM)) * Cm, FRotationMatrix::MakeFromZ(S.Up).Rotator());
 		Boxes[i]->SetWorldScale3D(FVector(Wide, Wide, 0.5 * (F.topM - Bottom)) * Cm);

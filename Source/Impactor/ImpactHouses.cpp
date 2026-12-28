@@ -112,7 +112,7 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 	Set(TEXT("Fire"), To.X, To.Y, Fate.Snow, 0);
 	Set(TEXT("Harm"), Fate.Broken, Fate.Ablaze, 0, 0);
 	Raised = Fate.Dusty, Burning = Fate.Ablaze;
-	Smoke->Show(Blocks, *Mesh, Fate.WindTo.IsZero() ? FVector2D(0, 1) : Level(Fate.WindTo), Fate.WindMps, Fate.Ablaze, Place.Sun);
+	Smoke->Show(Blocks, *Mesh, Fate.WindTo.IsZero() ? FVector2D(0, 1) : Level(Fate.WindTo), Fate.WindMps, Looked, Fate.Ablaze, Place.Sun);
 }
 
 // ---- What the model says about the observer's place ------------------------------------------------------------------

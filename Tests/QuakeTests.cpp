@@ -338,6 +338,25 @@ int main(int argc, char **argv)
                 near(std::string(f.name) + " runs to the right side, km", nearest, 0, 0.35 * apart(f.latitudeDeg, f.longitudeDeg, e.latitude, e.longitude));
             }
     // Whoever has not said where they are watches from a city: every one has one, not far away.
+    // Which way a fault runs, told by nothing but the nearest edge of two plates.
+    const auto edges = PlateEdges::load("Content/Data/Edges.bin");
+    const auto ground = Relief::load("Content/Data/Relief.bin");
+    truth("the edges of the plates", edges.has_value() && ground.has_value());
+    if (edges && ground)
+    {
+        truth("damaged edges", !PlateEdges::read("EDGE\1\0\0\0", 8) && !PlateEdges::read(nullptr, 0));
+        const auto off = [](double a, double b) { return std::abs(std::remainder(a - b, 180.0)); };
+        for (const FamousQuake &f : famousQuakes())
+            if (f.scenario.kind != FaultKind::Subduction)
+                if (const auto edge = edges->nearest(f.latitudeDeg, f.longitudeDeg, 350e3))
+                    truth(std::string("the way the fault of ") + f.id + " runs", off(edge->strikeDeg, f.scenario.strikeDeg) < 30);
+        const auto at = [&](double latitude, double longitude) { return usualQuake(edges->nearest(latitude, longitude, PlateEdges::kReachM).value(), &*ground, latitude, longitude, {}, 7.5); };
+        const QuakeScenario istanbul = at(41.01, 28.95), nepal = at(28.231, 84.731), california = at(37.75, -122.55);
+        truth("Istanbul: sideways, from east to west, to the right", istanbul.kind == FaultKind::StrikeSlip && off(istanbul.strikeDeg, 90) < 15 && istanbul.rakeDeg == 180);
+        truth("Nepal: pushed up, and down towards the north", nepal.kind == FaultKind::Reverse && nepal.strikeDeg > 270 && nepal.strikeDeg < 310);
+        truth("San Francisco: sideways, to the right", california.kind == FaultKind::StrikeSlip && california.rakeDeg == 180);
+        truth("no edge near London or Moscow", !edges->nearest(51.5, -0.1, PlateEdges::kReachM) && !edges->nearest(55.75, 37.6, PlateEdges::kReachM));
+    }
     for (const FamousQuake &f : famousQuakes())
     {
         constexpr double rad = 3.14159265358979 / 180;
