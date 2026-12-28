@@ -112,7 +112,7 @@ struct StarPass::Around
         const double row = std::min(std::floor(y), Climate::kRows - 2.0), column = std::floor(x);
         for (int k = 0; k < 4; ++k)
         {
-            const bool up = k > 1, right = k % 2;
+            const bool up = k > 1, right = k % 2 != 0;
             cells[k] = Frost::cellOf(-87.5 + 5 * (row + up), -177.5 + 5 * (column + right));
             parts[k] = (up ? y - row : 1 - (y - row)) * (right ? x - column : 1 - (x - column));
         }
