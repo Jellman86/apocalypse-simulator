@@ -633,6 +633,12 @@ double Simulation::overpressureAt(double distanceM, Bearing bearing) const
                     m_groundBlast.pressure(distanceM, bearing ? m_groundBlast.share(*bearing) : 1));
 }
 
+bool Simulation::heardAt(double distanceM, Bearing bearing) const
+{
+    return std::max(m_blast.pressure(distanceM, bearing ? m_blast.share(*bearing) : 1),
+                    m_groundBlast.pressure(distanceM, bearing ? m_groundBlast.share(*bearing) : 1)) >= kHeardPa;
+}
+
 double Simulation::windAt(double distanceM, Bearing bearing) const
 {
     if (m_map && bearing)

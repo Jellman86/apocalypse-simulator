@@ -107,6 +107,7 @@ static void airbursts()
     // Laboratories, https://newsreleases.sandia.gov/?p=102284. Density and speed are ours. The same asteroid as in the app.
     const Simulation tunguska = rock(60, 3000, 20, 35);
     truth("Tunguska: bursts in the air", tunguska.summary().outcome == Outcome::Airburst);
+    truth("Tunguska: heard 1,000 km away, but not 1,500", tunguska.heardAt(1.0e6) && !tunguska.heardAt(1.5e6));
     within("Tunguska: energy, Mt", tunguska.summary().entryEnergyMt, 10, 20);
     near("Tunguska: height of the burst, km", tunguska.summary().burstAltitudeM / 1000, 11.5, 0.31);
     const Simulation forest = simulated(tunguska);

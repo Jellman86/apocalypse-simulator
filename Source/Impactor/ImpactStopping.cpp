@@ -8,9 +8,11 @@
 #include "ImpactCore/Ash.h"
 
 #include "Async/ParallelFor.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
 
@@ -255,7 +257,9 @@ void AImpactScene::UpdateDust(const FVector& Eye)
 	// Of the light that comes down through it each colour bounces about in it as often as its grains leave it, and red the most. It looks
 	// the same in all directions but for the glow around the Sun: Henyey & Greenstein (1941) with 0.6, as in M_Cloud.
 	const FLinearColor Shine = FLinearColor(Daylight->LightColor) * 5;
-	const auto Through = [&](double White) { return static_cast<float>(White * High * impact::lightThrough(Depth, White) / UE_DOUBLE_PI); };
+	// In a thin layer it goes only once, a quarter of it over pi in every direction, and with it what the ground sends back up, a third of what
+	// it gets. How the two take turns is our own.
+	const auto Through = [&](double White) { return static_cast<float>(White * FMath::Lerp(High * impact::lightThrough(Depth, White), 0.25 + 0.3 * High, Straight) / UE_DOUBLE_PI); };
 	const FLinearColor Murk = Shine * FLinearColor(Through(Bounced.R), Through(Bounced.G), Through(Bounced.B));
 	Dust->SetFogInscatteringColor(Murk);
 	Dust->SetDirectionalInscatteringColor(Shine * Bounced * static_cast<float>(0.8 * Straight));
@@ -263,6 +267,13 @@ void AImpactScene::UpdateDust(const FVector& Eye)
 	Sun->SetIntensity(static_cast<float>(5 * Straight));
 	Sky->SetSkyLuminanceFactor(FLinearColor::White * static_cast<float>(1 / Straight));
 	EyeStops += FMath::Log2(FMath::Clamp(1 / FMath::Sqrt(FMath::Max(impact::lightThrough(Depth), 1e-9)), 1.0, 30.0)); // as under volcanic ash
+	// Towards the Sun it dazzles, by the square root of how much brighter it is than a clear sky, as by the light of a fireball.
+	if (const APlayerCameraManager* Seer = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->PlayerCameraManager : nullptr; Seer && !bStop)
+	{
+		const double Facing = FMath::Pow(FMath::Max(0.0, FVector::DotProduct(Seer->GetCameraRotation().Vector(), -Sun->GetForwardVector())), 8.5);
+		const double Glows = (Murk.G + Shine.G * Bounced.G * 0.8 * Straight * Facing) * (1 - FMath::Exp(-1500 * Here.perM));
+		EyeStops -= 0.5 * FMath::Log2(FMath::Max(1.0, Glows / 0.5));
+	}
 	if (!bStop)
 		return;
 	// It flies as fast as the wind near the ground, on the clock of whoever watches.

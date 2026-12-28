@@ -275,6 +275,9 @@ class IMPACTCORE_API Simulation
     const std::shared_ptr<const Reentry> &sky() const { return m_sky; }
 
     double overpressureAt(double distanceM, Bearing bearing = {}) const;
+    // Whether people hear it there. How far that is is known by the equations' own pressures (kHeardPa). The simulation in 3D finds
+    // more far away, in waves that last for minutes and are too deep for ears.
+    bool heardAt(double distanceM, Bearing bearing = {}) const;
     double windAt(double distanceM, Bearing bearing = {}) const; // the strongest behind the blast wave
     double blastArrival(double distanceM, Bearing bearing = {}) const;
     // Largest distance at which the overpressure is reached; 0 if it never is.

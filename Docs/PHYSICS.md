@@ -106,7 +106,7 @@ Glazachev et al. ran many simulations of the air and fitted a formula to them. W
 
 Chelyabinsk comes out with 5.2 × 10¹⁴ J of light, 37% more than the 3.75 × 10¹⁴ J that satellites [measured](https://ssd-api.jpl.nasa.gov/doc/fireball.html). At its brightest it gives 19 times as much light as the Sun, to somebody straight below. Its trail is 3 km wide and reaches down to 11 km.
 
-**A boom** is only mentioned from 20 Pa up, since a slow pressure wave below that is felt by instruments and not by people. With the formulas Tunguska is heard out to 1,200 km. In 1908 it was heard [some 1,000 to 1,200 km away](https://arxiv.org/abs/2206.13930).
+**A boom** is only mentioned from 20 Pa up, since a slow pressure wave below that is felt by instruments and not by people. With the formulas Tunguska is heard out to 1,200 km, and they decide this even where the blast was simulated in 3D. That finds more pressure far away, 36 Pa at 2,400 km, in waves that last for minutes and are too deep for ears. In 1908 it was heard [some 1,000 to 1,200 km away](https://arxiv.org/abs/2206.13930).
 
 ## Debris heats the sky
 

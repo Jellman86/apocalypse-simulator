@@ -137,9 +137,9 @@ const TArray<SImpactPanel::FEvent>& SImpactPanel::Story() const
 double SImpactPanel::StoryStart() const { return IsRock() ? Scene->GetTime() - Scene->AirSeconds() : 0; }
 
 // A blast that breaks nothing any more.
-SImpactPanel::FEvent SImpactPanel::Boom(double Seconds, double Pa)
+SImpactPanel::FEvent SImpactPanel::Boom(double Seconds, double Pa, bool bHeard)
 {
-	return Pa >= kHeardPa ? FEvent{Seconds, Say(TEXT("boom")), Say(TEXT("You hear a boom")), Say(TEXT("Too weak to break windows. {0} of extra air pressure"), {Pressure(Pa)})}
+	return bHeard ? FEvent{Seconds, Say(TEXT("boom")), Say(TEXT("You hear a boom")), Say(TEXT("Too weak to break windows. {0} of extra air pressure"), {Pressure(Pa)})}
 						  : FEvent{Seconds, Say(TEXT("pressure wave")), Say(TEXT("Only instruments notice it")), Say(TEXT("The blast wave passes, too deep and too weak to hear. {0} of extra air pressure"), {Pressure(Pa)})};
 }
 
@@ -147,11 +147,12 @@ void SImpactPanel::TellRock(TFunctionRef<void(FEvent)> Add) const
 {
 	const Summary& S = Scene->Sim().summary();
 	const Effects E = Scene->Sim().effectsAt(Scene->ObserverM, Scene->ObserverBearing());
-	const auto Blast = [&Add](double Seconds, double Pa, double Mps, const FString& Damage) {
+	const bool bLoud = Scene->Sim().heardAt(Scene->ObserverM, Scene->ObserverBearing());
+	const auto Blast = [&](double Seconds, double Pa, double Mps, const FString& Damage) {
 		if (Pa >= kWindowBreakPa)
 			Add({Seconds, Say(TEXT("blast")), Say(TEXT("The blast hits")), Join(Damage, Say(TEXT("Wind of {0}, and {1} of extra air pressure"), {Wind(Mps), Pressure(Pa)}))});
 		else if (Pa > 1)
-			Add(Boom(Seconds, Pa));
+			Add(Boom(Seconds, Pa, Scene->IsFluid() ? Pa >= kHeardPa : bLoud));
 	};
 	const auto Glow = [&Add](double Seconds, double FluxWm2) {
 		if (FluxWm2 < 100)
@@ -386,7 +387,7 @@ void SImpactPanel::TellAttack(TFunctionRef<void(FEvent)> Add) const
 		Add({H.heatSeconds + 1, Say(TEXT("radiation")), Say(TEXT("Radiation from the fireball")), Join(Say(radiationEffect(H.promptGy.best)), Say(TEXT("{0} outdoors in the first minute"), {Dose(H.promptGy.best)}))});
 	if (H.blastFrom >= 0 && H.blast.overpressurePa > 1)
 	{
-		FEvent One = Boom(H.blastSeconds, H.blast.overpressurePa);
+		FEvent One = Boom(H.blastSeconds, H.blast.overpressurePa, H.blast.overpressurePa >= kHeardPa);
 		if (H.blast.overpressurePa >= kWindowBreakPa)
 		{
 			One = {H.blastSeconds, Say(TEXT("blast")), Say(TEXT("The blast hits")), Join(Say(H.blast.damage), Say(TEXT("Wind of {0}, and {1} of extra air pressure"), {Wind(H.blast.windMps), Pressure(H.blast.overpressurePa)}))};

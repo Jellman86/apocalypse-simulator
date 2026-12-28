@@ -195,7 +195,7 @@ private:
 		FString Short; // for the timeline
 		FString Title, Detail;
 	};
-	static FEvent Boom(double Seconds, double Pa); // a blast that breaks nothing any more
+	static FEvent Boom(double Seconds, double Pa, bool bHeard); // a blast that breaks nothing any more
 
 	// ---- ImpactPassPage.cpp: a passing star
 	TSharedRef<SWidget> PassSettings();
