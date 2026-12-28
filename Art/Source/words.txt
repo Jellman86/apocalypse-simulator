@@ -141,7 +141,6 @@ A small star, {0}.
 A star explodes {0} away
 A star like the Sun comes from the south. The Earth is thrown out and never sees a warm day again.
 A star like the Sun.
-A star like this one never takes us from the Sun, whichever side it comes from.
 A star much heavier than the Sun runs out of fuel, collapses and explodes. No star nearer than about 250 light years could do that soon.
 A star passes {0} from the Sun
 A storm from the Sun
@@ -175,7 +174,6 @@ About {0} seconds left.
 Above 10 Mt, the heat needed to cause burns is estimated beyond the test data.
 Above 20 Mt, there are no published figures for radiation in the first minute, so it is left out. Blast and heat reach much further.
 Above 30 Mt, the size of the mushroom cloud is estimated beyond the test data.
-Above or below the planets
 Above {0} here, on average over day and night
 Above {0} on average over day and night
 After Tambora erupted in 1815, much of the northern half of the world cooled by less than a degree. That was enough to ruin harvests in Europe and North America.
@@ -204,6 +202,7 @@ An {0} rubble asteroid
 An {0} stone asteroid
 Anchorage
 Angle
+Angle above the planets' orbits
 Angle must be between 5 and 90 degrees.
 Any day
 Apr
@@ -422,7 +421,6 @@ Fallout makes some ill after a day
 Fallout shown here is for a burst on the ground. From this height there would be less, and almost none if the fireball barely reaches the ground.
 Fallout worth sheltering from
 Far beyond the data: the formulas treat the Earth as flat and were never tested at this size. Treat the numbers as very rough estimates only.
-Far from the Sun. The slower it is, the longer it pulls at us.
 Farmland
 Faster
 Fatal within two days
@@ -548,16 +546,15 @@ How strong it is
 How strong, and where?
 How strongly it points south. That is what makes a storm. A cloud that points north slides past the Earth and does next to nothing, and nobody can tell which it is until about an hour before.
 How the ground breaks
-How the same star would end for us if it came from any side, on any day of the year.
-Humidity
+How the same passage would end for us from any side and on any day of the year.
 Humidity and winds
 Hunger after lost harvests could kill far more.
 Ice
 If all of it rises that high
 If all the smoke of the burning cities rises high, it gets up to {0} colder here.
 If hardly any of it does
+If it came from another side
 If it came from another side or on another day, the Earth would be lost in {0} of all cases.
-If it came on another day
 If nobody leaves, about {0} people here die under roofs that fall in.
 If the sky is clear, the northern lights will stand right above you.
 If the sky is clear, the southern lights will stand right above you.
@@ -605,9 +602,10 @@ It leaves a crater {0} wide.
 It lies {0} deep
 It lifted the hills around Kathmandu by a metre
 It moves the sea floor and sends out a tsunami.
+It must have between 0.001 and 20 times the mass of the Sun.
+It must pass between 7.5 million and 15 billion km from the Sun.
 It opens a hole {0} wide in the sea and sends out tsunamis.
 It points
-It pulls at the sea {0} times as hard as the Moon
 It pulls on power lines here as hard as it did in Quebec in 1989, when the grid went down. The power could fail for hours or longer
 It pulls on power lines here {0} as hard as it did in Quebec in 1989, when the grid went down
 It pulls on power lines here {0} times as hard as it did in Quebec in 1989, when the grid went down. The power could fail for hours or longer
@@ -625,9 +623,9 @@ It would kill {0}, if nobody left.
 Its ash rises {0} into the air.
 Its light left the Sun eight minutes ago, and no warning can travel faster
 Its magnetic field
-Its orbit
+Its tides are {0} as strong as those of the Moon
+Its tides are {0} times as strong as those of the Moon
 Its tsunami killed people all around the Indian Ocean
-Its year
 Jan
 Japan
 Japan 2011
@@ -649,6 +647,7 @@ Language
 Lasts
 Latitude
 Latitude must be between 90° S and 90° N.
+Length of a year
 Length of the fault must be between 1 and 1600 km.
 Length that breaks
 Leningrad, 1 megaton in the air
@@ -661,7 +660,6 @@ Lights overhead
 Lights overhead, from the magnetic equator
 Liu et al. 2014, Nature Communications 5, 3481. Boteler 2019, Space Weather 17, 1427.
 Liu et al. 2014, Nature Communications 5, 3481. NASA 2014, Near Miss: The Solar Superstorm of July 2012.
-Load satellite pictures
 Load satellite pictures and streets
 Loading satellite pictures
 Loading the streets around you
@@ -687,6 +685,7 @@ Mars
 Mass
 May
 May 2024
+Measured far from the Sun. The slower it is, the longer it pulls at us.
 Medium
 Melosh and Collins 2005, Nature 434, 157, for the energy. The crater can be measured.
 Mercury
@@ -726,6 +725,7 @@ Nepal
 Neptune
 Never
 New York
+New orbit
 Newhall, Hendley and Stauffer 1997, USGS Fact Sheet 113-97. Newhall and Punongbayan 1996, Fire and Mud.
 Newspaper and dry leaves catch fire
 Night
@@ -771,7 +771,6 @@ Now
 Nowhere on Earth is further than 20,000 km away.
 Nuclear Weapon Archive. It rests on Russian accounts, which nobody else could check.
 Nuclear bomb
-Nuclear weapon
 Oct
 Of the air near the ground at this moment, on average over day and night
 Off
@@ -789,6 +788,7 @@ One day
 One day, perhaps
 One large weapon over Leningrad, now Saint Petersburg, 9 times the size of the study's usual example.
 One like it comes every few years.
+One like this never takes us from the Sun, whichever side it comes from.
 One of the cases the US Congress was shown to explain what a single weapon would do to a city.
 One of the deadliest ever, though not one of the strongest
 One side drops, as in places where the land is being pulled apart.
@@ -1120,6 +1120,7 @@ The ozone layer has recovered
 The ozone layer is at its thinnest
 The ozone layer keeps most of the sun's ultraviolet light away from the ground.
 The part that breaks
+The paths of the star and the planets are exact, by Newton's law. The temperatures are a sketch. They leave out clouds that thicken or vanish, and the steam of a boiling sea.
 The picture and the numbers appear when it is done.
 The picture and the numbers follow as it runs.
 The places, explosive powers and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.
@@ -1156,8 +1157,6 @@ The star
 The star in Orion's shoulder. You could see it by day
 The star is below your horizon when its rays arrive.
 The star is closest to us
-The star must have between 0.001 and 20 times the mass of the Sun.
-The star must pass between 0.05 and 100 times as far from the Sun as the Earth is.
 The star never rises here.
 The star pushes the Earth inwards, closer to the Sun than Mercury is.
 The star stands {0}° above your horizon when its rays arrive.
@@ -1185,7 +1184,6 @@ The volcano is {0} that way
 The volume must be between 0.01 and 10,000 km³.
 The wall of rock gets here
 The waves reach further as it runs.
-The ways of the star and the planets are exact, by Newton's law. The temperatures are a sketch. They leave out clouds that thicken or vanish, and the steam of a boiling sea.
 The whole world
 The whole world would get {0} colder.
 The worst case the Japanese government plans for
@@ -1291,7 +1289,7 @@ What explodes, and how far away?
 What explodes, and where?
 What hits, and where?
 What is known
-What is left of a star that has burnt out: as heavy as before, but tiny and dark.
+What is left of a star that has burnt out. It is tiny and dark.
 What its rays do to the ozone layer, and to you
 What passes, and how close?
 What that means
@@ -1331,8 +1329,8 @@ Wooden houses and most trees fall
 Working out how hot the air gets
 Working out what happens here…
 Working out who lives and who dies here…
-World
 World map
+World temperature
 Worst effects by distance
 Wulf et al. 2014, EGU2014-6040.
 Year
@@ -1470,9 +1468,7 @@ impact
 in places out to 900 km, where the air bent the sound back down
 in the air, most likely
 is lost
-it pulls at the sea {0} times as hard as the Moon
 land
-lasts {0}
 leaves the Sun and drifts alone
 less than 1%
 less than 40 m
@@ -1610,6 +1606,7 @@ year
 {0} as bright as the Sun
 {0} as bright as the full moon
 {0} as strong as the one that blacked out Quebec in 1989
+{0} as strong as those of the Moon
 {0} at night, {1} on a sunny afternoon
 {0} at the end of the second year, if countries stop trading food
 {0} away
@@ -1699,6 +1696,7 @@ year
 {0} sideways and {1} up
 {0} times as bright as the Sun
 {0} times as strong as the one that blacked out Quebec in 1989
+{0} times as strong as those of the Moon
 {0} times fainter than the Sun
 {0} times the asteroid's own weight
 {0} to the east

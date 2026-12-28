@@ -355,6 +355,8 @@ FString LightYears(double V) { return Scaled(TwoFigures(V), TEXT("{0} light year
 FString MillionKm(double Au)
 {
 	const double Million = TwoFigures(Au * 149.5978707);
+	if (const TOptional<FString> Text = InMyriads(1e6 * Million))
+		return *Text + TEXT("\u00A0km");
 	return Million >= 1000 ? Some(Million / 1000, nullptr, TEXT("{0} billion km")) : Some(Million, nullptr, TEXT("{0} million km"));
 }
 FString Speed(double Rate) { return Rate == 1 ? Say(TEXT("real time")) : Rate >= 86400 ? Say(TEXT("{0} a second"), {Seconds(Rate)}) : Num(TwoFigures(Rate)) + TEXT("×"); }

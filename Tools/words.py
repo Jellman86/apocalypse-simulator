@@ -194,7 +194,7 @@ if __name__ == "__main__":
         texts = set(front()) | wars() | tables() | seen()
         # One run does not show everything, so what earlier runs found stays for as long as it is in the source.
         source = "\n".join(plain(re.sub(r'"\s*\n\s*"', "", f.read_text(encoding="utf-8"))) for f in (ROOT / "Source").rglob("*.cpp"))
-        texts |= {t for t in LIST.read_text(encoding="utf-8").splitlines() if t in source}
+        texts |= {t for t in LIST.read_text(encoding="utf-8").splitlines() if f'"{t}"' in source}
         texts -= UNSEEN
         LIST.write_text("\n".join(sorted(filter(worth, texts))) + "\n", encoding="utf-8")
         print(f"{LIST.name}: {len(set(filter(worth, texts)))} texts")
