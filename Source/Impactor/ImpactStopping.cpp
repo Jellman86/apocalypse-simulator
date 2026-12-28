@@ -275,8 +275,8 @@ void AImpactScene::UpdateDust(const FVector& Eye)
 	// The Sun lights the ground through the dust, but the sky above it as brightly as before.
 	Sun->SetIntensity(static_cast<float>(5 * Straight));
 	Sky->SetSkyLuminanceFactor(FLinearColor::White * static_cast<float>(1 / Straight));
-	if (HasHours()) // UpdateHours does the rest. By day it is bright on every side, and one screws up one's eyes.
-		EyeStops -= 0.9 * (1 - FMath::Exp(-500 * Here.perM)) * FMath::Min(ToLight(true).Size(), 1.0);
+	if (HasHours()) // UpdateHours does the rest. By day it is 3.5 times as bright as a town on every side, and the eyes get used to 0.78 of that, as there.
+		EyeStops -= 1.4 * (1 - FMath::Exp(-500 * Here.perM)) * FMath::Min(ToLight(true).Size(), 1.0);
 	else
 		EyeStops += FMath::Log2(FMath::Clamp(1 / FMath::Sqrt(FMath::Max(impact::lightThrough(Depth), 1e-9)), 1.0, 30.0)); // as under volcanic ash
 	// Towards the Sun it dazzles, by the square root of how much brighter it is than a clear sky, as by the light of a fireball.
