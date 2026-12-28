@@ -144,6 +144,15 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 {
 	const FImpactVolcano::FKnown* Known = Mountain.Known();
 	const bool bRuns = Known && Setup == ESetup::None && Time > 0, bSeen = bRuns && !bFromAbove && !IsOverlayOn();
+	// Somebody under it is in the dark, but for what comes from the open sky beyond its edge.
+	impact::AshFall::Daylight Light;
+	if (bSeen && bLookFromHome)
+	{
+		const FVector2D Here = ObserverPlace();
+		Light = Known->Volcano->ash.daylight(Here.X, Here.Y, Time - 0.7 * Known->ClimbSeconds);
+	}
+	// How bright the whole sky is there. Without sunshine that is all there is.
+	const double Around = FMath::Clamp(Light.all() / 0.15, 0.0, 1.0);
 	Cloud->Use(Known ? Known->Film : nullptr);
 	TArray<UImpactCloud::FStand, TInlineAllocator<1>> Stands;
 	if (bSeen && bShowMushroom && Cloud->IsReady() && Time < Cloud->GetFilm()->frames.back().seconds)
@@ -152,6 +161,8 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 		S.Seconds = Time;
 		S.SkinK = impact::AshColumn::kMagmaK;
 		S.bLasting = true;
+		if (bLookFromHome)
+			S.Aside = Around;
 	}
 	Cloud->Show(Stands, -Sun->GetForwardVector(), GroundMaterial);
 
@@ -192,6 +203,7 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 		Veil->UpdateMeshSection(0, VeilPoints, {}, {}, VeilCover, {});
 		VeilMaterial->SetScalarParameterValue(TEXT("Spread"), static_cast<float>(FMath::Max(Flat.radiusM(Since), 20e3)));
 		VeilMaterial->SetScalarParameterValue(TEXT("Below"), (Eye / 100 + FVector(0, 0, impact::kEarthRadiusM)).Size() < impact::kEarthRadiusM + Flat.heightM ? 1 : 0);
+		VeilMaterial->SetScalarParameterValue(TEXT("Aside"), static_cast<float>(bLookFromHome ? Around : 0.0));
 		VeilMaterial->SetVectorParameterValue(TEXT("SunDirection"), FLinearColor(-Sun->GetForwardVector()));
 
 		// How much of the ground it hides: a layer as deep as one of its grains is wide leaves a third of it to be seen.
@@ -218,15 +230,12 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 	GroundMaterial->SetVectorParameterValue(TEXT("Dusty"), FLinearColor(1, 0, 0, 0));
 	if (bSeen)
 		GroundMaterial->SetVectorParameterValue(TEXT("Look"), FLinearColor(bShowPlaces ? 1.f : 0.f, 0, 0, AshFall::kWays));
-	// Somebody under it is in the dark, but for what comes from the open sky beyond its edge.
-	impact::AshFall::Daylight Light;
-	if (bSeen && bLookFromHome)
-	{
-		const FVector2D Here = ObserverPlace();
-		Light = Known->Volcano->ash.daylight(Here.X, Here.Y, Time - 0.7 * Known->ClimbSeconds);
-	}
 	Sun->SetIntensity(static_cast<float>(5 * FMath::Max(Light.horizon, Light.through)));
 	Daylight->SetIntensity(static_cast<float>(5 * Light.through));
 	if (bLookFromHome)
-		SkyLight->SetIntensity(static_cast<float>(FMath::Clamp((Light.through + Light.aside) / 0.15, 0.002, 1.0)));
+	{
+		SkyLight->SetIntensity(static_cast<float>(FMath::Max(Around, 1e-4)));
+		// Eyes get used to the dark, but not all the way. The square root is our own.
+		EyeStops = FMath::Log2(FMath::Clamp(1 / FMath::Sqrt(FMath::Max3(Light.all(), 0.1 * Light.horizon, 1e-9)), 1.0, 30.0));
+	}
 }

@@ -31,6 +31,7 @@ public:
 	// Where clouds stand and how old they are. All of them come from the same kind of explosion.
 	struct FStand
 	{
+		double Aside = 0.12; // the light from all around that is left deep under a wide cloud, as a share of what there is beside it
 		FVector BaseM = FVector::ZeroVector, Up = FVector::UpVector; // on the ground, in the scene
 		FVector WindMps = FVector::ZeroVector;						 // on average between the ground and the top
 		double Seconds = 0;

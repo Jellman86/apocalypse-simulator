@@ -314,6 +314,7 @@ private:
 	uint32 LaidBy = 0;			  // what the ground was last covered with, and when
 	double LaidAt = -1;
 	bool bVeiled = false;		  // the last picture was of a volcano
+	double EyeStops = 0;		  // how much wider than by day the eyes have opened in the dark, in powers of two
 	std::vector<float> Aloft;
 	TArray<FVector> VeilPoints;
 	TArray<FColor> VeilCover;

@@ -1125,6 +1125,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 		PaintNuclear(Explosion);
 	if (IsQuake() || IsStar() || IsVolcano() || IsSolar())
 		PaintQuake();
+	EyeStops = 0;
 	if (IsVolcano())
 		UpdateVolcano(Eye);
 	else if (Veil->IsVisible() || bVeiled)
@@ -1149,6 +1150,9 @@ void AImpactScene::Tick(float DeltaSeconds)
 	SkyLight->SetVisibility(!bMeasured); // it lights by the sky, and complains on the screen when there is none
 	FPostProcessSettings& Lens = Post->Settings;
 	Lens.BloomIntensity = bMeasured ? 0 : 0.8f;
+	static const IConsoleVariable* ByDay = IConsoleManager::Get().FindConsoleVariable(TEXT("r.DefaultFeature.AutoExposure.Bias"));
+	Lens.bOverride_AutoExposureBias = EyeStops > 0;
+	Lens.AutoExposureBias = (ByDay ? ByDay->GetFloat() : 1.f) + static_cast<float>(EyeStops);
 	Lens.VignetteIntensity = bMeasured ? 0 : 0.2f;
 	Lens.bOverride_ToneCurveAmount = Lens.bOverride_ExpandGamut = Lens.bOverride_BlueCorrection = bMeasured;
 	Lens.ToneCurveAmount = Lens.ExpandGamut = Lens.BlueCorrection = 0;

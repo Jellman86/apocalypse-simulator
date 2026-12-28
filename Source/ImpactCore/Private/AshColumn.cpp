@@ -196,7 +196,7 @@ CloudFilm filmOf(const Eruption &eruption, const AshFall &ash, double latitudeDe
     };
     for (const double now : moments)
     {
-        const double front = now < climbs ? reached(now) : high, foot = now > ends ? reached(now - ends) : 0, later = std::max(0.0, now - 0.7 * climbs);
+        const double front = now < climbs ? reached(now) : high, foot = now > ends ? reached(now - ends) : 0, later = std::max(0.0, now - 0.7 * climbs), gone = std::clamp((now - ends) / (6 * 3600), 0.0, 1.0);
         const double spread = std::max(flat.radiusM(later), 1.0), body = std::max(slice(std::min(front, plume.levelM * tall)).radiusM, slice(0).radiusM);
         CloudFilm::Frame f;
         f.seconds = now;
@@ -236,7 +236,8 @@ CloudFilm filmOf(const Eruption &eruption, const AshFall &ash, double latitudeDe
                     loose = (at(a, b) * (1 - x) + at(a + 1, b) * x) * (1 - y) + (at(a, b + 1) * (1 - x) + at(a + 1, b + 1) * x) * y;
                 }
                 // The film is the same on every side. What the winds have carried out from under the flat cloud is left to AshFall::veil.
-                loose *= std::clamp((1.15 * spread - r) / (0.15 * spread), 0.0, 1.0);
+                // So is all of it in the hours after the eruption is over.
+                loose *= std::clamp((1.15 * spread - r) / ((0.15 + 0.8 * gone) * spread), 0.0, 1.0) * (1 - gone);
                 const double kelvin = air + within * (s.kelvin - air), dust = std::max(column, loose) * std::clamp((kWidest - r) / (0.2 * kWidest), 0.0, 1.0), frozen = kelvin < 253 ? ice : 0;
                 film.matter.push_back({static_cast<float>(dust / CloudFilm::kDustM2Kg), static_cast<float>(dust * frozen / CloudFilm::kDropsM2Kg), 0.0F, static_cast<float>(kelvin)});
                 film.motion.push_back({static_cast<float>(r < radius ? 0 : grows * std::min(1.0, r / spread)), static_cast<float>(within * s.upMps), 0.0F, 0.0F});

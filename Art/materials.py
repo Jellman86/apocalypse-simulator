@@ -859,7 +859,7 @@ float high=dot(up,normalize(Sun)), day=smoothstep(-.06,.25,high);
 float3 own=lerp(float3(.88,.90,.92),float3(.56,.52,.47)*(1.+.5*grain),deep/max(all,1e-4));
 float3 light=1.45*float3(.95,.88,.78)*day*saturate(.25+high)+float3(.16,.22,.32)*day+.004;
 // What gets through to the underside: as deep in a cloud whose grains swallow a little at every bounce. See M_Cloud.
-float under=2./(2.+.2*deep)*exp(-.21*deep);
+float under=max(2./(2.+.2*deep)*exp(-.21*deep),.3*Aside);
 return float4(own*light*lerp(1.,under,Below),hides);
 """,
     {
@@ -869,6 +869,7 @@ return float4(own*light*lerp(1.,under,Below),hides);
         "Sun": (vector(ash, "SunDirection"), "RGB"),
         "Spread": (node(ash, "ScalarParameter", parameter_name="Spread", default_value=1e5), ""),
         "Below": (node(ash, "ScalarParameter", parameter_name="Below", default_value=0), ""),
+        "Aside": (node(ash, "ScalarParameter", parameter_name="Aside", default_value=0), ""),
     },
 )
 output(mask(ash, sheet, "rgb"), "", "EMISSIVE_COLOR")
@@ -901,6 +902,7 @@ CLOUD = """
 struct Mist {
  float power;
  float flat; // 1 for the wide cloud of a volcano, 0 for a mushroom cloud
+ float fine; // whether the small lumps are wide enough to be seen from here, 0 to 1
  float ring; // how wide the picture of the lumps is, as a share of the radius of the cloud
  float4 at(Texture3D t,SamplerState s,float3 p,float4 size) {
   float2 q=float2(pow(length(p.xy)/size.x,power),(p.z-size.y)/(size.z-size.y));
@@ -922,11 +924,11 @@ struct Mist {
    float4 w=t.SampleLevel(s,far*min(.171,1.5*ring)+seed.zxy,0), m=t.SampleLevel(s,far.yxz*.43+seed.yzx,0);
    calm=1.-.6*saturate(1.2*length(q.xy)*ring);
    q+=.5*(w.gbr-.5);
-   big=.55*calm*(m.r+.4*m.a-.63)+.8*(w.a-.5);
+   big=.55*calm*(m.r+.4*m.a-.63)+1.5*(.7*w.r+.3*w.a-.5);
   }
   float4 a=t.SampleLevel(s,q-v*turn.x+seed,0), b=t.SampleLevel(s,q-v*turn.y+seed.yzx+.37,0);
   float bump=((a.r+.4*a.a-.63)*turn.z+(b.r+.4*b.a-.63)*turn.w)/length(turn.zw);
-  if(flat>0.) bump=.75*calm*bump+big;
+  if(flat>0.) bump=.75*calm*fine*bump+big;
   return bump<0. ? .6*bump : bump; // or the creases would turn into holes
  }
  float3 stops(float4 m) { return m.rrr+m.ggg+m.b*float3(.030,.244,1.); } // per km, in red, green and blue
@@ -945,6 +947,7 @@ float3 o=mul(turned,Eye/100.-Base.xyz), d=mul(turned,ray), sun=mul(turned,normal
 float facing=dot(ray,normalize(Sun));
 o.xy-=lean*o.z; d.xy-=lean*d.z; sun.xy-=lean*sun.z;
 float R=Size.x, L=min(R,1.05*Smoke.z);
+mist.fine=saturate(1.5-3.*length(o)*length(ddx(ray))/(.325*L));
 // Where the line of sight is inside the cylinder, and in front of whatever is behind.
 float a=dot(d.xy,d.xy), b=dot(o.xy,d.xy), c=dot(o.xy,o.xy)-R*R, root=b*b-a*c;
 if(root<=0. || a<1e-12) return 0.;
@@ -1001,7 +1004,7 @@ for(int i=0;i<140 && t<to;i++) {
   float3 dim=sqrt((1.-white)/(1.-.8*white)), sheen=(1.-dim)/(1.+dim), fades=sqrt(3.*(1.-white)*(1.-.8*white));
   float3 lit=5.*float3(.95,.88,.78)/12.566*(.5*white*phase1*exp(-deep)+sheen*(3.5*exp(-.5*deep)+2./(2.+.2*deep)*exp(-fades*deep)));
   // Deep under a cloud as wide as that of a volcano hardly anything is left of the light from the sky and from all around.
-  float3 dark=lerp(1.,.12+.88*exp(-.03*deep),mist.flat);
+  float3 dark=lerp(1.,Aside+(1.-Aside)*exp(-.06*deep),mist.flat);
   lit+=sheen*(float3(.16,.22,.32)*(2./(2.+.2*over))+.05)*dark;
   float3 part3=1.-exp(-stop*stride);
   float skin=min(m.a,Skin*(1.-.3*clamp(bump,-.6,.8)));
@@ -1028,6 +1031,7 @@ seen = custom(
         "Sun": (vector(cloud, "SunDirection"), "RGB"),
         "Skin": (node(cloud, "ScalarParameter", parameter_name="Skin", default_value=0), ""),
         "Edge": (node(cloud, "ScalarParameter", parameter_name="Edge", default_value=0), ""),
+        "Aside": (node(cloud, "ScalarParameter", parameter_name="Aside", default_value=0.12), ""),
         "Where": (node(cloud, "WorldPosition"), ""),
         "Eye": (node(cloud, "CameraPositionWS"), ""),
         "SceneZ": (node(cloud, "SceneDepth"), ""),
