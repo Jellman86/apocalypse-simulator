@@ -85,6 +85,14 @@ StarPass::StarPass(const PassingStar &star, const Relief &relief, const Weather 
     m_moon = moon.closed && moon.farthestAu < 0.01;
 }
 
+double StarPass::yearsBetween(const PassingStar &s)
+{
+    // Within 100 au about 1% in a billion years (Raymond et al. 2024, https://arxiv.org/abs/2311.12171, for a typical 40.2 km/s). For a smaller
+    // target the chance shrinks with its area, less what the pull of both adds by bending the path.
+    const auto area = [&s](double au, double kmS) { return au * au + 2 * 887.1 * (1 + s.massSuns) * au / (kmS * kmS); };
+    return 1e11 * area(100, 40.2) / area(s.closestAu, s.speedKmS);
+}
+
 StarPass::Moment StarPass::at(double days) const
 {
     const double step = std::clamp(days / kStepDays, 0.0, static_cast<double>(m_moments.size() - 1));

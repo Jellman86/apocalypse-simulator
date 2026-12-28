@@ -237,8 +237,10 @@ void AImpactScene::UpdateHouses()
 	// The fireball lights the place like a second sun, up to hundreds of times as bright. A film or an eye can only make up for part of that:
 	// here for the square root of it, so that the sky turns dark while the ground is glaring. That and the limit are our own.
 	const double Suns = FMath::Min(Fate.Suns, 150.0);
-	Flare->SetVisibility(Suns > 0.01);
 	DazzledStops = 0;
+	if (IsPass()) // which has another use for this light
+		return;
+	Flare->SetVisibility(Suns > 0.01);
 	if (!Flare->IsVisible())
 		return;
 	Flare->SetRelativeRotation((-Fate.ToFire).Rotation());

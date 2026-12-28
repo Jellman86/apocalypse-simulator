@@ -8,6 +8,7 @@
 #include "ImpactCore/Quake.h"
 #include "ImpactCore/SolarStorm.h"
 #include "ImpactCore/Star.h"
+#include "ImpactCore/StarPass.h"
 #include "ImpactCore/Strike.h"
 
 #include <optional>
@@ -38,15 +39,18 @@ enum class Layer
     Lights,    // how high in the sky the northern or southern lights reach, degrees
     Radio,     // up to here, radio by way of the sky is gone, MHz
     Power,     // the pull of a magnetic storm on long power lines, V/km
+    Celsius,   // of the air, the average of day and night, degrees
+    Change,    // of that against what is usual for the time of the year, degrees
 };
-inline constexpr int kLayers = 20;
+inline constexpr int kLayers = 22;
 
-// A map has a colour for each stop and changes evenly from one to the next, on a logarithmic scale between them.
+// A map has a colour for each stop and changes evenly from one to the next, on a logarithmic scale between them, or on an even one.
 struct LayerScale
 {
     const char *id;
     std::vector<double> stops; // rising
     bool whole = false;        // the colour of the first stop also stands for less than that
+    bool even = false;         // not logarithmic between the stops, for what can be below zero
     // 0 at the first stop, i / stops.size() at stop number i, and 1 far beyond the last. Below 0 there is nothing to show,
     // and no value at all gives -1.
     IMPACTCORE_API double place(double value) const;
@@ -80,6 +84,9 @@ IMPACTCORE_API std::optional<Reading> read(Layer layer, const Star &star, double
 IMPACTCORE_API std::optional<Reading> read(Layer layer, const SolarStorm &storm, double latitudeDeg, double longitudeDeg, std::optional<double> seconds = std::nullopt);
 // Of an eruption, in the end or at its worst, or, if a time is given, by then or then. Arrival is that of the ash.
 IMPACTCORE_API std::optional<Reading> read(Layer layer, const Volcano &volcano, double latitudeDeg, double longitudeDeg, std::optional<double> seconds = std::nullopt);
+
+// While a star passes, so many days after the start.
+IMPACTCORE_API std::optional<Reading> read(Layer layer, const StarPass &pass, double latitudeDeg, double longitudeDeg, double days);
 
 // Whether there is anything of the kind anywhere.
 IMPACTCORE_API bool happens(Layer layer, const Simulation &impact);

@@ -43,6 +43,7 @@ class IMPACTCORE_API StarPass
 
     // Whom it is with in the end, since when, and how it goes around that one.
     Fate fate() const { return m_moments.back().fate; }
+    static double yearsBetween(const PassingStar &star); // until one like it comes this close or closer
     double leftDays() const { return m_left; } // when it leaves the Sun for good. Less than zero if it stays
     const OrbitShape &orbit() const { return m_orbit; }
     bool keepsMoon() const { return m_moon; }

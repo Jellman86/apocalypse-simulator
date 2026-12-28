@@ -54,7 +54,7 @@ static void scales()
         }
         for (double place = s.whole ? 0 : -0.4; place < 1; place += 0.05)
             truth(name + ": there and back", std::abs(s.place(s.value(place)) - place) < 1e-9);
-        truth(name + ": nothing", s.place(0) == -1 && s.place(std::nan("")) == -1 && s.value(-1) == 0);
+        truth(name + ": nothing", (s.even || s.place(0) == -1) && s.place(std::nan("")) == -1 && s.value(-1) == 0);
         truth(name + ": ends", s.place(1e30) == 1);
     }
 }

@@ -396,6 +396,42 @@ std::string hoursCsv(const SolarStorm &storm, double latitudeDeg, double longitu
     return out;
 }
 
+std::string toJson(const StarPass &pass, double latitudeDeg, double longitudeDeg)
+{
+    const PassingStar &s = pass.passage().star();
+    const StarFacts looks = starOf(s);
+    JsonObject all, visitor, orbit, here;
+    visitor.add("mass_suns", s.massSuns), visitor.add("speed_far_away_m_s", s.speedKmS * 1000), visitor.add("closest_to_the_sun_au", s.closestAu), visitor.add("closest_on_day_since_noon_1_january_2000", s.day);
+    visitor.add("comes_from_ecliptic_longitude_deg", s.fromLongitudeDeg), visitor.add("comes_from_ecliptic_latitude_deg", s.fromLatitudeDeg), visitor.add("turned_around_that_direction_deg", s.turnDeg);
+    visitor.flag("shines", looks.light > 0);
+    if (looks.light > 0)
+        visitor.add("light_suns", looks.light), visitor.add("radius_suns", looks.radiusSuns), visitor.add("surface_k", looks.kelvin);
+    all.raw("visitor", visitor.str());
+    const char *fates[] = {"with the Sun", "with the other star", "alone", "burnt"};
+    all.add("the_earth_ends", fates[static_cast<int>(pass.fate())]);
+    if (pass.leftDays() >= 0)
+        all.add("leaves_the_sun_after_years", (pass.leftDays() - pass.passage().closestDays()) / 365.25);
+    if (const OrbitShape &o = pass.orbit(); o.closed && pass.fate() != Fate::Alone && pass.fate() != Fate::Burnt)
+        orbit.add("closest_au", o.closestAu), orbit.add("farthest_au", o.farthestAu), orbit.add("year_in_todays_years", o.years), all.raw("orbit_in_the_end", orbit.str());
+    all.flag("keeps_the_moon", pass.keepsMoon());
+    here.add("latitude_deg", latitudeDeg), here.add("longitude_deg", longitudeDeg);
+    all.raw("your_location", here.str());
+    return all.str() + "\n";
+}
+
+std::string monthsCsv(const StarPass &pass, double latitudeDeg, double longitudeDeg)
+{
+    std::string out = "years_since_the_star_was_closest,sun_au,star_au,sunlight_against_today,starlight_against_sunlight_today,world_c,frozen_share_of_the_sea,here_c,here_usually_c\n";
+    for (double days = 0; days <= pass.lastDays(); days += 365.25 / 12)
+    {
+        const StarPass::Moment m = pass.at(days);
+        for (const double v : {(days - pass.passage().closestDays()) / 365.25, m.sunAu, m.starAu, m.sun.share, m.star.share, m.world, m.frozenSea, pass.celsius(latitudeDeg, longitudeDeg, days)})
+            out += number(v) + ",";
+        out += number(pass.usual(latitudeDeg, longitudeDeg, days)) + "\n";
+    }
+    return out;
+}
+
 std::string toJson(const Volcano &volcano, const Weather &weather, const VolcanoToll *toll, double latitudeDeg, double longitudeDeg)
 {
     const Eruption &eruption = volcano.eruption;

@@ -8,6 +8,7 @@
 #include "ImpactCore/Fluid.h"
 #include "ImpactCore/Reentry.h"
 #include "ImpactCore/Zones.h"
+#include "ImpactPass.h"
 #include "ImpactProgress.h"
 #include "ImpactQuake.h"
 #include "ImpactStar.h"
@@ -31,7 +32,7 @@ class UProceduralMeshComponent;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
 
-// Holds what is being simulated, an asteroid, a nuclear attack, an earthquake, an exploding star, a volcano or a storm from the Sun, and draws it. Everything it shows is read from the
+// Holds what is being simulated, an asteroid, a nuclear attack, an earthquake, an exploding star, a volcano, a storm from the Sun or a passing star, and draws it. Everything it shows is read from the
 // physics core, at true scale: one Unreal unit is one centimetre, with ground zero at the origin and the asteroid
 // arriving from -X.
 UCLASS()
@@ -72,6 +73,7 @@ public:
 	bool IsVolcano() const { return Event == EEvent::Volcano; }
 	bool IsUnderAsh(const FVector& From, const FVector& Place) const;
 	bool IsSolar() const { return Event == EEvent::Solar; }
+	bool IsPass() const { return Event == EEvent::Pass; }
 
 	// Nuclear weapons. In ImpactNuclear.cpp.
 	const FImpactAttack& Attack() const { return Bombs; }
@@ -109,6 +111,16 @@ public:
 	const impact::SolarHere& SolarAtHome() const; // where the observer is
 	FVector ToSun() const;	// at this moment, in the scene's axes
 	FVector ToLights() const; // the magnetic pole on the observer's half of the Earth, likewise
+
+	// A star that passes through the solar system. In ImpactPassing.cpp. Time counts from when it is closest to the Sun, and ground zero is
+	// the observer's place.
+	const FImpactPass& Passing() const { return Wanderer; }
+	void SetPass(const impact::PassingStar& Star, bool bRestart); // ignored when it cannot be used
+	void LoadPass(const impact::ImaginedPass& Pass);
+	double PassDays() const; // the moment shown, on the clock of impact::StarPass
+	FVector ToLamp(impact::Orb Which) const; // towards the Sun, the star or, for the Earth, whatever is brighter, in the scene's axes
+	double DaylightLeft() const; // of the Sun and the star together, against today
+
 	double SpinDeg() const; // how far the view from space has gone around the Earth, to the east
 
 	// Where the observer is, whether a place was chosen or only a distance.
@@ -175,8 +187,8 @@ public:
 	void SetObserver(double Metres); // forgets the real place
 	void SetHome(const FHome& Place);
 	const FHome& GetHome() const { return Home; }
-	// The city that a well-known earthquake is seen from until a real place is chosen. Null if there is none.
-	const FHome* GetStand() const { return Home.Name.IsEmpty() && !Stand.Name.IsEmpty() && IsQuake() && FVector2D(LatitudeDeg, LongitudeDeg) == StandsFor ? &Stand : nullptr; }
+	// The city that a well-known earthquake or a passing star is seen from until a real place is chosen. Null if there is none.
+	const FHome* GetStand() const { return Home.Name.IsEmpty() && !Stand.Name.IsEmpty() && (IsQuake() || IsPass()) && FVector2D(LatitudeDeg, LongitudeDeg) == StandsFor ? &Stand : nullptr; }
 	double ObserverBearing() const; // radians from the asteroid's direction of travel, towards the right
 	FVector ObserverOut() const; // from Earth's centre, in the scene's axes
 	double ObserverEyeM() const; // height of their eyes above the undisturbed ground
@@ -318,6 +330,19 @@ private:
 	FImpactSun Gale;
 	FVector2D GaleFor = FVector2D::ZeroVector; // the observer's place that it was laid out for
 	double DanceS = 0; // of the lights
+	FImpactPass Wanderer;
+	FVector2D WandererFor = FVector2D(1e9); // the observer's place that it was laid out for
+	void LayPass();
+	double PassStart() const;
+	double PassEnd() const;
+	double PassRate() const;
+	double PassDistance(FVector& Target) const;
+	void TickPass();
+	void UpdatePass(double Space);
+	bool bTwoSuns = false; // the last picture was of this
+	uint32 SnowedBy = 0;
+	double SnowedAt = -1e9;
+	UPROPERTY() TObjectPtr<UTexture2D> Snow; // on land, and ice on the sea
 	void LaySolar(const impact::SolarScenario& Scenario, FImpactSun::EWhen When);
 	double SolarRate() const;
 	double SolarDistance(FVector& Target) const;

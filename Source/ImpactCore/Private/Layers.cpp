@@ -67,6 +67,20 @@ constexpr Word kAshWords[] = {
     {0, "A film of dust"},
 };
 
+// Averages of day and night. The hottest month ever measured had 42.5 degrees, in Death Valley in July 2024
+// (https://www.nps.gov/deva/learn/news/hottest-month-in-death-valley-history.htm). At Vostok, the coldest place with people, an August usually
+// has -68.0 (Turner et al. 2009, https://doi.org/10.1029/2009JD012104).
+constexpr Word kWarmthWords[] = {
+    {42.5, "Hotter than any month ever measured"},
+    {33, "As hot as the Sahara in summer"},
+    {0, ""},
+    {-18, "Water freezes"},
+    {-38, "Colder than a freezer"},
+    {-50, "As cold as the coldest towns on Earth in winter"},
+    {-68, "As cold as the Antarctic in winter"},
+    {-1e9, "Colder than the Antarctic in winter"},
+};
+
 Reading glow(double fluxWm2)
 {
     const std::optional<double> burn = secondsToBurn(fluxWm2);
@@ -118,18 +132,20 @@ const LayerScale &scale(Layer layer, bool giant)
         {"lights", {1, 3, 10, 20, 30, 45, 60, 85}},
         {"radio", {3, 5, 8, 12, 16, 20, 25, 30}}, // the short waves go from 3 to 30 MHz
         {"power", {0.1, 0.2, 0.5, 1, 2, 4, 8, 16}},
+        {"celsius", {-80, -40, -20, 0, 10, 20, 30, 50}, true, true},
+        {"change", {-60, -30, -10, -3, 3, 10, 30, 60}, true, true},
     };
     return scales[static_cast<int>(layer)];
 }
 
 double LayerScale::place(double value) const
 {
-    if (!(value > 0))
+    if (even ? std::isnan(value) : !(value > 0))
         return -1;
     // Beyond either end the steps go on as they are there.
     const std::size_t n = stops.size(), after = static_cast<std::size_t>(std::upper_bound(stops.begin(), stops.end(), value) - stops.begin());
     const std::size_t i = std::clamp<std::size_t>(after, 1, n - 1) - 1;
-    const double at = static_cast<double>(i) + std::log(value / stops[i]) / std::log(stops[i + 1] / stops[i]);
+    const double at = static_cast<double>(i) + (even ? (value - stops[i]) / (stops[i + 1] - stops[i]) : std::log(value / stops[i]) / std::log(stops[i + 1] / stops[i]));
     return std::clamp(at / static_cast<double>(n), whole ? 0.0 : -1.0, 1.0);
 }
 
@@ -140,7 +156,8 @@ double LayerScale::value(double place) const
     const std::size_t n = stops.size();
     const double at = place * static_cast<double>(n);
     const std::size_t i = static_cast<std::size_t>(std::clamp(at, 0.0, static_cast<double>(n) - 2));
-    return stops[i] * std::pow(stops[i + 1] / stops[i], at - static_cast<double>(i));
+    const double part = at - static_cast<double>(i);
+    return even ? stops[i] + (stops[i + 1] - stops[i]) * part : stops[i] * std::pow(stops[i + 1] / stops[i], part);
 }
 
 std::optional<Reading> read(Layer layer, const Simulation &impact, double distanceM, double bearing)
@@ -569,6 +586,16 @@ std::optional<Reading> read(Layer layer, const SolarStorm &storm, double latitud
     }
     const double degrees = seconds && !storm.darkEnough(latitudeDeg, longitudeDeg, *seconds) ? 0 : storm.lightsDeg(latitudeDeg, longitudeDeg, seconds ? storm.strengthNt(*seconds) : storm.strongestNt().best);
     return Reading{std::max(0.0, degrees), degrees >= 89 ? "Overhead" : degrees >= 30 ? "High in the sky" : degrees >= 10 ? "Low in the sky" : degrees > 0 ? "Just above the horizon" : ""};
+}
+
+std::optional<Reading> read(Layer layer, const StarPass &pass, double latitudeDeg, double longitudeDeg, double days)
+{
+    const double now = pass.celsius(latitudeDeg, longitudeDeg, days);
+    if (layer == Layer::Celsius)
+        return Reading{now, word(kWarmthWords, now)};
+    if (layer == Layer::Change)
+        return Reading{now - pass.usual(latitudeDeg, longitudeDeg, days)};
+    return std::nullopt;
 }
 
 std::vector<float> solarMap(const SolarStorm &storm, Layer layer, int columns, int rows, std::optional<double> seconds)

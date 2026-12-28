@@ -22,9 +22,9 @@ void AImpactScene::SetEvent(EEvent Which)
 		Stand = FHome();
 		ObserverM = UsualObserverM;
 	}
-	// Faults and volcanoes are where they are, a star stands anywhere and the Sun concerns the whole Earth, so these have places
-	// of their own.
-	const auto IsApart = [](EEvent Of) { return Of == EEvent::Quake || Of == EEvent::Star || Of == EEvent::Volcano || Of == EEvent::Solar; };
+	// Faults and volcanoes are where they are, a star stands anywhere and the Sun and a passing star concern the whole Earth, so these
+	// have places of their own.
+	const auto IsApart = [](EEvent Of) { return Of == EEvent::Quake || Of == EEvent::Star || Of == EEvent::Volcano || Of == EEvent::Solar || Of == EEvent::Pass; };
 	if (!IsApart(Event))
 		CommonPlace = FVector2D(LatitudeDeg, LongitudeDeg);
 	const FVector2D Place = Which == EEvent::Quake ? FVector2D(Fault.Quake().latitudeDeg(), Fault.Quake().longitudeDeg()) : Which == EEvent::Star ? FVector2D(Bright.Star().latitudeDeg(), Bright.Star().longitudeDeg()) : Which == EEvent::Volcano ? Mountain.Place() : Which == EEvent::Solar ? FVector2D(LatitudeDeg, LongitudeDeg) : CommonPlace;
@@ -43,6 +43,8 @@ void AImpactScene::SetEvent(EEvent Which)
 		LayVolcano(impact::VolcanoScenario(Mountain.Scenario()));
 	if (IsSolar())
 		LaySolar(impact::SolarScenario(Gale.Scenario()), Gale.When());
+	if (IsPass())
+		LayPass();
 	LendMeshes();
 	LayRings();
 	RestartFluid(); // stops it, or starts it again

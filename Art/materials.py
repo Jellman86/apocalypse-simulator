@@ -99,7 +99,8 @@ def vector(mat, name):
 #   Ramp   = the colours of that scale, as they are on the screen
 #   Lights = the lights of towns at night, and Sun = towards the sun
 #   SheetUp, SheetEast, SheetNorth = that place and its axes, as seen in the scene
-#   Dusty  = what covers the ground is ash, which is paler than broken rock (0 or 1)
+#   Dusty  = what covers the ground is ash, which is paler than broken rock (0 or 1); it is snow, and ice at sea, and Buried goes by
+#            longitude and latitude (0 or 1)
 #   Mist, MistSize, MistLean, MistSun = Matter, Size, Lean and SunDirection of the mushroom cloud at ground zero, for its
 #            shadow. See M_Cloud. The last number of MistLean is how much of the cloud there is (0 to 1), and that of
 #            MistSun is the power of the distance from the axis, the third of Turn there
@@ -291,6 +292,13 @@ if(Look.w>0.) {
  float2 share=Texture2DSampleLevel(Buried,BuriedSampler,float2(atan2(p.y,p.x)/6.2831853+.5/Look.w,(log(1.+r/2000.)/9.2592*95.+.5)/96.),0.).rg;
  buried=lerp(share.r,share.g,water);
  c=lerp(c,lerp(lerp(float3(.085,.072,.062),float3(.24,.205,.165),grain),float3(.34,.325,.305)*(.8+.4*grain),Dusty.x),buried);
+}
+// Snow, and ice on the sea. How ragged their edges are is drawn.
+if(Dusty.y>0.) {
+ float2 cold=Texture2DSampleLevel(Buried,BuriedSampler,float2(uv.x,1.-uv.y),0.).rg;
+ float lies=lerp(cold.r,cold.g,water), rag=.5*n.at(e*45.)+.3*n.at(e*210.+5.)+.2*n.at(e*1100.+9.);
+ lies=smoothstep(.2,.8,lies+(rag-.5)*1.1*(1.-abs(2.*lies-1.)));
+ c=lerp(c,lerp(float3(.66,.73,.80),float3(.84,.87,.90),.35*grain+.65*rag)*(1.-.10*water),lies*.96);
 }
 // The sea around the hole that an asteroid makes in it: white where the water from it has come down, where the surface
 // is steep, and where the hole has fallen in. How steep and where comes from the model. How white that is, how it
