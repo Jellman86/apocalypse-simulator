@@ -198,7 +198,7 @@ Nothing we know of could do this. [How it is worked out](STILL.md) says what is 
 | **Explodes** | **In the air** flattens the most houses and usually makes little fallout. **On the ground** digs a crater and makes heavy fallout. |
 | **Wind** and **Blows towards** | Where the fallout goes, and how fast. You only see them when there is fallout. |
 | **How many bombs** | From 1 to 500 of the same kind. The app spreads them out over the place you chose. |
-| **Where it explodes** | A town, coordinates or a click on the map. |
+| **Where it explodes** | A town, coordinates or a click on the map. Until you choose, it is 10 km east of your place, or New York if the app does not know your place. |
 
 Fallout is radioactive dust that comes down with the wind for hours after an explosion. It can kill people far away from the bomb.
 
