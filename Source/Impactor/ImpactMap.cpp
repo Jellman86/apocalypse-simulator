@@ -260,9 +260,15 @@ uint8 UImpactImagery::FPicture::Shows(const uint8* Colour, const FVector& Place)
 {
 	if (!Relief || Colour[1] > Colour[0] + 10)
 		return 255;
-	const impact::Place Bed = Relief->at(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Place.Z, -1.0, 1.0))), FMath::RadiansToDegrees(FMath::Atan2(Place.Y, Place.X)));
-	const double Deep = Bed.ocean ? FMath::SmoothStep(3.0, 15.0, -Bed.heightM) : 0, Blue = FMath::Clamp((Colour[0] - Colour[2] - 5) / 15.0, 0.0, 1.0);
-	return static_cast<uint8>(FMath::RoundToInt32(255 * (1 - Deep * Blue)));
+	// The map of the sea floor has cells of 9 km. Between their middles one gives way to the next, or they would show as squares.
+	const double X = (FMath::Atan2(Place.Y, Place.X) / UE_DOUBLE_TWO_PI + 0.5) * Relief->columns() - 0.5, Y = (FMath::Asin(FMath::Clamp(Place.Z, -1.0, 1.0)) / UE_DOUBLE_PI + 0.5) * Relief->rows() - 0.5;
+	const int32 West = FMath::FloorToInt32(X), South = FMath::FloorToInt32(Y);
+	double Deep = 0;
+	for (int32 k = 0; k < 4; ++k)
+		if (const impact::Place Bed = Relief->cell(West + (k & 1), South + (k >> 1)); Bed.ocean)
+			Deep += (k & 1 ? X - West : 1 - X + West) * (k >> 1 ? Y - South : 1 - Y + South) * FMath::SmoothStep(3.0, 15.0, -Bed.heightM);
+	const double Blue = FMath::Clamp((Colour[0] - Colour[2] - 5) / 15.0, 0.0, 1.0);
+	return static_cast<uint8>(FMath::RoundToInt32(255 * (1 - FMath::SmoothStep(0.0, 1.0, Deep) * Blue)));
 }
 
 void UImpactImagery::FPicture::Draw()
