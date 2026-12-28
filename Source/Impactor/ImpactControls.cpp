@@ -1954,18 +1954,6 @@ void FImpactControls::PlanCloud()
 	Check(TEXT("Dry air: no fog"), [this] { return True(TEXT("None"), !FogAt(2.5)); });
 	for (const int32 Seconds : {2, 10, 30, 120, 400})
 		At(Seconds, *FString::Printf(TEXT("cloud_16kt_%d"), Seconds));
-	for (const int32 Seconds : {400, 600, 700, 800, 900})
-	{
-		At(Seconds, *FString::Printf(TEXT("cloud_16kt_%d_blown"), Seconds));
-		CheckCloudSeen(FString::Printf(TEXT("It is still to be seen after %d s"), Seconds));
-	}
-	Check(TEXT("The wind does not carry it out of the picture"), [this] {
-		const impact::NuclearScenario& Bomb = Scene().Attack().Burst().weapon;
-		const impact::NuclearFrame Cloud = Scene().Attack().Bomb().frameAt(900);
-		const double To = FMath::DegreesToRadians(Bomb.windToDeg - Scene().HeadingDeg), Along = 1.6 * Bomb.windMps * 900;
-		const FVector Seen = Rig().GetActorTransform().InverseTransformPosition(100 * FVector(Along * FMath::Cos(To), Along * FMath::Sin(To), 0.8 * Cloud.cloudTopM)) / 100;
-		return True(TEXT("All of it to the left of the edge"), Seen.Y + Cloud.cloudRadiusM < 0.577 * Seen.X) + True(TEXT("And to the right of the other"), Seen.Y - Cloud.cloudRadiusM > -0.577 * Seen.X);
-	});
 	// An asteroid that digs a crater throws up the same kind of cloud, if it is fast enough to turn rock into hot gas. The
 	// one of Arizona is not, a larger and faster one is.
 	Watch(TEXT("barringer"));
@@ -1988,6 +1976,19 @@ void FImpactControls::PlanCloud()
 	Check(TEXT("Damp air: fog for some seconds"), [this] { return True(TEXT("At first"), FogAt(2.5)) + True(TEXT("Not for long"), !FogAt(10)); });
 	for (const int32 Seconds : {2, 4, 10, 60})
 		At(Seconds, *FString::Printf(TEXT("cloud_able_%d"), Seconds));
+	Set(100, 1300, 5, 45.75, 4.85);
+	for (const int32 Seconds : {300, 900})
+	{
+		At(Seconds, *FString::Printf(TEXT("cloud_blown_%d"), Seconds));
+		CheckCloudSeen(FString::Printf(TEXT("It is still to be seen after %d s"), Seconds));
+	}
+	Check(TEXT("The wind does not carry it out of the picture"), [this] {
+		const impact::NuclearScenario& Bomb = Scene().Attack().Burst().weapon;
+		const impact::NuclearFrame Cloud = Scene().Attack().Bomb().frameAt(900);
+		const double To = FMath::DegreesToRadians(Bomb.windToDeg - Scene().HeadingDeg), Along = 1.6 * Bomb.windMps * 900;
+		const FVector Seen = Rig().GetActorTransform().InverseTransformPosition(100 * FVector(Along * FMath::Cos(To), Along * FMath::Sin(To), 0.8 * Cloud.cloudTopM)) / 100;
+		return True(TEXT("All of it to the left of the edge"), Seen.Y + Cloud.cloudRadiusM < 0.577 * Seen.X) + True(TEXT("And to the right of the other"), Seen.Y - Cloud.cloudRadiusM > -0.577 * Seen.X);
+	});
 	Do([this] { Scene().bShowPlaces = true; Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });
 }
 

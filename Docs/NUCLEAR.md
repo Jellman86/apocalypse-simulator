@@ -214,7 +214,7 @@ In damp air a white dome appears for some seconds before the mushroom does. Behi
 
 The hottest gas would cost very many steps, because sound is so fast in it. So once the shock has left, gas above 1,600 K is made denser than it is. How much was added is remembered, which keeps its true temperature known.
 
-A rough run with 64 cells across is there within seconds. One with 128 replaces it when it is done. The film covers ten minutes, when real clouds have stopped climbing ([GD] Sec. 2.16).
+A rough run with 64 cells across is there within seconds. One with 128 replaces it when it is done. The film covers ten minutes, when real clouds have stopped climbing ([GD] Sec. 2.16). In air as dry as over the Sahara the drops of a small bomb's cloud are gone by then, and little but a haze is left, while [GD] says that a cloud can be seen for about an hour or more. In ordinary air it stays.
 
 The highest eighth of the grid slows the air down, so that waves do not come back from the top: Klemp & Lilly (1978), *J. Atmos. Sci.* 35, 78. The cloud itself never gets there, because the grid doubles in size first.
 
