@@ -169,6 +169,7 @@ void UImpactCloud::Renew()
 {
 	if (bSettled)
 		Now.Reset();
+	bSettled = false; // nor does it stick to what comes next, which may have no cloud
 }
 
 void UImpactCloud::BeginDestroy()

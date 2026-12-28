@@ -1052,7 +1052,7 @@ bool AImpactScene::CanStop() const
 
 bool AImpactScene::WasCut() const
 {
-	return Setup == ESetup::None && ((Fluid->IsRunning() && Fluid->Progress().cut) || (IsRock() && Shock->IsCut()) || Cloud->IsCut() || (IsStill() && Brake.Rush() && Brake.Rush()->progress().cut) || (IsMoon() && Orbiter.Sea() && Orbiter.Sea()->progress().cut));
+	return Setup == ESetup::None && ((Fluid->IsRunning() && Fluid->Progress().cut) || (IsRock() && Shock->IsCut() && impact::BlastRun::suits(*Simulation)) || ((IsRock() || IsNuclear()) && Cloud->IsCut()) || (IsStill() && Brake.Rush() && Brake.Rush()->progress().cut) || (IsMoon() && Orbiter.Sea() && Orbiter.Sea()->progress().cut));
 }
 
 void AImpactScene::StopWorking()

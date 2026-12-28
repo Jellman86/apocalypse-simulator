@@ -283,10 +283,10 @@ int main(int argc, char **argv)
             {"Chile 2010", -36.122, -72.898, 8.8, 23, K::Subduction, 17, 13, 108, 500, 0.5, 402},
             {"Christchurch 2011", -43.583, 172.680, 6.1, 6, K::Reverse, 64, 59, 156, 0, 0.5, 185},
             {"Tohoku 2011", 38.297, 142.373, 9.1, 29, K::Subduction, 192, 10, 88, 465, 0.5, 1474},
-            {"Nepal 2015", 28.231, 84.731, 7.8, 10, K::Reverse, 293, 7, 108, 160, 0.05, 8957},
+            {"Nepal 2015", 28.231, 84.731, 7.8, 10, K::Reverse, 293, 7, 108, 160, 0.95, 8957},
             {"Ecuador 2016", 0.382, -79.922, 7.8, 21, K::Subduction, 26, 23, 123, 0, 0.5, 663},
             {"Kumamoto 2016", 32.791, 130.754, 7.0, 10, K::StrikeSlip, 224, 66, -151, 0, 0.5, 273},
-            {"Kaikoura 2016", -42.737, 173.054, 7.8, 15, K::Reverse, 219, 38, 128, 150, 0.1, 2},
+            {"Kaikoura 2016", -42.737, 173.054, 7.8, 15, K::Reverse, 219, 38, 128, 150, 0.9, 2},
             {"Sulawesi 2018", -0.256, 119.846, 7.5, 15, K::StrikeSlip, 350, 67, -17, 0, 0.9, 4340},
             {"Turkey 2023", 37.226, 37.014, 7.8, 10, K::StrikeSlip, 228, 89, -1, 300, 0.5, 56697},
             {"Morocco 2023", 31.058, -8.385, 6.8, 19, K::Reverse, 255, 69, 69, 0, 0.5, 2946},
@@ -317,6 +317,26 @@ int main(int argc, char **argv)
             if (relief)
                 waves(w, *faults, std::make_shared<const Relief>(*relief));
         }
+    // Those that broke mostly to one side: the end that they ran to, from the maps of the survey and of people who went there.
+    const struct
+    {
+        const char *id;
+        double latitude, longitude;
+    } ends[] = {{"nepal2015", 27.6, 86.1}, {"sichuan2008", 32.6, 105.4}, {"sumatra2004", 14.0, 93.0}, {"valdivia1960", -45.5, -75.0}, {"alaska1964", 57.0, -154.0}, {"sanfrancisco1906", 40.3, -124.3}, {"haiti2010", 18.4, -72.9}, {"shakeout", 34.7, -118.5}};
+    for (const auto &e : ends)
+        for (const FamousQuake &f : famousQuakes())
+            if (!std::strcmp(f.id, e.id))
+            {
+                const auto apart = [](double la, double lo, double la2, double lo2) {
+                    constexpr double rad = 3.14159265358979 / 180;
+                    return 6371 * std::acos(std::min(1.0, std::sin(la * rad) * std::sin(la2 * rad) + std::cos(la * rad) * std::cos(la2 * rad) * std::cos((lo - lo2) * rad)));
+                };
+                const Quake q(f.scenario, f.latitudeDeg, f.longitudeDeg, &*faults);
+                double nearest = 1e9;
+                for (const FaultPatch &p : q.patches())
+                    nearest = std::min(nearest, apart(p.middle.latitudeDeg, p.middle.longitudeDeg, e.latitude, e.longitude));
+                near(std::string(f.name) + " runs to the right side, km", nearest, 0, 0.35 * apart(f.latitudeDeg, f.longitudeDeg, e.latitude, e.longitude));
+            }
     // Whoever has not said where they are watches from a city: every one has one, not far away.
     for (const FamousQuake &f : famousQuakes())
     {

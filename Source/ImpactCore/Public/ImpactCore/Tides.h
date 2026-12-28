@@ -40,7 +40,8 @@ struct IMPACTCORE_API NearMoon
     {
         double latitudeDeg = 0, longitudeDeg = 0;
     };
-    Overhead moon(double seconds) const, sunAt(double seconds) const;
+    Overhead moon(double seconds) const;
+    Overhead sunAt(double seconds) const;
     // Between two times that it stands in the south at the same place, once it has come. Negative if it runs round faster
     // than the Earth turns, so that it rises in the west. Endless where it hangs still.
     double passesS() const;
