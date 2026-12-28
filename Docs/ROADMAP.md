@@ -2,7 +2,7 @@
 
 Ideas for later versions, researched in December 2026. The first seven have been built since: [earthquakes](QUAKES.md),
 [exploding stars](STARS.md), [volcanoes](VOLCANOES.md), [what comes after a nuclear war](WINTER.md), [storms from the Sun](SUN.md), [a passing star](ORBITS.md)
-and [an Earth that stops turning](STILL.md), so far without the sudden stop. None of the others is in the app yet. What is being built now is in
+and [an Earth that stops turning](STILL.md). None of the others is in the app yet. What is being built now is in
 [PLAN.md](PLAN.md).
 
 "Our sum" marks rough arithmetic that nobody has checked. Papers that could only be read in part are listed in
