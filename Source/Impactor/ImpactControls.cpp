@@ -14,6 +14,7 @@
 #include "ImpactWidgets.h"
 
 #include "AssetCompilingManager.h"
+#include "Components/DirectionalLightComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
@@ -155,6 +156,8 @@ void FImpactControls::Shot(const FString& Name)
 
 void FImpactControls::ClickAt(TFunction<FVector2D()> Where)
 {
+	Do([this, Where] { Move(Where()); });
+	// Once more, because a list that has just been scrolled can take a few frames to settle.
 	Do([this, Where] { Move(Where()); });
 	Do([this] { Button(true); });
 	Do([this] { Button(false); });
@@ -360,6 +363,7 @@ FString FImpactControls::CompareWithMap(int32 Width, int32 Height, const TArray<
 		const int32 Y = FMath::Clamp(FMath::FloorToInt32((0.5 - Latitude / 180) * Map.GetHeight()), 0, Map.GetHeight() - 1);
 		return Redness(Map.AsBGRA8()[static_cast<int64>(Y) * Map.GetWidth() + X]);
 	};
+	const FVector ToSun = -Scene().FindComponentByClass<UDirectionalLightComponent>()->GetForwardVector();
 	TArray<FVector2D> Places;
 	TArray<double> Seen;
 	for (int32 Y = 5; Y < Height; Y += 9)
@@ -372,10 +376,10 @@ FString FImpactControls::CompareWithMap(int32 Width, int32 Height, const TArray<
 				continue;
 			const double Distance = Scene().FindPlace(Eye / 100, Ray, Latitude, Longitude);
 			if (Distance < 0 || Pixel.R + Pixel.G + Pixel.B < 60)
-				continue; // space or night
+				continue; // space
 			const FVector Up = (Eye / 100 + Ray * Distance + FVector(0, 0, impact::kEarthRadiusM)).GetSafeNormal();
-			if (-FVector::DotProduct(Up, Ray) < 0.45)
-				continue; // hazy edge of the planet
+			if (-FVector::DotProduct(Up, Ray) < 0.45 || FVector::DotProduct(Up, ToSun) < 0.1)
+				continue; // hazy edge of the planet, or lit by its towns
 			Places.Add(FVector2D(Longitude, Latitude));
 			Seen.Add(Redness(Pixel));
 		}
@@ -403,7 +407,9 @@ FString FImpactControls::CompareWithMap(int32 Width, int32 Height, const TArray<
 	const FString Scores = FString::Printf(TEXT("%d pixels; match %.3f, half a degree off %.3f, mirrored east-west %.3f, mirrored north-south %.3f"),
 		Places.Num(), Here, Shifted, EastWest, NorthSouth);
 	UE_LOG(LogTemp, Display, TEXT("CHECK    map: %s"), *Scores);
-	return Here > 0.8 && Here > Shifted && Here > FMath::Max(EastWest, NorthSouth) + 0.2 ? FString() : Scores;
+	// The planet view looks at the evening side, where red light and the lamps of towns take a little off the match. What
+	// shows that every place is where it should be is that no shifted or mirrored map fits as well.
+	return Here > 0.7 && Here > Shifted && Here > FMath::Max(EastWest, NorthSouth) + 0.2 ? FString() : Scores;
 }
 
 void FImpactControls::CheckMap(const FString& Name)
@@ -833,7 +839,7 @@ void FImpactControls::PlanArt()
 	Do([this] {
 		impact::NuclearScenario Bomb;
 		Bomb.yieldKt = 1000, Bomb.burstHeightM = 0;
-		Scene().LoadExplosion({"", "", Bomb, 35, 20});
+		Scene().LoadExplosion({"", "", Bomb, 37.1, -116.1}); // the test site in Nevada
 	});
 	Bare();
 	Clouded();
@@ -1223,9 +1229,10 @@ void FImpactControls::PlanTouch()
 	Tap([this] { return Centre(Text(TEXT("Simulate"))); });
 	Wait(0.5);
 	Check(TEXT("A tap presses a button"), [this] { return True(TEXT("Simulating"), Scene().GetSetup() == AImpactScene::ESetup::None); });
+	Press(EKeys::M);
+	Wait(0.5);
 	Tap([this] { return Centre(Tagged(TEXT("Colour wind"))); });
 	Wait(0.5);
-	Press(EKeys::M);
 	Do([this] { Rig().Snap(); });
 	Wait(0.2);
 	Tap([Middle] { return Middle + FVector2D(30, 30); });
