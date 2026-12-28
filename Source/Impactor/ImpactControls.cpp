@@ -2505,7 +2505,8 @@ void FImpactControls::PlanMap()
 		Check(FString::Printf(TEXT("The map follows the %s button, however quick"), *Which.ToString()), [this, To] {
 			double Latitude = 1e9, Unused;
 			Player().PlaceAt(To, Latitude, Unused);
-			return Same(TEXT("Latitude under the pointer"), Latitude, Saved, 0.02) + Same(TEXT("The bomb stayed: latitude"), Scene().LatitudeDeg, SavedLatitude) + Same(TEXT("longitude"), Scene().LongitudeDeg, SavedLongitude);
+			// One step is exact for a small piece of the ground, and nearly so for a large one.
+			return Same(TEXT("Latitude under the pointer"), Latitude, Saved, 0.02 + 0.05 * Scene().ViewReachM / 111000) + Same(TEXT("The bomb stayed: latitude"), Scene().LatitudeDeg, SavedLatitude) + Same(TEXT("longitude"), Scene().LongitudeDeg, SavedLongitude);
 		});
 	}
 	Enter(TEXT("Home"), TEXT("tokyo"));
