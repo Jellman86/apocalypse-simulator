@@ -1338,7 +1338,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	UpdateHouses();
 	UpdateTrail(Frame, Eye, ViewM);
 	UpdateWake();
-	UpdateCurtain();
+	UpdateCurtain(Frame);
 	const impact::NuclearFrame Explosion = IsNuclear() ? Bombs.Bomb().frameAt(SinceBurst()) : impact::NuclearFrame();
 	if (!IsVolcano())
 		UpdateCloud(Explosion, Frame);
@@ -1571,7 +1571,14 @@ double AImpactScene::ShineOn(const FVector& Out, FVector& ToFire) const
 	return S.watts > 0 && FVector::DotProduct(ToFire, Out) > 0 ? S.wattsPerM2(FMath::Max(There.Size(), 100.0)) / 1000 : 0;
 }
 
-void AImpactScene::UpdateCurtain()
+// Eqs. 32-35: a 3000 K ball that fades as its heat is spent.
+FLinearColor AImpactScene::FireballLight(const impact::Frame& Frame) const
+{
+	const impact::Colour Hot = impact::glowColour(3000);
+	return FLinearColor(Hot.r, Hot.g, Hot.b) * static_cast<float>(FMath::Pow(2, DazzledStops) * 1.2 * Frame.fireballHeat * (1 - CloudShare(Time > 0 ? 1 - Frame.fireballHeat : 0)));
+}
+
+void AImpactScene::UpdateCurtain(const impact::Frame& Frame)
 {
 	const impact::Summary& S = Simulation->summary();
 	const std::vector<impact::Debris> Sheet = bShowDebris && IsRock() && !bFromAbove && !Fluid->IsRunning() ? Simulation->debrisAt(Time) : std::vector<impact::Debris>();
@@ -1591,7 +1598,7 @@ void AImpactScene::UpdateCurtain()
 		const impact::Debris& D = Sheet[FMath::Min<size_t>(Row, Sheet.size() - 1)];
 		const impact::Colour Hot = impact::glowColour(D.temperatureK);
 		const auto Byte = [](double V) { return static_cast<uint8>(255 * FMath::Clamp(V, 0.0, 1.0)); };
-		const FColor Colour(Byte(Hot.r), Byte(Hot.g), Byte(Hot.b), Byte(D.opacity));
+		const FColor Colour(Byte(Hot.r), Byte(Hot.g), Byte(Hot.b), Byte(FMath::Loge(1 + FMath::Min(-FMath::Loge(FMath::Max(1 - D.opacity, 1e-16)), 36.0)) / FMath::Loge(37.0)));
 		for (int32 Column = 0; Column <= CurtainSegments; ++Column)
 		{
 			const double Around = UE_DOUBLE_TWO_PI * Column / CurtainSegments;
@@ -1607,6 +1614,10 @@ void AImpactScene::UpdateCurtain()
 	// Melosh (1989), Impact Cratering. So much of what flies is water.
 	DustMaterial->SetScalarParameterValue(TEXT("Wet"), Splash ? 1.f : static_cast<float>(FMath::Clamp(Scenario.waterDepthM / (0.1 * 2 * Edge), 0.0, 1.0)));
 	DustMaterial->SetScalarParameterValue(TEXT("Inner"), static_cast<float>(Sheet.back().launchM / Edge));
+	FLinearColor Fire = FireballLight(Frame);
+	Fire.A = static_cast<float>(Frame.fireballHeat > 0 ? FireballDrawnM(Frame) * Cm : 0);
+	DustMaterial->SetVectorParameterValue(TEXT("Fire"), Fire);
+	DustMaterial->SetScalarParameterValue(TEXT("Shines"), static_cast<float>(Frame.fireballHeat));
 }
 
 void AImpactScene::UpdateSpheres(const impact::Frame& Frame, const FVector& Eye, double ViewM)
@@ -1661,10 +1672,8 @@ void AImpactScene::UpdateSpheres(const impact::Frame& Frame, const FVector& Eye,
 		GlowMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(1, 0.86f, 0.66f) * static_cast<float>(FMath::Pow(2, DazzledStops) * (3 + 30 * Glare)));
 	}
 
-	// Eqs. 32-35: a 3000 K ball that fades as its heat is spent.
 	SetSphere(Fireball, FVector::ZeroVector, FVector(Frame.fireballHeat > 0 && !Fluid->IsRunning() ? FireballDrawnM(Frame) : 0));
-	const impact::Colour Hot = impact::glowColour(3000);
-	FireballMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(Hot.r, Hot.g, Hot.b) * static_cast<float>(FMath::Pow(2, DazzledStops) * 1.2 * Frame.fireballHeat * (1 - CloudShare(Time > 0 ? 1 - Frame.fireballHeat : 0))));
+	FireballMaterial->SetVectorParameterValue(TEXT("Color"), FireballLight(Frame));
 	FireballMaterial->SetScalarParameterValue(TEXT("Boil"), static_cast<float>(FMath::Max(Time, 1e-3)));
 	FireballMaterial->SetScalarParameterValue(TEXT("Soft"), static_cast<float>(8 * Frame.fireballRadiusM)); // centimetres
 

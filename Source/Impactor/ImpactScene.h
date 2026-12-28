@@ -524,7 +524,8 @@ private:
 	void UpdateGround();
 	void UpdateHomeGround();
 	void UpdateTrail(const impact::Frame& Frame, const FVector& Eye, double ViewM);
-	void UpdateCurtain();
+	void UpdateCurtain(const impact::Frame& Frame);
+	FLinearColor FireballLight(const impact::Frame& Frame) const;
 	void UpdateMaterials(const impact::Frame& Frame);
 	void UpdateSpheres(const impact::Frame& Frame, const FVector& Eye, double ViewM);
 

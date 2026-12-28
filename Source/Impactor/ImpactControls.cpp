@@ -2142,6 +2142,9 @@ void FImpactControls::PlanViews()
 	Built();
 	for (const double T : {-1.0, 3.0, 60.0, 400.0})
 		At(T, *FString::Printf(TEXT("views_milwaukee_%05.0f"), T));
+	Click(TEXT("Close up"));
+	for (const double T : {2.0, 6.0, 12.0, 40.0, 90.0})
+		At(T, *FString::Printf(TEXT("views_curtain_%05.0f"), T));
 
 	// By the water no tree stands in it.
 	Do([this] { Scene().SetHome({TEXT("Bayonne"), 40.6687, -74.1143}); });

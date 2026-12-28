@@ -11,9 +11,10 @@ New-Item -ItemType Directory -Force $logs | Out-Null
 $log = Join-Path $logs "$What.log"
 $size = if ($env:SIZE) { $env:SIZE } else { "1600x1000" }
 $across, $up = $size -split "x"
+$fps = if ($env:FPS) { $env:FPS } else { 0 } # pictures a second at most, for a computer that somebody else is using. 0 is as many as it can
 $extra = @("$env:EXTRA" -split " " | Where-Object { $_ })
 $editor = "$engine\Binaries\Win64\UnrealEditor-Cmd.exe"
-$game = @("$repo\Impactor.uproject", "-game", "-RenderOffscreen", "-ForceRes", "-ResX=$across", "-ResY=$up", "-nosound", "-unattended", "-NoSplash", "-NoLoadingScreen", "-ExecCmds=`"t.MaxFPS 0`"", "-stdout", "-FullStdOutLogOutput")
+$game = @("$repo\Impactor.uproject", "-game", "-RenderOffscreen", "-ForceRes", "-ResX=$across", "-ResY=$up", "-nosound", "-unattended", "-NoSplash", "-NoLoadingScreen", "-ExecCmds=`"t.MaxFPS $fps`"", "-stdout", "-FullStdOutLogOutput")
 switch ($What) {
     "build" { & "$engine\Build\BatchFiles\Build.bat" ImpactorEditor Win64 Development "-Project=$repo\Impactor.uproject" *> $log; $code = $LASTEXITCODE }
     "materials" {

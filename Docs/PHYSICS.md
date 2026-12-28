@@ -175,6 +175,7 @@ Every ring is the distance at which the numbers above fall below a published lim
 | Way in | The asteroid's orbit, followed back from the top of the atmosphere to two Earth radii up. Only Earth's gravity bends it, and Earth's turning is left out |
 | Debris sheet | Keplerian orbits launched at 45 degrees (Eqs. 49-52). Each part leaves from the cavity's edge when the edge moves outwards at the matching speed |
 | Debris opacity | Rock per square metre (Eq. 47 spread over the sheet) and fragment size (Eq. 53, limited to 1 m) |
+| Debris, lit | By the Sun, and by the fireball as bright as it is drawn, less with the square of the distance |
 | Debris glow | Rock that left while the cavity was smaller than the melt volume (Eq. 30) starts at 2000 K, then cools by radiation |
 | Crater floor glow | Melt skin where heat conducted from below balances radiation |
 | Collapse of large craters | The crust as a damped fluid: the cavity is split into gravity waves with frequency sqrt(g k) |

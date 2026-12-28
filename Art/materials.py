@@ -868,18 +868,29 @@ float2 turn=float2(cos(At.x*6.2831853),sin(At.x*6.2831853));
 float from=log(max(At.y,.01));
 float strand=.5*n.at(float3(turn*11.,from*2.+20.))+.3*n.at(float3(turn*34.,from*3.+60.))+.2*n.at(float3(turn*110.,from*4.+150.));
 float clump=.6*n.at(float3(turn*27.,from*19.+5.))+.4*n.at(float3(turn*70.,from*55.+9.));
-float body=.6*strand+.4*clump-.5;
-// The same rock, only spread unevenly.
-float deep=-log(1.-min(Cover,.995))*exp(9.*body-.4);
-// The model stops at the fastest ring, but the rock does not.
-deep*=smoothstep(0.,.5,from-log(max(Inner,.01)));
+float fold=n.at(float3(turn*4.,from*1.3+33.));
+float body=.25*fold+.45*strand+.3*clump-.5;
+// The same rock, only spread unevenly. It is thicker by far than the eye can tell.
+float deep=(exp(Cover*3.6109)-1.)*exp(9.*body-.4);
+// The model stops at the fastest ring, but the rock does not: it ends in rags.
+deep*=smoothstep(0.,.5,from-log(max(Inner,.01))+.9*(strand-.62));
 float hides=1.-exp(-deep);
 float3 facing=normalize(cross(ddx(Where),ddy(Where)));
 facing*=sign(dot(facing,View)+1e-6);
-float lit=dot(facing,normalize(Sun))+body*.9;
+float lit=dot(facing,normalize(Sun))+body*.5;
 float3 own=lerp(float3(.33,.27,.20)*(.8+.9*(body+.5)),float3(.80,.84,.88),Wet);
-// Lit in front, or shining through where it is thin.
-float3 light=1.45*float3(.95,.88,.78)*(saturate(lit)+.55*saturate(-lit)*exp(-.6*deep))+float3(.16,.22,.32);
+// Lit in front, or shining through where it is thin. In the shade there is the light of the sky from above and of the ground from below.
+float3 light=1.45*float3(.95,.88,.78)*(saturate(lit)+.55*saturate(-lit)*exp(-.6*deep))+lerp(float3(.20,.17,.13),float3(.17,.22,.30),.5+.5*facing.z);
+// The fireball stands around ground zero, Fire.a is how wide it is. It lights the inside of the curtain, and the outside only through the gaps.
+float away=max(length(Where),1.), size=min(Fire.a/away,1.);
+light+=3.1416*Fire.rgb*size*size*(saturate(dot(facing,-Where/away))+.25*exp(-.25*deep)+.04);
+// What stands inside the fireball is lost in its light.
+float3 ray=normalize(Where-Eye);
+float along=dot(Eye,ray), root=along*along-dot(Eye,Eye)+Fire.a*Fire.a;
+if(root>0. && Fire.a>0.) {
+ root=sqrt(root);
+ hides*=exp(-3.5*saturate(Shines)*max(min(root-along,length(Where-Eye))-max(-along-root,0.),0.)/Fire.a);
+}
 return float4(own*light+Hot*(.35+2.4*saturate(body+.5)),hides);
 """,
     {
@@ -891,6 +902,9 @@ return float4(own*light+Hot*(.35+2.4*saturate(body+.5)),hides);
         "Sun": (vector(dust, "SunDirection"), "RGB"),
         "Wet": (node(dust, "ScalarParameter", parameter_name="Wet", default_value=0), ""),
         "Inner": (node(dust, "ScalarParameter", parameter_name="Inner", default_value=0), ""),
+        "Eye": (node(dust, "CameraPositionWS"), ""),
+        "Fire": (vector(dust, "Fire"), "RGBA"),
+        "Shines": (node(dust, "ScalarParameter", parameter_name="Shines", default_value=0), ""),
     },
 )
 output(mask(dust, sheet, "rgb"), "", "EMISSIVE_COLOR")
