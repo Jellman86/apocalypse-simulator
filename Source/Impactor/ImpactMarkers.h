@@ -25,6 +25,8 @@ public:
 private:
 	struct FCanvas;
 	void DrawTowns(const FCanvas& Canvas) const;
+	mutable TArray<FVector2f> TownSizes; // of their names on the screen, zero where nobody has asked yet
+	mutable float TownScale = 0;
 	void DrawOnGround(const FCanvas& Canvas, TConstArrayView<FVector3f> Line, const FLinearColor& Colour) const;
 	void DrawRings(const FCanvas& Canvas) const;
 	void DrawFault(const FCanvas& Canvas) const;

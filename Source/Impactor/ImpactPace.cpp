@@ -23,6 +23,9 @@ namespace
 constexpr const TCHAR* Section = TEXT("CommonApocalypse.Picture");
 constexpr float Least = 0.12f, Most = 3; // of the effort
 constexpr double FrameMs = 1000 / 60.0;
+TArray<double> Recent; // milliseconds for each of the last frames
+int32 Place = 0;
+constexpr int32 Frames = 100;
 
 bool HasWord(const TCHAR* Word) { return FParse::Param(FCommandLine::Get(), Word); }
 bool IsTest() { return GIsEditor || HasWord(TEXT("ImpactShots")) || HasWord(TEXT("ImpactControls")) || HasWord(TEXT("RenderOffscreen")); }
@@ -67,9 +70,6 @@ void FImpactPace::Open()
 	}
 	if (!IsApple())
 		Card = SizeOf(Index);
-	static constexpr int32 Shadows[] = {1024, 2048, 2048, 4096};
-	if (IConsoleVariable* Finest = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Shadow.MaxCSMResolution")))
-		Finest->Set(Shadows[Card], ECVF_SetByCode);
 	// Where it ended last time.
 	if (!GConfig->GetFloat(Section, TEXT("Effort"), Now, GGameUserSettingsIni))
 	{
@@ -103,16 +103,35 @@ void FImpactPace::Pretend(double As, int32 OfSize)
 	Times = bRuns ? As : 1;
 	Now = 1;
 	Since = 0;
+	Recent.Reset();
 	Apply();
 }
 
 // A phone's pixels are so small that fewer of them will do.
 float FImpactPace::Pixels() { return FMath::Clamp(FMath::Sqrt(FMath::Min(Now, 1.f)), Card == 0 ? 0.35f : 0.45f, 1.f); }
 
-float FImpactPace::Strides() { return Now < 1 ? FMath::Lerp(Card < 2 ? 1.8f : 1.4f, 1.f, Now) : FMath::Pow(Now, -0.6f); }
+float FImpactPace::Strides()
+{
+	static constexpr float Longest[] = {2.4f, 1.8f, 1.4f, 1.4f};
+	return Now < 1 ? FMath::Lerp(Longest[Card], 1.f, Now) : FMath::Pow(Now, -0.6f);
+}
+
+double FImpactPace::UsualMs()
+{
+	TArray<double> Sorted = Recent;
+	Sorted.Sort();
+	return Sorted.IsEmpty() ? 0 : Sorted[Sorted.Num() / 2];
+}
 
 void FImpactPace::Apply()
 {
+	const auto Give = [](const TCHAR* Name, int32 To) {
+		if (IConsoleVariable* Setting = IConsoleManager::Get().FindConsoleVariable(Name); Setting && Setting->GetInt() != To)
+			Setting->Set(To, ECVF_SetByCode);
+	};
+	static constexpr int32 Shadows[] = {1024, 2048, 2048, 4096};
+	Give(TEXT("r.Shadow.MaxCSMResolution"), Shadows[Card]);
+	Give(TEXT("r.Shadow.CSM.MaxCascades"), Card == 0 ? 2 : 3);
 	// In steps of a twentieth, because every new size has the card set up its pictures again.
 	static IConsoleVariable* Share = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
 	const float To = 5 * FMath::RoundToFloat(20 * Pixels());
@@ -121,25 +140,24 @@ void FImpactPace::Apply()
 	// Smooth edges, and a sharp picture out of fewer pixels. Unreal's newest way does it best, and takes a third of all the time on
 	// a laptop. With the older way an M5 can work out 71% of the pixels along each side of its whole screen instead of 45%.
 	static constexpr int32 Newest = 4, Older = 2;
-	static IConsoleVariable* Way = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod"));
-	static IConsoleVariable* Quality = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.AntiAliasingQuality"));
-	const int32 Kind = Card == 3 && Chosen != EWish::Light ? 3 : Chosen == EWish::Fine ? 2 : 1, Method = Kind == 1 ? Older : Newest;
-	if (Way && Way->GetInt() != Method)
-		Way->Set(Method, ECVF_SetByCode);
-	if (Quality && Quality->GetInt() != Kind)
-		Quality->Set(Kind, ECVF_SetByCode);
-	// Shade in corners, which only shows between houses.
-	static IConsoleVariable* Corners = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AmbientOcclusionLevels"));
-	const int32 Depth = Card < 2 ? 0 : -1; // -1 is Unreal's own choice
-	if (Corners && Corners->GetInt() != Depth)
-		Corners->Set(Depth, ECVF_SetByCode);
+	const int32 Kind = Card == 3 && Chosen != EWish::Light ? 3 : Chosen == EWish::Fine ? 2 : 1;
+	Give(TEXT("r.AntiAliasingMethod"), Kind == 1 ? Older : Newest);
+	Give(TEXT("sg.AntiAliasingQuality"), Kind);
+	// Shade in corners, which only shows between houses. -1 is Unreal's own choice.
+	Give(TEXT("r.AmbientOcclusionLevels"), Card < 2 ? 0 : -1);
 }
 
 void FImpactPace::Tick(float DeltaSeconds)
 {
 	const double Ms = FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()) * Times;
 	if (Ms > 0 && Ms < 2000)
+	{
+		if (Recent.Num() < Frames)
+			Recent.Add(Ms);
+		else
+			Recent[Place++ % Frames] = Ms;
 		Busy = Busy > 0 ? FMath::Lerp(Busy, Ms, FMath::Clamp(6 * DeltaSeconds, 0.05, 0.5)) : Ms;
+	}
 	if (!bRuns)
 		return;
 	// A picture that hardly changes needs no thousand frames a second, and fewer still behind another window.

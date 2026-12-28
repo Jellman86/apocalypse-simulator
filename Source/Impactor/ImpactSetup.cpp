@@ -35,9 +35,11 @@ TSharedRef<SWidget> SImpactPanel::SetupScreen()
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	Put(Box, Words([this] { return IsQuake() ? Say(TEXT("How strong, and where?")) : IsStar() ? Say(TEXT("What explodes, and how far away?")) : IsVolcano() ? Say(TEXT("How large, and where?")) : IsSolar() ? Say(TEXT("How strong is the storm?")) : IsPass() ? Say(TEXT("What passes, and how close?")) : IsStill() ? Say(TEXT("How slowly does it turn?")) : IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
 	const auto Of = [this](EKind Which) { return [this, Which] { return Kind() == Which; }; };
+	// Two in a row where possible: the words are long in most languages.
 	Put(Box, Switch({{Say(TEXT("Asteroid")), [this] { Take(EKind::Asteroid); }, Of(EKind::Asteroid)}, {Say(TEXT("Earthquake")), [this] { Take(EKind::Quake); }, Of(EKind::Quake)}, {Say(TEXT("Volcano")), [this] { Take(EKind::Volcano); }, Of(EKind::Volcano)}}), 14);
-	Put(Box, Switch({{Say(TEXT("Exploding star")), [this] { Take(EKind::Star); }, Of(EKind::Star)}, {Say(TEXT("Solar storm")), [this] { Take(EKind::Solar); }, Of(EKind::Solar)}, {Say(TEXT("Passing star")), [this] { Take(EKind::Pass); }, Of(EKind::Pass)}}), -1);
-	Put(Box, Switch({{Say(TEXT("Nuclear bomb")), [this] { Take(EKind::Weapon); }, Of(EKind::Weapon)}, {Say(TEXT("War plan")), [this] { Take(EKind::War); }, Of(EKind::War)}, {Say(TEXT("Earth stops")), [this] { Take(EKind::Still); }, Of(EKind::Still)}}), -1);
+	Put(Box, Switch({{Say(TEXT("Exploding star")), [this] { Take(EKind::Star); }, Of(EKind::Star)}, {Say(TEXT("Passing star")), [this] { Take(EKind::Pass); }, Of(EKind::Pass)}}), -1);
+	Put(Box, Switch({{Say(TEXT("Solar storm")), [this] { Take(EKind::Solar); }, Of(EKind::Solar)}, {Say(TEXT("Earth stops")), [this] { Take(EKind::Still); }, Of(EKind::Still)}}), -1);
+	Put(Box, Switch({{Say(TEXT("Nuclear bomb")), [this] { Take(EKind::Weapon); }, Of(EKind::Weapon)}, {Say(TEXT("War plan")), [this] { Take(EKind::War); }, Of(EKind::War)}}), -1);
 	Put(Box, When(Of(EKind::Asteroid), AsteroidSettings()));
 	Put(Box, When(Of(EKind::Quake), QuakeSettings()));
 	Put(Box, When(Of(EKind::Star), StarSettings()));

@@ -223,14 +223,14 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 		Scene->Rate = Rates[FMath::Clamp(Nearest + By, 0, Last)];
 	};
 	const TSharedRef<SWidget> Speed = SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 		[ SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Slower")), [Change] { Change(-1); }, "Slower", 14) ]
 			+ SHorizontalBox::Slot().AutoWidth()[ SNew(SBox).MinDesiredWidth(92).Padding(FMargin(8, 0)).HAlign(HAlign_Center)[ SNew(STextBlock).Font(Font(14, true)).ColorAndOpacity(Ink).Text_Lambda([this] { return !Scene.IsValid() ? FText() : FText::FromString(ImpactText::Speed(Scene->Rate)); }) ] ]
 			+ SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Faster")), [Change] { Change(1); }, "Faster", 14) ] ]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 7, 0, 0)
 		[ SNew(SOverlay)
-			+ SOverlay::Slot()[ Words([this] { return Scene.IsValid() && Scene->bAutoRate ? Say(TEXT("slows down when a lot happens")) : FString(); }, 13, false, Soft) ]
+			+ SOverlay::Slot().HAlign(HAlign_Center)[ SNew(STextBlock).Font(Font(13)).ColorAndOpacity(Soft).Text_Lambda([this] { return Scene.IsValid() && Scene->bAutoRate ? FText::FromString(Say(TEXT("slows down when a lot happens"))) : FText(); }) ]
 			+ SOverlay::Slot().HAlign(HAlign_Center)[ Link([this] { return Scene.IsValid() && !Scene->bAutoRate ? Say(TEXT("Choose the speed for me")) : FString(); }, [this] { Scene->bAutoRate = true; }, "Auto speed", 13) ] ];
 
 	const auto View = [this](AImpactPawn::EView Which) { return [this, Which] { return Rig() && Rig()->GetView() == Which; }; };
