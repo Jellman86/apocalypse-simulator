@@ -426,7 +426,9 @@ private:
 	UPROPERTY() TObjectPtr<UVolumeTexture> Billowing;
 	TFuture<TArray<uint8>> Carving;
 	double Drifted = 0, DriftedAt = 0;
-	double Lessened = 1; // what of the light of Lamp the ash of a volcano leaves
+	double Lessened = 1; // what of the light of Lamp the ash of a volcano leaves, or the dust of a town
+	double Streetlit = 0; // how much light the lamps around the observer give, against a town where all are on
+	double AirLit = 1; // the share of the air around the observer that is not in the shade of the ash
 	FVector Lamp = FVector::UpVector;  // towards what lights the smoke at home, as long as that is bright against the full Sun
 	FVector Shone = FVector::UpVector; // towards the fireball, and its light in suns
 	double ShoneSuns = 0;

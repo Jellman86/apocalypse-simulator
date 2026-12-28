@@ -55,6 +55,7 @@ static void path()
     inside("the Sun stands over 23.4 N in mid June", m.sunAt(0).latitudeDeg, 23.2, 23.5);
     inside("and over Greenwich at noon", m.sunAt(0).longitudeDeg, -0.1, 0.1);
     inside("half a Moon sends us 9% of the light of a full one", NearMoon::dims(std::numbers::pi / 2), 0.08, 0.10);
+    inside("a new Moon sends us none", NearMoon::dims(std::numbers::pi), 0, 1e-12);
     inside("a clear sky lets 122,000 lux through at noon, from 133,775 above the air", 133775 * clearAir(90), 120000, 126000);
     inside("3 lux at the end of civil twilight", 133775 * clearAir(-6), 2, 5);
 

@@ -252,11 +252,19 @@ void AImpactScene::UpdateDust(const FVector& Eye)
 	// Unreal's fog halves the light where this says that it loses 63%, and counts in thousandths of a centimetre.
 	const double Halves = 10 / FMath::Loge(2.0);
 	Dust->SetFogDensity(static_cast<float>(Here.perM * Halves));
-	Dust->SetFogHeightFalloff(static_cast<float>(Halves / Here.highM));
-	const double High = FMath::Max(-Sun->GetForwardVector().Z, 0.05), Depth = Here.depth(), Straight = FMath::Max(FMath::Exp(-Depth / High), 1e-6);
+	// It thins out with the height over the ground where the observer is, and that lies lower than ground zero because the Earth is round.
+	// Unreal's fog lies level with ground zero, though. Far away, where that is a slope, it is the same at all heights up to 15 km from the eye.
+	const FVector Out = ObserverOut();
+	const double Slope = FMath::Sqrt(FMath::Max(1 - Out.Z * Out.Z, 0.0));
+	const FVector Floor(0, 0, ((Out * impact::kEarthRadiusM).Z - impact::kEarthRadiusM) * 100);
+	if (!Dust->GetComponentLocation().Equals(Floor, 100))
+		Dust->SetWorldLocation(Floor);
+	Dust->SetFogHeightFalloff(static_cast<float>(Halves / (Slope < 0.1 ? Here.highM + 1500 * Slope : 1e7)));
+	Dust->SetEndDistance(Slope < 0.1 ? 0.f : 15e5f);
+	const double High = FMath::Max(-FVector::DotProduct(Sun->GetForwardVector(), Out), 0.05), Depth = Here.depth(), Straight = FMath::Max(FMath::Exp(-Depth / High), 1e-6);
 	// Of the light that comes down through it each colour bounces about in it as often as its grains leave it, and red the most. It looks
 	// the same in all directions but for the glow around the Sun: Henyey & Greenstein (1941) with 0.6, as in M_Cloud.
-	const FLinearColor Shine = FLinearColor(Daylight->LightColor) * 5;
+	const FLinearColor Shine = FLinearColor(Daylight->LightColor) * static_cast<float>(5 * ToLight(true).Size()); // less by night
 	// In a thin layer it goes only once, a quarter of it over pi in every direction, and with it what the ground sends back up, a third of what
 	// it gets. How the two take turns is our own.
 	const auto Through = [&](double White) { return static_cast<float>(White * FMath::Lerp(High * impact::lightThrough(Depth, White), 0.25 + 0.3 * High, Straight) / UE_DOUBLE_PI); };
@@ -266,7 +274,8 @@ void AImpactScene::UpdateDust(const FVector& Eye)
 	// The Sun lights the ground through the dust, but the sky above it as brightly as before.
 	Sun->SetIntensity(static_cast<float>(5 * Straight));
 	Sky->SetSkyLuminanceFactor(FLinearColor::White * static_cast<float>(1 / Straight));
-	EyeStops += FMath::Log2(FMath::Clamp(1 / FMath::Sqrt(FMath::Max(impact::lightThrough(Depth), 1e-9)), 1.0, 30.0)); // as under volcanic ash
+	if (!HasHours()) // or UpdateHours does it
+		EyeStops += FMath::Log2(FMath::Clamp(1 / FMath::Sqrt(FMath::Max(impact::lightThrough(Depth), 1e-9)), 1.0, 30.0)); // as under volcanic ash
 	// Towards the Sun it dazzles, by the square root of how much brighter it is than a clear sky, as by the light of a fireball.
 	if (const APlayerCameraManager* Seer = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->PlayerCameraManager : nullptr; Seer && !bStop)
 	{

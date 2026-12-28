@@ -122,10 +122,15 @@ double NearMoon::phaseRad(double seconds) const { return std::abs(std::remainder
 
 double NearMoon::lit(double seconds) const { return 0.5 * (1 + std::cos(phaseRad(seconds))); }
 
-double NearMoon::dims(double phaseRad) // [Allen]
+// [Allen]. It says that even the new Moon sends us some light, so beyond 150 degrees the crescent gets darker as that of a ball
+// that is matt all over does. Where one takes over is our own.
+double NearMoon::dims(double phaseRad)
 {
-    const double a = std::abs(phaseRad) / kDeg;
-    return std::pow(10, -0.4 * (0.026 * a + 4e-9 * a * a * a * a));
+    constexpr double kThin = 150;
+    const auto measured = [](double a) { return std::pow(10, -0.4 * (0.026 * a + 4e-9 * a * a * a * a)); };
+    const auto matt = [](double x) { return (std::sin(x) + (kPi - x) * std::cos(x)) / kPi; };
+    const double x = std::min(std::abs(phaseRad), kPi), a = x / kDeg;
+    return a < kThin ? measured(a) : measured(kThin) * std::max(matt(x), 0.0) / matt(kThin * kDeg);
 }
 
 double NearMoon::hides(double latitudeDeg, double longitudeDeg, double seconds) const

@@ -113,7 +113,7 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 	Set(TEXT("Fire"), To.X, To.Y, Fate.Snow, 0);
 	Set(TEXT("Harm"), Fate.Broken, Fate.Ablaze, Fate.Lamps, Fate.Panes);
 	Raised = Fate.Dusty, Burning = Fate.Ablaze;
-	Smoke->Show(Blocks, *Mesh, Fate.WindTo.IsZero() ? FVector2D(0, 1) : Level(Fate.WindTo), Fate.WindMps, Looked, Fate.Ablaze, Place.Sun);
+	Smoke->Show(Blocks, *Mesh, Fate.WindTo.IsZero() ? FVector2D(0, 1) : Level(Fate.WindTo), Fate.WindMps, Looked, Fate.Ablaze, Fate.FiresS, Place.Sun);
 }
 
 // ---- What the model says about the observer's place ------------------------------------------------------------------
@@ -243,6 +243,7 @@ UImpactHouses::FFate AImpactScene::HousesAtHome() const
 		// In Hiroshima the single fires had grown together after some twenty minutes, were at their worst after two to three hours and
 		// the wind that they made had died down after six: Glasstone & Dolan (1977), 7.71. Until then a few burn.
 		const double Since = Time - (IsNuclear() ? AttackedHere().heatSeconds : 0.0);
+		Fate.FiresS = FMath::Max(Since, 0.0);
 		Fate.Ablaze = Fate.Burnt * FMath::Lerp(0.12, 1.0, FMath::SmoothStep(60.0, 1800.0, Since)) * (1 - FMath::SmoothStep(3.0 * 3600, 8.0 * 3600, Since));
 		if (IsNuclear())
 		{
@@ -301,6 +302,7 @@ void AImpactScene::UpdateHouses()
 	Shone = Fate.ToFire.GetSafeNormal(1e-6, Out), ShoneSuns = Fate.Suns;
 	for (UMaterialInstanceDynamic* Material : {GroundMaterial.Get(), Fluid->SurfaceMaterial.Get()})
 		Material->SetVectorParameterValue(TEXT("Street"), FLinearColor(bThere ? 1.f : 0.f, static_cast<float>(0.5 * Fate.Lamps), 0, 0)); // on average
+	Streetlit = bThere ? Fate.Lit / 0.5 * Houses->Full() : 0;
 	DazzledStops = 0;
 	if (IsEverywhere()) // which has another use for this light
 		return;

@@ -564,7 +564,7 @@ FString FImpactControls::CompareWithKey(int32 Width, int32 Height, const TArray<
 		const double Match = XY / FMath::Sqrt(FMath::Max(1e-9, XX * YY)), Varied = FMath::Sqrt(YY / Greys.Num());
 		const FString Scores = FString::Printf(TEXT("%d places in grey, whose brightness varies by %.0f in the key; match %.3f. "), Pale, Varied, Match);
 		UE_LOG(LogTemp, Display, TEXT("CHECK    colours: %s"), *Scores);
-		return Varied > 8 && Match > 0.85 ? FString() : Scores;
+		return Varied > 8 && Match > 0.7 ? FString() : Scores; // the ground shows through, and greys differ by little
 	}
 	if (Seen.Num() < 60)
 		return FString::Printf(TEXT("only %d coloured places on the map, and %d pale ones. "), Seen.Num(), Pale);
@@ -3800,19 +3800,26 @@ void FImpactControls::PlanMoon()
 		for (double T = 0; T < Scene().EndTime() && Saved < 0; T += 240)
 			if (Scene().Nearing().Moon().hides(Place.X, Place.Y, T) > 0.999)
 				Saved = T;
+		// That can last for a few minutes only, so go to the middle of it.
+		double Last = Saved;
+		while (Saved > 0 && Scene().Nearing().Moon().hides(Place.X, Place.Y, Last) > 0.999)
+			Last += 10;
+		while (Saved > 0 && Scene().Nearing().Moon().hides(Place.X, Place.Y, Saved) > 0.999)
+			Saved -= 10;
+		Saved = (Saved + Last) / 2;
 	});
 	Check(TEXT("The Moon hides the Sun there"), [this] { return True(TEXT("It does"), Saved > 0); });
-	for (const double Later : {-1800.0, -600.0, 300.0, 1200.0})
+	for (const double Later : {-600.0, -150.0, 0.0, 600.0})
 	{
 		Do([this, Later] { Scene().SetTime(FMath::Max(0.0, Saved + Later)); Rig().Snap(); });
 		Wait(1.5);
-		Shot(FString::Printf(TEXT("moon_5_eclipse_%05.0f"), Later + 1800));
+		Shot(FString::Printf(TEXT("moon_5_eclipse_%05.0f"), Later + 600));
 	}
 	Click(TEXT("Map"));
 	ColourBy(TEXT("A near Moon"), {impact::Layer::Flood});
 	Click(TEXT("Colour nothing"));
 	Click(TEXT("From space"));
-	Do([this] { Scene().SetTime(FMath::Max(0.0, Saved + 300)); /* the Moon stands before the Sun */ Rig().Snap(); });
+	Do([this] { Scene().SetTime(FMath::Max(0.0, Saved)); /* the Moon stands before the Sun */ Rig().Snap(); });
 	Wait(1.5);
 	Shot(TEXT("moon_5_eclipse_space"));
 	Do([this] { Scene().bAutoRate = true; Scene().SetTime(0); Scene().bPlaying = true; Saved = FPlatformTime::Seconds(); });

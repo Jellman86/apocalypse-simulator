@@ -38,6 +38,7 @@ public:
 		double Lamps = 0, Panes = 1; // how bright the street is below a lamp, and a lit window against how it looks at night
 		double Broken = 0;			 // share of windows that the blast breaks
 		double Ablaze = 0;			 // share of the houses that are on fire
+		double FiresS = 0;			 // seconds since the first of them caught it
 		double WindMps = 5;			 // which carries the smoke off
 		FVector WindTo = FVector::ZeroVector; // zero: to the east
 		double Dusty = 0;			 // share of all houses whose dust is in the air
@@ -60,6 +61,7 @@ public:
 	int32 Houses() const { return Count; }
 	double Dusty() const { return Raised * Built; } // against a town whose houses have all just fallen, 0 to 1
 	double Smoky() const { return Burning * Built; } // the same for one in which all burn
+	double Full() const { return Built; }			 // how closely they stand, 1 as in the middle of a town
 	FVector Lookout() const { return Eye; } // metres north, east and up from the place on the ground: where one sees best from
 
 private:

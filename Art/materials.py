@@ -380,10 +380,15 @@ if(dark>0.) {
  float thrown=D>0. ? D*D*D*D/(112.*max(r*r*r,1.))*step(r,max(Melt.w,Look.y)) : 0.;
  float shone=lamps*(.25+1.6*lamps);
  if(Street.x>0.) {
-  // From within a town the lamps stand along the streets, which M_Houses draws. Little of that gets to the ground between them, and what
-  // is farther away than those streets has patches of light and dark.
-  float beyond=smoothstep(.7,3.,min(length(acrossX),length(acrossY)));
-  shone=Street.y*pow(max(lamps,1e-4),.5)*lerp(.15,.5+n.at(p/1500.),beyond);
+  // From within a town the lamps stand along the streets, which M_Houses draws. Little of that gets to the ground between them. What is
+  // farther away than those streets is hidden by its own houses, and one sees one window in seven of them: 4 metres wide, 3 high.
+  // Those that are smaller than a pixel are drawn together. Which ones are lit, and that they send out 0.6 of what the streets do, is our own.
+  float3 way=(Where-Eye)/100., aside=normalize(cross(d,abs(d.z)<.9 ? float3(0.,0.,1.) : float3(1.,0.,0.)));
+  float thin=min(length(acrossX),length(acrossY)), beyond=smoothstep(.7,3.,thin), wide=4.*exp2(ceil(max(log2(thin/2.7),0.)));
+  float high=max(-dot(way,d),8.), rows=high/(.75*wide), row=floor(log(max(length(way-d*dot(way,d)),1.))*rows);
+  float u=n.hash(float3(floor(atan2(dot(way,cross(d,aside)),dot(way,aside))*exp(row/rows)/wide),row,7.)), dense=sqrt(max(lamps,1e-4))*(.5+n.at(p/1500.));
+  float windows=lerp(step(1.-.14*dense,u)/.14,4.*u*u*u*dense,saturate(log2(wide/4.)/4.));
+  shone=Street.y*lerp(.15*sqrt(max(lamps,1e-4)),.6*windows,beyond);
  }
  town=float3(1.,.66,.30)*shone*dark*(1.-inWood)*(1.-drowned)*exp(-thrown/.02)*(1.-buried)*(1.-.75*cloud*Zones.w);
 }
@@ -478,6 +483,7 @@ def map_inputs(mat):
     result["Mist"] = volume(mat, "Mist")
     result["Drift"] = (node(mat, "ScalarParameter", parameter_name="Drift", default_value=0), "")
     result["Normal"] = (node(mat, "VertexNormalWS"), "")
+    result["Eye"] = (node(mat, "CameraPositionWS"), "")
     return result
 
 
@@ -1443,6 +1449,7 @@ finish(houses)
 #   Wind   = where it blows to, and metres per second
 #   Upward = away from the ground, and seconds
 #   Sun    = towards it, and the share of the houses that burn
+#   Reach  = how many metres the smoke has got since the first fires
 smoke = material(
     "M_Smoke",
     blend_mode=u.BlendMode.BLEND_ALPHA_COMPOSITE,
@@ -1458,6 +1465,7 @@ wisp = {
     # 1 for the trail that an asteroid leaves in the air. Then Own is its brightness against the brightest place and the second at which it
     # comes to be, and Upward.w is the time.
     "Wake": (node(smoke, "ScalarParameter", parameter_name="Wake", default_value=0), ""),
+    "Reach": (node(smoke, "ScalarParameter", parameter_name="Reach", default_value=1e6), ""),
 }
 turned = custom(
     smoke,
@@ -1534,8 +1542,10 @@ float edge=.62+.75*(n-.35);                              // the outline goes in 
 float in1=1.-saturate(abs(Side.x)/max(edge,.05));
 float round1=sqrt(saturate(1.-pow(1.-in1,2.)));
 float depth=Along.y*round1*(.35+1.5*n)*grow*2.2;
-depth*=smoothstep(0.,6.,Along.x+3.)*(1.-smoothstep(600.,900.,Along.x));
-float hides=1.-exp(-depth);
+// Its front rolls on with the wind, and far off it becomes part of the haze over the town.
+float ragged=Along.x+(n-.5)*(80.+.9*Side.y);
+depth*=smoothstep(0.,6.,Along.x+3.)*(1.-smoothstep(.55,1.,ragged/Reach));
+float hides=(1.-exp(-depth))*(1.-smoothstep(350.,880.,ragged));
 // Brown and black at first, paler where it is thin. Lit from the Sun's side, and by the fire from below.
 float3 own=lerp(float3(.055,.048,.043),float3(.17,.155,.14),exp(-.6*depth));
 float3 way=normalize(Wind.xyz*Tilt.x+Upward.xyz*Tilt.y), seen=normalize(Where-Eye), out1=normalize(cross(way,seen));
@@ -1757,6 +1767,12 @@ for(int i=0;i<140./Strides && t<to;i++) {
   float3 q=float3(p.xy*.30,p.z*1.7)/L;
   float sheet=.62*Billows.SampleLevel(BillowsSampler,q+.21,0).r+.38*Billows.SampleLevel(BillowsSampler,q.yxz*2.7+.43,0).r;
   m.g*=lerp(1.,.30*smoothstep(.43,.64,sheet),calm);
+ }
+ // The foot of a stem that hangs in the air frays into wisps. That is drawn, too.
+ if(Size.y>1. && mist.flat<1. && rise<.30 && m.g>0.) {
+  float3 q=float3(p.xy,.6*p.z)/(1.6*S);
+  float wisp=.62*Billows.SampleLevel(BillowsSampler,q+.37,0).r+.38*Billows.SampleLevel(BillowsSampler,q.yzx*2.9+.11,0).r;
+  m.g*=lerp(smoothstep(0.,.5,rise*4.3-1.1*wisp+.15),1.,mist.flat);
  }
  if(Skin>800.) m.a=max(m.a,mist.at(Matter,MatterSampler,p-out3*bump-float3(side*n.x,n.y)*Edge,Size).a);
  float hot=smoothstep(900.,1500.,m.a);

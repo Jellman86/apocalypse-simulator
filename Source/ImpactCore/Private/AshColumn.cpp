@@ -255,7 +255,7 @@ CloudFilm filmOf(const Eruption &eruption, const AshFall &ash, double latitudeDe
                 // So is all of it in the hours after the eruption is over.
                 // What falls has left the cloud when that was smaller, and half a millimetre of ash falls at some 5 m/s.
                 const double was = z < bottom ? std::max(flat.radiusM(std::max(later - (bottom - z) / 5, 0.0)), 1.3 * s.radiusM) : spread;
-                loose *= std::clamp((1.15 * was - r) / ((0.15 + 0.8 * gone) * was), 0.0, 1.0) * (1 - gone) * (1 - 0.92 * taken);
+                loose *= std::clamp((1.15 * was - r) / ((0.15 + 0.8 * gone) * was), 0.0, 1.0) * (1 - gone) * std::exp(-8 * taken);
                 const double kelvin = air + within * (s.kelvin - air), dust = std::max(column, loose) * std::clamp((kWidest - r) / (0.2 * kWidest), 0.0, 1.0), frozen = kelvin < 253 ? ice : 0;
                 film.matter.push_back({static_cast<float>(dust / CloudFilm::kDustM2Kg), static_cast<float>(dust * frozen / CloudFilm::kDropsM2Kg), 0.0F, static_cast<float>(kelvin)});
                 film.motion.push_back({static_cast<float>(r < radius ? 0 : grows * std::min(1.0, r / spread)), static_cast<float>(within * s.upMps), 0.0F, 0.0F});

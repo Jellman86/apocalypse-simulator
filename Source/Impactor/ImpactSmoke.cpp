@@ -114,7 +114,7 @@ void UImpactSmoke::Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2
 	}
 }
 
-void UImpactSmoke::Show(const TArray<FImpactTown::FBlock>& Blocks, const UProceduralMeshComponent& At, const FVector2D& To, double WindMps, const FVector2D& Look, double Ablaze, const FVector& ToSun)
+void UImpactSmoke::Show(const TArray<FImpactTown::FBlock>& Blocks, const UProceduralMeshComponent& At, const FVector2D& To, double WindMps, const FVector2D& Look, double Ablaze, double Seconds, const FVector& ToSun)
 {
 	if (Ablaze <= 0 || Blocks.IsEmpty())
 	{
@@ -134,4 +134,5 @@ void UImpactSmoke::Show(const TArray<FImpactTown::FBlock>& Blocks, const UProced
 	Material->SetVectorParameterValue(TEXT("Along"), FLinearColor(Along.X, Along.Y, Along.Z, WindHere));
 	Material->SetVectorParameterValue(TEXT("Up"), FLinearColor(Up.X, Up.Y, Up.Z, Clock));
 	Material->SetVectorParameterValue(TEXT("SunDirection"), FLinearColor(ToSun.X, ToSun.Y, ToSun.Z, Ablaze));
+	Material->SetScalarParameterValue(TEXT("Reach"), static_cast<float>(FMath::Max(1.2 * WindHere * Seconds, 1.0))); // it has only got so far by then
 }
