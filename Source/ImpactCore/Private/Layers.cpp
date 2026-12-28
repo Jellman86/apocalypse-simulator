@@ -97,7 +97,7 @@ const LayerScale &scale(Layer layer, bool giant)
         {"radiation", {0.1, 0.25, 1, 2, 6, 10, 50, 200}},
         {"fallout", {0.1, 0.25, 1, 2, 6, 10, 50, 200}},
         {"death", {0.001, 0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 0.95}},
-        {"arrival", {10, 60, 300, 900, 3600, 3 * 3600.0, 8 * 3600.0, 16 * 3600.0}, true},
+        {"arrival", {2, 10, 60, 300, 1200, 3600, 4 * 3600.0, 12 * 3600.0}, true},
     };
     return scales[static_cast<int>(layer)];
 }

@@ -119,7 +119,10 @@ void UImpactOverlay::BeginDestroy()
 
 void UImpactOverlay::Write(FField& Field, int32 Index, std::optional<double> Value)
 {
-	const double Place = Value ? impact::scale(Field.Layer, Field.bGiant).place(*Value) : -1;
+	const impact::LayerScale& Scale = impact::scale(Field.Layer, Field.bGiant);
+	double Place = Value ? Scale.place(*Value) : -1;
+	if (Scale.whole && Value)
+		Place = FMath::Max(Place, 0.05); // the ground lets the colours fade out below this
 	Field.Values[Index] = Place > -1 ? FVector2f(static_cast<float>(Place), 1) : FVector2f(-1, 0);
 }
 

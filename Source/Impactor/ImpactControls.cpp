@@ -733,6 +733,10 @@ void FImpactControls::PlanLanguages()
 	Wait(0.3);
 	Shot(TEXT("about"));
 	Check(TEXT("Everybody whose work is used is named"), [this] { return True(TEXT("Shown"), Tagged(TEXT("About evidence")).IsValid()) + CutOff(); });
+	Click(TEXT("Load satellite"));
+	Check(TEXT("Satellite pictures can be switched off before anything is loaded"), [this] { return True(TEXT("Off"), !Scene().bSatellite); });
+	Click(TEXT("Load satellite"));
+	Check(TEXT("And on again"), [this] { return True(TEXT("On"), Scene().bSatellite); });
 	Click(TEXT("About back"));
 	for (const ImpactText::FLanguage& L : ImpactText::Languages())
 	{
@@ -740,7 +744,10 @@ void FImpactControls::PlanLanguages()
 		const auto Look = [this, Code](const TCHAR* Name) {
 			Wait(0.5);
 			Shot(Code + TEXT("_") + Name);
-			Check(FString::Printf(TEXT("%s, %s: everything fits"), *Code, Name), [this] { return CutOff(); });
+			// A line that has only just changed has no width of its own yet, so nothing counts that is gone a moment later.
+			Do([this] { CutBefore = CutOff(); });
+			Wait(0.15);
+			Check(FString::Printf(TEXT("%s, %s: everything fits"), *Code, Name), [this] { return CutBefore.IsEmpty() ? CutBefore : CutOff(); });
 		};
 		const auto Pages = [this, Look](const TCHAR* Name, std::initializer_list<TPair<const TCHAR*, SImpactPanel::EPage>> All) {
 			ToTheEnd();
@@ -977,6 +984,9 @@ void FImpactControls::PlanEvents()
 	Check(TEXT("P shows the planet"), [this] { return True(TEXT("Planet view"), Rig().IsPlanet()); });
 	Click(TEXT("Map"));
 	Check(TEXT("Map"), [this] { return True(TEXT("Map"), Rig().IsMap()); });
+	Click(TEXT("Planet"));
+	Check(TEXT("So does its button"), [this] { return True(TEXT("Planet view"), Rig().IsPlanet()); });
+	Click(TEXT("Map"));
 	Click(TEXT("From your place"));
 	Check(TEXT("From your place"), [this] { return True(TEXT("There"), Rig().IsAtHome()); });
 	Click(TEXT("Close up"));

@@ -106,6 +106,7 @@ void BuildBall(UProceduralMeshComponent* Mesh, TFunctionRef<FVector(const FVecto
 
 // The observer's place is remembered on this computer, but not used or changed by the automated captures and checks.
 static const TCHAR* HomeSection = TEXT("Impactor.Home");
+static const TCHAR* PicturesSection = TEXT("Impactor.Pictures");
 static bool IsAutomated() { return FParse::Param(FCommandLine::Get(), TEXT("ImpactShots")) || FParse::Param(FCommandLine::Get(), TEXT("ImpactControls")); }
 
 AImpactScene::AImpactScene()
@@ -239,6 +240,8 @@ void AImpactScene::BeginPlay()
 	});
 	OnEditFinished.AddUObject(this, &AImpactScene::RestartFluid);
 	LoadPreset(IsAutomated() ? impact::presets().back() : impact::presets()[4]);
+	if (!IsAutomated())
+		GConfig->GetBool(PicturesSection, TEXT("Satellite"), bSatellite, GGameUserSettingsIni);
 	FHome Last;
 	if (!IsAutomated() && GConfig->GetString(HomeSection, TEXT("Name"), Last.Name, GGameUserSettingsIni) && GConfig->GetDouble(HomeSection, TEXT("Latitude"), Last.LatitudeDeg, GGameUserSettingsIni) &&
 		GConfig->GetDouble(HomeSection, TEXT("Longitude"), Last.LongitudeDeg, GGameUserSettingsIni))
@@ -297,6 +300,15 @@ void AImpactScene::SetObserver(double Metres)
 	const bool bAtEnd = Time >= EndTime() - 0.01;
 	ObserverM = Metres;
 	SetTime(bAtEnd ? EndTime() : Time);
+}
+
+void AImpactScene::ShowSatellite(bool bOn)
+{
+	bSatellite = bOn;
+	if (IsAutomated())
+		return;
+	GConfig->SetBool(PicturesSection, TEXT("Satellite"), bOn, GGameUserSettingsIni);
+	GConfig->Flush(false, GGameUserSettingsIni);
 }
 
 void AImpactScene::SetHome(const FHome& Place)

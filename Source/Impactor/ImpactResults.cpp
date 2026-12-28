@@ -53,6 +53,7 @@ TSharedRef<SWidget> SImpactPanel::ResultsScreen()
 			+ SHorizontalBox::Slot() ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words([this] { return bSaved && !Saved.IsEmpty() ? FString() : Saved; }, 14, false, Bad) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Link([this] { return bSaved && !Saved.IsEmpty() ? Say(TEXT("Saved. Show the folder")) : FString(); }, [this] { FPlatformProcess::ExploreFolder(*Saved); }, "Show folder", 14) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Words([this] { return bSaved && !Saved.IsEmpty() && Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(TEXT("The files say where your place is.")) : FString(); }, 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).HeightOverride(16) ];
 }
 
@@ -91,8 +92,9 @@ FString SImpactPanel::Headline() const
 	const Scenario& C = Scene->GetScenario();
 	const FString Size = Metres(C.diameterM);
 	const bool bAn = NeedsAn(Size);
-	const FString What = C.densityKgM3 >= 6000 ? Say(bAn ? TEXT("An {0} iron asteroid") : TEXT("A {0} iron asteroid"), {Size}) : C.densityKgM3 > 2200 ? Say(bAn ? TEXT("An {0} stone asteroid") : TEXT("A {0} stone asteroid"), {Size})
-		: C.densityKgM3 > 1250 ? Say(bAn ? TEXT("An {0} rubble asteroid") : TEXT("A {0} rubble asteroid"), {Size}) : Say(bAn ? TEXT("An {0} comet") : TEXT("A {0} comet"), {Size});
+	const std::string Rock = madeOf(C.densityKgM3).id;
+	const FString What = Rock == "iron" ? Say(bAn ? TEXT("An {0} iron asteroid") : TEXT("A {0} iron asteroid"), {Size}) : Rock == "stone" ? Say(bAn ? TEXT("An {0} stone asteroid") : TEXT("A {0} stone asteroid"), {Size})
+		: Rock == "rubble" ? Say(bAn ? TEXT("An {0} rubble asteroid") : TEXT("A {0} rubble asteroid"), {Size}) : Say(bAn ? TEXT("An {0} comet") : TEXT("A {0} comet"), {Size});
 	const Summary& S = Scene->Sim().summary();
 	if (S.outcome == Outcome::Airburst)
 		return Say(Suits(TEXT("{0} bursts {2} above {1}"), TEXT("{0} bursts {2} up, near {1}"), TEXT("{0} bursts {2} up, at {1}"), TEXT("{0} bursts {2} above the sea at {1}")), {What, Place, Rough(S.burstAltitudeM)});
@@ -196,8 +198,15 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	Put(Box, SNew(SRichTextBlock).TextStyle(&VerdictStyle().GetWidgetStyle<FTextBlockStyle>("plain")).AutoWrapText(true).DecoratorStyleSet(&VerdictStyle()).Visibility(EVisibility::HitTestInvisible).Tag("Verdict")
 		.Text_Lambda([this] { return Scene.IsValid() && Screen == EScreen::Results ? FText::FromString(Verdict()) : FText(); }), 12);
 	Put(Box, Words([this] {
-		if (!Scene.IsValid() || Screen != EScreen::Results || !IsNuclear())
+		if (!Scene.IsValid() || Screen != EScreen::Results)
 			return FString();
+		if (!IsNuclear())
+		{
+			bool bSea = false;
+			TellSea([&bSea](const FEvent&) { bSea = true; });
+			// Lower waves than this only make the currents at the shore stronger.
+			return bSea && Scene->GetOcean()->Home()->peakM.high >= 0.3 ? Say(TEXT("That does not count people who drown in the tsunami.")) : FString();
+		}
 		const StrikeHere& H = HereAttacked();
 		return !H.fallout.empty() && H.falloutGy(0, H.falloutSeconds + 86400) > 0.1 ? Say(TEXT("That does not count the fallout, which comes later and kills more slowly.")) : FString();
 	}, 15, false, Soft), 4);
@@ -232,7 +241,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 				return std::numeric_limits<double>::quiet_NaN();
 			const std::optional<Sky> Above = Which == 3 ? Of.skyAt(Away, Bearing, At) : std::nullopt;
 			return Which == 0 ? A->temperatureK - kCalmAirK : Which == 1 ? FMath::Abs(A->windMps) * 3.6 : Which == 2 ? A->overpressurePa : A->groundFluxWm2 + (Above ? Above->groundFluxWm2 : 0);
-		}, [Which](double V) { return Which == 0 ? (V == 0 ? Say(TEXT("before")) : Degrees(V)) : Which == 1 ? Num(V) + TEXT("\u00A0km/h") : Which == 2 ? (V < 0 ? TEXT("−") : TEXT("")) + Pressure(FMath::Abs(V)) : Heat(V); }};
+		}, [Which](double V) { return Which == 0 ? (V == 0 ? Say(TEXT("before")) : Degrees(V)) : Which == 1 ? Num(V) + TEXT("\u00A0km/h") : Which == 2 ? (V < 0 ? TEXT("−") : TEXT("")) + Pressure(FMath::Abs(V)) : Heat(V); }, Which == 0 ? 0.1 : 1e-6};
 	}), 10);
 	Put(Air, Words([this, Around] {
 		// It is only as good as this for large impacts, and leaves out what the blast does nearby.

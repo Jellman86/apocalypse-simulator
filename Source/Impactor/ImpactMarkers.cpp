@@ -331,7 +331,7 @@ void SPlaceMarkers::DrawRingNames(const FCanvas& Canvas) const
 	ForEachEdge(S, [&](const impact::Zone& Zone, TConstArrayView<TArray<FVector3f>> Lines) {
 		const TOptional<FImpactShare> Killed = S.KilledIn(static_cast<int32>(&Zone - S.Zones().data()));
 		const FString Share = Killed ? Killed->Text() : FString();
-		Name(Lines, List(Say(Zone.name), bFar ? S.ReachOf(Zone) : FString()), RingColour(Zone.kind), Share.IsEmpty() ? FString() : Say(TEXT("{0} die"), {Share}));
+		Name(Lines, List(Say(Zone.name), bFar ? S.ReachOf(Zone) : FString()), RingColour(Zone.kind), Share.IsEmpty() ? FString() : Say(TEXT("Inside: {0} die"), {Share}));
 	});
 	if (Canvas.Rig.IsMap() && S.GetSetup() == AImpactScene::ESetup::None && S.GetTime() > 0)
 	{

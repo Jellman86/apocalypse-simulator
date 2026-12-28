@@ -24,3 +24,4 @@ __pycache__/
 /*.png
 # Who signs the app, see Tools/ipad.sh
 /Config/User*.ini
+/Build/IOS/Resources/Interface/

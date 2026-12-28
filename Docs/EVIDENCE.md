@@ -376,7 +376,7 @@ No asteroid has ever hit a city, so the number of people an asteroid kills canno
 
 ## Nuclear war plans
 
-The places, numbers and yields come from the documents that [SCENARIOS.md](SCENARIOS.md) names. We checked six of the plans against the original, all from [OTA 1979](https://atomicarchive.com/resources/documents/pdfs/7906.pdf): 1 Mt on Detroit from the ground, 1 Mt from 6,000 ft, 25 Mt from 17,500 ft, and Leningrad with 1 and 9 Mt and with ten bombs of 40 kt. All match. For the present day, the app's figure of about 1,300 Russian warheads of 100 kt matches the [Bulletin of the Atomic Scientists 2026](https://thebulletin.org/wp-content/uploads/2026/05/rbul_a_2659527_t0001-full.pdf), Table 1, which adds up to 1,284. We did not check the longer lists, such as the US targets of 1956.
+The places, numbers and yields come from the documents that [SCENARIOS.md](SCENARIOS.md) names. We checked six of the plans against the original, all from [OTA 1979](https://atomicarchive.com/resources/documents/pdfs/7906.pdf): 1 Mt on Detroit from the ground, 1 Mt from 6,000 ft, 25 Mt from 17,500 ft, and Leningrad with 1 and 9 Mt and with ten bombs of 40 kt. All match. For the present day, the 1,300 Russian warheads of 100 kt in [NUCLEAR.md](NUCLEAR.md) match the [Bulletin of the Atomic Scientists 2026](https://thebulletin.org/wp-content/uploads/2026/05/rbul_a_2659527_t0001-full.pdf), Table 1, which adds up to 1,284. We did not check the longer lists, such as the US targets of 1956.
 
 ## What we could not check
 

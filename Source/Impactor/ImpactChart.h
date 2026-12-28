@@ -18,6 +18,7 @@ public:
 		uint32 Key = 0; // changes whenever the values would, apart from new air
 		TFunction<double(const impact::Air&, double Seconds)> Value; // NaN where there is none
 		TFunction<FString(double)> Write;
+		double Least = 1e-6; // between two lines across, or both could read the same
 	};
 	SLATE_BEGIN_ARGS(SDayChart) {}
 		SLATE_ARGUMENT(TWeakObjectPtr<AImpactScene>, Scene)

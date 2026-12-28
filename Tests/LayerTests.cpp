@@ -27,6 +27,17 @@ static void near(const std::string &what, double got, double want, double relati
         ++failures, std::printf("FAIL %s: got %.6g, want %.6g (+/- %.1f%%)\n", what.c_str(), got, want, relative * 100);
 }
 
+static void rocks()
+{
+    // Whatever the density, it has the name of the closest material.
+    for (const Material &m : materials())
+        truth(std::string("the density of ") + m.id, &madeOf(m.densityKgM3) == &m);
+    truth("light rock is stone", madeOf(2600).id == std::string("stone") && madeOf(3700).id == std::string("stone"));
+    truth("snow is ice", madeOf(500).id == std::string("ice"));
+    truth("a loose pile", madeOf(1900).id == std::string("rubble"));
+    truth("pure metal", madeOf(10000).id == std::string("iron"));
+}
+
 static void scales()
 {
     for (int l = 0; l < 2 * kLayers; ++l)
@@ -128,6 +139,7 @@ static void attacks()
 
 int main()
 {
+    rocks();
     scales();
     asteroid();
     attacks();

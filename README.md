@@ -4,6 +4,14 @@
 
 A simulator of asteroid impacts and nuclear explosions for Unreal Engine 5.9. Choose what happens, where on the real Earth, and where you are. Watch it, then read off how far each effect reaches and what happens in your town, with the time of each.
 
+<p>
+  <img src="Docs/images/giant-asteroid.jpg" width="32%" alt="Earth seen from space. Glowing rock flies up from northern Africa, where an asteroid 500 km wide has hit.">
+  <img src="Docs/images/mushroom-cloud.jpg" width="32%" alt="The mushroom cloud of a nuclear bomb over a desert, five minutes after it exploded on the ground.">
+  <img src="Docs/images/dinosaur-asteroid.jpg" width="32%" alt="Earth seen from space. A cone of glowing rock rises where the asteroid that ended the dinosaurs has hit.">
+</p>
+
+**[The guide](Docs/GUIDE.md)** explains every screen, with pictures, and needs no knowledge of physics.
+
 - **Asteroids and comets**, from the size of a car to a small moon: blast, wind, heat, shaking, falling rock and air temperature around the whole planet, and tsunamis when they land in the sea.
 - **Nuclear weapons**, one or hundreds: blast, burns, radiation and fallout, and how many people live within reach.
 - **Nuclear war plans** that have been made public, such as the targets the US Air Force listed in 1956 or the exercises Britain held in the 1980s, each with its source.
@@ -16,7 +24,7 @@ Each model has a page with its sources, how well it matches measurements, and it
 
 You need macOS, Xcode with the Metal toolchain, and Unreal Engine 5.9. Open `Play.command`. It builds the project first.
 
-1. **Start.** Pick an asteroid, a nuclear weapon or a nuclear war, or watch a real event such as Chelyabinsk, Tunguska, the end of the dinosaurs or Hiroshima.
+1. **Start.** Pick an asteroid, a nuclear weapon or a nuclear war, or watch a real event such as Chelyabinsk, Tunguska, the end of the dinosaurs or Hiroshima. Real events have a page called **In reality** that sets what is known beside what the app says.
 2. **Set it up.** Size, material, speed, angle and direction, or the explosive power, the height and how many bombs. Type a town (in its usual spelling with Latin letters) or click the map to choose where it comes down and where you are. A line at the bottom says what to expect as you change things.
 3. **Simulate.** Watch it come in, then read the results: what happens in your town and when, how many people are killed, how far each effect reaches, and what the whole world notices.
 
@@ -34,13 +42,13 @@ The bar at the bottom has the time. Drag it, or click a mark to go to that momen
 
 Click any number to type an exact value with its unit, such as `12.5 km` or `3 Mt`.
 
-Asteroids that burst in the air have their blast simulated in three dimensions, and those of 10 km or more have the rock itself simulated. Both run in the background while you watch. The first numbers come from quick formulas, and a line under the headline says so until the simulation has replaced them.
+Asteroids that burst in the air have their blast simulated in three dimensions, and those of 10 km or more have the rock itself simulated. Both run in the background while you watch. The first numbers come from quick formulas, and a bar at the bottom left says so until the simulation has replaced them.
 
-**Save the numbers** writes a JSON summary and tables to `Exports/`, or to a folder called Common Apocalypse Simulator in your Documents once the app is installed. For a simulated asteroid it adds the simulation's own results, the state of the air and sky, and the whole planet and your own place over time.
+**Save the numbers** writes a JSON summary and tables to `Exports/`, or to a folder called Common Apocalypse Simulator in your Documents once the app is installed. For a simulated asteroid it adds the simulation's own results, the state of the air and sky, and the whole planet and your own place over time. The files say where your place is, so look at them before you share them.
 
 The app speaks English, German, Spanish, French, Italian, Portuguese, Polish, Japanese and Chinese. It starts in the language of your computer. Click the name of the language at the bottom of the first screen to change it. The translations were made by an AI model and nobody who grew up with those languages has read them yet, so corrections are welcome.
 
-Your place is remembered on your computer only. The app downloads satellite pictures of the ground around the impact and your place from [EOX](https://cloudless.eox.at), so their server sees which areas are looked at. Switch off **Satellite pictures** under **What to show** to stop that.
+Your place is remembered on your computer only. The app downloads satellite pictures of the ground around the impact and your place from [EOX](https://cloudless.eox.at), so their server sees which areas are looked at. Click **About and credits** on the first screen and untick **Load satellite pictures** to stop that.
 
 ## Without Unreal
 

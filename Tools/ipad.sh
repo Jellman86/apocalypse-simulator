@@ -11,12 +11,19 @@ out="$PWD/Saved/Package"
 log="$PWD/Saved/Logs/ipad.log"
 mkdir -p "$out" "${log:h}"
 
+# Unreal takes a launch screen in the usual place into the Mac app too, which Xcode refuses. So it is only there while this runs.
+screen=Build/IOS/Resources/Interface
+passing=("$screen")
+trap 'rm -rf "${passing[@]}"' EXIT
+mkdir -p "$screen"
+cp Build/IOS/LaunchScreen.storyboard "$screen/"
+
 options=(-xcodebuildoptions="CODE_SIGNING_ALLOWED=NO")
 if [[ -n "${TEAM:-}" ]]; then
   # Unreal reads the team from this file, which git ignores. It names whoever signs, so it does not stay.
   mine=Config/UserEngine.ini
   [[ ! -e "$mine" ]] || { echo "$mine is in the way"; exit 1; }
-  trap 'rm -f "$mine"' EXIT
+  passing+=("$mine")
   printf '[/Script/MacTargetPlatform.XcodeProjectSettings]\nbUseAutomaticCodeSigning=True\nCodeSigningTeam=%s\n' "$TEAM" > "$mine"
   options=()
 fi

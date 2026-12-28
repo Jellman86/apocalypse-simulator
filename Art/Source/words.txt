@@ -299,6 +299,7 @@ In the air
 In the years afterwards, dust and soot blocking the sun can make the world colder than before. That is not simulated here.
 Injured
 Inside the fireball: everything incinerated
+Inside: {0} die
 Iron
 It bursts {0} above the ground and leaves no crater.
 It could reach you
@@ -320,6 +321,7 @@ Leningrad, 1 megaton in the air
 Leningrad, 9 megatons in the air
 Leningrad, ten warheads of 40 kilotons
 Less than a year of natural background radiation
+Load satellite pictures
 Loading satellite pictures
 Longitude
 Longitude must be between 180° W and 180° E.
@@ -407,6 +409,7 @@ Outdoors
 Pick one to go to that moment.
 Pick your place on the map.
 Place names
+Planet
 Poorly built houses are badly damaged, others slightly
 Popova et al. 2013, Science 342, 1069. Brown et al. 2013, Nature 503, 238.
 Population
@@ -483,6 +486,7 @@ Tears the upper floors off houses
 Temperature
 Ten small warheads spread over one city. Together they are less than half a megaton, but the study expects about as many deaths as from one of 1 megaton.
 Tested against the 2011 Japan tsunami, open-coast heights were within about 60%, while waves in harbours were less than half as high as shown here. Wave heights from an impact are even less certain.
+That does not count people who drown in the tsunami.
 That does not count the fallout, which comes later and kills more slowly.
 That the usual attack applies to every place except London, and that London's ten weapons are equal.
 That would make it smaller than 1 m or larger than 500 km.
@@ -504,6 +508,7 @@ The explosive power of the other 53 weapons, which share out the rest of the tot
 The explosive power, the ground burst and the place, a motorway junction near the centre.
 The explosive power, the height of 17,500 feet (5.3 km) and the place.
 The explosive power, the height of 6,000 feet (1.8 km) and the place.
+The files say where your place is.
 The fireball formula gives a size comparable to Earth itself, where the formula stops making sense, so the fireball is not drawn.
 The first nuclear bomb used in war, 16 kilotons
 The first wave gets here
@@ -522,7 +527,7 @@ The number of deaths appears when it is done.
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.
 The numbers are quick estimates until it is done.
 The numbers come from a rougher run until it is done.
-The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad.
+The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad, and a few of the numbers can be much further off.
 The only asteroid known to have hit the deep sea
 The picture and the numbers follow as it runs.
 The places, explosive powers and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.
@@ -545,7 +550,7 @@ Third-degree burns, and grass and paper catch fire
 Third-degree burns, and plywood catches fire
 This impact is too small to warm the air here for more than a moment.
 This impact is too small to warm the world's air.
-Tick what to show on the map.
+Tick what to show on the map. Distances are from the middle.
 Time until the blast arrives
 Too weak to break windows. {0} of extra air pressure
 Too weak to set dry leaves alight
@@ -553,7 +558,7 @@ Total heat from the fireball per square metre
 Town or coordinates
 Towns
 Tsar Bomba
-Tsar Bomba, Arctic Ocean
+Tsar Bomba, Novaya Zemlya
 Tsunami
 Tsunamis
 Tsunamis are worked out separately, by a model of the oceans. Published estimates of how high they get disagree widely.
@@ -623,6 +628,8 @@ You hear a boom
 You would not notice a thing.
 Your ground is higher than the wave
 Your place
+Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX. Its server can see which areas you look at.
+Your privacy
 Your town
 Your town, to see what happens there
 a few people
@@ -740,7 +747,6 @@ year
 {0} bursts {2} up, near {1}
 {0} deep
 {0} deep by the end. {1}
-{0} die
 {0} die.
 {0} explode at {1}
 {0} explode near {1}
