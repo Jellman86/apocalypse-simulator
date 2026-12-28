@@ -71,7 +71,7 @@ int32 SDayChart::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSl
 
 	const FVector2D Whole = Geometry.GetLocalSize(), Plot(Whole.X - ChartLeft - ChartRight, Whole.Y - ChartTop - ChartBottom);
 	const auto At = [&](double X, double V) { return FVector2D(ChartLeft + Plot.X * X, ChartTop + Plot.Y * (1 - (V - Low) / (High - Low))); };
-	const auto Line = [&](const TArray<FVector2D>& Points, const FLinearColor& Colour, float Thickness, int32 Up) { FSlateDrawElement::MakeLines(Out, Layer + Up, Geometry.ToPaintGeometry(), Points, ESlateDrawEffect::None, Colour, true, Thickness); };
+	const auto Line = [&](const TArray<FVector2D>& Points, const FLinearColor& Colour, float Thickness, int32 Up) { if (ImpactUi::HasLength(Points)) FSlateDrawElement::MakeLines(Out, Layer + Up, Geometry.ToPaintGeometry(), Points, ESlateDrawEffect::None, Colour, true, Thickness); };
 	const FSlateFontInfo Small = Font(13);
 	// Lined up by its left end, its middle or its right end: 0, 0.5 or 1.
 	const auto Text = [&](const FVector2D& Where, double Align, const FString& Said, const FSlateFontInfo& Used, const FLinearColor& Colour) {
@@ -92,8 +92,7 @@ int32 SDayChart::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSl
 	TArray<FVector2D> Before;
 	for (int32 i = 0; i < Usual.Num(); ++i)
 		Before.Add(At(static_cast<double>(i) / ChartSteps, Usual[i]));
-	if (Before.Num() > 1)
-		Line(Before, Hex(0x7c7c78), 1.5f, 1);
+	Line(Before, Hex(0x7c7c78), 1.5f, 1);
 
 	TArray<FVector2D> Curve;
 	for (int32 i = 0; i <= ChartSteps + 1; ++i)
@@ -103,8 +102,7 @@ int32 SDayChart::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSl
 			Curve.Add(At(static_cast<double>(i) / ChartSteps, Values[i]));
 			continue;
 		}
-		if (Curve.Num() > 1)
-			Line(Curve, Ink, 2, 1);
+		Line(Curve, Ink, 2, 1);
 		Curve.Reset();
 	}
 

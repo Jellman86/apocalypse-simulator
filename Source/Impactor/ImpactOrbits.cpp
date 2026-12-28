@@ -151,7 +151,7 @@ int32 SImpactOrbits::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 		TArray<FVector2D> Points;
 		TArray<FLinearColor> Colours;
 		const auto End = [&] {
-			if (Points.Num() > 1)
+			if (ImpactUi::HasLength(Points))
 				FSlateDrawElement::MakeLines(Out, Layer + 2, Geometry.ToPaintGeometry(), Points, Colours, ESlateDrawEffect::None, FLinearColor::White, true, Thick);
 			Points.Reset(), Colours.Reset();
 		};

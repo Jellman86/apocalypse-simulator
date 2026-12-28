@@ -148,4 +148,5 @@ private:
 };
 
 FVector2D Measure(const FString& Text, const FSlateFontInfo& Font, float Scale);
+bool HasLength(TConstArrayView<FVector2D> Points); // Unreal stops with an error when it is given a line without any
 } // namespace ImpactUi

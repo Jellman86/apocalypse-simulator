@@ -54,6 +54,8 @@ struct SPlaceMarkers::FCanvas
 
 	void Line(const TArray<FVector2D>& Points, const FLinearColor& Colour) const
 	{
+		if (!ImpactUi::HasLength(Points))
+			return; // a ring that is smaller than a pixel from here
 		// A dark edge keeps the lines visible over desert, cloud and ice.
 		FSlateDrawElement::MakeLines(Out, Layer, Geometry.ToPaintGeometry(), Points, ESlateDrawEffect::None, FLinearColor(0, 0, 0, 0.6f), true, 4);
 		FSlateDrawElement::MakeLines(Out, Layer + 1, Geometry.ToPaintGeometry(), Points, ESlateDrawEffect::None, Colour, true, 2);
@@ -240,8 +242,7 @@ void SPlaceMarkers::DrawOnGround(const FCanvas& Canvas, TConstArrayView<FVector3
 {
 	TArray<FVector2D> Points;
 	const auto Finish = [&] {
-		if (Points.Num() > 1)
-			Canvas.Line(Points, Colour);
+		Canvas.Line(Points, Colour);
 		Points.Reset();
 	};
 	for (int32 i = 0; i < Line.Num(); ++i)

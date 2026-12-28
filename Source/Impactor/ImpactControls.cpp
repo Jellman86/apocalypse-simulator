@@ -1619,6 +1619,20 @@ void FImpactControls::PlanRings()
 	Until(60, [this] { return !Scene().GetImagery()->IsLoading() && !Scene().GetBlast()->IsWorking(); });
 	Do([this] { Rig().ShowMap(); Rig().Snap(); });
 	Shot(TEXT("rings"));
+	Do([this] {
+		for (int32 i = 0; i < 60; ++i)
+			Rig().Zoom(-1);
+		Rig().Snap();
+	});
+	Wait(1);
+	Check(TEXT("From far away, rings may be smaller than a pixel"), [this] {
+		double Least = UE_BIG_NUMBER;
+		for (const impact::Zone& Zone : Scene().Zones())
+			if (Scene().IsRingOn(Zone))
+				Least = FMath::Min(Least, FVector2D::Distance(PlaceOnScreen(Scene().LatitudeDeg, Scene().LongitudeDeg), PlaceOnScreen(Scene().LatitudeDeg + FMath::RadiansToDegrees(Zone.radiusM / impact::kEarthRadiusM), Scene().LongitudeDeg)));
+		return True(TEXT("A ring too small to see"), Least < 1);
+	});
+	Do([this] { Rig().ShowMap(); Rig().Snap(); });
 	Check(TEXT("Everything it reaches is on the map"), [this] {
 		FString Wrong;
 		for (const impact::Zone& Zone : Scene().Zones())

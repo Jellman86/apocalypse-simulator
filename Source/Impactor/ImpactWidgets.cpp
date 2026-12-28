@@ -51,6 +51,14 @@ FVector2D Measure(const FString& Text, const FSlateFontInfo& Font, float Scale)
 	return FVector2D(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text, Font, Scale)) / Scale;
 }
 
+bool HasLength(TConstArrayView<FVector2D> Points)
+{
+	for (int32 i = 1; i < Points.Num(); ++i)
+		if (FVector2f::DistSquared(FVector2f(Points[i - 1]), FVector2f(Points[i])) > 1e-4f)
+			return true;
+	return false;
+}
+
 TSharedRef<STextBlock> Words(FWords Text, float Size, bool bBold, const FLinearColor& Colour)
 {
 	return SNew(STextBlock).Font(Font(Size, bBold)).ColorAndOpacity(Colour).AutoWrapText(true).LineHeightPercentage(1.08f)
