@@ -52,7 +52,7 @@ The line in large letters says that nobody in Lisbon dies on the first day. The 
 
 ## 3. The settings
 
-There are eight kinds: **Asteroid**, **Earthquake**, **Volcano**, **Exploding star**, **Solar storm**, **Passing star**, **Nuclear bomb** and **War plan**. You can change between them at the top of the settings.
+There are nine kinds: **Asteroid**, **Earthquake**, **Volcano**, **Exploding star**, **Solar storm**, **Passing star**, **Earth stops**, **Nuclear bomb** and **War plan**. You can change between them at the top of the settings.
 
 You can drag every slider, click a word below it, or click the number and type. Type the unit too, for example `300 m` or `12.5 km`. If the app cannot read what you typed, it shows an example in red.
 
@@ -134,6 +134,18 @@ Nobody dies of the storm itself. The app says how hard it pulls on power lines a
 While you change them, the solar system on the right shows where everything goes. The text above the button **Simulate** says what becomes of the Earth, and how often a star like this would take it away from the Sun. In **More settings** you can set the date and the direction yourself.
 
 It is the least likely of all the disasters here. A star that passes this close is not expected once in the whole age of the universe.
+
+### The Earth stops turning
+
+| Setting | What it changes |
+|---|---|
+| **Speed in the end** | How fast the Earth still turns when it slows down no more. At 0 it stands still: a day then lasts a year, and the Sun rises in the west. |
+| **How long that takes** | From 1 to 200 years. It slows down evenly all that time. |
+
+The sea bulges around the equator because the Earth turns. When it slows, the sea runs to the far north and south. Look at it from space or on the map, where you can colour
+the world by the height above the new sea and by the air pressure. **From your place** shows the water coming, if it comes to you.
+
+Nothing we know of could do this. [How it is worked out](STILL.md) says what is left out, above all the weather.
 
 ### A nuclear bomb
 

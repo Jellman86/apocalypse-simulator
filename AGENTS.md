@@ -1,6 +1,6 @@
 # Common Apocalypse Simulator agent guide
 
-Common Apocalypse Simulator shows asteroid impacts, earthquakes, volcanoes, exploding stars, solar storms, passing stars and nuclear explosions on the real Earth. The code, the Unreal project and this folder still use its first name, Impactor. A standard C++ physics core (`Source/ImpactCore`) drives an Unreal Engine 5.9 front end (`Source/Impactor`).
+Common Apocalypse Simulator shows asteroid impacts, earthquakes, volcanoes, exploding stars, solar storms, passing stars, an Earth that stops turning and nuclear explosions on the real Earth. The code, the Unreal project and this folder still use its first name, Impactor. A standard C++ physics core (`Source/ImpactCore`) drives an Unreal Engine 5.9 front end (`Source/Impactor`).
 
 ## Rules
 
@@ -24,6 +24,7 @@ Common Apocalypse Simulator shows asteroid impacts, earthquakes, volcanoes, expl
 - `ImpactMarkers` draws town names, rings, places and the dotted path over the picture. `ImpactMap` finds towns and fetches satellite pictures. `ImpactControls` tests all of it by moving the mouse.
 - `Quake`, `Star`, `Volcano` and `SolarStorm` in the core are four more events, and `Climate` works out how the world cools. `ImpactVolcano` runs the slow parts of an eruption in the background, and `ImpactAsh` draws its ash. `ImpactSun` holds the scenario of a solar storm and turns its clock into directions to the Sun, and `ImpactAurora` draws the lights.
 - `Orbits` in the core moves the Sun, the planets, the Moon and a passing star, `Frost` works out how the Earth freezes or heats up when its sunlight changes, and `StarPass` puts the two together. `ImpactPass` runs them in the background, `ImpactOrbits` draws the solar system, `ImpactPassing` lights the scene with two suns and lays the snow, and `ImpactPassPage` has the settings and the results.
+- `StillEarth` in the core works out where the sea and the air go when the Earth turns more slowly. `ImpactStill` runs it in the background, `ImpactStopping` moves the sea in the scene, and `ImpactStillPage` has the settings and the results.
 - `Winter` in the core works out the smoke of burning cities and the cold years after a nuclear war, from the runs of one climate study in `Smoke.bin`. `ImpactWinter` runs it in the background.
 - In the core, `Shock` is the 3D simulation of the air and `Blast` runs it for an asteroid that bursts in the air. `Reentry` heats the air with the debris that falls back all over the world. `ImpactBlast` runs the first in the background.
 
