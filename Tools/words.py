@@ -95,7 +95,7 @@ def tables():
     out |= {plain(t) for t in re.findall(r'\tAdd\(TEXT\("([^"]+)"\)', source("ImpactColumn.cpp"))}
     out |= {plain(t) for t in re.findall(r'\{Orb::\w+, TEXT\("(\w+)"\)', source("ImpactOrbits.cpp"))}
     core = set()
-    for name in ("Simulation", "Zones", "Nuclear", "Strike", "Deaths", "Sea", "Layers", "Aftermath", "Reentry", "Quake", "QuakeList", "Star", "Volcano", "SolarStorm", "StarPass", "Orbits"):
+    for name in ("Simulation", "Zones", "Nuclear", "Strike", "Deaths", "Sea", "Layers", "Aftermath", "Reentry", "Quake", "QuakeList", "Star", "Volcano", "SolarStorm", "StarPass", "Orbits", "StillEarth"):
         source = (ROOT / f"Source/ImpactCore/Private/{name}.cpp").read_text(encoding="utf-8")
         source = re.sub(r"^\s*(#|//).*$", "", source, flags=re.M)
         source = re.sub(r'(?<!\\)"\s*\n\s*"', "", source)  # one text on two lines
@@ -114,7 +114,7 @@ def wars():
     for line in (ROOT / "Content/Data/Wars.tsv").read_text(encoding="utf-8").splitlines():
         cells = line.split("\t")
         if len(cells) == 8:  # a war. Lines with a bomb have 11
-            out |= {cells[1], cells[3], cells[6], cells[7]}
+            out |= {cells[1], cells[3], cells[4], cells[6], cells[7]}
     return out
 
 

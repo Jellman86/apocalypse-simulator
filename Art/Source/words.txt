@@ -260,7 +260,7 @@ Bare skin blisters in {0}
 Bare skin feels warm
 Barely felt
 Bavaria, Germany
-Because it turns, the Earth is 21 km thicker at the equator than from pole to pole, and the sea bulges with it. The slower it turns, the less holds the water up there. The model follows the water, its own pull, and how the rock gives way at once. Over thousands of years the rock would flow as well, and the sea would come back.
+Because the Earth turns, its surface lies 21 km further from the middle at the equator than at the poles, and the sea bulges with it. The slower it turns, the less holds the water up there. The model follows the water, its own pull, and how the rock gives way at once. Over thousands of years the rock would flow as well, and the sea would come back.
 Begins after
 Below 1 kt, the cloud width is estimated beyond the test data, burn levels use the 1 kt figures, and fallout is not simulated.
 Below a few hundred metres, the size of the crater depends on how strong the rock is, which these formulas leave out.
@@ -321,6 +321,7 @@ Chelyabinsk, Russia
 Chengdu
 Chicxulub
 Chicxulub, Mexico
+Chiefs of Staff paper COS 1311/2/5/72, 2 May 1972, National Archives DEFE 11/646
 Chile
 China: DF-41, 425 kt
 China: DF-5, 4.5 Mt
@@ -400,6 +401,7 @@ Distance between them
 Down
 Dry leaves and rotten wood catch fire
 Dry pine needles, leaves and paper catch fire
+Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982
 Duncan Campbell, maps in New Statesman, 3 October 1980 and 6 March 1981
 E
 Earth
@@ -632,6 +634,8 @@ It lifted the hills around Kathmandu by a metre
 It moves the sea floor and sends out a tsunami.
 It must have between 0.001 and 20 times the mass of the Sun.
 It must pass between 7.5 million and 15 billion km from the Sun.
+It must take between 1 and 200 years.
+It must turn at between 0% and 99% of today's speed in the end.
 It opens a hole {0} wide in the sea and sends out tsunamis.
 It points
 It pulls on power lines here as hard as it did in Quebec in 1989, when the grid went down. The power could fail for hours or longer
@@ -646,6 +650,7 @@ It slips by
 It slows down no more
 It stays dry here, {0} above the new sea.
 It stays dry here.
+It turns more and more slowly for ten years, until one day lasts a whole year.
 It was sea before
 It was thrown out by the impact, and buries everything
 It will miss Earth. In February 2025 it had a 3.1% chance of hitting on 22 December 2032, the highest ever for an asteroid of its size, until better measurements ruled that out. Nigeria lay on its possible path, so here it falls on Lagos.
@@ -664,6 +669,7 @@ Its tsunami killed people all around the Indian Ocean
 Jan
 Japan
 Japan 2011
+Joint Intelligence Committee list of 1967, printed by Steve Fox in Struggle for Survival, appendix 5
 Jones et al. 2008, USGS Open-File Report 2008-1150.
 Jul
 Jun
@@ -684,6 +690,7 @@ Large cities and the new sea
 Lasts
 Latitude
 Latitude must be between 90° S and 90° N.
+Length of a day
 Length of a year
 Length of the fault must be between 1 and 1600 km.
 Length that breaks
@@ -872,6 +879,7 @@ Picture
 Pinatubo
 Pinatubo, Philippines
 Place names
+Plan of the Easterners' First Massive Nuclear Strike, Hungarian army, June 1965, Parallel History Project
 Planet
 Planets
 Plates
@@ -919,6 +927,7 @@ Rubble
 Russia: Topol-M, 800 kt
 Russia: Yars or Bulava, 100 kt
 S
+SAC Atomic Weapons Requirements Study for 1959, June 1956, released by the National Security Archive
 San Francisco
 Santorini, Greece
 Satellite pictures
@@ -1066,6 +1075,7 @@ The Earth stays with the Sun, but on a new orbit.
 The Earth stays with the Sun, but the orbit of the Moon is upset. Two years later it hits.
 The Earth stops at once
 The Earth stops turning
+The Earth turns only a fifth more slowly. The sea still leaves the equator and drowns land in the north.
 The Earth's magnetic field must be between 0.05 and 2 times today's.
 The Earth's own magnetic field
 The Earth's surface is made of huge plates of rock, and one slides under another here. The strongest earthquakes are of this kind, and so are most that cause tsunamis.
@@ -1136,6 +1146,7 @@ The flare of a dead star
 The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.
 The ground has shifted for good
 The ground shakes
+The ground stands still from one moment to the next. The sea and the air go on, at 1,670 km/h on the equator.
 The ground stops
 The ground stops from one moment to the next. Everything that is not part of the rock goes on to the east: people, houses, the sea and the air.
 The haze has rained out, and 90% of the cooling is over, averaged over the whole world
@@ -1325,6 +1336,7 @@ Two years after a star has passed
 Type something like {0}
 Typeface
 UK: Trident, 100 kt
+US Congress, Office of Technology Assessment, The Effects of Nuclear War, May 1979
 US Geological Survey, Fact Sheet 2025-3050. NOAA JetStream.
 US Geological Survey. Mastin, Van Eaton and Lowenstern 2014, Geochemistry, Geophysics, Geosystems 15, 3459.
 US: Minuteman, 300 kt
@@ -1561,7 +1573,7 @@ glowing sky
 goes with the star
 ground shift
 half
-harder than in any tornado ever measured for {0} more
+harder than in any tornado ever measured, where another {0} live
 hardly anybody
 hardly disturbed
 heavy, downwind
@@ -1576,7 +1588,6 @@ in places out to 900 km, where the air bent the sound back down
 in the air, most likely
 is lost
 land
-lasts {0}
 leaves the Sun and drifts alone
 less than 1%
 less than 40 m

@@ -31,23 +31,23 @@ FString SImpactPanel::RushVerdict() const
 		return Say(TEXT("Working out where the sea goes…"));
 	const FVector2D At = Scene->ObserverPlace();
 	const SuddenStop::Story Here = Rush->story(At.X, At.Y);
-	const FString Wind = Speed(Here.strongestMps);
+	const FString Gust = Wind(Here.strongestMps);
 	const double Lost = SuddenStop::groundSpeedMps(At.X, Scene->Slowed().Slowing().turning);
 	if (Lost > SuddenStop::kThrownMps)
-		return Then(Red(Say(TEXT("Nobody lives through this here."))), Then(Say(TEXT("People and houses go on at {0} when the ground stops."), {Speed(Lost)}),
+		return Then(Red(Say(TEXT("Nobody lives through this here."))), Then(Say(TEXT("People and houses go on at {0} when the ground stops."), {Wind(Lost)}),
 			Here.comesS >= 0 && Here.deepestM >= 2 ? Say(TEXT("After {0} the sea comes, up to {1} deep."), {Seconds(Here.comesS), Rough(Here.deepestM)}) : Say(TEXT("The sea does not get here."))));
 	if (Here.comesS >= 0 && Here.deepestM >= 2)
 		return Then(Red(Say(TEXT("Nobody lives through this here."))), Say(TEXT("After {0} the sea comes, up to {1} deep."), {Seconds(Here.comesS), Rough(Here.deepestM)}));
 	if (Here.strongestMps > SuddenStop::kStrongestTornadoMps)
-		return Then(Red(Say(TEXT("Nobody lives through this here."))), Say(TEXT("The air goes on at {0}, faster than in any tornado ever measured. The sea does not get here."), {Wind}));
-	return Then(Say(TEXT("The wind blows at up to {0}."), {Wind}), Say(TEXT("The sea does not get here.")));
+		return Then(Red(Say(TEXT("Nobody lives through this here."))), Say(TEXT("The air goes on at {0}, faster than in any tornado ever measured. The sea does not get here."), {Gust}));
+	return Then(Say(TEXT("The wind blows at up to {0}."), {Gust}), Say(TEXT("The sea does not get here.")));
 }
 
 void SImpactPanel::TellRush(TFunctionRef<void(FEvent)> Add) const
 {
 	const SuddenStop* Rush = Scene->Slowed().Rush();
 	const FVector2D At = Scene->ObserverPlace();
-	Add({0, Say(TEXT("stop")), Say(TEXT("The ground stops")), Say(TEXT("Everything else goes on to the east, here at {0}"), {Speed(SuddenStop::groundSpeedMps(At.X, Scene->Slowed().Slowing().turning))})});
+	Add({0, Say(TEXT("stop")), Say(TEXT("The ground stops")), Say(TEXT("Everything else goes on to the east, here at {0}"), {Wind(SuddenStop::groundSpeedMps(At.X, Scene->Slowed().Slowing().turning))})});
 	if (!Rush)
 		return;
 	const SuddenStop::Progress Run = Rush->progress();
@@ -55,7 +55,7 @@ void SImpactPanel::TellRush(TFunctionRef<void(FEvent)> Add) const
 	if (Here.comesS >= 0)
 	{
 		const SuddenStop::Here Then1 = Rush->at(At.X, At.Y, Here.comesS);
-		Add({Here.comesS, Say(TEXT("sea")), Say(TEXT("The sea gets here")), Say(TEXT("It runs at {0}"), {Speed(FMath::Sqrt(FMath::Square(Then1.waterEastMps) + FMath::Square(Then1.waterNorthMps)))})});
+		Add({Here.comesS, Say(TEXT("sea")), Say(TEXT("The sea gets here")), Say(TEXT("It runs at {0}"), {Wind(FMath::Sqrt(FMath::Square(Then1.waterEastMps) + FMath::Square(Then1.waterNorthMps)))})});
 		Add({Here.deepestS, Say(TEXT("deepest")), Say(TEXT("The water stands at its highest")), Say(TEXT("{0} deep"), {Rough(Here.deepestM)})});
 	}
 	if (Here.leavesS >= 0)
@@ -154,7 +154,7 @@ TSharedRef<SWidget> SImpactPanel::ShoreChart()
 				return {};
 			const uint64 Key = HashCombine(HashCombine(GetTypeHash(ShoreLine), GetTypeHash(FMath::FloorToInt32(Rush->progress().seconds / 3600))), HashCombine(GetTypeHash(Rush.get()), GetTypeHash(At)));
 			if (ShoreLine == 1)
-				return {Key, Scene->EndTime(), [Rush, At](double T) { const SuddenStop::Here H = Rush->at(At.X, At.Y, T); return H.nearGround * FMath::Sqrt(FMath::Square(H.windEastMps) + FMath::Square(H.windNorthMps)); }, [](double V) { return Speed(V); }, 1 / 3.6};
+				return {Key, Scene->EndTime(), [Rush, At](double T) { const SuddenStop::Here H = Rush->at(At.X, At.Y, T); return H.nearGround * FMath::Sqrt(FMath::Square(H.windEastMps) + FMath::Square(H.windNorthMps)); }, [](double V) { return Wind(V); }, 1 / 3.6};
 			return {Key, Scene->EndTime(), [Rush, At](double T) { return Rush->at(At.X, At.Y, T).waterM; }, [](double V) { return Rough(V); }, 1};
 		}
 		const uint64 Key = HashCombine(HashCombine(GetTypeHash(ShoreLine), Scene->Slowed().Version()), GetTypeHash(At));
@@ -189,15 +189,15 @@ TSharedRef<SWidget> SImpactPanel::StillPage()
 	const auto Tolled = [this](TFunction<FString(const SuddenStop::Toll&)> Text) { return [this, Text] { return !IsRush() ? FString() : Scene->Slowed().Toll() ? Text(*Scene->Slowed().Toll()) : Say(TEXT("still counting…")); }; };
 	const TSharedRef<SVerticalBox> First = SNew(SVerticalBox);
 	Put(First, Words(Say(TEXT("In the first days")), 17, true));
-	Put(First, Fact(Say(TEXT("People")), Tolled([](const SuddenStop::Toll& T) { return T.thrown < 1 ? FString() : Say(TEXT("{0} go on faster than {1} when the ground stops"), {About(T.thrown), Speed(SuddenStop::kThrownMps)}); })), 8);
+	Put(First, Fact(Say(TEXT("People")), Tolled([](const SuddenStop::Toll& T) { return T.thrown < 1 ? FString() : Say(TEXT("{0} go on faster than {1} when the ground stops"), {About(T.thrown), Wind(SuddenStop::kThrownMps)}); })), 8);
 	Put(First, Fact(Say(TEXT("Sea")), Tolled([](const SuddenStop::Toll& T) { return Say(TEXT("comes to where {0} live"), {About(T.flooded)}); })));
-	Put(First, Fact(Say(TEXT("Wind")), Tolled([](const SuddenStop::Toll& T) { return T.blown < 1 ? FString() : Say(TEXT("harder than in any tornado ever measured for {0} more"), {About(T.blown)}); })));
+	Put(First, Fact(Say(TEXT("Wind")), Tolled([](const SuddenStop::Toll& T) { return T.blown < 1 ? FString() : Say(TEXT("harder than in any tornado ever measured, where another {0} live"), {About(T.blown)}); })));
 	Put(First, Fact(Say(TEXT("Land")), Rushing([this](const SuddenStop& S) { return Say(TEXT("{0} of it is under water now"), {Percent(FMath::RoundToInt32(100 * S.whole(Scene->GetTime()).landWet))}); })));
-	Put(First, Fact(Say(TEXT("Warmer air")), Rushing([](const SuddenStop& S) { return Say(TEXT("by about {0} from the friction, if none of the heat gets away"), {Degrees(S.whole(1e9).airWarmerC)}); })));
-	Put(First, Fact(Say(TEXT("Warmer sea")), Rushing([](const SuddenStop& S) { return Say(TEXT("by about {0} for the same reason"), {Degrees(S.whole(1e9).seaWarmerC)}); })));
+	Put(First, Fact(Say(TEXT("Warmer air")), Rushing([](const SuddenStop& S) { return Say(TEXT("by about {0} from the friction, if none of the heat gets away"), {Degrees(S.whole(1e9).airWarmerC, false)}); })));
+	Put(First, Fact(Say(TEXT("Warmer sea")), Rushing([](const SuddenStop& S) { return Say(TEXT("by about {0} for the same reason"), {Degrees(S.whole(1e9).seaWarmerC, false)}); })));
 	Put(Box, When([this] { return IsRush(); }, SNew(SBox).Padding(FMargin(0, 0, 0, 18))[ First ]));
 	Put(Box, Words(Say(TEXT("In the end")), 17, true));
-	Put(Box, Fact(Say(TEXT("One day")), [this] { return IsStill() ? Say(TEXT("lasts {0}"), {DayLong(StillEarth::dayHours(Scene->Slowed().Slowing().turning))}) : FString(); }), 8);
+	Put(Box, Fact(Say(TEXT("Length of a day")), [this] { return IsStill() ? DayLong(StillEarth::dayHours(Scene->Slowed().Slowing().turning)) : FString(); }), 8);
 	Put(Box, Fact(Say(TEXT("Must leave")), Lives([this](const StillEarth::Lives& L) { return IsRush() ? FString() : Say(TEXT("{0}, who live where the sea will be"), {About(L.drowned)}); })));
 	Put(Box, Fact(Say(TEXT("Thin air")), Lives([this](const StillEarth::Lives& L) { return L.noAir < 1 || IsRush() ? FString() : Say(TEXT("{0} would have to go lower, because nobody can live in it for good"), {About(L.noAir)}); })));
 	Put(Box, Fact(Say(TEXT("Sea")), Of([](const StillEarth::Whole& W) { return Say(TEXT("up to {0} higher in the far north and south, and up to {1} lower at the equator"), {Rough(W.highestRiseM), Rough(-W.deepestFallM)}); })));
@@ -255,7 +255,7 @@ TSharedRef<SWidget> SImpactPanel::StillPage()
 	Put(Box, When([Cities] { return !Cities().IsEmpty(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Large cities and the new sea")), 17, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Table ]), 16);
-	Put(Box, Words(Say(TEXT("Because it turns, the Earth is 21 km thicker at the equator than from pole to pole, and the sea bulges with it. The slower it turns, the less holds the water up there. The model follows the water, its own pull, and how the rock gives way at once. Over thousands of years the rock would flow as well, and the sea would come back.")), 14, false, Soft), 14);
+	Put(Box, Words(Say(TEXT("Because the Earth turns, its surface lies 21 km further from the middle at the equator than at the poles, and the sea bulges with it. The slower it turns, the less holds the water up there. The model follows the water, its own pull, and how the rock gives way at once. Over thousands of years the rock would flow as well, and the sea would come back.")), 14, false, Soft), 14);
 	return Box;
 }
 
@@ -274,7 +274,7 @@ FString SImpactPanel::StillExpectation() const
 	const FImpactStill::FKnown* Known = Slowed.Known();
 	const FString Day = Say(TEXT("One day would last {0}."), {DayLong(StillEarth::dayHours(S.turning))});
 	if (S.sudden)
-		return Then(Day, Say(TEXT("The sea and the air would go on at up to {0}."), {Speed(SuddenStop::groundSpeedMps(0, S.turning))}));
+		return Then(Day, Say(TEXT("The sea and the air would go on at up to {0}."), {Wind(SuddenStop::groundSpeedMps(0, S.turning))}));
 	if (!Known)
 		return Day;
 	const TOptional<StillEarth::Lives> L = Slowed.Lives(S.turning);

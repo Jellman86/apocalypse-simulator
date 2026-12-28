@@ -14,6 +14,8 @@
 # solar storm, storm：太陽嵐　　flare：フレア　　cloud（太陽から）：ガスの雲　　northern lights, southern lights：オーロラ　　power grid：電力網　　power line：送電線　　black-out：停電　　short-wave radio：短波無線
 # passing star：通り過ぎる星、名称は「星の通過」　　orbit：軌道　　oval（軌道）：楕円　　year（長さの変わった1年）：1年の長さ　　closest：最接近、最も近づく　　black hole：ブラックホール　　dwarf star：矮星　　light year：光年
 # to freeze over：凍りつく　　sea ice：海氷　　magnetic field：磁場　　pole：極（北極、南極、磁極）　　on average over day and night：1日の平均　　usual（季節、年）：平年　　picture（設定）：画質　　picture（映像）：映像
+# the Earth stops turning：地球の自転が止まる、ボタンでは「自転の停止」　　standing still：停止、完全に止まる　　at once：一瞬で　　slowly：ゆっくり　　length of a day：1日の長さ　　new land：新しい陸地　　land：陸地　　under water：水没
+# to run off（水）：引く　　the sea runs to the poles：両極へ流れる　　the sea gets here：海がここまで来る　　friction：摩擦　　thin air：薄い空気、空気が薄い
 %s mJ/m²	%s mJ/m²
 0.1 Gy	0.1 Gy
 0.22 mJ/m²	0.22 mJ/m²
@@ -119,9 +121,11 @@ A British government exercise in September 1980 that imagined about 130 nuclear 
 A Hungarian army war game of June 1965 that opened with nuclear strikes on Vienna, Munich and northern Italy.	1965年6月のハンガリー軍の図上演習。ウィーン、ミュンヘン、イタリア北部への核攻撃で始まります。
 A US Strategic Air Command study of 1956 that listed the airfields and cities it wanted to destroy in a war in 1959.	アメリカ戦略航空軍団の1956年の研究。1959年に戦争になった場合に破壊する飛行場と都市を並べたものです。
 A black hole. Nobody would see it coming.	ブラックホールです。近づいてきても、誰にも見えません。
+A bunker does not help: it stops with the ground, and the people in it do not.	地下シェルターに入っていても助かりません。シェルターは地面と一緒に止まりますが、中の人は動き続けるからです。
 A burst from WR 104	WR 104のガンマ線バースト
 A comet. Lighter than rock, and much faster than an asteroid	彗星。岩より軽く、小惑星よりずっと速い
 A dark planet passes {0} from the Sun	暗い惑星が太陽から{0}のところを通り過ぎる
+A day of 30 hours	1日が30時間に
 A dead star passes {0} from the Sun	死んだ星が太陽から{0}のところを通り過ぎる
 A fault 300 km long broke, and killed over 50,000	長さ300 kmの断層が動き、5万人以上が死亡
 A few seconds left.	残り数秒です。
@@ -195,14 +199,20 @@ Above {0} on average over day and night	1日の平均気温が{0}を超える
 After Tambora erupted in 1815, much of the northern half of the world cooled by less than a degree. That was enough to ruin harvests in Europe and North America.	1815年のタンボラ山の噴火のあと、北半球の広い範囲で気温が下がりました。低下は1 °Cに届きませんでしたが、それだけでヨーロッパと北アメリカは凶作になりました。
 After {0}	{0}後
 After {0} in the dark	暗闇が{0}続いたあと
+After {0} the sea comes, up to {1} deep.	{0}後に海が押し寄せ、深さは最大{1}になります。
 After {0}.	{0}後です。
 Aftershocks	余震
 Against what is usual there at this time of the year	その場所の平年の同じ時期と比べた気温の差
+Air	空気
 Air pressure here	ここの気圧
+Air pressure on the ground at this moment. By the sea it is 101 kPa today	いまの地表の気圧。海辺では現在101 kPa
 Air temperature	気温
 Air temperature here	ここの気温
 Air temperature here will appear once the simulation gets that far.	ここの気温は、シミュレーションがそこまで進むと表示されます。
+Air to breathe	空気の濃さ
 Alaska	アラスカ
+All at once a day lasts {0}	1日の長さが突然{0}になる
+All land	陸地全体
 Alone in the dark	暗闇の中でひとり
 An asteroid or comet	小惑星か彗星
 An asteroid that flattened 2,000 km² of forest	2,000 km²の森をなぎ倒した小惑星
@@ -232,6 +242,7 @@ As large as 640,000 years ago, with ash over most of North America	64万年前�
 As large as the last great one, 640,000 years ago	64万年前の、前回の巨大噴火と同じ規模
 As much as a cube {0} high. It comes out as ash and glowing flows.	1辺{0}の立方体と同じ量です。火山灰と火砕流になって出てきます。
 As much ultraviolet light reaches the ground as in {0} of midday sun, though a harsher kind	真昼の日差しを{0}浴びるのと同じ量の紫外線が地面に届く。ただし、種類はもっと有害
+As thin as high up in the mountains	高い山の上と同じくらい薄い
 Ash	火山灰
 Ash begins to fall	火山灰が降り始める
 Ash cloud	噴煙
@@ -246,9 +257,11 @@ Ash over whole countries, and years of cold	国々を覆う火山灰と、何年
 Asteroid	小惑星
 Asteroid 2024 YR4, if it hit	もし小惑星2024 YR4が衝突したら
 Asteroids of 1 km or more are assumed to pass through the atmosphere without slowing down.	直径1 km以上の小惑星は、減速せずに大気を通り抜けるものとしています。
+At first every day is {0} longer than the one before.	初めのうちは、1日の長さが前の日より{0}ずつ長くなります。
 At its height	最盛期
 At its worst	最大時
 At its worst, the midday sun burns fair skin here in {0} instead of {1}.	最もひどい時期には、真昼の日差しで色白の肌が{0}で赤く焼けます。普段は{1}です。
+At once	一瞬で
 At sea	沖合
 At the height of the last ice age, the whole world was about 6 °C colder than before the age of industry.	最後の氷期の最も寒かった頃、世界の気温は産業革命の前より約6 °C低い状態でした。
 At the height of the storm it is	太陽嵐の最盛期の時間帯
@@ -265,6 +278,7 @@ Bare skin blisters in {0}	素肌は{0}で水ぶくれになる
 Bare skin feels warm	素肌に暖かさを感じる
 Barely felt	ほとんど感じない
 Bavaria, Germany	ドイツ・バイエルン州
+Because the Earth turns, its surface lies 21 km further from the middle at the equator than at the poles, and the sea bulges with it. The slower it turns, the less holds the water up there. The model follows the water, its own pull, and how the rock gives way at once. Over thousands of years the rock would flow as well, and the sea would come back.	地球は自転しているため、赤道の地表は北極や南極より21 kmも地球の中心から遠く、海も赤道でふくらんでいます。自転が遅くなるほど、赤道に水を引き止める力は弱まります。このモデルは、水の動き、水そのものの引力、岩盤がすぐにたわむ動きを計算しています。何千年もたてば岩盤も流れるように動き、海は戻ってくるはずです。
 Begins after	降り始め
 Below 1 kt, the cloud width is estimated beyond the test data, burn levels use the 1 kt figures, and fallout is not simulated.	1 kt未満の爆発では、雲の幅は実験データの範囲外の推定値で、やけどの程度には1 ktの数値を使っています。放射性降下物は計算していません。
 Below a few hundred metres, the size of the crater depends on how strong the rock is, which these formulas leave out.	直径が数百メートルに満たないクレーターの大きさは岩の強度に左右されますが、この計算式では考慮していません。
@@ -310,6 +324,7 @@ Burning cities make smoke. If it rises above the weather, no rain can wash it ou
 Burning sun	日焼けの危険度
 Burst	空中爆発
 Burst height	爆発の高さ
+But the sea sinks so far that the air gets too thin to live in.	しかし、海面が大きく下がるため、空気が薄くなりすぎて人は暮らせません。
 But you are close enough that glowing ash flows might get here.	ただし、火砕流が届くかもしれない近さです。
 By the eruption itself, if nobody leaves	誰も避難しない場合に、噴火そのもので死亡する確率
 Cabinet Office of Japan, March 2025.	内閣府、2025年3月。
@@ -324,6 +339,7 @@ Chelyabinsk, Russia	ロシア・チェリャビンスク
 Chengdu	成都
 Chicxulub	チクシュルーブ
 Chicxulub, Mexico	メキシコ・チクシュルーブ
+Chiefs of Staff paper COS 1311/2/5/72, 2 May 1972, National Archives DEFE 11/646	英国参謀本部文書 COS 1311/2/5/72、1972年5月2日、National Archives DEFE 11/646
 Chile	チリ
 China: DF-41, 425 kt	中国：DF-41、425 kt
 China: DF-5, 4.5 Mt	中国：DF-5、4.5 Mt
@@ -365,6 +381,7 @@ Damaged ground	被害を受けた地面
 Day	昼
 Day 0	0日目
 Day turns to night	昼が夜のようになる
+Days and nights that last for weeks would ruin harvests everywhere. How many would die of hunger is not simulated.	昼と夜がそれぞれ何週間も続けば、世界中で凶作になります。飢えで何人が死亡するかは計算していません。
 Debris 1 cm deep	破片が1 cm積もる
 Debris 10 cm deep	破片が10 cm積もる
 Debris 19 km from the centre	中心から19 kmの破片
@@ -402,9 +419,11 @@ Distance between them	爆弾の間隔
 Down	下へ
 Dry leaves and rotten wood catch fire	枯れ葉や朽ち木に火がつく
 Dry pine needles, leaves and paper catch fire	乾いた松葉、枯れ葉、紙に火がつく
+Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982	Duncan Campbell、Bad Day at Hard Rock、New Statesman、1982年
 Duncan Campbell, maps in New Statesman, 3 October 1980 and 6 March 1981	Duncan Campbell、New Statesman掲載の地図、1980年10月3日および1981年3月6日
 E	東
 Earth	地球
+Earth stops	自転の停止
 Earthquake	地震
 Earthquakes	地震
 Earthquakes strike off this coast every 100 to 150 years, the last ones in 1944 and 1946. This is the worst case that the Japanese government plans for.	日本の南の沖では100〜150年ごとに大地震が起きており、最後は1944年と1946年でした。これは日本政府が備えている最悪の想定です。
@@ -418,6 +437,7 @@ Erupts in	噴火する月
 Etna, Italy	イタリア・エトナ山
 Everybody dies here	ここでは全員が死亡
 Everybody feels it, slight damage	全員が揺れを感じ、軽い被害が出る
+Everything else goes on to the east, here at {0}	それ以外のものはすべて、ここでは{0}で東へ動き続ける
 Everything in full, even if it stutters	滑らかに動かなくても、すべてを細かく描く
 Exact explosive powers are secret. These are estimates by the Federation of American Scientists and others.	正確な威力は機密です。これらはアメリカ科学者連盟などによる推定値です。
 Explodes	爆発する位置
@@ -463,6 +483,7 @@ Flare	フレア
 Flare from a dead star	死んだ星のフレア
 Flare of a neutron star	中性子星のフレア
 Flattens well-built houses	頑丈な家が倒壊する
+Flooded	水没する陸地
 Flying debris	飛び散る破片
 Fog, because the air cools behind the blast	爆風の後ろで空気が冷えてできた霧
 Following the ash through the wind	風に運ばれる火山灰を計算中
@@ -475,7 +496,9 @@ From 1 to 2.6 km	1〜2.6 kmでの死亡率
 From 2 billion light years away, and still it stirred the upper air	20億光年も離れていたのに、上空の大気を乱した
 From 2.6 to 5 km	2.6〜5 kmでの死亡率
 From debris falling back into the atmosphere all over the world. The fireball and blast also warm the air near the impact, which this chart leaves out.	世界中で大気に落ちてくる破片による変化です。衝突地点の近くでは火球と爆風も空気を暖めますが、このグラフには含まれていません。
+From now on a day lasts {0}	これからは1日の長さが{0}
 From now on it goes around the other star	これからは、もう1つの星のまわりを回る
+From now on more runs off than comes	ここからは、来る水より引く水のほうが多い
 From now on nothing holds it	もう何にもつなぎとめられていない
 From space	宇宙から
 From the bomb on {0}, {1} away	{1}離れた{0}への爆弾によるもの
@@ -515,6 +538,7 @@ Heat from glowing debris and hot air overhead, at this moment	上空の光る破
 Heat from the sky	空からの熱
 Heat from the sky here	ここに届く空からの熱
 Heat reaching the ground from glowing debris and hot air. Day-and-night sunshine averages 0.2 kW/m² across Earth.	光る破片と熱い空気から地面に届く熱です。日差しは、昼夜を通した地球全体の平均で0.2 kW/m²です。
+Height and depth	標高と水深
 Height of the explosion	爆発の高さ
 Height of the explosion must be between 0 m and 12 km.	爆発の高さは0 m〜12 kmの範囲で入力してください。
 Height of the sea above normal, at this moment	平常時と比べた、いまの海面の高さ
@@ -536,6 +560,7 @@ Hotter than any month ever measured	観測史上最も暑い月より暑い
 Hotter than any usual summer	平年のどの夏よりも暑い
 Houses and trees	家と木
 How close to the Sun	太陽にどこまで近づくか
+How deep the water is here	ここの水の深さ
 How far away	距離
 How far each kind of harm reaches. The Damage tab has the full list.	被害の種類ごとに、届く範囲を示します。すべての一覧は「被害」タブにあります。
 How far it reaches	被害が届く範囲
@@ -544,11 +569,14 @@ How finely the pictures are drawn. The numbers stay the same.	映像をどれだ
 How heavy	重さ
 How high in the sky the northern and southern lights reach at the height of the storm, if it is dark	太陽嵐の最盛期に、オーロラが空のどの高さまで届くか（空が暗い場合）
 How high in the sky the northern and southern lights reach at this moment, where it is dark	空が暗い場所で、いまオーロラが空のどの高さまで届いているか
+How high the ground here lies above the sea	ここの地面の海面からの高さ
+How high the ground lies above the sea at this moment, or how deep under it	いまの海面から測った地面の高さ、または深さ
 How high the lights reach if it is dark there, and the voltage along each kilometre of power line. In Quebec in 1989 it was about {0}, by the same sums.	空が暗い場合にオーロラが届く高さと、送電線1 kmごとに生じる電圧です。同じ計算では、1989年のケベックは約{0}でした。
 How high they reach, from the horizon at 0° to straight up at 90°. The gaps are the days.	オーロラの届く高さです。0°が地平線、90°が真上です。途切れているところは昼間です。
 How it compares with real events	実際の出来事との比較
 How it works	しくみ
 How large, and where?	噴火の規模と場所は？
+How long that takes	かかる期間
 How many bombs	爆弾の数
 How much colder it gets here	ここはどれだけ寒くなるか
 How much colder it is than usual, in the coldest month	最も寒い月に、平年よりどれだけ寒いか
@@ -558,6 +586,7 @@ How much warmer the air gets, at its hottest	気温が最も高いときの上�
 How much warmer the air is than before, at this moment	衝突前と比べた、いまの気温の上昇幅
 How much weaker the Earth's magnetic field gets at the equator. It is usually about 30,000 nT there.	赤道で地球の磁場がどれだけ弱まるかを示します。普段の強さは約30,000 nTです。
 How often	頻度
+How slowly does it turn?	自転はどこまで遅くなりますか？
 How strong is the storm?	太陽嵐の強さは？
 How strong it is	強さ
 How strong, and where?	地震の強さと場所は？
@@ -583,6 +612,9 @@ In a basement	地下室
 In reality	現実との比較
 In tests against eight real tsunamis, heights on far coasts were mostly between half and twice those measured. Close to the earthquake, the real waves were two to three times as high as shown here.	実際の8つの津波で検証したところ、遠い海岸での高さは、ほとんどが実測値の半分から2倍のあいだでした。震源の近くでは、実際の波はここに示す値の2〜3倍の高さでした。
 In the air	空中
+In the end	最終的な状態
+In the end it is {0} deep. Whoever stays drowns.	最終的な深さは{0}です。残った人はおぼれます。
+In the first days	最初の数日間
 In the year after, no month is warm enough for crops to grow.	その後の1年間、作物が育つほど暖かい月はありません。
 In the year after, only {0} of the {1} months that crops usually have are warm enough.	その後の1年間で、作物が育つほど暖かい月は、普段の{1}か月のうち{0}か月だけです。
 In the years afterwards, dust and soot blocking the sun can make the world colder than before. That is not simulated here.	その後の数年間は、ちりやすすが日差しをさえぎり、世界が以前より寒くなることがあります。ここでは計算していません。
@@ -621,14 +653,24 @@ It lifted the hills around Kathmandu by a metre	カトマンズ周辺の山地�
 It moves the sea floor and sends out a tsunami.	海底が動き、津波が広がります。
 It must have between 0.001 and 20 times the mass of the Sun.	重さは、太陽の0.001〜20倍の範囲で入力してください。
 It must pass between 7.5 million and 15 billion km from the Sun.	太陽に最も近づく距離は、750万〜150億 kmの範囲で入力してください。
+It must take between 1 and 200 years.	かかる時間は1〜200年の範囲で入力してください。
+It must turn at between 0% and 99% of today's speed in the end.	最終的な自転の速さは、現在の0〜99%の範囲で入力してください。
 It opens a hole {0} wide in the sea and sends out tsunamis.	海に直径{0}の穴があき、津波が広がります。
 It points	向き
 It pulls on power lines here as hard as it did in Quebec in 1989, when the grid went down. The power could fail for hours or longer	ここの送電線への負担は、1989年にケベックの電力網が止まったときと同じくらい。数時間以上の停電が起こる可能性がある
 It pulls on power lines here {0} as hard as it did in Quebec in 1989, when the grid went down	ここの送電線への負担は、1989年にケベックの電力網が止まったときの{0}
 It pulls on power lines here {0} times as hard as it did in Quebec in 1989, when the grid went down. The power could fail for hours or longer	ここの送電線への負担は、1989年にケベックの電力網が止まったときの{0}倍。数時間以上の停電が起こる可能性がある
+It rises by {0} a day	1日に{0}ずつ上がる
+It runs at {0}	流れの速さは{0}
 It runs into gas around it	周囲のガスにぶつかる
 It silences short-wave radio on the day side of the Earth for {0}.	地球の昼側で、短波無線が{0}途絶えます。
+It sinks towards the poles together with the sea	空気も海とともに両極のほうへ下がっていく
 It slips by	ずれの量
+It slows down no more	これ以上は遅くならない
+It stays dry here, {0} above the new sea.	ここは水没せず、新しい海面から{0}の高さになります。
+It stays dry here.	ここは水没しません。
+It turns more and more slowly for ten years, until one day lasts a whole year.	10年かけて自転がだんだん遅くなり、1日の長さが丸1年になります。
+It was sea before	以前は海だった
 It was thrown out by the impact, and buries everything	衝突で吹き飛ばされた岩が、すべてを埋める
 It will miss Earth. In February 2025 it had a 3.1% chance of hitting on 22 December 2032, the highest ever for an asteroid of its size, until better measurements ruled that out. Nigeria lay on its possible path, so here it falls on Lagos.	地球には衝突しません。2025年2月には、2032年12月22日に衝突する確率が3.1%と計算されました。この大きさの小惑星では過去最高の値でしたが、その後の精密な観測で衝突の可能性はなくなりました。予想された経路にナイジェリアが含まれていたため、ここではラゴスに落とします。
 It will miss, but for a while nobody could be sure	衝突はしないが、一時は誰にも断言できなかった
@@ -646,6 +688,7 @@ Its tsunami killed people all around the Indian Ocean	津波で、インド洋�
 Jan	1月
 Japan	日本
 Japan 2011	東日本大震災
+Joint Intelligence Committee list of 1967, printed by Steve Fox in Struggle for Survival, appendix 5	Joint Intelligence Committeeの1967年の一覧、Steve Fox、Struggle for Survival、付録5に掲載
 Jones et al. 2008, USGS Open-File Report 2008-1150.	Jones et al. 2008, USGS Open-File Report 2008-1150.
 Jul	7月
 Jun	6月
@@ -659,11 +702,14 @@ Kobe	神戸
 Krakatoa, Indonesia	インドネシア・クラカタウ
 Laacher See, Germany	ドイツ・ラーハー湖
 Lagos, Nigeria	ナイジェリア・ラゴス
+Land	陸地
 Land and sea floor	陸地と海底
 Language	言語
+Large cities and the new sea	大都市と新しい海
 Lasts	続く時間
 Latitude	緯度
 Latitude must be between 90° S and 90° N.	緯度は南緯90°から北緯90°の範囲で入力してください。
+Length of a day	1日の長さ
 Length of a year	1年の長さ
 Length of the fault must be between 1 and 1600 km.	断層の長さは1〜1,600 kmの範囲で入力してください。
 Length that breaks	動く部分の長さ
@@ -725,6 +771,7 @@ Much depends on luck: on which side it passes, and where the Earth is just then.
 Multistorey brick buildings collapse	数階建てのれんが造りの建物が倒壊する
 Mushroom cloud	きのこ雲
 Mushroom cloud top	きのこ雲の頂部
+Must leave	避難が必要
 N	北
 NASA Planetary Defense, 2025. Density and angle are our choice.	NASA Planetary Defense, 2025. 密度と角度はこのアプリで決めた値です。
 NASA/TM-220174, 2018. Boyarkina et al. 1964. Jenniskens et al. 2019, Icarus 327, 4.	NASA/TM-220174, 2018. Boyarkina et al. 1964. Jenniskens et al. 2019, Icarus 327, 4.
@@ -742,6 +789,7 @@ Nepal	ネパール
 Neptune	海王星
 Never	起こらない
 New York	ニューヨーク
+New land	新しい陸地
 New orbit	新しい軌道
 Newhall, Hendley and Stauffer 1997, USGS Fact Sheet 113-97. Newhall and Punongbayan 1996, Fire and Mud.	Newhall, Hendley and Stauffer 1997, USGS Fact Sheet 113-97. Newhall and Punongbayan 1996, Fire and Mud.
 Newspaper and dry leaves catch fire	新聞紙や枯れ葉に火がつく
@@ -765,8 +813,10 @@ Nobody dies of the storm itself. What a long power cut would do is not simulated
 Nobody has worked out so much soot. These are the numbers for {0}, so it could be worse.	これほど大量のすすを計算した研究はありません。ここに示すのは{0}の場合の数値で、実際はさらに悪い可能性があります。
 Nobody here dies on the first day.	ここでは1日目に死者は出ません。
 Nobody here lives through the first day.	ここでは誰も1日目を生き延びられません。
+Nobody lives for good where it is as thin as this	これほど空気の薄いところに、ずっと住んでいる人はいない
 Nobody lives there.	誰も住んでいません。
 Nobody lives through the cold here without a shelter that makes its own heat.	自前の熱源を備えたシェルターがなければ、ここの寒さは誰も生き延びられません。
+Nobody lives through this here.	ここでは誰も生き残れません。
 Nobody survives that.	生き残る人はいません。
 Nobody who stays here survives.	ここに残る人は誰も助かりません。
 Nobody would die on the first day.	1日目に死者は出ません。
@@ -781,6 +831,7 @@ Not to be seen	見えない
 Nothing	なし
 Nothing here is left	ここには何も残らない
 Nothing this big has hit since the Earth was young.	これほど大きなものは、地球が若かった頃を最後に衝突していません。
+Nothing we know of could do this. If it did happen, this is where the sea would go.	これを起こせるものは知られていません。もし起きたとすれば、海はここに示すように移動します。
 Nothing.	ありません。
 Nov	11月
 Novaya Zemlya, Russia	ロシア・ノバヤゼムリャ
@@ -789,6 +840,7 @@ Nowhere on Earth is further than 20,000 km away.	地球上に20,000 kmより遠�
 Nuclear Weapon Archive. It rests on Russian accounts, which nobody else could check.	Nuclear Weapon Archive. ロシア側の記録に基づくもので、第三者は確認できていません。
 Nuclear bomb	核爆弾
 Oct	10月
+Of how fast it turns today. One day then lasts {0}.	現在の自転の速さに対する割合です。1日の長さは{0}になります。
 Of the air near the ground at this moment, on average over day and night	いまの地表付近の気温。1日の平均
 Off	オフ
 On a sunny afternoon, with more people outdoors, about {0} die.	晴れた午後なら屋外にいる人が多く、およそ{0}が死亡します。
@@ -802,6 +854,9 @@ On the ground	地上
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	デトロイトとほぼ同じ規模のソ連の都市（現在のサンクトペテルブルク）の上空で、アメリカの核兵器1発が爆発します。
 One bomb, or hundreds	1発から数百発まで
 One day	いつか
+One day lasts {0}	1日の長さが{0}になる
+One day then lasts a whole year, and the Sun rises in the west.	1日の長さは丸1年になり、太陽は西から昇ります。
+One day would last {0}.	1日の長さは{0}になります。
 One day, perhaps	いつか起こるかも
 One large weapon over Leningrad, now Saint Petersburg, 9 times the size of the study's usual example.	レニングラード（現在のサンクトペテルブルク）の上空で、大型の核兵器1発が爆発します。威力は、この研究の標準的な例の9倍です。
 One like it comes every few years.	この程度のものは、数年に1回起こります。
@@ -817,6 +872,7 @@ One very large weapon over the middle of Detroit, 25 times the size of the study
 One weapon arrives at each place and two at London, the lowest numbers in the paper. Where it gives 1 to 5 megatons, 1 is used.	各地に1発、ロンドンに2発が届くものとしました。文書にある最小の数です。威力が1〜5メガトンとある場所は、1メガトンとしました。
 One weapon of {0}.	{0}の核兵器1発。
 One weapon over the middle of Detroit, set off high enough to knock down more of the city than on the ground.	デトロイト中心部の上空で、核兵器1発が爆発します。地上で爆発するより広い範囲の建物が倒れる高さです。
+Only the very highest towers would still stand out of it	水面から出ているのは、ごく一部の超高層ビルだけ
 Only {0} of the {1} months that crops usually have to grow are warm enough	作物が育つほど暖かい月は、普段の{1}か月のうち{0}か月だけ
 Oppenheimer 2003, Progress in Physical Geography 27, 230. Raible et al. 2016, WIREs Climate Change 7, 569.	Oppenheimer 2003, Progress in Physical Geography 27, 230. Raible et al. 2016, WIREs Climate Change 7, 569.
 Or just a distance	または距離だけを指定
@@ -834,12 +890,15 @@ Ozone lost here	ここのオゾンの減少
 Ozone lost in the whole world	世界全体のオゾンの減少
 Palmer et al. 2005, Nature 434, 1107. Inan et al. 2007, Geophysical Research Letters 34, L08103.	Palmer et al. 2005, Nature 434, 1107. Inan et al. 2007, Geophysical Research Letters 34, L08103.
 Passing star	星の通過
+People	人
+People and houses go on at {0} when the ground stops.	地面が止まっても、人や家は{0}で動き続けます。
 Pick one to go to that moment.	項目を選ぶと、その時点に移動します。
 Pick your place on the map.	あなたのいる場所を地図で選んでください。
 Picture	画質
 Pinatubo	ピナトゥボ山
 Pinatubo, Philippines	フィリピン・ピナトゥボ山
 Place names	地名
+Plan of the Easterners' First Massive Nuclear Strike, Hungarian army, June 1965, Parallel History Project	東側による最初の大規模核攻撃の計画、ハンガリー軍、1965年6月、Parallel History Project
 Planet	地球
 Planets	惑星
 Plates	プレート
@@ -887,6 +946,7 @@ Rubble	がれき
 Russia: Topol-M, 800 kt	ロシア：Topol-M、800 kt
 Russia: Yars or Bulava, 100 kt	ロシア：YarsまたはBulava、100 kt
 S	南
+SAC Atomic Weapons Requirements Study for 1959, June 1956, released by the National Security Archive	SAC Atomic Weapons Requirements Study for 1959、1956年6月、National Security Archive公開
 San Francisco	サンフランシスコ
 Santorini, Greece	ギリシャ・サントリーニ島
 Satellite pictures	衛星写真
@@ -896,6 +956,7 @@ Save the numbers	数値を保存
 Saved. Show the folder	保存しました。フォルダを表示
 Schulte et al. 2010, Science 327, 1214. DePalma et al. 2019, PNAS 116, 8190.	Schulte et al. 2010, Science 327, 1214. DePalma et al. 2019, PNAS 116, 8190.
 Sea	海
+Sea comes after	海が来るまで
 Sea depth there	その場所の水深
 Sea floor	海底
 Seattle	シアトル
@@ -906,7 +967,7 @@ Seen from here it is {0}	ここから見ると{0}
 Sendai	仙台
 Sep	9月
 September	9月
-Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, send one through the solar system, or let the Sun throw a storm at us. See what it does, and whether you would live through it.	地球のどこにでも、小惑星の衝突、地震、火山の噴火、核爆発を起こせます。星を爆発させたり、太陽系を通過させたり、太陽嵐を起こしたりもできます。何が起こるのか、あなたは生き延びられるのかがわかります。
+Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, send one through the solar system, let the Sun throw a storm at us, or stop the Earth from turning. See what it does, and whether you would live through it.	地球のどこにでも、小惑星の衝突、地震、火山の噴火、核爆発を起こせます。星を爆発させたり、太陽系を通過させたり、太陽嵐を起こしたり、地球の自転を止めたりもできます。何が起こるのか、あなたは生き延びられるのかがわかります。
 Severe radiation sickness, and nine in ten or more die within weeks	重い放射線障害になり、数週間以内に9割以上の人が死亡する
 Shake with the ground	画面を地面と一緒に揺らす
 Shaken hard	強い揺れを受ける人
@@ -931,6 +992,7 @@ Simulate	シミュレーション開始
 Simulating the blast in 3D	爆風を3Dで計算中
 Simulating the impact	衝突を計算中
 Simulating the mushroom cloud	きのこ雲を計算中
+Simulating the sea and the air	海と空気の動きを計算中
 Simulating the tsunami	津波を計算中
 Simulating the tsunami: {0} of {1} hours done.	津波を計算中：{1}時間のうち{0}時間まで完了。
 Size	大きさ
@@ -941,6 +1003,8 @@ Skin blisters within 40 seconds	皮膚が40秒以内に水ぶくれになる
 Slope of the fault	断層の傾き
 Slope of the fault must be between 1 and 90 degrees.	断層の傾きは1〜90度の範囲で入力してください。
 Slower	遅く
+Slowly	ゆっくり
+Slows down	減速
 Smoke	煙
 Solar storm	太陽嵐
 Solar system	太陽系
@@ -956,6 +1020,7 @@ Southern Japan	南海トラフ
 Southern lights overhead up to here	オーロラが真上に見える北の端
 Soviet bloc and China, US Air Force study	ソ連圏と中国、米空軍の研究
 Speed	速度
+Speed in the end	最終的な自転の速さ
 Speed must be between 5 and 72 km/s.	速度は5〜72 km/sの範囲で入力してください。
 Speed of the cloud	雲の速度
 Speed when it got as far as the Earth	地球の軌道に達したときの速度
@@ -968,6 +1033,7 @@ Steel road bridges collapse	鋼鉄の道路橋が崩れ落ちる
 Steel-framed office buildings close to collapse, and vehicles overturned	鉄骨のオフィスビルが倒壊寸前になり、車が横転する
 Still with the Sun	太陽のもとに残る
 Stone	岩石
+Stop	停止
 Storm	太陽嵐
 Storms from the Sun	太陽嵐
 Streets and buildings	道路と建物
@@ -1021,9 +1087,14 @@ The Earth runs into another planet	地球が別の惑星に衝突する
 The Earth runs into another planet.	地球が別の惑星に衝突します。
 The Earth runs into the star	地球が星に衝突する
 The Earth runs into the star.	地球が星に衝突します。
+The Earth slows down until a day lasts {0}	自転が遅くなり、1日の長さが{0}になる
+The Earth stands still	地球の自転が完全に止まる
 The Earth stays on its way around the Sun.	地球は、これまでどおり太陽のまわりを回ります。
 The Earth stays with the Sun, but on a new orbit.	地球は太陽のもとに残りますが、軌道が変わります。
 The Earth stays with the Sun, but the orbit of the Moon is upset. Two years later it hits.	地球は太陽のもとに残りますが、月の軌道が乱れます。2年後、月が地球に衝突します。
+The Earth stops at once	地球の自転が一瞬で止まる
+The Earth stops turning	地球の自転が止まる
+The Earth turns only a fifth more slowly. The sea still leaves the equator and drowns land in the north.	自転が5分の1遅くなるだけです。それでも海は赤道を離れ、北の陸地を沈めます。
 The Earth's magnetic field must be between 0.05 and 2 times today's.	地球の磁場は、現在の0.05〜2倍の範囲で入力してください。
 The Earth's own magnetic field	地球の磁場
 The Earth's surface is made of huge plates of rock, and one slides under another here. The strongest earthquakes are of this kind, and so are most that cause tsunamis.	地球の表面は巨大な岩のプレートでできており、ここでは一方がもう一方の下に沈み込んでいます。最も強い地震はこの型で、津波を起こす地震の多くもこの型です。
@@ -1035,10 +1106,15 @@ The Oshika Peninsula	牡鹿半島
 The Pacific Northwest	北米の太平洋岸北西部
 The Quebec blackout	ケベック大停電
 The Sun flares up	太陽でフレアが起こる
+The Sun rises once a year now, and in the west	太陽は1年に1度だけ、西から昇るようになる
 The UV index at noon under a clear sky. The fainter line is what it would have been.	晴れた日の正午のUVインデックスです。薄い線は、何も起こらなかった場合の値です。
 The air all over the world	世界全体の気温
+The air gets as thin as high up in the mountains.	空気は高い山の上と同じくらい薄くなります。
+The air goes on at {0}, faster than in any tornado ever measured. The sea does not get here.	空気は{0}で動き続けます。これまでに観測されたどの竜巻よりも速い風です。海はここまで来ません。
 The air here gets no warmer.	ここの気温は上がりません。
+The air is as thin as in the mountains, 2,000 m up	空気が標高2,000 mの山と同じ薄さになる
 The air is at its hottest	気温が最も高くなる
+The air is thinner than in the highest town on Earth	空気が世界で最も高い町より薄くなる
 The air stops them {0} up and glows, for {1}	大気が上空{0}で放射線を止め、{1}のあいだ光る
 The ash does harm here, but hardly anybody dies of it.	ここでも火山灰の害は出ますが、死亡する人はほとんどいません。
 The ash is spread by the usual winds of that month, as an average of many days. On any one day it would come down in a narrower strip, and lie deeper there.	火山灰の広がりは、その月のふだんの風で計算し、多くの日を平均したものです。実際の1日の風では、もっと細い帯になって降り、そこには厚く積もります。
@@ -1063,6 +1139,7 @@ The crater's final shape comes from the simulation too. Details smaller than {0}
 The dark visitor	暗い訪問者
 The date must be between 1900 and 2300.	日付は1900〜2300年の範囲で入力してください。
 The day must be between 1 and 366.	日付は、1年の1〜366日目の範囲で入力してください。
+The days grow longer, and the sea runs to the poles	1日が長くなり、海が両極へ流れる
 The direction must be given in degrees.	方向は角度（度）で入力してください。
 The distance must be from 1 light year to 10 billion light years.	距離は1光年〜100億光年の範囲で入力してください。
 The earthquake starts {0} that way	震源はこの方向、{0}先
@@ -1088,6 +1165,9 @@ The flare of a dead star	死んだ星のフレア
 The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.	破片が散らばる範囲は、できるはずのクレーターより広くなります。小さなクレーターがいくつもできると考えられます。
 The ground has shifted for good	地面がずれ、元に戻らない
 The ground shakes	地面が揺れる
+The ground stands still from one moment to the next. The sea and the air go on, at 1,670 km/h on the equator.	地面が一瞬で止まります。海と空気は動き続け、赤道での速さは時速1,670 kmです。
+The ground stops	地面が止まる
+The ground stops from one moment to the next. Everything that is not part of the rock goes on to the east: people, houses, the sea and the air.	地面が一瞬で止まります。岩盤の一部ではないもの、つまり人、家、海、空気は、すべて東へ動き続けます。
 The haze has rained out, and 90% of the cooling is over, averaged over the whole world	世界全体の平均で、もやが雨に洗い流され、下がった気温の90%が元に戻る
 The highest wave	最も高い波
 The highest wave of the first day, above normal sea level.	1日目の最も高い波の、平常時の海面からの高さです。
@@ -1126,6 +1206,7 @@ The northern lights do not get as far as here.	オーロラはここまで届き
 The northern lights get here, but only while it is too bright to see them.	オーロラはここまで届きますが、空が明るいあいだだけなので見えません。
 The number and type of weapons are blacked out. One weapon per aim point is assumed, with 160 kilotons for cities and 1.7 megatons for airfields. Only the first 300 cities and 100 airfields are used.	核兵器の数と種類は黒塗りされています。照準点ごとに1発とし、都市には160キロトン、飛行場には1.7メガトンとしました。使ったのは上位300の都市と100の飛行場だけです。
 The number of deaths appears when it is done.	終わると死者数が表示されます。
+The number of people who must leave appears when it is done.	終わると、避難が必要な人数が表示されます。
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	数、威力、空中での爆発であること、間隔。家を倒壊させる爆風（5 psi、34 kPa）の円がちょうど接する間隔です。
 The numbers are quick estimates until it is done.	終わるまで、数値は簡易計算による推定です。
 The numbers come from a rougher run until it is done.	終わるまで、数値は粗い計算によるものです。
@@ -1155,8 +1236,19 @@ The rays only hit this side	放射線が当たるのはこの面だけ
 The red star in the shoulder of Orion, 550 light years away. It will explode within the next 100,000 years or so.	オリオン座の肩にある赤い星で、550光年離れています。今後10万年ほどのうちに爆発します。
 The rest runs over the ground as glowing flows.	残りは火砕流となって地面を流れます。
 The rock moves as a fluid, and the crater, debris and blast come out of that. Higher detail shows more, but takes longer.	岩を流体として動かし、そこからクレーター、破片、爆風を求めます。精度を上げるほど細かく見えますが、時間がかかります。
+The roofs of most houses are under water	ほとんどの家が屋根まで水没する
 The scenario behind the yearly ShakeOut earthquake drills. This part of the San Andreas Fault has not broken for about 300 years.	毎年行われる地震訓練「シェイクアウト」のもとになった想定です。サンアンドレアス断層のこの部分は、約300年間動いていません。
+The sea and the air would go on at up to {0}.	海と空気は最大{0}で動き続けます。
+The sea comes here after {0}.	{0}後に海がここまで来ます。
+The sea does not get here.	海はここまで来ません。
+The sea gets here	海がここまで来る
+The sea is 300 m deep here	ここの海の深さが300 mになる
+The sea moves, and a billion people have to move too	海が移動し、10億人も移り住まなければならない
+The sea runs to the poles and leaves the tropics dry	海が両極へ流れ、熱帯の海が干上がる
+The sea stands up to {0} higher in the far north and south, and {1} lower at the equator	海面は北極と南極の近くで最大{0}高く、赤道で最大{1}低い
+The sea would come to {0}.	{0}の住む場所に海が来ます。
 The sea would hold back some of the ash. The simulation leaves that out.	実際には海が火山灰の一部を抑えますが、このシミュレーションでは考慮していません。
+The sea would rise by up to {0} in the far north and south.	海面は北極と南極の近くで最大{0}上がります。
 The shaking begins to ease	揺れが弱まり始める
 The shaking is here now	現在の揺れの位置
 The shaking would kill nobody.	揺れによる死者は出ません。
@@ -1200,19 +1292,29 @@ The usual winds of that month carry the ash away.	火山灰は、その月のふ
 The volcano is {0} that way	火山はこの方向、{0}先
 The volume must be between 0.01 and 10,000 km³.	マグマの量は0.01〜10,000 km³の範囲で入力してください。
 The wall of rock gets here	岩の壁が押し寄せる
+The water has run off	水が引いた
+The water stands at its highest	水位が最も高くなる
 The waves reach further as it runs.	計算が進むにつれて、波が遠くまで広がります。
 The whole world	世界全体
 The whole world would get {0} colder.	世界全体の気温が{0}下がります。
+The wind blows at up to {0}.	風速は最大{0}になります。
+The wind here	ここの風速
+The wind is no longer as strong as in a hurricane	風がハリケーンほどの強さではなくなる
 The worst case the Japanese government plans for	日本政府が想定する最悪のケース
 The year without a summer came after it	翌年は「夏のない年」になった
 The years after	その後の数年間
 Then it shines in X-rays for half a year, and does harm from much further away.	その場合、半年のあいだX線で輝き、ずっと遠くからでも害を及ぼします。
 Then next to nothing changes. Scientists still argue about which of the two is right. It depends on how much there is to burn, on the wind, and on how damp the air is.	その場合、ほとんど何も変わりません。どちらが正しいか、科学者の議論は今も続いています。燃えるものの量、風、空気の湿り具合で結果が変わります。
 There is no air left to measure: the flying rock sweeps it away.	飛んできた岩に空気が押し流され、測れる空気が残っていません。
+There is sea here, and it stays.	ここは海で、これからも海のままです。
 They are hot ash and gas that rush down from the volcano, as fast as a car. Some eruptions of this size have buried three times as much ground as is usual	火砕流は、車ほどの速さで火山から駆け下りる熱い火山灰とガス。この規模の噴火では、通常の3倍の範囲が埋まった例もある
 They reach {0}° up into the northern sky	北の空の高さ{0}°まで届く
 They reach {0}° up into the southern sky	南の空の高さ{0}°まで届く
 They stand right overhead	真上に広がる
+Thicker than anywhere by the sea today	現在のどの海辺よりも濃い
+Thin air	薄い空気
+Thinner than in the highest town on Earth	世界で最も高い町より薄い
+Thinner than on top of Mount Everest	エベレストの頂上より薄い
 Third-degree burns	3度のやけど
 Third-degree burns, and grass and paper catch fire	3度のやけどを負い、草や紙に火がつく
 Third-degree burns, and plywood catches fire	3度のやけどを負い、合板に火がつく
@@ -1253,6 +1355,7 @@ Two years after a star has passed	星が通り過ぎてから2年後
 Type something like {0}	「{0}」のように入力してください
 Typeface	書体
 UK: Trident, 100 kt	イギリス：Trident、100 kt
+US Congress, Office of Technology Assessment, The Effects of Nuclear War, May 1979	米国議会、Office of Technology Assessment、The Effects of Nuclear War、1979年5月
 US Geological Survey, Fact Sheet 2025-3050. NOAA JetStream.	US Geological Survey, Fact Sheet 2025-3050. NOAA JetStream.
 US Geological Survey. Mastin, Van Eaton and Lowenstern 2014, Geochemistry, Geophysics, Geosystems 15, 3459.	US Geological Survey. Mastin, Van Eaton and Lowenstern 2014, Geochemistry, Geophysics, Geosystems 15, 3459.
 US: Minuteman, 300 kt	アメリカ：Minuteman、300 kt
@@ -1266,6 +1369,7 @@ UV index {0} at noon, where {1} is usual for the day	正午のUVインデック�
 Under glowing ash flows	火砕流の下
 Under the ash it is darker than after dusk	火山灰の下は、日が暮れたあとより暗い
 Under the ice it stays liquid for thousands of years	氷の下の水は、何千年も凍らない
+Under the sea	海面より下
 Until you say, this is for a place in the far north where it is midnight at the height of the storm.	場所を指定するまでは、太陽嵐の最盛期に真夜中を迎える、はるか北の場所での結果を表示します。
 Until you say, this is for the place right under the star.	場所を指定するまでは、星の真下での結果を表示します。
 Until you say, this is for {0}.	場所を指定するまでは、{0}での結果を表示します。
@@ -1289,7 +1393,9 @@ W	西
 WR 104	WR 104
 WR 104 points at us	WR 104が地球を向いている
 War plan	戦争計画
+Warmer air	気温の上昇
 Warmer or colder	平年との差
+Warmer sea	海水温の上昇
 Warming	気温上昇
 Water freezes	水が凍る
 Water {0} deep covers the land here	ここは深さ{0}の水に覆われます
@@ -1298,6 +1404,7 @@ Weak roofs fall in	弱い屋根が崩れ落ちる
 Weak roofs fall in, and no road can be used	弱い屋根が崩れ落ち、道路はすべて通れない
 Weapons	核兵器の数
 Weapons in service today	現在配備されている核兵器
+Weight	重さ
 Well-built buildings are badly damaged	頑丈な建物も大きく壊れる
 Well-known volcanoes	有名な火山
 What breaks	動く断層
@@ -1345,6 +1452,8 @@ Wooden homes ruined	木造住宅の倒壊
 Wooden houses and most trees fall	木造の家と大半の木が倒れる
 Working out how hot the air gets	気温の上昇を計算中
 Working out what happens here…	ここで何が起こるかを計算中…
+Working out where the sea goes	海の行き先を計算中
+Working out where the sea goes…	海の行き先を計算中…
 Working out who lives and who dies here…	ここでの生死を計算中…
 World map	世界地図
 World temperature	世界の気温
@@ -1377,9 +1486,11 @@ a few cm	数cm
 a few mm or less	数mm以下
 a few people	数人
 a galaxy 2 billion light years away	20億光年先の銀河
+a lifetime	人の一生
 a missile's load	ミサイル1基分
 a usual cloud	標準的な雲
 a week	1週間
+a whole year	丸1年
 about 1,800 in the scenario	想定では約1,800人
 about 8 megatons	約8メガトン
 about as bright as the Sun	太陽とほぼ同じ明るさ
@@ -1394,6 +1505,7 @@ after the burst	空中爆発からの時間
 after the explosion	爆発からの時間
 after the first explosion	最初の爆発からの時間
 after the flare	フレアからの時間
+after the ground stopped	停止からの時間
 after the impact	衝突からの時間
 all buildings destroyed	すべての建物が全壊
 all over the world on average, {0} after the war	世界全体の平均（戦争から{0}後）
@@ -1427,7 +1539,10 @@ buried 20,000 to 30,000 km²	20,000〜30,000 km²を埋めた
 buried 400 km²	400 km²を埋めた
 bury {0} km²	{0} km²を埋める
 bury {0}, and run for up to {1}	{0}を埋め、最長{1}流れる
+by about {0} for the same reason	同じ理由で約{0}
+by about {0} from the friction, if none of the heat gets away	摩擦で約{0}。熱がまったく逃げない場合
 calm	収束
+calmer	風が弱まる
 cancel	キャンセル
 car	車
 carries the fallout	放射性降下物を運ぶ
@@ -1436,23 +1551,27 @@ close to us	地球に接近
 closest to the Sun	太陽に最接近
 cloud	ガスの雲
 coldest	最も寒い
+comes to where {0} live	{0}の住む場所に来る
 comets	彗星
 counting…	集計中…
 dark	暗闇
 daylight	昼間
 debris	破片
+deepest	最も深い
 dinosaur killer	恐竜絶滅
 down to 25°	25°まで
 down to 30° in the south and 36° in the north	南半球で30°、北半球で36°まで
 down to between 35° and 40°	35〜40°まで
 down to {0}°	{0}°まで
 down to {0}° from the magnetic equator, on both sides of it	磁気赤道から{0}°のところまで（南北とも）
+dry	水が引く
 dry land	陸地
 east	東
 eruption	噴火
 every few years	数年に1回
 everybody	全員
 everybody without a shelter that makes its own heat	自前の熱源を備えたシェルターにいる人を除く全員
+everything weighs {0}% more at the equator	赤道ではすべてのものが{0}%重くなる
 everywhere	地球全体
 fallen rock	積もった岩
 fallout	放射性降下物
@@ -1472,6 +1591,8 @@ glowing flows	火砕流
 glowing sky	光る空
 goes with the star	星に連れ去られる
 ground shift	地面のずれ
+half	半分
+harder than in any tornado ever measured, where another {0} live	さらに{0}が、これまでに観測されたどの竜巻よりも強い風を受ける
 hardly anybody	ほとんどなし
 hardly disturbed	ほとんど乱れない
 heavy, downwind	風下に大量
@@ -1497,10 +1618,13 @@ little, because the fireball stays clear of the ground	少ない（火球が地�
 lost after {0}	{0}後に失われる
 magnitude 10 to 11	マグニチュード10〜11
 magnitude {0}	マグニチュード{0}
+most	水没が最大
 most likely	最も多い
 moved 5.3 m and sank 1.2 m	5.3 m動き、1.2 m沈んだ
 nearest star	最も近い恒星
 nearly flat	ほぼ水平
+never	起こらない
+never this fast. The Moon slows the Earth as well, but so gently that a day will take 200 million years to last 25 hours	これほど速くは起こらない。月も地球の自転を遅くしているが、ごくゆっくりで、1日が25時間になるのは2億年後
 new star	新しい星
 no air left	空気なし
 no glowing flows	火砕流なし
@@ -1525,6 +1649,7 @@ on average, {0} after the eruption begins. Other estimates go from {1} to {2}.	�
 on average, {0} after the impact. That makes {1} where it is usually 15 °C.	衝突から{0}後の平均です。普段15 °Cの場所が{1}になります。
 on the ground	地上
 one	1発
+one day lasts {0}	1日の長さは{0}
 one this close about every {0}	これほど近いものは約{0}に1回
 one this close in {0} times the age of the universe	これほど近いものは、宇宙の年齢の{0}倍の時間に1回
 one this near about every {0}	これほど近いものは約{0}に1回
@@ -1552,9 +1677,11 @@ red star	赤い星
 rises or sinks by up to {0}	最大{0}上下する
 rises to {0}	高さ{0}まで昇る
 rises to {0}, and is {1} wide after {2}	高さ{0}まで昇り、{2}後に幅{1}になる
+roofs	屋根
 rose by 1.3 m	1.3 m上がった
 rose by 5.7 m	5.7 m上がった
 rose by up to 11.6 m	最大11.6 m上がった
+sea	海
 sea, {0} deep	海、水深{0}
 several every year, somewhere on Earth	地球のどこかで、毎年数回
 shaking	揺れ
@@ -1569,27 +1696,37 @@ south	南
 south-east	南東
 south-west	南西
 southern Japan	南海トラフ
+stands still	停止
+standstill	停止
 star is closest	星の最接近
 stays on its orbit	今の軌道にとどまる
 stays with the Earth	地球のそばに残る
 stays with the Sun	太陽のもとに残る
+steady	一定の速さ
+still	停止
+still counting…	集計中…
 still simulating…	計算中…
+stop	停止
 straight at us, assumed here	地球をまっすぐ向く（仮定した値）
 straight down	垂直
 strongest sun	最も強い日差し
 sunburn and poorer harvests	日焼けの増加と作物の不作
+ten years	10年
 the Indian Ocean	インド洋
 the Pacific Northwest	北米の太平洋岸北西部
 the Sun	太陽
 the desert of Arizona	アリゾナの砂漠
 the end	地球の最期
 the sea off Cape Horn	ホーン岬沖の海
+thin air	薄い空気
 thinnest ozone	オゾン最少
 today	現在
 too cold	寒すぎる
 too hot	暑すぎる
 too little to matter	影響が出るほどではない
 too little to notice	気づかないほどわずか
+too thin	薄すぎる
+towers	高層ビル
 tsunami	津波
 typical	標準
 under 1%	1%未満
@@ -1601,6 +1738,7 @@ up to 6.4 m	最大6.4 m
 up to 7.5 m	最大7.5 m
 up to {0}	最大{0}
 up to {0} colder	最大{0}低下
+up to {0} higher in the far north and south, and up to {1} lower at the equator	北極と南極の近くで最大{0}高くなり、赤道で最大{1}低くなる
 up to {0} of it frozen	最大で{0}が凍る
 usual for its magnitude	この規模の標準
 usual for its size	この規模の標準
@@ -1615,6 +1753,7 @@ where {0} live	そこに住む人は{0}
 within 16° of us in one study, about 42° away from us in a later one	ある研究では地球から16°以内、その後の研究では約42°外れている
 year	1年
 {0} a second	1秒で{0}
+{0} above it	海抜{0}
 {0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland.	海上では平常時より{0}高く、海岸では約{1}の高さまで駆け上がります。平地では内陸{2}まで届く可能性があります。
 {0} above the normal level of the sea	平常時の海面より{0}高い
 {0} after {1}	{1}後に{0}
@@ -1659,6 +1798,7 @@ year	1年
 {0} explodes over {1}	{0}が{1}の上空で爆発
 {0} from the nearest explosion. Remembered on this device only.	最も近い爆発から{0}。この場所は、この端末だけに保存されます。
 {0} full moons, at its brightest	最も明るいとき、満月{0}個分
+{0} go on faster than {1} when the ground stops	地面が止まったとき、{0}が{1}を超える速さで動き続ける
 {0} hits near {1} at {2}	{0}が{1}付近に{2}で衝突
 {0} hits the sea at {1}, at {2}	{0}が{1}の海に{2}で衝突
 {0} hits {1} at {2}	{0}が{1}に{2}で衝突
@@ -1683,12 +1823,15 @@ year	1年
 {0} of TNT, {1} times the Hiroshima bomb	TNT換算で{0}、広島の原爆の{1}倍
 {0} of TNT, {1} times the Hiroshima bomb.	TNT換算で{0}、広島の原爆の{1}倍です。
 {0} of TNT.	TNT換算で{0}です。
+{0} of all land is under water	陸地全体の{0}が水没している
 {0} of fallen rock. {1}	岩が{0}積もる。{1}
 {0} of heat over {1}	{1}のあいだに{0}の熱
 {0} of heat within {1}	{1}以内に{0}の熱
 {0} of it at worst	最もひどい時期で{0}
 {0} of it is gone here. It keeps the sun's ultraviolet light away from the ground	ここでは{0}が失われている。オゾン層は、太陽の紫外線が地面に届くのを防いでいる
+{0} of it is under water now	現在、{0}が水没している
 {0} of soot, or anything from {1} to {2}	すす{0}。推定の幅は{1}〜{2}
+{0} of the Earth, {1} today	地球の{0}（現在は{1}）
 {0} of the full moon, at its brightest	最も明るいとき、満月の{0}
 {0} of them in the glowing flows, and {1} under roofs that fall in	うち火砕流で{0}人、崩れた屋根の下敷きで{1}人
 {0} of today's people	現在の人口で{0}人
@@ -1731,6 +1874,7 @@ year	1年
 {0} tonnes	{0}トン
 {0} tons	{0}トン
 {0} trillion tonnes	{0}兆トン
+{0} under the level of the sea	海面下{0}
 {0} up	上空{0}
 {0} up, where it flattens the most houses	上空{0}、最も多くの家が倒壊する高さ
 {0} up, {1}	上空{0}、{1}
@@ -1744,6 +1888,7 @@ year	1年
 {0} wide, {1} deep	直径{0}、深さ{1}
 {0} wide, {1} deep, in dry soil	直径{0}、深さ{1}（乾いた土の場合）
 {0} worldwide, and {1} in the worst places	世界全体で{0}、最もひどい場所で{1}
+{0} would have to go lower, because nobody can live in it for good	{0}が低い土地へ移る必要がある。この空気の中でずっと暮らせる人はいない
 {0} years	{0}年
 {0} {1}	{0}{1}
 {0} {1} of the explosion	爆発地点から{1}に{0}
@@ -1759,6 +1904,7 @@ year	1年
 {0}, at strength 6 or more out of 12	{0}（12段階で6以上）
 {0}, coming down at {1}°	{0}、{1}°の角度で落下
 {0}, spread over {1}	{0}発、{1}にわたって爆発
+{0}, who live where the sea will be	海になる場所に住む{0}
 {0}, with wind chosen to match	{0}（風は実測に合うように設定）
 {0}, within {1}	{1}のあいだに{0}
 {0}, {1}	{0}、{1}

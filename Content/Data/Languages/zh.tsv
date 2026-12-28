@@ -13,6 +13,8 @@
 # solar storm：太阳风暴　　storm：风暴　　flare：耀斑　　cloud（来自太阳）：气体云　　northern lights：北极光　　southern lights：南极光　　lights：极光　　power grid：电网　　power line：输电线　　black-out：大停电、停电　　short-wave radio：短波通信
 # passing star：路过的恒星，作名称时为“恒星掠过”　　orbit：轨道　　oval（轨道）：椭圆　　year（长度改变后）：一年的长度　　closest：最接近、离…最近　　black hole：黑洞　　dwarf star：矮星　　light year：光年
 # to freeze over：封冻　　sea ice：海冰　　magnetic field：磁场　　pole：极（北极、南极、磁极）　　on average over day and night：昼夜平均　　usual（季节、年）：常年　　picture（设置）：画质　　picture（图像）：画面
+# the Earth stops turning：地球停止自转，按钮上为“地球停转”　　standing still：停转、完全停转　　at once：瞬间　　slowly：逐渐　　the ground stops：地面停住　　length of a day：一天的长度、一天长…　　new land：新陆地
+# to run off（水）：退去　　the sea runs to the poles：海水流向两极　　the sea gets here：海水到达这里　　under water：被淹、在水下　　friction：摩擦　　thin air：空气稀薄
 %s mJ/m²	%s mJ/m²
 0.1 Gy	0.1 Gy
 0.22 mJ/m²	0.22 mJ/m²
@@ -118,9 +120,11 @@ A British government exercise in September 1980 that imagined about 130 nuclear 
 A Hungarian army war game of June 1965 that opened with nuclear strikes on Vienna, Munich and northern Italy.	匈牙利军队 1965 年 6 月的一次兵棋推演，以对维也纳、慕尼黑和意大利北部的核打击开场。
 A US Strategic Air Command study of 1956 that listed the airfields and cities it wanted to destroy in a war in 1959.	美国战略空军司令部 1956 年的一份研究，列出了假如 1959 年开战要摧毁的机场和城市。
 A black hole. Nobody would see it coming.	黑洞。它靠近时，没有人能看见。
+A bunker does not help: it stops with the ground, and the people in it do not.	地堡没有用：它会随地面一起停住，里面的人却不会。
 A burst from WR 104	WR 104 的伽马射线暴
 A comet. Lighter than rock, and much faster than an asteroid	彗星。比岩石轻，速度比小行星快得多
 A dark planet passes {0} from the Sun	一颗不发光的行星从距太阳 {0} 处掠过
+A day of 30 hours	一天 30 小时
 A dead star passes {0} from the Sun	一颗恒星残骸从距太阳 {0} 处掠过
 A fault 300 km long broke, and killed over 50,000	一条 300 km 长的断层破裂，造成 5 万多人死亡
 A few seconds left.	还剩几秒。
@@ -194,14 +198,20 @@ Above {0} on average over day and night	昼夜平均气温高于 {0}
 After Tambora erupted in 1815, much of the northern half of the world cooled by less than a degree. That was enough to ruin harvests in Europe and North America.	1815 年坦博拉火山喷发后，北半球大部分地区降温不到 1 °C。仅仅这样，就足以使欧洲和北美洲庄稼歉收。
 After {0}	{0}后
 After {0} in the dark	黑暗持续了 {0}
+After {0} the sea comes, up to {1} deep.	{0}后海水涌来，最深达 {1}。
 After {0}.	发生在 {0}后。
 Aftershocks	余震
 Against what is usual there at this time of the year	与当地同一时节常年气温之差
+Air	空气
 Air pressure here	这里的气压
+Air pressure on the ground at this moment. By the sea it is 101 kPa today	此刻地面的气压。如今海边为 101 kPa
 Air temperature	气温
 Air temperature here	这里的气温
 Air temperature here will appear once the simulation gets that far.	模拟进行到那一步后，会显示这里的气温。
+Air to breathe	空气稀薄程度
 Alaska	阿拉斯加
+All at once a day lasts {0}	一天突然变成 {0}
+All land	陆地总面积
 Alone in the dark	在黑暗中独行
 An asteroid or comet	小行星或彗星
 An asteroid that flattened 2,000 km² of forest	一颗夷平 2,000 km² 森林的小行星
@@ -231,6 +241,7 @@ As large as 640,000 years ago, with ash over most of North America	规模与 64 
 As large as the last great one, 640,000 years ago	与 64 万年前上一次巨大喷发规模相同
 As much as a cube {0} high. It comes out as ash and glowing flows.	相当于边长 {0} 的立方体，以火山灰和火山碎屑流的形式喷出。
 As much ultraviolet light reaches the ground as in {0} of midday sun, though a harsher kind	到达地面的紫外线相当于晒 {0}正午的太阳，但伤害更强
+As thin as high up in the mountains	与高山上一样稀薄
 Ash	火山灰
 Ash begins to fall	火山灰开始落下
 Ash cloud	火山灰云
@@ -245,9 +256,11 @@ Ash over whole countries, and years of cold	火山灰覆盖多个国家，寒冷
 Asteroid	小行星
 Asteroid 2024 YR4, if it hit	假如小行星 2024 YR4 撞上地球
 Asteroids of 1 km or more are assumed to pass through the atmosphere without slowing down.	假定直径 1 km 及以上的小行星穿过大气层时不会减速。
+At first every day is {0} longer than the one before.	起初，每一天都比前一天长 {0}。
 At its height	最强时
 At its worst	最大值
 At its worst, the midday sun burns fair skin here in {0} instead of {1}.	最严重时，这里正午的阳光 {0}就会晒伤浅色皮肤，平时要 {1}。
+At once	瞬间
 At sea	海上
 At the height of the last ice age, the whole world was about 6 °C colder than before the age of industry.	在上一次冰期最冷的时候，全球气温比工业化之前低约 6 °C。
 At the height of the storm it is	风暴最强时是
@@ -264,6 +277,7 @@ Bare skin blisters in {0}	裸露的皮肤在 {0}内起水泡
 Bare skin feels warm	裸露的皮肤感到温热
 Barely felt	几乎感觉不到
 Bavaria, Germany	德国巴伐利亚
+Because the Earth turns, its surface lies 21 km further from the middle at the equator than at the poles, and the sea bulges with it. The slower it turns, the less holds the water up there. The model follows the water, its own pull, and how the rock gives way at once. Over thousands of years the rock would flow as well, and the sea would come back.	地球在自转，因此赤道的地面比两极离地心远 21 km，海水也在赤道鼓起。转得越慢，把海水留在那里的力量就越弱。模型计算了海水的流动、海水自身的引力，以及岩石随即发生的变形。经过几千年，岩石也会慢慢流动，海水还会回来。
 Begins after	开始时间
 Below 1 kt, the cloud width is estimated beyond the test data, burn levels use the 1 kt figures, and fallout is not simulated.	低于 1 kt 时，蘑菇云的宽度是超出试验数据范围的推算值，烧伤程度采用 1 kt 的数据，放射性尘埃不作模拟。
 Below a few hundred metres, the size of the crater depends on how strong the rock is, which these formulas leave out.	直径不到几百米的坑，大小取决于岩石的强度，而这些公式没有考虑这一点。
@@ -309,6 +323,7 @@ Burning cities make smoke. If it rises above the weather, no rain can wash it ou
 Burning sun	晒伤风险
 Burst	空中爆炸
 Burst height	爆炸高度
+But the sea sinks so far that the air gets too thin to live in.	但海面降得太低，空气会稀薄得无法生存。
 But you are close enough that glowing ash flows might get here.	但你离得很近，火山碎屑流可能到达这里。
 By the eruption itself, if nobody leaves	无人撤离时，死于喷发本身的概率
 Cabinet Office of Japan, March 2025.	日本内阁府，2025 年 3 月。
@@ -323,6 +338,7 @@ Chelyabinsk, Russia	俄罗斯车里雅宾斯克
 Chengdu	成都
 Chicxulub	希克苏鲁伯
 Chicxulub, Mexico	墨西哥希克苏鲁伯
+Chiefs of Staff paper COS 1311/2/5/72, 2 May 1972, National Archives DEFE 11/646	英国参谋长文件 COS 1311/2/5/72，1972 年 5 月 2 日，National Archives DEFE 11/646
 Chile	智利
 China: DF-41, 425 kt	中国：DF-41，425 kt
 China: DF-5, 4.5 Mt	中国：DF-5，4.5 Mt
@@ -364,6 +380,7 @@ Damaged ground	受损的地面
 Day	白天
 Day 0	第 0 天
 Day turns to night	白昼变成黑夜
+Days and nights that last for weeks would ruin harvests everywhere. How many would die of hunger is not simulated.	白天和黑夜各持续几周，会使各地庄稼歉收。会有多少人饿死，这里没有模拟。
 Debris 1 cm deep	碎屑厚 1 cm
 Debris 10 cm deep	碎屑厚 10 cm
 Debris 19 km from the centre	距中心 19 km 处的碎屑
@@ -401,9 +418,11 @@ Distance between them	核弹间距
 Down	下降
 Dry leaves and rotten wood catch fire	干树叶和朽木起火
 Dry pine needles, leaves and paper catch fire	干松针、树叶和纸张起火
+Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982	Duncan Campbell，Bad Day at Hard Rock，New Statesman，1982 年
 Duncan Campbell, maps in New Statesman, 3 October 1980 and 6 March 1981	Duncan Campbell，New Statesman 所载地图，1980 年 10 月 3 日和 1981 年 3 月 6 日
 E	东
 Earth	地球
+Earth stops	地球停转
 Earthquake	地震
 Earthquakes	地震
 Earthquakes strike off this coast every 100 to 150 years, the last ones in 1944 and 1946. This is the worst case that the Japanese government plans for.	日本南部外海每隔 100 至 150 年发生一次大地震，最近两次在 1944 年和 1946 年。这是日本政府制定预案时考虑的最坏情况。
@@ -417,6 +436,7 @@ Erupts in	喷发月份
 Etna, Italy	意大利埃特纳
 Everybody dies here	这里无人生还
 Everybody feels it, slight damage	人人有感，轻微损坏
+Everything else goes on to the east, here at {0}	其他一切继续向东运动，在这里的速度是 {0}
 Everything in full, even if it stutters	画出全部细节，即使会卡顿
 Exact explosive powers are secret. These are estimates by the Federation of American Scientists and others.	确切的当量属于机密。这些是美国科学家联合会等机构的估计值。
 Explodes	爆炸位置
@@ -462,6 +482,7 @@ Flare	耀斑
 Flare from a dead star	恒星残骸的耀斑
 Flare of a neutron star	中子星的耀斑
 Flattens well-built houses	夷平坚固的房屋
+Flooded	淹没面积
 Flying debris	飞溅的碎屑
 Fog, because the air cools behind the blast	冲击波过后空气变冷形成的雾
 Following the ash through the wind	正在计算火山灰随风飘散
@@ -474,7 +495,9 @@ From 1 to 2.6 km	1 至 2.6 km 内的死亡率
 From 2 billion light years away, and still it stirred the upper air	远在 20 亿光年之外，仍扰动了高层大气
 From 2.6 to 5 km	2.6 至 5 km 内的死亡率
 From debris falling back into the atmosphere all over the world. The fireball and blast also warm the air near the impact, which this chart leaves out.	来自世界各地落回大气层的碎屑。火球和冲击波也会加热撞击点附近的空气，本图没有计入。
+From now on a day lasts {0}	从此一天长 {0}
 From now on it goes around the other star	从此绕另一颗恒星运行
+From now on more runs off than comes	从此退去的水多于涌来的水
 From now on nothing holds it	从此再没有什么能留住它
 From space	从太空看
 From the bomb on {0}, {1} away	来自落在 {0} 的核弹，距离 {1}
@@ -514,6 +537,7 @@ Heat from glowing debris and hot air overhead, at this moment	此刻头顶发光
 Heat from the sky	来自天空的热量
 Heat from the sky here	这里来自天空的热量
 Heat reaching the ground from glowing debris and hot air. Day-and-night sunshine averages 0.2 kW/m² across Earth.	发光的碎屑和热空气传到地面的热量。全球昼夜平均的日照为 0.2 kW/m²。
+Height and depth	海拔与水深
 Height of the explosion	爆炸高度
 Height of the explosion must be between 0 m and 12 km.	爆炸高度必须在 0 m 至 12 km 之间。
 Height of the sea above normal, at this moment	此刻海面高出平时的高度
@@ -535,6 +559,7 @@ Hotter than any month ever measured	比有记录以来最热的月份还热
 Hotter than any usual summer	比往年任何夏天都热
 Houses and trees	房屋和树木
 How close to the Sun	离太阳有多近
+How deep the water is here	这里的水深
 How far away	距离
 How far each kind of harm reaches. The Damage tab has the full list.	每种危害的影响范围。完整列表见“破坏情况”页。
 How far it reaches	影响范围
@@ -543,11 +568,14 @@ How finely the pictures are drawn. The numbers stay the same.	选择画面画得
 How heavy	质量
 How high in the sky the northern and southern lights reach at the height of the storm, if it is dark	风暴最强时，极光在天黑的地方能升到多高
 How high in the sky the northern and southern lights reach at this moment, where it is dark	此刻，极光在天黑的地方升到多高
+How high the ground here lies above the sea	这里的地面高出海面多少
+How high the ground lies above the sea at this moment, or how deep under it	此刻地面高出海面或低于海面多少
 How high the lights reach if it is dark there, and the voltage along each kilometre of power line. In Quebec in 1989 it was about {0}, by the same sums.	天黑时极光能升到多高，以及每千米输电线上的电压。按同样的方法计算，1989 年魁北克约为 {0}。
 How high they reach, from the horizon at 0° to straight up at 90°. The gaps are the days.	极光升起的高度，0° 为地平线，90° 为头顶正上方。中断处是白天。
 How it compares with real events	与真实事件的比较
 How it works	工作原理
 How large, and where?	喷发有多大，在哪里？
+How long that takes	所需时间
 How many bombs	核弹数量
 How much colder it gets here	这里会冷多少
 How much colder it is than usual, in the coldest month	最冷的月份比常年低多少
@@ -557,6 +585,7 @@ How much warmer the air gets, at its hottest	气温最高时比之前高多少
 How much warmer the air is than before, at this moment	此刻气温比之前高多少
 How much weaker the Earth's magnetic field gets at the equator. It is usually about 30,000 nT there.	赤道处地球磁场减弱的程度。那里平时约为 30,000 nT。
 How often	发生频率
+How slowly does it turn?	地球会转得多慢？
 How strong is the storm?	风暴有多强？
 How strong it is	强度
 How strong, and where?	地震有多强，在哪里？
@@ -582,6 +611,9 @@ In a basement	地下室
 In reality	真实情况
 In tests against eight real tsunamis, heights on far coasts were mostly between half and twice those measured. Close to the earthquake, the real waves were two to three times as high as shown here.	用八次真实海啸检验时，远处海岸的浪高大多在实测值的一半到两倍之间。在震中附近，实际浪高是这里所示的两到三倍。
 In the air	空中
+In the end	最终
+In the end it is {0} deep. Whoever stays drowns.	最终水深 {0}。留下的人会淹死。
+In the first days	最初几天
 In the year after, no month is warm enough for crops to grow.	随后的一年里，没有一个月暖和到庄稼能够生长。
 In the year after, only {0} of the {1} months that crops usually have are warm enough.	随后的一年里，平时适合庄稼生长的 {1} 个月中，只有 {0} 个月足够暖和。
 In the years afterwards, dust and soot blocking the sun can make the world colder than before. That is not simulated here.	在随后的几年里，尘埃和烟尘遮挡阳光，可能使世界比原来更冷。这里没有模拟这一点。
@@ -620,14 +652,24 @@ It lifted the hills around Kathmandu by a metre	使加德满都周围的山地�
 It moves the sea floor and sends out a tsunami.	它会使海底移动，引发海啸。
 It must have between 0.001 and 20 times the mass of the Sun.	质量必须在太阳的 0.001 至 20 倍之间。
 It must pass between 7.5 million and 15 billion km from the Sun.	离太阳的最近距离必须在 750 万至 150 亿 km 之间。
+It must take between 1 and 200 years.	所需时间必须在 1 至 200 年之间。
+It must turn at between 0% and 99% of today's speed in the end.	最终的自转速度必须在如今的 0% 至 99% 之间。
 It opens a hole {0} wide in the sea and sends out tsunamis.	它会在海面撞开一个直径 {0} 的空洞，并引发海啸。
 It points	指向
 It pulls on power lines here as hard as it did in Quebec in 1989, when the grid went down. The power could fail for hours or longer	这里输电线受到的冲击与 1989 年魁北克电网瘫痪时相当，可能停电数小时或更久
 It pulls on power lines here {0} as hard as it did in Quebec in 1989, when the grid went down	这里输电线受到的冲击是 1989 年魁北克电网瘫痪时的 {0}
 It pulls on power lines here {0} times as hard as it did in Quebec in 1989, when the grid went down. The power could fail for hours or longer	这里输电线受到的冲击是 1989 年魁北克电网瘫痪时的 {0} 倍，可能停电数小时或更久
+It rises by {0} a day	每天上涨 {0}
+It runs at {0}	流速 {0}
 It runs into gas around it	撞上周围的气体
 It silences short-wave radio on the day side of the Earth for {0}.	它会使地球白昼一侧的短波通信中断 {0}。
+It sinks towards the poles together with the sea	空气随海水一起流向两极
 It slips by	错动距离
+It slows down no more	不再变慢
+It stays dry here, {0} above the new sea.	这里不会被淹，高出新海面 {0}。
+It stays dry here.	这里不会被淹。
+It turns more and more slowly for ten years, until one day lasts a whole year.	十年间越转越慢，直到一天长达一整年。
+It was sea before	原来是海
 It was thrown out by the impact, and buries everything	被撞击抛出的岩石掩埋一切
 It will miss Earth. In February 2025 it had a 3.1% chance of hitting on 22 December 2032, the highest ever for an asteroid of its size, until better measurements ruled that out. Nigeria lay on its possible path, so here it falls on Lagos.	它不会撞上地球。2025 年 2 月，它在 2032 年 12 月 22 日撞击地球的概率一度达到 3.1%，是这种大小的小行星中有史以来最高的，后来更精确的观测排除了这种可能。尼日利亚位于当时的可能路径上，所以这里让它落在拉各斯。
 It will miss, but for a while nobody could be sure	它不会撞上地球，但有一段时间谁也说不准
@@ -645,6 +687,7 @@ Its tsunami killed people all around the Indian Ocean	海啸在印度洋沿岸�
 Jan	1 月
 Japan	日本
 Japan 2011	日本 2011 年
+Joint Intelligence Committee list of 1967, printed by Steve Fox in Struggle for Survival, appendix 5	Joint Intelligence Committee 1967 年清单，载于 Steve Fox，Struggle for Survival，附录 5
 Jones et al. 2008, USGS Open-File Report 2008-1150.	Jones et al. 2008, USGS Open-File Report 2008-1150.
 Jul	7 月
 Jun	6 月
@@ -658,11 +701,14 @@ Kobe	神户
 Krakatoa, Indonesia	印度尼西亚喀拉喀托
 Laacher See, Germany	德国拉赫湖
 Lagos, Nigeria	尼日利亚拉各斯
+Land	陆地
 Land and sea floor	陆地和海底
 Language	语言
+Large cities and the new sea	大城市与新的海洋
 Lasts	持续时间
 Latitude	纬度
 Latitude must be between 90° S and 90° N.	纬度必须在南纬 90° 至北纬 90° 之间。
+Length of a day	一天的长度
 Length of a year	一年的长度
 Length of the fault must be between 1 and 1600 km.	断层长度必须在 1 至 1,600 km 之间。
 Length that breaks	破裂长度
@@ -724,6 +770,7 @@ Much depends on luck: on which side it passes, and where the Earth is just then.
 Multistorey brick buildings collapse	多层砖砌建筑倒塌
 Mushroom cloud	蘑菇云
 Mushroom cloud top	蘑菇云顶部
+Must leave	必须撤离
 N	北
 NASA Planetary Defense, 2025. Density and angle are our choice.	NASA Planetary Defense, 2025. 密度和角度由我们选定。
 NASA/TM-220174, 2018. Boyarkina et al. 1964. Jenniskens et al. 2019, Icarus 327, 4.	NASA/TM-220174, 2018. Boyarkina et al. 1964. Jenniskens et al. 2019, Icarus 327, 4.
@@ -741,6 +788,7 @@ Nepal	尼泊尔
 Neptune	海王星
 Never	不会发生
 New York	纽约
+New land	新陆地
 New orbit	新轨道
 Newhall, Hendley and Stauffer 1997, USGS Fact Sheet 113-97. Newhall and Punongbayan 1996, Fire and Mud.	Newhall, Hendley and Stauffer 1997, USGS Fact Sheet 113-97. Newhall and Punongbayan 1996, Fire and Mud.
 Newspaper and dry leaves catch fire	报纸和干树叶起火
@@ -764,8 +812,10 @@ Nobody dies of the storm itself. What a long power cut would do is not simulated
 Nobody has worked out so much soot. These are the numbers for {0}, so it could be worse.	还没有人计算过这么多的烟尘。这里用的是 {0}烟尘的数字，实际情况可能更糟。
 Nobody here dies on the first day.	这里第一天无人死亡。
 Nobody here lives through the first day.	这里没有人能活过第一天。
+Nobody lives for good where it is as thin as this	没有人长期住在空气这么稀薄的地方
 Nobody lives there.	那里无人居住。
 Nobody lives through the cold here without a shelter that makes its own heat.	如果没有自带热源的避难所，谁也熬不过这里的严寒。
+Nobody lives through this here.	这里无人能够幸存。
 Nobody survives that.	无人能够幸存。
 Nobody who stays here survives.	留在这里的人无一生还。
 Nobody would die on the first day.	第一天无人死亡。
@@ -780,6 +830,7 @@ Not to be seen	看不到
 Nothing	无
 Nothing here is left	这里什么都没有留下
 Nothing this big has hit since the Earth was young.	自地球形成初期以来，还没有这么大的天体撞击过地球。
+Nothing we know of could do this. If it did happen, this is where the sea would go.	据我们所知，没有什么能造成这种情况。假如真的发生，海水就会像这里显示的那样流动。
 Nothing.	无。
 Nov	11 月
 Novaya Zemlya, Russia	俄罗斯新地岛
@@ -788,6 +839,7 @@ Nowhere on Earth is further than 20,000 km away.	地球上没有比 20,000 km �
 Nuclear Weapon Archive. It rests on Russian accounts, which nobody else could check.	Nuclear Weapon Archive。依据的是俄方说法，外界无法核实。
 Nuclear bomb	核弹
 Oct	10 月
+Of how fast it turns today. One day then lasts {0}.	与如今自转速度相比的比例。到那时，一天长 {0}。
 Of the air near the ground at this moment, on average over day and night	此刻地面附近的气温，取昼夜平均
 Off	关
 On a sunny afternoon, with more people outdoors, about {0} die.	如果是晴朗的下午，户外的人更多，大约每 {0}死亡。
@@ -801,6 +853,9 @@ On the ground	地面
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	一枚美国核武器在一座与底特律规模相近的苏联城市（今圣彼得堡）上空爆炸。
 One bomb, or hundreds	一枚，或数百枚
 One day	总有一天
+One day lasts {0}	一天长 {0}
+One day then lasts a whole year, and the Sun rises in the west.	到那时，一天长达一整年，太阳从西边升起。
+One day would last {0}.	一天的长度：{0}。
 One day, perhaps	也许有一天
 One large weapon over Leningrad, now Saint Petersburg, 9 times the size of the study's usual example.	一枚大型核武器在列宁格勒（今圣彼得堡）上空爆炸，当量是该研究常用例子的 9 倍。
 One like it comes every few years.	这样的风暴每隔几年就有一次。
@@ -816,6 +871,7 @@ One very large weapon over the middle of Detroit, 25 times the size of the study
 One weapon arrives at each place and two at London, the lowest numbers in the paper. Where it gives 1 to 5 megatons, 1 is used.	每个地点有一枚命中，伦敦两枚，这是文件中的最低数字。文件写明 1 至 5 兆吨的，按 1 兆吨计算。
 One weapon of {0}.	一枚 {0}核武器。
 One weapon over the middle of Detroit, set off high enough to knock down more of the city than on the ground.	一枚核武器在底特律市中心上空爆炸，这个高度能比地面爆炸摧毁更多城区。
+Only the very highest towers would still stand out of it	只有最高的摩天大楼还露出水面
 Only {0} of the {1} months that crops usually have to grow are warm enough	平时适合庄稼生长的 {1} 个月中，只有 {0} 个月足够暖和
 Oppenheimer 2003, Progress in Physical Geography 27, 230. Raible et al. 2016, WIREs Climate Change 7, 569.	Oppenheimer 2003, Progress in Physical Geography 27, 230. Raible et al. 2016, WIREs Climate Change 7, 569.
 Or just a distance	或者只输入距离
@@ -833,12 +889,15 @@ Ozone lost here	这里的臭氧损失
 Ozone lost in the whole world	全球的臭氧损失
 Palmer et al. 2005, Nature 434, 1107. Inan et al. 2007, Geophysical Research Letters 34, L08103.	Palmer et al. 2005, Nature 434, 1107. Inan et al. 2007, Geophysical Research Letters 34, L08103.
 Passing star	恒星掠过
+People	人
+People and houses go on at {0} when the ground stops.	地面停住时，人和房屋会以 {0} 的速度继续向前。
 Pick one to go to that moment.	选择任意一项，跳到那一刻。
 Pick your place on the map.	在地图上选择你所在的位置。
 Picture	画质
 Pinatubo	皮纳图博
 Pinatubo, Philippines	菲律宾皮纳图博
 Place names	地名
+Plan of the Easterners' First Massive Nuclear Strike, Hungarian army, June 1965, Parallel History Project	东方首次大规模核打击计划，匈牙利军队，1965 年 6 月，Parallel History Project
 Planet	地球
 Planets	行星
 Plates	板块
@@ -886,6 +945,7 @@ Rubble	碎石堆
 Russia: Topol-M, 800 kt	俄罗斯：Topol-M，800 kt
 Russia: Yars or Bulava, 100 kt	俄罗斯：Yars 或 Bulava，100 kt
 S	南
+SAC Atomic Weapons Requirements Study for 1959, June 1956, released by the National Security Archive	SAC Atomic Weapons Requirements Study for 1959，1956 年 6 月，National Security Archive 公布
 San Francisco	旧金山
 Santorini, Greece	希腊圣托里尼
 Satellite pictures	卫星图像
@@ -895,6 +955,7 @@ Save the numbers	保存数据
 Saved. Show the folder	已保存。打开文件夹
 Schulte et al. 2010, Science 327, 1214. DePalma et al. 2019, PNAS 116, 8190.	Schulte et al. 2010, Science 327, 1214. DePalma et al. 2019, PNAS 116, 8190.
 Sea	海洋
+Sea comes after	多久后被淹
 Sea depth there	当地水深
 Sea floor	海底
 Seattle	西雅图
@@ -905,7 +966,7 @@ Seen from here it is {0}	从这里看，{0}
 Sendai	仙台
 Sep	9 月
 September	9 月
-Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, send one through the solar system, or let the Sun throw a storm at us. See what it does, and whether you would live through it.	在地球上任何地方引发小行星撞击、地震、火山喷发或核爆炸，也可以引爆一颗恒星，让一颗恒星穿过太阳系，或让太阳向我们掀起风暴。看看会发生什么，以及你能否活下来。
+Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, send one through the solar system, let the Sun throw a storm at us, or stop the Earth from turning. See what it does, and whether you would live through it.	在地球上任何地方引发小行星撞击、地震、火山喷发或核爆炸，也可以引爆一颗恒星，让一颗恒星穿过太阳系，让太阳向我们掀起风暴，或让地球停止自转。看看会发生什么，以及你能否活下来。
 Severe radiation sickness, and nine in ten or more die within weeks	患严重放射病，数周内九成以上的人死亡
 Shake with the ground	画面随地面晃动
 Shaken hard	遭受强震的人
@@ -930,6 +991,7 @@ Simulate	开始模拟
 Simulating the blast in 3D	正在三维模拟冲击波
 Simulating the impact	正在模拟撞击
 Simulating the mushroom cloud	正在模拟蘑菇云
+Simulating the sea and the air	正在模拟海水和空气
 Simulating the tsunami	正在模拟海啸
 Simulating the tsunami: {0} of {1} hours done.	正在模拟海啸：共 {1} 小时，已完成 {0} 小时。
 Size	大小
@@ -940,6 +1002,8 @@ Skin blisters within 40 seconds	皮肤在 40 秒内起水泡
 Slope of the fault	断层倾角
 Slope of the fault must be between 1 and 90 degrees.	断层倾角必须在 1 至 90 度之间。
 Slower	放慢
+Slowly	逐渐
+Slows down	减速
 Smoke	浓烟
 Solar storm	太阳风暴
 Solar system	太阳系
@@ -955,6 +1019,7 @@ Southern Japan	日本南部
 Southern lights overhead up to here	南极光出现在头顶的最北界线
 Soviet bloc and China, US Air Force study	苏联集团和中国，美国空军研究
 Speed	速度
+Speed in the end	最终转速
 Speed must be between 5 and 72 km/s.	速度必须在 5 至 72 km/s 之间。
 Speed of the cloud	气体云的速度
 Speed when it got as far as the Earth	到达地球轨道时的速度
@@ -967,6 +1032,7 @@ Steel road bridges collapse	钢结构公路桥垮塌
 Steel-framed office buildings close to collapse, and vehicles overturned	钢架办公楼濒临倒塌，车辆翻倒
 Still with the Sun	仍绕太阳运行
 Stone	岩石
+Stop	停止
 Storm	风暴
 Storms from the Sun	太阳风暴
 Streets and buildings	街道和建筑
@@ -1020,9 +1086,14 @@ The Earth runs into another planet	地球撞上另一颗行星
 The Earth runs into another planet.	地球撞上另一颗行星。
 The Earth runs into the star	地球撞上那颗恒星
 The Earth runs into the star.	地球撞上那颗恒星。
+The Earth slows down until a day lasts {0}	地球越转越慢，直到一天长 {0}
+The Earth stands still	地球完全停转
 The Earth stays on its way around the Sun.	地球照旧绕太阳运行。
 The Earth stays with the Sun, but on a new orbit.	地球仍绕太阳运行，但轨道变了。
 The Earth stays with the Sun, but the orbit of the Moon is upset. Two years later it hits.	地球仍绕太阳运行，但月球的轨道被打乱。两年后，月球撞上地球。
+The Earth stops at once	地球瞬间停转
+The Earth stops turning	地球停止自转
+The Earth turns only a fifth more slowly. The sea still leaves the equator and drowns land in the north.	地球只慢了五分之一。海水仍会离开赤道，淹没北方的陆地。
 The Earth's magnetic field must be between 0.05 and 2 times today's.	地球磁场必须在当前强度的 0.05 至 2 倍之间。
 The Earth's own magnetic field	地球自身的磁场
 The Earth's surface is made of huge plates of rock, and one slides under another here. The strongest earthquakes are of this kind, and so are most that cause tsunamis.	地球表面由巨大的岩石板块组成，在这里，一块板块正滑到另一块之下。最强的地震属于这一类，引发海啸的地震也大多如此。
@@ -1034,10 +1105,15 @@ The Oshika Peninsula	牡鹿半岛
 The Pacific Northwest	北美洲太平洋西北地区
 The Quebec blackout	魁北克大停电
 The Sun flares up	太阳爆发耀斑
+The Sun rises once a year now, and in the west	如今太阳一年只升起一次，而且是从西边
 The UV index at noon under a clear sky. The fainter line is what it would have been.	晴天正午的紫外线指数。较淡的线是没有这次事件时的数值。
 The air all over the world	全球气温
+The air gets as thin as high up in the mountains.	空气会变得与高山上一样稀薄。
+The air goes on at {0}, faster than in any tornado ever measured. The sea does not get here.	空气以 {0} 的速度继续向前，比有观测记录以来的任何龙卷风都快。海水不会到达这里。
 The air here gets no warmer.	这里的气温不会升高。
+The air is as thin as in the mountains, 2,000 m up	空气与海拔 2,000 m 的山上一样稀薄
 The air is at its hottest	气温达到最高
+The air is thinner than in the highest town on Earth	空气比世界上最高的城镇还稀薄
 The air stops them {0} up and glows, for {1}	大气在离地 {0} 处挡住射线，并发光 {1}
 The ash does harm here, but hardly anybody dies of it.	火山灰会给这里带来危害，但几乎没有人因此死亡。
 The ash is spread by the usual winds of that month, as an average of many days. On any one day it would come down in a narrower strip, and lie deeper there.	火山灰按当月常见的风向扩散，取多日平均。在某一天，它会落在更窄的一条带上，那里也会积得更厚。
@@ -1062,6 +1138,7 @@ The crater's final shape comes from the simulation too. Details smaller than {0}
 The dark visitor	黑暗来客
 The date must be between 1900 and 2300.	日期必须在 1900 年至 2300 年之间。
 The day must be between 1 and 366.	日期必须在一年的第 1 至 366 天之间。
+The days grow longer, and the sea runs to the poles	一天越来越长，海水流向两极
 The direction must be given in degrees.	方向必须以度数输入。
 The distance must be from 1 light year to 10 billion light years.	距离必须在 1 光年至 100 亿光年之间。
 The earthquake starts {0} that way	震中在这个方向，距离 {0}
@@ -1087,6 +1164,9 @@ The flare of a dead star	恒星残骸的耀斑
 The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.	碎片散布的范围比它们能撞出的坑还大，因此预计会形成许多较小的坑。
 The ground has shifted for good	地面发生永久位移
 The ground shakes	地面震动
+The ground stands still from one moment to the next. The sea and the air go on, at 1,670 km/h on the equator.	地面瞬间静止。海水和空气继续运动，在赤道上的速度达 1,670 km/h。
+The ground stops	地面停住
+The ground stops from one moment to the next. Everything that is not part of the rock goes on to the east: people, houses, the sea and the air.	地面瞬间停住。凡是不属于岩石的东西都会继续向东运动：人、房屋、海水和空气。
 The haze has rained out, and 90% of the cooling is over, averaged over the whole world	薄霾已被雨水带走，全球平均降温已消退 90%
 The highest wave	最高的海浪
 The highest wave of the first day, above normal sea level.	第一天的最高浪高，从平时海面算起。
@@ -1125,6 +1205,7 @@ The northern lights do not get as far as here.	北极光到不了这里。
 The northern lights get here, but only while it is too bright to see them.	北极光能到达这里，但那时天太亮，看不见。
 The number and type of weapons are blacked out. One weapon per aim point is assumed, with 160 kilotons for cities and 1.7 megatons for airfields. Only the first 300 cities and 100 airfields are used.	核武器的数量和类型被涂黑。假定每个瞄准点一枚，城市 160 千吨，机场 1.7 兆吨。只采用排在最前面的 300 座城市和 100 个机场。
 The number of deaths appears when it is done.	完成后会显示死亡人数。
+The number of people who must leave appears when it is done.	完成后会显示必须撤离的人数。
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	数量、当量、采用空中爆炸，以及间距：能夷平房屋的冲击波（5 psi，34 kPa）范围圈刚好相接。
 The numbers are quick estimates until it is done.	完成之前，数字是快速估算。
 The numbers come from a rougher run until it is done.	完成之前，数字来自较粗略的模拟。
@@ -1154,8 +1235,19 @@ The rays only hit this side	射线只击中这一侧
 The red star in the shoulder of Orion, 550 light years away. It will explode within the next 100,000 years or so.	猎户座肩部的红色恒星，距离 550 光年。它会在今后约 10 万年内爆炸。
 The rest runs over the ground as glowing flows.	其余的变成火山碎屑流，沿地面奔流。
 The rock moves as a fluid, and the crater, debris and blast come out of that. Higher detail shows more, but takes longer.	岩石像流体一样运动，大坑、碎屑和冲击波都由此产生。精细度越高，看到的越多，但耗时更长。
+The roofs of most houses are under water	大多数房屋的屋顶已在水下
 The scenario behind the yearly ShakeOut earthquake drills. This part of the San Andreas Fault has not broken for about 300 years.	这是每年 ShakeOut 地震演习所依据的设想。圣安德烈亚斯断层的这一段约 300 年没有破裂过。
+The sea and the air would go on at up to {0}.	海水和空气会以最高 {0} 的速度继续向前。
+The sea comes here after {0}.	{0}后海水会到达这里。
+The sea does not get here.	海水不会到达这里。
+The sea gets here	海水到达这里
+The sea is 300 m deep here	这里的海水深达 300 m
+The sea moves, and a billion people have to move too	海洋移动，十亿人也得跟着搬走
+The sea runs to the poles and leaves the tropics dry	海水流向两极，热带海底露出水面
+The sea stands up to {0} higher in the far north and south, and {1} lower at the equator	南北两端的海面最多高出 {0}，赤道的海面最多低 {1}
+The sea would come to {0}.	海水会淹到{0}的住处。
 The sea would hold back some of the ash. The simulation leaves that out.	海水会拦下一部分火山灰，模拟没有考虑这一点。
+The sea would rise by up to {0} in the far north and south.	南北两端的海面最多会上升 {0}。
 The shaking begins to ease	震动开始减弱
 The shaking is here now	震动此刻的位置
 The shaking would kill nobody.	震动不会造成死亡。
@@ -1199,19 +1291,29 @@ The usual winds of that month carry the ash away.	火山灰随当月常见的风
 The volcano is {0} that way	火山在这个方向，距离 {0}
 The volume must be between 0.01 and 10,000 km³.	岩浆量必须在 0.01 至 10,000 km³ 之间。
 The wall of rock gets here	岩石巨墙涌来
+The water has run off	水已退去
+The water stands at its highest	水位达到最高
 The waves reach further as it runs.	随着模拟进行，海浪会传得更远。
 The whole world	全球
 The whole world would get {0} colder.	全球气温会下降 {0}。
+The wind blows at up to {0}.	最高风速为 {0}。
+The wind here	这里的风速
+The wind is no longer as strong as in a hurricane	风力已不及飓风
 The worst case the Japanese government plans for	日本政府预案中的最坏情形
 The year without a summer came after it	次年成为“无夏之年”
 The years after	随后几年
 Then it shines in X-rays for half a year, and does harm from much further away.	那样它会在半年里发出 X 射线，在远得多的地方也能造成危害。
 Then next to nothing changes. Scientists still argue about which of the two is right. It depends on how much there is to burn, on the wind, and on how damp the air is.	那样几乎什么都不会改变。哪种说法正确，科学家仍在争论。这取决于有多少东西可烧、风的情况和空气的湿度。
 There is no air left to measure: the flying rock sweeps it away.	已经没有空气可测：飞来的岩石把空气一扫而空。
+There is sea here, and it stays.	这里是海，以后也还是海。
 They are hot ash and gas that rush down from the volcano, as fast as a car. Some eruptions of this size have buried three times as much ground as is usual	它是从火山上冲下的炽热火山灰和气体，快如汽车。这种规模的喷发，有几次掩埋的面积达到通常的三倍
 They reach {0}° up into the northern sky	在北方天空升到 {0}° 高
 They reach {0}° up into the southern sky	在南方天空升到 {0}° 高
 They stand right overhead	就在头顶正上方
+Thicker than anywhere by the sea today	比如今任何海边都浓
+Thin air	空气稀薄
+Thinner than in the highest town on Earth	比世界上最高的城镇还稀薄
+Thinner than on top of Mount Everest	比珠穆朗玛峰顶还稀薄
 Third-degree burns	三度烧伤
 Third-degree burns, and grass and paper catch fire	三度烧伤，草和纸张起火
 Third-degree burns, and plywood catches fire	三度烧伤，胶合板起火
@@ -1252,6 +1354,7 @@ Two years after a star has passed	恒星路过两年之后
 Type something like {0}	请按这样的格式输入：{0}
 Typeface	字体
 UK: Trident, 100 kt	英国：Trident，100 kt
+US Congress, Office of Technology Assessment, The Effects of Nuclear War, May 1979	美国国会，Office of Technology Assessment，The Effects of Nuclear War，1979 年 5 月
 US Geological Survey, Fact Sheet 2025-3050. NOAA JetStream.	US Geological Survey, Fact Sheet 2025-3050. NOAA JetStream.
 US Geological Survey. Mastin, Van Eaton and Lowenstern 2014, Geochemistry, Geophysics, Geosystems 15, 3459.	US Geological Survey. Mastin, Van Eaton and Lowenstern 2014, Geochemistry, Geophysics, Geosystems 15, 3459.
 US: Minuteman, 300 kt	美国：Minuteman，300 kt
@@ -1265,6 +1368,7 @@ UV index {0} at noon, where {1} is usual for the day	正午紫外线指数为 {0
 Under glowing ash flows	被火山碎屑流掩埋
 Under the ash it is darker than after dusk	火山灰之下比黄昏过后还暗
 Under the ice it stays liquid for thousands of years	冰下的海水数千年仍不结冰
+Under the sea	在海面以下
 Until you say, this is for a place in the far north where it is midnight at the height of the storm.	在你指定位置之前，这里显示的是遥远北方一处的情况，风暴最强时那里正值午夜。
 Until you say, this is for the place right under the star.	在你指定位置之前，这里显示的是恒星正下方的情况。
 Until you say, this is for {0}.	在你指定位置之前，这里显示的是{0}的情况。
@@ -1288,7 +1392,9 @@ W	西
 WR 104	WR 104
 WR 104 points at us	WR 104 对准地球
 War plan	战争计划
+Warmer air	气温上升
 Warmer or colder	与常年的温差
+Warmer sea	海水升温
 Warming	升温
 Water freezes	水会结冰
 Water {0} deep covers the land here	这里被 {0} 深的水淹没
@@ -1297,6 +1403,7 @@ Weak roofs fall in	不牢固的屋顶垮塌
 Weak roofs fall in, and no road can be used	不牢固的屋顶垮塌，道路全部无法通行
 Weapons	核武器
 Weapons in service today	现役核武器
+Weight	重量
 Well-built buildings are badly damaged	坚固的建筑严重损坏
 Well-known volcanoes	著名火山
 What breaks	破裂的断层
@@ -1344,6 +1451,8 @@ Wooden homes ruined	木结构住宅被毁
 Wooden houses and most trees fall	木结构房屋和大部分树木倒下
 Working out how hot the air gets	正在计算气温会升到多高
 Working out what happens here…	正在计算这里会发生什么…
+Working out where the sea goes	正在计算海水流向哪里
+Working out where the sea goes…	正在计算海水流向哪里…
 Working out who lives and who dies here…	正在计算这里的人能否活下来…
 World map	世界地图
 World temperature	全球气温
@@ -1376,9 +1485,11 @@ a few cm	几 cm
 a few mm or less	几 mm 或更薄
 a few people	几个人
 a galaxy 2 billion light years away	20 亿光年外的星系
+a lifetime	一辈子
 a missile's load	一枚导弹的载量
 a usual cloud	普通的气体云
 a week	1 周
+a whole year	一整年
 about 1,800 in the scenario	设想约为 1,800 人
 about 8 megatons	约 8 兆吨
 about as bright as the Sun	亮度与太阳相当
@@ -1393,6 +1504,7 @@ after the burst	空中爆炸后
 after the explosion	爆炸后
 after the first explosion	首次爆炸后
 after the flare	耀斑后
+after the ground stopped	地面停住后
 after the impact	撞击后
 all buildings destroyed	所有建筑被毁
 all over the world on average, {0} after the war	全球平均，战后 {0}
@@ -1426,7 +1538,10 @@ buried 20,000 to 30,000 km²	掩埋 20,000 至 30,000 km²
 buried 400 km²	掩埋 400 km²
 bury {0} km²	掩埋 {0} km²
 bury {0}, and run for up to {1}	掩埋 {0}，最远流到 {1}
+by about {0} for the same reason	同样因为摩擦，约 {0}
+by about {0} from the friction, if none of the heat gets away	因为摩擦，约 {0}，假设热量完全不散失
 calm	平静
+calmer	风势减弱
 cancel	取消
 car	汽车
 carries the fallout	会携带放射性尘埃
@@ -1435,23 +1550,27 @@ close to us	靠近我们
 closest to the Sun	最接近太阳
 cloud	气体云
 coldest	最冷
+comes to where {0} live	会淹到{0}的住处
 comets	彗星
 counting…	正在统计…
 dark	黑暗
 daylight	白天
 debris	碎屑
+deepest	最深
 dinosaur killer	恐龙灭绝
 down to 25°	低至 25°
 down to 30° in the south and 36° in the north	南半球低至 30°，北半球低至 36°
 down to between 35° and 40°	低至 35° 至 40° 之间
 down to {0}°	低至 {0}°
 down to {0}° from the magnetic equator, on both sides of it	南北两侧都低至距磁赤道 {0}° 处
+dry	水退去
 dry land	陆地
 east	东
 eruption	喷发
 every few years	每隔几年一次
 everybody	所有人
 everybody without a shelter that makes its own heat	所有人，除非有自带热源的避难所
+everything weighs {0}% more at the equator	赤道上的一切都会重 {0}%
 everywhere	全球
 fallen rock	堆积的岩石
 fallout	放射性尘埃
@@ -1471,6 +1590,8 @@ glowing flows	火山碎屑流
 glowing sky	发光的天空
 goes with the star	随那颗恒星而去
 ground shift	地面位移
+half	一半
+harder than in any tornado ever measured, where another {0} live	另有{0}会遇到比有观测记录以来任何龙卷风都强的风
 hardly anybody	几乎没有
 hardly disturbed	几乎不受干扰
 heavy, downwind	下风向大量
@@ -1496,10 +1617,13 @@ little, because the fireball stays clear of the ground	很少，因为火球没�
 lost after {0}	{0}后毁灭
 magnitude 10 to 11	10 至 11 级
 magnitude {0}	{0} 级
+most	淹没最广
 most likely	最常见
 moved 5.3 m and sank 1.2 m	移动 5.3 m，下沉 1.2 m
 nearest star	最近的恒星
 nearly flat	近乎水平
+never	不会发生
+never this fast. The Moon slows the Earth as well, but so gently that a day will take 200 million years to last 25 hours	从来不会这么快。月球也在使地球越转越慢，但作用非常微弱，要过 2 亿年，一天才会变成 25 小时
 new star	新的星星
 no air left	没有空气
 no glowing flows	没有火山碎屑流
@@ -1524,6 +1648,7 @@ on average, {0} after the eruption begins. Other estimates go from {1} to {2}.	�
 on average, {0} after the impact. That makes {1} where it is usually 15 °C.	为撞击后 {0}的平均值。平时 15 °C 的地方会变成 {1}。
 on the ground	地面
 one	1 枚
+one day lasts {0}	一天的长度：{0}
 one this close about every {0}	这么近的大约每 {0}一次
 one this close in {0} times the age of the universe	这么近的，要宇宙年龄的 {0} 倍时间才有一次
 one this near about every {0}	这么近的大约每 {0}一次
@@ -1551,9 +1676,11 @@ red star	红色恒星
 rises or sinks by up to {0}	上升或下沉最多 {0}
 rises to {0}	升至 {0}
 rises to {0}, and is {1} wide after {2}	升至 {0}，{2}后宽 {1}
+roofs	屋顶
 rose by 1.3 m	上升 1.3 m
 rose by 5.7 m	上升 5.7 m
 rose by up to 11.6 m	最多上升 11.6 m
+sea	海水
 sea, {0} deep	海洋，深 {0}
 several every year, somewhere on Earth	在地球某处，每年数次
 shaking	震动
@@ -1568,27 +1695,37 @@ south	南
 south-east	东南
 south-west	西南
 southern Japan	日本南部
+stands still	停转
+standstill	停转
 star is closest	恒星最接近太阳
 stays on its orbit	留在原来的轨道上
 stays with the Earth	留在地球身边
 stays with the Sun	仍绕太阳运行
+steady	匀速
+still	停转
+still counting…	仍在统计…
 still simulating…	仍在模拟…
+stop	停止
 straight at us, assumed here	正对地球（此处假定）
 straight down	垂直
 strongest sun	阳光最强
 sunburn and poorer harvests	晒伤增多，庄稼减产
+ten years	十年
 the Indian Ocean	印度洋
 the Pacific Northwest	北美洲太平洋西北地区
 the Sun	太阳
 the desert of Arizona	亚利桑那沙漠
 the end	地球毁灭
 the sea off Cape Horn	合恩角附近海域
+thin air	空气稀薄
 thinnest ozone	臭氧最薄
 today	如今
 too cold	太冷
 too hot	太热
 too little to matter	太少，没有影响
 too little to notice	太小，察觉不到
+too thin	过于稀薄
+towers	高楼
 tsunami	海啸
 typical	典型值
 under 1%	不到 1%
@@ -1600,6 +1737,7 @@ up to 6.4 m	最大 6.4 m
 up to 7.5 m	最大 7.5 m
 up to {0}	最大 {0}
 up to {0} colder	最多降温 {0}
+up to {0} higher in the far north and south, and up to {1} lower at the equator	南北两端最多升高 {0}，赤道最多降低 {1}
 up to {0} of it frozen	最多有 {0} 封冻
 usual for its magnitude	该震级的常见值
 usual for its size	该规模的常见值
@@ -1614,6 +1752,7 @@ where {0} live	那里住着{0}
 within 16° of us in one study, about 42° away from us in a later one	一项研究认为偏离我们不到 16°，后来的一项认为约 42°
 year	1 年
 {0} a second	每秒 {0}
+{0} above it	海拔 {0}
 {0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland.	在海上比平时海面高 {0}，冲上海岸时约高 {1}。在平坦地带可能深入内陆 {2}。
 {0} above the normal level of the sea	比平时海面高 {0}
 {0} after {1}	{1}后：{0}
@@ -1658,6 +1797,7 @@ year	1 年
 {0} explodes over {1}	{0}在{1}上空爆炸
 {0} from the nearest explosion. Remembered on this device only.	距最近的爆炸点 {0}。位置只保存在这台设备上。
 {0} full moons, at its brightest	最亮时相当于 {0} 个满月
+{0} go on faster than {1} when the ground stops	地面停住时，{0}会以超过 {1} 的速度继续向前
 {0} hits near {1} at {2}	{0}以 {2} 撞击 {1} 附近
 {0} hits the sea at {1}, at {2}	{0}以 {2} 撞入{1} 的海面
 {0} hits {1} at {2}	{0}以 {2} 撞击{1}
@@ -1682,12 +1822,15 @@ year	1 年
 {0} of TNT, {1} times the Hiroshima bomb	{0} TNT 当量，是广岛原子弹的 {1}倍
 {0} of TNT, {1} times the Hiroshima bomb.	{0} TNT 当量，是广岛原子弹的 {1}倍。
 {0} of TNT.	{0} TNT 当量。
+{0} of all land is under water	{0} 的陆地在水下
 {0} of fallen rock. {1}	岩石堆积 {0} 厚。{1}
 {0} of heat over {1}	{1}内共 {0} 的热量
 {0} of heat within {1}	{1}内有 {0} 的热量
 {0} of it at worst	最严重时为 {0}
 {0} of it is gone here. It keeps the sun's ultraviolet light away from the ground	这里损失了 {0}。臭氧层使太阳紫外线难以到达地面
+{0} of it is under water now	此刻有 {0} 在水下
 {0} of soot, or anything from {1} to {2}	{0}烟尘，估计范围为 {1}至 {2}
+{0} of the Earth, {1} today	占地球表面的 {0}，如今为 {1}
 {0} of the full moon, at its brightest	最亮时为满月的 {0}
 {0} of them in the glowing flows, and {1} under roofs that fall in	其中 {0}人死于火山碎屑流，{1}人死于屋顶垮塌
 {0} of today's people	按如今的人口为 {0}人
@@ -1730,6 +1873,7 @@ year	1 年
 {0} tonnes	{0} 吨
 {0} tons	{0} 吨
 {0} trillion tonnes	{0} 万亿吨
+{0} under the level of the sea	海面以下 {0}
 {0} up	离地 {0}
 {0} up, where it flattens the most houses	离地 {0}，在这个高度能夷平最多房屋
 {0} up, {1}	离地 {0}，{1}
@@ -1743,6 +1887,7 @@ year	1 年
 {0} wide, {1} deep	直径 {0}，深 {1}
 {0} wide, {1} deep, in dry soil	直径 {0}，深 {1}，在干燥土壤中
 {0} worldwide, and {1} in the worst places	全球 {0}，最严重的地方 {1}
+{0} would have to go lower, because nobody can live in it for good	{0}得搬到更低的地方，因为没有人能长期生活在这样的空气里
 {0} years	{0} 年
 {0} {1}	{0}{1}
 {0} {1} of the explosion	爆炸点{1}面 {0}
@@ -1758,6 +1903,7 @@ year	1 年
 {0}, at strength 6 or more out of 12	{0}，烈度 6 度以上（最高 12 度）
 {0}, coming down at {1}°	{0}，以 {1}° 角落下
 {0}, spread over {1}	{0} 枚，历时 {1}
+{0}, who live where the sea will be	{0}，住处将被海水淹没
 {0}, with wind chosen to match	{0}，风速按实测结果选定
 {0}, within {1}	{1}内共 {0}
 {0}, {1}	{0}，{1}
