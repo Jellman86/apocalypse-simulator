@@ -162,13 +162,13 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		Look = FRotationMatrix::MakeFromXZ(Level * FMath::Cos(FMath::DegreesToRadians(UpDeg)) + Up * FMath::Sin(FMath::DegreesToRadians(UpDeg)), Up).ToQuat();
 		// Like a camera on legs whose feet move with the ground while it stays where it is. The motion is drawn, out of a few
 		// swings around the main one, but how far and how fast it goes is that of the model.
-		if (const impact::Swing Swing = Scene->SwingAtHome(); Scene->bShakeView && Scene->bPlaying && Swing.metres > 0)
+		if (const impact::Swing Ground = Scene->SwingAtHome(); Scene->bShakeView && Scene->bPlaying && Ground.metres > 0)
 		{
 			constexpr double LegsM = 1.7;
 			ShakenS += DeltaSeconds;
-			const auto Sway = [&](double From) {
-				const double T = 2 * UE_DOUBLE_PI * Swing.hertz * ShakenS + From;
-				return Swing.metres / LegsM * (0.5 * FMath::Sin(T) + 0.3 * FMath::Sin(1.62 * T + 2 * From) + 0.2 * FMath::Sin(0.38 * T + 3 * From));
+			const auto Sway = [&](double Shift) {
+				const double T = 2 * UE_DOUBLE_PI * Ground.hertz * ShakenS + Shift;
+				return Ground.metres / LegsM * (0.5 * FMath::Sin(T) + 0.3 * FMath::Sin(1.62 * T + 2 * Shift) + 0.2 * FMath::Sin(0.38 * T + 3 * Shift));
 			};
 			Look = Look * FQuat(FVector::RightVector, Sway(0)) * FQuat(FVector::ForwardVector, Sway(2)) * FQuat(FVector::UpVector, 0.5 * Sway(4));
 		}
