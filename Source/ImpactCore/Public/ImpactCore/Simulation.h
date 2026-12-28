@@ -255,7 +255,7 @@ class IMPACTCORE_API Simulation
     {
         double watts = 0.0, altitudeM = 0.0, downrangeM = 0.0;
         // On a surface that faces it. The Sun gives some 1000.
-        double wattsPerM2(double metresAway) const;
+        IMPACTCORE_API double wattsPerM2(double metresAway) const;
     };
     Shine shineAt(double timeSeconds) const;
     struct Wake // the trail of hot air and dust at one place on its path
