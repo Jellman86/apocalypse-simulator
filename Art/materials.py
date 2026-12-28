@@ -998,9 +998,9 @@ else if(Kind.x>3.5 && Kind.x<4.5) {
  float x=abs(Luck.x), wide=fwidth(Luck.x)+.01;
  // Motorways, main roads and streets have a line in the middle and a pavement, lanes and paths have neither, and railways have rails.
  float walk=Kind.y>.5 && Kind.y<2.5 ? smoothstep(.70,.70+wide,x) : 0.;
- float line=(Kind.y<2.5 ? 1. : 0.)*(1.-smoothstep(.012,.012+wide,x))*step(.5,frac(Luck.y/9.))*saturate(.03/wide);
+ float dash=(Kind.y<2.5 ? 1. : 0.)*(1.-smoothstep(.012,.012+wide,x))*step(.5,frac(Luck.y/9.))*saturate(.03/wide);
  c=Kind.y<3.5 ? float3(.085,.085,.09) : Kind.y<4.5 ? float3(.34,.30,.24) : float3(.17,.145,.125);
- c=lerp(lerp(c,float3(.27,.265,.255),walk),float3(.6,.6,.58),line);
+ c=lerp(lerp(c,float3(.27,.265,.255),walk),float3(.6,.6,.58),dash);
  if(Kind.y>4.5) c=lerp(c,float3(.30,.27,.25),(1.-smoothstep(.02,.02+wide,abs(x-.46)))*saturate(.05/wide));
 } else if(Kind.x>4.5 && Kind.x<5.5) {
  float2 g=At.xy/100.;

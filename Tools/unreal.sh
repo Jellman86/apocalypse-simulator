@@ -17,6 +17,8 @@ case "$1" in
     code=$?
     ;;
   materials)
+    # Mistakes in the shader code show up here in a second, and in Unreal only when something is drawn with it.
+    python3 "$PWD/Tools/shaders.py" || exit 1
     IMPACT_MATERIALS="${2:-}" "$engine/Binaries/Mac/UnrealEditor-Cmd" "$PWD/Impactor.uproject" -run=pythonscript -script="$PWD/Art/materials.py" \
       -AllowCommandletRendering -unattended -nop4 -nosound -nosplash > "$log" 2>&1
     code=$?
@@ -32,7 +34,7 @@ case "$1" in
       -nosound -unattended -NoSplash -NoLoadingScreen -ImpactControls -ImpactWords ${2:+"-ControlsOnly=$2"} -ExecCmds="t.MaxFPS 0" -stdout -FullStdOutLogOutput > "$log" 2>&1
     grep -oE '(CHECK|CONTROLS) .*' "$log" | awk '!seen[$0]++'
     # Unreal does not pass an exit code on from a game on macOS.
-    grep -qE 'CONTROLS [0-9]+ checks, 0 failed' "$log"
+    grep -qE 'CONTROLS [0-9]+ checks, 0 failed' "$log" && ! grep -q 'Failed to compile Material' "$log"
     code=$?
     ;;
   *) echo "Usage: $0 build|materials|shots|controls"; exit 2 ;;

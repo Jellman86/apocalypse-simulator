@@ -144,6 +144,7 @@ AImpactScene::AImpactScene()
 	Sun->Intensity = 5;
 	Sun->bAtmosphereSunLight = true;
 	Sun->DynamicShadowCascades = 3;
+	Sun->ForwardShadingPriority = 2; // what is see-through takes its light from one of them only
 
 	// Unreal dims the Sun for the whole Earth by how low it stands over ground zero. Where the far side is in view as well, the
 	// ground gets a light of its own that is not dimmed, and the Sun only lights the air. The colour is what is left of
@@ -153,6 +154,7 @@ AImpactScene::AImpactScene()
 	Daylight->SetVisibility(false);
 	Daylight->bAtmosphereSunLight = false;
 	Daylight->DynamicShadowCascades = 3;
+	Daylight->ForwardShadingPriority = 1;
 	Daylight->LightColor = FLinearColor(0.92f, 0.85f, 0.70f).ToFColorSRGB();
 
 	Flare = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Flare"));
