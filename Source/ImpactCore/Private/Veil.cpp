@@ -453,7 +453,12 @@ template <size_t Kinds> class Column
 };
 } // namespace
 
-VeilLoads veilOf(const Simulation &impact, const Relief &relief, double latitudeDeg, double longitudeDeg)
+namespace
+{
+constexpr int kFireRows = 360, kFireColumns = 720;
+using Burnt = std::vector<char>; // which cells of half a degree have burnt already. Empty if nobody asks
+
+VeilLoads veilWith(const Simulation &impact, const Relief &relief, double latitudeDeg, double longitudeDeg, Burnt &burnt)
 {
     VeilLoads out;
     const Summary &s = impact.summary();
@@ -469,16 +474,23 @@ VeilLoads veilOf(const Simulation &impact, const Relief &relief, double latitude
     for (size_t i = 0; i < table.size(); ++i)
         table[i] = burns(std::max(1.0, static_cast<double>(i) * 50e3));
     const double y0 = latitudeDeg * 2 * half;
-    for (int row = 0; row < 360; ++row)
-        for (int column = 0; column < 720; ++column)
+    for (int row = 0; row < kFireRows; ++row)
+        for (int column = 0; column < kFireColumns; ++column)
         {
+            char *const before = burnt.empty() ? nullptr : &burnt[static_cast<size_t>(row * kFireColumns + column)];
+            if (before && *before)
+                continue;
             const double lat = -89.75 + 0.5 * row, lon = -179.75 + 0.5 * column, y = lat * 2 * half;
             if (relief.at(lat, lon).ocean)
                 continue;
             const double cosine = std::sin(y) * std::sin(y0) + std::cos(y) * std::cos(y0) * std::cos((lon - longitudeDeg) * 2 * half);
             const double away = kEarthRadiusM * std::acos(std::clamp(cosine, -1.0, 1.0));
             if (away <= fire || table[std::min(table.size() - 1, static_cast<size_t>(away / 50e3 + 0.5))])
+            {
                 out.burntM2 += std::pow(kEarthRadiusM * half, 2) * std::cos(y);
+                if (before && fire >= 80e3)
+                    *before = 1;
+            }
         }
     if (fire > 0 && fire < 80e3) // smaller than the cells above
         out.burntM2 = relief.at(latitudeDeg, longitudeDeg).ocean ? 0 : kVeilPi * fire * fire;
@@ -502,6 +514,28 @@ VeilLoads veilOf(const Simulation &impact, const Relief &relief, double latitude
     out.best = out.most;
     out.best.soot = middle(out.least.soot, out.most.soot);
     out.best.vapour = std::max(0.0, middle(out.least.rock, out.most.rock + out.most.vapour) - out.most.rock);
+    return out;
+}
+} // namespace
+
+VeilLoads veilOf(const Simulation &impact, const Relief &relief, double latitudeDeg, double longitudeDeg)
+{
+    Burnt nobodyAsks;
+    return veilWith(impact, relief, latitudeDeg, longitudeDeg, nobodyAsks);
+}
+
+VeilLoads veilOf(const Comet &comet, const Relief &relief)
+{
+    VeilLoads out;
+    Burnt burnt(static_cast<size_t>(kFireRows * kFireColumns), 0);
+    for (std::size_t i = 0; i < comet.pieces().size(); ++i)
+    {
+        const VeilLoads one = veilWith(comet.hit(i), relief, comet.pieces()[i].latitudeDeg, comet.pieces()[i].longitudeDeg, burnt);
+        const std::pair<VeilLoad *, const VeilLoad *> both[] = {{&out.least, &one.least}, {&out.best, &one.best}, {&out.most, &one.most}};
+        for (const auto &[all, more] : both)
+            all->soot += more->soot, all->sulphur += more->sulphur, all->rock += more->rock, all->vapour += more->vapour;
+        out.burntM2 += one.burntM2;
+    }
     return out;
 }
 
@@ -663,17 +697,13 @@ bool steamsUp(double energyJ) { return energyJ > 5.15e18 * (85 * 4190 + 2.26e6);
 // the rock vapour above it (Eq. 15), and about half of the energy of the impact goes that way. The other half is buried or leaves for space.
 bool seaBoilsAway(double energyJ) { return energyJ / 2 > 8e27; }
 
-DarkSpread darkYearsOf(const Simulation &impact, const Relief &relief, const Weather &weather, double latitudeDeg, double longitudeDeg, Work *work)
+namespace
+{
+DarkSpread yearsUnder(const VeilLoads &load, const Relief &relief, const Weather &weather, Work *work)
 {
     constexpr double june = 166; // nobody has said when it comes
     DarkSpread out;
-    if (steamsUp(impact.summary().entryEnergyJ))
-        return out;
-    // The heat of the sky lights fires far away.
-    Simulation whole = impact;
-    if (!whole.sky() && Reentry::suits(whole))
-        whole.use(std::make_shared<const Reentry>(whole, 6 * 3600.0));
-    out.loads = veilOf(whole, relief, latitudeDeg, longitudeDeg);
+    out.loads = load;
     if (const VeilLoad &most = out.loads.most; most.soot + most.sulphur + most.rock + most.vapour < 1e8) // a hundredth of Pinatubo
         return out;
     Work part[3];
@@ -691,5 +721,22 @@ DarkSpread darkYearsOf(const Simulation &impact, const Relief &relief, const Wea
             }
     out.least = all[0].get(), out.best = all[1].get(), out.most = all[2].get();
     return out;
+}
+} // namespace
+
+DarkSpread darkYearsOf(const Simulation &impact, const Relief &relief, const Weather &weather, double latitudeDeg, double longitudeDeg, Work *work)
+{
+    if (steamsUp(impact.summary().entryEnergyJ))
+        return {};
+    // The heat of the sky lights fires far away.
+    Simulation whole = impact;
+    if (!whole.sky() && Reentry::suits(whole))
+        whole.use(std::make_shared<const Reentry>(whole, 6 * 3600.0));
+    return yearsUnder(veilOf(whole, relief, latitudeDeg, longitudeDeg), relief, weather, work);
+}
+
+DarkSpread darkYearsOf(const Comet &comet, const Relief &relief, const Weather &weather, Work *work)
+{
+    return steamsUp(comet.energyJ()) ? DarkSpread() : yearsUnder(veilOf(comet, relief), relief, weather, work);
 }
 } // namespace impact

@@ -3,6 +3,7 @@
 // the checks and the limits.
 #pragma once
 
+#include "ImpactCore/Comet.h"
 #include "ImpactCore/Relief.h"
 #include "ImpactCore/Simulation.h"
 #include "ImpactCore/WarmYears.h"
@@ -31,6 +32,8 @@ struct VeilLoads
 };
 // With the sky worked out first, if the asteroid is large enough for it: see Simulation::use().
 IMPACTCORE_API VeilLoads veilOf(const Simulation &impact, const Relief &relief, double latitudeDeg, double longitudeDeg);
+// From all pieces of a comet together. Land burns down once, however many of them set fire to it.
+IMPACTCORE_API VeilLoads veilOf(const Comet &comet, const Relief &relief);
 
 class IMPACTCORE_API Veil
 {
@@ -93,4 +96,6 @@ IMPACTCORE_API bool steamsUp(double energyJ);
 IMPACTCORE_API bool seaBoilsAway(double energyJ);
 // `work` counts from 0 to 1. Nothing at all where it steams up.
 IMPACTCORE_API DarkSpread darkYearsOf(const Simulation &impact, const Relief &relief, const Weather &weather, double latitudeDeg, double longitudeDeg, Work *work = nullptr);
+// The same for all pieces of a comet, which come within days of each other, a moment to an average over months. Better after workOutSky().
+IMPACTCORE_API DarkSpread darkYearsOf(const Comet &comet, const Relief &relief, const Weather &weather, Work *work = nullptr);
 } // namespace impact

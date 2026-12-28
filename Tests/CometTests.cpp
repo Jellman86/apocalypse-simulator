@@ -2,6 +2,7 @@
 #include "ImpactCore/Deaths.h"
 #include "ImpactCore/Layers.h"
 #include "ImpactCore/Strike.h"
+#include "ImpactCore/Veil.h"
 
 #include <algorithm>
 #include <cmath>
@@ -198,6 +199,35 @@ int main(int argc, char **argv)
         truth("they do", comet.hit(0).sky() != nullptr);
         if (table)
             std::printf("heat far away: %.3g J/m2 by the formula, %.3g worked out\n", before, comet.at(0, 100).heat.much);
+    }
+
+    // What they leave in the air adds up, but no forest burns twice.
+    {
+        s.circling = false, s.pieces = 5, s.piece.speedMps = 30000, s.piece.diameterM = 4000, s.latitudeDeg = 50, s.longitudeDeg = 20;
+        const std::optional<Relief> relief = Relief::load("Content/Data/Relief.bin");
+        truth("the shape of the land", relief.has_value());
+        Comet comet(s, [&](double latitude, double longitude) { const Place p = relief->at(latitude, longitude); return p.ocean ? -p.heightM : 0.0; });
+        comet.workOutSky();
+        const VeilLoads all = veilOf(comet, *relief);
+        double burnt = 0, rock = 0, widest = 0;
+        for (std::size_t i = 0; i < comet.pieces().size(); ++i)
+        {
+            const VeilLoads one = veilOf(comet.hit(i), *relief, comet.pieces()[i].latitudeDeg, comet.pieces()[i].longitudeDeg);
+            burnt += one.burntM2, rock += one.best.rock, widest = std::max(widest, one.burntM2);
+        }
+        if (table)
+            std::printf("dust of five pieces of 4 km: %.3g kg, soot %.3g to %.3g kg from %.3g km2 of fires, and %.3g if each burnt its own\n", all.best.rock, all.least.soot, all.most.soot, all.burntM2 / 1e6, burnt / 1e6);
+        near("all of the dust", all.best.rock / rock, 1, 1e-9);
+        truth("fires", all.burntM2 > 1e12);
+        truth("the fires no more than once", all.burntM2 <= burnt * (1 + 1e-9) && all.burntM2 >= widest * (1 - 1e-9));
+        const std::optional<Weather> weather = Weather::load("Content/Data/Weather.bin");
+        truth("weather", weather.has_value());
+        const DarkSpread years = darkYearsOf(comet, *relief, *weather);
+        truth("it gets colder", years.matters());
+        const DarkSpread one = darkYearsOf(comet.hit(0), *relief, *weather, 50, 40);
+        if (table && years.best && one.best)
+            std::printf("coldest year of the world: %.2f degrees colder, and %.2f after one piece alone\n", years.best->coldestWorld(), one.best->coldestWorld());
+        truth("more than after one alone", years.best && one.best && years.best->coldestWorld() > one.best->coldestWorld());
     }
 
     std::printf("%d checks, %d failures\n", checks, failures);
