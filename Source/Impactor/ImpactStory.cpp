@@ -106,6 +106,8 @@ const TArray<SImpactPanel::FEvent>& SImpactPanel::Story() const
 		TellAttack(Add);
 	else if (IsQuake())
 		TellQuake(Add);
+	else if (IsStar())
+		TellStar(Add);
 	else
 		TellRock(Add);
 	if (!IsNuclear())
@@ -221,6 +223,34 @@ void SImpactPanel::TellQuake(TFunctionRef<void(FEvent)> Add) const
 	}
 	if (H.endSeconds - H.strongSeconds >= 5)
 		Add({H.endSeconds, Say(TEXT("shaking eases")), Say(TEXT("The shaking begins to ease")), Say(TEXT("It lasted {0}, because that is how long the fault took to break. Aftershocks follow"), {ImpactText::Seconds(H.endSeconds - H.strongSeconds)})});
+}
+
+void SImpactPanel::TellStar(TFunctionRef<void(FEvent)> Add) const
+{
+	const FImpactStar& Shine = Scene->Shine();
+	const Star& S = Shine.Star();
+	const StarHere& H = Scene->StarAtHome();
+	const double Lasts = Shine.Scenario().seconds;
+	if (const std::optional<double> Moons = S.fullMoons())
+	{
+		if (S.everRises(Scene->ObserverPlace().X))
+			Add({0, Say(TEXT("new star")), Say(TEXT("A new star appears")), Join(*Moons >= 1.5 ? Say(TEXT("As bright as {0} full moons"), {Num(TwoFigures(*Moons))}) : Say(TEXT("{0} as bright as the full moon"), {Percent(FMath::Max(1, FMath::RoundToInt32(100 * *Moons)))}),
+				*Moons >= 0.002 ? Say(TEXT("It can be seen by day, and fades over months")) : Say(TEXT("It fades over months")))}); // Venus, a 600th of the full moon, can just be seen by day
+	}
+	else if (Shine.Harms())
+	{
+		if (H.height <= 0)
+			Add({0, Say(TEXT("rays")), Say(TEXT("The rays hit the other side of the Earth")), Say(TEXT("The Earth itself shields you. What they do to the air spreads around the world within months"))});
+		else
+			// About 60 W/m2 of strong sunshine is ultraviolet.
+			Add({0, Say(TEXT("rays")), Say(TEXT("The rays arrive")), Join(Say(TEXT("The air stops them {0} up and glows, for {1}"), {Metres(35000), Seconds(Lasts)}), Say(TEXT("As much ultraviolet light reaches the ground as in {0} of midday sun, though a harsher kind"), {ImpactText::Seconds(FMath::Max(1.0, H.flashJm2.best / 60))}))});
+	}
+	if (!Shine.Harms())
+		return;
+	Add({H.mostLostSeconds, Say(TEXT("thinnest ozone")), Say(TEXT("The ozone layer is at its thinnest")), Say(TEXT("{0} of it is gone here. It keeps the sun's ultraviolet light away from the ground"), {Percent(FMath::RoundToInt32(100 * H.mostLost))})});
+	if (H.worst.index >= 3)
+		Add({H.worst.seconds, Say(TEXT("strongest sun")), Say(TEXT("The sun is at its strongest")), Join(Say(TEXT("UV index {0} at noon, where {1} is usual for the day"), {FString::Printf(TEXT("%.0f"), H.worst.index), FString::Printf(TEXT("%.0f"), H.worst.usualIndex)}), H.worst.index >= 11 ? Say(TEXT("Above 11 is called extreme")) : FString())});
+	Add({S.recoveredSeconds(), Say(TEXT("ozone back")), Say(TEXT("The ozone layer has recovered")), Say(TEXT("All but a hundredth of it is back, as an average of the whole world"))});
 }
 
 void SImpactPanel::TellAttack(TFunctionRef<void(FEvent)> Add) const

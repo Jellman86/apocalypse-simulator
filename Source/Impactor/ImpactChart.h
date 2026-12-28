@@ -1,23 +1,22 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "ImpactCore/Air.h"
 #include "Widgets/SLeafWidget.h"
-
-#include <memory>
 
 class AImpactScene;
 
-// One quantity through the day after the impact, with the moment shown and, under the mouse, any other. A click goes
+// One quantity through the time after the impact, a day or years, with the moment shown and, under the mouse, any other. A click goes
 // there.
 class SDayChart : public SLeafWidget
 {
 public:
 	struct FSeries
 	{
-		uint32 Key = 0; // changes whenever the values would, apart from new air
-		TFunction<double(const impact::Air&, double Seconds)> Value; // NaN where there is none
+		uint64 Key = 0;	  // changes whenever the values would
+		double Until = 0; // seconds. 0 = nothing to draw
+		TFunction<double(double Seconds)> Value; // NaN where there is none
 		TFunction<FString(double)> Write;
+		TFunction<double(double Seconds)> Usual = nullptr; // what it would have been without all this, as a fainter line
 	};
 	SLATE_BEGIN_ARGS(SDayChart) {}
 		SLATE_ARGUMENT(TWeakObjectPtr<AImpactScene>, Scene)
@@ -32,12 +31,12 @@ public:
 	virtual FCursorReply OnCursorQuery(const FGeometry&, const FPointerEvent&) const override { return FCursorReply::Cursor(EMouseCursor::Hand); }
 
 private:
-	void Fill(const std::shared_ptr<const impact::Air>& Around, const FSeries& S) const;
+	void Fill(const FSeries& S) const;
 	double ShareAt(const FGeometry& Geometry, const FVector2D& Screen) const; // of the day, under a point on the screen
 	TWeakObjectPtr<AImpactScene> Scene;
 	TFunction<FSeries()> Series;
-	mutable std::shared_ptr<const impact::Air> Shown;
-	mutable uint32 ShownKey = 0;
-	mutable TArray<double> Values;
+	mutable uint64 ShownKey = 0;
+	mutable double ShownUntil = 0;
+	mutable TArray<double> Values, Usual;
 	mutable double Low = 0, High = 1, Step = 1;
 };

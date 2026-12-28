@@ -141,6 +141,8 @@ int32 SPlaceMarkers::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 		DrawBombs(Canvas);
 	if (Source->IsQuake() && bGlobe)
 		DrawFault(Canvas);
+	if (Source->IsStar() && bGlobe)
+		DrawHorizon(Canvas);
 	const bool bFalling = !Source->bNothingYet && Source->IsRock() && !Rig->IsAtHome() && (Source->GetSetup() != AImpactScene::ESetup::None || Source->GetTime() < 0);
 	if (bGlobe)
 		DrawGroundZero(Canvas);
@@ -281,6 +283,25 @@ void SPlaceMarkers::DrawFault(const FCanvas& Canvas) const
 	if (S.GetSetup() == AImpactScene::ESetup::None && S.GetTime() > 0)
 		for (const bool bStrong : {false, true})
 			DrawOnGround(Canvas, Front(S, bStrong), bStrong ? Ink : Ink.CopyWithNewOpacity(0.55f));
+	Canvas.Layer += 2;
+}
+
+// Where the star sets at the moment that its rays arrive. Those that last for days find every side of the Earth in turn.
+void SPlaceMarkers::DrawHorizon(const FCanvas& Canvas) const
+{
+	const AImpactScene& S = Canvas.Scene;
+	if (S.Shine().Scenario().seconds >= 86400 || (S.GetSetup() == AImpactScene::ESetup::None && S.GetTime() > S.Shine().Scenario().seconds + 30))
+		return;
+	TArray<FVector3f> Edge;
+	for (int32 i = 0; i <= 180; ++i)
+		Edge.Add(FVector3f(Around(UE_DOUBLE_HALF_PI * R, UE_DOUBLE_TWO_PI * i / 180)));
+	DrawOnGround(Canvas, Edge, Ink);
+	FVector2D Lowest(0, -UE_BIG_NUMBER);
+	for (const FVector3f& Point : Edge)
+		if (FVector2D At; Canvas.OnGround(FVector(Point), At) && Canvas.Area.IsInside(At) && At.Y > Lowest.Y)
+			Lowest = At;
+	if (Lowest.Y > Canvas.Area.Min.Y)
+		Canvas.Label(Lowest, ImpactText::Say(TEXT("The rays only hit this side")), 8);
 	Canvas.Layer += 2;
 }
 
@@ -467,7 +488,7 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 	const float Horizon = static_cast<float>(FMath::Cos(0.93 * FMath::Acos(FMath::Min(1.0, R / Height))));
 	const FVector X = S.FromEarth(FVector(1, 0, 0)), Y = S.FromEarth(FVector(0, 1, 0)), Z = S.FromEarth(FVector(0, 0, 1));
 	// Gone once the crater reaches them.
-	const double CraterM = S.IsQuake() ? 0 : S.IsNuclear() ? (S.SinceBurst() <= 0 ? 0 : S.Attack().Bomb().summary().craterRadiusM.best) : S.GetTime() <= 0 ? 0 : (S.IsFluid() ? S.GetFluid()->Progress().widestCavityM : S.Sim().summary().craterDiameterM.best) / 2;
+	const double CraterM = S.IsQuake() || S.IsStar() ? 0 : S.IsNuclear() ? (S.SinceBurst() <= 0 ? 0 : S.Attack().Bomb().summary().craterRadiusM.best) : S.GetTime() <= 0 ? 0 : (S.IsFluid() ? S.GetFluid()->Progress().widestCavityM : S.Sim().summary().craterDiameterM.best) / 2;
 	const double Crater = CraterM > 0 ? FMath::Cos(CraterM / R) : 2;
 	// Nor in front of the asteroid.
 	const FVector Rock = S.AsteroidAt(FMath::Min(S.GetTime(), 0.0)) - Centre;
@@ -513,7 +534,7 @@ void SPlaceMarkers::DrawGroundZero(const FCanvas& Canvas) const
 		return;
 	Canvas.Ring(At, 5.5, Ink);
 	const FString Name = S.IsNuclear() ? UTF8_TO_TCHAR(S.Attack().Burst().place.c_str()) : FString();
-	Canvas.Label(At, !Name.IsEmpty() ? Name : S.IsNuclear() ? Say(TEXT("Explosion")) : S.IsQuake() ? Say(TEXT("Where it starts")) : S.Sim().summary().outcome == impact::Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
+	Canvas.Label(At, !Name.IsEmpty() ? Name : S.IsNuclear() ? Say(TEXT("Explosion")) : S.IsQuake() ? Say(TEXT("Where it starts")) : S.IsStar() ? Say(TEXT("Right under the star")) : S.Sim().summary().outcome == impact::Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
 	Canvas.Layer += 4;
 }
 
@@ -592,7 +613,15 @@ void SPlaceMarkers::DrawObserver(const FCanvas& Canvas) const
 	}
 	else
 	{
-		// From there, the way to look.
+		// From there, the way to look. A star is up in the sky, if it is to be seen at all.
+		if (S.IsStar())
+		{
+			const double Fades = S.Shine().Scenario().seconds;
+			if (FVector::DotProduct(FVector::UpVector, Up) > 0 && S.GetTime() >= 0 && S.GetTime() < 3 * Fades + 3 && Canvas.Project(Canvas.Eye + FVector::UpVector * 1e7, At) && Canvas.Area.IsInside(At))
+				Canvas.Label(At, Say(TEXT("The star")), 22);
+			Canvas.Layer += 4;
+			return;
+		}
 		const FVector Way = FVector::VectorPlaneProject(FVector::UpVector - Up, Up).GetSafeNormal();
 		if (!Way.IsZero() && Canvas.Project(Canvas.Eye + Way * 1000, At) && Canvas.Area.IsInside(At))
 		{

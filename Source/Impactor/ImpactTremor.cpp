@@ -130,7 +130,7 @@ double AImpactScene::QuakeDistance(FVector& Target) const
 	return FMath::Max(60e3, 3.2 * Fault.SpreadM());
 }
 
-// Nothing of an asteroid or a bomb.
+// Nothing of an asteroid or a bomb. For stars too.
 void AImpactScene::PaintQuake()
 {
 	GroundMaterial->SetVectorParameterValue(TEXT("Fronts"), FLinearColor(0, -1e6f, bFromAbove ? -1e6f : static_cast<float>(ObserverM), 0));

@@ -182,6 +182,7 @@ void AImpactScene::BeginPlay()
 	FImpactPlaces::Load();
 	UImpactOcean::Load();
 	FImpactQuake::Load();
+	FImpactStar::Load();
 	Imagery = NewObject<UImpactImagery>(this);
 	Ocean = NewObject<UImpactOcean>(this);
 	Shock = NewObject<UImpactBlast>(this);
@@ -349,12 +350,14 @@ void AImpactScene::SetGroundZero(double Latitude, double Longitude)
 {
 	LatitudeDeg = Latitude;
 	LongitudeDeg = Longitude;
-	if (!IsQuake() && !(IsNuclear() && Bombs.War()))
+	if (IsRock() || (IsNuclear() && !Bombs.War()))
 		ChosenPlace = FVector2D(Latitude, Longitude);
 	if (IsNuclear())
 		LayBombs(Bombs.Plan(), Latitude, Longitude);
 	if (IsQuake())
 		MoveFault();
+	if (IsStar())
+		LayStar(impact::StarScenario(Bright.Scenario()));
 	SetDepth();
 	Restart();
 }
@@ -651,7 +654,7 @@ double AImpactScene::OverpressureAt(double Metres) const
 {
 	if (IsRock())
 		return Simulation->overpressureAt(Metres);
-	if (IsQuake())
+	if (!IsNuclear())
 		return 0;
 	const std::optional<impact::NuclearBlast> There = Bombs.Bomb().effectsAt(Metres).blast;
 	return There ? There->overpressurePa : 0;
@@ -659,6 +662,12 @@ double AImpactScene::OverpressureAt(double Metres) const
 
 FVector2D AImpactScene::MapMiddle(double& ReachM) const
 {
+	// It concerns the whole world, seen from above the observer once it runs.
+	if (IsStar())
+	{
+		ReachM = impact::kEarthRadiusM;
+		return Setup == ESetup::None && !Home.Name.IsEmpty() ? FVector2D(Home.LatitudeDeg, Home.LongitudeDeg) : FVector2D(LatitudeDeg, LongitudeDeg);
+	}
 	const FVector Middle = IsNuclear() ? FromEarth(Bombs.Middle()) : IsQuake() ? FromEarth(Fault.Middle()) : FVector::UpVector;
 	double Rings = IsRock() ? 3 * Scenario.diameterM : 1000;
 	for (const impact::Zone& Zone : Zones())
@@ -718,7 +727,7 @@ void AImpactScene::SetScenario(const impact::Scenario& NewScenario, bool bRestar
 void AImpactScene::LayRings()
 {
 	const impact::Splash* Splash = IsRock() ? Simulation->splash() : nullptr;
-	const double CraterM = Splash ? 6 * Splash->radiusM() : IsNuclear() ? 3 * Bombs.Bomb().summary().craterRadiusM.best : IsQuake() ? 0 : 1.1 * Simulation->summary().craterDiameterM.best;
+	const double CraterM = Splash ? 6 * Splash->radiusM() : IsNuclear() ? 3 * Bombs.Bomb().summary().craterRadiusM.best : !IsRock() ? 0 : 1.1 * Simulation->summary().craterDiameterM.best;
 	// Fine, even rings across the crater, then logarithmic spacing, then even rings round to the antipode.
 	// The fluid simulation draws its own patch of ground, so there the rings start just inside its edge.
 	const double Hole = Fluid->IsRunning() ? FMath::Min(6 * Scenario.diameterM, 1.2 * impact::kEarthRadiusM) - 4.6 * FluidSpacing() : 0;
@@ -795,6 +804,8 @@ double AImpactScene::BestRate() const
 		return NuclearRate();
 	if (IsQuake())
 		return QuakeRate();
+	if (IsStar())
+		return StarRate();
 	const double Touch = Fluid->IsRunning() ? -Contact.seconds : Simulation->summary().outcome == impact::Outcome::Airburst ? 0 : SurfaceContactTime();
 	const double Steady = FMath::Max(1.0, Scenario.diameterM / Scenario.speedMps), Left = Touch - Time;
 	if (Left > 0)
@@ -881,6 +892,8 @@ double AImpactScene::EndTime() const
 		return NuclearEnd();
 	if (IsQuake())
 		return QuakeEnd();
+	if (IsStar())
+		return StarEnd();
 	if (Fluid->IsRunning())
 		return 24 * 3600; // as far as the air is worked out
 	const impact::Summary& S = Simulation->summary();
@@ -914,6 +927,8 @@ double AImpactScene::SuggestedDistance() const
 		return NuclearDistance(Target);
 	if (IsQuake())
 		return QuakeDistance(Target);
+	if (IsStar())
+		return StarDistance(Target);
 	const impact::Summary& S = Simulation->summary();
 	const impact::Frame Frame = Simulation->frameAt(Time);
 	const FVector Asteroid = AsteroidAt(FMath::Min(Time, 0.0));
@@ -934,7 +949,7 @@ FVector AImpactScene::SuggestedTarget() const
 	FVector Target;
 	if (!IsRock())
 	{
-		IsNuclear() ? NuclearDistance(Target) : QuakeDistance(Target);
+		IsNuclear() ? NuclearDistance(Target) : IsQuake() ? QuakeDistance(Target) : StarDistance(Target);
 		return Target;
 	}
 	const impact::Summary& S = Simulation->summary();
@@ -956,6 +971,8 @@ void AImpactScene::Tick(float DeltaSeconds)
 		TickNuclear();
 	if (IsQuake())
 		TickQuake();
+	if (IsStar())
+		TickStar();
 	FollowHome();
 	bWaiting = false;
 	if (bPlaying && Setup == ESetup::None)
@@ -997,7 +1014,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	Sun->SetDynamicShadowDistanceMovableLight(FMath::Min(ViewM * 3, 2e6) * Cm);
 
 	const double Settled = Simulation->splash() ? Simulation->splash()->calmSeconds() : Simulation->summary().settledSeconds;
-	const double Shown = IsNuclear() ? FMath::Clamp(SinceBurst(), 0.0, Bombs.Bomb().summary().craterSeconds) : IsQuake() || Fluid->IsRunning() ? 0.0 : FMath::Clamp(Time, 0.0, Settled);
+	const double Shown = IsNuclear() ? FMath::Clamp(SinceBurst(), 0.0, Bombs.Bomb().summary().craterSeconds) : !IsRock() || Fluid->IsRunning() ? 0.0 : FMath::Clamp(Time, 0.0, Settled);
 	if (bGroundDirty || Shown != GroundTime)
 	{
 		GroundTime = Shown;
@@ -1021,8 +1038,10 @@ void AImpactScene::Tick(float DeltaSeconds)
 	UpdateMaterials(Frame);
 	if (IsNuclear())
 		PaintNuclear(Explosion);
-	if (IsQuake())
+	if (IsQuake() || IsStar())
 		PaintQuake();
+	if (IsStar())
+		UpdateStar(Eye);
 	// Slightly behind first contact there is nothing to simulate, only undisturbed ground.
 	const bool bMeasured = IsOverlayOn();
 	Fluid->Show(FluidSeconds(), Eye / Cm, bShowDebris && !bMeasured, bShowSky && !bCutaway && !bMeasured, bCutaway);
@@ -1060,7 +1079,7 @@ void AImpactScene::UpdateGround()
 		if (IsRock())
 			return SurfaceHeights(Distances, GroundTime);
 		std::vector<double> Out;
-		if (IsQuake())
+		if (!IsNuclear())
 			Out.resize(Distances.size());
 		else for (const double R : Distances)
 			Out.push_back(Bombs.Bomb().groundHeight(R, GroundTime));
@@ -1256,7 +1275,7 @@ static double BlastFront(const impact::Air* Air, double Seconds)
 	return Front;
 }
 
-double AImpactScene::BlastNowM() const { return IsQuake() ? 0 : IsNuclear() ? Bombs.Bomb().frameAt(SinceBurst()).blastRadiusM.value_or(0) : Fluid->IsRunning() ? BlastFront(Fluid->Air().get(), FluidSeconds()) : Simulation->frameAt(Time).blastRadiusM; }
+double AImpactScene::BlastNowM() const { return !IsRock() && !IsNuclear() ? 0 : IsNuclear() ? Bombs.Bomb().frameAt(SinceBurst()).blastRadiusM.value_or(0) : Fluid->IsRunning() ? BlastFront(Fluid->Air().get(), FluidSeconds()) : Simulation->frameAt(Time).blastRadiusM; }
 double AImpactScene::ShakingNowM() const { return Simulation->frameAt(Time).seismicRadiusM; }
 
 void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
@@ -1314,7 +1333,7 @@ void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
 double AImpactScene::ClearedM() const
 {
 	constexpr double Warmer = 1.2, Pascals = 0.7 * 101325;
-	if (Time <= 0 || IsQuake())
+	if (Time <= 0 || (!IsRock() && !IsNuclear()))
 		return 0;
 	double Far = FMath::Min(BlastNowM(), IsNuclear() ? Bombs.Bomb().radiusOfOverpressure(Pascals) : IsFluid() ? 0.0 : Simulation->radiusOfOverpressure(Pascals));
 	if (const std::shared_ptr<const impact::Air> Air = GetAir())
@@ -1371,6 +1390,11 @@ FString AImpactScene::Export() const
 			return FString();
 		SaveWaves();
 		return Folder;
+	}
+	if (IsStar())
+	{
+		const FVector2D Here = ObserverPlace();
+		return Save(TEXT("summary.json"), impact::toJson(Bright.Star(), Here.X, Here.Y)) && Save(TEXT("months.csv"), impact::monthsCsv(Bright.Star(), Here.X, Here.Y)) ? Folder : FString();
 	}
 	const impact::Site Place{LatitudeDeg, LongitudeDeg, HeadingDeg, ObserverBearing()};
 	const bool bSaved = Save(TEXT("summary.json"), impact::toJson(*Simulation, {ObserverM}, &Place)) &&

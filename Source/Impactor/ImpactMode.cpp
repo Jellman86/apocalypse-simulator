@@ -159,7 +159,9 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		Eye = Centre + Up * (R + Scene->ObserverEyeM());
 		const FVector Across = FVector::CrossProduct(Up, FVector::UpVector - Up).GetSafeNormal(1e-12, FVector::RightVector); // to the left of ground zero
 		const FVector Level = FVector::CrossProduct(Across, Up).RotateAngleAxis(TurnDeg, Up);
-		Look = FRotationMatrix::MakeFromXZ(Level * FMath::Cos(FMath::DegreesToRadians(UpDeg)) + Up * FMath::Sin(FMath::DegreesToRadians(UpDeg)), Up).ToQuat();
+		// Up to a star, but not so far that nothing of the ground is left to be seen.
+		const double Raised = FMath::DegreesToRadians(FMath::Min(89.0, UpDeg + (Scene->IsStar() ? FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Up, FVector::UpVector), -1.0, 1.0))) - 14, 0.0, 40.0) : 0)));
+		Look = FRotationMatrix::MakeFromXZ(Level * FMath::Cos(Raised) + Up * FMath::Sin(Raised), Up).ToQuat();
 		// Like a camera on legs whose feet move with the ground while it stays where it is. The motion is drawn, out of a few
 		// swings around the main one, but how far and how fast it goes is that of the model.
 		if (const impact::Swing Ground = Scene->SwingAtHome(); Scene->bShakeView && Scene->bPlaying && Ground.metres > 0)

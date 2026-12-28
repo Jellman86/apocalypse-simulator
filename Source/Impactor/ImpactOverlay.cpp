@@ -40,6 +40,8 @@ TConstArrayView<uint32> RampColours(Layer Of)
 	static constexpr uint32 Radiation[] = {0x1c2a05, 0x45610b, 0x7f9d16, 0xbcd24a, 0xf3f9b8};
 	static constexpr uint32 Death[] = {0x3a0608, 0x88121a, 0xd61f26, 0xf07a74, 0xffd5d0};
 	static constexpr uint32 Moved[] = {0x2b1c12, 0x5f3b1c, 0x9c6a24, 0xcfa24a, 0xf2e3b0};
+	static constexpr uint32 Ozone[] = {0x101a4a, 0x2f3f9e, 0x6a6fd8, 0xa9a6f0, 0xe6e2ff};
+	static constexpr uint32 Sunburn[] = {0x3b1a06, 0x7a3b08, 0xc2700c, 0xf0ac2e, 0xfff0b0};
 	static constexpr uint32 Arrival[] = {0xf0f0ee, 0xb0b0ae, 0x7a7a78, 0x4a4a48, 0x222221}; // the first is the brightest
 	switch (Of)
 	{
@@ -55,6 +57,8 @@ TConstArrayView<uint32> RampColours(Layer Of)
 	case Layer::Fallout: return Radiation;
 	case Layer::Death: return Death;
 	case Layer::Moved: return Moved;
+	case Layer::Ozone: return Ozone;
+	case Layer::Sunburn: return Sunburn;
 	default: return Arrival;
 	}
 }
@@ -82,7 +86,8 @@ TConstArrayView<Layer> UImpactOverlay::All(const AImpactScene& Scene)
 	static constexpr Layer Asteroid[] = {Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Debris, Layer::Tsunami, Layer::Death, Layer::Arrival};
 	static constexpr Layer Bombs[] = {Layer::Pressure, Layer::Wind, Layer::Flash, Layer::Radiation, Layer::Fallout, Layer::Death, Layer::Arrival};
 	static constexpr Layer Quake[] = {Layer::Shaking, Layer::Moved, Layer::Tsunami, Layer::Death, Layer::Arrival};
-	return Scene.IsNuclear() ? MakeArrayView(Bombs) : Scene.IsQuake() ? MakeArrayView(Quake) : MakeArrayView(Asteroid);
+	static constexpr Layer Star[] = {Layer::Sunburn, Layer::Ozone};
+	return Scene.IsNuclear() ? MakeArrayView(Bombs) : Scene.IsQuake() ? MakeArrayView(Quake) : Scene.IsStar() ? MakeArrayView(Star) : MakeArrayView(Asteroid);
 }
 
 bool UImpactOverlay::Happens(const AImpactScene& Scene, Layer Of)
@@ -91,6 +96,8 @@ bool UImpactOverlay::Happens(const AImpactScene& Scene, Layer Of)
 		return impact::happens(Of, Scene.Attack().Strike());
 	if (Scene.IsQuake())
 		return Of == Layer::Tsunami ? Scene.Tremor().MovesSea() : impact::happens(Of, Scene.Tremor().Quake()) && FImpactQuake::Countries();
+	if (Scene.IsStar())
+		return Scene.Shine().Harms() && impact::happens(Of, Scene.Shine().Star());
 	if (Of == Layer::Tsunami)
 		return UImpactOcean::CanRaise(Scene.Sim());
 	if (Scene.IsFluid())
@@ -102,7 +109,7 @@ bool UImpactOverlay::HasNow(const AImpactScene& Scene, Layer Of)
 {
 	if (Scene.IsNuclear())
 		return false;
-	if (Of == Layer::Tsunami)
+	if (Of == Layer::Tsunami || Scene.IsStar())
 		return true;
 	if (Scene.IsQuake())
 		return Of == Layer::Shaking;
@@ -214,13 +221,13 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 	else
 	{
 		const FVector Place(Scene.LatitudeDeg, Scene.LongitudeDeg, 0);
-		Key = Mix(Mix(Key, Scene.IsQuake() ? Scene.Tremor().Version() : Scene.Number()), Scene.IsFluid());
+		Key = Mix(Mix(Key, Scene.IsQuake() ? Scene.Tremor().Version() : Scene.IsStar() ? Scene.Shine().Version() : Scene.Number()), Scene.IsFluid());
 		if (Of == Layer::Tsunami)
 			Key = Mix(Mix(Mix(Key, Sea.get()), Sea ? FMath::FloorToInt32(Sea->progress().seconds / 600) : 0), Place);
 		else
 			Key = Mix(Mix(Key, Air.get()), Scene.Sim().simulatedBlast());
 		if (bMoment)
-			Key = Mix(Key, Of == Layer::Tsunami ? Scene.GetTime() : Scene.AirSeconds());
+			Key = Mix(Key, Of == Layer::Tsunami ? Scene.GetTime() : Scene.IsStar() ? FMath::RoundToDouble(Scene.GetTime() / 86400) : Scene.AirSeconds());
 		if (Scene.IsFluid() && Of == Layer::Death)
 			Key = Mix(Key, FMath::FloorToInt32(Scene.GetFluidProgress() * 50));
 	}
@@ -277,6 +284,17 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 			const std::vector<float>& Values = bMoment ? Kept->Strength : Whole;
 			for (int32 i = 0; i < Field->Values.Num(); ++i)
 				Write(*Field, i, bMoment && (Kept->Seconds[i] <= 0 || Kept->Seconds[i] > Time) ? std::nullopt : std::optional<double>(Values[i]));
+			Mend(*Field);
+			return Field;
+		});
+	}
+	else if (Scene.IsStar())
+	{
+		Lay(EKind::World, 144, 72);
+		Work = FImpactWork::Start([Field, Star = Scene.Shine().Shared(), Seconds = bMoment ? std::optional<double>(Scene.GetTime()) : std::nullopt]() -> TSharedPtr<const FField> {
+			const std::vector<float> Values = impact::starMap(*Star, Field->Layer, Field->Columns, Field->Rows, Seconds);
+			for (int32 i = 0; i < Field->Values.Num(); ++i)
+				Write(*Field, i, Values[i]);
 			Mend(*Field);
 			return Field;
 		});
@@ -459,6 +477,8 @@ std::optional<impact::Reading> UImpactOverlay::At(const AImpactScene& Scene, dou
 			Here.moved = Quake.moved(LatitudeDeg, LongitudeDeg);
 		return bMoment && Here.strongSeconds > Scene.GetTime() ? std::nullopt : impact::read(Of, Quake, Here, FImpactQuake::Countries()->at(LatitudeDeg, LongitudeDeg));
 	}
+	if (Scene.IsStar())
+		return impact::read(Of, Scene.Shine().Star(), LatitudeDeg, LongitudeDeg, bMoment ? std::optional<double>(Scene.GetTime()) : std::nullopt);
 	const FVector There = Scene.FromEarth(Outward(LatitudeDeg, LongitudeDeg));
 	const double Metres = impact::kEarthRadiusM * FMath::Atan2(FVector2D(There.X, There.Y).Size(), There.Z), Bearing = FMath::Atan2(There.Y, There.X);
 	const std::shared_ptr<const impact::Air> Air = Scene.GetAir();

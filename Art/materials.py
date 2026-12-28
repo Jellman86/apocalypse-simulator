@@ -642,6 +642,8 @@ if(Boil>0.) {
  shape*=lerp(.3,1.7,smoothstep(.38,.86,churn));
 }
 shape*=lerp(1.,Meet,step(1e-6,Boil));
+// Only the half that faces this way, brightest in the middle of it.
+shape*=lerp(saturate(dot(normalize(Up),Side.xyz)),1.,Side.w);
 return float4(Color.rgb*lerp(shape.xxx,Tint*Fade*9.,Ribbon),1.);
 """,
     {
@@ -658,6 +660,10 @@ return float4(Color.rgb*lerp(shape.xxx,Tint*Fade*9.,Ribbon),1.);
         "Rim": (node(glow, "ScalarParameter", parameter_name="Rim", default_value=0), ""),
         "Boil": (node(glow, "ScalarParameter", parameter_name="Boil", default_value=0), ""),
         "Meet": (meets, ""),
+        "Side": (
+            node(glow, "VectorParameter", parameter_name="Side", default_value=u.LinearColor(0, 0, 0, 1)),
+            "RGBA",
+        ),
     },
 )
 output(mask(glow, light, "rgb"), "", "EMISSIVE_COLOR")

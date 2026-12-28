@@ -91,7 +91,7 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 	Add([] { return Say(TEXT("Damage rings")); }, "Colour rings", Swatch([](double X) {
 		constexpr ZoneKind Kinds[] = {ZoneKind::Heat, ZoneKind::Blast, ZoneKind::Shaking};
 		return RingColour(Kinds[FMath::Clamp(static_cast<int32>(X * 3), 0, 2)]);
-	}), Always, Always, Plain(true), PickPlain(true), SNew(SBox).Padding(FMargin(0, 0, 0, 10))[ Words(Say(TEXT("How far each kind of harm reaches. The Damage tab has the full list.")), 14, false, Soft) ]);
+	}), [this] { return !IsStar(); }, Always, Plain(true), PickPlain(true), SNew(SBox).Padding(FMargin(0, 0, 0, 10))[ Words(Say(TEXT("How far each kind of harm reaches. The Damage tab has the full list.")), 14, false, Soft) ]);
 
 	for (const Layer L : {Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Moved, Layer::Debris, Layer::Tsunami, Layer::Radiation, Layer::Fallout, Layer::Death, Layer::Arrival})
 	{
@@ -140,7 +140,7 @@ TSharedRef<SWidget> SImpactPanel::ShowList()
 	};
 	const auto NotMap = [this] { return Rig() && !Rig()->IsMap(); };
 	const auto Rock = [this, NotMap] { return NotMap() && IsRock(); };
-	const auto Blast = [this] { return !IsQuake(); };
+	const auto Blast = [this] { return IsRock() || IsNuclear(); };
 	Put(Box, SNew(SBox), 6);
 	Add(TEXT("Place names"), "Show places", &AImpactScene::bShowPlaces);
 	Add(TEXT("Satellite pictures"), "Show satellite", &AImpactScene::bSatellite);
@@ -175,6 +175,8 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 			return Scene->Attack().Strike().lastSeconds() > 0 ? Say(bBefore ? TEXT("before the first explosion") : TEXT("after the first explosion")) : Say(bBefore ? TEXT("before the explosion") : TEXT("after the explosion"));
 		if (IsQuake())
 			return Say(bBefore ? TEXT("before the earthquake") : TEXT("after the earthquake starts"));
+		if (IsStar())
+			return Say(bBefore ? TEXT("before its rays arrive") : TEXT("after its rays arrive"));
 		if (Scene->Sim().summary().outcome == Outcome::Airburst)
 			return Say(bBefore ? TEXT("before the asteroid bursts") : TEXT("after the burst"));
 		return Say(bBefore ? TEXT("before the impact") : TEXT("after the impact"));
@@ -184,20 +186,22 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 	const auto Change = [this](int32 By) {
 		if (!Scene.IsValid())
 			return;
-		static const double Rates[] = {0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000};
-		int32 Nearest = 0;
-		while (Nearest + 1 < UE_ARRAY_COUNT(Rates) && Rates[Nearest + 1] <= Scene->Rate * 1.001)
+		static const double Rates[] = {0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 20000, 86400, 5 * 86400.0, 30 * 86400.0, 90 * 86400.0, 365 * 86400.0};
+		int32 Nearest = 0, Last = UE_ARRAY_COUNT(Rates) - 1;
+		while (Last > 14 && Rates[Last] > Scene->EndTime() / 10)
+			--Last; // nobody could follow that
+		while (Nearest < Last && Rates[Nearest + 1] <= Scene->Rate * 1.001)
 			++Nearest;
 		if (By < 0 && Rates[Nearest] < Scene->Rate * 0.999)
 			++Nearest; // so that the first press goes to the next lower one
 		Scene->bAutoRate = false;
-		Scene->Rate = Rates[FMath::Clamp(Nearest + By, 0, UE_ARRAY_COUNT(Rates) - 1)];
+		Scene->Rate = Rates[FMath::Clamp(Nearest + By, 0, Last)];
 	};
 	const TSharedRef<SWidget> Speed = SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()
 		[ SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Slower")), [Change] { Change(-1); }, "Slower", 14) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ SNew(SBox).MinDesiredWidth(92).Padding(FMargin(8, 0)).HAlign(HAlign_Center)[ SNew(STextBlock).Font(Font(14, true)).ColorAndOpacity(Ink).Text_Lambda([this] { return !Scene.IsValid() ? FText() : FText::FromString(Scene->Rate == 1 ? Say(TEXT("real time")) : Num(TwoFigures(Scene->Rate)) + TEXT("×")); }) ] ]
+			+ SHorizontalBox::Slot().AutoWidth()[ SNew(SBox).MinDesiredWidth(92).Padding(FMargin(8, 0)).HAlign(HAlign_Center)[ SNew(STextBlock).Font(Font(14, true)).ColorAndOpacity(Ink).Text_Lambda([this] { return !Scene.IsValid() ? FText() : FText::FromString(ImpactText::Speed(Scene->Rate)); }) ] ]
 			+ SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Faster")), [Change] { Change(1); }, "Faster", 14) ] ]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 7, 0, 0)
 		[ SNew(SOverlay)
@@ -234,7 +238,7 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 				if (!Scene.IsValid() || Screen != EScreen::Results)
 					return Out;
 				const auto Mark = [&](double Seconds, const FString& Name) { Out.Add({PlaceOf(Seconds), Name, [this, Seconds] { Scene->SetTime(Seconds); }}); };
-				Mark(0, IsNuclear() ? Say(TEXT("Explosion")) : IsQuake() ? Say(TEXT("Earthquake")) : Scene->Sim().summary().outcome == Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
+				Mark(0, IsNuclear() ? Say(TEXT("Explosion")) : IsQuake() ? Say(TEXT("Earthquake")) : IsStar() ? Say(TEXT("Rays")) : Scene->Sim().summary().outcome == Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
 				const double Clock0 = StoryStart();
 				for (const FEvent& E : Story())
 					if (E.Seconds + Clock0 <= Scene->EndTime())
@@ -243,5 +247,5 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 			}) ]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 2, 24, 0)[ SNew(SBox).MinDesiredWidth(196)[ Speed ] ]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, 3, 0, 0)
-		[ Switch({{Say(TEXT("Map")), Go(EView::Map), View(EView::Map)}, {Say(TEXT("Close up")), Go(EView::CloseUp), View(EView::CloseUp)}, {Say(TEXT("From your place")), Go(EView::Home), View(EView::Home)}}, false) ];
+		[ Switch({{Say(TEXT("Map")), Go(EView::Map), View(EView::Map)}, {Say(TEXT("Close up")), Go(EView::CloseUp), View(EView::CloseUp), [this] { return !IsStar(); }}, {Say(TEXT("From space")), Go(EView::CloseUp), View(EView::CloseUp), [this] { return IsStar(); }}, {Say(TEXT("From your place")), Go(EView::Home), View(EView::Home)}}, false) ];
 }

@@ -17,10 +17,11 @@ void AImpactScene::SetEvent(EEvent Which)
 {
 	if (Event == Which)
 		return;
-	// Faults are where they are, so an earthquake has a place of its own.
-	const FVector2D Place = Which == EEvent::Quake ? FVector2D(Fault.Quake().latitudeDeg(), Fault.Quake().longitudeDeg()) : IsQuake() ? BeforeFault : FVector2D(LatitudeDeg, LongitudeDeg);
-	if (Which == EEvent::Quake)
-		BeforeFault = FVector2D(LatitudeDeg, LongitudeDeg);
+	// Faults are where they are and a star stands anywhere, so these two have places of their own.
+	const auto IsApart = [](EEvent Of) { return Of == EEvent::Quake || Of == EEvent::Star; };
+	if (!IsApart(Event))
+		CommonPlace = FVector2D(LatitudeDeg, LongitudeDeg);
+	const FVector2D Place = Which == EEvent::Quake ? FVector2D(Fault.Quake().latitudeDeg(), Fault.Quake().longitudeDeg()) : Which == EEvent::Star ? FVector2D(Bright.Star().latitudeDeg(), Bright.Star().longitudeDeg()) : CommonPlace;
 	LatitudeDeg = Place.X;
 	LongitudeDeg = Place.Y;
 	Event = Which;
@@ -30,6 +31,9 @@ void AImpactScene::SetEvent(EEvent Which)
 		LayBombs(Bombs.Plan(), LatitudeDeg, LongitudeDeg);
 	if (IsQuake())
 		LayFault(impact::QuakeScenario(Fault.Scenario()));
+	if (IsStar())
+		LayStar(impact::StarScenario(Bright.Scenario()));
+	LendMeshes();
 	LayRings();
 	RestartFluid(); // stops it, or starts it again
 	Restart();

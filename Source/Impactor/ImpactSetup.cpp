@@ -22,11 +22,13 @@ static FString AngleOf(double V) { return Exact(V, 1) + TEXT("°"); }
 TSharedRef<SWidget> SImpactPanel::SetupScreen()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, Words([this] { return IsQuake() ? Say(TEXT("How strong, and where?")) : IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
+	Put(Box, Words([this] { return IsQuake() ? Say(TEXT("How strong, and where?")) : IsStar() ? Say(TEXT("What explodes, and how far away?")) : IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
 	const auto Of = [this](EKind Which) { return [this, Which] { return Kind() == Which; }; };
-	Put(Box, Switch({{Say(TEXT("Asteroid")), [this] { Take(EKind::Asteroid); }, Of(EKind::Asteroid)}, {Say(TEXT("Earthquake")), [this] { Take(EKind::Quake); }, Of(EKind::Quake)}, {Say(TEXT("Nuclear bomb")), [this] { Take(EKind::Weapon); }, Of(EKind::Weapon)}, {Say(TEXT("War plan")), [this] { Take(EKind::War); }, Of(EKind::War)}}), 14);
+	Put(Box, Switch({{Say(TEXT("Asteroid")), [this] { Take(EKind::Asteroid); }, Of(EKind::Asteroid)}, {Say(TEXT("Earthquake")), [this] { Take(EKind::Quake); }, Of(EKind::Quake)}, {Say(TEXT("Exploding star")), [this] { Take(EKind::Star); }, Of(EKind::Star)}}), 14);
+	Put(Box, Switch({{Say(TEXT("Nuclear bomb")), [this] { Take(EKind::Weapon); }, Of(EKind::Weapon)}, {Say(TEXT("War plan")), [this] { Take(EKind::War); }, Of(EKind::War)}}), -1);
 	Put(Box, When(Of(EKind::Asteroid), AsteroidSettings()));
 	Put(Box, When(Of(EKind::Quake), QuakeSettings()));
+	Put(Box, When(Of(EKind::Star), StarSettings()));
 	Put(Box, When(Of(EKind::Weapon), WeaponSettings()));
 	Put(Box, When(Of(EKind::War), WarSettings()));
 
@@ -60,6 +62,13 @@ FString SImpactPanel::Expectation() const
 		if (Tremor.IsReachCurrent())
 			Text = Then(Text, Tremor.Reach()->Deaths.killed.best < 1 ? Say(TEXT("The shaking would kill nobody.")) : Say(TEXT("The shaking would kill {0}."), {About(Tremor.Reach()->Deaths.killed.best)}));
 		return Text;
+	}
+	if (IsStar())
+	{
+		const FImpactStar& Shine = Scene->Shine();
+		const FString Text = Shine.Harms() ? Say(TEXT("It would take {0} of the world's ozone layer."), {Percent(FMath::Max(1, FMath::RoundToInt32(100 * Shine.Star().worstOfWorld())))}) : Say(TEXT("It would do no harm from there."));
+		const double Every = Shine.Star().yearsBetween();
+		return Then(Text, Every <= 0 ? FString() : Every > 4.5e9 ? Say(TEXT("Nothing like it this near is to be expected in the life of the Earth.")) : Say(TEXT("One this near or nearer happens about every {0}."), {Years(Every)}));
 	}
 	const Summary& S = Scene->Sim().summary();
 	FString Text = S.outcome == Outcome::Airburst ? Say(TEXT("It bursts {0} above the ground and leaves no crater."), {Metres(S.burstAltitudeM)})
@@ -167,11 +176,11 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 		return SNew(SHorizontalBox) + SHorizontalBox::Slot().VAlign(VAlign_Center)[ Left ] + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Right ];
 	};
 	Put(Box, When([this] { return !IsWar(); }, SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Head(Words([this] { return IsNuclear() ? Say(TEXT("Where it explodes")) : IsQuake() ? Say(TEXT("Starts under")) : Say(TEXT("Hits")); }, 15, true), Words(Say(TEXT("or pick it on the map")), 14, false, Soft)) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Head(Words([this] { return IsNuclear() ? Say(TEXT("Where it explodes")) : IsQuake() ? Say(TEXT("Starts under")) : IsStar() ? Say(TEXT("Stands right above")) : Say(TEXT("Hits")); }, 15, true), Words(Say(TEXT("or pick it on the map")), 14, false, Soft)) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 18)
 		[ Search("Impact", [this] { return Scene.IsValid() ? ImpactPlace() : FString(); }, Say(TEXT("Town or coordinates")), [this](const FString&, double Latitude, double Longitude) { SetImpactPlace(Latitude, Longitude); },
 			[this] {
-				if (!Scene.IsValid() || IsNuclear())
+				if (!Scene.IsValid() || IsNuclear() || IsStar())
 					return FString();
 				const double Deep = IsQuake() ? UImpactOcean::DepthAt(Scene->LatitudeDeg, Scene->LongitudeDeg) : Scene->GetScenario().waterDepthM;
 				return Deep > 0 ? Say(TEXT("sea, {0} deep"), {Metres(TwoFigures(Deep))}) : Say(TEXT("land"));
@@ -181,7 +190,7 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 		+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words(Say(TEXT("You are in")), 15, true) ],
 		Link([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("cancel")) : Say(TEXT("pick on map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to home", 14)));
 	Put(Box, HomeSearch(Say(TEXT("Your town, to see what happens there"))), 8);
-	Put(Box, Words([this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(IsWar() ? TEXT("{0} from the nearest explosion. Remembered on this device only.") : TEXT("{0} away. Remembered on this device only."), {Metres(Scene->ObserverM)}) : FString(); }, 14, false, Soft), 6);
+	Put(Box, Words([this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(IsStar() ? TEXT("Remembered on this device only.") : IsWar() ? TEXT("{0} from the nearest explosion. Remembered on this device only.") : TEXT("{0} away. Remembered on this device only."), {Metres(Scene->ObserverM)}) : FString(); }, 14, false, Soft), 6);
 	return Box;
 }
 
@@ -206,6 +215,85 @@ TSharedRef<SWidget> SImpactPanel::Coordinates()
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ One(Say(TEXT("Latitude")), "Latitude", 90, Sides(TEXT("N"), TEXT("S")), Latitude, &AImpactScene::LatitudeDeg, Say(TEXT("Latitude must be between 90° S and 90° N."))) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ One(Say(TEXT("Longitude")), "Longitude", 180, Sides(TEXT("E"), TEXT("W")), Longitude, &AImpactScene::LongitudeDeg, Say(TEXT("Longitude must be between 180° W and 180° E."))) ];
+}
+
+// ---- Exploding stars -----------------------------------------------------------------------------------------
+
+void SImpactPanel::ChangeStar(TFunctionRef<void(StarScenario&)> Change)
+{
+	if (!Scene.IsValid())
+		return;
+	Mistake.Empty();
+	StarScenario Next = Scene->Shine().Scenario();
+	Change(Next);
+	Scene->SetStar(Next, false);
+}
+
+TSharedRef<SWidget> SImpactPanel::StarSettings()
+{
+	const auto Now = [this]() -> const StarScenario& { return Scene->Shine().Scenario(); };
+	// The two kinds of supernova are one choice, with a tick.
+	const auto Is = [this, Now](StarKind Kind) { return [this, Now, Kind] { return Scene.IsValid() && (Now().kind == Kind || (Kind == StarKind::Supernova && Now().kind == StarKind::BrightSupernova)); }; };
+	const auto Make = [this](StarKind Kind) {
+		return [this, Kind] {
+			ChangeStar([Kind](StarScenario& S) {
+				const int Day = S.day;
+				S = typicalStar(Kind);
+				S.day = Day;
+			});
+		};
+	};
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	Put(Box, Switch({{Say(TEXT("Gamma-ray burst")), Make(StarKind::Burst), Is(StarKind::Burst)}, {Say(TEXT("Supernova")), Make(StarKind::Supernova), Is(StarKind::Supernova)}, {Say(TEXT("Flare")), Make(StarKind::Flare), Is(StarKind::Flare)}}), 18);
+	Put(Box, Words([this, Now] {
+		if (!Scene.IsValid())
+			return FString();
+		switch (Now().kind)
+		{
+		case StarKind::Burst: return Say(TEXT("When some huge stars collapse, they shoot two narrow beams of gamma rays into space for a few seconds. This one points at us."));
+		case StarKind::Flare: return Say(TEXT("Some dead stars have such strong magnetic fields that they crack and flare up for a fraction of a second. None of those known is anywhere near us."));
+		default: return Say(TEXT("A star much heavier than the Sun runs out of fuel, collapses and explodes. No star nearer than about 250 light years could do that soon."));
+		}
+	}, 14, false, Soft), 6);
+	Put(Box, When(Is(StarKind::Supernova), ImpactUi::Tick([] { return Say(TEXT("It runs into gas around it")); }, [Now, Make] { Now().kind == StarKind::Supernova ? Make(StarKind::BrightSupernova)() : Make(StarKind::Supernova)(); },
+		[this, Now] { return Scene.IsValid() && Now().kind == StarKind::BrightSupernova; }, "Bright supernova")), 8);
+	Put(Box, When([this, Now] { return Scene.IsValid() && Now().kind == StarKind::BrightSupernova; }, Words(Say(TEXT("Then it shines in X-rays for half a year, and does harm from much further away.")), 14, false, Soft)), 2);
+
+	// Each kind matters at distances of its own.
+	using FMarks = TArray<TPair<FString, double>>;
+	const TPair<FString, double> Nearest = {Say(TEXT("nearest star")), 4.2}, Wolf = {Say(TEXT("WR 104")), 8000}, Spica = {Say(TEXT("Spica")), 250}, Orion = {Say(TEXT("Betelgeuse")), 548};
+	const TPair<StarKind, FMarks> Kinds[] = {TPair<StarKind, FMarks>(StarKind::Burst, FMarks({Wolf})), TPair<StarKind, FMarks>(StarKind::Supernova, FMarks({Nearest, Spica, Orion})), TPair<StarKind, FMarks>(StarKind::Flare, FMarks({Nearest}))};
+	for (const TPair<StarKind, FMarks>& Kind : Kinds)
+	{
+		const impact::Reach Span = reachOf(Kind.Key);
+		FMarks Units = {{TEXT("ly"), 1}};
+		for (const FString& Form : UnitsIn(TEXT("{0} light years")))
+			Units.Add({Form, 1});
+		FMarks Marks;
+		for (const TPair<FString, double>& Mark : Kind.Value)
+			if (Mark.Value >= Span.nearLy && Mark.Value <= Span.farLy)
+				Marks.Add(Mark);
+		const FName Tag(FString::Printf(TEXT("Light years %d"), static_cast<int32>(Kind.Key)));
+		Put(Box, When(Is(Kind.Key), Control({.Label = Say(TEXT("How far away")), .Tag = Tag, .Low = Span.nearLy, .High = Span.farLy, .Units = MoveTemp(Units), .Format = LightYears, .Marks = MoveTemp(Marks),
+			.Read = [this, Now] { return Scene.IsValid() ? Now().distanceLy : 100.0; }, .Write = [this](double V) { ChangeStar([V](StarScenario& S) { S.distanceLy = V; }); },
+			.Problem = [](double V) { return V >= 1 && V <= 1e10 ? FString() : Say(TEXT("Distance must be between 1 and 10 billion light years.")); }})), 14);
+	}
+	const TSharedRef<SVerticalBox> More = SNew(SVerticalBox);
+	Put(More, Control({.Label = Say(TEXT("Strength")), .Tag = "Star strength", .Low = 0.01, .High = 100, .Units = {{TEXT("×"), 1}, {TEXT("x"), 1}}, .Format = [](double V) { return Num(TwoFigures(V)) + TEXT("×"); },
+		.Marks = {{Say(TEXT("typical")), 1}},
+		.Read = [this, Now] { return Scene.IsValid() ? Now().raysJ / typicalStar(Now().kind).raysJ : 1.0; }, .Write = [this](double V) { ChangeStar([V](StarScenario& S) { S.raysJ = V * typicalStar(S.kind).raysJ; }); },
+		.Problem = [](double V) { return V >= 0.01 && V <= 1000 ? FString() : Say(TEXT("Between 0.01 and 1,000 times a typical one.")); }}), 14);
+	Put(More, Words(Say(TEXT("Time of the year")), 15, true), 12);
+	// The four that the ozone layer was worked out for. In between it would make little difference.
+	TArray<FOption> Seasons;
+	const TPair<const TCHAR*, int> Months[] = {{TEXT("March"), 80}, {TEXT("June"), 172}, {TEXT("September"), 266}, {TEXT("December"), 355}};
+	for (const TPair<const TCHAR*, int>& Month : Months)
+		Seasons.Add({Say(Month.Key), [this, Day = Month.Value] { ChangeStar([Day](StarScenario& S) { S.day = Day; }); }, [this, Now, Day = Month.Value] { return Scene.IsValid() && (FMath::Abs(Now().day - Day) <= 45 || (Day == 355 && Now().day < 35)); }});
+	Put(More, Switch(Seasons), 8);
+	Put(More, Words(Say(TEXT("It decides where the ozone layer suffers most.")), 14, false, Soft), 6);
+	Put(Box, PlaceSettings(), 16);
+	Put(Box, Expander(Say(TEXT("More settings")), Say(TEXT("Fewer settings")), "More star", More), 14);
+	return Box;
 }
 
 // ---- Earthquakes ---------------------------------------------------------------------------------------------

@@ -649,7 +649,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("art"), &FImpactControls::PlanArt},
 	};
 	FString Asked;
@@ -1944,6 +1944,92 @@ void FImpactControls::PlanQuake()
 	Shot(TEXT("quake_7_plate"));
 	Take(TEXT("asteroid"));
 	Check(TEXT("The asteroid is where it was"), [this] { return True(TEXT("Asteroid"), Scene().IsRock()) + True(TEXT("Not at the fault"), FMath::Abs(Scene().LongitudeDeg - 142.4) > 1); });
+}
+
+// Exploding stars: the real ones, the ones that people wonder about, then one of the user's own.
+void FImpactControls::PlanStar()
+{
+	using ESetup = AImpactScene::ESetup;
+	using impact::StarKind;
+	const auto Chosen = [this]() -> const impact::StarScenario& { return Scene().Shine().Scenario(); };
+	const auto At = [this](double Seconds, const TCHAR* Name) {
+		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); Rig().Snap(); });
+		Wait(0.5);
+		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Shot(Name);
+	};
+	for (const char* Id : {"flare2004", "burst2022", "betelgeuse", "wr104"})
+	{
+		Watch(UTF8_TO_TCHAR(Id));
+		Check(FString::Printf(TEXT("\"%s\" in the list"), UTF8_TO_TCHAR(Id)), [this, Id, Chosen] {
+			const std::vector<impact::FamousStar>& All = impact::famousStars();
+			const auto Of = std::find_if(All.begin(), All.end(), [Id](const impact::FamousStar& S) { return !FCStringAnsi::Strcmp(S.id, Id); });
+			if (Of == All.end())
+				return FString(TEXT("Not known"));
+			return Same(TEXT("Distance"), Chosen().distanceLy, Of->scenario.distanceLy) + Same(TEXT("Latitude"), Scene().LatitudeDeg, Of->latitudeDeg) + Same(TEXT("Longitude"), Scene().LongitudeDeg, Of->longitudeDeg) +
+				True(TEXT("A star"), Scene().IsStar() && !Scene().IsFluid()) + True(TEXT("Playing"), Scene().bPlaying) + True(TEXT("What is known about it"), Tagged(Of->year ? TEXT("In reality") : TEXT("The forecast")).IsValid()) +
+				True(TEXT("Only the last does harm"), Scene().Shine().Harms() == !FCStringAnsi::Strcmp(Id, "wr104"));
+		});
+		Click(FCStringAnsi::Strcmp(Id, "wr104") && FCStringAnsi::Strcmp(Id, "betelgeuse") ? TEXT("In reality") : TEXT("The forecast"));
+		Shot(FString::Printf(TEXT("star_%s"), UTF8_TO_TCHAR(Id)));
+	}
+	// WR 104, from the first second to years later.
+	Click(TEXT("Your place"));
+	Click(TEXT("From space"));
+	At(1, TEXT("star_1_space"));
+	Click(TEXT("From your place"));
+	At(1, TEXT("star_2_there"));
+	Click(TEXT("Map"));
+	ColourBy(TEXT("An exploding star"), {impact::Layer::Ozone, impact::Layer::Sunburn});
+	At(90 * 86400.0, TEXT("star_3_months"));
+	Check(TEXT("After some months the ozone is thin, and it comes back"), [this] {
+		const impact::Star& S = Scene().Shine().Star();
+		return True(TEXT("A quarter of it or more is gone"), S.worstOfWorld() > 0.25) + True(TEXT("Back after five to fifteen years"), S.recoveredSeconds() > 5 * impact::kYearS && S.recoveredSeconds() < 15 * impact::kYearS) +
+			True(TEXT("The time line reaches that far"), Scene().EndTime() >= S.recoveredSeconds());
+	});
+	Click(TEXT("Damage"));
+	Shot(TEXT("star_4_damage"));
+	Do([this] { Scene().bAutoRate = true; Scene().SetTime(-1); Scene().bPlaying = true; Saved = 0; });
+	Until(60, [this] { return !Scene().bPlaying || Scene().GetTime() > 3 * impact::kYearS; });
+	Check(TEXT("The years go by in under a minute"), [this] { return True(TEXT("Three years"), Scene().GetTime() > 3 * impact::kYearS); });
+	Do([this] { OldExports = ExportFolders(); });
+	Click(TEXT("Save"));
+	Check(TEXT("The numbers of an exploding star can be saved"), [this] {
+		TArray<FString> New = ExportFolders().FilterByPredicate([this](const FString& Folder) { return !OldExports.Contains(Folder); });
+		if (New.Num() != 1)
+			return FString::Printf(TEXT("%d new folders"), New.Num());
+		FString Problem;
+		for (const TCHAR* Name : {TEXT("summary.json"), TEXT("months.csv")})
+			Problem += True(Name, IFileManager::Get().FileSize(*(ExportRoot() / New[0] / Name)) > 60);
+		IFileManager::Get().DeleteDirectory(*(ExportRoot() / New[0]), false, true);
+		return Problem;
+	});
+
+	// One of the user's own.
+	Take(TEXT("star"));
+	Check(TEXT("An exploding star, on the map"), [this] { return True(TEXT("Star"), Scene().IsStar()) + True(TEXT("Settings"), Scene().GetSetup() == ESetup::Map) + True(TEXT("Map"), Rig().IsMap()); });
+	Enter(TEXT("Impact"), TEXT("lyon"));
+	Click(TEXT("Supernova"));
+	Check(TEXT("A supernova"), [Chosen] { return True(TEXT("Kind"), Chosen().kind == StarKind::Supernova); });
+	Enter(TEXT("Light years 1"), TEXT("26"));
+	Check(TEXT("Its distance can be typed"), [this, Chosen] { return Same(TEXT("Light years"), Chosen().distanceLy, 26) + True(TEXT("It does harm"), Scene().Shine().Harms()); });
+	Shot(TEXT("star_5_settings"));
+	Enter(TEXT("Light years 1"), TEXT("0"));
+	Check(TEXT("At no distance at all is refused"), [this, Chosen] { return Same(TEXT("Light years"), Chosen().distanceLy, 26) + True(TEXT("Explains why"), !ErrorShown(TEXT("Light years 1")).IsEmpty()); });
+	Click(TEXT("Bright supernova"));
+	Check(TEXT("One that runs into gas"), [Chosen] { return True(TEXT("Kind"), Chosen().kind == StarKind::BrightSupernova); });
+	Click(TEXT("Gamma-ray burst"));
+	Click(TEXT("More star"));
+	Click(TEXT("June"));
+	Enter(TEXT("Star strength"), TEXT("3"));
+	Check(TEXT("The time of the year and the strength"), [Chosen] { return Same(TEXT("Day"), Chosen().day, 172) + Same(TEXT("Three times as strong"), Chosen().raysJ / impact::typicalStar(StarKind::Burst).raysJ, 3, 0.001); });
+	Shot(TEXT("star_6_more"));
+	Click(TEXT("Simulate"));
+	Until(10, [this] { return Scene().GetTime() > 0.5; });
+	Check(TEXT("It starts by itself"), [this] { return True(TEXT("Running"), Scene().GetSetup() == ESetup::None && Scene().GetTime() > 0); });
+	Shot(TEXT("star_7_you"));
+	Take(TEXT("quake"));
+	Check(TEXT("An earthquake has a place of its own"), [this] { return True(TEXT("Quake"), Scene().IsQuake()) + True(TEXT("Not in Lyon"), FMath::Abs(Scene().LatitudeDeg - 45.75) > 0.5); });
 }
 
 // A published war plan, whose places are fixed.

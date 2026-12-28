@@ -28,6 +28,7 @@ private:
 	void DrawOnGround(const FCanvas& Canvas, TConstArrayView<FVector3f> Line, const FLinearColor& Colour) const;
 	void DrawRings(const FCanvas& Canvas) const;
 	void DrawFault(const FCanvas& Canvas) const;
+	void DrawHorizon(const FCanvas& Canvas) const;
 	void DrawBombs(const FCanvas& Canvas) const;
 	void DrawRingNames(const FCanvas& Canvas, bool bRings) const;
 	void DrawStops(const FCanvas& Canvas) const;

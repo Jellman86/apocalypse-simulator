@@ -117,6 +117,10 @@ template <int32 Latitude, int32 Longitude> FString MovedAt(const AImpactScene& S
 }
 
 // Every number here is from the sources named, which Docs/EVIDENCE.md links to.
+FString Rays(const AImpactScene& S) { return FString::Printf(TEXT("%s\u00A0mJ/m²"), *Num(TwoFigures(S.Shine().Star().raysJm2() * 1000))); }
+FString OzoneGone(const AImpactScene& S) { return S.Shine().Star().worstAnywhere() < 0.0005 ? Say(TEXT("nothing that could be measured")) : Percent(FMath::RoundToInt32(100 * S.Shine().Star().worstAnywhere())); }
+FString Harm(const AImpactScene& S) { return S.Shine().Harms() ? Say(TEXT("sunburn and poorer harvests")) : Say(TEXT("none")); }
+
 const TArray<FHappening>& Happenings()
 {
 	static const TArray<FHappening> List = {
@@ -252,6 +256,22 @@ const TArray<FHappening>& Happenings()
 			{{TEXT("Magnitude"), TEXT("9 in the worst case"), &Strength},
 				{TEXT("Killed"), TEXT("up to 298,000 in the worst case, most by the tsunami"), &Shaken}},
 			TEXT("Cabinet Office of Japan, March 2025.")},
+		{"flare2004", TEXT("a dead star in the Milky Way"), TEXT("27 December 2004. A dead star on the far side of the Milky Way flared for a fifth of a second. No other flash from outside the solar system has ever reached us as strongly."),
+			{{TEXT("Rays"), TEXT("0.8 mJ/m²"), &Rays},
+				{TEXT("Ozone lost"), TEXT("nothing that could be measured. But the upper air was charged down to 20 km"), &OzoneGone},
+				{TEXT("Harm"), TEXT("none"), &Harm}},
+			TEXT("Palmer et al. 2005, Nature 434, 1107. Inan et al. 2007, Geophysical Research Letters 34, L08103.")},
+		{"burst2022", TEXT("a galaxy 2 billion light years away"), TEXT("9 October 2022. The brightest gamma-ray burst ever recorded. It dazzled the satellites that watch for them."),
+			{{TEXT("Rays"), TEXT("0.22 mJ/m²"), &Rays},
+				{TEXT("Harm"), TEXT("none"), &Harm}},
+			TEXT("Frederiks et al. 2023, Astrophysical Journal Letters 949, L7.")},
+		{"wr104", TEXT("WR 104"), TEXT("Two huge stars that circle each other, 8,000 light years away. One of them will explode within some hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does."),
+			{{TEXT("It points"), TEXT("within 16° of us in one study, about 42° past us in a later one"), [](const AImpactScene&) { return Say(TEXT("straight at us, assumed here")); }}},
+			TEXT("Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.")},
+		{"betelgeuse", TEXT("Betelgeuse"), TEXT("The red star in the shoulder of Orion, 550 light years away. It will explode within the next 100,000 years or so."),
+			{{TEXT("Brightness"), TEXT("like a half moon, for more than three months"), [](const AImpactScene& S) { return Say(TEXT("{0} of the full moon, at its brightest"), {Percent(FMath::RoundToInt32(100 * S.Shine().Star().fullMoons().value_or(0)))}); }},
+				{TEXT("Harm"), TEXT("none. It is too far away"), &Harm}},
+			TEXT("Goldberg, Bauer & Howell 2020, Research Notes of the AAS 4, 35. Joyce et al. 2020, Astrophysical Journal 902, 63.")},
 	};
 	return List;
 }
@@ -275,6 +295,8 @@ const char* IdNow(const AImpactScene& S)
 				return P.id;
 		return nullptr;
 	}
+	if (S.IsStar())
+		return S.Shine().Famous();
 	const Scenario& Now = S.GetScenario();
 	for (const Preset& P : presets())
 		if (Now.diameterM == P.scenario.diameterM && Now.densityKgM3 == P.scenario.densityKgM3 && Now.speedMps == P.scenario.speedMps && Now.angleDeg == P.scenario.angleDeg && Now.strengthPa == P.scenario.strengthPa && Placed(P.latitudeDeg, P.longitudeDeg))
@@ -293,7 +315,9 @@ bool SImpactPanel::IsReal() const { return HappeningNow(Scene.Get()) != nullptr;
 
 bool SImpactPanel::IsForecast() const
 {
-	const FHappening* Now = IsQuake() ? HappeningNow(Scene.Get()) : nullptr;
+	const FHappening* Now = IsQuake() || IsStar() ? HappeningNow(Scene.Get()) : nullptr;
+	if (Now && std::any_of(famousStars().begin(), famousStars().end(), [Now](const FamousStar& S) { return S.year == 0 && !FCStringAnsi::Strcmp(S.id, Now->Id); }))
+		return true;
 	return Now && std::any_of(famousQuakes().begin(), famousQuakes().end(), [Now](const FamousQuake& Q) { return Q.year == 0 && !FCStringAnsi::Strcmp(Q.id, Now->Id); });
 }
 

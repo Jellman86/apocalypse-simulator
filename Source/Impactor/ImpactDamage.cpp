@@ -25,7 +25,7 @@ static FString Tnt(double Mt)
 TSharedRef<SWidget> SImpactPanel::DamagePage()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	const TSharedRef<SVerticalBox> Rock = SNew(SVerticalBox), Bomb = SNew(SVerticalBox), Tremor = SNew(SVerticalBox);
+	const TSharedRef<SVerticalBox> Rock = SNew(SVerticalBox), Bomb = SNew(SVerticalBox), Tremor = SNew(SVerticalBox), Shine = SNew(SVerticalBox);
 
 	// ---- An asteroid. The formulas give way to the fluid simulation when it is running.
 	const auto S = [this]() -> const Summary& { return Scene->Sim().summary(); };
@@ -116,8 +116,28 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 		return Year < 1 ? FString() : Say(TEXT("about {0} of magnitude {1} or more on the first day, and {2} in all within a year"), {Num(FMath::RoundToDouble(TwoFigures(Day))), Num(Least), Num(FMath::RoundToDouble(TwoFigures(Year)))});
 	})));
 
+	// ---- Exploding stars
+	const auto Lit = [this](TFunction<FString(const FImpactStar&)> Text) { return [this, Text] { return IsStar() ? Text(Scene->Shine()) : FString(); }; };
+	const auto Share = [](double V) { return V < 0.0005 ? Say(TEXT("nothing that could be measured")) : V < 0.01 ? Percent(1) : Percent(FMath::RoundToInt32(100 * V)); };
+	Put(Shine, Fact(Say(TEXT("Killed")), Lit([](const FImpactStar& S) { return S.Harms() ? Say(TEXT("not known. The harm comes slowly, through the sun, the harvests and the sea")) : Say(TEXT("nobody")); })));
+	Put(Shine, Fact(Say(TEXT("Ozone lost")), Lit([Share](const FImpactStar& S) { return !S.Harms() ? Say(TEXT("too little to matter")) : Say(TEXT("{0} worldwide, and {1} in the worst places"), {Share(S.Star().worstOfWorld()), Share(S.Star().worstAnywhere())}); })));
+	Put(Shine, Fact(Say(TEXT("Back after")), Lit([](const FImpactStar& S) { return S.Harms() ? Seconds(S.Star().recoveredSeconds()) : FString(); })));
+	Put(Shine, Fact(Say(TEXT("Rays")), Lit([](const FImpactStar& S) {
+		const double Rays = TwoFigures(S.Star().raysJm2());
+		const FString Written = Rays >= 1000 ? Num(Rays / 1000) + TEXT("\u00A0kJ/m²") : Rays >= 1 ? Num(Rays) + TEXT("\u00A0J/m²") : Num(Rays * 1000) + TEXT("\u00A0mJ/m²");
+		return Say(TEXT("{0}, within {1}"), {Written, Seconds(S.Scenario().seconds)});
+	})));
+	Put(Shine, Fact(Say(TEXT("Brightness")), Lit([](const FImpactStar& S) {
+		const std::optional<double> Moons = S.Star().fullMoons();
+		return !Moons ? FString() : *Moons >= 1.5 ? Say(TEXT("{0} full moons, at its brightest"), {Num(TwoFigures(*Moons))}) : Say(TEXT("{0} of the full moon, at its brightest"), {Percent(FMath::Max(1, FMath::RoundToInt32(100 * *Moons)))});
+	})));
+	Put(Shine, Fact(Say(TEXT("How often")), Lit([](const FImpactStar& S) { return S.Star().yearsBetween() <= 0 ? Say(TEXT("nobody knows")) : Say(TEXT("one this near about every {0}"), {Years(S.Star().yearsBetween())}); })));
+	Put(Shine, SNew(SBox), 8);
+	Put(Shine, Words(Say(TEXT("What it does to the ozone layer was worked out in detail for bursts of three strengths by a team at the University of Kansas. This app reads off their results, and fills in what lies between. Acid rain and the brown haze that follows are left out.")), 14, false, Soft), 6);
+
 	Put(Box, When([this] { return IsRock(); }, Rock));
 	Put(Box, When([this] { return IsNuclear(); }, Bomb));
+	Put(Box, When([this] { return IsStar(); }, Shine));
 	Put(Box, When([this] { return IsQuake(); }, Tremor));
 
 	Put(Box, When([this] { return Scene.IsValid() && Screen == EScreen::Results && !Scene->Zones().empty(); }, SNew(SVerticalBox)
@@ -126,7 +146,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 		+ SVerticalBox::Slot().AutoHeight()[ RingList() ]), 22);
 	Put(Box, WarNotes());
 	Put(Box, Words([this, S] {
-		if (!Scene.IsValid() || Screen != EScreen::Results || IsWar())
+		if (!Scene.IsValid() || Screen != EScreen::Results || IsWar() || IsStar())
 			return FString();
 		if (IsQuake())
 			return Say(TEXT("Real shaking changes from street to street with the soil, and houses are only known as an average for each country. One earthquake can be several times deadlier than another of the same magnitude."));
@@ -231,8 +251,11 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 	Put(Day, Switch({{Say(TEXT("Temperature")), [this] { WorldChart = 0; }, [this] { return WorldChart == 0; }}, {Say(TEXT("Strongest wind")), [this] { WorldChart = 1; }, [this] { return WorldChart == 1; }, Fluid}, {Say(TEXT("Heat")), [this] { WorldChart = 2; }, [this] { return WorldChart == 2; }}}, false));
 	Put(Day, SNew(SDayChart).Tag("Day everywhere").Scene(Scene).Series([this, Fluid]() -> SDayChart::FSeries {
 		const int32 Which = Fluid() || WorldChart == 2 ? WorldChart : 0;
-		return {static_cast<uint32>(Which), [Which](const Air& Of, double At) {
-			const std::optional<World> W = Of.worldAt(At);
+		const std::shared_ptr<const Air> Of = Scene->GetAir();
+		if (!Of)
+			return {};
+		return {HashCombine(GetTypeHash(Which), GetTypeHash(Of.get())), Of->until(), [Which, Of](double At) {
+			const std::optional<World> W = Of->worldAt(At);
 			return !W ? std::numeric_limits<double>::quiet_NaN() : Which == 0 ? W->airK - kCalmAirK : Which == 1 ? W->windMps * 3.6 : W->groundFluxWm2;
 		}, [Which](double V) { return Which == 0 ? (V == 0 ? Say(TEXT("before")) : Degrees(V)) : Which == 1 ? Num(V) + TEXT("\u00A0km/h") : Heat(V); }};
 	}), 10);

@@ -10,6 +10,7 @@
 #include "ImpactCore/Zones.h"
 #include "ImpactProgress.h"
 #include "ImpactQuake.h"
+#include "ImpactStar.h"
 #include "ImpactText.h"
 #include "ImpactScene.generated.h"
 
@@ -26,7 +27,7 @@ class UProceduralMeshComponent;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
 
-// Holds what is being simulated, an asteroid, a nuclear attack or an earthquake, and draws it. Everything it shows is read from the
+// Holds what is being simulated, an asteroid, a nuclear attack, an earthquake or an exploding star, and draws it. Everything it shows is read from the
 // physics core, at true scale: one Unreal unit is one centimetre, with ground zero at the origin and the asteroid
 // arriving from -X.
 UCLASS()
@@ -63,6 +64,7 @@ public:
 	bool IsRock() const { return Event == EEvent::Asteroid; }
 	bool IsNuclear() const { return Event == EEvent::Weapon; }
 	bool IsQuake() const { return Event == EEvent::Quake; }
+	bool IsStar() const { return Event == EEvent::Star; }
 
 	// Nuclear weapons. In ImpactNuclear.cpp.
 	const FImpactAttack& Attack() const { return Bombs; }
@@ -79,6 +81,12 @@ public:
 	bool HasPlate() const; // whether one plate slides under another there, shallow enough to stick
 	const impact::QuakeHere& QuakeAtHome() const; // where the observer is
 	impact::Swing SwingAtHome() const;			  // how the ground there moves at this moment
+
+	// Exploding stars. In ImpactShine.cpp. Ground zero is the place right under the star when its rays arrive.
+	const FImpactStar& Shine() const { return Bright; }
+	void SetStar(const impact::StarScenario& Scenario, bool bRestart); // ignored when it cannot be used
+	void LoadStar(const impact::FamousStar& Famous);
+	const impact::StarHere& StarAtHome() const; // where the observer is
 
 	// Where the observer is, whether a place was chosen or only a distance.
 	FVector2D ObserverPlace() const; // latitude and longitude
@@ -236,7 +244,7 @@ private:
 	EEvent Event = EEvent::Asteroid;
 	FImpactQuake Fault;
 	FVector2D FaultAt = FVector2D::ZeroVector; // where it was laid
-	FVector2D BeforeFault = FVector2D::ZeroVector; // the place of the others, to go back to
+	FVector2D CommonPlace = FVector2D::ZeroVector; // of asteroids and bombs, to go back to from an earthquake or a star
 	void LayFault(const impact::QuakeScenario& Scenario);
 	void MoveFault(); // to a new place, where other faults are to be expected
 	double QuakeShown() const; // how long the shaking takes to get to all the main rings
@@ -245,6 +253,18 @@ private:
 	double QuakeDistance(FVector& Target) const;
 	void TickQuake();
 	void PaintQuake();
+	FImpactStar Bright;
+	FVector2D BrightAt = FVector2D::ZeroVector; // the place it was worked out for
+	void LayStar(const impact::StarScenario& Scenario);
+	double StarEnd() const;
+	double StarRate() const;
+	double StarDistance(FVector& Target) const;
+	void TickStar();
+	void UpdateStar(const FVector& Eye);
+	void LendMeshes();
+	mutable impact::StarHere ShoneHere;
+	mutable uint32 ShoneBy = 0;
+	mutable FVector2D ShoneAt = FVector2D(1e9);
 	mutable impact::QuakeHere FeltHere;
 	mutable uint32 FeltBy = 0;
 	mutable FVector2D FeltAt = FVector2D(1e9);

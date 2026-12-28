@@ -77,6 +77,16 @@ FString SImpactPanel::Headline() const
 	const auto Suits = [Is](const TCHAR* In, const TCHAR* Near, const TCHAR* Land, const TCHAR* Sea) { return Is == EPlaceIs::In ? In : Is == EPlaceIs::Near ? Near : Is == EPlaceIs::Land ? Land : Sea; };
 	if (IsQuake())
 		return Say(Suits(TEXT("A magnitude {0} earthquake strikes {1}"), TEXT("A magnitude {0} earthquake strikes near {1}"), TEXT("A magnitude {0} earthquake strikes at {1}"), TEXT("A magnitude {0} earthquake strikes under the sea at {1}")), {Fixed(Scene->Tremor().Scenario().magnitude, 1), Place});
+	if (IsStar())
+	{
+		const StarScenario& S = Scene->Shine().Scenario();
+		const char* Id = Scene->Shine().Famous();
+		const FString Away = LightYears(S.distanceLy);
+		for (const FamousStar& F : famousStars())
+			if (Id && !FCStringAnsi::Strcmp(F.id, Id))
+				return Say(TEXT("{0}, {1} away"), {Say(F.name), Away});
+		return Say(S.kind == StarKind::Burst ? TEXT("A gamma-ray burst {0} away") : S.kind == StarKind::Flare ? TEXT("A neutron star flares {0} away") : TEXT("A star explodes {0} away"), {Away});
+	}
 	if (IsNuclear())
 	{
 		const FImpactAttack::FPlan& Plan = Scene->Attack().Plan();
@@ -130,6 +140,15 @@ TSharedRef<SWidget> SImpactPanel::WorkList()
 
 FString SImpactPanel::Verdict() const
 {
+	const auto Red = [](const FString& Text) { return TEXT("<red>") + Text + TEXT("</>"); };
+	if (IsStar())
+	{
+		const FImpactStar& Shine = Scene->Shine();
+		if (!Shine.Harms())
+			return Shine.Star().fullMoons() ? Say(TEXT("It does nobody any harm.")) : Say(TEXT("You would not notice a thing."));
+		const Sunburn& Worst = Scene->StarAtHome().worst;
+		return Worst.index < 3 ? Say(TEXT("The sun here stays too low to do much harm.")) : Say(TEXT("At its worst, the midday sun burns fair skin here in {0} instead of {1}."), {Red(Seconds(burnSeconds(Worst.index))), Seconds(burnSeconds(FMath::Max(Worst.usualIndex, 0.1)))});
+	}
 	double Share = 0, Outdoors = 0;
 	if (IsNuclear())
 		Share = HereAttacked().risk().all(), Outdoors = HereAttacked().risk(BombRisk::kOutdoors).all();
@@ -137,7 +156,6 @@ FString SImpactPanel::Verdict() const
 		Share = Outdoors = Found->Night;
 	else
 		return Say(TEXT("Working out who lives and who dies here…"));
-	const auto Red = [](const FString& Text) { return TEXT("<red>") + Text + TEXT("</>"); };
 	FString Text = Share < 0.0005 ? Say(TEXT("Nobody here dies on the first day."))
 		: Share < 0.1 ? Say(TEXT("Most people here live through the first day. About {0} die."), {Red(OneIn(Share))})
 		: Share < 0.5 ? Say(TEXT("About {0} people here die on the first day."), {Red(OneIn(Share))})
@@ -188,10 +206,17 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	Put(Box, When(Searching, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ HomeSearch(Say(TEXT("Your town"))) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 8)[ Link([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("Cancel")) : Say(TEXT("Or pick it on the map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to you", 14) ]));
-	Put(Box, When([Known] { return !Known(); }, Control({.Label = Say(TEXT("Or just a distance")), .Tag = "Distance", .Low = 100, .High = 2e7, .Units = {{TEXT("m"), 1}, {TEXT("km"), 1000}, {TEXT("mi"), 1609.344}, {TEXT("miles"), 1609.344}}, .Format = Metres,
+	Put(Box, When([this, Known] { return !Known() && !IsStar(); }, Control({.Label = Say(TEXT("Or just a distance")), .Tag = "Distance", .Low = 100, .High = 2e7, .Units = {{TEXT("m"), 1}, {TEXT("km"), 1000}, {TEXT("mi"), 1609.344}, {TEXT("miles"), 1609.344}}, .Format = Metres,
 		.Read = [this] { return Scene.IsValid() ? Scene->ObserverM : 1000.0; }, .Write = [this](double V) { Scene->SetObserver(V); },
 		.Problem = [](double V) { return V >= 1 && V <= 2.0015e7 ? FString() : Say(TEXT("Nowhere on Earth is further than 20,000 km away.")); }})), 8);
 	Put(Box, Words([this, Known, Home] {
+		if (IsStar() && Screen == EScreen::Results)
+		{
+			const double Up = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Scene->StarAtHome().height, -1.0, 1.0)));
+			const FString Where = Scene->Shine().Scenario().seconds >= 86400 ? Scene->Shine().Star().everRises(Scene->ObserverPlace().X) ? FString() : Say(TEXT("The star never rises here."))
+				: Up > 0 ? Say(TEXT("The star stands {0}° above your horizon when its rays arrive."), {Num(FMath::RoundToDouble(Up))}) : Say(TEXT("The star is below your horizon when its rays arrive."));
+			return Known() ? Then(Home(false).IsEmpty() ? FString() : Home(false) + TEXT("."), Where) : Say(TEXT("Until you say, this is for the place right under the star."));
+		}
 		return !Known() ? FString() : Join(Home(false), Say(IsWar() ? TEXT("{0} {1} of the nearest explosion") : IsNuclear() ? TEXT("{0} {1} of the explosion") : IsQuake() ? TEXT("{0} {1} of where it starts") : TEXT("{0} {1} of the impact"),
 			{Metres(Scene->ObserverM), Compass(Scene->HeadingDeg + FMath::RadiansToDegrees(Scene->ObserverBearing()))}));
 	}, 15, false, Soft), 3);
@@ -207,6 +232,8 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	Put(Box, Words([this] {
 		if (!Scene.IsValid() || Screen != EScreen::Results || IsRock())
 			return FString();
+		if (IsStar())
+			return Scene->Shine().Harms() ? Say(TEXT("Nobody can say how many would die. For years the sun would harm people, crops and life in the sea, and hunger could follow.")) : FString();
 		if (IsQuake())
 			return WaveHere() ? Say(TEXT("That counts only the shaking, not the tsunami.")) : FString();
 		const StrikeHere& H = HereAttacked();
@@ -214,6 +241,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	}, 15, false, Soft), 4);
 	Put(Box, EventList(), 16);
 	Put(Box, DoseTable(), 22);
+	Put(Box, When([this] { return IsStar() && Scene->Shine().Harms(); }, SunChart()), 24);
 
 	const auto Around = [this] { return Scene.IsValid() ? Scene->GetAir() : nullptr; };
 	const auto Fluid = [this] { return Scene.IsValid() && Scene->IsFluid(); };
@@ -237,11 +265,14 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	Put(Air, SNew(SDayChart).Tag("Day here").Scene(Scene).Series([this, Fluid]() -> SDayChart::FSeries {
 		const int32 Which = Fluid() || HomeChart == 3 ? HomeChart : 0;
 		const double Away = Scene->ObserverM, Bearing = Scene->ObserverBearing();
-		return {HashCombine(GetTypeHash(Which), HashCombine(GetTypeHash(Away), GetTypeHash(Bearing))), [Which, Away, Bearing](const impact::Air& Of, double At) {
-			const std::optional<AirRing> A = Of.airAt(Away, At);
+		const std::shared_ptr<const impact::Air> Of = Scene->GetAir();
+		if (!Of)
+			return {};
+		return {HashCombine(HashCombine(GetTypeHash(Which), GetTypeHash(Of.get())), HashCombine(GetTypeHash(Away), GetTypeHash(Bearing))), Of->until(), [Which, Away, Bearing, Of](double At) {
+			const std::optional<AirRing> A = Of->airAt(Away, At);
 			if (!A)
 				return std::numeric_limits<double>::quiet_NaN();
-			const std::optional<Sky> Above = Which == 3 ? Of.skyAt(Away, Bearing, At) : std::nullopt;
+			const std::optional<Sky> Above = Which == 3 ? Of->skyAt(Away, Bearing, At) : std::nullopt;
 			return Which == 0 ? A->temperatureK - kCalmAirK : Which == 1 ? FMath::Abs(A->windMps) * 3.6 : Which == 2 ? A->overpressurePa : A->groundFluxWm2 + (Above ? Above->groundFluxWm2 : 0);
 		}, [Which](double V) { return Which == 0 ? (V == 0 ? Say(TEXT("before")) : Degrees(V)) : Which == 1 ? Num(V) + TEXT("\u00A0km/h") : Which == 2 ? (V < 0 ? TEXT("−") : TEXT("")) + Pressure(FMath::Abs(V)) : Heat(V); }};
 	}), 10);
@@ -264,6 +295,33 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			return Say(TEXT("Air temperature here will appear once the simulation gets that far."));
 		return Scene->Sim().summary().mostAirWarmingK < 0.01 ? Say(TEXT("This impact is too small to warm the air here for more than a moment.")) : FString();
 	}, 14, false, Soft), 20);
+	return Box;
+}
+
+// How strong the midday sun is through the years, or how much of the ozone layer is gone, here and in the whole world.
+TSharedRef<SWidget> SImpactPanel::SunChart()
+{
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	Put(Box, Words([this] { return SunLine == 0 ? Say(TEXT("The midday sun here")) : SunLine == 1 ? Say(TEXT("Ozone lost here")) : Say(TEXT("Ozone lost in the whole world")); }, 15, true));
+	Put(Box, Words([this] {
+		if (!IsStar() || Screen != EScreen::Results)
+			return FString();
+		const StarHere& H = Scene->StarAtHome();
+		return SunLine == 0 ? Say(TEXT("UV index of {0} or more on {1} days in ten years, instead of {2}"), {11, Num(FMath::RoundToDouble(H.daysOver)), Num(FMath::RoundToDouble(H.usualDaysOver))})
+			: Say(TEXT("{0} of it at worst"), {Percent(FMath::RoundToInt32(100 * (SunLine == 1 ? H.mostLost : Scene->Shine().Star().worstOfWorld())))});
+	}, 15, false, Soft), 3);
+	Put(Box, Switch({{Say(TEXT("Sun")), [this] { SunLine = 0; }, [this] { return SunLine == 0; }}, {Say(TEXT("Ozone here")), [this] { SunLine = 1; }, [this] { return SunLine == 1; }}, {Say(TEXT("Whole world")), [this] { SunLine = 2; }, [this] { return SunLine == 2; }}}, false), 10);
+	Put(Box, SNew(SDayChart).Tag("Years here").Scene(Scene).Series([this]() -> SDayChart::FSeries {
+		if (!IsStar() || Screen != EScreen::Results)
+			return {};
+		const FVector2D At = Scene->ObserverPlace();
+		const std::shared_ptr<const impact::Star> Star = Scene->Shine().Shared();
+		return {HashCombine(HashCombine(GetTypeHash(SunLine), Scene->Shine().Version()), GetTypeHash(At)), Scene->EndTime(),
+			[Star, At, Which = SunLine](double T) { return Which == 0 ? Star->sun(At.X, At.Y, T).index : 100 * (Which == 1 ? Star->lost(At.X, T) : Star->worldLost(T)); },
+			[Which = SunLine](double V) { return Which == 0 ? FString::Printf(TEXT("%.0f"), V) : Percent(FMath::RoundToInt32(V)); },
+			SunLine == 0 ? TFunction<double(double)>([Star, At](double T) { return Star->sun(At.X, At.Y, T).usualIndex; }) : nullptr};
+	}), 10);
+	Put(Box, Words([this] { return SunLine == 0 ? Say(TEXT("The UV index at noon under a clear sky. The fainter line is what it would have been.")) : Say(TEXT("The ozone layer keeps most of the sun's ultraviolet light away from the ground.")); }, 14, false, Soft), 8);
 	return Box;
 }
 

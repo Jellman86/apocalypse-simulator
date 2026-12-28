@@ -18,6 +18,9 @@ struct Preset;
 struct NuclearPreset;
 struct FamousQuake;
 struct QuakeScenario;
+struct FamousStar;
+struct StarScenario;
+enum class StarKind;
 }
 
 // The interface. On the left, one of three screens: Start, Setup or Results. Beside them the picture, with what to colour
@@ -44,6 +47,7 @@ public:
 		Weapon,
 		War,
 		Quake,
+		Star,
 	};
 	enum class EPage // of the results
 	{
@@ -59,6 +63,7 @@ public:
 	void Watch(const impact::Preset& Event);
 	void Watch(const impact::NuclearPreset& Event);
 	void Watch(const impact::FamousQuake& Event);
+	void Watch(const impact::FamousStar& Event);
 	void Simulate();
 	void ShowPage(EPage Which) { Page = Which; }
 	void Tell(const FString& Code); // in another language
@@ -78,6 +83,7 @@ private:
 	bool IsNuclear() const;
 	bool IsWar() const;
 	bool IsQuake() const;
+	bool IsStar() const;
 	bool HasWorld() const; // whether the whole world notices enough of it for a page of its own
 	EKind Kind() const;
 	FString ImpactPlace() const;
@@ -126,6 +132,7 @@ private:
 	TSharedRef<SWidget> WeaponSettings();
 	TSharedRef<SWidget> WarSettings();
 	TSharedRef<SWidget> QuakeSettings();
+	TSharedRef<SWidget> StarSettings();
 	TSharedRef<SWidget> PlaceSettings();
 	TSharedRef<SWidget> Expander(const FString& Name, const FString& Close, FName Tag, TSharedRef<SWidget> Content);
 	TSharedRef<SWidget> Coordinates();
@@ -134,6 +141,7 @@ private:
 	void ChangeRock(TFunctionRef<void(impact::Scenario&)> Change);
 	void ChangePlan(TFunctionRef<void(FImpactAttack::FPlan&)> Change);
 	void ChangeQuake(TFunctionRef<void(impact::QuakeScenario&)> Change);
+	void ChangeStar(TFunctionRef<void(impact::StarScenario&)> Change);
 	TSharedRef<SWidget> QuakeControl(FControl Settings, TFunction<double(const impact::QuakeScenario&)> Read, TFunction<void(impact::QuakeScenario&, double)> Write);
 	TSharedRef<SWidget> PlanControl(FControl Settings, TFunction<double(const FImpactAttack::FPlan&)> Read, TFunction<void(FImpactAttack::FPlan&, double)> Write);
 
@@ -141,6 +149,7 @@ private:
 	TSharedRef<SWidget> ResultsScreen();
 	TSharedRef<SWidget> PlacePage();
 	TSharedRef<SWidget> EventList();
+	TSharedRef<SWidget> SunChart(); // after an exploding star, year by year
 	TSharedRef<SWidget> DoseTable();
 	FString Headline() const;
 	TSharedRef<SWidget> WorkList(); // what is still being worked out, with how far it has got
@@ -178,6 +187,7 @@ private:
 	void TellSea(TFunctionRef<void(FEvent)> Add) const;
 	void TellAttack(TFunctionRef<void(FEvent)> Add) const;
 	void TellQuake(TFunctionRef<void(FEvent)> Add) const;
+	void TellStar(TFunctionRef<void(FEvent)> Add) const;
 	double StoryStart() const; // on the clock of the scene, because the clock of the air starts at first contact
 	const impact::SeaAt* WaveHere() const; // null when no wave comes near enough to care
 	mutable TArray<FEvent> Events;
@@ -211,7 +221,7 @@ private:
 	EScreen Screen = EScreen::Start;
 	bool bBegun = false; // once there is a camera to point
 	EPage Page = EPage::Place;
-	int32 HomeChart = 0, WorldChart = 0;
+	int32 HomeChart = 0, WorldChart = 0, SunLine = 0;
 	TWeakObjectPtr<AImpactScene> Scene;
 	FString Saved; // the folder with the numbers, or what went wrong
 	bool bSaved = false;

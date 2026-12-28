@@ -147,8 +147,9 @@ bool SImpactPanel::IsRock() const { return Scene.IsValid() && Scene->IsRock(); }
 bool SImpactPanel::IsNuclear() const { return Scene.IsValid() && Scene->IsNuclear(); }
 bool SImpactPanel::IsWar() const { return IsNuclear() && Scene->Attack().War(); }
 bool SImpactPanel::IsQuake() const { return Scene.IsValid() && Scene->IsQuake(); }
+bool SImpactPanel::IsStar() const { return Scene.IsValid() && Scene->IsStar(); }
 bool SImpactPanel::HasWorld() const { return IsRock() || (IsQuake() && Scene->Tremor().MovesSea()); }
-SImpactPanel::EKind SImpactPanel::Kind() const { return IsQuake() ? EKind::Quake : IsWar() ? EKind::War : IsNuclear() ? EKind::Weapon : EKind::Asteroid; }
+SImpactPanel::EKind SImpactPanel::Kind() const { return IsQuake() ? EKind::Quake : IsStar() ? EKind::Star : IsWar() ? EKind::War : IsNuclear() ? EKind::Weapon : EKind::Asteroid; }
 
 void SImpactPanel::Tell(const FString& Code)
 {
@@ -189,6 +190,13 @@ void SImpactPanel::GoTo(EScreen Which)
 			if (Rig())
 				Rig()->ShowMap();
 		}
+		else if (IsStar())
+		{
+			Scene->GetOverlay()->Chosen = impact::Layer::Sunburn;
+			Scene->GetOverlay()->bNow = true;
+			if (Rig())
+				Rig()->ShowMap();
+		}
 		else if (Rig())
 			Rig()->Follow();
 		return;
@@ -203,7 +211,7 @@ void SImpactPanel::Take(EKind Which)
 	if (!Scene.IsValid())
 		return;
 	using EEvent = AImpactScene::EEvent;
-	Scene->SetEvent(Which == EKind::Asteroid ? EEvent::Asteroid : Which == EKind::Quake ? EEvent::Quake : EEvent::Weapon);
+	Scene->SetEvent(Which == EKind::Asteroid ? EEvent::Asteroid : Which == EKind::Quake ? EEvent::Quake : Which == EKind::Star ? EEvent::Star : EEvent::Weapon);
 	if (Which == EKind::Weapon && Scene->Attack().War())
 	{
 		// Leave the places of published plans to them.
@@ -234,6 +242,13 @@ void SImpactPanel::Watch(const impact::FamousQuake& Event)
 {
 	Scene->SetSetup(AImpactScene::ESetup::Map);
 	Scene->LoadQuake(Event);
+	GoTo(EScreen::Results);
+}
+
+void SImpactPanel::Watch(const impact::FamousStar& Event)
+{
+	Scene->SetSetup(AImpactScene::ESetup::Map);
+	Scene->LoadStar(Event);
 	GoTo(EScreen::Results);
 }
 

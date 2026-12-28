@@ -270,12 +270,22 @@ FString Between(const impact::Range& R, TFunctionRef<FString(double)> Write)
 	return Say(TEXT("{0} to {1}"), {Low, High});
 }
 
+// Days, months and years, for what takes that long.
+static FString Long(double V, int32 Decimals)
+{
+	constexpr double Day = 86400, Year = 365.25 * Day, Month = Year / 12;
+	const auto Round = [Decimals](double Of) { const double Tens = FMath::Pow(10.0, Decimals); return FMath::RoundToDouble(Of * Tens) / Tens; };
+	return V < 59.5 * Day ? Some(FMath::RoundToDouble(V / Day), TEXT("1 day"), TEXT("{0} days")) : V < 23.5 * Month ? Some(Round(V / Month), TEXT("1 month"), TEXT("{0} months")) : Some(FMath::RoundToDouble(V / Year * 10) / 10, TEXT("1 year"), TEXT("{0} years"));
+}
+
 FString Seconds(double V)
 {
 	if (V < 99.5)
 		return Say(TEXT("{0}\u00A0s"), {Num(V < 10 ? Figures(V, 2) : FMath::RoundToDouble(V))});
 	if (V < 3570)
 		return Say(TEXT("{0}\u00A0min"), {Whole(V / 60)});
+	if (V >= 47.5 * 3600)
+		return Long(V, 0);
 	const int64 Minutes = FMath::RoundToInt64(V / 60);
 	const FString Hours = Whole(static_cast<double>(Minutes / 60));
 	return Minutes % 60 && Minutes < 600 ? Say(TEXT("{0}\u00A0h\u00A0{1}\u00A0min"), {Hours, FString::FromInt(static_cast<int32>(Minutes % 60))}) : Say(TEXT("{0}\u00A0h"), {Hours});
@@ -283,6 +293,8 @@ FString Seconds(double V)
 
 FString Clock(double V)
 {
+	if (V >= 47.5 * 3600)
+		return Long(V, 1);
 	const int64 S = FMath::RoundToInt64(V);
 	const auto Two = [](int64 N) { return FString::Printf(TEXT("%02lld"), N); };
 	return V < 120 ? Say(TEXT("{0}\u00A0s"), {Fixed(V, 1)}) : S < 7200 ? Say(TEXT("{0}\u00A0min\u00A0{1}\u00A0s"), {FString::FromInt(static_cast<int32>(S / 60)), Two(S % 60)})
@@ -333,6 +345,8 @@ FString Years(double V)
 	const double Round = TwoFigures(V);
 	return Round >= 1.5 ? Scaled(Round, TEXT("{0} years"), {{TEXT("{0} billion years"), 1e9}, {TEXT("{0} million years"), 1e6}}) : Round >= 0.75 ? Say(TEXT("year")) : Some(FMath::Max(1.0, FMath::RoundToDouble(V * 52)), TEXT("week"), TEXT("{0} weeks"));
 }
+FString LightYears(double V) { return Scaled(TwoFigures(V), TEXT("{0} light years"), {{TEXT("{0} billion light years"), 1e9}, {TEXT("{0} million light years"), 1e6}}); }
+FString Speed(double Rate) { return Rate == 1 ? Say(TEXT("real time")) : Rate >= 86400 ? Say(TEXT("{0} a second"), {Seconds(Rate)}) : Num(TwoFigures(Rate)) + TEXT("×"); }
 FString Tonnes(double Kg)
 {
 	const double T = Kg / 1000;
@@ -406,6 +420,8 @@ FString NameOf(Layer Of, bool bQuake)
 	case Layer::Fallout: return Say(TEXT("Fallout"));
 	case Layer::Death: return Say(TEXT("Chance of dying"));
 	case Layer::Moved: return Say(TEXT("Ground shift"));
+	case Layer::Ozone: return Say(TEXT("Ozone lost"));
+	case Layer::Sunburn: return Say(TEXT("Burning sun"));
 	default: return bQuake ? Say(TEXT("When the shaking arrives")) : Say(TEXT("When the blast arrives"));
 	}
 }
@@ -425,6 +441,8 @@ FString About(Layer Of, bool bNow, EImpactEvent Event)
 	case Layer::Radiation: return Say(TEXT("Radiation dose outdoors in the first minute"));
 	case Layer::Fallout: return Say(TEXT("Radiation dose outdoors over the first day"));
 	case Layer::Moved: return Say(TEXT("How far the ground shifts for good, sideways, up or down"));
+	case Layer::Ozone: return bNow ? Say(TEXT("Share of the ozone layer that is gone at this moment")) : Say(TEXT("Share of the ozone layer that is gone at the worst time"));
+	case Layer::Sunburn: return bNow ? Say(TEXT("UV index at noon under a clear sky, at this moment. Above 11 is called extreme")) : Say(TEXT("UV index at noon on the worst day, under a clear sky. Above 11 is called extreme"));
 	case Layer::Death: return Event == EImpactEvent::Quake ? Say(TEXT("From the shaking alone, not from tsunamis, fires or landslides")) : Event == EImpactEvent::Weapon ? Say(TEXT("On the first day, if it happens at night")) : Say(TEXT("On the first day"));
 	default: return Event == EImpactEvent::Quake ? Say(TEXT("Time until the strong shaking arrives")) : Say(TEXT("Time until the blast arrives"));
 	}
@@ -446,6 +464,8 @@ FString Write(Layer Of, double V)
 	case Layer::Radiation:
 	case Layer::Fallout: return Dose(V);
 	case Layer::Death: return V < 0.0005 ? Say(TEXT("Nobody dies here")) : V > 0.995 ? Say(TEXT("Everybody dies here")) : Say(TEXT("{0} people die"), {OneIn(V)});
+	case Layer::Ozone: return V < 0.005 ? Say(TEXT("Hardly any")) : Percent(FMath::RoundToInt32(100 * V));
+	case Layer::Sunburn: return FString::Printf(TEXT("%.0f"), V);
 	default: return Say(TEXT("After {0}"), {Seconds(V)});
 	}
 }
