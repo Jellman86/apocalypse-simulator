@@ -126,6 +126,7 @@ A comet. Lighter than rock, and much faster than an asteroid	彗星。比岩石�
 A dark planet passes {0} from the Sun	一颗不发光的行星从距太阳 {0} 处掠过
 A day of 30 hours	一天 30 小时
 A dead star passes {0} from the Sun	一颗恒星残骸从距太阳 {0} 处掠过
+A direction is between 0° and 360°.	方向在0°到360°之间。
 A fault 300 km long broke, and killed over 50,000	一条 300 km 长的断层破裂，造成 5 万多人死亡
 A few seconds left.	还剩几秒。
 A film of dust	一层浮灰
@@ -253,6 +254,8 @@ Ash in New York	纽约的火山灰
 Ash in central India	印度中部的火山灰
 Ash on large cities	大城市的火山灰
 Ash over whole countries, and years of cold	火山灰覆盖多个国家，寒冷持续数年
+Asking the insurance company. They have stopped answering.	正在询问保险公司。对方已经不接电话了。
+Assuming a spherical cow. Removing the cow.	假设有一头球形的牛。现在把牛拿走。
 Asteroid	小行星
 Asteroid 2024 YR4, if it hit	假如小行星 2024 YR4 撞上地球
 Asteroids of 1 km or more are assumed to pass through the atmosphere without slowing down.	假定直径 1 km 及以上的小行星穿过大气层时不会减速。
@@ -329,11 +332,14 @@ By the eruption itself, if nobody leaves	无人撤离时，死于喷发本身的
 Cabinet Office of Japan, March 2025.	日本内阁府，2025 年 3 月。
 Campi Flegrei, Italy	意大利坎皮佛莱格瑞
 Cancel	取消
+Cancelling your dentist appointment.	正在取消你的牙医预约。
 Carrington, 1859	卡林顿，1859 年
+Carrying the one.	逢十进一。
 Castle Bravo, Bikini Atoll	“布拉沃”核试验，比基尼环礁
 Chance of dying	死亡概率
 Change	更改
 Change settings	更改设置
+Checking whether your fridge would do as a shelter. It would not.	检查你的冰箱能否当避难所。不能。
 Chelyabinsk, Russia	俄罗斯车里雅宾斯克
 Chengdu	成都
 Chicxulub	希克苏鲁伯
@@ -343,10 +349,13 @@ Chile	智利
 China: DF-41, 425 kt	中国：DF-41，425 kt
 China: DF-5, 4.5 Mt	中国：DF-5，4.5 Mt
 Choose the speed for me	自动调节速度
+Choose your place	选择你的位置
 Cities where it is strongest	受影响最强的城市
 City	城市
+Click a line in the list to go to that moment.	点击列表中的一行，就能跳到那一刻。
 Click where you are. Press Esc to cancel.	点击你所在的位置。按 Esc 取消。
 Cliver et al. 2022, Living Reviews in Solar Physics 19, 2. Hayakawa et al. 2022, Astrophysical Journal 928, 32.	Cliver et al. 2022, Living Reviews in Solar Physics 19, 2. Hayakawa et al. 2022, Astrophysical Journal 928, 32.
+Close	关闭
 Close the list	收起列表
 Close up	近景
 Closest to the Sun	最接近太阳
@@ -355,6 +364,7 @@ Clothing catches fire, and widespread fires start	衣物起火，并引发大面
 Cloud	气体云
 Clouds	云
 Coarser, so that the battery lasts longer	画得粗一些，让电池更耐用
+Cockroaches are looking forward to it.	蟑螂们很期待。
 Cold	寒冷
 Cold War exercises, plans and studies	冷战时期的演习、计划和研究
 Cold after a nuclear war	核战争后的寒冷
@@ -411,10 +421,14 @@ Detroit, 1 megaton in the air	底特律，1 兆吨空中爆炸
 Detroit, 1 megaton on the ground	底特律，1 兆吨地面爆炸
 Detroit, 25 megatons in the air	底特律，25 兆吨空中爆炸
 Digs a crater, and the dust falls back as radioactive fallout	炸出大坑，扬起的尘土落回地面，成为放射性尘埃
+Direction from you	从你那里看的方向
 Direction of the fault must be between 0 and 360 degrees.	断层走向必须在 0 至 360 度之间。
 Direction of the slip must be between -180 and 180 degrees.	错动方向必须在 −180 至 180 度之间。
 Distance	距离
 Distance between them	核弹间距
+Distance from you	离你的距离
+Dividing by almost nothing. Stand back.	正在除以几乎为零的数。请后退。
+Do not bother with the washing today.	今天就别洗衣服了。
 Down	下降
 Dry leaves and rotten wood catch fire	干树叶和朽木起火
 Dry pine needles, leaves and paper catch fire	干松针、树叶和纸张起火
@@ -437,8 +451,10 @@ Erupts in	喷发月份
 Etna, Italy	意大利埃特纳
 Everybody dies here	这里无人生还
 Everybody feels it, slight damage	人人有感，轻微损坏
+Everybody please hold on to something.	请大家抓住点什么。
 Everything else goes on to the east, here at {0}	其他一切继续向东运动，在这里的速度是 {0}
 Everything in full, even if it stutters	画出全部细节，即使会卡顿
+Everything is worked out. Set it off, and look into what it did afterwards.	一切都算好了。开始吧，之后再仔细看看后果。
 Exact explosive powers are secret. These are estimates by the Federation of American Scientists and others.	确切的当量属于机密。这些是美国科学家联合会等机构的估计值。
 Explodes	爆炸位置
 Exploding star	恒星爆炸
@@ -516,6 +532,8 @@ Glowing ash flows bury the place	火山碎屑流掩埋这里
 Glowing ash flows could get this far	火山碎屑流可能到达这里
 Glowing flows	火山碎屑流
 Glowing sky	发光的天空
+Go to your place	回到你的位置
+Go to: {0}	前往：{0}
 Going up by one, say from 6 to 7, means 32 times the energy.	震级每增加一级，例如从 6 级到 7 级，能量就是原来的 32 倍。
 Goldberg, Bauer & Howell 2020, Research Notes of the AAS 4, 35. Joyce et al. 2020, Astrophysical Journal 902, 63.	Goldberg, Bauer & Howell 2020, Research Notes of the AAS 4, 35. Joyce et al. 2020, Astrophysical Journal 902, 63.
 Ground	地面
@@ -611,6 +629,7 @@ Impact	撞击
 Impact speed	撞击速度
 In a basement	地下室
 In reality	真实情况
+In space, nobody can hear you do sums.	在太空中，没人能听见你算数。
 In tests against eight real tsunamis, heights on far coasts were mostly between half and twice those measured. Close to the earthquake, the real waves were two to three times as high as shown here.	用八次真实海啸检验时，远处海岸的浪高大多在实测值的一半到两倍之间。在震中附近，实际浪高是这里所示的两到三倍。
 In the air	空中
 In the end	最终
@@ -623,6 +642,7 @@ Indian Ocean	印度洋
 Injured	受伤
 Inside the fireball: everything incinerated	火球内：一切化为灰烬
 Inside: {0} die	圈内 {0} 死亡
+Integrating from minus infinity to teatime.	正在从负无穷积分到下午茶时间。
 Iron	铁
 It bursts {0} above the ground and leaves no crater.	它会在离地 {0} 处爆炸，不会留下坑。
 It can be seen by day, and fades over months	白天也能看见，几个月内逐渐变暗
@@ -638,6 +658,7 @@ It gets here after {0}.	{0}后到达地球。
 It gets light again	天又亮了
 It gets no colder here.	这里不会变冷。
 It gets too hot here for anybody to live.	这里会热得无人能够生存。
+It has been on its way for millions of years. It can wait a minute.	它已经飞了几百万年。再等一分钟也无妨。
 It hits the Earth's magnetic field at {0}, and compass needles begin to swing	它以 {0} 撞上地球磁场，指南针开始摆动
 It is below your horizon, so you notice nothing	太阳在地平线以下，你什么都不会察觉
 It is closest to us	离我们最近
@@ -729,6 +750,7 @@ Loading satellite pictures	正在加载卫星图像
 Loading the streets around you	正在加载你周围的街道
 Longitude	经度
 Longitude must be between 180° W and 180° E.	经度必须在西经 180° 至东经 180° 之间。
+Looking for the off switch. There is none.	正在找关闭开关。没有。
 Loose rock	松散的岩石
 Los Angeles	洛杉矶
 Low	低
@@ -761,6 +783,7 @@ Moon	月球
 More rock melts than the crater could hold, leaving a vast layer of molten rock instead of a lasting crater.	熔化的岩石多到坑里装不下，最终留下的是一大片熔岩，而不是一个坑。
 More settings	更多设置
 Most brick, stone and framed buildings are destroyed	大多数砖石和木结构建筑被毁
+Most of these formulas are real. A few are not trying.	这些公式大多是真的。有几个根本没努力。
 Most people here die on the first day, about {0}.	这里大多数人在第一天死亡，大约每 {0}。
 Most people here live through the first day. About {0} die.	这里大多数人能活过第一天，大约每 {0}死亡。
 Most roofs fall in	大多数屋顶垮塌
@@ -768,6 +791,7 @@ Most windows shatter	大部分窗户破碎
 Mount Rainier, United States	美国雷尼尔山
 Moves large branches	吹动大树枝
 Moves small branches	吹动小树枝
+Moving a lot of imaginary rock. Real rock would take longer.	正在搬动大量想象中的岩石。真的岩石要更久。
 Much depends on luck: on which side it passes, and where the Earth is just then.	结果很大程度上要看运气：它从哪一侧经过，地球当时又在哪里。
 Multistorey brick buildings collapse	多层砖砌建筑倒塌
 Mushroom cloud	蘑菇云
@@ -814,6 +838,7 @@ Nobody dies of the storm itself. What a long power cut would do is not simulated
 Nobody has worked out so much soot. These are the numbers for {0}, so it could be worse.	还没有人计算过这么多的烟尘。这里用的是 {0}烟尘的数字，实际情况可能更糟。
 Nobody here dies on the first day.	这里第一天无人死亡。
 Nobody here lives through the first day.	这里没有人能活过第一天。
+Nobody is harmed by this simulation, except the processor.	这个模拟不会伤害任何人，处理器除外。
 Nobody lives for good where it is as thin as this	没有人长期住在空气这么稀薄的地方
 Nobody lives there.	那里无人居住。
 Nobody lives through the cold here without a shelter that makes its own heat.	如果没有自带热源的避难所，谁也熬不过这里的严寒。
@@ -904,6 +929,7 @@ Plan of the Easterners' First Massive Nuclear Strike, Hungarian army, June 1965,
 Planet	地球
 Planets	行星
 Plates	板块
+Point at the map to read what it says there.	指向地图就能读到那里的数值。
 Poorly built houses are badly damaged, others slightly	质量差的房屋严重损坏，其他房屋轻微损坏
 Popocatépetl, Mexico	墨西哥波波卡特佩特
 Popova et al. 2013, Science 342, 1069. Brown et al. 2013, Nature 503, 238.	Popova et al. 2013, Science 342, 1069. Brown et al. 2013, Nature 503, 238.
@@ -944,6 +970,7 @@ Rock lost to space	飞入太空的岩石
 Rock melted	熔化的岩石
 Rock vaporised	汽化的岩石
 Roofs and inside walls of wood-framed buildings give way	木结构建筑的屋顶和内墙垮塌
+Rounding to the nearest catastrophe.	四舍五入到最近的灾难。
 Rubble	碎石堆
 Russia: Topol-M, 800 kt	俄罗斯：Topol-M，800 kt
 Russia: Yars or Bulava, 100 kt	俄罗斯：Yars 或 Bulava，100 kt
@@ -964,11 +991,13 @@ Sea floor	海底
 Seattle	西雅图
 Second-degree burns	二度烧伤
 Second-degree burns, and dry leaves and plants catch fire	二度烧伤，干树叶和植物起火
+See it on the map	在地图上看
 See where it gets coldest	查看哪里最冷
 Seen from here it is {0}	从这里看，{0}
 Sendai	仙台
 Sep	9 月
 September	9 月
+Set it off at a distance from you	设在离你一定距离的地方
 Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, send one through the solar system, let the Sun throw a storm at us, or stop the Earth from turning. See what it does, and whether you would live through it.	在地球上任何地方引发小行星撞击、地震、火山喷发或核爆炸，也可以引爆一颗恒星，让一颗恒星穿过太阳系，让太阳向我们掀起风暴，或让地球停止自转。看看会发生什么，以及你能否活下来。
 Severe radiation sickness, and nine in ten or more die within weeks	患严重放射病，数周内九成以上的人死亡
 Shake with the ground	画面随地面晃动
@@ -987,10 +1016,12 @@ Short-wave radio below this frequency is dead at this moment	此刻低于这个�
 Short-wave radio below this frequency is dead when the flare is at its brightest	耀斑最亮时，低于这个频率的短波通信全部中断
 Short-wave radio falls silent here	这里的短波通信中断
 Short-wave radio is dead in here	圈内短波通信中断
+Showing all the working, as the teacher always asked.	写出全部步骤，就像老师一直要求的那样。
 Side it comes from	来自哪个方向
 Side of the Sun it passes	从太阳哪一侧经过
 Sideways	平移
 Simulate	开始模拟
+Simulate it again	再模拟一次
 Simulating the blast in 3D	正在三维模拟冲击波
 Simulating the impact	正在模拟撞击
 Simulating the mushroom cloud	正在模拟蘑菇云
@@ -1011,7 +1042,9 @@ Smoke	浓烟
 Solar storm	太阳风暴
 Solar system	太阳系
 Solid rock, like most asteroids that cross Earth's path	坚硬的岩石，穿越地球轨道的小行星大多如此
+Solving for x. It is always x.	正在求x。每次都是x。
 Some dead stars have such strong magnetic fields that they crack and flare up for a fraction of a second. None of those known is anywhere near us.	有些恒星残骸（中子星）的磁场极强，会使表面开裂，在不到一秒内爆发耀斑。已知的这类天体都离我们很远。
+Some games are best not played at all.	有些游戏最好根本别玩。
 Some nausea and vomiting, with recovery expected	会有恶心、呕吐，预计可以康复
 Some studies find that hardly any of the smoke gets that high. Then it stays as it is.	有些研究认为，浓烟几乎升不到那么高。那样的话，气温就不会变化。
 Some windows break	部分窗户破碎
@@ -1027,6 +1060,7 @@ Speed must be between 5 and 72 km/s.	速度必须在 5 至 72 km/s 之间。
 Speed of the cloud	气体云的速度
 Speed when it got as far as the Earth	到达地球轨道时的速度
 Spica	角宿一
+Stand at your place	站在你的位置看
 Stands right above	恒星正下方的地点
 Start again	重新开始
 Starts	震源深度
@@ -1036,6 +1070,9 @@ Steel-framed office buildings close to collapse, and vehicles overturned	钢架�
 Still with the Sun	仍绕太阳运行
 Stone	岩石
 Stop	停止
+Stop here	到此为止
+Stop here and simulate	到此为止，开始模拟
+Stopping here, and keeping what there is.	到此停止，保留已经算好的部分。
 Storm	风暴
 Storms from the Sun	太阳风暴
 Streets and buildings	街道和建筑
@@ -1059,6 +1096,7 @@ Supernova	超新星
 Supernova bright in X-rays	X 射线明亮的超新星
 Sweeps well-built houses away	卷走坚固的房屋
 Taken along	被恒星带走
+Taking the derivative of a very bad day.	正在对非常糟糕的一天求导。
 Tambora	坦博拉
 Tambora, Indonesia	印度尼西亚坦博拉
 Taupo, New Zealand	新西兰陶波
@@ -1076,6 +1114,7 @@ That counts only the shaking, not the tsunami.	这只计算震动，不包括海
 That does not count people who drown in the tsunami.	这不包括在海啸中溺亡的人。
 That does not count the fallout, which comes later and kills more slowly.	这不包括放射性尘埃，它来得更晚，致死也更慢。
 That the usual attack applies to every place except London, and that London's ten weapons are equal.	假定除伦敦外，每个地点都遭到标准攻击；伦敦的十枚核武器当量相同。
+That was all of it. Point at the map to read what happened there, or drag the time back to look at any moment again.	全部过程到此结束。指向地图可以读到那里发生了什么，把时间往回拖可以重看任何时刻。
 That would make it smaller than 1 m or larger than 500 km.	这样大小会不到 1 m 或超过 500 km。
 The 106 places, and the size and kind of attack expected on each type of place. Three weapons would be sent at each aim point, and at least one would arrive.	106 个地点，以及每类地点预计遭受的攻击规模和方式。每个瞄准点会发射三枚，至少一枚命中。
 The Carrington storm	卡林顿事件
@@ -1110,6 +1149,7 @@ The Quebec blackout	魁北克大停电
 The Sun flares up	太阳爆发耀斑
 The Sun rises once a year now, and in the west	如今太阳一年只升起一次，而且是从西边
 The UV index at noon under a clear sky. The fainter line is what it would have been.	晴天正午的紫外线指数。较淡的线是没有这次事件时的数值。
+The aftermath	后果
 The air all over the world	全球气温
 The air gets as thin as high up in the mountains.	空气会变得与高山上一样稀薄。
 The air goes on at {0}, faster than in any tornado ever measured. The sea does not get here.	空气以 {0} 的速度继续向前，比有观测记录以来的任何龙卷风都快。海水不会到达这里。
@@ -1143,6 +1183,7 @@ The date must be between 1900 and 2300.	日期必须在 1900 年至 2300 年之�
 The day grows to {0}	一天延长到 {0}
 The day must be between 1 and 366.	日期必须在一年的第 1 至 366 天之间。
 The days grow longer, and the sea runs to the poles	一天越来越长，海水流向两极
+The dinosaurs would like a word about this.	恐龙对此有话要说。
 The direction must be given in degrees.	方向必须以度数输入。
 The distance must be from 1 light year to 10 billion light years.	距离必须在 1 光年至 100 亿光年之间。
 The earthquake starts {0} that way	震中在这个方向，距离 {0}
@@ -1266,6 +1307,7 @@ The southern lights do not get as far as here.	南极光到不了这里。
 The southern lights get here, but only while it is too bright to see them.	南极光能到达这里，但那时天太亮，看不见。
 The speed must be between 5 and 200 km/s.	速度必须在 5 至 200 km/s 之间。
 The star	恒星
+The star did not look where it was going.	这颗恒星没有看路。
 The star in Orion's shoulder. You could see it by day	猎户座肩部的恒星，爆炸后白天也能看见
 The star is below your horizon when its rays arrive.	射线到达时，这颗恒星在地平线以下。
 The star is closest to us	恒星离我们最近
@@ -1414,6 +1456,7 @@ What breaks	破裂的断层
 What experts expect	专家的预测
 What explodes, and how far away?	什么会爆炸，离我们多远？
 What explodes, and where?	什么会爆炸，在哪里爆炸？
+What happened somewhere else?	别处发生了什么？
 What hits, and where?	什么会撞上来，撞在哪里？
 What is known	已知情况
 What is left of a star that has burnt out. It is tiny and dark.	恒星燃尽后留下的残骸，又小又暗。
@@ -1454,6 +1497,8 @@ Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Re
 Wood-framed buildings collapse, and up to 90% of trees are blown down	木结构建筑倒塌，多达 90% 的树木被吹倒
 Wooden homes ruined	木结构住宅被毁
 Wooden houses and most trees fall	木结构房屋和大部分树木倒下
+Work everything out before it starts	开始前先算完一切
+Work it out	开始计算
 Working out how hot the air gets	正在计算气温会升到多高
 Working out what happens here…	正在计算这里会发生什么…
 Working out where the sea goes	正在计算海水流向哪里
@@ -1474,11 +1519,14 @@ You	你
 You are further inland than that	你的位置比这更深入内陆
 You are in	你的位置
 You are inside the crater	你就在坑内
+You can move your place afterwards and see what changes.	之后你可以移动自己的位置，看看有什么变化。
+You can stop the time at any moment, and drag it back.	你可以随时停住时间，也可以往回拖。
 You hear a boom	你听到一声闷响
 You need a clear sky	需要天气晴朗
 You would hardly notice it in the weather.	天气几乎没有变化，你很难察觉。
 You would not notice a thing.	你什么都不会察觉。
 Your ground is higher than the wave	你所在的地面高于海浪
+Your phone will be fine. The power station may not.	你的手机不会有事。发电站就难说了。
 Your place	你的位置
 Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.	你的位置只保存在这台设备上。卫星图像来自互联网，由一家名为 EOX 的公司提供；你周围的街道和建筑来自名为 OpenFreeMap 的项目。它们的服务器可以看到你在查看哪些区域。
 Your privacy	你的隐私
@@ -1513,6 +1561,7 @@ after the ground stopped	地面停住后
 after the impact	撞击后
 all buildings destroyed	所有建筑被毁
 all over the world on average, {0} after the war	全球平均，战后 {0}
+allegedly	据说
 an eruption this big or bigger about every {0}, somewhere on Earth	在地球某处，这样或更大规模的喷发大约每 {0}发生一次
 an impact this big or bigger about every {0}, somewhere on Earth	在地球某处，这样或更大规模的撞击大约每 {0}发生一次
 as usual	与常年相同
@@ -1559,10 +1608,12 @@ coldest	最冷
 comes to where {0} live	会淹到{0}的住处
 comets	彗星
 counting…	正在统计…
+cow	牛
 dark	黑暗
 daylight	白天
 debris	碎屑
 dinosaur killer	恐龙灭绝
+done	完成
 down to 25°	低至 25°
 down to 30° in the south and 36° in the north	南半球低至 30°，北半球低至 36°
 down to between 35° and 40°	低至 35° 至 40° 之间
@@ -1611,7 +1662,10 @@ hottest air	最高气温
 impact	撞击
 in places out to 900 km, where the air bent the sound back down	部分地区远至 900 km，因为空气使声音折回地面
 in the air, most likely	很可能在空中
+insurance premium	保险费
 is lost	离开地球
+it will be fine	会没事的
+kettle	水壶
 land	陆地
 leaves the Sun and drifts alone	离开太阳，独自漂流
 less than 1%	不到 1%
@@ -1660,6 +1714,7 @@ one this close about every {0}	这么近的大约每 {0}一次
 one this close in {0} times the age of the universe	这么近的，要宇宙年龄的 {0} 倍时间才有一次
 one this near about every {0}	这么近的大约每 {0}一次
 one this strong about every {0}	这样强的大约每 {0}一次
+oops	哎呀
 opens to {0} wide	扩大到直径 {0}
 opens to {0} wide, then settles at {1}	扩大到直径 {0}，最后稳定在 {1}
 or pick it on the map	或在地图上选择
@@ -1673,6 +1728,7 @@ out to {0}	{0} 以内
 over 71,000, most of them by hunger and disease	超过 71,000 人，多数死于饥饿和疾病
 over 99%	超过 99%
 ozone back	臭氧恢复
+panic	恐慌
 pick on map	在地图上选
 points north	指向北方
 radiation	核辐射
@@ -1702,6 +1758,7 @@ south	南
 south-east	东南
 south-west	西南
 southern Japan	日本南部
+sphere	球
 stands still	停转
 standstill	停转
 star is closest	恒星最接近太阳
@@ -1718,6 +1775,7 @@ straight at us, assumed here	正对地球（此处假定）
 straight down	垂直
 strongest sun	阳光最强
 sunburn and poorer harvests	晒伤增多，庄稼减产
+tea	茶
 ten years	十年
 the Indian Ocean	印度洋
 the Pacific Northwest	北美洲太平洋西北地区

@@ -2356,10 +2356,10 @@ void FImpactControls::PlanMap()
 	Take(TEXT("weapon"));
 	Enter(TEXT("Impact"), TEXT("lyon"));
 	Enter(TEXT("Home"), TEXT("villeurbanne"));
-	Wait(1.5);
-	// All of it between two frames, as when the computer is busy.
-	for (const FKey& Which : {EKeys::LeftMouseButton, EKeys::RightMouseButton})
+	// All of it between two frames, as when the computer is busy. The first time while the map is still flying there.
+	for (const FKey& Which : {EKeys::LeftMouseButton, EKeys::RightMouseButton, EKeys::LeftMouseButton})
 	{
+		Wait(0.7);
 		Do([this] { SavedLatitude = Scene().LatitudeDeg, SavedLongitude = Scene().LongitudeDeg; });
 		Do([this, From, To, Which] {
 			FSlateApplication& Slate = FSlateApplication::Get();
@@ -2428,6 +2428,7 @@ void FImpactControls::PlanWaiting()
 	Take(TEXT("weapon"));
 	Enter(TEXT("Impact"), TEXT("lyon"));
 	Enter(TEXT("Home"), TEXT("villeurbanne"));
+	Wait(2.5);
 	Shot(TEXT("waiting_settings"));
 	Click(TEXT("Work first"));
 	Check(TEXT("Working everything out first can be chosen"), [] { return True(TEXT("Chosen"), FImpactReady::IsWanted()); });
@@ -2507,10 +2508,11 @@ void FImpactControls::PlanWaiting()
 	Wait(4);
 	Shot(TEXT("waiting_solemn"));
 	Until(90, [Is] { return Is(EState::Done); });
-	Click(TEXT("Aftermath"));
+	Click(TEXT("Play it"));
+	Do([this] { Scene().bAutoRate = false, Scene().Rate = 1e4; });
+	Until(60, [this] { return Scene().bPlayedOut; });
 	Wait(0.6);
-	Check(TEXT("The aftermath without the rest"), [this] { return Same(TEXT("Time"), Scene().GetTime(), Scene().EndTime()) + True(TEXT("Stands still"), !Scene().bPlaying); });
-	Shot(TEXT("waiting_aftermath"));
+	Shot(TEXT("waiting_solemn_end"));
 	for (const TCHAR* Id : {TEXT("tunguska"), TEXT("carrington"), TEXT("tohoku2011")})
 	{
 		Watch(Id);

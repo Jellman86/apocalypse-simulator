@@ -109,6 +109,7 @@ A comet. Lighter than rock, and much faster than an asteroid
 A dark planet passes {0} from the Sun
 A day of 30 hours
 A dead star passes {0} from the Sun
+A direction is between 0° and 360°.
 A fault 300 km long broke, and killed over 50,000
 A few seconds left.
 A film of dust
@@ -236,6 +237,8 @@ Ash in New York
 Ash in central India
 Ash on large cities
 Ash over whole countries, and years of cold
+Asking the insurance company. They have stopped answering.
+Assuming a spherical cow. Removing the cow.
 Asteroid
 Asteroid 2024 YR4, if it hit
 Asteroids of 1 km or more are assumed to pass through the atmosphere without slowing down.
@@ -312,11 +315,14 @@ By the eruption itself, if nobody leaves
 Cabinet Office of Japan, March 2025.
 Campi Flegrei, Italy
 Cancel
+Cancelling your dentist appointment.
 Carrington, 1859
+Carrying the one.
 Castle Bravo, Bikini Atoll
 Chance of dying
 Change
 Change settings
+Checking whether your fridge would do as a shelter. It would not.
 Chelyabinsk, Russia
 Chengdu
 Chicxulub
@@ -326,10 +332,13 @@ Chile
 China: DF-41, 425 kt
 China: DF-5, 4.5 Mt
 Choose the speed for me
+Choose your place
 Cities where it is strongest
 City
+Click a line in the list to go to that moment.
 Click where you are. Press Esc to cancel.
 Cliver et al. 2022, Living Reviews in Solar Physics 19, 2. Hayakawa et al. 2022, Astrophysical Journal 928, 32.
+Close
 Close the list
 Close up
 Closest to the Sun
@@ -338,6 +347,7 @@ Clothing catches fire, and widespread fires start
 Cloud
 Clouds
 Coarser, so that the battery lasts longer
+Cockroaches are looking forward to it.
 Cold
 Cold War exercises, plans and studies
 Cold after a nuclear war
@@ -394,10 +404,14 @@ Detroit, 1 megaton in the air
 Detroit, 1 megaton on the ground
 Detroit, 25 megatons in the air
 Digs a crater, and the dust falls back as radioactive fallout
+Direction from you
 Direction of the fault must be between 0 and 360 degrees.
 Direction of the slip must be between -180 and 180 degrees.
 Distance
 Distance between them
+Distance from you
+Dividing by almost nothing. Stand back.
+Do not bother with the washing today.
 Down
 Dry leaves and rotten wood catch fire
 Dry pine needles, leaves and paper catch fire
@@ -419,8 +433,10 @@ Erupts in
 Etna, Italy
 Everybody dies here
 Everybody feels it, slight damage
+Everybody please hold on to something.
 Everything else goes on to the east, here at {0}
 Everything in full, even if it stutters
+Everything is worked out. Set it off, and look into what it did afterwards.
 Exact explosive powers are secret. These are estimates by the Federation of American Scientists and others.
 Explodes
 Exploding star
@@ -498,6 +514,8 @@ Glowing ash flows bury the place
 Glowing ash flows could get this far
 Glowing flows
 Glowing sky
+Go to your place
+Go to: {0}
 Going up by one, say from 6 to 7, means 32 times the energy.
 Goldberg, Bauer & Howell 2020, Research Notes of the AAS 4, 35. Joyce et al. 2020, Astrophysical Journal 902, 63.
 Ground
@@ -593,6 +611,7 @@ Impact
 Impact speed
 In a basement
 In reality
+In space, nobody can hear you do sums.
 In tests against eight real tsunamis, heights on far coasts were mostly between half and twice those measured. Close to the earthquake, the real waves were two to three times as high as shown here.
 In the air
 In the end
@@ -605,6 +624,7 @@ Indian Ocean
 Injured
 Inside the fireball: everything incinerated
 Inside: {0} die
+Integrating from minus infinity to teatime.
 Iron
 It bursts {0} above the ground and leaves no crater.
 It can be seen by day, and fades over months
@@ -620,6 +640,7 @@ It gets here after {0}.
 It gets light again
 It gets no colder here.
 It gets too hot here for anybody to live.
+It has been on its way for millions of years. It can wait a minute.
 It hits the Earth's magnetic field at {0}, and compass needles begin to swing
 It is below your horizon, so you notice nothing
 It is closest to us
@@ -711,6 +732,7 @@ Loading satellite pictures
 Loading the streets around you
 Longitude
 Longitude must be between 180° W and 180° E.
+Looking for the off switch. There is none.
 Loose rock
 Los Angeles
 Low
@@ -743,6 +765,7 @@ Moon
 More rock melts than the crater could hold, leaving a vast layer of molten rock instead of a lasting crater.
 More settings
 Most brick, stone and framed buildings are destroyed
+Most of these formulas are real. A few are not trying.
 Most people here die on the first day, about {0}.
 Most people here live through the first day. About {0} die.
 Most roofs fall in
@@ -750,6 +773,7 @@ Most windows shatter
 Mount Rainier, United States
 Moves large branches
 Moves small branches
+Moving a lot of imaginary rock. Real rock would take longer.
 Much depends on luck: on which side it passes, and where the Earth is just then.
 Multistorey brick buildings collapse
 Mushroom cloud
@@ -796,6 +820,7 @@ Nobody dies of the storm itself. What a long power cut would do is not simulated
 Nobody has worked out so much soot. These are the numbers for {0}, so it could be worse.
 Nobody here dies on the first day.
 Nobody here lives through the first day.
+Nobody is harmed by this simulation, except the processor.
 Nobody lives for good where it is as thin as this
 Nobody lives there.
 Nobody lives through the cold here without a shelter that makes its own heat.
@@ -886,6 +911,7 @@ Plan of the Easterners' First Massive Nuclear Strike, Hungarian army, June 1965,
 Planet
 Planets
 Plates
+Point at the map to read what it says there.
 Poorly built houses are badly damaged, others slightly
 Popocatépetl, Mexico
 Popova et al. 2013, Science 342, 1069. Brown et al. 2013, Nature 503, 238.
@@ -926,6 +952,7 @@ Rock lost to space
 Rock melted
 Rock vaporised
 Roofs and inside walls of wood-framed buildings give way
+Rounding to the nearest catastrophe.
 Rubble
 Russia: Topol-M, 800 kt
 Russia: Yars or Bulava, 100 kt
@@ -946,11 +973,13 @@ Sea floor
 Seattle
 Second-degree burns
 Second-degree burns, and dry leaves and plants catch fire
+See it on the map
 See where it gets coldest
 Seen from here it is {0}
 Sendai
 Sep
 September
+Set it off at a distance from you
 Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, send one through the solar system, let the Sun throw a storm at us, or stop the Earth from turning. See what it does, and whether you would live through it.
 Severe radiation sickness, and nine in ten or more die within weeks
 Shake with the ground
@@ -969,10 +998,12 @@ Short-wave radio below this frequency is dead at this moment
 Short-wave radio below this frequency is dead when the flare is at its brightest
 Short-wave radio falls silent here
 Short-wave radio is dead in here
+Showing all the working, as the teacher always asked.
 Side it comes from
 Side of the Sun it passes
 Sideways
 Simulate
+Simulate it again
 Simulating the blast in 3D
 Simulating the impact
 Simulating the mushroom cloud
@@ -993,7 +1024,9 @@ Smoke
 Solar storm
 Solar system
 Solid rock, like most asteroids that cross Earth's path
+Solving for x. It is always x.
 Some dead stars have such strong magnetic fields that they crack and flare up for a fraction of a second. None of those known is anywhere near us.
+Some games are best not played at all.
 Some nausea and vomiting, with recovery expected
 Some studies find that hardly any of the smoke gets that high. Then it stays as it is.
 Some windows break
@@ -1009,6 +1042,7 @@ Speed must be between 5 and 72 km/s.
 Speed of the cloud
 Speed when it got as far as the Earth
 Spica
+Stand at your place
 Stands right above
 Start again
 Starts
@@ -1018,6 +1052,9 @@ Steel-framed office buildings close to collapse, and vehicles overturned
 Still with the Sun
 Stone
 Stop
+Stop here
+Stop here and simulate
+Stopping here, and keeping what there is.
 Storm
 Storms from the Sun
 Streets and buildings
@@ -1041,6 +1078,7 @@ Supernova
 Supernova bright in X-rays
 Sweeps well-built houses away
 Taken along
+Taking the derivative of a very bad day.
 Tambora
 Tambora, Indonesia
 Taupo, New Zealand
@@ -1058,6 +1096,7 @@ That counts only the shaking, not the tsunami.
 That does not count people who drown in the tsunami.
 That does not count the fallout, which comes later and kills more slowly.
 That the usual attack applies to every place except London, and that London's ten weapons are equal.
+That was all of it. Point at the map to read what happened there, or drag the time back to look at any moment again.
 That would make it smaller than 1 m or larger than 500 km.
 The 106 places, and the size and kind of attack expected on each type of place. Three weapons would be sent at each aim point, and at least one would arrive.
 The Carrington storm
@@ -1092,6 +1131,7 @@ The Quebec blackout
 The Sun flares up
 The Sun rises once a year now, and in the west
 The UV index at noon under a clear sky. The fainter line is what it would have been.
+The aftermath
 The air all over the world
 The air gets as thin as high up in the mountains.
 The air goes on at {0}, faster than in any tornado ever measured. The sea does not get here.
@@ -1125,6 +1165,7 @@ The date must be between 1900 and 2300.
 The day grows to {0}
 The day must be between 1 and 366.
 The days grow longer, and the sea runs to the poles
+The dinosaurs would like a word about this.
 The direction must be given in degrees.
 The distance must be from 1 light year to 10 billion light years.
 The earthquake starts {0} that way
@@ -1248,6 +1289,7 @@ The southern lights do not get as far as here.
 The southern lights get here, but only while it is too bright to see them.
 The speed must be between 5 and 200 km/s.
 The star
+The star did not look where it was going.
 The star in Orion's shoulder. You could see it by day
 The star is below your horizon when its rays arrive.
 The star is closest to us
@@ -1396,6 +1438,7 @@ What breaks
 What experts expect
 What explodes, and how far away?
 What explodes, and where?
+What happened somewhere else?
 What hits, and where?
 What is known
 What is left of a star that has burnt out. It is tiny and dark.
@@ -1436,6 +1479,8 @@ Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Re
 Wood-framed buildings collapse, and up to 90% of trees are blown down
 Wooden homes ruined
 Wooden houses and most trees fall
+Work everything out before it starts
+Work it out
 Working out how hot the air gets
 Working out what happens here…
 Working out where the sea goes
@@ -1456,11 +1501,14 @@ You
 You are further inland than that
 You are in
 You are inside the crater
+You can move your place afterwards and see what changes.
+You can stop the time at any moment, and drag it back.
 You hear a boom
 You need a clear sky
 You would hardly notice it in the weather.
 You would not notice a thing.
 Your ground is higher than the wave
+Your phone will be fine. The power station may not.
 Your place
 Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.
 Your privacy
@@ -1495,6 +1543,7 @@ after the ground stopped
 after the impact
 all buildings destroyed
 all over the world on average, {0} after the war
+allegedly
 an eruption this big or bigger about every {0}, somewhere on Earth
 an impact this big or bigger about every {0}, somewhere on Earth
 as usual
@@ -1541,10 +1590,12 @@ coldest
 comes to where {0} live
 comets
 counting…
+cow
 dark
 daylight
 debris
 dinosaur killer
+done
 down to 25°
 down to 30° in the south and 36° in the north
 down to between 35° and 40°
@@ -1593,7 +1644,10 @@ hottest air
 impact
 in places out to 900 km, where the air bent the sound back down
 in the air, most likely
+insurance premium
 is lost
+it will be fine
+kettle
 land
 leaves the Sun and drifts alone
 less than 1%
@@ -1642,6 +1696,7 @@ one this close about every {0}
 one this close in {0} times the age of the universe
 one this near about every {0}
 one this strong about every {0}
+oops
 opens to {0} wide
 opens to {0} wide, then settles at {1}
 or pick it on the map
@@ -1655,6 +1710,7 @@ out to {0}
 over 71,000, most of them by hunger and disease
 over 99%
 ozone back
+panic
 pick on map
 points north
 radiation
@@ -1684,6 +1740,7 @@ south
 south-east
 south-west
 southern Japan
+sphere
 stands still
 standstill
 star is closest
@@ -1700,6 +1757,7 @@ straight at us, assumed here
 straight down
 strongest sun
 sunburn and poorer harvests
+tea
 ten years
 the Indian Ocean
 the Pacific Northwest

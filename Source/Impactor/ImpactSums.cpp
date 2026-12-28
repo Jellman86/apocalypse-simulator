@@ -39,11 +39,13 @@ bool IsLetter(TCHAR C) { return (C >= 'a' && C <= 'z') || (C >= 'A' && C <= 'Z')
 bool IsBetween(TCHAR C) { return FCString::Strchr(TEXT("=+−≈≤≥<>→∝×±"), C) != nullptr; }
 } // namespace
 
-void FImpactSum::Write(const FString& Text, const FSlateFontInfo& Font)
+void FImpactSum::Write(const FString& Text, const FSlateFontInfo& Formula)
 {
-	Runs.Add({Text, Font, {Wide, 0}});
-	Wide += static_cast<float>(Ruler()->Measure(Text, Font).X);
-	const float Size = Font.Size / 0.75f;
+	const float Size = Formula.Size / 0.75f;
+	const bool bEastern = Text.GetCharArray().ContainsByPredicate([](TCHAR C) { return C >= 0x2e80; }); // which a font for formulas lacks
+	const FSlateFontInfo Letters = bEastern ? ImpactText::Font(Size) : Formula;
+	Runs.Add({Text, Letters, {Wide, 0}});
+	Wide += static_cast<float>(Ruler()->Measure(Text, Letters).X);
 	Up = FMath::Max(Up, 0.7f * Size), Down = FMath::Max(Down, 0.22f * Size);
 }
 

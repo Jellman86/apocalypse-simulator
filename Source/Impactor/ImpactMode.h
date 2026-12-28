@@ -38,7 +38,7 @@ public:
 	void ShowPlanet();
 	void ShowOrbits();
 	void ShowMap() { bFit = bMoved = true; View = EView::Map; } // of everywhere the rings reach, and the observer
-	void HoldMap() { bFit = false; } // as it is, whatever changes
+	void HoldMap(); // as it is right now, whatever changes
 	void LookDownOn(double Latitude, double Longitude, double ReachM); // on the map, with this much around it
 	void LookFromHome();
 	void Show(EView Which);

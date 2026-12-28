@@ -43,6 +43,7 @@ private:
 	int32 PaintEarth(const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer, float Opacity) const;
 	int32 PaintNotes(int32 Depth, const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer, float Opacity) const;
 	FImpactSum Next(int32 Depth, int32& Which);
+	float Clear(int32 Depth, const FNote& Note) const; // of the nearer ones, or it steps back so that both can be read
 	double Clock() const { return FPlatformTime::Seconds() - Began; }
 
 	FImpactSums Sums;

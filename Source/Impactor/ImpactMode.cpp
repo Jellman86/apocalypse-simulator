@@ -111,6 +111,22 @@ void AImpactPawn::TurnMap(double Latitude, double Longitude)
 	MiddleLongitude = FMath::UnwindDegrees(MiddleLongitude + Longitude);
 }
 
+void AImpactPawn::HoldMap()
+{
+	bFit = false;
+	if (!IsFlying())
+		return;
+	// Caught on its way somewhere, if it looks straight down already.
+	const FVector Out = Last.Eye.GetSafeNormal();
+	if (FVector::DotProduct(Last.Forward, -Out) < 0.99999)
+		return;
+	const FRotator Place = Out.Rotation();
+	MiddleLatitude = FMath::Clamp(Place.Pitch, -85.0, 85.0), MiddleLongitude = Place.Yaw;
+	GlobeHeightM = Last.Eye.Size() - impact::kEarthRadiusM;
+	Flight = 0;
+	bMoved = false;
+}
+
 void AImpactPawn::LookDownOn(double Latitude, double Longitude, double ReachM)
 {
 	View = EView::Map;
@@ -421,6 +437,8 @@ void AImpactController::StartDrag()
 {
 	bDragging = true;
 	bClick = Pointer(PressedAt);
+	if (Rig() && Rig()->IsMap() && Rig()->IsFlying())
+		Rig()->HoldMap();
 	DraggedTo = PressedAt;
 	bHeld = PlaceAt(PressedAt, HeldLatitude, HeldLongitude);
 }

@@ -36,7 +36,7 @@ TArray<FString> SomeJokes()
 		TEXT("x = x"),
 		Word(Say(TEXT("cow"))) + TEXT(" ≈ ") + Word(Say(TEXT("sphere"))),
 		TEXT("\\text{lim}_{t→0}") + Word(TEXT(" ") + Say(TEXT("panic"))) + TEXT(" = ∞"),
-		Word(Say(TEXT("tea"))) + TEXT(" = \\int_{3}^{4}") + Word(Say(TEXT("kettle"))) + TEXT("dt"),
+		Word(Say(TEXT("tea"))) + TEXT(" = \\int_{3}^{4}") + Word(Say(TEXT("kettle")) + TEXT(" ")) + TEXT("dt"),
 		TEXT("P(") + Word(Say(TEXT("it will be fine"))) + TEXT(") ≈ 0"),
 		TEXT("\\frac{d}{dt}") + Word(Say(TEXT("insurance premium"))) + TEXT(" → ∞"),
 		TEXT("a^2 + b^2 = c^2") + Word(TEXT(" (") + Say(TEXT("allegedly")) + TEXT(")")),
@@ -350,6 +350,20 @@ int32 SImpactScroll::PaintEarth(const FGeometry& Geometry, FSlateWindowElementLi
 
 // ---- All of it -----------------------------------------------------------------------------------------------
 
+float SImpactScroll::Clear(int32 Depth, const FNote& Note) const
+{
+	float Least = 1;
+	const FVector2f End = Note.At + Note.Sum.Size();
+	for (int32 i = Depth + 1; i < Depths; ++i)
+		for (const FNote& N : Notes[i])
+		{
+			const FVector2f Its = N.At + N.Sum.Size();
+			const float Apart = FMath::Max(FMath::Max(N.At.X - End.X, Note.At.X - Its.X), FMath::Max(N.At.Y - End.Y, Note.At.Y - Its.Y));
+			Least = FMath::Min(Least, FMath::Lerp(1.f, 0.14f + 0.86f * FMath::SmoothStep(-8.f, 26.f, Apart), Smooth((Clock() - N.From) / 0.7)));
+		}
+	return Least;
+}
+
 int32 SImpactScroll::PaintNotes(int32 Depth, const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer, float Opacity) const
 {
 	const FDepth& D = Of[Depth];
@@ -360,7 +374,7 @@ int32 SImpactScroll::PaintNotes(int32 Depth, const FGeometry& Geometry, FSlateWi
 		const double Since = Clock() - N.From;
 		if (Since <= 0 || N.At.Y > Room.Y)
 			continue;
-		const float Leaves = FMath::Clamp((N.At.Y + 0.7f * Size.Y) / 60, 0.f, 1.f);
+		const float Leaves = FMath::Clamp((N.At.Y + 0.7f * Size.Y) / 60, 0.f, 1.f) * Clear(Depth, N);
 		if (D.Pen <= 0)
 		{
 			N.Sum.Paint(Out, Layer, Geometry, N.At, Hex(0xa9c4da).CopyWithNewOpacity(Opacity * D.Strength * Smooth(Since / 0.6) * Leaves));
