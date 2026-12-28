@@ -230,7 +230,7 @@ std::shared_ptr<const StillEarth> StillEarth::make(const Relief &relief, Work *w
                     const double latitude = (y + 0.5) * 180 / rows - 90, longitude = (x + 0.5) * 360 / columns - 180;
                     const Place &g = e->m_ground[e->index(x, y)];
                     const double sea = e->riseOn(e->m_rise[step], latitude, longitude);
-                    const bool wet = g.ocean ? sea > g.heightM : e->m_changes[e->index(x, y)] <= static_cast<float>(step) / kSteps;
+                    const bool wet = g.ocean ? sea > g.heightM : e->m_changes[e->index(x, y)] < static_cast<float>(step) / kSteps;
                     columnsOf[static_cast<std::size_t>(step)] += std::cos(latitude * kRad) * thinner(wet ? 0 : g.heightM - sea);
                 }
     }, 1);
@@ -326,29 +326,46 @@ double StillEarth::airAt(double lost) const
 
 double StillEarth::seaRiseM(double latitudeDeg, double longitudeDeg, double turning) const { return riseAt(latitudeDeg, longitudeDeg, 1 - turning * turning); }
 
-StillEarth::Spot StillEarth::at(double latitudeDeg, double longitudeDeg, double turning) const
+// Low land by the sea is under water as soon as that has risen by a few metres.
+float StillEarth::changesIn(std::size_t cell, double latitudeDeg, double longitudeDeg, bool lived) const
+{
+    if (!lived || !m_ground[cell].ocean)
+        return m_changes[cell];
+    for (int step = 1; step <= kSteps; ++step)
+        if (const double rise = riseOn(m_rise[step], latitudeDeg, longitudeDeg); rise > kShoreM)
+        {
+            const double before = riseOn(m_rise[step - 1], latitudeDeg, longitudeDeg);
+            return static_cast<float>((step - 1 + std::clamp((kShoreM - before) / (rise - before), 0.0, 1.0)) / kSteps);
+        }
+    return 2.f;
+}
+
+StillEarth::Spot StillEarth::at(double latitudeDeg, double longitudeDeg, double turning, bool lived) const
 {
     const double turns = longitudeDeg / 360 + 0.5, lost = 1 - turning * turning;
     const int x = std::min(static_cast<int>((turns - std::floor(turns)) * m_columns), m_columns - 1);
     const int y = std::clamp(static_cast<int>((latitudeDeg / 180 + 0.5) * m_rows), 0, m_rows - 1);
-    const Place &ground = m_ground[index(x, y)];
+    Place ground = m_ground[index(x, y)];
+    const bool changed = changesIn(index(x, y), latitudeDeg, longitudeDeg, lived) < lost;
+    if (lived && ground.ocean)
+        ground = {kShoreM, false};
     const double rise = riseAt(latitudeDeg, longitudeDeg, lost);
     Spot s;
     s.groundM = ground.heightM;
     s.aboveSeaM = ground.heightM - rise;
-    s.water = (m_changes[index(x, y)] <= lost) != ground.ocean;
+    s.water = changed != ground.ocean;
     s.airKPa = airAt(lost) * thinner(s.water ? 0 : s.aboveSeaM);
     const double c = std::cos(latitudeDeg * kRad);
     s.heavier = lost * kSpin * kSpin * kRadius * c * c / impact::kGravity;
     return s;
 }
 
-std::optional<double> StillEarth::changesAt(double latitudeDeg, double longitudeDeg) const
+std::optional<double> StillEarth::changesAt(double latitudeDeg, double longitudeDeg, bool lived) const
 {
     const double turns = longitudeDeg / 360 + 0.5;
     const int x = std::min(static_cast<int>((turns - std::floor(turns)) * m_columns), m_columns - 1);
     const int y = std::clamp(static_cast<int>((latitudeDeg / 180 + 0.5) * m_rows), 0, m_rows - 1);
-    const float when = m_changes[index(x, y)];
+    const float when = changesIn(index(x, y), latitudeDeg, longitudeDeg, lived);
     if (when > 1)
         return std::nullopt;
     return std::sqrt(std::max(0.0, 1.0 - when));
@@ -364,7 +381,7 @@ StillEarth::Whole StillEarth::world(double turning) const
         const double share = std::cos(((y + 0.5) * 180 / m_rows - 90) * kRad);
         for (int x = 0; x < m_columns; ++x)
         {
-            const bool ocean = m_ground[index(x, y)].ocean, changed = m_changes[index(x, y)] <= lost;
+            const bool ocean = m_ground[index(x, y)].ocean, changed = m_changes[index(x, y)] < lost;
             sum += share;
             land += ocean == changed ? share : 0;
             (ocean ? dried : flooded) += changed ? share : 0;
@@ -388,7 +405,7 @@ StillEarth::Lives StillEarth::lives(const People &people, double turning) const
 {
     Lives l;
     people.visit(0, 0, kPi * kRadius * 1.01, [&](double latitude, double longitude, double, double count) {
-        const Spot s = at(latitude, longitude, turning);
+        const Spot s = at(latitude, longitude, turning, true);
         if (s.water)
             l.drowned += count;
         else if (s.airKPa < highestTownKPa)

@@ -37,10 +37,11 @@ class IMPACTCORE_API StillEarth
         double airKPa = 0;     // at the ground, or at the sea above it
         double heavier = 0;    // how much more a body weighs than today, as a share
     };
-    Spot at(double latitudeDeg, double longitudeDeg, double turning) const;
+    // A town by the sea can lie in a cell of 18 km that is mostly water. With `lived` it stands on low land all the same.
+    Spot at(double latitudeDeg, double longitudeDeg, double turning, bool lived = false) const;
 
     // How fast the Earth still turns when the sea comes to a place on land, or leaves the sea floor there. Nothing if neither happens.
-    std::optional<double> changesAt(double latitudeDeg, double longitudeDeg) const;
+    std::optional<double> changesAt(double latitudeDeg, double longitudeDeg, bool lived = false) const;
 
     struct Whole
     {
@@ -74,6 +75,8 @@ class IMPACTCORE_API StillEarth
     double airAt(double lost) const;
     std::size_t index(int column, int row) const { return static_cast<std::size_t>(row) * static_cast<std::size_t>(m_columns) + static_cast<std::size_t>(column); }
     void flood();
+    float changesIn(std::size_t cell, double latitudeDeg, double longitudeDeg, bool lived) const;
+    static constexpr double kShoreM = 5; // how high a town stands in a cell that is mostly sea
 
     static constexpr int kSteps = 8;
     static constexpr int kWide = 360;
