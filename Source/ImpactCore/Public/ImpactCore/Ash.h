@@ -74,12 +74,20 @@ class IMPACTCORE_API AshFall
     double furthestM(double kgPerM2) const; // the furthest place with at least as much as this
     double areaM2(double kgPerM2) const; // with at least as much as this
     double landedShare() const { return m_landed; }
+
+    // The ash that is still in the air, seen from above: how deep it is optically, which is 1 where it stops 63% of the light.
+    // By ring around the volcano and by way from the north clockwise, kWays numbers for each of the kRings.
+    static constexpr int kPictures = 44;
+    void veil(double seconds, std::vector<float> &depth) const;
+    static double ringM(int ring); // the middle of it, from the volcano
     static double momentAt(int i); // seconds. Ash is counted up to each of these
 
   private:
     double m_latitude = 0.0, m_longitude = 0.0, m_landed = 0.0;
     // Ash that is down by each moment: by kind of clump, moment, ring and way.
     std::array<std::vector<float>, 2> m_down;
+    std::vector<float> m_aloft; // by picture, ring and way
+    double m_last = 0.0;        // seconds, of the last picture
     struct Spot
     {
         double ring = 0.0, way = 0.0;

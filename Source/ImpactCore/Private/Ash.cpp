@@ -266,6 +266,14 @@ double Umbrella::thicknessM(double at) const
 
 // ---------------------------------------------------------------- the fall
 
+namespace
+{
+// The number of the picture of the veil at a moment, with parts of a number in between.
+constexpr double kFirstPicture = 300;
+double pictureOf(double seconds, double last) { return std::log(std::max(seconds, 1.0) / kFirstPicture) / std::log(last / kFirstPicture) * (AshFall::kPictures - 1); }
+} // namespace
+
+double AshFall::ringM(int ring) { return (edgeOfRing(ring) + edgeOfRing(ring + 1)) / 2; }
 double AshFall::momentAt(int i) { return 1800 * std::pow(kDays * 48, i / (kMoments - 1.0)); }
 
 AshFall::AshFall(const Eruption &eruption, double latitudeDeg, double longitudeDeg, const Weather &weather, int day, int grains, int threads, std::atomic<float> *progress, const std::atomic<bool> *stop)
@@ -300,7 +308,10 @@ AshFall::AshFall(const Eruption &eruption, double latitudeDeg, double longitudeD
             shared.push_back(luck(dice, shared.back(), kDrift));
     }
 
-    constexpr std::size_t kCells = kMoments * kRings * kWays;
+    constexpr std::size_t kCells = kMoments * kRings * kWays, kSeen = kPictures * kRings * kWays;
+    m_last = last;
+    m_aloft.assign(kSeen, 0);
+    std::vector<int> aloftGrains(kPictures * kRings, 0); // that each ring of each picture was made of
     for (std::vector<float> &v : m_down)
         v.assign(kCells, 0);
     std::vector<float> &moreA = m_down[0], &moreB = m_down[1];
@@ -310,6 +321,8 @@ AshFall::AshFall(const Eruption &eruption, double latitudeDeg, double longitudeD
     std::atomic<int> done{0};
     const auto follow = [&](int from, int to) {
         std::array<std::vector<float>, 2> mine{std::vector<float>(kCells, 0), std::vector<float>(kCells, 0)};
+        std::vector<float> seen(kSeen, 0);
+        std::vector<int> seenGrains(kPictures * kRings, 0);
         int here = 0;
         for (int n = from; n < to; ++n)
         {
@@ -330,6 +343,8 @@ AshFall::AshFall(const Eruption &eruption, double latitudeDeg, double longitudeD
             Vector p = vent;
             Weather::Wind now = luck(dice, {}, 1e12);
             const double bearing = 2 * kAshPi * dice.next();
+            const float hides = static_cast<float>(1.5 / (density * wide) * eruption.ashKg() / grains); // m2: its outline, for light much shorter than the grain
+            int picture = std::max(0, static_cast<int>(std::ceil(pictureOf(t, last))));
             while (z > 0 && t < last)
             {
                 const double falls = fallSpeed(wide, density, shape, z), step = std::clamp(600 / falls, 20.0, 1800.0);
@@ -360,6 +375,15 @@ AshFall::AshFall(const Eruption &eruption, double latitudeDeg, double longitudeD
                 }
                 carry(p, w, step);
                 z -= falls * step, t += step;
+                for (; picture < kPictures && z > 0 && pictureOf(t, last) >= picture; ++picture)
+                {
+                    const Spot at = spotOf(latitudeOf(p), longitudeOf(p));
+                    const Pair ring = along(at.ring, kRings), side = around(at.way, kWays);
+                    for (int corner = 0; corner < 4; ++corner)
+                        seen[static_cast<std::size_t>((picture * kRings + (corner & 1 ? ring.second : ring.first)) * kWays + (corner & 2 ? side.second : side.first))] +=
+                            hides * static_cast<float>((corner & 1 ? ring.share : 1 - ring.share) * (corner & 2 ? side.share : 1 - side.share));
+                    ++seenGrains[static_cast<std::size_t>(picture * kRings + ring.first)];
+                }
             }
             if (z > 0)
                 continue;
@@ -380,6 +404,10 @@ AshFall::AshFall(const Eruption &eruption, double latitudeDeg, double longitudeD
         const std::lock_guard<std::mutex> hold(lock);
         for (std::size_t i = 0; i < kCells; ++i)
             moreA[i] += mine[0][i], moreB[i] += mine[1][i];
+        for (std::size_t i = 0; i < kSeen; ++i)
+            m_aloft[i] += seen[i];
+        for (std::size_t i = 0; i < aloftGrains.size(); ++i)
+            aloftGrains[i] += seenGrains[i];
         landed += here;
         if (progress)
             *progress = static_cast<float>(done += to - from) / static_cast<float>(grains);
@@ -389,6 +417,16 @@ AshFall::AshFall(const Eruption &eruption, double latitudeDeg, double longitudeD
     m_landed = static_cast<double>(landed) / grains;
     // The cells around the vent are so small that a few grains more or less make mountains. There the ash is spread evenly over
     // as many rings as it takes to have this many grains.
+    const auto spreadInside = [](float *cells, int rings) {
+        double all = 0, disc = 0;
+        for (int i = 0; i < rings * kWays; ++i)
+            all += static_cast<double>(cells[i]);
+        for (int ring = 0; ring < rings; ++ring)
+            disc += areaOfRing(ring);
+        for (int ring = 0; ring < rings; ++ring)
+            for (int way = 0; way < kWays; ++way)
+                cells[ring * kWays + way] = static_cast<float>(all * areaOfRing(ring) / disc / kWays);
+    };
     constexpr double enough = 600;
     int inner = 0;
     for (double count = 0; inner < kRings && count < enough; ++inner)
@@ -396,21 +434,23 @@ AshFall::AshFall(const Eruption &eruption, double latitudeDeg, double longitudeD
             for (int moment = 0; moment < kMoments; ++moment)
                 for (int way = 0; way < kWays; ++way)
                     count += static_cast<double>(v[static_cast<std::size_t>((moment * kRings + inner) * kWays + way)] / each);
-    double disc = 0;
-    for (int ring = 0; ring < inner; ++ring)
-        disc += areaOfRing(ring);
     if (inner < kRings)
         for (std::vector<float> &v : m_down)
             for (int moment = 0; moment < kMoments; ++moment)
-            {
-                const std::size_t first = static_cast<std::size_t>(moment * kRings * kWays);
-                double kg = 0;
-                for (std::size_t i = first; i < first + static_cast<std::size_t>(inner * kWays); ++i)
-                    kg += static_cast<double>(v[i]);
-                for (int ring = 0; ring < inner; ++ring)
-                    for (int way = 0; way < kWays; ++way)
-                        v[first + static_cast<std::size_t>(ring * kWays + way)] = static_cast<float>(kg * areaOfRing(ring) / disc / kWays);
-            }
+                spreadInside(&v[static_cast<std::size_t>(moment * kRings * kWays)], inner);
+    // The same for the ash in the air, for each picture by itself, and from square metres of shade to a depth.
+    for (int picture = 0; picture < kPictures; ++picture)
+    {
+        float *cells = &m_aloft[static_cast<std::size_t>(picture * kRings * kWays)];
+        int near = 0, grainsNear = 0;
+        while (near < kRings && grainsNear < 300)
+            grainsNear += aloftGrains[static_cast<std::size_t>(picture * kRings + near++)];
+        if (near < kRings)
+            spreadInside(cells, near);
+        for (int ring = 0; ring < kRings; ++ring)
+            for (int way = 0; way < kWays; ++way)
+                cells[ring * kWays + way] /= static_cast<float>(areaOfRing(ring) / kWays);
+    }
     // From kilograms in each cell and stretch of time to kilograms a square metre up to each moment.
     for (std::vector<float> &v : m_down)
         for (int moment = 0; moment < kMoments; ++moment)
@@ -473,6 +513,20 @@ double AshFall::secondsAt(double latitudeDeg, double longitudeDeg, double share)
             return from + (momentAt(i) - from) * (wanted - before) / (now - before);
         }
     return 0;
+}
+
+void AshFall::veil(double seconds, std::vector<float> &depth) const
+{
+    constexpr std::size_t cells = kRings * kWays;
+    depth.assign(cells, 0);
+    if (seconds <= 0)
+        return;
+    // Before the first picture the veil grows from nothing, and after the last one it stays: a few of the finest grains.
+    const double at = std::clamp(pictureOf(seconds, m_last), 0.0, kPictures - 1.0);
+    const Pair which = along(at, kPictures);
+    const double grown = std::min(1.0, seconds / kFirstPicture);
+    for (std::size_t i = 0; i < cells; ++i)
+        depth[i] = static_cast<float>(grown * ((1 - which.share) * static_cast<double>(m_aloft[static_cast<std::size_t>(which.first) * cells + i]) + which.share * static_cast<double>(m_aloft[static_cast<std::size_t>(which.second) * cells + i])));
 }
 
 double AshFall::furthestM(double kgPerM2) const
