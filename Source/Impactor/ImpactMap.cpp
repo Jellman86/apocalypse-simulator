@@ -1,6 +1,7 @@
 #include "ImpactMap.h"
 
 #include "ImpactOcean.h"
+#include "ImpactText.h"
 #include "ImpactWork.h"
 
 #include "ImpactCore/People.h"
@@ -51,6 +52,21 @@ FString Plainly(const FString& Text)
 			C = *Found;
 	return Out;
 }
+
+bool Unpack(const FString& Path, TArray<FString>& Lines)
+{
+	TArray<uint8> Packed, Raw;
+	if (!FFileHelper::LoadFileToArray(Packed, *Path, FILEREAD_Silent) || Packed.Num() < 18)
+		return false;
+	// A gzip file ends with the size of what is in it.
+	uint32 Size = 0;
+	FMemory::Memcpy(&Size, Packed.GetData() + Packed.Num() - 4, 4);
+	Raw.SetNumUninitialized(Size);
+	if (!FCompression::UncompressMemory(NAME_Gzip, Raw.GetData(), Raw.Num(), Packed.GetData(), Packed.Num()))
+		return false;
+	FString(FUTF8ToTCHAR(reinterpret_cast<const char*>(Raw.GetData()), Raw.Num())).ParseIntoArrayLines(Lines);
+	return true;
+}
 } // namespace
 
 void FImpactPlaces::Load()
@@ -59,21 +75,13 @@ void FImpactPlaces::Load()
 		return;
 	LoadedPlaces = MakeUnique<FImpactPlaces>();
 	FImpactWork::Start([Out = LoadedPlaces.Get()] {
-		TArray<uint8> Packed, Raw;
+		TArray<FString> Lines, Cells;
 		const FString Path = FPaths::ProjectContentDir() / TEXT("Data/Places.tsv.gz");
-		if (!FFileHelper::LoadFileToArray(Packed, *Path) || Packed.Num() < 18)
+		if (!Unpack(Path, Lines))
 		{
-			UE_LOG(LogTemp, Error, TEXT("Missing %s. Run Art/map.py."), *Path);
+			UE_LOG(LogTemp, Error, TEXT("Missing or damaged %s. Run Art/map.py."), *Path);
 			return;
 		}
-		// A gzip file ends with the size of what is in it.
-		uint32 Size = 0;
-		FMemory::Memcpy(&Size, Packed.GetData() + Packed.Num() - 4, 4);
-		Raw.SetNumUninitialized(Size);
-		if (!FCompression::UncompressMemory(NAME_Gzip, Raw.GetData(), Raw.Num(), Packed.GetData(), Packed.Num()))
-			return;
-		TArray<FString> Lines, Cells;
-		FString(FUTF8ToTCHAR(reinterpret_cast<const char*>(Raw.GetData()), Raw.Num())).ParseIntoArrayLines(Lines);
 		const int32 Regions = FCString::Atoi(*Lines[0]);
 		for (int32 i = 1; i <= Regions; ++i)
 		{
@@ -117,6 +125,63 @@ std::shared_ptr<const impact::People> FImpactPlaces::People() { return bPeopleRe
 
 const FImpactPlaces* FImpactPlaces::Get() { return ReadyPlaces; }
 
+FImpactPlaces::FNames& FImpactPlaces::Names() const
+{
+	const FString& Code = ImpactText::Language().Code;
+	if (Spoken.Code == Code)
+		return Spoken;
+	Spoken = {};
+	Spoken.Code = Code;
+	Spoken.Towns.SetNum(Places.Num()), Spoken.PlainTowns.SetNum(Places.Num());
+	Spoken.Regions.SetNum(Regions.Num()), Spoken.PlainRegions.SetNum(Regions.Num());
+	TArray<FString> Lines;
+	const FString Path = FPaths::ProjectContentDir() / TEXT("Data/Languages/Towns") / Code + TEXT(".tsv.gz");
+	if (!Unpack(Path, Lines) || FCString::Atoi(*Lines[0]) != Places.Num())
+	{
+		UE_LOG(LogTemp, Error, TEXT("%s is missing or made for other places. Run Art/names.py."), *Path);
+		return Spoken;
+	}
+	for (int32 i = 1; i < Lines.Num(); ++i)
+	{
+		FString At, Name;
+		Lines[i].Split(TEXT("\t"), &At, &Name);
+		const bool bRegion = At.RemoveFromStart(TEXT("r")), bUnusual = Name.RemoveFromStart(TEXT("?"));
+		const int32 Index = FCString::Atoi(*At);
+		if (!(bRegion ? Regions.IsValidIndex(Index) : Places.IsValidIndex(Index)))
+			continue;
+		if (bUnusual)
+			Spoken.Unusual.Add(Index);
+		(bRegion ? Spoken.PlainRegions : Spoken.PlainTowns)[Index] = Plainly(Name);
+		(bRegion ? Spoken.Regions : Spoken.Towns)[Index] = MoveTemp(Name);
+	}
+	return Spoken;
+}
+
+FString FImpactPlaces::Shown(const FPlace& Place) const
+{
+	const FNames& Now = Names();
+	const int32 Index = static_cast<int32>(&Place - Places.GetData());
+	return Now.Towns[Index].IsEmpty() || Now.Unusual.Contains(Index) ? Place.Name : Now.Towns[Index];
+}
+
+FString FImpactPlaces::Shown(const FString& FullName) const
+{
+	FNames& Now = Names();
+	if (const FString* Before = Now.Known.Find(FullName))
+		return *Before;
+	FString Out;
+	const int32 Comma = FullName.Find(TEXT(", "), ESearchCase::CaseSensitive);
+	const FString Town = Comma == INDEX_NONE ? FullName : FullName.Left(Comma), Rest = Comma == INDEX_NONE ? FString() : FullName.Mid(Comma + 2);
+	const int32 Within = Regions.IndexOfByPredicate([&](const FString& Its) { return Its.Equals(Rest); }), Same = Regions.IndexOfByPredicate([&](const FString& Its) { return Its.Equals(FullName); });
+	for (const FPlace& P : Places) // the largest come first
+		if ((P.Region == Within || P.Region == Same) && P.Name.Equals(Town))
+		{
+			Out = Full(Shown(P), Now.Regions[P.Region].IsEmpty() ? Regions[P.Region] : Now.Regions[P.Region]);
+			break;
+		}
+	return Now.Known.Add(FullName, Out);
+}
+
 TArray<const FImpactPlaces::FPlace*> FImpactPlaces::Find(const FString& Text, int32 Most) const
 {
 	FString Name = Plainly(Text), Region;
@@ -126,11 +191,15 @@ TArray<const FImpactPlaces::FPlace*> FImpactPlaces::Find(const FString& Text, in
 	TArray<const FPlace*> Exact, Longer;
 	if (Name.IsEmpty())
 		return Exact;
-	for (const FPlace& P : Places)
+	const FNames& Now = Names();
+	for (int32 i = 0; i < Places.Num(); ++i)
 	{
-		if (!P.Plain.StartsWith(Name, ESearchCase::CaseSensitive) || (!Region.IsEmpty() && !PlainRegions[P.Region].Contains(Region, ESearchCase::CaseSensitive)))
+		const FPlace& P = Places[i];
+		const FString& Theirs = Now.PlainTowns[i];
+		const bool bPlain = P.Plain.StartsWith(Name, ESearchCase::CaseSensitive), bTheirs = Theirs.StartsWith(Name, ESearchCase::CaseSensitive);
+		if (!(bPlain || bTheirs) || (!Region.IsEmpty() && !PlainRegions[P.Region].Contains(Region, ESearchCase::CaseSensitive) && !Now.PlainRegions[P.Region].Contains(Region, ESearchCase::CaseSensitive)))
 			continue;
-		(P.Plain.Len() == Name.Len() ? Exact : Longer).Add(&P);
+		((bPlain && P.Plain.Len() == Name.Len()) || (bTheirs && Theirs.Len() == Name.Len()) ? Exact : Longer).Add(&P);
 		if (Exact.Num() >= Most)
 			break;
 	}

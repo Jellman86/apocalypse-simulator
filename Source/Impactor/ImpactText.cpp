@@ -1,5 +1,7 @@
 #include "ImpactText.h"
 
+#include "ImpactMap.h"
+
 #include "Fonts/CompositeFont.h"
 #include "HAL/FileManager.h"
 #include "Internationalization/Culture.h"
@@ -148,7 +150,12 @@ FString Say(const char* English, std::initializer_list<FStringFormatArg> Parts) 
 
 FString SayPlace(const FString& Place)
 {
-	// The country is at the end, and some have a comma of their own. City states have nothing before it.
+	if (FString Town = Place; Town.RemoveFromStart(TEXT("Near "), ESearchCase::CaseSensitive))
+		return Say(TEXT("Near {0}"), {SayPlace(Town)});
+	if (const FImpactPlaces* Places = FImpactPlaces::Get())
+		if (const FString Theirs = Places->Shown(Place); !Theirs.IsEmpty())
+			return Theirs;
+	// Some other place, such as a volcano. The country is at the end, and some have a comma of their own. City states have nothing before it.
 	for (int32 From = 0; From != INDEX_NONE;)
 	{
 		if (const FString* Theirs = Spoken.Words.Find(Place.Mid(From)))

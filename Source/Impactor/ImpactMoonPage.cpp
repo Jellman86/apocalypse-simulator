@@ -178,7 +178,7 @@ TSharedRef<SWidget> SImpactPanel::MoonPage()
 			{
 				const FImpactPlaces::FPlace& P = Places->All()[i];
 				const Tides::Story Here = Sea->story(P.LatitudeDeg, P.LongitudeDeg);
-				Kept->All.Add({P.Name, Here.deepestM, Here.comesS});
+				Kept->All.Add({Places->Shown(P), Here.deepestM, Here.comesS});
 			}
 		}
 		return Kept->All;

@@ -13,9 +13,10 @@ and, for the formulas of the loading screen, from https://github.com/stipub/stix
     STIXTwoText-Italic.ttf, STIXTwoMath.ttf
 
 A full Japanese or Chinese font has more characters than the whole interface has letters. So those two keep only what the
-translations in Content/Data/Languages use, and have to be made again when these change.
+translations and the names of towns in Content/Data/Languages use, and have to be made again when these change.
 """
 
+import gzip
 import pathlib
 import sys
 
@@ -55,7 +56,8 @@ for code, file, numbers in (("ja", "NotoSansJP[wght].ttf", "万億兆"), ("zh", 
     if not words.exists():
         continue
     # What each language calls itself is shown in the list of languages too.
-    needed = {c for c in words.read_text(encoding="utf-8") if ord(c) >= 0x2E80} | set(numbers)  # and the large numbers, see Myriads() in ImpactText.cpp
+    places = (words.parent / "Countries" / words.name).read_text(encoding="utf-8") + gzip.decompress((words.parent / "Towns" / f"{words.name}.gz").read_bytes()).decode()
+    needed = {c for c in words.read_text(encoding="utf-8") + places if ord(c) >= 0x2E80} | set(numbers)  # and the large numbers, see Myriads() in ImpactText.cpp
     for name, weight in WEIGHTS.items():
         font = TTFont(FOLDER / file)
         options = Options(layout_features=["kern", "vert", "locl"], name_IDs=[0, 1, 2, 13, 14], notdef_outline=True)

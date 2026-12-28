@@ -524,7 +524,7 @@ FString FImpactControls::CompareWithKey(int32 Width, int32 Height, const TArray<
 	if (!Over.Chosen)
 		return TEXT("nothing chosen. ");
 	TArray<FVector2D> Seen, Wanted; // red against green, and green against blue
-	int32 Colourless = 0;
+	int32 Colourless = 0, Pale = 0, Wrong = 0;
 	for (int32 Y = 7; Y < Height; Y += 11)
 		for (int32 X = 7; X < Width; X += 11)
 		{
@@ -539,11 +539,19 @@ FString FImpactControls::CompareWithKey(int32 Width, int32 Height, const TArray<
 				continue;
 			}
 			const FColor Key = UImpactOverlay::Colour(*Over.Chosen, At).ToFColorSRGB();
-			Seen.Add(FVector2D(double(Pixel.R) - Pixel.G, double(Pixel.G) - Pixel.B));
-			Wanted.Add(FVector2D(double(Key.R) - Key.G, double(Key.G) - Key.B));
+			const FVector2D Shows(double(Pixel.R) - Pixel.G, double(Pixel.G) - Pixel.B), Means(double(Key.R) - Key.G, double(Key.G) - Key.B);
+			if (Means.Size() < 20) // white or grey in the key: no colour to compare, but the map must not have one either
+			{
+				++Pale, Wrong += Shows.Size() > 50;
+				continue;
+			}
+			Seen.Add(Shows);
+			Wanted.Add(Means);
 		}
+	if (Wrong > 0.05 * Pale)
+		return FString::Printf(TEXT("%d of %d places have a colour that should have none. "), Wrong, Pale);
 	if (Seen.Num() < 60)
-		return FString::Printf(TEXT("only %d coloured places on the map. "), Seen.Num());
+		return FString::Printf(TEXT("only %d coloured places on the map, and %d pale ones. "), Seen.Num(), Pale);
 	double AB = 0, AA = 0, BB = 0, Off = 0;
 	for (int32 i = 0; i < Seen.Num(); ++i)
 	{
@@ -551,7 +559,7 @@ FString FImpactControls::CompareWithKey(int32 Width, int32 Height, const TArray<
 		Off += (Seen[i] - Wanted[i]).Size();
 	}
 	const double Match = AB / FMath::Sqrt(FMath::Max(1e-9, AA * BB));
-	const FString Scores = FString::Printf(TEXT("%d coloured places and %d without; match %.3f, off by %.0f on average. "), Seen.Num(), Colourless, Match, Off / Seen.Num());
+	const FString Scores = FString::Printf(TEXT("%d coloured places, %d pale ones and %d without; match %.3f, off by %.0f on average. "), Seen.Num(), Pale, Colourless, Match, Off / Seen.Num());
 	UE_LOG(LogTemp, Display, TEXT("CHECK    colours: %s"), *Scores);
 	return Match > 0.9 || Off < 5 * Seen.Num() ? FString() : Scores; // greys have no direction to agree on
 }
@@ -851,6 +859,23 @@ void FImpactControls::PlanLanguages()
 		Click(TEXT("Language ") + Code);
 		Wait(0.3);
 		Check(FString::Printf(TEXT("%s: spoken after a click"), *Code), [Code] { return True(TEXT("Language"), ImpactText::Language().Code == Code); });
+		Until(20, [] { return FImpactPlaces::Get() != nullptr; });
+		Check(FString::Printf(TEXT("%s: towns have the names that it gives them"), *Code), [Code] {
+			static const TMap<FString, TPair<const TCHAR*, const TCHAR*>> Munich = { // what one types, and what is shown then
+				{TEXT("en"), {TEXT("munich"), TEXT("Munich, Bavaria, Germany")}}, {TEXT("de"), {TEXT("munchen"), TEXT("München, Bayern, Deutschland")}},
+				{TEXT("es"), {TEXT("múnich"), TEXT("Múnich, Baviera, Alemania")}}, {TEXT("fr"), {TEXT("Munich, bav"), TEXT("Munich, Bavière, Allemagne")}},
+				{TEXT("it"), {TEXT("monaco di b"), TEXT("Monaco di Baviera, Baviera, Germania")}}, {TEXT("ja"), {TEXT("ミュンヘン"), TEXT("ミュンヘン, バイエルン, ドイツ")}},
+				{TEXT("pl"), {TEXT("monachium"), TEXT("Monachium, Bawaria, Niemcy")}}, {TEXT("pt"), {TEXT("munique"), TEXT("Munique, Baviera, Alemanha")}},
+				{TEXT("zh"), {TEXT("慕尼黑"), TEXT("慕尼黑, 巴伐利亚州, 德国")}}};
+			const FImpactPlaces& Places = *FImpactPlaces::Get();
+			const TArray<const FImpactPlaces::FPlace*> Found = Places.Find(Munich[Code].Key, 1);
+			if (Found.IsEmpty())
+				return FString(TEXT("not found. "));
+			const FString English = Places.FullName(*Found[0]), Shown = ImpactText::SayPlace(English), Near = ImpactText::SayPlace(TEXT("Near ") + English);
+			const TArray<const FImpactPlaces::FPlace*> Koeln = Places.Find(TEXT("Cologne, Ger"), 1);
+			return True(*(TEXT("Remembered as ") + English), English == TEXT("Munich, Bavaria, Germany")) + True(*(TEXT("Shown as ") + Shown), Shown == Munich[Code].Value) + True(*Near, Near.Contains(Shown))
+				+ (Code == TEXT("en") ? True(TEXT("Cologne"), !Koeln.IsEmpty() && Places.Shown(*Koeln[0]) == TEXT("Cologne")) : FString());
+		});
 		Look(TEXT("start"));
 		Click(TEXT("Picture"));
 		Look(TEXT("picture"));
@@ -3623,6 +3648,9 @@ void FImpactControls::PlanMoon()
 	Click(TEXT("From your place"));
 	for (const double Hours : {0.0, 40.0, 60.0, 72.0, 73.0, 74.0, 75.0, 76.0, 77.0, 78.0, 80.0, 82.0, 84.0, 86.0, 88.0, 90.0})
 		At(Hours * Hour, *FString::Printf(TEXT("moon_4_ground_%03.0f"), Hours));
+	// Seen from Madrid it passes below the Sun, so near is it. Not from Cairo.
+	Do([this] { Scene().SetHome({TEXT("Cairo, Egypt"), 30.06, 31.25}); });
+	Wait(1);
 	Do([this] {
 		// The first time that the Moon stands before the Sun there.
 		const FVector2D Place = Scene().ObserverPlace();

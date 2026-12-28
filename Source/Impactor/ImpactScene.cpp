@@ -601,7 +601,7 @@ FString AImpactScene::NameOf(double Latitude, double Longitude, bool* bNear)
 			{
 				if (bNear)
 					*bNear = Within > 8000;
-				return Within > 8000 && !bNear ? ImpactText::Say(TEXT("Near {0}"), {Places->FullName(Town)}) : Places->FullName(Town);
+				return Within > 8000 && !bNear ? TEXT("Near ") + Places->FullName(Town) /* English, for SayPlace */ : Places->FullName(Town);
 			}
 		}
 	}

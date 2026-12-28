@@ -33,17 +33,39 @@ public:
 	const TArray<FPlace>& All() const { return Places; }
 	FString FullName(const FPlace& Place) const
 	{
-		const FString& Region = Regions[Place.Region]; // which is often named after its largest town
-		return Region.StartsWith(Place.Name + TEXT(",")) || Region == Place.Name ? Region : Place.Name + TEXT(", ") + Region;
+		return Full(Place.Name, Regions[Place.Region]);
 	}
-	// Those starting with the text, exact matches first and then the largest. A region may follow a comma: "paris, texas".
+	// What it is called in the language of the app: Köln is Cologne in English. From Content/Data/Languages/Towns, made by
+	// Art/names.py. Only on the game thread.
+	FString Shown(const FPlace& Place) const;
+	FString Shown(const FString& FullName) const; // empty if it is not one of these places
+	FString Shown(const FString& City, double LatitudeDeg, double LongitudeDeg) const // one that is known by its English name alone
+	{
+		const FPlace& Town = Near(LatitudeDeg, LongitudeDeg, 60000);
+		return Town.Name.StartsWith(City) ? Shown(Town) : City;
+	}
+	// Those starting with the text in either name, exact matches first and then the largest. A region may follow a comma: "paris, texas".
 	TArray<const FPlace*> Find(const FString& Text, int32 Most) const;
 	// The largest place within this distance, or the nearest one if none is that close.
 	const FPlace& Near(double LatitudeDeg, double LongitudeDeg, double WithinM) const;
 
 private:
+	struct FNames // in one language. Empty where they are the same
+	{
+		FString Code;
+		TArray<FString> Towns, PlainTowns, Regions, PlainRegions;
+		TSet<int32> Unusual; // names only good for searching
+		TMap<FString, FString> Known; // full names looked up before
+	};
+	FNames& Names() const;
+	static FString Full(const FString& Town, const FString& Region)
+	{
+		return Region.StartsWith(Town + TEXT(",")) || Region == Town ? Region : Town + TEXT(", ") + Region; // a region is often named after its largest town
+	}
+
 	TArray<FPlace> Places;
 	TArray<FString> Regions, PlainRegions;
+	mutable FNames Spoken;
 };
 
 // Satellite pictures around one place, sharper towards the middle, laid over the world map by the ground's

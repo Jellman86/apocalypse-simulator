@@ -9,6 +9,7 @@ Everything on the screen goes through ImpactText::Say, with English as its key. 
 Others come from tables or from the physics core. Those are found by running the app: `Tools/unreal.sh controls` logs each
 text once, and `update` adds the ones from the last run (Saved/Logs/controls.log).
 """
+import gzip
 import pathlib
 import re
 import struct
@@ -179,9 +180,11 @@ def check(folder):
                     print(f"{path.name}: other numbers in: {english}  ->  {theirs}")
                     wrong += 1
         for font in sorted((ROOT / "Content/Fonts").glob(f"NotoSans-{path.stem}-*.ttf")):
-            blank = {c for c in "".join(words.values()) if ord(c) >= 0x2E80} - drawn(font)
+            places = (folder / "Countries" / path.name, folder / "Towns" / f"{path.name}.gz")
+            names = "".join((gzip.decompress(f.read_bytes()) if f.suffix == ".gz" else f.read_bytes()).decode() for f in places if f.exists())
+            blank = {c for c in "".join(words.values()) + names if ord(c) >= 0x2E80} - drawn(font)
             if blank:
-                print(f"{font.name} cannot draw {''.join(sorted(blank))}: run Art/font.py")
+                print(f"{font.name} cannot draw {len(blank)} characters, such as {''.join(sorted(blank)[:20])}: run Art/font.py")
                 wrong += 1
         wrong += len(lacks) + len(extra)
         print(f"{path.name}: {len(words)} texts, {len(lacks)} missing")
@@ -195,7 +198,6 @@ if __name__ == "__main__":
         # One run does not show everything, so what earlier runs found stays for as long as it is in the source.
         source = "\n".join(plain(re.sub(r'"\s*\n\s*"', "", f.read_text(encoding="utf-8"))) for f in (ROOT / "Source").rglob("*.cpp"))
         texts |= {t for t in LIST.read_text(encoding="utf-8").splitlines() if f'"{t}"' in source}
-        texts -= UNSEEN
         LIST.write_text("\n".join(sorted(filter(worth, texts))) + "\n", encoding="utf-8")
         print(f"{LIST.name}: {len(set(filter(worth, texts)))} texts")
     elif what == "missing":

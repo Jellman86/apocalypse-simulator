@@ -5,7 +5,8 @@ translation. The app lists every file it finds here, so a new language needs no 
 language calls itself, such as `Deutsch`. Lines that start with `#` are notes.
 
 - `{0}`, `{1}` and so on are filled in by the app. Keep all of them, in whatever order the sentence needs.
-- Numbers, units and town names are written by the app. Decimal commas come by themselves.
+- Numbers and units are written by the app. The names of countries are in `Countries`, made by `Art/countries.py`, and those of
+  towns in `Towns`, made by `Art/names.py`. Decimal commas come by themselves.
 - Some languages change the word after a number. Write the forms with a `|` between them. Polish: after 2, 3 and 4, then
   after 5, then maybe one for parts such as 2,5 (`{0} lata|{0} lat|{0} roku`). The others: for one thing, then for more
   (`{0} million de|{0} millions de`). French and Portuguese count everything below 2 as one.

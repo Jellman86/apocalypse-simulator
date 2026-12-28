@@ -171,7 +171,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 				if (P.People < 1000000)
 					break;
 				else if (const double High = S.lightsDeg(P.LatitudeDeg, P.LongitudeDeg, S.strongestNt().best); High >= 10)
-					Kept->All.Add({P.Name, High, S.voltsPerKm(P.LatitudeDeg, P.LongitudeDeg).best});
+					Kept->All.Add({Places->Shown(P), High, S.voltsPerKm(P.LatitudeDeg, P.LongitudeDeg).best});
 			Kept->All.StableSort([](const FShone& A, const FShone& B) { return A.Volts > B.Volts; });
 			Kept->All.SetNum(FMath::Min(Kept->All.Num(), MostShone));
 		}
@@ -238,7 +238,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 			Kept->All.Reset();
 			for (const FImpactPlaces::FPlace& P : Places->All()) // the largest come first
 				if (const double Deep = Known->Volcano->ash.kgPerM2(P.LatitudeDeg, P.LongitudeDeg).best / AshFall::kDensity; Deep >= 0.001)
-					if (Kept->All.Add({P.Name, Deep, Known->Volcano->ash.secondsAt(P.LatitudeDeg, P.LongitudeDeg, 0.02)}) == MostCities - 1)
+					if (Kept->All.Add({Places->Shown(P), Deep, Known->Volcano->ash.secondsAt(P.LatitudeDeg, P.LongitudeDeg, 0.02)}) == MostCities - 1)
 						break;
 			Kept->All.Sort([](const FDusty& A, const FDusty& B) { return A.Metres > B.Metres; });
 		}
@@ -323,8 +323,7 @@ TSharedRef<SWidget> SImpactPanel::RingList()
 					return FString();
 				const TOptional<FImpactShare> Killed = Scene->KilledIn(i);
 				const bool bYou = !Scene->GetHome().Name.IsEmpty() && (!IsRock() ? IsHit(*Ring()) : Scene->ObserverM <= Scene->EdgeOf(*Ring(), Scene->ObserverBearing()));
-				const bool bOne = *People < 1.5;
-				const FString Who = *People < 0.5 ? Say(TEXT("Nobody lives there.")) : *People < 9.5 ? Say(bYou ? TEXT("Hardly anybody lives there, but you do.") : TEXT("Hardly anybody lives there.")) : bOne ? Say(bYou ? TEXT("1 person lives there, and you.") : TEXT("1 person lives there."))
+				const FString Who = *People < 0.5 ? Say(TEXT("Nobody lives there.")) : *People < 9.5 ? Say(bYou ? TEXT("Hardly anybody lives there, but you do.") : TEXT("Hardly anybody lives there."))
 					: Say(bYou ? TEXT("{0} people live there, and you.") : TEXT("{0} people live there."), {Many(TwoFigures(*People))});
 				const FString Share = Killed ? Killed->Text() : FString();
 				const TOptional<FImpactShare> Edge = Share.IsEmpty() ? TOptional<FImpactShare>() : Scene->KilledNearEdge(i);
@@ -466,7 +465,7 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 					if (Line > All.Num())
 						return FString();
 					const UImpactOcean::FPlace& P = *All[Line - 1];
-					return Column == 0 ? P.Name : Column == 1 ? Seconds(P.Sea.arrivalSeconds) : Metres(TwoFigures(Column == 2 ? P.Sea.peakM.best : P.Sea.shoreM.best));
+					return Column == 0 ? (FImpactPlaces::Get() ? FImpactPlaces::Get()->Shown(P.Name, P.LatitudeDeg, P.LongitudeDeg) : P.Name) : Column == 1 ? Seconds(P.Sea.arrivalSeconds) : Metres(TwoFigures(Column == 2 ? P.Sea.peakM.best : P.Sea.shoreM.best));
 				}, 13, false, Line == 0 || Column == 0 ? Soft : Ink) ];
 	const auto Waves = [this] { return Scene.IsValid() && !IsNuclear() && Scene->GetOcean()->IsRunning(); };
 	Whole->AddSlot().AutoHeight().Padding(TAttribute<FMargin>::CreateLambda([this] { return FMargin(0, IsQuake() ? 0 : 24, 0, 0); }))[ When(Waves, SNew(SVerticalBox)

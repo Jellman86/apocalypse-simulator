@@ -592,8 +592,8 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 	const FBox2D Screen = Canvas.Area.ExpandBy(-4);
 	// To measure a name takes long, and thousands are tried for each picture. So their sizes are kept, and nothing is measured where not
 	// even three letters fit.
-	if (TownScale != Canvas.Geometry.Scale || TownSizes.Num() != Places->All().Num())
-		TownScale = Canvas.Geometry.Scale, TownSizes.Init(FVector2f::ZeroVector, Places->All().Num());
+	if (TownScale != Canvas.Geometry.Scale || TownSizes.Num() != Places->All().Num() || TownsIn != ImpactText::Language().Code)
+		TownScale = Canvas.Geometry.Scale, TownsIn = ImpactText::Language().Code, TownSizes.Init(FVector2f::ZeroVector, Places->All().Num());
 	const FVector2D Least = Canvas.Measure(TEXT("Ili"), Small);
 	int32 Drawn = 0, Tried = 0, Index = -1;
 	for (const FImpactPlaces::FPlace& P : Places->All())
@@ -611,14 +611,14 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 			continue;
 		const FSlateFontInfo& Used = P.People > 3000000 ? Large : Small;
 		if (TownSizes[Index].X <= 0)
-			TownSizes[Index] = FVector2f(Canvas.Measure(P.Name, Used));
+			TownSizes[Index] = FVector2f(Canvas.Measure(Places->Shown(P), Used));
 		const FVector2D Text(TownSizes[Index]), Corner = At + FVector2D(6, -Text.Y / 2);
 		const FBox2D Box(FVector2D(At.X - 6, Corner.Y - 3), Corner + Text + FVector2D(6, 3));
 		if (!Screen.IsInside(Box) || !Canvas.IsFree(Box))
 			continue;
 		Canvas.Taken.Add(Box);
 		Canvas.Dot(At, 5, FLinearColor::White, &DotBrush);
-		Canvas.Write(Corner, P.Name, Used, FLinearColor(1, 1, 1, 0.95f));
+		Canvas.Write(Corner, Places->Shown(P), Used, FLinearColor(1, 1, 1, 0.95f));
 		if (++Drawn >= MostLabels)
 			break;
 	}

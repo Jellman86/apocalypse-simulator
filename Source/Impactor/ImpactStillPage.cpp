@@ -251,11 +251,11 @@ TSharedRef<SWidget> SImpactPanel::StillPage()
 				if (IsRush())
 				{
 					const SuddenStop::Story Here = Rush->story(P.LatitudeDeg, P.LongitudeDeg);
-					Kept->All.Add({P.Name, Here.deepestM, End.aboveSeaM, Here.comesS, Here.comesS >= 0});
+					Kept->All.Add({Places->Shown(P), Here.deepestM, End.aboveSeaM, Here.comesS, Here.comesS >= 0});
 					continue;
 				}
 				const std::optional<double> When = Known()->Earth->changesAt(P.LatitudeDeg, P.LongitudeDeg, true);
-				Kept->All.Add({P.Name, 0, End.aboveSeaM, When ? S.secondsAt(*When) : -1, End.water});
+				Kept->All.Add({Places->Shown(P), 0, End.aboveSeaM, When ? S.secondsAt(*When) : -1, End.water});
 			}
 		}
 		return Kept->All;
