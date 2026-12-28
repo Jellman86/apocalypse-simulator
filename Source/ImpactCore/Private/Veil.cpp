@@ -574,7 +574,7 @@ double Veil::at(const std::vector<float> &line, double days)
 
 DarkYears::DarkYears(const VeilLoad &load, const Relief &relief, const Weather &weather, double dayOfYear, Work *work) : WarmYears(weather), m_veil(load, kYears, work)
 {
-    constexpr double year = 365.25, last = kYears * year, kStepDays = Veil::kStepDays;
+    constexpr double year = 365.25, last = kYears * year;
     Frost frost(relief, weather, dayOfYear);
     begin(frost, dayOfYear);
     // The world today, on 73 days of the year.
@@ -602,7 +602,7 @@ DarkYears::DarkYears(const VeilLoad &load, const Relief &relief, const Weather &
         const double step = days < 10 ? 1 : Veil::kStepDays;
         const bool map = days - mapped > (days < 60 ? 0.0 : 6 * Veil::kStepDays - 0.5);
         note(frost, days, map);
-        if (static_cast<double>(m_colder.size()) * kStepDays <= days + 0.5)
+        if (static_cast<double>(m_colder.size()) * Veil::kStepDays <= days + 0.5)
             m_colder.push_back(static_cast<float>(colderNow(days)));
         if (map)
             mapped = days;
