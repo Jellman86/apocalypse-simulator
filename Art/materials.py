@@ -1168,8 +1168,6 @@ if(Bolt.w>0.) {
  float pixel=length(ddx(ray));
  bolt=float3(.80,.86,1.)*Bolt.w*(30.*smoothstep(1.9*pixel,.5*pixel,nearest)+1.2/(1.+pow(nearest/(7.*pixel),2.)));
 }
-float3 lit=0.;
-float owed=1.; // how much of the picture has gone by since the light was last worked out
 float t=from+fine*grain;
 for(int i=0;i<140./Strides && t<to;i++) {
  if(t<boltAt) veiled=through.g;
@@ -1205,10 +1203,6 @@ for(int i=0;i<140./Strides && t<to;i++) {
  float hot=smoothstep(900.,1500.,m.a);
  float3 stop=mist.stops(m)*.001*Base.w+hot*20./L;
  if(stop.g*L>.02) {
-  float3 part3=1.-exp(-stop*stride);
-  owed+=max(through.r*part3.r,through.g*part3.g);
-  if(owed>.06) {
-  owed=0.;
   float3 deep=0.;
   // All the way up through the cloud where that is wide, for hardly any light comes in from the side.
   float reach=0., part=.025*max(L,mist.flat*(Size.z-p.z)/max(sun.z,.2));
@@ -1223,12 +1217,12 @@ for(int i=0;i<140./Strides && t<to;i++) {
   float3 over=mist.stops(mist.at(Matter,MatterSampler,p+float3(0,0,.1*L)-out3*bump,Size))*(.001*Base.w*.2*L);
   float3 white=(m.g+m.r*float3(.97,.94,.88))/max(mist.stops(m),1e-9); // share of light that is scattered, not swallowed
   float3 dim=sqrt((1.-white)/(1.-.8*white)), sheen=(1.-dim)/(1.+dim), fades=sqrt(3.*(1.-white)*(1.-.8*white));
-  lit=5.*float3(.95,.88,.78)/12.566*(.5*white*phase1*exp(-deep)+sheen*(3.5*exp(-.5*deep)+2./(2.+.2*deep)*exp(-fades*deep)));
+  float3 lit=5.*float3(.95,.88,.78)/12.566*(.5*white*phase1*exp(-deep)+sheen*(3.5*exp(-.5*deep)+2./(2.+.2*deep)*exp(-fades*deep)));
   // Deep under a cloud as wide as that of a volcano hardly anything is left of the light from the sky and from all around.
   float3 dark=lerp(1.,Aside+(1.-Aside)*exp(-.06*deep),mist.flat);
   lit+=sheen*(float3(.16,.22,.32)*(2./(2.+.2*over))+.05)*dark;
   if(Bolt.w>0.) lit+=Bolt.w*float3(.50,.60,1.)*1.6/pow(1.+dot(p-heart,p-heart)/(.03*L*L),2.);
-  }
+  float3 part3=1.-exp(-stop*stride);
   float skin=min(m.a,Skin*(1.-.3*clamp(bump,-.6,.8)));
   light+=through*part3*(lit*(1.-hot*smoothstep(900.,1800.,skin))+h.glow(skin)*hot*Glare);
   through*=1.-part3;
