@@ -1,13 +1,15 @@
 // Checks the paths of the planets and of a passing star, and the freezing afterwards, against published numbers.
-//   orbit_tests [planets|passages|frost] [table]
+//   orbit_tests [planets|passages|frost|stories] [table]
 #include "ImpactCore/Frost.h"
 #include "ImpactCore/Orbits.h"
+#include "ImpactCore/StarPass.h"
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <thread>
 #include <vector>
@@ -242,17 +244,96 @@ static void frost()
     inside("40 years in seconds", now() - start, 0, 10);
 }
 
+// The passages on offer do what their descriptions say.
+static void stories()
+{
+    const auto relief = Relief::load("Content/Data/Relief.bin");
+    const auto weather = Weather::load("Content/Data/Weather.bin");
+    if (!relief || !weather)
+    {
+        ++failures, std::printf("FAIL Content/Data is missing: run this from the folder of the project\n");
+        return;
+    }
+    const std::vector<ImaginedPass> &all = imaginedPasses();
+    std::vector<std::unique_ptr<const StarPass>> done(all.size());
+    std::vector<std::thread> threads;
+    const double start = now();
+    for (std::size_t i = 0; i < all.size(); ++i)
+        threads.emplace_back([&, i] { done[i] = std::make_unique<const StarPass>(all[i].star, *relief, *weather); });
+    for (std::thread &t : threads)
+        t.join();
+    inside("six passages in seconds", now() - start, 0, 30);
+    for (std::size_t i = 0; i < all.size(); ++i)
+    {
+        const StarPass &p = *done[i];
+        const std::string id = all[i].id, name = id + ": ";
+        const double closest = p.passage().closestDays();
+        const auto after = [&](double years) { return p.at(closest + 365.25 * years); };
+        inside(name + "valid", validate(all[i].star).empty(), 1, 1);
+        inside(name + "before it starts, the world", p.at(0).world, 12, 18);
+        double hottest = -300;
+        for (double day = 0; day < p.lastDays(); day += 5)
+            hottest = std::max(hottest, p.at(day).world);
+        inside(name + "no nonsense when it is hot", hottest, 10, 900);
+        if (id == "dark")
+        {
+            inside(name + "alone", static_cast<double>(p.fate()), 2, 2);
+            inside(name + "never hot", hottest, 10, 25);
+            inside(name + "after 20 years", after(20).world, -190, -130);
+            const double frost = p.firstDay(51.5, 0, 0, true), harder = p.firstDay(51.5, 0, -50, true);
+            inside(name + "London freezes, years after", (frost - closest) / 365.25, 0.1, 2);
+            inside(name + "and gets below -50, years after", (harder - closest) / 365.25, 1, 12);
+            inside(name + "the sea off Lisbon has ice", p.iceM(38, -12.5, p.lastDays()), 20, 100);
+        }
+        else if (id == "taken")
+        {
+            inside(name + "with the star", static_cast<double>(p.fate()), 1, 1);
+            inside(name + "a year there, months", p.orbit().years * 12, 15.5, 16.9);
+        }
+        else if (id == "oval")
+        {
+            inside(name + "with the Sun", static_cast<double>(p.fate()), 0, 0);
+            inside(name + "how oval", p.orbit().oval, 0.2, 0.4);
+        }
+        else if (id == "furnace")
+        {
+            inside(name + "with the Sun", static_cast<double>(p.fate()), 0, 0);
+            inside(name + "inside the orbit of Mercury, au", p.orbit().halfAxisAu, 0.3, 0.45);
+            inside(name + "hot", after(5).world, 100, 900);
+        }
+        else if (id == "moon")
+        {
+            inside(name + "what falls", static_cast<double>(p.passage().hit()), static_cast<double>(World::Moon), static_cast<double>(World::Moon));
+            inside(name + "years after", (p.passage().hitDays() - closest) / 365.25, 1.8, 2.6);
+        }
+        else
+        {
+            inside(name + "with the Sun", static_cast<double>(p.fate()), 0, 0);
+            inside(name + "how oval", p.orbit().oval, 0, 0.08);
+            double near = 1e9;
+            for (double day = closest - 100; day < closest + 100; day += 1)
+                near = std::min(near, p.at(day).starAu);
+            inside(name + "how close to the Earth, au", near, 0.3, 0.6);
+        }
+    }
+    // Halfway between two moments, and where a place differs from its surroundings.
+    const StarPass &p = *done.back();
+    inside("Lhasa is as cold as it is today before it starts", p.celsius(29.65, 91.1, 0) - p.usual(29.65, 91.1, 0), -3, 3);
+}
+
 int main(int count, char **words)
 {
     const auto asked = [&](const char *word) { return std::any_of(words + 1, words + count, [&](const char *w) { return !std::strcmp(w, word); }); };
     table = asked("table");
-    const bool all = !asked("planets") && !asked("passages") && !asked("frost");
+    const bool all = !asked("planets") && !asked("passages") && !asked("frost") && !asked("stories");
     if (all || asked("planets"))
         planets();
     if (all || asked("passages"))
         passages();
     if (all || asked("frost"))
         frost();
+    if (all || asked("stories"))
+        stories();
     std::printf("%d checks, %d failed\n", checks, failures);
     return failures > 0;
 }

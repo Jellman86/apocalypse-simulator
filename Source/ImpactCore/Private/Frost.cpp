@@ -43,7 +43,7 @@ std::size_t cellAt(int row, int column) { return static_cast<std::size_t>(row * 
 // The share of the sunlight that stays, with what water in the air and clouds do. Colder air holds less water, by half for every 10.6 degrees.
 double kept(double T)
 {
-    const double damp = T < kUsualK ? kVapourK * (std::exp((T - kUsualK) / kVapourK) - 1) : T - kUsualK;
+    const double damp = T < kUsualK ? kVapourK * (std::exp((T - kUsualK) / kVapourK) - 1) : std::min(T - kUsualK, 20.0); // the models end there
     return (1 - Frost::sentBack(T)) * (1 + kDamp * damp / kTaken);
 }
 double lostMore(double T) // for one degree more
@@ -51,13 +51,14 @@ double lostMore(double T) // for one degree more
     const double t = T / 273, thick = 0.5925 * t * t * t;
     return kStefan * T * T * T / (1 + thick) * (4 - 3 * thick / (1 + thick));
 }
-std::size_t cellOf(double latitudeDeg, double longitudeDeg)
+} // namespace
+
+std::size_t Frost::cellOf(double latitudeDeg, double longitudeDeg)
 {
     const int row = std::clamp(static_cast<int>(std::floor((latitudeDeg + 90) / 5)), 0, kUp - 1);
     const int column = static_cast<int>(std::floor((longitudeDeg + 180) / 5));
     return cellAt(row, ((column % kAcross) + kAcross) % kAcross);
 }
-} // namespace
 
 double Frost::lost(double T)
 {
@@ -181,7 +182,7 @@ void Frost::step(double days, const Lamp &sun, const Lamp &star)
         const double part = breadth(static_cast<int>(i) / kAcross);
         here += part * lost(m_warmth[i]), once += part * lost(of(m_usual, i, m_day));
     }
-    const double fades = std::min(1.0, here / once);
+    const double fades = m_winds = std::min(1.0, here / once);
     for (std::size_t i = 0; i < kAll; ++i)
     {
         const double T = m_warmth[i], sea = m_sea[i], now = of(m_usual, i, m_day), latitude = Climate::latitudeOf(static_cast<int>(i) / kAcross);

@@ -41,6 +41,7 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Winter.cpp
   Source/ImpactCore/Private/Orbits.cpp
   Source/ImpactCore/Private/Frost.cpp
+  Source/ImpactCore/Private/StarPass.cpp
   Source/ImpactCore/Private/Deaths.cpp
   Source/ImpactCore/Private/Houses.cpp
   Source/ImpactCore/Private/StreetMap.cpp)
@@ -113,7 +114,7 @@ add_test(NAME streets COMMAND street_tests)
 # Reads Content/Data/Relief.bin and Weather.bin.
 add_executable(orbit_tests Tests/OrbitTests.cpp)
 target_link_libraries(orbit_tests PRIVATE ImpactCore)
-foreach(group planets passages frost)
+foreach(group planets passages frost stories)
   add_test(NAME orbit_${group} COMMAND orbit_tests ${group} WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 endforeach()
 
