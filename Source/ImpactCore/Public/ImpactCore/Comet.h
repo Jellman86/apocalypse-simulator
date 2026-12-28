@@ -2,7 +2,11 @@
 // Docs/COMET.md has the sources, the checks and what is left out.
 #pragma once
 
+#include "ImpactCore/People.h"
 #include "ImpactCore/Simulation.h"
+#include "ImpactCore/Strike.h"
+#include "ImpactCore/Work.h"
+#include "ImpactCore/Zones.h"
 
 #include <functional>
 #include <memory>
@@ -76,9 +80,29 @@ class IMPACTCORE_API Comet
     };
     Here at(double latitudeDeg, double longitudeDeg) const;
 
+    // The debris that falls back all over the world and heats the sky. Without this the rest goes by the rough formula. Takes a second or
+    // two for each piece that comes down in a way of its own, and no time for pieces too small to throw anything that far.
+    void workOutSky(Work *work = nullptr);
+
+    // People killed on the first day. Where pieces reach the same people nobody dies twice. Takes a second or more.
+    struct Toll
+    {
+        double killed = 0.0;       // by all of them
+        std::vector<double> alone; // by each piece, had it been the only one
+    };
+    Toll toll(const People &people, Work *work = nullptr) const;
+
+    // How far each effect reaches around every piece, drawn as one outline.
+    struct Ring
+    {
+        Zone zone; // as zones() has it, with the furthest of any
+        std::vector<Line> edge;
+    };
+    std::vector<Ring> rings() const;
+
   private:
     CometScenario m_scenario;
     std::vector<CometPiece> m_pieces;
-    std::vector<std::shared_ptr<const Simulation>> m_hits;
+    std::vector<std::shared_ptr<Simulation>> m_hits;
 };
 } // namespace impact

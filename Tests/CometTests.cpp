@@ -1,4 +1,5 @@
 #include "ImpactCore/Comet.h"
+#include "ImpactCore/Deaths.h"
 #include "ImpactCore/Strike.h"
 
 #include <algorithm>
@@ -123,6 +124,57 @@ int main(int argc, char **argv)
         const Comet::Here far = comet.at(-80, 0);
         near("nobody dies at the South Pole", far.killed, 0, 0.01);
         near("the comet before it broke up, m", wholeCometM(s), 1900, 1);
+    }
+
+    // Who dies, and where the edges run.
+    {
+        s.circling = true, s.pieces = 20, s.piece.speedMps = 11100, s.seconds = 5.5 * day, s.latitudeDeg = 40, s.longitudeDeg = -3.7;
+        const std::optional<People> people = People::load("Content/Data/People.bin");
+        truth("people", people.has_value());
+        const Comet comet(s, {});
+        Work work;
+        const Comet::Toll toll = comet.toll(*people, &work);
+        near("it tells when it is done", work.done, 1, 0);
+        double sum = 0, most = 0;
+        for (std::size_t i = 0; i < comet.pieces().size(); ++i)
+        {
+            const CometPiece &p = comet.pieces()[i];
+            sum += toll.alone[i], most = std::max(most, toll.alone[i]);
+            const std::vector<Crowd::Loss> by = Crowd(*people, p.latitudeDeg, p.longitudeDeg).losses([&](double d, double bearing) { return riskAt(comet.hit(i), d, bearing - p.headingDeg * 3.14159265358979 / 180).all(); }, {[](double) { return 2e7; }});
+            if (table)
+                std::printf("piece %2zu at %6.1f %7.1f: %11.0f killed, %11.0f by the other way of counting\n", i, p.latitudeDeg, p.longitudeDeg, toll.alone[i], by[0].killed);
+            near("as many as counted ring by ring", toll.alone[i] / std::max(by[0].killed, 1.0), 1, by[0].killed > 1000 ? 0.12 : 1e9);
+        }
+        if (table)
+            std::printf("all together: %.0f, and %.0f one by one\n", toll.killed, sum);
+        truth("nobody dies twice", toll.killed <= sum && toll.killed >= most);
+        truth("they lie far apart", toll.killed > 0.95 * sum);
+
+        // All at one place within a minute: those who live through one may die of the next, but nobody dies twice.
+        s.seconds = 60, s.pieces = 3;
+        const Comet close(s, {});
+        const Comet::Toll same = close.toll(*people);
+        truth("less than three times as many", same.killed < 0.8 * (same.alone[0] + same.alone[1] + same.alone[2]) && same.killed > same.alone[0]);
+
+        const std::vector<Comet::Ring> rings = close.rings(), apart = comet.rings();
+        truth("rings", rings.size() >= 5 && rings.size() == zones(close.hit(0)).size());
+        const auto blast = std::find_if(rings.begin(), rings.end(), [](const Comet::Ring &r) { return r.zone.kind == ZoneKind::Blast; });
+        const auto wide = std::find_if(apart.begin(), apart.end(), [](const Comet::Ring &r) { return r.zone.kind == ZoneKind::Ground; });
+        truth("one line around those that overlap, in stretches", blast != rings.end() && blast->edge.size() <= 7);
+        truth("one each for those that do not", wide != apart.end() && wide->edge.size() == 20);
+        const Position &rim = wide->edge[7].front();
+        near("as far as it goes", bearingTo(comet.pieces()[7].latitudeDeg, comet.pieces()[7].longitudeDeg, rim.latitudeDeg, rim.longitudeDeg).distanceM, wide->zone.radiusM, 1);
+    }
+
+    // Pieces large enough to make the sky glow all over the world.
+    {
+        s.circling = true, s.pieces = 2, s.piece.speedMps = 11100, s.piece.diameterM = 6000, s.seconds = day;
+        Comet comet(s, {});
+        const double before = comet.at(0, 100).heat.much;
+        comet.workOutSky();
+        truth("they do", comet.hit(0).sky() != nullptr);
+        if (table)
+            std::printf("heat far away: %.3g J/m2 by the formula, %.3g worked out\n", before, comet.at(0, 100).heat.much);
     }
 
     std::printf("%d checks, %d failures\n", checks, failures);

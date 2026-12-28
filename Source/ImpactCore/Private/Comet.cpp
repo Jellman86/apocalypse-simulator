@@ -1,11 +1,15 @@
 #include "ImpactCore/Comet.h"
 #include "ImpactCore/Deaths.h"
-#include "ImpactCore/Strike.h"
+#include "ImpactCore/Reentry.h"
+#include "Parallel.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <map>
+#include <set>
+#include <string_view>
+#include <thread>
 #include <utility>
 
 namespace impact
@@ -117,13 +121,13 @@ double wholeCometM(const CometScenario &s) { return s.piece.diameterM * std::cbr
 Comet::Comet(const CometScenario &scenario, const Depth &depth) : m_scenario(scenario), m_pieces(cometPieces(scenario))
 {
     // Those that come down alike share their simulation.
-    std::map<std::pair<double, double>, std::shared_ptr<const Simulation>> known;
+    std::map<std::pair<double, double>, std::shared_ptr<Simulation>> known;
     for (const CometPiece &p : m_pieces)
     {
         Scenario one = scenario.piece;
         one.angleDeg = std::clamp(p.angleDeg, kShallowestDeg, 90.0);
         one.waterDepthM = &p == &m_pieces.front() || !depth ? one.waterDepthM : std::clamp(depth(p.latitudeDeg, p.longitudeDeg), 0.0, 11000.0);
-        std::shared_ptr<const Simulation> &hit = known[{one.angleDeg, one.waterDepthM}];
+        std::shared_ptr<Simulation> &hit = known[{one.angleDeg, one.waterDepthM}];
         if (!hit)
             hit = std::make_shared<Simulation>(one);
         m_hits.push_back(hit);
@@ -161,6 +165,154 @@ Comet::Here Comet::at(double latitudeDeg, double longitudeDeg) const
         lives *= 1 - riskAt(*m_hits[i], way.distanceM, turn).all();
     }
     out.killed = 1 - lives;
+    return out;
+}
+
+void Comet::workOutSky(Work *work)
+{
+    std::set<Simulation *> large;
+    for (const auto &hit : m_hits)
+        if (!hit->sky() && Reentry::suits(*hit))
+            large.insert(hit.get());
+    int done = 0;
+    for (Simulation *hit : large)
+    {
+        if (work && work->stop)
+            return;
+        hit->use(std::make_shared<const Reentry>(*hit));
+        if (work)
+            work->done = static_cast<float>(++done) / static_cast<float>(large.size());
+    }
+}
+
+Comet::Toll Comet::toll(const People &people, Work *work) const
+{
+    // The grid of people has cells of some 900 m, and most of them are far from any piece. Those are taken together eight by eight, as they
+    // are stored, wherever they lie so far away that it makes no difference.
+    constexpr double kBlocks = 15;                             // of eight cells, to a degree
+    constexpr double kFar = 40 * kCometRad * kEarthRadiusM / kBlocks; // from here on one is seen under less than 1.5 degrees
+    constexpr std::size_t kLoad = 500000;
+    struct Cell
+    {
+        double latitudeDeg, longitudeDeg, people;
+    };
+    struct Block
+    {
+        std::size_t first, end;
+        Cell all;
+    };
+    const std::size_t count = m_pieces.size();
+    Toll out;
+    out.alone.assign(count, 0);
+    std::vector<Cell> cells;
+    std::vector<Block> blocks;
+    const int crew = std::clamp(static_cast<int>(std::thread::hardware_concurrency()) - 2, 1, 6);
+    const auto chance = [&](std::size_t piece, const Bearing &way) { return riskAt(*m_hits[piece], way.distanceM, (way.degrees - m_pieces[piece].headingDeg) * kCometRad).all(); };
+    const auto settle = [&] {
+        std::vector<std::vector<double>> killed(blocks.size());
+        parallel(crew, static_cast<int>(blocks.size()), [&](int from, int to) {
+            std::vector<double> lives;
+            for (std::size_t b = static_cast<std::size_t>(from); b < static_cast<std::size_t>(to); ++b)
+            {
+                const Block &block = blocks[b];
+                std::vector<double> &mine = killed[b];
+                mine.assign(count + 1, 0); // by each piece alone, and by all
+                double together = 1;
+                lives.assign(block.end - block.first, 1);
+                bool split = false;
+                for (std::size_t i = 0; i < count; ++i)
+                {
+                    const auto way = [&](const Cell &c) { return bearingTo(m_pieces[i].latitudeDeg, m_pieces[i].longitudeDeg, c.latitudeDeg, c.longitudeDeg); };
+                    const Bearing middle = way(block.all);
+                    if (middle.distanceM > kFar)
+                    {
+                        const double risk = chance(i, middle);
+                        mine[i] = risk * block.all.people, together *= 1 - risk;
+                        continue;
+                    }
+                    split = true;
+                    for (std::size_t c = block.first; c < block.end; ++c)
+                    {
+                        const double risk = chance(i, way(cells[c]));
+                        mine[i] += risk * cells[c].people, lives[c - block.first] *= 1 - risk;
+                    }
+                }
+                if (!split)
+                    mine[count] = (1 - together) * block.all.people;
+                else
+                    for (std::size_t c = block.first; c < block.end; ++c)
+                        mine[count] += (1 - together * lives[c - block.first]) * cells[c].people;
+            }
+        }, 16);
+        for (const std::vector<double> &some : killed)
+        {
+            for (std::size_t i = 0; i < count; ++i)
+                out.alone[i] += some[i];
+            out.killed += some[count];
+        }
+        cells.clear(), blocks.clear();
+    };
+    double seen = 0;
+    people.visit(0, 0, 4 * kEarthRadiusM, [&](double latitude, double longitude, double, double number) {
+        if (work && work->stop)
+            return;
+        // Wherever its cells begin, no block gets wider than two of those in the file.
+        if (blocks.empty() || std::abs(latitude - cells[blocks.back().first].latitudeDeg) * kBlocks >= 1 || std::abs(longitude - cells[blocks.back().first].longitudeDeg) * kBlocks >= 1)
+        {
+            if (cells.size() >= kLoad)
+            {
+                settle();
+                if (work)
+                    work->done = static_cast<float>(seen / people.total());
+            }
+            blocks.push_back({cells.size(), cells.size(), {}});
+        }
+        cells.push_back({latitude, longitude, number});
+        seen += number;
+        Block &block = blocks.back();
+        block.end = cells.size();
+        // The middle of the people in it. A block never lies across the line where the longitudes jump.
+        const double before = block.all.people;
+        block.all.people += number;
+        block.all.latitudeDeg = (block.all.latitudeDeg * before + latitude * number) / block.all.people;
+        block.all.longitudeDeg = (block.all.longitudeDeg * before + longitude * number) / block.all.people;
+    });
+    settle();
+    if (work)
+        work->done = 1;
+    return out;
+}
+
+std::vector<Comet::Ring> Comet::rings() const
+{
+    std::vector<Position> middles;
+    for (const CometPiece &p : m_pieces)
+        middles.push_back({p.latitudeDeg, p.longitudeDeg});
+    // In the order of the first piece that has them.
+    std::vector<Ring> out;
+    std::vector<std::vector<double>> radii;
+    std::map<const Simulation *, std::vector<Zone>> known;
+    for (std::size_t i = 0; i < m_hits.size(); ++i)
+    {
+        const auto [found, isNew] = known.try_emplace(m_hits[i].get());
+        if (isNew)
+            found->second = zones(*m_hits[i]);
+        for (const Zone &zone : found->second)
+        {
+            auto ring = std::find_if(out.begin(), out.end(), [&](const Ring &r) { return r.zone.kind == zone.kind && std::string_view(r.zone.name) == zone.name; });
+            if (ring == out.end())
+            {
+                out.push_back({zone, {}}), radii.emplace_back(m_hits.size(), 0.0);
+                ring = out.end() - 1;
+            }
+            if (zone.radiusM > ring->zone.radiusM)
+                ring->zone.radiusM = zone.radiusM, ring->zone.seconds = zone.seconds;
+            radii[static_cast<std::size_t>(ring - out.begin())][i] = zone.radiusM;
+        }
+    }
+    for (std::size_t k = 0; k < out.size(); ++k)
+        if (out[k].zone.radiusM < 0.99 * kCometPi * kEarthRadiusM) // otherwise it happens everywhere and has no edge
+            out[k].edge = outline(middles, radii[k]);
     return out;
 }
 } // namespace impact

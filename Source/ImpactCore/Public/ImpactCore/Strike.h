@@ -61,6 +61,10 @@ struct Plume
 IMPACTCORE_API std::vector<Plume> plumes(const Nuclear &bomb);
 inline constexpr double kPlumeSeconds = 86400.0;
 
+using Line = std::vector<Position>; // closed when it ends where it began
+// The outside of all circles around these places together. A radius of 0 leaves one out.
+IMPACTCORE_API std::vector<Line> outline(const std::vector<Position> &middles, const std::vector<double> &radiiM);
+
 struct StrikeHere
 {
     // The worst blast and heat, and which burst each comes from. Below zero = none.
@@ -86,8 +90,6 @@ struct StrikeHere
     // Of being killed here, without fallout. Exposed is the share of people in sight of the fireball, as in BombRisk.
     IMPACTCORE_API Risk risk(double exposed = BombRisk::kNight) const;
 };
-
-using Line = std::vector<Position>; // closed when it ends where it began
 
 // Everywhere at least one burst does this. Names, limits and times are those of zones(); the radius is the furthest of any.
 struct StrikeRing

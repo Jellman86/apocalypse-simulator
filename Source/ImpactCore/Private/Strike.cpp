@@ -399,6 +399,14 @@ Toll Strike::toll(const People &people) const { return count(people, {}, nullptr
 
 std::vector<Line> Strike::edge(const Radii &radii) const
 {
+    std::vector<Position> middles;
+    for (const Burst &b : m_bursts)
+        middles.push_back({b.latitudeDeg, b.longitudeDeg});
+    return outline(middles, radii);
+}
+
+std::vector<Line> outline(const std::vector<Position> &middles, const std::vector<double> &radii)
+{
     struct Vector
     {
         double x, y, z;
@@ -408,32 +416,31 @@ std::vector<Line> Strike::edge(const Radii &radii) const
         const double a = p.latitudeDeg * kStrikeRad, b = p.longitudeDeg * kStrikeRad;
         return Vector{std::cos(a) * std::cos(b), std::cos(a) * std::sin(b), std::sin(a)};
     };
-    const auto place = [](const Burst &b) { return Position{b.latitudeDeg, b.longitudeDeg}; };
     std::vector<Vector> middle;
-    for (const Burst &b : m_bursts)
-        middle.push_back(outwards(place(b)));
+    for (const Position &p : middles)
+        middle.push_back(outwards(p));
     // Finer when there are few.
-    const int steps = m_bursts.size() == 1 ? 360 : m_bursts.size() <= 60 ? 120 : 48;
+    const int steps = middles.size() == 1 ? 360 : middles.size() <= 60 ? 120 : 48;
     std::vector<Line> out;
     std::vector<std::size_t> near;
-    for (std::size_t i = 0; i < m_bursts.size(); ++i)
+    for (std::size_t i = 0; i < middles.size(); ++i)
     {
         const double r = radii[i];
         if (r <= 0)
             continue;
         near.clear();
         bool covered = false;
-        for (std::size_t j = 0; j < m_bursts.size() && !covered; ++j)
+        for (std::size_t j = 0; j < middles.size() && !covered; ++j)
         {
             if (j == i || radii[j] <= 0 || middle[i].dot(middle[j]) < std::cos(std::min(kStrikePi, (r + radii[j]) / kEarthRadiusM)))
                 continue;
-            const double apart = bearingTo(m_bursts[i].latitudeDeg, m_bursts[i].longitudeDeg, m_bursts[j].latitudeDeg, m_bursts[j].longitudeDeg).distanceM;
+            const double apart = bearingTo(middles[i].latitudeDeg, middles[i].longitudeDeg, middles[j].latitudeDeg, middles[j].longitudeDeg).distanceM;
             covered = apart + r < radii[j] || (apart + r <= radii[j] * (1 + 1e-9) && j < i); // of two alike the first is drawn
             near.push_back(j);
         }
         if (covered)
             continue;
-        const auto at = [&](double turn) { return positionAt(m_bursts[i].latitudeDeg, m_bursts[i].longitudeDeg, r, turn); };
+        const auto at = [&](double turn) { return positionAt(middles[i].latitudeDeg, middles[i].longitudeDeg, r, turn); };
         const auto free = [&](double turn) {
             const Vector p = outwards(at(turn));
             return std::none_of(near.begin(), near.end(), [&](std::size_t j) { return p.dot(middle[j]) > std::cos(radii[j] / kEarthRadiusM) + 1e-15; });
