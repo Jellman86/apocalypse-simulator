@@ -196,6 +196,7 @@ float3 e=normalize(d.x*East-d.y*North+d.z*Up);
 float2 uv=float2(atan2(e.y,e.x)/6.2831853+.5,.5-asin(clamp(e.z,-1.,1.))/3.14159265);
 float3 map=Texture2DSampleLevel(Earth,EarthSampler,uv,max(0.,log2(pixel/4892.))).rgb;
 float finest=4892.;
+float3 plain=map;
 // Every sea and lake on that map has at least ten times as much blue as red, and no land has more than equal parts.
 float water=smoothstep(2.,5.,map.b/max(map.r,1e-4));
 
@@ -357,8 +358,9 @@ if(Paint.x>0.) {
  // The Earth in dim greys, with its hills showing through the colours. Mixed as the screen shows them, so that they
  // look as they do in the key.
  float3 grey=float3(.299,.587,.114);
- float light=pow(max(dot(map,grey),1e-4),.4545), around=pow(max(dot(Texture2DSampleLevel(Earth,EarthSampler,uv,max(5.,log2(pixel/4892.)+3.)).rgb,grey),1e-4),.4545);
- float3 base=lerp(light.xxx,pow(max(map,1e-5),.4545),.3)*.62+.03;
+ float3 land=lerp(map,plain,water); // the pictures show the same sea in many shades
+ float light=pow(max(dot(land,grey),1e-4),.4545), around=pow(max(dot(Texture2DSampleLevel(Earth,EarthSampler,uv,max(5.,log2(pixel/4892.)+3.)).rgb,grey),1e-4),.4545);
+ float3 base=lerp(light.xxx,pow(max(land,1e-5),.4545),.3)*.62+.03;
  float cover=smoothstep(.4,.6,on.g)*smoothstep(-.01,.05,on.r)*.84;
  float3 ink=Texture2DSampleLevel(Ramp,RampSampler,float2((saturate(on.r)*255.+.5)/256.,.5),0.).rgb;
  float3 seen3=lerp(base,ink*lerp(1.,clamp(light/around,.6,1.35),.45),cover);
@@ -787,7 +789,7 @@ for(int i=0;i<=steps;i++) {
 light*=stride/200.*Band.z*Strength;
 // The brightest places keep their colour. Without this they would all turn white.
 float most=max(light.r,max(light.g,light.b));
-return float4(light*(1.-exp(-most/.75))*.75/max(most,1e-5),1.);
+return float4(light*(1.-exp(-most/.55))*.55/max(most,1e-5),1.);
 """
 aurora = material(
     "M_Aurora",

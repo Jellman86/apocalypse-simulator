@@ -216,6 +216,8 @@ struct FamousQuake
     int year = 0; // 0 = has not happened
     double latitudeDeg = 0.0, longitudeDeg = 0.0;
     QuakeScenario scenario;
+    const char *city = ""; // a large one that felt it, or would
+    double cityLatitudeDeg = 0.0, cityLongitudeDeg = 0.0;
 };
 IMPACTCORE_API const std::vector<FamousQuake> &famousQuakes();
 } // namespace impact

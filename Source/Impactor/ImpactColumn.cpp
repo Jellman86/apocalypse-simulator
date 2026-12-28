@@ -187,11 +187,11 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 		if (IsNuclear())
 			return Scene->Attack().Strike().lastSeconds() > 0 ? Say(bBefore ? TEXT("before the first explosion") : TEXT("after the first explosion")) : Say(bBefore ? TEXT("before the explosion") : TEXT("after the explosion"));
 		if (IsQuake())
-			return Say(bBefore ? TEXT("before the earthquake") : TEXT("after the earthquake starts"));
+			return Say(bBefore ? TEXT("before the earthquake") : TEXT("after it begins"));
 		if (IsStar())
 			return Say(bBefore ? TEXT("before its rays arrive") : TEXT("after its rays arrive"));
 		if (IsVolcano())
-			return Say(bBefore ? TEXT("before the eruption") : TEXT("after the eruption begins"));
+			return Say(bBefore ? TEXT("before the eruption") : TEXT("after it begins"));
 		if (IsSolar())
 			return Say(bBefore ? TEXT("before the flare peaks") : TEXT("after the flare"));
 		if (Scene->Sim().summary().outcome == Outcome::Airburst)

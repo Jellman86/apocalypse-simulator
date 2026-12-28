@@ -108,6 +108,7 @@ private:
 	void RestartEvent();
 	void FollowAction();
 	void PlanetView();
+	void PlanetOr(bool bFar);
 	void HomeView();
 	void MapView();
 	// One finger does what the mouse does with its button down. Two turn the view and zoom.

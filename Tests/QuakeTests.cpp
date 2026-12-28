@@ -317,6 +317,14 @@ int main(int argc, char **argv)
             if (relief)
                 waves(w, *faults, std::make_shared<const Relief>(*relief));
         }
+    // Whoever has not said where they are watches from a city: every one has one, not far away.
+    for (const FamousQuake &f : famousQuakes())
+    {
+        constexpr double rad = 3.14159265358979 / 180;
+        const double c = std::sin(f.latitudeDeg * rad) * std::sin(f.cityLatitudeDeg * rad) + std::cos(f.latitudeDeg * rad) * std::cos(f.cityLatitudeDeg * rad) * std::cos((f.longitudeDeg - f.cityLongitudeDeg) * rad);
+        near(std::string("a city near ") + f.name, f.city[0] ? 6371 * std::acos(std::min(c, 1.0)) : 1e9, 200, 200);
+    }
+
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }

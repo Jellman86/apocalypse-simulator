@@ -321,7 +321,7 @@ void AImpactScene::EndEdit()
 
 void AImpactScene::SetObserver(double Metres)
 {
-	Home = FHome();
+	Home = Stand = FHome();
 	const bool bAtEnd = Time >= EndTime() - 0.01;
 	ObserverM = Metres;
 	SetTime(bAtEnd ? EndTime() : Time);
@@ -351,7 +351,7 @@ void AImpactScene::SetHome(const FHome& Place)
 // Ground zero may have moved. The timeline's end depends on the distance, so keep the time inside it.
 void AImpactScene::FollowHome()
 {
-	if (Home.Name.IsEmpty())
+	if (Home.Name.IsEmpty() && !GetStand())
 		return;
 	const bool bAtEnd = Time >= EndTime() - 0.01;
 	const FVector Out = ObserverOut();
@@ -361,8 +361,8 @@ void AImpactScene::FollowHome()
 
 FVector AImpactScene::ObserverOut() const
 {
-	if (!Home.Name.IsEmpty())
-		return FromEarth(FRotator(Home.LatitudeDeg, Home.LongitudeDeg, 0).Vector());
+	if (const FHome* Place = Home.Name.IsEmpty() ? GetStand() : &Home)
+		return FromEarth(FRotator(Place->LatitudeDeg, Place->LongitudeDeg, 0).Vector());
 	const double Angle = ObserverM / impact::kEarthRadiusM;
 	return FVector(0, FMath::Sin(Angle), FMath::Cos(Angle));
 }

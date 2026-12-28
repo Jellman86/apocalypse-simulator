@@ -3,6 +3,8 @@
 // models, and from what people found on the ground after 1906. Docs/QUAKES.md compares them with the model.
 #include "ImpactCore/Quake.h"
 
+#include <cstring>
+
 namespace impact
 {
 const std::vector<FamousQuake> &famousQuakes()
@@ -33,6 +35,15 @@ const std::vector<FamousQuake> &famousQuakes()
         add("cascadia", "The Pacific Northwest", 0, 45.0, -124.6, K::Subduction, 9.0, 15, 1000, 0.5);
         fault(add("shakeout", "Southern California", 0, 33.35, -115.71, K::StrikeSlip, 7.8, 8, 300, 0), 301, 89, 180);
         add("nankai", "Southern Japan", 0, 33.0, 136.0, K::Subduction, 9.0, 15, 0, 0.5);
+        // Where somebody stands who has not said where they are.
+        const struct { const char *id, *name; double latitude, longitude; } cities[] = {
+            {"tohoku2011", "Sendai", 38.268, 140.872}, {"sumatra2004", "Banda Aceh", 5.548, 95.324}, {"valdivia1960", "Valdivia", -39.814, -73.246}, {"alaska1964", "Anchorage", 61.218, -149.900},
+            {"sanfrancisco1906", "San Francisco", 37.775, -122.419}, {"turkey2023", "Gaziantep", 37.066, 37.383}, {"haiti2010", "Port-au-Prince", 18.543, -72.339}, {"nepal2015", "Kathmandu", 27.717, 85.324},
+            {"sichuan2008", "Chengdu", 30.572, 104.066}, {"kobe1995", "Kobe", 34.690, 135.196}, {"cascadia", "Seattle", 47.606, -122.332}, {"shakeout", "Los Angeles", 34.052, -118.244}, {"nankai", "Osaka", 34.694, 135.502}};
+        for (FamousQuake &f : out)
+            for (const auto &c : cities)
+                if (!std::strcmp(f.id, c.id))
+                    f.city = c.name, f.cityLatitudeDeg = c.latitude, f.cityLongitudeDeg = c.longitude;
         return out;
     }();
     return all;

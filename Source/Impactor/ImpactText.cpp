@@ -433,7 +433,7 @@ FString NameOf(Layer Of, EImpactEvent Event)
 	case Layer::Lights: return Say(TEXT("Northern lights"));
 	case Layer::Radio: return Say(TEXT("Radio silence"));
 	case Layer::Power: return Say(TEXT("Pull on power lines"));
-	default: return Event == EImpactEvent::Quake ? Say(TEXT("When the shaking arrives")) : Event == EImpactEvent::Volcano ? Say(TEXT("When the ash arrives")) : Say(TEXT("When the blast arrives"));
+	default: return Event == EImpactEvent::Quake ? Say(TEXT("When shaking starts")) : Event == EImpactEvent::Volcano ? Say(TEXT("When the ash arrives")) : Say(TEXT("When the blast arrives"));
 	}
 }
 

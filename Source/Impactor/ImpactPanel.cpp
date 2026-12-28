@@ -194,8 +194,10 @@ void SImpactPanel::GoTo(EScreen Which)
 		}
 		else if (IsStar())
 		{
-			Scene->GetOverlay()->Chosen = impact::Layer::Sunburn;
-			Scene->GetOverlay()->bNow = true;
+			// Most of them do nothing that a map could show. What the others do takes years.
+			if (Scene->Shine().Harms())
+				Scene->GetOverlay()->Chosen = impact::Layer::Sunburn;
+			Scene->GetOverlay()->bNow = false;
 			if (Rig())
 				Rig()->ShowMap();
 		}

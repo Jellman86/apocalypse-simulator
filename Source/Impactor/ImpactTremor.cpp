@@ -56,6 +56,9 @@ void AImpactScene::LoadQuake(const impact::FamousQuake& Famous)
 	LatitudeDeg = Famous.latitudeDeg;
 	LongitudeDeg = Famous.longitudeDeg;
 	SetQuake(Famous.scenario, true);
+	Stand = {UTF8_TO_TCHAR(Famous.city), Famous.cityLatitudeDeg, Famous.cityLongitudeDeg};
+	StandsFor = FVector2D(LatitudeDeg, LongitudeDeg);
+	FollowHome();
 }
 
 const impact::QuakeHere& AImpactScene::QuakeAtHome() const

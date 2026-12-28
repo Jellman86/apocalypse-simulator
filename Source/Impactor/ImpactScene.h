@@ -169,10 +169,12 @@ public:
 		FString Name; // empty = none chosen
 		double LatitudeDeg = 0, LongitudeDeg = 0;
 	};
-	double ObserverM = 50000.0;
+	double ObserverM = UsualObserverM;
 	void SetObserver(double Metres); // forgets the real place
 	void SetHome(const FHome& Place);
 	const FHome& GetHome() const { return Home; }
+	// The city that a well-known earthquake is seen from until a real place is chosen. Null if there is none.
+	const FHome* GetStand() const { return Home.Name.IsEmpty() && !Stand.Name.IsEmpty() && IsQuake() && FVector2D(LatitudeDeg, LongitudeDeg) == StandsFor ? &Stand : nullptr; }
 	double ObserverBearing() const; // radians from the asteroid's direction of travel, towards the right
 	FVector ObserverOut() const; // from Earth's centre, in the scene's axes
 	double ObserverEyeM() const; // height of their eyes above the undisturbed ground
@@ -384,7 +386,9 @@ private:
 	const TArray<FImpactShare>* Shares() const;
 	double ChanceAt(double DistanceM, double Bearing) const;
 	TMap<FName, bool> RingSwitches; // those changed by hand
-	FHome Home;
+	FHome Home, Stand;
+	FVector2D StandsFor = FVector2D::ZeroVector;
+	static constexpr double UsualObserverM = 50000;
 	double FluidSpacing() const { return Scenario.diameterM / Detail; }
 	impact::Approach Contact{}; // where the running simulation starts
 

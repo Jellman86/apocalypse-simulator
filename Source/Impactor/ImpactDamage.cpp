@@ -446,10 +446,10 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 					return Column == 0 ? P.Name : Column == 1 ? Seconds(P.Sea.arrivalSeconds) : Metres(TwoFigures(Column == 2 ? P.Sea.peakM.best : P.Sea.shoreM.best));
 				}, 13, false, Line == 0 || Column == 0 ? Soft : Ink) ];
 	const auto Waves = [this] { return Scene.IsValid() && !IsNuclear() && Scene->GetOcean()->IsRunning(); };
-	Put(Whole, When(Waves, SNew(SVerticalBox)
+	Whole->AddSlot().AutoHeight().Padding(TAttribute<FMargin>::CreateLambda([this] { return FMargin(0, IsQuake() ? 0 : 24, 0, 0); }))[ When(Waves, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Tsunamis")), 17, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ When([Sorted] { return !Sorted().IsEmpty(); }, Coasts) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words([this, Waves, Sorted] {
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ Words([this, Waves, Sorted] {
 			if (!Waves())
 				return FString();
 			const SeaProgress P = Scene->GetOcean()->Progress();
@@ -460,7 +460,7 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 			return Then(Say(TEXT("The highest wave of the first day, above normal sea level.")), P.craterWave == CraterWave::Estimated ? Say(TEXT("Wave heights from an impact this small are rough estimates, and could be several times too high or too low."))
 				: IsQuake() ? Say(TEXT("In tests against eight real tsunamis, heights on far coasts were mostly between half and twice those measured. Close to the earthquake, the real waves were two to three times as high as shown here."))
 				: Say(TEXT("Tested against the 2011 Japan tsunami, open-coast heights were within about 60%, while waves in harbours were less than half as high as shown here. Wave heights from an impact are even less certain.")));
-		}, 14, false, Soft) ]), 24);
+		}, 14, false, Soft) ]) ];
 	return Whole;
 }
 

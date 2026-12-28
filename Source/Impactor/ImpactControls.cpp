@@ -1886,7 +1886,8 @@ void FImpactControls::PlanQuake()
 			if (Of == All.end())
 				return FString(TEXT("Not known"));
 			return Same(TEXT("Magnitude"), Chosen().magnitude, Of->scenario.magnitude) + Same(TEXT("Latitude"), Scene().LatitudeDeg, Of->latitudeDeg) + Same(TEXT("Longitude"), Scene().LongitudeDeg, Of->longitudeDeg) +
-				True(TEXT("An earthquake"), Scene().IsQuake() && !Scene().IsFluid()) + True(TEXT("Playing"), Scene().bPlaying) + True(TEXT("What is known about it"), Tagged(TEXT("In reality")).IsValid());
+				True(TEXT("An earthquake"), Scene().IsQuake() && !Scene().IsFluid()) + True(TEXT("Playing"), Scene().bPlaying) + True(TEXT("What is known about it"), Tagged(Of->year ? TEXT("In reality") : TEXT("Forecast")).IsValid()) +
+				True(TEXT("Seen from a city within 400 km"), Scene().GetStand() && Scene().ObserverM > 1000 && Scene().ObserverM < 400000);
 		});
 	}
 	// The last of them is at sea.
@@ -1911,7 +1912,9 @@ void FImpactControls::PlanQuake()
 	Check(TEXT("The tsunami is simulated"), [this] { return True(TEXT("Finished"), Scene().GetOcean()->Progress().finished); });
 	Click(TEXT("Colour nothing"));
 	At(3600, TEXT("tohoku_6_wave_hour"));
-	Press(EKeys::P);
+	Click(TEXT("Colour tsunami"));
+	Click(TEXT("At its worst"));
+	Do([this] { Rig().TurnMap(-18, 48); Rig().Zoom(-30); });
 	At(8 * 3600, TEXT("tohoku_7_wave_ocean"));
 	Click(TEXT("Whole world"));
 	At(20 * 3600, TEXT("tohoku_8_ports"));
@@ -1981,6 +1984,8 @@ void FImpactControls::PlanQuake()
 	Click(TEXT("Change it"));
 	Enter(TEXT("Impact"), TEXT("38.3, 142.4"));
 	Check(TEXT("Over a plate that slides under another, that is what slips"), [Chosen, Tremor] { return True(TEXT("Plate"), Chosen().kind == FaultKind::Subduction && Tremor().Quake().onKnownPlate()); });
+	Wait(1.5);
+	Do([this] { Rig().Snap(); });
 	Shot(TEXT("quake_7_plate"));
 	Take(TEXT("asteroid"));
 	Check(TEXT("The asteroid is where it was"), [this] { return True(TEXT("Asteroid"), Scene().IsRock()) + True(TEXT("Not at the fault"), FMath::Abs(Scene().LongitudeDeg - 142.4) > 1); });
@@ -2007,7 +2012,7 @@ void FImpactControls::PlanStar()
 			if (Of == All.end())
 				return FString(TEXT("Not known"));
 			return Same(TEXT("Distance"), Chosen().distanceLy, Of->scenario.distanceLy) + Same(TEXT("Latitude"), Scene().LatitudeDeg, Of->latitudeDeg) + Same(TEXT("Longitude"), Scene().LongitudeDeg, Of->longitudeDeg) +
-				True(TEXT("A star"), Scene().IsStar() && !Scene().IsFluid()) + True(TEXT("Playing"), Scene().bPlaying) + True(TEXT("What is known about it"), Tagged(Of->year ? TEXT("In reality") : TEXT("The forecast")).IsValid()) +
+				True(TEXT("A star"), Scene().IsStar() && !Scene().IsFluid()) + True(TEXT("Playing"), Scene().bPlaying) + True(TEXT("What is known about it"), Tagged(Of->year ? TEXT("In reality") : TEXT("Forecast")).IsValid()) +
 				True(TEXT("Only the last does harm"), Scene().Shine().Harms() == !FCStringAnsi::Strcmp(Id, "wr104"));
 		});
 		Click(FCStringAnsi::Strcmp(Id, "wr104") && FCStringAnsi::Strcmp(Id, "betelgeuse") ? TEXT("In reality") : TEXT("Forecast"));
@@ -2217,7 +2222,7 @@ void FImpactControls::PlanVolcano()
 			if (Of == All.end())
 				return FString(TEXT("Not known"));
 			return Same(TEXT("Rock"), Chosen().magmaKm3, Of->scenario.magmaKm3) + Same(TEXT("Latitude"), Scene().LatitudeDeg, Of->latitudeDeg) + Same(TEXT("Longitude"), Scene().LongitudeDeg, Of->longitudeDeg) +
-				True(TEXT("A volcano"), Scene().IsVolcano() && !Scene().IsFluid()) + True(TEXT("Playing"), Scene().bPlaying) + True(TEXT("What is known about it"), Tagged(Of->year ? TEXT("In reality") : TEXT("The forecast")).IsValid()) +
+				True(TEXT("A volcano"), Scene().IsVolcano() && !Scene().IsFluid()) + True(TEXT("Playing"), Scene().bPlaying) + True(TEXT("What is known about it"), Tagged(Of->year ? TEXT("In reality") : TEXT("Forecast")).IsValid()) +
 				True(TEXT("Worked out"), Known() && Known()->Film && Known()->Edges.Num() >= 4) + True(TEXT("People counted"), Known() && Known()->Toll.killed.best > 100) + True(TEXT("The whole world notices"), Tagged(TEXT("Whole world")).IsValid());
 		});
 		Click(FCStringAnsi::Strcmp(Id, "yellowstone") ? TEXT("In reality") : TEXT("Forecast"));

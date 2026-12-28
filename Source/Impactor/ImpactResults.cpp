@@ -253,6 +253,8 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 		if (IsSolar())
 			return Known() ? Then(Home(false).IsEmpty() ? FString() : Home(false) + TEXT("."), Screen == EScreen::Results ? Say(TEXT("{0}° from the magnetic equator. That decides how much you see of it."), {FMath::RoundToInt32(FMath::Abs(Scene->SolarAtHome().magneticDeg))}) : FString())
 				: Say(TEXT("Until you say, this is for a place in the far north where it is midnight at the height of the storm."));
+		if (const AImpactScene::FHome* Stand = Scene.IsValid() ? Scene->GetStand() : nullptr)
+			return Say(TEXT("Until you say, this is for {0}."), {Say(*Stand->Name)});
 		return !Known() ? FString() : Join(Home(false), Say(IsWar() ? TEXT("{0} {1} of the nearest explosion") : IsNuclear() ? TEXT("{0} {1} of the explosion") : IsQuake() ? TEXT("{0} {1} of where it starts") : IsVolcano() ? TEXT("{0} {1} of the volcano") : TEXT("{0} {1} of the impact"),
 			{Metres(Scene->ObserverM), Compass(Scene->HeadingDeg + FMath::RadiansToDegrees(Scene->ObserverBearing()))}));
 	}, 15, false, Soft), 3);

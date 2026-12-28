@@ -17,6 +17,11 @@ void AImpactScene::SetEvent(EEvent Which)
 {
 	if (Event == Which)
 		return;
+	if (GetStand())
+	{
+		Stand = FHome();
+		ObserverM = UsualObserverM;
+	}
 	// Faults and volcanoes are where they are, a star stands anywhere and the Sun concerns the whole Earth, so these have places
 	// of their own.
 	const auto IsApart = [](EEvent Of) { return Of == EEvent::Quake || Of == EEvent::Star || Of == EEvent::Volcano || Of == EEvent::Solar; };
