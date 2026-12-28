@@ -12,6 +12,7 @@ Common Apocalypse Simulator shows asteroid impacts, earthquakes, volcanoes, expl
 - No Git LFS. Keep committed assets small and generate them from scripts in `Art/`.
 - `glowColour`, `cloudSkinTemperature` and the melt skin also exist as shader code in `Art/materials.py` (`HEAT`). Change both together.
 - The fluid simulation (`Fluid`, `FluidRun`, `Air`) is described in `Docs/FLUID.md`. Update its numbers when a change moves them. Measure speed in CPU time: wall time depends on what else the machine is doing.
+- Microsoft's compiler is stricter in places. In a class marked `IMPACTCORE_API` give every `static constexpr` member a declaration of its own, compare an `int` with 0 instead of handing it to a `bool`, and name no local variable like a nested type.
 - Every word on screen goes through `ImpactText::Say` with the English text as its key, including the texts that come from `ImpactCore`. Write plain sentences and no jargon. Yellow is only for the user's own place and red only for deaths.
 
 ## Where things are
@@ -41,6 +42,8 @@ uv run Art/map.py           # download the world map, borders and town names aga
 Tools/unreal.sh shots       # render fixed moments to Saved/Shots, with frame times and shader errors
 Tools/unreal.sh shots ries+14   # only some presets or shot numbers
 ```
+
+`Tools/unreal.ps1` does the same as `unreal.sh` on Windows.
 
 After `materials`, run `shots` twice before trusting it: the first run compiles the shaders, the second reads them back from the cache.
 

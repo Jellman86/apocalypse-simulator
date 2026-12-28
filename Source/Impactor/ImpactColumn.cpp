@@ -183,7 +183,8 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 	const auto PlaceOf = [this, Fall, Bend](double T) {
 		return T < 0 ? Fall() * (1 - FMath::Pow(FMath::Min(1.0, T / Scene->StartTime()), 1 / 3.0)) : Fall() + (1 - Fall()) * FMath::Pow(FMath::Min(1.0, T / Scene->EndTime()), 1 / Bend());
 	};
-	const auto When = [this] {
+	const auto IsClosest = [this] { return IsPass() && FMath::Abs(Scene->GetTime()) < 12 * 3600; };
+	const auto When = [this, IsClosest] {
 		const bool bBefore = Scene->GetTime() < 0;
 		if (IsNuclear())
 			return Scene->Attack().Strike().lastSeconds() > 0 ? Say(bBefore ? TEXT("before the first explosion") : TEXT("after the first explosion")) : Say(bBefore ? TEXT("before the explosion") : TEXT("after the explosion"));
@@ -194,7 +195,7 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 		if (IsVolcano())
 			return Say(bBefore ? TEXT("before the eruption") : TEXT("after it begins"));
 		if (IsPass())
-			return Say(bBefore ? TEXT("until it is closest") : TEXT("after it was closest"));
+			return Say(IsClosest() ? TEXT("closest to the Sun") : bBefore ? TEXT("until it is closest") : TEXT("after it was closest"));
 		if (IsSolar())
 			return Say(bBefore ? TEXT("before the flare peaks") : TEXT("after the flare"));
 		if (Scene->Sim().summary().outcome == Outcome::Airburst)
@@ -238,7 +239,7 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 		+ SHorizontalBox::Slot().AutoWidth()
 		[ SNew(SBox).WidthOverride(164)
 			[ SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()[ Words([this] { return Scene.IsValid() ? Clock(FMath::Abs(Scene->GetTime())) : FString(); }, 19, true) ]
+				+ SVerticalBox::Slot().AutoHeight()[ Words([this, IsClosest] { return !Scene.IsValid() ? FString() : IsClosest() ? Say(TEXT("Day 0")) : Clock(FMath::Abs(Scene->GetTime())); }, 19, true) ]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 1, 0, 0)[ Words([this, When] {
 					if (!Scene.IsValid() || Screen != EScreen::Results)
 						return FString();

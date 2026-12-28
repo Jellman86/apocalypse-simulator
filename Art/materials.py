@@ -995,7 +995,7 @@ if(Kind.x<1.5) {
   float2 in1=abs(frac(wall)-.5);
   float2 soft=fwidth(wall)+.015;
   float glass=saturate((.21-in1.x)/soft.x+.5)*saturate((.23-in1.y)/soft.y+.5)*step(High.x,High.y);
-  float lit=step(fate.hash(dot(floor(wall),float2(17.3,41.9))+Luck.x*311.+Luck.y*97.),Clock.w);
+  float lit=fate.hash(dot(floor(wall),float2(17.3,41.9))+Luck.x*311.+Luck.y*97.)<Clock.w?1.:0.;
   c=lerp(c,float3(.05,.06,.075),glass*(1.-k)*.85);
   shine=glass*(1.-k)*lit*float3(1.,.66,.32)*(.5+.9*fate.hash(floor(wall.x)*7.7+floor(wall.y)*3.3+Luck.x*51.));
  }
