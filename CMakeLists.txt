@@ -32,6 +32,8 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Quake.cpp
   Source/ImpactCore/Private/QuakeList.cpp
   Source/ImpactCore/Private/Star.cpp
+  Source/ImpactCore/Private/Climate.cpp
+  Source/ImpactCore/Private/Volcano.cpp
   Source/ImpactCore/Private/Deaths.cpp)
 find_package(Threads REQUIRED)
 target_link_libraries(ImpactCore PUBLIC Threads::Threads)
@@ -126,3 +128,8 @@ if(NOT MSVC)
   set_source_files_properties(Source/ImpactCore/Private/ShallowWater.cpp Source/ImpactCore/Private/Shock.cpp Source/ImpactCore/Private/Cloud.cpp PROPERTIES
     COMPILE_OPTIONS "-fno-math-errno;-fno-trapping-math")
 endif()
+
+# Reads Content/Data/Relief.bin.
+add_executable(climate_tests Tests/ClimateTests.cpp)
+target_link_libraries(climate_tests PRIVATE ImpactCore)
+add_test(NAME climate COMMAND climate_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
