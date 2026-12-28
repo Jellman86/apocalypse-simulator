@@ -19,6 +19,7 @@ constexpr double kSpin = 7.292115e-5;                 // turns against the stars
 constexpr double kYearHours = 365.25636 * 24;         // against the stars
 constexpr double kSeaWater = 1025, kEarth = 5514;     // kg/m3
 constexpr int kDegrees = 60;
+constexpr double kStillYearS = 365.25 * 86400;
 
 int crew() { return std::clamp(static_cast<int>(std::thread::hardware_concurrency()) - 2, 1, 6); }
 
@@ -30,6 +31,36 @@ double thinner(double metres)
     return 0.223361 * std::exp(-(metres - 11000) / 6341.62);
 }
 } // namespace
+
+std::string validate(const Slowing &s)
+{
+    // Written as "not inside" so that NaN is rejected too.
+    if (!(s.turning >= 0 && s.turning <= 0.99))
+        return "It must turn at between 0% and 99% of today's speed in the end.";
+    if (!(s.years >= 1 && s.years <= 200)) // the sea needs weeks to follow, and the rock begins to flow after centuries
+        return "It must take between 1 and 200 years.";
+    return "";
+}
+
+double Slowing::at(double seconds) const { return std::lerp(1.0, turning, std::clamp(seconds / (years * kStillYearS), 0.0, 1.0)); }
+
+double Slowing::secondsAt(double then) const { return then >= 1 ? 0 : then < turning ? -1 : (1 - then) / (1 - turning) * years * kStillYearS; }
+
+double Slowing::turned(double seconds) const
+{
+    const double all = years * kStillYearS, t = std::max(seconds, 0.0), slows = std::min(t, all);
+    return kSpin / (2 * kPi) * (slows - (1 - turning) * slows * slows / (2 * all) + turning * (t - slows));
+}
+
+const std::vector<ImaginedStop> &imaginedStops()
+{
+    static const std::vector<ImaginedStop> stops = {
+        {"still", "The Earth stands still", "It turns more and more slowly for ten years, until one day lasts a whole year.", {0, 10}},
+        {"slow", "A day of 30 hours", "The Earth turns only a fifth more slowly. The sea still leaves the equator and drowns land in the north.", {StillEarth::turning(30), 5}},
+        {"half", "A day of two days", "The Earth turns half as fast as now, after a lifetime of slowing down.", {StillEarth::turning(48), 80}},
+    };
+    return stops;
+}
 
 double StillEarth::loadFactor(int degree)
 {

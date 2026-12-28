@@ -81,6 +81,16 @@ constexpr Word kWarmthWords[] = {
     {-1e9, "Colder than the Antarctic in winter"},
 };
 
+// Pascals. La Rinconada in Peru lies 5,100 m up. On top of Mount Everest 33.7 kPa were measured (West et al. 1983, Journal of Applied
+// Physiology 55, 678, https://doi.org/10.1152/jappl.1983.55.3.678).
+constexpr Word kThinWords[] = {
+    {104e3, "Thicker than anywhere by the sea today"},
+    {80e3, ""}, // up to 2,000 m
+    {1000 * StillEarth::highestTownKPa, "As thin as high up in the mountains"},
+    {33.7e3, "Thinner than in the highest town on Earth"},
+    {0, "Thinner than on top of Mount Everest"},
+};
+
 Reading glow(double fluxWm2)
 {
     const std::optional<double> burn = secondsToBurn(fluxWm2);
@@ -134,6 +144,8 @@ const LayerScale &scale(Layer layer, bool giant)
         {"power", {0.1, 0.2, 0.5, 1, 2, 4, 8, 16}},
         {"celsius", {-80, -40, -20, 0, 10, 20, 30, 50}, true, true},
         {"change", {-60, -30, -10, -3, 3, 10, 30, 60}, true, true},
+        {"height", {-4000, -2000, -500, 0, 500, 1500, 3000, 5000}, true, true},
+        {"breath", {30e3, 40e3, 50e3, 60e3, 70e3, 80e3, 90e3, 100e3}, true, true},
     };
     return scales[static_cast<int>(layer)];
 }
@@ -597,6 +609,16 @@ std::optional<Reading> read(Layer layer, const StarPass &pass, double latitudeDe
         return Reading{now, word(kWarmthWords, now)};
     if (layer == Layer::Change)
         return Reading{now - pass.usual(latitudeDeg, longitudeDeg, days)};
+    return std::nullopt;
+}
+
+std::optional<Reading> read(Layer layer, const StillEarth &earth, double latitudeDeg, double longitudeDeg, double turning)
+{
+    const StillEarth::Spot now = earth.at(latitudeDeg, longitudeDeg, turning);
+    if (layer == Layer::Height)
+        return Reading{now.aboveSeaM, now.water ? "Under the sea" : earth.at(latitudeDeg, longitudeDeg, 1).water ? "It was sea before" : ""};
+    if (layer == Layer::Breath)
+        return Reading{1000 * now.airKPa, word(kThinWords, 1000 * now.airKPa)};
     return std::nullopt;
 }
 

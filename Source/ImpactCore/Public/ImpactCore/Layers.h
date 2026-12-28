@@ -9,6 +9,7 @@
 #include "ImpactCore/SolarStorm.h"
 #include "ImpactCore/Star.h"
 #include "ImpactCore/StarPass.h"
+#include "ImpactCore/StillEarth.h"
 #include "ImpactCore/Strike.h"
 
 #include <optional>
@@ -41,8 +42,10 @@ enum class Layer
     Power,     // the pull of a magnetic storm on long power lines, V/km
     Celsius,   // of the air, the average of day and night, degrees
     Change,    // of that against what is usual for the time of the year, degrees
+    Height,    // of the ground above the sea, and below zero under it, m
+    Breath,    // air pressure at the ground, or at the sea above it, Pa
 };
-inline constexpr int kLayers = 22;
+inline constexpr int kLayers = 24;
 
 // A map has a colour for each stop and changes evenly from one to the next, on a logarithmic scale between them, or on an even one.
 struct LayerScale
@@ -87,6 +90,8 @@ IMPACTCORE_API std::optional<Reading> read(Layer layer, const Volcano &volcano, 
 
 // While a star passes, so many days after the start.
 IMPACTCORE_API std::optional<Reading> read(Layer layer, const StarPass &pass, double latitudeDeg, double longitudeDeg, double days);
+// While the Earth turns at this share of today's speed.
+IMPACTCORE_API std::optional<Reading> read(Layer layer, const StillEarth &earth, double latitudeDeg, double longitudeDeg, double turning);
 
 // Whether there is anything of the kind anywhere.
 IMPACTCORE_API bool happens(Layer layer, const Simulation &impact);

@@ -6,6 +6,7 @@
 #include "ImpactCore/SolarStorm.h"
 #include "ImpactCore/Star.h"
 #include "ImpactCore/StarPass.h"
+#include "ImpactCore/StillEarth.h"
 #include "ImpactCore/Sea.h"
 #include "ImpactCore/Strike.h"
 #include "ImpactCore/Winter.h"
@@ -46,6 +47,9 @@ IMPACTCORE_API std::string hoursCsv(const SolarStorm &storm, double latitudeDeg,
 // While a star passes: how it ends for the Earth, and month by month the light and the temperature here.
 IMPACTCORE_API std::string toJson(const StarPass &pass, double latitudeDeg, double longitudeDeg);
 IMPACTCORE_API std::string monthsCsv(const StarPass &pass, double latitudeDeg, double longitudeDeg);
+// Of an Earth that slows down. The people only if they have been counted.
+IMPACTCORE_API std::string toJson(const StillEarth &earth, const Slowing &slowing, const People *people, double latitudeDeg, double longitudeDeg);
+IMPACTCORE_API std::string yearsCsv(const StillEarth &earth, const Slowing &slowing, double latitudeDeg, double longitudeDeg);
 // Of an eruption, for somebody at this place. The toll may be null.
 IMPACTCORE_API std::string toJson(const Volcano &volcano, const Weather &weather, const VolcanoToll *toll, double latitudeDeg, double longitudeDeg);
 IMPACTCORE_API std::string monthsCsv(const Volcano &volcano, const Weather &weather, double latitudeDeg, double longitudeDeg);

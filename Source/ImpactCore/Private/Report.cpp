@@ -432,6 +432,45 @@ std::string monthsCsv(const StarPass &pass, double latitudeDeg, double longitude
     return out;
 }
 
+std::string toJson(const StillEarth &earth, const Slowing &slowing, const People *people, double latitudeDeg, double longitudeDeg)
+{
+    JsonObject all, world, lives, here;
+    const double turning = slowing.turning;
+    all.add("slows_down_over_years", slowing.years), all.add("turns_in_the_end_at_this_share_of_todays_speed", turning), all.add("day_in_the_end_hours", StillEarth::dayHours(turning));
+    const StillEarth::Whole w = earth.world(turning);
+    world.add("land_share", w.landShare), world.add("land_share_today", earth.world(1).landShare), world.add("land_flooded_m2", w.floodedKm2 * 1e6), world.add("sea_floor_dried_m2", w.driedKm2 * 1e6);
+    world.add("sea_rises_at_most_m", w.highestRiseM), world.add("sea_falls_at_most_m", -w.deepestFallM), world.add("air_pressure_at_the_sea_pa", w.airAtSeaKPa * 1000);
+    all.raw("world_in_the_end", world.str());
+    if (people)
+    {
+        const StillEarth::Lives l = earth.lives(*people, turning);
+        lives.add("live_where_the_sea_will_be", l.drowned), lives.add("get_thinner_air_than_in_the_highest_town", l.noAir);
+        all.raw("people", lives.str());
+    }
+    const StillEarth::Spot s = earth.at(latitudeDeg, longitudeDeg, turning, true);
+    here.add("latitude_deg", latitudeDeg), here.add("longitude_deg", longitudeDeg), here.add("ground_above_the_sea_of_today_m", s.groundM), here.add("ground_above_the_new_sea_m", s.aboveSeaM);
+    here.flag("under_the_sea", s.water), here.add("air_pressure_pa", s.airKPa * 1000), here.add("heavier_by_a_share_of", s.heavier);
+    if (const std::optional<double> when = earth.changesAt(latitudeDeg, longitudeDeg, true); when && slowing.secondsAt(*when) >= 0)
+        here.add("sea_comes_or_goes_after_years", slowing.secondsAt(*when) / kYearS), here.add("day_then_hours", StillEarth::dayHours(*when));
+    all.raw("your_location", here.str());
+    return all.str() + "\n";
+}
+
+std::string yearsCsv(const StillEarth &earth, const Slowing &slowing, double latitudeDeg, double longitudeDeg)
+{
+    std::string out = "years,day_hours,here_above_the_sea_m,here_under_the_sea,air_pressure_here_pa\n";
+    constexpr int kLines = 100;
+    for (int line = 0; line <= kLines; ++line)
+    {
+        const double years = slowing.years * line / kLines, turning = slowing.at(years * kYearS);
+        const StillEarth::Spot s = earth.at(latitudeDeg, longitudeDeg, turning, true);
+        for (const double v : {years, StillEarth::dayHours(turning), s.aboveSeaM, s.water ? 1.0 : 0.0})
+            out += number(v) + ",";
+        out += number(s.airKPa * 1000) + "\n";
+    }
+    return out;
+}
+
 std::string toJson(const Volcano &volcano, const Weather &weather, const VolcanoToll *toll, double latitudeDeg, double longitudeDeg)
 {
     const Eruption &eruption = volcano.eruption;

@@ -8,11 +8,29 @@
 
 #include <memory>
 #include <optional>
+#include <string>
 #include <vector>
 
 namespace impact
 {
 class People;
+
+// How the Earth slows down: as evenly as if somebody kept the same brake on all the time.
+struct Slowing
+{
+    double turning = 0; // the share of today's speed that is left in the end
+    double years = 10;  // until then
+    IMPACTCORE_API double at(double seconds) const;             // how fast it turns then, as a share of today's speed
+    IMPACTCORE_API double secondsAt(double turningThen) const; // when it turns like that. Less than zero for never
+    IMPACTCORE_API double turned(double seconds) const;         // how many times it has gone round by then
+};
+IMPACTCORE_API std::string validate(const Slowing &slowing); // empty when it is valid
+struct ImaginedStop
+{
+    const char *id, *name, *about;
+    Slowing slowing;
+};
+IMPACTCORE_API const std::vector<ImaginedStop> &imaginedStops();
 
 class IMPACTCORE_API StillEarth
 {

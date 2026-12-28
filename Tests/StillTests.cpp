@@ -1,6 +1,8 @@
 // Checks where the sea goes on an Earth that turns more slowly, against the plain formula, another way of adding up, and what is known.
 //   still_tests [table]
+#include "ImpactCore/Layers.h"
 #include "ImpactCore/People.h"
+#include "ImpactCore/Report.h"
 #include "ImpactCore/StillEarth.h"
 
 #include <algorithm>
@@ -109,6 +111,20 @@ int main(int count, char **words)
     inside("London goes under at a day of so many hours", london ? StillEarth::dayHours(*london) : 0, 24, 24.5);
     inside("Madrid stays dry", madrid ? 1 : 0, 0, 0);
     inside("Singapore stands high, m", e->at(1.35, 103.8, 0, true).aboveSeaM, 2500, 4000);
+
+    const Slowing slow{0, 10};
+    const double year = 365.25 * 86400;
+    inside("Half as fast after half of the time", slow.at(5 * year), 0.4999, 0.5001);
+    inside("And then it is so many seconds in", slow.secondsAt(0.5) / year, 4.999, 5.001);
+    double turns = 0;
+    for (int i = 0; i < 120000; ++i)
+        turns += slow.at((i + 0.5) * year / 10000) * year / 10000 / 86164.1;
+    inside("Turned in twelve years, against adding it up", slow.turned(12 * year) / turns, 0.9999, 1.0001);
+    for (const ImaginedStop &s : imaginedStops())
+        inside(std::string(s.name) + ": can be used", validate(s.slowing).empty() ? 1 : 0, 1, 1);
+    inside("Nothing else is let through", (validate(Slowing{1.0, 10}).empty() ? 1 : 0) + (validate(Slowing{0.5, 0}).empty() ? 1 : 0) + (validate(Slowing{std::nan(""), 10}).empty() ? 1 : 0), 0, 0);
+    inside("Height at London in the colours of the map", read(Layer::Height, *e, 51.5, 0.1, 0)->value, -3000, -1500);
+    inside("Saved numbers", static_cast<double>(toJson(*e, slow, people ? &*people : nullptr, 51.5, 0.1).size()), 400, 1500);
     std::printf("%d checks, %d failed\n", checks, failures);
     return failures > 0;
 }
