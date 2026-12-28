@@ -5,6 +5,7 @@
 #include "ImpactCore/Air.h"
 #include "ImpactCore/Deaths.h"
 #include "ImpactCore/Quake.h"
+#include "ImpactCore/Star.h"
 #include "ImpactCore/Strike.h"
 
 #include <optional>
@@ -28,8 +29,10 @@ enum class Layer
     Death,     // chance of being killed on the first day
     Arrival,   // of the blast, or of the strong shaking of an earthquake, seconds after it begins
     Moved,     // how far the ground shifts for good, m
+    Ozone,     // share of the ozone layer that is gone
+    Sunburn,   // UV index at noon under a clear sky
 };
-inline constexpr int kLayers = 13;
+inline constexpr int kLayers = 15;
 
 // A map has a colour for each stop and changes evenly from one to the next, on a logarithmic scale between them.
 struct LayerScale
@@ -64,11 +67,14 @@ IMPACTCORE_API std::optional<Reading> readNow(Layer layer, const Air &air, doubl
 IMPACTCORE_API std::optional<Reading> read(Layer layer, const StrikeHere &here);
 // Of an earthquake, where somebody in this country is. Null at sea.
 IMPACTCORE_API std::optional<Reading> read(Layer layer, const Quake &quake, const QuakeHere &here, const Countries::Country *country);
+// Of an exploding star, on the worst day or, if a time is given, on that day.
+IMPACTCORE_API std::optional<Reading> read(Layer layer, const Star &star, double latitudeDeg, double longitudeDeg, std::optional<double> seconds = std::nullopt);
 
 // Whether there is anything of the kind anywhere.
 IMPACTCORE_API bool happens(Layer layer, const Simulation &impact);
 IMPACTCORE_API bool happens(Layer layer, const Strike &strike);
 IMPACTCORE_API bool happens(Layer layer, const Quake &quake);
+IMPACTCORE_API bool happens(Layer layer, const Star &star);
 
 // The values for a whole attack on a square of the globe: `size` by `size` cells, rows from south to north, in which
 // distances and directions from the middle are true. No value is NaN. Takes from milliseconds to a second, so keep it off
@@ -76,4 +82,6 @@ IMPACTCORE_API bool happens(Layer layer, const Quake &quake);
 IMPACTCORE_API std::vector<float> strikeMap(const Strike &strike, Layer layer, double latitudeDeg, double longitudeDeg, double halfWidthM, int size);
 // The same for an earthquake. Where there is nothing to show it is 0.
 IMPACTCORE_API std::vector<float> quakeMap(const Quake &quake, const Countries &countries, Layer layer, double latitudeDeg, double longitudeDeg, double halfWidthM, int size);
+// The whole world after an exploding star: columns from 180 degrees west, rows from south to north.
+IMPACTCORE_API std::vector<float> starMap(const Star &star, Layer layer, int columns, int rows, std::optional<double> seconds = std::nullopt);
 } // namespace impact

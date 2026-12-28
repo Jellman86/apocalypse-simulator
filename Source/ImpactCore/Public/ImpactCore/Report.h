@@ -2,6 +2,7 @@
 
 #include "ImpactCore/FluidRun.h"
 #include "ImpactCore/Quake.h"
+#include "ImpactCore/Star.h"
 #include "ImpactCore/Sea.h"
 #include "ImpactCore/Strike.h"
 
@@ -32,6 +33,9 @@ IMPACTCORE_API std::string effectsCsv(const Nuclear &bomb, const std::vector<dou
 IMPACTCORE_API std::string toJson(const Quake &quake, const Quake::Reach &reach, const Countries *countries, double latitudeDeg, double longitudeDeg);
 IMPACTCORE_API std::string shakingCsv(const Quake &quake, const std::vector<double> &distancesM);
 IMPACTCORE_API std::string patchesCsv(const Quake &quake);
+// Of an exploding star, with the ozone layer and the sun month by month.
+IMPACTCORE_API std::string toJson(const Star &star, double latitudeDeg, double longitudeDeg);
+IMPACTCORE_API std::string monthsCsv(const Star &star, double latitudeDeg, double longitudeDeg);
 
 // Results of the fluid simulation, with its resolution and error so that they can be judged.
 IMPACTCORE_API std::string fluidJson(const Scenario &scenario, const FluidSettings &settings, const FluidProgress &progress, const Air *air);

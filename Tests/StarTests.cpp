@@ -1,10 +1,13 @@
 // Checks the exploding stars against the papers they come from.
 //   star_tests [table]
+#include "ImpactCore/Layers.h"
+#include "ImpactCore/Report.h"
 #include "ImpactCore/Star.h"
 
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <string>
 
 using namespace impact;
@@ -65,6 +68,32 @@ int main(int argc, char **argv)
         }
     }
     near("Betelgeuse, magnitude", *Star({StarKind::Supernova, 650, 1.8e40, 300 * 86400.0, 80}, 7, 0, &*ozone).magnitude(), -10.2, 0.3);
+
+    // Those of the list. The two that happened did nothing to the ozone layer, and WR 104 is said to take a quarter to a third of it.
+    for (const FamousStar &f : famousStars())
+    {
+        near(std::string(f.id) + " is valid", validate(f.scenario).empty(), 1, 0);
+        const Star star(f.scenario, f.latitudeDeg, f.longitudeDeg, &*ozone);
+        if (table)
+            std::printf("%s: %.3g J/m2, world -%.1f%%, back after %.1f years\n", f.id, star.raysJm2(), 100 * star.worstOfWorld(), star.recoveredSeconds() / kYearS);
+        near(std::string(f.id) + " ozone", star.worstOfWorld(), std::strcmp(f.id, "wr104") ? 0 : 0.29, std::strcmp(f.id, "wr104") ? 0.01 : 0.05);
+    }
+    near("flare of 2004, J/m2", Star(famousStars()[0].scenario, 0, 0, &*ozone).raysJm2(), 7e-4, 1e-4);
+
+    // Maps agree with what is read at a place, and have no seams.
+    const Star wr(famousStars()[2].scenario, -23.6, 20, &*ozone);
+    const std::clock_t began = std::clock();
+    const std::vector<float> index = starMap(wr, Layer::Sunburn, 144, 72), gone = starMap(wr, Layer::Ozone, 144, 72, 2 * kYearS);
+    if (table)
+        std::printf("maps take %.2f s of one core\n", static_cast<double>(std::clock() - began) / CLOCKS_PER_SEC);
+    near("map of the sun", index[50 * 144 + 71], read(Layer::Sunburn, wr, 36.25, -1.25)->value, 1e-4);
+    near("map of the ozone", gone[50 * 144 + 71], wr.lost(36.25, 2 * kYearS), 1e-6);
+    double seam = 0;
+    for (int row = 4; row < 68; ++row)
+        for (int column = 0; column < 144; ++column)
+            seam = std::max(seam, std::abs(index[static_cast<std::size_t>(row * 144 + column)] / index[static_cast<std::size_t>(row * 144 + (column + 1) % 144)] - 1.0));
+    near("greatest step between neighbours", seam, 0, 0.015);
+    near("a day in the report", monthsCsv(wr, 40, 0).size() > 3000 && toJson(wr, 40, 0).find("ozone_lost_at_worst") != std::string::npos, 1, 0);
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures != 0;
 }

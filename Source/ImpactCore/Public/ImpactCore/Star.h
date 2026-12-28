@@ -41,6 +41,16 @@ struct Reach
 };
 IMPACTCORE_API Reach reachOf(StarKind kind);
 
+// Real ones, and some that are talked about. A year of 0 means that it has not happened.
+struct FamousStar
+{
+    const char *id, *name;
+    int year = 0;
+    double latitudeDeg = 0.0, longitudeDeg = 0.0; // where it stood overhead
+    StarScenario scenario;
+};
+IMPACTCORE_API const std::vector<FamousStar> &famousStars();
+
 // How much of the ozone goes, by latitude and month, for a burst of 100 kJ/m2. From Content/Data/Ozone.bin. [T05] Fig. 6
 class IMPACTCORE_API Ozone
 {
@@ -88,14 +98,20 @@ class IMPACTCORE_API Star
     // Where on Earth it stands overhead when its rays arrive. The scenario must pass validate().
     Star(const StarScenario &scenario, double latitudeDeg, double longitudeDeg, const Ozone *ozone);
     const StarScenario &scenario() const { return m_scenario; }
+    double latitudeDeg() const { return m_latitude; }
+    double longitudeDeg() const { return m_longitude; }
     double raysJm2() const { return m_rays; } // where it is overhead
     double lost(double latitudeDeg, double seconds) const; // share of the ozone there
+    double lostAtWorst(double latitudeDeg) const;
     double worldLost(double seconds) const;
     double worstOfWorld() const { return m_worstOfWorld; }
     double worstAnywhere() const { return m_worstAnywhere; }
     double recoveredSeconds() const { return m_recovered; } // until the world has all but a hundredth of it back
     Sunburn sun(double latitudeDeg, double longitudeDeg, double seconds) const;
     StarHere at(double latitudeDeg, double longitudeDeg) const;
+    double worstIndex(double latitudeDeg, double longitudeDeg) const; // the UV index of the worst day in the first ten years
+    double heightOf(double latitudeDeg, double longitudeDeg) const;   // of the star when its rays arrive, as a sine
+    bool everRises(double latitudeDeg) const;                         // above the horizon there, as the Earth turns
     // At its brightest, and how many full moons that is. Nothing for those whose light nobody can foretell.
     std::optional<double> magnitude() const;
     std::optional<double> fullMoons() const;

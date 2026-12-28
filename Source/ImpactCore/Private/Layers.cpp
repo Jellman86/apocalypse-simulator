@@ -101,6 +101,8 @@ const LayerScale &scale(Layer layer, bool giant)
         {"death", {0.001, 0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 0.95}},
         {"arrival", {10, 60, 300, 900, 3600, 3 * 3600.0, 8 * 3600.0, 16 * 3600.0}, true},
         {"moved", {0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30}},
+        {"ozone", {0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.6, 0.8}},
+        {"sunburn", {3, 6, 8, 11, 15, 20, 30, 50}}, // up to 11 the bounds of the World Health Organization, where "extreme" begins
     };
     return scales[static_cast<int>(layer)];
 }
@@ -475,6 +477,36 @@ void layFallout(std::vector<float> &out, const Strike &strike, const Sheet &shee
     }
 }
 } // namespace
+
+bool happens(Layer layer, const Star &star) { return (layer == Layer::Ozone || layer == Layer::Sunburn) && star.worstOfWorld() >= 0.001; }
+
+std::optional<Reading> read(Layer layer, const Star &star, double latitudeDeg, double longitudeDeg, std::optional<double> seconds)
+{
+    if (!happens(layer, star))
+        return std::nullopt;
+    if (layer == Layer::Ozone)
+        return Reading{seconds ? star.lost(latitudeDeg, *seconds) : star.lostAtWorst(latitudeDeg)};
+    const double index = seconds ? star.sun(latitudeDeg, longitudeDeg, *seconds).index : star.worstIndex(latitudeDeg, longitudeDeg);
+    return index < 0.5 ? Reading{index, "Too little sun to burn"} : Reading{index, "Fair skin burns in {0} minutes", burnSeconds(index) / 60};
+}
+
+std::vector<float> starMap(const Star &star, Layer layer, int columns, int rows, std::optional<double> seconds)
+{
+    std::vector<float> out(static_cast<std::size_t>(columns) * static_cast<std::size_t>(rows), 0.F);
+    parallel(std::clamp(static_cast<int>(std::thread::hardware_concurrency()) - 2, 1, 6), rows, [&](int from, int to) {
+        for (int row = from; row < to; ++row)
+            for (int column = 0; column < columns; ++column)
+            {
+                // Only the strength of the sun changes from west to east.
+                float &here = out[static_cast<std::size_t>(row) * static_cast<std::size_t>(columns) + static_cast<std::size_t>(column)];
+                if (layer == Layer::Ozone && column > 0)
+                    here = (&here)[-1];
+                else if (const std::optional<Reading> r = read(layer, star, (row + 0.5) / rows * 180 - 90, (column + 0.5) / columns * 360 - 180, seconds))
+                    here = static_cast<float>(r->value);
+            }
+    }, 1);
+    return out;
+}
 
 std::vector<float> quakeMap(const Quake &quake, const Countries &countries, Layer layer, double latitudeDeg, double longitudeDeg, double halfWidthM, int size)
 {

@@ -330,6 +330,42 @@ std::string patchesCsv(const Quake &quake)
     return out;
 }
 
+std::string toJson(const Star &star, double latitudeDeg, double longitudeDeg)
+{
+    const StarScenario &s = star.scenario();
+    JsonObject all, over, world, here;
+    all.add("kind", toString(s.kind)), all.add("distance_light_years", s.distanceLy), all.add("energy_of_the_rays_j", s.raysJ), all.add("rays_last_s", s.seconds), all.add("day_of_the_year", s.day);
+    over.add("latitude_deg", star.latitudeDeg()), over.add("longitude_deg", star.longitudeDeg());
+    all.raw("stands_overhead_at", over.str());
+    all.add("rays_that_reach_the_earth_j_m2", star.raysJm2());
+    if (const std::optional<double> magnitude = star.magnitude())
+        all.add("magnitude_at_its_brightest", *magnitude), all.add("as_bright_as_full_moons", *star.fullMoons());
+    if (const double years = star.yearsBetween(); years > 0)
+        all.add("years_between_events_this_near_or_nearer", years);
+    world.add("ozone_lost_at_worst", star.worstOfWorld()), world.add("ozone_lost_in_the_worst_place", star.worstAnywhere()), world.add("years_until_all_but_a_hundredth_is_back", star.recoveredSeconds() / kYearS);
+    all.raw("world", world.str());
+    const StarHere at = star.at(latitudeDeg, longitudeDeg);
+    here.add("latitude_deg", latitudeDeg), here.add("longitude_deg", longitudeDeg), here.flag("star_above_the_horizon", at.height > 0);
+    here.add("rays_j_m2", at.raysJm2), here.add("ultraviolet_flash_j_m2", at.flashJm2);
+    here.add("ozone_lost_at_worst", at.mostLost), here.add("ozone_lost_at_worst_after_s", at.mostLostSeconds);
+    here.add("strongest_uv_index", at.worst.index), here.add("usual_uv_index_on_that_day", at.worst.usualIndex), here.add("strongest_uv_index_after_s", at.worst.seconds);
+    here.add("days_over_uv_index_11_in_ten_years", at.daysOver), here.add("such_days_without_the_star", at.usualDaysOver);
+    all.raw("your_location", here.str());
+    return all.str() + "\n";
+}
+
+std::string monthsCsv(const Star &star, double latitudeDeg, double longitudeDeg)
+{
+    std::string out = "month,ozone_lost_worldwide,ozone_lost_here,noon_uv_index_here,noon_uv_index_without_the_star\n";
+    for (int month = 0; month <= 12 * 12; ++month)
+    {
+        const double seconds = month * kMonthS;
+        const Sunburn sun = star.sun(latitudeDeg, longitudeDeg, seconds);
+        out += number(month) + "," + number(star.worldLost(seconds)) + "," + number(sun.lost) + "," + number(sun.index) + "," + number(sun.usualIndex) + "\n";
+    }
+    return out;
+}
+
 std::string effectsCsv(const Nuclear &bomb, const std::vector<double> &distancesM)
 {
     std::string out = "distance_m,overpressure_pa,wind_m_s,blast_arrival_s,blast_duration_s,heat_j_m2,heat_duration_s,radiation_low_gy,radiation_best_gy,radiation_high_gy\n";
