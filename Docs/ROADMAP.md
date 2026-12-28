@@ -1,8 +1,8 @@
 # Roadmap: other apocalypses
 
-Ideas for later versions, researched in December 2026. The first eight have been built since: [earthquakes](QUAKES.md),
+Ideas for later versions, researched in December 2026. The first nine have been built since: [earthquakes](QUAKES.md),
 [exploding stars](STARS.md), [volcanoes](VOLCANOES.md), [what comes after a nuclear war](WINTER.md), [storms from the Sun](SUN.md), [a passing star](ORBITS.md),
-[an Earth that stops turning](STILL.md) and [a Sun that dims or goes out](OLDSUN.md), so far without the date: one chooses how bright the Sun is. None of the others is in the app yet. What is being built now is in
+[an Earth that stops turning](STILL.md), [a Sun that dims or goes out](OLDSUN.md), so far without the date: one chooses how bright the Sun is, and [a Moon that comes closer](MOON.md), so far without its breaking up. So have [the dark years after a large asteroid](DARK.md). None of the others is in the app yet. What is being built now is in
 [PLAN.md](PLAN.md).
 
 "Our sum" marks rough arithmetic that nobody has checked. Papers that could only be read in part are listed in
@@ -390,7 +390,7 @@ The spectacular one.
 These are our sums: the tide grows with one over the distance cubed. On the real sea floor the tide would be very different from place to place, and that is why it is worth simulating.
 
 **Physics**
-- **Tides:** the sea model with the Moon's pull added. [Egbert 2001](https://ntrs.nasa.gov/citations/20020034755) got today's tides within 5 cm in the open sea that way. They needed the water's own gravity, a drag from waves inside the sea, and cells of 1/12 of a degree. The app's cells are about four times larger, so expect larger errors.
+- **Tides:** the sea model with the Moon's pull added. [Egbert 2001](https://ntrs.nasa.gov/citations/20020034755) got today's tides within 5 cm in the open sea that way. They needed the water's own gravity, a drag from waves inside the sea, and cells of 1/12 of a degree. The app's cells are about eight times larger. [MOON.md](MOON.md) says how close it comes.
 - **Breaking up:** inside about 2.9 Earth radii a loose body cannot hold together. A solid one may last until it is closer.
 - **Rain of rock:** the app's model of falling debris heating the sky. Our sum: 0.15% of the Moon coming down brings enough heat to boil away the sea.
 
@@ -445,8 +445,6 @@ In 1986 Lake Nyos in Cameroon let out about [1 km³ of carbon dioxide](https://p
 ## Small additions to what exists
 
 - **A broken comet.** Shoemaker-Levy 9 hit Jupiter in 1994 as [21 pieces over a week](https://science.nasa.gov/science-news/news-articles/the-lasting-impacts-comet-shoemaker-levy-9). The app can already add up many bombs. Doing the same for asteroids gives a string of impacts around the turning Earth.
-- **Winter after a large asteroid.** The climate model would fill in what `Docs/PHYSICS.md` lists as missing.
-- **The Sun goes out.** A single preset of event 8, and the question everybody asks.
 
 ## Dropped, and why
 

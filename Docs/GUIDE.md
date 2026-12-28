@@ -14,7 +14,7 @@ This guide is for you if you have the app and know no physics. The words in **bo
 
 ## 1. What it is
 
-The app shows what happens when an asteroid hits the Earth, a fault breaks, a volcano erupts, a star explodes, a storm comes from the Sun, another star passes by, the Earth stops turning or a nuclear weapon goes off. You choose what happens, where on the real Earth, and where you are. It then says what reaches your place, when, and how many people die.
+The app shows what happens when an asteroid hits the Earth, a fault breaks, a volcano erupts, a star explodes, a storm comes from the Sun, another star passes by, the Earth stops turning, the Moon comes closer or a nuclear weapon goes off. You choose what happens, where on the real Earth, and where you are. It then says what reaches your place, when, and how many people die.
 
 It is for learning and exploring. **Do not use it to plan for an emergency.** Some numbers are good to about a quarter, and others are guesses. [How far to trust each number](EVIDENCE.md) compares them with real events.
 
@@ -65,7 +65,7 @@ To see it at once, untick **Work everything out before it starts** below the lar
 
 ## 3. The settings
 
-There are ten kinds: **Asteroid**, **Earthquake**, **Volcano**, **Exploding star**, **Solar storm**, **Sun goes out**, **Passing star**, **Earth stops**, **Nuclear bomb** and **War plan**. You can change between them at the top of the settings.
+There are eleven kinds: **Asteroid**, **Earthquake**, **Volcano**, **Exploding star**, **Solar storm**, **Sun goes out**, **Passing star**, **Earth stops**, **Moon comes closer**, **Nuclear bomb** and **War plan**. You can change between them at the top of the settings.
 
 You can drag every slider, click a word below it, or click the number and type. Type the unit too, for example `300 m` or `12.5 km`. If the app cannot read what you typed, it shows an example in red.
 
@@ -202,6 +202,25 @@ If it stops **at once**, only the rock stops. People, houses, the air and the se
 ![The Earth from space three hours after a sudden stop. Water covers all of Africa, and only the outlines of its countries are left to see.](images/sudden-stop.jpg)
 
 Nothing we know of could do this. [How it is worked out](STILL.md) says what is left out, above all the weather.
+
+### The Moon comes closer
+
+| Setting | What it changes |
+|---|---|
+| **How far away in the end** | From 384,400 km, as today, down to 20,000 km. The line above the large white button says how wide the Moon would look, and how hard it would pull at the sea. |
+| **How long it takes to come** | From 1 to 30 days. The app then goes on for nine more days. |
+
+The closer the Moon is, the harder it pulls at the sea. At half the distance it is eight times as hard. The water has to run around the continents to follow it, so the tides pile up in some places and hardly come to others. **Whole world** lists the largest cities, and on the map you can colour the sea by how high it stands, and the land by how deep it has been under water.
+
+![The Earth from space with the Moon beside it, and water over the coasts.](images/moon-tides.jpg)
+
+**From your place** shows the Moon as wide as it would look, and the water when it comes. A near Moon often passes in front of the Sun, and then it gets dark for a while.
+
+![The Moon over a town, many times as wide as today.](images/moon-rises.jpg)
+
+At 42,300 km the Moon goes round as fast as the Earth turns, and stays over the same place. Nearer than that it rises in the west.
+
+Nothing we know of could do this. [How it is worked out](MOON.md) compares the model with the tides of today, and says what is left out.
 
 ### A nuclear bomb
 
