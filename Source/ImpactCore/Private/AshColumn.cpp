@@ -1,7 +1,7 @@
 // Eruption columns. Formulas of others carry their source, and assumptions of our own are marked as such.
 //
 // [W88] Woods (1988), Bulletin of Volcanology 50, 169: the fluid dynamics and thermodynamics of eruption columns.
-// [T62] Turner (1962), Journal of Fluid Mechanics 13, 356: the starting plume in neutral surroundings.
+// [BW]  Bhamidipati & Woods (2017), Journal of Fluid Mechanics 833: on the dynamics of starting plumes.
 #include "ImpactCore/AshColumn.h"
 
 #include "ImpactCore/Shock.h"
@@ -109,9 +109,9 @@ AshColumn::AshColumn(double ashKgPerSecond, double flowsM)
     if (levelM <= 0)
         levelM = topM;
     m_seconds.assign(slices.size(), 0);
-    // The front of a new column goes 0.61 times as fast as the middle of the column behind it. [T62]
+    // The front of a new column goes 0.6 times as fast as the column behind it. [BW]
     for (std::size_t i = 1; i < slices.size(); ++i)
-        m_seconds[i] = m_seconds[i - 1] + (slices[i].heightM - slices[i - 1].heightM) / (0.61 * std::max(slices[i].upMps, 1.0));
+        m_seconds[i] = m_seconds[i - 1] + (slices[i].heightM - slices[i - 1].heightM) / (0.6 * std::max(slices[i].upMps, 1.0));
 }
 
 AshColumn::AshColumn(const Eruption &eruption) : AshColumn(eruption.kgPerSecond(), std::sqrt(eruption.flowsM2().best / kPlumePi)) {}

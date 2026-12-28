@@ -1,6 +1,6 @@
 # Common Apocalypse Simulator agent guide
 
-Common Apocalypse Simulator shows asteroid impacts, earthquakes and nuclear explosions on the real Earth. The code, the Unreal project and this folder still use its first name, Impactor. A standard C++ physics core (`Source/ImpactCore`) drives an Unreal Engine 5.9 front end (`Source/Impactor`).
+Common Apocalypse Simulator shows asteroid impacts, earthquakes, volcanoes, exploding stars and nuclear explosions on the real Earth. The code, the Unreal project and this folder still use its first name, Impactor. A standard C++ physics core (`Source/ImpactCore`) drives an Unreal Engine 5.9 front end (`Source/Impactor`).
 
 ## Rules
 
@@ -21,6 +21,7 @@ Common Apocalypse Simulator shows asteroid impacts, earthquakes and nuclear expl
 - `ImpactWidgets` has the pieces that every screen is made of, and `ImpactText` the colours, the typeface and how numbers are written. Anything that can be clicked has a tag, by which the tests find it.
 - `ImpactOverlay` colours the map by one quantity. `Layers` in the core says what each quantity is, its scale and its value at a place.
 - `ImpactMarkers` draws town names, rings, places and the dotted path over the picture. `ImpactMap` finds towns and fetches satellite pictures. `ImpactControls` tests all of it by moving the mouse.
+- `Quake`, `Star` and `Volcano` in the core are the other three events, and `Climate` works out how the world cools. `ImpactVolcano` runs the slow parts of an eruption in the background, and `ImpactAsh` draws its ash.
 - In the core, `Shock` is the 3D simulation of the air and `Blast` runs it for an asteroid that bursts in the air. `Reentry` heats the air with the debris that falls back all over the world. `ImpactBlast` runs the first in the background.
 
 ## Commands

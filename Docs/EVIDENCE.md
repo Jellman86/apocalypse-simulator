@@ -28,6 +28,9 @@ An AI agent that did not write the model made the first round of comparisons. It
 - How thick the debris of a large impact lies
 - How high a tsunami runs up an open coast
 - The tsunami of an earthquake, at sea and on far coasts
+- How much of the ozone layer a gamma-ray burst destroys, against the one study that it is read from
+- How cold the world gets after an eruption of known size. We show about 0.8 times what large climate models find
+- How high the ash of a volcano rises
 
 **A guess, or known to be wrong:**
 
@@ -36,6 +39,9 @@ An AI agent that did not write the model made the first round of comparisons. It
 - **Tsunami height in harbours.** Less than half of what we show, which is for open coasts.
 - **Tsunamis close to an earthquake.** The real ones are twice as high on average, and up to three times.
 - **Deaths in an earthquake.** Right on average, but a single one can be out by a factor of ten.
+- **Ash on one town.** Real ash comes down with the wind of one day, and we show the average of many. Right on average, but a single place can be out by a factor of five and more.
+- **Glowing flows and their dead.** Their area scatters by three times to both sides, and we draw a circle where real ones follow the valleys.
+- **Sulphur of an eruption**, unless you set it yourself. Two real ones of the same size had 56 and 119 million tonnes.
 - **Fallout.** Too short downwind, and real winds are never steady.
 - **Craters of bombs on wet coral.** Three times too narrow and up to three times too deep.
 - **Heat over the whole world, and the number of dead.** There is little or nothing to test them against.
@@ -258,6 +264,38 @@ Tsunamis of eight earthquakes, highest wave, simulated over measured:
 
 So trust the open sea, take far coasts as right within a factor of about two, and expect the real waves near the earthquake to be up to three times as high as those shown. Seven places on islands above the fault of 2004 are left out, because the program lifts them together with the sea and shows no wave there.
 
+## Exploding stars
+
+[STARS.md](STARS.md) has the method, and `Tests/StarTests.cpp` repeats everything here.
+
+| Case | Evidence | Simulator | Source |
+|---|---|---|---|
+| Ozone lost by the whole world, for rays of 10, 100 and 1,000 kJ/m² | 16%, 36%, 65% | 17%, 36%, 66% | [Thomas et al. 2005](https://arxiv.org/abs/astro-ph/0505472) |
+| Ozone lost at the worst place, the same | 28%, 55%, 80% | 28%, 56%, 86% | same |
+| Betelgeuse at its brightest, against the full moon | about 11% | 15% | [Goldberg et al. 2020](https://doi.org/10.3847/2515-5172/ab7c68) |
+
+The ozone was read off the maps of the same study, so this shows that we read them well, and not that the study is right. No burst has ever been near enough to test it.
+
+## Volcanoes
+
+[VOLCANOES.md](VOLCANOES.md) has the method and more comparisons. `Tests/ColumnTests.cpp`, `Tests/AshTests.cpp` and `Tests/ClimateTests.cpp` repeat everything here.
+
+| Case | Evidence | Simulator | Source |
+|---|---|---|---|
+| Height of the ash, for 10⁷, 10⁸ and 10⁹ kg a second | 13, 22 and 37 km | 15, 22 and 38 km | [Aubry et al. 2023](https://nora.nerc.ac.uk/536196/) |
+| Height of the ash of Pinatubo | 34 to 37 km | 25 km | [USGS](https://pubs.usgs.gov/pinatubo/self/) |
+| Thickness of the ash of Toba in 56 places, on average | 1 | 1.2 times | [Costa et al. 2014](https://doi.org/10.3389/feart.2014.00016) |
+| How many of them lie within a factor of 5 | | 64% | same |
+| Ground with 5 mm of it or more | 40 million km² | 32 million km² | same |
+| Area of the glowing flows of Pinatubo | 400 km² | 695 km², from 232 to 2,086 | [USGS](https://pubs.usgs.gov/pinatubo/wescott/) |
+| How far the flows of Toba ran | 79 to 92 km | 86 km | Costa et al. 2014 |
+| How much colder the world got after Pinatubo | 0.5 °C | 0.4 °C, from 0.25 to 0.56 | [USGS](https://pubs.usgs.gov/fs/1997/fs113-97/) |
+| Cooling in eight runs of large climate models, for the same loss of sunlight | 1 | 0.83 times | [VOLCANOES.md](VOLCANOES.md#haze-and-cold-haze-eruption-climate) |
+
+The ash of Pinatubo rose higher than the eruptions behind our formula did on average. A typhoon was passing over it at the time, and its damp air may be part of the reason. The model knows no storms.
+
+The number of dead cannot be tested. In real eruptions most people had left, or died later of hunger, mud or sickness, and the simulator counts neither.
+
 ## Nuclear blast
 
 From [OTA 1979](https://atomicarchive.com/resources/documents/pdfs/7906.pdf), Table 3 and page 27. OTA took its numbers from the same family of US government data as our model, so this mostly shows that we use the data properly.
@@ -410,7 +448,8 @@ The places, numbers and yields come from the documents that [SCENARIOS.md](SCENA
 - **How high impact tsunamis are on real coasts.** None has ever been measured.
 - **Depth of large craters.** Our sources give widths.
 - **How much of an impact turns into shaking and light.** Only simulations and small experiments say anything.
-- **Sources we could not open:** NRDC's study of 2001, NUKEMAP's own code, Melosh & Collins 2005 on Meteor Crater (we have its numbers from Boslough & Crawford) and Collins et al. 2017 on airbursts. Of Brown et al. 2008 on Carancas we read only an extract.
+- **How much ozone a real burst of rays destroys, and how cold it gets after an eruption larger than Tambora.** Only other models say anything.
+- **Sources we could not open:** Woods 1988 on ash columns, NRDC's study of 2001, NUKEMAP's own code, Melosh & Collins 2005 on Meteor Crater (we have its numbers from Boslough & Crawford) and Collins et al. 2017 on airbursts. Of Brown et al. 2008 on Carancas we read only an extract.
 - **Clouds and craters of tests outside the US**, apart from Tsar Bomba, which rests on one website.
 
 ## Run it yourself

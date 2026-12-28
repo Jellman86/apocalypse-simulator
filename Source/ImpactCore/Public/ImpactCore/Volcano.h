@@ -76,7 +76,7 @@ class IMPACTCORE_API Eruption
     double coldestSeconds() const { return m_when; }
     double overLand(double seconds) const;
     // How deep the haze of droplets is optically, seen from above. A depth of 1 costs 20 W/m2: IPCC (2021), Working Group I,
-    // Sect. 7.3.4.6, which has 15 to 25.
+    // Sect. 7.3.4.6, where single studies have 17 to 25.
     double hazeDepth(double latitudeDeg, double seconds) const;
 
   private:

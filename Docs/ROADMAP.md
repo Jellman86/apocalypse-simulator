@@ -1,6 +1,7 @@
 # Roadmap: other apocalypses
 
-Ideas for later versions, researched in December 2026. None of this is in the app yet. What is being built now is in
+Ideas for later versions, researched in December 2026. The first three have been built since: [earthquakes](QUAKES.md),
+[exploding stars](STARS.md) and [volcanoes](VOLCANOES.md). None of the others is in the app yet. What is being built now is in
 [PLAN.md](PLAN.md).
 
 "Our sum" marks rough arithmetic that nobody has checked. Papers that could only be read in part are listed in

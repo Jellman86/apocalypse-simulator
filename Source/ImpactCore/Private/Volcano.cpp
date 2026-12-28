@@ -81,7 +81,7 @@ std::string validate(const VolcanoScenario &s)
 // Our own line through Pinatubo (5 km3 and 18 million tonnes) and Toba (5300 km3). For Toba the ice at the South Pole has 470
 // [Crick et al. 2021, Climate of the Past 17, 2119] and the crystals in the rock up to 3500 [C14], and we take the middle as a
 // ratio. Between them lie Tambora with 41 km3 and 56 million tonnes, and Samalas with 40 km3 and 119 [Toohey & Sigl 2017, Earth
-// System Science Data 9, 809]. The line gives 64 for both.
+// System Science Data 9, 809]. The line gives 65 and 64.
 double usualSulphurMt(double magmaKm3) { return 6.7 * std::pow(magmaKm3, 0.612); }
 
 const std::vector<FamousEruption> &famousEruptions()
