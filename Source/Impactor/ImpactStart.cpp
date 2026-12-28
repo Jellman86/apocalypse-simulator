@@ -155,6 +155,7 @@ TSharedRef<SWidget> SImpactPanel::AboutScreen()
 		{TEXT("Earthquakes"), TEXT("Slab2 (Hayes et al. 2018) for the shapes of the plates and PAGER for how often shaking kills, US Geological Survey")},
 		{TEXT("Ozone layer"), TEXT("After exploding stars: read from Fig. 6 of Thomas et al. 2005, Astrophysical Journal 634, 509")},
 		{TEXT("Volcanoes"), TEXT("FlowDat for the reach of ash flows, US Geological Survey")},
+		{TEXT("Cold after a nuclear war"), TEXT("Xia et al. 2022, Nature Food 3, 586, CC BY 4.0")},
 		{TEXT("Humidity and winds"), TEXT("NCEP-NCAR Reanalysis 1, NOAA PSL, Boulder, Colorado, USA")},
 		{TEXT("Typeface"), TEXT("Libre Franklin and Noto Sans, SIL Open Font License 1.1")},
 	};

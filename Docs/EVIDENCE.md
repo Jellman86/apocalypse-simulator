@@ -42,6 +42,7 @@ An AI agent that did not write the model made the first round of comparisons. It
 - **Ash on one town.** Real ash comes down with the wind of one day, and we show the average of many. Right on average, but a single place can be out by a factor of five and more.
 - **Glowing flows and their dead.** Their area scatters by three times to both sides, and we draw a circle where real ones follow the valleys.
 - **Sulphur of an eruption**, unless you set it yourself. Two real ones of the same size had 56 and 119 million tonnes.
+- **The cold after a nuclear war.** Somewhere between nothing and what we show.
 - **Fallout.** Too short downwind, and real winds are never steady.
 - **Craters of bombs on wet coral.** Three times too narrow and up to three times too deep.
 - **Heat over the whole world, and the number of dead.** There is little or nothing to test them against.
@@ -441,6 +442,18 @@ No asteroid has ever hit a city, so the number of people an asteroid kills canno
 ## Nuclear war plans
 
 The places, numbers and yields come from the documents that [SCENARIOS.md](SCENARIOS.md) names. We checked six of the plans against the original, all from [OTA 1979](https://atomicarchive.com/resources/documents/pdfs/7906.pdf): 1 Mt on Detroit from the ground, 1 Mt from 6,000 ft, 25 Mt from 17,500 ft, and Leningrad with 1 and 9 Mt and with ten bombs of 40 kt. All match. For the present day, the 1,300 Russian warheads of 100 kt in [NUCLEAR.md](NUCLEAR.md) match the [Bulletin of the Atomic Scientists 2026](https://thebulletin.org/wp-content/uploads/2026/05/rbul_a_2659527_t0001-full.pdf), Table 1, which adds up to 1,284. We did not check the longer lists, such as the US targets of 1956.
+
+## The years after a nuclear war
+
+[WINTER.md](WINTER.md) has the method, more comparisons, and the studies that doubt all of it. `Tests/WinterTests.cpp` repeats everything here.
+
+| Case | Evidence | Simulator | Source |
+|---|---|---|---|
+| Soot from 50 bombs of 15 kt on each of 13 countries, on average | 1 | 0.85 times, scatter 1.3 | [Toon et al. 2007](https://acp.copernicus.org/articles/7/1973/2007/), Table 13 |
+| How cold the whole world gets with 150 million tonnes of soot | 8.8 and 9.6 °C | 8.3 °C | [Coupe et al. 2019](https://climate.envsci.rutgers.edu/pdf/CoupeNWjgr.pdf), Fig. 7 |
+| Second summer in Iowa, Kazakhstan and the Amazon, same war | 20 to 30, 25 to 35 and 7.5 to 12.5 °C colder | 14, 22 and 13 °C | same, Fig. 9 |
+
+All of the evidence is other models. Nobody knows how much smoke really gets high enough.
 
 ## What we could not check
 

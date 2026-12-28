@@ -115,6 +115,9 @@ const LayerScale &scale(Layer layer, bool giant)
         {"sunburn", {3, 6, 8, 11, 15, 20, 30, 50}}, // up to 11 the bounds of the World Health Organization, where "extreme" begins
         {"ash", {0.0001, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1}},
         {"cooling", {0.1, 0.2, 0.5, 1, 2, 4, 8, 16}},
+        {"lights", {1, 3, 10, 20, 30, 45, 60, 85}},
+        {"radio", {3, 5, 8, 12, 16, 20, 25, 30}}, // the short waves go from 3 to 30 MHz
+        {"power", {0.1, 0.2, 0.5, 1, 2, 4, 8, 16}},
     };
     return scales[static_cast<int>(layer)];
 }
@@ -545,6 +548,39 @@ std::vector<float> starMap(const Star &star, Layer layer, int columns, int rows,
                     here = static_cast<float>(r->value);
             }
     }, 1);
+    return out;
+}
+
+bool happens(Layer layer, const SolarStorm &storm)
+{
+    return layer == Layer::Lights || (layer == Layer::Radio && storm.radioMHz(0, 0, 0) + storm.radioMHz(0, 180, 0) + storm.radioMHz(0, 90, 0) + storm.radioMHz(0, -90, 0) > 0) || (layer == Layer::Power && storm.strongestNt().best < -30);
+}
+
+std::optional<Reading> read(Layer layer, const SolarStorm &storm, double latitudeDeg, double longitudeDeg, std::optional<double> seconds)
+{
+    if (!happens(layer, storm))
+        return std::nullopt;
+    if (layer == Layer::Power)
+        return Reading{storm.voltsPerKm(latitudeDeg, longitudeDeg).best};
+    if (layer == Layer::Radio)
+    {
+        const double mhz = storm.radioMHz(latitudeDeg, longitudeDeg, seconds.value_or(0));
+        return Reading{mhz, mhz >= 10 ? "Ships and aircraft far from land lose their radio" : mhz >= 3 ? "Radio over long distances fades" : ""};
+    }
+    const double degrees = seconds && !storm.darkEnough(latitudeDeg, longitudeDeg, *seconds) ? 0 : storm.lightsDeg(latitudeDeg, longitudeDeg, seconds ? storm.strengthNt(*seconds) : storm.strongestNt().best);
+    return Reading{std::max(0.0, degrees), degrees >= 89 ? "Overhead" : degrees >= 30 ? "High in the sky" : degrees >= 10 ? "Low in the sky" : degrees > 0 ? "Just above the horizon" : ""};
+}
+
+std::vector<float> solarMap(const SolarStorm &storm, Layer layer, int columns, int rows, std::optional<double> seconds)
+{
+    std::vector<float> out;
+    out.reserve(static_cast<std::size_t>(columns) * static_cast<std::size_t>(rows));
+    for (int row = 0; row < rows; ++row)
+        for (int column = 0; column < columns; ++column)
+        {
+            const std::optional<Reading> r = read(layer, storm, (row + 0.5) / rows * 180 - 90, (column + 0.5) / columns * 360 - 180, seconds);
+            out.push_back(r ? static_cast<float>(r->value) : 0.F);
+        }
     return out;
 }
 

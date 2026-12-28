@@ -22,6 +22,7 @@ Common Apocalypse Simulator shows asteroid impacts, earthquakes, volcanoes, expl
 - `ImpactOverlay` colours the map by one quantity. `Layers` in the core says what each quantity is, its scale and its value at a place.
 - `ImpactMarkers` draws town names, rings, places and the dotted path over the picture. `ImpactMap` finds towns and fetches satellite pictures. `ImpactControls` tests all of it by moving the mouse.
 - `Quake`, `Star` and `Volcano` in the core are the other three events, and `Climate` works out how the world cools. `ImpactVolcano` runs the slow parts of an eruption in the background, and `ImpactAsh` draws its ash.
+- `Winter` in the core works out the smoke of burning cities and the cold years after a nuclear war, from the runs of one climate study in `Smoke.bin`. `ImpactWinter` runs it in the background.
 - In the core, `Shock` is the 3D simulation of the air and `Blast` runs it for an asteroid that bursts in the air. `Reentry` heats the air with the debris that falls back all over the world. `ImpactBlast` runs the first in the background.
 
 ## Commands

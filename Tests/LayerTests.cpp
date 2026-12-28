@@ -3,6 +3,7 @@
 #include "ImpactCore/Layers.h"
 #include "ImpactCore/Reentry.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>

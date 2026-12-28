@@ -169,6 +169,7 @@ private:
 	TSharedRef<SWidget> DamagePage();
 	TSharedRef<SWidget> WorldPage();
 	TSharedRef<SWidget> ColdPage(); // that of a volcano
+	TSharedRef<SWidget> YearsPage(); // and of a nuclear war
 	TSharedRef<SWidget> RingList();
 	TSharedRef<SWidget> WarNotes();
 

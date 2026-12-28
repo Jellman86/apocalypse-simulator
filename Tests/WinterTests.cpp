@@ -137,8 +137,20 @@ int main(int argc, char **argv)
         inside(std::string(p.name) + ": first winter against the study", winter / std::sqrt(p.winter[0] * p.winter[1]), 0.5, 2.1);
         inside(std::string(p.name) + ": second summer against the study", summer / std::sqrt(p.summer[0] * p.summer[1]), 0.5, 2.8);
         most = std::max(most, summer);
+        truth(std::string(p.name) + ": no month is colder than the coldest", w.coldest(p.lat, p.lon) >= std::max(winter, summer) && w.coldest(p.lat, p.lon) < 2.5 * std::max(winter, summer));
     }
     inside("the coldest summer is in the middle of Asia, but less so than in the study", most, 18, 30);
+
+    const auto weather = Weather::load("Content/Data/Weather.bin");
+    truth("the usual weather is there", weather.has_value());
+    if (weather)
+    {
+        const Winter::Growing iowa = w.growing(*weather, 42, -95), amazon = w.growing(*weather, -8, -60);
+        truth("Iowa has far fewer months to grow in than usual", iowa.usual >= 6 && iowa.months <= iowa.usual - 2);
+        truth("the Amazon stays warm enough", amazon.usual == 12 && amazon.months == 12);
+        if (table)
+            std::printf("months to grow in: Iowa %d of %d, Amazon %d of %d\n", iowa.months, iowa.usual, amazon.months, amazon.usual);
+    }
 
     // Less soot is less of everything, and the lines come back to where they began.
     double before = 0;

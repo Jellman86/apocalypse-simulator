@@ -18,6 +18,7 @@ public:
 		TFunction<FString(double)> Write;
 		double Least = 1e-6; // between two lines across, or both could read the same
 		TFunction<double(double Seconds)> Usual = nullptr; // what it would have been without all this, as a fainter line
+		bool bApart = false; // on a time of its own, and not that of the scene
 	};
 	SLATE_BEGIN_ARGS(SDayChart) {}
 		SLATE_ARGUMENT(TWeakObjectPtr<AImpactScene>, Scene)

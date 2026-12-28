@@ -446,7 +446,7 @@ FString About(Layer Of, bool bNow, EImpactEvent Event)
 	case Layer::Ozone: return bNow ? Say(TEXT("Share of the ozone layer that is gone at this moment")) : Say(TEXT("Share of the ozone layer that is gone at the worst time"));
 	case Layer::Sunburn: return bNow ? Say(TEXT("UV index at noon under a clear sky, at this moment. Above 11 is called extreme")) : Say(TEXT("UV index at noon on the worst day, under a clear sky. Above 11 is called extreme"));
 	case Layer::Ash: return bNow ? Say(TEXT("Depth of volcanic ash on the ground right now")) : Say(TEXT("Depth of volcanic ash once all of it is down"));
-	case Layer::Cooling: return bNow ? Say(TEXT("How much colder it is than usual, this month")) : Say(TEXT("How much colder it is than usual, in the coldest month"));
+	case Layer::Cooling: return Event == EImpactEvent::Weapon ? Say(TEXT("How much colder the coldest month gets, if all of the smoke rises high")) : bNow ? Say(TEXT("How much colder it is than usual, this month")) : Say(TEXT("How much colder it is than usual, in the coldest month"));
 	case Layer::Death: return Event == EImpactEvent::Volcano ? Say(TEXT("By the eruption itself, if nobody leaves")) : Event == EImpactEvent::Quake ? Say(TEXT("From the shaking alone, not from tsunamis, fires or landslides")) : Event == EImpactEvent::Weapon ? Say(TEXT("On the first day, if it happens at night")) : Say(TEXT("On the first day"));
 	default: return Event == EImpactEvent::Quake ? Say(TEXT("Time until the strong shaking arrives")) : Event == EImpactEvent::Volcano ? Say(TEXT("Time until ash begins to fall")) : Say(TEXT("Time until the blast arrives"));
 	}

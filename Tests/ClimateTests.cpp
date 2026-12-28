@@ -3,6 +3,7 @@
 #include "ImpactCore/Climate.h"
 #include "ImpactCore/Volcano.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>

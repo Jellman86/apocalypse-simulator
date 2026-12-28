@@ -6,6 +6,7 @@
 #include "ImpactCore/Air.h"
 #include "ImpactCore/Deaths.h"
 #include "ImpactCore/Quake.h"
+#include "ImpactCore/SolarStorm.h"
 #include "ImpactCore/Star.h"
 #include "ImpactCore/Strike.h"
 
@@ -34,8 +35,11 @@ enum class Layer
     Sunburn,   // UV index at noon under a clear sky
     Ash,       // m of it on the ground
     Cooling,   // of the air, degrees, in the coldest month after an eruption
+    Lights,    // how high in the sky the northern or southern lights reach, degrees
+    Radio,     // up to here, radio by way of the sky is gone, MHz
+    Power,     // the pull of a magnetic storm on long power lines, V/km
 };
-inline constexpr int kLayers = 17;
+inline constexpr int kLayers = 20;
 
 // A map has a colour for each stop and changes evenly from one to the next, on a logarithmic scale between them.
 struct LayerScale
@@ -72,6 +76,8 @@ IMPACTCORE_API std::optional<Reading> read(Layer layer, const StrikeHere &here);
 IMPACTCORE_API std::optional<Reading> read(Layer layer, const Quake &quake, const QuakeHere &here, const Countries::Country *country);
 // Of an exploding star, on the worst day or, if a time is given, on that day.
 IMPACTCORE_API std::optional<Reading> read(Layer layer, const Star &star, double latitudeDeg, double longitudeDeg, std::optional<double> seconds = std::nullopt);
+// Of a storm from the Sun, at its worst or at that time. At its worst, the lights are those of a dark sky.
+IMPACTCORE_API std::optional<Reading> read(Layer layer, const SolarStorm &storm, double latitudeDeg, double longitudeDeg, std::optional<double> seconds = std::nullopt);
 // Of an eruption, in the end or at its worst, or, if a time is given, by then or then. Arrival is that of the ash.
 IMPACTCORE_API std::optional<Reading> read(Layer layer, const Volcano &volcano, double latitudeDeg, double longitudeDeg, std::optional<double> seconds = std::nullopt);
 
@@ -80,6 +86,7 @@ IMPACTCORE_API bool happens(Layer layer, const Simulation &impact);
 IMPACTCORE_API bool happens(Layer layer, const Strike &strike);
 IMPACTCORE_API bool happens(Layer layer, const Quake &quake);
 IMPACTCORE_API bool happens(Layer layer, const Star &star);
+IMPACTCORE_API bool happens(Layer layer, const SolarStorm &storm);
 IMPACTCORE_API bool happens(Layer layer, const Volcano &volcano);
 
 // The values for a whole attack on a square of the globe: `size` by `size` cells, rows from south to north, in which
@@ -90,4 +97,6 @@ IMPACTCORE_API std::vector<float> strikeMap(const Strike &strike, Layer layer, d
 IMPACTCORE_API std::vector<float> quakeMap(const Quake &quake, const Countries &countries, Layer layer, double latitudeDeg, double longitudeDeg, double halfWidthM, int size);
 // The whole world after an exploding star: columns from 180 degrees west, rows from south to north.
 IMPACTCORE_API std::vector<float> starMap(const Star &star, Layer layer, int columns, int rows, std::optional<double> seconds = std::nullopt);
+// And in a storm from the Sun.
+IMPACTCORE_API std::vector<float> solarMap(const SolarStorm &storm, Layer layer, int columns, int rows, std::optional<double> seconds = std::nullopt);
 } // namespace impact

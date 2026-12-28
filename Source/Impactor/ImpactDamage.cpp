@@ -134,7 +134,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	})));
 	Put(Shine, Fact(Say(TEXT("How often")), Lit([](const FImpactStar& S) { return S.Star().yearsBetween() <= 0 ? Say(TEXT("nobody knows")) : Say(TEXT("one this near about every {0}"), {Years(S.Star().yearsBetween())}); })));
 	Put(Shine, SNew(SBox), 8);
-	Put(Shine, Words(Say(TEXT("What it does to the ozone layer was worked out in detail for bursts of three strengths by a team at the University of Kansas. This app reads off their results, and fills in what lies between. Acid rain and the brown haze that follows are left out.")), 14, false, Soft), 6);
+	Put(Shine, Words(Say(TEXT("A team at the University of Kansas worked out in detail what bursts of three strengths do to the ozone layer. This app uses their results and fills in what lies between. It leaves out the acid rain and the brown haze that follow.")), 14, false, Soft), 6);
 
 	// ---- Volcanoes
 	using FVent = FImpactVolcano::FKnown;
@@ -357,6 +357,7 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 	Put(Box, Words(Say(TEXT("Shaking is on a scale from 1, which nobody feels, to 12, which leaves nothing standing.")), 14, false, Soft), 2);
 	Put(Whole, When([this] { return IsRock(); }, Box));
 	Put(Whole, When([this] { return IsVolcano(); }, ColdPage()));
+	Put(Whole, When([this] { return IsNuclear(); }, YearsPage()));
 
 	// Tsunamis at the ports of the world, in the order they get there.
 	const auto Sorted = [this] {
@@ -425,5 +426,49 @@ TSharedRef<SWidget> SImpactPanel::ColdPage()
 	Put(Box, Words(Say(TEXT("What that means")), 17, true), 24);
 	Put(Box, Words(Say(TEXT("After Tambora erupted in 1815, much of the northern half of the world cooled by less than a degree. That was enough to ruin harvests in Europe and North America.")), 15, false, Soft), 4);
 	Put(Box, Words(Known([](const Eruption& E) { return E.coldestWorld().best < 1.5 ? FString() : Say(TEXT("At the height of the last ice age, the whole world was about 6 °C colder than before the age of industry.")); }), 15, false, Soft), 8);
+	return Box;
+}
+
+// Burning cities send up smoke, which can dim the sun for years. How much of it gets high enough is in dispute.
+TSharedRef<SWidget> SImpactPanel::YearsPage()
+{
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	const auto Known = [this](TFunction<FString(const FImpactWinter::FKnown&)> Text) { return [this, Text] { return IsNuclear() && Page == EPage::World && Scene->YearsAfter() ? Text(*Scene->YearsAfter()) : FString(); }; };
+	using FAfter = FImpactWinter::FKnown;
+	Put(Box, Words(Say(TEXT("The years after")), 17, true));
+	Put(Box, Words(Say(TEXT("Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the sun all over the world for years.")), 15, false, Soft), 4);
+	Put(Box, Words(Say(TEXT("If all of it rises that high")), 15, true), 18);
+	Put(Box, Words(Known([](const FAfter& A) { return Degrees(-A.Years->coldestWorld()); }), 34, true), 2);
+	Put(Box, Words(Known([](const FAfter& A) { return Say(TEXT("all over the world on average, {0} after the war"), {Seconds(A.Years->coldestSeconds())}); }), 15, false, Soft), 2);
+	Put(Box, ColdChart(true, "Years after everywhere"), 14);
+	const auto Fact = [&Box](const FString& Name, TFunction<FString()> Text, float Above = 0) {
+		Put(Box, SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(0.42f)[ Words(Name, 15, false, Soft) ]
+			+ SHorizontalBox::Slot().FillWidth(0.58f)[ Words(MoveTemp(Text), 15) ], Above);
+	};
+	Fact(Say(TEXT("Smoke")), Known([](const FAfter& A) { return Say(TEXT("{0} of soot, or anything from {1} to {2}"), {Tonnes(TwoFigures(A.Soot.mt.best) * 1e9), Tonnes(TwoFigures(A.Soot.mt.low) * 1e9), Tonnes(TwoFigures(A.Soot.mt.high) * 1e9)}); }), 14);
+	Fact(Say(TEXT("From the homes of")), Known([](const FAfter& A) { return About(A.Soot.people); }), 8);
+	Fact(Say(TEXT("Sunlight")), Known([](const FAfter& A) {
+		double Most = 0;
+		for (double T = 0; T < 3 * impact::kYearS; T += impact::kMonthS)
+			Most = FMath::Max(Most, A.Years->darker(T));
+		return Say(TEXT("{0} less at the worst time"), {Percent(FMath::RoundToInt32(100 * Most))});
+	}), 8);
+	Fact(Say(TEXT("Farmland")), Known([](const FAfter& A) {
+		double Most = 0;
+		for (double T = 0; T < 5 * impact::kYearS; T += impact::kMonthS)
+			Most = FMath::Max(Most, A.Years->colderFarms(T));
+		return Say(TEXT("up to {0} colder"), {Degrees(Most, false)});
+	}), 8);
+	Fact(Say(TEXT("Without food")), Known([](const FAfter& A) { return Say(TEXT("{0} at the end of the second year, if countries stop trading food"), {About(A.Years->hungry() * A.Everybody)}); }), 8);
+	Put(Box, Words(Known([](const FAfter& A) { return A.Years->beyond() ? Say(TEXT("Nobody has worked out so much soot. These are the numbers for {0}, so it could be worse."), {Tonnes(impact::SmokeRuns::kMostMt * 1e9)}) : FString(); }), 14, false, Soft), 8);
+	Put(Box, Link(Say(TEXT("See where it gets coldest")), [this] {
+		Scene->GetOverlay()->Chosen = Layer::Cooling;
+		if (Rig())
+			Rig()->ShowMap();
+	}, "Coldest after"), 14);
+	Put(Box, Words(Say(TEXT("If hardly any of it does")), 15, true), 24);
+	Put(Box, Words(Say(TEXT("Then next to nothing changes. Scientists still argue about which of the two is right. It depends on how much there is to burn, on the wind, and on how damp the air is.")), 15, false, Soft), 4);
+	Put(Box, Words(Say(TEXT("Soot: Toon et al. 2007. Cold, sunlight and food: Xia et al. 2022, for a war in May. Against it: Reisner et al. 2018 and Wagman et al. 2020.")), 13, false, Soft), 18);
 	return Box;
 }

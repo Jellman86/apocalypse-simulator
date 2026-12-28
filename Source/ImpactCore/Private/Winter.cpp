@@ -14,6 +14,7 @@ namespace impact
 namespace
 {
 constexpr double kWinterMonthS = 365.25 * 86400 / 12, kWinterStepDays = 5;
+constexpr double kGrowingC = 5; // as in Aftermath.cpp
 constexpr double kFuelKg = 1.1e4, kFuelScatterKg = 0.4e4; // that burns for each person. [T07] Sect. 6.1
 constexpr double kSootShare = 0.016;                      // of the fuel. [T07] Table 9
 constexpr double kNotRainedOut = 0.8;                     // R in [T07] Eq. 5
@@ -159,7 +160,7 @@ Winter::Winter(const SmokeRuns &runs, double sootMt, const std::vector<float> &l
                 sums[static_cast<std::size_t>(month) * Climate::kCells + i] += climate.change()[i];
         }
     }
-    m_change.assign(sums.size(), 0);
+    m_change.assign(sums.size(), 0), m_worst.assign(Climate::kCells, 0);
     for (int month = 0; month < months; ++month)
     {
         const std::size_t first = static_cast<std::size_t>(month) * Climate::kCells;
@@ -180,6 +181,7 @@ Winter::Winter(const SmokeRuns &runs, double sootMt, const std::vector<float> &l
             const double width = std::cos(Climate::latitudeOf(static_cast<int>(i) / Climate::kColumns) * 3.14159265358979323846 / 180);
             const double value = sums[first + i] / std::max(1, counts[static_cast<std::size_t>(month)]) * between(atSea, onLand, static_cast<double>(land[i]));
             m_change[first + i] = static_cast<float>(value);
+            m_worst[i] = std::min(m_worst[i], m_change[first + i]);
             all += width * value, area += width;
         }
         m_world.push_back(-all / area), m_farms.push_back(-wantFarms), m_sea.push_back(-wantSea), m_dark.push_back(std::max(0.0, lost(seconds)));
@@ -188,20 +190,36 @@ Winter::Winter(const SmokeRuns &runs, double sootMt, const std::vector<float> &l
     }
 }
 
+double Winter::over(const float *cells, double latitudeDeg, double longitudeDeg)
+{
+    const double y = std::clamp((latitudeDeg + 87.5) / 5, 0.0, Climate::kRows - 1.0), x = (std::remainder(longitudeDeg, 360.0) + 177.5) / 5 + Climate::kColumns;
+    const int y0 = std::min(static_cast<int>(y), Climate::kRows - 2), x0 = static_cast<int>(x);
+    const auto cell = [&](int row, int column) { return static_cast<double>(cells[row * Climate::kColumns + column % Climate::kColumns]); };
+    return between(between(cell(y0, x0), cell(y0, x0 + 1), x - x0), between(cell(y0 + 1, x0), cell(y0 + 1, x0 + 1), x - x0), y - y0);
+}
+
 double Winter::colder(double latitudeDeg, double longitudeDeg, double seconds) const
 {
     if (seconds < 0)
         return 0;
-    // Smoothly between the middles of the cells, and between months.
-    const double y = std::clamp((latitudeDeg + 87.5) / 5, 0.0, Climate::kRows - 1.0), x = (std::remainder(longitudeDeg, 360.0) + 177.5) / 5 + Climate::kColumns;
-    const int y0 = std::min(static_cast<int>(y), Climate::kRows - 2), x0 = static_cast<int>(x);
     const double m = std::clamp(seconds / kWinterMonthS, 0.0, static_cast<double>(m_world.size() - 1));
-    const int m0 = std::min(static_cast<int>(m), static_cast<int>(m_world.size()) - 2);
-    const auto cell = [&](int month, int row, int column) { return static_cast<double>(m_change[static_cast<std::size_t>((month * Climate::kRows + row) * Climate::kColumns + column % Climate::kColumns)]); };
-    const auto map = [&](int month) {
-        return between(between(cell(month, y0, x0), cell(month, y0, x0 + 1), x - x0), between(cell(month, y0 + 1, x0), cell(month, y0 + 1, x0 + 1), x - x0), y - y0);
-    };
-    return -between(map(m0), map(m0 + 1), m - m0);
+    const std::size_t m0 = std::min(static_cast<std::size_t>(m), m_world.size() - 2);
+    const auto map = [&](std::size_t month) { return over(&m_change[month * Climate::kCells], latitudeDeg, longitudeDeg); };
+    return -between(map(m0), map(m0 + 1), m - static_cast<double>(m0));
+}
+
+double Winter::coldest(double latitudeDeg, double longitudeDeg) const { return -over(m_worst.data(), latitudeDeg, longitudeDeg); }
+
+Winter::Growing Winter::growing(const Weather &weather, double latitudeDeg, double longitudeDeg) const
+{
+    Growing out;
+    for (int month = 0; month < 12; ++month)
+    {
+        const double usual = weather.celsius(month + 0.5, latitudeDeg, longitudeDeg);
+        const double colderThen = colder(latitudeDeg, longitudeDeg, (12 + month + 0.5 - SmokeRuns::kWarDay / 365.25 * 12) * kWinterMonthS);
+        out.usual += usual > kGrowingC, out.months += usual - colderThen > kGrowingC;
+    }
+    return out;
 }
 
 double Winter::colderWorld(double seconds) const { return alongMonths(m_world, seconds); }

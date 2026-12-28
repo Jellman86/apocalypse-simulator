@@ -135,6 +135,7 @@ void AImpactScene::TickNuclear()
 		LayBombs(Bombs.Plan(), LatitudeDeg, LongitudeDeg);
 	}
 	Bombs.Tick();
+	Smoke.Tick(Bombs);
 }
 
 static void SetBall(UProceduralMeshComponent* Mesh, double HeightM, double RadiusM)

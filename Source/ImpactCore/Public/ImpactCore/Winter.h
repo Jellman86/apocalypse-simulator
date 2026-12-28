@@ -2,6 +2,7 @@
 // checks, and those who doubt all of it.
 #pragma once
 
+#include "ImpactCore/Ash.h"
 #include "ImpactCore/Climate.h"
 #include "ImpactCore/People.h"
 #include "ImpactCore/Strike.h"
@@ -70,9 +71,17 @@ class IMPACTCORE_API Winter
     bool beyond() const { return m_soot > SmokeRuns::kMostMt; } // then it is worked out for the most that was run
     // How much colder it is than usual, degrees. Less than zero where it is warmer.
     double colder(double latitudeDeg, double longitudeDeg, double seconds) const;
+    double coldest(double latitudeDeg, double longitudeDeg) const; // of all months
     double colderWorld(double seconds) const;
     double colderFarms(double seconds) const;
     double colderSea(double seconds) const;
+    // Of the twelve months from next January: how many are warm enough for crops, above 5 degrees on average, and how many
+    // usually are.
+    struct Growing
+    {
+        int months = 0, usual = 0;
+    };
+    Growing growing(const Weather &weather, double latitudeDeg, double longitudeDeg) const;
     double coldestWorld() const { return m_coldest; }
     double coldestSeconds() const { return m_when; }
     // The share of the sunlight that no longer gets through, 0 to 1.
@@ -84,6 +93,8 @@ class IMPACTCORE_API Winter
   private:
     double m_soot = 0.0, m_coldest = 0.0, m_when = 0.0;
     std::vector<float> m_change; // by month and cell
+    std::vector<float> m_worst;  // of all months, by cell
+    static double over(const float *cells, double latitudeDeg, double longitudeDeg); // smoothly between their middles
     std::vector<double> m_world, m_farms, m_sea, m_dark;
 };
 } // namespace impact

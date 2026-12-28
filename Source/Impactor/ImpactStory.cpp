@@ -227,7 +227,7 @@ void SImpactPanel::TellQuake(TFunctionRef<void(FEvent)> Add) const
 	if (FMath::Max(Aside, FMath::Abs(Up)) >= 0.01)
 	{
 		const FString Way = Say(TEXT("{0} {1}"), {Rough(Aside), Compass(FMath::RadiansToDegrees(std::atan2(H.moved.eastM, H.moved.northM)))});
-		Add({H.strongSeconds + 1, Say(TEXT("ground shift")), Say(TEXT("The ground moves, and stays there")), FMath::Abs(Up) < 0.01 ? Way : Say(Up > 0 ? TEXT("{0} and {1} up") : TEXT("{0} and {1} down"), {Way, Rough(FMath::Abs(Up))})});
+		Add({H.strongSeconds + 1, Say(TEXT("ground shift")), Say(TEXT("The ground has shifted for good")), FMath::Abs(Up) < 0.01 ? Way : Say(Up > 0 ? TEXT("{0} and {1} up") : TEXT("{0} and {1} down"), {Way, Rough(FMath::Abs(Up))})});
 	}
 	if (H.endSeconds - H.strongSeconds >= 5)
 		Add({H.endSeconds, Say(TEXT("shaking eases")), Say(TEXT("The shaking begins to ease")), Say(TEXT("It lasted {0}, because that is how long the fault took to break. Aftershocks follow"), {ImpactText::Seconds(H.endSeconds - H.strongSeconds)})});
@@ -258,7 +258,7 @@ void SImpactPanel::TellStar(TFunctionRef<void(FEvent)> Add) const
 	Add({H.mostLostSeconds, Say(TEXT("thinnest ozone")), Say(TEXT("The ozone layer is at its thinnest")), Say(TEXT("{0} of it is gone here. It keeps the sun's ultraviolet light away from the ground"), {Percent(FMath::RoundToInt32(100 * H.mostLost))})});
 	if (H.worst.index >= 3)
 		Add({H.worst.seconds, Say(TEXT("strongest sun")), Say(TEXT("The sun is at its strongest")), Join(Say(TEXT("UV index {0} at noon, where {1} is usual for the day"), {FString::Printf(TEXT("%.0f"), H.worst.index), FString::Printf(TEXT("%.0f"), H.worst.usualIndex)}), H.worst.index >= 11 ? Say(TEXT("Above 11 is called extreme")) : FString())});
-	Add({S.recoveredSeconds(), Say(TEXT("ozone back")), Say(TEXT("The ozone layer has recovered")), Say(TEXT("All but a hundredth of it is back, as an average of the whole world"))});
+	Add({S.recoveredSeconds(), Say(TEXT("ozone back")), Say(TEXT("The ozone layer has recovered")), Say(TEXT("99% of it is back, averaged over the whole world"))});
 }
 
 void SImpactPanel::TellVolcano(TFunctionRef<void(FEvent)> Add) const
@@ -289,7 +289,7 @@ void SImpactPanel::TellVolcano(TFunctionRef<void(FEvent)> Add) const
 			: Say(TEXT("Only {0} of the {1} months that crops usually have to grow are warm enough"), {H->months, H->usualMonths});
 		Add({H->coldestSeconds, Say(TEXT("coldest")), Say(TEXT("The coldest time")), Join(H->colder.high - H->colder.low < 0.15 ? Say(TEXT("{0} colder than usual"), {Degrees(H->colder.best, false)})
 			: Say(TEXT("{0} colder than usual. Other estimates go from {1} to {2}"), {Degrees(H->colder.best, false), Degrees(H->colder.low, false), Degrees(H->colder.high, false)}), Growing)});
-		Add({Known->Volcano->harmlessSeconds(), Say(TEXT("warm again")), Say(TEXT("The cold is over")), Say(TEXT("The haze has rained out, and nine tenths of the cold are gone, as an average of the whole world"))});
+		Add({Known->Volcano->harmlessSeconds(), Say(TEXT("warm again")), Say(TEXT("The cold is over")), Say(TEXT("The haze has rained out, and 90% of the cooling is over, averaged over the whole world"))});
 	}
 }
 

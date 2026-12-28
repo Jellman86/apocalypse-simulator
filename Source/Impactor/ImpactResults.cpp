@@ -158,7 +158,7 @@ FString SImpactPanel::Verdict() const
 	if (IsVolcano())
 	{
 		const VolcanoHere* H = Scene->VolcanoAtHome();
-		return !H ? Say(TEXT("Working out who lives and who dies here…")) : H->flows ? Red(Say(TEXT("Nobody who stays here lives.")))
+		return !H ? Say(TEXT("Working out who lives and who dies here…")) : H->flows ? Red(Say(TEXT("Nobody who stays here survives.")))
 			: H->killed.best >= 0.0005 ? Say(TEXT("If nobody leaves, about {0} people here die under roofs that fall in."), {Red(OneIn(H->killed.best))})
 			: H->ashKgM2.best >= 0.1 ? Say(TEXT("The ash does harm here, but hardly anybody dies of it.")) : H->colder.best >= 0.1 ? Say(TEXT("No ash falls here. All you notice is the cold.")) : Say(TEXT("You would not notice a thing."));
 	}
@@ -272,6 +272,23 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ ColdChart(false, "Cold here") ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Compared with a usual year, month by month. Single days can be much warmer or colder than that.")), 14, false, Soft) ]), 24);
 
+	const auto Years = [this](TFunction<FString(const FImpactWinter::FKnown&, const FVector2D&)> Text) { return [this, Text] { return IsNuclear() && Screen == EScreen::Results && HasWorld() ? Text(*Scene->YearsAfter(), Scene->ObserverPlace()) : FString(); }; };
+	Put(Box, When([this] { return IsNuclear() && HasWorld(); }, SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("The years after")), 17, true) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ Words(Years([](const FImpactWinter::FKnown& After, const FVector2D& Here) {
+			const double Most = After.Years->coldest(Here.X, Here.Y);
+			return Most < 0.1 ? Say(TEXT("It gets no colder here.")) : Say(TEXT("If all the smoke of the burning cities rises high, it gets up to {0} colder here."), {Degrees(Most, false)});
+		}), 15) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(Years([](const FImpactWinter::FKnown& After, const FVector2D& Here) {
+			const std::shared_ptr<const impact::Weather> Usual = FImpactVolcano::Weather();
+			if (!Usual)
+				return FString();
+			const impact::Winter::Growing G = After.Years->growing(*Usual, Here.X, Here.Y);
+			return G.months >= G.usual ? FString() : G.months < 1 ? Say(TEXT("In the year after, no month is warm enough for crops to grow.")) : Say(TEXT("In the year after, only {0} of the {1} months that crops usually have are warm enough."), {Num(G.months), Num(G.usual)});
+		}), 15) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ ColdChart(false, "Years after here") ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Some studies find that hardly any of the smoke gets that high. Then it stays as it is.")), 14, false, Soft) ]), 24);
+
 	const auto Around = [this] { return Scene.IsValid() ? Scene->GetAir() : nullptr; };
 	const auto Fluid = [this] { return Scene.IsValid() && Scene->IsFluid(); };
 	const TSharedRef<SVerticalBox> Air = SNew(SVerticalBox);
@@ -357,13 +374,20 @@ TSharedRef<SWidget> SImpactPanel::SunChart()
 TSharedRef<SWidget> SImpactPanel::ColdChart(bool bWorld, FName Tag)
 {
 	return SNew(SDayChart).Tag(Tag).Scene(Scene).Series([this, bWorld]() -> SDayChart::FSeries {
+		const auto Cold = [](double V) { return FMath::Abs(V) < 0.005 ? Say(TEXT("as usual")) : FMath::Abs(V) < 0.1 ? TEXT("−") + Fixed(FMath::Abs(V), 2) + TEXT("\u00A0°C") : Degrees(V); };
+		if (const FImpactWinter::FKnown* After = IsNuclear() && Screen == EScreen::Results ? Scene->YearsAfter() : nullptr)
+		{
+			const FVector2D There = Scene->ObserverPlace();
+			return {HashCombine(GetTypeHash(After->Of), GetTypeHash(There)), impact::Winter::kYears * impact::kYearS,
+				[Of = After->Years, There, bWorld](double T) { return -(bWorld ? Of->colderWorld(T) : Of->colder(There.X, There.Y, T)); }, Cold, 0.01, nullptr, true};
+		}
 		const FImpactVolcano::FKnown* Known = IsVolcano() && Screen == EScreen::Results ? Scene->Vent().Known() : nullptr;
 		if (!Known)
 			return {};
 		const FVector2D At = Scene->ObserverPlace();
 		return {HashCombine(GetTypeHash(Known->Of), GetTypeHash(At)), Scene->EndTime(),
 			[Of = Known->Volcano, At, bWorld](double T) { return -(bWorld ? Of->eruption.colderWorld(T) : Of->eruption.colder(At.X, At.Y, T)).best; },
-			[](double V) { return FMath::Abs(V) < 0.005 ? Say(TEXT("as usual")) : FMath::Abs(V) < 0.1 ? TEXT("−") + Fixed(FMath::Abs(V), 2) + TEXT("\u00A0°C") : Degrees(V); }, 0.01};
+			Cold, 0.01};
 	});
 }
 

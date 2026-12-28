@@ -88,7 +88,7 @@ template <typename Type> uint64 Mix(uint64 Seed, const Type& Value) { return Cit
 TConstArrayView<Layer> UImpactOverlay::All(const AImpactScene& Scene)
 {
 	static constexpr Layer Asteroid[] = {Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Debris, Layer::Tsunami, Layer::Death, Layer::Arrival};
-	static constexpr Layer Bombs[] = {Layer::Pressure, Layer::Wind, Layer::Flash, Layer::Radiation, Layer::Fallout, Layer::Death, Layer::Arrival};
+	static constexpr Layer Bombs[] = {Layer::Pressure, Layer::Wind, Layer::Flash, Layer::Radiation, Layer::Fallout, Layer::Cooling, Layer::Death, Layer::Arrival};
 	static constexpr Layer Quake[] = {Layer::Shaking, Layer::Moved, Layer::Tsunami, Layer::Death, Layer::Arrival};
 	static constexpr Layer Star[] = {Layer::Sunburn, Layer::Ozone};
 	static constexpr Layer Volcano[] = {Layer::Ash, Layer::Cooling, Layer::Death, Layer::Arrival};
@@ -98,7 +98,7 @@ TConstArrayView<Layer> UImpactOverlay::All(const AImpactScene& Scene)
 bool UImpactOverlay::Happens(const AImpactScene& Scene, Layer Of)
 {
 	if (Scene.IsNuclear())
-		return impact::happens(Of, Scene.Attack().Strike());
+		return Of == Layer::Cooling ? Scene.YearsAfter() && Scene.YearsAfter()->Matters() : impact::happens(Of, Scene.Attack().Strike());
 	if (Scene.IsQuake())
 		return Of == Layer::Tsunami ? Scene.Tremor().MovesSea() : impact::happens(Of, Scene.Tremor().Quake()) && FImpactQuake::Countries();
 	if (Scene.IsStar())
@@ -213,7 +213,8 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 
 	// What the picture depends on. Moving pictures change with the time, but not before the last one is finished.
 	uint64 Key = Mix(Mix(Mix(1, Of), bMoment), Scene.GetEvent());
-	const bool bSheet = Scene.IsNuclear() || (Scene.IsQuake() && Of != Layer::Tsunami);
+	const bool bYears = Scene.IsNuclear() && Of == Layer::Cooling;
+	const bool bSheet = (Scene.IsNuclear() && !bYears) || (Scene.IsQuake() && Of != Layer::Tsunami);
 	uint64 Felt = 0;
 	if (bSheet)
 	{
@@ -233,7 +234,7 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 	else
 	{
 		const FVector Place(Scene.LatitudeDeg, Scene.LongitudeDeg, 0);
-		Key = Mix(Mix(Key, Scene.IsQuake() ? Scene.Tremor().Version() : Scene.IsStar() ? Scene.Shine().Version() : Scene.IsVolcano() ? Scene.Vent().Version() / 2 : Scene.Number()), Scene.IsFluid());
+		Key = Mix(Mix(Key, Scene.IsQuake() ? Scene.Tremor().Version() : Scene.IsStar() ? Scene.Shine().Version() : Scene.IsVolcano() ? Scene.Vent().Version() / 2 : bYears ? Scene.Attack().Version() : Scene.Number()), Scene.IsFluid());
 		if (Of == Layer::Tsunami)
 			Key = Mix(Mix(Mix(Key, Sea.get()), Sea ? FMath::FloorToInt32(Sea->progress().seconds / 600) : 0), Place);
 		else
@@ -269,7 +270,17 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 		}, EParallelForFlags::BackgroundPriority);
 	};
 
-	if (Scene.IsNuclear())
+	if (bYears)
+	{
+		Lay(EKind::World, 144, 72);
+		Work = FImpactWork::Start([Field, Years = Scene.YearsAfter()->Years]() -> TSharedPtr<const FField> {
+			for (int32 i = 0; i < Field->Values.Num(); ++i)
+				Write(*Field, i, FMath::Max(0.0, Years->coldest((i / Field->Columns + 0.5) / Field->Rows * 180 - 90, (i % Field->Columns + 0.5) / Field->Columns * 360 - 180)));
+			Mend(*Field);
+			return Field;
+		});
+	}
+	else if (Scene.IsNuclear())
 	{
 		Lay(EKind::Sheet, SheetSize, SheetSize);
 		Field->LatitudeDeg = SheetAt.X, Field->LongitudeDeg = SheetAt.Y, Field->HalfM = SheetHalfM;
@@ -496,6 +507,8 @@ std::optional<impact::Reading> UImpactOverlay::At(const AImpactScene& Scene, dou
 		return std::nullopt;
 	const Layer Of = *Chosen;
 	const bool bMoment = bNow && HasNow(Scene, Of);
+	if (Scene.IsNuclear() && Of == Layer::Cooling)
+		return impact::Reading{FMath::Max(0.0, Scene.YearsAfter()->Years->coldest(LatitudeDeg, LongitudeDeg))};
 	if (Scene.IsNuclear())
 		return impact::read(Of, Scene.Attack().Strike().at(LatitudeDeg, LongitudeDeg));
 	if (Of == Layer::Tsunami)

@@ -2203,6 +2203,23 @@ void FImpactControls::PlanWar()
 	Do([this] { Scene().bPlaying = false; Scene().SetTime(Scene().EndTime()); Rig().ShowMap(); Rig().Snap(); });
 	Wait(1);
 	Shot(TEXT("war_7_largest"));
+	Until(60, [this] { return Scene().YearsAfter() != nullptr; });
+	Check(TEXT("The smoke of so many cities makes the world colder"), [this] {
+		const FImpactWinter::FKnown* After = Scene().YearsAfter();
+		return !After ? FString(TEXT("not worked out")) : True(*FString::Printf(TEXT("%.1f million tonnes"), After->Soot.mt.best), After->Soot.mt.best > 10 && After->Soot.mt.best < 60) + True(*FString::Printf(TEXT("%.1f degrees"), After->Years->coldestWorld()), After->Years->coldestWorld() > 1.5 && After->Years->coldestWorld() < 6);
+	});
+	Click(TEXT("Whole world"));
+	Shot(TEXT("war_8_years_after"));
+	Click(TEXT("Coldest after"));
+	Check(TEXT("The button shows the cold on the map"), [this] { return True(TEXT("Cold"), Scene().GetOverlay()->Chosen == impact::Layer::Cooling) + True(TEXT("Map"), Rig().IsMap()); });
+	Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+	Do([this] { Rig().Snap(); });
+	Wait(1);
+	Shot(TEXT("war_9_cold"));
+	Click(TEXT("Your place"));
+	Reveal([this] { return Tagged(TEXT("Years after here")); });
+	Shot(TEXT("war_10_cold_here"));
+	Click(TEXT("Colour rings"));
 	Take(TEXT("weapon"));
 	Check(TEXT("A weapon afterwards has no plan"), [this, War] { return True(TEXT("None"), !War()); });
 	Do([this] { Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });

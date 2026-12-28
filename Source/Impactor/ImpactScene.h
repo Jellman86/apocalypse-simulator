@@ -12,6 +12,7 @@
 #include "ImpactQuake.h"
 #include "ImpactStar.h"
 #include "ImpactVolcano.h"
+#include "ImpactWinter.h"
 #include "ImpactText.h"
 #include "ImpactScene.generated.h"
 
@@ -70,6 +71,7 @@ public:
 
 	// Nuclear weapons. In ImpactNuclear.cpp.
 	const FImpactAttack& Attack() const { return Bombs; }
+	const FImpactWinter::FKnown* YearsAfter() const { return IsNuclear() ? Smoke.Known(Bombs) : nullptr; } // the smoke and the cold. Null until worked out
 	void SetPlan(const FImpactAttack::FPlan& Plan, bool bRestart); // ignored when it cannot be used
 	void LoadExplosion(const impact::NuclearPreset& Preset);	   // with its place, if it has one
 	double SinceBurst() const { return Time - Bombs.Burst().seconds; } // the main one
@@ -294,6 +296,7 @@ private:
 	mutable uint32 FeltBy = 0;
 	mutable FVector2D FeltAt = FVector2D(1e9);
 	FImpactAttack Bombs;
+	FImpactWinter Smoke;
 	FVector2D BombsAt = FVector2D::ZeroVector; // where they were laid out
 	void LayBombs(const FImpactAttack::FPlan& Plan, double Latitude, double Longitude);
 	double NuclearEnd() const;

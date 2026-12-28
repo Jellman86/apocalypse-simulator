@@ -149,7 +149,7 @@ bool SImpactPanel::IsWar() const { return IsNuclear() && Scene->Attack().War(); 
 bool SImpactPanel::IsQuake() const { return Scene.IsValid() && Scene->IsQuake(); }
 bool SImpactPanel::IsStar() const { return Scene.IsValid() && Scene->IsStar(); }
 bool SImpactPanel::IsVolcano() const { return Scene.IsValid() && Scene->IsVolcano(); }
-bool SImpactPanel::HasWorld() const { return IsRock() || (IsQuake() && Scene->Tremor().MovesSea()) || (IsVolcano() && Scene->Vent().Known() && Scene->Vent().Known()->Volcano->eruption.coldestWorld().best >= 0.05); }
+bool SImpactPanel::HasWorld() const { return IsRock() || (IsNuclear() && Scene->YearsAfter() && Scene->YearsAfter()->Matters()) || (IsQuake() && Scene->Tremor().MovesSea()) || (IsVolcano() && Scene->Vent().Known() && Scene->Vent().Known()->Volcano->eruption.coldestWorld().best >= 0.05); }
 SImpactPanel::EKind SImpactPanel::Kind() const { return IsQuake() ? EKind::Quake : IsStar() ? EKind::Star : IsVolcano() ? EKind::Volcano : IsWar() ? EKind::War : IsNuclear() ? EKind::Weapon : EKind::Asteroid; }
 
 void SImpactPanel::Tell(const FString& Code)

@@ -366,6 +366,36 @@ std::string monthsCsv(const Star &star, double latitudeDeg, double longitudeDeg)
     return out;
 }
 
+std::string toJson(const SolarStorm &storm, double latitudeDeg, double longitudeDeg)
+{
+    const SolarScenario &s = storm.scenario();
+    JsonObject all, flare, cloud, field, here;
+    all.add("day_of_the_year", s.day), all.add("hour_utc", s.hour), all.add("earths_field_against_today", s.shield);
+    flare.add("class_x", s.flareX), flare.add("x_rays_w_m2", s.flareX * 1e-4), flare.add("radio_out_for_s", storm.radioSeconds());
+    all.raw("flare", flare.str());
+    cloud.add("speed_at_the_sun_m_s", s.cloudKmS * 1000), cloud.add("southward_field_nt", s.southNt), cloud.add("arrives_after_s", storm.arrivalSeconds());
+    cloud.add("speed_at_the_earth_m_s", storm.arrivalKmS() * 1000), cloud.add("passes_in_s", storm.passingSeconds());
+    all.raw("cloud", cloud.str());
+    field.add("dst_index_nt", storm.strongestNt()), field.add("strongest_after_s", storm.strongestSeconds()), field.add("lights_overhead_down_to_magnetic_latitude_deg", storm.lightsEdge(storm.strongestNt().best));
+    all.raw("storm", field.str());
+    const SolarHere at = storm.at(latitudeDeg, longitudeDeg);
+    here.add("latitude_deg", latitudeDeg), here.add("longitude_deg", longitudeDeg), here.add("magnetic_latitude_deg", at.magneticDeg);
+    here.add("radio_out_up_to_mhz", at.radioMHz), here.add("lights_above_the_horizon_deg", at.lightsDeg), here.add("lights_and_dark_for_s", at.lightsSeconds), here.add("power_lines_v_per_km", at.voltsPerKm);
+    all.raw("your_location", here.str());
+    return all.str() + "\n";
+}
+
+std::string hoursCsv(const SolarStorm &storm, double latitudeDeg, double longitudeDeg)
+{
+    std::string out = "hour,dst_index_nt,lights_overhead_down_to_magnetic_latitude_deg,lights_above_the_horizon_deg,dark_here,radio_out_up_to_mhz\n";
+    for (int hour = 0; hour * 3600.0 <= storm.endSeconds(); ++hour)
+    {
+        const double seconds = hour * 3600.0, strength = storm.strengthNt(seconds);
+        out += number(hour) + "," + number(strength) + "," + number(storm.lightsEdge(strength)) + "," + number(storm.lightsDeg(latitudeDeg, longitudeDeg, strength)) + "," + (storm.darkEnough(latitudeDeg, longitudeDeg, seconds) ? "1," : "0,") + number(storm.radioMHz(latitudeDeg, longitudeDeg, seconds)) + "\n";
+    }
+    return out;
+}
+
 std::string toJson(const Volcano &volcano, const Weather &weather, const VolcanoToll *toll, double latitudeDeg, double longitudeDeg)
 {
     const Eruption &eruption = volcano.eruption;
@@ -408,6 +438,17 @@ std::string monthsCsv(const Volcano &volcano, const Weather &weather, double lat
         const double seconds = (month + 0.5) * kMonthS, usual = weather.celsius((volcano.eruption.scenario().month + month) % 12 + 0.5, latitudeDeg, longitudeDeg);
         const Range colder = volcano.eruption.colder(latitudeDeg, longitudeDeg, seconds);
         out += number(month) + "," + number(volcano.eruption.colderWorld(seconds).best) + "," + number(colder.low) + "," + number(colder.best) + "," + number(colder.high) + "," + number(usual) + "," + number(usual - colder.best) + "\n";
+    }
+    return out;
+}
+
+std::string monthsCsv(const Winter &winter, double latitudeDeg, double longitudeDeg)
+{
+    std::string out = "month,world_colder_k,farmland_colder_k,sea_colder_k,here_colder_k,sunlight_lost\n";
+    for (int month = 0; month <= static_cast<int>(12 * Winter::kYears); ++month)
+    {
+        const double seconds = month * kMonthS;
+        out += number(month) + "," + number(winter.colderWorld(seconds)) + "," + number(winter.colderFarms(seconds)) + "," + number(winter.colderSea(seconds)) + "," + number(winter.colder(latitudeDeg, longitudeDeg, seconds)) + "," + number(winter.darker(seconds)) + "\n";
     }
     return out;
 }

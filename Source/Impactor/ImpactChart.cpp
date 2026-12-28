@@ -54,6 +54,8 @@ FReply SDayChart::OnMouseButtonDown(const FGeometry& Geometry, const FPointerEve
 	AImpactScene* S = Scene.Get();
 	if (Event.GetEffectingButton() != EKeys::LeftMouseButton || !S || ShownUntil <= 0)
 		return FReply::Unhandled();
+	if (Series().bApart)
+		return FReply::Handled();
 	S->SetTime(S->GetTime() + ShareAt(Geometry, Event.GetScreenSpacePosition()) * ShownUntil - S->AirSeconds());
 	return FReply::Handled();
 }
@@ -84,7 +86,7 @@ int32 SDayChart::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSl
 		Text(FVector2D(ChartLeft - 8, At(0, V).Y - 9), 1, Of.Write(Round), Small, Soft);
 	}
 	const auto Span = [&Of](double Share) { return Of.Until > 5 * 86400 ? Seconds(Share * Of.Until) : Some(Share * Of.Until / 3600, TEXT("1 hour"), TEXT("{0} hours")); };
-	Text(FVector2D(ChartLeft, Whole.Y - 18), 0, S->IsStar() ? Say(TEXT("rays")) : S->IsVolcano() ? Say(TEXT("eruption")) : Say(TEXT("impact")), Small, Soft);
+	Text(FVector2D(ChartLeft, Whole.Y - 18), 0, S->IsStar() ? Say(TEXT("rays")) : S->IsVolcano() ? Say(TEXT("eruption")) : S->IsNuclear() ? Say(TEXT("war")) : Say(TEXT("impact")), Small, Soft);
 	Text(FVector2D(ChartLeft + Plot.X / 2, Whole.Y - 18), 0.5, Span(0.5), Small, Soft);
 	Text(FVector2D(Whole.X, Whole.Y - 18), 1, Span(1), Small, Soft);
 	TArray<FVector2D> Before;
@@ -108,7 +110,7 @@ int32 SDayChart::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSl
 
 	const bool bPoint = IsHovered();
 	const double Share = bPoint ? ShareAt(Geometry, FVector2D(FSlateApplication::Get().GetCursorPos())) : FMath::Clamp(S->AirSeconds() / Of.Until, 0.0, 1.0);
-	if (!bPoint && S->AirSeconds() <= 0)
+	if (!bPoint && (S->AirSeconds() <= 0 || Of.bApart))
 		return Layer + 3;
 	const double V = Values[FMath::RoundToInt32(Share * ChartSteps)];
 	Line({FVector2D(At(Share, 0).X, ChartTop - 2), FVector2D(At(Share, 0).X, ChartTop + Plot.Y)}, Hex(0x8a8a86), 1, 1);

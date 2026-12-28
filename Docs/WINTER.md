@@ -46,7 +46,7 @@ That is 0.85 times theirs on average, with a scatter of 1.3 times. The map of pe
 | Where the farmland is | Where people live. **This is our own shortcut** |
 | People without food | Table 1 of the study, as a share of the people it counts: at the end of the second year, if countries stop trading and the rest eat no more than they need |
 
-The average over the whole world is not in what we read, so it is a test. [Coupe et al. 2019](https://climate.envsci.rutgers.edu/pdf/CoupeNWjgr.pdf) find 8 to 10 °C at the worst, in the third year, with two models. Here it is 8.3 °C after 2.4 years.
+The average over the whole world is not in what we read, so it is a test. [Coupe et al. 2019](https://climate.envsci.rutgers.edu/pdf/CoupeNWjgr.pdf) find 8.8 and 9.6 °C at the worst with two models, about two years after the war (read off their Fig. 7). Here it is 8.3 °C after 2.4 years.
 
 The map can be held against their Fig. 9, in °C colder, for 150 million tonnes:
 
@@ -63,15 +63,13 @@ The map can be held against their Fig. 9, in °C colder, for 150 million tonnes:
 | Australia | 8 | 7.5 to 10 | 10 | 5 to 10 |
 | The North Pacific | 3 | 2.5 to 5 | 4 | 5 to 7.5 |
 
-So the middle of the northern continents should be colder than the map shows, by up to a half, and the tropics less cold. We read their values off coloured maps.
+So the middle of the northern continents should be colder than the map shows, by up to a half, and the tropics less cold. We read their values off coloured maps. The app also counts the months that stay warm enough for crops at a place. For Iowa it finds 4 instead of the usual 7, and for the same reason the truth would be fewer.
 
 ## Those who doubt it
 
 - [Reisner et al. 2018](https://doi.org/10.1002/2017JD027331), at Los Alamos, simulated the fire itself. They got 3.7 million tonnes of soot from 100 bombs on India and Pakistan, close to the others, but "the vast majority" stayed below 12 km, where rain washes it out. They found no nuclear winter.
 - [Wagman et al. 2020](https://doi.org/10.1029/2020JD033056), at Livermore, found that it depends on how much there is to burn. With 1 g on each cm² the climate does not change. With 16 g it cools, for about 4 years and not for 8 to 15.
-- The people behind the runs above answered that the first of these had too little to burn, too much wind and no heat from the clouds.
-
-For a war between the United States and Russia nobody has made such a simulation of the fires.
+- The people behind the runs above [answered](https://doi.org/10.1029/2019JD030777) that the first of these had too little to burn, too much wind and no heat from the clouds.
 
 ## What the plans in this program would do
 
@@ -87,7 +85,7 @@ These burn the cities of today, not those of then.
 
 ## Left out
 
-- **The ozone layer.** The hot soot destroys much of it, which other studies have worked out.
+- **The ozone layer.** The hot soot destroys [up to three quarters of it](https://doi.org/10.1029/2021JD035079).
 - **Radioactivity.** [Fallout](NUCLEAR.md) is worked out separately.
-- **Rain.** The same runs have up to half less of it.
+- **Rain.** The same runs have less than half of the usual rain on farmland after the largest war.
 - **Fires in forests and oil fields.**

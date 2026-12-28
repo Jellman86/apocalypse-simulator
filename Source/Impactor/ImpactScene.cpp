@@ -1424,6 +1424,8 @@ FString AImpactScene::Export() const
 	{
 		const std::shared_ptr<const impact::People> People = FImpactPlaces::People();
 		const FVector2D Here = ObserverPlace();
+		if (const FImpactWinter::FKnown* After = YearsAfter(); After && After->Matters())
+			Save(TEXT("years_after.csv"), impact::monthsCsv(*After->Years, Here.X, Here.Y));
 		return Save(TEXT("summary.json"), impact::toJson(Bombs.Strike(), Bombs.IsReachCurrent() ? Bombs.Reach()->Whole : Bombs.Strike().reach(People.get()), Here.X, Here.Y)) && Save(TEXT("explosions.csv"), impact::burstsCsv(Bombs.Strike())) &&
 					   Save(TEXT("effects_by_distance.csv"), impact::effectsCsv(Bombs.Bomb(), impact::logDistances(100, 1e6, 201)))
 				   ? Folder

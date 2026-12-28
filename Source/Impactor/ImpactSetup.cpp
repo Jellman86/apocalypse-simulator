@@ -68,9 +68,9 @@ FString SImpactPanel::Expectation() const
 	if (IsStar())
 	{
 		const FImpactStar& Shine = Scene->Shine();
-		const FString Text = Shine.Harms() ? Say(TEXT("It would take {0} of the world's ozone layer."), {Percent(FMath::Max(1, FMath::RoundToInt32(100 * Shine.Star().worstOfWorld())))}) : Say(TEXT("It would do no harm from there."));
+		const FString Text = Shine.Harms() ? Say(TEXT("It would destroy {0} of the world's ozone layer."), {Percent(FMath::Max(1, FMath::RoundToInt32(100 * Shine.Star().worstOfWorld())))}) : Say(TEXT("It would do no harm from there."));
 		const double Every = Shine.Star().yearsBetween();
-		return Then(Text, Every <= 0 ? FString() : Every > 4.5e9 ? Say(TEXT("Nothing like it this near is to be expected in the life of the Earth.")) : Say(TEXT("One this near or nearer happens about every {0}."), {Years(Every)}));
+		return Then(Text, Every <= 0 ? FString() : Every > 4.5e9 ? Say(TEXT("One this near is not expected in the whole life of the Earth.")) : Say(TEXT("One this near or nearer happens about every {0}."), {Years(Every)}));
 	}
 	if (IsVolcano())
 	{
@@ -425,7 +425,7 @@ TSharedRef<SWidget> SImpactPanel::QuakeSettings()
 		.Write = [this, Most](double V) { ChangeQuake([V, Most](QuakeScenario& S) { S.magnitude = FMath::Min(V, Most()), S.lengthM.reset(); }); },
 		.Problem = [Most](double V) { return V >= 5 && V <= Most() + 1e-9 ? FString() : Say(TEXT("Between {0} and {1} for this kind of earthquake."), {Fixed(5, 1), Fixed(Most(), 1)}); }});
 	Put(Box, Magnitude, 18);
-	Put(Box, Words(Say(TEXT("One more, from 6 to 7 for example, is 32 times the energy.")), 14, false, Soft), 2);
+	Put(Box, Words(Say(TEXT("Going up by one, say from 6 to 7, means 32 times the energy.")), 14, false, Soft), 2);
 	Put(Box, PlaceSettings(), 16);
 
 	const auto Is = [this, Now](FaultKind Kind) { return [this, Now, Kind] { return Scene.IsValid() && Now().kind == Kind; }; };
