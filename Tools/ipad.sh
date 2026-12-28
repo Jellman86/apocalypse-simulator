@@ -18,7 +18,9 @@ trap 'rm -rf "${passing[@]}"' EXIT
 mkdir -p "$screen"
 cp Build/IOS/LaunchScreen.storyboard "$screen/"
 
+# Unreal calls Xcode twice, and hands these options to the second call only. Xcode reads the file at both.
 signing=(-xcodebuildoptions="CODE_SIGNING_ALLOWED=NO")
+unsigned="$PWD/Saved/unsigned.xcconfig"
 if [[ -n "${TEAM:-}" ]]; then
   # Unreal reads the team from this file, which git ignores. It names whoever signs, so it does not stay.
   mine=Config/UserEngine.ini
@@ -26,6 +28,10 @@ if [[ -n "${TEAM:-}" ]]; then
   passing+=("$mine")
   printf '[/Script/MacTargetPlatform.XcodeProjectSettings]\nbUseAutomaticCodeSigning=True\nCodeSigningTeam=%s\n' "$TEAM" > "$mine"
   signing=()
+else
+  echo "CODE_SIGNING_ALLOWED = NO" > "$unsigned"
+  passing+=("$unsigned")
+  export XCODE_XCCONFIG_FILE="$unsigned"
 fi
 
 rm -rf "$out/IOS"
