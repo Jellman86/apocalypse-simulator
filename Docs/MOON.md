@@ -69,7 +69,7 @@ The highest water in some cities, and how often it came in those twelve days:
 | London | dry | 40 m, 5 times | 50 m, 4 times | 574 m, once |
 | New York | 28 m, 12 times | 76 m, 7 times | 73 m, twice | 706 m, twice |
 | Tokyo | 1 m at most | 135 m, 9 times | 247 m, 8 times | 995 m, 3 times |
-| Singapore | dry | 106 m, twice | 185 m, once | 1,000 m, once |
+| Singapore | dry | 108 m, twice | 190 m, once | 1,017 m, once |
 | Sydney | dry | 33 m, 6 times | 140 m, 12 times | 1,109 m, 27 times |
 | Mumbai | 21 m, 8 times | 199 m, 4 times | 30 m, 8 times | 1,535 m, twice |
 | Rio de Janeiro | dry | dry | 196 m, 10 times | 806 m, twice |
