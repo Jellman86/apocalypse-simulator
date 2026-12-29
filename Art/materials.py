@@ -499,13 +499,15 @@ if(Paint.x>0.) {
  // Coasts and borders are white, or dark where the colours are too pale for white to be seen on them.
  seen3=lerp(seen3,lerp(1.,.08,smoothstep(.48,.62,dot(seen3,grey))),saturate(border.g*.4+border.r*.55));
  // Coasts that a tsunami floods are red: dashed where people start to die, and thick where most do.
+ // They fade out where the picture of the coasts ends, like the white ones: at the edge of the globe, and very close up.
  float flooded=Paint.x>2.5 ? tide.ashore(Field,float2(uv.x,1.-uv.y)) : 0.;
+ float2 shore=float2(ddy(coast),-ddx(coast)), goes=abs(ddx(there)*shore.x+ddy(there)*shore.y);
+ float dash=step(.62,frac((goes.x>goes.y ? there.x : there.y)/exp2(ceil(log2(9.*max(length(fwidth(there)),1e-3))))));
  if(flooded>.5) {
-  float away=max(coast-250.,0.)/pixel;
-  float whole=flooded>1.5 ? 2.4 : 1.4+8.*step(.62,frac((there.x+there.y)/exp2(ceil(log2(9.*max(length(fwidth(there)),1e-3))))));
-  float wide2=flooded>1.5 ? 2.4 : (whole>5. ? 0. : 1.4);
-  seen3=lerp(seen3,float3(.07,.03,.03),.8*step(.1,wide2)*(1.-smoothstep(wide2+.8,wide2+1.8,away)));
-  seen3=lerp(seen3,float3(1.,.416,.353),step(.1,wide2)*(1.-smoothstep(wide2-.5,wide2+.5,away)));
+  float away=max(coast-250.,0.)/pixel, wide2=flooded>1.5 ? 2.4 : 1.4;
+  float drawn2=(flooded>1.5 ? 1. : 1.-dash)*(1.-smoothstep(14000.,26000.,pixel))*smoothstep(30.,120.,pixel);
+  seen3=lerp(seen3,float3(.07,.03,.03),.8*drawn2*(1.-smoothstep(wide2+.8,wide2+1.8,away)));
+  seen3=lerp(seen3,float3(1.,.416,.353),drawn2*(1.-smoothstep(wide2-.5,wide2+.5,away)));
  }
  seen3=saturate(seen3);
  return Part<.5 ? float4(0.,0.,0.,0.) : float4(lerp(pow((seen3+.055)/1.055,2.4),seen3/12.92,step(seen3,.04045)),1.);

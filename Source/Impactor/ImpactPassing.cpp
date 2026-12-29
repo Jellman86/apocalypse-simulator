@@ -100,8 +100,17 @@ std::shared_ptr<const impact::WarmYears> AImpactScene::Warm() const
 	return IsSunlight() && Dimmer.Known() ? Dimmer.Known()->Years : nullptr;
 }
 
-// Nobody knows how long people would hold out. The lights go out as the world gets as cold as Vostok is on an average day.
-double AImpactScene::PeopleLeft() const { return IsWarmth() && Setup == ESetup::None ? FMath::SmoothStep(-55.0, -25.0, Lamps().World) : 1; }
+// Nobody knows how long people would hold out. Half of the lights are out when it is as cold where the observer is as half of all people
+// die of (Docs/DEATHS.md), or 15 degrees colder than usual in towns that know such cold.
+double AImpactScene::PeopleLeft() const
+{
+	const std::shared_ptr<const impact::WarmYears> Years = Setup == ESetup::None ? Warm() : nullptr;
+	if (!Years)
+		return 1;
+	const FVector2D At = ObserverPlace();
+	const double Days = WarmDays(), Half = FMath::Min(impact::dangers(impact::Layer::Celsius)[1].most, Years->usual(At.X, At.Y, Days) - 15);
+	return FMath::SmoothStep(Half - 15, Half + 15, Years->celsius(At.X, At.Y, Days));
+}
 
 // Days go by too fast to be shown, so it is always the middle of the afternoon where the observer is. How high the Sun and the star stand
 // then, and how far apart, is that of the model.

@@ -48,8 +48,11 @@ signer="$(codesign -dvv "$app" 2>&1 | sed -n 's/^Authority=//p' | head -1)"
 [[ -z "$signer" ]] || codesign -d --entitlements "$rights" --xml "$app" 2> /dev/null
 Tools/finish.sh "$app"
 if [[ -n "$signer" ]]; then
-  find "$app" \( -name '*.dylib' -o -name '*.framework' \) -print0 | xargs -0 -n1 codesign --force --timestamp=none --sign "$signer"
-  codesign --force --timestamp=none --sign "$signer" --entitlements "$rights" "$app"
+  stamp=(--timestamp=none)
+  [[ "$signer" != *Distribution* ]] || stamp=(--timestamp)
+  # The innermost ones first, as the signature of a framework covers what is in it.
+  find "$app" -depth \( -name '*.dylib' -o -name '*.framework' \) -print0 | xargs -0 -n1 codesign --force "${stamp[@]}" --sign "$signer"
+  codesign --force "${stamp[@]}" --sign "$signer" --entitlements "$rights" "$app"
   codesign --verify --deep --strict "$app"
 fi
 echo "$app"

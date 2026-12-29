@@ -39,6 +39,7 @@
 0.22 mJ/m²	0,22 mJ/m²
 0.4 to 0.8 °C colder in the tropics and the north	0,4 a 0,8 °C a menos nos trópicos e no norte
 0.5 °C colder	0,5 °C a menos
+0.7 kPa	0,7 kPa
 0.8 mJ/m²	0,8 mJ/m²
 1 Gy	1 Gy
 1 March 1954, Bikini Atoll. The largest US nuclear test. Its fallout made people ill on islands far downwind.	1º de março de 1954, atol de Bikini. O maior teste nuclear dos Estados Unidos. Sua chuva radioativa deixou doentes habitantes de ilhas distantes, na direção do vento.
@@ -94,6 +95,7 @@
 24 km wide	24 km de largura
 25 April 2015. The Himalayas are still being pushed up, in jumps like this one.	25 de abril de 2015. O Himalaia continua subindo, em saltos como este.
 26 December 2004. The fault broke for 1,300 km, and the tsunami crossed the Indian Ocean without warning.	26 de dezembro de 2004. A falha se rompeu ao longo de 1.300 km, e o tsunami atravessou o Oceano Índico sem aviso.
+26.8 kPa	26,8 kPa
 27 December 2004. A dead star on the far side of the Milky Way flared for a fifth of a second. No other flash from outside the solar system has ever reached us as strongly.	27 de dezembro de 2004. Uma estrela morta do outro lado da Via Láctea teve uma erupção de um quinto de segundo. Nenhum outro clarão de fora do sistema solar chegou à Terra com tanta força.
 27 March 1964. The second strongest ever measured, in a place with few people.	27 de março de 1964. O segundo mais forte já medido, em um lugar com pouca gente.
 3,000 to over 10,000 in official scenarios, most by the tsunami	3.000 a mais de 10.000 nos cálculos oficiais, a maioria pelo tsunami
@@ -107,8 +109,10 @@
 35 km up	a 35 km de altura
 39,000 in the US count of 1946. The city says more than 70,000	39.000 na contagem americana de 1946. A cidade fala em mais de 70.000
 4 to 5 km deep	4 a 5 km de profundidade
+4.5 Gy	4,5 Gy
 400 to 600 kilotons	400 a 600 quilotons
 41,000 years ago	há 41.000 anos
+42.6 kPa	42,6 kPa
 43 km up	a 43 km de altura
 470 km of the San Andreas Fault broke in one go	470 km da falha de San Andreas se romperam de uma só vez
 50,000 years ago	Há 50.000 anos
@@ -116,6 +120,7 @@
 56,697 by both	56.697 nos dois
 6 August 1945, 8:15 in the morning.	6 de agosto de 1945, 8h15 da manhã.
 6 February 2023, 4:17 in the morning. A second one almost as strong followed nine hours later, and is not simulated here.	6 de fevereiro de 2023, 4h17 da manhã. Nove horas depois houve outro quase tão forte, que não é simulado aqui.
+6.9 kPa	6,9 kPa
 64 km up	a 64 km de altura
 66 million years ago	Há 66 milhões de anos
 66 million years ago, Mexico. The dinosaurs died out after it.	Há 66 milhões de anos, México. Depois do impacto, os dinossauros desapareceram.
@@ -2413,6 +2418,7 @@ yes, but rarely	sim, mas raramente
 {0} on average over day and night	Média de dia e noite: {0}
 {0} on average, {1} at most	{0} em média, {1} no máximo
 {0} on bare skin outdoors	{0} na pele exposta ao ar livre
+{0} on shore	{0} na costa
 {0} on the Dst scale, or anything from {1} to {2}	{0} na escala Dst, ou entre {1} e {2}
 {0} on the first day	{0} no primeiro dia
 {0} or less: most people die	{0} ou menos: a maioria morre

@@ -41,6 +41,7 @@
 0.22 mJ/m²	0,22 mJ/m²
 0.4 to 0.8 °C colder in the tropics and the north	o 0,4–0,8 °C zimniej w tropikach i na północy
 0.5 °C colder	o 0,5 °C zimniej
+0.7 kPa	0,7 kPa
 0.8 mJ/m²	0,8 mJ/m²
 1 Gy	1 Gy
 1 March 1954, Bikini Atoll. The largest US nuclear test. Its fallout made people ill on islands far downwind.	1 marca 1954, atol Bikini. Największa amerykańska próba jądrowa. Od opadu niesionego przez wiatr chorowali ludzie na odległych wyspach.
@@ -96,6 +97,7 @@
 24 km wide	średnica 24 km
 25 April 2015. The Himalayas are still being pushed up, in jumps like this one.	25 kwietnia 2015. Himalaje wciąż są wypychane w górę, właśnie takimi skokami.
 26 December 2004. The fault broke for 1,300 km, and the tsunami crossed the Indian Ocean without warning.	26 grudnia 2004. Uskok pękł na długości 1300 km, a tsunami przeszło przez Ocean Indyjski bez ostrzeżenia.
+26.8 kPa	26,8 kPa
 27 December 2004. A dead star on the far side of the Milky Way flared for a fifth of a second. No other flash from outside the solar system has ever reached us as strongly.	27 grudnia 2004. Martwa gwiazda po drugiej stronie Drogi Mlecznej rozbłysła na jedną piątą sekundy. Żaden inny błysk spoza Układu Słonecznego nie dotarł do nas z taką siłą.
 27 March 1964. The second strongest ever measured, in a place with few people.	27 marca 1964. Drugie co do siły trzęsienie ziemi, jakie kiedykolwiek zmierzono, w słabo zaludnionym miejscu.
 3,000 to over 10,000 in official scenarios, most by the tsunami	od 3000 do ponad 10 000 w oficjalnych scenariuszach, większość od tsunami
@@ -109,8 +111,10 @@
 35 km up	na wysokości 35 km
 39,000 in the US count of 1946. The city says more than 70,000	39 000 według amerykańskich obliczeń z 1946 r. Miasto podaje ponad 70 000
 4 to 5 km deep	głębokość 4–5 km
+4.5 Gy	4,5 Gy
 400 to 600 kilotons	400–600 kt
 41,000 years ago	41 000 lat temu
+42.6 kPa	42,6 kPa
 43 km up	na wysokości 43 km
 470 km of the San Andreas Fault broke in one go	Uskok San Andreas pękł naraz na długości 470 km
 50,000 years ago	50 000 lat temu
@@ -118,6 +122,7 @@
 56,697 by both	56 697 w obu trzęsieniach
 6 August 1945, 8:15 in the morning.	6 sierpnia 1945, 8:15 rano.
 6 February 2023, 4:17 in the morning. A second one almost as strong followed nine hours later, and is not simulated here.	6 lutego 2023, 4:17 rano. Dziewięć godzin później nastąpiło drugie, prawie tak samo silne. Ta symulacja go nie obejmuje.
+6.9 kPa	6,9 kPa
 64 km up	na wysokości 64 km
 66 million years ago	66 mln lat temu
 66 million years ago, Mexico. The dinosaurs died out after it.	66 milionów lat temu, Meksyk. Po tym uderzeniu wyginęły dinozaury.
@@ -2415,6 +2420,7 @@ yes, but rarely	tak, ale rzadko
 {0} on average over day and night	{0}, średnio w ciągu doby
 {0} on average, {1} at most	średnio {0}, najwyżej {1}
 {0} on bare skin outdoors	{0} na odsłoniętej skórze na zewnątrz
+{0} on shore	{0} na brzegu
 {0} on the Dst scale, or anything from {1} to {2}	{0} w skali Dst, możliwe od {1} do {2}
 {0} on the first day	{0} pierwszego dnia
 {0} or less: most people die	{0} lub mniej: ginie większość ludzi

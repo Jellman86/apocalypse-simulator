@@ -1,4 +1,5 @@
 #include "ImpactCore/Comet.h"
+#include "ImpactCore/Danger.h"
 #include "ImpactCore/Deaths.h"
 #include "ImpactCore/Reentry.h"
 #include "Parallel.h"
@@ -6,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <map>
 #include <set>
 #include <string_view>
@@ -159,11 +161,12 @@ Comet::Here Comet::at(double latitudeDeg, double longitudeDeg) const
 {
     Here out;
     out.closestM = 1e12;
-    double inside = 1, open = 1, danger = -1; // the chances of living through it all
+    double inside = 1, danger = -1; // the chance of living through it all, and how bad the worst piece is
+    // The time is that of the first piece which kills more than a few, or of the worst one if none does.
     struct Sum
     {
-        double lives = 1, most = 0, seconds = 0;
-    } buried, blast, flash, sky, shook;
+        double lives = 1, most = 0, seconds = 0, first = std::numeric_limits<double>::infinity();
+    } buried, blast, flash, sky, shook; // the light and the glow, for those who are in it
     for (std::size_t i = 0; i < m_pieces.size(); ++i)
     {
         const CometPiece &p = m_pieces[i];
@@ -191,23 +194,24 @@ Comet::Here Comet::at(double latitudeDeg, double longitudeDeg) const
             sum.lives *= 1 - chance;
             if (chance > sum.most)
                 sum.most = chance, sum.seconds = p.seconds + after;
+            if (chance >= Danger::kFew)
+                sum.first = std::min(sum.first, p.seconds + after);
         };
-        const double lit = killedByFlash(e.thermalExposureJm2.best, m_hits[i]->summary().surfaceEnergyJ), glow = killedInTheOpen(e.skyFluxWm2, e.skyHeatJm2);
         count(buried, each.buried, 0);
         count(blast, 1 - (1 - each.pressure) * (1 - each.wind), e.blastArrivalSeconds);
-        count(flash, lit, m_hits[i]->summary().fireballPeakSeconds);
-        count(sky, kInTheLight * glow, e.skyFluxSeconds);
+        count(flash, killedByFlash(e.thermalExposureJm2.best, m_hits[i]->summary().surfaceEnergyJ) / kInTheLight, m_hits[i]->summary().fireballPeakSeconds);
+        count(sky, killedInTheOpen(e.skyFluxWm2, e.skyHeatJm2), e.skyFluxSeconds);
         count(shook, each.shaking, e.seismicArrivalSeconds);
-        open *= (1 - lit / kInTheLight) * (1 - glow);
         if (const double bad = risk > 1e-7 ? 1 + risk : e.overpressurePa / 1e9; bad > danger)
             danger = bad, out.worst = static_cast<int>(i);
     }
     // What lies on the roofs, by its whole weight.
     out.roofs = {killedByRoofs(out.debris.much * kLooseDebris), out.debris.seconds};
     inside = buried.lives * blast.lives * shook.lives * (1 - out.roofs.chance);
-    out.killed = 1 - inside * flash.lives * sky.lives, out.indoors = 1 - inside, out.outdoors = 1 - inside * open;
+    out.indoors = 1 - inside, out.outdoors = 1 - inside * flash.lives * sky.lives;
+    out.killed = (1 - kInTheLight) * out.indoors + kInTheLight * out.outdoors; // the same people are in the light each time
     for (const auto &[to, from] : {std::pair{&out.buried, &buried}, std::pair{&out.blast, &blast}, std::pair{&out.flash, &flash}, std::pair{&out.sky, &sky}, std::pair{&out.shook, &shook}})
-        *to = {1 - from->lives, from->seconds};
+        *to = {(from == &flash || from == &sky ? kInTheLight : 1) * (1 - from->lives), std::isfinite(from->first) ? from->first : from->seconds};
     return out;
 }
 
@@ -297,19 +301,32 @@ Comet::Reach Comet::reach(const People *people, Work *work) const
     std::vector<Cell> cells;
     std::vector<Block> blocks;
     const int crew = std::clamp(static_cast<int>(std::thread::hardware_concurrency()) - 2, 1, 6);
-    const auto chance = [&](std::size_t piece, const Bearing &way) { return riskAt(*m_hits[piece], way.distanceM, (way.degrees - m_pieces[piece].headingDeg) * kCometRad).all(); };
+    // Of living through the heat of a piece for those in the light, and through all else it does. Those in the light are the same people
+    // for every piece, so the two are only put together at the end.
+    struct Lives
+    {
+        double lit = 1, rest = 1;
+        void also(const Lives &other) { lit *= other.lit, rest *= other.rest; }
+        double killed() const { return 1 - rest * (1 - kInTheLight + kInTheLight * lit); }
+    };
+    const auto after = [&](std::size_t piece, const Bearing &way) {
+        Risk risk = riskAt(*m_hits[piece], way.distanceM, (way.degrees - m_pieces[piece].headingDeg) * kCometRad);
+        const double lit = 1 - std::min(risk.heat / kInTheLight, 1.0);
+        risk.heat = 0;
+        return Lives{lit, 1 - risk.all()};
+    };
     const auto settle = [&] {
         std::vector<std::vector<double>> killed(blocks.size());
         parallel(crew, static_cast<int>(blocks.size()), [&](int from, int to) {
-            std::vector<double> lives;
+            std::vector<Lives> lives;
             std::vector<std::vector<char>> in(kinds); // which of the cells are inside each ring
             for (std::size_t b = static_cast<std::size_t>(from); b < static_cast<std::size_t>(to); ++b)
             {
                 const Block &block = blocks[b];
                 std::vector<double> &mine = killed[b];
                 mine.assign(count + 1 + 2 * kinds, 0); // killed by each piece alone and by all, and the people inside each ring and killed there
-                double together = 1;
-                lives.assign(block.end - block.first, 1);
+                Lives together;
+                lives.assign(block.end - block.first, {});
                 for (std::vector<char> &cellsIn : in)
                     cellsIn.assign(block.end - block.first, 0);
                 for (std::size_t i = 0; i < count; ++i)
@@ -318,8 +335,8 @@ Comet::Reach Comet::reach(const People *people, Work *work) const
                     const Bearing middle = way(block.all);
                     if (middle.distanceM > kFar)
                     {
-                        const double risk = chance(i, middle);
-                        mine[i] = risk * block.all.people, together *= 1 - risk;
+                        const Lives one = after(i, middle);
+                        mine[i] = one.killed() * block.all.people, together.also(one);
                         for (std::size_t k = 0; k < kinds; ++k)
                             if (middle.distanceM <= radii[k][i])
                                 std::fill(in[k].begin(), in[k].end(), char{1});
@@ -328,16 +345,17 @@ Comet::Reach Comet::reach(const People *people, Work *work) const
                     for (std::size_t c = block.first; c < block.end; ++c)
                     {
                         const Bearing there = way(cells[c]);
-                        const double risk = chance(i, there);
+                        const Lives one = after(i, there);
                         for (std::size_t k = 0; k < kinds; ++k)
                             if (there.distanceM <= radii[k][i])
                                 in[k][c - block.first] = 1;
-                        mine[i] += risk * cells[c].people, lives[c - block.first] *= 1 - risk;
+                        mine[i] += one.killed() * cells[c].people, lives[c - block.first].also(one);
                     }
                 }
                 for (std::size_t c = block.first; c < block.end; ++c)
                 {
-                    const double killedHere = (1 - together * lives[c - block.first]) * cells[c].people;
+                    lives[c - block.first].also(together);
+                    const double killedHere = lives[c - block.first].killed() * cells[c].people;
                     mine[count] += killedHere;
                     for (std::size_t k = 0; k < kinds; ++k)
                         if (in[k][c - block.first])

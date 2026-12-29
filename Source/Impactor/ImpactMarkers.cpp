@@ -887,12 +887,22 @@ void SPlaceMarkers::DrawPointer(const FCanvas& Canvas) const
 		if (const FString Around = bChoosing ? FString() : RingsAround(S, S.FromEarth(FRotator(Latitude, Longitude, 0).Vector())); !Around.IsEmpty())
 			Rest = TEXT("   ") + Around;
 	}
-	else if (const std::optional<impact::Reading> Found = S.GetOverlay()->At(S, Latitude, Longitude))
+	else
 	{
-		Loud = ImpactText::Write(*S.GetOverlay()->Chosen, Found->value);
-		if (*Found->meaning)
-			Rest = TEXT("   ") + Say(Found->meaning, {FMath::RoundToInt32(Found->amount)});
-		Dead = ImpactText::Deadly(S.GetOverlay()->HarmAt(S, Latitude, Longitude));
+		const UImpactOverlay& Over = *S.GetOverlay();
+		if (const std::optional<impact::Reading> Found = Over.At(S, Latitude, Longitude))
+		{
+			Loud = ImpactText::Write(*Over.Chosen, Found->value);
+			if (*Found->meaning)
+				Rest = TEXT("   ") + Say(Found->meaning, {FMath::RoundToInt32(Found->amount)});
+		}
+		// The colours of a tsunami are for the open sea, but what is deadly is how high it comes on land.
+		if (const double Shore = Over.ShoreAt(Latitude, Longitude); Shore >= 0.1)
+		{
+			const FString OnShore = Say(TEXT("{0} on shore"), {ImpactText::Write(*Over.Chosen, Shore)});
+			(Loud.IsEmpty() ? Loud : Rest) = Loud.IsEmpty() ? OnShore : TEXT("   ") + OnShore;
+		}
+		Dead = ImpactText::Deadly(Over.HarmAt(S, Latitude, Longitude));
 	}
 	if (Loud.IsEmpty())
 		return;

@@ -364,13 +364,15 @@ std::optional<double> secondsToBurn(double fluxWm2)
 {
     // Second-degree burns to bare skin: FEMA, US DOT & US EPA (1988), Handbook of Chemical Hazard Analysis Procedures,
     // as given by NOAA, https://response.restoration.noaa.gov/node/370. Straight lines between on log scales.
-    // Its first two rows, for 1 and 2 kW/m2, leave out that the body gets rid of so little heat as fast as it comes.
+    // It leaves out that the body gets rid of a little heat as fast as it comes: its first rows would have sunshine blister skin in
+    // 11 minutes. So towards what can be stood for a long time it takes longer. How that sets in is ours: with the sixth power, which
+    // adds half at 3 kW/m2, 6% at 4 and next to nothing above.
     constexpr double flux[] = {2e3, 3e3, 4e3, 5e3, 6e3, 8e3, 10e3, 12e3}, seconds[] = {187, 92, 57, 40, 30, 20, 14, 11};
-    if (fluxWm2 < kBearableWm2)
+    if (fluxWm2 <= kBearableWm2)
         return std::nullopt;
     for (int i = 1; i < 8; ++i)
         if (fluxWm2 < flux[i])
-            return seconds[i - 1] * std::pow(seconds[i] / seconds[i - 1], std::log(fluxWm2 / flux[i - 1]) / std::log(flux[i] / flux[i - 1]));
+            return seconds[i - 1] / (1 - std::pow(kBearableWm2 / fluxWm2, 6)) * std::pow(seconds[i] / seconds[i - 1], std::log(fluxWm2 / flux[i - 1]) / std::log(flux[i] / flux[i - 1]));
     // The table ends here. Less heat has time to drain away inwards in a shorter time, so it takes no more heat than in
     // the last row, and this is the longest that it can take.
     return seconds[7] * flux[7] / fluxWm2;

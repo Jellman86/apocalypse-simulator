@@ -561,8 +561,15 @@ void damage()
     near("shaking: speed at intensity 6", six->groundSpeedMps, 0.098, 0.05);
 
     truth("burns: none from sunshine", !secondsToBurn(1100));
-    truth("burns: none from what skin can stand", !secondsToBurn(2499) && secondsToBurn(2500));
-    truth("burns: about two minutes just above that", *secondsToBurn(2500) > 110 && *secondsToBurn(2500) < 140);
+    truth("burns: none from what skin can stand", !secondsToBurn(2500) && secondsToBurn(2501));
+    truth("burns: hours just above that, and no jump", *secondsToBurn(2501) > 3600 && *secondsToBurn(2550) > 600 && *secondsToBurn(3000) > 100 && *secondsToBurn(3000) < 180);
+    {
+        double last = *secondsToBurn(2501);
+        bool falls = true;
+        for (double flux = 2502; flux < 20000; flux *= 1.001)
+            falls = falls && *secondsToBurn(flux) < last, last = *secondsToBurn(flux);
+        truth("burns: the stronger the sooner", falls);
+    }
     {
         // Light of the fireball over Chelyabinsk: satellites measured 3.75e14 J (CNEOS, https://cneos.jpl.nasa.gov/fireballs/).
         const auto named = [](const char *id) { return std::find_if(presets().begin(), presets().end(), [id](const Preset &p) { return !std::strcmp(p.id, id); })->scenario; };
@@ -586,9 +593,9 @@ void damage()
         near("all of it ends up in the trail", dust / (2 * c.entry().front().energyJ / std::pow(c.entry().front().speedMps, 2)), 1, 0.1);
         truth("none under Chicxulub", Simulation(named("chicxulub")).wake().empty());
     }
-    near("burns: 5 kW/m2", *secondsToBurn(5000), 40, 1e-9);
+    near("burns: 5 kW/m2", *secondsToBurn(5000), 40, 0.02);
     truth("burns: between two rows", *secondsToBurn(7000) > 20 && *secondsToBurn(7000) < 30);
-    near("burns: far off the table", *secondsToBurn(1.2e6), 0.11, 1e-9);
+    near("burns: far off the table", *secondsToBurn(1.2e6), 0.11, 1e-6);
 }
 
 // The rings on the map must agree with the numbers for a place standing on them.

@@ -69,7 +69,7 @@ const SImpactPanel::FWarmHere* SImpactPanel::WarmHere() const
 			H.Deep = Days;
 		if (H.Scorched < 0 && C > TooHot)
 			H.Scorched = Days;
-		if (H.Dead < 0 && (C < (H.UsualCold > TooCold ? TooCold : -80) || World < -60)) // on the ice of Antarctica it is that cold today
+		if (H.Dead < 0 && C < (H.UsualCold > TooCold ? TooCold : -80)) // on the ice of Antarctica it is that cold today
 			H.Dead = Days;
 		if (H.DryIce < 0 && C < kDryIceC)
 			H.DryIce = Days;

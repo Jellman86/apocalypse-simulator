@@ -355,11 +355,12 @@ private:
 	FString CouldHappen(bool bShort) const;
 	FString WaveComes(bool bShort) const;
 	FString FalloutTime() const;
+	FVector2D DeadlyFallout() const; // after how many seconds of it a stay outdoors kills some, and one in a basement. -1 for never
 	mutable struct
 	{
-		FVector2D Of = FVector2D(-1, -1); // when it starts to come down, and the dose of a year
-		double OpenS = -1, BelowS = -1;
-	} Ashes; // after how long the fallout is deadly here: found by trying, so not in every frame
+		FVector2D Dose = FVector2D(-1, -1); // when it starts to come down, and the dose of a year
+		FVector2D Seconds = FVector2D(-1, -1);
+	} Ashes; // found by trying, so not in every frame
 	FString Drown() const;
 	void GoAndSee(const FImpactFate::FTown& Town);
 	void MoveTo(double Metres);

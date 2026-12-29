@@ -497,14 +497,9 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 			if (bMoment)
 				Sea->heights(FMath::Max(Time, 0.0), WorldColumns, WorldRows, Heights);
 			else
-			{
 				Sea->peaks(WorldColumns, WorldRows, Heights, Arrivals);
-				const std::vector<float> Shores = Sea->shores(WorldColumns, WorldRows, Heights);
-				const impact::Danger Drowns = impact::dangers(Layer::Tsunami)[0];
-				Field->Coasts.SetNumUninitialized(Field->Values.Num());
-				for (int32 i = 0; i < Field->Coasts.Num(); ++i)
-					Field->Coasts[i] = static_cast<uint8>(Drowns.of(Shores[i]));
-			}
+			const std::vector<float> Shores = Sea->shores(WorldColumns, WorldRows, Heights);
+			Field->Shores.Append(Shores.data(), static_cast<int32>(Shores.size()));
 			for (int32 i = 0; i < Field->Values.Num(); ++i)
 				Write(*Field, i, Heights[i] > 0 ? std::optional<double>(Heights[i]) : std::nullopt);
 			Mend(*Field);
@@ -582,8 +577,12 @@ void UImpactOverlay::Show()
 	if (!Picture || Picture->GetSizeX() != Shown->Columns || Picture->GetSizeY() != Shown->Rows || (Picture->AddressX == TA_Wrap) != bWrap)
 		Picture = ImpactPicture::Make(Shown->Columns, Shown->Rows, PF_G32R32F, bWrap); // with half as many bits the lines at the stops get as wide as rivers
 	TArray<FVector2f> Values = Shown->Values;
-	for (int32 i = 0; i < Shown->Coasts.Num(); ++i)
-		Values[i].Y += 4 * Shown->Coasts[i]; // as Art/materials.py has it
+	if (!Shown->Shores.IsEmpty())
+	{
+		const impact::Danger Drowns = impact::dangers(Layer::Tsunami)[0];
+		for (int32 i = 0; i < Shown->Shores.Num(); ++i)
+			Values[i].Y += 4 * static_cast<uint8>(Drowns.of(Shown->Shores[i])); // as Art/materials.py has it
+	}
 	ImpactPicture::Send(Picture, MakeArrayView(reinterpret_cast<const float*>(Values.GetData()), 2 * Values.Num()));
 
 	constexpr int32 Steps = 256;
@@ -665,18 +664,23 @@ impact::Harm UImpactOverlay::HarmAt(const AImpactScene& Scene, double LatitudeDe
 		const std::optional<impact::Reading> There = At(Scene, LatitudeDeg, LongitudeDeg);
 		return There ? impact::worst(Scene.DangersOf(*Chosen), There->value) : impact::Harm::None;
 	}
-	if (!IsReady() || Shown->Coasts.IsEmpty())
-		return impact::Harm::None;
+	return impact::dangers(Layer::Tsunami)[0].of(ShoreAt(LatitudeDeg, LongitudeDeg));
+}
+
+double UImpactOverlay::ShoreAt(double LatitudeDeg, double LongitudeDeg) const
+{
+	if (!Chosen || !IsAshore(*Chosen) || !IsReady() || Shown->Shores.IsEmpty())
+		return -1;
 	// The worst of the cells around it, as the red line has it.
 	const double Column = (LongitudeDeg + 180) / 360 * Shown->Columns - 0.5, Row = (LatitudeDeg + 90) / 180 * Shown->Rows - 0.5;
-	uint8 Worst = 0;
+	double Worst = -1;
 	for (const int32 Up : {0, 1})
 		for (const int32 Side : {0, 1})
 		{
 			const int32 C = FMath::FloorToInt32(Column) + Side, R = FMath::Clamp(FMath::FloorToInt32(Row) + Up, 0, Shown->Rows - 1);
-			Worst = FMath::Max(Worst, Shown->Coasts[R * Shown->Columns + (C % Shown->Columns + Shown->Columns) % Shown->Columns]);
+			Worst = FMath::Max<double>(Worst, Shown->Shores[R * Shown->Columns + (C % Shown->Columns + Shown->Columns) % Shown->Columns]);
 		}
-	return static_cast<impact::Harm>(Worst);
+	return Worst;
 }
 
 std::optional<impact::Reading> UImpactOverlay::At(const AImpactScene& Scene, double LatitudeDeg, double LongitudeDeg) const

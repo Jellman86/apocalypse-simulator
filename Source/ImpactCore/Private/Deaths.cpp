@@ -62,6 +62,9 @@ double killedInTheOpen(double fluxWm2, double jm2)
 
 double killedByGlow(double fluxWm2, double jm2) { return kInTheLight * killedInTheOpen(fluxWm2, jm2); }
 
+// The flash and the glowing sky reach the same people, those in the light. The rest are safe from both.
+static double killedByHeat(double flash, double glow) { return kInTheLight * (1 - (1 - std::min(flash / kInTheLight, 1.0)) * (1 - std::min(glow / kInTheLight, 1.0))); }
+
 namespace
 {
 // [OTA] US Congress, Office of Technology Assessment (1979), The Effects of Nuclear War, figure 1 on page 19: the share
@@ -117,7 +120,7 @@ Risk riskAt(const Simulation &impact, double distanceM, Simulation::Bearing bear
     r.buried = e.insideCrater ? 1 : 0;
     r.pressure = killedByPressure(e.overpressurePa);
     r.wind = killedByWind(e.windMps);
-    r.heat = 1 - (1 - killedByFlash(e.thermalExposureJm2.best, impact.summary().surfaceEnergyJ)) * (1 - killedByGlow(e.skyFluxWm2, e.skyHeatJm2));
+    r.heat = killedByHeat(killedByFlash(e.thermalExposureJm2.best, impact.summary().surfaceEnergyJ), killedByGlow(e.skyFluxWm2, e.skyHeatJm2));
     r.shaking = impact.summary().hasSeismic ? killedByShaking(e.effectiveMagnitude) : 0;
     r.debris = killedByRoofs(e.ejectaThicknessM * kLooseDebris);
     return r;

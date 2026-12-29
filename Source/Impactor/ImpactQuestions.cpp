@@ -147,14 +147,20 @@ static double DeadlyAfter(const StrikeHere& H, double Shelter)
 	return High;
 }
 
+FVector2D SImpactPanel::DeadlyFallout() const
+{
+	const StrikeHere& H = HereAttacked();
+	if (const FVector2D Now(H.falloutSeconds, H.fallout.empty() ? 0 : H.falloutGy(0, H.falloutSeconds + kYearS, 1)); Now != Ashes.Dose)
+		Ashes = {Now, FVector2D(DeadlyAfter(H, 1), DeadlyAfter(H, 10))};
+	return Ashes.Seconds;
+}
+
 FString SImpactPanel::FalloutTime() const
 {
 	if (!IsNuclear())
 		return FString();
+	const double Open = DeadlyFallout().X, Below = DeadlyFallout().Y;
 	const StrikeHere& H = HereAttacked();
-	if (const FVector2D Now(H.falloutSeconds, H.fallout.empty() ? 0 : H.falloutGy(0, H.falloutSeconds + kYearS, 1)); Now != Ashes.Of)
-		Ashes = {Now, DeadlyAfter(H, 1), DeadlyAfter(H, 10)};
-	const double Open = Ashes.OpenS, Below = Ashes.BelowS;
 	return Open < 0 ? FString() : Then(Say(TEXT("Fallout starts to come down after {0}. Outdoors it adds up to a deadly dose within {1}."), {Seconds(H.falloutSeconds), Seconds(Open)}),
 		Below < 0 ? Say(TEXT("In a basement it never gets that far.")) : Say(TEXT("In a basement that takes {0}."), {Seconds(Below)}));
 }
@@ -199,7 +205,22 @@ TOptional<double> SImpactPanel::UninhabitableAfter(FString* Why) const
 	{
 		const Slowing& S = Scene->Slowed().Slowing();
 		const std::optional<double> When = Known->Earth->changesAt(At.X, At.Y, true);
-		if (!Known->Earth->at(At.X, At.Y, S.turning, true).water || !When)
+		if (const StillEarth::Spot Last = Known->Earth->at(At.X, At.Y, S.turning, true); !Last.water)
+		{
+			const auto Breathes = [&](double Turning) { return Known->Earth->at(At.X, At.Y, Turning, true).airKPa >= StillEarth::highestTownKPa; };
+			if (Last.airKPa >= StillEarth::highestTownKPa || !Breathes(1))
+				return {};
+			if (Why)
+				*Why = Then(Say(TEXT("It stays dry here.")), Say(TEXT("But the sea sinks so far that the air gets too thin to live in.")));
+			double Low = 0, High = S.years * kYearS;
+			for (int32 i = 0; i < 30; ++i)
+			{
+				const double Middle = 0.5 * (Low + High);
+				(Breathes(S.at(Middle)) ? Low : High) = Middle;
+			}
+			return High;
+		}
+		if (!When)
 			return {};
 		if (Why)
 			*Why = Say(TEXT("Then the sea comes here, and it stays."));
@@ -224,7 +245,8 @@ FString SImpactPanel::TimeLeft(bool bShort) const
 			return WaveComes(bShort);
 		if (!FalloutTime().IsEmpty())
 			return bShort ? Seconds(HereAttacked().falloutSeconds) : FString();
-		if (DiesHere().Get(0) >= 1e-5)
+		const VolcanoHere* Ash = IsVolcano() ? Scene->VolcanoAtHome() : nullptr; // a decimetre can be too much for a weak roof
+		if (DiesHere().Get(0) >= 1e-5 || (Ash && Ash->ashKgM2.best >= 0.1 * AshFall::kDensity))
 			return bShort ? Say(TEXT("little danger")) : Say(TEXT("What gets here kills fewer than 1 in 1,000 people."));
 		return bShort ? Say(TEXT("no danger")) : IsVolcano() ? Say(TEXT("Nothing deadly gets here from this eruption.")) : Say(TEXT("Nothing deadly gets here on the first day."));
 	}
@@ -328,7 +350,7 @@ FString SImpactPanel::Indoors(bool bShort) const
 		return H->ashKgM2.best < 0.1 * AshFall::kDensity ? (bShort ? Say(TEXT("yes")) : Say(TEXT("Yes. It keeps the ash out of eyes and lungs, and there is too little of it to break roofs.")))
 										 : bShort ? Say(TEXT("not under a weak roof")) : Say(TEXT("It keeps the ash out of eyes and lungs. But {0} of ash is enough to bring weak roofs down."), {Rough(H->ashKgM2.best / AshFall::kDensity)});
 	}
-	const bool bFallout = IsNuclear() && DeadlyAfter(HereAttacked(), 1) >= 0;
+	const bool bFallout = IsNuclear() && DeadlyFallout().X >= 0;
 	const TOptional<FVector2D> Both = InAndOut();
 	if (!Both)
 		return !bFallout ? FString() : bShort ? Say(TEXT("yes")) : Say(TEXT("Yes. In an ordinary house you get a half to a fifth of the radiation of the fallout, and in a basement about a tenth."));

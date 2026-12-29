@@ -20,6 +20,7 @@
 0.22 mJ/m²	0.22 mJ/m²
 0.4 to 0.8 °C colder in the tropics and the north	热带和北半球降温 0.4 至 0.8 °C
 0.5 °C colder	降温 0.5 °C
+0.7 kPa	0.7 kPa
 0.8 mJ/m²	0.8 mJ/m²
 1 Gy	1 Gy
 1 March 1954, Bikini Atoll. The largest US nuclear test. Its fallout made people ill on islands far downwind.	1954 年 3 月 1 日，比基尼环礁。美国最大的一次核试验，放射性尘埃使下风向很远的岛屿上有人患病。
@@ -75,6 +76,7 @@
 24 km wide	直径 24 km
 25 April 2015. The Himalayas are still being pushed up, in jumps like this one.	2015 年 4 月 25 日。喜马拉雅山脉仍在这样一次次的地震中不断抬升。
 26 December 2004. The fault broke for 1,300 km, and the tsunami crossed the Indian Ocean without warning.	2004 年 12 月 26 日。断层破裂了 1,300 km，海啸在没有预警的情况下横扫印度洋。
+26.8 kPa	26.8 kPa
 27 December 2004. A dead star on the far side of the Milky Way flared for a fifth of a second. No other flash from outside the solar system has ever reached us as strongly.	2004 年 12 月 27 日。银河系另一侧的一颗恒星残骸爆发耀斑，持续五分之一秒。太阳系外传来的闪光，从来没有哪一次比它更强。
 27 March 1964. The second strongest ever measured, in a place with few people.	1964 年 3 月 27 日。有观测记录以来第二强的地震，发生在人烟稀少的地方。
 3,000 to over 10,000 in official scenarios, most by the tsunami	官方设想为 3,000 至 10,000 多人，多数死于海啸
@@ -88,8 +90,10 @@
 35 km up	离地 35 km
 39,000 in the US count of 1946. The city says more than 70,000	美国 1946 年统计为 39,000 人，长崎市称超过 70,000 人
 4 to 5 km deep	深 4 至 5 km
+4.5 Gy	4.5 Gy
 400 to 600 kilotons	400 至 600 千吨
 41,000 years ago	4.1 万年前
+42.6 kPa	42.6 kPa
 43 km up	离地 43 km
 470 km of the San Andreas Fault broke in one go	圣安德烈亚斯断层一次破裂了 470 km
 50,000 years ago	5 万年前
@@ -97,6 +101,7 @@
 56,697 by both	两次地震共 56,697 人
 6 August 1945, 8:15 in the morning.	1945 年 8 月 6 日上午 8 时 15 分。
 6 February 2023, 4:17 in the morning. A second one almost as strong followed nine hours later, and is not simulated here.	2023 年 2 月 6 日凌晨 4 时 17 分。九小时后又发生了一次强度相近的地震，这里没有模拟。
+6.9 kPa	6.9 kPa
 64 km up	离地 64 km
 66 million years ago	6600 万年前
 66 million years ago, Mexico. The dinosaurs died out after it.	6600 万年前，墨西哥。恐龙在这次撞击后灭绝。
@@ -2394,6 +2399,7 @@ yes, but rarely	是，但极少
 {0} on average over day and night	昼夜平均气温 {0}
 {0} on average, {1} at most	平均 {0}，最大 {1}
 {0} on bare skin outdoors	户外裸露的皮肤{0}
+{0} on shore	岸边 {0}
 {0} on the Dst scale, or anything from {1} to {2}	Dst 指数为 {0}，估计范围为 {1} 至 {2}
 {0} on the first day	{0}（第一天）
 {0} or less: most people die	{0} 以下：大多数人死亡

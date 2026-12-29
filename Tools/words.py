@@ -101,7 +101,7 @@ def tables():
         source = re.sub(r"^\s*(#|//).*$", "", source, flags=re.M)
         source = re.sub(r'(?<!\\)"\s*\n\s*"', "", source)  # one text on two lines
         # Whole sentences and names start with a capital. Codes, units and the names of columns in files do not.
-        core |= {t for t in map(plain, LITERAL.findall(source)) if re.match(r"[A-Z][a-z]+([ ,-]|$)|\d+ c?m+ of ", t) or re.match(r"A ", t)}
+        core |= {t for t in map(plain, LITERAL.findall(source)) if re.match(r"[A-Z][a-z]+([ ,-]|$)|\d+ c?m+ of |\d+\.\d+ [A-Za-z]", t) or re.match(r"A ", t)}
     return out | {t for t in core if t not in UNSEEN and not re.search(r" \d{4}$", t)}
 
 

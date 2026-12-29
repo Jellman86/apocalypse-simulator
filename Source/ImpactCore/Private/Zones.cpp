@@ -36,7 +36,7 @@ constexpr Level kHeatMJm2[] = {
 constexpr Level kHeatWm2[] = {
     {12000, "Skin blisters within 11 seconds", "12 kW/m²", true},
     {5000, "Skin blisters within 40 seconds", "5 kW/m²", false},
-    {kBearableWm2, "Skin blisters in about 2 minutes", "2.5 kW/m²", true},
+    {3000, "Skin blisters in about 2 minutes", "3 kW/m²", true},
 };
 constexpr Level kIntensity[] = { // 8 begins at 7.5, as in shakingText()
     {7.5, "Shaking partly collapses buildings", "intensity 8 of 12", true},

@@ -81,7 +81,8 @@ ISoundGeneratorPtr UImpactEars::CreateSoundGenerator(const FSoundGeneratorInitPa
 	for (TPair<std::vector<impact::Bang>, double>& One : Early)
 		Made->Tell([All = MoveTemp(One.Key), Side = One.Value](impact::Hearing& H) { H.add(All, Side); });
 	Early.Reset();
-	Sound = Made;
+	if (bListening) // it may have been told to stop before this got its turn
+		Sound = Made;
 	return Made;
 }
 
@@ -95,7 +96,10 @@ void UImpactEars::Listen(bool bOn)
 {
 	if (bOn == bListening)
 		return;
-	bListening = bOn;
+	{
+		const FScopeLock Lock(&Gate);
+		bListening = bOn;
+	}
 	if (bOn)
 		Start();
 	else

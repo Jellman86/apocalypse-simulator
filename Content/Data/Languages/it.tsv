@@ -29,6 +29,7 @@
 0.22 mJ/m²	0,22 mJ/m²
 0.4 to 0.8 °C colder in the tropics and the north	da 0,4 a 0,8 °C in meno ai tropici e nell’emisfero nord
 0.5 °C colder	0,5 °C in meno
+0.7 kPa	0,7 kPa
 0.8 mJ/m²	0,8 mJ/m²
 1 Gy	1 Gy
 1 March 1954, Bikini Atoll. The largest US nuclear test. Its fallout made people ill on islands far downwind.	1° marzo 1954, atollo di Bikini. Il più grande test nucleare americano. Il fallout fece ammalare gli abitanti di isole lontane, nella direzione del vento.
@@ -84,6 +85,7 @@
 24 km wide	24 km di diametro
 25 April 2015. The Himalayas are still being pushed up, in jumps like this one.	25 aprile 2015. L’Himalaya continua a sollevarsi, a scatti come questo.
 26 December 2004. The fault broke for 1,300 km, and the tsunami crossed the Indian Ocean without warning.	26 dicembre 2004. La faglia si ruppe per 1.300 km, e lo tsunami attraversò l’oceano Indiano senza alcun allarme.
+26.8 kPa	26,8 kPa
 27 December 2004. A dead star on the far side of the Milky Way flared for a fifth of a second. No other flash from outside the solar system has ever reached us as strongly.	27 dicembre 2004. Dall’altra parte della Via Lattea, una stella morta ebbe un brillamento di un quinto di secondo. Nessun altro lampo da fuori del sistema solare ci è mai arrivato così forte.
 27 March 1964. The second strongest ever measured, in a place with few people.	27 marzo 1964. Il secondo terremoto più forte mai misurato, in una zona poco popolata.
 3,000 to over 10,000 in official scenarios, most by the tsunami	da 3.000 a oltre 10.000 negli scenari ufficiali, la maggior parte per lo tsunami
@@ -97,8 +99,10 @@
 35 km up	a 35 km di quota
 39,000 in the US count of 1946. The city says more than 70,000	39.000 secondo il conteggio americano del 1946. La città ne indica più di 70.000
 4 to 5 km deep	da 4 a 5 km di profondità
+4.5 Gy	4,5 Gy
 400 to 600 kilotons	da 400 a 600 chilotoni
 41,000 years ago	41.000 anni fa
+42.6 kPa	42,6 kPa
 43 km up	a 43 km di quota
 470 km of the San Andreas Fault broke in one go	470 km della faglia di San Andreas si ruppero in un colpo solo
 50,000 years ago	50.000 anni fa
@@ -106,6 +110,7 @@
 56,697 by both	56.697 per i due terremoti
 6 August 1945, 8:15 in the morning.	6 agosto 1945, ore 8:15 del mattino.
 6 February 2023, 4:17 in the morning. A second one almost as strong followed nine hours later, and is not simulated here.	6 febbraio 2023, ore 4:17 del mattino. Un secondo terremoto, forte quasi altrettanto, seguì nove ore dopo e qui non è simulato.
+6.9 kPa	6,9 kPa
 64 km up	a 64 km di quota
 66 million years ago	66 milioni di anni fa
 66 million years ago, Mexico. The dinosaurs died out after it.	66 milioni di anni fa, Messico. In seguito all’impatto i dinosauri si estinsero.
@@ -808,7 +813,7 @@ It is too weak to matter here	È troppo debole per contare qui
 It is {0} away, as it is today	È a {0}, come oggi
 It is {0} here, and {1} on average all over the world	Qui ci sono {0}, e {1} in media in tutto il mondo
 It keeps the ash out of eyes and lungs. But {0} of ash is enough to bring weak roofs down.	Impedisce alla cenere di entrare negli occhi e nei polmoni. Ma {0} di cenere bastano a far crollare i tetti deboli.
-It lasted {0}, while waves from the whole length of the fault passed. Aftershocks follow	È durato {0}, mentre passavano le onde da tutta la lunghezza della faglia. Seguono repliche
+It lasted {0}, while waves from the whole length of the fault passed. Aftershocks follow	Sono durate {0}, mentre passavano le onde da tutta la lunghezza della faglia. Seguono repliche
 It leaves a crater {0} wide.	L’impatto lascia un cratere del diametro di {0}.
 It lies {0} deep	Spessore: {0}
 It lifted the hills around Kathmandu by a metre	Sollevò di un metro le colline intorno a Katmandu
@@ -2403,6 +2408,7 @@ yes, but rarely	sì, ma di rado
 {0} on average over day and night	{0} in media sulle 24 ore
 {0} on average, {1} at most	{0} in media, {1} al massimo
 {0} on bare skin outdoors	{0} sulla pelle nuda, all’aperto
+{0} on shore	{0} a riva
 {0} on the Dst scale, or anything from {1} to {2}	{0} sulla scala Dst, o tra {1} e {2}
 {0} on the first day	{0} il primo giorno
 {0} or less: most people die	{0} o meno: muore la maggior parte

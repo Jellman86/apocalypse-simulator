@@ -58,15 +58,15 @@ constexpr double kFaintPa = 50700;    // 5,500 m up, where people who are not us
 constexpr double kDeathZonePa = 35600; // 8,000 m up, where even climbers who are used to it do not last: Firth et al. (2008)
 constexpr double kSweptAwayM = 0.5;   // flowing at 1 m/s: "danger for some" in the flood hazard rating of FD2321 (2006)
 
-// Heat that lasts for a while, and in some places for longer than in others. So the limits are the weakest heat by which that many
-// die anywhere from ground zero outwards. Between two places next to each other both the heat and how long it lasts change evenly.
+// Heat that lasts for a while, and in some places for longer than in others. Next to a crater the sky glows for most of a day. So the
+// limits are the heat at the furthest place where that many die: there the lines on the map run where it begins. Between two places next to
+// each other both the heat and how long it lasts change evenly.
 Danger underTheSky(const std::vector<std::pair<double, double>> &places) // the strongest, W/m2, and in all, J/m2, in order
 {
     Danger d;
     d.how = "Burns, for people outdoors, as this heat can last for hours";
     const auto limit = [&places](double share) {
-        double weakest = std::numeric_limits<double>::infinity();
-        for (std::size_t i = 1; i < places.size(); ++i)
+        for (std::size_t i = places.size() - 1; i > 0; --i)
         {
             const auto &[fluxA, heatA] = places[i - 1];
             const auto &[fluxB, heatB] = places[i];
@@ -74,19 +74,16 @@ Danger underTheSky(const std::vector<std::pair<double, double>> &places) // the 
                 continue;
             const auto flux = [&](double way) { return fluxA * std::pow(fluxB / fluxA, way); };
             const auto dies = [&](double way) { return killedInTheOpen(flux(way), heatA * std::pow(heatB / heatA, way)) >= share; };
-            const bool first = dies(0);
-            if (first)
-                weakest = std::min(weakest, fluxA);
-            if (dies(1))
-                weakest = std::min(weakest, fluxB);
-            if (first == dies(1))
+            if (dies(1)) // as far out as it goes
+                return fluxB;
+            if (!dies(0))
                 continue;
             double low = 0, high = 1;
             for (int k = 0; k < 30; ++k)
-                (dies(0.5 * (low + high)) == first ? low : high) = 0.5 * (low + high);
-            weakest = std::min(weakest, flux(high));
+                (dies(0.5 * (low + high)) ? low : high) = 0.5 * (low + high);
+            return flux(low);
         }
-        return std::isfinite(weakest) ? weakest : kNoDanger;
+        return kNoDanger;
     };
     d.some = limit(Danger::kFew), d.most = limit(Danger::kHalf);
     return d;

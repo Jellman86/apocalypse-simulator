@@ -123,6 +123,25 @@ static void limits()
     std::printf("glowing sky under a 10 km asteroid: %.0f and %.0f W/m2\n", sky.some, sky.most);
     between("glowing sky: stronger than the sun", sky.some, 2500, 4000);
     between("glowing sky: no fewer die further up", sky.most / sky.some, 1, 2);
+    // From the first mark outwards nobody dies of it any more, from the second one no more than half.
+    for (const double mostKm : {5.0, 10.0, 18.0})
+    {
+        Simulation one(rock(1000 * mostKm));
+        one.use(std::make_shared<const Reentry>(one));
+        const Danger marks = dangers(Layer::SkyHeat, one)[0];
+        const auto worstBeyond = [&](double limit) { // the largest share where the sky is weaker than that, away from the crater
+            double farthest = 0, share = 0;
+            for (double d = 200e3; d < 2e7; d *= 1.002)
+                if (one.effectsAt(d).skyFluxWm2 >= limit)
+                    farthest = d;
+            for (double d = std::max(farthest, 200e3) * 1.002; d < 2e7; d *= 1.002)
+                share = std::max(share, killedInTheOpen(one.effectsAt(d).skyFluxWm2, one.effectsAt(d).skyHeatJm2));
+            return share;
+        };
+        std::printf("glowing sky, %.0f km: %.0f and %.0f W/m2\n", mostKm, marks.some, marks.most);
+        between("glowing sky: next to nobody dies beyond the first mark", worstBeyond(marks.some), 0, 2 * Danger::kFew);
+        between("glowing sky: half at the second", worstBeyond(marks.most), 0.4, 0.55);
+    }
 }
 
 static void bombs()

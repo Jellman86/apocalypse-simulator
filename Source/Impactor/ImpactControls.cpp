@@ -3026,6 +3026,29 @@ void FImpactControls::PlanQuake()
 		return FString(TEXT("No Honolulu"));
 	});
 	Click(TEXT("Map"));
+	// Coasts are red where the sea comes high enough to kill, whether at its worst or as it stands at the moment.
+	const auto Red = [this](const TCHAR* Name, double Latitude, double Longitude, double AtLeastM, double AtMostM) {
+		Check(Name, [this, Latitude, Longitude, AtLeastM, AtMostM] {
+			const UImpactOverlay& Map = *Scene().GetOverlay();
+			const double Shore = Map.ShoreAt(Latitude, Longitude);
+			return True(*FString::Printf(TEXT("%.2f m on shore"), Shore), Shore >= AtLeastM && Shore <= AtMostM) +
+				True(TEXT("Red where it is deadly"), Map.HarmAt(Scene(), Latitude, Longitude) == impact::dangers(impact::Layer::Tsunami)[0].of(Shore));
+		});
+	};
+	Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+	Red(TEXT("At its worst the coast near Sendai is red"), 38.2, 141.0, 3, 40);
+	Red(TEXT("The middle of the ocean has no shore"), 35, 165, -1, -1);
+	Click(TEXT("Now"));
+	At(1800, TEXT("tohoku_9_half_hour"));
+	Red(TEXT("After half an hour the sea is not yet high there"), 38.2, 141.0, -1, 3);
+	At(4700, TEXT("tohoku_10_now"));
+	Red(TEXT("When the wave is there the coast is red"), 38.2, 141.0, 1, 40);
+	Do([this] { Rig().LookDownOn(38.2, 142, 500e3); });
+	Wait(3);
+	Do([this] { Move(PlaceOnScreen(38.2, 141.0)); });
+	Wait(0.5);
+	Shot(TEXT("tohoku_11_pointer"));
+	Click(TEXT("At its worst"));
 	ColourBy(TEXT("An earthquake"), {impact::Layer::Shaking, impact::Layer::Moved, impact::Layer::Tsunami, impact::Layer::Arrival});
 	Click(TEXT("Colour death"));
 	Until(20, [this] { return Scene().GetOverlay()->IsReady(); });

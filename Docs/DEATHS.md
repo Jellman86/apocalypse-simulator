@@ -26,7 +26,7 @@ What we changed:
 - **Weak effects kill nobody.** The paper draws smooth curves that never reach zero. Taken as they are, 0.2% of people would die in still air, and 0.8% where there is no heat at all. We start each where its source says harm begins: 29 m/s for wind, 12 psi for pressure and second-degree burns for heat. For winds below 89 m/s we use the paper's six points instead of its curve, which is 3 to 300 times higher below 60 m/s.
 - **Longer flashes.** The amount of heat grows with the sixth root of the energy, as for all other burns in this model. The paper uses the figures for 1 Mt throughout.
 
-After large impacts, heat also comes from the whole sky for minutes to hours, as [debris falls back](PHYSICS.md#debris-heats-the-sky). There we use the heat dose of [HSL], in (kW/m²)^(4/3) times seconds: 2,000 kills half of those it can reach, and 1,000 kills 1 to 5%. The curve through those two points is ours. So is one correction. The dose alone would let a day of ordinary sunshine kill, but bare skin stands up to 2.5 kW/m² for a long time, because blood and sweat carry the heat away [EA]. We only count the heat above that. People buried by the rock thrown out are dead. Hot air is not counted, because it would change nothing: after an 18 km asteroid like that of Chicxulub, 98 to 100% of the people are dead of other things wherever the air gets hotter than 60 °C.
+After large impacts, heat also comes from the whole sky for minutes to hours, as [debris falls back](PHYSICS.md#debris-heats-the-sky). There we use the heat dose of [HSL], in (kW/m²)^(4/3) times seconds: 2,000 kills half of those it can reach, and 1,000 kills 1 to 5%. The curve through those two points is ours. So is one correction. The dose alone would let a day of ordinary sunshine kill, but bare skin stands up to 2.5 kW/m² for a long time, because blood and sweat carry the heat away [EA]. We only count the heat above that. Weaker heat from the sky that goes on for hours could still kill by heatstroke, above all together with hot air. We have no figures for that, so the model leaves it out. The flash and the glowing sky meet the same 47% of the people, so those who are out of the light are safe from both, however many pieces come down. People buried by the rock thrown out are dead. Hot air is not counted, because it would change nothing: after an 18 km asteroid like that of Chicxulub, 98 to 100% of the people are dead of other things wherever the air gets hotter than 60 °C.
 
 ## Nuclear weapons
 
@@ -89,10 +89,10 @@ The coloured maps, their keys and the charts carry two red marks. A thin dashed 
 | Pressure, asteroid (with the wind that goes with it) | 19 kPa | 58 kPa |
 | Pressure, nuclear | 14 kPa | 34 kPa |
 | Radiation, without treatment | 2 Gy | 4.5 Gy |
-| Fallen debris, by its weight on roofs | 19 cm of loose stones, or 11 cm of solid rock | |
+| Fallen debris, by its weight on roofs | 18 cm of loose stones, or 11 cm of solid rock | |
 | Volcanic ash, by its weight on roofs | 29 cm | |
 | Shaking, by country | 6.2 (Haiti) to 8.7 (Japan) | nowhere: the scale of the curves ends at 10, which kills fewer than half |
-| Heat from a glowing sky | 2.5 kW/m², if it lasts for hours | hardly more |
+| Heat from a glowing sky, which kills by its strength and by how long it lasts. The marks are for where it ends, farthest from the impact | 2.6 kW/m² (18 km asteroid) to 2.9 (5 km) | 2.8 to 4.0 kW/m² |
 
 Some maps show things that none of the curves cover. Their marks are single numbers from the literature, and rougher:
 

@@ -36,6 +36,7 @@ public:
 	// The value at a place, straight from the model, and where the picture has it on the scale: below 0 for nothing.
 	std::optional<impact::Reading> At(const AImpactScene& Scene, double LatitudeDeg, double LongitudeDeg) const;
 	impact::Harm HarmAt(const AImpactScene& Scene, double LatitudeDeg, double LongitudeDeg) const; // whether people die of it there
+	double ShoreAt(double LatitudeDeg, double LongitudeDeg) const; // how high a tsunami comes on the shore there, in metres. -1 away from any
 	static bool IsAshore(impact::Layer Layer) { return Layer == impact::Layer::Tsunami; } // whether the red marks go along the coasts, as the value on the map is that of the open sea
 	double PlaceAt(const AImpactScene& Scene, double LatitudeDeg, double LongitudeDeg) const;
 
@@ -60,7 +61,7 @@ private:
 		double LatitudeDeg = 0, LongitudeDeg = 0, HalfM = 0; // of a sheet
 		uint8 Event = 0; // of the scene
 		TArray<FVector2f> Values; // where on the scale, and whether there is a value at all
-		TArray<uint8> Coasts;	  // of a tsunami: impact::Harm on the shore beside each cell of sea
+		TArray<float> Shores;	  // of a tsunami: how high it comes on the shore beside each cell of sea, in metres, or -1
 	};
 	// The worst of the day everywhere in a fluid simulation, for all quantities at once, because that takes seconds.
 	struct FOutlooks

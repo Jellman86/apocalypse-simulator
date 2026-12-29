@@ -325,7 +325,7 @@ TOptional<double> SImpactPanel::DiesHere() const
 	}
 	const TOptional<FImpactShare> Found = IsNuclear() ? TOptional<FImpactShare>() : IsRock() || IsQuake() ? Scene->KilledHere() : TOptional<FImpactShare>();
 	const TOptional<double> Share = IsNuclear() ? HereAttacked().risk().all() : Found ? Found->Night : TOptional<double>();
-	return Share && SeaVerdict(*Share).IsEmpty() ? Share : TOptional<double>();
+	return Share && (IsComet() || SeaVerdict(*Share).IsEmpty()) ? Share : TOptional<double>();
 }
 
 // Of the people who stay outdoors for the first day after it starts to come down, and who survived all before.

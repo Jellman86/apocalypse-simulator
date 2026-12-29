@@ -1,4 +1,5 @@
 #include "ImpactCore/Comet.h"
+#include "ImpactCore/Danger.h"
 #include "ImpactCore/Deaths.h"
 #include "ImpactCore/Layers.h"
 #include "ImpactCore/Report.h"
@@ -205,10 +206,37 @@ int main(int argc, char **argv)
         near("sure to die in the middle of the map", dead[50 * 101 + 50], 1, 0.01);
         near("as at that place itself", dead[70 * 101 + 50], comet.at(positionAt(seventh.latitudeDeg, seventh.longitudeDeg, 40.0 * km / 101 * 50, 0).latitudeDeg, seventh.longitudeDeg).killed, 0.03);
         // One by one, what kills people adds up to all of it.
-        const auto by = [](const Comet::Here &h) { return 1 - (1 - h.buried.chance) * (1 - h.blast.chance) * (1 - h.flash.chance) * (1 - h.sky.chance) * (1 - h.shook.chance) * (1 - h.roofs.chance); };
+        const auto by = [](const Comet::Here &h) { // the light and the glow meet the same people
+            const double lit = 1 - (1 - h.flash.chance / kInTheLight) * (1 - h.sky.chance / kInTheLight);
+            return 1 - (1 - h.buried.chance) * (1 - h.blast.chance) * (1 - kInTheLight * lit) * (1 - h.shook.chance) * (1 - h.roofs.chance);
+        };
         const Comet::Here beside = comet.at(seventh.latitudeDeg + 0.1, seventh.longitudeDeg);
         near("the perils make up the whole", by(beside), beside.killed, 1e-9);
         truth("it is worse outdoors", beside.indoors <= beside.killed && beside.killed <= beside.outdoors);
+        // Between all of the pieces: a wall keeps out the light of every one, and what counts is when the first of them kills.
+        int early = 0;
+        for (const CometPiece &p : comet.pieces())
+            for (const double north : {0.05, 0.15, 0.3})
+            {
+                const Comet::Here h = comet.at(p.latitudeDeg + north, p.longitudeDeg);
+                truth("no more by the light than are in it", h.flash.chance <= kInTheLight + 1e-12 && h.sky.chance <= kInTheLight + 1e-12);
+                double first = 1e30, worst = 0, when = 0;
+                for (std::size_t i = 0; i < comet.pieces().size(); ++i)
+                {
+                    const CometPiece &q = comet.pieces()[i];
+                    const Bearing way = bearingTo(q.latitudeDeg, q.longitudeDeg, p.latitudeDeg + north, p.longitudeDeg);
+                    const double bearing = (way.degrees - q.headingDeg) * 3.14159265358979 / 180;
+                    const Risk one = riskAt(comet.hit(i), way.distanceM, bearing);
+                    const double kills = 1 - (1 - one.pressure) * (1 - one.wind), at = q.seconds + comet.hit(i).effectsAt(way.distanceM, bearing).blastArrivalSeconds;
+                    if (kills >= Danger::kFew)
+                        first = std::min(first, at);
+                    if (kills > worst)
+                        worst = kills, when = at;
+                }
+                if (worst >= Danger::kFew)
+                    near("the first deadly blast", h.blast.seconds, first, 1e-6), early += first < when;
+            }
+        truth("which is not always the worst", early > 0);
         truth("each blast has a time of its own", !happens(Layer::Arrival, comet) && !read(Layer::Arrival, comet, seventh.latitudeDeg, seventh.longitudeDeg + 0.2));
         const std::optional<Reading> hardest = read(Layer::Pressure, comet, seventh.latitudeDeg, seventh.longitudeDeg + 0.2);
         near("the most of any", hardest ? hardest->value : 0, comet.at(seventh.latitudeDeg, seventh.longitudeDeg + 0.2).pressure.much, 1e-6);

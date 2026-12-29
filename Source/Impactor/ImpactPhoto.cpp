@@ -23,7 +23,7 @@ TSharedRef<SWidget> SImpactPanel::PictureCaption()
 		[ SNew(SBox).MaxDesiredWidth(560)
 			[ SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()[ Words([this] { return Posing ? Headline() : FString(); }, 19, true) ]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)[ Words([this] { return Posing ? ClockSays() + (IsStill() || IsMoon() ? TEXT(", ") : TEXT(" ")) + ClockSince() : FString(); }, 15) ]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)[ Words([this] { return Posing ? ClockSays() + ((IsStill() && !IsRush()) || IsMoon() ? TEXT(", ") : TEXT(" ")) + ClockSince() : FString(); }, 15) ]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ Words(Say(TEXT("Common Apocalypse Simulator")), 13, false, Soft) ] ] ];
 }
 
