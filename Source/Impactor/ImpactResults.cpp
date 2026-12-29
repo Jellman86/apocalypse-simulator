@@ -661,7 +661,7 @@ TSharedRef<SWidget> SImpactPanel::EventList()
 						+ SVerticalBox::Slot().AutoHeight()[ Words([Event] { return Event() ? Event()->Title : FString(); }, 15, true) ]
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 1, 0, 0)[ Words([Event] { return Event() ? Event()->Detail : FString(); }, 14, false, Soft) ] ] ] ]));
 	}
-	Put(Box, Rule());
+	Put(Box, When([this] { return Scene.IsValid() && Screen == EScreen::Results && !Story().IsEmpty(); }, Rule()));
 	Put(Box, Words([this] { return Scene.IsValid() && Screen == EScreen::Results && !Story().IsEmpty() ? Say(TEXT("Pick a line to go to that moment.")) : FString(); }, 14, false, Soft), 8);
 	Put(Box, Words([this] {
 		return !Scene.IsValid() || Screen != EScreen::Results || !Story().IsEmpty() || IsRock() || IsNuclear() || IsQuake() ? FString() : Say(TEXT("You would not notice a thing.")); // for those the verdict says so
