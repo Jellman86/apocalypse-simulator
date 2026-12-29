@@ -109,6 +109,10 @@ class Unreal(types.ModuleType):
     def CustomInput():
         return Node("CustomInput")
 
+    @staticmethod
+    def CustomOutput():
+        return Node("CustomOutput")
+
     class EditorAssetLibrary:
         @staticmethod
         def does_asset_exist(path):
@@ -138,7 +142,15 @@ def kind_of(source, pin):
     if source.kind == "TextureObjectParameter":
         return "Texture3D" if "VOLUME" in str(source.values.get("sampler_type")) or source.values.get("volume") else "Texture2D"
     if source.kind == "Custom":
-        wide = RESULT[str(source.values["output_type"])]
+        if pin and pin != "return":
+            for out in source.values.get("additional_outputs", ()):
+                if out.values.get("output_name") == pin:
+                    wide = RESULT[str(out.values["output_type"])]
+                    break
+            else:
+                wide = RESULT[str(source.values["output_type"])]
+        else:
+            wide = RESULT[str(source.values["output_type"])]
     elif source.kind == "ComponentMask":
         wide = sum(bool(source.values.get(c)) for c in "rgba")
     elif pin:
@@ -228,10 +240,24 @@ def main():
                 globals_ += [f"{kind} G{pin};"]
                 inputs += [f"{kind} {pin}"]
                 given += [f"G{pin}"]
+        extra_decls, extra_sum = [], []
+        for out in node.values.get("additional_outputs", ()):
+            oname = out.values["output_name"]
+            owide = RESULT[str(out.values["output_type"])]
+            okind = "float" + (str(owide) if owide > 1 else "")
+            inputs += [f"inout {okind} {oname}"]
+            extra_decls += [f"{okind} _out_{oname} = 0;"]
+            given += [f"_out_{oname}"]
+            swiz = ".xxxx" if owide == 1 else ".xyyy" if owide == 2 else ".xyzz" if owide == 3 else ""
+            extra_sum += [f"(_out_{oname}){swiz}"]
         wide = RESULT[str(node.values["output_type"])]
         result = "float" + (str(wide) if wide > 1 else "")
         body = code if re.search(r"\breturn\b", code) else f"return {code};"
-        text = f"{COMMON}\n" + "\n".join(globals_) + f"\n{result} Piece({', '.join(inputs)})\n{{\n#line 1\n{body}\n}}\nfloat4 Main() : SV_Target {{ return (Piece({', '.join(given)})){'.xxxx' if wide == 1 else '.xyyy' if wide == 2 else '.xyzz' if wide == 3 else ''}; }}\n"
+        swiz = ".xxxx" if wide == 1 else ".xyyy" if wide == 2 else ".xyzz" if wide == 3 else ""
+        ret = f"float4 _r = (Piece({', '.join(given)})){swiz};"
+        if extra_sum:
+            ret += f" _r += {' + '.join(extra_sum)};"
+        text = f"{COMMON}\n" + "\n".join(globals_) + f"\n{result} Piece({', '.join(inputs)})\n{{\n#line 1\n{body}\n}}\nfloat4 Main() : SV_Target {{ {' '.join(extra_decls)} {ret} return _r; }}\n"
         errors = [line for line in compiler.errors(text).splitlines() if "error" in line]
         if errors:
             bad += 1

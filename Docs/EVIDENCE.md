@@ -424,7 +424,7 @@ How fast a cloud climbs, for 1 Mt at 2 km over the sea ([Glasstone & Dolan 1977]
 | 42 s | 6.4 km | 7.5 km |
 | 66 s | 9.7 km | 9.8 km |
 | 150 s | 16.1 km | 17.4 km |
-| 228 s | 19.3 km | 19.8 km |
+| 228 s | 19.3 km | 19.9 km |
 
 The white dome of fog that some tests made comes out as well. At Bikini in 1946 it formed after 1 to 2 s, turned into a ring and had gone "within another second or so" (the same book, Sec. 2.50). The simulated one forms after 1.5 s, turns into a ring and has gone after 5.8 s, so it lasts too long.
 

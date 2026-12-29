@@ -216,8 +216,8 @@ static void large()
     for (const auto &[seconds, miles] : {std::pair{42.0, 4.0}, {66.0, 6.0}, {150.0, 10.0}, {228.0, 12.0}})
     {
         const CloudFilm::Frame f = film->between(film->frameAt(seconds));
-        std::printf("1 Mt after %3.0f s: %.1f km, known %.1f km\n", seconds, f.topM / 1000, miles * 1.609);
-        near("1 Mt: height after " + std::to_string(static_cast<int>(seconds)) + " s", f.topM, miles * 1609, 0.18);
+        std::printf("1 Mt after %3.0f s: %.1f km, known %.1f km\n", seconds, f.cloudTopM / 1000, miles * 1.609);
+        near("1 Mt: height after " + std::to_string(static_cast<int>(seconds)) + " s", f.cloudTopM, miles * 1609, 0.18);
     }
     // And how wide it is once it has stopped: their Fig. 2.16.
     const CloudFilm::Frame f = film->between(film->frameAt(350));

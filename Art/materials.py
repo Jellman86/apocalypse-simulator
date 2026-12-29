@@ -1932,46 +1932,61 @@ struct Mist {
  float fine; // whether the small lumps are wide enough to be seen from here, 0 to 1
  float close; // and whether those on them are, on a graphics card that is fast enough for them
  float ring; // how wide the picture of the lumps is, as a share of the radius of the cloud
+ float invR, invSpan;
+ float radU(float r) { float x=r*rim*invR; return power==1. ? x : pow(x,power); }
+ float4 atUV(Texture3D t,SamplerState s,float qx,float qy,float qw) {
+  return t.SampleLevel(s,float3(qx,qy,qw),0)*float4((step(qx,1.)*step(abs(qy-.5),.5)).xxx,1.);
+ }
  float4 at(Texture3D t,SamplerState s,float3 p,float4 size) {
-  float2 q=float2(pow(length(p.xy)*rim/size.x,power),(p.z-size.y)/(size.z-size.y));
-  return t.SampleLevel(s,float3(q,size.w),0)*float4((step(q.x,1.)*step(abs(q.y-.5),.5)).xxx,1.);
+  return atUV(t,s,radU(length(p.xy)),(p.z-size.y)*invSpan,size.w);
+ }
+ float3 stops(float4 m) { return m.rrr+m.ggg+m.b*float3(.030,.244,1.); } // per km, in red, green and blue
+ float3 stopsAt(Texture3D t,SamplerState s,float3 p,float4 size) {
+  float qy=(p.z-size.y)*invSpan;
+  if(qy<0. || qy>1.) return 0.;
+  float qx=radU(length(p.xy));
+  if(qx>1.) return 0.;
+  return stops(t.SampleLevel(s,float3(qx,qy,size.w),0));
  }
  // The Earth is round: the distance along the ground, and the height above it. The arc for the slope x is x-x^3/3+x^5/5.
  float3 level(float3 p) {
-  float l=length(p.xy), h=6371000.+p.z, x=l/h, arc=6371000.*x*(1.-x*x*(1./3.-.2*x*x));
-  return float3(l>1. ? p.xy*(arc/l) : p.xy,(l*l+p.z*(12742000.+p.z))/(sqrt(l*l+h*h)+6371000.));
+  float l2=dot(p.xy,p.xy), h=6371000.+p.z, invH=1./h, x2=l2*invH*invH;
+  float arcS=(6371000.*invH)*(1.-x2*(1./3.-.2*x2));
+  return float3(p.xy*arcS,(l2+p.z*(12742000.+p.z))/(sqrt(l2+h*h)+6371000.));
  }
  float3 push; // what the large lumps around here do to the small ones
  float big, calm;
  float wave; // of the rings
- void around(Texture3D t,SamplerState s,float3 q,float3 seed,float rim) {
+ void around(Texture3D t,SamplerState s,float3 q,float3 seed,float rim1) {
   push=0.; big=0.; calm=1.;
   if(flat>0.) {
    // The picture repeats, which shows across a cloud that is much wider than its lumps. So larger ones, turned, push these
    // about and lie under them. Further out the air has had more time to calm down.
    float3 far=float3(.8*q.x-.6*q.y,.6*q.x+.8*q.y,q.z);
    float4 w=t.SampleLevel(s,far*min(.171,1.5*ring)+seed.zxy,0), m=t.SampleLevel(s,far.yxz*.43+seed.yzx,0);
-   calm=1.-.6*saturate(1.2*length(q.xy)*ring)*(1.-rim); // but its edge is ragged
+   calm=1.-.6*saturate(1.2*length(q.xy)*ring)*(1.-rim1); // but its edge is ragged
    push=.5*(w.gbr-.5);
    big=.55*calm*(m.r+.4*m.a-.63)+1.5*(.7*w.r+.3*w.a-.5);
   }
  }
  // Lumps in the air at q, which has been moving at v for some time. Two sets take turns, so that neither is ever
- // pulled far out of shape.
+ // pulled far out of shape. turn.zw is pre-normalised before the loop.
  float lumps(Texture3D t,SamplerState s,float3 q,float3 v,float4 turn,float3 seed) {
   q+=push;
   float4 a=t.SampleLevel(s,q-v*turn.x+seed,0), b=t.SampleLevel(s,q-v*turn.y+seed.yzx+.37,0);
-  float bump=((a.r+.4*a.a-.63)*turn.z+(b.r+.4*b.a-.63)*turn.w)/length(turn.zw);
+  return (a.r+.4*a.a-.63)*turn.z+(b.r+.4*b.a-.63)*turn.w;
+ }
+ float finishLumps(Texture3D t,SamplerState s,float3 q,float3 v,float4 turn,float3 seed,float bump,float cl) {
   // From close by one sees that they have smaller ones on them.
-  if(close>0.) {
+  if(cl>0.) {
+   q+=push;
    float3 r=float3(.8*q.x-.6*q.z,q.y,.6*q.x+.8*q.z)*3.1, w=float3(.8*v.x-.6*v.z,v.y,.6*v.x+.8*v.z)*3.1;
    float4 c=t.SampleLevel(s,r-w*turn.x+seed.zxy,0), d=t.SampleLevel(s,r-w*turn.y+seed.xzy+.61,0);
-   bump+=.34*close*((c.r+.4*c.a-.63)*turn.z+(d.r+.4*d.a-.63)*turn.w)/length(turn.zw);
+   bump+=.34*cl*((c.r+.4*c.a-.63)*turn.z+(d.r+.4*d.a-.63)*turn.w);
   }
   if(flat>0.) bump=.75*calm*fine*bump+big+wave;
   return bump<0. ? .6*bump : bump; // or the creases would turn into holes
  }
- float3 stops(float4 m) { return m.rrr+m.ggg+m.b*float3(.030,.244,1.); } // per km, in red, green and blue
 };
 // Lightning: a line that is bent again and again, each time in shorter pieces and less far.
 struct Spark {
@@ -1996,17 +2011,22 @@ float3 up=normalize(Axis.xyz);
 float3 ex=normalize(cross(up,abs(up.z)<.9 ? float3(0,0,1) : float3(0,1,0))), ey=cross(up,ex);
 float3x3 turned=float3x3(ex,ey,up);
 float3 ray=normalize(Where-Eye);
+float sunLen=length(Sun);
+float3 sunN=Sun/max(sunLen,1e-12);
 // Upright again: the wind has only slid the layers over each other.
 float2 lean=mul(turned,Lean.xyz).xy;
-float3 o=mul(turned,Eye/100.-Base.xyz), d=mul(turned,ray), sun=mul(turned,normalize(Sun));
-float facing=dot(ray,normalize(Sun));
+float3 o=mul(turned,Eye/100.-Base.xyz), d=mul(turned,ray), sun=mul(turned,sunN);
+float facing=dot(ray,sunN);
 o.xy-=lean*o.z; d.xy-=lean*d.z; sun.xy-=lean*sun.z;
 float R=Size.x, L=min(R,1.05*Smoke.z);
+mist.invR=1./R;
+mist.invSpan=1./(Size.z-Size.y);
 // The cloud of a volcano goes on to spread when it has long stopped to get thicker. Its lumps stop growing then too.
 float S=mist.flat>0. ? min(L,160000.) : min(L,max(60000.,.6*Size.z)); // and so do those of a plume that has fallen back and spreads out above the air
-mist.ring=1.3*S/R;
-mist.fine=saturate(1.5-3.*length(o)*length(ddx(ray))/(.325*S));
-mist.close=(1.-mist.flat)*step(Strides,1.3)*saturate(1.5-9.*length(o)*length(ddx(ray))/(.105*S));
+mist.ring=1.3*S*mist.invR;
+float oLen=length(o), rayDx=length(ddx(ray));
+mist.fine=saturate(1.5-3.*oLen*rayDx/(.325*S));
+mist.close=(1.-mist.flat)*step(Strides,1.3)*saturate(1.5-9.*oLen*rayDx/(.105*S));
 // Where the line of sight is inside the cylinder, and in front of whatever is behind.
 float a=dot(d.xy,d.xy), b=dot(o.xy,d.xy), c=dot(o.xy,o.xy)-R*R, root=b*b-a*c;
 if(root<=0. || a<1e-12) return 0.;
@@ -2020,8 +2040,16 @@ if(mist.flat>0.) { fine=min(fine,max((to-from)/110.,500.)*Strides); coarse=min(c
 float grain=frac(52.9829189*frac(dot(Parameters.SvPosition.xy,float2(.06711056,.00583715)))+.618034*View.StateFrameIndexMod8);
 float2 phase=frac(float2(Turn.x,Turn.x+.5));
 float4 turn=float4((phase-.5)*Turn.y,1.-abs(2.*phase-1.));
+turn.zw*=rsqrt(max(dot(turn.zw,turn.zw),1e-12));
 float3 seed=frac(floor(Turn.x+float3(0.,.5,0.))*float3(.7548777,.5698403,.3819660));
-float scale=1.3*S;
+float scale=1.3*S, invScale=1./scale, invL=1./L, invSizeZ=1./Size.z;
+float invSmokeX=1./Smoke.x, invSmokeY=1./Smoke.y;
+float invLeanSpan=Lean.w>1. ? 1./(Size.z-Lean.w) : 0.;
+float skipScale=.75/(1.+length(lean));
+float logR=mist.flat>0. ? log(R) : 0.;
+float baseStop=.001*Base.w, bareHot=Bare>0. ? 600.*saturate(sunLen) : 0.;
+float oXY=length(o.xy), growStep=Grow.x*step(L,S);
+float e=.05*S, gradScale=R/e, eSpan=e*mist.invSpan;
 // Scattering by grains and drops much larger than the wavelength is mostly forwards. Light that has bounced about for
 // long gets as deep as Bohren (1987) works out for clouds, and dust swallows a little of it at every bounce.
 float phase1=.64/pow(max(1.+.36-1.2*facing,.01),1.5);
@@ -2033,20 +2061,22 @@ float3 bolt=0., heart=0.;
 float spread=1e9; // of that glow, in square metres
 if(Bolt.w>0.) {
  Spark spark;
- float pixel=length(ddx(ray)), tall=Size.z*Bolt.z, most=0.;
- float3 wide=0.; // how far from the axis the surface is, at the top of the line, in its middle and at its foot
+ float pixel=rayDx, tall=Size.z*Bolt.z, most=0.;
+ float wideX=0., wideY=0., wideZ=0.;
  for(int j=0;j<3;j++) {
   float at=.2*L;
   for(int k=0;k<4;k++) at=max(at-mist.at(Motion,MotionSampler,float3(at,0.,Size.z*(Bolt.y-.5*j*Bolt.z)),Size).w*R,300.);
-  wide[j]=1.06*at+200.;
+  float wj=1.06*at+200.;
+  if(j==0) wideX=wj; else if(j==1) wideY=wj; else wideZ=wj;
  }
  float2 away=float2(cos(Bolt.x),sin(Bolt.x)), aside=float2(-away.y,away.x);
  float3 last=0.;
+ float dd=dot(d,d);
  for(int n=0;n<=80;n++) {
   int branch=n<=48 ? 0 : n<=64 ? 1 : 2;
   float x=branch==0 ? n/48. : branch==1 ? .25 : .54, y=branch==0 ? 0. : (n-(branch==1 ? 49 : 65))/15.;
   float2 off=spark.bent(x,Seed);
-  float out1=x<.5 ? lerp(wide.x,wide.y,2.*x) : lerp(wide.y,wide.z,2.*x-1.);
+  float out1=x<.5 ? lerp(wideX,wideY,2.*x) : lerp(wideY,wideZ,2.*x-1.);
   float3 now=float3(away*(out1+.4*abs(off.y)*tall)+aside*off.x*tall,Size.z*Bolt.y-x*tall);
   if(branch>0) {
    float2 more=spark.bent(y,Seed+31.*branch)-spark.bent(0.,Seed+31.*branch);
@@ -2055,108 +2085,140 @@ if(Bolt.w>0.) {
   }
   if(n>0 && n!=49 && n!=65) {
    float3 u=now-last, w=last-o;
-   float uu=dot(u,u), ud=dot(u,d), dd=dot(d,d), wd=dot(w,d), wu=dot(w,u);
+   float uu=dot(u,u), ud=dot(u,d), wd=dot(w,d), wu=dot(w,u);
    float along=saturate((ud*wd-wu*dd)/max(uu*dd-ud*ud,1e-3));
    float3 q=last+u*along;
    float s=max(dot(q-o,d)/dd,1.), angle=length(o+d*s-q)/s;
-   float shine=(branch>0 ? .4*(1.-.8*y) : 1.-.5*x)*(14.*smoothstep(1.5*pixel,.4*pixel,angle)+.30/(1.+pow(angle/(3.*pixel),2.)));
+   float ap=angle/(3.*pixel);
+   float shine=(branch>0 ? .4*(1.-.8*y) : 1.-.5*x)*(14.*smoothstep(1.5*pixel,.4*pixel,angle)+.30/(1.+ap*ap));
    if(shine>most) { most=shine; boltAt=s; }
   }
   last=now;
   if(n==16) heart=now;
  }
- spread=pow(.35*wide.y+1500.,2.);
+ float sp=.35*wideY+1500.;
+ spread=sp*sp;
  bolt=float3(.80,.86,1.)*Bolt.w*most;
 }
 // Every pixel starts somewhere else within the first step, or the steps would show as slices.
 float3 p0=mist.level(o+d*from);
-float t=from+(max(length(p0.xy)/Smoke.x,p0.z/Smoke.y)<1.35 ? fine : coarse)*grain;
-for(int i=0;i<(Smoke.x<1e8 ? 200. : 140.)/Strides && t<to;i++) {
+float t=from+(max(length(p0.xy)*invSmokeX,p0.z*invSmokeY)<1.35 ? fine : coarse)*grain;
+int maxSteps=int((Smoke.x<1e8 ? 200. : 140.)/Strides);
+float3 low=float3(0,0,Size.y);
+bool hasFar=false;
+float3 cachedFar=0., cachedOver=0.;
+for(int i=0;i<maxSteps && t<to;i++) {
  if(t<boltAt) veiled=through.g;
  float3 p=mist.level(o+d*t);
  // Real ones are never as straight as one that is worked out for all sides at once. How this one bends on its way up is drawn.
- if(mist.flat<=0.) p.xy+=.05*L*smoothstep(0.,.3*Size.z,p.z)*(sin(float2(1.9,1.6)*p.z/L+float2(1.,4.))+.5*sin(float2(4.3,3.7)*p.z/L+float2(2.7,.6)));
+ if(mist.flat<=0.) {
+  float pzL=p.z*invL;
+  p.xy+=.05*L*smoothstep(0.,.3*Size.z,p.z)*(sin(float2(1.9,1.6)*pzL+float2(1.,4.))+.5*sin(float2(4.3,3.7)*pzL+float2(2.7,.6)));
+ }
+ float r=length(p.xy);
  // Its front runs ahead in some places and lags behind in others. How far, 4% or so, is drawn, as is where.
  if(mist.flat>0.) {
-  float3 q=float3(p.xy/max(length(p.xy),1.),0.);
-  float2 far=Billows.SampleLevel(BillowsSampler,.56*q+float3(0.,0.,.8*log(R)),0).ra, near=Billows.SampleLevel(BillowsSampler,1.9*q+float3(.3,.7,1.1*log(R)),0).ra;
-  mist.rim=1.-smoothstep(.2,.8,length(p.xy)/L)*(.15*(far.x+.4*far.y-.63)+.07*(near.x+.4*near.y-.63));
+  if(r>.2*L) {
+   float3 q=float3(p.xy/r,0.);
+   float2 far=Billows.SampleLevel(BillowsSampler,.56*q+float3(0.,0.,.8*logR),0).ra, near=Billows.SampleLevel(BillowsSampler,1.9*q+float3(.3,.7,1.1*logR),0).ra;
+   mist.rim=1.-smoothstep(.2,.8,r*invL)*(.15*(far.x+.4*far.y-.63)+.07*(near.x+.4*near.y-.63));
+  } else mist.rim=1.;
  }
- float4 m0=mist.at(Motion,MotionSampler,p,Size);
- float r=length(p.xy);
- float stride=(max(r/Smoke.x,p.z/Smoke.y)<1.35 ? fine : coarse)*lerp(Turn.w,1.,saturate(3.*(p.z-Size.y)/(Size.z-Size.y)))
+ float u0=mist.radU(r), rise=(p.z-Size.y)*mist.invSpan;
+ float4 m0=mist.atUV(Motion,MotionSampler,u0,rise,Size.w);
+ float sr=max(r*invSmokeX,p.z*invSmokeY);
+ float stride=(sr<1.35 ? fine : coarse)*lerp(Turn.w,1.,saturate(3.*rise))
   *lerp(2.,1.,through.g); // what is behind half the cloud need not be as sharp
  // Where the stem of a cloud that hangs in the air ends, damp air turns to fog all at one height. That it frays there is drawn.
  // Around the axis the lumps are small, or they would be wider than the stem. Not so at the top, which would be as flat as a lid.
- float swell=.40*min(S,(.12+.34*(1.-mist.flat)*smoothstep(.62,.95,p.z/Size.z)+(Lean.w>1. ? .3*smoothstep(.25,.03,(p.z-Lean.w)/(Size.z-Lean.w)) : 0.))*S+1.4*r)*(1.-.9*smoothstep(1.,1.3,max(r/Smoke.x,p.z/Smoke.y)));
+ float swell=.40*min(S,(.12+.34*(1.-mist.flat)*smoothstep(.62,.95,p.z*invSizeZ)+(Lean.w>1. ? .3*smoothstep(.25,.03,(p.z-Lean.w)*invLeanSpan) : 0.))*S+1.4*r)*(1.-.9*smoothstep(1.,1.3,sr));
  float gap=m0.w*R-.42*swell;
  // In whole strides, or all pixels would end up at the same distances from it and show as contour lines.
- if(gap>stride) { t+=stride*max(1.,floor(gap*.75/(1.+length(lean))/stride)); continue; }
+ if(gap>stride) { t+=stride*max(1.,floor(gap*skipScale/stride)); continue; }
  float2 side=p.xy/max(r,1.);
- float e=.05*S;
  // Outwards, and shorter in a crease between two bulges, where it turns around.
- float2 n=(float2(mist.at(Motion,MotionSampler,float3(side*(r+e),p.z),Size).w,mist.at(Motion,MotionSampler,p+float3(0,0,e),Size).w)-m0.w)*(R/e);
+ float u1=mist.radU(r>=1. ? r+e : r*(r+e));
+ float2 n=(float2(Motion.SampleLevel(MotionSampler,float3(u1,rise,Size.w),0).w,Motion.SampleLevel(MotionSampler,float3(u0,rise+eSpan,Size.w),0).w)-m0.w)*gradScale;
  n/=max(length(n),1.);
  float3 out3=float3(side*n.x,n.y)*swell;
- float rise=(p.z-Size.y)/(Size.z-Size.y);
- float3 v=float3(side*(m0.x-r*Grow.x*step(L,S)),m0.y-lerp(Grow.y,Grow.z,rise))/scale;
- float3 low=float3(0,0,Size.y);
+ float3 v=float3(side*(m0.x-r*growStep),m0.y-lerp(Grow.y,Grow.z,rise))*invScale;
  mist.wave=mist.flat*950.*sqrt(26000./(26000.+r))*smoothstep(4000.,16000.,r)*n.y*sin(6.2832*(r/13000.-Axis.w/314.))/max(swell,1.);
- mist.around(Billows,BillowsSampler,(p-low)/scale,seed,abs(n.x));
- float bump=mist.lumps(Billows,BillowsSampler,(p-low)/scale,v,turn,seed);
+ float3 pQ=(p-low)*invScale;
+ mist.around(Billows,BillowsSampler,pQ,seed,abs(n.x));
+ float thrMax=max(through.r,through.g);
+ float primCl=thrMax>.15 ? mist.close : 0.;
+ float bump0=mist.lumps(Billows,BillowsSampler,pQ,v,turn,seed);
+ if(primCl>0. && m0.w*R>(bump0+.42*primCl)*swell+.04*R) primCl=0.;
+ float bump=mist.finishLumps(Billows,BillowsSampler,pQ,v,turn,seed,bump0,primCl);
  float4 m=mist.at(Matter,MatterSampler,p-out3*bump,Size);
  // What is left outside of the surface thins out over the lumps, or a cloud that one can nearly see through would end like a pane of glass.
  float edge=mist.flat>0. ? 1. : 1.-smoothstep(-.05,.25,m0.w*R/max(swell,1.)-bump);
  m.rgb*=edge;
  // Fog beyond the hot air lies in thin sheets, for only damp layers turn white and dry ones between them stay clear. The model has one
  // dampness for all of them. Where they are is drawn, and that one can see through them.
- float calm=(1.-mist.flat)*smoothstep(1.,1.3,max(r/Smoke.x,p.z/Smoke.y));
- if(calm>0. && m.g>0.) {
+ float calm=(1.-mist.flat)*smoothstep(1.,1.3,sr);
+ if(calm>0. && m.g*baseStop*L>.005) {
   // Three looks in each step, or thin ones would be hit by one pixel and missed by the next.
   float white=0.;
   for(int k=0;k<3;k++) {
-   float3 q=(float3(p.xy*.30,p.z*1.7)+float3(d.xy*.30,d.z*1.7)*stride*(k-1.)/3.)/L;
+   float3 q=(float3(p.xy*.30,p.z*1.7)+float3(d.xy*.30,d.z*1.7)*stride*(k-1.)/3.)*invL;
    float sheet=.62*Billows.SampleLevel(BillowsSampler,q+.21,0).r+.38*Billows.SampleLevel(BillowsSampler,q.yxz*2.7+.43,0).r;
    white+=smoothstep(.43,.64,sheet)/3.;
   }
   m.g*=lerp(1.,.30*white,calm);
  }
  // The foot of a stem that hangs in the air frays into wisps. That is drawn, too.
- float up1=(p.z-Lean.w)/(.17*(Size.z-Lean.w));
+ float up1=(p.z-Lean.w)*invLeanSpan/.17;
  if(Lean.w>1. && up1<1.) {
-  float3 q=float3(p.xy,.6*p.z)/(1.6*S);
-  float wisp=.62*Billows.SampleLevel(BillowsSampler,q+.37,0).r+.38*Billows.SampleLevel(BillowsSampler,q.yzx*2.9+.11,0).r;
-  m.rg*=pow(smoothstep(0.,.6,1.25*up1-1.1*wisp+.15),2.);
+  if(up1<=-.12) m.rg=0.;
+  else if(m.r+m.g>0.) {
+   float3 q=float3(p.xy,.6*p.z)/(1.6*S);
+   float wisp=.62*Billows.SampleLevel(BillowsSampler,q+.37,0).r+.38*Billows.SampleLevel(BillowsSampler,q.yzx*2.9+.11,0).r;
+   float wf=smoothstep(0.,.6,1.25*up1-1.1*wisp+.15);
+   m.rg*=wf*wf;
+  }
  }
  if(Skin>800.) m.a=max(m.a,mist.at(Matter,MatterSampler,p-out3*bump-float3(side*n.x,n.y)*Edge,Size).a);
- float hot=smoothstep(900.,1500.,m.a)*edge; // hot air without any smoke in it is clear
- // Thin air is clear once its glow is weaker than daylight on the ground, 10,000 candelas for each square metre: a black body of 1,500 K.
- if(Bare>0.) hot=smoothstep(900.,1500.,m.a-600.*saturate(length(Sun)));
- float3 stop=mist.stops(m)*.001*Base.w+(Bare>0. ? hot*hot : hot)*20./L;
+ // Hot air without any smoke in it is clear. In thin air it is once its glow is weaker than daylight on the ground, 10,000 candelas for each
+ // square metre: a black body of 1,500 K.
+ float hot=smoothstep(900.,1500.,m.a-bareHot)*(Bare>0. ? 1. : edge);
+ float3 sm=mist.stops(m);
+ float3 stop=sm*baseStop+(Bare>0. ? hot*hot : hot)*20.*invL;
  if(stop.g*L>.02) {
   float3 deep=0.;
   // All the way up through the cloud where that is wide, for hardly any light comes in from the side.
   float reach=0., part=.025*max(S,mist.wide*(Size.z-p.z)/max(sun.z,.2));
-  for(int k=0;k<5;k++) {
+  bool doFar=!hasFar || thrMax>=.15;
+  int kLim=doFar ? 5 : 2;
+  for(int k=0;k<kLim;k++) {
    float3 q=p+sun*(reach+.5*part);
-   // The lumps close by throw the shadows that are seen. Further on the ones of this place stand for all.
-   float there=k<2 ? mist.lumps(Billows,BillowsSampler,(q-low)/scale,v,turn,seed) : bump;
-   deep+=mist.stops(mist.at(Matter,MatterSampler,q-out3*there,Size))*(.001*Base.w*part);
+   if((sun.z>0. && q.z>Size.z+swell) || (sun.z<0. && q.z<Size.y-swell)) {
+    if(k<=2 && doFar) cachedFar=0.;
+    break;
+   }
+   // At k=0 (0.01*scale along sun) the local billow matches bump; at k=1 coarse billows cast the self-shadow.
+   bool sampleSh=(k==1) || (k==0 && mist.flat>0.);
+   float there=sampleSh ? mist.finishLumps(Billows,BillowsSampler,(q-low)*invScale,v,turn,seed,mist.lumps(Billows,BillowsSampler,(q-low)*invScale,v,turn,seed),0.) : bump;
+   float3 dp=mist.stopsAt(Matter,MatterSampler,q-out3*there,Size)*(baseStop*part);
+   if(k<2) deep+=dp;
+   else { if(k==2) cachedFar=0.; cachedFar+=dp; }
    reach+=part;
    part*=2.1;
   }
-  float3 over=mist.stops(mist.at(Matter,MatterSampler,p+float3(0,0,.1*S)-out3*bump,Size))*(.001*Base.w*.2*S);
-  float3 white=(m.g+m.r*float3(.97,.94,.88))/max(mist.stops(m),1e-9); // share of light that is scattered, not swallowed
+  deep+=cachedFar;
+  if(doFar) { cachedOver=mist.stopsAt(Matter,MatterSampler,p+float3(0,0,.1*S)-out3*bump,Size)*(baseStop*.2*S); hasFar=true; }
+  float3 over=cachedOver;
+  float3 white=(m.g+m.r*float3(.97,.94,.88))/max(sm,1e-9); // share of light that is scattered, not swallowed
   float3 dim=sqrt((1.-white)/(1.-.8*white)), sheen=(1.-dim)/(1.+dim), fades=sqrt(3.*(1.-white)*(1.-.8*white));
   float3 lit=5.*float3(.95,.88,.78)/12.566*(.5*white*phase1*exp(-deep)+sheen*(3.5*exp(-.5*deep)+2./(2.+.2*deep)*exp(-fades*deep)));
   // Deep under a cloud as wide as that of a volcano, or the plume of an asteroid, hardly anything is left of the light from the sky.
   float3 dark=lerp(1.,exp(-.06*deep),mist.wide);
   lit+=sheen*(float3(.16,.22,.32)*(2./(2.+.2*over))+.05)*dark;
-  lit*=length(Sun);
+  lit*=sunLen;
   // What there is comes from the side, from the pale sky beyond its edge: more on what faces outwards and on what is closer to that. How much
   // there is where one stands is worked out. How it is spread is drawn.
   if(mist.wide>0. && Aside>0.) {
-   float inside=length(o.xy)<.95*R ? clamp((R-length(o.xy))/max(R-r,.05*R),.4,3.) : 1.;
+   float inside=oXY<.95*R ? clamp((R-oXY)/max(R-r,.05*R),.4,3.) : 1.;
    lit+=Aside*(1.-dark)*sheen*float3(.27,.255,.225)*inside*(.45+.9*saturate(n.x))*(1.+clamp(bump,-.5,.5));
   }
   // The fireball shines on the fog around it like a lamp, less by its share of what one sees from there.
@@ -2164,14 +2226,19 @@ for(int i=0;i<(Smoke.x<1e8 ? 200. : 140.)/Strides && t<to;i++) {
    float3 away=p-float3(0.,0.,max(Smoke.y-Smoke.x,0.));
    lit+=calm*h.glow(Skin)*Glare*.25*white*Smoke.x*Smoke.x/max(dot(away,away),Smoke.x*Smoke.x);
   }
-  if(Bolt.w>0.) lit+=Bolt.w*float3(.50,.60,1.)*1.6/pow(1.+dot(p-heart,p-heart)/(spread),2.);
+  if(Bolt.w>0.) { float db=1.+dot(p-heart,p-heart)/spread; lit+=Bolt.w*float3(.50,.60,1.)*1.6/(db*db); }
   // Thin air that glows has nothing in it for the Sun to shine on but what dust and drops there are.
-  if(Bare>0.) lit*=mist.stops(m)*(.001*Base.w)/max(stop,1e-9);
+  if(Bare>0.) lit*=sm*baseStop/max(stop,1e-9);
   float3 part3=1.-exp(-stop*stride);
-  float skin=min(m.a,Skin*(1.-.3*clamp(bump,-.6,.8)));
-  // A white cloud in the Sun has 25,000 candelas for each square metre, as a black body of 1,620 K has. One of 1,400 K adds a tenth to that,
-  // and one of 1,900 K is ten times as bright. The screen cannot show the glow as that much brighter, so the sunlight gets weaker instead.
-  light+=through*part3*(lit*(1.-hot*smoothstep(1350.,1900.,skin))+h.glow(skin)*hot*Glare);
+  float3 emit=0.;
+  if(hot>0.) {
+   float skin=min(m.a,Skin*(1.-.3*clamp(bump,-.6,.8)));
+   // A white cloud in the Sun has 25,000 candelas for each square metre, as a black body of 1,620 K has. One of 1,400 K adds a tenth to that,
+   // and one of 1,900 K is ten times as bright. The screen cannot show the glow as that much brighter, so the sunlight gets weaker instead.
+   lit*=1.-hot*smoothstep(1350.,1900.,skin);
+   emit=h.glow(skin)*hot*Glare;
+  }
+  light+=through*part3*(lit+emit);
   through*=1.-part3;
   if(max(through.r,through.g)<.015) break;
  }
