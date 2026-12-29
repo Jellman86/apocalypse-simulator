@@ -211,7 +211,7 @@ void UImpactCloud::Follow(const impact::CloudCause* Cause, bool bMayStart)
 		}
 	}
 	else if (!Latest && !bSettled && bMayStart && Clock - Since > 1)
-		Run = std::make_shared<impact::CloudRun>(*Cause, 128, 4);
+		Run = std::make_shared<impact::CloudRun>(*Cause, Cause->energyJ > 0 ? 128 : 192, 4); // the hot channel of an airburst is narrow
 
 	Develop();
 }
