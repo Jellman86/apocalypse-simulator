@@ -39,6 +39,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/UObjectIterator.h"
 #include "UnrealClient.h"
+#include "Widgets/Accessibility/SlateAccessibleWidgetCache.h"
 #include "Widgets/SWidget.h"
 #include "Widgets/SWindow.h"
 #include "Widgets/Input/SEditableText.h"
@@ -775,7 +776,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("spoken"), &FImpactControls::PlanSpoken}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("hand")};
@@ -825,6 +826,12 @@ FString FImpactControls::CutOff() const
 			if (!Shown.IsEmpty() && Has > 0 && (Needs > Has + 4 || Box.Right > Seen.Room.Right + 1.5))
 				Problem += FString::Printf(TEXT("\"%s\" needs %.0f and has %.0f. "), *Shown, Needs, Has - FMath::Max(0.f, Box.Right - Seen.Room.Right));
 		}
+#if WITH_ACCESSIBILITY
+		// A screen reader has to have something to say about all that can be used.
+		static const TArray<FName> Used = {TEXT("SButton"), TEXT("SPress"), TEXT("STrack"), TEXT("SEditableText"), TEXT("SPlaceLine")};
+		if (Used.Contains(Widget.GetType()) && (!Widget.IsAccessible() || Widget.GetAccessibleText().ToString().TrimStartAndEnd().IsEmpty()))
+			Problem += FString::Printf(TEXT("%s \"%s\" has no name to read out. "), *Widget.GetType().ToString(), *Widget.GetTag().ToString());
+#endif
 		// Every coloured panel has to hold what is on it.
 		const FSlateRect Room = Widget.GetType() == TEXT("SPane") ? Box : Seen.Room;
 		const FSlateRect Window = Widget.GetType() == TEXT("SScrollBox") ? Seen.Window.IntersectionWith(Box) : Seen.Window;
@@ -2472,6 +2479,44 @@ void FImpactControls::PlanHomes()
 }
 
 // What the observer's place hears, and when. The checks run without loudspeakers, so this looks at what they are asked to play.
+// What a screen reader such as VoiceOver gets, and what it can do.
+void FImpactControls::PlanSpoken()
+{
+#if WITH_ACCESSIBILITY
+	using ImpactText::Say;
+	const auto Heard = [this](const FString& Tag) { return FSlateAccessibleWidgetCache::GetAccessibleWidget(Tagged(Tag).ToSharedRef()); };
+	const auto Named = [Heard](const FString& Tag, const FString& Name) { return True(*FString::Printf(TEXT("%s is called %s"), *Tag, *Heard(Tag)->GetWidgetName()), Heard(Tag)->GetWidgetName().StartsWith(Name)); };
+	Check(TEXT("Each way to begin says what it is"), [this, Named] { return Named(TEXT("Start asteroid"), Say(TEXT("An asteroid or comet"))) + CutOff(); });
+	Do([Heard] { Heard(TEXT("Start asteroid"))->AsActivatable()->Activate(); });
+	Wait(0.5);
+	Check(TEXT("A screen reader can press a button"), [this] { return True(TEXT("Settings"), Mode.Panel->GetScreen() == EScreen::Setup); });
+	Check(TEXT("A slider has its name and reads out its value"), [this, Named, Heard] {
+		const FVariant Reads = Heard(TEXT("Diameter"))->AsProperty()->GetValueAsVariant();
+		return Named(TEXT("Diameter"), Say(TEXT("Size"))) + True(TEXT("With its unit"), Reads.GetType() == EVariantTypes::String && Reads.GetValue<FString>().EndsWith(TEXT("m"))) + CutOff();
+	});
+	const TSharedRef<double> Was = MakeShared<double>(0);
+	Do([this, Heard, Was] {
+		*Was = Now().diameterM;
+		IAccessibleProperty& Slider = *Heard(TEXT("Diameter"))->AsProperty();
+		Slider.SetValue(FString::SanitizeFloat(FCString::Atof(*Slider.GetValue()) + Slider.GetStepSize()));
+	});
+	Wait(0.5);
+	Check(TEXT("One step further makes it larger"), [this, Was] { return True(TEXT("Larger, by less than twice"), Now().diameterM > 1.2 * *Was && Now().diameterM < 2.5 * *Was); });
+	Check(TEXT("It hears which material is chosen"), [Heard] {
+		const auto On = [Heard](const TCHAR* Tag) { return Heard(Tag)->AsActivatable()->IsCheckable() && Heard(Tag)->AsActivatable()->GetCheckedState(); };
+		return True(TEXT("Stone"), On(TEXT("Stone"))) + True(TEXT("Not iron"), !On(TEXT("Iron")));
+	});
+	Do([this] { Mode.Panel->GoTo(EScreen::Start); });
+	Watch(TEXT("tunguska"));
+	Until(60, [this] { return Tagged(TEXT("Play")).IsValid(); });
+	Check(TEXT("The round button and the timeline have names"), [Named, Heard] {
+		return Named(TEXT("Play"), Heard(TEXT("Play"))->GetWidgetName() == Say(TEXT("Pause")) ? Say(TEXT("Pause")) : Say(TEXT("Play"))) + Named(TEXT("Timeline"), Say(TEXT("Timeline")))
+			+ True(TEXT("The time is read out"), !Heard(TEXT("Timeline"))->AsProperty()->GetValueAsVariant().GetValue<FString>().IsEmpty());
+	});
+	Check(TEXT("Everything on the results can be read out"), [this] { return CutOff(); });
+#endif
+}
+
 void FImpactControls::PlanSound()
 {
 	const auto Ears = [this]() -> const UImpactEars& { return *Scene().GetEars(); };

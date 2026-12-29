@@ -85,9 +85,17 @@ public:
 		SLATE_ARGUMENT(FAct, End)
 		SLATE_ARGUMENT(TFunction<TArray<FMark>()>, Marks)
 		SLATE_ARGUMENT(bool, Filled) // up to the knob
+		SLATE_ARGUMENT(FWords, Name) // for a screen reader, as is the next
+		SLATE_ARGUMENT(FWords, Value)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args);
+	double Stands() const { return FMath::Clamp(Place(), 0.0, 1.0); }
+	FString Reads() const { return Value ? Value() : FString(); }
+	void Put(double Where); // as a hand would
+#if WITH_ACCESSIBILITY
+	virtual TSharedRef<FSlateAccessibleWidget> CreateAccessibleWidget() override;
+#endif
 	static constexpr float Knob = 18, Inset = Knob / 2; // the ends of the line are this far in, so that the knob fits
 	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(200, Marks ? 40 : 20); }
 	virtual bool ComputeVolatility() const override { return true; }
@@ -110,6 +118,7 @@ private:
 	TFunction<void(double)> Move;
 	FAct Begin, End;
 	TFunction<TArray<FMark>()> Marks;
+	FWords Value;
 	bool bFilled = false, bHeld = false;
 };
 

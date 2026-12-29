@@ -1037,6 +1037,7 @@ Ozone lost here	ここのオゾンの減少
 Ozone lost in the whole world	世界全体のオゾンの減少
 Palmer et al. 2005, Nature 434, 1107. Inan et al. 2007, Geophysical Research Letters 34, L08103.	Palmer et al. 2005, Nature 434, 1107. Inan et al. 2007, Geophysical Research Letters 34, L08103.
 Passing star	星の通過
+Pause	一時停止
 People	人
 People and houses keep moving at {0} when the ground stops.	地面が止まっても、人や家は{0}で動き続けます。
 Pick a line in the list to go to that moment.	一覧の行をクリックすると、その瞬間に移ります。
@@ -1055,6 +1056,7 @@ Plan of the Easterners' First Massive Nuclear Strike, Hungarian army, June 1965,
 Planet	地球
 Planets	惑星
 Plates	プレート
+Play	再生
 Play sound	音を鳴らす
 Point at the map to read the value there.	地図を指すと、その地点の値を読めます。
 Poorly built houses are badly damaged, others slightly	造りの弱い家は大きく壊れ、その他の家も軽い被害を受ける
@@ -1595,6 +1597,7 @@ Time until ash begins to fall	火山灰が降り始めるまでの時間
 Time until the blast arrives	爆風が届くまでの時間
 Time until the blast of piece {0} arrives	破片{0}の爆風が届くまでの時間
 Time until the strong shaking arrives	強い揺れが届くまでの時間
+Timeline	タイムライン
 Tiny glass beads high in the air shut out the Sun. It is darker than after dusk	上空の微小なガラス粒が太陽をさえぎる。日没後の薄明が終わったあとより暗い
 Toba	トバ火山
 Toba, Indonesia	インドネシア・トバ火山

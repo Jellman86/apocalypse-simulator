@@ -7,6 +7,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "Internationalization/BreakIterator.h"
 #include "Rendering/DrawElements.h"
+#include "Widgets/Accessibility/SlateAccessibleWidgets.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBox.h"
@@ -199,10 +200,81 @@ TSharedRef<SWidget> Scrolling(TSharedRef<SWidget> Content)
 		+ SOverlay::Slot().HAlign(HAlign_Right).Padding(0, 0, -18, 0)[ Bar ];
 }
 
-static TSharedRef<SButton> Press(const FButtonStyle& Style, FAct Action, FName Tag, TSharedRef<SWidget> Content, const FMargin& Padding = FMargin(0))
+// What a screen reader such as VoiceOver gets to know. It reads the words on a button by itself, but not whether the button is the chosen one.
+#if WITH_ACCESSIBILITY
+namespace
 {
-	return SNew(SButton).ButtonStyle(&Style).IsFocusable(false).ContentPadding(Padding).Cursor(EMouseCursor::Hand).Tag(Tag).HAlign(HAlign_Fill).VAlign(VAlign_Center)
+class FHeardPress final : public FSlateAccessibleWidget, public IAccessibleActivatable, public IAccessibleProperty
+{
+public:
+	FHeardPress(TWeakPtr<SWidget> Of, FTest InOn, FAct InAct) : FSlateAccessibleWidget(Of, EAccessibleWidgetType::CheckBox), On(MoveTemp(InOn)), Act(MoveTemp(InAct)) {}
+	virtual IAccessibleActivatable* AsActivatable() override { return this; }
+	virtual IAccessibleProperty* AsProperty() override { return this; }
+	virtual void Activate() override
+	{
+		if (Widget.IsValid())
+			Act();
+	}
+	virtual bool IsCheckable() const override { return true; }
+	virtual bool GetCheckedState() const override { return Widget.IsValid() && On(); }
+	virtual FString GetValue() const override { return GetCheckedState() ? TEXT("1") : TEXT("0"); }
+	virtual FVariant GetValueAsVariant() const override { return FVariant(GetCheckedState()); }
+
+private:
+	FTest On;
+	FAct Act;
+};
+
+class FHeardTrack final : public FSlateAccessibleWidget, public IAccessibleProperty
+{
+public:
+	explicit FHeardTrack(TWeakPtr<SWidget> Of) : FSlateAccessibleWidget(Of, EAccessibleWidgetType::Slider) {}
+	virtual IAccessibleProperty* AsProperty() override { return this; }
+	virtual bool IsReadOnly() const override { return !Widget.IsValid(); }
+	virtual float GetStepSize() const override { return 0.05f; }
+	virtual float GetMinimum() const override { return 0; }
+	virtual float GetMaximum() const override { return 1; }
+	virtual FString GetValue() const override { return FString::SanitizeFloat(Widget.IsValid() ? One().Stands() : 0); }
+	virtual FVariant GetValueAsVariant() const override { return FVariant(Widget.IsValid() ? One().Reads() : FString()); }
+	virtual void SetValue(const FString& Text) override
+	{
+		if (Widget.IsValid())
+			One().Put(FCString::Atod(*Text));
+	}
+
+private:
+	STrack& One() const { return static_cast<STrack&>(*Widget.Pin()); }
+};
+} // namespace
+
+TSharedRef<FSlateAccessibleWidget> STrack::CreateAccessibleWidget() { return MakeShared<FHeardTrack>(SharedThis(this)); }
+#endif
+
+void STrack::Put(double Where)
+{
+	if (Begin)
+		Begin();
+	Move(FMath::Clamp(Where, 0.0, 1.0));
+	if (End)
+		End();
+}
+
+class SPress : public SButton
+{
+public:
+	FTest On; // for those that can be on or off
+	FAct Act;
+#if WITH_ACCESSIBILITY
+	virtual TSharedRef<FSlateAccessibleWidget> CreateAccessibleWidget() override { return On ? StaticCastSharedRef<FSlateAccessibleWidget>(MakeShared<FHeardPress>(SharedThis(this), On, Act)) : SButton::CreateAccessibleWidget(); }
+#endif
+};
+
+static TSharedRef<SWidget> Press(const FButtonStyle& Style, FAct Action, FName Tag, TSharedRef<SWidget> Content, const FMargin& Padding = FMargin(0), FTest On = nullptr)
+{
+	const TSharedRef<SPress> One = SNew(SPress).ButtonStyle(&Style).IsFocusable(false).ContentPadding(Padding).Cursor(EMouseCursor::Hand).Tag(Tag).HAlign(HAlign_Fill).VAlign(VAlign_Center)
 		.OnClicked_Lambda([Action] { Action(); return FReply::Handled(); })[ Content ];
+	One->On = MoveTemp(On), One->Act = Action;
+	return One;
 }
 
 namespace
@@ -288,7 +360,7 @@ TSharedRef<SWidget> Choice(const FString& Name, const FString& About, FAct Actio
 	if (!About.IsEmpty())
 		Lines->AddSlot().AutoHeight().Padding(0, 3, 0, 0)[ SNew(STextBlock).Font(Font(14)).AutoWrapText(true).ColorAndOpacity_Lambda(Colour(Soft)).Text(FText::FromString(About)) ];
 	return Press(FLook::Get().Quiet, MoveTemp(Action), Tag, SNew(SBorder).Padding(FMargin(16, 12)).BorderImage_Lambda([Chosen] { return Chosen && Chosen() ? &FLook::Get().White : FStyleDefaults::GetNoBrush(); })
-		.BorderBackgroundColor(Ink)[ Lines ]);
+		.BorderBackgroundColor(Ink)[ Lines ], FMargin(0), Chosen);
 }
 
 TSharedRef<SWidget> Switch(const TArray<FOption>& Options, bool bWide)
@@ -302,7 +374,7 @@ TSharedRef<SWidget> Switch(const TArray<FOption>& Options, bool bWide)
 			[ SNew(SBorder).Padding(1).BorderImage(&FLook::Get().White).BorderBackgroundColor(Faint)
 				[ Press(FLook::Get().Row, O.Pick, FName(O.Name), SNew(SBorder).Padding(FMargin(bWide ? 4 : 13, ForFingers() ? 15 : 8)).HAlign(HAlign_Center).BorderImage(&FLook::Get().White)
 					.BorderBackgroundColor_Lambda([Lit] { return FSlateColor(Lit() ? Ink : Dark); })
-					[ SNew(STextBlock).Text(FText::FromString(O.Name)).Font_Lambda([Lit] { return Font(14, Lit()); }).ColorAndOpacity_Lambda([Lit] { return FSlateColor(Lit() ? Hex(0x111111) : Ink); }) ]) ] ];
+					[ SNew(STextBlock).Text(FText::FromString(O.Name)).Font_Lambda([Lit] { return Font(14, Lit()); }).ColorAndOpacity_Lambda([Lit] { return FSlateColor(Lit() ? Hex(0x111111) : Ink); }) ], FMargin(0), Lit) ] ];
 		const FMargin Overlap(bFirst ? 0 : -1, 0, 0, 0); // one line between them, not two
 		bFirst = false;
 		if (bWide)
@@ -323,7 +395,7 @@ TSharedRef<SWidget> Tabs(const TArray<FOption>& Options)
 			[ SNew(SBox).Padding(FMargin(0, 0, 16, 0)).Visibility_Lambda([Fits = O.Fits] { return !Fits || Fits() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 				[ Press(FLook::Get().Bare, O.Pick, FName(O.Name), SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight().Padding(0, ForFingers() ? 16 : 0, 0, 8)[ SNew(STextBlock).Text(FText::FromString(O.Name)).Font(Font(15, true)).ColorAndOpacity_Lambda([Lit] { return FSlateColor(Lit() ? Ink : Soft); }) ]
-					+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).HeightOverride(3)[ SNew(SImage).Image(&FLook::Get().White).ColorAndOpacity_Lambda([Lit] { return FSlateColor(Lit() ? Ink : FLinearColor::Transparent); }) ] ]) ] ];
+					+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).HeightOverride(3)[ SNew(SImage).Image(&FLook::Get().White).ColorAndOpacity_Lambda([Lit] { return FSlateColor(Lit() ? Ink : FLinearColor::Transparent); }) ] ], FMargin(0), Lit) ] ];
 	}
 	return SNew(SVerticalBox) + SVerticalBox::Slot().AutoHeight()[ Box ] + SVerticalBox::Slot().AutoHeight()[ Rule() ];
 }
@@ -335,7 +407,7 @@ TSharedRef<SWidget> Tick(FWords Name, FAct Flip, FTest On, FName Tag, TFunction<
 		[ SNew(SBorder).Padding(1.5f).BorderImage(&FLook::Get().White).BorderBackgroundColor_Lambda([On, Colour] { return FSlateColor(On() && Colour ? Colour() : Soft); })
 			[ SNew(SBorder).Padding(2.5f).BorderImage(&FLook::Get().White).BorderBackgroundColor(Dark)
 				[ SNew(SBox).WidthOverride(9).HeightOverride(9)[ SNew(SImage).Image(&FLook::Get().White).ColorAndOpacity_Lambda([On, Colour] { return FSlateColor(!On() ? Dark : Colour ? Colour() : Ink); }) ] ] ] ]
-		+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ SNew(STextBlock).Font(Font(15)).AutoWrapText(true).ColorAndOpacity_Lambda([On] { return FSlateColor(On() ? Ink : Soft); }).Text_Lambda([Name] { return FText::FromString(Name()); }) ], FMargin(0, 5));
+		+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ SNew(STextBlock).Font(Font(15)).AutoWrapText(true).ColorAndOpacity_Lambda([On] { return FSlateColor(On() ? Ink : Soft); }).Text_Lambda([Name] { return FText::FromString(Name()); }) ], FMargin(0, 5), On);
 }
 
 // ---- Swatch --------------------------------------------------------------------------------------------------
@@ -387,7 +459,12 @@ void STrack::Construct(const FArguments& Args)
 	End = Args._End;
 	Marks = Args._Marks;
 	bFilled = Args._Filled;
+	Value = Args._Value;
 	SetCanTick(false);
+#if WITH_ACCESSIBILITY
+	if (Args._Name)
+		SetAccessibleBehavior(EAccessibleBehavior::Custom, TAttribute<FText>::CreateLambda([Said = Args._Name] { return FText::FromString(Said()); }));
+#endif
 }
 
 TArray<STrack::FName_> STrack::Lay(const FGeometry& Geometry, const TArray<FMark>& All) const

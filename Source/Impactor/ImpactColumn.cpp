@@ -298,6 +298,7 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 	return SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, 2, 18, 0)
 		[ SNew(SButton).ButtonStyle(&FLook::Get().Bare).IsFocusable(false).ContentPadding(0).Cursor(EMouseCursor::Hand).Tag("Play").OnClicked_Lambda([this] { if (Controller()) Controller()->TogglePlay(); return FReply::Handled(); })
+			.AccessibleText_Lambda([this] { return FText::FromString(Scene.IsValid() && Scene->bPlaying ? Say(TEXT("Pause")) : Say(TEXT("Play"))); }) // for a screen reader
 			[ SNew(SBox).WidthOverride(36).HeightOverride(36)[ SNew(SBorder).Padding(0).HAlign(HAlign_Center).VAlign(VAlign_Center).BorderImage(&FLook::Get().Disc).BorderBackgroundColor(Ink)[ PlayMark([this] { return Scene.IsValid() && Scene->bPlaying; }) ] ] ] ]
 		+ SHorizontalBox::Slot().AutoWidth()
 		[ SNew(SBox).WidthOverride(164)
@@ -309,7 +310,7 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 					return Scene->IsWaiting() ? Say(TEXT("waiting for the simulation")) : ClockSince();
 				}, 14, false, Soft) ] ] ]
 		+ SHorizontalBox::Slot().Padding(4, 2, 22, 0)
-		[ SNew(STrack).Tag("Timeline").Filled(true)
+		[ SNew(STrack).Tag("Timeline").Filled(true).Name([] { return Say(TEXT("Timeline")); }).Value([this] { return ClockSays() + TEXT(" ") + ClockSince(); })
 			.Place([this, PlaceOf] { return Scene.IsValid() ? PlaceOf(Scene->GetTime()) : 0.0; })
 			.Move([this, Fall, Bend](double At) {
 				if (!Scene.IsValid())

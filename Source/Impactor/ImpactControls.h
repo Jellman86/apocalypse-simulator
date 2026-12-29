@@ -52,6 +52,7 @@ private:
 	void PlanVolcano();
 	void PlanHomes();
 	void PlanSound();
+	void PlanSpoken();
 	void PlanSky();
 	void PlanViews();
 	void PlanSlips();

@@ -552,7 +552,7 @@ TSharedRef<SWidget> SImpactPanel::Control(FControl Settings)
 	const TSharedRef<FControl> C = MakeShared<FControl>(MoveTemp(Settings));
 	const FString Tag = C->Tag.ToString();
 	const TSharedRef<SEditableText> Value = SNew(SEditableText)
-		.Tag(FName(Tag + TEXT(" value")))
+		.Tag(FName(Tag + TEXT(" value"))).AccessibleText(FText::FromString(C->Label))
 		.Font(Font(15, true)).ColorAndOpacity(Ink).MinDesiredWidth(20)
 		.Text_Lambda([C] { return FText::FromString(C->Format(C->Read())); })
 		.SelectAllTextWhenFocused(true)
@@ -591,7 +591,7 @@ TSharedRef<SWidget> SImpactPanel::Control(FControl Settings)
 				})
 				[ SNew(SBorder).Padding(FMargin(8, 3)).BorderImage(&FLook::Get().Box)[ Value ] ] ] ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 7, 0, 0)
-		[ SNew(STrack).Tag(C->Tag).Marks(Marks)
+		[ SNew(STrack).Tag(C->Tag).Marks(Marks).Name([C] { return C->Label; }).Value([C] { return C->Format(C->Read()); })
 			.Place([C] { return C->PlaceOf(C->Read()); })
 			.Begin([this] { if (Scene.IsValid()) Scene->BeginEdit(); })
 			.End([this] { if (Scene.IsValid()) Scene->EndEdit(); })
@@ -641,7 +641,7 @@ TSharedRef<SWidget> SImpactPanel::Search(FName Tag, FWords Now, const FString& H
 			Chosen(Place.Name, Place.Latitude, Place.Longitude);
 	};
 	const TSharedRef<SPlaceLine> Text = SNew(SPlaceLine)
-		.Tag(FName(Tag.ToString() + TEXT(" value")))
+		.Tag(FName(Tag.ToString() + TEXT(" value"))).AccessibleText(FText::FromString(Hint))
 		.Font(Font(15)).ColorAndOpacity(Ink).HintText(FText::FromString(Hint)).OverflowPolicy(ETextOverflowPolicy::Ellipsis).SelectAllTextWhenFocused(true).ClearKeyboardFocusOnCommit(false) // what was not found can be put right
 		.Text_Lambda([Now] { return FText::FromString(Now()); })
 		.OnKeyDownHandler_Lambda([State](const FGeometry&, const FKeyEvent& Key) {

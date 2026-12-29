@@ -1018,6 +1018,7 @@ Ozone lost here
 Ozone lost in the whole world
 Palmer et al. 2005, Nature 434, 1107. Inan et al. 2007, Geophysical Research Letters 34, L08103.
 Passing star
+Pause
 People
 People and houses keep moving at {0} when the ground stops.
 Pick a line in the list to go to that moment.
@@ -1036,6 +1037,7 @@ Plan of the Easterners' First Massive Nuclear Strike, Hungarian army, June 1965,
 Planet
 Planets
 Plates
+Play
 Play sound
 Point at the map to read the value there.
 Poorly built houses are badly damaged, others slightly
@@ -1576,6 +1578,7 @@ Time until ash begins to fall
 Time until the blast arrives
 Time until the blast of piece {0} arrives
 Time until the strong shaking arrives
+Timeline
 Tiny glass beads high in the air shut out the Sun. It is darker than after dusk
 Toba
 Toba, Indonesia
