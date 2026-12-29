@@ -618,6 +618,10 @@ CloudCause CloudCause::fromNuclear(const Nuclear &bomb)
     return out;
 }
 
+// Hot air rises straight up from where the asteroid left it, so the axis lies on the path at first and gets steeper as the cloud grows.
+// But the explosion also goes back up the channel, so the axis stays as slanted as the path is, or at 45 degrees. That 45 is our choice.
+double CloudCause::leanAt(double firstTopM, double topM) const { return std::clamp(lean * firstTopM / std::max({topM, firstTopM, 1.0}), std::min(lean, 1.0), std::max(lean, 0.0)); }
+
 std::optional<CloudCause> CloudCause::fromImpact(const Simulation &run)
 {
     static const double kGroundKgM3 = StillAir::standard().density(0);
@@ -655,9 +659,9 @@ std::optional<CloudCause> CloudCause::fromImpact(const Simulation &run)
     if (burst)
     {
         // The asteroid leaves a channel of thin hot air behind it, all the way out of the atmosphere, and the explosion goes that way: Boslough &
-        // Crawford (2008), Int. J. Impact Eng. 35, 1441. That the cloud leans no further than 45 degrees is our choice.
+        // Crawford (2008), Int. J. Impact Eng. 35, 1441.
         const double flat = 1 / std::tan(run.scenario().angleDeg * kCloudPi / 180);
-        out.lean = std::min(flat, 1.0);
+        out.lean = flat;
         // Tunguska, at 35 degrees, is thought to have had such a plume. Chelyabinsk, at 18, had none: its heat was spread along the path, and
         // its trail rolled up into two long clouds (Boslough 2015, Handbook of Cosmic Hazards and Planetary Defense). So the stretch on which
         // the middle eight tenths of the heat are left must not be much longer than the cloud gets wide. What is too long, between those two,

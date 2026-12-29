@@ -137,12 +137,13 @@ struct IMPACTCORE_API CloudCause
     double rockKg = 0.0;   // of the asteroid itself, which ends as dust
     double brownKg = 0.0; // nitrogen dioxide, which colours it
     double damp = kDampOnAverage;
-    double lean = 0.0; // of an asteroid that bursts in the air: how far its axis goes back along the path for every metre up. The simulation is upright
+    double lean = 0.0; // of an asteroid that bursts in the air: how far its path goes back for every metre up. The simulation is upright
+    double leanAt(double firstTopM, double topM) const; // of the cloud, whose top was as high at first and is as high now
     bool water = false; // it stands over water, which gives no dust. The spray it does give is left out
 
     static CloudCause fromNuclear(const Nuclear &bomb);
-    // Of an asteroid that digs a crater. Empty if it does not, and above 100,000 Mt, where the air around it is thinner than
-    // the cells of the simulation are high.
+    // Of an asteroid. Empty if it left its heat along too long a path in the air, or next to none, and above 2 million Mt at the ground, for whose
+    // cloud the Earth is not flat enough.
     static std::optional<CloudCause> fromImpact(const Simulation &run);
     double allJ() const;    // of both
     double lengthM() const; // over which the energy fills the air around it

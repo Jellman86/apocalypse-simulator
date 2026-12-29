@@ -251,7 +251,9 @@ static void asteroid()
     truth("Tunguska: a cloud from the air alone", burst && burst->energyJ == 0 && burst->dustKg == 0 && burst->craterM == 0);
     if (!burst)
         return;
-    truth("that leans back along the path", burst->lean > 0.9 && burst->lean <= 1);
+    near("that starts on the path", burst->leanAt(30e3, 30e3), 1 / std::tan(forest.scenario().angleDeg * 3.14159265358979 / 180), 1e-9);
+    near("and leans less as it rises, down to 45 degrees", burst->leanAt(30e3, 90e3), 1, 1e-9);
+    truth("in between it is in between", burst->leanAt(30e3, 35e3) > 1.05 && burst->leanAt(30e3, 35e3) < burst->lean);
     const double lost = forest.summary().entryEnergyJ;
     truth("less heat than all of its energy", burst->allJ() > 0.5 * lost && burst->allJ() < lost);
     CloudRun rising(*burst, 64);

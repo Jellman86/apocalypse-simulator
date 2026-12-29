@@ -2249,7 +2249,7 @@ void FImpactControls::PlanPlume()
 	Do([this] { Scene().SetTime(200); });
 	Check(TEXT("Tunguska: the middle of its cloud is high above the weather, back along the path"), [this] {
 		const impact::CloudFilm::Frame Now = Scene().CloudNow();
-		const FVector Low = Scene().CloudAxis(0), High = Scene().CloudAxis(Now.smokeMiddleM);
+		const FVector Low = Scene().CloudAxis(0, Now), High = Scene().CloudAxis(Now.smokeMiddleM, Now);
 		UE_LOG(LogTemp, Display, TEXT("BURST middle %.0f km up, top %.0f km, %.0f km wide, foot at %.0f km, middle at %.0f km"), Now.smokeMiddleM / 1000, Now.cloudTopM / 1000, 2 * Now.cloudRadiusM / 1000, Low.X / 1000, High.X / 1000);
 		return True(TEXT("Higher than 30 km"), Now.smokeMiddleM > 30e3) + True(TEXT("Leans back"), Scene().AsteroidAt(-1).X < Scene().AsteroidAt(0).X && High.X < Low.X);
 	});

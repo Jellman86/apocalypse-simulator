@@ -1250,8 +1250,9 @@ FVector AImpactScene::SuggestedTarget() const
 		return FVector(P.X * 0.5, 0, FMath::Max(S.burstAltitudeM, P.Z) * 0.5);
 	if (S.outcome == impact::Outcome::Airburst)
 	{
-		const double Middle = FMath::Max(S.burstAltitudeM * 0.5, 0.53 * CloudGrownM(CloudNow()));
-		return FVector(CloudAxis(FMath::Max(Middle, S.burstAltitudeM)).X, 0, Middle);
+		const impact::CloudFilm::Frame Now = CloudNow();
+		const double Middle = FMath::Max(S.burstAltitudeM * 0.5, 0.53 * CloudGrownM(Now));
+		return FVector(CloudAxis(FMath::Max(Middle, S.burstAltitudeM), Now).X, 0, Middle);
 	}
 	return Time < 0 ? P * 0.5 : FVector(0, 0, 0.53 * CloudNow().cloudTopM);
 }
