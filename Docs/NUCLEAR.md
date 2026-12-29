@@ -250,6 +250,8 @@ Not every airburst has such a cloud. [Boslough (2015)](https://doi.org/10.1007/9
 
 For Tunguska 10.9 of its 16.2 Mt stay in the air as heat, most of it between 7 and 17 km up. The dust climbs until its middle is 79 km up after three minutes, and spreads to about 180 km across after five. Take that as the least it does. The channel starts out only some 100 m wide, narrower than a cell of the simulation, and the finer the cells the higher the dust gets: its middle reaches 56 km with 96 cells across, 65 km with 128, 79 km with the 192 that the simulator uses for airbursts, and 90 km with 256. Boslough & Crawford's plume gets higher still, "hundreds of kilometers", and theirs keeps the slanting channel open while ours is upright and round. They take the bright nights over Europe after Tunguska as a sign that the plume fell back that far away. Not everybody agrees.
 
+From half a minute to a minute after the burst a white ring lies on the ground around it. It is fog: behind the blast wave the pressure drops below normal, the air cools, and where it is damp enough its water condenses until the pressure is back. It comes out of the simulation. At Tunguska it takes a relative humidity of 85%, which is what the average over the year rounds to. At 80% there is none.
+
 Above 2 million Mt there is no such cloud. It would reach so far that the Earth falls away under it by more than 150 km, and so high that gravity is much weaker there, while the simulation has flat ground and the same gravity everywhere. There the [ejecta](PHYSICS.md) and, from 10 km on, the fluid simulation show what happens. Where to stop is our choice.
 
 **Drawn, not simulated:**
