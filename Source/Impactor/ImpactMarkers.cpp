@@ -96,6 +96,8 @@ struct SPlaceMarkers::FCanvas
 			if (!Area.IsInside(Where) || !IsFree(Where))
 				return false;
 			Taken.Add(Where);
+			if (Scene.bLookFromHome) // over a bright sky or the flash
+				Box(Where, Dark.CopyWithNewOpacity(0.55f));
 			Write(Corner, Text, Used);
 			return true;
 		};
