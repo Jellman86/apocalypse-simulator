@@ -2169,7 +2169,7 @@ void FImpactControls::ColourBy(const TCHAR* What, std::initializer_list<impact::
 		// Radiation does not reach far, and the ash kills few people anywhere but near the volcano, so go closer.
 		const bool bNear = Layer == impact::Layer::Radiation || (Layer == impact::Layer::Death && !FCString::Strcmp(What, TEXT("A volcano"))) || bSmall;
 		if (bNear)
-			Do([this, bSmall, Layer] { Rig().Zoom(bSmall && Layer == impact::Layer::Death ? 20 : 9); Rig().Snap(); });
+			Do([this, bSmall, Layer] { Rig().Zoom(bSmall && (Layer == impact::Layer::Death || Layer == impact::Layer::Wind) ? 20 : 9); Rig().Snap(); });
 		CheckColours(FString::Printf(TEXT("%s: the colours of %s are those of the key"), What, *ImpactText::Lower(Name)));
 		if (bNear)
 			Do([this] { Rig().ShowMap(); Rig().Snap(); });
