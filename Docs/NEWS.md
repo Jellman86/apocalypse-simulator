@@ -23,6 +23,7 @@
 - **Sound.** From your place you hear blasts, thunder, wind, shaking and falling stones when they get there, worked out from the same numbers as everything else. [More](SOUND.md)
 - **Save the picture** keeps what you see as an image, with what it shows and when written on it.
 - **VoiceOver** can read every button, slider and result, and work them.
+- **Floods from your place.** When the sea stands over your town, you now see the water, with the higher houses still standing out of it. Before, the town looked dry.
 - The disasters are in three lists: real events, what if, and your own.
 - The loading screen says what is being worked out and what to look out for. Enter or the space bar starts it once it is ready.
 
