@@ -26,7 +26,7 @@ A disaster simulator for Unreal Engine 5.9: asteroid impacts, earthquakes, volca
 
 Set the time of day and the clouds over your place, and look at any of it from there: a town built from its real map, by day, at night with its windows lit, or under a grey sky.
 
-Asteroids of 10 km or more run as a real simulation of the rock: it splashes, rebounds, settles into a crater and rains back down around the globe, and the sky heats up as it falls. Smaller ones use published impact formulas. When one bursts in the air, its blast is simulated in three dimensions, so the fallen forest at Tunguska takes the shape of a butterfly without anybody drawing one. Nuclear explosions use the formulas that the US government fitted to its tests. Their mushroom clouds are simulated: hot air rises, and the shape follows.
+Asteroids of 10 km or more run as a real simulation of the rock: it splashes, rebounds, settles into a crater and rains back down around the globe, and the sky heats up as it falls. Smaller ones use published impact formulas. When one bursts in the air, its blast is simulated in three dimensions, so the fallen forest at Tunguska takes the shape of a butterfly without anybody drawing one. Nuclear explosions use the formulas that the US government fitted to its tests. Mushroom clouds are simulated, those of bombs and those of asteroids up to 3 km across: hot air rises, and the shape follows. The largest shoot out of the atmosphere, fall back, and turn day into night.
 
 Each model has a page with its sources, how well it matches measurements, and its limits:
 

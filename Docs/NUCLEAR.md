@@ -220,7 +220,7 @@ The highest eighth of the grid slows the air down, so that waves do not come bac
 
 **The end of the film is held.** A cloud shoots above the height where it belongs, sinks back and bounces. In a flow that is perfectly round, all the sinking air meets on the axis, and the bounce throws a narrow jet up to ten kilometres high. No real cloud does that, because its sides miss each other. So once the smoke has begun to sink and its top rises again by more than a cell, the film goes back to the picture from before the bounce. From there the cloud only grows wider, as fast as the simulated one. For 1 Mt that starts after about six minutes, for 50 Mt after four, and for 1 kt not within the ten minutes.
 
-**Asteroids** that dig a crater get a cloud from the same simulation (`CloudCause::fromImpact`), up to 100,000 Mt at the ground, which is about 1.1 km of stone at 20 km/s. Their heat comes from two places:
+**Asteroids** get a cloud from the same simulation (`CloudCause::fromImpact`), up to 2 million Mt at the ground, which is about 3 km of stone at 20 km/s. Their heat comes from two places:
 
 | Heat | How much, and where it starts |
 |---|---|
@@ -236,6 +236,7 @@ The asteroid itself goes up as dust with grains like those from the crater. For 
 | Piece of a comet, 500 m, 11 km/s | about 230 km after 4 minutes | 520 km | 1,700 km |
 | Stone, 500 m, 20 km/s | about 300 km after 5 minutes | 1,100 km | 2,300 km |
 | Stone, 1 km, 20 km/s | about 330 km after 4 minutes | above 1,350 km, where the box ends | above 1,800 km |
+| Stone, 2 km, 20 km/s | at least 200 km. Most of it is soon above the box | above 1,350 km, where the box ends | above 1,800 km |
 
 Three things were needed so that the same solver holds up in air a trillion times thinner than at the ground. The still air goes on to 1,000 km (US Standard Atmosphere 1976). Where density or pressure is more than twice or less than half that of still air, the solver works with the whole of it instead of the difference. And the coldest a gas can get is 30 K. The heights do not depend on the size of the cells any more: 128 and 192 cells across agree within 10% on how high the middle of the dust gets. What rises above the box, 1,000 to 2,000 km, is lost. So that this does not show, the dust in the outer quarter of the largest box is thinned out towards its edge.
 
@@ -243,7 +244,13 @@ Hot air that thin neither hides nor lights up anything, so gas counts as less an
 
 **Day turns to night under it.** `CloudFilm::shadeAt` adds up the dust along lines from a place on the ground: towards the Sun, across the whole sky, and just above the horizon. What gets through is [Bohren's (1987)](https://doi.org/10.1119/1.15109) formula, for dust that swallows 6% of the light at every bounce. The sky gives 15% of the light of a clear day. Ten minutes after the 500 m comet hits, 0.4% of the daylight is left 100 km away. Under the stone nothing is. The story of a place says when it gets darker than the end of dusk (3.4 lux), with the Sun halfway up and to one side.
 
-Asteroids that burst in the air have no such cloud yet. Neither have those above 100,000 Mt: there the [ejecta](PHYSICS.md) and the fluid simulation take over.
+**Asteroids that burst in the air** get a cloud from the heat of their way down alone. [Boslough & Crawford (2008)](https://www.unm.edu/~mbeb/Publications/Boslough%20and%20Crawford%20-%202008%20-%20Low-altitude%20airbursts%20and%20the%20impact%20threat.pdf) describe what happens then: the asteroid leaves a channel of thin, hot air behind it all the way out of the atmosphere, and the explosion goes up that channel. So this cloud leans back along the path, by as much as the path slants but by no more than 45°, which is our choice. The simulation itself stands upright, and the front end leans it.
+
+Not every airburst has such a cloud. [Boslough (2015)](https://doi.org/10.1007/978-3-319-03952-7_56) notes that none was seen over Chelyabinsk, where the asteroid came in at 18° and spread its heat along a flat path. Its trail rolled up into two long clouds instead. For Tunguska, at about 35°, a plume is expected. So there is none if the middle eight tenths of the heat are spread over more ground than four times the size of the explosion, ∛(energy / pressure of the air). That four is our choice. It puts Chelyabinsk on one side and Tunguska on the other.
+
+For Tunguska 10.9 of its 16.2 Mt stay in the air as heat, most of it between 7 and 17 km up. The dust climbs until its middle is 54 to 56 km up after two to three minutes, its top reaches 95 km, and after five minutes it is about 100 km wide. Boslough & Crawford's plume gets much higher, "hundreds of kilometers", because theirs keeps the slanting channel open while ours is upright and round. They take the bright nights over Europe after Tunguska as a sign that the plume fell back that far away. Not everybody agrees.
+
+Above 2 million Mt there is no such cloud. It would reach so far that the Earth falls away under it by more than 150 km, and so high that gravity is much weaker there, while the simulation has flat ground and the same gravity everywhere. There the [ejecta](PHYSICS.md) and, from 10 km on, the fluid simulation show what happens. Where to stop is our choice.
 
 **Drawn, not simulated:**
 
