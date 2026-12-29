@@ -406,6 +406,7 @@ private:
 	// ---- ImpactHistory.cpp
 	TSharedRef<SWidget> RealPage(); // the event itself beside its simulation
 	bool IsReal() const;
+	bool IsGiant() const; // a bomb of more than 100 megatons
 	bool IsForecast() const; // of something that has not happened yet
 	FString RealPlace() const; // what to call the place of an event of the past
 	FString RealAbout() const;

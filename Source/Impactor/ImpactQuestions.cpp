@@ -361,12 +361,16 @@ FString SImpactPanel::Indoors(bool bShort) const
 }
 
 // Whether something like it could happen, in the words of the Damage page. Short is a word or two.
+bool SImpactPanel::IsGiant() const { return IsNuclear() && !IsWar() && Scene->Attack().Plan().Weapon.yieldKt > kNuclearGiantKt; }
+
 FString SImpactPanel::CouldHappen(bool bShort) const
 {
 	const auto Whole = [](const FString& Text) { return Say(TEXT("{0}. {1}"), {Upper(Text), FString()}).TrimEnd(); }; // a sentence of its own
 	const auto Every = [bShort, Whole](double Years_, const FString& Long) {
 		return !bShort ? Whole(Long) : Years_ <= 0 ? Say(TEXT("nobody knows")) : Years_ <= 2000 ? Say(TEXT("yes")) : Years_ < 4.5e9 ? Say(TEXT("yes, but rarely")) : Say(TEXT("hardly"));
 	};
+	if (IsGiant())
+		return bShort ? Say(TEXT("no")) : Say(TEXT("Nobody has ever built a bomb this large. The strongest in service today have a few megatons."));
 	if (IsNuclear())
 		return bShort ? Say(TEXT("yes")) : Say(TEXT("The world has about 12,000 nuclear weapons. None of them has been used in a war since 1945."));
 	if (IsComet())
@@ -643,7 +647,7 @@ TSharedRef<SWidget> SImpactPanel::Questions()
 	Put(Box, Question(Say(TEXT("What if it were nearer, or further away?")), [] { return FString(); }, Moves, "Ask closer", CanMove));
 
 	Put(Box, Question(Say(TEXT("Could this really happen?")), If(Over, [this] { return CouldHappen(true); }), Words(If(Over, [this] { return CouldHappen(false); })), "Ask really",
-		[this, Over] { return Over() && (!IsReal() || IsForecast()) && !IsWar(); }));
+		[this, Over] { return Over() && (!IsReal() || IsForecast() || IsGiant()) && !IsWar(); }));
 	Put(Box, When(Over, Rule()));
 	return Box;
 }

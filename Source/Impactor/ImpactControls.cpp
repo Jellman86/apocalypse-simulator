@@ -769,7 +769,7 @@ void FImpactControls::Watch(const TCHAR* Id)
 {
 	static const TSet<FString> Imagined = {TEXT("cascadia"), TEXT("shakeout"), TEXT("nankai"), TEXT("miss2012"), TEXT("2024yr4"), TEXT("wr104"), TEXT("yellowstone"), TEXT("betelgeuse"), TEXT("levy"),
 		TEXT("swarm"), TEXT("dark"), TEXT("taken"), TEXT("oval"), TEXT("furnace"), TEXT("moon"), TEXT("planet"), TEXT("slow"), TEXT("still"), TEXT("sudden"), TEXT("quarter"), TEXT("hangs"), TEXT("near"),
-		TEXT("brighter"), TEXT("dimmer"), TEXT("sunout"), TEXT("giant")};
+		TEXT("brighter"), TEXT("dimmer"), TEXT("sunout"), TEXT("giant"), TEXT("gnomon"), TEXT("sundial")};
 	Do([this] { Mode.Panel->GoTo(SImpactPanel::EScreen::Start); });
 	Shelf(Imagined.Contains(Id) ? TEXT("What if") : TEXT("Real events"));
 	Click(Id);
@@ -2879,13 +2879,16 @@ void FImpactControls::PlanGiants()
 		Wait(0.5);
 		Shot(Name);
 	};
+	const auto Says = [this](const TCHAR* Words) {
+		return Find([Words](SWidget& Widget) { return Widget.GetType() == TEXT("STextBlock") && static_cast<STextBlock&>(Widget).GetText().ToString().Contains(Words); }).IsValid();
+	};
 	Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
 	Take(TEXT("weapon"));
 	Enter(TEXT("Impact"), TEXT("paris"));
 	Enter(TEXT("Yield"), TEXT("100 Mt"));
-	Check(TEXT("100 megatons were possible"), [this] { return True(TEXT("No warning"), !Text(TEXT("Nothing this large was ever built")).IsValid()) + True(TEXT("No choice between blast and heat"), !Text(TEXT("For its heat")).IsValid()); });
+	Check(TEXT("100 megatons were possible"), [this, Says] { return True(TEXT("No warning"), !Says(TEXT("Nothing this large was ever built"))) + True(TEXT("No choice between blast and heat"), !Text(TEXT("For its heat")).IsValid()); });
 	Enter(TEXT("Yield"), TEXT("2000 Mt"));
-	Check(TEXT("2,000 megatons were not"), [this, Weapon] { return Same(TEXT("Yield"), Weapon().yieldKt, 2e6) + True(TEXT("It says so"), Text(TEXT("Nothing this large was ever built")).IsValid()); });
+	Check(TEXT("2,000 megatons were not"), [Says, Weapon] { return Same(TEXT("Yield"), Weapon().yieldKt, 2e6) + True(TEXT("It says so"), Says(TEXT("Nothing this large was ever built"))); });
 	Settled();
 	Shot(TEXT("giant_1_blast"));
 	Click(TEXT("For its heat"));
@@ -2922,10 +2925,10 @@ void FImpactControls::PlanGiants()
 	Settled();
 	Shot(TEXT("gnomon_map"));
 	Click(TEXT("Damage"));
-	Check(TEXT("The page says how high the cloud gets"), [this] { return True(TEXT("Out of the atmosphere"), Text(TEXT("out of the atmosphere")).IsValid()) + CutOff(); });
+	Check(TEXT("The page says how high the cloud gets"), [this, Says] { return True(TEXT("Out of the atmosphere"), Says(TEXT("out of the atmosphere"))) + CutOff(); });
 	Shot(TEXT("gnomon_damage"));
 	Click(TEXT("In reality"));
-	Check(TEXT("And that it was never built"), [this] { return True(TEXT("Nobody knows"), Text(TEXT("nobody knows")).IsValid()) + CutOff(); });
+	Check(TEXT("And where the plan comes from"), [this, Says] { return True(TEXT("The plan"), Says(TEXT("Edward Teller"))) + CutOff(); });
 	Shot(TEXT("gnomon_real"));
 
 	Do([this] { Scene().SetHome({TEXT("Los Angeles, California, United States"), 34.052, -118.244}); });

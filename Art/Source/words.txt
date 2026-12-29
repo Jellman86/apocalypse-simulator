@@ -1001,6 +1001,7 @@ Nobody
 Nobody can say how many would die. For years the sun would harm people, crops and life in the sea, and hunger could follow.
 Nobody dies here
 Nobody dies of the storm itself. What a long power cut would do is not simulated.
+Nobody has ever built a bomb this large. The strongest in service today have a few megatons.
 Nobody here dies on the first day.
 Nobody here lives through all this.
 Nobody here lives through the first day.
@@ -2212,6 +2213,7 @@ several every year, somewhere on Earth
 shaking
 shaking eases
 shallow
+shoots more than {0} up, out of the atmosphere, and is more than {1} wide after {2}
 shoots {0} up, out of the atmosphere, and is {1} wide after {2}
 short-wave radio silent on the day side for {0}
 side by side

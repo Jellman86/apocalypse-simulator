@@ -174,14 +174,14 @@ No source gives these. They fill gaps between sources.
 
 ## Limits
 
-- Burst heights stop at 12 km. Above that the thin air changes the blast. Bursts in space are a different subject.
+- Burst heights stop at 12 km, or at 45 km for [bombs of more than 100 Mt](#bombs-of-more-than-100-megatons). Bursts in space are a different subject.
 - Prompt radiation is empty above 20 Mt, where the charts end. Beyond 6,000 yards it is extrapolated.
 - Blast is empty below 0.01 psi, where the fit ends.
 - Fallout is empty below 1 kt and for bursts too high to make it. For low bursts just above the ground it is that of a ground burst, which is an upper limit. For Tsar Bomba, right at the limit, the model shows fallout although the fireball hardly met the ground. Within 30% of the limit, as good as its source says it is, the app says "perhaps".
 - **Indoors.** The questions about your place say that an ordinary house keeps out half to four fifths of the radiation of fallout, and a basement nine tenths. Measurements on real houses gave a half to a fifth of it on the ground floor, and a fifth to a thirtieth in basements ([Oak Ridge, CEX-59.13](https://digital.library.unt.edu/ark:/67531/metadc13021/m2/1/high_res_d/CEX-59.13.pdf)).
 - Fallout assumes one steady wind, flat open land and no rain. Real patterns have hot spots. It covers the outside dose from the ground, not breathing or eating.
 - Fallout decay is good to 25% for about 200 days ([GD] Sec. 9.25). After that the real rate falls faster. A dose added up from the first minute is 22% above [GD].
-- The width of clouds below 1 kt, and clouds above 30 Mt, are extrapolated. So are burn limits above 10 Mt. `NuclearSummary::notes` says so when it applies.
+- The width of clouds below 1 kt is extrapolated, and so are burn limits above 10 Mt. The size of clouds above 30 Mt is that of our own simulation. `NuclearSummary::notes` says so when it applies.
 - Flat ground everywhere. No hills, no shelter from buildings, no city fires, no bursts under or over water, no electromagnetic pulse.
 - Heat assumes a clear sky. [GD] Sec. 7.100 says snow or a cloud layer above the burst each add about half.
 - Burns are to bare skin facing the fireball. Skin colour changes the limits by about a third ([GD] Sec. 12.64). Eye damage is left out.
@@ -270,6 +270,44 @@ Above 2 million Mt there is no such cloud. It would reach so far that the Earth 
 
 [EVIDENCE.md](EVIDENCE.md#mushroom-clouds-bomb-craters-and-fireballs) compares it with real clouds.
 
+## Bombs of more than 100 megatons
+
+The largest bomb ever tested had 50 Mt and was designed for 100. In July 1954 Edward Teller told advisers of the US Atomic Energy Commission about [Gnomon, of 1,000 Mt, and Sundial, of 10,000 Mt](https://thebulletin.org/2021/11/the-untold-story-of-the-worlds-biggest-nuclear-bomb/). The minutes of that meeting record that one of them was shocked, because it would contaminate the Earth, and that another called it an advertising stunt. Neither was built.
+
+So nothing here can be checked against a test. Up to 10 Mt everything is as described above. From there to 100 Mt the steps below fade in, and above 100 Mt they hold in full.
+
+**Blast.** The rule that eight times the energy reaches twice as far holds in air that is the same everywhere. The air is not. It gets thinner by a factor of e every 8 km, and the energy of 1,000 Mt fills the air around it out to 27 km. The shock runs ahead in the thin air above, and part of it comes back down far away. `Tools/giant_blast.cpp` solves the equations of moving air around the axis of the explosion, up to 250 km high, once through the [US Standard Atmosphere](https://ntrs.nasa.gov/citations/19770009539) and once through even air. The app multiplies the pressures and durations of [B87] by the ratio of the two. Energy that goes into the blast: half, and less from 12 km up, by the middle of [GD] Table 3.68.
+
+@@BLAST@@
+
+What this shows:
+
+- **Out to 50 km not much changes**, even for 1,000 Mt.
+- **Further out, weak pressure reaches much further than the rule says.** At 1,000 Mt the pressure hardly falls between 90 and 155 km, because what went up comes back down there. The app needs one distance for each pressure, so it averages stretches in which the pressure rises again.
+- **It is of no use to explode a giant bomb very high for its blast.** The rule would put 10,000 Mt at 60 km, where there is next to no air to push.
+
+Compared with others:
+
+- The [NASA model for asteroids](https://ntrs.nasa.gov/citations/20230008711) puts 10, 4, 2 and 1 psi at 40, 72, 126 and 226 km for an impact of 10,290 Mt (Fig. 6). Here a bomb of 10,000 Mt on the ground gives @@COATES@@. An impact leaves more of its energy in the ground.
+- For Tsar Bomba the same simulation gives a peak of 382 Pa at 1,000 km. The line that [Díaz and Rigby 2022](https://doi.org/10.1007/s00193-022-01092-4) fitted to what barographs in Africa, Europe, the USA and New Zealand drew in 1961 gives a swing of 460 to 530 Pa from top to bottom, for 50 and 58 Mt.
+- Beyond the last distance of a simulation, 300 to 1,600 km, the pressure fades as distance^-0.684, from the same paper.
+
+**Heat.** Above 10 Mt the share of the energy that is sent out as heat follows [GD] Table 7.88 up to 100,000 ft and Sec. 7.90 above that: about 0.6 at 45 km. It reaches the ground through the haze layer described above, worked out along a straight ray over a round Earth. [Passell 1963](https://archive.org/details/DTIC_AD0404590), a study for the US Office of Civil Defense, gives upper limits for explosions 50 km up on a clear day, for heat that arrives within one second:
+
+@@HEAT@@
+
+**Burns and fires.** The larger the bomb, the slower its heat arrives, and the more of it skin and wood can stand. The limits of [GD] end at 10 and 20 Mt. Above that they grow as yield^0.11 for skin, which carries on the last slope of the chart, and as yield^(1/6) for things that catch fire ([Collins et al. 2005](https://doi.org/10.1111/j.1945-5100.2005.tb00157.x), Eq. 39). High up, where the air is thin, the heat comes at once, and the limits are those of small bombs.
+
+**Fireball.** In thin air it gets larger, as density^-0.22. That is from one test, Teak, whose fireball was 18 miles wide after 3.5 seconds at a height of 252,000 ft ([GD] Sec. 2.56).
+
+**Crater.** Read from the same charts. Above 2.56 km its walls slide in, which makes it wider and shallower ([Collins et al. 2005](https://doi.org/10.1111/j.1945-5100.2005.tb00157.x), Eqs. 27 and 28).
+
+**Cloud.** [The simulation of the mushroom cloud](#the-mushroom-cloud) works as for other bombs. From about 450 Mt on the ground it rises past 100 km, and nothing holds it back there. Then it is followed for 20 minutes instead of ten, until it has fallen back. The heat starts in as much air as the rays of the bomb heat to 300,000 K before anything can move: 40 ft in radius at 20 kt ([GD] Sec. 2.115), and the same mass for the same energy high up. `Tools/giant_cloud.cpp` lists the sizes that the app names before its own simulation has run. The box holds about 850 km upwards and 550 km outwards.
+
+**Fallout** is not shown. Most of the dust of such an explosion leaves the lower air and comes down all over the world, over months and years. Nobody can say how much of it would come down nearby.
+
+**Left out:** waves at sea, earthquakes, the electromagnetic pulse, damage to satellites and to the ozone layer, and cold from the smoke of one bomb. These would matter at this size.
+
 ## Presets
 
 | Preset | Yield | Burst height | Position |
@@ -278,6 +316,8 @@ Above 2 million Mt there is no such cloud. It would reach so far that the Earth 
 | Nagasaki | 21 kt [DS02] | 503 m [DS02] | [DS02] map grid, converted by us |
 | Castle Bravo | 15 Mt [GD] | 7 ft [GD] | crater, [Wikipedia](https://en.wikipedia.org/wiki/Castle_Bravo) |
 | Tsar Bomba | 50 Mt | 4,000 m | [Nuclear Weapon Archive](https://nuclearweaponarchive.org/Russia/TsarBomba.html) |
+| Gnomon | 1,000 Mt, [Wellerstein 2021](https://thebulletin.org/2021/11/the-untold-story-of-the-worlds-biggest-nuclear-bomb/) | on the ground, our choice | the Nevada test site, our choice |
+| Sundial | 10,000 Mt, as above | 45 km, our choice | the Nevada test site, our choice |
 | US: 8, 90, 300, 455 kt | [FAS] | best for 5 psi | none |
 | Russia: 100 kt (1,300 warheads on Yars and Bulava missiles), 800 kt (Topol-M) | [Bulletin 2026, Table 1](https://thebulletin.org/wp-content/uploads/2026/05/rbul_a_2659527_t0001-full.pdf) | best for 5 psi | none |
 | China: 425 kt (DF-41), 4.5 Mt (DF-5A) | [Bulletin 2026, Table 1](https://thebulletin.org/wp-content/uploads/2026/07/rbul_a_2691662_t0001.pdf) | best for 5 psi | none |

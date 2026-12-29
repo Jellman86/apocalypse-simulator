@@ -610,7 +610,8 @@ CloudCause CloudCause::fromNuclear(const Nuclear &bomb)
     // [N85]: 0.2 to 0.5 million tonnes a megaton for explosions on the ground.
     out.craterM = m.craterRadiusM.best;
     out.dustKg = out.craterM > 0 ? 0.3e9 * megatons : 0;
-    // From Little Boy, 4.4 t, to a W88, 0.36 t. Our choice. But no bomb gives more than about 6 kt for every kilogram it weighs.
+    // From Little Boy, 4.4 t, to a W88, 0.36 t. Our choice. A bomb gives at most about 6 kt for every kilogram it weighs:
+    // T. Taylor in 1987, by https://blog.nuclearsecrecy.com/2013/12/23/kilotons-per-kilogram/.
     out.debrisKg = std::max(1000.0, bomb.scenario().yieldKt / 6);
     // [N85]: 1e32 molecules of nitric oxide a megaton, give or take a factor of two. How much of it has turned into the
     // brown dioxide is our assumption: a tenth.

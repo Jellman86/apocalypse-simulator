@@ -1,7 +1,7 @@
-// How high and how wide the clouds of giant bombs get, from the same simulation that draws them (Cloud.h), for the numbers that have to be there before
-// it has run. Writes Source/ImpactCore/Private/GiantCloud.inc:
-//   cmake --build out && c++ -std=c++20 -O2 -ISource/ImpactCore/Public Tools/giant_cloud.cpp out/libImpactCore.a -o out/giant_cloud
-//   out/giant_cloud > Source/ImpactCore/Private/GiantCloud.inc
+// How high and how wide the clouds of giant bombs get, from the same simulation that draws them (Cloud.h), for the
+// numbers that have to be there before it has run. Writes Source/ImpactCore/Private/GiantCloud.inc:
+//   cmake --build out && c++ -std=c++20 -O2 -ISource/ImpactCore/Public Tools/giant_cloud.cpp out/libImpactCore.a -o
+//   out/giant_cloud out/giant_cloud > Source/ImpactCore/Private/GiantCloud.inc
 #include "ImpactCore/Cloud.h"
 #include "ImpactCore/Nuclear.h"
 #include <algorithm>
@@ -29,12 +29,14 @@ int main()
             run.wait();
             const auto film = run.film();
             Size &out = sizes[i / burstKm.size()][i % burstKm.size()];
-            // On its way up. Once the dust has spread over hundreds of kilometres, the little of it that is left far above hides what is behind it too.
+            // On its way up. Once the dust has spread over hundreds of kilometres, the little of it that is left far
+            // above hides what is behind it too.
             const auto turns = std::ranges::max_element(film->frames, {}, &CloudFilm::Frame::smokeMiddleM);
             for (auto f = film->frames.begin(); f <= turns; ++f)
                 out.topKm = std::max(out.topKm, f->cloudTopM / 1000);
             out.radiusKm = film->between(film->frameAt(CloudRun::kUntil)).cloudRadiusM / 1000;
-            std::fprintf(stderr, "%6.0f Mt at %2.0f km: up to %.0f km, and %.0f km to the edge after ten minutes\n", megatons[i / burstKm.size()], burstKm[i % burstKm.size()], out.topKm, out.radiusKm);
+            std::fprintf(stderr, "%6.0f Mt at %2.0f km: up to %.0f km, and %.0f km to the edge after ten minutes\n",
+                         megatons[i / burstKm.size()], burstKm[i % burstKm.size()], out.topKm, out.radiusKm);
         }
     };
     std::vector<std::thread> threads;
@@ -42,10 +44,12 @@ int main()
         threads.emplace_back(work, i);
     for (std::thread &t : threads)
         t.join();
-    // The box of the simulation holds no more than about 850 km upwards and 550 km outwards. So more energy never makes a smaller cloud here.
+    // The box of the simulation holds no more than about 850 km upwards and 550 km outwards. So more energy never makes
+    // a smaller cloud here.
     for (std::size_t y = 1; y < sizes.size(); ++y)
         for (std::size_t h = 0; h < burstKm.size(); ++h)
-            sizes[y][h].topKm = std::max(sizes[y][h].topKm, sizes[y - 1][h].topKm), sizes[y][h].radiusKm = std::max(sizes[y][h].radiusKm, sizes[y - 1][h].radiusKm);
+            sizes[y][h].topKm = std::max(sizes[y][h].topKm, sizes[y - 1][h].topKm),
+            sizes[y][h].radiusKm = std::max(sizes[y][h].radiusKm, sizes[y - 1][h].radiusKm);
     std::printf("// Made by Tools/giant_cloud.cpp. Do not edit.\n");
     std::printf("constexpr double kGiantCloudMt[%zu] = {", megatons.size());
     for (std::size_t y = 0; y < sizes.size(); ++y)
@@ -53,7 +57,9 @@ int main()
     std::printf("};\nconstexpr double kGiantCloudBurstKm[%zu] = {", burstKm.size());
     for (std::size_t h = 0; h < burstKm.size(); ++h)
         std::printf("%s%g", h ? ", " : "", burstKm[h]);
-    std::printf("};\n// In km: the highest it gets, and from its axis to its edge after ten minutes.\nconstexpr double kGiantCloud[%zu][%zu][2] = {\n", megatons.size(), burstKm.size());
+    std::printf("};\n// In km: the highest it gets, and from its axis to its edge after ten minutes.\nconstexpr double "
+                "kGiantCloud[%zu][%zu][2] = {\n",
+                megatons.size(), burstKm.size());
     for (const auto &row : sizes)
     {
         std::printf("    {");
