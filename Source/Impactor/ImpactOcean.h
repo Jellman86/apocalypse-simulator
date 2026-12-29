@@ -51,6 +51,8 @@ public:
 	const TArray<FPlace>& Places() const { return Known; }
 	const impact::SeaAt* Home() const { return Known.IsEmpty() ? nullptr : &Known.Last().Sea; }
 	void SetHome(double LatitudeDeg, double LongitudeDeg);
+	void SetTowns(const TArray<FVector2D>& At); // latitude and longitude of more places to look at. They have no names
+	const impact::SeaAt* At(double LatitudeDeg, double LongitudeDeg) const; // of one of all these. Null while nothing is known
 
 	// Shows the sea this long after the impact.
 	void Show(double Seconds, bool bOn);
@@ -70,6 +72,7 @@ private:
 	FVector2D HomeAt = FVector2D::ZeroVector;
 	TArray<FPlace> Known;
 	TFuture<TArray<FPlace>> Asking;
+	TArray<FVector2D> TownsAt, AskedTowns;
 	FVector2D AskedHome = FVector2D(1e9);
 	double AskedSeconds = -1, AskedAt = 0; // how far the simulation was, and when
 

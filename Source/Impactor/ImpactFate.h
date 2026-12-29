@@ -20,7 +20,7 @@ public:
 	};
 	void Follow(const AImpactScene& Scene); // in each frame in which somebody looks at it
 	bool IsKnown() const { return bTowns; }
-	const TArray<FTown>& Towns() const { return Near; } // a few that are large for where they are, the nearest first
+	const TArray<FTown>& Towns() const { return Near; } // one in each of five rings, the nearest first. Known after the search
 	bool IsSearching() const { return !bSearched; }
 	bool IsSafeHere() const { return bWasSafe; } // once it is no longer searching
 	const TOptional<FTown>& Other() const { return Found; } // the nearest one that is safe if the user is not, and the other way round. Unset if there is none

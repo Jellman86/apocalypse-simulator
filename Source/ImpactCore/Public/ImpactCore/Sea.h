@@ -91,11 +91,13 @@ struct SeaProgress
 // What happens at one place. If it is inland, the sea is that of the nearest coast.
 struct SeaAt
 {
+    static constexpr double kHighM = 0.5; // enough to sweep people off their feet, as in dangers(Layer::Flood)
     Place place;
     double coastKm = 0.0; // to the nearest sea; 0 at sea
     double coastLatitudeDeg = 0.0, coastLongitudeDeg = 0.0;
     double seaDepthM = 0.0;                           // where the next four apply
     double arrivalSeconds = -1.0, peakSeconds = -1.0; // negative if no wave has come yet
+    double highSeconds = -1.0; // when it first stands kHighM above normal there; negative if it has not yet
     Range peakM;           // of the sea there; the three are the same if the wave was simulated
     Range shoreM;          // estimated height once it has run into shallow water
     double inlandKm = 0.0; // how far the best estimate would run across flat ground

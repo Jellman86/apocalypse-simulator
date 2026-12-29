@@ -29,9 +29,11 @@ It is for learning and exploring. **Do not use it to plan for an emergency.** So
 
 You will drop an asteroid 1 km wide into the Atlantic Ocean and see what happens in Lisbon.
 
-![The first screen. On the left is a button for every kind of disaster, above a list of real events. On the right is the Earth.](images/start.jpg)
+![The first screen. On the left are a box for your town, five buttons under What if it happened to you, and the list of disasters. On the right is the Earth.](images/start.jpg)
 
-1. Start the app and click **An asteroid or comet**. The settings begin with the asteroid that ended the dinosaurs.
+In a hurry? Type your town under **Your place** and click one of the buttons under **What if it happened to you?**, for example **A nuclear bomb overhead**. The app does the rest, and [Your place](#your-place) answers the questions.
+
+1. Start the app and click **An asteroid or comet**, under **Make your own**. The settings begin with the asteroid that ended the dinosaurs.
 2. Click the number beside **Size**, type `1 km` and press Enter. You can also drag the slider below it.
 3. Click the box under **Hits**, type `38, -30.5` and press Enter. This is a place in the Atlantic, given as latitude and longitude. The box now says that the sea is 1.8 km deep there. You can also type the name of a town, or click the map.
 4. Click the box under **You are in**, type `Lisbon` and press Enter. A yellow dot marks your place.
@@ -45,9 +47,9 @@ You will drop an asteroid 1 km wide into the Atlantic Ocean and see what happens
 
 ![The results one hour after the impact. A white circle labelled The blast is here now has spread over the Atlantic but has not reached Lisbon. The list on the left says what happens in Lisbon and when.](images/results-place.jpg)
 
-The list on the left tells the story of your place. In Lisbon you hear a boom after 1 hour and 31 minutes. The tsunami, a series of long and powerful waves, arrives after 3 hours. Pick a line in the list to go to that moment.
+The list under **What happens here, in order** tells the story of your place. In Lisbon you hear a boom after 1 hour and 31 minutes. The tsunami, a series of long and powerful waves, arrives after 3 hours. Pick a line in the list to go to that moment.
 
-The line in large letters says that nobody in Lisbon dies on the first day. The line below it adds that this does not count people who drown in the tsunami. The app shows how high a tsunami is, but not how many people it kills. So read the lines about the waves as well.
+The line in large letters says that you would survive. That does not count people who drown in the tsunami, because nobody can say how many get away in time. So look at **Does a tsunami get here?** as well.
 
 When it has all played out, a panel called **The aftermath** offers ways to look into it: on the map, from your place, or at any other place you pick. You can also drag the time back to any moment.
 
@@ -57,15 +59,15 @@ When it has all played out, a panel called **The aftermath** offers ways to look
 
 ![The loading screen. Formulas scroll past a turning Earth made of points of light, inside a ring that shows how far the work has got.](images/loading.jpg)
 
-The formulas are the ones the app is working with, and the coloured numbers belong to your event. A few are jokes. There are none for events in which people really died.
+On the left is what the app knows already. Lines appear as it finds things out. The formulas are the ones it is working with, and the coloured numbers belong to your event. A few are jokes. There are none for events in which people really died.
 
 A small bomb takes seconds, and a large asteroid several minutes. **Start now** plays it at once and works out the rest while you watch, such as the tsunami. While the impact itself is still being simulated, **Stop here and simulate** ends the work early and shows the results so far. The results then say that some numbers are missing, and **Work out the rest** starts again from the beginning. **Cancel** takes you back.
 
-To see it at once, untick **Work everything out before it starts** below the large button. The simulation then runs while you watch, which can be jerky on a slower computer.
+To never wait, click **Settings** at the bottom of the first screen and untick **Work everything out before it starts**. The simulation then runs while you watch, which can be jerky on a slower computer.
 
 ## 3. The settings
 
-There are twelve kinds of disaster: **Asteroid**, **Earthquake**, **Volcano**, **Exploding star**, **Solar storm**, **Sun goes out**, **Passing star**, **Earth stops**, **Broken comet**, **Moon comes closer**, **Nuclear bomb** and **War plan**. You can change between them at the top of the settings.
+There are twelve kinds of disaster, all under **Make your own** on the first screen. **All disasters** at the top of the settings takes you back there.
 
 You can drag every slider, click a word below it, or click the number and type. Type the unit too, for example `300 m` or `12.5 km`. If the app cannot read what you typed, it shows an example in red.
 
@@ -73,7 +75,7 @@ You can drag every slider, click a word below it, or click the number and type. 
 
 | Setting | What it changes |
 |---|---|
-| **Size** | This matters most. An asteroid twice as wide weighs eight times as much and brings eight times the energy. |
+| **Size** | This matters most. An asteroid twice as wide weighs eight times as much and brings eight times the energy. The picture below the slider sets it beside something you know. |
 | **Made of** | **Ice**, **Rubble**, **Stone** or **Iron**. Weak material breaks up high in the air. Iron is heavy and tough, so even small pieces reach the ground. The choice also sets a typical speed. |
 | **Speed** | In kilometres per second (km/s). Twice the speed means four times the energy. |
 | **Angle** | 90° is straight down. A small asteroid that comes in at a shallow angle bursts higher up. A large one digs a smaller crater, and its blast reaches further to some sides than to others. |
@@ -276,9 +278,9 @@ A plan already says which bombs fall where, so you choose only the plan and your
 
 The results have up to four pages. Click their names below the headline.
 
-**Your place** begins with the most important sentence: how many of the people around you die on the first day. Below it is a list of what you notice, in order, with the time of each. After a nuclear explosion that makes fallout there is also a table of the radiation you get outdoors and in a basement. After a large impact there is a chart of the air temperature on the first day, and one of how much colder the years after it get.
+[**Your place**](#your-place) is about you and your town.
 
-**Damage** is about the event itself: how many people are killed, its energy, the crater, and below that, how far each effect reaches.
+**Damage** is about the event itself: how many people are killed, its energy beside that of other events, the crater, and below that, how far each effect reaches. There the mushroom cloud stands beside Mount Everest, true to scale.
 
 **Whole world** is there when the event reaches that far. For an asteroid it shows how much warmer the air gets on average, the worst effects at several distances, and when a tsunami reaches ports around the world. After a large eruption or a nuclear war it shows how much colder the world gets, for how many years, and who doubts it.
 
@@ -287,6 +289,35 @@ An asteroid of about 300 m or more does the same. Soot from the fires, fine dust
 **In reality** is only for real events. See [part 7](#7-real-events).
 
 ![The Damage page for a bomb of 300 kilotons on the ground in Lyon. A list with boxes to tick stands on the left, and the same effects are rings on the map, each with a red label for the share of people who die.](images/results-damage.jpg)
+
+### Your place
+
+![The page Your place for a bomb above Lyon. A red line says You would die. Below it are a hundred small figures, most of them red, and a list of questions with short answers.](images/your-place.jpg)
+
+It begins with the most important sentence: whether you would survive. The hundred small people below it stand for the people around you. The red ones die on the first day.
+
+Then come the questions that most people ask. Each has a short answer at the right, and a click opens the whole of it. You only see those that make sense for the event.
+
+| Question | What you find |
+|---|---|
+| **How much time would I have?** | How long it takes until the first deadly thing gets to you, and what that is. |
+| **What would kill people here?** | Each effect that kills, when it gets there, and how many it kills. |
+| **Does a tsunami get here?** | When it comes and how deep the water gets. |
+| **Does going indoors help?** | How many die indoors and outdoors. |
+| **How far away is safe?** | The nearest town where hardly anybody dies. **See what happens there** takes you to it. |
+| **What happens to nearby towns?** | Five towns around you and how many people die in each. Click one to see its page. |
+| **When does the fallout fade?** | The radiation you get outdoors and in a basement, after a nuclear explosion that makes fallout. |
+| **What happens in the years after?** | How much colder it gets, month by month. |
+| **Would the power go out here?** and **Would phones and radio work?** | What a storm from the Sun does to them. |
+| **When would it be normal again?** | How long the ozone layer or the weather takes to recover. |
+| **What if it happened here?** | Moves it right above you, or 10 to 1,000 km away, and works it out again. |
+| **Could this really happen?** | How often it does. |
+
+While you look at another town, **Back to** takes you home again. **Change** beside the name of the town lets you type a new one or pick it on the map.
+
+Below the questions is a list of what you notice, in order, with the time of each. After a large impact there are also charts, for example of the air temperature on the first day.
+
+These answers come from a rough model. In a real emergency, follow the official advice.
 
 ### The rings
 
@@ -334,6 +365,7 @@ Click **Map**. At the top right you see **Colour the map by**. It starts with **
 ![The Atlantic coloured by the height of the tsunami, brightest around the impact. A label at the pointer says 5.8 m, and the scale at the top right has a mark at the same value.](images/map-colours.jpg)
 
 - **Read the scale.** It appears below the name you chose. Brighter colours mean more. In **When the blast arrives**, brighter means sooner.
+- **Look for red.** A dashed red line on the map and on the scale marks where people start to die, and a thick one where most people do. The charts have the same two lines. Some things kill nobody by themselves, such as the northern lights, and have none. [Where the limits come from](DEATHS.md#where-people-start-to-die)
 - **Point at a place.** Move the pointer over the map, and a label says the value there and often what it does. In the picture, the highest water at the pointer is 5.8 m above normal. With **Damage rings** it says which town the place is near, and which of the rings it is in.
 - **At its worst** shows the highest value at each place during the first day. Different places can have it at different times.
 - **Now** shows the moment on the clock. Press play and watch the colours move.
@@ -372,6 +404,7 @@ Under **What to show** at the top right you can hide things, such as the place n
 | Drag | Turns or moves the view |
 | Scroll | Zooms in and out |
 | Space | Starts the simulation once everything is worked out, then pauses and resumes it |
+| Enter | Starts the simulation once everything is worked out |
 | R | Plays everything again from the start |
 | M | Map |
 | F | Close up |
@@ -381,7 +414,7 @@ Under **What to show** at the top right you can hide things, such as the place n
 
 ## 7. Real events
 
-The first screen has a list called **Or watch a real event**. It has 26 events, from the northern lights of May 2024 to the asteroid that ended the dinosaurs 66 million years ago. Click one, and it starts at once.
+Click **Real events** on the first screen. The list has 26 of them, from the northern lights of May 2024 to the asteroid that ended the dinosaurs 66 million years ago. Click one, and the app begins to work it out.
 
 Then click the page **In reality**. On the left is what is known, and on the right is what the app says about the same thing.
 
@@ -395,13 +428,13 @@ Where many people really died, the results open on this page.
 
 If you change a setting, the page **In reality** goes away, because it is no longer the same event. The settings say so, and **Back to what happened** undoes it.
 
-Below the real events are 24 that have not happened. Some will one day, such as the next great earthquake off the Pacific Northwest or the explosion of the star Betelgeuse. Others just missed us, like the solar storm of July 2012. In six of them a star or a lost planet passes through the solar system, and each time Earth meets a different fate. In nine more the Earth stops turning, the Moon comes closer or the Sun changes. The last one, an asteroid 500 km wide, is far larger than any that comes near the Earth. Most of them have a page **In reality** too, with what is known.
+**What if** has 26 more that have not happened. Some will one day, such as the next great earthquake off the Pacific Northwest or the explosion of the star Betelgeuse. Others just missed us, like the solar storm of July 2012. In some a star or a lost planet passes through the solar system, and each time the Earth meets a different fate. In others the Earth stops turning, the Moon comes closer or the Sun changes. The last one, an asteroid 500 km wide, is far larger than any that comes near the Earth. Most of them have a page **In reality** too, with what is known.
 
 ## 8. Saving, languages and privacy
 
 ![The bottom of the results after a click on Save the numbers. Below the button it says Saved. Show the folder.](images/saved.jpg)
 
-**Save the numbers** writes files that you can open in other programs. Then click **Saved. Show the folder** to see them. They are in a folder called Common Apocalypse Simulator in your Documents, or in `Exports` if you run the app from its source code. Wait until the progress bars above the button are gone. Before that, you only save the first estimates.
+**Save the numbers** writes files that you can open in other programs. Then click **Saved. Show the folder** to see them. They are in a folder called Common Apocalypse Simulator in your Documents, or in `Exports` if you run the app from its source code. Wait until the progress bar above the button is gone. Before that, you only save the first estimates.
 
 | File | What is in it |
 |---|---|
@@ -425,6 +458,8 @@ For an asteroid of 10 km or more there can be four more files from the detailed 
 **Satellite pictures** come from the internet, from a company called [EOX](https://cloudless.eox.at), and the streets and buildings around your place from [OpenFreeMap](https://openfreemap.org). Their servers can see which areas you look at. To stop this, click **About and credits** at the bottom of the first screen and then **Load satellite pictures and streets**, so that it is no longer ticked. The app remembers it. The map is then less sharp, and the town around you is an invented one. In the results you find the same switch under **What to show**.
 
 ## 9. Questions
+
+Anything else? [Help](SUPPORT.md) says what to do if something goes wrong.
 
 ### How do I leave the full screen, or close the app?
 

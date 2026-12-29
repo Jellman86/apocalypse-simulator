@@ -422,6 +422,8 @@ private:
 	void TellSolar(TFunctionRef<void(FEvent)> Add) const;
 	double StoryStart() const; // on the clock of the scene, because the clock of the air starts at first contact
 	const impact::SeaAt* WaveHere() const; // null when no wave comes near enough to care
+	static bool IsSeaWorst(const impact::SeaAt& At); // whether it is what people there have to fear most, if little else kills them
+	static double SeaRises(const impact::SeaAt& At); // when it gets dangerous there, in seconds from the start
 	TOptional<double> DiesHere() const;
 	double KilledByFallout() const;
 	FString SeaVerdict(double Share) const; // where the wave is worse than all the rest, which kills this share. Or empty

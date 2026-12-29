@@ -402,6 +402,7 @@ public:
 	const UImpactImagery* GetImagery() const { return Imagery; }
 	bool bShowWaves = true;
 	const UImpactOcean* GetOcean() const { return Ocean; }
+	UImpactOcean* GetOcean() { return Ocean; }
 	const UImpactBlast* GetBlast() const { return Shock; }
 	UImpactCloud* GetCloud() const { return Cloud; }
 	const class UImpactEars* GetEars() const { return Ears; }

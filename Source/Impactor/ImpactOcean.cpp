@@ -123,15 +123,18 @@ void UImpactOcean::Follow(const FCause& Cause)
 	if (!Sea || Asking.IsValid())
 		return;
 	const impact::SeaProgress P = Sea->progress();
-	if (P.seconds > 0 && (HomeAt != AskedHome || (P.seconds != AskedSeconds && (P.finished || Clock - AskedAt > 1))))
+	if (P.seconds > 0 && (HomeAt != AskedHome || TownsAt != AskedTowns || (P.seconds != AskedSeconds && (P.finished || Clock - AskedAt > 1))))
 	{
 		AskedHome = HomeAt;
+		AskedTowns = TownsAt;
 		AskedSeconds = P.seconds;
 		AskedAt = Clock;
-		Asking = FImpactWork::Start([Of = Sea, Mine = HomeAt] {
+		Asking = FImpactWork::Start([Of = Sea, Mine = HomeAt, Others = TownsAt] {
 			TArray<FPlace> Out;
 			for (const FPort& Port : Ports)
 				Out.Add({Port.Name, Port.LatitudeDeg, Port.LongitudeDeg, Of->at(Port.LatitudeDeg, Port.LongitudeDeg)});
+			for (const FVector2D& Town : Others)
+				Out.Add({FString(), Town.X, Town.Y, Of->at(Town.X, Town.Y)});
 			Out.Add({FString(), Mine.X, Mine.Y, Of->at(Mine.X, Mine.Y)});
 			return Out;
 		});
@@ -139,6 +142,14 @@ void UImpactOcean::Follow(const FCause& Cause)
 }
 
 void UImpactOcean::SetHome(double LatitudeDeg, double LongitudeDeg) { HomeAt = FVector2D(LatitudeDeg, LongitudeDeg); }
+
+void UImpactOcean::SetTowns(const TArray<FVector2D>& At) { TownsAt = At; }
+
+const impact::SeaAt* UImpactOcean::At(double LatitudeDeg, double LongitudeDeg) const
+{
+	const FPlace* One = Known.FindByPredicate([=](const FPlace& P) { return P.LatitudeDeg == LatitudeDeg && P.LongitudeDeg == LongitudeDeg; });
+	return One ? &One->Sea : nullptr;
+}
 
 void UImpactOcean::Show(double Seconds, bool bOn)
 {

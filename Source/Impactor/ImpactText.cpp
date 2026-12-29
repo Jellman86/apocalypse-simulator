@@ -439,16 +439,17 @@ FString Percent(int32 V) { return Say(TEXT("{0}%"), {V}); }
 
 FString OneIn(double Share)
 {
+	const auto OnOneLine = [](const FString& Text) { return Text.Replace(TEXT(" "), TEXT("\u00A0")); };
 	const double P = FMath::Clamp(Share, 1e-9, 1.0);
 	if (P < 0.15)
-		return Say(TEXT("1 in {0}"), {Num(TwoFigures(1 / P))});
+		return OnOneLine(Say(TEXT("1 in {0}"), {Num(TwoFigures(1 / P))}));
 	static constexpr int32 Parts[][2] = {{1, 6}, {1, 5}, {1, 4}, {1, 3}, {2, 5}, {1, 2}, {3, 5}, {2, 3}, {3, 4}, {4, 5}, {9, 10}, {19, 20}, {49, 50}, {99, 100}};
 	int32 Best = 0;
 	const auto Off = [P](int32 i) { const double Q = static_cast<double>(Parts[i][0]) / Parts[i][1]; return FMath::Abs(FMath::Loge(P / FMath::Max(1 - P, 1e-4)) - FMath::Loge(Q / (1 - Q))); };
 	for (int32 i = 1; i < UE_ARRAY_COUNT(Parts); ++i)
 		if (Off(i) < Off(Best))
 			Best = i;
-	return Say(TEXT("{0} in {1}"), {Parts[Best][0], Parts[Best][1]});
+	return OnOneLine(Say(TEXT("{0} in {1}"), {Parts[Best][0], Parts[Best][1]}));
 }
 
 FString Dose(double Gray) { Gray = TwoFigures(Gray); return Gray >= 0.1 ? With(Gray, TEXT("Gy")) : With(Gray * 1000, TEXT("mGy")); }

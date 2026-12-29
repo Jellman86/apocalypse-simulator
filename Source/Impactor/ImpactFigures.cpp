@@ -290,7 +290,6 @@ public:
 		for (const FRung& R : Rungs)
 		{
 			const double X = XOf(R.Mt);
-			Pen.Disc(X, Line, 8, 8, Known);
 			const TArray<FString> Lines = TwoLines(R.Name, With, Geometry.Scale);
 			double Half = 0;
 			for (const FString& One : Lines)
@@ -298,6 +297,7 @@ public:
 			if (X - Half < Until + 5)
 				continue; // it would lie on the one before
 			Until = X + Half;
+			Pen.Disc(X, Line, 8, 8, Known);
 			for (int32 i = 0; i < Lines.Num(); ++i)
 				Pen.Word(Lines[i], FMath::Clamp(X, Half, Wide - Half), Line + 9 + 16 * i, With, Soft);
 		}

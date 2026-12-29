@@ -52,6 +52,7 @@ TArray<FString> SImpactPanel::Remarks() const
 		Say(TEXT("The weather service has no colour for this.")),
 		Say(TEXT("Counting the zeros. There are rather a lot of them.")),
 	};
+	const int32 Common = All.Num();
 	const auto Own = [&](const TCHAR* Text) { All.Add(Say(Text)); };
 	if (IsComet())
 		Own(TEXT("One piece at a time, please."));
@@ -95,8 +96,9 @@ TArray<FString> SImpactPanel::Remarks() const
 		Own(TEXT("Some games are best not played at all."));
 		Own(TEXT("Reading the old civil defence leaflet. Hiding under a desk remains optimistic."));
 	}
-	const FString First = All.Last(); // the one about this very thing comes first
-	All.Pop();
+	const int32 Chosen = FMath::RandRange(FMath::Min(Common, All.Num() - 1), All.Num() - 1); // one about this very thing comes first
+	const FString First = All[Chosen];
+	All.RemoveAt(Chosen);
 	Algo::RandomShuffle(All);
 	All.Insert(First, 0);
 	Algo::RandomShuffle(Tips);
@@ -140,7 +142,7 @@ TSharedRef<SWidget> SImpactPanel::KnownSoFar()
 			+ SHorizontalBox::Slot().AutoWidth()[ SNew(SBox).WidthOverride(112).Padding(FMargin(0, 0, 10, 5))[ Words([Event] { return !Event() ? FString() : Event()->Seconds < 0 ? Say(TEXT("{0} before"), {Seconds(-Event()->Seconds)}) : Seconds(Event()->Seconds); }, 15, false, Soft) ] ]
 			+ SHorizontalBox::Slot().Padding(0, 0, 0, 5)[ Words([Event] { return Event() ? Event()->Title : FString(); }) ]));
 	}
-	Put(Box, When([this] { return Scene.IsValid() && Screen == EScreen::Results && !Scene->GetHome().Name.IsEmpty(); }, There));
+	Put(Box, When([this] { return Scene.IsValid() && Screen == EScreen::Results && !Scene->GetHome().Name.IsEmpty() && !Story().IsEmpty(); }, There));
 	return Scrolling(Box);
 }
 

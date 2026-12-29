@@ -140,6 +140,8 @@ const TArray<SImpactPanel::FEvent>& SImpactPanel::Story() const
 	if (!IsNuclear() && !IsEverywhere())
 		TellSea(Add);
 	Events.StableSort([](const FEvent& A, const FEvent& B) { return A.Seconds < B.Seconds; });
+	if (IsRock() && !IsComet() && !Scene->IsFluid() && Scene->Sim().effectsAt(Scene->ObserverM, Scene->ObserverBearing()).insideCrater)
+		Events.RemoveAll([](const FEvent& E) { return E.Seconds > 0; }); // nobody is left to notice the rest
 	return Events;
 }
 
@@ -238,11 +240,17 @@ static double LowestNear(const FVector2D& Place)
 }
 
 // The wave at the coast nearest to the observer, if they are near enough to care.
+static bool IsWave(const SeaAt& At) { return At.arrivalSeconds >= 0 && At.peakM.best >= 0.05 && At.coastKm <= FMath::Max(50.0, 1.5 * At.inlandKm); }
+
 const SeaAt* SImpactPanel::WaveHere() const
 {
 	const SeaAt* At = Scene->GetOcean()->Home();
-	return !At || At->arrivalSeconds < 0 || At->peakM.best < 0.05 || At->coastKm > FMath::Max(50.0, 1.5 * At->inlandKm) ? nullptr : At;
+	return At && IsWave(*At) ? At : nullptr;
 }
+
+bool SImpactPanel::IsSeaWorst(const SeaAt& At) { return IsWave(At) && At.shoreM.best >= 1 && (At.floodM >= 0.1 || At.coastKm <= FMath::Max(5.0, At.inlandKm)); }
+
+double SImpactPanel::SeaRises(const SeaAt& At) { return FMath::Max(1.0, At.highSeconds >= 0 ? At.highSeconds : FMath::Max(At.peakSeconds, At.arrivalSeconds)); }
 
 // Whether the wave is still on its way through the simulation, so that nobody knows yet what it does here.
 bool SImpactPanel::IsWaveToCome() const
@@ -254,7 +262,7 @@ bool SImpactPanel::IsWaveToCome() const
 FString SImpactPanel::SeaVerdict(double Share) const
 {
 	const SeaAt* At = IsQuake() || (IsRock() && Share < 0.1) ? WaveHere() : nullptr;
-	if (!At || At->shoreM.best < 1 || (At->floodM < 0.1 && At->coastKm > FMath::Max(5.0, At->inlandKm)))
+	if (!At || !IsSeaWorst(*At))
 		return FString();
 	const FString Text = Then(TEXT("<red>") + Say(TEXT("The tsunami is the main danger here.")) + TEXT("</>"), Say(TEXT("The highest wave comes after {0}, about {1} high where it runs up a beach."), {ImpactText::Seconds(FMath::Max(At->peakSeconds, At->arrivalSeconds + 1)), Rough(At->shoreM.best)}));
 	if (IsRock())

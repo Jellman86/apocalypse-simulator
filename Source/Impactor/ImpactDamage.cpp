@@ -52,7 +52,7 @@ TSharedRef<SWidget> SImpactPanel::EnergyLine(TFunction<double()> Mt, FName Tag)
 		if (!FCStringAnsi::Strcmp(P.id, "chicxulub"))
 			Dinosaurs = UE_DOUBLE_PI / 6 * P.scenario.densityKgM3 * FMath::Cube(P.scenario.diameterM) * FMath::Square(P.scenario.speedMps) / 2 / 4.184e15;
 	const double Hour = 1361 * UE_DOUBLE_PI * FMath::Square(kEarthRadiusM) * 3600 / 4.184e15;
-	return When([Mt] { return Mt() > 0; }, SNew(SBox).Padding(FMargin(0, 2, 0, 14))[ Ladder(Mt, {{HiroshimaKt / 1000, Say(TEXT("Hiroshima"))}, {50, Say(TEXT("Tsar Bomba"))}, {Hour, Say(TEXT("an hour of sunlight on the Earth"))}, {Dinosaurs, Say(TEXT("the dinosaurs' asteroid"))}}, Tag) ]);
+	return When([Mt] { return Mt() > 0; }, SNew(SBox).Padding(FMargin(0, 2, 0, 14))[ Ladder(Mt, {{HiroshimaKt / 1000, Say(TEXT("Hiroshima"))}, {50, Say(TEXT("Tsar Bomba"))}, {Hour, Say(TEXT("an hour of sunlight"))}, {Dinosaurs, Say(TEXT("the dinosaurs' asteroid"))}}, Tag) ]);
 }
 
 bool SImpactPanel::IsDeadly(Layer Of, double Value) const { return worst(Scene->DangersOf(Of), Value) != Harm::None; }

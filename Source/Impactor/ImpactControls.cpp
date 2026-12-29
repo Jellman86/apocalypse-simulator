@@ -1087,6 +1087,11 @@ void FImpactControls::PlanGuide()
 	Click(TEXT("Damage"));
 	At(Is(8 * Hour), TEXT("results-damage"));
 	Click(TEXT("Your place"));
+	Do([this] { Scene().SetTime(8 * Hour); });
+	Wait(2);
+	Click(TEXT("Ask towns"));
+	Take1(TEXT("your-place"));
+	Click(TEXT("Ask towns"));
 	Click(TEXT("Close up"));
 	At(Is(600), TEXT("close-up"));
 	Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
@@ -3617,7 +3622,7 @@ void FImpactControls::PlanAsk()
 	Click(TEXT("Move 10"));
 	Wait(0.5);
 	Check(TEXT("The bomb can be moved from there"), [this] { return Same(TEXT("Metres away"), Scene().ObserverM, 10000, 60) + True(TEXT("Results"), Mode.Panel->GetScreen() == EScreen::Results); });
-	Look(TEXT("bomb_10km"), TEXT("time killers indoors safe towns closer really"));
+	Look(TEXT("bomb_10km"), TEXT("time safe towns closer really"));
 
 	Do([this] { Mode.Panel->GoTo(EScreen::Start); });
 	Wait(1);
@@ -3628,19 +3633,19 @@ void FImpactControls::PlanAsk()
 		Click(FString(TEXT("Me ")) + Which);
 	};
 	Me(TEXT("asteroid"));
-	Look(TEXT("asteroid"), TEXT("time killers safe towns closer really"));
+	Look(TEXT("asteroid"), TEXT("time killers indoors safe towns closer really"));
 	Do([this] { Mode.Panel->ShowPage(EPage::Damage); });
 	Shot(TEXT("ask_asteroid_damage"));
 	Me(TEXT("quake"));
-	Look(TEXT("quake"), TEXT("time killers safe towns closer really"));
+	Look(TEXT("quake"), TEXT("time safe towns closer really"));
 	Do([this] { Mode.Panel->ShowPage(EPage::Damage); });
 	Shot(TEXT("ask_quake_damage"));
 	Me(TEXT("dinosaurs"));
-	Look(TEXT("dinosaurs"), TEXT("time killers indoors safe towns years closer really"));
+	Look(TEXT("dinosaurs"), TEXT("time killers indoors safe towns years closer"));
 	Do([this] { Mode.Panel->ShowPage(EPage::Damage); });
 	Shot(TEXT("ask_dinosaurs_damage"));
 	Me(TEXT("sun"));
-	Look(TEXT("sun"), TEXT("time years really"));
+	Look(TEXT("sun"), TEXT("time really"));
 
 	Take(TEXT("weapon"));
 	Click(TEXT("On the ground"));
@@ -3650,13 +3655,17 @@ void FImpactControls::PlanAsk()
 	Look(TEXT("fallout"), TEXT("time indoors safe towns fallout closer really"));
 	Home(TEXT("Sendai, Japan"), 38.268, 141.0);
 	Watch(TEXT("tohoku2011"));
-	Look(TEXT("tsunami"), TEXT("time killers wave safe towns closer really"));
+	Look(TEXT("tsunami"), TEXT("time wave safe towns"));
+	Check(TEXT("The sea gets dangerous between the first wave and the highest one"), [this] {
+		const impact::SeaAt* Here = Scene().GetOcean()->Home();
+		return !Here ? FString(TEXT("no sea. ")) : True(*FString::Printf(TEXT("%.0f, %.0f and %.0f min"), Here->arrivalSeconds / 60, Here->highSeconds / 60, Here->peakSeconds / 60), Here->highSeconds >= Here->arrivalSeconds && Here->highSeconds <= Here->peakSeconds);
+	});
 	Home(TEXT("Quebec, Canada"), 46.8123, -71.2145);
 	Watch(TEXT("carrington"));
-	Look(TEXT("storm"), TEXT("power radio normal really"));
+	Look(TEXT("storm"), TEXT("power radio"));
 	Home(TEXT("Denver, United States"), 39.74, -104.99);
 	Watch(TEXT("yellowstone"));
-	Look(TEXT("volcano"), TEXT("time killers indoors safe towns years closer really"));
+	Look(TEXT("volcano"), TEXT("time indoors safe towns years normal really"));
 	Watch(TEXT("wr104"));
 	Look(TEXT("star"), TEXT("indoors normal really"));
 	Home(TEXT("Vienne, France"), 45.525, 4.874);

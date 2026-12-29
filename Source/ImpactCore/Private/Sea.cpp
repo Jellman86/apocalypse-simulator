@@ -1197,9 +1197,11 @@ SeaAt Sea::at(double latitudeDeg, double longitudeDeg) const
     std::shared_ptr<const Chart> chart;
     std::shared_ptr<const Estimate> estimate;
     std::shared_ptr<const Extremes> extremes;
+    std::vector<std::shared_ptr<const Snapshot>> film;
     {
         const std::lock_guard<std::mutex> hold(m_lock);
         chart = m_chart, estimate = m_estimate, extremes = m_extremes;
+        film.assign(m_snapshots.begin(), m_snapshots.end());
     }
     if (!extremes)
         return out;
@@ -1220,12 +1222,24 @@ SeaAt Sea::at(double latitudeDeg, double longitudeDeg) const
     out.peakM = {peak, peak, peak};
     if (extremes->arrival[c] >= 0)
         out.arrivalSeconds = extremes->arrival[c], out.peakSeconds = extremes->peakTime[c];
+    if (peak >= SeaAt::kHighM)
+    {
+        // The recording has half the detail, so it can miss a wave that only just gets this high.
+        out.highSeconds = out.peakSeconds;
+        const std::size_t half = static_cast<std::size_t>(cell->second / 2) * static_cast<std::size_t>(chart->columns / 2) +
+                                 static_cast<std::size_t>(cell->first / 2);
+        const auto first = std::find_if(film.begin(), film.end(), [&](const auto &s) { return s->get(half) >= SeaAt::kHighM; });
+        if (chart->coarse[half] && first != film.end())
+            out.highSeconds = std::min(out.highSeconds, (*first)->seconds);
+    }
     if (const Range crater = estimate ? estimate->height(c, out.seaDepthM) : Range{}; crater.best > 0.01)
     {
         if (out.arrivalSeconds < 0 || estimate->seconds[c] < out.arrivalSeconds || peak < 0.1 * crater.best)
             out.arrivalSeconds = estimate->seconds[c];
         if (crater.best > peak)
             out.peakSeconds = estimate->seconds[c] + estimate->period() / 4;
+        if (crater.best >= SeaAt::kHighM && (out.highSeconds < 0 || estimate->seconds[c] < out.highSeconds))
+            out.highSeconds = estimate->seconds[c];
         out.peakM = {std::max(peak, crater.low), std::max(peak, crater.best), std::max(peak, crater.high)};
     }
     // Against the tsunami of 2011 the best estimate is 0.9 of what surveys found on open coasts, with a scatter of 1.6

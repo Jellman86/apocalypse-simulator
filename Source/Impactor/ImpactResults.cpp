@@ -280,6 +280,9 @@ FString SImpactPanel::Verdict() const
 	if (Share < 1e-7 && Story().IsEmpty())
 		return IsRock() && Scene->IsFluid() ? Say(TEXT("Working out what happens here…")) : Say(TEXT("None of it reaches this place."));
 	const FString Dying = Red(OneIn(Share));
+	if (const double Later = Share < 0.01 && IsNuclear() ? KilledByFallout() : 0; Later >= 0.01)
+		return Then(Then(Red(Later >= 0.6 ? Say(TEXT("Staying outdoors would kill you.")) : Say(TEXT("Staying outdoors could kill you."))), Say(TEXT("The explosion itself kills hardly anybody here."))),
+			Say(TEXT("But fallout comes down after {0}, and about {1} people who stay outdoors for a day die of it."), {Seconds(HereAttacked().falloutSeconds), Red(OneIn(Later))}));
 	FString Text = Share < 1e-7 ? Then(Say(TEXT("You would survive.")), Say(TEXT("Nobody here dies on the first day."))) : Share < 0.0005 ? Then(Say(TEXT("You would survive.")), Say(TEXT("Hardly anybody here dies on the first day.")))
 		: Share < 0.01 ? Then(Say(TEXT("You would almost certainly survive.")), Say(TEXT("About {0} people here die on the first day."), {Dying}))
 		: Share < 0.4 ? Then(Say(TEXT("You would probably survive.")), Say(TEXT("About {0} people here die on the first day."), {Dying}))
@@ -435,7 +438,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			return Say(TEXT("Until you pick a place, this is {0}."), {Say(*Stand->Name)});
 		if (IsEverywhere())
 			return Home(false);
-		return !Known() ? FString() : Join(Home(false), Scene->ObserverM > 2e6 ? Say(TEXT("{0} away"), {Metres(Scene->ObserverM)}) : Say(IsWar() ? TEXT("{0} {1} of the nearest explosion") : IsNuclear() || (IsRock() && Scene->Sim().summary().outcome == Outcome::Airburst) ? TEXT("{0} {1} of the explosion") : IsQuake() ? TEXT("{0} {1} of where it starts") : IsVolcano() ? TEXT("{0} {1} of the volcano") : TEXT("{0} {1} of the impact"),
+		return !Known() ? FString() : Join(Home(false), Scene->ObserverM < 100 ? Say(TEXT("Right where it happens")) : Scene->ObserverM > 2e6 ? Say(TEXT("{0} away"), {Metres(Scene->ObserverM)}) : Say(IsWar() ? TEXT("{0} {1} of the nearest explosion") : IsNuclear() || (IsRock() && Scene->Sim().summary().outcome == Outcome::Airburst) ? TEXT("{0} {1} of the explosion") : IsQuake() ? TEXT("{0} {1} of where it starts") : IsVolcano() ? TEXT("{0} {1} of the volcano") : TEXT("{0} {1} of the impact"),
 			{Metres(Scene->ObserverM), Compass(Scene->HeadingDeg + FMath::RadiansToDegrees(Scene->ObserverBearing()))}));
 	}, 15, false, Soft), 3);
 	// A long fault can break right under a town that is far from where it starts.
