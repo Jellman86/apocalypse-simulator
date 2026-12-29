@@ -57,7 +57,7 @@ TSharedRef<SWidget> SImpactPanel::SetupScreen()
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
 		[ SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words([this] { return Scene.IsValid() ? KindName(Kind()) : FString(); }, 24, true) ]
+			+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words([this] { return !Scene.IsValid() ? FString() : IsSunlight() ? SunlightHeadline() : KindName(Kind()); }, 24, true) ]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(12, 3, 0, 0)[ Small(Say(TEXT("All disasters")), [this] { GoTo(EScreen::Start); }, "Back") ] ]
 		+ SVerticalBox::Slot().FillHeight(1)[ Scrolling(Box) ]
 		+ SVerticalBox::Slot().AutoHeight()[ WorkList(false) ]
