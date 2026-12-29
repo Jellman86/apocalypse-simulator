@@ -478,6 +478,18 @@ Swing swing(double intensity)
     return {speed * speed / acceleration, acceleration / speed / (2 * kQuakePi)};
 }
 
+// From the catalogue of the USGS: how many there were from 1976 to 2025, and of the strongest five since 1900.
+double quakesPerYear(double magnitude)
+{
+    constexpr double at[][2] = {{5, 83464 / 50.0}, {5.5, 23558 / 50.0}, {6, 7030 / 50.0}, {6.5, 2191 / 50.0}, {7, 696 / 50.0}, {7.5, 218 / 50.0}, {8, 40 / 50.0}, {8.5, 6 / 50.0}, {9, 5 / 126.0}};
+    constexpr std::size_t last = std::size(at) - 1;
+    std::size_t i = 1;
+    while (i < last && magnitude > at[i][0])
+        ++i;
+    const double share = (magnitude - at[i - 1][0]) / (at[i][0] - at[i - 1][0]); // beyond the ends it goes on as steeply
+    return at[i - 1][1] * std::pow(at[i][1] / at[i - 1][1], share);
+}
+
 double greatestMagnitude(FaultKind kind)
 {
     // The largest known of each kind, rounded up: Chile 1960 (9.5), Assam 1950 (8.6), Sanriku 1933 (8.4) and the Indian

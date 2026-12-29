@@ -30,6 +30,7 @@ const FLook& FLook::Get()
 		};
 		L.Bare = Style(FSlateNoResource(), FSlateNoResource(), FSlateNoResource());
 		L.Row = Style(FSlateNoResource(), Flat(0x262624), Flat(0x1e1e1c));
+		L.First = Style(Flat(0x262624), Flat(0x30302d), Flat(0x1e1e1c));
 		L.Main = Style(Flat(0xf4f4f2), Flat(0xffffff), Flat(0xd4d4d0));
 		L.Quiet = Style(Edged(0x161615, 0x8a8a86), Edged(0x262624, 0xf4f4f2), Edged(0x1e1e1c, 0xb4b4b0));
 		L.Small = Style(Flat(0x30302d), Flat(0x454541), Flat(0x252523));
@@ -330,6 +331,10 @@ TSharedRef<SWidget> Small(FWords Text, FAct Action, FName Tag, float Size)
 			SNew(STextBlock).Font(Font(Size, true)).ColorAndOpacity(Ink).Text_Lambda([Text] { return FText::FromString(Text()); }), ForFingers() ? FMargin(15, 14) : FMargin(11, 5)) ];
 }
 TSharedRef<SWidget> Small(const FString& Text, FAct Action, FName Tag, float Size) { return Small([Text] { return Text; }, MoveTemp(Action), Tag, Size); }
+TSharedRef<SWidget> HeadOf(TSharedRef<SWidget> Left, TSharedRef<SWidget> Right)
+{
+	return SNew(SHorizontalBox) + SHorizontalBox::Slot().VAlign(VAlign_Center)[ Left ] + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Right ];
+}
 
 TSharedRef<SWidget> Link(const FString& Text, FAct Action, FName Tag, float Size)
 {
@@ -378,6 +383,20 @@ TSharedRef<SWidget> Choice(const FString& Name, const FString& About, FAct Actio
 		Lines->AddSlot().AutoHeight().Padding(0, 3, 0, 0)[ SNew(STextBlock).Font(Font(14)).AutoWrapText(true).ColorAndOpacity_Lambda(Colour(Soft)).Text(FText::FromString(About)) ];
 	return Press(FLook::Get().Quiet, MoveTemp(Action), Tag, SNew(SBorder).Padding(FMargin(16, 12)).BorderImage_Lambda([Chosen] { return Chosen && Chosen() ? &FLook::Get().White : FStyleDefaults::GetNoBrush(); })
 		.BorderBackgroundColor(Ink)[ Lines ], FMargin(0), Chosen);
+}
+
+TSharedRef<SWidget> Listed(const FString& Lead, const FString& Name, const FString& About, FAct Action, FName Tag)
+{
+	const TSharedRef<SHorizontalBox> Line = SNew(SHorizontalBox);
+	if (!Lead.IsEmpty())
+		Line->AddSlot().AutoWidth()[ SNew(SBox).WidthOverride(104).Padding(FMargin(0, 0, 10, 0))[ Words(Lead, 15, false, Soft) ] ];
+	Line->AddSlot().VAlign(VAlign_Center)
+		[ SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight()[ Words(Name, 15, true) ]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 1, 0, 0)[ Words(About, 14, false, Soft) ] ];
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Rule() ]
+		+ SVerticalBox::Slot().AutoHeight()[ Press(FLook::Get().Row, MoveTemp(Action), Tag, Line, FMargin(0, Lead.IsEmpty() && !ForFingers() ? 5 : 9)) ];
 }
 
 TSharedRef<SWidget> Switch(const TArray<FOption>& Options, bool bWide)

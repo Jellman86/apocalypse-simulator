@@ -139,16 +139,13 @@ void SImpactPanel::Build()
 	const TSharedRef<SWidget> Right = Column();
 	const TSharedRef<SWidget> OnMap = MapButtons();
 	const TSharedRef<SWidget> After = Aftermath();
-	// The other screens have a box to type in on the left already.
 	const TSharedRef<SWidget> Help = SNew(SVerticalBox)
 		.Visibility_Lambda([this] { return Scene.IsValid() && Scene->bPickingHome ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 		+ SVerticalBox::Slot().AutoHeight()
 		[ SNew(SBorder).BorderImage(&Look.White).BorderBackgroundColor(Ink).Padding(FMargin(14, 8)).HAlign(HAlign_Center).Visibility(EVisibility::HitTestInvisible)
 			[ SNew(STextBlock).Font(Font(15, true)).ColorAndOpacity(Hex(0x111111)).Text_Lambda([this] {
-				return FText::FromString(Screen == EScreen::Start ? Say(TEXT("Type your town, or click where you are.")) : PLATFORM_IOS ? Say(TEXT("Pick your place on the map.")) : Say(TEXT("Click where you are. Press Esc to cancel.")));
-			}) ] ]
-		+ SVerticalBox::Slot().AutoHeight()
-		[ When([this] { return Screen == EScreen::Start; }, SNew(SBox).WidthOverride(400)[ SNew(SPane).BorderImage(&Look.Panel).Padding(FMargin(14, 12))[ HomeSearch(Say(TEXT("Your town")), "First home") ] ]) ];
+				return FText::FromString(ForFingers() ? Say(TEXT("Tap where you are.")) : Say(TEXT("Click where you are. Press Esc to cancel.")));
+			}) ] ];
 
 	// The licence asks for this wherever the pictures are shown.
 	const TSharedRef<SWidget> Credit = SNew(SBorder).BorderImage(&Look.White).BorderBackgroundColor(Dark.CopyWithNewOpacity(0.55f)).Padding(FMargin(8, 3))
@@ -210,6 +207,7 @@ void SImpactPanel::Tick(const FGeometry& Geometry, double Now, float DeltaSecond
 		Controller()->Hand = Hand;
 	TickWaiting();
 	TickPicture();
+	TickQuestions();
 	if (UImpactViewport* View = Scene.IsValid() ? Cast<UImpactViewport>(Scene->GetWorld()->GetGameViewport()) : nullptr)
 		View->Covered = FMargin(SideWidth, 0, 0, Screen == EScreen::Results ? BarHeight : 0);
 }
@@ -255,6 +253,9 @@ void SImpactPanel::GoTo(EScreen Which)
 		return;
 	if (Controller())
 		Controller()->PickHome(false);
+	OpenQuestion = FName();
+	if (Which != EScreen::Results)
+		Scene->GoHome();
 	Scene->bPlacing = Which == EScreen::Setup && HasPlace();
 	Scene->PlacingFrom = FPlatformTime::Seconds() + 0.5; // the second click of two on a button is not meant for the map behind it
 	Scene->bNothingYet = Which == EScreen::Start;
@@ -343,24 +344,17 @@ void SImpactPanel::Take(EKind Which)
 	// The next bomb is not the real one that was looked at last. Its height would go unnoticed and make another bomb much weaker.
 	if (RealAgain && RealKind == EKind::Weapon)
 		ChangePlan([](FImpactAttack::FPlan& P) { P = FImpactAttack::FPlan(); });
-	const bool bRock = IsRock();
 	Scene->SetEvent(Which == EKind::Asteroid || Which == EKind::Comet ? EEvent::Asteroid : Which == EKind::Quake ? EEvent::Quake : Which == EKind::Star ? EEvent::Star : Which == EKind::Volcano ? EEvent::Volcano : Which == EKind::Solar ? EEvent::Solar : Which == EKind::Pass ? EEvent::Pass : Which == EKind::Still ? EEvent::Still : Which == EKind::Sunlight ? EEvent::Sunlight : Which == EKind::Moon ? EEvent::Moon : EEvent::Weapon);
 	if (IsRock())
 		Scene->SetComet(Which == EKind::Comet);
-	if (IsRock() && !bRock)
-	{
-		// Nor does it fall where a real bomb did.
-		const FVector2D Place = Scene->ChosenPlace.Get(Scene->FirstPlace);
-		if (Place != FVector2D(Scene->LatitudeDeg, Scene->LongitudeDeg))
-			Scene->SetGroundZero(Place.X, Place.Y);
-	}
+	if (IsRock())
+		Scene->SetNearby(); // and not where a real one fell
 	if (Which == EKind::Weapon)
 	{
 		// Leave the places of published plans and of real bombs to them, and the sea that the dinosaurs' asteroid fell into to that.
 		if (Scene->Attack().War())
 			ChangePlan([](FImpactAttack::FPlan& P) { P.War = -1; });
-		const FVector2D Place = Scene->PlaceForBomb();
-		Scene->SetGroundZero(Place.X, Place.Y);
+		Scene->SetNearby();
 	}
 	else if (Which == EKind::War)
 		ChangePlan([](FImpactAttack::FPlan& P) { P.War = FMath::Max(P.War, 0); });
@@ -605,7 +599,7 @@ TSharedRef<SWidget> SImpactPanel::Control(FControl Settings)
 					C->Write(C->ValueAt(Place));
 			}) ]
 		+ SVerticalBox::Slot().AutoHeight()
-		[ SNew(STextBlock).Tag(FName(Tag + TEXT(" error"))).Font(Font(14)).ColorAndOpacity(Bad).AutoWrapText(true)
+		[ SNew(STextBlock).Tag(FName(Tag + TEXT(" error"))).Font(Font(14, true)).ColorAndOpacity(Ink).AutoWrapText(true)
 			.Text_Lambda([this] { return FText::FromString(Mistake); })
 			.Visibility_Lambda([this, C] { return Mistake.IsEmpty() || MistakeAt != C->Tag ? EVisibility::Collapsed : EVisibility::HitTestInvisible; }) ];
 }
@@ -691,12 +685,14 @@ TSharedRef<SWidget> SImpactPanel::Search(FName Tag, FWords Now, const FString& H
 				+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Text ]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0, 0, 0)[ Aside(Side) ] ] ]
 		+ SVerticalBox::Slot().AutoHeight()
-		[ SNew(STextBlock).Tag(FName(Tag.ToString() + TEXT(" error"))).Font(Font(14)).ColorAndOpacity(Bad).AutoWrapText(true)
+		[ SNew(STextBlock).Tag(FName(Tag.ToString() + TEXT(" error"))).Font(Font(14, true)).ColorAndOpacity(Ink).AutoWrapText(true)
 			.Text_Lambda([State] { return FText::FromString(State->Problem); })
 			.Visibility_Lambda([State] { return State->Problem.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; }) ];
+	const TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	Box->AddSlot().AutoHeight()[ When([State] { return !State->Found.IsEmpty(); }, SNew(SBorder).Padding(1).BorderImage(&FLook::Get().Edge)[ List ]) ];
 	for (int32 i = 0; i < Most; ++i)
-		Box->AddSlot().AutoHeight()
-			[ SNew(SButton).ButtonStyle(&FLook::Get().Row).IsFocusable(false).ContentPadding(FMargin(12, 8)).HAlign(HAlign_Fill).Cursor(EMouseCursor::Hand)
+		List->AddSlot().AutoHeight()
+			[ SNew(SButton).ButtonStyle(i ? &FLook::Get().Row : &FLook::Get().First).IsFocusable(false).ContentPadding(FMargin(12, 8)).HAlign(HAlign_Fill).Cursor(EMouseCursor::Hand)
 				.Tag(FName(FString::Printf(TEXT("%s %d"), *Tag.ToString(), i + 1)))
 				.Visibility_Lambda([State, i] { return State->Found.IsValidIndex(i) ? EVisibility::Visible : EVisibility::Collapsed; })
 				.OnClicked_Lambda([State, Choose, i] {

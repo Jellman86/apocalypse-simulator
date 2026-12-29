@@ -85,6 +85,15 @@ void SImpactPanel::TellPass(TFunctionRef<void(FEvent)> Add) const
 
 // ---- What becomes of the Earth -------------------------------------------------------------------------------
 
+FString SImpactPanel::PassOften() const
+{
+	const StarPass* P = IsPass() && Scene->Passing().Known() ? Scene->Passing().Known()->Pass.get() : nullptr;
+	if (!P)
+		return FString();
+	const double Every = StarPass::yearsBetween(P->passage().star());
+	return Every <= 0 || starOf(P->passage().star()).light <= 0 ? Say(TEXT("nobody knows")) : Every > 1.5 * UniverseYears ? Say(TEXT("once in {0} times the age of the universe"), {Big(TwoFigures(Every / UniverseYears))}) : Say(TEXT("one this close about every {0}"), {Years(Every)});
+}
+
 TSharedRef<SWidget> SImpactPanel::PassPage()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
@@ -112,10 +121,7 @@ TSharedRef<SWidget> SImpactPanel::PassPage()
 	Put(Box, Early([this] { return IsPass(); }, Say(TEXT("World temperature")), [this] { return WorldWarmth(); }));
 	Put(Box, Early([this] { return IsPass(); }, Say(TEXT("Sea")), [this] { return SeaOfIce(); }));
 	Put(Box, Fact(Say(TEXT("Tides")), Of([](const FWarmHere& H, const StarPass&) { return H.Tide < 0.1 ? Say(TEXT("as usual")) : H.Tide < 1.5 ? Say(TEXT("{0} as strong as those of the Moon"), {Percent(FMath::RoundToInt32(TwoFigures(100 * H.Tide)))}) : Say(TEXT("{0} times as strong as those of the Moon"), {Num(TwoFigures(H.Tide))}); })));
-	Put(Box, Fact(Say(TEXT("How often")), Of([](const FWarmHere&, const StarPass& P) {
-		const double Every = StarPass::yearsBetween(P.passage().star());
-		return Every <= 0 || starOf(P.passage().star()).light <= 0 ? Say(TEXT("nobody knows")) : Every > 1.5 * UniverseYears ? Say(TEXT("once in {0} times the age of the universe"), {Big(TwoFigures(Every / UniverseYears))}) : Say(TEXT("one this close about every {0}"), {Years(Every)});
-	})));
+	Put(Box, Fact(Say(TEXT("How often")), [this] { return PassOften(); }));
 
 	// What luck has to do with it.
 	const auto Odds = [this](TFunction<FString(const PassageOdds&)> Text) { return [this, Text] { const PassageOdds* O = IsPass() ? Scene->Passing().Odds() : nullptr; return O ? Text(*O) : FString(); }; };

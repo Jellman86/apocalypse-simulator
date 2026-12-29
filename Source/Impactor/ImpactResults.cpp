@@ -4,6 +4,7 @@
 #include "ImpactBlast.h"
 #include "ImpactChart.h"
 #include "ImpactCloud.h"
+#include "ImpactFigures.h"
 #include "ImpactMode.h"
 #include "ImpactOcean.h"
 #include "ImpactOverlay.h"
@@ -214,14 +215,14 @@ FString SImpactPanel::Verdict() const
 		if (!Shine.Harms())
 			return Shine.Star().fullMoons() ? Say(TEXT("It does nobody any harm.")) : Say(TEXT("You would not notice a thing."));
 		const Sunburn& Worst = Scene->StarAtHome().worst;
-		return Worst.index < 3 ? Say(TEXT("The sun here stays too low to do much harm.")) : Say(TEXT("At its worst, the midday sun burns fair skin here in {0} instead of {1}."), {Red(Seconds(burnSeconds(Worst.index))), Seconds(burnSeconds(FMath::Max(Worst.usualIndex, 0.1)))});
+		return Worst.index < 3 ? Say(TEXT("The sun here stays too low to do much harm.")) : Say(TEXT("At its worst, the midday sun burns fair skin here in {0} instead of {1}."), {Seconds(burnSeconds(Worst.index)), Seconds(burnSeconds(FMath::Max(Worst.usualIndex, 0.1)))});
 	}
 	if (IsVolcano())
 	{
 		const VolcanoHere* H = Scene->VolcanoAtHome();
-		return !H ? Say(TEXT("Working out who lives and who dies here…")) : H->flows ? Red(Say(TEXT("Nobody who stays here survives.")))
-			: H->killed.best >= 0.0005 ? Say(TEXT("If nobody leaves, about {0} people here die under collapsing roofs."), {Red(OneIn(H->killed.best))})
-			: H->ashKgM2.best >= 0.1 ? Say(TEXT("The ash does harm here, but hardly anybody dies of it.")) : H->colder.best >= 1 ? Say(TEXT("No ash falls here. All you notice is the cold.")) : H->colder.best >= 0.1 ? Say(TEXT("You would not notice it, but thermometers would.")) : Say(TEXT("You would not notice a thing."));
+		return !H ? Say(TEXT("Working out who lives and who dies here…")) : H->flows ? Then(Red(Say(TEXT("You would die if you stayed."))), Say(TEXT("Nobody here survives.")))
+			: H->killed.best >= 0.0005 ? Then(H->killed.best < 0.01 ? Say(TEXT("You would almost certainly survive.")) : H->killed.best < 0.4 ? Say(TEXT("You would probably survive.")) : Say(TEXT("Your chances are about even.")), Say(TEXT("If nobody leaves, about {0} people here die under collapsing roofs."), {Red(OneIn(H->killed.best))}))
+			: H->ashKgM2.best >= 0.1 ? Then(Say(TEXT("You would survive.")), Say(TEXT("The ash does harm here, but hardly anybody dies of it."))) : H->colder.best >= 1 ? Say(TEXT("No ash falls here. All you notice is the cold.")) : H->colder.best >= 0.1 ? Say(TEXT("You would not notice it, but thermometers would.")) : Say(TEXT("You would not notice a thing."));
 	}
 	if (IsSolar())
 	{
@@ -230,7 +231,7 @@ FString SImpactPanel::Verdict() const
 		const FString Seen = H.seenDeg >= 89 ? Say(bSouth ? TEXT("If the sky is clear, the southern lights will stand right above you.") : TEXT("If the sky is clear, the northern lights will stand right above you."))
 			: H.lightsSeconds > 0 ? Say(bSouth ? TEXT("If the sky is clear, you will see the southern lights.") : TEXT("If the sky is clear, you will see the northern lights."))
 			: H.lightsDeg > 0 ? Say(bSouth ? TEXT("The southern lights get here, but only while it is too bright to see them.") : TEXT("The northern lights get here, but only while it is too bright to see them.")) : Say(bSouth ? TEXT("The southern lights do not get as far as here.") : TEXT("The northern lights do not get as far as here."));
-		return Scene->PowerAgainstQuebec() >= 0.95 ? Then(Seen, Red(Say(TEXT("The power could fail.")))) : Seen;
+		return Scene->PowerAgainstQuebec() >= 0.95 ? Then(Seen, Say(TEXT("The power could fail."))) : Seen;
 	}
 	if (IsPass())
 		return PassVerdict();
@@ -242,25 +243,26 @@ FString SImpactPanel::Verdict() const
 		return MoonVerdict();
 	if (IsComet())
 		return CometVerdict();
-	double Share = 0, Outdoors = 0;
+	double Share = 0;
 	if (IsNuclear())
-		Share = HereAttacked().risk().all(), Outdoors = HereAttacked().risk(BombRisk::kOutdoors).all();
+		Share = HereAttacked().risk().all();
 	else if (const TOptional<FImpactShare> Found = Scene->KilledHere())
-		Share = Outdoors = Found->Night;
+		Share = Found->Night;
 	else
 		return Say(TEXT("Working out who lives and who dies here…"));
 	if (const FString Sea = SeaVerdict(Share); !Sea.IsEmpty())
 		return Sea;
 	if (Share < 1e-7 && Story().IsEmpty())
 		return IsRock() && Scene->IsFluid() ? Say(TEXT("Working out what happens here…")) : Say(TEXT("None of it reaches this place."));
-	FString Text = Share < 1e-7 ? Say(TEXT("Nobody here dies on the first day.")) : Share < 0.0005 ? Say(TEXT("Hardly anybody here dies on the first day."))
-		: Share < 0.1 ? Say(TEXT("Most people here live through the first day. About {0} die."), {Red(OneIn(Share))})
-		: Share < 0.5 ? Say(TEXT("About {0} people here die on the first day."), {Red(OneIn(Share))})
-		: Share < 0.9 ? Say(TEXT("Most people here die on the first day, about {0}."), {Red(OneIn(Share))})
-		: Share < 0.99 ? Say(TEXT("Hardly anybody here lives through the first day. About {0} die."), {Red(OneIn(Share))})
-		: Red(Say(TEXT("Nobody here lives through the first day.")));
-	if (Outdoors > FMath::Max(1.3 * Share, 0.005) && Share < 0.9)
-		Text = Then(Text, Say(TEXT("On a sunny afternoon, with more people outdoors, about {0} die."), {Red(OneIn(Outdoors))}));
+	const FString Dying = Red(OneIn(Share));
+	FString Text = Share < 1e-7 ? Then(Say(TEXT("You would survive.")), Say(TEXT("Nobody here dies on the first day."))) : Share < 0.0005 ? Then(Say(TEXT("You would survive.")), Say(TEXT("Hardly anybody here dies on the first day.")))
+		: Share < 0.01 ? Then(Say(TEXT("You would almost certainly survive.")), Say(TEXT("About {0} people here die on the first day."), {Dying}))
+		: Share < 0.4 ? Then(Say(TEXT("You would probably survive.")), Say(TEXT("About {0} people here die on the first day."), {Dying}))
+		: Share < 0.6 ? Then(Say(TEXT("Your chances are about even.")), Say(TEXT("About {0} people here die on the first day."), {Dying}))
+		: Share < 0.995 ? Then(Red(Say(TEXT("You would probably die."))), Say(TEXT("About {0} people here die on the first day."), {Dying}))
+		: Then(Red(Say(TEXT("You would die."))), Say(TEXT("Nobody here lives through the first day.")));
+	if (const double Later = Share < 0.6 && IsNuclear() ? KilledByFallout() : 0; Later >= 0.01)
+		Text = Then(Text, Say(TEXT("But fallout comes down after {0}, and about {1} people who stay outdoors for a day die of it."), {Seconds(HereAttacked().falloutSeconds), Red(OneIn(Later))}));
 	return Text;
 }
 
@@ -279,6 +281,79 @@ TSharedRef<SWidget> SImpactPanel::VerdictWords(FName Tag)
 {
 	return SNew(SRichTextBlock).TextStyle(&VerdictStyle().GetWidgetStyle<FTextBlockStyle>("plain")).AutoWrapText(true).DecoratorStyleSet(&VerdictStyle()).Visibility(EVisibility::HitTestInvisible).Tag(Tag)
 		.Text_Lambda([this] { return Scene.IsValid() && Screen == EScreen::Results ? FText::FromString(Verdict()) : FText(); });
+}
+
+// Of the people here on the first day, as the verdict has it. Unset while nobody knows, and where the sea is what matters.
+TOptional<double> SImpactPanel::DiesHere() const
+{
+	if (!Scene.IsValid() || Screen != EScreen::Results || IsComet())
+		return {};
+	if (IsVolcano())
+	{
+		const VolcanoHere* H = Scene->VolcanoAtHome();
+		return H ? H->flows ? 1 : H->killed.best : TOptional<double>();
+	}
+	const TOptional<FImpactShare> Found = IsNuclear() ? TOptional<FImpactShare>() : IsRock() || IsQuake() ? Scene->KilledHere() : TOptional<FImpactShare>();
+	const TOptional<double> Share = IsNuclear() ? HereAttacked().risk().all() : Found ? Found->Night : TOptional<double>();
+	return Share && SeaVerdict(*Share).IsEmpty() ? Share : TOptional<double>();
+}
+
+// Of the people who stay outdoors for the first day after it starts to come down, and who survived all before.
+double SImpactPanel::KilledByFallout() const
+{
+	const StrikeHere& H = HereAttacked();
+	return H.fallout.empty() ? 0 : killedByDose(H.falloutGy(0, H.falloutSeconds + 86400));
+}
+
+TSharedRef<SWidget> SImpactPanel::YearsHere()
+{
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	Put(Box, When([this] { const VolcanoHere* H = IsVolcano() ? Scene->VolcanoAtHome() : nullptr; return H && H->colder.best >= 0.1; }, SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ ColdChart(false, "Cold here") ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Compared with a usual year, month by month. Individual days can be much warmer or colder.")), 14, false, Soft) ]));
+
+	const auto Years = [this](TFunction<FString(const FImpactWinter::FKnown&, const FVector2D&)> Text) { return [this, Text] { return IsNuclear() && Screen == EScreen::Results && HasWorld() ? Text(*Scene->YearsAfter(), Scene->ObserverPlace()) : FString(); }; };
+	Put(Box, When([this] { return IsNuclear() && HasWorld(); }, SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Words(Years([](const FImpactWinter::FKnown& After, const FVector2D& Here) {
+			const double Most = After.Years->coldest(Here.X, Here.Y);
+			return Most < 0.1 ? Say(TEXT("It gets no colder here.")) : Say(TEXT("If all the smoke from the burning cities rises high, it gets up to {0} colder here."), {Degrees(Most, false)});
+		}), 15) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(Years([](const FImpactWinter::FKnown& After, const FVector2D& Here) {
+			const std::shared_ptr<const impact::Weather> Usual = FImpactVolcano::Weather();
+			if (!Usual)
+				return FString();
+			const impact::Winter::Growing Next = After.Years->growing(*Usual, Here.X, Here.Y);
+			return Then(WarmAndCold(Next), Harvest(Next, false));
+		}), 15) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ ColdChart(false, "Years after here") ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Some studies find that hardly any smoke gets that high. Then the climate stays as it is.")), 14, false, Soft) ]));
+
+	const auto After = [this](TFunction<FString(const impact::DarkSpread&, const FVector2D&)> Text) { return [this, Text] { return IsDark() ? Text(Scene->DarkYears()->Years, Scene->ObserverPlace()) : FString(); }; };
+	Put(Box, When([this] { return IsDark(); }, SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Words(After([](const impact::DarkSpread& Years, const FVector2D& Here) {
+			const impact::Range Most = Years.over([&](const impact::DarkYears& Y) { return Y.coldest(Here.X, Here.Y); });
+			const FString Best = Degrees(Most.best, false), Least = Degrees(Most.low, false), Greatest = Degrees(Most.high, false);
+			return Least == Greatest ? Say(TEXT("It gets about {0} colder here than usual."), {Best}) : Say(TEXT("It gets about {0} colder here than usual. Other estimates go from {1} to {2}."), {Best, Least, Greatest});
+		}), 15) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(After([](const impact::DarkSpread& Years, const FVector2D& Here) {
+			struct FWorst
+			{
+				const void* Of = nullptr;
+				FVector2D At;
+				int32 Year;
+			};
+			static FWorst Kept;
+			if (Kept.Of != Years.best.get() || Kept.At != Here)
+				Kept = {Years.best.get(), Here, Years.best->worstYear(Here.X, Here.Y)};
+			const impact::Winter::Growing First = Years.best->growing(Here.X, Here.Y), Worst = Years.best->growing(Here.X, Here.Y, Kept.Year);
+			if (Kept.Year == 0 || First.months < 1)
+				return Then(WarmAndCold(First), Harvest(First, true));
+			return Then(WarmAndCold(Worst), Worst.months < 1 ? Say(TEXT("In year {0} after the impact, the worst, no month is warm and light enough for crops to grow."), {FString::FromInt(Kept.Year + 1)})
+				: Worst.months < Worst.usual ? Say(TEXT("In year {0} after the impact, the worst, only {1} of the {2} months that crops usually have are warm and light enough."), {FString::FromInt(Kept.Year + 1), Num(Worst.months), Num(Worst.usual)}) : FString());
+		}), 15) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ ColdChart(false, "Years after here") ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Compared with a usual year, month by month. Individual days can be much warmer or colder.")), 14, false, Soft) ]));
+	return Box;
 }
 
 TSharedRef<SWidget> SImpactPanel::PlacePage()
@@ -305,6 +380,14 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			if (!*bMoving && Controller())
 				Controller()->PickHome(false);
 		}, "Move") ]));
+	Put(Box, When([this] { return Scene.IsValid() && Scene->GetOwn(); }, SNew(SBox).HAlign(HAlign_Left).Padding(FMargin(0, 8, 0, 6))
+		[ Small([this] {
+			const AImpactScene::FHome* Own = Scene.IsValid() ? Scene->GetOwn() : nullptr;
+			FString Town = Own ? SayPlace(Own->Name) : FString();
+			if (!Town.Contains(TEXT("°")))
+				Town.Split(TEXT(", "), &Town, nullptr);
+			return Say(TEXT("Back to {0}"), {Town});
+		}, [this] { Scene->GoHome(); ToTheTop(); }, "Back home") ]));
 	Put(Box, When([Known] { return !Known(); }, Words(Say(TEXT("Where are you?")), 17, true)));
 	Put(Box, When(Searching, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ HomeSearch(Say(TEXT("Your town"))) ]
@@ -338,19 +421,17 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 		return FaultM < 0.7 * Scene->ObserverM ? Say(TEXT("The nearest part that breaks is {0} away."), {Rough(FaultM)}) : FString();
 	}, 15, false, Soft), 1);
 	Put(Box, VerdictWords("Verdict"), 12);
+	Put(Box, Hundred([this] { return DiesHere(); }, "Hundred"), 10);
 	Put(Box, Words([this] {
 		if (!Scene.IsValid() || Screen != EScreen::Results)
 			return FString();
 		if (IsWaveToCome())
 			return Say(TEXT("The tsunami is still being worked out. Nobody can say yet what it does here."));
-		const auto Drown = [] { // Suppasri et al. (2016), Frontiers in Built Environment 2, 32, who also give those of Koshimura et al. (2009) for Banda Aceh.
-			return Say(TEXT("How many the wave kills depends on who gets to high ground. Where the water stood 2 m deep, about 3 in 100 died in Japan in 2011, and 10 in 100 in Banda Aceh in 2004."));
-		};
 		if (IsRock())
 		{
 			const TOptional<FImpactShare> Found = Scene->KilledHere();
 			// Lower waves than this only make the currents at the shore stronger.
-			return !WaveHere() || WaveHere()->peakM.high < 0.3 ? FString() : Found && !IsComet() && !SeaVerdict(Found->Night).IsEmpty() ? Drown() : Say(TEXT("That does not count people who drown in the tsunami."));
+			return !WaveHere() || WaveHere()->peakM.high < 0.3 ? FString() : Found && !IsComet() && !SeaVerdict(Found->Night).IsEmpty() ? Say(TEXT("How many it kills depends on who gets to high ground.")) : Say(TEXT("That does not count people who drown in the tsunami."));
 		}
 		if (IsStar())
 			return Scene->Shine().Harms() ? Say(TEXT("Nobody can say how many would die. For years the sun would harm people, crops and life in the sea, and hunger could follow.")) : FString();
@@ -373,67 +454,19 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			return !H || H->flows ? FString() : H->colder.best >= 1 ? Say(TEXT("Harvests would fail in the cold years that follow. How many would die of hunger is not simulated.")) : H->maybeFlows ? Say(TEXT("But you are close enough that glowing ash flows might get here.")) : FString();
 		}
 		if (IsQuake())
-			return !WaveHere() ? FString() : SeaVerdict(0).IsEmpty() ? Say(TEXT("That counts only the shaking, not the tsunami.")) : Drown();
+			return !WaveHere() ? FString() : SeaVerdict(0).IsEmpty() ? Say(TEXT("That counts only the shaking, not the tsunami.")) : Say(TEXT("How many it kills depends on who gets to high ground."));
 		const StrikeHere& H = HereAttacked();
-		return !H.fallout.empty() && H.falloutGy(0, H.falloutSeconds + 86400) > 0.1 ? Say(TEXT("That does not count the fallout, which comes later and kills more slowly.")) : FString();
+		return !H.fallout.empty() && H.falloutGy(0, H.falloutSeconds + 86400) > 0.1 && (KilledByFallout() < 0.01 || H.risk().all() >= 0.6) ? Say(TEXT("That does not count the fallout, which comes later and kills more slowly.")) : FString();
 	}, 15, false, Soft), 4);
 	Put(Box, When([this] { return IsComet(); }, WorstPiece()), 8);
-	Put(Box, EventList(), 16);
-	Put(Box, DoseTable(), 22);
+	Put(Box, Questions(), 16);
+	Put(Box, When([this] { return Scene.IsValid() && Screen == EScreen::Results && !Story().IsEmpty(); }, Words(Say(TEXT("What happens here, in order")), 17, true)), 24);
+	Put(Box, EventList(), 10);
 	Put(Box, When([this] { return IsStar() && Scene->Shine().Harms(); }, SunChart()), 24);
 	Put(Box, When([this] { return IsSolar(); }, LightsChart()), 24);
 	Put(Box, When([this] { return IsWarmth(); }, WarmthChart()), 24);
 	Put(Box, When([this] { return IsStill(); }, ShoreChart()), 24);
 	Put(Box, When([this] { return IsMoon(); }, TideChart()), 24);
-	Put(Box, When([this] { const VolcanoHere* H = IsVolcano() ? Scene->VolcanoAtHome() : nullptr; return H && H->colder.best >= 0.1; }, SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("How much colder it gets here")), 15, true) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ ColdChart(false, "Cold here") ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Compared with a usual year, month by month. Individual days can be much warmer or colder.")), 14, false, Soft) ]), 24);
-
-	const auto Years = [this](TFunction<FString(const FImpactWinter::FKnown&, const FVector2D&)> Text) { return [this, Text] { return IsNuclear() && Screen == EScreen::Results && HasWorld() ? Text(*Scene->YearsAfter(), Scene->ObserverPlace()) : FString(); }; };
-	Put(Box, When([this] { return IsNuclear() && HasWorld(); }, SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("The years after")), 17, true) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ Words(Years([](const FImpactWinter::FKnown& After, const FVector2D& Here) {
-			const double Most = After.Years->coldest(Here.X, Here.Y);
-			return Most < 0.1 ? Say(TEXT("It gets no colder here.")) : Say(TEXT("If all the smoke from the burning cities rises high, it gets up to {0} colder here."), {Degrees(Most, false)});
-		}), 15) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(Years([](const FImpactWinter::FKnown& After, const FVector2D& Here) {
-			const std::shared_ptr<const impact::Weather> Usual = FImpactVolcano::Weather();
-			if (!Usual)
-				return FString();
-			const impact::Winter::Growing Next = After.Years->growing(*Usual, Here.X, Here.Y);
-			return Then(WarmAndCold(Next), Harvest(Next, false));
-		}), 15) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ ColdChart(false, "Years after here") ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Some studies find that hardly any smoke gets that high. Then the climate stays as it is.")), 14, false, Soft) ]), 24);
-
-	const auto After = [this](TFunction<FString(const impact::DarkSpread&, const FVector2D&)> Text) { return [this, Text] { return IsDark() ? Text(Scene->DarkYears()->Years, Scene->ObserverPlace()) : FString(); }; };
-	Put(Box, When([this] { return IsDark(); }, SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("The years after")), 17, true) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ Words(After([](const impact::DarkSpread& Years, const FVector2D& Here) {
-			const impact::Range Most = Years.over([&](const impact::DarkYears& Y) { return Y.coldest(Here.X, Here.Y); });
-			const FString Best = Degrees(Most.best, false), Least = Degrees(Most.low, false), Greatest = Degrees(Most.high, false);
-			return Least == Greatest ? Say(TEXT("It gets about {0} colder here than usual."), {Best}) : Say(TEXT("It gets about {0} colder here than usual. Other estimates go from {1} to {2}."), {Best, Least, Greatest});
-		}), 15) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(After([](const impact::DarkSpread& Years, const FVector2D& Here) {
-			struct FWorst
-			{
-				const void* Of = nullptr;
-				FVector2D At;
-				int32 Year;
-			};
-			static FWorst Kept;
-			if (Kept.Of != Years.best.get() || Kept.At != Here)
-				Kept = {Years.best.get(), Here, Years.best->worstYear(Here.X, Here.Y)};
-			const impact::Winter::Growing First = Years.best->growing(Here.X, Here.Y), Worst = Years.best->growing(Here.X, Here.Y, Kept.Year);
-			if (Kept.Year == 0 || First.months < 1)
-				return Then(WarmAndCold(First), Harvest(First, true));
-			return Then(WarmAndCold(Worst), Worst.months < 1 ? Say(TEXT("In year {0} after the impact, the worst, no month is warm and light enough for crops to grow."), {FString::FromInt(Kept.Year + 1)})
-				: Worst.months < Worst.usual ? Say(TEXT("In year {0} after the impact, the worst, only {1} of the {2} months that crops usually have are warm and light enough."), {FString::FromInt(Kept.Year + 1), Num(Worst.months), Num(Worst.usual)}) : FString());
-		}), 15) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ ColdChart(false, "Years after here") ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Compared with a usual year, month by month. Individual days can be much warmer or colder.")), 14, false, Soft) ]), 24);
-
 	const auto Around = [this] { return Scene.IsValid() ? Scene->GetAir() : nullptr; };
 	const auto Fluid = [this] { return Scene.IsValid() && Scene->IsFluid(); };
 	// Until one is chosen, the temperature, or the pressure where the air gets no warmer.
@@ -610,8 +643,11 @@ TSharedRef<SWidget> SImpactPanel::EventList()
 TSharedRef<SWidget> SImpactPanel::DoseTable()
 {
 	const TSharedRef<SGridPanel> Grid = SNew(SGridPanel).FillColumn(0, 1.2f).FillColumn(1, 1).FillColumn(2, 1);
-	const auto Cell = [&](int32 Column, int32 Line, FWords Text) {
-		Grid->AddSlot(Column, Line).Padding(0, 0, 4, 6)[ Words([this, Text] { return IsNuclear() && Screen == EScreen::Results ? Text() : FString(); }, 14, false, Line == 0 || Column == 0 ? Soft : Ink) ];
+	const auto Cell = [&](int32 Column, int32 Line, FWords Text, TFunction<double()> Dosed = nullptr) {
+		const TSharedRef<STextBlock> Here = Words([this, Text] { return IsNuclear() && Screen == EScreen::Results ? Text() : FString(); }, 14, false, Line == 0 || Column == 0 ? Soft : Ink);
+		if (Dosed)
+			Here->SetColorAndOpacity(TAttribute<FSlateColor>::CreateLambda([this, Dosed] { return FSlateColor(IsNuclear() && Screen == EScreen::Results && IsDeadly(Layer::Fallout, Dosed()) ? Bad : Ink); }));
+		Grid->AddSlot(Column, Line).Padding(0, 0, 4, 6)[ Here ];
 	};
 	Cell(1, 0, [] { return Say(TEXT("Outdoors")); });
 	Cell(2, 0, [] { return Say(TEXT("In a basement")); });
@@ -620,15 +656,15 @@ TSharedRef<SWidget> SImpactPanel::DoseTable()
 	{
 		Cell(0, i + 1, [Label = Spans[i].Key] { return Label; });
 		for (const int32 Column : {1, 2})
-			Cell(Column, i + 1, [this, Column, Span = Spans[i].Value] {
-				const StrikeHere& H = HereAttacked();
-				return Dose(H.falloutGy(0, H.falloutSeconds + Span, Column == 1 ? 1 : 10));
-			});
+		{
+			const auto Much = [this, Column, Span = Spans[i].Value] { const StrikeHere& H = HereAttacked(); return H.falloutGy(0, H.falloutSeconds + Span, Column == 1 ? 1 : 10); };
+			Cell(Column, i + 1, [Much] { return Dose(Much()); }, Much);
+		}
 	}
 	return When([this] { return IsNuclear() && Screen == EScreen::Results && !HereAttacked().fallout.empty() && HereAttacked().falloutGy(0, 1e9) > 0.001; }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Radiation from the fallout")), 15, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Grid ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(Say(TEXT("Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.")), 14, false, Soft) ]);
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(Say(TEXT("Red: people start to die. Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.")), 14, false, Soft) ]);
 }
 
 TSharedRef<SWidget> SImpactPanel::Early(FTest Kind, const FString& Label, FWords Value)

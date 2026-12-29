@@ -5,6 +5,7 @@
 #include "ImpactComet.h"
 #include "ImpactCore/Air.h"
 #include "ImpactCore/Layers.h"
+#include "ImpactFate.h"
 #include "ImpactReady.h"
 #include "ImpactWidgets.h"
 #include "Widgets/SCompoundWidget.h"
@@ -125,6 +126,7 @@ private:
 	bool IsDark() const; // an asteroid that dims the sun for years
 	bool HasWorld() const; // whether the whole world notices enough of it for a page of its own
 	EKind Kind() const;
+	static FString KindName(EKind Which);
 	FString ImpactPlace() const;
 	enum class EPlaceIs { In, Near, Land, Sea }; // a town, somewhere near one, or nothing but coordinates
 	EPlaceIs PlaceIs(FString& Name) const;
@@ -161,8 +163,10 @@ private:
 
 	// ---- ImpactStart.cpp
 	TSharedRef<SWidget> StartScreen();
+	TSharedRef<SWidget> ToYou(); // from the first screen straight to what some of them would do to the user
 	// In its place while one is open:
 	enum class EPart { Whole, Languages, Picture, About } Part = EPart::Whole;
+	enum class EShelf { Own, Real, Unreal } Shelf = EShelf::Own; // which list of it is open
 	TSharedRef<SWidget> LanguageScreen();
 	TSharedRef<SWidget> PictureScreen();
 	TSharedRef<SWidget> AboutScreen();
@@ -178,6 +182,8 @@ private:
 	TSharedRef<SWidget> SolarSettings();
 	static TSharedRef<SWidget> Seasons(TFunction<int()> Read, TFunction<void(int)> Pick);
 	TSharedRef<SWidget> PlaceSettings();
+	TSharedRef<SWidget> HomeRow(const FString& Head); // where the user is
+	bool HasHome() const;
 	TSharedRef<SWidget> SkySettings(bool bBeside); // the time of day and the clouds there. In the narrow column, or among the settings
 	TSharedRef<SWidget> Expander(const FString& Name, const FString& Close, FName Tag, TSharedRef<SWidget> Content);
 	TSharedRef<SWidget> Coordinates();
@@ -209,6 +215,7 @@ private:
 	void ChangePass(TFunctionRef<void(impact::PassingStar&)> Change);
 	FString PassExpectation() const;
 	FString PassHeadline() const;
+	FString PassOften() const;
 	FString PassVerdict() const;
 	void TellPass(TFunctionRef<void(FEvent)> Add) const;
 	TSharedRef<SWidget> PassPage();
@@ -218,6 +225,7 @@ private:
 	void ChangeSunlight(TFunctionRef<void(impact::SunChange&)> Change);
 	FString SunlightExpectation() const;
 	FString SunlightHeadline() const;
+	FString SunlightOften() const;
 	FString SunlightVerdict() const;
 	void TellSunlight(TFunctionRef<void(FEvent)> Add) const;
 	TSharedRef<SWidget> SunlightPage();
@@ -302,6 +310,49 @@ private:
 	EKind RealKind = EKind::Asteroid;
 	void Real(TFunction<void()> Load);
 
+	// ---- ImpactQuestions.cpp: what people ask about the place where they are
+	TSharedRef<SWidget> Questions();
+	TSharedRef<SWidget> Question(const FString& Ask, FWords Short, TSharedRef<SWidget> Answer, FName Tag, FTest Fits);
+	TSharedRef<SWidget> Towns();
+	FName OpenQuestion;
+	FImpactFate Fate;
+	enum class EThreat : uint8
+	{
+		Light,	 // the heat of a fireball
+		Sky,	 // that of debris coming back
+		Blast,
+		Shaking,
+		Rays,	 // of the first minute
+		Roofs,	 // that fall in under ash or rock
+		Buried,
+		Wave,
+		Flows,
+	};
+	struct FThreat
+	{
+		EThreat What;
+		double Seconds, Share; // when it gets here, and how many it would kill if it were the only one
+	};
+	TArray<FThreat> Threats() const;
+	FString ComesAs(EThreat What) const; // what to call it in a sentence
+	TArray<FThreat> Perils; // the same, as of this frame
+	void TickQuestions();
+	TSharedRef<SWidget> Killers();
+	TSharedRef<SWidget> NoAdvice();
+	static const TCHAR* OfficialAdvice(); // the address of it, for the language of the app
+	TSharedRef<SWidget> YearsHere(); // how much colder they are, and what that does to the harvest
+	TOptional<double> UninhabitableAfter(FString* Why = nullptr) const;
+	TOptional<FVector2D> InAndOut() const;
+	// The answers. Short is a word or two, for the line that has the question.
+	FString TimeLeft(bool bShort) const;
+	FString Indoors(bool bShort) const;
+	FString CouldHappen(bool bShort) const;
+	FString WaveComes(bool bShort) const;
+	FString FalloutTime() const;
+	FString Drown() const;
+	void GoAndSee(const FImpactFate::FTown& Town);
+	void MoveTo(double Metres);
+
 	// ---- ImpactResults.cpp
 	TSharedRef<SWidget> ResultsScreen();
 	TSharedRef<SWidget> PlacePage();
@@ -310,6 +361,9 @@ private:
 	TSharedRef<SWidget> LightsChart(); // during a storm from the Sun, hour by hour
 	TSharedRef<SWidget> ColdChart(bool bWorld, FName Tag); // after a volcano, year by year
 	TSharedRef<SWidget> DoseTable();
+	TSharedRef<SWidget> DeathToll(FTest Kind, const FString& Label, FWords Short, TFunction<TOptional<double>()> Killed, FWords Note);
+	TSharedRef<SWidget> EnergyLine(TFunction<double()> Mt, FName Tag);
+	bool IsDeadly(impact::Layer Of, double Value) const; // to anybody, by the limits that the maps have
 	FString Headline() const;
 	bool IsClosest() const;
 	FString ClockSays() const;
@@ -367,6 +421,8 @@ private:
 	void TellSolar(TFunctionRef<void(FEvent)> Add) const;
 	double StoryStart() const; // on the clock of the scene, because the clock of the air starts at first contact
 	const impact::SeaAt* WaveHere() const; // null when no wave comes near enough to care
+	TOptional<double> DiesHere() const;
+	double KilledByFallout() const;
 	FString SeaVerdict(double Share) const; // where the wave is worse than all the rest, which kills this share. Or empty
 	bool IsWaveToCome() const;
 	mutable TArray<FEvent> Events;

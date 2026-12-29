@@ -199,12 +199,12 @@ TSharedRef<SWidget> SImpactPanel::MapButtons()
 	const auto One = [](const TSharedRef<SWidget>& Button) { return SNew(SBorder).Padding(1).BorderImage(&FLook::Get().White).BorderBackgroundColor(Hex(0x111111))[ Button ]; };
 	return SNew(SHorizontalBox)
 		.Visibility_Lambda([this] { return Rig() && Rig()->IsMap() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-		+ SHorizontalBox::Slot().AutoWidth()[ One(Small(FWords([Known] { return Known() ? Say(TEXT("Go to your place")) : Say(TEXT("Choose your place")); }), [this, Known] {
+		+ SHorizontalBox::Slot().AutoWidth()[ When([this, Known] { return Known() || Screen != EScreen::Start; }, One(Small(FWords([Known] { return Known() ? Say(TEXT("Go to your place")) : Say(TEXT("Choose your place")); }), [this, Known] {
 			if (Known())
 				ShowYou();
 			else if (Controller())
 				Controller()->PickHome(true);
-		}, "Go home", 15)) ]
+		}, "Go home", 15))) ]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)[ When([this] { return Screen != EScreen::Start && HasPlace(); }, One(Small(FWords([this] { return Scene.IsValid() ? Say(TEXT("Go to: {0}"), {Scene->PlaceWord()}) : FString(); }), [this] { ShowTarget(); }, "Go to target", 15))) ]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)[ One(Small(TEXT("\u2212"), [this] { if (Rig()) Rig()->Zoom(-4); }, "Zoom out", 15)) ]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(1, 0, 0, 0)[ One(Small(TEXT("+"), [this] { if (Rig()) Rig()->Zoom(4); }, "Zoom in", 15)) ]

@@ -36,7 +36,7 @@ inline const FLinearColor You = Hex(0xffd21f), Bad = Hex(0xff6a5a);
 // seven colours can be; the names on the rings do the rest.
 inline FLinearColor RingColour(impact::ZoneKind Kind)
 {
-	static constexpr uint32 Colours[impact::kZoneKinds] = {0xf0f0f0, 0x4a90ff, 0xe0502a, 0x3fc08a, 0xf0c83c, 0xff9be0, 0xf0c83c};
+	static constexpr uint32 Colours[impact::kZoneKinds] = {0xf0f0f0, 0x4a90ff, 0xe0502a, 0x3fc08a, 0xc79a63, 0xff9be0, 0xc79a63};
 	return Hex(Colours[static_cast<int32>(Kind)]);
 }
 

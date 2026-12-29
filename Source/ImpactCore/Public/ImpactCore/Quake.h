@@ -130,6 +130,7 @@ IMPACTCORE_API QuakeScenario typicalQuake(FaultKind kind, double magnitude);
 // other, it slopes down towards the higher land, which is what such faults pile up.
 IMPACTCORE_API QuakeScenario usualQuake(const PlateEdges::Near &edge, const Relief *relief, double latitudeDeg, double longitudeDeg, std::optional<FaultKind> kind, double magnitude);
 IMPACTCORE_API double greatestMagnitude(FaultKind kind); // that validate() accepts
+IMPACTCORE_API double quakesPerYear(double magnitude);    // this strong or stronger, on the whole Earth
 // Empty if fine, otherwise what is wrong.
 IMPACTCORE_API std::string validate(const QuakeScenario &scenario);
 

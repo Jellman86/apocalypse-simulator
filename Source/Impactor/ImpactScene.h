@@ -303,6 +303,9 @@ public:
 	void SetObserver(double Metres); // forgets the real place
 	void SetHome(const FHome& Place);
 	const FHome& GetHome() const { return Home; }
+	void Visit(const FHome& Place); // to see what it is like there, without forgetting where the user is
+	const FHome* GetOwn() const { return TrueHome.Name.IsEmpty() ? nullptr : &TrueHome; } // while visiting
+	void GoHome();
 	FString PlaceWord() const; // what ground zero is called on the map
 	// The city that a well-known earthquake or a passing star is seen from until a real place is chosen. Null if there is none.
 	const FHome* GetStand() const { return Home.Name.IsEmpty() && !Stand.Name.IsEmpty() && (IsQuake() || IsEverywhere()) && FVector2D(LatitudeDeg, LongitudeDeg) == StandsFor ? &Stand : nullptr; }
@@ -327,9 +330,10 @@ public:
 	double HeadingDeg = 90.0;
 
 	void SetGroundZero(double Latitude, double Longitude); // and starts again
+	void SetNearby(); // where the user has chosen last. Or else close to them, and then it moves along with them until it starts
 	TOptional<FVector2D> ChosenPlace; // the last one that the user has set
-	FVector2D FirstPlace = FVector2D::ZeroVector; // of the asteroid that the app begins with
-	FVector2D PlaceForBomb() const;   // that one, or close to the observer. New York until anybody says where they are
+	FVector2D PlaceNearby() const;	 // close to the observer. New York until anybody says where they are
+	TOptional<FVector2D> Nearby;	 // the one that nobody has chosen
 	static FVector2D PlaceFrom(double Latitude, double Longitude, double Metres, double Degrees); // so far away, clockwise from north
 
 	// The nearest town, or the coordinates where there is none.
@@ -356,6 +360,10 @@ public:
 	TOptional<FImpactShare> KilledNearEdge(int32 Zone) const; // between it and the next ring within it
 	TOptional<FImpactShare> KilledInAll() const; // in the whole world
 	TOptional<FImpactShare> KilledHere() const;	  // by an asteroid or an earthquake, of the people around the observer
+	// The chance of dying on the first day for somebody who lives at that place, and whether the fallout of that day could kill people
+	// outdoors. Unset until it is known, and for what kills nobody at once.
+	TOptional<double> DiesAt(double Latitude, double Longitude, bool* bFallout = nullptr) const;
+	uint64 DeathsOf() const; // another number whenever DiesAt() may say something else, and 0 while it says nothing
 	// The lines around everywhere that something reaches, for what has no one middle. Null for an asteroid, and until known.
 	const TArray<FImpactAttack::FEdge>* Edges() const;
 	bool HasCounted() const; // the people inside them
@@ -705,7 +713,7 @@ private:
 	const TArray<FImpactShare>* Shares() const;
 	double ChanceAt(double DistanceM, double Bearing) const;
 	TMap<FName, bool> RingSwitches; // those changed by hand
-	FHome Home, Stand;
+	FHome Home, Stand, TrueHome;
 	FVector2D StandsFor = FVector2D::ZeroVector;
 	static constexpr double UsualObserverM = 50000;
 	double FluidSpacing() const { return Scenario.diameterM / Detail; }

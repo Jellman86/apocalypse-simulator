@@ -38,6 +38,22 @@ Danger turned(const std::function<double(double)> &killed, double low, double hi
     return d;
 }
 
+// What no curve of ours covers, from the sources beside each. Docs/DEATHS.md has them in full.
+Danger limits(double some, double most, bool below, const char *how)
+{
+    Danger d;
+    d.some = some, d.most = most, d.below = below, d.how = how;
+    return d;
+}
+constexpr double kUsualAirC = 15;     // near the ground, averaged over the Earth and the year
+constexpr double kDeadlyDayC = 36;    // for nine days in France in August 2003, which killed 15,000: Fouillet et al. (2006)
+constexpr double kThreeHoursC = 60;   // after which even healthy people in dry air and light clothes collapse within two and a half hours: ISO 13571
+constexpr double kWinterClothesC = -10; // sitting still without heating, winter clothes no longer keep one warm: TB MED 508 (2005) Fig. 3-2
+constexpr double kColdestTownC = -46; // Oymyakon in January, the coldest place where people live all year
+constexpr double kFaintPa = 50700;    // 5,500 m up, where people who are not used to it begin to faint: NASA SP-3006 (1973)
+constexpr double kDeathZonePa = 35600; // 8,000 m up, where even climbers who are used to it do not last: Firth et al. (2008)
+constexpr double kSweptAwayM = 0.5;   // flowing at 1 m/s: "danger for some" in the flood hazard rating of FD2321 (2006)
+
 // Steady heat, for as long as it would take at its strongest to bring as much as comes in all. That time differs from place
 // to place, so it is the one where the heat is closest to the limit in question.
 Danger underTheSky(const std::vector<std::pair<double, double>> &places) // the strongest, W/m2, and in all, J/m2
@@ -91,6 +107,16 @@ Dangers dangers(Layer layer)
     case Layer::Ash: return {roofs(AshFall::kDensity)};
     case Layer::Radiation: return {turned(killedByDose, 0.1, 100, "Without treatment, within weeks")};
     case Layer::Fallout: return {turned(killedByDose, 0.1, 100, "For people who stay outdoors, without treatment")};
+    case Layer::Warming: return {limits(kDeadlyDayC - kUsualAirC, kThreeHoursC - kUsualAirC, false, "If the air was at 15 °C before, and stays this hot for hours")};
+    case Layer::Celsius:
+        return {limits(kDeadlyDayC, kThreeHoursC, false, "Without a cool place to go to"), limits(kWinterClothesC, kColdestTownC, true, "Once the heating fails")};
+    case Layer::Breath: return {limits(kFaintPa, kDeathZonePa, true, "For people who are not used to thin air")};
+    case Layer::Flood:
+    case Layer::Tsunami: {
+        Danger d = turned([](double metres) { return drowned(metres).unwarned; }, 0.1, 100, "For people who do not get away, where it stands this deep on land");
+        d.some = kSweptAwayM;
+        return {d};
+    }
     default: return {};
     }
 }

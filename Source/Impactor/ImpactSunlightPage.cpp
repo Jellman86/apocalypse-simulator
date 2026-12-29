@@ -58,6 +58,8 @@ void SImpactPanel::TellSunlight(TFunctionRef<void(FEvent)> Add) const
 
 // ---- What becomes of the Earth -------------------------------------------------------------------------------
 
+FString SImpactPanel::SunlightOften() const { return IsSunlight() ? InItsLife(Scene->Sunlight().Change().share) : FString(); }
+
 TSharedRef<SWidget> SImpactPanel::SunlightPage()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);

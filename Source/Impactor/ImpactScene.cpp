@@ -324,7 +324,6 @@ void AImpactScene::BeginPlay()
 	});
 	OnEditFinished.AddUObject(this, &AImpactScene::RestartFluid);
 	LoadPreset(IsAutomated() ? impact::presets().back() : impact::presets()[4]);
-	FirstPlace = FVector2D(LatitudeDeg, LongitudeDeg);
 	if (!IsAutomated())
 		GConfig->GetBool(PicturesSection, TEXT("Satellite"), bSatellite, GGameUserSettingsIni);
 	FHome Last;
@@ -397,9 +396,28 @@ void AImpactScene::ShowSatellite(bool bOn)
 	GConfig->Flush(false, GGameUserSettingsIni);
 }
 
+void AImpactScene::Visit(const FHome& Place)
+{
+	if (TrueHome.Name.IsEmpty())
+		TrueHome = Home;
+	Home = Place;
+	if (Home.Name == TrueHome.Name)
+		TrueHome = {};
+	FollowHome();
+}
+
+void AImpactScene::GoHome()
+{
+	if (GetOwn())
+		Visit(FHome(TrueHome));
+}
+
 void AImpactScene::SetHome(const FHome& Place)
 {
 	Home = Place;
+	TrueHome = {};
+	if (Setup != ESetup::None && (IsRock() || (IsNuclear() && !Bombs.War())) && !ChosenPlace && Nearby && *Nearby == FVector2D(LatitudeDeg, LongitudeDeg))
+		SetNearby();
 	FollowHome();
 	if (IsAutomated())
 		return;
@@ -489,9 +507,19 @@ FVector2D AImpactScene::PlaceFrom(double Latitude, double Longitude, double Metr
 	return PlaceOf(Here * FMath::Cos(Turn) + (North * FMath::Cos(A) + East * FMath::Sin(A)) * FMath::Sin(Turn));
 }
 
-FVector2D AImpactScene::PlaceForBomb() const
+FVector2D AImpactScene::PlaceNearby() const
 {
-	return ChosenPlace ? *ChosenPlace : Home.Name.IsEmpty() ? FVector2D(40.7128, -74.006) : PlaceFrom(Home.LatitudeDeg, Home.LongitudeDeg, 1e4, 90);
+	return Home.Name.IsEmpty() ? FVector2D(40.7128, -74.006) : PlaceFrom(Home.LatitudeDeg, Home.LongitudeDeg, IsNuclear() ? 1e4 : 3e4, 90);
+}
+
+void AImpactScene::SetNearby()
+{
+	const TOptional<FVector2D> Before = ChosenPlace;
+	const FVector2D Place = Before ? *Before : PlaceNearby();
+	if (IsNuclear() || Place != FVector2D(LatitudeDeg, LongitudeDeg))
+		SetGroundZero(Place.X, Place.Y);
+	ChosenPlace = Before;
+	Nearby = Before ? TOptional<FVector2D>() : FVector2D(LatitudeDeg, LongitudeDeg);
 }
 
 void AImpactScene::SetGroundZero(double Latitude, double Longitude)
@@ -835,6 +863,62 @@ TOptional<FImpactShare> AImpactScene::KilledHere() const
 		return {};
 	const double Share = ChanceAt(ObserverM, ObserverBearing());
 	return FImpactShare{Share, Share};
+}
+
+TOptional<double> AImpactScene::DiesAt(double Latitude, double Longitude, bool* bFallout) const
+{
+	if (bFallout)
+		*bFallout = false;
+	if (IsNuclear())
+	{
+		const impact::StrikeHere There = Bombs.Strike().at(Latitude, Longitude);
+		if (bFallout)
+			*bFallout = !There.fallout.empty() && impact::killedByDose(There.falloutGy(0, There.falloutSeconds + 86400)) >= 0.001;
+		return There.risk().all();
+	}
+	if (IsQuake())
+	{
+		const std::shared_ptr<const impact::Countries> Lands = FImpactQuake::Countries();
+		if (!Lands)
+			return {};
+		const impact::Countries::Country* Land = Lands->at(Latitude, Longitude);
+		return Land ? Fault.Quake().killed(*Land, Fault.Quake().at(Latitude, Longitude).faultM) : 0;
+	}
+	if (IsVolcano())
+	{
+		const FImpactVolcano::FKnown* Known = Mountain.Known();
+		const std::shared_ptr<const impact::Weather> Air = FImpactVolcano::Weather();
+		if (!Known || !Air)
+			return {};
+		return impact::volcanoAt(Known->Volcano->eruption, Known->Volcano->ash, *Air, Known->Volcano->latitudeDeg, Known->Volcano->longitudeDeg, Latitude, Longitude).killed.best;
+	}
+	if (IsComet())
+		return HasCounted() ? AllPieces()->Comet->at(Latitude, Longitude).killed : TOptional<double>();
+	if (!IsRock() || !Shares())
+		return {};
+	const FVector Mine = FRotator(LatitudeDeg, LongitudeDeg, 0).Vector(), To = FRotator(Latitude, Longitude, 0).Vector();
+	const FVector East = FVector(-Mine.Y, Mine.X, 0).GetSafeNormal(1e-12, FVector::RightVector), North = FVector::CrossProduct(Mine, East);
+	const double Metres = impact::kEarthRadiusM * FMath::Atan2(FVector::CrossProduct(Mine, To).Size(), Mine | To);
+	return ChanceAt(FMath::Max(1.0, Metres), FMath::Atan2(To | East, To | North) - FMath::DegreesToRadians(HeadingDeg));
+}
+
+uint64 AImpactScene::DeathsOf() const
+{
+	if (Setup != ESetup::None)
+		return 0;
+	const auto Pointer = [](const void* Any) { return static_cast<uint64>(reinterpret_cast<UPTRINT>(Any)); };
+	uint64 Key = 0;
+	if (IsNuclear())
+		Key = 1 + static_cast<uint64>(Bombs.Version());
+	else if (IsQuake())
+		Key = FImpactQuake::Countries() ? 1 + static_cast<uint64>(Fault.Version()) : 0;
+	else if (IsVolcano())
+		Key = Mountain.Known() && FImpactVolcano::Weather() ? 1 + static_cast<uint64>(Mountain.Known()->Of) : 0;
+	else if (IsComet())
+		Key = HasCounted() ? Pointer(AllPieces()->Comet.get()) : 0;
+	else if (IsRock() && Shares())
+		Key = SharesOf | 1;
+	return Key ? CityHash128to64({Key, 1 + static_cast<uint64>(Event)}) : 0;
 }
 
 double AImpactScene::OverpressureAt(double Metres) const

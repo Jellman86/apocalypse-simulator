@@ -21,6 +21,57 @@ using namespace impact;
 using namespace ImpactText;
 using namespace ImpactUi;
 
+FString SImpactPanel::KindName(EKind Which)
+{
+	switch (Which)
+	{
+	case EKind::Asteroid: return Say(TEXT("An asteroid or comet"));
+	case EKind::Comet: return Say(TEXT("A comet in pieces"));
+	case EKind::Quake: return Say(TEXT("An earthquake"));
+	case EKind::Volcano: return Say(TEXT("A volcano"));
+	case EKind::Weapon: return Say(TEXT("A nuclear weapon"));
+	case EKind::War: return Say(TEXT("A nuclear war"));
+	case EKind::Star: return Say(TEXT("An exploding star"));
+	case EKind::Solar: return Say(TEXT("A storm from the Sun"));
+	case EKind::Pass: return Say(TEXT("A passing star"));
+	case EKind::Sunlight: return Say(TEXT("The Sun goes out"));
+	case EKind::Moon: return Say(TEXT("The Moon comes closer"));
+	default: return Say(TEXT("The Earth stops turning"));
+	}
+}
+
+TSharedRef<SWidget> SImpactPanel::ToYou()
+{
+	const auto Right = [this](EKind Which, TFunction<void()> Choose) -> FAct {
+		return [this, Which, Choose] {
+			const AImpactScene::FHome You_ = Scene->GetHome();
+			Take(Which);
+			Choose();
+			SetImpactPlace(You_.LatitudeDeg, You_.LongitudeDeg);
+			Simulate();
+		};
+	};
+	const auto Seen = [this](const char* Id) -> FAct {
+		for (const Preset& P : presets())
+			if (!FCStringAnsi::Strcmp(P.id, Id))
+				return [this, &P] { Watch(P); };
+		for (const ImaginedSun& P : imaginedSuns())
+			if (!FCStringAnsi::Strcmp(P.id, Id))
+				return [this, &P] { Watch(P); };
+		checkNoEntry();
+		return [] {};
+	};
+	const TSharedRef<SWrapBox> Ways = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(8, 8));
+	Ways->AddSlot()[ Small(Say(TEXT("A nuclear bomb overhead")), Right(EKind::Weapon, [this] { ChangePlan([](FImpactAttack::FPlan& P) { P = FImpactAttack::FPlan(); P.Weapon.yieldKt = 300; }); }), "Me bomb", 14) ];
+	Ways->AddSlot()[ Small(Say(TEXT("A 100 m asteroid")), Right(EKind::Asteroid, [this] { Scenario Next; Next.diameterM = 100; Scene->SetScenario(Next, true); }), "Me asteroid", 14) ];
+	Ways->AddSlot()[ Small(Say(TEXT("An earthquake")), Right(EKind::Quake, [this] { QuakeScenario Next; Next.magnitude = 7; Scene->SetQuake(Next, true); }), "Me quake", 14) ];
+	Ways->AddSlot()[ Small(Say(TEXT("The dinosaurs' asteroid")), Seen("chicxulub"), "Me dinosaurs", 14) ];
+	Ways->AddSlot()[ Small(Say(TEXT("The Sun goes out")), Seen("sunout"), "Me sun", 14) ];
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("What if it happened to you?")), 15, true) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Ways ];
+}
+
 TSharedRef<SWidget> SImpactPanel::StartScreen()
 {
 	struct FListed
@@ -85,23 +136,39 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 		{"giant", TEXT("Never"), TEXT("A 500 km asteroid"), TEXT("Big enough to scorch the whole planet")},
 	};
 
-	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, Words(Say(TEXT("Common Apocalypse Simulator")), 30, true));
-	Put(Box, Words(Say(TEXT("Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, send one through the solar system, put out the Sun, stop the Earth from turning, or pull the Moon closer. See what it does, and whether you would live through it.")), 16, false, Soft), 6);
-	Put(Box, Choice(Say(TEXT("An asteroid or comet")), Say(TEXT("From the size of a car to a small moon")), [this] { Take(EKind::Asteroid); }, "Start asteroid"), 20);
-	Put(Box, Choice(Say(TEXT("A comet in pieces")), Say(TEXT("One hit after another, all around the Earth")), [this] { Take(EKind::Comet); }, "Start comet"), 9);
-	Put(Box, Choice(Say(TEXT("An earthquake")), Say(TEXT("With a tsunami, if it moves the sea floor")), [this] { Take(EKind::Quake); }, "Start quake"), 9);
-	Put(Box, Choice(Say(TEXT("A volcano")), Say(TEXT("Ash over whole countries, and years of cold")), [this] { Take(EKind::Volcano); }, "Start volcano"), 9);
-	Put(Box, Choice(Say(TEXT("An exploding star")), Say(TEXT("What its rays do to the ozone layer, and to you")), [this] { Take(EKind::Star); }, "Start star"), 9);
-	Put(Box, Choice(Say(TEXT("A storm from the Sun")), Say(TEXT("Northern lights far to the south, and power cuts")), [this] { Take(EKind::Solar); }, "Start solar"), 9);
-	Put(Box, Choice(Say(TEXT("A passing star")), Say(TEXT("It can pull the Earth away from the Sun")), [this] { Take(EKind::Pass); }, "Start pass"), 9);
-	Put(Box, Choice(Say(TEXT("The Earth stops turning")), Say(TEXT("The days grow longer, and the sea runs to the poles")), [this] { Take(EKind::Still); }, "Start still"), 9);
-	Put(Box, Choice(Say(TEXT("The Sun goes out")), Say(TEXT("Or fades by a tenth, which is enough to freeze the sea")), [this] { Take(EKind::Sunlight); }, "Start sunlight"), 9);
-	Put(Box, Choice(Say(TEXT("The Moon comes closer")), Say(TEXT("Tides that run over whole countries")), [this] { Take(EKind::Moon); }, "Start moon"), 9);
-	Put(Box, Choice(Say(TEXT("A nuclear weapon")), Say(TEXT("One bomb, or hundreds")), [this] { Take(EKind::Weapon); }, "Start weapon"), 9);
-	Put(Box, Choice(Say(TEXT("A nuclear war")), Say(TEXT("Cold War exercises, plans and studies")), [this] { Take(EKind::War); }, "Start war"), 9);
+	const TSharedRef<SVerticalBox> Top = SNew(SVerticalBox), Own = SNew(SVerticalBox), Real = SNew(SVerticalBox), Unreal = SNew(SVerticalBox);
+	Put(Top, Words(Say(TEXT("Common Apocalypse Simulator")), 26, true));
+	Put(Top, Words(Say(TEXT("Choose a disaster, or watch one from history.")), 15, false, Soft), 5);
+	Put(Top, HomeRow(Say(TEXT("Your place"))), 16);
+	Put(Top, When([this] { return HasHome(); }, ToYou()), 14);
+	const auto Shown = [this](EShelf Which) { return [this, Which] { return Shelf == Which; }; };
+	const auto Open = [this](EShelf Which) { return [this, Which] { Shelf = Which; }; };
+	Put(Top, Switch({{Say(TEXT("Make your own")), Open(EShelf::Own), Shown(EShelf::Own)}, {Say(TEXT("Real events")), Open(EShelf::Real), Shown(EShelf::Real)}, {Say(TEXT("What if")), Open(EShelf::Unreal), Shown(EShelf::Unreal)}}), 18);
+	Put(Top, SNew(SBox), 6);
 
-	const auto List = [&](TConstArrayView<FListed> All) {
+	const struct
+	{
+		EKind Which;
+		const TCHAR *Tag, *About;
+	} Kinds[] = {
+		{EKind::Asteroid, TEXT("Start asteroid"), TEXT("From the size of a car to a small moon")},
+		{EKind::Comet, TEXT("Start comet"), TEXT("One hit after another, all around the Earth")},
+		{EKind::Quake, TEXT("Start quake"), TEXT("With a tsunami, if it moves the sea floor")},
+		{EKind::Volcano, TEXT("Start volcano"), TEXT("Ash over whole countries, and years of cold")},
+		{EKind::Weapon, TEXT("Start weapon"), TEXT("One bomb, or hundreds")},
+		{EKind::War, TEXT("Start war"), TEXT("Cold War exercises, plans and studies")},
+		{EKind::Star, TEXT("Start star"), TEXT("What its rays do to the ozone layer, and to you")},
+		{EKind::Solar, TEXT("Start solar"), TEXT("Northern lights far to the south, and power cuts")},
+		{EKind::Pass, TEXT("Start pass"), TEXT("It can pull the Earth away from the Sun")},
+		{EKind::Sunlight, TEXT("Start sunlight"), TEXT("Or it fades by a tenth, and the sea freezes")},
+		{EKind::Moon, TEXT("Start moon"), TEXT("Tides that run over whole countries")},
+		{EKind::Still, TEXT("Start still"), TEXT("The sea runs to the poles, and days last months")},
+	};
+	for (const auto& One : Kinds)
+		Put(Own, Listed(FString(), KindName(One.Which), Say(One.About), [this, Which = One.Which] { Take(Which); }, One.Tag));
+	Put(Own, Rule());
+
+	const auto Fill = [&](const TSharedRef<SVerticalBox>& Box, TConstArrayView<FListed> All) {
 		for (const FListed& One : All)
 		{
 			FAct Go;
@@ -139,25 +206,19 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 				if (!FCStringAnsi::Strcmp(P.id, One.Id))
 					Go = [this, &P] { Watch(P); };
 			check(Go);
-			Put(Box, Rule());
-			Put(Box, SNew(SButton).ButtonStyle(&FLook::Get().Row).IsFocusable(false).ContentPadding(FMargin(0, 9)).HAlign(HAlign_Fill).Cursor(EMouseCursor::Hand).Tag(FName(One.Id))
-				.OnClicked_Lambda([Go] { Go(); return FReply::Handled(); })
-				[ SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth()[ SNew(SBox).WidthOverride(104).Padding(FMargin(0, 0, 10, 0))[ Words(Say(One.When), 15, false, Soft) ] ]
-					+ SHorizontalBox::Slot()
-					[ SNew(SVerticalBox)
-						+ SVerticalBox::Slot().AutoHeight()[ Words(Say(One.Name), 15, true) ]
-						+ SVerticalBox::Slot().AutoHeight().Padding(0, 1, 0, 0)[ Words(Say(One.About), 14, false, Soft) ] ] ]);
+			Put(Box, Listed(Say(One.When), Say(One.Name), Say(One.About), Go, FName(One.Id)));
 		}
+		Put(Box, Rule());
 	};
-	Put(Box, Words(Say(TEXT("Or watch a real event")), 17, true), 24);
-	Put(Box, SNew(SBox), 10);
-	List(Happened);
-	Put(Box, Words(Say(TEXT("Or one that has not happened")), 17, true), 18);
-	Put(Box, SNew(SBox), 10);
-	List(Imagined);
-	Put(Box, SNew(SBox), 20);
+	Fill(Real, Happened);
+	Fill(Unreal, Imagined);
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	Put(Box, When(Shown(EShelf::Own), Own));
+	Put(Box, When(Shown(EShelf::Real), Real));
+	Put(Box, When(Shown(EShelf::Unreal), Unreal));
+	Put(Box, SNew(SBox), 16);
 	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Top ]
 		+ SVerticalBox::Slot().FillHeight(1)[ Scrolling(Box) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Rule() ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 13, 0, 15)
@@ -171,11 +232,10 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 TSharedRef<SWidget> SImpactPanel::LanguageScreen()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, Words(Say(TEXT("Language")), 24, true));
+	Put(Box, HeadOf(Words(Say(TEXT("Language")), 24, true), Small(Say(TEXT("Back")), [this] { Part = EPart::Whole; }, "Language back")));
 	Put(Box, SNew(SBox), 14);
 	for (const FLanguage& L : Languages())
 		Put(Box, Choice(L.Name, FString(), [this, Code = L.Code] { Tell(Code); }, FName(TEXT("Language ") + L.Code), [Code = L.Code] { return Language().Code == Code; }), 9);
-	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Back")), [this] { Part = EPart::Whole; }, "Language back") ], 18);
 	return Scrolling(Box);
 }
 
@@ -187,17 +247,19 @@ TSharedRef<SWidget> SImpactPanel::PictureScreen()
 	const auto Offer = [&](const FString& Name, const FString& About, EWish Wish, FName Tag) {
 		Put(Box, Choice(Name, About, [Wish] { FImpactPace::Choose(Wish); }, Tag, [Wish] { return FImpactPace::Wish() == Wish; }), 9);
 	};
-	Put(Box, Words(Say(TEXT("Settings")), 24, true));
+	Put(Box, HeadOf(Words(Say(TEXT("Settings")), 24, true), Small(Say(TEXT("Back")), [this] { Part = EPart::Whole; }, "Picture back")));
 	Put(Box, Words(Say(TEXT("Picture")), 17, true), 24);
 	Put(Box, Words(Say(TEXT("How finely the pictures are drawn. The numbers stay the same.")), 15, false, Soft), 6);
 	Put(Box, SNew(SBox), 10);
 	Offer(Say(TEXT("Automatic")), Say(TEXT("As fine as this device can draw without stuttering")), EWish::Automatic, "Picture automatic");
 	Offer(Say(TEXT("Save power")), Say(TEXT("Coarser, so that the battery lasts longer")), EWish::Light, "Picture light");
 	Offer(Say(TEXT("Finest")), Say(TEXT("Everything in full, even if it stutters")), EWish::Fine, "Picture fine");
+	Put(Box, Words(Say(TEXT("Before it starts")), 17, true), 24);
+	Put(Box, Words(Say(TEXT("Some simulations take minutes. If you would rather not wait, you can watch while they run, but it may stutter.")), 15, false, Soft), 6);
+	Put(Box, ImpactUi::Tick([] { return Say(TEXT("Work everything out before it starts")); }, [] { FImpactReady::Want(!FImpactReady::IsWanted()); }, [] { return FImpactReady::IsWanted(); }, "Work first"), 10);
 	Put(Box, Words(Say(TEXT("Sound")), 17, true), 24);
 	Put(Box, Words(Say(TEXT("When you look from your place, you hear what would reach you there: blasts, wind, shaking and falling stones. In reality all of it would be far louder.")), 15, false, Soft), 6);
 	Put(Box, ImpactUi::Tick([Text = Say(TEXT("Play sound"))] { return Text; }, [] { UImpactEars::Want(!UImpactEars::IsWanted()); }, [] { return UImpactEars::IsWanted(); }, "Play sound"), 10);
-	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Back")), [this] { Part = EPart::Whole; }, "Picture back") ], 18);
 	return Scrolling(Box);
 }
 
@@ -208,10 +270,13 @@ TSharedRef<SWidget> SImpactPanel::AboutScreen()
 	const auto Open = [&](const FString& Text, const TCHAR* Address, FName Tag) {
 		Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Link(Text, [Address] { FPlatformProcess::LaunchURL(Address, nullptr, nullptr); }, Tag) ], 8);
 	};
-	Put(Box, Words(Say(TEXT("About")), 24, true));
+	Put(Box, HeadOf(Words(Say(TEXT("About")), 24, true), Small(Say(TEXT("Back")), [this] { Part = EPart::Whole; }, "About back")));
 	Put(Box, Words(Say(TEXT("The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad, and a few of the numbers can be much further off.")), 15, false, Soft), 10);
 	Open(Say(TEXT("How it compares with real events")), TEXT("https://github.com/Jellman86/common-apocalypse-simulator/blob/main/Docs/EVIDENCE.md"), "About evidence");
 	Open(Say(TEXT("How it works")), TEXT("https://github.com/Jellman86/common-apocalypse-simulator"), "About source");
+	Lead(Say(TEXT("Not for a real emergency")));
+	Put(Box, Words(Say(TEXT("This app is for learning and exploring. Do not use it to plan for an emergency, or to decide what to do in a real disaster.")), 15, false, Soft), 6);
+	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Link(Say(TEXT("Official advice")), [] { FPlatformProcess::LaunchURL(OfficialAdvice(), nullptr, nullptr); }, "About advice") ], 8);
 
 #if !PLATFORM_IOS // where nobody can look into the folder
 	Lead(Say(TEXT("If something goes wrong")));
@@ -253,7 +318,6 @@ TSharedRef<SWidget> SImpactPanel::AboutScreen()
 		Put(Box, Words(FString(Whom), 13, false, Soft), 2);
 	}
 	Put(Box, Words(FString(TEXT("Common Apocalypse Simulator uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere. Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.")), 13, false, Soft), 20);
-	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Back")), [this] { Part = EPart::Whole; }, "About back") ], 20);
 	Put(Box, SNew(SBox), 20);
 	return Scrolling(Box);
 }

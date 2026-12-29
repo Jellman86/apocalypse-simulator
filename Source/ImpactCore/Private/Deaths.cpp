@@ -58,10 +58,10 @@ double killedInTheOpen(double fluxWm2, double jm2)
     return 0.5 * std::erfc(-std::log(dose / 2000) / 0.369 / std::sqrt(2.0));
 }
 
-namespace
-{
 double killedByGlow(double fluxWm2, double jm2) { return kInTheLight * killedInTheOpen(fluxWm2, jm2); }
 
+namespace
+{
 // [OTA] US Congress, Office of Technology Assessment (1979), The Effects of Nuclear War, figure 1 on page 19: the share
 // of people killed and injured by the blast between two circles.
 constexpr struct
@@ -121,6 +121,23 @@ Risk riskAt(const Simulation &impact, double distanceM, Simulation::Bearing bear
     return r;
 }
 
+Risk riskAt(const Simulation &impact, const Air &air, double craterM, double distanceM, double bearingRad)
+{
+    Risk r;
+    r.shaking = impact.summary().hasSeismic ? killedByShaking(impact.effectsAt(distanceM).effectiveMagnitude) : 0;
+    const Outlook o = air.outlookAt(std::min(distanceM, kHalfWorldM * (1 - 1e-9)), bearingRad);
+    if (o.buriedSeconds > 0 || o.airK.value == 0 || distanceM < craterM / 2)
+        r.buried = 1;
+    else
+    {
+        r.pressure = killedByPressure(o.overpressurePa.value);
+        r.wind = killedByWind(o.windMps.value);
+        r.heat = killedByGlow(o.groundFluxWm2.value, o.groundHeatJm2);
+        r.debris = killedByRoofs(o.rockKgM2);
+    }
+    return r;
+}
+
 std::vector<RiskRing> risks(const Simulation &impact, const Air &air, double craterM)
 {
     constexpr int count = 64;
@@ -130,25 +147,19 @@ std::vector<RiskRing> risks(const Simulation &impact, const Air &air, double cra
     {
         RiskRing &ring = out[static_cast<std::size_t>(i)];
         ring.distanceM = nearest * std::pow(kHalfWorldM / nearest, static_cast<double>(i) / (count - 1));
-        const double shaking = impact.summary().hasSeismic ? killedByShaking(impact.effectsAt(ring.distanceM).effectiveMagnitude) : 0;
         for (int turn = 0; turn < 4; ++turn)
-        {
-            Risk r;
-            r.shaking = shaking;
-            const Outlook o = air.outlookAt(std::min(ring.distanceM, kHalfWorldM * (1 - 1e-9)), turn * kDeathPi / 2);
-            if (o.buriedSeconds > 0 || o.airK.value == 0 || ring.distanceM < craterM / 2)
-                r.buried = 1;
-            else
-            {
-                r.pressure = killedByPressure(o.overpressurePa.value);
-                r.wind = killedByWind(o.windMps.value);
-                r.heat = killedByGlow(o.groundFluxWm2.value, o.groundHeatJm2);
-                r.debris = killedByRoofs(o.rockKgM2);
-            }
-            ring.dies += r.all() / 4;
-        }
+            ring.dies += riskAt(impact, air, craterM, ring.distanceM, turn * kDeathPi / 2).all() / 4;
     }
     return out;
+}
+
+// Suppasri et al. (2016), Table 4, model 2: 1.26 percent times the depth to the power of 1.23. For 2004 they give two points
+// of Koshimura et al. (2009): 10% where the water stood 2 m deep, and everybody at 8 m. The straight lines between them are ours.
+Drowned drowned(double depthM)
+{
+    if (depthM <= 0)
+        return {};
+    return {std::min(1.0, 0.0126 * std::pow(depthM, 1.23)), depthM < 2 ? 0.05 * depthM : std::min(1.0, 0.1 + 0.15 * (depthM - 2))};
 }
 
 BombRisk bombRisk(const Nuclear &bomb)

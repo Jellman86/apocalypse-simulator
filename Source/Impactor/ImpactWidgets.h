@@ -14,7 +14,7 @@ namespace ImpactUi
 {
 struct FLook
 {
-	FButtonStyle Bare, Row, Main, Quiet, Small;
+	FButtonStyle Bare, Row, First, Main, Quiet, Small; // First of a list of rows, which the Enter key picks
 	FTextBlockStyle Body;
 	FSlateBrush Panel, Box, BoxEdge, Edge, White, Round, Disc, Circle, Pin; // Round for a track's knob, Disc for the play button, Circle for any size
 	static const FLook& Get();
@@ -37,12 +37,15 @@ bool ForFingers(); // whether everything one can press has to be as large as a f
 void ToTheTop();   // of everything that scrolls
 TSharedRef<SWidget> Small(FWords Text, FAct Action, FName Tag, float Size = 14); // a button that is no larger than its words
 TSharedRef<SWidget> Small(const FString& Text, FAct Action, FName Tag, float Size = 14);
+TSharedRef<SWidget> HeadOf(TSharedRef<SWidget> Left, TSharedRef<SWidget> Right); // a heading, and what belongs at the other end of its line
 TSharedRef<SWidget> Link(const FString& Text, FAct Action, FName Tag, float Size = 15); // to a page on the internet
 TSharedRef<SWidget> Button(const FString& Text, FAct Action, FName Tag, bool bMain = false);
 TSharedRef<SWidget> Button(FWords Text, FAct Action, FName Tag, bool bMain = false, FTest Marked = nullptr); // Marked puts the triangle for "play" in front
 TSharedRef<SWidget> PlayMark(FTest Running); // the triangle, or two bars while it is running
 TSharedRef<SWidget> DoneMark(); // a small tick
 TSharedRef<SWidget> Deadline(bool bMost); // the red line of a map where people start to die, or most do
+// One line of a list, with a thin line above it. What it Leads with, like a year, stands in a column of its own.
+TSharedRef<SWidget> Listed(const FString& Lead, const FString& Name, const FString& About, FAct Action, FName Tag);
 // Something to choose, with a line about it.
 TSharedRef<SWidget> Choice(const FString& Name, const FString& About, FAct Action, FName Tag, FTest Chosen = nullptr);
 

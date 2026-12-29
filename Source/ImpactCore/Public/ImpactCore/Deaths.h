@@ -41,6 +41,7 @@ inline constexpr double kInTheLight = 0.47;                // of the people are 
 IMPACTCORE_API double killedByFlash(double jm2, double energyJ); // of everybody, so never more than that
 // Of those outdoors, by heat that goes on for minutes or hours. At its strongest, and added up.
 IMPACTCORE_API double killedInTheOpen(double fluxWm2, double jm2);
+IMPACTCORE_API double killedByGlow(double fluxWm2, double jm2); // of everybody
 // The share of the people who are killed by their roofs under rock or ash of this weight, kg/m2. From past eruptions.
 IMPACTCORE_API double killedByRoofs(double kgPerM2);
 // The same for the simulated rock and air, averaged over four directions, at distances of its own.
@@ -50,6 +51,15 @@ struct RiskRing
     double dies = 0.0; // the share of the people there
 };
 IMPACTCORE_API std::vector<RiskRing> risks(const Simulation &impact, const Air &air, double craterM);
+IMPACTCORE_API Risk riskAt(const Simulation &impact, const Air &air, double craterM, double distanceM, double bearingRad); // at one place
+
+// The share of the people who die where a tsunami stands this deep on land. Warned: residents of Ishinomaki in 2011, of whom
+// many had left. Unwarned: Banda Aceh in 2004.
+struct Drowned
+{
+    double warned = 0.0, unwarned = 0.0;
+};
+IMPACTCORE_API Drowned drowned(double depthM);
 
 // People killed by a nuclear explosion, by the shares in the US Congress study of 1979 (OTA): blast by pressure,
 // radiation of the first minute by dose, and burns for those with nothing between them and the fireball.

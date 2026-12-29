@@ -24,6 +24,7 @@ public:
 		float LatitudeDeg, LongitudeDeg;
 		int32 People;
 		int32 Region;
+		bool IsNeighbour(const FPlace& Other) const { return FVector3f::DistSquared(Out.GetSafeNormal(), Other.Out.GetSafeNormal()) < FMath::Square(0.0063f); } // within 40 km, so that a list needs only one of them
 	};
 
 	static void Load(); // on another thread

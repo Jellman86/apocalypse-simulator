@@ -1,5 +1,6 @@
 // Checks of who dies where, against counts from real events and published estimates. Docs/DEATHS.md lists the results.
 // Needs Content/Data/People.bin, so run it from the project folder.
+#include "ImpactCore/Danger.h"
 #include "ImpactCore/Deaths.h"
 #include "ImpactCore/Houses.h"
 
@@ -43,6 +44,57 @@ static Scenario rock(double diameterM)
     s.speedMps = 20000;
     s.angleDeg = 45;
     return s;
+}
+
+// The marks on the scales have to say the same as the curves that people die by.
+static void limits()
+{
+    const Danger wind = dangers(Layer::Wind)[0];
+    near("wind: one in a thousand at the first mark", killedByWind(wind.some), Danger::kFew, 0.02);
+    near("wind: half at the second", killedByWind(wind.most), Danger::kHalf, 0.02);
+    between("nobody below the first", static_cast<double>(wind.of(0.9 * wind.some)), 0, 0);
+    between("some between the two", static_cast<double>(wind.of(1.1 * wind.some)), 1, 1);
+    between("most above the second", static_cast<double>(wind.of(1.1 * wind.most)), 2, 2);
+
+    const Danger dose = dangers(Layer::Fallout)[0];
+    near("4.5 Gy is the dose that kills half", dose.most, 4.5, 0.01);
+    between("roofs never kill half", dangers(Layer::Ash)[0].most == dangers(Layer::Ash)[0].most ? 1 : 0, 0, 0);
+
+    const Dangers air = dangers(Layer::Celsius);
+    between("a mild day", static_cast<double>(worst(air, 15)), 0, 0);
+    between("France in August 2003", static_cast<double>(worst(air, 36.5)), 1, 1);
+    between("an oven", static_cast<double>(worst(air, 80)), 2, 2);
+    between("a hard winter without heating", static_cast<double>(worst(air, -20)), 1, 1);
+    between("colder than anywhere that people live", static_cast<double>(worst(air, -60)), 2, 2);
+
+    // Suppasri et al. (2016): 3% at 2 m in Japan, 10% at 2 m and everybody at 8 m in Banda Aceh.
+    near("2 m of water in Japan", drowned(2).warned, 0.03, 0.03);
+    near("2 m of water in Banda Aceh", drowned(2).unwarned, 0.1, 1e-9);
+    near("8 m of water in Banda Aceh", drowned(8).unwarned, 1, 1e-9);
+    between("dry land", drowned(0).warned + drowned(0).unwarned, 0, 0);
+    const Danger water = dangers(Layer::Flood)[0];
+    near("the depth that drowns half", drowned(water.most).unwarned, 0.5, 0.01);
+    between("it is dangerous before that", water.some, 0.1, 2);
+
+    // For an impact the marks have to lie where the chance of dying of that one effect says so.
+    const Simulation stone(rock(500));
+    const Danger pressure = dangers(Layer::Pressure, stone)[0], shaking = dangers(Layer::Shaking, stone)[0];
+    double low = 1e3, high = 1e6;
+    for (int i = 0; i < 60; ++i)
+        (stone.effectsAt(std::sqrt(low * high)).overpressurePa > pressure.most ? low : high) = std::sqrt(low * high);
+    const Risk there = riskAt(stone, high);
+    near("half die of blast and wind where the second mark is", 1 - (1 - there.pressure) * (1 - there.wind), 0.5, 0.1);
+    between("the first mark comes before the second", pressure.some / pressure.most, 0.05, 0.95);
+    between("shaking: strength 6 to 9 starts to kill", shaking.some, 6, 9);
+
+    // Second-degree burns over a bomb, which the chance of dying counts as killed.
+    Burst burst;
+    burst.weapon.yieldKt = 300;
+    burst.weapon.burstHeightM = 1500;
+    const Strike strike({burst});
+    const Nuclear bomb(burst.weapon);
+    near("burns", dangers(Layer::Flash, strike)[0].most, bomb.heatOfBurn(NuclearBurn::Second), 1e-6);
+    between("a house falls in at 5 psi", dangers(Layer::Pressure, strike)[0].most, 30e3, 40e3);
 }
 
 static void bombs()
@@ -214,6 +266,7 @@ int main()
         std::printf("FAIL cannot read Content/Data/People.bin\n");
         return 1;
     }
+    limits();
     bombs();
     houses();
     asteroids(*people);

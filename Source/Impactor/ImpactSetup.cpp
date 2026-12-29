@@ -33,22 +33,14 @@ TSharedRef<SWidget> SImpactPanel::Seasons(TFunction<int()> Read, TFunction<void(
 TSharedRef<SWidget> SImpactPanel::SetupScreen()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, Words([this] { return IsQuake() ? Say(TEXT("How strong, and where?")) : IsStar() ? Say(TEXT("What explodes, and how far away?")) : IsVolcano() ? Say(TEXT("How large, and where?")) : IsSolar() ? Say(TEXT("How strong is the storm?")) : IsPass() ? Say(TEXT("What passes, and how close?")) : IsStill() ? Say(TEXT("How slowly does it turn?")) : IsSunlight() ? Say(TEXT("How much sunlight is left?")) : IsMoon() ? Say(TEXT("How close does it come?")) : IsWar() ? Say(TEXT("Which war plan?")) : IsNuclear() ? Say(TEXT("What explodes, and where?")) : IsComet() ? Say(TEXT("How many pieces, and where?")) : Say(TEXT("What hits, and where?")); }, 23, true));
 	const auto Of = [this](EKind Which) { return [this, Which] { return Kind() == Which; }; };
-	// Two in a row where possible: the words are long in most languages.
-	Put(Box, Switch({{Say(TEXT("Asteroid")), [this] { Take(EKind::Asteroid); }, Of(EKind::Asteroid)}, {Say(TEXT("Earthquake")), [this] { Take(EKind::Quake); }, Of(EKind::Quake)}}), 14);
-	Put(Box, Switch({{Say(TEXT("Volcano")), [this] { Take(EKind::Volcano); }, Of(EKind::Volcano)}, {Say(TEXT("Earth stops")), [this] { Take(EKind::Still); }, Of(EKind::Still)}}), -1);
-	Put(Box, Switch({{Say(TEXT("Exploding star")), [this] { Take(EKind::Star); }, Of(EKind::Star)}, {Say(TEXT("Passing star")), [this] { Take(EKind::Pass); }, Of(EKind::Pass)}}), -1);
-	Put(Box, Switch({{Say(TEXT("Solar storm")), [this] { Take(EKind::Solar); }, Of(EKind::Solar)}, {Say(TEXT("Sun goes out")), [this] { Take(EKind::Sunlight); }, Of(EKind::Sunlight)}}), -1);
-	Put(Box, Switch({{Say(TEXT("Broken comet")), [this] { Take(EKind::Comet); }, Of(EKind::Comet)}, {Say(TEXT("Moon comes closer")), [this] { Take(EKind::Moon); }, Of(EKind::Moon)}}), -1);
-	Put(Box, Switch({{Say(TEXT("Nuclear bomb")), [this] { Take(EKind::Weapon); }, Of(EKind::Weapon)}, {Say(TEXT("War plan")), [this] { Take(EKind::War); }, Of(EKind::War)}}), -1);
 	Put(Box, When([this] { return RealAgain && RealKind == Kind() && !IsReal(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("You have changed it, so this is no longer what really happened.")), 15, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Small(Say(TEXT("Back to what happened")), [this] {
 			const TFunction<void()> Load = RealAgain;
 			Load();
 			GoTo(EScreen::Setup);
-		}, "Real again") ]), 14);
+		}, "Real again") ]));
 	Put(Box, When([this] { return IsRock(); }, AsteroidSettings()));
 	Put(Box, When(Of(EKind::Quake), QuakeSettings()));
 	Put(Box, When(Of(EKind::Star), StarSettings()));
@@ -62,13 +54,16 @@ TSharedRef<SWidget> SImpactPanel::SetupScreen()
 	Put(Box, When(Of(EKind::War), WarSettings()));
 
 	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+		[ SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words([this] { return Scene.IsValid() ? KindName(Kind()) : FString(); }, 24, true) ]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(12, 3, 0, 0)[ Small(Say(TEXT("All disasters")), [this] { GoTo(EScreen::Start); }, "Back") ] ]
 		+ SVerticalBox::Slot().FillHeight(1)[ Scrolling(Box) ]
 		+ SVerticalBox::Slot().AutoHeight()[ WorkList(false) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Rule() ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 13, 0, 0)[ Words([this] { return Scene.IsValid() ? Expectation() : FString(); }) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ Button([] { return FImpactReady::IsWanted() ? Say(TEXT("Work it out")) : Say(TEXT("Simulate")); }, [this] { Simulate(); }, "Simulate", true, [] { return !FImpactReady::IsWanted(); }) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ ImpactUi::Tick([] { return Say(TEXT("Work everything out before it starts")); }, [] { FImpactReady::Want(!FImpactReady::IsWanted()); }, [] { return FImpactReady::IsWanted(); }, "Work first") ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 16)[ Small(Say(TEXT("Back to start")), [this] { GoTo(EScreen::Start); }, "Back") ];
+		+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).HeightOverride(18) ];
 }
 
 // What it would do, by the quick formulas, while the settings change.
@@ -230,14 +225,25 @@ TSharedRef<SWidget> SImpactPanel::DetailControl()
 
 // ---- Places --------------------------------------------------------------------------------------------------
 
+bool SImpactPanel::HasHome() const { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty(); }
+
+TSharedRef<SWidget> SImpactPanel::HomeRow(const FString& Head)
+{
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	Put(Box, HeadOf(SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[ SNew(SBox).WidthOverride(11).HeightOverride(11)[ SNew(SBorder).BorderImage(&FLook::Get().Round).BorderBackgroundColor(You) ] ]
+		+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words(Head, 15, true) ],
+		Small([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("Cancel")) : Say(TEXT("Pick on map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to home", 14)));
+	Put(Box, HomeSearch(Say(TEXT("Your town, to see what happens there"))), 8);
+	Put(Box, Words([this] { return HasHome() ? FString() : Say(TEXT("It stays on this device. Map pictures are downloaded.")); }, 14, false, Soft), 6);
+	return Box;
+}
+
 TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	const auto Head = [](TSharedRef<SWidget> Left, TSharedRef<SWidget> Right) {
-		return SNew(SHorizontalBox) + SHorizontalBox::Slot().VAlign(VAlign_Center)[ Left ] + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Right ];
-	};
 	Put(Box, When([this] { return HasPlace(); }, SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Head(Words([this] { return IsNuclear() ? Say(TEXT("Where it explodes")) : IsQuake() ? Say(TEXT("Starts under")) : IsStar() ? Say(TEXT("Stands right above")) : IsVolcano() ? Say(TEXT("Erupts at")) : IsComet() ? Say(TEXT("The first piece hits")) : Say(TEXT("Hits")); }, 15, true), Words(Say(TEXT("or pick it on the map")), 14, false, Soft)) ]
+		+ SVerticalBox::Slot().AutoHeight()[ HeadOf(Words([this] { return IsNuclear() ? Say(TEXT("Where it explodes")) : IsQuake() ? Say(TEXT("Starts under")) : IsStar() ? Say(TEXT("Stands right above")) : IsVolcano() ? Say(TEXT("Erupts at")) : IsComet() ? Say(TEXT("The first piece hits")) : Say(TEXT("Hits")); }, 15, true), Words(Say(ForFingers() ? TEXT("or tap the map") : TEXT("or click the map")), 14, false, Soft)) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 18)
 		[ Search("Impact", [this] { return Scene.IsValid() ? ImpactPlace() : FString(); }, Say(TEXT("Town or coordinates")), [this](const FString&, double Latitude, double Longitude) { SetImpactPlace(Latitude, Longitude); },
 			[this] {
@@ -246,14 +252,10 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 				const double Deep = IsQuake() || IsVolcano() ? UImpactOcean::DepthAt(Scene->LatitudeDeg, Scene->LongitudeDeg) : Scene->GetScenario().waterDepthM;
 				return Deep > 0 ? Say(TEXT("{0} deep"), {Metres(TwoFigures(Deep))}) : Say(TEXT("land"));
 			}) ]));
-	Put(Box, Head(SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[ SNew(SBox).WidthOverride(11).HeightOverride(11)[ SNew(SBorder).BorderImage(&FLook::Get().Round).BorderBackgroundColor(You) ] ]
-		+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words(Say(TEXT("You are in")), 15, true) ],
-		Small([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("cancel")) : Say(TEXT("Pick on map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to home", 14)));
-	Put(Box, HomeSearch(Say(TEXT("Your town, to see what happens there"))), 8);
-	Put(Box, Words([this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(IsStar() || IsSolar() || IsEverywhere() ? TEXT("Remembered on this device only.") : IsWar() ? TEXT("{0} from the nearest explosion. Remembered on this device only.") : TEXT("{0} away. Remembered on this device only."), {Metres(Scene->ObserverM)}) : Say(TEXT("Your place stays on this device. Pictures of it come from the internet. You can turn them off under About.")); }, 14, false, Soft), 6);
-	Put(Box, When([this] { return HasPlace() && !IsStar() && Scene.IsValid() && !Scene->GetHome().Name.IsEmpty(); }, Expander(Say(TEXT("Set the distance from you")), Say(TEXT("Close")), "From you", FromYou())), 10);
-	Put(Box, When([this] { return Scene.IsValid() && Scene->HasHours() && !Scene->GetHome().Name.IsEmpty(); }, Expander(Say(TEXT("Time of day and clouds there")), Say(TEXT("Close")), "Sky there", SkySettings(false))), 8);
+	Put(Box, HomeRow(Say(TEXT("You are in"))));
+	Put(Box, Words([this] { return HasHome() ? Say(IsStar() || IsSolar() || IsEverywhere() ? TEXT("Remembered on this device only.") : IsWar() ? TEXT("{0} from the nearest explosion. Remembered on this device only.") : TEXT("{0} away. Remembered on this device only."), {Metres(Scene->ObserverM)}) : FString(); }, 14, false, Soft), 6);
+	Put(Box, When([this] { return HasPlace() && !IsStar() && HasHome(); }, Expander(Say(TEXT("Set the distance from you")), Say(TEXT("Hide the distance")), "From you", FromYou())), 10);
+	Put(Box, When([this] { return Scene.IsValid() && Scene->HasHours() && HasHome(); }, Expander(Say(TEXT("Time of day and clouds there")), Say(TEXT("Hide time and clouds")), "Sky there", SkySettings(false))), 8);
 	return Box;
 }
 
@@ -369,7 +371,7 @@ TSharedRef<SWidget> SImpactPanel::StarSettings()
 	}, 14, false, Soft), 6);
 	Put(Box, When(Is(StarKind::Supernova), ImpactUi::Tick([] { return Say(TEXT("Hits gas around the star")); }, [Now, Make] { Now().kind == StarKind::Supernova ? Make(StarKind::BrightSupernova)() : Make(StarKind::Supernova)(); },
 		[this, Now] { return Scene.IsValid() && Now().kind == StarKind::BrightSupernova; }, "Bright supernova")), 8);
-	Put(Box, When([this, Now] { return Scene.IsValid() && Now().kind == StarKind::BrightSupernova; }, Words(Say(TEXT("Then it shines in X-rays for half a year, and does harm from much further away.")), 14, false, Soft)), 2);
+	Put(Box, When(Is(StarKind::Supernova), Words(Say(TEXT("Then it shines in X-rays for half a year, and does harm from much further away.")), 14, false, Soft)), 2);
 
 	// Each kind matters at distances of its own.
 	using FMarks = TArray<TPair<FString, double>>;
@@ -544,9 +546,9 @@ TSharedRef<SWidget> SImpactPanel::VolcanoSettings()
 			.OnClicked_Lambda([this, &One] { SetImpactPlace(One.LatitudeDeg, One.LongitudeDeg); return FReply::Handled(); })
 			[ SNew(STextBlock).Text(FText::FromString(Say(One.Name))).ColorAndOpacity(Ink)
 				.Font_Lambda([this, &One] { return Font(15, Scene.IsValid() && FMath::Abs(Scene->LatitudeDeg - One.LatitudeDeg) < 0.01 && FMath::Abs(Scene->LongitudeDeg - One.LongitudeDeg) < 0.01); }) ]);
-	Put(Box, PlaceSettings(), 16);
+	Put(Box, Expander(Say(TEXT("Well-known volcanoes")), Say(TEXT("Close the list")), "Volcanoes", Real), 16);
+	Put(Box, PlaceSettings(), 12);
 	Put(Box, Words([this] { return IsVolcano() && UImpactOcean::DepthAt(Scene->LatitudeDeg, Scene->LongitudeDeg) > 0 ? Say(TEXT("The sea would hold back some of the ash. The simulation leaves that out.")) : FString(); }, 14, false, Soft), 6);
-	Put(Box, Expander(Say(TEXT("Well-known volcanoes")), Say(TEXT("Close the list")), "Volcanoes", Real), 12);
 
 	const TSharedRef<SVerticalBox> More = SNew(SVerticalBox);
 	Put(More, VolcanoControl({.Label = Say(TEXT("Sulphur dioxide")), .Tag = "Sulphur", .Low = 0.1, .High = 5000, .bZero = true, .Units = {{TEXT("Mt"), 1}, {TEXT("mt"), 1}}, .Format = [](double V) { return Exact(V) + TEXT("\u00A0Mt"); },
@@ -604,10 +606,8 @@ TSharedRef<SWidget> SImpactPanel::QuakeSettings()
 		const std::optional<PlateEdges::Near> Edge = Scene.IsValid() && IsQuake() && !Plate() && !IsReal() ? Scene->NearestEdge() : std::nullopt;
 		const double Greatest = Edge ? Edge->greatest() : 0;
 		return Greatest > 0 && Now().magnitude > Greatest + 0.05 ? Say(TEXT("Hardly any earthquake on the nearest plate boundary is stronger than magnitude {0}."), {Fixed(Greatest, 1)}) : FString();
-	}, 14, false, Bad), 2);
+	}, 14, true), 2);
 	Put(Box, Words(Say(TEXT("Going up by one, say from 6 to 7, means 32 times the energy.")), 14, false, Soft), 2);
-	Put(Box, PlaceSettings(), 16);
-
 	const auto Is = [this, Now](FaultKind Kind) { return [this, Now, Kind] { return Scene.IsValid() && Now().kind == Kind; }; };
 	const auto Make = [this](FaultKind Kind) {
 		return [this, Kind] {
@@ -644,6 +644,7 @@ TSharedRef<SWidget> SImpactPanel::QuakeSettings()
 		return Off < 1 ? Say(TEXT("The fault runs the same way as the nearest plate boundary, {0} away."), {Rough(Edge->distanceM)})
 					   : Say(TEXT("The nearest plate boundary is {0} away and runs another way, towards {1}."), {Rough(Edge->distanceM), Compass(Edge->strikeDeg)});
 	}, 14, false, Soft), 8);
+	Put(Box, PlaceSettings(), 16);
 	const auto Free = [Plate] { return !Plate(); };
 	const TSharedRef<SVerticalBox> Shape = SNew(SVerticalBox), More = SNew(SVerticalBox);
 	Put(Shape, QuakeControl({.Label = Say(TEXT("Depth")), .Tag = "Depth", .Low = 0, .High = 70000, .Step = 1000, .Units = kLength, .Format = LengthOf, .Note = [] { return Say(TEXT("where it starts")); }},
