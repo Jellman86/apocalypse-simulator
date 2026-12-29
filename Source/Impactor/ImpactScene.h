@@ -223,6 +223,7 @@ public:
 		FVector ToSun = FVector::UpVector; // in the scene's axes
 		double SunHighDeg = 90, Sun = 1, Moon = 0, Veiled = 1; // the light of both as in FMoonlight, and the share of it that debris and smoke in the air leave
 		double Night = 0; // goes from 0 at dusk to 1
+		double Starry = 0; // the same for the stars, which come out later
 	};
 	FDaytime DaytimeAtHome() const;
 

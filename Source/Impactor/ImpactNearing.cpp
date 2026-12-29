@@ -183,7 +183,7 @@ void AImpactScene::UpdateMoon()
 	const double Away = MoonAway(), Radii = Away / impact::kEarthRadiusM, Wide = NearMoon::kRadiusM / impact::kEarthRadiusM;
 
 	// The light falls to a millionth and less at night, and an eye or a camera makes up for most of that: how much is our own, the same
-	// as when the Sun fades. What is left of the Sun's light at dusk gets less help, because Unreal's sky is not made for so much.
+	// as when the Sun fades. While the Moon hides the Sun it is no more than that of dusk, so that it can be seen to get dark.
 	double Gain = 1;
 	const bool bGround = bLookFromHome && Setup == ESetup::None;
 	if (bGround)
@@ -191,7 +191,7 @@ void AImpactScene::UpdateMoon()
 		const FMoonlight Now = MoonlightAtHome();
 		Gain = FMath::Pow(FMath::Clamp(Now.Sun + Now.Moon, 1e-6, 1.0), -0.7);
 		const double Bare = FMath::Max(1 - Now.Hidden, 1e-4);
-		Sun->SetIntensity(static_cast<float>(SunLit * Bare * FMath::Min(Gain, 30.0)));
+		Sun->SetIntensity(static_cast<float>(SunLit * Bare * FMath::Min(Gain, FMath::Max(30.0, FMath::Pow(FMath::Clamp(Now.Sun / Bare, 1e-6, 1.0), -0.7)))));
 		// What is still to be seen of the Sun shines as brightly as all of it did.
 		if (const float Glares = static_cast<float>(1 / FMath::Max(Bare, 1e-3)); FMath::Abs(Glares / Sun->AtmosphereSunDiskColorScale.R - 1) > 0.05f)
 			Sun->SetAtmosphereSunDiskColorScale(FLinearColor(Glares, Glares, Glares));

@@ -198,7 +198,9 @@ AImpactScene::FDaytime AImpactScene::DaytimeAtHome() const
 		const double Come = Down.AloftKgM2 + Down.DownKgM2, All = EffectsHere().ejectaThicknessM * 2700;
 		Now.Veiled = Down.Through * (GetsDark() && DarkYears()->Years.best && Come > 0 ? FMath::Lerp(1.0, DarkYears()->Years.best->light(FMath::Max(Time + SinceFirst(), 0.0) / 86400), FMath::Clamp(Come / FMath::Max(All, 1e-3), 0.0, 1.0)) : 1);
 	}
-	Now.Night = FMath::SmoothStep(2.5, 4.0, -FMath::LogX(10, FMath::Max(Now.Sun * Now.Veiled * ((IsVolcano() || bShaded) && bLookFromHome ? UnderAsh : 1.0), 1e-9)));
+	const double Darker = -FMath::LogX(10, FMath::Max(Now.Sun * Now.Veiled * ((IsVolcano() || bShaded) && bLookFromHome ? UnderAsh : 1.0), 1e-9));
+	// The first stars come out as civil twilight ends, at 3.4 lux, and the faint ones when 0.03 are left, with the Sun ten degrees down.
+	Now.Night = FMath::SmoothStep(2.5, 4.0, Darker), Now.Starry = FMath::SmoothStep(4.3, 6.5, Darker);
 	return Now;
 }
 
@@ -300,7 +302,7 @@ void AImpactScene::UpdateHours()
 	const double Lamplight = Streetlit * 0.2 / 9500 / 10;
 	// Half of what one sees is the ground, and half is what stands upright and the sky. A low Sun in front lights that half far better.
 	const double OnGround = Now.Sun * Open * Through, Upright = bGrey ? 0 : FLinearColor(LeftOf(Now.SunHighDeg)).GetLuminance() * Open * Through * FMath::Max(FVector::DotProduct(Watches, Now.ToSun), 0.0);
-	const double Gain = FMath::Pow(FMath::Clamp(FMath::Max(OnGround, (OnGround + Upright) / 2) + Now.Moon * Through + Fire + Embers + Lamplight, 1e-6, 1.0), -0.78), SunGain = FMath::Min(Gain, 30.0);
+	const double Gain = FMath::Pow(FMath::Clamp(FMath::Max(OnGround, (OnGround + Upright) / 2) + Now.Moon * Through + Fire + Embers + Lamplight, 1e-6, 1.0), -0.78), SunGain = Gain * FMath::SmoothStep(-20.0, -16.0, Now.SunHighDeg);
 	Opened = Gain;
 	// It lights the air. Between the eye and the edge of the ash that is in the shade as well, and only the sky beyond is as bright as it was.
 	const double Shaded = IsVolcano() || bShaded ? FMath::Clamp(UnderAsh / FMath::Max(Dim, 1e-6), 0.02, 1.0) : 1;

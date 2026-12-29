@@ -1451,7 +1451,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	if (bHours)
 		Sun->SetIntensity(5); // whatever dims it begins from there
 	const FVector Overhead = (Eye / Cm + FVector(0, 0, impact::kEarthRadiusM)).GetSafeNormal();
-	const double Night = IsSolar() ? 0.5 * FMath::SmoothStep(0.1, 0.25, -FVector::DotProduct(Overhead, ToSun())) : IsMoon() && bLookFromHome ? 0.5 * FMath::SmoothStep(3.0, 5.0, -FMath::LogX(10, FMath::Max(MoonlightAtHome().Sun, 1e-9))) : bLookFromHome && HasHours() ? 0.5 * DaytimeAtHome().Night * (1 - Heavens.Share()) : 0;
+	const double Night = IsSolar() ? 0.5 * FMath::SmoothStep(0.1, 0.25, -FVector::DotProduct(Overhead, ToSun())) : IsMoon() && bLookFromHome ? 0.5 * FMath::SmoothStep(3.0, 5.0, -FMath::LogX(10, FMath::Max(MoonlightAtHome().Sun, 1e-9))) : bLookFromHome && HasHours() ? 0.5 * DaytimeAtHome().Starry * (1 - Heavens.Share()) : 0;
 	StarMaterial->SetScalarParameterValue(TEXT("Strength"), static_cast<float>(FMath::Max(Night, FMath::SmoothStep(60000.0, 250000.0, AltitudeM))));
 	SetSphere(Stars, Eye / Cm, FVector(IsMoon() ? 1e9 : 2e8)); // behind the Moon
 	// The map is lit from behind the viewer's left shoulder, wherever on Earth it is.
