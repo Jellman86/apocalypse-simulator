@@ -14,19 +14,23 @@ How fast a card is, the app finds out with a short test when it first starts. Af
 
 ## Measured
 
-We have two of these machines: a laptop with an Apple M5 (10 graphics cores, 2560 × 1664, no fan) and a PC with a Ryzen 7 and an RTX 4070 at 1600 × 1000. This is how long the graphics card takes for one picture with every pixel worked out and nothing left out, in milliseconds. Sixty pictures a second allow it 16.7.
+This was measured on a laptop with an Apple M5 (10 graphics cores, 2560 × 1664, no fan). It is how long the graphics card takes for one picture with every pixel worked out and nothing left out, in milliseconds. Sixty pictures a second allow it 16.7.
 
-| | M5, 2560 × 1664 | M5, 1600 × 1000 | RTX 4070, 1600 × 1000 |
-|---|---|---|---|
-| The Earth from space | 56 | 13 | 3.7 |
-| Your town, on the ground | 37 | 15 | 3.0 |
-| Your town, under the mushroom cloud | 40 | 15 | 3.5 |
-| A mushroom cloud, from the air | 53 | 16 | 3.7 |
-| The map | 41 | 14 | 3.4 |
-| Northern lights from space | 113 | 34 | 5.8 |
-| A volcano from space | 58 | 21 | 7.7 |
+| | 2560 × 1664 | 1600 × 1000 |
+|---|---|---|
+| The Earth from space | 26 | 12 |
+| Your town, on the ground | 29 | 17 |
+| Your town, under the mushroom cloud | 42 | 25 |
+| A mushroom cloud, from the air | 33 | 14 |
+| The fireball of a giant asteroid | 32 | 13 |
+| Your town, while debris falls | 33 | 17 |
+| The map | 23 | 10 |
+| Your town, with clouds | 35 | 19 |
+| The same at night | 35 | 18 |
+| Your town, under northern lights | 45 | 23 |
+| A volcano, close up | 38 | 15 |
 
-At the same size and with the same effects the M5 takes about four times as long as the RTX 4070. So the PC draws everything at its best and has time to spare, and the laptop has to make do with fewer pixels.
+Once the laptop is hot, the same picture takes up to a third longer. Our other machine, a PC with an RTX 4070, needed 3 to 8 ms for such scenes at 1600 × 1000 when we last timed it, with version 0.4. That is about a quarter of what the laptop needed then. So the PC draws everything at its best and has time to spare, and the laptop has to make do with fewer pixels.
 
 ## Worked out for phones and tablets
 
@@ -45,15 +49,19 @@ Pictures a second, and the share of the pixels along each side of the screen tha
 
 | | iPad 2025 | iPhone 15 | iPhone 17 | iPad Air 2022 | iPad Air 2025 | Laptop M5 |
 |---|---|---|---|---|---|---|
-| The Earth from space | **42** at 35% | **56** at 35% | **60** at 38% | **60** at 45% | **60** at 45% | **60** at 58% |
-| Your town, on the ground | **38** at 35% | **57** at 35% | **60** at 71% | **60** at 45% | **60** at 71% | **60** at 74% |
-| Your town, under the mushroom cloud | **38** at 35% | **60** at 35% | **60** at 64% | **60** at 45% | **60** at 59% | **60** at 66% |
-| A mushroom cloud, from the air | **41** at 35% | **60** at 35% | **60** at 42% | **60** at 45% | **60** at 45% | **60** at 53% |
-| The map | **46** at 35% | **60** at 35% | **60** at 57% | **60** at 45% | **60** at 57% | **60** at 69% |
-| Northern lights from space | **34** at 35% | **47** at 35% | **60** at 35% | **40** at 45% | **53** at 45% | **57** at 45% |
-| A volcano from space | **41** at 35% | **60** at 35% | **60** at 38% | **60** at 45% | **60** at 45% | **60** at 53% |
+| The Earth from space | **52** at 35% | **60** at 58% | **60** at 87% | **60** at 77% | **60** at 80% | **60** at 100% |
+| Your town, on the ground | **37** at 35% | **53** at 35% | **60** at 73% | **58** at 45% | **60** at 45% | **60** at 75% |
+| Your town, under the mushroom cloud | **33** at 35% | **47** at 35% | **60** at 44% | **44** at 45% | **60** at 45% | **60** at 47% |
+| A mushroom cloud, from the air | **49** at 35% | **60** at 53% | **60** at 82% | **60** at 76% | **60** at 78% | **60** at 81% |
+| The fireball of a giant asteroid | **51** at 35% | **60** at 47% | **60** at 71% | **60** at 70% | **60** at 71% | **60** at 81% |
+| Your town, while debris falls | **35** at 35% | **53** at 35% | **60** at 62% | **56** at 45% | **60** at 45% | **60** at 62% |
+| The map | **50** at 35% | **60** at 65% | **60** at 90% | **60** at 100% | **60** at 90% | **60** at 100% |
+| Your town, with clouds | **35** at 35% | **48** at 35% | **60** at 52% | **53** at 45% | **60** at 45% | **60** at 62% |
+| The same at night | **35** at 35% | **48** at 35% | **60** at 56% | **54** at 45% | **60** at 45% | **60** at 57% |
+| Your town, under northern lights | **60** at 35% | **60** at 35% | **60** at 49% | **60** at 45% | **60** at 45% | **60** at 48% |
+| A volcano, close up | **51** at 35% | **60** at 40% | **60** at 50% | **60** at 45% | **60** at 51% | **60** at 64% |
 
-The smallest iPad draws about forty a second in most scenes with the fewest pixels allowed, and 34 with the northern lights. The other machines reach sixty almost everywhere. Where the share is small, the picture is a little soft, but the writing never is.
+The smallest iPad draws 33 to 60 a second with the fewest pixels allowed. The slowest is a town with a mushroom cloud above it. The newer machines reach sixty everywhere. Where the share is small, the picture is a little soft, but the writing never is.
 
 ![The same mushroom cloud over Lyon twice, once with every pixel worked out and once as the 2025 iPad would draw it: the ground and the cloud are softer, the names of the towns are as sharp](images/detail.jpg)
 
@@ -68,15 +76,15 @@ What this cannot tell:
 
 They run on the processor, on nearly all of its cores, before the event starts. If you untick **Work everything out before it starts**, they run while you watch and leave a few cores for drawing.
 
-| | M5 | Ryzen 7 | iPad 2025, worked out | iPhone 17, worked out |
-|---|---|---|---|---|
-| Mushroom cloud of 300 kt, up to 15 minutes | 19 s | 22 s | 50 s | 34 s |
-| Air blast of Tunguska in three dimensions | 9 s | 17 s | 22 s | 15 s |
-| Tsunami around the world, for one day | 5 s | 9 s | 12 s | 8 s |
-| The Earth stops at once: sea and air for five days | 14 s | 24 s | 36 s | 24 s |
-| Asteroid of Chicxulub: rock, air and debris | 7 min | 7 min | 18 min | 12 min |
+| | M5 | iPad 2025, worked out | iPhone 17, worked out |
+|---|---|---|---|
+| Mushroom cloud of 300 kt, up to 15 minutes | 6 s | 16 s | 11 s |
+| Air blast of Tunguska in three dimensions | 4 s | 11 s | 8 s |
+| Tsunami around the world, for one day | 3 s | 7 s | 5 s |
+| The Earth stops at once: sea and air for five days | 7 s | 19 s | 13 s |
+| Asteroid of Chicxulub: rock, air and debris | 4 min | 11 min | 8 min |
 
-The two on the left were measured with `speed_probe`, a small program that comes with the tests, and with nothing else running. The M5 gets about a third slower once it is hot. For the two on the right the times of the M5 were multiplied by 2.6 and 1.75, which is how much slower those chips are in Geekbench 6 with all cores, by [EveryMac](https://everymac.com/apple-benchmarks/all-current-apple-devices-benchmarks.html): 16,000 points for the M5, 6,065 for the A16 and 9,143 for the A19.
+The M5 was measured with `speed_probe`, a small program that comes with the tests, and with nothing else running. It gets about a third slower once it is hot. The PC, with a Ryzen 7, needed between as long and twice as long as the M5 when we last timed both, with version 0.4. For the two on the right the times of the M5 were multiplied by 2.6 and 1.75, which is how much slower those chips are in Geekbench 6 with all cores, by [EveryMac](https://everymac.com/apple-benchmarks/all-current-apple-devices-benchmarks.html): 16,000 points for the M5, 6,065 for the A16 and 9,143 for the A19.
 
 ## Measure it yourself
 
