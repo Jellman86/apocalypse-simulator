@@ -13,7 +13,10 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <numeric>
+#include <optional>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace impact
@@ -451,6 +454,33 @@ Direction outward(double latitudeDeg, double longitudeDeg)
 }
 double dot(const Direction &a, const Direction &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
+// The chance of dying goes in jumps. A cell on the edge of a zone gets the average over so many points along each of its sides, or the edge
+// would be a staircase. These are the cells.
+constexpr int kEdgePoints = 4;
+std::vector<int> edgesOf(const std::vector<float> &map, int size)
+{
+    std::vector<int> out;
+    for (int j = 1; j < size - 1; ++j)
+        for (int i = 1; i < size - 1; ++i)
+        {
+            const int here = j * size + i;
+            float most = 0, least = 1;
+            for (int k = 0; k < 9; ++k)
+            {
+                const float there = map[static_cast<std::size_t>(here + (k / 3 - 1) * size + k % 3 - 1)];
+                most = std::max(most, there), least = std::min(least, there);
+            }
+            if (most - least > 0.01F)
+                out.push_back(here);
+        }
+    return out;
+}
+// Where point number `k` of a cell is, counted in cells.
+std::pair<double, double> edgePoint(int cell, int size, int k)
+{
+    return {cell % size + (k % kEdgePoints + 0.5) / kEdgePoints - 0.5, cell / size + (k / kEdgePoints + 0.5) / kEdgePoints - 0.5};
+}
+
 // The square of the map, and which of its cells lie within some distance of a place.
 struct Sheet
 {
@@ -458,6 +488,7 @@ struct Sheet
     int size;
     Direction up, east, north;
     std::vector<float> x, y, z; // of each cell, metres from Earth's centre
+    std::size_t count() const { return x.size(); }
 
     Sheet(double latitudeDeg, double longitudeDeg, double half, int n) : halfM(half), size(n), up(outward(latitudeDeg, longitudeDeg))
     {
@@ -469,14 +500,19 @@ struct Sheet
         for (int j = 0; j < n; ++j)
             for (int i = 0; i < n; ++i)
             {
-                const double a = across(i), b = across(j), away = std::hypot(a, b), angle = std::min(away / kEarthRadiusM, kLayerPi);
-                const double part = away > 0 ? std::sin(angle) / away : 0, over = std::cos(angle);
-                const auto of = [&](double Direction::*axis) { return static_cast<float>(kEarthRadiusM * (over * up.*axis + part * (a * east.*axis + b * north.*axis))); };
                 const std::size_t cell = static_cast<std::size_t>(j) * static_cast<std::size_t>(n) + static_cast<std::size_t>(i);
-                x[cell] = of(&Direction::x), y[cell] = of(&Direction::y), z[cell] = of(&Direction::z);
+                const Direction p = at(i, j);
+                x[cell] = static_cast<float>(p.x), y[cell] = static_cast<float>(p.y), z[cell] = static_cast<float>(p.z);
             }
     }
-    double across(int i) const { return halfM * (2 * (i + 0.5) / size - 1); }
+    double across(double i) const { return halfM * (2 * (i + 0.5) / size - 1); }
+    Direction at(double i, double j) const // metres from Earth's centre
+    {
+        const double a = across(i), b = across(j), away = std::hypot(a, b), angle = std::min(away / kEarthRadiusM, kLayerPi);
+        const double part = away > 0 ? std::sin(angle) / away : 0, over = std::cos(angle);
+        const auto of = [&](double Direction::*axis) { return kEarthRadiusM * (over * up.*axis + part * (a * east.*axis + b * north.*axis)); };
+        return {of(&Direction::x), of(&Direction::y), of(&Direction::z)};
+    }
 
     template <typename Visit> void within(const Direction &place, double reachM, const Visit &visit) const
     {
@@ -508,13 +544,44 @@ struct Sheet
     }
 };
 
+// A few places on it that are looked at more closely.
+struct Spots
+{
+    std::vector<float> x, y, z;
+    std::size_t count() const { return x.size(); }
+
+    Spots(const Sheet &sheet, const std::vector<int> &cells)
+    {
+        for (const int cell : cells)
+            for (int k = 0; k < kEdgePoints * kEdgePoints; ++k)
+            {
+                const auto [i, j] = edgePoint(cell, sheet.size, k);
+                const Direction p = sheet.at(i, j);
+                x.push_back(static_cast<float>(p.x)), y.push_back(static_cast<float>(p.y)), z.push_back(static_cast<float>(p.z));
+            }
+    }
+
+    template <typename Visit> void within(const Direction &place, double reachM, const Visit &visit) const
+    {
+        const float px = static_cast<float>(kEarthRadiusM * place.x), py = static_cast<float>(kEarthRadiusM * place.y), pz = static_cast<float>(kEarthRadiusM * place.z);
+        const double chord = 2 * kEarthRadiusM * std::sin(std::min(reachM / kEarthRadiusM, kLayerPi) / 2);
+        const float most = static_cast<float>(chord * chord);
+        for (std::size_t c = 0; c < x.size(); ++c)
+        {
+            const float dx = x[c] - px, dy = y[c] - py, dz = z[c] - pz, chord2 = dx * dx + dy * dy + dz * dz;
+            if (chord2 <= most)
+                visit(c, chord2, dx, dy, dz);
+        }
+    }
+};
+
 enum class Join
 {
     Most,
     Sum,
     First, // of a wave that can break windows, counted from the start
 };
-void lay(std::vector<float> &out, const Strike &strike, const Sheet &sheet, Join join, double least, const std::function<double(const Nuclear &, double)> &of)
+template <typename Places> void lay(std::vector<float> &out, const Strike &strike, const Places &sheet, Join join, double least, const std::function<double(const Nuclear &, double)> &of)
 {
     std::map<const Nuclear *, std::unique_ptr<ByDistance>> known;
     for (std::size_t i = 0; i < strike.bursts().size(); ++i)
@@ -769,17 +836,34 @@ std::vector<float> cometMap(const Comet &comet, Layer layer, double latitudeDeg,
     std::vector<float> out(static_cast<std::size_t>(size) * static_cast<std::size_t>(size), 0.F);
     if (!happens(layer, comet))
         return out;
+    const auto reading = [&](double i, double j) {
+        const double x = (2 * (i + 0.5) / size - 1) * halfWidthM, y = (2 * (j + 0.5) / size - 1) * halfWidthM;
+        const Position p = positionAt(latitudeDeg, longitudeDeg, std::min(std::hypot(x, y), kLayerFarM), std::atan2(x, y) / kLayerRad);
+        return read(layer, comet, p.latitudeDeg, p.longitudeDeg);
+    };
     const int crew = std::clamp(static_cast<int>(std::thread::hardware_concurrency()) - 2, 1, 6);
     parallel(crew, size, [&](int from, int to) {
         for (int j = from; j < to; ++j)
             for (int i = 0; i < size; ++i)
             {
-                const double x = (2 * (i + 0.5) / size - 1) * halfWidthM, y = (2 * (j + 0.5) / size - 1) * halfWidthM;
-                const Position p = positionAt(latitudeDeg, longitudeDeg, std::min(std::hypot(x, y), kLayerFarM), std::atan2(x, y) / kLayerRad);
-                const std::optional<Reading> value = read(layer, comet, p.latitudeDeg, p.longitudeDeg);
+                const std::optional<Reading> value = reading(i, j);
                 out[static_cast<std::size_t>(j) * static_cast<std::size_t>(size) + static_cast<std::size_t>(i)] = value ? static_cast<float>(value->value) : 0.F;
             }
     }, 4);
+    if (layer == Layer::Death)
+    {
+        const std::vector<int> edges = edgesOf(out, size);
+        parallel(crew, static_cast<int>(edges.size()), [&](int from, int to) {
+            for (int e = from; e < to; ++e)
+            {
+                double sum = 0;
+                for (int k = 0; k < kEdgePoints * kEdgePoints; ++k)
+                    if (const auto [i, j] = edgePoint(edges[static_cast<std::size_t>(e)], size, k); const std::optional<Reading> value = reading(i, j))
+                        sum += value->value;
+                out[static_cast<std::size_t>(edges[static_cast<std::size_t>(e)])] = static_cast<float>(sum / (kEdgePoints * kEdgePoints));
+            }
+        }, 64);
+    }
     return out;
 }
 
@@ -804,18 +888,27 @@ std::vector<float> strikeMap(const Strike &strike, Layer layer, double latitudeD
         lay(out, strike, sheet, Join::First, 1e-6, [](const Nuclear &n, double d) { const auto e = n.effectsAt(d); return e.blast ? std::max(e.blast->arrivalSeconds, 1e-3) : 0; });
         break;
     case Layer::Death: {
-        std::vector<float> gray = out, burnt = out;
-        lay(out, strike, sheet, Join::Most, 0.5 * kWindowBreakPa, over);
-        lay(gray, strike, sheet, Join::Sum, 0.1, dose);
-        lay(burnt, strike, sheet, Join::Most, 0.5, [](const Nuclear &n, double d) { const NuclearBurn burn = n.effectsAt(d).heat.burn; return burn == NuclearBurn::Second || burn == NuclearBurn::Third ? 1 : 0; });
-        for (std::size_t c = 0; c < out.size(); ++c)
-        {
-            Risk risk;
-            risk.pressure = killedByBlast(out[c]);
-            risk.heat = burnt[c] >= 0.5F ? BombRisk::kNight : 0;
-            risk.radiation = gray[c] > 0 ? killedByDose(gray[c]) : 0;
-            out[c] = static_cast<float>(risk.all());
-        }
+        const auto dead = [&](const auto &places) {
+            std::vector<float> all(places.count(), 0.F), gray = all, burnt = all;
+            lay(all, strike, places, Join::Most, 0.5 * kWindowBreakPa, over);
+            lay(gray, strike, places, Join::Sum, 0.1, dose);
+            lay(burnt, strike, places, Join::Most, 0.5, [](const Nuclear &n, double d) { return n.effectsAt(d).heat.exposureJm2 / n.heatOfBurn(NuclearBurn::Second); });
+            for (std::size_t c = 0; c < all.size(); ++c)
+            {
+                Risk risk;
+                risk.pressure = killedByBlast(static_cast<double>(all[c]));
+                risk.heat = burnt[c] >= 1 ? BombRisk::kNight : 0;
+                risk.radiation = gray[c] > 0 ? killedByDose(static_cast<double>(gray[c])) : 0;
+                all[c] = static_cast<float>(risk.all());
+            }
+            return all;
+        };
+        out = dead(sheet);
+        const std::vector<int> edges = edgesOf(out, size);
+        const std::vector<float> closer = dead(Spots(sheet, edges));
+        constexpr std::size_t kEach = static_cast<std::size_t>(kEdgePoints) * kEdgePoints;
+        for (std::size_t e = 0; e < edges.size(); ++e)
+            out[static_cast<std::size_t>(edges[e])] = std::accumulate(&closer[e * kEach], &closer[e * kEach] + kEach, 0.F) / static_cast<float>(kEach);
         break;
     }
     default: break;
