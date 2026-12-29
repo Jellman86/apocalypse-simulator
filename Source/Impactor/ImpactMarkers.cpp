@@ -167,12 +167,13 @@ int32 SPlaceMarkers::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 		DrawStops(Canvas);
 	if (bRings || (Source->IsQuake() && bGlobe))
 		DrawRingNames(Canvas, bRings);
-	DrawPointer(Canvas);
 	const int32 Top = Canvas.Layer;
 	Canvas.Layer = bGlobe ? Top : Layer; // out of the way of the other words, but never crossed out by the rings
 	if (Source->bShowPlaces && !Rig->IsAtHome())
 		DrawTowns(Canvas);
-	return Top + 2;
+	Canvas.Layer = Top;
+	DrawPointer(Canvas); // in front of all names
+	return Canvas.Layer + 2;
 }
 
 TArray<FBox2D> SPlaceMarkers::Cards(const FGeometry& Geometry) const
