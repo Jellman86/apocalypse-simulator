@@ -1962,7 +1962,8 @@ for(int i=0;i<(Smoke.x<1e8 ? 200. : 140.)/Strides && t<to;i++) {
  float bump=mist.lumps(Billows,BillowsSampler,(p-low)/scale,v,turn,seed);
  float4 m=mist.at(Matter,MatterSampler,p-out3*bump,Size);
  // What is left outside of the surface thins out over the lumps, or a cloud that one can nearly see through would end like a pane of glass.
- if(mist.flat<=0.) m.rgb*=1.-smoothstep(-.05,.25,m0.w*R/max(swell,1.)-bump);
+ float edge=mist.flat>0. ? 1. : 1.-smoothstep(-.05,.25,m0.w*R/max(swell,1.)-bump);
+ m.rgb*=edge;
  // Fog beyond the hot air lies in thin sheets, for only damp layers turn white and dry ones between them stay clear. The model has one
  // dampness for all of them. Where they are is drawn, and that one can see through them.
  float calm=(1.-mist.flat)*smoothstep(1.,1.3,max(r/Smoke.x,p.z/Smoke.y));
@@ -1984,7 +1985,7 @@ for(int i=0;i<(Smoke.x<1e8 ? 200. : 140.)/Strides && t<to;i++) {
   m.rg*=pow(smoothstep(0.,.6,1.25*up1-1.1*wisp+.15),2.);
  }
  if(Skin>800.) m.a=max(m.a,mist.at(Matter,MatterSampler,p-out3*bump-float3(side*n.x,n.y)*Edge,Size).a);
- float hot=smoothstep(900.,1500.,m.a);
+ float hot=smoothstep(900.,1500.,m.a)*edge; // hot air without any smoke in it is clear
  // Thin air is clear once its glow is weaker than daylight on the ground, 10,000 candelas for each square metre: a black body of 1,500 K.
  if(Bare>0.) hot=smoothstep(900.,1500.,m.a-600.*saturate(length(Sun)));
  float3 stop=mist.stops(m)*.001*Base.w+(Bare>0. ? hot*hot : hot)*20./L;
@@ -2024,9 +2025,9 @@ for(int i=0;i<(Smoke.x<1e8 ? 200. : 140.)/Strides && t<to;i++) {
   if(Bare>0.) lit*=mist.stops(m)*(.001*Base.w)/max(stop,1e-9);
   float3 part3=1.-exp(-stop*stride);
   float skin=min(m.a,Skin*(1.-.3*clamp(bump,-.6,.8)));
-  // Smoke stays smoke, and shines in the Sun, until it is hot enough to turn into gas. Iron boils at 3,130 K and quartz at 2,500 K. That it
-  // begins to vanish at 1,500 K is drawn.
-  light+=through*part3*(lit*(1.-hot*smoothstep(1500.,2500.,skin))+h.glow(skin)*hot*Glare);
+  // A white cloud in the Sun has 25,000 candelas for each square metre, as a black body of 1,620 K has. One of 1,400 K adds a tenth to that,
+  // and one of 1,900 K is ten times as bright. The screen cannot show the glow as that much brighter, so the sunlight gets weaker instead.
+  light+=through*part3*(lit*(1.-hot*smoothstep(1350.,1900.,skin))+h.glow(skin)*hot*Glare);
   through*=1.-part3;
   if(max(through.r,through.g)<.015) break;
  }

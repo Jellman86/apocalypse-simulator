@@ -5004,6 +5004,8 @@ void FImpactControls::PlanPass()
 	Ready();
 	Until(60, [Pass] { return Pass().Odds() != nullptr; });
 	Shot(TEXT("pass_7_settings"));
+	const auto Room = [this] { return Tagged(TEXT("Line of work")) ? Tagged(TEXT("Line of work"))->GetCachedGeometry().GetLocalSize().Y : 0; };
+	Check(TEXT("The line of progress keeps its room when nothing is worked out"), [this, Room] { return True(TEXT("At rest"), Scene().GetProgress().Tasks().IsEmpty()) + Same(TEXT("Height"), Room(), 27); });
 	Do([this, Pass] { Saved = Pass().Star().fromLongitudeDeg + 1000 * Pass().Star().day; });
 	Click(TEXT("Another side"));
 	Check(TEXT("Another side and day"), [this, Pass] { return True(TEXT("Moved"), Saved != Pass().Star().fromLongitudeDeg + 1000 * Pass().Star().day) + Same(TEXT("The rest stays"), Pass().Star().speedKmS, 20); });

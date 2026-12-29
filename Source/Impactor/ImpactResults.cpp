@@ -223,10 +223,12 @@ TSharedRef<SWidget> SImpactPanel::WorkLine()
 				+ SOverlay::Slot().VAlign(VAlign_Top)[ Rule() ]
 				+ SOverlay::Slot()[ When(Busy, SNew(SDone).Share([Those] { return ShareOf(Those()); })) ] ] ]
 		+ SVerticalBox::Slot().AutoHeight()
-		[ SNew(SBox).HeightOverride(27).VAlign(VAlign_Center)
-			[ When(Busy, SNew(SHorizontalBox).Tag("Progress of the settings")
-				+ SHorizontalBox::Slot().FillWidth(1)[ Aside([Those] { return NameOfAll(Those()); }, 13) ]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(12, 0, 0, 0)[ Aside([Those] { return PercentOf(Those()); }, 13) ]) ] ];
+		[ SNew(SBox).HeightOverride(27).Tag("Line of work")
+			[ SNew(SOverlay) // which is always there. A box whose content has gone takes no room.
+				+ SOverlay::Slot().VAlign(VAlign_Center)
+				[ When(Busy, SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1)[ Aside([Those] { return NameOfAll(Those()); }, 13) ]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(12, 0, 0, 0)[ Aside([Those] { return PercentOf(Those()); }, 13) ]) ] ] ];
 }
 
 TSharedRef<SWidget> SImpactPanel::WorkList()
