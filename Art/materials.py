@@ -2155,9 +2155,10 @@ for(int i=0;i<maxSteps && t<to;i++) {
  float bump0=mist.lumps(Billows,BillowsSampler,pQ,v,turn,seed);
  if(primCl>0. && m0.w*R>(bump0+.42*primCl)*swell+.04*R) primCl=0.;
  float bump=mist.finishLumps(Billows,BillowsSampler,pQ,v,turn,seed,bump0,primCl);
- float4 m=mist.at(Matter,MatterSampler,p-out3*bump,Size);
  // What is left outside of the surface thins out over the lumps, or a cloud that one can nearly see through would end like a pane of glass.
  float edge=mist.flat>0. ? 1. : 1.-smoothstep(-.05,.25,m0.w*R/max(swell,1.)-bump);
+ if(edge<=0. && Bare<=0.) { t+=stride; continue; }
+ float4 m=mist.at(Matter,MatterSampler,p-out3*bump,Size);
  m.rgb*=edge;
  // Fog beyond the hot air lies in thin sheets, for only damp layers turn white and dry ones between them stay clear. The model has one
  // dampness for all of them. Where they are is drawn, and that one can see through them.
