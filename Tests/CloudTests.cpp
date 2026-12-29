@@ -87,6 +87,44 @@ static void shock()
     near("explosion: smoke kept", t.smokeKg, 1, 1e-4);
 }
 
+// How much of the nitric oxide turns brown.
+static void brown()
+{
+    // A thousandth of it in air at 25 °C and one atmosphere, by hand: 2.46e25 molecules in a cubic metre, 1.95e-50 m6/s, so half of it is left after 201 s.
+    BrownGas gas{1};
+    for (int i = 0; i < 201; ++i)
+        gas.wait(1, 298.15, 0.2095 * 2.4614e25, 2.4614e22);
+    near("brown: half of it", gas.share, 0.5, 0.01);
+    for (int i = 0; i < 402; ++i)
+        gas.wait(1, 298.15, 0.2095 * 2.4614e25, 2.4614e22);
+    near("brown: three quarters after three times as long", gas.share, 0.75, 0.01);
+    BrownGas hot{1};
+    hot.wait(1000, 1500, 5e24, 2.5e22);
+    near("brown: none in fire", hot.share, 0, 0);
+
+    const auto after = [](double yieldKt, double heightM) {
+        NuclearScenario s;
+        s.yieldKt = yieldKt, s.burstHeightM = heightM;
+        const CloudCause cause = CloudCause::fromNuclear(Nuclear(s));
+        CloudRun run(cause, 64, 2);
+        run.wait();
+        const auto film = run.film();
+        const std::size_t f = static_cast<std::size_t>(film->frameAt(120) + 0.5);
+        const CloudFilm::Frame &now = film->frames[f];
+        double kg = 0;
+        for (int k = 0; k < CloudFilm::kRows; ++k)
+            for (int i = 0; i < CloudFilm::kColumns; ++i)
+            {
+                const double wide = now.radiusM / CloudFilm::kColumns;
+                kg += static_cast<double>(film->matter[(f * CloudFilm::kRows + static_cast<std::size_t>(k)) * CloudFilm::kColumns + static_cast<std::size_t>(i)][2]) * 2 * 3.14159265 * (i + 0.5) * wide * wide * (now.topM - now.baseM) / CloudFilm::kRows;
+            }
+        return kg / BrownGas{cause.oxides, 1}.kg();
+    };
+    const double low = after(300, 1500), top = after(300, 45e3);
+    truth("brown: a hundredth or two after two minutes", low > 0.008 && low < 0.04);
+    truth("brown: next to nothing high up, where the air is thin", top < 0.01 * low);
+}
+
 // What the front end relies on.
 static void film()
 {
@@ -382,7 +420,7 @@ int main(int argc, char **argv)
     {
         const char *name;
         void (*run)();
-    } groups[] = {{"still", still}, {"shock", shock}, {"film", film}, {"fogs", fogs}, {"small", small}, {"large", large}, {"huge", huge}, {"asteroid", asteroid}, {"plume", plume}, {"glow", glow}, {"high", high}};
+    } groups[] = {{"still", still}, {"shock", shock}, {"film", film}, {"brown", brown}, {"fogs", fogs}, {"small", small}, {"large", large}, {"huge", huge}, {"asteroid", asteroid}, {"plume", plume}, {"glow", glow}, {"high", high}};
     for (const auto &g : groups)
         if (argc < 2 || std::string(argv[1]) == g.name)
             g.run();

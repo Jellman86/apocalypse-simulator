@@ -211,7 +211,7 @@ The cloud in the close-up is simulated (`CloudRun` in `Cloud.h`). It starts as a
 | Mixing | k-epsilon turbulence: Launder & Spalding (1974), with Kato & Launder (1993) so that shocks make none, and Durbin (1996) |
 | Dust off the ground | [Kok et al. (2012)](https://arxiv.org/abs/1201.4353) Eq. 4.13, for dry open ground. Their measurements end at far weaker winds than these |
 | Dust out of a crater | 0.3 million tonnes per megaton. National Research Council (1985) has 0.2 to 0.5 |
-| Brown gas | 10³² molecules of nitric oxide per megaton (the same report). We assume that a tenth of it is nitrogen dioxide, which colours the cloud. How it stops light: [Burrows et al. (1998)](https://doi.org/10.1016/S0022-4073(97)00197-0) |
+| Brown gas | 10³² molecules of nitric oxide per megaton (the same report). It has no colour, but two molecules of it and one of oxygen turn into nitrogen dioxide, which is brown. How fast: [Atkinson et al. (2004)](https://doi.org/10.5194/acp-4-1461-2004), I.A3.53, measured up to 600 K. In hotter gas we let none form. The cloud thins out sooner than that gets far: a 300 kt bomb has 1% of its gas brown after a minute and 2% after three. How it stops light: [Burrows et al. (1998)](https://doi.org/10.1016/S0022-4073(97)00197-0) |
 | Smoke of the bomb itself | One tonne, in grains of half a micrometre. [GD] Sec. 9.48 has 0.01 to 20 micrometres. Both are our choice |
 | How hot it looks from outside | The temperature of the fireball's surface (`fireballK`), wherever the gas behind it is hotter |
 

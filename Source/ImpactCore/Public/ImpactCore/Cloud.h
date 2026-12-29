@@ -135,7 +135,7 @@ struct IMPACTCORE_API CloudCause
     double craterM = 0.0; // its radius
     double debrisKg = 0.0; // of the bomb itself, which ends as a fine smoke
     double rockKg = 0.0;   // of the asteroid itself, which ends as dust
-    double brownKg = 0.0; // nitrogen dioxide, which colours it
+    double oxides = 0.0; // molecules of nitric oxide, which the heat made from air. Some of it turns into the brown dioxide
     double damp = kDampOnAverage;
     double lean = 0.0; // of an asteroid that bursts in the air: how far its path goes back for every metre up. The simulation is upright
     double leanAt(double firstTopM, double topM) const; // of the cloud, whose top was as high at first and is as high now
@@ -162,6 +162,25 @@ struct IMPACTCORE_API HotAir
     static HotAir of(double joulesPerKg, double kgM3);
     // How hot something solid would have to be to look as bright as so many metres of it.
     double looksK(double deepM) const;
+};
+
+// Nitric oxide cannot be seen, but two molecules of it and one of oxygen turn into nitrogen dioxide, which is brown. The more air has been mixed
+// in, the slower that goes, so most of it never does.
+struct IMPACTCORE_API BrownGas
+{
+    double oxides = 0; // molecules of both
+    double share = 0;  // of them that has turned brown, on average over the cloud
+
+    // 2 NO + O2 -> 2 NO2 by Atkinson et al. (2004), Atmos. Chem. Phys. 4, 1461, I.A3.53, in m6/s. Measured up to 600 K. In hotter gas it soon falls apart
+    // again, so we let none form there.
+    static double rate(double kelvin) { return kelvin > 600 ? 0 : 3.3e-51 * std::exp(530 / kelvin); }
+    // As it goes in air of which a cubic metre holds so many molecules of oxygen and so many of the oxides.
+    void wait(double seconds, double kelvin, double oxygenM3, double oxidesM3) { turn(2 * rate(kelvin) * oxygenM3 * oxidesM3 * seconds); }
+    void wait(double seconds, const CloudFlow &flow);
+    double kg() const { return oxides * share * 0.046006 / 6.02214e23; }
+
+  private:
+    void turn(double times) { share = 1 - 1 / (1 / (1 - share) + times); }
 };
 
 // What a cloud leaves of the daylight on the ground under it, as shares of a bright day: what comes through it, and what comes in from the

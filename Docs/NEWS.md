@@ -13,6 +13,12 @@
 
 - Trees have crowns made of leaves, the sea has waves that follow the wind, and northern lights throw their colour on the ground.
 - The evening sky fades as slowly as it does outside. Half an hour after sunset it is still blue, with lights in the windows and the first stars.
+- Mushroom clouds lose the dark curtain that hung under them. How much of their gas turns brown is now worked out, and it is far less than we had assumed.
+
+**Repaired**
+
+- A bomb of your own no longer explodes as high as the famous one that you watched before it, which could make it almost harmless.
+- The settings stay where they are while a result comes in.
 
 ## 0.5
 

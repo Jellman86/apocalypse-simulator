@@ -613,12 +613,7 @@ CloudCause CloudCause::fromNuclear(const Nuclear &bomb)
     // From Little Boy, 4.4 t, to a W88, 0.36 t. Our choice. A bomb gives at most about 6 kt for every kilogram it weighs:
     // T. Taylor in 1987, by https://blog.nuclearsecrecy.com/2013/12/23/kilotons-per-kilogram/.
     out.debrisKg = std::max(1000.0, bomb.scenario().yieldKt / 6);
-    // [N85]: 1e32 molecules of nitric oxide a megaton, give or take a factor of two. How much of it has turned into the
-    // brown dioxide is our assumption: a tenth.
-    out.brownKg = 0.1 * 1e32 * megatons * 0.046 / 6.022e23;
-    // Above the ozone layer nothing makes it from the monoxide, and daylight splits it. Between which heights it goes is our choice.
-    const double thin = std::clamp((out.heightM - 25e3) / 20e3, 0.0, 1.0);
-    out.brownKg *= 1 - thin * thin * (3 - 2 * thin);
+    out.oxides = 1e32 * megatons; // [N85], give or take a factor of two
     // The rays of the bomb heat the air around it before anything can move. From 300,000 K on the air does: at 20 kt that is a ball of 40 feet [GD, Sec.
     // 2.115]. The same energy heats the same mass, which fills far more room high up. The bell that starts the simulation has the mass of that ball.
     static const StillAir still = StillAir::standard();
@@ -854,12 +849,12 @@ std::pair<double, double> seenFromAside(const std::vector<float> &stops, int col
 }
 
 // A picture of the flow as it is now.
-CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const CloudFilm::Frame *last, std::vector<CloudFilm::Point> &matter, std::vector<CloudFilm::Point> &motion)
+CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const BrownGas &brown, const CloudFilm::Frame *last, std::vector<CloudFilm::Point> &matter, std::vector<CloudFilm::Point> &motion)
 {
     CloudFilm::Frame out;
     out.seconds = flow.seconds();
     const double cell = out.cellM = flow.cellM();
-    const float brownKg = static_cast<float>(cause.brownKg), smokeKg = static_cast<float>(cause.debrisKg * CloudFilm::kDebrisM2Kg / CloudFilm::kDustM2Kg + cause.rockKg);
+    const float brownKg = static_cast<float>(brown.kg()), smokeKg = static_cast<float>(cause.debrisKg * CloudFilm::kDebrisM2Kg / CloudFilm::kDustM2Kg + cause.rockKg);
     // Fog is where nobody sees further than a kilometre, which takes 3.9 / km (Koschmieder). But through a plume that is higher than any
     // other cloud nobody sees even where one could see as far as it is wide. How that takes over above 60 km is our choice.
     const double wideM = last ? std::max(last->cloudRadiusM, 500.0) : 500, sightM = cause.rockKg > 0 ? 1000 : 1000 * std::clamp(std::pow((last ? last->cloudTopM : 0) / kHigh, 3), 1.0, std::max(1.0, wideM / 500));
@@ -988,6 +983,22 @@ void spread(CloudFilm &film, size_t held, size_t picture)
 }
 } // namespace
 
+// The smoke marks where the air of the fireball is, and the oxides with it.
+void BrownGas::wait(double seconds, const CloudFlow &flow)
+{
+    if (oxides <= 0)
+        return;
+    double all = 0, turns = 0;
+    for (int k = 0; k < flow.layers(); ++k)
+        for (int i = 0; i < flow.columns(); ++i)
+            if (const CloudFlow::Cell c = flow.cell(i, k); c.smoke > 0)
+            {
+                const double part = (i + 0.5) * c.smoke, oxygenM3 = 0.2095 * c.densityKgM3 / 0.0289644 * 6.02214e23;
+                all += part, turns += part * rate(c.kelvin) * oxygenM3 * oxides * c.smoke;
+            }
+    turn(2 * turns / std::max(all, 1e-30) * seconds);
+}
+
 CloudRun::CloudRun(const CloudCause &cause, int columns, int threads) : m_cause(cause), m_columns(columns), m_threads(threads), m_thread([this] { work(); }) {}
 
 CloudRun::~CloudRun()
@@ -1059,7 +1070,8 @@ std::shared_ptr<const CloudFilm> CloudRun::simulate(int columns, double from, do
         const double x = seconds / (size / 340);
         return std::pow(x, 0.9) / std::sqrt(1 + x / 12);
     };
-    double highest = 0;
+    BrownGas brown{m_cause.oxides};
+    double highest = 0, browned = 0;
     std::optional<size_t> lowest; // picture of the cloud since it began to sink
     bool bounced = false, left = false;
     // The column of air that an asteroid heats is hot from the ground to where the air ends, and its plume is fast, so its film starts at once. So it does
@@ -1074,10 +1086,12 @@ std::shared_ptr<const CloudFilm> CloudRun::simulate(int columns, double from, do
             if (flow.seconds() > shock)
                 flow.settle(800);
             flow.step(std::min(5.0, next - flow.seconds()));
+            if (flow.seconds() > 1.04 * browned || flow.seconds() >= next * (1 - 1e-6))
+                brown.wait(flow.seconds() - browned, flow), browned = flow.seconds();
             const std::lock_guard<std::mutex> hold(m_lock);
             m_progress.share = from + (to - from) * std::min(1.0, effort(flow.seconds()) / effort(until));
         }
-        film->frames.push_back(picture(flow, m_cause, film->frames.empty() ? nullptr : &film->frames.back(), film->matter, film->motion));
+        film->frames.push_back(picture(flow, m_cause, brown, film->frames.empty() ? nullptr : &film->frames.back(), film->matter, film->motion));
         const CloudFilm::Frame &now = film->frames.back();
         const size_t latest = film->frames.size() - 1;
         // Air in the stratosphere swings up and down once in 5 minutes, so nothing sinks back sooner than in a quarter of that.
