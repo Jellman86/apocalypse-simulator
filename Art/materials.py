@@ -287,6 +287,9 @@ if(Dusty.z>0.) {
  water=max(water*(1.-goes),comes);
 }
 
+// Water mirrors the sky to whoever stands beside it. From higher up its waves are too small to do that, and the pictures from space show it as it looks from there.
+float wet=water*Street.x;
+
 // The waves of a tsunami. How high they stand and where they are comes from the simulation. Colours and the light on
 // their slopes are drawn, because even a wave of 100 m is far too flat to see from space.
 float swell=0.;
@@ -351,6 +354,7 @@ if(Look.w>0.) {
  float2 share=Texture2DSampleLevel(Buried,BuriedSampler,float2(atan2(p.y,p.x)/6.2831853+.5/Look.w,(log(1.+r/2000.)/9.2592*95.+.5)/96.),0.).rg;
  buried=lerp(share.r,share.g,water);
  c=lerp(c,lerp(lerp(float3(.085,.072,.062),float3(.24,.205,.165),grain),float3(.34,.325,.305)*(.8+.4*grain),Dusty.x),buried);
+ wet*=1.-buried;
 }
 // Snow, and ice on the sea. How ragged their edges are is drawn.
 if(Dusty.y>0.) {
@@ -358,6 +362,7 @@ if(Dusty.y>0.) {
  float lies=lerp(cold.r,cold.g,water), rag=.5*n.at(e*45.)+.3*n.at(e*210.+5.)+.2*n.at(e*1100.+9.);
  lies=smoothstep(.2,.8,lies+(rag-.5)*1.1*(1.-abs(2.*lies-1.)));
  c=lerp(c,lerp(float3(.66,.73,.80),float3(.84,.87,.90),.35*grain+.65*rag)*(1.-.10*water),lies*.96);
+ wet*=1.-lies;
 }
 // The sea around the hole that an asteroid makes in it: white where the water from it has come down, where the surface
 // is steep, and where the hole has fallen in. How steep and where comes from the model. How white that is, how it
@@ -479,9 +484,9 @@ if(Paint.x>0.) {
  // Coasts and borders are white, or dark where the colours are too pale for white to be seen on them.
  seen3=lerp(seen3,lerp(1.,.08,smoothstep(.48,.62,dot(seen3,grey))),saturate(border.g*.4+border.r*.55));
  seen3=saturate(seen3);
- return Part<.5 ? float4(0.,0.,0.,1.) : float4(lerp(pow((seen3+.055)/1.055,2.4),seen3/12.92,step(seen3,.04045)),1.);
+ return Part<.5 ? float4(0.,0.,0.,0.) : float4(lerp(pow((seen3+.055)/1.055,2.4),seen3/12.92,step(seen3,.04045)),1.);
 }
-return Part<.5 ? float4(c,1.) : float4(lines+lava,1.);
+return Part<.5 ? float4(c,wet) : float4(lines+lava,1.);
 """
 
 
@@ -543,8 +548,12 @@ for part, prop in ((0, "BASE_COLOR"), (1, "EMISSIVE_COLOR")):
         {"Where": (where, ""), **params, "Part": (node(ground, "Constant", r=part), "")},
     )
     output(mask(ground, shade, "rgb"), "", prop)
-output(node(ground, "Constant", r=0.95), "", "ROUGHNESS")
-output(node(ground, "Constant", r=0.12), "", "SPECULAR")
+    if part == 0:
+        # Water has a refractive index of 1.33 and sends back 2% of what falls straight on it. How rough its small waves make it is drawn.
+        for dry, water, kind in ((0.95, 0.22, "ROUGHNESS"), (0.12, 0.25, "SPECULAR")):
+            shines = node(ground, "LinearInterpolate", const_a=dry, const_b=water)
+            assert lib.connect_material_expressions(mask(ground, shade, "a"), "", shines, "Alpha")
+            output(shines, "", kind)
 finish(ground)
 
 # The simulated rock. It uses the ground's own map lookup so that the two meet without a seam, but looks the
