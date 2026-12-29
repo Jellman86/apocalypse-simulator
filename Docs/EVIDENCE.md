@@ -24,7 +24,7 @@ An AI agent that did not write the model made the first round of comparisons. It
 - Broken windows far from a nuclear explosion
 - Burns from nuclear weapons
 - Radiation in the first minute. The distance for a given dose is only about 20% too large
-- The height of mushroom clouds. The simulated ones are right on average, but single ones are out by a fifth or more
+- The height of mushroom clouds. The simulated ones are 5% too low on average, and single ones are out by a fifth or more
 - How thick the debris of a large impact lies
 - How high a tsunami runs up an open coast
 - The tsunami of an earthquake, at sea and on far coasts
@@ -410,21 +410,21 @@ The app has two answers. The numbers come from a formula. The cloud you see come
 
 | Height of the cloud over that measured | Formula, from the burst | Simulation, from the ground |
 |---|---|---|
-| 11 tests below 8 kt, on average | 0.92 | 1.06 |
-| 40 tests from 8 kt to 15 Mt, on average | 0.86 | 1.00 |
-| Scatter of those 40 | 1.15 times | 1.19 times |
-| The worst of all 51 | 1.8 times | 1.9 times, a 1.2 kt test |
+| 11 tests below 8 kt, on average | 0.92 | 1.05 |
+| 40 tests from 8 kt to 15 Mt, on average | 0.86 | 0.95 |
+| Scatter of those 40 | 1.15 times | 1.20 times |
+| The worst of all 51 | 1.8 times | 1.8 times, a 1.2 kt test |
 
-Up to 100 kt the formula is a [fit to US tests from 1977](https://archive.org/details/DTIC_ADA047372), and most of these tests are in it. It still comes out low, because that fit bends to a few very small tests. The simulation was not fitted to anything and does better on average. Single clouds are still out by about a fifth, because the weather of the day is not in it: both use a standard atmosphere, and the sites in Nevada lie 1.2 km above the sea. These runs had 64 cells across. The app ends with 128.
+Up to 100 kt the formula is a [fit to US tests from 1977](https://archive.org/details/DTIC_ADA047372), and most of these tests are in it. It still comes out low, because that fit bends to a few very small tests. The simulation was not fitted to anything and does better on average. Single clouds are still out by about a fifth, because the weather of the day is not in it: both use a standard atmosphere, and the sites in Nevada lie 1.2 km above the sea. These runs had 64 cells across. The app ends with 128. An earlier version hit the average exactly, but only because it assumed that a tenth of the gas turns brown, which made the thin top of a cloud count as solid. By [the chemistry](NUCLEAR.md#the-mushroom-cloud) it is a hundredth or two.
 
 How fast a cloud climbs, for 1 Mt at 2 km over the sea ([Glasstone & Dolan 1977](https://archive.org/details/effectsofnuclear1977unit), Table 2.12):
 
 | After | Known | Simulated |
 |---|---|---|
 | 42 s | 6.4 km | 7.5 km |
-| 66 s | 9.7 km | 10.0 km |
-| 150 s | 16.1 km | 17.6 km |
-| 228 s | 19.3 km | 19.6 km |
+| 66 s | 9.7 km | 9.8 km |
+| 150 s | 16.1 km | 17.4 km |
+| 228 s | 19.3 km | 19.8 km |
 
 The white dome of fog that some tests made comes out as well. At Bikini in 1946 it formed after 1 to 2 s, turned into a ring and had gone "within another second or so" (the same book, Sec. 2.50). The simulated one forms after 1.5 s, turns into a ring and has gone after 5.8 s, so it lasts too long.
 

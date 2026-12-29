@@ -927,8 +927,8 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const B
         out.cloudRadiusM = out.smokeRadiusM, out.cloudTopM = out.smokeTopM;
     if (plume) // Such a plume is all hot air of the explosion, however thinly that is spread.
         out.smokeRadiusM = std::max(out.smokeRadiusM, out.cloudRadiusM), out.smokeTopM = std::max(out.smokeTopM, out.cloudTopM);
-    if (cause.rockKg > 0 || out.thinK > 900) // room for the billows that are drawn on it, for it has no thin haze around it as the cloud of a bomb has
-        out.radiusM = std::max(out.radiusM, 1.2 * out.smokeRadiusM), out.topM = std::max(out.topM, out.smokeTopM + 0.2 * out.smokeRadiusM);
+    // Room for the billows that are drawn on it.
+    out.radiusM = std::max(out.radiusM, 1.2 * out.smokeRadiusM), out.topM = std::max(out.topM, out.smokeTopM + 0.2 * out.smokeRadiusM);
     out.baseM = std::clamp(base, 0.0, out.topM), out.footM = foot < out.topM ? foot : 0;
     out.radiusM = std::max(out.radiusM, 4 * cell), out.topM = std::max(out.topM, out.baseM + 4 * cell);
     if (last) // never jumps to a smaller size, which would show
