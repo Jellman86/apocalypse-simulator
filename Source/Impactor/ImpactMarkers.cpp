@@ -648,6 +648,9 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 	if (TownScale != Canvas.Geometry.Scale || TownSizes.Num() != Places->All().Num() || TownsIn != ImpactText::Language().Code)
 		TownScale = Canvas.Geometry.Scale, TownsIn = ImpactText::Language().Code, TownSizes.Init(FVector2f::ZeroVector, Places->All().Num());
 	const FVector2D Least = Canvas.Measure(TEXT("Ili"), Small);
+	// From far away only the largest cities have their names: those that a map of that scale would show, and not whichever town has room around it.
+	constexpr double PeoplePerKm = 70000; // for each km that one point on the screen covers
+	const double PerPoint = 2 * FMath::Tan(FMath::DegreesToRadians(Canvas.Player.PlayerCameraManager->GetFOVAngle() / 2)) / FMath::Max(1.0, Canvas.Area.GetSize().X);
 	int32 Drawn = 0, Tried = 0, Index = -1;
 	for (const FImpactPlaces::FPlace& P : Places->All())
 	{
@@ -656,6 +659,8 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 			continue;
 		const FVector Out3 = X * P.Out.X + Y * P.Out.Y + Z * P.Out.Z;
 		FVector2D At;
+		if (P.People < PeoplePerKm / 1000 * PerPoint * FVector::Distance(Out3 * R, Canvas.Eye))
+			continue;
 		if (Out3.Z > Crater || !Canvas.Project(Out3 * R, At) || !Screen.IsInside(At) || Behind(Out3 * R) || (S.IsVolcano() ? S.IsUnderAsh(Canvas.Eye, Out3 * R) : S.IsBehindCloud(Canvas.Eye + Centre, Out3 * R + Centre)))
 			continue;
 		if (++Tried > MostTried)

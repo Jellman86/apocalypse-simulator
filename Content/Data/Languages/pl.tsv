@@ -946,6 +946,7 @@ Molten rock	Magma
 Montague Island	Wyspa Montague
 Moon	Księżyc
 Moon comes closer	Zbliżanie się Księżyca
+Moon {0} away	Księżyc {0} stąd
 More about your privacy	Więcej o prywatności
 More rock melts than the crater could hold, leaving a vast layer of molten rock instead of a lasting crater.	Topi się więcej skał, niż zmieściłby krater. Zamiast trwałego krateru zostaje rozległa warstwa stopionej skały.
 More settings	Więcej ustawień
@@ -1794,11 +1795,11 @@ Weapons in service today	Dzisiejsza broń jądrowa
 Weight	Ciężar
 Well-built buildings are badly damaged	Solidne budynki są mocno uszkodzone
 Well-known volcanoes	Znane wulkany
+What about the years after?	Co dzieje się w następnych latach?
 What breaks	Co pęka
 What experts expect	Czego spodziewają się eksperci
 What gets here kills fewer than 1 in 1,000 people.	To, co tu dociera, zabija mniej niż 1 na 1000 osób.
 What happens here, in order	Co się tu dzieje, po kolei
-What happens in the years after?	Co dzieje się w następnych latach?
 What happens to nearby towns?	Co dzieje się w pobliskich miastach?
 What if	A gdyby…
 What if it happened to you?	A gdyby to spotkało ciebie?
@@ -2236,7 +2237,6 @@ tea	herbata
 ten years	dziesięć lat
 the Indian Ocean	Ocean Indyjski
 the Moon	Księżyc
-the Moon is {0} away	Księżyc w odległości {0}
 the Pacific Northwest	Północno-zachodnie wybrzeże USA
 the Sun	Słońce
 the desert of Arizona	Pustynia w Arizonie

@@ -944,6 +944,7 @@ Molten rock	Rocha derretida
 Montague Island	Ilha Montague
 Moon	Lua
 Moon comes closer	Lua mais perto
+Moon {0} away	Lua a {0}
 More about your privacy	Mais sobre sua privacidade
 More rock melts than the crater could hold, leaving a vast layer of molten rock instead of a lasting crater.	Derrete mais rocha do que caberia na cratera, e fica uma enorme camada de rocha derretida em vez de uma cratera duradoura.
 More settings	Mais ajustes
@@ -1792,11 +1793,11 @@ Weapons in service today	Armas em serviço hoje
 Weight	Peso
 Well-built buildings are badly damaged	Danos graves em prédios bem construídos
 Well-known volcanoes	Vulcões conhecidos
+What about the years after?	O que acontece nos anos seguintes?
 What breaks	O que se rompe
 What experts expect	O que os especialistas esperam
 What gets here kills fewer than 1 in 1,000 people.	O que chega aqui mata menos de 1 em cada 1.000 pessoas.
 What happens here, in order	O que acontece aqui, em ordem
-What happens in the years after?	O que acontece nos anos seguintes?
 What happens to nearby towns?	O que acontece com cidades próximas?
 What if	E se…
 What if it happened to you?	E se acontecesse com você?
@@ -2234,7 +2235,6 @@ tea	chá
 ten years	dez anos
 the Indian Ocean	Oceano Índico
 the Moon	a Lua
-the Moon is {0} away	a Lua está a {0}
 the Pacific Northwest	Noroeste do Pacífico
 the Sun	o Sol
 the desert of Arizona	o deserto do Arizona

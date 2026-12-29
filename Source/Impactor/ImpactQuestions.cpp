@@ -531,7 +531,7 @@ TSharedRef<SWidget> SImpactPanel::Questions()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ NoAdvice() ], "Ask fallout", HasFallout));
 
 	const FTest HasYears = [this, Over] { const VolcanoHere* H = Over() && IsVolcano() ? Scene->VolcanoAtHome() : nullptr; return Over() && (IsDark() || (IsNuclear() && HasWorld()) || (H && H->colder.best >= 0.1)); };
-	Put(Box, Question(Say(TEXT("What happens in the years after?")), If(HasYears, [this] {
+	Put(Box, Question(Say(TEXT("What about the years after?")), If(HasYears, [this] {
 		const FVector2D At = Scene->ObserverPlace();
 		const double Colder = IsDark() ? Scene->DarkYears()->Years.best->coldest(At.X, At.Y) : IsNuclear() ? Scene->YearsAfter()->Years->coldest(At.X, At.Y) : Scene->VolcanoAtHome()->colder.best;
 		return Colder < 0.1 ? Say(TEXT("no colder")) : Say(TEXT("{0} colder"), {Degrees(Colder, false)});

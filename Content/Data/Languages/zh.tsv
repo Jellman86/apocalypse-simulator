@@ -925,6 +925,7 @@ Molten rock	岩浆量
 Montague Island	蒙塔古岛
 Moon	月球
 Moon comes closer	月球靠近
+Moon {0} away	月球距离 {0}
 More about your privacy	进一步了解隐私
 More rock melts than the crater could hold, leaving a vast layer of molten rock instead of a lasting crater.	熔化的岩石多到坑里装不下，最终留下的是一大片熔岩，而不是一个坑。
 More settings	更多设置
@@ -1773,11 +1774,11 @@ Weapons in service today	现役核武器
 Weight	重量
 Well-built buildings are badly damaged	坚固的建筑严重损坏
 Well-known volcanoes	著名火山
+What about the years after?	之后的几年会怎样？
 What breaks	破裂的断层
 What experts expect	专家的预测
 What gets here kills fewer than 1 in 1,000 people.	到达这里的影响造成的死亡不到千分之一。
 What happens here, in order	这里按先后顺序发生的事
-What happens in the years after?	之后的几年会怎样？
 What happens to nearby towns?	附近城镇会怎样？
 What if	假如…
 What if it happened to you?	如果发生在你身边？
@@ -2215,7 +2216,6 @@ tea	茶
 ten years	十年
 the Indian Ocean	印度洋
 the Moon	月球
-the Moon is {0} away	月球距离 {0}
 the Pacific Northwest	北美洲太平洋西北地区
 the Sun	太阳
 the desert of Arizona	亚利桑那沙漠

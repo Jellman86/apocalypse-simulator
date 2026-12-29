@@ -949,6 +949,7 @@ Molten rock	Magma
 Montague Island	Insel Montague
 Moon	Mond
 Moon comes closer	Mond kommt näher
+Moon {0} away	Mond {0} entfernt
 More about your privacy	Mehr zum Datenschutz
 More rock melts than the crater could hold, leaving a vast layer of molten rock instead of a lasting crater.	Es schmilzt mehr Gestein, als der Krater fassen könnte. Statt eines bleibenden Kraters entsteht eine riesige Schicht aus geschmolzenem Gestein.
 More settings	Mehr Einstellungen
@@ -1797,11 +1798,11 @@ Weapons in service today	Heutige Atomwaffen
 Weight	Gewicht
 Well-built buildings are badly damaged	Solide Gebäude sind schwer beschädigt
 Well-known volcanoes	Bekannte Vulkane
+What about the years after?	Was passiert in den Jahren danach?
 What breaks	Was bricht
 What experts expect	Was Fachleute erwarten
 What gets here kills fewer than 1 in 1,000 people.	Was hier ankommt, tötet weniger als 1 von 1000 Menschen.
 What happens here, in order	Was hier der Reihe nach geschieht
-What happens in the years after?	Was passiert in den Jahren danach?
 What happens to nearby towns?	Was passiert in nahen Orten?
 What if	Was wäre, wenn
 What if it happened to you?	Was wäre, wenn es Sie träfe?
@@ -2239,7 +2240,6 @@ tea	Tee
 ten years	zehn Jahre
 the Indian Ocean	den Indischen Ozean
 the Moon	der Mond
-the Moon is {0} away	der Mond ist {0} entfernt
 the Pacific Northwest	die Nordwestküste Nordamerikas
 the Sun	die Sonne
 the desert of Arizona	die Wüste von Arizona

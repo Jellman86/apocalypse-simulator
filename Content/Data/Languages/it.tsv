@@ -934,6 +934,7 @@ Molten rock	Magma
 Montague Island	Isola Montague
 Moon	Luna
 Moon comes closer	Luna che si avvicina
+Moon {0} away	Luna a {0}
 More about your privacy	Altro sulla tua privacy
 More rock melts than the crater could hold, leaving a vast layer of molten rock instead of a lasting crater.	Fonde più roccia di quanta il cratere possa contenerne: invece di un cratere duraturo resta un’enorme distesa di roccia fusa.
 More settings	Altre impostazioni
@@ -1782,11 +1783,11 @@ Weapons in service today	Armi in servizio oggi
 Weight	Peso
 Well-built buildings are badly damaged	Gli edifici solidi subiscono gravi danni
 Well-known volcanoes	Vulcani famosi
+What about the years after?	Che cosa accade negli anni dopo?
 What breaks	Che cosa si rompe
 What experts expect	Che cosa prevedono gli esperti
 What gets here kills fewer than 1 in 1,000 people.	Quello che arriva qui uccide meno di 1 persona su 1000.
 What happens here, in order	Che cosa succede qui, in ordine
-What happens in the years after?	Che cosa accade negli anni dopo?
 What happens to nearby towns?	Che cosa succede alle città vicine?
 What if	E se…
 What if it happened to you?	E se succedesse a te?
@@ -2224,7 +2225,6 @@ tea	tè
 ten years	dieci anni
 the Indian Ocean	Oceano Indiano
 the Moon	la Luna
-the Moon is {0} away	la Luna è a {0}
 the Pacific Northwest	Nord-ovest degli Stati Uniti
 the Sun	Sole
 the desert of Arizona	il deserto dell’Arizona

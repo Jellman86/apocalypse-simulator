@@ -288,7 +288,7 @@ FString SImpactPanel::ClockSince() const
 	if (IsStill())
 		return Say(TEXT("one day lasts {0}"), {DayLong(StillEarth::dayHours(Scene->Turning()))});
 	if (IsMoon())
-		return Say(TEXT("the Moon is {0} away"), {Metres(ThreeFigures(Scene->MoonAway()))});
+		return Say(TEXT("Moon {0} away"), {Metres(ThreeFigures(Scene->MoonAway()))});
 	if (IsSolar())
 		return Say(bBefore ? TEXT("before the flare peaks") : TEXT("after the flare"));
 	if (Scene->Sim().summary().outcome == Outcome::Airburst)

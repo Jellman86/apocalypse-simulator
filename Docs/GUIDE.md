@@ -307,7 +307,7 @@ Then come the questions that most people ask. Each has a short answer at the rig
 | **How far away is safe?** | The nearest town where hardly anybody dies. **See what happens there** takes you to it. |
 | **What happens to nearby towns?** | Five towns around you and how many people die in each. Click one to see its page. |
 | **When does the fallout fade?** | The radiation you get outdoors and in a basement, after a nuclear explosion that makes fallout. |
-| **What happens in the years after?** | How much colder it gets, month by month. |
+| **What about the years after?** | How much colder it gets, month by month. |
 | **Would the power go out here?** and **Would phones and radio work?** | What a storm from the Sun does to them. |
 | **When would it be normal again?** | How long the ozone layer or the weather takes to recover. |
 | **What if it happened here?** | Moves it right above you, or 10 to 1,000 km away, and works it out again. |

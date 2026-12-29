@@ -926,6 +926,7 @@ Molten rock	マグマの量
 Montague Island	モンタギュー島
 Moon	月
 Moon comes closer	月の接近
+Moon {0} away	月までの距離は{0}
 More about your privacy	プライバシーについてくわしく
 More rock melts than the crater could hold, leaving a vast layer of molten rock instead of a lasting crater.	クレーターに収まりきらないほどの岩が溶けます。クレーターは残らず、溶けた岩が広大な層になります。
 More settings	詳しい設定
@@ -1774,11 +1775,11 @@ Weapons in service today	現在配備されている核兵器
 Weight	重さ
 Well-built buildings are badly damaged	頑丈な建物も大きく壊れる
 Well-known volcanoes	有名な火山
+What about the years after?	その後の数年はどうなりますか？
 What breaks	動く断層
 What experts expect	専門家の予測
 What gets here kills fewer than 1 in 1,000 people.	ここに届くもので死亡するのは、1,000人に1人未満です。
 What happens here, in order	ここで起こる出来事（時系列）
-What happens in the years after?	その後の数年はどうなりますか？
 What happens to nearby towns?	近くの町はどうなりますか？
 What if	もしも
 What if it happened to you?	自分の町で起きたら？
@@ -2216,7 +2217,6 @@ tea	お茶
 ten years	10年
 the Indian Ocean	インド洋
 the Moon	月
-the Moon is {0} away	月までの距離は{0}
 the Pacific Northwest	北米の太平洋岸北西部
 the Sun	太陽
 the desert of Arizona	アリゾナの砂漠
