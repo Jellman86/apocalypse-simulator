@@ -382,7 +382,8 @@ private:
 	bool IsClosest() const;
 	FString ClockSays() const;
 	FString ClockSince() const;
-	TSharedRef<SWidget> WorkList(bool bPictures = true); // what is still being worked out, with how far it has got. With the map's pictures, too
+	TSharedRef<SWidget> WorkList(); // what is still being worked out, with how far it has got. With the map's pictures, too
+	TSharedRef<SWidget> WorkLine(); // the same in a single line that never changes its height, without the pictures
 	FString Verdict() const; // whether people here live, with the number marked up
 	TSharedRef<SWidget> VerdictWords(FName Tag);
 	TSharedRef<SWidget> Fact(const FString& Label, FWords Value);

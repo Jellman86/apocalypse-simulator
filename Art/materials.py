@@ -2024,7 +2024,9 @@ for(int i=0;i<(Smoke.x<1e8 ? 200. : 140.)/Strides && t<to;i++) {
   if(Bare>0.) lit*=mist.stops(m)*(.001*Base.w)/max(stop,1e-9);
   float3 part3=1.-exp(-stop*stride);
   float skin=min(m.a,Skin*(1.-.3*clamp(bump,-.6,.8)));
-  light+=through*part3*(lit*(1.-hot*smoothstep(900.,1800.,skin))+h.glow(skin)*hot*Glare);
+  // Smoke stays smoke, and shines in the Sun, until it is hot enough to turn into gas. Iron boils at 3,130 K and quartz at 2,500 K. That it
+  // begins to vanish at 1,500 K is drawn.
+  light+=through*part3*(lit*(1.-hot*smoothstep(1500.,2500.,skin))+h.glow(skin)*hot*Glare);
   through*=1.-part3;
   if(max(through.r,through.g)<.015) break;
  }

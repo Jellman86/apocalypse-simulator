@@ -63,9 +63,8 @@ TSharedRef<SWidget> SImpactPanel::SetupScreen()
 			+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words([this] { return !Scene.IsValid() ? FString() : IsSunlight() ? SunlightHeadline() : KindName(Kind()); }, 24, true) ]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(12, 3, 0, 0)[ Small(Say(TEXT("All disasters")), [this] { GoTo(EScreen::Start); }, "Back") ] ]
 		+ SVerticalBox::Slot().FillHeight(1)[ Scrolling(Box) ]
-		+ SVerticalBox::Slot().AutoHeight()[ WorkList(false) ]
-		+ SVerticalBox::Slot().AutoHeight()[ Rule() ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 13, 0, 0)[ Steady ]
+		+ SVerticalBox::Slot().AutoHeight()[ WorkLine() ]
+		+ SVerticalBox::Slot().AutoHeight()[ Steady ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ Button([] { return FImpactReady::IsWanted() ? Say(TEXT("Work it out")) : Say(TEXT("Simulate")); }, [this] { Simulate(); }, "Simulate", true, [] { return !FImpactReady::IsWanted(); }) ]
 		+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).HeightOverride(18) ];
 }

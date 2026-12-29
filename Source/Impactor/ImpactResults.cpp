@@ -179,35 +179,66 @@ FString SImpactPanel::Headline() const
 	return Say(Suits(TEXT("{0} hits {1} at {2}"), TEXT("{0} hits near {1} at {2}"), TEXT("{0} hits {1} at {2}"), TEXT("{0} hits the sea at {1}, at {2}")), {What, Place, Num(C.speedMps / 1000) + TEXT("\u00A0km/s")});
 }
 
-TSharedRef<SWidget> SImpactPanel::WorkList(bool bPictures)
+using FTask = FImpactProgress::FTask;
+
+// The pictures of the map count only when nothing else is going on.
+static TArray<const FTask*> Going(const AImpactScene* Scene, bool bPictures)
+{
+	TArray<const FTask*> Out;
+	if (!Scene)
+		return Out;
+	for (const bool bMaps : {false, true})
+		if (Out.IsEmpty() && (!bMaps || bPictures))
+			for (const FTask& T : Scene->GetProgress().Tasks())
+				if ((T.Kind == "map") == bMaps)
+					Out.Add(&T);
+	return Out;
+}
+
+// All of it in one bar, or it would push everything else off the page.
+static double ShareOf(const TArray<const FTask*>& All)
+{
+	double Sum = 0;
+	for (const FTask* T : All)
+		Sum += T->Share;
+	return All.IsEmpty() ? 0 : Sum / All.Num();
+}
+
+static FString NameOfAll(const TArray<const FTask*>& All)
+{
+	return All.IsEmpty() ? FString() : All.Num() == 1 ? All[0]->Name : Say(TEXT("Working out {0} things"), {All.Num()});
+}
+
+static FString PercentOf(const TArray<const FTask*>& All) { return Percent(FMath::Min(99, FMath::FloorToInt32(100 * ShareOf(All)))); }
+
+// Below the settings, and always as high, or what lies above it would move under the pointer whenever something starts or ends.
+TSharedRef<SWidget> SImpactPanel::WorkLine()
+{
+	const auto Those = [this] { return Going(Scene.Get(), false); };
+	const auto Busy = [Those] { return !Those().IsEmpty(); };
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()
+		[ SNew(SBox).HeightOverride(4)
+			[ SNew(SOverlay)
+				+ SOverlay::Slot().VAlign(VAlign_Top)[ Rule() ]
+				+ SOverlay::Slot()[ When(Busy, SNew(SDone).Share([Those] { return ShareOf(Those()); })) ] ] ]
+		+ SVerticalBox::Slot().AutoHeight()
+		[ SNew(SBox).HeightOverride(27).VAlign(VAlign_Center)
+			[ When(Busy, SNew(SHorizontalBox).Tag("Progress of the settings")
+				+ SHorizontalBox::Slot().FillWidth(1)[ Aside([Those] { return NameOfAll(Those()); }, 13) ]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(12, 0, 0, 0)[ Aside([Those] { return PercentOf(Those()); }, 13) ]) ] ];
+}
+
+TSharedRef<SWidget> SImpactPanel::WorkList()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	// All of it in one bar, or it would push everything else off the page. The pictures of the map count only when nothing else is going on.
-	using FTask = FImpactProgress::FTask;
-	const auto Those = [this, bPictures] {
-		TArray<const FTask*> Out;
-		if (!Scene.IsValid())
-			return Out;
-		for (const bool bMaps : {false, true})
-			if (Out.IsEmpty() && (!bMaps || bPictures))
-				for (const FTask& T : Scene->GetProgress().Tasks())
-					if ((T.Kind == "map") == bMaps)
-						Out.Add(&T);
-		return Out;
-	};
-	const auto Share = [Those] {
-		double Sum = 0;
-		const TArray<const FTask*> All = Those();
-		for (const FTask* T : All)
-			Sum += T->Share;
-		return All.IsEmpty() ? 0 : Sum / All.Num();
-	};
+	const auto Those = [this] { return Going(Scene.Get(), true); };
 	Put(Box, When([Those] { return !Those().IsEmpty(); }, SNew(SVerticalBox).Tag("Progress 1")
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 6)
 		[ SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1)[ Words([Those] { const TArray<const FTask*> All = Those(); return All.IsEmpty() ? FString() : All.Num() == 1 ? All[0]->Name : Say(TEXT("Working out {0} things"), {All.Num()}); }, 14, true) ]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(12, 0, 0, 0)[ Aside([Share] { return Percent(FMath::Min(99, FMath::FloorToInt32(100 * Share()))); }) ] ]
-		+ SVerticalBox::Slot().AutoHeight()[ SNew(SDone).Share(Share) ]
+			+ SHorizontalBox::Slot().FillWidth(1)[ Words([Those] { return NameOfAll(Those()); }, 14, true) ]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(12, 0, 0, 0)[ Aside([Those] { return PercentOf(Those()); }) ] ]
+		+ SVerticalBox::Slot().AutoHeight()[ SNew(SDone).Share([Those] { return ShareOf(Those()); }) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
 		[ Words([Those] {
 			const TArray<const FTask*> All = Those();
@@ -225,7 +256,7 @@ TSharedRef<SWidget> SImpactPanel::WorkList(bool bPictures)
 	Put(Box, When([this] { return Scene.IsValid() && Scene->WasCut(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[ Words(Say(TEXT("You stopped the simulation early, so some numbers are missing or less exact.")), 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Small(Say(TEXT("Work out the rest")), [this] { Simulate(); }, "Work out the rest") ]), 12);
-	Put(Box, When([this, bPictures] { return Scene.IsValid() && (Scene->WasCut() || Scene->GetProgress().Tasks().ContainsByPredicate([bPictures](const FImpactProgress::FTask& T) { return bPictures || T.Kind != "map"; })); }, SNew(SBox).HeightOverride(14)));
+	Put(Box, When([this] { return Scene.IsValid() && (Scene->WasCut() || !Scene->GetProgress().Tasks().IsEmpty()); }, SNew(SBox).HeightOverride(14)));
 	return Box;
 }
 
