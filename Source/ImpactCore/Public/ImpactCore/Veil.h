@@ -39,8 +39,8 @@ class IMPACTCORE_API Veil
 {
   public:
     static constexpr double kStepDays = 2;
-    // `work` counts from 0 to 1.
-    Veil(const VeilLoad &load, double years, Work *work = nullptr);
+    // `work` counts from 0 to 1, or to the share that this has of a longer job.
+    Veil(const VeilLoad &load, double years, Work *work = nullptr, double ofAll = 1);
 
     // The share of the usual sunlight that gets to the ground, on average over the day side of the Earth.
     double light(double days) const { return at(m_light, days); }

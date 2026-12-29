@@ -609,6 +609,11 @@ void FImpactControls::CheckColours(const FString& Name)
 		const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
 		*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [this, Handle](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
 			MapProblem = CompareWithKey(Width, Height, Pixels);
+			if (TArray64<uint8> File; !MapProblem.IsEmpty()) // to see what was wrong
+			{
+				FImageUtils::PNGCompressImageArray(Width, Height, Pixels, File);
+				FFileHelper::SaveArrayToFile(File, *(FPaths::ProjectSavedDir() / TEXT("Controls") / FString::Printf(TEXT("wrong_colours_%d.png"), ++Miscoloured)));
+			}
 			UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
 		});
 		FScreenshotRequest::RequestScreenshot(false);
@@ -3727,7 +3732,13 @@ void FImpactControls::PlanAsk()
 	const auto Home = [this](const TCHAR* Name, double Latitude, double Longitude) { Do([this, Name, Latitude, Longitude] { Scene().SetHome({Name, Latitude, Longitude}); }); };
 	// Opens the page about the user's place at the end of it all, sees that it asks just these, and opens each of them.
 	const auto Look = [this](const FString& Name, const FString& Asks) {
-		Until(300, [this] { return Scene().GetProgress().Tasks().IsEmpty(); });
+		const TSharedRef<double> Busy = MakeShared<double>(FPlatformTime::Seconds()); // one thing can wait for another, so nothing may start for a while
+		Do([Busy] { *Busy = FPlatformTime::Seconds(); });
+		Until(300, [this, Busy] {
+			if (!Scene().GetProgress().Tasks().IsEmpty())
+				*Busy = FPlatformTime::Seconds();
+			return FPlatformTime::Seconds() > *Busy + 1.5;
+		});
 		ToTheEnd();
 		Do([this] { Mode.Panel->ShowPage(EPage::Place); });
 		Wait(2.5); // for the towns
@@ -3817,7 +3828,7 @@ void FImpactControls::PlanAsk()
 	Enter(TEXT("Yield"), TEXT("300 kt"));
 	Do([this] { Scene().LongitudeDeg = 4.4, Scene().LatitudeDeg = 45.757; });
 	Click(TEXT("Simulate"));
-	Look(TEXT("fallout"), TEXT("time indoors safe towns fallout closer really"));
+	Look(TEXT("fallout"), TEXT("time killers indoors safe towns fallout closer really"));
 	Home(TEXT("Sendai, Japan"), 38.268, 141.0);
 	Watch(TEXT("tohoku2011"));
 	Look(TEXT("tsunami"), TEXT("time wave safe towns"));

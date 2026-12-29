@@ -546,7 +546,7 @@ VeilLoads veilOf(const Comet &comet, const Relief &relief)
     return out;
 }
 
-Veil::Veil(const VeilLoad &load, double years, Work *work)
+Veil::Veil(const VeilLoad &load, double years, Work *work, double ofAll)
 {
     Column<1> soot(true);
     Column<kKinds> rest(false);
@@ -602,7 +602,7 @@ Veil::Veil(const VeilLoad &load, double years, Work *work)
         rest.step(kStepDays * kVeilDayS);
         note();
         if (work)
-            work->done = static_cast<float>(i + 1) / static_cast<float>(steps);
+            work->done = static_cast<float>(ofAll * (i + 1) / steps);
     }
 }
 
@@ -613,7 +613,9 @@ double Veil::at(const std::vector<float> &line, double days)
     return line[i] + (line[j] - line[i]) * (x - static_cast<double>(i));
 }
 
-DarkYears::DarkYears(const VeilLoad &load, const Relief &relief, const Weather &weather, double dayOfYear, Work *work) : WarmYears(weather), m_veil(load, kYears, work)
+static constexpr double kVeilTakes = 0.7; // of the time, by the clock. The temperatures take the rest
+
+DarkYears::DarkYears(const VeilLoad &load, const Relief &relief, const Weather &weather, double dayOfYear, Work *work) : WarmYears(weather), m_veil(load, kYears, work, kVeilTakes)
 {
     constexpr double year = 365.25, last = kYears * year;
     Frost frost(relief, weather, dayOfYear);
@@ -652,6 +654,8 @@ DarkYears::DarkYears(const VeilLoad &load, const Relief &relief, const Weather &
         frost.step(step, Frost::todaysSun(std::fmod(dayOfYear - 1 + days + 0.5 * step, year) + 1), {0.0, 0.0}, m_veil.shade(days + 0.5 * step));
         days += step, sum += colderNow(days) * step;
         sums.push_back({days, sum});
+        if (work)
+            work->done = static_cast<float>(kVeilTakes + (1 - kVeilTakes) * std::min(days / last, 1.0));
     }
     for (size_t i = 0, j = 0; j < sums.size(); ++j)
         for (; sums[j].first - sums[i].first >= year; ++i)

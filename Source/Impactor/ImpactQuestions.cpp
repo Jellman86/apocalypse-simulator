@@ -595,12 +595,17 @@ TSharedRef<SWidget> SImpactPanel::Questions()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 14, 0, 0)[ DoseTable() ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ NoAdvice() ], "Ask fallout", HasFallout));
 
-	const FTest HasYears = [this, Over] { const VolcanoHere* H = Over() && IsVolcano() ? Scene->VolcanoAtHome() : nullptr; return Over() && (IsDark() || (IsNuclear() && HasWorld()) || (H && H->colder.best >= 0.1)); };
-	Put(Box, Question(Say(TEXT("What about the years after?")), If(HasYears, [this] {
+	const auto YearsToCome = [this] { return !IsDark() && Scene->GetProgress().Tasks().ContainsByPredicate([](const FImpactProgress::FTask& T) { return T.Kind == "dark"; }); };
+	const FTest HasYears = [this, Over, YearsToCome] { const VolcanoHere* H = Over() && IsVolcano() ? Scene->VolcanoAtHome() : nullptr; return Over() && (IsDark() || YearsToCome() || (IsNuclear() && HasWorld()) || (H && H->colder.best >= 0.1)); };
+	Put(Box, Question(Say(TEXT("What about the years after?")), If(HasYears, [this, YearsToCome] {
+		if (YearsToCome())
+			return FString(TEXT("…"));
 		const FVector2D At = Scene->ObserverPlace();
 		const double Colder = IsDark() ? Scene->DarkYears()->Years.best->coldest(At.X, At.Y) : IsNuclear() ? Scene->YearsAfter()->Years->coldest(At.X, At.Y) : Scene->VolcanoAtHome()->colder.best;
 		return Colder < 0.1 ? Say(TEXT("no colder")) : Say(TEXT("{0} colder"), {Degrees(Colder, false)});
-	}), YearsHere(), "Ask years", HasYears));
+	}), SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Words(If(HasYears, [YearsToCome] { return YearsToCome() ? Say(TEXT("Cooling appears once the simulation finishes.")) : FString(); })) ]
+		+ SVerticalBox::Slot().AutoHeight()[ YearsHere() ], "Ask years", HasYears));
 
 	const FTest HasStorm = [this, Over] { return Over() && IsSolar(); };
 	const auto Pull = [this] { return Scene->PowerAgainstQuebec(); };

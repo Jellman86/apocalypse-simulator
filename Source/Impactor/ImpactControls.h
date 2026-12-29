@@ -149,6 +149,7 @@ private:
 	bool bSaved = false;
 	TArray<FString> OldExports;
 	FString MapProblem;
+	int32 Miscoloured = 0; // pictures of maps in the wrong colours
 	TArray<FColor> Without; // the same picture with nothing in the way
 	double RingSeen = 0; // the share of a stretch of it that is on the screen
 	FString TimeProblem;	 // the first moment outside the timeline
