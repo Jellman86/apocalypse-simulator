@@ -618,9 +618,9 @@ CloudCause CloudCause::fromNuclear(const Nuclear &bomb)
     return out;
 }
 
-// Hot air rises straight up from where the asteroid left it, so the axis lies on the path at first and gets steeper as the cloud grows.
-// But the explosion also goes back up the channel, so the axis stays as slanted as the path is, or at 45 degrees. That 45 is our choice.
-double CloudCause::leanAt(double firstTopM, double topM) const { return std::clamp(lean * firstTopM / std::max({topM, firstTopM, 1.0}), std::min(lean, 1.0), std::max(lean, 0.0)); }
+// Hot air rises straight up from where the asteroid left it, so the axis lies on the path at first and gets steeper as the cloud grows: its top
+// stays above the place where the top of the hot trail was.
+double CloudCause::leanAt(double firstTopM, double topM) const { return lean * firstTopM / std::max({topM, firstTopM, 1.0}); }
 
 std::optional<CloudCause> CloudCause::fromImpact(const Simulation &run)
 {
@@ -793,7 +793,7 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
     const double wideM = last ? std::max(last->cloudRadiusM, 500.0) : 500, sightM = 1000 * std::clamp(std::pow((last ? last->cloudTopM : 0) / kHigh, 3), 1.0, std::max(1.0, wideM / 500));
     // The picture reaches out to where next to nothing is left, or the edge of all that dust would look cut off.
     const double thick = 3.9 / sightM, thin = cause.rockKg > 0 ? std::min(1e-4, 0.05 / wideM) : 1e-4;
-    double base = 1e9, foot = 1e9;
+    double base = 1e9, foot = 1e9, all = 0;
     float thickest = 0;
     std::vector<CloudFlow::Cell> cells;
     cells.reserve(static_cast<size_t>(flow.columns() * flow.layers()));
@@ -803,11 +803,14 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
             CloudFlow::Cell &c = cells.emplace_back(flow.cell(i, k));
             thickest = std::max(thickest, c.smoke);
             c.dust += smokeKg * c.smoke;
-            // What reaches the edge of the last and largest box goes on beyond it, unseen. That it thins out on the way there is drawn.
+            const double share = (i + 0.5) * c.smoke;
+            all += share, out.smokeMiddleM += share * (k + 0.5) * cell;
+            // What reaches the edge of the last and largest box goes on beyond it, unseen. That it thins out on the way there, and to a dome instead
+            // of to the walls of the box, is drawn. It is so much that a hundredth of it still hides what is behind.
             if (flow.layers() * cell > kHighestM)
             {
-                const double near = std::clamp((1 - std::max((i + 0.5) / flow.columns(), (k + 0.5) / flow.layers())) / 0.25, 0.0, 1.0);
-                const float left = static_cast<float>(near * near * (3 - 2 * near));
+                const double way = std::hypot((i + 0.5) / flow.columns(), (k + 0.5) / flow.layers()), far = std::max(way - 0.65, 0.0) / 0.35;
+                const float left = way < 1 ? static_cast<float>(std::exp(-10 * far * far)) : 0.F;
                 c.dust *= left, c.drops *= left, c.smoke *= left;
             }
             // Hot air hides what is behind it, and glows, where there is enough of it. That this ends between a thousandth and a ten-thousandth
@@ -819,13 +822,6 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
                 out.cloudRadiusM = std::max(out.cloudRadiusM, (i + 1) * cell), out.cloudTopM = std::max(out.cloudTopM, (k + 1) * cell), foot = std::min(foot, k * cell);
             if (hides > thin || c.kelvin > 700)
                 out.radiusM = std::max(out.radiusM, (i + 2) * cell), out.topM = std::max(out.topM, (k + 2) * cell), base = std::min(base, (k - 1) * cell);
-        }
-    double all = 0;
-    for (int k = 0; k < flow.layers(); ++k)
-        for (int i = 0; i < flow.columns(); ++i)
-        {
-            const double share = (i + 0.5) * cells[static_cast<size_t>(k * flow.columns() + i)].smoke;
-            all += share, out.smokeMiddleM += share * (k + 0.5) * cell;
         }
     out.smokeMiddleM /= std::max(all, 1e-30);
     // Fog far outside the hot air can only be the work of the shock.

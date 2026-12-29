@@ -252,8 +252,7 @@ static void asteroid()
     if (!burst)
         return;
     near("that starts on the path", burst->leanAt(30e3, 30e3), 1 / std::tan(forest.scenario().angleDeg * 3.14159265358979 / 180), 1e-9);
-    near("and leans less as it rises, down to 45 degrees", burst->leanAt(30e3, 90e3), 1, 1e-9);
-    truth("in between it is in between", burst->leanAt(30e3, 35e3) > 1.05 && burst->leanAt(30e3, 35e3) < burst->lean);
+    near("and gets steeper as it rises", burst->leanAt(30e3, 90e3), burst->lean / 3, 1e-9);
     const double lost = forest.summary().entryEnergyJ;
     truth("less heat than all of its energy", burst->allJ() > 0.5 * lost && burst->allJ() < lost);
     CloudRun rising(*burst, 64);

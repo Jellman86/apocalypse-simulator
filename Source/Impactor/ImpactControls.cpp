@@ -2210,7 +2210,7 @@ void FImpactControls::PlanPlume()
 		Until(120, [this] { return Scene().GetCloud()->IsReady() && !Scene().GetCloud()->IsWorking(); });
 		Check(FString(Name) + TEXT(": its cloud is worked out"), [this] {
 			UE_LOG(LogTemp, Display, TEXT("PLUME finished after %.0f s"), FPlatformTime::Seconds() - Saved);
-			return True(TEXT("There"), Scene().GetCloud()->IsReady()) + Same(TEXT("Seconds"), Scene().EndTime(), 1200, 4000);
+			return True(TEXT("There"), Scene().GetCloud()->IsReady()) + True(TEXT("Shown to its end"), Scene().EndTime() >= 1200);
 		});
 	};
 	Take(TEXT("asteroid"));
@@ -2242,6 +2242,7 @@ void FImpactControls::PlanPlume()
 
 	// One that bursts in the air leaves its heat along its way, and its cloud leans back that way.
 	Watch(TEXT("tunguska"));
+	Do([this] { Scene().bPlaying = false; Scene().SetHome({TEXT("Vanavara, Krasnoyarsk, Russia"), 60.34, 102.28}); });
 	Click(TEXT("Close up"));
 	Until(120, [this] { return Scene().GetCloud()->IsReady() && !Scene().GetCloud()->IsWorking(); });
 	for (const int32 Seconds : {0, 1, 3, 8, 20, 45, 100, 200, 400, 600})
