@@ -298,7 +298,9 @@ void AImpactScene::UpdateHours()
 	// Where lamps are lit, eyes never get used to the dark as they do out in the fields. A street sends out 0.2 cd/m2 on average, against 9,500 for
 	// ground in the sunshine. That streets are a tenth of what one sees is our own.
 	const double Lamplight = Streetlit * 0.2 / 9500 / 10;
-	const double Gain = FMath::Pow(FMath::Clamp((Now.Sun * Open + Now.Moon) * Through + Fire + Embers + Lamplight, 1e-6, 1.0), -0.78), SunGain = FMath::Min(Gain, 30.0);
+	// Half of what one sees is the ground, and half is what stands upright and the sky. A low Sun in front lights that half far better.
+	const double OnGround = Now.Sun * Open * Through, Upright = bGrey ? 0 : FLinearColor(LeftOf(Now.SunHighDeg)).GetLuminance() * Open * Through * FMath::Max(FVector::DotProduct(Watches, Now.ToSun), 0.0);
+	const double Gain = FMath::Pow(FMath::Clamp(FMath::Max(OnGround, (OnGround + Upright) / 2) + Now.Moon * Through + Fire + Embers + Lamplight, 1e-6, 1.0), -0.78), SunGain = FMath::Min(Gain, 30.0);
 	Opened = Gain;
 	// It lights the air. Between the eye and the edge of the ash that is in the shade as well, and only the sky beyond is as bright as it was.
 	const double Shaded = IsVolcano() || bShaded ? FMath::Clamp(UnderAsh / FMath::Max(Dim, 1e-6), 0.02, 1.0) : 1;

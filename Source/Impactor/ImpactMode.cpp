@@ -325,6 +325,7 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		Look = FRotationMatrix::MakeFromXZ(Level * FMath::Cos(Raised) + Up * FMath::Sin(Raised), Up).ToQuat();
 		// Like a camera on legs whose feet move with the ground while it stays where it is. The motion is drawn, out of a few
 		// swings around the main one, but how far and how fast it goes is that of the model.
+		Scene->Watches = Look.GetForwardVector();
 		Look = Scene->JoltAtHome() * Look;
 		if (const impact::Swing Ground = Scene->SwingAtHome(); Scene->bShakeView && Scene->bPlaying && Ground.metres > 0)
 		{
