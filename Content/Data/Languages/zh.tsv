@@ -852,6 +852,7 @@ Jupiter	木星
 Jupiter after {0} to {1}, Saturn after {2} to {3}. The Sun's last light has to reach them and return here. The stars stay	木星在 {0} 至 {1} 后，土星在 {2} 至 {3} 后。太阳最后的光先到那里，再到这里。星星仍在
 Just above the horizon	略高于地平线
 Kathmandu	加德满都
+Keyboard	键盘
 Killed	死亡
 Killed by the shaking	震动致死人数
 Killed if nobody leaves	无人撤离时的死亡人数
@@ -1277,6 +1278,7 @@ Southern California	加利福尼亚州南部
 Southern Japan	日本南部
 Southern lights overhead up to here	南极光出现在头顶的最北界线
 Soviet bloc and China, US Air Force study	苏联集团和中国，美国空军研究
+Space bar	空格键
 Speed	速度
 Speed must be between 5 and 72 km/s.	速度必须在 5 至 72 km/s 之间。
 Speed of the cloud	气体云的速度
@@ -1286,6 +1288,7 @@ Stand at your place	站在你的位置看
 Stands right above	恒星正下方的地点
 Start again	重新开始
 Start now	立即开始
+Start or pause	开始或暂停
 Starts	震源深度
 Starts under	震中
 Staying outdoors could kill you.	留在户外可能会要你的命。
@@ -1296,6 +1299,7 @@ Still with the Sun	仍绕太阳运行
 Still working out how long this takes.	还在计算需要多久。
 Stone	岩石
 Stop	停止
+Stop choosing a place, or stop loading	取消选择地点或停止加载
 Stop here	到此为止
 Stop here and simulate	到此为止，开始模拟
 Stopping here, and keeping what there is.	到此停止，保留已经算好的部分。
@@ -1634,6 +1638,7 @@ The water runs off and comes back, {0} times in all.	海水退去又涌回，前
 The water stands at its highest	水位达到最高
 The waves reach further as it runs.	随着模拟进行，海浪会传得更远。
 The weather service has no colour for this.	气象台没有为这种情况准备预警颜色。
+The whole Earth	整个地球
 The whole comet was {0} wide.	碎裂前的彗星宽{0}。
 The whole world	全球
 The whole world would get {0} colder.	全球气温会下降 {0}。

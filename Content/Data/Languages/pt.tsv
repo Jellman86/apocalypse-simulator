@@ -871,6 +871,7 @@ Jupiter	Júpiter
 Jupiter after {0} to {1}, Saturn after {2} to {3}. The Sun's last light has to reach them and return here. The stars stay	Júpiter após {0} a {1}, e Saturno após {2} a {3}. A última luz do Sol foi primeiro até lá e depois veio para cá. As estrelas ficam
 Just above the horizon	Logo acima do horizonte
 Kathmandu	Katmandu
+Keyboard	Teclado
 Killed	Mortos
 Killed by the shaking	Mortos pelo tremor
 Killed if nobody leaves	Mortos se ninguém sair
@@ -1296,6 +1297,7 @@ Southern California	Sul da Califórnia
 Southern Japan	Sul do Japão
 Southern lights overhead up to here	Aurora austral no alto do céu até aqui
 Soviet bloc and China, US Air Force study	Bloco soviético e China, estudo da Força Aérea dos EUA
+Space bar	Espaço
 Speed	Velocidade
 Speed must be between 5 and 72 km/s.	A velocidade deve estar entre 5 e 72 km/s.
 Speed of the cloud	Velocidade da nuvem
@@ -1305,6 +1307,7 @@ Stand at your place	Ver do seu lugar
 Stands right above	Fica bem acima de
 Start again	Recomeçar
 Start now	Começar agora
+Start or pause	Iniciar ou pausar
 Starts	Começa
 Starts under	Começa sob
 Staying outdoors could kill you.	Ficar ao ar livre poderia matar você.
@@ -1315,6 +1318,7 @@ Still with the Sun	Continua com o Sol
 Still working out how long this takes.	Ainda calculando quanto tempo isso leva.
 Stone	Pedra
 Stop	Parada
+Stop choosing a place, or stop loading	Cancelar a escolha do lugar ou o carregamento
 Stop here	Parar aqui
 Stop here and simulate	Parar aqui e simular
 Stopping here, and keeping what there is.	Parando aqui e guardando o que já existe.
@@ -1653,6 +1657,7 @@ The water runs off and comes back, {0} times in all.	Ele escoa e volta, {0} veze
 The water stands at its highest	A água chega ao nível mais alto
 The waves reach further as it runs.	As ondas vão mais longe à medida que a simulação avança.
 The weather service has no colour for this.	O serviço meteorológico não tem cor de alerta para isso.
+The whole Earth	A Terra inteira
 The whole comet was {0} wide.	O cometa inteiro media {0}.
 The whole world	O mundo todo
 The whole world would get {0} colder.	O mundo todo esfriaria {0}.

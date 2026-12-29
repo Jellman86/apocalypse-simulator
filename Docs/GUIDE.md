@@ -399,6 +399,8 @@ On the map, the buttons at the bottom left take you to your place or to where it
 
 Under **What to show** at the top right you can hide things, such as the place names or the mushroom cloud.
 
+The keys are also listed under **Settings** on the first screen.
+
 | Mouse or key | What it does |
 |---|---|
 | Drag | Turns or moves the view |

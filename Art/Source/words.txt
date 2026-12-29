@@ -834,6 +834,7 @@ Jupiter
 Jupiter after {0} to {1}, Saturn after {2} to {3}. The Sun's last light has to reach them and return here. The stars stay
 Just above the horizon
 Kathmandu
+Keyboard
 Killed
 Killed by the shaking
 Killed if nobody leaves
@@ -1259,6 +1260,7 @@ Southern California
 Southern Japan
 Southern lights overhead up to here
 Soviet bloc and China, US Air Force study
+Space bar
 Speed
 Speed must be between 5 and 72 km/s.
 Speed of the cloud
@@ -1268,6 +1270,7 @@ Stand at your place
 Stands right above
 Start again
 Start now
+Start or pause
 Starts
 Starts under
 Staying outdoors could kill you.
@@ -1278,6 +1281,7 @@ Still with the Sun
 Still working out how long this takes.
 Stone
 Stop
+Stop choosing a place, or stop loading
 Stop here
 Stop here and simulate
 Stopping here, and keeping what there is.
@@ -1616,6 +1620,7 @@ The water runs off and comes back, {0} times in all.
 The water stands at its highest
 The waves reach further as it runs.
 The weather service has no colour for this.
+The whole Earth
 The whole comet was {0} wide.
 The whole world
 The whole world would get {0} colder.

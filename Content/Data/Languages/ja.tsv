@@ -853,6 +853,7 @@ Jupiter	木星
 Jupiter after {0} to {1}, Saturn after {2} to {3}. The Sun's last light has to reach them and return here. The stars stay	木星は{0}から{1}後、土星は{2}から{3}後。太陽の最後の光は先にそこへ届き、それからここへ来る。星は残る
 Just above the horizon	地平線のすぐ上
 Kathmandu	カトマンズ
+Keyboard	キーボード
 Killed	死者
 Killed by the shaking	揺れによる死者
 Killed if nobody leaves	誰も避難しない場合の死者
@@ -1278,6 +1279,7 @@ Southern California	カリフォルニア州南部
 Southern Japan	南海トラフ
 Southern lights overhead up to here	オーロラが真上に見える北の端
 Soviet bloc and China, US Air Force study	ソ連圏と中国、米空軍の研究
+Space bar	スペース
 Speed	速度
 Speed must be between 5 and 72 km/s.	速度は5〜72 km/sの範囲で入力してください。
 Speed of the cloud	雲の速度
@@ -1287,6 +1289,7 @@ Stand at your place	自分の場所に立つ
 Stands right above	星が真上に見える場所
 Start again	最初からやり直す
 Start now	今すぐ始める
+Start or pause	開始、一時停止
 Starts	震源の深さ
 Starts under	震源地
 Staying outdoors could kill you.	屋外にとどまると、命を落とすおそれがあります。
@@ -1297,6 +1300,7 @@ Still with the Sun	太陽のもとに残る
 Still working out how long this takes.	残り時間を計算しています。
 Stone	岩石
 Stop	停止
+Stop choosing a place, or stop loading	場所選びや読み込みをやめる
 Stop here	ここで止める
 Stop here and simulate	ここまでの分でシミュレーション
 Stopping here, and keeping what there is.	ここで止め、計算済みの分を残します。
@@ -1635,6 +1639,7 @@ The water runs off and comes back, {0} times in all.	引いてはまた押し寄
 The water stands at its highest	水位が最も高くなる
 The waves reach further as it runs.	計算が進むにつれて、波が遠くまで広がります。
 The weather service has no colour for this.	天気予報に、これに対応する警報の色はありません。
+The whole Earth	地球全体
 The whole comet was {0} wide.	砕ける前の彗星の大きさは{0}でした。
 The whole world	世界全体
 The whole world would get {0} colder.	世界全体の気温が{0}下がります。

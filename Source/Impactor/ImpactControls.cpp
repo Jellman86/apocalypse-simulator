@@ -1423,6 +1423,7 @@ void FImpactControls::PlanStart()
 	Shot(TEXT("start_2_picture"));
 	Click(TEXT("Picture fine"));
 	Check(TEXT("The finest pictures"), [] { return True(TEXT("Chosen"), FImpactPace::Wish() == FImpactPace::EWish::Fine) + True(TEXT("Shorter steps"), FImpactPace::Strides() < 0.7); });
+	Check(TEXT("The settings name the keys, if there is a keyboard"), [this] { return True(TEXT("Shown"), Tagged(TEXT("Keyboard")).IsValid() == !ImpactUi::ForFingers()) + CutOff(); });
 	Click(TEXT("Picture automatic"));
 	Check(TEXT("And back"), [] { return Same(TEXT("As usual"), FImpactPace::Effort(), 1); });
 	Click(TEXT("Work first"));

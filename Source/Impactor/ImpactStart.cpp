@@ -270,6 +270,15 @@ TSharedRef<SWidget> SImpactPanel::PictureScreen()
 	Put(Box, Words(Say(TEXT("Sound")), 17, true), 24);
 	Put(Box, Words(Say(TEXT("When you look from your place, you hear what would reach you there: blasts, wind, shaking and falling stones. In reality all of it would be far louder.")), 15, false, Soft), 6);
 	Put(Box, ImpactUi::Tick([Text = Say(TEXT("Play sound"))] { return Text; }, [] { UImpactEars::Want(!UImpactEars::IsWanted()); }, [] { return UImpactEars::IsWanted(); }, "Play sound"), 10);
+	const TSharedRef<SVerticalBox> Board = SNew(SVerticalBox);
+	Put(Board, Words(Say(TEXT("Keyboard")), 17, true), 0);
+	const std::initializer_list<TPair<FString, FString>> Keys = {{Say(TEXT("Space bar")), Say(TEXT("Start or pause"))}, {TEXT("R"), Say(TEXT("Start again"))}, {TEXT("M"), Say(TEXT("Map"))}, {TEXT("F"), Say(TEXT("Close up"))},
+		{TEXT("P"), Say(TEXT("The whole Earth"))}, {TEXT("H"), Say(TEXT("From your place"))}, {TEXT("Esc"), Say(TEXT("Stop choosing a place, or stop loading"))}};
+	for (const TPair<FString, FString>& Key : Keys)
+		Put(Board, SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth()[ SNew(SBox).WidthOverride(104)[ Words(Key.Key, 15, true) ] ]
+			+ SHorizontalBox::Slot().FillWidth(1)[ Words(Key.Value, 15, false, Soft) ], 7);
+	Put(Box, When([] { return !ForFingers(); }, SNew(SBox).Tag("Keyboard")[ Board ]), 24);
 	return Scrolling(Box);
 }
 

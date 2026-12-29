@@ -876,6 +876,7 @@ Jupiter	Jupiter
 Jupiter after {0} to {1}, Saturn after {2} to {3}. The Sun's last light has to reach them and return here. The stars stay	Jupiter nach {0} bis {1}, Saturn nach {2} bis {3}. Das letzte Sonnenlicht lief erst dorthin und dann hierher. Die Sterne bleiben
 Just above the horizon	Knapp über dem Horizont
 Kathmandu	Kathmandu
+Keyboard	Tastatur
 Killed	Tote
 Killed by the shaking	Tote durch das Beben
 Killed if nobody leaves	Tote, wenn niemand flieht
@@ -1301,6 +1302,7 @@ Southern California	Südkalifornien
 Southern Japan	Südjapan
 Southern lights overhead up to here	Südlicht bis hier über dem Kopf
 Soviet bloc and China, US Air Force study	Ostblock und China, Studie der US-Luftwaffe
+Space bar	Leertaste
 Speed	Geschwindigkeit
 Speed must be between 5 and 72 km/s.	Die Geschwindigkeit muss zwischen 5 und 72 km/s liegen.
 Speed of the cloud	Geschwindigkeit der Wolke
@@ -1310,6 +1312,7 @@ Stand at your place	Von Ihrem Ort aus ansehen
 Stands right above	Steht genau über
 Start again	Von vorn beginnen
 Start now	Jetzt starten
+Start or pause	Starten oder anhalten
 Starts	Beginnt
 Starts under	Beginnt unter
 Staying outdoors could kill you.	Im Freien zu bleiben könnte Sie töten.
@@ -1320,6 +1323,7 @@ Still with the Sun	Noch bei der Sonne
 Still working out how long this takes.	Es wird noch berechnet, wie lange das dauert.
 Stone	Stein
 Stop	Stopp
+Stop choosing a place, or stop loading	Ortswahl oder Laden abbrechen
 Stop here	Hier anhalten
 Stop here and simulate	Hier anhalten und simulieren
 Stopping here, and keeping what there is.	Hier wird angehalten. Was schon berechnet ist, bleibt.
@@ -1658,6 +1662,7 @@ The water runs off and comes back, {0} times in all.	Es läuft wieder ab und kom
 The water stands at its highest	Das Wasser steht am höchsten
 The waves reach further as it runs.	Die Wellen kommen dabei immer weiter.
 The weather service has no colour for this.	Dafür hat der Wetterdienst keine Warnfarbe.
+The whole Earth	Die ganze Erde
 The whole comet was {0} wide.	Der ganze Komet war {0} groß.
 The whole world	Die ganze Welt
 The whole world would get {0} colder.	Weltweit würde es {0} kälter.

@@ -872,6 +872,7 @@ Jupiter	Júpiter
 Jupiter after {0} to {1}, Saturn after {2} to {3}. The Sun's last light has to reach them and return here. The stars stay	Júpiter tras {0} a {1}, y Saturno tras {2} a {3}. La última luz del Sol fue primero allí y luego aquí. Las estrellas siguen
 Just above the horizon	Justo sobre el horizonte
 Kathmandu	Katmandú
+Keyboard	Teclado
 Killed	Muertos
 Killed by the shaking	Muertos por el temblor
 Killed if nobody leaves	Muertos si nadie se va
@@ -1297,6 +1298,7 @@ Southern California	el sur de California
 Southern Japan	El sur de Japón
 Southern lights overhead up to here	Aurora austral justo encima, hasta aquí
 Soviet bloc and China, US Air Force study	Bloque soviético y China, estudio de la Fuerza Aérea de EE. UU.
+Space bar	Espacio
 Speed	Velocidad
 Speed must be between 5 and 72 km/s.	La velocidad debe estar entre 5 y 72 km/s.
 Speed of the cloud	Velocidad de la nube
@@ -1306,6 +1308,7 @@ Stand at your place	Verlo desde tu lugar
 Stands right above	Está justo encima de
 Start again	Empezar de nuevo
 Start now	Empezar ya
+Start or pause	Empezar o pausar
 Starts	Empieza
 Starts under	Empieza bajo
 Staying outdoors could kill you.	Quedarte al aire libre podría matarte.
@@ -1316,6 +1319,7 @@ Still with the Sun	Sigue con el Sol
 Still working out how long this takes.	Calculando todavía cuánto va a tardar.
 Stone	Piedra
 Stop	Frenazo
+Stop choosing a place, or stop loading	Dejar de elegir un lugar o de cargar
 Stop here	Parar aquí
 Stop here and simulate	Parar aquí y simular
 Stopping here, and keeping what there is.	Parando aquí y guardando lo que ya hay.
@@ -1654,6 +1658,7 @@ The water runs off and comes back, {0} times in all.	Se retira y vuelve, {0} vec
 The water stands at its highest	El agua está en su punto más alto
 The waves reach further as it runs.	Las olas llegan más lejos a medida que avanza la simulación.
 The weather service has no colour for this.	El servicio meteorológico no tiene color para esto.
+The whole Earth	Toda la Tierra
 The whole comet was {0} wide.	El cometa entero medía {0}.
 The whole world	El mundo entero
 The whole world would get {0} colder.	El mundo entero se enfriaría {0}.

@@ -873,6 +873,7 @@ Jupiter	Jowisz
 Jupiter after {0} to {1}, Saturn after {2} to {3}. The Sun's last light has to reach them and return here. The stars stay	Jowisz po {0} do {1}, a Saturn po {2} do {3}. Ostatnie światło Słońca dotarło najpierw tam, a potem tutaj. Gwiazdy zostają
 Just above the horizon	Tuż nad horyzontem
 Kathmandu	Katmandu
+Keyboard	Klawiatura
 Killed	Zabici
 Killed by the shaking	Zabici przez wstrząsy
 Killed if nobody leaves	Zabici, jeśli nikt nie ucieknie
@@ -1298,6 +1299,7 @@ Southern California	Południowa Kalifornia
 Southern Japan	Południowa Japonia
 Southern lights overhead up to here	Dotąd na północ zorza nad głową
 Soviet bloc and China, US Air Force study	Blok wschodni i Chiny, studium lotnictwa USA
+Space bar	Spacja
 Speed	Prędkość
 Speed must be between 5 and 72 km/s.	Prędkość musi wynosić od 5 do 72 km/s.
 Speed of the cloud	Prędkość obłoku
@@ -1307,6 +1309,7 @@ Stand at your place	Stań w swoim miejscu
 Stands right above	Stoi dokładnie nad
 Start again	Zacznij od nowa
 Start now	Zacznij teraz
+Start or pause	Start lub pauza
 Starts	Początek
 Starts under	Zaczyna się pod
 Staying outdoors could kill you.	Pozostanie na zewnątrz może cię zabić.
@@ -1317,6 +1320,7 @@ Still with the Sun	Nadal przy Słońcu
 Still working out how long this takes.	Wciąż trwa szacowanie, ile to zajmie.
 Stone	Kamień
 Stop	Zatrzymanie
+Stop choosing a place, or stop loading	Przerwij wybór miejsca lub ładowanie
 Stop here	Zatrzymaj tutaj
 Stop here and simulate	Zatrzymaj tu i symuluj
 Stopping here, and keeping what there is.	Zatrzymywanie. To, co już obliczone, zostaje.
@@ -1655,6 +1659,7 @@ The water runs off and comes back, {0} times in all.	Odpływa i wraca, łącznie
 The water stands at its highest	Woda stoi najwyżej
 The waves reach further as it runs.	Fale sięgają coraz dalej.
 The weather service has no colour for this.	Służby pogodowe nie mają na to koloru ostrzeżenia.
+The whole Earth	Cała Ziemia
 The whole comet was {0} wide.	Cała kometa miała {0} średnicy.
 The whole world	Cały świat
 The whole world would get {0} colder.	Na całym świecie byłoby o {0} zimniej.

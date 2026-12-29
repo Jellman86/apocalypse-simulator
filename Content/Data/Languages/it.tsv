@@ -861,6 +861,7 @@ Jupiter	Giove
 Jupiter after {0} to {1}, Saturn after {2} to {3}. The Sun's last light has to reach them and return here. The stars stay	Giove dopo {0}-{1}, Saturno dopo {2}-{3}. L’ultima luce del Sole è andata prima lì e poi qui. Le stelle restano
 Just above the horizon	Appena sopra l’orizzonte
 Kathmandu	Katmandu
+Keyboard	Tastiera
 Killed	Morti
 Killed by the shaking	Morti per le scosse
 Killed if nobody leaves	Morti se nessuno se ne va
@@ -1286,6 +1287,7 @@ Southern California	California meridionale
 Southern Japan	Giappone meridionale
 Southern lights overhead up to here	Aurora australe allo zenit fin qui
 Soviet bloc and China, US Air Force study	Blocco sovietico e Cina, studio della US Air Force
+Space bar	Spazio
 Speed	Velocità
 Speed must be between 5 and 72 km/s.	La velocità deve essere compresa tra 5 e 72 km/s.
 Speed of the cloud	Velocità della nube
@@ -1295,6 +1297,7 @@ Stand at your place	Guardalo dal tuo posto
 Stands right above	Esattamente sopra
 Start again	Ricomincia
 Start now	Avvia subito
+Start or pause	Avvia o metti in pausa
 Starts	Punto di inizio
 Starts under	Epicentro
 Staying outdoors could kill you.	Restare all’aperto potrebbe ucciderti.
@@ -1305,6 +1308,7 @@ Still with the Sun	Ancora con il Sole
 Still working out how long this takes.	Calcolo della durata ancora in corso.
 Stone	Roccia
 Stop	Arresto
+Stop choosing a place, or stop loading	Annulla la scelta del luogo o il caricamento
 Stop here	Ferma qui
 Stop here and simulate	Ferma qui e simula
 Stopping here, and keeping what there is.	Ci si ferma qui, tenendo quello che c’è.
@@ -1643,6 +1647,7 @@ The water runs off and comes back, {0} times in all.	Si ritira e ritorna, {0} vo
 The water stands at its highest	L’acqua è al livello più alto
 The waves reach further as it runs.	Le onde avanzano man mano che il calcolo procede.
 The weather service has no colour for this.	Per questo il servizio meteo non ha alcun colore di allerta.
+The whole Earth	Tutta la Terra
 The whole comet was {0} wide.	La cometa intera misurava {0}.
 The whole world	Mondo intero
 The whole world would get {0} colder.	Il mondo intero si raffredderebbe di {0}.

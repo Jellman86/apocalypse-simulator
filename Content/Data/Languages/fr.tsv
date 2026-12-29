@@ -862,6 +862,7 @@ Jupiter	Jupiter
 Jupiter after {0} to {1}, Saturn after {2} to {3}. The Sun's last light has to reach them and return here. The stars stay	Jupiter après {0} à {1}, Saturne après {2} à {3}. La dernière lumière du Soleil est d’abord allée là-bas, puis ici. Les étoiles restent
 Just above the horizon	Juste au-dessus de l’horizon
 Kathmandu	Katmandou
+Keyboard	Clavier
 Killed	Morts
 Killed by the shaking	Morts par les secousses
 Killed if nobody leaves	Morts si personne ne part
@@ -1287,6 +1288,7 @@ Southern California	Sud de la Californie
 Southern Japan	Sud du Japon
 Southern lights overhead up to here	Aurores australes au zénith jusqu’ici
 Soviet bloc and China, US Air Force study	Bloc soviétique et Chine, étude de l’US Air Force
+Space bar	Espace
 Speed	Vitesse
 Speed must be between 5 and 72 km/s.	La vitesse doit être comprise entre 5 et 72 km/s.
 Speed of the cloud	Vitesse du nuage
@@ -1296,6 +1298,7 @@ Stand at your place	Se placer chez vous
 Stands right above	À la verticale de
 Start again	Recommencer
 Start now	Lancer maintenant
+Start or pause	Démarrer ou mettre en pause
 Starts	Point de départ
 Starts under	Épicentre
 Staying outdoors could kill you.	Rester dehors pourrait vous tuer.
@@ -1306,6 +1309,7 @@ Still with the Sun	Toujours avec le Soleil
 Still working out how long this takes.	Durée restante encore en cours d’estimation.
 Stone	Roche
 Stop	Arrêt
+Stop choosing a place, or stop loading	Annuler le choix du lieu ou le chargement
 Stop here	Arrêter là
 Stop here and simulate	Arrêter là et simuler
 Stopping here, and keeping what there is.	Arrêt ici, en gardant ce qui est déjà calculé.
@@ -1644,6 +1648,7 @@ The water runs off and comes back, {0} times in all.	Elle se retire et revient, 
 The water stands at its highest	L’eau est au plus haut
 The waves reach further as it runs.	Les vagues avancent au fil du calcul.
 The weather service has no colour for this.	La météo n’a aucune couleur de vigilance pour cela.
+The whole Earth	La Terre entière
 The whole comet was {0} wide.	La comète entière mesurait {0}.
 The whole world	Monde entier
 The whole world would get {0} colder.	Le monde entier se refroidirait de {0}.
