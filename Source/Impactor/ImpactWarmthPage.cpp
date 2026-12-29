@@ -31,6 +31,9 @@ const SImpactPanel::FWarmHere* SImpactPanel::WarmHere() const
 	H.Of = Of, H.At = At;
 	const StarPass* P = IsPass() ? Scene->Passing().Known()->Pass.get() : nullptr;
 	H.Zero = P ? P->passage().closestDays() : 0;
+	// The same limits as on the map and the chart.
+	const Dangers Limits = dangers(Layer::Celsius);
+	const double TooHot = Limits[0].most, TooCold = Limits[1].most;
 	H.Last = FMath::Min(Years->lastDays(), Years->goneDays());
 	for (double Days = 0; Days < YearDays; Days += WarmYears::kStepDays)
 	{
@@ -62,11 +65,11 @@ const SImpactPanel::FWarmHere* SImpactPanel::WarmHere() const
 			H.Colder = Days;
 		if (H.Hotter < 0 && C > H.UsualHot + 5)
 			H.Hotter = Days;
-		if (H.Deep < 0 && C < -50 && H.UsualCold > -40)
+		if (H.Deep < 0 && C < TooCold && H.UsualCold > TooCold + 6)
 			H.Deep = Days;
-		if (H.Scorched < 0 && C > 50)
+		if (H.Scorched < 0 && C > TooHot)
 			H.Scorched = Days;
-		if (H.Dead < 0 && (C < -80 || World < -60))
+		if (H.Dead < 0 && (C < (H.UsualCold > TooCold ? TooCold : -80) || World < -60)) // on the ice of Antarctica it is that cold today
 			H.Dead = Days;
 		if (H.DryIce < 0 && C < kDryIceC)
 			H.DryIce = Days;
@@ -81,7 +84,6 @@ const SImpactPanel::FWarmHere* SImpactPanel::WarmHere() const
 FString SImpactPanel::WarmthVerdict(const FWarmHere& H) const
 {
 	const auto Red = [](const FString& Text) { return TEXT("<red>") + Text + TEXT("</>"); };
-	// At 50 degrees and 35% humidity a wet cloth is no colder than 35 degrees, and nobody can lose heat any more (Sherwood & Huber 2010).
 	if (H.Scorched >= 0 && (H.Dead < 0 || H.Scorched < H.Dead))
 		return Red(Say(TEXT("It gets too hot here for anybody to live.")));
 	if (H.Dead >= 0)
@@ -106,7 +108,7 @@ void SImpactPanel::TellWarmth(TFunctionRef<void(FEvent)> Add, const FWarmHere& H
 	if (H.Colder >= 0)
 		Add({When(H.Colder), Say(TEXT("too cold")), Say(TEXT("Colder than any usual winter")), Say(TEXT("Below {0} here, on average over day and night"), {Celsius(H.UsualCold - 5)})});
 	if (H.Deep >= 0)
-		Add({When(H.Deep), TEXT("−50\u00A0°C"), Say(TEXT("Below {0}"), {Celsius(-50)}), Say(TEXT("As cold as the coldest towns on Earth in winter"))});
+		Add({When(H.Deep), Celsius(dangers(Layer::Celsius)[1].most), Say(TEXT("Below {0}"), {Celsius(dangers(Layer::Celsius)[1].most)}), Say(TEXT("As cold as the coldest towns on Earth in winter"))});
 	if (H.Sealed >= 0)
 		Add({When(H.Sealed), Say(TEXT("frozen sea")), Say(TEXT("The last open sea freezes over")), Say(TEXT("Under the ice it stays liquid for thousands of years"))});
 	if (H.Hotter >= 0 && H.Hot.Days > H.Hotter + 60)
@@ -135,7 +137,7 @@ TSharedRef<SWidget> SImpactPanel::WarmthChart()
 		const auto Written = [](double V) { return Celsius(V); };
 		const auto Told = [](double V) { return V >= 60 ? Say(TEXT("above {0}"), {Celsius(60)}) : Celsius(V); };
 		if (WarmthLine == 1)
-			return {HashCombine(GetTypeHash(1), H->Of), Most, [P, Zero](double T) { return FMath::Min(60.0, P->world(Zero + T / DayS)); }, Written, 1, [Now](double) { return Now; }, false, Told};
+			return {HashCombine(GetTypeHash(1), H->Of), Most, [P, Zero](double T) { return FMath::Min(60.0, P->world(Zero + T / DayS)); }, Written, 1, [Now](double) { return Now; }, false, Told, SDayChart::FSeries::MarksOf(Scene->DangersOf(Layer::Celsius))};
 		const TArray<SDayChart::FSeries::FMark> Kills = SDayChart::FSeries::MarksOf(Scene->DangersOf(Layer::Celsius));
 		return {HashCombine(HashCombine(GetTypeHash(0), H->Of), GetTypeHash(At)), FMath::Min(Most, 5 * kYearS), [P, Zero, At](double T) { return FMath::Min(60.0, P->celsius(At.X, At.Y, Zero + T / DayS)); }, Written, 1,
 			[P, Zero, At](double T) { return P->usual(At.X, At.Y, Zero + T / DayS); }, false, Told, Kills};

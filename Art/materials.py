@@ -95,7 +95,8 @@ def vector(mat, name):
 #   Paint  = how the map is coloured by one quantity: 0 = not at all, 1 = Field goes by direction and distance from
 #            ground zero, 2 = by distance east and north of one place, 3 = by longitude and latitude; then how many
 #            directions, or half the width in metres; then the number of stops on the scale; then how many distances
-#   Field  = where each place is on the scale, from 0 to 1, and whether it has a value at all. From UImpactOverlay
+#   Field  = where each place is on the scale, from 0 to 1, and whether it has a value at all. From UImpactOverlay. For a tsunami the
+#            second number has 4 more for sea beside a coast where people start to die, and 8 more where most do
 #   Ramp   = the colours of that scale, as they are on the screen
 #   Danger = where on the scale people start to die and where most do, and the same again for what also kills at its other end.
 #            Below -5 where there is none
@@ -160,9 +161,22 @@ struct Sea {
   for(int k=0;k<4;k++) {
    int2 c=low+int2(k&1,k>>1);
    c.x=around ? (c.x+size.x)%size.x : clamp(c.x,0,size.x-1);
-   sum+=t.Load(int3(c.x,clamp(c.y,0,size.y-1),0)).rg*((k&1) ? f.x : 1.-f.x)*((k>>1) ? f.y : 1.-f.y);
+   float2 v=t.Load(int3(c.x,clamp(c.y,0,size.y-1),0)).rg;
+   sum+=float2(v.x,fmod(v.y,4.))*((k&1) ? f.x : 1.-f.x)*((k>>1) ? f.y : 1.-f.y);
   }
   return sum;
+ }
+ // What the coasts there have come through: the fours in the second number, of the worst of the four nearest cells.
+ float ashore(Texture2D<float4> t, float2 uv) {
+  uint w,h;
+  t.GetDimensions(w,h);
+  int2 low=int2(floor(uv*float2(w,h)-.5)), size=int2(w,h);
+  float worst=0.;
+  for(int k=0;k<4;k++) {
+   int2 c=low+int2(k&1,k>>1);
+   worst=max(worst,floor(t.Load(int3((c.x+size.x)%size.x,clamp(c.y,0,size.y-1),0)).g/4.));
+  }
+  return worst;
  }
  // Sea::Crest: worked out here, pixel by pixel, because on the grid so narrow a wave would fall apart into beads.
  float crest(Texture2D<float4> t, float2 uv, float lasts, float now) {
@@ -305,6 +319,7 @@ if(Tide.x>0.) {
 
 // Borders and coasts, from how far away the nearest one is.
 float2 border=Texture2DSampleLevel(Borders,BordersSampler,uv,max(0.,log2(pixel/4892.))).rg*40000.;
+float coast=border.g; // metres to the nearest
 // At the edge of the globe one pixel covers more than the 40 km that the picture knows about, so they fade out before that.
 // Close up they fade out too: between its points, 4.9 km apart, the picture no longer knows where the line itself runs.
 border=(1.-smoothstep(max(pixel*.2,250.),max(pixel*1.15,900.),border))*Look.x*(1.-smoothstep(14000.,26000.,pixel))*smoothstep(300.,900.,pixel);
@@ -483,6 +498,15 @@ if(Paint.x>0.) {
  seen3=lerp(seen3,float3(1.,.416,.353),drawn*saturate((1.-smoothstep(.6,1.4,thin))+(1.-smoothstep(1.7,2.5,thick))));
  // Coasts and borders are white, or dark where the colours are too pale for white to be seen on them.
  seen3=lerp(seen3,lerp(1.,.08,smoothstep(.48,.62,dot(seen3,grey))),saturate(border.g*.4+border.r*.55));
+ // Coasts that a tsunami floods are red: dashed where people start to die, and thick where most do.
+ float flooded=Paint.x>2.5 ? tide.ashore(Field,float2(uv.x,1.-uv.y)) : 0.;
+ if(flooded>.5) {
+  float away=max(coast-250.,0.)/pixel;
+  float whole=flooded>1.5 ? 2.4 : 1.4+8.*step(.62,frac((there.x+there.y)/exp2(ceil(log2(9.*max(length(fwidth(there)),1e-3))))));
+  float wide2=flooded>1.5 ? 2.4 : (whole>5. ? 0. : 1.4);
+  seen3=lerp(seen3,float3(.07,.03,.03),.8*step(.1,wide2)*(1.-smoothstep(wide2+.8,wide2+1.8,away)));
+  seen3=lerp(seen3,float3(1.,.416,.353),step(.1,wide2)*(1.-smoothstep(wide2-.5,wide2+.5,away)));
+ }
  seen3=saturate(seen3);
  return Part<.5 ? float4(0.,0.,0.,0.) : float4(lerp(pow((seen3+.055)/1.055,2.4),seen3/12.92,step(seen3,.04045)),1.);
 }

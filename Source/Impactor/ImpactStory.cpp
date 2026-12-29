@@ -169,7 +169,7 @@ void SImpactPanel::TellRock(TFunctionRef<void(FEvent)> Add) const
 		if (FluxWm2 < 100)
 			return;
 		const std::optional<double> Burn = secondsToBurn(FluxWm2);
-		const FString Worst = !Burn ? Say(TEXT("It feels no hotter than strong sunshine")) : *Burn < 1 ? Say(TEXT("Bare skin blisters in less than a second")) : Say(TEXT("Bare skin blisters in {0}"), {ImpactText::Seconds(*Burn)});
+		const FString Worst = !Burn ? (FluxWm2 <= kSunshineWm2 ? Say(TEXT("It feels no hotter than strong sunshine")) : Say(TEXT("It feels hotter than strong sunshine, but bare skin can stand it"))) : *Burn < 1 ? Say(TEXT("Bare skin blisters in less than a second")) : Say(TEXT("Bare skin blisters in {0}"), {ImpactText::Seconds(*Burn)});
 		Add({Seconds, Say(TEXT("glowing sky")), Say(TEXT("The sky glows")), Join(Worst, Say(TEXT("Debris falling back into the atmosphere heats the air until the sky glows, sending {0} of heat to the ground"), {Heat(FluxWm2)}))});
 	};
 	const auto Hottest = [&Add](double Seconds, double WarmerK) {
@@ -308,7 +308,7 @@ void SImpactPanel::TellQuake(TFunctionRef<void(FEvent)> Add) const
 		Add({H.strongSeconds + 1, Say(TEXT("ground shift")), Say(TEXT("The ground has shifted for good")), FMath::Abs(Up) < 0.01 ? Way : Say(Up > 0 ? TEXT("{0} and {1} up") : TEXT("{0} and {1} down"), {Way, Rough(FMath::Abs(Up))})});
 	}
 	if (H.endSeconds - H.strongSeconds >= 5)
-		Add({H.endSeconds, Say(TEXT("shaking eases")), Say(TEXT("The shaking begins to ease")), Say(TEXT("It lasted {0}, because that is how long the fault took to break. Aftershocks follow"), {ImpactText::Seconds(H.endSeconds - H.strongSeconds)})});
+		Add({H.endSeconds, Say(TEXT("shaking eases")), Say(TEXT("The shaking begins to ease")), Say(TEXT("It lasted {0}, while waves from the whole length of the fault passed. Aftershocks follow"), {ImpactText::Seconds(H.endSeconds - H.strongSeconds)})});
 }
 
 void SImpactPanel::TellStar(TFunctionRef<void(FEvent)> Add) const

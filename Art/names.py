@@ -32,6 +32,16 @@ DUMP = "https://download.geonames.org/export/dump/"
 CODES = ["en"] + sorted(path.stem for path in LANGUAGES.glob("*.tsv"))
 CHINESE = {"zh-Hans": 3, "zh-CN": 3, "zh": 2, "zh-Hant": 1, "zh-TW": 1}  # best first
 simplified = OpenCC("t2s").convert
+# GeoNames has the names that are used in Portugal, and the app speaks the Portuguese of Brazil.
+BRAZIL = dict(pair.split(":") for pair in """Moscovo:Moscou;Amesterdão:Amsterdã;Copenhaga:Copenhague;Bagdade:Bagdá;Teerão:Teerã;Nova Iorque:Nova York;
+Estugarda:Stuttgart;Madrid:Madri;Helsínquia:Helsinque;Nova Deli:Nova Délhi;Deli:Délhi;Banguecoque:Bangkok;Telavive:Tel Aviv;
+Lípsia:Leipzig;Nuremberga:Nuremberg;Mogúncia:Mainz;Lausana:Lausanne;Roterdão:Roterdã;Quieve:Kiev;Talim:Tallinn;Escópia:Skopje;
+Zagrebe:Zagreb;Tunes:Túnis;Marraquexe:Marrakech;Nova Orleães:Nova Orleans;Vancôver:Vancouver;Quebeque:Quebec;Otava:Ottawa;
+Sídnei:Sydney;Melburne:Melbourne;Carachi:Karachi;Rangum:Yangon;Riade:Riad;Colónia:Colônia;Génova:Gênova;Salónica:Salônica;
+Montevideu:Montevidéu;Bona:Bonn;Osaca:Osaka;Hiroxima:Hiroshima;Nagasáqui:Nagasaki;Iocoama:Yokohama;Reiquiavique:Reykjavik;
+Taipé:Taipei;Nairobi:Nairóbi;Ilinóis:Illinois;Cuazulo-Natal:KwaZulu-Natal;Pionguiangue:Pyongyang;Quinxassa:Kinshasa;
+Sujuão:Sichuan;Fuquiém:Fujian;Carcóvia:Kharkiv;Vílnius:Vilnius;Dublim:Dublin;Hanôver:Hanover;Brema:Bremen;
+Ho Chi Minh City (HCMC):Ho Chi Minh""".replace("\n", "").split(";"))
 
 
 def fetch(name):
@@ -139,6 +149,9 @@ for code in CODES:
         new = ", ".join(filter(None, (best.get(f"r{i}", name), theirs.get(country, country)))) if comma else theirs.get(region, region)
         if new != region:
             out.append(f"r{i}\t{new}")
+    if code == "pt":
+        best = {at: BRAZIL.get(name, name) for at, name in best.items()}
+        out = [out[0]] + [f"{at}\t{BRAZIL.get(name, name)}{comma}{rest}".replace("Polónia", "Polônia") for at, _, line in (o.partition("\t") for o in out[1:]) for name, comma, rest in [line.partition(", ")]]
     out += [f"{at}\t{best[str(at)]}" for at in sorted(int(at) for at in best if at[0] != "r") if best[str(at)] != towns[at][0]]
     packed = gzip.compress(("\n".join(out) + "\n").encode(), 9, mtime=0)
     (LANGUAGES / "Towns" / f"{code}.tsv.gz").write_bytes(packed)

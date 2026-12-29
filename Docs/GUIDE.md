@@ -353,7 +353,7 @@ The number of dead is for the first day and is only a rough guide. It leaves out
 | Unit | What it measures |
 |---|---|
 | kPa (kilopascal) | The extra pressure of the air in a blast. Small windows begin to break at 0.7 kPa. Most windows shatter at 6.9 kPa, and wooden houses fall at 26.8 kPa. |
-| Gy (gray) | The dose of radiation. Without medical care, 5 Gy kills most people and 1 Gy makes some ill. 1 Gy is 1,000 mGy. |
+| Gy (gray) | The dose of radiation. Without medical care, 4.5 Gy kills most people and 1 Gy makes some ill. 1 Gy is 1,000 mGy. |
 | kW/m² (kilowatts per square metre) | How strong heat is. Strong sunshine is 1 kW/m². |
 | kJ/m² and MJ/m² (kilojoules and megajoules per square metre) | How much heat arrives in all. 1 MJ is 1,000 kJ. |
 | Strength 1 to 12 | How hard the ground shakes. Nobody feels 1, and 12 leaves nothing standing. |
@@ -436,7 +436,7 @@ If you change a setting, the page **In reality** goes away, because it is no lon
 
 ![The bottom of the results after a click on Save the numbers. Below the button it says Saved. Show the folder.](images/saved.jpg)
 
-**Save the numbers** writes files that you can open in other programs. Then click **Saved. Show the folder** to see them. They are in a folder called Common Apocalypse Simulator in your Documents, or in `Exports` if you run the app from its source code. Wait until the progress bar above the button is gone. Before that, you only save the first estimates.
+**Save the numbers** writes files that you can open in other programs. Then click **Saved. Show the folder** to see them. They are in a folder called Common Apocalypse Simulator in your Documents, in your Downloads if you have the app from the App Store, or in `Exports` if you run the app from its source code. Wait until the progress bar above the button is gone. Before that, you only save the first estimates.
 
 | File | What is in it |
 |---|---|

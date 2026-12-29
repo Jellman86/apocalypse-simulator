@@ -217,7 +217,7 @@ TSharedRef<SWidget> SImpactPanel::WorkList(bool bPictures)
 			double Longest = 0;
 			FString Names;
 			for (const FTask* T : All)
-				Longest = T->LeftSeconds < 0 || Longest < 0 ? -1 : FMath::Max(Longest, T->LeftSeconds), Names = List(Names, T->Name);
+				Longest = T->LeftSeconds < 0 || Longest < 0 ? -1 : FMath::Max(Longest, T->LeftSeconds), Names += (Names.IsEmpty() ? FString() : FString(TEXT(" · "))) + T->Name;
 			return Then(FImpactProgress::Left(Longest), All.Num() == 1 ? All[0]->Note : Names);
 		}, 13, false, Soft) ]));
 	Put(Box, When([this] { return Scene.IsValid() && Scene->CanStop() && !Scene->GetProgress().Tasks().IsEmpty(); }, SNew(SHorizontalBox)
@@ -316,7 +316,7 @@ TSharedRef<SWidget> SImpactPanel::VerdictWords(FName Tag)
 // Of the people here on the first day, as the verdict has it. Unset while nobody knows, and where the sea is what matters.
 TOptional<double> SImpactPanel::DiesHere() const
 {
-	if (!Scene.IsValid() || Screen != EScreen::Results || IsComet())
+	if (!Scene.IsValid() || Screen != EScreen::Results)
 		return {};
 	if (IsVolcano())
 	{
@@ -694,7 +694,7 @@ TSharedRef<SWidget> SImpactPanel::DoseTable()
 	return When([this] { return IsNuclear() && Screen == EScreen::Results && !HereAttacked().fallout.empty() && HereAttacked().falloutGy(0, 1e9) > 0.001; }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Radiation from the fallout")), 15, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Grid ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(Say(TEXT("Red: people start to die. Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.")), 14, false, Soft) ]);
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(Say(TEXT("Red: people start to die. Without medical care, 4.5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.")), 14, false, Soft) ]);
 }
 
 TSharedRef<SWidget> SImpactPanel::Early(FTest Kind, const FString& Label, FWords Value)

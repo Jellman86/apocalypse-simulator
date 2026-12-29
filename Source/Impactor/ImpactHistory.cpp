@@ -80,7 +80,7 @@ FString Victims(const AImpactScene& S)
 FString VictimsByBomb(const AImpactScene& S)
 {
 	const FImpactAttack::FReach* Reach = S.Attack().Reach();
-	return !Reach || !Reach->bPeople ? Say(TEXT("counting…")) : Say(TEXT("{0} to {1} of today's people, on the first day"), {Many(TwoFigures(Reach->Toll.killed)), Many(TwoFigures(Reach->Toll.killedByDay))});
+	return !Reach || !Reach->bPeople ? Say(TEXT("counting…")) : Say(TEXT("{0} to {1} of today's people, on the first day"), {Bare(TwoFigures(Reach->Toll.killed)), Bare(TwoFigures(Reach->Toll.killedByDay))});
 }
 
 // Share of the people between two distances who die, if they are spread evenly.

@@ -56,7 +56,7 @@ const AImpactScene::FDebris& AImpactScene::DebrisAtHome() const
 		const impact::Effects& E = EffectsHere();
 		Fallen = IsRock() ? DebrisAt(ObserverM, ObserverBearing(), DebrisGrainM(), DebrisSinksFor(), FluidSeconds()) : FDebris();
 		if (IsRock() && !Air && E.ejectaThicknessM > 0 && Time > E.ejectaArrivalSeconds)
-			Fallen.DownKgM2 = E.ejectaThicknessM * 1600; // the density in Eq. 33 of Rumpf et al. (2017)
+			Fallen.DownKgM2 = E.ejectaThicknessM * impact::kLooseDebris;
 	}
 	return Fallen;
 }

@@ -93,7 +93,6 @@
 41,000 years ago	4万1000年前
 43 km up	上空43 km
 470 km of the San Andreas Fault broke in one go	サンアンドレアス断層が470 kmにわたって一気に動いた
-5 Gy	5 Gy
 50,000 years ago	5万年前
 53 to 67 m	53〜67 m
 56,697 by both	2つの地震で56,697人
@@ -515,6 +514,7 @@ Everything else keeps moving east, here at {0}	それ以外のものはすべて
 Everything in full, even if it stutters	滑らかに動かなくても、すべてを細かく描く
 Everything is worked out.	計算が終わりました。
 Everything is worked out. Simulate it, then look at the aftermath.	計算が終わりました。始めて、そのあと何が起きたかを調べてください。
+Everything that is not part of the ground keeps moving, and so does the air.	地面の一部でないものは、空気も含めてすべて動き続けます。
 Exact explosive powers are secret. These are estimates by the Federation of American Scientists and others.	正確な威力は機密です。これらはアメリカ科学者連盟などによる推定値です。
 Explodes	爆発する位置
 Explosion	爆発
@@ -573,6 +573,7 @@ Following the star and the planets	星と惑星の動きを計算中
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.	6月に衝突した場合です。作物は実りません。餓死する人の数はシミュレーションしていません。
 For people who are not used to thin air	薄い空気に慣れていない人の場合
 For people who do not get away, where it stands this deep on land	陸上でこの深さになった場所から逃げられない人の場合
+For people who stay by the shore. Waves grow as they run ashore. The map marks these coasts in red	海岸にとどまる人の場合。波は岸に近づくと高くなります。地図ではこうした海岸を赤で示します
 For people who stay outdoors, without treatment	屋外にとどまり、治療を受けない人の場合
 For this place, piece {0} is the worst.	この場所にとって最悪なのは破片{0}です。
 For this place, piece {0} is the worst. It hits {1} after piece 1.	この場所にとって最悪なのは破片{0}です。破片1の{1}後に衝突します。
@@ -670,6 +671,7 @@ Homes ruined	住宅の倒壊
 Hot ash and gas rush down from the volcano, faster than anybody can run. The hour is a guess: it can happen at any time of the eruption	熱い火山灰とガスが、人が走るよりずっと速く火山から駆け下りる。時刻は目安で、噴火中のいつ起きてもおかしくない
 Hotter than any month ever measured	観測史上最も暑い月より暑い
 Hotter than any usual summer	平年のどの夏よりも暑い
+Hotter than strong sunshine, but bare skin can stand it	強い日差しより熱いが、素肌でも耐えられる
 Houses and trees	家と木
 Houses fall in	家が崩れる
 Houses fall in, and things fly about	家が崩れ、物が飛んでくる
@@ -771,6 +773,7 @@ It does nobody any harm.	誰にも害はありません。
 It does not sound like much. The ice comes down from the poles and does not stop.	たいしたことではないように聞こえます。しかし氷は極から広がり、止まりません。
 It ends where the simulation has got to.	計算が終わったところまでで終了します。
 It fades over months	数か月かけて暗くなる
+It feels hotter than strong sunshine, but bare skin can stand it	強い日差しより熱く感じるが、素肌でも耐えられる
 It feels no hotter than strong sunshine	強い日差しより熱くは感じない
 It gets about {0} colder here than usual.	ここは平年より約{0}寒くなります。
 It gets about {0} colder here than usual. Other estimates go from {1} to {2}.	ここは平年より約{0}寒くなります。ほかの見積もりでは{1}から{2}です。
@@ -797,7 +800,7 @@ It is too weak to matter here	弱いので、ここに影響はない
 It is {0} away, as it is today	距離は今と同じ{0}
 It is {0} here, and {1} on average all over the world	ここの気温は{0}、世界全体の平均は{1}
 It keeps the ash out of eyes and lungs. But {0} of ash is enough to bring weak roofs down.	目や肺に火山灰が入るのは防げます。ただ、{0}も積もると弱い屋根は崩れ落ちます。
-It lasted {0}, because that is how long the fault took to break. Aftershocks follow	揺れは、断層が動き終わるまでの{0}続いた。このあと余震が起こる
+It lasted {0}, while waves from the whole length of the fault passed. Aftershocks follow	断層の全長からの波が通り過ぎるまで{0}続いた。余震が続く
 It leaves a crater {0} wide.	直径{0}のクレーターができます。
 It lies {0} deep	厚さ{0}
 It lifted the hills around Kathmandu by a metre	カトマンズ周辺の山地が1 m隆起した
@@ -935,6 +938,7 @@ Most brick, stone and framed buildings are destroyed	れんが、石、木造の
 Most of these formulas are real. A few are not trying.	ほとんどは本物の式です。いくつかはやる気がありません。
 Most people die	大半の人が死亡
 Most roofs fall in	大半の屋根が崩れ落ちる
+Most strong ones happen along plate boundaries.	強い地震のほとんどはプレート境界に沿って起こります。
 Most windows shatter	窓ガラスの大半が割れる
 Mount Everest	エベレスト
 Mount Rainier, United States	アメリカ・レーニア山
@@ -1023,6 +1027,7 @@ Not felt	感じない
 Not for a real emergency	実際の災害には使えません
 Not to be seen	見えない
 Nothing	なし
+Nothing deadly gets here from this eruption.	この噴火で命に関わるものはここへ届きません。
 Nothing deadly gets here on the first day.	1日目に命に関わるものはここへ届きません。
 Nothing here is left	ここには何も残らない
 Nothing holds Earth now	もう何にもつなぎとめられていない
@@ -1156,7 +1161,7 @@ Real shaking changes from street to street with the soil, and houses are only kn
 Recovers after	元に戻るまで
 Red: people start to die.	赤は死者が出始める水準です。
 Red: people start to die. Shaking is on a scale from 1, which nobody feels, to 12, which leaves nothing standing.	赤は死者が出始める水準です。揺れの強さは12段階です。1は誰も感じず、12ではすべてが倒れます。気象庁の震度とは異なります。
-Red: people start to die. Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.	赤は死者が出始める水準です。治療を受けなければ、5 Gy（グレイ）で大半の人が死亡し、1 Gyで一部の人が発症します。実際の風は向きが変わるため、放射性降下物はまだらに広がり、別の場所に落ちることもあります。
+Red: people start to die. Without medical care, 4.5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.	赤は死者が出始める水準です。治療を受けなければ、4.5 Gy（グレイ）で大半の人が死亡し、1 Gyで一部の人が発症します。実際の風は向きが変わるため、放射性降下物はまだらに広がり、別の場所に落ちることもあります。
 Remembered on this device only.	この端末だけに保存されます。
 Ries	リース
 Ries, Germany	ドイツ・リース
@@ -1248,8 +1253,8 @@ Simulating the tsunami: {0} of {1} hours done.	津波を計算中：{1}時間の
 Size	大きさ
 Size must be between 1 m and 500 km.	大きさは1 m〜500 kmの範囲で入力してください。
 Size of each piece	破片1つの大きさ
+Skin blisters in about 2 minutes	皮膚が約2分で水ぶくれになる
 Skin blisters within 11 seconds	皮膚が11秒以内に水ぶくれになる
-Skin blisters within 3 minutes	皮膚が3分以内に水ぶくれになる
 Skin blisters within 40 seconds	皮膚が40秒以内に水ぶくれになる
 Slope of the fault	断層の傾き
 Slope of the fault must be between 1 and 90 degrees.	断層の傾きは1〜90度の範囲で入力してください。
@@ -1263,7 +1268,6 @@ Solving for x. It is always x.	xを求めています。いつもxです。
 Some	少し
 Some books say −73 °C after a year. That leaves out how long the sea keeps its heat, and the ice that then covers it.	1年後に−73 °Cになると書いた本もあります。それは、海が長く熱を保つことと、やがて海を覆う氷を考えに入れていません。
 Some dead stars have magnetic fields so strong they crack and flare for a fraction of a second. None we know of is near us.	死んだ星（中性子星）のなかには、磁場が強すぎて表面が割れ、1秒足らずのあいだフレアを起こすものがあります。見つかっているものは、どれも地球から遠く離れています。
-Some games are best not played at all.	やらないのが一番のゲームもあります。
 Some nausea and vomiting, with recovery expected	軽い吐き気や嘔吐が出るが、回復する見込み
 Some of it is still being worked out, so save again once that is done.	一部はまだ計算中です。すべて終わってから、もう一度保存してください。
 Some simulations take minutes. If you would rather not wait, you can watch while they run, but it may stutter.	シミュレーションによっては数分かかります。待ちたくない場合は計算しながら見ることもできますが、動きがぎこちなくなることがあります。
@@ -1346,6 +1350,7 @@ Ten times as heavy as Jupiter, and dark. It passes closer to the Sun than Venus 
 Ten times as heavy as Jupiter, dark, and closer to the Sun than Venus	木星の10倍の重さの暗い惑星が、金星より太陽の近くを通る
 That counts only the shaking, not the tsunami.	これは揺れだけによるもので、津波は含まれていません。
 That decides which half of the Earth starts in summer.	これで、北半球と南半球のどちらが夏から始まるかが決まります。
+That did not work. Please try again.	うまくいきませんでした。もう一度お試しください。
 That does not count people who drown in the tsunami.	この数に津波で溺れる人は含まれていません。
 That does not count the fallout, which comes later and kills more slowly.	この数に放射性降下物は含まれていません。遅れて届き、時間をかけて命を奪います。
 That does not count the tsunami. It comes after {0}, and the water gets {1} deep here.	この数に津波は含まれていません。津波は{0}後に来て、ここの水の深さは{1}に達します。
@@ -1656,6 +1661,8 @@ The years after	その後の数年間
 The yellow line is where you are.	黄色の線があなたのいる位置です。
 Then it shines in X-rays for half a year, and does harm from much further away.	その場合、半年のあいだX線で輝き、ずっと遠くからでも害を及ぼします。
 Then next to nothing changes. Scientists still argue about which of the two is right. It depends on how much there is to burn, on the wind, and on how damp the air is.	その場合、ほとんど何も変わりません。どちらが正しいか、科学者の議論は今も続いています。燃えるものの量、風、空気の湿り具合で結果が変わります。
+Then the sea comes here, and it stays.	その後、海がここまで来て、そのまま引きません。
+Then the sea comes here.	その後、海がここまで来ます。
 There is no air left to measure: the flying rock sweeps it away.	飛んできた岩に空気が押し流され、測れる空気が残っていません。
 There is sea here, and it stays.	ここは海で、これからも海のままです。
 There is sea here. It falls by up to {0} and rises by up to {1}.	ここは海です。海面は最大{0}下がり、最大{1}上がります。
@@ -1678,6 +1685,7 @@ This app is for learning and exploring. Do not use it to plan for an emergency, 
 This impact has enough energy to boil off more sea water than the whole atmosphere weighs. What follows is not simulated.	この衝突のエネルギーは、大気の総量より多い海水を蒸気に変えられるほどです。その後の地球の姿はシミュレーションしていません。
 This impact is too small to warm the world's air.	この衝突は小さく、世界の気温は上がりません。
 This is a rough model, and not advice for an emergency.	これは大まかなモデルであり、災害時の行動指針ではありません。
+This is about the eruption itself, and not the years after.	これは噴火そのものについてで、その後の年月は含みません。
 This is about the first day, and leaves out the tsunami.	1日目のみの数字で、津波は含まれていません。
 This is about the first day.	1日目のみの数字です。
 This is only the first day.	これは最初の1日だけです。
@@ -1848,7 +1856,7 @@ Work it out	計算する
 Work out the rest	残りも計算する
 Working out how hot the air gets	気温の上昇を計算中
 Working out how warm it gets	気温を計算中
-Working out the years after	その後の年月を計算しています
+Working out the years after	その後の年月を計算中
 Working out what happens here…	ここで何が起こるかを計算中…
 Working out where the sea goes	海の行き先を計算中
 Working out where the sea goes…	海の行き先を計算中…
@@ -1868,6 +1876,7 @@ Yellowstone	イエローストーン
 Yellowstone erupts again	イエローストーンの再噴火
 Yellowstone, United States	アメリカ・イエローストーン
 Yes. Any shade keeps the harsh light off your skin. It does not help the crops, or the life in the sea.	はい。日陰に入れば強い光から肌を守れます。ただし、作物や海の生き物には効果がありません。
+Yes. In an ordinary house you get a half to a fifth of the radiation of the fallout, and in a basement about a tenth.	はい。普通の家の中なら放射性降下物の放射線は2分の1から5分の1、地下室なら約10分の1になります。
 Yes. It keeps the ash out of eyes and lungs, and there is too little of it to break roofs.	はい。目や肺に火山灰が入るのを防げますし、屋根を壊すほどは積もりません。
 You	あなた
 You are further inland than that	あなたのいる場所はそれより内陸です
@@ -1884,6 +1893,7 @@ You would almost certainly survive.	ほぼ確実に生き延びられるでし�
 You would die if you stayed.	ここに残れば命を落とすでしょう。
 You would die.	命を落とすでしょう。
 You would hardly notice it in the weather.	天気の変化には、ほとんど気づかないでしょう。
+You would have no time at all.	逃げる時間はまったくありません。
 You would have no time at all. The first deadly thing comes at once: {0}.	逃げる時間はまったくありません。最初に命を奪うものが一瞬で来ます：{0}。
 You would have {0} until the first deadly thing gets here: {1}.	最初に命を奪うものが届くまで{0}あります：{1}。
 You would have {0} until the sea at the nearest coast is half a metre higher than usual. That is enough to sweep people away.	最も近い海岸で海面が普段より50cm高くなるまで、{0}あります。それだけで人は流されます。

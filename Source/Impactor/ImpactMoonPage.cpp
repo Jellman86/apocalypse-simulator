@@ -121,7 +121,7 @@ TSharedRef<SWidget> SImpactPanel::TideChart()
 		constexpr double Nothing = std::numeric_limits<double>::quiet_NaN();
 		const double Known = Sea->progress().seconds; // no further than it has been worked out
 		if (Line == 0)
-			return {Key, Scene->EndTime(), [Sea, At, Known](double T) { return T > Known ? Nothing : Sea->at(At.X, At.Y, T).waterM; }, [](double V) { return Rough(V); }, 1};
+			return {Key, Scene->EndTime(), [Sea, At, Known](double T) { return T > Known ? Nothing : Sea->at(At.X, At.Y, T).waterM; }, [](double V) { return Rough(V); }, 1, nullptr, false, nullptr, SDayChart::FSeries::MarksOf(Scene->DangersOf(Layer::Flood))};
 		return {Key, Scene->EndTime(), [Sea, At, Known](double T) { return T > Known ? Nothing : Sea->at(At.X, At.Y, T).seaM; }, [](double V) { return (V < 0 ? TEXT("−") : TEXT("")) + Rough(FMath::Abs(V)); }, 1, nullptr, false, [](double V) { return V < 0 ? Say(TEXT("{0} lower than today"), {Rough(-V)}) : Say(TEXT("{0} higher than today"), {Rough(V)}); }};
 	}), 10);
 	return Box;

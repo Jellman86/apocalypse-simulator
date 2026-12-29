@@ -32,14 +32,14 @@ Key keyOf(const NuclearScenario &s)
 
 // Doses worth adding up: a ten-thousandth of a gray an hour after one hour is a few times natural background.
 constexpr double kLeastRateGyH = 1e-4;
-// [GD] Table 12.108: 5 Gy kills most people without care, 1 Gy makes some of them ill.
+// Without care 4.5 Gy kills half ([OTA] page 20), and 1 Gy makes some people ill ([GD] Table 12.108).
 struct FalloutLevel
 {
     double gray;
     const char *name;
     bool main;
 };
-constexpr FalloutLevel kFalloutGy[] = {{5, "Fallout deadly after a day outdoors", true}, {1, "Fallout makes some ill after a day", true}, {0.1, "Fallout worth sheltering from", false}};
+constexpr FalloutLevel kFalloutGy[] = {{4.5, "Fallout deadly after a day outdoors", true}, {1, "Fallout makes some ill after a day", true}, {0.1, "Fallout worth sheltering from", false}};
 
 // Where the first 24 hours outdoors add up to this dose.
 std::optional<Plume> outline(const Nuclear &bomb, double gray)
@@ -518,7 +518,7 @@ std::vector<StrikeFallout> Strike::fallout(const People *people, Work *work) con
             double side = 0;
             for (const Offset &o : p.outline)
                 side = std::max(side, o.crosswindM);
-            finest = std::min(finest, side / 6);
+            finest = std::min(finest, side / 10);
         }
         if (found->second.whole)
             for (const Offset &o : found->second.whole->outline)

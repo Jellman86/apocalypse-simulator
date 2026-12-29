@@ -204,6 +204,11 @@ int main(int argc, char **argv)
         const std::vector<float> dead = cometMap(comet, Layer::Death, seventh.latitudeDeg, seventh.longitudeDeg, 50 * km, 101);
         near("sure to die in the middle of the map", dead[50 * 101 + 50], 1, 0.01);
         near("as at that place itself", dead[70 * 101 + 50], comet.at(positionAt(seventh.latitudeDeg, seventh.longitudeDeg, 40.0 * km / 101 * 50, 0).latitudeDeg, seventh.longitudeDeg).killed, 0.03);
+        // One by one, what kills people adds up to all of it.
+        const auto by = [](const Comet::Here &h) { return 1 - (1 - h.buried.chance) * (1 - h.blast.chance) * (1 - h.flash.chance) * (1 - h.sky.chance) * (1 - h.shook.chance) * (1 - h.roofs.chance); };
+        const Comet::Here beside = comet.at(seventh.latitudeDeg + 0.1, seventh.longitudeDeg);
+        near("the perils make up the whole", by(beside), beside.killed, 1e-9);
+        truth("it is worse outdoors", beside.indoors <= beside.killed && beside.killed <= beside.outdoors);
         truth("each blast has a time of its own", !happens(Layer::Arrival, comet) && !read(Layer::Arrival, comet, seventh.latitudeDeg, seventh.longitudeDeg + 0.2));
         const std::optional<Reading> hardest = read(Layer::Pressure, comet, seventh.latitudeDeg, seventh.longitudeDeg + 0.2);
         near("the most of any", hardest ? hardest->value : 0, comet.at(seventh.latitudeDeg, seventh.longitudeDeg + 0.2).pressure.much, 1e-6);

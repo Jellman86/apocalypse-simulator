@@ -563,7 +563,7 @@ void SPlaceMarkers::DrawStops(const FCanvas& Canvas) const
 	TArray<FLine> Deadly, Stops;
 	for (const impact::Danger& D : S.DangersOf(Of))
 		for (const impact::Harm How : {impact::Harm::Most, impact::Harm::Some})
-			if (const double Limit = How == impact::Harm::Most ? D.most : D.some; FMath::IsFinite(Limit))
+			if (const double Limit = How == impact::Harm::Most ? D.most : D.some; FMath::IsFinite(Limit) && !UImpactOverlay::IsAshore(Of))
 				Deadly.Add({Scale.place(Limit), ImpactText::Deadly(How)});
 	for (const double Stop : Scale.stops)
 		Stops.Add({Scale.place(Stop), ImpactText::Stop(Of, Stop)});
@@ -892,7 +892,7 @@ void SPlaceMarkers::DrawPointer(const FCanvas& Canvas) const
 		Loud = ImpactText::Write(*S.GetOverlay()->Chosen, Found->value);
 		if (*Found->meaning)
 			Rest = TEXT("   ") + Say(Found->meaning, {FMath::RoundToInt32(Found->amount)});
-		Dead = ImpactText::Deadly(impact::worst(S.DangersOf(*S.GetOverlay()->Chosen), Found->value));
+		Dead = ImpactText::Deadly(S.GetOverlay()->HarmAt(S, Latitude, Longitude));
 	}
 	if (Loud.IsEmpty())
 		return;

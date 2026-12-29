@@ -37,6 +37,7 @@ IMPACTCORE_API Risk riskAt(const Simulation &impact, double distanceM, Simulatio
 IMPACTCORE_API double killedByPressure(double pa);         // on the body
 IMPACTCORE_API double killedByWind(double mps);            // with falling houses and flying things
 IMPACTCORE_API double killedByShaking(double magnitude);   // of an earthquake right there that shakes as hard
+inline constexpr double kLooseDebris = 1600;                // kg/m3, of debris as Eq. 47 of Collins et al. has it, by Rumpf et al. Eq. 33
 inline constexpr double kInTheLight = 0.47;                // of the people are outdoors, or where the light comes in through a window
 IMPACTCORE_API double killedByFlash(double jm2, double energyJ); // of everybody, so never more than that
 // Of those outdoors, by heat that goes on for minutes or hours. At its strongest, and added up.

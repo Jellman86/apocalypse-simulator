@@ -75,7 +75,6 @@
 41,000 years ago
 43 km up
 470 km of the San Andreas Fault broke in one go
-5 Gy
 50,000 years ago
 53 to 67 m
 56,697 by both
@@ -496,6 +495,7 @@ Everything else keeps moving east, here at {0}
 Everything in full, even if it stutters
 Everything is worked out.
 Everything is worked out. Simulate it, then look at the aftermath.
+Everything that is not part of the ground keeps moving, and so does the air.
 Exact explosive powers are secret. These are estimates by the Federation of American Scientists and others.
 Explodes
 Explosion
@@ -554,6 +554,7 @@ Following the star and the planets
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.
 For people who are not used to thin air
 For people who do not get away, where it stands this deep on land
+For people who stay by the shore. Waves grow as they run ashore. The map marks these coasts in red
 For people who stay outdoors, without treatment
 For this place, piece {0} is the worst.
 For this place, piece {0} is the worst. It hits {1} after piece 1.
@@ -651,6 +652,7 @@ Homes ruined
 Hot ash and gas rush down from the volcano, faster than anybody can run. The hour is a guess: it can happen at any time of the eruption
 Hotter than any month ever measured
 Hotter than any usual summer
+Hotter than strong sunshine, but bare skin can stand it
 Houses and trees
 Houses fall in
 Houses fall in, and things fly about
@@ -752,6 +754,7 @@ It does nobody any harm.
 It does not sound like much. The ice comes down from the poles and does not stop.
 It ends where the simulation has got to.
 It fades over months
+It feels hotter than strong sunshine, but bare skin can stand it
 It feels no hotter than strong sunshine
 It gets about {0} colder here than usual.
 It gets about {0} colder here than usual. Other estimates go from {1} to {2}.
@@ -778,7 +781,7 @@ It is too weak to matter here
 It is {0} away, as it is today
 It is {0} here, and {1} on average all over the world
 It keeps the ash out of eyes and lungs. But {0} of ash is enough to bring weak roofs down.
-It lasted {0}, because that is how long the fault took to break. Aftershocks follow
+It lasted {0}, while waves from the whole length of the fault passed. Aftershocks follow
 It leaves a crater {0} wide.
 It lies {0} deep
 It lifted the hills around Kathmandu by a metre
@@ -916,6 +919,7 @@ Most brick, stone and framed buildings are destroyed
 Most of these formulas are real. A few are not trying.
 Most people die
 Most roofs fall in
+Most strong ones happen along plate boundaries.
 Most windows shatter
 Mount Everest
 Mount Rainier, United States
@@ -1004,6 +1008,7 @@ Not felt
 Not for a real emergency
 Not to be seen
 Nothing
+Nothing deadly gets here from this eruption.
 Nothing deadly gets here on the first day.
 Nothing here is left
 Nothing holds Earth now
@@ -1137,7 +1142,7 @@ Real shaking changes from street to street with the soil, and houses are only kn
 Recovers after
 Red: people start to die.
 Red: people start to die. Shaking is on a scale from 1, which nobody feels, to 12, which leaves nothing standing.
-Red: people start to die. Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.
+Red: people start to die. Without medical care, 4.5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.
 Remembered on this device only.
 Ries
 Ries, Germany
@@ -1229,8 +1234,8 @@ Simulating the tsunami: {0} of {1} hours done.
 Size
 Size must be between 1 m and 500 km.
 Size of each piece
+Skin blisters in about 2 minutes
 Skin blisters within 11 seconds
-Skin blisters within 3 minutes
 Skin blisters within 40 seconds
 Slope of the fault
 Slope of the fault must be between 1 and 90 degrees.
@@ -1244,7 +1249,6 @@ Solving for x. It is always x.
 Some
 Some books say −73 °C after a year. That leaves out how long the sea keeps its heat, and the ice that then covers it.
 Some dead stars have magnetic fields so strong they crack and flare for a fraction of a second. None we know of is near us.
-Some games are best not played at all.
 Some nausea and vomiting, with recovery expected
 Some of it is still being worked out, so save again once that is done.
 Some simulations take minutes. If you would rather not wait, you can watch while they run, but it may stutter.
@@ -1327,6 +1331,7 @@ Ten times as heavy as Jupiter, and dark. It passes closer to the Sun than Venus 
 Ten times as heavy as Jupiter, dark, and closer to the Sun than Venus
 That counts only the shaking, not the tsunami.
 That decides which half of the Earth starts in summer.
+That did not work. Please try again.
 That does not count people who drown in the tsunami.
 That does not count the fallout, which comes later and kills more slowly.
 That does not count the tsunami. It comes after {0}, and the water gets {1} deep here.
@@ -1637,6 +1642,8 @@ The years after
 The yellow line is where you are.
 Then it shines in X-rays for half a year, and does harm from much further away.
 Then next to nothing changes. Scientists still argue about which of the two is right. It depends on how much there is to burn, on the wind, and on how damp the air is.
+Then the sea comes here, and it stays.
+Then the sea comes here.
 There is no air left to measure: the flying rock sweeps it away.
 There is sea here, and it stays.
 There is sea here. It falls by up to {0} and rises by up to {1}.
@@ -1659,6 +1666,7 @@ This app is for learning and exploring. Do not use it to plan for an emergency, 
 This impact has enough energy to boil off more sea water than the whole atmosphere weighs. What follows is not simulated.
 This impact is too small to warm the world's air.
 This is a rough model, and not advice for an emergency.
+This is about the eruption itself, and not the years after.
 This is about the first day, and leaves out the tsunami.
 This is about the first day.
 This is only the first day.
@@ -1849,6 +1857,7 @@ Yellowstone
 Yellowstone erupts again
 Yellowstone, United States
 Yes. Any shade keeps the harsh light off your skin. It does not help the crops, or the life in the sea.
+Yes. In an ordinary house you get a half to a fifth of the radiation of the fallout, and in a basement about a tenth.
 Yes. It keeps the ash out of eyes and lungs, and there is too little of it to break roofs.
 You
 You are further inland than that
@@ -1865,6 +1874,7 @@ You would almost certainly survive.
 You would die if you stayed.
 You would die.
 You would hardly notice it in the weather.
+You would have no time at all.
 You would have no time at all. The first deadly thing comes at once: {0}.
 You would have {0} until the first deadly thing gets here: {1}.
 You would have {0} until the sea at the nearest coast is half a metre higher than usual. That is enough to sweep people away.

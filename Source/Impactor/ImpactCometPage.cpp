@@ -151,6 +151,7 @@ TSharedRef<SWidget> SImpactPanel::CometFacts()
 	Put(Box, Early([this] { return IsComet(); }, Say(TEXT("Killed")), Whole([](const Comet::Toll& T) { return About(T.killed); })));
 	Put(Box, Fact(FString(), Whole([](const Comet::Toll& T) { return T.killed < 1 ? FString() : Say(TEXT("Tsunamis, fires, hunger and cold would kill more later.")); })));
 	Put(Box, Early([this] { return IsComet(); }, Say(TEXT("Energy")), [this] { return IsComet() && Scene->AllPieces() ? Tnt(Scene->AllPieces()->Comet->energyJ() / 4.184e15) : FString(); }));
+	Put(Box, EnergyLine([this] { return IsComet() && Page == EPage::Damage && Scene->AllPieces() ? Scene->AllPieces()->Comet->energyJ() / 4.184e15 : 0; }, "Energy of the comet"));
 	Put(Box, Fact(Say(TEXT("Whole comet")), Of([](const FImpactComet& C) { return Say(TEXT("{0} wide"), {Metres(TwoFigures(wholeCometM(C.Scenario())))}); })));
 	Put(Box, Fact(Say(TEXT("Pieces")), Of([](const FImpactComet& C) { return Say(TEXT("{0} wide each"), {Metres(C.Scenario().piece.diameterM)}); })));
 	const auto Deadliest = [this] {

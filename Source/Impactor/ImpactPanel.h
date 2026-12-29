@@ -97,7 +97,7 @@ public:
 	void ShowPage(EPage Which) { Page = Which; }
 	void Tell(const FString& Code); // in another language
 
-	static constexpr float SideWidth = 404, BarHeight = 86, ColumnWidth = 236;
+	static constexpr float SideWidth = 404, BarHeight = 86, ColumnWidth = 236, SkyWidth = 300;
 
 private:
 	using FWords = ImpactUi::FWords;
@@ -185,6 +185,7 @@ private:
 	TSharedRef<SWidget> PlaceSettings();
 	TSharedRef<SWidget> HomeRow(const FString& Head); // where the user is
 	bool HasHome() const;
+	bool HasSky() const; // whether the hour and the clouds can be set beside the picture
 	TSharedRef<SWidget> SkySettings(bool bBeside); // the time of day and the clouds there. In the narrow column, or among the settings
 	TSharedRef<SWidget> Expander(const FString& Name, const FString& Close, FName Tag, TSharedRef<SWidget> Content);
 	TSharedRef<SWidget> Coordinates();
@@ -300,7 +301,8 @@ private:
 	TSharedRef<SWidget> WaitingScreen();
 	TSharedRef<SWidget> KnownSoFar(); // while the rest is still being worked out
 	void TickWaiting();
-	bool IsSolemn() const; // where jokes have no place
+	bool IsSolemn() const; // people died of it, or were meant to
+	bool IsGrave() const { return IsSolemn() || IsNuclear(); } // where jokes have no place
 	TArray<FString> Remarks() const;
 	TArray<FString> Said; // one after another
 	TSharedPtr<class SImpactScroll> Sheet;
@@ -335,6 +337,7 @@ private:
 	{
 		EThreat What;
 		double Seconds, Share; // when it gets here, and how many it would kill if it were the only one
+		double Reached = Share; // of those whom it reaches: light and heat get to nobody behind a wall
 	};
 	TArray<FThreat> Threats() const;
 	FString ComesAs(EThreat What) const; // what to call it in a sentence
@@ -352,6 +355,11 @@ private:
 	FString CouldHappen(bool bShort) const;
 	FString WaveComes(bool bShort) const;
 	FString FalloutTime() const;
+	mutable struct
+	{
+		FVector2D Of = FVector2D(-1, -1); // when it starts to come down, and the dose of a year
+		double OpenS = -1, BelowS = -1;
+	} Ashes; // after how long the fallout is deadly here: found by trying, so not in every frame
 	FString Drown() const;
 	void GoAndSee(const FImpactFate::FTown& Town);
 	void MoveTo(double Metres);
@@ -474,6 +482,7 @@ private:
 	TSharedRef<SWidget> PictureCaption();
 	TSharedPtr<SWidget> PictureArea;
 	int32 Posing = 0; // pictures until it is taken. Below zero while it is on its way
+	double Posed = 0; // when it was asked for
 	FDelegateHandle Taken;
 	mutable FString PlaceName, TownName; // "Near Zurich" and "Zurich"
 	mutable bool bPlaceNear = false;

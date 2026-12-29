@@ -371,6 +371,13 @@ FString Many(double V)
 		return *Text;
 	return V >= 1e12 ? Some(ThreeFigures(V) / 1e12, nullptr, TEXT("{0} trillion")) : V >= 1e9 ? Some(ThreeFigures(V) / 1e9, nullptr, TEXT("{0} billion")) : V >= 1e6 ? Some(ThreeFigures(V) / 1e6, nullptr, TEXT("{0} million")) : Num(FMath::RoundToDouble(V));
 }
+FString Bare(double V)
+{
+	FString Text = Many(V);
+	for (const TCHAR* Of : {TEXT(" de"), TEXT(" di")}) // French, Spanish, Portuguese and Italian
+		Text.RemoveFromEnd(Of);
+	return Text;
+}
 FString Big(double V) { return V >= 1e6 ? Many(V) : Num(V); }
 FString About(double V) { return V < 0.5 ? Say(TEXT("nobody")) : V < 1.5 ? Say(TEXT("1 person")) : V < 10 ? Say(TEXT("a few people")) : Say(TEXT("about {0} people"), {Many(TwoFigures(V))}); }
 FString Years(double V)

@@ -450,6 +450,11 @@ private:
 	double QuakeRate() const;
 	double QuakeDistance(FVector& Target) const;
 	double SunkM = 0;
+	struct
+	{
+		FVector Out = FVector::ZeroVector;
+		double ShapedM = 0, FloodM = 0;
+	} HomeLaid; // what the round ground there was made for
 	void UpdateHours();
 	// In ImpactFalling.cpp: what falls back from space over the observer.
 	struct FDebris

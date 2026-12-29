@@ -72,8 +72,8 @@ TSharedRef<SWidget> SImpactPanel::ToYou()
 			Awaited = Go;
 		}, Tag, 14) ];
 	};
-	Offer(Say(TEXT("A nuclear bomb overhead")), Right(EKind::Weapon, [this] { ChangePlan([](FImpactAttack::FPlan& P) { P = FImpactAttack::FPlan(); P.Weapon.yieldKt = 300; }); }), "Me bomb");
 	Offer(Say(TEXT("A 100 m asteroid")), Right(EKind::Asteroid, [this] { Scenario Next; Next.diameterM = 100; Scene->SetScenario(Next, true); }), "Me asteroid");
+	Offer(Say(TEXT("A nuclear bomb overhead")), Right(EKind::Weapon, [this] { ChangePlan([](FImpactAttack::FPlan& P) { P = FImpactAttack::FPlan(); P.Weapon.yieldKt = 300; }); }), "Me bomb");
 	Offer(Say(TEXT("An earthquake")), Right(EKind::Quake, [this] { QuakeScenario Next; Next.magnitude = 7; Scene->SetQuake(Next, true); }), "Me quake");
 	Offer(Say(TEXT("The dinosaurs' asteroid")), Seen("chicxulub"), "Me dinosaurs");
 	Offer(Say(TEXT("The Sun goes out")), Seen("sunout"), "Me sun");
@@ -276,7 +276,7 @@ TSharedRef<SWidget> SImpactPanel::PictureScreen()
 		{TEXT("P"), Say(TEXT("The whole Earth"))}, {TEXT("H"), Say(TEXT("From your place"))}, {TEXT("Esc"), Say(TEXT("Stop choosing a place, or stop loading"))}};
 	for (const TPair<FString, FString>& Key : Keys)
 		Put(Board, SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()[ SNew(SBox).WidthOverride(104)[ Words(Key.Key, 15, true) ] ]
+			+ SHorizontalBox::Slot().AutoWidth()[ SNew(SBox).WidthOverride(140)[ Words(Key.Key, 15, true) ] ]
 			+ SHorizontalBox::Slot().FillWidth(1)[ Words(Key.Value, 15, false, Soft) ], 7);
 	Put(Box, When([] { return !ForFingers(); }, SNew(SBox).Tag("Keyboard")[ Board ]), 24);
 	return Scrolling(Box);

@@ -560,7 +560,9 @@ void damage()
     near("shaking: acceleration at intensity 6", six->groundAccelerationMps2 / 9.81, 0.115, 0.03);
     near("shaking: speed at intensity 6", six->groundSpeedMps, 0.098, 0.05);
 
-    truth("burns: none from sunshine", !secondsToBurn(999));
+    truth("burns: none from sunshine", !secondsToBurn(1100));
+    truth("burns: none from what skin can stand", !secondsToBurn(2499) && secondsToBurn(2500));
+    truth("burns: about two minutes just above that", *secondsToBurn(2500) > 110 && *secondsToBurn(2500) < 140);
     {
         // Light of the fireball over Chelyabinsk: satellites measured 3.75e14 J (CNEOS, https://cneos.jpl.nasa.gov/fireballs/).
         const auto named = [](const char *id) { return std::find_if(presets().begin(), presets().end(), [id](const Preset &p) { return !std::strcmp(p.id, id); })->scenario; };

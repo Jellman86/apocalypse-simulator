@@ -15,7 +15,7 @@ Nothing is recorded. [`Sound.cpp`](../Source/ImpactCore/Private/Sound.cpp) adds 
 | **An earthquake** | Ground that moves pushes the air above it, with a pressure of density × speed of sound × speed of the ground ([Krenz et al. 2023](https://doi.org/10.1785/0120220225)). Rock [swallows fast shaking](https://doi.org/10.1785/BSSA0740051969), so what is left is a rumble below 40 Hz. Small loudspeakers cannot play that, headphones can. |
 | **Falling stones** | As many, as large and as fast as the debris that the model lets fall. |
 
-It also comes from the right side. Turn around and the bang moves to the other ear: it gets to the far one up to 0.63 ms later.
+It also comes from the right side. Turn around and the bang moves to the other ear: it gets to the far one up to 0.66 ms later.
 
 ## How loud
 

@@ -38,7 +38,7 @@ It is for education and exploration. Do not use it for emergency planning.
 For one place these become things you can picture:
 
 - **Shaking** is given as Modified Mercalli intensity (Table 3 of the 2005 paper, with straight lines between its rows), then as ground speed and acceleration from Worden et al. Above intensity 9 there was little data, so stronger shaking is an extrapolation.
-- **Heat** is given as the time bare skin takes to blister. The table stops at 12 kW/m². Hotter than that, the time shown is an upper limit.
+- **Heat** is given as the time bare skin takes to blister. The table stops at 12 kW/m². Hotter than that, the time shown is an upper limit. Below 2.5 kW/m² skin does not blister at all ([DEATHS.md](DEATHS.md) has the source).
 - **Warming of the air** has a ceiling: the energy of the impact shared out over the whole atmosphere, 5.148 × 10¹⁸ kg.
 
 Crater size, heat and magnitude carry a low, best and high value. The spread comes from the range the 2005 paper gives for the least certain constant in each. It is not a full error analysis.
@@ -158,7 +158,7 @@ Every ring is the distance at which the numbers above fall below a published lim
 |---|---|---|
 | Blast | 42.6, 26.8 and 6.9 kPa, and 0.7 kPa for the first broken windows | Table 4 of the 2005 paper; Gi et al. (2018) |
 | Heat, formulas | Clothing catches fire at 1 MJ/m², third-degree burns 0.42, second 0.25, first 0.13. These are for 1 Mt and grow with the sixth root of the energy (Eq. 39) | Table 1 of the 2005 paper |
-| Heat from the sky | 12, 5 and 2 kW/m², at which bare skin blisters within 11 seconds, 40 seconds and 3 minutes | See [FLUID.md](FLUID.md) |
+| Heat from the sky | 12, 5 and 2.5 kW/m², at which bare skin blisters within 11 seconds, 40 seconds and about 2 minutes | See [FLUID.md](FLUID.md) |
 | Shaking | Mercalli intensity 8, 6 and 4, each to the nearest whole number as on the maps of the USGS, so from 7.5, 5.5 and 3.5 up | Table 3 of the 2005 paper |
 | Debris | 1 m, 10 cm and 1 cm deep | Our choice |
 

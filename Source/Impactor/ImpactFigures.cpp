@@ -51,15 +51,22 @@ struct FPen
 	}
 };
 
-// Splits a name over two lines where that makes it narrowest.
+// Splits a name over two lines where that makes it narrowest: at a space, after a hyphen, or between the characters of Chinese
+// and Japanese, where a line may not begin with a particle or the mark for a long vowel.
 TArray<FString> TwoLines(const FString& Text, const FSlateFontInfo& With, float Scale)
 {
+	const auto IsEastern = [](TCHAR C) { return C >= 0x3040 && C < 0xA000; };
 	TArray<FString> Best = {Text};
 	double Width = 1e9;
 	for (int32 i = 1; i < Text.Len() - 1; ++i)
-		if (Text[i] == TEXT(' '))
-			if (const double Wide = FMath::Max(Measure(Text.Left(i), With, Scale).X, Measure(Text.Mid(i + 1), With, Scale).X); Wide < Width)
-				Best = {Text.Left(i), Text.Mid(i + 1)}, Width = Wide;
+	{
+		const bool bSpace = Text[i] == TEXT(' '), bHyphen = Text[i - 1] == TEXT('-');
+		if (!bSpace && !bHyphen && !(IsEastern(Text[i - 1]) && IsEastern(Text[i]) && !FString(TEXT("のをにはがへとーっゃゅょ的")).Contains(Text.Mid(i, 1), ESearchCase::CaseSensitive)))
+			continue;
+		const FString First = Text.Left(i), Second = Text.Mid(bSpace ? i + 1 : i);
+		if (const double Wide = FMath::Max(Measure(First, With, Scale).X, Measure(Second, With, Scale).X); Wide < Width)
+			Best = {First, Second}, Width = Wide;
+	}
 	return Best;
 }
 
@@ -294,12 +301,14 @@ public:
 			double Half = 0;
 			for (const FString& One : Lines)
 				Half = FMath::Max(Half, Measure(One, With, Geometry.Scale).X / 2);
-			if (X - Half < Until + 5)
-				continue; // it would lie on the one before
-			Until = X + Half;
+			// Beside the one before, as long as it is still under its own dot.
+			const double Middle = FMath::Max(FMath::Clamp(X, Half, Wide - Half), Until + 6 + Half);
+			if (Middle - Half > X || Middle + Half > Wide + 1)
+				continue;
+			Until = Middle + Half;
 			Pen.Disc(X, Line, 8, 8, Known);
 			for (int32 i = 0; i < Lines.Num(); ++i)
-				Pen.Word(Lines[i], FMath::Clamp(X, Half, Wide - Half), Line + 9 + 16 * i, With, Soft);
+				Pen.Word(Lines[i], Middle, Line + 9 + 16 * i, With, Soft);
 		}
 		const double X = XOf(Own);
 		Pen.Disc(X, Line, 15, 15, Ink);

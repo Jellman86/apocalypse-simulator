@@ -15,7 +15,7 @@ namespace impact
 namespace
 {
 constexpr double kNoDanger = std::numeric_limits<double>::quiet_NaN();
-constexpr double kDebrisDensity = 2700; // kg/m3, as for the maps of debris
+constexpr double kRockDensity = 2700; // kg/m3, as the maps of simulated rock have it
 constexpr double kAcross = 1.57079632679489662; // at right angles to the way the asteroid travels
 
 // The least amount that kills this share, for a curve that only rises. No number if it does not get there by `high`.
@@ -46,33 +46,47 @@ Danger limits(double some, double most, bool below, const char *how)
     return d;
 }
 constexpr double kUsualAirC = 15;     // near the ground, averaged over the Earth and the year
-constexpr double kDeadlyDayC = 36;    // for nine days in France in August 2003, which killed 15,000: Fouillet et al. (2006)
-constexpr double kThreeHoursC = 60;   // after which even healthy people in dry air and light clothes collapse within two and a half hours: ISO 13571
+// About as warm as skin. Hotter air heats the body, which then has only its sweat to cool it, day and night. In France 1 in 4,000 people
+// died of nine days in August 2003 that were 29 on average, 38 by day and 21 at night (NOAA, GHCN-Daily, 14 stations).
+constexpr double kAsWarmAsSkinC = 35;
+// At 50 degrees and 35% humidity a wet cloth is no colder than 35 degrees, so that not even sweat cools anybody any more: Sherwood & Huber (2010)
+constexpr double kNoSweatHelpsC = 50;
+constexpr double kThreeHoursC = 60;   // which even healthy people in dry air stand for less than an hour in light clothes, and two and a half in others: ISO 13571
 constexpr double kWinterClothesC = -10; // sitting still without heating, winter clothes no longer keep one warm: TB MED 508 (2005) Fig. 3-2
 constexpr double kColdestTownC = -46; // Oymyakon in January, the coldest place where people live all year
 constexpr double kFaintPa = 50700;    // 5,500 m up, where people who are not used to it begin to faint: NASA SP-3006 (1973)
 constexpr double kDeathZonePa = 35600; // 8,000 m up, where even climbers who are used to it do not last: Firth et al. (2008)
 constexpr double kSweptAwayM = 0.5;   // flowing at 1 m/s: "danger for some" in the flood hazard rating of FD2321 (2006)
 
-// Steady heat, for as long as it would take at its strongest to bring as much as comes in all. That time differs from place
-// to place, so it is the one where the heat is closest to the limit in question.
-Danger underTheSky(const std::vector<std::pair<double, double>> &places) // the strongest, W/m2, and in all, J/m2
+// Heat that lasts for a while, and in some places for longer than in others. So the limits are the weakest heat by which that many
+// die anywhere from ground zero outwards. Between two places next to each other both the heat and how long it lasts change evenly.
+Danger underTheSky(const std::vector<std::pair<double, double>> &places) // the strongest, W/m2, and in all, J/m2, in order
 {
     Danger d;
     d.how = "Burns, for people outdoors, as this heat can last for hours";
     const auto limit = [&places](double share) {
-        double at = kNoDanger;
-        for (int again = 0; again < 4; ++again)
+        double weakest = std::numeric_limits<double>::infinity();
+        for (std::size_t i = 1; i < places.size(); ++i)
         {
-            double closest = std::numeric_limits<double>::infinity(), seconds = 0;
-            for (const auto &[flux, heat] : places)
-                if (const double off = at == at ? std::abs(std::log(flux / at)) : -flux; flux > 0 && heat > 0 && off < closest)
-                    closest = off, seconds = heat / flux;
-            if (seconds <= 0)
-                return kNoDanger;
-            at = least([seconds](double flux) { return killedInTheOpen(flux, flux * seconds); }, share, 100, 1e8);
+            const auto &[fluxA, heatA] = places[i - 1];
+            const auto &[fluxB, heatB] = places[i];
+            if (!(fluxA > 0 && heatA > 0 && fluxB > 0 && heatB > 0))
+                continue;
+            const auto flux = [&](double way) { return fluxA * std::pow(fluxB / fluxA, way); };
+            const auto dies = [&](double way) { return killedInTheOpen(flux(way), heatA * std::pow(heatB / heatA, way)) >= share; };
+            const bool first = dies(0);
+            if (first)
+                weakest = std::min(weakest, fluxA);
+            if (dies(1))
+                weakest = std::min(weakest, fluxB);
+            if (first == dies(1))
+                continue;
+            double low = 0, high = 1;
+            for (int k = 0; k < 30; ++k)
+                (dies(0.5 * (low + high)) == first ? low : high) = 0.5 * (low + high);
+            weakest = std::min(weakest, flux(high));
         }
-        return at;
+        return std::isfinite(weakest) ? weakest : kNoDanger;
     };
     d.some = limit(Danger::kFew), d.most = limit(Danger::kHalf);
     return d;
@@ -103,17 +117,19 @@ Dangers dangers(Layer layer)
     switch (layer)
     {
     case Layer::Wind: return {turned(killedByWind, 1, 1000, "Houses fall in, and things fly about")};
-    case Layer::Debris: return {roofs(kDebrisDensity)};
+    case Layer::Debris: return {roofs(kLooseDebris)};
     case Layer::Ash: return {roofs(AshFall::kDensity)};
     case Layer::Radiation: return {turned(killedByDose, 0.1, 100, "Without treatment, within weeks")};
     case Layer::Fallout: return {turned(killedByDose, 0.1, 100, "For people who stay outdoors, without treatment")};
-    case Layer::Warming: return {limits(kDeadlyDayC - kUsualAirC, kThreeHoursC - kUsualAirC, false, "If the air was at 15 °C before, and stays this hot for hours")};
+    case Layer::Warming: return {limits(kAsWarmAsSkinC - kUsualAirC, kThreeHoursC - kUsualAirC, false, "If the air was at 15 °C before, and stays this hot for hours")};
     case Layer::Celsius:
-        return {limits(kDeadlyDayC, kThreeHoursC, false, "Without a cool place to go to"), limits(kWinterClothesC, kColdestTownC, true, "Once the heating fails")};
+        return {limits(kAsWarmAsSkinC, kNoSweatHelpsC, false, "Without a cool place to go to"), limits(kWinterClothesC, kColdestTownC, true, "Once the heating fails")};
     case Layer::Breath: return {limits(kFaintPa, kDeathZonePa, true, "For people who are not used to thin air")};
     case Layer::Flood:
     case Layer::Tsunami: {
-        Danger d = turned([](double metres) { return drowned(metres).unwarned; }, 0.1, 100, "For people who do not get away, where it stands this deep on land");
+        // The map of a tsunami shows how high the sea stands out there, so its limits are for Sea::shores().
+        Danger d = turned([](double metres) { return drowned(metres).unwarned; }, 0.1, 100,
+                          layer == Layer::Flood ? "For people who do not get away, where it stands this deep on land" : "For people who stay by the shore. Waves grow as they run ashore. The map marks these coasts in red");
         d.some = kSweptAwayM;
         return {d};
     }
@@ -144,6 +160,8 @@ Dangers dangers(Layer layer, const Simulation &impact, const Air *air)
             }
         return {underTheSky(places)};
     }
+    case Layer::Debris:
+        return air ? Dangers{turned([](double metres) { return killedByRoofs(metres * kRockDensity); }, 1e-4, 1e3, dangers(layer)[0].how)} : dangers(layer);
     case Layer::Shaking: {
         // The curve goes by magnitude, and the map by intensity.
         const auto intensity = [&impact](double share) {
@@ -200,7 +218,8 @@ Dangers dangers(Layer layer, const Quake &quake, const Countries &countries)
         }
     if (!there)
         return {};
-    Danger d = turned([there](double intensity) { return there->killed(intensity); }, 5, 12, "In the usual houses of the country that it strikes");
+    // No map goes further than 10, as Quake::intensity() does not either.
+    Danger d = turned([there](double intensity) { return there->killed(intensity); }, 5, 10, "In the usual houses of the country that it strikes");
     return {d};
 }
 } // namespace impact

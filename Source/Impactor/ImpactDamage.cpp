@@ -38,7 +38,7 @@ TSharedRef<SWidget> SImpactPanel::DeathToll(FTest Kind, const FString& Label, FW
 				.ColorAndOpacity_Lambda([IsOn, Killed] { return FSlateColor(IsOn() && Killed().Get(0) >= 0.5 ? Bad : Ink); })
 				.Text_Lambda([IsOn, Killed] {
 					const TOptional<double> N = IsOn() ? Killed() : TOptional<double>();
-					return FText::FromString(!N ? FString(TEXT("…")) : *N < 0.5 ? Say(TEXT("Nobody")) : *N < 10 ? Say(TEXT("A few people")) : Many(TwoFigures(*N)));
+					return FText::FromString(!N ? FString(TEXT("…")) : *N < 0.5 ? Say(TEXT("Nobody")) : *N < 10 ? Say(TEXT("A few people")) : Bare(TwoFigures(*N)));
 				}) ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 2, 0, 0)[ Words([IsOn, Note] { return IsOn() ? Note() : FString(); }, 15, false, Soft) ] ]);
 }
@@ -420,7 +420,7 @@ TSharedRef<SWidget> SImpactPanel::RingList()
 				const FString Share = Killed ? Killed->Text() : FString();
 				const TOptional<FImpactShare> Edge = Share.IsEmpty() ? TOptional<FImpactShare>() : Scene->KilledNearEdge(i);
 				const FString There = Edge ? Edge->Text() : Share;
-				const FString Die = !Killed || *People < 9.5 ? FString() : Share.IsEmpty() ? (Killed->Killed < 1.5 ? Say(TEXT("None of them die.")) : Say(TEXT("About {0} of them die."), {Many(TwoFigures(Killed->Killed))}))
+				const FString Die = !Killed || *People < 9.5 ? FString() : Share.IsEmpty() ? (Killed->Killed < 1.5 ? Say(TEXT("None of them die.")) : Say(TEXT("About {0} of them die."), {Bare(TwoFigures(Killed->Killed))}))
 					: There == Share ? Say(TEXT("{0} die."), {Upper(Share)}) : There.IsEmpty() ? Say(TEXT("{0} die, but near the edge hardly anybody."), {Upper(Share)}) : Say(TEXT("{0} die, and near the edge {1}."), {Upper(Share), There});
 				const FString When = Ring()->kind == ZoneKind::Fallout ? Say(TEXT("Radiation dose over {0} in the first day."), {Say(Ring()->limit)}) : Ring()->kind == ZoneKind::Radiation ? Say(TEXT("Within the first minute."))
 					: Ring()->seconds >= 1 ? Say(TEXT("After {0}."), {Seconds(Ring()->seconds)}) : FString();

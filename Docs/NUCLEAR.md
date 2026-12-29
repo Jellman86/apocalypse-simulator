@@ -178,6 +178,7 @@ No source gives these. They fill gaps between sources.
 - Prompt radiation is empty above 20 Mt, where the charts end. Beyond 6,000 yards it is extrapolated.
 - Blast is empty below 0.01 psi, where the fit ends.
 - Fallout is empty below 1 kt and for bursts too high to make it. For low bursts just above the ground it is that of a ground burst, which is an upper limit. For Tsar Bomba, right at the limit, the model shows fallout although the fireball hardly met the ground. Within 30% of the limit, as good as its source says it is, the app says "perhaps".
+- **Indoors.** The questions about your place say that an ordinary house keeps out half to four fifths of the radiation of fallout, and a basement nine tenths. Measurements on real houses gave a half to a fifth of it on the ground floor, and a fifth to a thirtieth in basements ([Oak Ridge, CEX-59.13](https://digital.library.unt.edu/ark:/67531/metadc13021/m2/1/high_res_d/CEX-59.13.pdf)).
 - Fallout assumes one steady wind, flat open land and no rain. Real patterns have hot spots. It covers the outside dose from the ground, not breathing or eating.
 - Fallout decay is good to 25% for about 200 days ([GD] Sec. 9.25). After that the real rate falls faster. A dose added up from the first minute is 22% above [GD].
 - The width of clouds below 1 kt, and clouds above 30 Mt, are extrapolated. So are burn limits above 10 Mt. `NuclearSummary::notes` says so when it applies.

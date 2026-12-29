@@ -26,7 +26,7 @@ public:
 	// What it was asked to play, also on a computer without loudspeakers.
 	int32 Banged = 0;
 	double LoudestPa = 0;
-	impact::Hearing::Steady Now;
+	impact::Hearing::Steady Now; // written with the gate closed, as the thread of the sound reads it too
 
 	static bool IsWanted(); // "Sound" on the picture page. Remembered
 	static void Want(bool bOn);
@@ -35,6 +35,10 @@ protected:
 	virtual ISoundGeneratorPtr CreateSoundGenerator(const FSoundGeneratorInitParams& Params) override;
 
 private:
+	TSharedPtr<class FImpactSound, ESPMode::ThreadSafe> Player(); // nothing before the engine has asked for it
+
+	FCriticalSection Gate; // the engine asks for the generator from a thread of its own
 	TSharedPtr<class FImpactSound, ESPMode::ThreadSafe> Sound;
+	TArray<TPair<std::vector<impact::Bang>, double>> Early; // bangs from before there was one
 	bool bListening = false;
 };

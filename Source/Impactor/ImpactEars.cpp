@@ -75,8 +75,19 @@ void UImpactEars::Want(bool bOn)
 
 ISoundGeneratorPtr UImpactEars::CreateSoundGenerator(const FSoundGeneratorInitParams& Params)
 {
-	Sound = MakeShared<FImpactSound, ESPMode::ThreadSafe>(Params.SampleRate, Params.NumChannels);
-	Sound->Tell([Steady = Now](impact::Hearing& H) { H.set(Steady); });
+	const TSharedPtr<FImpactSound, ESPMode::ThreadSafe> Made = MakeShared<FImpactSound, ESPMode::ThreadSafe>(Params.SampleRate, Params.NumChannels);
+	const FScopeLock Lock(&Gate);
+	Made->Tell([Steady = Now](impact::Hearing& H) { H.set(Steady); });
+	for (TPair<std::vector<impact::Bang>, double>& One : Early)
+		Made->Tell([All = MoveTemp(One.Key), Side = One.Value](impact::Hearing& H) { H.add(All, Side); });
+	Early.Reset();
+	Sound = Made;
+	return Made;
+}
+
+TSharedPtr<FImpactSound, ESPMode::ThreadSafe> UImpactEars::Player()
+{
+	const FScopeLock Lock(&Gate);
 	return Sound;
 }
 
@@ -90,15 +101,20 @@ void UImpactEars::Listen(bool bOn)
 	else
 	{
 		Stop();
+		const FScopeLock Lock(&Gate);
 		Sound.Reset();
+		Early.Reset();
 	}
 }
 
 void UImpactEars::Set(const impact::Hearing::Steady& Steady)
 {
-	Now = Steady;
-	if (Sound)
-		Sound->Tell([Steady](impact::Hearing& H) { H.set(Steady); });
+	{
+		const FScopeLock Lock(&Gate);
+		Now = Steady;
+	}
+	if (const auto Playing = Player())
+		Playing->Tell([Steady](impact::Hearing& H) { H.set(Steady); });
 }
 
 void UImpactEars::Bang(std::vector<impact::Bang> Bangs, double Side)
@@ -106,12 +122,17 @@ void UImpactEars::Bang(std::vector<impact::Bang> Bangs, double Side)
 	Banged += static_cast<int32>(Bangs.size());
 	for (const impact::Bang& One : Bangs)
 		LoudestPa = FMath::Max(LoudestPa, One.peakPa);
+	const FScopeLock Lock(&Gate);
 	if (Sound)
 		Sound->Tell([All = MoveTemp(Bangs), Side](impact::Hearing& H) { H.add(All, Side); });
+	else if (bListening)
+		Early.Emplace(MoveTemp(Bangs), Side);
 }
 
 void UImpactEars::Hush()
 {
+	const FScopeLock Lock(&Gate);
+	Early.Reset();
 	if (Sound)
 		Sound->Tell([](impact::Hearing& H) { H.hush(); });
 }

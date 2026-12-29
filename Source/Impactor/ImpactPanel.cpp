@@ -169,7 +169,7 @@ void SImpactPanel::Build()
 			// While the settings change, the moment that matters.
 			.Days([this] { return !IsPass() || !Scene->Passing().Way() ? 0.0 : Screen == EScreen::Results ? Scene->PassDays() : Scene->Passing().Way()->Closest; })
 			.Ahead_Lambda([this] { return Screen == EScreen::Results ? 0.8 : 2.8; })
-			.Room_Lambda([this] { return Screen == EScreen::Results ? FMargin(SideWidth, 0, ColumnWidth, BarHeight) : FMargin(SideWidth, 0, 0, 0); })
+			.Room_Lambda([this] { return Screen == EScreen::Results ? FMargin(SideWidth, 0, HasSky() ? SkyWidth : ColumnWidth, BarHeight) : FMargin(SideWidth, 0, 0, 0); })
 			.Visibility_Lambda([this] { return IsPass() && Screen != EScreen::Start && Rig() && Rig()->IsOrbits() ? EVisibility::Visible : EVisibility::Collapsed; }) ]
 		+ SOverlay::Slot()
 		[ SNew(SPlaceMarkers).Scene(Scene).Above({Side, Right, Bottom, Help, OnMap, After, Credit}) ]

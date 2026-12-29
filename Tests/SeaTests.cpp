@@ -657,6 +657,28 @@ static void answers()
                 0.01 + 0.01 * std::abs(heights[static_cast<std::size_t>(j * 90 + i)]);
     truth("a map and single places agree", same);
 
+    // How high it gets on the shore, for the red marks along the coasts.
+    sea.peaks(720, 360, peaks, arrivals);
+    const std::vector<float> shores = sea.shores(720, 360, peaks);
+    int coasts = 0, lower = 0, inland = 0;
+    double japan = 0, atlantic = 0;
+    for (int j = 0; j < 360; ++j)
+        for (int i = 0; i < 720; ++i)
+            if (const std::size_t p = static_cast<std::size_t>(j * 720 + i); shores[p] >= 0)
+            {
+                const double north = j * 0.5 - 89.75, east = i * 0.5 - 179.75;
+                ++coasts, lower += shores[p] < 0.999F * peaks[p], inland += north > 45 && north < 50 && east > 60 && east < 110;
+                if (north > 36 && north < 40 && east > 140 && east < 143)
+                    japan = std::max(japan, static_cast<double>(shores[p]));
+                if (north > 37 && north < 50 && east > -10 && east < 0)
+                    atlantic = std::max(atlantic, static_cast<double>(shores[p]));
+            }
+    std::printf("shores: %d cells beside land, up to %.1f m in Japan and %.2f m between Lisbon and Brest\n", coasts, japan, atlantic);
+    truth("shores: along the coasts only", coasts > 1000 && coasts < 720 * 360 / 10 && inland == 0);
+    truth("shores: waves grow as they run ashore", lower == 0);
+    truth("shores: high close by, and little behind too much land", japan > 5 && atlantic < 0.5);
+    truth("Hilo: high enough on the shore as soon as it counts as high", (hilo.shoreM.best >= SeaAt::kHighM) == (hilo.highSeconds >= 0));
+
     // The crater's wave is narrower than a cell. It has to be an unbroken ring all the same, and the picture that is
     // drawn from its times and heights has to be the same sea.
     const Sea::Crest wave = sea.crest(720, 360);

@@ -32,7 +32,7 @@ FString FateOf(double Dies)
 const TCHAR* SImpactPanel::OfficialAdvice()
 {
 	static const TPair<const TCHAR*, const TCHAR*> Pages[] = {{TEXT("de"), TEXT("https://www.bbk.bund.de")}, {TEXT("fr"), TEXT("https://www.info.gouv.fr/risques")}, {TEXT("es"), TEXT("https://www.proteccioncivil.es")},
-		{TEXT("it"), TEXT("https://www.protezionecivile.gov.it")}, {TEXT("pl"), TEXT("https://www.gov.pl/web/rcb")}, {TEXT("pt"), TEXT("https://www.gov.br/mdr/pt-br/assuntos/protecao-e-defesa-civil")},
+		{TEXT("it"), TEXT("https://www.protezionecivile.gov.it")}, {TEXT("pl"), TEXT("https://www.gov.pl/web/rcb")}, {TEXT("pt"), TEXT("https://www.gov.br/midr/pt-br/assuntos/protecao-e-defesa-civil")},
 		{TEXT("ja"), TEXT("https://www.bousai.go.jp")}, {TEXT("zh"), TEXT("https://www.mem.gov.cn")}};
 	for (const TPair<const TCHAR*, const TCHAR*>& Page : Pages)
 		if (Language().Code.StartsWith(Page.Key))
@@ -46,16 +46,17 @@ const TCHAR* SImpactPanel::OfficialAdvice()
 TArray<SImpactPanel::FThreat> SImpactPanel::Threats() const
 {
 	TArray<FThreat> Out;
-	const auto Add = [&Out](EThreat What, double At, double Share) {
+	const auto Add = [&Out](EThreat What, double At, double Share, double Reached = -1) {
 		if (Share >= kMatters)
-			Out.Add({What, FMath::Max(0.0, At), Share});
+			Out.Add({What, FMath::Max(0.0, At), Share, Reached < 0 ? Share : FMath::Min(Reached, 1.0)});
 	};
+	const auto Lit = [&Add](EThreat What, double At, double Share) { Add(What, At, Share, Share / kInTheLight); };
 	const auto Either = [](double A, double B) { return 1 - (1 - A) * (1 - B); };
 	if (IsNuclear())
 	{
 		const StrikeHere& H = HereAttacked();
 		const Risk R = H.risk();
-		Add(EThreat::Light, H.heatSeconds, R.heat);
+		Add(EThreat::Light, H.heatSeconds, R.heat, H.risk(1).heat);
 		Add(EThreat::Blast, H.blastSeconds, R.pressure);
 		Add(EThreat::Rays, H.heatSeconds, R.radiation);
 	}
@@ -68,10 +69,12 @@ TArray<SImpactPanel::FThreat> SImpactPanel::Threats() const
 	}
 	else if (const Comet::Here* P = IsComet() ? Scene->PiecesAtHome() : nullptr)
 	{
-		Add(EThreat::Blast, FMath::Min(P->pressure.seconds, P->wind.seconds), Either(killedByPressure(P->pressure.much), killedByWind(P->wind.much)));
-		Add(EThreat::Light, P->heat.seconds, killedByFlash(P->heat.much, Scene->Sim().summary().surfaceEnergyJ));
-		if (Out.IsEmpty())
-			Add(EThreat::Shaking, P->shaking.seconds, P->killed);
+		Add(EThreat::Buried, P->buried.seconds, P->buried.chance);
+		Add(EThreat::Blast, P->blast.seconds, P->blast.chance);
+		Lit(EThreat::Light, P->flash.seconds, P->flash.chance);
+		Lit(EThreat::Sky, P->sky.seconds, P->sky.chance);
+		Add(EThreat::Shaking, P->shook.seconds, P->shook.chance);
+		Add(EThreat::Roofs, P->roofs.seconds, P->roofs.chance);
 	}
 	else if (IsRock())
 	{
@@ -88,7 +91,7 @@ TArray<SImpactPanel::FThreat> SImpactPanel::Threats() const
 			else
 			{
 				Add(EThreat::Blast, O.blastSeconds, Either(killedByPressure(O.overpressurePa.value), killedByWind(O.windMps.value)));
-				Add(EThreat::Sky, O.groundFluxWm2.seconds, killedByGlow(O.groundFluxWm2.value, O.groundHeatJm2));
+				Lit(EThreat::Sky, O.groundFluxWm2.seconds, killedByGlow(O.groundFluxWm2.value, O.groundHeatJm2));
 			}
 		}
 		else if (!Scene->IsFluid())
@@ -97,10 +100,10 @@ TArray<SImpactPanel::FThreat> SImpactPanel::Threats() const
 				Add(EThreat::Buried, 0, 1);
 			else
 			{
-				Add(EThreat::Light, S.fireballPeakSeconds, killedByFlash(E.thermalExposureJm2.best, S.surfaceEnergyJ));
+				Lit(EThreat::Light, S.fireballPeakSeconds, killedByFlash(E.thermalExposureJm2.best, S.surfaceEnergyJ));
 				Add(EThreat::Blast, E.blastArrivalSeconds, Either(killedByPressure(E.overpressurePa), killedByWind(E.windMps)));
-				Add(EThreat::Sky, E.skyFluxSeconds, killedByGlow(E.skyFluxWm2, E.skyHeatJm2));
-				Add(EThreat::Roofs, E.ejectaArrivalSeconds + Scene->DebrisSinksFor(), killedByRoofs(E.ejectaThicknessM * 1600));
+				Lit(EThreat::Sky, E.skyFluxSeconds, killedByGlow(E.skyFluxWm2, E.skyHeatJm2));
+				Add(EThreat::Roofs, E.ejectaArrivalSeconds + Scene->DebrisSinksFor(), killedByRoofs(E.ejectaThicknessM * kLooseDebris));
 			}
 		}
 	}
@@ -121,7 +124,7 @@ FString SImpactPanel::ComesAs(EThreat What) const
 	case EThreat::Shaking: return Say(TEXT("shaking"));
 	case EThreat::Rays: return Say(TEXT("radiation of the first minute"));
 	case EThreat::Roofs: return IsVolcano() ? Say(TEXT("ash on the roofs")) : Say(TEXT("falling debris"));
-	case EThreat::Buried: return !Scene->IsFluid() && Scene->Sim().effectsAt(Scene->ObserverM, Scene->ObserverBearing()).insideCrater ? Say(TEXT("the impact itself")) : Say(TEXT("flying rock"));
+	case EThreat::Buried: return IsComet() ? Say(TEXT("the impact itself")) : !Scene->IsFluid() && Scene->Sim().effectsAt(Scene->ObserverM, Scene->ObserverBearing()).insideCrater ? Say(TEXT("the impact itself")) : Say(TEXT("flying rock"));
 	case EThreat::Wave: return Say(TEXT("tsunami"));
 	case EThreat::Flows: return Say(TEXT("glowing flows"));
 	}
@@ -149,7 +152,9 @@ FString SImpactPanel::FalloutTime() const
 	if (!IsNuclear())
 		return FString();
 	const StrikeHere& H = HereAttacked();
-	const double Open = DeadlyAfter(H, 1), Below = DeadlyAfter(H, 10);
+	if (const FVector2D Now(H.falloutSeconds, H.fallout.empty() ? 0 : H.falloutGy(0, H.falloutSeconds + kYearS, 1)); Now != Ashes.Of)
+		Ashes = {Now, DeadlyAfter(H, 1), DeadlyAfter(H, 10)};
+	const double Open = Ashes.OpenS, Below = Ashes.BelowS;
 	return Open < 0 ? FString() : Then(Say(TEXT("Fallout starts to come down after {0}. Outdoors it adds up to a deadly dose within {1}."), {Seconds(H.falloutSeconds), Seconds(Open)}),
 		Below < 0 ? Say(TEXT("In a basement it never gets that far.")) : Say(TEXT("In a basement that takes {0}."), {Seconds(Below)}));
 }
@@ -167,6 +172,39 @@ TOptional<double> SImpactPanel::UninhabitableAfter(FString* Why) const
 			*Why = bHot ? Say(TEXT("It gets too hot here for anybody to live.")) : Say(TEXT("Nobody lives through the cold here without a shelter that makes its own heat."));
 		return ((bHot ? H->Scorched : H->Dead) - H->Zero) * DayS;
 	}
+	const FVector2D At = Scene->ShorePlace();
+	if (const Tides* Sea = IsMoon() ? Scene->Nearing().Sea() : nullptr; Sea && Sea->extremes())
+	{
+		const Tides::Story Here = Sea->story(At.X, At.Y);
+		if (Here.comesS < 0 || Here.deepestM < dangers(Layer::Flood)[0].some)
+			return {};
+		if (Why)
+			*Why = Say(TEXT("Then the sea comes here."));
+		return Here.comesS;
+	}
+	if (IsStill() && Scene->Slowed().Slowing().sudden)
+	{
+		const SuddenStop* Rush = Scene->Slowed().Rush();
+		if (!Rush || !Rush->extremes())
+			return {};
+		const SuddenStop::Story Here = Rush->story(At.X, At.Y);
+		const bool bThrown = SuddenStop::groundSpeedMps(At.X, Scene->Slowed().Slowing().turning) > SuddenStop::kThrownMps || Here.strongestMps > SuddenStop::kStrongestTornadoMps;
+		if (!bThrown && (Here.comesS < 0 || Here.deepestM < dangers(Layer::Flood)[0].some))
+			return {};
+		if (Why)
+			*Why = bThrown ? Say(TEXT("Everything that is not part of the ground keeps moving, and so does the air.")) : Say(TEXT("Then the sea comes here."));
+		return bThrown ? 0 : Here.comesS;
+	}
+	if (const FImpactStill::FKnown* Known = IsStill() ? Scene->Slowed().Known() : nullptr)
+	{
+		const Slowing& S = Scene->Slowed().Slowing();
+		const std::optional<double> When = Known->Earth->changesAt(At.X, At.Y, true);
+		if (!Known->Earth->at(At.X, At.Y, S.turning, true).water || !When)
+			return {};
+		if (Why)
+			*Why = Say(TEXT("Then the sea comes here, and it stays."));
+		return S.secondsAt(*When);
+	}
 	return {};
 }
 
@@ -174,7 +212,7 @@ FString SImpactPanel::TimeLeft(bool bShort) const
 {
 	FString Why;
 	if (const TOptional<double> Last = UninhabitableAfter(&Why))
-		return bShort ? Seconds(*Last) : Then(Say(TEXT("You would have {0}."), {Seconds(*Last)}), Why);
+		return *Last < 1 ? (bShort ? Say(TEXT("none")) : Then(Say(TEXT("You would have no time at all.")), Why)) : bShort ? Seconds(*Last) : Then(Say(TEXT("You would have {0}."), {Seconds(*Last)}), Why);
 	const TArray<FThreat> All = Threats();
 	const SeaAt* Wave = IsQuake() || IsRock() ? WaveHere() : nullptr;
 	if (Wave && IsSeaWorst(*Wave) && (All.IsEmpty() || All[0].Seconds > SeaRises(*Wave)))
@@ -188,7 +226,7 @@ FString SImpactPanel::TimeLeft(bool bShort) const
 			return bShort ? Seconds(HereAttacked().falloutSeconds) : FString();
 		if (DiesHere().Get(0) >= 1e-5)
 			return bShort ? Say(TEXT("little danger")) : Say(TEXT("What gets here kills fewer than 1 in 1,000 people."));
-		return bShort ? Say(TEXT("no danger")) : Say(TEXT("Nothing deadly gets here on the first day."));
+		return bShort ? Say(TEXT("no danger")) : IsVolcano() ? Say(TEXT("Nothing deadly gets here from this eruption.")) : Say(TEXT("Nothing deadly gets here on the first day."));
 	}
 	const FThreat& First = All[0];
 	if (bShort)
@@ -218,7 +256,7 @@ TSharedRef<SWidget> SImpactPanel::Killers()
 				return {};
 			return Perils[i];
 		};
-		const TSharedRef<STextBlock> Kills = Words([One] { return One() ? FateOf(One()->Share) : FString(); }, 15, true, Bad);
+		const TSharedRef<STextBlock> Kills = Words([One] { return One() ? FateOf(One()->Reached) : FString(); }, 15, true, Bad);
 		Kills->SetAutoWrapText(false); // or it takes less room than there is
 		Put(Box, When([One] { return One().IsSet(); }, SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(1)
@@ -253,6 +291,8 @@ TOptional<FVector2D> SImpactPanel::InAndOut() const
 	FVector2D Both;
 	if (IsNuclear())
 		Both = FVector2D(HereAttacked().risk(0).all(), HereAttacked().risk(1).all());
+	else if (const Comet::Here* P = IsComet() ? Scene->PiecesAtHome() : nullptr)
+		Both = FVector2D(P->indoors, P->outdoors);
 	else if (IsRock() && !IsComet() && Scene->DeathsOf())
 	{
 		const double Away = FMath::Max(1.0, Scene->ObserverM), Way = Scene->ObserverBearing();
@@ -291,7 +331,7 @@ FString SImpactPanel::Indoors(bool bShort) const
 	const bool bFallout = IsNuclear() && DeadlyAfter(HereAttacked(), 1) >= 0;
 	const TOptional<FVector2D> Both = InAndOut();
 	if (!Both)
-		return !bFallout ? FString() : bShort ? Say(TEXT("yes")) : FString();
+		return !bFallout ? FString() : bShort ? Say(TEXT("yes")) : Say(TEXT("Yes. In an ordinary house you get a half to a fifth of the radiation of the fallout, and in a basement about a tenth."));
 	const bool bHelps = Both->Y > 1.3 * Both->X && Both->X < 0.9;
 	if (bShort)
 		return bHelps || (bFallout && Both->X < 0.9) ? Say(TEXT("yes")) : Say(TEXT("hardly"));
@@ -317,7 +357,8 @@ FString SImpactPanel::CouldHappen(bool bShort) const
 	if (IsQuake())
 	{
 		const double Yearly = quakesPerYear(Scene->Tremor().Scenario().magnitude);
-		return Every(1 / Yearly, Yearly > 1.5 ? Say(TEXT("one this strong or stronger about {0} times a year, somewhere on Earth"), {Num(TwoFigures(Yearly))}) : Say(TEXT("one this strong or stronger about every {0}, somewhere on Earth"), {Years(1 / Yearly)}));
+		const FString Where = bShort || Scene->Tremor().Scenario().magnitude < 6.5 ? FString() : Say(TEXT("Most strong ones happen along plate boundaries."));
+		return Then(Every(1 / Yearly, Yearly > 1.5 ? Say(TEXT("one this strong or stronger about {0} times a year, somewhere on Earth"), {Num(TwoFigures(Yearly))}) : Say(TEXT("one this strong or stronger about every {0}, somewhere on Earth"), {Years(1 / Yearly)})), Where);
 	}
 	if (IsStar())
 	{
@@ -468,8 +509,10 @@ TSharedRef<SWidget> SImpactPanel::Questions()
 		+ SVerticalBox::Slot().AutoHeight()[ Words(If(HasTime, [this] { return TimeLeft(false); })) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Words(If(HasTime, [this] { return Perils.IsEmpty() ? FalloutTime() : FString(); })) ], "Ask time", HasTime));
 
-	const FTest HasKillers = [this, Kills] { return Kills() && !Perils.IsEmpty(); };
+	const FTest HasKillers = [this, Kills] { return Kills() && (!Perils.IsEmpty() || !FalloutTime().IsEmpty()); };
 	Put(Box, Question(Say(TEXT("What would kill people here?")), If(HasKillers, [this] {
+		if (Perils.IsEmpty())
+			return Say(TEXT("fallout"));
 		// Where several of them kill nearly everybody, the first of them. Radiation takes days, so it only counts where the rest kills fewer.
 		const auto Counts = [](const FThreat& T) { return T.What == EThreat::Rays ? 0.7 * T.Share : T.Share; };
 		const FThreat* Worst = &Perils[0];
@@ -518,7 +561,7 @@ TSharedRef<SWidget> SImpactPanel::Questions()
 				return T ? Say(TEXT("Hardly anybody dies where you are. The nearest town where more people do is {0}, {1} {2} of you."), There) : Say(TEXT("Hardly anybody dies where you are, or in any other town."));
 			return T ? Say(TEXT("The nearest town where hardly anybody dies is {0}, {1} {2} of you."), There) : Say(TEXT("Nowhere. People die in every town on Earth."));
 		})) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(If(Kills, [this, Shore, Unsure] { return Shore() || Unsure() ? FString() : WaveHere() ? Say(TEXT("This is about the first day, and leaves out the tsunami.")) : Say(TEXT("This is about the first day.")); }), 14, false, Soft) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(If(Kills, [this, Shore, Unsure] { return Shore() || Unsure() ? FString() : IsVolcano() ? Say(TEXT("This is about the eruption itself, and not the years after.")) : WaveHere() ? Say(TEXT("This is about the first day, and leaves out the tsunami.")) : Say(TEXT("This is about the first day.")); }), 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight()[ When([this, Shore, Unsure] { return Fate.Other().IsSet() && !Shore() && !Unsure(); }, SNew(SBox).Padding(FMargin(0, 10, 0, 0)).HAlign(HAlign_Left)[ Small(Say(TEXT("See what happens there")), [this] { if (Fate.Other()) GoAndSee(FImpactFate::FTown(*Fate.Other())); }, "Go there") ]) ],
 		"Ask safe", Kills));
 
@@ -567,7 +610,7 @@ TSharedRef<SWidget> SImpactPanel::Questions()
 	for (const double Away : {1e4, 5e4, 2e5, 1e6})
 		Nearer->AddSlot()[ When([this, CanMove, Away] { return CanMove() && FMath::Abs(FMath::Loge(FMath::Max(1.0, Scene->ObserverM) / Away)) > 0.2; }, Small(Say(TEXT("{0} away"), {Metres(Away)}), [this, Away] { MoveTo(Away); }, FName(FString::Printf(TEXT("Move %.0f"), Away / 1000)))) ];
 	const TSharedRef<SWidget> Moves = SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Words(If(CanMove, [this, IsNear, Kills] { return IsNear() || !Kills() ? FString() : Say(TEXT("Right where it happens, this is what it does: {0}."), {FateOf(Scene->DiesAt(Scene->LatitudeDeg, Scene->LongitudeDeg).Get(0))}); })) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Words(If(CanMove, [this, IsNear, Kills] { return IsNear() || !Kills() || UImpactOcean::DepthAt(Scene->LatitudeDeg, Scene->LongitudeDeg) > 0 ? FString() : Say(TEXT("Right where it happens, this is what it does: {0}."), {FateOf(Scene->DiesAt(Scene->LatitudeDeg, Scene->LongitudeDeg).Get(0))}); })) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 10)[ Words(Say(TEXT("Choose how far away it should happen. Then it is worked out again."))) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Nearer ];
 	Put(Box, Question(Say(TEXT("What if it were nearer, or further away?")), [] { return FString(); }, Moves, "Ask closer", CanMove));

@@ -97,7 +97,7 @@ struct SeaAt
     double coastLatitudeDeg = 0.0, coastLongitudeDeg = 0.0;
     double seaDepthM = 0.0;                           // where the next four apply
     double arrivalSeconds = -1.0, peakSeconds = -1.0; // negative if no wave has come yet
-    double highSeconds = -1.0; // when it first stands kHighM above normal there; negative if it has not yet
+    double highSeconds = -1.0; // when it first gets high enough there to stand kHighM above normal on the shore; negative if it has not yet
     Range peakM;           // of the sea there; the three are the same if the wave was simulated
     Range shoreM;          // estimated height once it has run into shallow water
     double inlandKm = 0.0; // how far the best estimate would run across flat ground
@@ -136,6 +136,8 @@ class IMPACTCORE_API Sea
     Crest crest(int columns, int rows) const;
     // Highest so far, and when the first real wave came (see ShallowWater::arrival). Negative where none has yet.
     void peaks(int columns, int rows, std::vector<float> &peakM, std::vector<float> &arrivalSeconds) const;
+    // How high those peaks get on the shore, for the cells of sea that lie beside land. Negative everywhere else.
+    std::vector<float> shores(int columns, int rows, const std::vector<float> &peakM) const;
     SeaAt at(double latitudeDeg, double longitudeDeg) const;
 
   private:

@@ -970,6 +970,8 @@ void FImpactControls::PlanLanguages()
 		Pages(TEXT("hiroshima"), {{TEXT("place"), EPage::Place}, {TEXT("damage"), EPage::Damage}, {TEXT("real"), EPage::Real}});
 		Watch(TEXT("tunguska"));
 		Pages(TEXT("tunguska"), {{TEXT("place"), EPage::Place}, {TEXT("damage"), EPage::Damage}, {TEXT("real"), EPage::Real}});
+		Do([this] { Rig().Show(AImpactPawn::EView::Home); });
+		Look(TEXT("tunguska_home")); // with the hour and the clouds beside it
 	}
 	Do([this] {
 		Mode.Panel->GoTo(EScreen::Start);
@@ -2724,9 +2726,10 @@ void FImpactControls::PlanSound()
 	// The path of a meteor thunders for the better part of a minute.
 	Do([this] { Scene().SetHome({TEXT("Chelyabinsk"), 55.16, 61.4}); });
 	Watch(TEXT("chelyabinsk"));
+	Until(240, [this] { return Scene().GetProgress().Tasks().IsEmpty(); }); // the blast in 3D, which changes when each piece is heard
 	Click(TEXT("From your place"));
 	PlayFrom([this] { return 60.0; }, 30);
-	Until(120, [this] { return Scene().GetTime() > 230; }); // time waits for the simulation of the air
+	Until(60, [this] { return Scene().GetTime() > 230 || Scene().GetTime() >= Scene().EndTime(); });
 	Check(TEXT("A meteor thunders, once for each piece of its path"), [this, Ears, Counted] {
 		int32 Due = 0;
 		for (const impact::Arrival& One : Scene().HeardAtHome())
@@ -3701,7 +3704,7 @@ void FImpactControls::PlanAsk()
 	const auto Home = [this](const TCHAR* Name, double Latitude, double Longitude) { Do([this, Name, Latitude, Longitude] { Scene().SetHome({Name, Latitude, Longitude}); }); };
 	// Opens the page about the user's place at the end of it all, sees that it asks just these, and opens each of them.
 	const auto Look = [this](const FString& Name, const FString& Asks) {
-		Until(120, [this] { return Scene().GetProgress().Tasks().IsEmpty(); });
+		Until(300, [this] { return Scene().GetProgress().Tasks().IsEmpty(); });
 		ToTheEnd();
 		Do([this] { Mode.Panel->ShowPage(EPage::Place); });
 		Wait(2.5); // for the towns
@@ -4577,14 +4580,17 @@ void FImpactControls::PlanMoon()
 		Shot(FString::Printf(TEXT("moon_2_%s_place"), Which));
 		Reveal([this] { return Tagged(TEXT("Tide here")); });
 		Shot(FString::Printf(TEXT("moon_2_%s_tide"), Which));
+		if (FCString::Strcmp(Which, TEXT("near")))
+			continue;
+		// Its tides come so far inland that there is a coast near La Paz, 4,000 m above it.
+		const TSharedRef<AImpactScene::FHome> Was = MakeShared<AImpactScene::FHome>();
+		Do([this, Was] { *Was = Scene().GetHome(); Scene().SetHome({TEXT("La Paz, Bolivia"), -16.5, -68.15}); });
+		Wait(0.5);
+		Check(TEXT("Where it stays dry, the chart shows the coast"), [this] { return True(TEXT("The coast"), Text(ImpactText::Say(TEXT("How high the sea stands on the nearest coast"))).IsValid()); });
+		Do([this, Was] { Scene().SetHome(*Was); });
+		Wait(0.5);
 	}
 	// The one at 100,000 km, which is the last of them.
-	const TSharedRef<AImpactScene::FHome> Was = MakeShared<AImpactScene::FHome>();
-	Do([this, Was] { *Was = Scene().GetHome(); Scene().SetHome({TEXT("La Paz, Bolivia"), -16.5, -68.15}); });
-	Wait(0.5);
-	Check(TEXT("Where it stays dry, the chart shows the coast"), [this] { return True(TEXT("The coast"), Text(ImpactText::Say(TEXT("How high the sea stands on the nearest coast"))).IsValid()); });
-	Do([this, Was] { Scene().SetHome(*Was); });
-	Wait(0.5);
 	Check(TEXT("Its tides"), [this, Sea] {
 		if (!Sea() || !Sea()->extremes() || !Scene().Nearing().Toll())
 			return FString(TEXT("Not worked out"));

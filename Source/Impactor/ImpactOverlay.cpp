@@ -497,7 +497,14 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 			if (bMoment)
 				Sea->heights(FMath::Max(Time, 0.0), WorldColumns, WorldRows, Heights);
 			else
+			{
 				Sea->peaks(WorldColumns, WorldRows, Heights, Arrivals);
+				const std::vector<float> Shores = Sea->shores(WorldColumns, WorldRows, Heights);
+				const impact::Danger Drowns = impact::dangers(Layer::Tsunami)[0];
+				Field->Coasts.SetNumUninitialized(Field->Values.Num());
+				for (int32 i = 0; i < Field->Coasts.Num(); ++i)
+					Field->Coasts[i] = static_cast<uint8>(Drowns.of(Shores[i]));
+			}
 			for (int32 i = 0; i < Field->Values.Num(); ++i)
 				Write(*Field, i, Heights[i] > 0 ? std::optional<double>(Heights[i]) : std::nullopt);
 			Mend(*Field);
@@ -574,7 +581,10 @@ void UImpactOverlay::Show()
 	const bool bWrap = Shown->Kind != EKind::Sheet;
 	if (!Picture || Picture->GetSizeX() != Shown->Columns || Picture->GetSizeY() != Shown->Rows || (Picture->AddressX == TA_Wrap) != bWrap)
 		Picture = ImpactPicture::Make(Shown->Columns, Shown->Rows, PF_G32R32F, bWrap); // with half as many bits the lines at the stops get as wide as rivers
-	ImpactPicture::Send(Picture, MakeArrayView(reinterpret_cast<const float*>(Shown->Values.GetData()), 2 * Shown->Values.Num()));
+	TArray<FVector2f> Values = Shown->Values;
+	for (int32 i = 0; i < Shown->Coasts.Num(); ++i)
+		Values[i].Y += 4 * Shown->Coasts[i]; // as Art/materials.py has it
+	ImpactPicture::Send(Picture, MakeArrayView(reinterpret_cast<const float*>(Values.GetData()), 2 * Values.Num()));
 
 	constexpr int32 Steps = 256;
 	if (!Ramp)
@@ -606,7 +616,7 @@ void UImpactOverlay::Apply(UMaterialInstanceDynamic* Material, const AImpactScen
 	// On the scale that the picture was made with.
 	FVector4f Limits(-9, -9, -9, -9);
 	const impact::Dangers& Kills = Scene.DangersOf(Shown->Layer);
-	for (int32 i = 0; i < 4; ++i)
+	for (int32 i = 0; i < 4 && !IsAshore(Shown->Layer); ++i)
 		if (const double Limit = i % 2 ? Kills[i / 2].most : Kills[i / 2].some; FMath::IsFinite(Limit))
 			Limits[i] = static_cast<float>(impact::scale(Shown->Layer, Shown->bGiant, Shown->bSlow).place(Limit));
 	Material->SetVectorParameterValue(TEXT("Danger"), FLinearColor(Limits.X, Limits.Y, Limits.Z, Limits.W));
@@ -644,6 +654,29 @@ double UImpactOverlay::PlaceAt(const AImpactScene& Scene, double LatitudeDeg, do
 	const float X = static_cast<float>(Column - C), Y = static_cast<float>(FMath::Clamp(Row - R, 0.0, 1.0));
 	const FVector2f At = FMath::Lerp(FMath::Lerp(Value(C, R), Value(C + 1, R), X), FMath::Lerp(Value(C, R + 1), Value(C + 1, R + 1), X), Y);
 	return At.Y > 0.5f ? At.X : -1;
+}
+
+impact::Harm UImpactOverlay::HarmAt(const AImpactScene& Scene, double LatitudeDeg, double LongitudeDeg) const
+{
+	if (!Chosen)
+		return impact::Harm::None;
+	if (!IsAshore(*Chosen))
+	{
+		const std::optional<impact::Reading> There = At(Scene, LatitudeDeg, LongitudeDeg);
+		return There ? impact::worst(Scene.DangersOf(*Chosen), There->value) : impact::Harm::None;
+	}
+	if (!IsReady() || Shown->Coasts.IsEmpty())
+		return impact::Harm::None;
+	// The worst of the cells around it, as the red line has it.
+	const double Column = (LongitudeDeg + 180) / 360 * Shown->Columns - 0.5, Row = (LatitudeDeg + 90) / 180 * Shown->Rows - 0.5;
+	uint8 Worst = 0;
+	for (const int32 Up : {0, 1})
+		for (const int32 Side : {0, 1})
+		{
+			const int32 C = FMath::FloorToInt32(Column) + Side, R = FMath::Clamp(FMath::FloorToInt32(Row) + Up, 0, Shown->Rows - 1);
+			Worst = FMath::Max(Worst, Shown->Coasts[R * Shown->Columns + (C % Shown->Columns + Shown->Columns) % Shown->Columns]);
+		}
+	return static_cast<impact::Harm>(Worst);
 }
 
 std::optional<impact::Reading> UImpactOverlay::At(const AImpactScene& Scene, double LatitudeDeg, double LongitudeDeg) const

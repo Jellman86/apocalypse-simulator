@@ -97,7 +97,7 @@ Reading glow(double fluxWm2)
 {
     const std::optional<double> burn = secondsToBurn(fluxWm2);
     if (!burn)
-        return {fluxWm2, "No hotter than strong sunshine"};
+        return {fluxWm2, fluxWm2 <= kSunshineWm2 ? "No hotter than strong sunshine" : "Hotter than strong sunshine, but bare skin can stand it"};
     if (*burn >= 90)
         return {fluxWm2, "Blisters bare skin in {0} minutes", *burn / 60};
     return *burn < 1.5 ? Reading{fluxWm2, "Blisters bare skin at once"} : Reading{fluxWm2, "Blisters bare skin in {0} seconds", *burn};

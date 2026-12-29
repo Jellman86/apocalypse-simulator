@@ -159,7 +159,11 @@ Comet::Here Comet::at(double latitudeDeg, double longitudeDeg) const
 {
     Here out;
     out.closestM = 1e12;
-    double lives = 1, danger = -1;
+    double inside = 1, open = 1, danger = -1; // the chances of living through it all
+    struct Sum
+    {
+        double lives = 1, most = 0, seconds = 0;
+    } buried, blast, flash, sky, shook;
     for (std::size_t i = 0; i < m_pieces.size(); ++i)
     {
         const CometPiece &p = m_pieces[i];
@@ -181,12 +185,29 @@ Comet::Here Comet::at(double latitudeDeg, double longitudeDeg) const
         out.debris.much = lying;
         out.closestM = std::min(out.closestM, way.distanceM);
         out.heard += m_hits[i]->heardAt(way.distanceM, turn);
-        const double risk = riskAt(*m_hits[i], way.distanceM, turn).all();
-        lives *= 1 - risk;
+        const Risk each = riskAt(*m_hits[i], way.distanceM, turn);
+        const double risk = each.all();
+        const auto count = [&p](Sum &sum, double chance, double after) {
+            sum.lives *= 1 - chance;
+            if (chance > sum.most)
+                sum.most = chance, sum.seconds = p.seconds + after;
+        };
+        const double lit = killedByFlash(e.thermalExposureJm2.best, m_hits[i]->summary().surfaceEnergyJ), glow = killedInTheOpen(e.skyFluxWm2, e.skyHeatJm2);
+        count(buried, each.buried, 0);
+        count(blast, 1 - (1 - each.pressure) * (1 - each.wind), e.blastArrivalSeconds);
+        count(flash, lit, m_hits[i]->summary().fireballPeakSeconds);
+        count(sky, kInTheLight * glow, e.skyFluxSeconds);
+        count(shook, each.shaking, e.seismicArrivalSeconds);
+        open *= (1 - lit / kInTheLight) * (1 - glow);
         if (const double bad = risk > 1e-7 ? 1 + risk : e.overpressurePa / 1e9; bad > danger)
             danger = bad, out.worst = static_cast<int>(i);
     }
-    out.killed = 1 - lives;
+    // What lies on the roofs, by its whole weight.
+    out.roofs = {killedByRoofs(out.debris.much * kLooseDebris), out.debris.seconds};
+    inside = buried.lives * blast.lives * shook.lives * (1 - out.roofs.chance);
+    out.killed = 1 - inside * flash.lives * sky.lives, out.indoors = 1 - inside, out.outdoors = 1 - inside * open;
+    for (const auto &[to, from] : {std::pair{&out.buried, &buried}, std::pair{&out.blast, &blast}, std::pair{&out.flash, &flash}, std::pair{&out.sky, &sky}, std::pair{&out.shook, &shook}})
+        *to = {1 - from->lives, from->seconds};
     return out;
 }
 

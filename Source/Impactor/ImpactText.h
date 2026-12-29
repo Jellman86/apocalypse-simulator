@@ -95,7 +95,8 @@ FString Pressure(double Pa);
 FString AirKPa(double Pa);
 FString Heat(double Wm2);
 FString Energy(double Mt);
-FString Many(double People); // "1.2 million"
+FString Many(double People); // "1.2 million", to go before a noun: French says "1,2 million de"
+FString Bare(double People); // the same to stand on its own: "1,2 million"
 FString Big(double V);       // "23 million", "6.3"
 FString About(double People); // "about 1.2 million people", "1 person", "nobody"
 FString Years(double V);

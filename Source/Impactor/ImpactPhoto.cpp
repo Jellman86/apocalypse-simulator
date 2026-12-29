@@ -23,7 +23,7 @@ TSharedRef<SWidget> SImpactPanel::PictureCaption()
 		[ SNew(SBox).MaxDesiredWidth(560)
 			[ SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()[ Words([this] { return Posing ? Headline() : FString(); }, 19, true) ]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)[ Words([this] { return Posing ? ClockSays() + TEXT(" ") + ClockSince() : FString(); }, 15) ]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)[ Words([this] { return Posing ? ClockSays() + (IsStill() || IsMoon() ? TEXT(", ") : TEXT(" ")) + ClockSince() : FString(); }, 15) ]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ Words(Say(TEXT("Common Apocalypse Simulator")), 13, false, Soft) ] ] ];
 }
 
@@ -37,9 +37,17 @@ void SImpactPanel::TakePicture()
 
 void SImpactPanel::TickPicture()
 {
+	if (Posing < 0 && FPlatformTime::Seconds() - Posed > 5)
+	{
+		// The engine never came back with one, and nobody can do without the buttons.
+		UGameViewportClient::OnScreenshotCaptured().Remove(Taken);
+		Posing = 0;
+		Saved = Say(TEXT("That did not work. Please try again."));
+	}
 	if (Posing <= 0 || --Posing > 0)
 		return;
 	Posing = -1;
+	Posed = FPlatformTime::Seconds();
 	const FGeometry Whole = GetTickSpaceGeometry(), Shown = PictureArea->GetTickSpaceGeometry();
 	const FVector2D Size = FVector2D(Whole.GetAbsoluteSize()), From = (FVector2D(Shown.GetAbsolutePosition()) - FVector2D(Whole.GetAbsolutePosition())) / Size;
 	const FBox2D Cut(From, From + FVector2D(Shown.GetAbsoluteSize()) / Size);

@@ -49,12 +49,14 @@ double killedByFlash(double jm2, double energyJ)
     return likeOneMt < 0.25e6 ? 0 : rise(likeOneMt, 7.316e5, 5.623e-6, kInTheLight);
 }
 // Heat that goes on for minutes or hours. The Health and Safety Laboratory (HSL/2004/04) counts it in (kW/m2)^(4/3) s:
-// 2000 kills half, and 1000 kills 1 to 5%. The curve through those two is ours.
+// 2000 kills half, and 1000 kills 1 to 5%. The curve through those two is ours. So is leaving out what the skin gets rid of
+// all the time, or a day of sunshine would kill everybody. For flames, which last for minutes, that hardly matters.
 double killedInTheOpen(double fluxWm2, double jm2)
 {
-    if (fluxWm2 < 1000) // about as much as the sun
+    if (fluxWm2 <= kBearableWm2)
         return 0;
-    const double dose = std::cbrt(fluxWm2 / 1000) * jm2 / 1000; // as if at its strongest throughout
+    const auto harm = [](double wm2) { return std::pow(wm2 / 1000, 4.0 / 3); };
+    const double dose = (harm(fluxWm2) - harm(kBearableWm2)) * jm2 / fluxWm2; // as if at its strongest throughout
     return 0.5 * std::erfc(-std::log(dose / 2000) / 0.369 / std::sqrt(2.0));
 }
 
@@ -117,7 +119,7 @@ Risk riskAt(const Simulation &impact, double distanceM, Simulation::Bearing bear
     r.wind = killedByWind(e.windMps);
     r.heat = 1 - (1 - killedByFlash(e.thermalExposureJm2.best, impact.summary().surfaceEnergyJ)) * (1 - killedByGlow(e.skyFluxWm2, e.skyHeatJm2));
     r.shaking = impact.summary().hasSeismic ? killedByShaking(e.effectiveMagnitude) : 0;
-    r.debris = killedByRoofs(e.ejectaThicknessM * 1600); // the density in Eq. 33
+    r.debris = killedByRoofs(e.ejectaThicknessM * kLooseDebris);
     return r;
 }
 

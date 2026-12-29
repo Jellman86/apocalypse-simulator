@@ -16,7 +16,7 @@ public:
 		double Metres = 0, Degrees = 0; // from the user, clockwise from north
 		double Dies = 0; // the share on the first day, 0 to 1
 		bool bFallout = false; // and what falls there in a day can kill people outdoors
-		bool IsSafe() const { return Dies < 0.001 && !bFallout; }
+		bool IsSafe() const { return Dies < 0.0005 && !bFallout; } // from there on it says that hardly anybody dies
 	};
 	void Follow(const AImpactScene& Scene); // in each frame in which somebody looks at it
 	bool IsKnown() const { return bTowns; }

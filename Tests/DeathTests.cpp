@@ -3,9 +3,11 @@
 #include "ImpactCore/Danger.h"
 #include "ImpactCore/Deaths.h"
 #include "ImpactCore/Houses.h"
+#include "ImpactCore/Reentry.h"
 
 #include <cmath>
 #include <cstdio>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -62,7 +64,9 @@ static void limits()
 
     const Dangers air = dangers(Layer::Celsius);
     between("a mild day", static_cast<double>(worst(air, 15)), 0, 0);
-    between("France in August 2003", static_cast<double>(worst(air, 36.5)), 1, 1);
+    // 29.2 degrees on average over nine days and nights, which killed 1 in 4,000: fewer than the first mark stands for.
+    between("France in August 2003", static_cast<double>(worst(air, 29.2)), 0, 0);
+    between("hotter than skin, day and night", static_cast<double>(worst(air, 36)), 1, 1);
     between("an oven", static_cast<double>(worst(air, 80)), 2, 2);
     between("a hard winter without heating", static_cast<double>(worst(air, -20)), 1, 1);
     between("colder than anywhere that people live", static_cast<double>(worst(air, -60)), 2, 2);
@@ -75,6 +79,23 @@ static void limits()
     const Danger water = dangers(Layer::Flood)[0];
     near("the depth that drowns half", drowned(water.most).unwarned, 0.5, 0.01);
     between("it is dangerous before that", water.some, 0.1, 2);
+
+    // Heat from the sky. [HSL] was made for flames, which are strong and short.
+    const auto glow = [](double kWm2, double seconds) { return killedInTheOpen(1000 * kWm2, 1000 * kWm2 * seconds); };
+    between("a day of midday sun kills nobody", glow(1.1, 86400), 0, 0);
+    between("nor does what skin can stand", glow(2.5, 86400), 0, 0);
+    between("just above that it takes long", glow(2.6, 1200), 0, 0.001);
+    near("half die of 2000 units of a flame", glow(20, 2000 / std::pow(20, 4.0 / 3)), 0.5, 0.15);
+    between("1000 units kill 1 to 5%", glow(30, 1000 / std::pow(30, 4.0 / 3)), 0.01, 0.05);
+    double last = 0;
+    bool rises = true;
+    for (double kW = 2; kW < 6; kW += 0.01)
+        rises = rises && glow(kW, 2500) >= last && glow(kW, 2500) < last + 0.05, last = glow(kW, 2500);
+    between("the stronger the more, and never in a jump", rises, 1, 1);
+
+    // What the map shows as deadly has to be what people die of there.
+    const double loose = dangers(Layer::Debris)[0].some;
+    near("debris: one in a thousand at the mark", killedByRoofs(loose * kLooseDebris), Danger::kFew, 0.02);
 
     // For an impact the marks have to lie where the chance of dying of that one effect says so.
     const Simulation stone(rock(500));
@@ -95,6 +116,13 @@ static void limits()
     const Nuclear bomb(burst.weapon);
     near("burns", dangers(Layer::Flash, strike)[0].most, bomb.heatOfBurn(NuclearBurn::Second), 1e-6);
     between("a house falls in at 5 psi", dangers(Layer::Pressure, strike)[0].most, 30e3, 40e3);
+    // An hour of glowing sky or more, so the two marks are close together but not the same.
+    Simulation giant(rock(10000));
+    giant.use(std::make_shared<const Reentry>(giant));
+    const Danger sky = dangers(Layer::SkyHeat, giant)[0];
+    std::printf("glowing sky under a 10 km asteroid: %.0f and %.0f W/m2\n", sky.some, sky.most);
+    between("glowing sky: stronger than the sun", sky.some, 2500, 4000);
+    between("glowing sky: no fewer die further up", sky.most / sky.some, 1, 2);
 }
 
 static void bombs()

@@ -73,6 +73,11 @@ double ashore(double heightM, double depthM)
 {
     return heightM >= depthM ? heightM : std::pow(heightM, 0.8) * std::pow(depthM, 0.2);
 }
+// The other way round: how high it has to be out there.
+double before(double shoreM, double depthM)
+{
+    return shoreM >= depthM ? shoreM : std::pow(shoreM / std::pow(depthM, 0.2), 1.25);
+}
 
 // An explosion at ground zero, with the gas solver and the units of Air.cpp: the air averaged from the ground to space,
 // starting from 0 degrees C and one atmosphere. All of the energy starts as heat in the middle three rings.
@@ -1162,6 +1167,35 @@ void Sea::peaks(int columns, int rows, std::vector<float> &peakM, std::vector<fl
     }
 }
 
+std::vector<float> Sea::shores(int columns, int rows, const std::vector<float> &peakM) const
+{
+    std::vector<float> out(peakM.size(), -1.F);
+    const std::shared_ptr<const Raster> map = raster(columns, rows);
+    std::shared_ptr<const Chart> chart;
+    {
+        const std::lock_guard<std::mutex> hold(m_lock);
+        chart = m_chart;
+    }
+    if (!chart || !map || map->x.size() != peakM.size())
+        return out;
+    const auto cell = [&](int i, int j) {
+        const std::size_t p = static_cast<std::size_t>(j) * static_cast<std::size_t>(columns) + static_cast<std::size_t>((i + columns) % columns);
+        return chart->index(static_cast<int>(map->x[p]), static_cast<int>(map->y[p]));
+    };
+    for (int j = 0; j < rows; ++j)
+        for (int i = 0; i < columns; ++i)
+        {
+            const std::size_t p = static_cast<std::size_t>(j) * static_cast<std::size_t>(columns) + static_cast<std::size_t>(i), c = cell(i, j);
+            bool land = false;
+            for (int up = std::max(j - 1, 0); up <= std::min(j + 1, rows - 1) && !land; ++up)
+                for (int side = i - 1; side <= i + 1 && !land; ++side)
+                    land = !chart->sea[cell(side, up)];
+            if (chart->sea[c] && land && peakM[p] > 0)
+                out[p] = static_cast<float>(ashore(peakM[p], chart->depth[c]));
+        }
+    return out;
+}
+
 SeaAt Sea::at(double latitudeDeg, double longitudeDeg) const
 {
     SeaAt out;
@@ -1222,13 +1256,14 @@ SeaAt Sea::at(double latitudeDeg, double longitudeDeg) const
     out.peakM = {peak, peak, peak};
     if (extremes->arrival[c] >= 0)
         out.arrivalSeconds = extremes->arrival[c], out.peakSeconds = extremes->peakTime[c];
-    if (peak >= SeaAt::kHighM)
+    const double enough = before(SeaAt::kHighM, out.seaDepthM);
+    if (peak >= enough)
     {
         // The recording has half the detail, so it can miss a wave that only just gets this high.
         out.highSeconds = out.peakSeconds;
         const std::size_t half = static_cast<std::size_t>(cell->second / 2) * static_cast<std::size_t>(chart->columns / 2) +
                                  static_cast<std::size_t>(cell->first / 2);
-        const auto first = std::find_if(film.begin(), film.end(), [&](const auto &s) { return s->get(half) >= SeaAt::kHighM; });
+        const auto first = std::find_if(film.begin(), film.end(), [&](const auto &s) { return s->get(half) >= enough; });
         if (chart->coarse[half] && first != film.end())
             out.highSeconds = std::min(out.highSeconds, (*first)->seconds);
     }
@@ -1238,7 +1273,7 @@ SeaAt Sea::at(double latitudeDeg, double longitudeDeg) const
             out.arrivalSeconds = estimate->seconds[c];
         if (crater.best > peak)
             out.peakSeconds = estimate->seconds[c] + estimate->period() / 4;
-        if (crater.best >= SeaAt::kHighM && (out.highSeconds < 0 || estimate->seconds[c] < out.highSeconds))
+        if (crater.best >= enough && (out.highSeconds < 0 || estimate->seconds[c] < out.highSeconds))
             out.highSeconds = estimate->seconds[c];
         out.peakM = {std::max(peak, crater.low), std::max(peak, crater.best), std::max(peak, crater.high)};
     }

@@ -113,7 +113,6 @@
 41,000 years ago	41 000 lat temu
 43 km up	na wysokości 43 km
 470 km of the San Andreas Fault broke in one go	Uskok San Andreas pękł naraz na długości 470 km
-5 Gy	5 Gy
 50,000 years ago	50 000 lat temu
 53 to 67 m	53–67 m
 56,697 by both	56 697 w obu trzęsieniach
@@ -535,6 +534,7 @@ Everything else keeps moving east, here at {0}	Wszystko inne leci dalej na wsch�
 Everything in full, even if it stutters	Pełna jakość, nawet jeśli obraz się zacina
 Everything is worked out.	Wszystko obliczone.
 Everything is worked out. Simulate it, then look at the aftermath.	Wszystko obliczone. Uruchom, a potem przyjrzyj się skutkom.
+Everything that is not part of the ground keeps moving, and so does the air.	Wszystko, co nie jest częścią gruntu, pędzi dalej, powietrze także.
 Exact explosive powers are secret. These are estimates by the Federation of American Scientists and others.	Dokładna moc jest tajna. To szacunki Federation of American Scientists i innych.
 Explodes	Wybucha
 Explosion	Wybuch
@@ -593,6 +593,7 @@ Following the star and the planets	Śledzenie gwiazdy i planet
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.	Dla uderzenia w czerwcu. Plony by przepadły. Symulacja nie obejmuje liczby ofiar głodu.
 For people who are not used to thin air	Dla ludzi, którzy nie są przyzwyczajeni do rzadkiego powietrza
 For people who do not get away, where it stands this deep on land	Dla ludzi, którzy nie uciekną, tam gdzie woda na lądzie jest tak głęboka
+For people who stay by the shore. Waves grow as they run ashore. The map marks these coasts in red	Dla ludzi, którzy zostaną na brzegu. Fale rosną, gdy wchodzą na ląd. Te wybrzeża są na mapie czerwone
 For people who stay outdoors, without treatment	Dla ludzi, którzy zostają na zewnątrz, bez leczenia
 For this place, piece {0} is the worst.	Dla tego miejsca najgorszy jest kawałek {0}.
 For this place, piece {0} is the worst. It hits {1} after piece 1.	Dla tego miejsca najgorszy jest kawałek {0}. Uderza {1} po kawałku 1.
@@ -690,6 +691,7 @@ Homes ruined	Zniszczone domy
 Hot ash and gas rush down from the volcano, faster than anybody can run. The hour is a guess: it can happen at any time of the eruption	Gorący popiół i gaz pędzą z wulkanu w dół szybciej, niż ktokolwiek potrafi biec. Godzina to tylko przypuszczenie: może się to stać w każdej chwili erupcji
 Hotter than any month ever measured	Goręcej niż w najgorętszym zmierzonym miesiącu
 Hotter than any usual summer	Goręcej niż podczas zwykłego lata
+Hotter than strong sunshine, but bare skin can stand it	Goręcej niż w pełnym słońcu, ale skóra to wytrzyma
 Houses and trees	Domy i drzewa
 Houses fall in	Walą się domy
 Houses fall in, and things fly about	Walą się domy i latają odłamki
@@ -791,6 +793,7 @@ It does nobody any harm.	Nikomu nie szkodzi.
 It does not sound like much. The ice comes down from the poles and does not stop.	Nie brzmi groźnie. Lód schodzi jednak od biegunów i już się nie zatrzymuje.
 It ends where the simulation has got to.	Kończy się tam, dokąd dotarły obliczenia.
 It fades over months	Blednie przez wiele miesięcy
+It feels hotter than strong sunshine, but bare skin can stand it	Jest goręcej niż w pełnym słońcu, ale skóra to wytrzyma
 It feels no hotter than strong sunshine	Nie grzeje mocniej niż ostre słońce
 It gets about {0} colder here than usual.	Robi się tu o około {0} zimniej niż zwykle.
 It gets about {0} colder here than usual. Other estimates go from {1} to {2}.	Robi się tu o około {0} zimniej niż zwykle. Inne szacunki: od {1} do {2}.
@@ -817,7 +820,7 @@ It is too weak to matter here	Jest za słaby, by miał tu znaczenie
 It is {0} away, as it is today	Jest w odległości {0}, tak jak dziś
 It is {0} here, and {1} on average all over the world	Tu jest {0}, a na całym świecie średnio {1}
 It keeps the ash out of eyes and lungs. But {0} of ash is enough to bring weak roofs down.	Chroni oczy i płuca przed popiołem. Ale {0} popiołu wystarcza, by zawalić słabe dachy.
-It lasted {0}, because that is how long the fault took to break. Aftershocks follow	Trwały {0}, bo tyle czasu pękał uskok. Potem przychodzą wstrząsy wtórne
+It lasted {0}, while waves from the whole length of the fault passed. Aftershocks follow	Trwało to {0}, gdy docierały fale z całej długości uskoku. Potem przyjdą wstrząsy wtórne
 It leaves a crater {0} wide.	Zostawia krater o średnicy {0}.
 It lies {0} deep	Warstwa ma grubość {0}
 It lifted the hills around Kathmandu by a metre	Podniosło wzgórza wokół Katmandu o metr
@@ -955,6 +958,7 @@ Most brick, stone and framed buildings are destroyed	Większość budynków z ce
 Most of these formulas are real. A few are not trying.	Większość tych wzorów jest prawdziwa. Kilka nawet się nie stara.
 Most people die	Ginie większość ludzi
 Most roofs fall in	Wali się większość dachów
+Most strong ones happen along plate boundaries.	Większość silnych trzęsień zdarza się na granicach płyt.
 Most windows shatter	Pęka większość okien
 Mount Everest	Mount Everest
 Mount Rainier, United States	Mount Rainier, USA
@@ -1043,6 +1047,7 @@ Not felt	Niewyczuwalne
 Not for a real emergency	Nie do prawdziwych zagrożeń
 Not to be seen	Niewidoczna
 Nothing	Brak
+Nothing deadly gets here from this eruption.	Nic śmiertelnego z tej erupcji tu nie dociera.
 Nothing deadly gets here on the first day.	Pierwszego dnia nic śmiertelnego tu nie dociera.
 Nothing here is left	Nic tu nie zostaje
 Nothing holds Earth now	Odtąd nic jej nie trzyma
@@ -1058,7 +1063,7 @@ Nowhere. People die in every town on Earth.	Nigdzie. Ludzie giną w każdej miej
 Nuclear Weapon Archive. It rests on Russian accounts, which nobody else could check.	Nuclear Weapon Archive. Opiera się na rosyjskich relacjach, których nikt inny nie mógł sprawdzić.
 Oct	Paź
 Of 100 people here, 1 dies.	Na 100 osób tutaj umiera jedna.
-Of 100 people here, {0} die.	Zabici wśród 100 osób tutaj: {0}.
+Of 100 people here, {0} die.	Ofiary na 100 osób tutaj: {0}.
 Of how fast it turns today. One day then lasts {0}.	Dzisiejszej prędkości obrotu. Doba trwa wtedy {0}.
 Of the air near the ground at this moment, on average over day and night	Powietrze przy ziemi w tej chwili, średnio w ciągu doby
 Off	Wyłączona
@@ -1176,7 +1181,7 @@ Real shaking changes from street to street with the soil, and houses are only kn
 Recovers after	Odnowa trwa
 Red: people start to die.	Czerwony: zaczynają ginąć ludzie.
 Red: people start to die. Shaking is on a scale from 1, which nobody feels, to 12, which leaves nothing standing.	Czerwony: zaczynają ginąć ludzie. Skala wstrząsów sięga od 1, gdy nikt ich nie czuje, do 12, gdy wali się wszystko.
-Red: people start to die. Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.	Czerwony: zaczynają ginąć ludzie. Bez opieki medycznej 5 Gy (grejów) zabija większość ludzi, a od 1 Gy niektórzy chorują. Prawdziwy wiatr zmienia kierunek, więc opad jest nierówny i może spaść gdzie indziej.
+Red: people start to die. Without medical care, 4.5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.	Czerwony: zaczynają ginąć ludzie. Bez opieki medycznej 4,5 Gy (greja) zabija większość ludzi, a od 1 Gy niektórzy chorują. Prawdziwy wiatr zmienia kierunek, więc opad jest nierówny i może spaść gdzie indziej.
 Remembered on this device only.	Zapisane tylko na tym urządzeniu.
 Ries	Ries
 Ries, Germany	Ries, Niemcy
@@ -1268,8 +1273,8 @@ Simulating the tsunami: {0} of {1} hours done.	Symulacja tsunami: ukończono {0}
 Size	Wielkość
 Size must be between 1 m and 500 km.	Wielkość musi wynosić od 1 m do 500 km.
 Size of each piece	Wielkość każdego kawałka
+Skin blisters in about 2 minutes	Pęcherze na skórze po około 2 minutach
 Skin blisters within 11 seconds	Pęcherze na skórze w 11 sekund
-Skin blisters within 3 minutes	Pęcherze na skórze w 3 minuty
 Skin blisters within 40 seconds	Pęcherze na skórze w 40 sekund
 Slope of the fault	Nachylenie uskoku
 Slope of the fault must be between 1 and 90 degrees.	Nachylenie uskoku musi wynosić od 1 do 90 stopni.
@@ -1283,7 +1288,6 @@ Solving for x. It is always x.	Szukamy x. Zawsze x.
 Some	Trochę
 Some books say −73 °C after a year. That leaves out how long the sea keeps its heat, and the ice that then covers it.	Niektóre książki podają −73 °C po roku. Pomijają to, jak długo morze zachowuje ciepło, i lód, który je potem przykrywa.
 Some dead stars have magnetic fields so strong they crack and flare for a fraction of a second. None we know of is near us.	Niektóre martwe gwiazdy mają tak silne pola magnetyczne, że pękają i rozbłyskują na ułamek sekundy. Żadna ze znanych nie leży blisko nas.
-Some games are best not played at all.	W niektóre gry lepiej w ogóle nie grać.
 Some nausea and vomiting, with recovery expected	Nudności i wymioty, zwykle powrót do zdrowia
 Some of it is still being worked out, so save again once that is done.	Część wciąż się oblicza, więc po zakończeniu zapisz jeszcze raz.
 Some simulations take minutes. If you would rather not wait, you can watch while they run, but it may stutter.	Niektóre symulacje trwają kilka minut. Jeśli nie chcesz czekać, możesz oglądać je w trakcie obliczania, ale obraz może się zacinać.
@@ -1366,6 +1370,7 @@ Ten times as heavy as Jupiter, and dark. It passes closer to the Sun than Venus 
 Ten times as heavy as Jupiter, dark, and closer to the Sun than Venus	Dziesięć razy cięższa od Jowisza, ciemna i bliżej Słońca niż Wenus
 That counts only the shaking, not the tsunami.	Liczone są tylko wstrząsy, bez tsunami.
 That decides which half of the Earth starts in summer.	Od tego zależy, na której półkuli Ziemi jest na początku lato.
+That did not work. Please try again.	Nie udało się. Spróbuj jeszcze raz.
 That does not count people who drown in the tsunami.	Nie licząc osób, które utoną w tsunami.
 That does not count the fallout, which comes later and kills more slowly.	Nie licząc opadu radioaktywnego, który przychodzi później i zabija wolniej.
 That does not count the tsunami. It comes after {0}, and the water gets {1} deep here.	Nie licząc tsunami. Nadchodzi po {0}, a woda sięga tu {1} głębokości.
@@ -1676,6 +1681,8 @@ The years after	Następne lata
 The yellow line is where you are.	Żółta linia oznacza twoje miejsce.
 Then it shines in X-rays for half a year, and does harm from much further away.	Wtedy przez pół roku świeci w promieniach rentgenowskich i szkodzi z dużo większej odległości.
 Then next to nothing changes. Scientists still argue about which of the two is right. It depends on how much there is to burn, on the wind, and on how damp the air is.	Wtedy prawie nic się nie zmienia. Naukowcy wciąż się spierają, który z tych dwóch przypadków jest prawdziwy. Zależy to od tego, ile jest do spalenia, od wiatru i od wilgotności powietrza.
+Then the sea comes here, and it stays.	Potem przyjdzie tu morze i już zostanie.
+Then the sea comes here.	Potem przyjdzie tu morze.
 There is no air left to measure: the flying rock sweeps it away.	Nie ma już powietrza, które można by zmierzyć. Zmiatają je lecące skały.
 There is sea here, and it stays.	Tu jest morze i tak zostanie.
 There is sea here. It falls by up to {0} and rises by up to {1}.	Tu jest morze. Opada maksymalnie o {0}, a podnosi się maksymalnie o {1}.
@@ -1698,6 +1705,7 @@ This app is for learning and exploring. Do not use it to plan for an emergency, 
 This impact has enough energy to boil off more sea water than the whole atmosphere weighs. What follows is not simulated.	Energia tego uderzenia mogłaby zamienić w parę więcej wody morskiej, niż jest powietrza. Tego, co dzieje się z Ziemią później, nie symulujemy.
 This impact is too small to warm the world's air.	To uderzenie jest za małe, by ogrzać powietrze na całym świecie.
 This is a rough model, and not advice for an emergency.	To przybliżony model, a nie instrukcja na wypadek zagrożenia.
+This is about the eruption itself, and not the years after.	Dotyczy to samej erupcji, a nie kolejnych lat.
 This is about the first day, and leaves out the tsunami.	To dotyczy pierwszego dnia i nie uwzględnia tsunami.
 This is about the first day.	To dotyczy pierwszego dnia.
 This is only the first day.	To tylko pierwszy dzień.
@@ -1873,7 +1881,7 @@ Working out what happens here…	Obliczanie, co się tu stanie…
 Working out where the sea goes	Obliczanie, dokąd popłynie morze
 Working out where the sea goes…	Obliczanie, dokąd popłynie morze…
 Working out who lives and who dies here…	Obliczanie, kto tu przeżyje, a kto zginie…
-Working out {0} things	Obliczanie {0} rzeczy
+Working out {0} things	Trwające obliczenia: {0}
 World map	Mapa świata
 World temperature	Temperatura świata
 Worst effects by distance	Najgorsze skutki według odległości
@@ -1888,6 +1896,7 @@ Yellowstone	Yellowstone
 Yellowstone erupts again	Nowa erupcja Yellowstone
 Yellowstone, United States	Yellowstone, USA
 Yes. Any shade keeps the harsh light off your skin. It does not help the crops, or the life in the sea.	Tak. Każdy cień chroni skórę przed ostrym światłem. Nie pomaga jednak uprawom ani życiu w morzu.
+Yes. In an ordinary house you get a half to a fifth of the radiation of the fallout, and in a basement about a tenth.	Tak. W zwykłym domu dociera do ciebie od połowy do jednej piątej promieniowania z opadu, a w piwnicy około jednej dziesiątej.
 Yes. It keeps the ash out of eyes and lungs, and there is too little of it to break roofs.	Tak. Chroni oczy i płuca przed popiołem, a jest go za mało, by zawalić dachy.
 You	Ty
 You are further inland than that	Jesteś dalej od brzegu
@@ -1904,6 +1913,7 @@ You would almost certainly survive.	Prawie na pewno przeżyjesz.
 You would die if you stayed.	Jeśli zostaniesz, zginiesz.
 You would die.	Zginiesz.
 You would hardly notice it in the weather.	W pogodzie prawie nie dałoby się tego zauważyć.
+You would have no time at all.	Nie będziesz mieć żadnego czasu.
 You would have no time at all. The first deadly thing comes at once: {0}.	Nie będziesz mieć żadnego czasu. Pierwsze śmiertelne zagrożenie nadchodzi od razu: {0}.
 You would have {0} until the first deadly thing gets here: {1}.	Będziesz mieć {0}, zanim dotrze tu pierwsze śmiertelne zagrożenie: {1}.
 You would have {0} until the sea at the nearest coast is half a metre higher than usual. That is enough to sweep people away.	Będziesz mieć {0}, zanim morze przy najbliższym brzegu podniesie się o pół metra. To wystarczy, by porwać ludzi.

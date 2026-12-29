@@ -82,11 +82,18 @@ class IMPACTCORE_API Comet
         int piece = -1; // none
         double much = 0.0, seconds = 0.0;
     };
+    // The chance that one effect of any of them kills somebody here, and when the piece comes that does the most of it.
+    struct Peril
+    {
+        double chance = 0.0, seconds = 0.0;
+    };
     struct Here
     {
         Blow pressure, wind, heat, shaking, debris; // Pa, m/s, J/m2, intensity and m
         double closestM = 0.0;
         double killed = 0.0; // the chance of dying of any of them, from 0 to 1
+        double indoors = 0.0, outdoors = 0.0; // the same away from all light and heat, and in the open
+        Peril buried, blast, flash, sky, shook, roofs; // the blast with its wind, and flash and sky as for everybody, indoors or out
         int worst = 0;       // the piece that is the most dangerous here, or the loudest if none is
         int heard = 0;       // how many of them one hears
     };

@@ -163,13 +163,13 @@ TSharedRef<SWidget> SImpactPanel::ShoreChart()
 				return {};
 			const uint64 Key = HashCombine(HashCombine(GetTypeHash(ShoreLine), GetTypeHash(FMath::FloorToInt32(Rush->progress().seconds / 3600))), HashCombine(GetTypeHash(Rush.get()), GetTypeHash(At)));
 			if (ShoreLine == 1)
-				return {Key, Scene->EndTime(), [Rush, At](double T) { const SuddenStop::Here H = Rush->at(At.X, At.Y, T); return H.nearGround * FMath::Sqrt(FMath::Square(H.windEastMps) + FMath::Square(H.windNorthMps)); }, [](double V) { return Wind(V); }, 1 / 3.6};
-			return {Key, Scene->EndTime(), [Rush, At](double T) { return Rush->at(At.X, At.Y, T).waterM; }, [](double V) { return Rough(V); }, 1};
+				return {Key, Scene->EndTime(), [Rush, At](double T) { const SuddenStop::Here H = Rush->at(At.X, At.Y, T); return H.nearGround * FMath::Sqrt(FMath::Square(H.windEastMps) + FMath::Square(H.windNorthMps)); }, [](double V) { return Wind(V); }, 1 / 3.6, nullptr, false, nullptr, SDayChart::FSeries::MarksOf(Scene->DangersOf(Layer::Wind))};
+			return {Key, Scene->EndTime(), [Rush, At](double T) { return Rush->at(At.X, At.Y, T).waterM; }, [](double V) { return Rough(V); }, 1, nullptr, false, nullptr, SDayChart::FSeries::MarksOf(Scene->DangersOf(Layer::Flood))};
 		}
 		const uint64 Key = HashCombine(HashCombine(GetTypeHash(ShoreLine), Scene->Slowed().Version()), GetTypeHash(At));
 		const auto There = [Earth = Known->Earth, S = Scene->Slowed().Slowing(), At](double T) { return Earth->at(At.X, At.Y, S.at(T), true); };
 		if (ShoreLine == 1)
-			return {Key, Scene->EndTime(), [There](double T) { return 1000 * There(T).airKPa; }, [](double V) { return AirKPa(V); }, 1000};
+			return {Key, Scene->EndTime(), [There](double T) { return 1000 * There(T).airKPa; }, [](double V) { return AirKPa(V); }, 1000, nullptr, false, nullptr, SDayChart::FSeries::MarksOf(Scene->DangersOf(Layer::Breath))};
 		return {Key, Scene->EndTime(), [There](double T) { return There(T).aboveSeaM; }, [](double V) { return (V < 0 ? TEXT("−") : TEXT("")) + Rough(FMath::Abs(V)); }, 1, nullptr, false, [](double V) { return V < 0 ? Say(TEXT("{0} below sea level"), {Rough(-V)}) : Rough(V); }};
 	}), 10);
 	return Box;
@@ -273,12 +273,12 @@ TSharedRef<SWidget> SImpactPanel::StillPage()
 				const FCity& C = All[Line - 1];
 				return Column == 0 ? C.Name : Column == 2 ? (C.bUnder && C.Comes >= 0 ? Seconds(C.Comes) : FString(TEXT("–"))) : IsRush() ? (C.bUnder ? Rough(C.Deepest) : Say(TEXT("stays dry"))) : C.bUnder ? Say(TEXT("{0} deep"), {Rough(-C.After)}) : Say(TEXT("{0} above it"), {Rough(C.After)});
 			}, 14, false, Line == 0 || Column == 0 ? Soft : Ink);
-			Table->AddSlot(Column, Line).Padding(0, 0, 4, Line == 0 ? 6 : 0)[ Line && Column == 1 ? RedIf([this, Cities, Line] { return Cities().IsValidIndex(Line - 1) && (IsRush() ? Cities()[Line - 1].Deepest : -Cities()[Line - 1].After) >= dangers(Layer::Flood)[0].some && Cities()[Line - 1].bUnder; }, Here) : Here ];
+			Table->AddSlot(Column, Line).Padding(0, 0, 4, Line == 0 ? 6 : 0)[ Line && Column == 1 ? RedIf([this, Cities, Line] { return IsRush() && Cities().IsValidIndex(Line - 1) && Cities()[Line - 1].Deepest >= dangers(Layer::Flood)[0].some && Cities()[Line - 1].bUnder; }, Here) : Here ];
 		}
 	Put(Box, When([Cities] { return !Cities().IsEmpty(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Large cities and the new sea")), 17, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Table ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ RedMeans() ]), 16);
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ When([this] { return IsRush(); }, RedMeans()) ]), 16);
 	Put(Box, Words(Say(TEXT("Because Earth turns, its surface is 21 km further from the centre at the equator than at the poles, and the sea bulges there. As rotation slows, less force holds that water at the equator. The model tracks the water, its own gravity, and the rock flexing straight away. Over thousands of years the rock would flow too, and the sea would return.")), 14, false, Soft), 14);
 	return Box;
 }

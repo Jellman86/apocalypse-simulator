@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Async/Future.h"
+#include "ImpactCore/Danger.h"
 #include "ImpactCore/Layers.h"
 #include "ImpactOverlay.generated.h"
 
@@ -34,6 +35,8 @@ public:
 
 	// The value at a place, straight from the model, and where the picture has it on the scale: below 0 for nothing.
 	std::optional<impact::Reading> At(const AImpactScene& Scene, double LatitudeDeg, double LongitudeDeg) const;
+	impact::Harm HarmAt(const AImpactScene& Scene, double LatitudeDeg, double LongitudeDeg) const; // whether people die of it there
+	static bool IsAshore(impact::Layer Layer) { return Layer == impact::Layer::Tsunami; } // whether the red marks go along the coasts, as the value on the map is that of the open sea
 	double PlaceAt(const AImpactScene& Scene, double LatitudeDeg, double LongitudeDeg) const;
 
 	static FLinearColor Colour(impact::Layer Layer, double Place); // of a place on the scale, from 0 to 1
@@ -57,6 +60,7 @@ private:
 		double LatitudeDeg = 0, LongitudeDeg = 0, HalfM = 0; // of a sheet
 		uint8 Event = 0; // of the scene
 		TArray<FVector2f> Values; // where on the scale, and whether there is a value at all
+		TArray<uint8> Coasts;	  // of a tsunami: impact::Harm on the shore beside each cell of sea
 	};
 	// The worst of the day everywhere in a fluid simulation, for all quantities at once, because that takes seconds.
 	struct FOutlooks

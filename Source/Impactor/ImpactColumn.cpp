@@ -23,15 +23,16 @@ namespace
 double KeyLength(Layer Of) { return (scale(Of).stops.size() - 1.0) / scale(Of).stops.size(); }
 } // namespace
 
+bool SImpactPanel::HasSky() const { return Rig() && Rig()->IsHome() && Scene.IsValid() && Scene->HasHours(); }
+
 TSharedRef<SWidget> SImpactPanel::Column()
 {
 	const auto OnMap = [this] { return Rig() && Rig()->IsMap(); };
-	const auto HasSky = [this] { return Rig() && Rig()->IsHome() && Scene.IsValid() && Scene->HasHours(); };
-	return SNew(SBox).WidthOverride_Lambda([this, OnMap, HasSky] { return OnMap() || bShowOpen || HasSky() ? FOptionalSize(ColumnWidth) : FOptionalSize(); }).Visibility_Lambda([this] { return Screen == EScreen::Results ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+	return SNew(SBox).WidthOverride_Lambda([this, OnMap] { return HasSky() ? FOptionalSize(SkyWidth) : OnMap() || bShowOpen ? FOptionalSize(ColumnWidth) : FOptionalSize(); }).Visibility_Lambda([this] { return Screen == EScreen::Results ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 		[ SNew(SPane).BorderImage(&FLook::Get().Panel).Padding(FMargin(0, 14, 0, 10)).Visibility_Lambda([this] { return Rig() && Rig()->IsOrbits() ? EVisibility::Collapsed : EVisibility::Visible; })
 			[ SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()[ When(OnMap, ColourList()) ]
-				+ SVerticalBox::Slot().AutoHeight().Padding(14, 0, 14, 16)[ When(HasSky, SkySettings(true)) ]
+				+ SVerticalBox::Slot().AutoHeight().Padding(14, 0, 14, 16)[ When([this] { return HasSky(); }, SkySettings(true)) ]
 				+ SVerticalBox::Slot().AutoHeight().Padding(14, 2, 14, 0)[ When([this] { return Rig() && !Rig()->IsOrbits(); }, ShowList()) ] ] ];
 }
 
@@ -85,7 +86,7 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 			})
 			.Bands([this, L] {
 				TArray<SKey::FBand> Out;
-				if (!Scene.IsValid())
+				if (!Scene.IsValid() || UImpactOverlay::IsAshore(L))
 					return Out;
 				const LayerScale& Of = Scene->ScaleOf(L);
 				for (const Danger& D : Scene->DangersOf(L))

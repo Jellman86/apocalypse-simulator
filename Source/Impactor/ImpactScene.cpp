@@ -1070,7 +1070,7 @@ const impact::Dangers& AImpactScene::DangersOf(impact::Layer Of) const
 	const std::shared_ptr<const impact::Air> Air = IsRock() && IsFluid() ? GetAir() : nullptr;
 	const auto Pointer = [](const void* Any) { return static_cast<uint64>(reinterpret_cast<UPTRINT>(Any)); };
 	uint64 Key = 1 + static_cast<uint64>(Event);
-	for (const uint64 Part : {IsRock() ? static_cast<uint64>(GetTypeHash(Sim().summary().surfaceEnergyJ)) : 0, IsRock() ? Pointer(Sim().sky().get()) : 0, Pointer(Air.get()), static_cast<uint64>(IsNuclear() ? Bombs.Version() : IsQuake() ? Fault.Version() : 0)})
+	for (const uint64 Part : {IsRock() ? static_cast<uint64>(GetTypeHash(Sim().summary().surfaceEnergyJ)) : 0, IsRock() ? Pointer(Sim().sky().get()) : 0, Pointer(Air.get()), static_cast<uint64>(IsNuclear() ? Bombs.Version() : IsQuake() ? 2 * Fault.Version() + (FImpactQuake::Countries() != nullptr) : 0)})
 		Key = CityHash128to64({Key, Part});
 	FDeadly& Kept = Deadly[static_cast<int32>(Of)];
 	if (Kept.Of != Key)
@@ -1499,7 +1499,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 		UpdateExplosion(Explosion);
 	else if (IsRock())
 		UpdateSpheres(Frame, Eye, ViewM);
-	Imagery->Show(PicturesAt(), bSatellite);
+	Imagery->Show(PicturesAt(), bSatellite && !bNothingYet); // the start screen asks nobody for pictures
 	FollowBlast();
 	FollowSky();
 	Haze.Tick(HazeOf(), IsRock() && !IsComet() && Setup == ESetup::None ? Simulation.Get() : nullptr, LatitudeDeg, LongitudeDeg, IsComet() && Setup == ESetup::None && Swarm.IsCurrent() ? Swarm.Known()->Comet : nullptr);
@@ -1622,6 +1622,9 @@ void AImpactScene::UpdateHomeGround()
 	// Out of the way where the ground has a shape of its own.
 	const double Shaped = RingM[Fluid->IsRunning() ? 0 : InnerRings - 1] * 1.2, Flood = FloodM();
 	SunkM = FMath::Max(0.0, Shaped - ObserverM);
+	if (HomeLaid.Out == Up && HomeLaid.ShapedM == Shaped && HomeLaid.FloodM == Flood)
+		return;
+	HomeLaid = {Up, Shaped, Flood};
 	TArray<FVector> Points, Normals;
 	for (int32 Row = 0; Row < HomeRings; ++Row)
 		for (int32 Column = 0; Column <= Segments; ++Column)
@@ -1638,8 +1641,9 @@ void AImpactScene::UpdateHomeGround()
 
 void AImpactScene::UpdateTrail(const impact::Frame& Frame, const FVector& Eye, double ViewM)
 {
-	Trail->SetVisibility(IsRock());
-	if (!IsRock())
+	const bool bSeen = IsRock() && Time < 3 * FMath::Loge(255.0); // it fades away
+	Trail->SetVisibility(bSeen);
+	if (!bSeen)
 		return;
 	const std::vector<impact::EntryPoint>& Entry = Simulation->entry();
 	const double Now = FMath::Min(Time, 0.0);
@@ -1944,7 +1948,13 @@ FString AImpactScene::ExportRoot()
 #if WITH_EDITOR
 	return FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Exports"));
 #else
-	return FString(FPlatformProcess::UserDir()) / TEXT("Common Apocalypse Simulator"); // an installed app may not write next to itself
+	const TCHAR* Name = TEXT("Common Apocalypse Simulator");
+#if PLATFORM_MAC
+	// From the App Store it may not touch the Documents. It would get a folder of that name of its own, where nobody looks.
+	if (!FPlatformMisc::GetEnvironmentVariable(TEXT("APP_SANDBOX_CONTAINER_ID")).IsEmpty())
+		return FString(FPlatformProcess::UserHomeDir()) / TEXT("Downloads") / Name;
+#endif
+	return FString(FPlatformProcess::UserDir()) / Name; // an installed app may not write next to itself
 #endif
 }
 

@@ -26,7 +26,7 @@ What we changed:
 - **Weak effects kill nobody.** The paper draws smooth curves that never reach zero. Taken as they are, 0.2% of people would die in still air, and 0.8% where there is no heat at all. We start each where its source says harm begins: 29 m/s for wind, 12 psi for pressure and second-degree burns for heat. For winds below 89 m/s we use the paper's six points instead of its curve, which is 3 to 300 times higher below 60 m/s.
 - **Longer flashes.** The amount of heat grows with the sixth root of the energy, as for all other burns in this model. The paper uses the figures for 1 Mt throughout.
 
-After large impacts, heat also comes from the whole sky for minutes to hours, as [debris falls back](PHYSICS.md#debris-heats-the-sky). There we use the heat dose of [HSL], in (kW/m²)^(4/3) times seconds: 2,000 kills half of those it can reach, and 1,000 kills 1 to 5%. The curve through those two points is ours. People buried by the rock thrown out are dead. Hot air is not counted, because it would change nothing: after an 18 km asteroid like that of Chicxulub, 98 to 100% of the people are dead of other things wherever the air gets hotter than 60 °C.
+After large impacts, heat also comes from the whole sky for minutes to hours, as [debris falls back](PHYSICS.md#debris-heats-the-sky). There we use the heat dose of [HSL], in (kW/m²)^(4/3) times seconds: 2,000 kills half of those it can reach, and 1,000 kills 1 to 5%. The curve through those two points is ours. So is one correction. The dose alone would let a day of ordinary sunshine kill, but bare skin stands up to 2.5 kW/m² for a long time, because blood and sweat carry the heat away [EA]. We only count the heat above that. People buried by the rock thrown out are dead. Hot air is not counted, because it would change nothing: after an 18 km asteroid like that of Chicxulub, 98 to 100% of the people are dead of other things wherever the air gets hotter than 60 °C.
 
 ## Nuclear weapons
 
@@ -89,18 +89,21 @@ The coloured maps, their keys and the charts carry two red marks. A thin dashed 
 | Pressure, asteroid (with the wind that goes with it) | 19 kPa | 58 kPa |
 | Pressure, nuclear | 14 kPa | 34 kPa |
 | Radiation, without treatment | 2 Gy | 4.5 Gy |
-| Fallen debris, by its weight on roofs | 11 cm | |
+| Fallen debris, by its weight on roofs | 19 cm of loose stones, or 11 cm of solid rock | |
 | Volcanic ash, by its weight on roofs | 29 cm | |
-| Shaking, by country | 6.2 (Haiti) to 8.7 (Japan) | 10.5 to 11.9 |
+| Shaking, by country | 6.2 (Haiti) to 8.7 (Japan) | nowhere: the scale of the curves ends at 10, which kills fewer than half |
+| Heat from a glowing sky | 2.5 kW/m², if it lasts for hours | hardly more |
 
 Some maps show things that none of the curves cover. Their marks are single numbers from the literature, and rougher:
 
 | | People start to die | Most people die |
 |---|---|---|
-| Hot air, over a day | 36 °C. For nine days in August 2003, days in France were this hot, and about 15,000 more people died than usual [Fou] | 60 °C. In air this hot, even healthy people who are dry and lightly dressed collapse within two and a half hours. [ISO] gives the equation |
+| Average temperature, day and night | 35 °C, about as warm as skin. Hotter air heats the body, and only sweat still cools it. In France nine days in August 2003 killed 15,000 more people than usual [Fou], which is 1 in 4,000. They were only 29 °C on average, with 38 °C by day and 21 °C at night (our average of 14 stations in [GHCN]) | 50 °C. With 35% humidity, a wet cloth is then no colder than 35 °C, so sweat no longer cools anybody [SH] |
+| Hot air for some hours | 35 °C, as above | 60 °C. In air this hot, even healthy people in dry air collapse within an hour if they are lightly dressed, and within two and a half hours in other clothes. [ISO] gives the equation |
 | Cold air | −10 °C, once the heating fails. A round number of ours: about where winter clothes no longer keep somebody warm who sits still. In Texas in February 2021 the power failed at such temperatures, and two thirds of the 246 deaths were from the cold [Tex] | −46 °C, an average January day in Oymyakon, the coldest place where people live all year [Oym] |
 | Thin air | 51 kPa, as at 5,500 m, where people who are not used to it begin to faint [NASA] | 36 kPa, as at 8,000 m, where even climbers who are used to it do not last. We have this one from memory of the literature on Everest, without a source that we could read |
 | Water on land | 0.5 m. Flowing at 1 m/s, that is "danger for some" in the British rating of floods [Flood] | about 4.7 m, if nobody has been warned |
+| Tsunami | The same depths, on land. A wave grows as it runs ashore, so the map of the open sea has no red line. It marks the coasts instead | |
 
 **Drowning.** Beside the depth of a tsunami, the app says how many died where it stood that deep. In Japan in 2011 many had left in time: 1.26% times the depth in metres to the power of 1.23 ([Sup], Table 4, model 2). In Banda Aceh in 2004 nobody had been warned: 10% at 2 m and everybody at 8 m, which [Sup] quote from Koshimura and others. The straight lines between those two points are ours.
 
@@ -123,6 +126,9 @@ Treat these numbers as a rough guide. For a single city they can easily be off b
 - **[OTA]** US Congress, Office of Technology Assessment (1979), *The Effects of Nuclear War*, [chapter II](https://atomicarchive.com/resources/documents/pdfs/7906.pdf), pages 19 to 32.
 - **[GD]** Glasstone & Dolan (1977), *The Effects of Nuclear Weapons*, 3rd edition. [Whole book](https://archive.org/details/effectsofnuclear1977unit).
 - **[Fou]** Fouillet and others (2006), *Excess mortality related to the August 2003 heat wave in France*. [Paper](https://inserm.hal.science/inserm-00085314/document).
+- **[GHCN]** NOAA, [Global Historical Climatology Network, daily](https://www.ncei.noaa.gov/pub/data/ghcn/daily/).
+- **[SH]** Sherwood & Huber (2010), *An adaptability limit to climate change due to heat stress*, PNAS 107. [Paper](https://doi.org/10.1073/pnas.0913352107).
+- **[EA]** Engineers Australia, Society of Fire Safety (2014), [practice note](https://www.engineersaustralia.org.au/sites/default/files/2024-01/tenability-criteria-practice-note_0.pdf) on what people can stand in burning buildings.
 - **[ISO]** ISO 13571, whose equation for hot air is in [Annex 7A](https://www.scdf.gov.sg/fire-safety-services-listing/cpfprts-2022/table-of-content/chapter-7-mechanical-ventilation-smoke-control-systems/annex-7a---tenable-environment) of the Singapore Civil Defence Force.
 - **[Tex]** Texas Department of State Health Services (2021), *February 2021 Winter Storm-Related Deaths*. [Report](https://www.dshs.texas.gov/sites/default/files/news/updates/SMOC_FebWinterStorm_MortalitySurvReport_12-30-21.pdf).
 - **[Oym]** [Climate of Oymyakon](http://www.pogodaiklimat.ru/climate/24688.htm), in Russian.

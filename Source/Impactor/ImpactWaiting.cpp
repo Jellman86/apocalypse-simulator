@@ -24,7 +24,7 @@ TArray<FString> SImpactPanel::Remarks() const
 {
 	TArray<FString> Tips = {Say(TEXT("You can pause at any moment and drag the timeline back.")), Say(TEXT("Pick a line in the list to go to that moment.")), Say(TEXT("Point at the map to read the value there.")),
 		Say(TEXT("You can move your place afterwards and see what changes."))};
-	if (IsSolemn())
+	if (IsGrave())
 	{
 		if (const FString About = RealAbout(); !About.IsEmpty())
 			Tips.Insert(About, 0);
@@ -91,11 +91,6 @@ TArray<FString> SImpactPanel::Remarks() const
 		Own(TEXT("Everybody please hold on to something."));
 	else if (IsStar())
 		Own(TEXT("In space, nobody can hear you do sums."));
-	else if (IsNuclear())
-	{
-		Own(TEXT("Some games are best not played at all."));
-		Own(TEXT("Reading the old civil defence leaflet. Hiding under a desk remains optimistic."));
-	}
 	const int32 Chosen = FMath::RandRange(FMath::Min(Common, All.Num() - 1), All.Num() - 1); // one about this very thing comes first
 	const FString First = All[Chosen];
 	All.RemoveAt(Chosen);
@@ -232,7 +227,7 @@ void SImpactPanel::TickWaiting()
 		{
 			GoneAt = -1;
 			Said = Remarks();
-			Sheet->Begin(*Scene, IsSolemn());
+			Sheet->Begin(*Scene, IsGrave());
 		}
 		if (Is == EState::Done)
 			Sheet->Rest();

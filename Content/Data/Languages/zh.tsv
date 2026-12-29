@@ -92,7 +92,6 @@
 41,000 years ago	4.1 万年前
 43 km up	离地 43 km
 470 km of the San Andreas Fault broke in one go	圣安德烈亚斯断层一次破裂了 470 km
-5 Gy	5 Gy
 50,000 years ago	5 万年前
 53 to 67 m	53 至 67 m
 56,697 by both	两次地震共 56,697 人
@@ -514,6 +513,7 @@ Everything else keeps moving east, here at {0}	其他一切继续向东运动，
 Everything in full, even if it stutters	画出全部细节，即使会卡顿
 Everything is worked out.	一切都算好了。
 Everything is worked out. Simulate it, then look at the aftermath.	一切都算好了。开始吧，之后再仔细看看后果。
+Everything that is not part of the ground keeps moving, and so does the air.	凡是不属于地面的东西都会继续运动，空气也一样。
 Exact explosive powers are secret. These are estimates by the Federation of American Scientists and others.	确切的当量属于机密。这些是美国科学家联合会等机构的估计值。
 Explodes	爆炸位置
 Explosion	爆炸
@@ -572,6 +572,7 @@ Following the star and the planets	正在计算恒星和行星的运行
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.	按六月撞击计算。庄稼会绝收。有多少人会饿死，这里没有模拟。
 For people who are not used to thin air	针对不适应稀薄空气的人
 For people who do not get away, where it stands this deep on land	针对陆上水深达到此值处未能逃离的人
+For people who stay by the shore. Waves grow as they run ashore. The map marks these coasts in red	针对留在岸边的人。海浪冲上岸时会变高。地图用红色标出这些海岸
 For people who stay outdoors, without treatment	针对留在户外且得不到治疗的人
 For this place, piece {0} is the worst.	对这个地方来说，第{0}块最糟糕。
 For this place, piece {0} is the worst. It hits {1} after piece 1.	对这个地方来说，第{0}块最糟糕。它在第1块之后{1}撞上。
@@ -669,6 +670,7 @@ Homes ruined	住宅被毁
 Hot ash and gas rush down from the volcano, faster than anybody can run. The hour is a guess: it can happen at any time of the eruption	炽热的火山灰和气体从火山上冲下，比任何人跑得都快。时间只是估计，喷发期间随时可能发生
 Hotter than any month ever measured	比有记录以来最热的月份还热
 Hotter than any usual summer	比往年任何夏天都热
+Hotter than strong sunshine, but bare skin can stand it	比强烈的阳光更热，但裸露的皮肤还能承受
 Houses and trees	房屋和树木
 Houses fall in	房屋倒塌
 Houses fall in, and things fly about	房屋倒塌，杂物乱飞
@@ -770,6 +772,7 @@ It does nobody any harm.	它不会伤害任何人。
 It does not sound like much. The ice comes down from the poles and does not stop.	听起来不算多，但冰会从两极蔓延，再也停不下来。
 It ends where the simulation has got to.	模拟会在当前算到的地方结束。
 It fades over months	几个月内逐渐变暗
+It feels hotter than strong sunshine, but bare skin can stand it	感觉比强烈的阳光更热，但裸露的皮肤还能承受
 It feels no hotter than strong sunshine	感觉不会比强烈阳光更热
 It gets about {0} colder here than usual.	这里会比平常冷约{0}。
 It gets about {0} colder here than usual. Other estimates go from {1} to {2}.	这里会比平常冷约{0}。其他估计为{1}到{2}。
@@ -796,7 +799,7 @@ It is too weak to matter here	太弱，对这里没有影响
 It is {0} away, as it is today	距离 {0}，和今天一样
 It is {0} here, and {1} on average all over the world	这里气温 {0}，全球平均 {1}
 It keeps the ash out of eyes and lungs. But {0} of ash is enough to bring weak roofs down.	能防止火山灰进入眼睛和肺部。但 {0} 厚的火山灰足以压塌不牢固的屋顶。
-It lasted {0}, because that is how long the fault took to break. Aftershocks follow	震动持续了 {0}，因为断层破裂用了这么久。随后会有余震
+It lasted {0}, while waves from the whole length of the fault passed. Aftershocks follow	持续了 {0}，断层全长发出的地震波在这段时间内依次经过。随后会有余震
 It leaves a crater {0} wide.	它会留下一个直径 {0} 的大坑。
 It lies {0} deep	厚 {0}
 It lifted the hills around Kathmandu by a metre	使加德满都周围的山地抬升了 1 m
@@ -934,6 +937,7 @@ Most brick, stone and framed buildings are destroyed	大多数砖石和木结构
 Most of these formulas are real. A few are not trying.	这些公式大多是真的。有几个根本没努力。
 Most people die	大多数人死亡
 Most roofs fall in	大多数屋顶垮塌
+Most strong ones happen along plate boundaries.	强震大多发生在板块边界沿线。
 Most windows shatter	大部分窗户破碎
 Mount Everest	珠穆朗玛峰
 Mount Rainier, United States	美国雷尼尔山
@@ -1022,6 +1026,7 @@ Not felt	无感
 Not for a real emergency	不可用于真实应急
 Not to be seen	看不到
 Nothing	无
+Nothing deadly gets here from this eruption.	这次喷发没有任何致命影响会到达这里。
 Nothing deadly gets here on the first day.	第一天没有任何致命影响会到达这里。
 Nothing here is left	这里什么都没有留下
 Nothing holds Earth now	从此再没有什么能留住它
@@ -1155,7 +1160,7 @@ Real shaking changes from street to street with the soil, and houses are only kn
 Recovers after	恢复所需时间
 Red: people start to die.	红色：开始有人死亡。
 Red: people start to die. Shaking is on a scale from 1, which nobody feels, to 12, which leaves nothing standing.	红色：开始有人死亡。震动用烈度表示，从 1 度（无人察觉）到 12 度（一切倒塌）。
-Red: people start to die. Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.	红色：开始有人死亡。没有医疗救治时，5 Gy（戈瑞）会使大多数人死亡，1 Gy 会使部分人患病。真实的风向会变化，因此放射性尘埃分布不均，也可能落在别处。
+Red: people start to die. Without medical care, 4.5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.	红色：开始有人死亡。没有医疗救治时，4.5 Gy（戈瑞）会使大多数人死亡，1 Gy 会使部分人患病。真实的风向会变化，因此放射性尘埃分布不均，也可能落在别处。
 Remembered on this device only.	只保存在这台设备上。
 Ries	里斯
 Ries, Germany	德国里斯
@@ -1247,8 +1252,8 @@ Simulating the tsunami: {0} of {1} hours done.	正在模拟海啸：共 {1} 小�
 Size	大小
 Size must be between 1 m and 500 km.	大小必须在 1 m 至 500 km 之间。
 Size of each piece	每块的大小
+Skin blisters in about 2 minutes	皮肤约 2 分钟起水泡
 Skin blisters within 11 seconds	皮肤在 11 秒内起水泡
-Skin blisters within 3 minutes	皮肤在 3 分钟内起水泡
 Skin blisters within 40 seconds	皮肤在 40 秒内起水泡
 Slope of the fault	断层倾角
 Slope of the fault must be between 1 and 90 degrees.	断层倾角必须在 1 至 90 度之间。
@@ -1262,7 +1267,6 @@ Solving for x. It is always x.	正在求x。每次都是x。
 Some	少量
 Some books say −73 °C after a year. That leaves out how long the sea keeps its heat, and the ice that then covers it.	有些书说一年后会降到 −73 °C。这没有考虑海洋能长期保持热量，也没有考虑之后覆盖海面的冰。
 Some dead stars have magnetic fields so strong they crack and flare for a fraction of a second. None we know of is near us.	有些恒星残骸（中子星）的磁场极强，会使表面开裂，在不到一秒内爆发耀斑。已知的这类天体都离我们很远。
-Some games are best not played at all.	有些游戏最好根本别玩。
 Some nausea and vomiting, with recovery expected	会有恶心、呕吐，预计可以康复
 Some of it is still being worked out, so save again once that is done.	还有一部分仍在计算，完成后请再保存一次。
 Some simulations take minutes. If you would rather not wait, you can watch while they run, but it may stutter.	有些模拟需要几分钟。如果你不想等，可以边算边看，但画面可能会卡顿。
@@ -1345,6 +1349,7 @@ Ten times as heavy as Jupiter, and dark. It passes closer to the Sun than Venus 
 Ten times as heavy as Jupiter, dark, and closer to the Sun than Venus	质量是木星的 10 倍，不发光，比金星离太阳更近
 That counts only the shaking, not the tsunami.	这只计算震动，不包括海啸。
 That decides which half of the Earth starts in summer.	这决定了哪半个地球从夏天开始。
+That did not work. Please try again.	没有成功，请再试一次。
 That does not count people who drown in the tsunami.	这不包括在海啸中溺亡的人。
 That does not count the fallout, which comes later and kills more slowly.	这不包括放射性尘埃，它来得更晚，致死也更慢。
 That does not count the tsunami. It comes after {0}, and the water gets {1} deep here.	这不包括海啸。海啸在 {0}后到达，这里的水深会达到 {1}。
@@ -1655,6 +1660,8 @@ The years after	随后几年
 The yellow line is where you are.	黄线标出了你所在的位置。
 Then it shines in X-rays for half a year, and does harm from much further away.	那样它会在半年里发出 X 射线，在远得多的地方也能造成危害。
 Then next to nothing changes. Scientists still argue about which of the two is right. It depends on how much there is to burn, on the wind, and on how damp the air is.	那样几乎什么都不会改变。哪种说法正确，科学家仍在争论。这取决于有多少东西可烧、风的情况和空气的湿度。
+Then the sea comes here, and it stays.	之后海水会到达这里，并且不再退去。
+Then the sea comes here.	之后海水会到达这里。
 There is no air left to measure: the flying rock sweeps it away.	已经没有空气可测：飞来的岩石把空气一扫而空。
 There is sea here, and it stays.	这里是海，以后也还是海。
 There is sea here. It falls by up to {0} and rises by up to {1}.	这里是海。海面最多下降 {0}，最多上升 {1}。
@@ -1677,6 +1684,7 @@ This app is for learning and exploring. Do not use it to plan for an emergency, 
 This impact has enough energy to boil off more sea water than the whole atmosphere weighs. What follows is not simulated.	这次撞击的能量足以把比全部空气还多的海水变成蒸汽。之后地球会怎样，没有模拟。
 This impact is too small to warm the world's air.	这次撞击太小，不会使全球气温升高。
 This is a rough model, and not advice for an emergency.	这只是粗略模型，并非应急建议。
+This is about the eruption itself, and not the years after.	这里说的是喷发本身，不包括之后的年月。
 This is about the first day, and leaves out the tsunami.	这仅指第一天，且不包括海啸。
 This is about the first day.	这仅指第一天。
 This is only the first day.	这只是第一天。
@@ -1867,6 +1875,7 @@ Yellowstone	黄石
 Yellowstone erupts again	黄石再次喷发
 Yellowstone, United States	美国黄石
 Yes. Any shade keeps the harsh light off your skin. It does not help the crops, or the life in the sea.	有帮助。只要有遮荫，就能挡住强烈光线对皮肤的伤害。但这帮不了庄稼，也帮不了海洋生物。
+Yes. In an ordinary house you get a half to a fifth of the radiation of the fallout, and in a basement about a tenth.	有用。在普通房屋里，受到的放射性尘埃辐射是户外的二分之一到五分之一，在地下室约为十分之一。
 Yes. It keeps the ash out of eyes and lungs, and there is too little of it to break roofs.	有帮助。可以防止火山灰进入眼睛和肺部，而且这点积灰压不塌屋顶。
 You	你
 You are further inland than that	你的位置比这更深入内陆
@@ -1883,6 +1892,7 @@ You would almost certainly survive.	你几乎肯定能活下来。
 You would die if you stayed.	如果你留下来，就会死亡。
 You would die.	你会死亡。
 You would hardly notice it in the weather.	天气几乎没有变化，你很难察觉。
+You would have no time at all.	你完全没有时间。
 You would have no time at all. The first deadly thing comes at once: {0}.	你完全没有时间。第一个致命威胁立刻就到：{0}。
 You would have {0} until the first deadly thing gets here: {1}.	距离第一个致命威胁到达这里，你还有 {0}：{1}。
 You would have {0} until the sea at the nearest coast is half a metre higher than usual. That is enough to sweep people away.	距离最近海岸的海面比平时高出半米，你还有 {0}。这足以把人冲走。

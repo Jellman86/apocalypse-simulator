@@ -175,8 +175,12 @@ struct Effects
 IMPACTCORE_API const char *blastDamage(double overpressurePa);
 IMPACTCORE_API double blastWind(double overpressurePa); // that comes with it
 IMPACTCORE_API const char *shakingText(double intensity); // Modified Mercalli
-// How long bare skin takes to blister under steady heat radiation. Nothing below 1 kW/m2, about as much as midday
-// sunshine. Above 12 kW/m2 the time is an upper limit.
+// Heat radiation that bare skin can stand for a long time, because blood and sweat carry it away. Strong sunshine is 1 kW/m2.
+// Skin begins to hurt badly only above 2.5 kW/m2: Engineers Australia, Society of Fire Safety (2014), Practice Note for Tenability
+// Criteria in Building Fires, from tests with volunteers.
+inline constexpr double kSunshineWm2 = 1000, kBearableWm2 = 2500;
+// How long bare skin takes to blister under steady heat radiation. Nothing below kBearableWm2. Above 12 kW/m2 the time is
+// an upper limit.
 IMPACTCORE_API std::optional<double> secondsToBurn(double fluxWm2);
 
 struct EntryPoint
