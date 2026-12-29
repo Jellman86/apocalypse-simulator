@@ -38,7 +38,7 @@ def node(mat, name, **properties):
     return result
 
 
-def custom(mat, code, inputs, output=u.CustomMaterialOutputType.CMOT_FLOAT4):
+def custom(mat, code, inputs, output=u.CustomMaterialOutputType.CMOT_FLOAT4, extra=()):
     result = node(mat, "Custom", code=code, output_type=output)
     pins = []
     for name in inputs:
@@ -46,6 +46,15 @@ def custom(mat, code, inputs, output=u.CustomMaterialOutputType.CMOT_FLOAT4):
         pin.set_editor_property("input_name", name)
         pins.append(pin)
     result.set_editor_property("inputs", pins, QUIET)
+    if extra:
+        outs = []
+        for name, kind in extra:
+            out = u.CustomOutput()
+            out.set_editor_property("output_name", name)
+            out.set_editor_property("output_type", kind)
+            outs.append(out)
+        # No QUIET: UMaterialExpressionCustom::PostEditChangeProperty must call RebuildOutputs().
+        result.set_editor_property("additional_outputs", outs)
     for name, (source, source_pin) in inputs.items():
         assert lib.connect_material_expressions(source, source_pin, result, name), name
     return result
@@ -233,19 +242,12 @@ bool sideways=length(acrossX)>length(acrossY);
 float slant=clamp(max(length(acrossX),length(acrossY))/max(min(length(acrossX),length(acrossY)),1e-6),1.,8.), fine=pixel/sqrt(slant);
 int looks=int(ceil(slant));
 
-float grain=0., weight=0., cell=2.;
-for(int k=0;k<11;k++) {
- float seen=smoothstep(1.5,6.,cell/fine)*smoothstep(4000.,300.,cell/fine);
- if(seen>0.) { grain+=n.at(p/cell+k*17.3)*seen; weight+=seen; }
- cell*=3.7;
-}
-grain=weight>0. ? grain/weight : .5;
-
 // The real Earth, looked up by latitude and longitude. The scene is left-handed, so +Y is south.
 float3 d=normalize(out3);
 float3 e=normalize(d.x*East-d.y*North+d.z*Up);
 float2 uv=float2(atan2(e.y,e.x)/6.2831853+.5,.5-asin(clamp(e.z,-1.,1.))/3.14159265);
-float3 map=Texture2DSampleLevel(Earth,EarthSampler,uv,max(0.,log2(pixel/4892.))).rgb;
+float mapMip=max(0.,log2(pixel/4892.));
+float3 map=Texture2DSampleLevel(Earth,EarthSampler,uv,mapMip).rgb;
 float finest=4892.;
 float3 plain=map;
 // Every sea and lake on that map has at least ten times as much blue as red, and no land has more than equal parts.
@@ -258,21 +260,105 @@ float2 strip=sideways ? ddx(at) : ddy(at);
 float4 s;
 #define LOOK(T,Wide,Metres) { s=0.; for(int k=0;k<looks;k++) s+=Texture2DSampleLevel(T,T##Sampler,(at+strip*((k+.5)/looks-.5))/Wide+.5,log2(pixel/slant/Metres)); s/=looks; }
 float3 sharp=Sharp.rgb*step(0.,dot(d,SharpAt+float3(0.,0.,R))); // and not on the far side of the globe
-LOOK(Near2,64.,750.)
-float seen=s.a*sharp.b*(1.-smoothstep(.40,.49,max(abs(at.x),abs(at.y))/64.));
-// They are brighter than the map in places, so give them its colours averaged over 48 km.
-float3 match=clamp((Texture2DSampleLevel(Earth,EarthSampler,uv,3.3).rgb+.01)/(Texture2DSampleLevel(Near2,Near2Sampler,at/64.+.5,6.).rgb+.01),.35,1.6);
-match=lerp(1.,match,seen);
-map=lerp(map,s.rgb*match,seen), finest=lerp(finest,750.,seen);
-LOOK(Near1,8.,94.)
-seen=s.a*sharp.g*(1.-smoothstep(.40,.49,max(abs(at.x),abs(at.y))/8.));
-map=lerp(map,s.rgb*match,seen), finest=lerp(finest,94.,seen);
-LOOK(Near0,1.,11.7)
-seen=s.a*sharp.r*(1.-smoothstep(.40,.49,max(abs(at.x),abs(at.y))));
-map=lerp(map,s.rgb*match,seen), finest=lerp(finest,11.7,seen);
+float atMax=max(abs(at.x),abs(at.y));
+float3 match=1.;
+if(sharp.b>0. && atMax<64.*.49) {
+ LOOK(Near2,64.,750.)
+ float seen=s.a*sharp.b*(1.-smoothstep(.40,.49,atMax/64.));
+ // They are brighter than the map in places, so give them its colours averaged over 48 km.
+ match=clamp((Texture2DSampleLevel(Earth,EarthSampler,uv,3.3).rgb+.01)/(Texture2DSampleLevel(Near2,Near2Sampler,at/64.+.5,6.).rgb+.01),.35,1.6);
+ match=lerp(1.,match,seen);
+ map=lerp(map,s.rgb*match,seen), finest=lerp(finest,750.,seen);
+}
+if(sharp.g>0. && atMax<8.*.49) {
+ LOOK(Near1,8.,94.)
+ float seen=s.a*sharp.g*(1.-smoothstep(.40,.49,atMax/8.));
+ map=lerp(map,s.rgb*match,seen), finest=lerp(finest,94.,seen);
+}
+if(sharp.r>0. && atMax<.49) {
+ LOOK(Near0,1.,11.7)
+ float seen=s.a*sharp.r*(1.-smoothstep(.40,.49,atMax));
+ map=lerp(map,s.rgb*match,seen), finest=lerp(finest,11.7,seen);
+}
+
+// Borders and coasts, from how far away the nearest one is.
+float2 border=0.;
+float coast=40000.;
+if(Look.x>0. || Paint.x>2.5) {
+ border=Texture2DSampleLevel(Borders,BordersSampler,uv,mapMip).rg*40000.;
+ coast=border.g; // metres to the nearest
+ // At the edge of the globe one pixel covers more than the 40 km that the picture knows about, so they fade out before that.
+ // Close up they fade out too: between its points, 4.9 km apart, the picture no longer knows where the line itself runs.
+ border=(1.-smoothstep(max(pixel*.2,250.),max(pixel*1.15,900.),border))*Look.x*(1.-smoothstep(14000.,26000.,pixel))*smoothstep(300.,900.,pixel);
+}
+
+// Map overlay mode discards all surface shading, weather, craters, lights and cloud shadows.
+if(Paint.x>0.) {
+ // Where this place is on the scale.
+ float2 on=float2(-1.,0.);
+ if(Paint.x<1.5) on=tide.between(Field,float2(atan2(p.y,p.x)/6.2831853+.5/Paint.y,(log(1.+r/2000.)/9.2592*(Paint.w-1.)+.5)/Paint.w),true);
+ else if(Paint.x<2.5) {
+  float2 along=float2(dot(d,SheetEast),dot(d,SheetNorth));
+  float2 place=along/max(length(along),1e-9)*atan2(length(along),dot(d,SheetUp))*R/Paint.y;
+  if(max(abs(place.x),abs(place.y))<1.) on=tide.between(Field,place*.5+.5,false);
+ }
+ else on=tide.between(Field,float2(uv.x,1.-uv.y),true);
+
+ // The Earth in dim greys, with its hills showing through the colours. Mixed as the screen shows them, so that they
+ // look as they do in the key.
+ float3 grey=float3(.299,.587,.114);
+ float3 land=lerp(map,plain,water); // the pictures show the same sea in many shades
+ float light=pow(max(dot(land,grey),1e-4),.4545), around=pow(max(dot(Texture2DSampleLevel(Earth,EarthSampler,uv,max(5.,log2(pixel/4892.)+3.)).rgb,grey),1e-4),.4545);
+ float3 base=lerp(light.xxx,pow(max(land,1e-5),.4545),.3)*.85+.04;
+ float cover=smoothstep(.4,.6,on.g)*smoothstep(-.01,.05,on.r)*.84;
+ float3 ink=Texture2DSampleLevel(Ramp,RampSampler,float2((saturate(on.r)*255.+.5)/256.,.5),0.).rgb;
+ float3 seen3=lerp(base,ink*lerp(1.,clamp(light/around,.6,1.35),.45),cover);
+ // Lines at the stops of the scale, where they are not too close together to see. None where the value stays the same, or
+ // a whole area that lies at a stop, such as one with a chance of dying of 1%, would be one white line.
+ float steps=on.r*Paint.z, turns=fwidth(steps), wide=max(turns,1e-5);
+ float edge=(1.-smoothstep(.45,1.1,abs(frac(steps+.5)-.5)/wide))*step(.5,steps)*step(steps,Paint.z-.5)*(1.-smoothstep(.2,.5,wide))*step(.99,on.g)*step(1e-6,turns);
+ seen3=lerp(seen3,1.,edge*.65);
+ // A dashed red line where people start to die, and a thick one where most do, both with a dark edge, or they would be lost on red.
+ float turn=max(fwidth(on.r),1e-6), drawn=step(.99,on.g)*step(1e-6,turns)*(1.-smoothstep(.02,.05,turn));
+ float2 few=abs(on.rr-Danger.xz)/turn, many=abs(on.rr-Danger.yw)/turn;
+ float thin=min(few.x,few.y), thick=min(many.x,many.y);
+ // The thin one is dashed. Its dashes lie still on the ground, along whichever way the line runs there, east or north.
+ float2 there=float2(uv.x*2.*sin(uv.y*3.1415927),uv.y)*3.1415927*R, tilt=float2(ddy(on.r),-ddx(on.r));
+ float2 runs=abs(ddx(there)*tilt.x+ddy(there)*tilt.y);
+ thin+=8.*step(.62,frac((runs.x>runs.y ? there.x : there.y)/exp2(ceil(log2(9.*max(length(fwidth(there)),1e-3))))));
+ seen3=lerp(seen3,float3(.07,.03,.03),.8*drawn*saturate((1.-smoothstep(1.7,2.7,thin))+(1.-smoothstep(3.1,4.1,thick))));
+ seen3=lerp(seen3,float3(1.,.416,.353),drawn*saturate((1.-smoothstep(.6,1.4,thin))+(1.-smoothstep(1.7,2.5,thick))));
+ // Coasts and borders are white, or dark where the colours are too pale for white to be seen on them.
+ seen3=lerp(seen3,lerp(1.,.08,smoothstep(.48,.62,dot(seen3,grey))),saturate(border.g*.4+border.r*.55));
+ // Coasts that a tsunami floods are red: dashed where people start to die, and thick where most do.
+ // They fade out where the picture of the coasts ends, like the white ones: at the edge of the globe, and very close up.
+ float flooded=Paint.x>2.5 ? tide.ashore(Field,float2(uv.x,1.-uv.y)) : 0.;
+ float2 shore=float2(ddy(coast),-ddx(coast)), goes=abs(ddx(there)*shore.x+ddy(there)*shore.y);
+ float dash=step(.62,frac((goes.x>goes.y ? there.x : there.y)/exp2(ceil(log2(9.*max(length(fwidth(there)),1e-3))))));
+ if(flooded>.5) {
+  float away=max(coast-250.,0.)/pixel, wide2=flooded>1.5 ? 2.4 : 1.4;
+  float drawn2=(flooded>1.5 ? 1. : 1.-dash)*(1.-smoothstep(14000.,26000.,pixel))*smoothstep(30.,120.,pixel);
+  seen3=lerp(seen3,float3(.07,.03,.03),.8*drawn2*(1.-smoothstep(wide2+.8,wide2+1.8,away)));
+  seen3=lerp(seen3,float3(1.,.416,.353),drawn2*(1.-smoothstep(wide2-.5,wide2+.5,away)));
+ }
+ seen3=saturate(seen3);
+ Emissive=lerp(pow((seen3+.055)/1.055,2.4),seen3/12.92,step(seen3,.04045));
+ return float4(0.,0.,0.,0.);
+}
 
 // Below the detail of the pictures, noise stands in for texture.
 float far=smoothstep(150.,2500.,pixel);
+float grain=.5;
+if(fine<.6*finest || Fronts.w>0. || Look.w>0. || Dusty.y>0. || Dusty.z>0. || (Zones.w>0. && far>0.)) {
+ float weight=0., cell=2.;
+ grain=0.;
+ for(int k=0;k<11;k++) {
+  float seen=smoothstep(1.5,6.,cell/fine)*smoothstep(4000.,300.,cell/fine);
+  if(seen>0.) { grain+=n.at(p/cell+k*17.3)*seen; weight+=seen; }
+  cell*=3.7;
+ }
+ grain=weight>0. ? grain/weight : .5;
+}
 float3 c=(map*1.15+.004)*lerp(.62+.76*grain,1.,smoothstep(.05*finest,.6*finest,fine));
 
 // The sea of an Earth that turns more slowly. Where it is and how deep comes from the model, its colours and those of its floor are drawn.
@@ -317,22 +403,20 @@ if(Tide.x>0.) {
  c=lerp(c,tide.colour(swell)*clamp(1.+1.6*slope,.35,1.9),saturate(abs(swell)*2.6)*lerp(.3,.85,smoothstep(60.,1500.,pixel))); // close up, the waves can be seen as they are
 }
 
-// Borders and coasts, from how far away the nearest one is.
-float2 border=Texture2DSampleLevel(Borders,BordersSampler,uv,max(0.,log2(pixel/4892.))).rg*40000.;
-float coast=border.g; // metres to the nearest
-// At the edge of the globe one pixel covers more than the 40 km that the picture knows about, so they fade out before that.
-// Close up they fade out too: between its points, 4.9 km apart, the picture no longer knows where the line itself runs.
-border=(1.-smoothstep(max(pixel*.2,250.),max(pixel*1.15,900.),border))*Look.x*(1.-smoothstep(14000.,26000.,pixel))*smoothstep(300.,900.,pixel);
 c=lerp(c,float3(.62,.72,.80),border.g*lerp(.30,.14,far));
 c=lerp(c,float3(.95,.80,.45),border.r*lerp(.65,.42,far)*(1.-.75*drowned));
 
 // Illustrative weather. Where the blast or the falling debris warms the air enough, it goes.
-float2 drift; sincos(Drift,drift.y,drift.x);
-float3 q=float3(e.x*drift.x+e.y*drift.y,e.y*drift.x-e.x*drift.y,e.z)*7.; // where this air was before the Earth stopped
-float3 swirl=float3(n.at(q*.8+3.),n.at(q*.8+19.),n.at(q*.8+37.))-.5;
-q+=swirl*2.4;
-float cloud=.5*n.at(q)+.27*n.at(q*2.3+5.)+.14*n.at(q*5.1+9.)+.09*n.at(q*12.+2.);
-cloud=smoothstep(.5,.72,cloud)*far;
+float cloud=0.;
+if(Zones.w>0. && far>0.) {
+ float2 drift; sincos(Drift,drift.y,drift.x);
+ float3 q=float3(e.x*drift.x+e.y*drift.y,e.y*drift.x-e.x*drift.y,e.z)*7.; // where this air was before the Earth stopped
+ float3 swirl=float3(n.at(q*.8+3.),n.at(q*.8+19.),n.at(q*.8+37.))-.5;
+ q+=swirl*2.4;
+ cloud=.5*n.at(q)+.27*n.at(q*2.3+5.)+.14*n.at(q*5.1+9.)+.09*n.at(q*12.+2.);
+ cloud=smoothstep(.5,.72,cloud)*far;
+ cloud*=smoothstep(.93,1.07,r/max(Look.z,1.)+(grain-.5)*.1);
+}
 // How far the blast has got in this direction.
 float front=Fronts.x;
 float2 blow=0.;
@@ -341,7 +425,6 @@ if(Since.x>0.) {
  blow=Texture2DSampleLevel(Blast,BlastSampler,(way*float2(63.,255.)+.5)/float2(64.,256.),0.).rg;
  front=Since.y>0. ? (Since.y-blow.g)*340. : 0.;
 }
-cloud*=smoothstep(.93,1.07,r/max(Look.z,1.)+(grain-.5)*.1);
 c=lerp(c,float3(.72,.74,.77),cloud*.9*Zones.w);
 
 // Debris hides the ground once it is a few centimetres deep: thickness = D^4 / (112 r^3), Eq. 47. In the sea it sinks,
@@ -450,10 +533,12 @@ if(MistLean.w>0.) {
   float2 slab=(MistSize.yz-q3.z)/max(sun.z,.05);
   float from=max((-b-sqrt(root))/a,max(slab.x,0.)), to=min((-b+sqrt(root))/a,slab.y);
   if(to>from) {
-   float deep=0.;
+   float deep=0., invMR=1./MistSize.x, invMSpan=1./(MistSize.z-MistSize.y);
+   bool linPow=MistSun.w==1.;
    for(int k=0;k<24;k++) {
     float3 m=q3+sun*lerp(from,to,(k+.5)/24.);
-    float3 stops=Texture3DSampleLevel(Mist,MistSampler,float3(pow(length(m.xy)/MistSize.x,MistSun.w),(m.z-MistSize.y)/(MistSize.z-MistSize.y),MistSize.w),0).rgb;
+    float qx=length(m.xy)*invMR;
+    float3 stops=Texture3DSampleLevel(Mist,MistSampler,float3(linPow ? qx : pow(qx,MistSun.w),(m.z-MistSize.y)*invMSpan,MistSize.w),0).rgb;
     deep+=stops.r+stops.g+.244*stops.b;
    }
    deep*=(to-from)/24000.;
@@ -461,58 +546,8 @@ if(MistLean.w>0.) {
   }
  }
 }
-if(Paint.x>0.) {
- // Where this place is on the scale.
- float2 on=float2(-1.,0.);
- if(Paint.x<1.5) on=tide.between(Field,float2(atan2(p.y,p.x)/6.2831853+.5/Paint.y,(log(1.+r/2000.)/9.2592*(Paint.w-1.)+.5)/Paint.w),true);
- else if(Paint.x<2.5) {
-  float2 along=float2(dot(d,SheetEast),dot(d,SheetNorth));
-  float2 place=along/max(length(along),1e-9)*atan2(length(along),dot(d,SheetUp))*R/Paint.y;
-  if(max(abs(place.x),abs(place.y))<1.) on=tide.between(Field,place*.5+.5,false);
- }
- else on=tide.between(Field,float2(uv.x,1.-uv.y),true);
-
- // The Earth in dim greys, with its hills showing through the colours. Mixed as the screen shows them, so that they
- // look as they do in the key.
- float3 grey=float3(.299,.587,.114);
- float3 land=lerp(map,plain,water); // the pictures show the same sea in many shades
- float light=pow(max(dot(land,grey),1e-4),.4545), around=pow(max(dot(Texture2DSampleLevel(Earth,EarthSampler,uv,max(5.,log2(pixel/4892.)+3.)).rgb,grey),1e-4),.4545);
- float3 base=lerp(light.xxx,pow(max(land,1e-5),.4545),.3)*.85+.04;
- float cover=smoothstep(.4,.6,on.g)*smoothstep(-.01,.05,on.r)*.84;
- float3 ink=Texture2DSampleLevel(Ramp,RampSampler,float2((saturate(on.r)*255.+.5)/256.,.5),0.).rgb;
- float3 seen3=lerp(base,ink*lerp(1.,clamp(light/around,.6,1.35),.45),cover);
- // Lines at the stops of the scale, where they are not too close together to see. None where the value stays the same, or
- // a whole area that lies at a stop, such as one with a chance of dying of 1%, would be one white line.
- float steps=on.r*Paint.z, turns=fwidth(steps), wide=max(turns,1e-5);
- float edge=(1.-smoothstep(.45,1.1,abs(frac(steps+.5)-.5)/wide))*step(.5,steps)*step(steps,Paint.z-.5)*(1.-smoothstep(.2,.5,wide))*step(.99,on.g)*step(1e-6,turns);
- seen3=lerp(seen3,1.,edge*.65);
- // A dashed red line where people start to die, and a thick one where most do, both with a dark edge, or they would be lost on red.
- float turn=max(fwidth(on.r),1e-6), drawn=step(.99,on.g)*step(1e-6,turns)*(1.-smoothstep(.02,.05,turn));
- float2 few=abs(on.rr-Danger.xz)/turn, many=abs(on.rr-Danger.yw)/turn;
- float thin=min(few.x,few.y), thick=min(many.x,many.y);
- // The thin one is dashed. Its dashes lie still on the ground, along whichever way the line runs there, east or north.
- float2 there=float2(uv.x*2.*sin(uv.y*3.1415927),uv.y)*3.1415927*R, tilt=float2(ddy(on.r),-ddx(on.r));
- float2 runs=abs(ddx(there)*tilt.x+ddy(there)*tilt.y);
- thin+=8.*step(.62,frac((runs.x>runs.y ? there.x : there.y)/exp2(ceil(log2(9.*max(length(fwidth(there)),1e-3))))));
- seen3=lerp(seen3,float3(.07,.03,.03),.8*drawn*saturate((1.-smoothstep(1.7,2.7,thin))+(1.-smoothstep(3.1,4.1,thick))));
- seen3=lerp(seen3,float3(1.,.416,.353),drawn*saturate((1.-smoothstep(.6,1.4,thin))+(1.-smoothstep(1.7,2.5,thick))));
- // Coasts and borders are white, or dark where the colours are too pale for white to be seen on them.
- seen3=lerp(seen3,lerp(1.,.08,smoothstep(.48,.62,dot(seen3,grey))),saturate(border.g*.4+border.r*.55));
- // Coasts that a tsunami floods are red: dashed where people start to die, and thick where most do.
- // They fade out where the picture of the coasts ends, like the white ones: at the edge of the globe, and very close up.
- float flooded=Paint.x>2.5 ? tide.ashore(Field,float2(uv.x,1.-uv.y)) : 0.;
- float2 shore=float2(ddy(coast),-ddx(coast)), goes=abs(ddx(there)*shore.x+ddy(there)*shore.y);
- float dash=step(.62,frac((goes.x>goes.y ? there.x : there.y)/exp2(ceil(log2(9.*max(length(fwidth(there)),1e-3))))));
- if(flooded>.5) {
-  float away=max(coast-250.,0.)/pixel, wide2=flooded>1.5 ? 2.4 : 1.4;
-  float drawn2=(flooded>1.5 ? 1. : 1.-dash)*(1.-smoothstep(14000.,26000.,pixel))*smoothstep(30.,120.,pixel);
-  seen3=lerp(seen3,float3(.07,.03,.03),.8*drawn2*(1.-smoothstep(wide2+.8,wide2+1.8,away)));
-  seen3=lerp(seen3,float3(1.,.416,.353),drawn2*(1.-smoothstep(wide2-.5,wide2+.5,away)));
- }
- seen3=saturate(seen3);
- return Part<.5 ? float4(0.,0.,0.,0.) : float4(lerp(pow((seen3+.055)/1.055,2.4),seen3/12.92,step(seen3,.04045)),1.);
-}
-return Part<.5 ? float4(c,wet) : float4(lines+lava,1.);
+Emissive=lines+lava;
+return float4(c,wet);
 """
 
 
@@ -591,32 +626,32 @@ return float4(n,lerp(.95,sqrt(sqrt(rest)),Wet));
 ground = material("M_Ground", tangent_space_normal=False)
 where = node(ground, "WorldPosition")
 params = map_inputs(ground)
-for part, prop in ((0, "BASE_COLOR"), (1, "EMISSIVE_COLOR")):
-    shade = custom(
-        ground,
-        code,
-        {"Where": (where, ""), **params, "Part": (node(ground, "Constant", r=part), "")},
-    )
-    output(mask(ground, shade, "rgb"), "", prop)
-    if part == 0:
-        # Water has a refractive index of 1.33 and sends back 2% of what falls straight on it.
-        shines = node(ground, "LinearInterpolate", const_a=0.12, const_b=0.25)
-        assert lib.connect_material_expressions(mask(ground, shade, "a"), "", shines, "Alpha")
-        output(shines, "", "SPECULAR")
-        waves = custom(
-            ground,
-            WAVES,
-            {
-                "Wet": (mask(ground, shade, "a"), ""),
-                "P": (node(ground, "WorldPosition", world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE), ""),
-                "N": (node(ground, "VertexNormalWS"), ""),
-                "Along": (vector(ground, "SeaAlong"), "RGB"),
-                "Across": (vector(ground, "SeaAcross"), "RGB"),
-                "At": (vector(ground, "SeaAt"), "RGBA"),
-            },
-        )
-        output(mask(ground, waves, "rgb"), "", "NORMAL")
-        output(mask(ground, waves, "a"), "", "ROUGHNESS")
+shade = custom(
+    ground,
+    code,
+    {"Where": (where, ""), **params},
+    extra=(("Emissive", u.CustomMaterialOutputType.CMOT_FLOAT3),),
+)
+output(mask(ground, shade, "rgb"), "", "BASE_COLOR")
+output(shade, "Emissive", "EMISSIVE_COLOR")
+# Water has a refractive index of 1.33 and sends back 2% of what falls straight on it.
+shines = node(ground, "LinearInterpolate", const_a=0.12, const_b=0.25)
+assert lib.connect_material_expressions(mask(ground, shade, "a"), "", shines, "Alpha")
+output(shines, "", "SPECULAR")
+waves = custom(
+    ground,
+    WAVES,
+    {
+        "Wet": (mask(ground, shade, "a"), ""),
+        "P": (node(ground, "WorldPosition", world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE), ""),
+        "N": (node(ground, "VertexNormalWS"), ""),
+        "Along": (vector(ground, "SeaAlong"), "RGB"),
+        "Across": (vector(ground, "SeaAcross"), "RGB"),
+        "At": (vector(ground, "SeaAt"), "RGBA"),
+    },
+)
+output(mask(ground, waves, "rgb"), "", "NORMAL")
+output(mask(ground, waves, "a"), "", "ROUGHNESS")
 finish(ground)
 
 # The simulated rock. It uses the ground's own map lookup so that the two meet without a seam, but looks the
@@ -664,9 +699,14 @@ params = map_inputs(fluid) | {
     "Rock": (coordinates(fluid, 1), ""),
     "Hot": (node(fluid, "VertexColor"), ""),
 }
-for part, prop in ((0, "BASE_COLOR"), (1, "EMISSIVE_COLOR")):
-    shade = custom(fluid, fluid_code, {**params, "Part": (node(fluid, "Constant", r=part), "")})
-    output(mask(fluid, shade, "rgb"), "", prop)
+shade = custom(
+    fluid,
+    fluid_code,
+    params,
+    extra=(("Emissive", u.CustomMaterialOutputType.CMOT_FLOAT3),),
+)
+output(mask(fluid, shade, "rgb"), "", "BASE_COLOR")
+output(shade, "Emissive", "EMISSIVE_COLOR")
 output(node(fluid, "Constant", r=0.95), "", "ROUGHNESS")
 output(node(fluid, "Constant", r=0.12), "", "SPECULAR")
 finish(fluid)
@@ -1557,11 +1597,10 @@ return n;
     u.CustomMaterialOutputType.CMOT_FLOAT3,
 )
 output(normal, "", "NORMAL")
-for part, prop in ((0, "BASE_COLOR"), (1, "EMISSIVE_COLOR"), (2, "ROUGHNESS")):
-    look = custom(
-        houses,
-        FATE
-        + """
+look = custom(
+    houses,
+    FATE
+    + """
 float3 c=pow(Paint.rgb,2.2), shine=0.;
 float rough=Kind.x>6.5 ? .12 : Kind.x>5.5 ? .45 : .9;
 float up=dot(N,AxisZ);
@@ -1605,10 +1644,13 @@ if(Kind.x<1.5) {
   c=lerp(c,big*step(.62,kind)>.5 ? c*.8 : saturate(c*1.25+.05),frame*(1.-k));
   // The blast gets to each at its own moment. What stays are splinters along the frame, and a dark room.
   float dice=fate.hash(dot(one,float2(9.7,23.1))+mine.x*2.3+mine.y*5.1);
-  float broken=fate.when(base,Luck,Blow,float4(0.,0.,0.,0.))>0. ? step(dice,Harm.x) : 0.;
+  float broken=hit>0. ? step(dice,Harm.x) : 0.;
   float2 in2=(frac(wall)-.5)/half1; // -1 to 1 in the window
-  float round1=atan2(in2.y,in2.x)*3.8197, hole=.38+.45*abs(frac(round1+dice*7.)-.5)+.35*fate.hash(floor(round1+dice*7.)+dice*91.);
-  float left=smoothstep(-.03,.03,max(abs(in2.x),abs(in2.y))-hole);
+  float left=0.;
+  if(broken>0.) {
+   float round1=atan2(in2.y,in2.x)*3.8197, hole=.38+.45*abs(frac(round1+dice*7.)-.5)+.35*fate.hash(floor(round1+dice*7.)+dice*91.);
+   left=smoothstep(-.03,.03,max(abs(in2.x),abs(in2.y))-hole);
+  }
   float pane=lerp(1.-.4*broken*step(.5,far1),lerp(1.,left,broken),1.-far1)*glass*(1.-k);
   float3 room=lerp(float3(.012,.011,.010),float3(.05,.055,.065),1.-broken*(1.-left));
   // Curtains and blinds behind some of them.
@@ -1624,23 +1666,30 @@ if(Kind.x<1.5) {
   float lit=dice<Clock.w*(.25+.9*kind)*(1.-broken) ? 1. : 0.;
   shine=glass*(1.-k)*lit*float3(1.,.66,.32)*(.5+.9*fate.hash(one.x*7.7+one.y*3.3+mine.x*.8))*Harm.w;
   // Pieces of the wall have come off, more of them high up. Behind are dark rooms between the floors.
-  float2 spot=wall+mine*3.7+17.*floor(side*2.+.5);
-  float gap=.62*fate.patch(spot*float2(.21,.33))+.27*fate.patch(spot*float2(.63,.9))+.11*fate.patch(spot*float2(2.3,2.9));
-  gap=torn*smoothstep(-.02,.02,torn*(.34+.26*High.x/max(High.y,1.))-gap*.92+.06);
-  float slab=saturate((in1.y-.43)/soft.y+.5)*(1.-far1)+.14*far1;
-  c=lerp(c,lerp(float3(.028,.025,.022)*(.6+1.3*fate.hash(dice*3.1)),float3(.30,.28,.25),slab),gap);
-  rough=lerp(rough,.95,gap); shine*=1.-gap;
+  float gap=0.;
+  if(torn>0.) {
+   float2 spot=wall+mine*3.7+17.*floor(side*2.+.5);
+   gap=.62*fate.patch(spot*float2(.21,.33))+.27*fate.patch(spot*float2(.63,.9))+.11*fate.patch(spot*float2(2.3,2.9));
+   gap=torn*smoothstep(-.02,.02,torn*(.34+.26*High.x/max(High.y,1.))-gap*.92+.06);
+   float slab=saturate((in1.y-.43)/soft.y+.5)*(1.-far1)+.14*far1;
+   c=lerp(c,lerp(float3(.028,.025,.022)*(.6+1.3*fate.hash(dice*3.1)),float3(.30,.28,.25),slab),gap);
+   rough=lerp(rough,.95,gap); shine*=1.-gap;
+  }
   // On fire: in some of the rooms, with soot on the wall above. The flames fill a window from below.
-  float ablaze=1.-smoothstep(Harm.y-.04,Harm.y,fate.hash(mine.x*1.7+mine.y*6.1)+1e-3);
-  float2 near1=float2(.23,.41);
-  float here=smoothstep(.50,.62,fate.patch((one+mine)*near1)), below=smoothstep(.50,.62,fate.patch((one+mine-float2(0.,1.))*near1));
-  float flick=.7+.3*sin(Clock.x*(9.+5.*dice)+dice*40.)*sin(Clock.x*(5.3+3.*dice)+3.);
-  float rise=.5+.5*in2.y, tongue=.5+.5*sin(in2.x*5.+dice*20.+2.*sin(Clock.x*(3.+2.*dice)+in2.x*3.))*sin(Clock.x*(7.+3.*dice)+in2.x*9.);
-  float flame=lerp(smoothstep(0.,.45,(.55+.5*tongue)*(1.15-.35*abs(in2.x))-rise),.55,far1)*flick;
-  float open=max(glass,.8*gap);
-  shine=lerp(shine,open*(flame*lerp(float3(2.6,.62,.06),float3(4.2,1.9,.35),saturate(flame*1.3-rise*.6))+float3(.30,.07,.008)),ablaze*here*(1.-k));
-  float up1=frac(wall.y)-.5, over=max(here*smoothstep(half1.y-.05,half1.y+.05,up1),below*smoothstep(half1.y,-.5,up1+.0)*.9);
-  c*=1.-ablaze*(1.-k)*(.86*over*exp(-3.*max(in1.x-half1.x,0.))+.25+.4*here*glass);
+  if(Harm.y>0.) {
+   float ablaze=1.-smoothstep(Harm.y-.04,Harm.y,fate.hash(mine.x*1.7+mine.y*6.1)+1e-3);
+   if(ablaze>0.) {
+    float2 near1=float2(.23,.41);
+    float here=smoothstep(.50,.62,fate.patch((one+mine)*near1)), below=smoothstep(.50,.62,fate.patch((one+mine-float2(0.,1.))*near1));
+    float flick=.7+.3*sin(Clock.x*(9.+5.*dice)+dice*40.)*sin(Clock.x*(5.3+3.*dice)+3.);
+    float rise=.5+.5*in2.y, tongue=.5+.5*sin(in2.x*5.+dice*20.+2.*sin(Clock.x*(3.+2.*dice)+in2.x*3.))*sin(Clock.x*(7.+3.*dice)+in2.x*9.);
+    float flame=lerp(smoothstep(0.,.45,(.55+.5*tongue)*(1.15-.35*abs(in2.x))-rise),.55,far1)*flick;
+    float open=max(glass,.8*gap);
+    shine=lerp(shine,open*(flame*lerp(float3(2.6,.62,.06),float3(4.2,1.9,.35),saturate(flame*1.3-rise*.6))+float3(.30,.07,.008)),ablaze*here*(1.-k));
+    float up1=frac(wall.y)-.5, over=max(here*smoothstep(half1.y-.05,half1.y+.05,up1),below*smoothstep(half1.y,-.5,up1+.0)*.9);
+    c*=1.-ablaze*(1.-k)*(.86*over*exp(-3.*max(in1.x-half1.x,0.))+.25+.4*here*glass);
+   }
+  }
  }
  else {
   // Tiles in rows down a slope, and gravel or felt on a flat roof, with what the weather has left on them.
@@ -1684,7 +1733,7 @@ else if(Kind.x>3.5 && Kind.x<4.5) {
  if(Kind.y>4.5) c=lerp(c,float3(.30,.27,.25),(1.-smoothstep(.02,.02+wide,abs(x-.46)))*saturate(.05/wide));
  // A lamp every 35 metres, on one side and then on the other, 8 metres up. On a flat street its light falls off with the cube of the way.
  // Where they are too far off to be told apart, a third of that is left on average.
- if(Kind.y<3.5) {
+ if(Kind.y<3.5 && Harm.z>0.) {
   float turn=Luck.y/35., nth=floor(turn), along2=(turn-nth-.5)*35., off2=(Luck.x-(frac(nth*.5)>.25 ? .8 : -.8))*5.;
   float pool=pow(64./(64.+along2*along2+off2*off2),1.5);
   shine=float3(1.,.70,.38)*Harm.z*lerp(pool,.34,saturate(fwidth(Luck.y)/12.-.4));
@@ -1693,22 +1742,28 @@ else if(Kind.x>3.5 && Kind.x<4.5) {
  float2 g=At.xy/100.;
  c*=.86+.10*sin(g.x*.21+2.*sin(g.y*.13))+.08*fate.hash(dot(floor(g/1.7),float2(12.9,78.2)));
 }
-if(Part>1.5) return lerp(rough,.9,max(Load.x,Fire.z)*saturate(up*1.6+.1));
+Rough=lerp(rough,.9,max(Load.x,Fire.z)*saturate(up*1.6+.1));
 // Charred where it faced the fireball.
 c*=1.-.8*Fall.w*saturate(.25+dot(side,Fire.xy)*1.5)*(Kind.x>6.5 ? 0. : 1.);
 c=lerp(c,float3(.30,.285,.265),Load.x*saturate(up*1.6+.12));
 c=lerp(c,float3(.78,.81,.86),Fire.z*saturate(up*1.6+.1)); // snow
-return Part>.5 ? shine : c;
+Emissive=shine;
+return c;
 """,
-        {
-            **given,
-            "Paint": (node(houses, "VertexColor"), ""),
-            "N": (normal, ""),
-            "Part": (node(houses, "Constant", r=part), ""),
-        },
-        u.CustomMaterialOutputType.CMOT_FLOAT1 if part == 2 else u.CustomMaterialOutputType.CMOT_FLOAT3,
-    )
-    output(look, "", prop)
+    {
+        **given,
+        "Paint": (node(houses, "VertexColor"), ""),
+        "N": (normal, ""),
+    },
+    u.CustomMaterialOutputType.CMOT_FLOAT3,
+    extra=(
+        ("Emissive", u.CustomMaterialOutputType.CMOT_FLOAT3),
+        ("Rough", u.CustomMaterialOutputType.CMOT_FLOAT1),
+    ),
+)
+output(look, "", "BASE_COLOR")
+output(look, "Emissive", "EMISSIVE_COLOR")
+output(look, "Rough", "ROUGHNESS")
 output(node(houses, "Constant", r=0.35), "", "SPECULAR")
 finish(houses)
 
