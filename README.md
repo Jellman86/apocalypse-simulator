@@ -24,7 +24,9 @@ A disaster simulator for Unreal Engine 5.9: asteroid impacts, earthquakes, volca
 - **Nuclear weapons**, one or hundreds: blast, burns, radiation and fallout, and how many people live within reach.
 - **Nuclear war plans** that have been made public, such as the targets the US Air Force listed in 1956 or the exercises Britain held in the 1980s, each with its source. The smoke of the burning cities could dim the Sun for years: the app shows how cold it would then get, and names the studies that doubt it.
 
-Set the time of day and the clouds over your place, and look at any of it from there: a town built from its real map, by day, at night with its windows lit, or under a grey sky.
+**What would happen to you?** Type your town, and the app answers what everybody asks: whether you would live, how much time you would have, what would kill people, whether going indoors helps, how far away is safe, what happens to the towns nearby, and whether it could really happen. One click moves the disaster nearer or further away. Maps, charts and tables mark in red [where people start to die](Docs/DEATHS.md#where-people-start-to-die) of heat, cold, blast, water, ash or radiation.
+
+Set the time of day and the clouds over your place, and look at any of it from there: a town built from its real map, by day, at night with its windows lit, or under a grey sky. You [hear](Docs/SOUND.md) the blast when it gets there, and not before.
 
 Asteroids of 10 km or more run as a real simulation of the rock: it splashes, rebounds, settles into a crater and rains back down around the globe, and the sky heats up as it falls. Smaller ones use published impact formulas. When one bursts in the air, its blast is simulated in three dimensions, so the fallen forest at Tunguska takes the shape of a butterfly without anybody drawing one. Nuclear explosions use the formulas that the US government fitted to its tests. Mushroom clouds are simulated, those of bombs and those of asteroids up to 3 km across: hot air rises, and the shape follows. The largest shoot out of the atmosphere, fall back, and turn day into night.
 
@@ -44,7 +46,7 @@ It draws as finely as the machine can manage. [How fast it runs](Docs/SPEED.md) 
 
 1. **Start.** Pick a kind of disaster, or a real event such as Chelyabinsk, the end of the dinosaurs, Japan in 2011 or Hiroshima. Real events have a page called **In reality** that sets what is known beside what the app says.
 2. **Set it up.** Size, material, speed, angle and direction, or the explosive power, the height and how many bombs. Type the name of a town, in English or as it is called there, or click the map to choose where it happens and where you are. A line at the bottom says what to expect as you change things.
-3. **Simulate.** The app works everything out first, behind a screen full of its own formulas. Then watch it, pause it, and look into the aftermath: what happens in your town and when, how many people are killed, how far each effect reaches, and what the whole world notices.
+3. **Simulate.** The app works everything out first, behind a screen full of its own formulas that says how far it has got. Then watch it, pause it, and look into the aftermath: what happens in your town and when, how many people are killed, how far each effect reaches, and what the whole world notices.
 
 At the top right you choose what the map shows: a ring for how far each kind of damage reaches, or colours for blast pressure, wind, air temperature, heat, shaking, debris, tsunami height, radiation, fallout, the chance of dying or when the blast arrives. Point at the map to read the value there. Most can be shown at their worst or at the moment on the clock.
 
