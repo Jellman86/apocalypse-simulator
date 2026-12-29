@@ -626,7 +626,7 @@ TSharedRef<SWidget> SImpactPanel::Search(FName Tag, FWords Now, const FString& H
 	};
 	const TSharedRef<SPlaceLine> Text = SNew(SPlaceLine)
 		.Tag(FName(Tag.ToString() + TEXT(" value")))
-		.Font(Font(15)).ColorAndOpacity(Ink).HintText(FText::FromString(Hint)).SelectAllTextWhenFocused(true).ClearKeyboardFocusOnCommit(false) // what was not found can be put right
+		.Font(Font(15)).ColorAndOpacity(Ink).HintText(FText::FromString(Hint)).OverflowPolicy(ETextOverflowPolicy::Ellipsis).SelectAllTextWhenFocused(true).ClearKeyboardFocusOnCommit(false) // what was not found can be put right
 		.Text_Lambda([Now] { return FText::FromString(Now()); })
 		.OnKeyDownHandler_Lambda([State](const FGeometry&, const FKeyEvent& Key) {
 			if (Key.GetKey() != EKeys::Escape)
