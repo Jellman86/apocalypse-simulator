@@ -53,9 +53,10 @@ void AImpactPawn::ShowPlanet()
 	bFollow = bMoved = bByItself = true;
 	View = EView::Planet;
 	YawDeg = -90;
-	// Low over the horizon to see what rises from an impact, and nearly from above to see all of the lights.
+	// Low over the horizon to see what rises from an impact, and nearly from above to see all of the lights. What happens to the
+	// whole Earth is seen with the viewer's own place well inside the picture.
 	const AImpactScene* Scene = FindScene(this);
-	PitchDeg = Scene && (Scene->IsSolar() || Scene->IsStar()) ? 68 : Scene && Scene->IsEverywhere() ? 40 : 24;
+	PitchDeg = Scene && (Scene->IsSolar() || Scene->IsStar()) ? 68 : Scene && Scene->IsEverywhere() ? 62 : 24;
 }
 
 void AImpactPawn::ShowOrbits()
