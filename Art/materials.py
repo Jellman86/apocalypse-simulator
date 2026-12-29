@@ -1269,30 +1269,32 @@ finish(ash)
 #   Billows  = numbers in the shape of clouds. See ImpactSky.cpp
 WEATHER = """
 struct Weather {
- float share, grey, low, tall, drift;
+ float share, grey, low, invTall, drift, coverMax;
  float3 at(Texture3D<float4> t, SamplerState s, float3 p) { return t.SampleLevel(s,p,0).rgb; }
  // How thick they are here, 0 to 1. The place is in metres from the viewer, north, east and up from the ground.
- float dense(Texture3D<float4> t, SamplerState s, float3 p, float far) {
-  float h=(p.z-low)/tall;
+ float dense(Texture3D<float4> t, SamplerState s, float3 p, float biteFade) {
+  float h=(p.z-low)*invTall;
   if(h<=0. || h>=1.) return 0.;
   p.y-=drift;
-  float r=at(t,s,p/9000.+float3(0.,0.,.37)).r, many=at(t,s,float3(p.xy/41000.+float2(.3,.7),.21)).r; // there are more of them in some places
-  float cover=lerp(share+.55*(many-.5),1.25*share,grey);
+  float r=at(t,s,p*(1./9000.)+float3(0.,0.,.37)).r;
   // Flat below, round above.
   float body=grey>.5 ? smoothstep(0.,.3,h-.5*(1.-r))*(1.-smoothstep(.6,1.,h)) : smoothstep(0.,.07,h)*(1.-.9*h*h);
+  if(r*body<=1.-coverMax) return 0.;
+  float cover=grey>=.99 ? 1.25*share : lerp(share+.55*(at(t,s,float3(p.xy*(1./41000.)+float2(.3,.7),.21)).r-.5),1.25*share,grey);
   float d=saturate((r*body-(1.-cover))/max(cover,.05));
   if(d<=0.) return 0.;
-  float bite=.40*(1.-at(t,s,p/1300.+float3(.1,.6,0.)).g)*(1.-smoothstep(15000.,60000.,far));
+  if(biteFade<=0.) return min(1.,2.*d);
+  float bite=.40*(1.-at(t,s,p*(1./1300.)+float3(.1,.6,0.)).g)*biteFade;
   return min(1.,2.*saturate((d-bite)/(1.-bite)));
  }
 };
-Weather w; w.share=North.a; w.grey=Lampwards.a; w.low=lerp(1100.,900.,w.grey); w.tall=lerp(1500.,700.,w.grey); w.drift=Lamplight.a;
+Weather w; w.share=North.a; w.grey=Lampwards.a; w.low=lerp(1100.,900.,w.grey); float tall=lerp(1500.,700.,w.grey); w.invTall=1./tall; w.drift=Lamplight.a; w.coverMax=lerp(w.share+.275,1.25*w.share,w.grey);
 float3 ray=normalize(Where), east=cross(Up.rgb,North.rgb);
 float3 d=float3(dot(ray,North.rgb),dot(ray,east),dot(ray,Up.rgb)), sun=float3(dot(Sunwards.rgb,North.rgb),dot(Sunwards.rgb,east),dot(Sunwards.rgb,Up.rgb)), lamp=float3(dot(Lampwards.rgb,North.rgb),dot(Lampwards.rgb,east),dot(Lampwards.rgb,Up.rgb));
 // To the heights at which they begin and end, on a round Earth.
 const float Re=6371000.;
 float b=(Re+Up.a)*d.z;
-float2 c=float2(w.low-Up.a,w.low+w.tall-Up.a); c*=2.*Re+c+2.*Up.a;
+float2 c=float2(w.low-Up.a,w.low+tall-Up.a); c*=2.*Re+c+2.*Up.a;
 float2 to=c/(b+sqrt(b*b+c));
 if(d.z<-.03 || to.x>=Sunlight.a || to.x<Sunwards.a) return 0.;
 to.y=min(to.y,to.x+16000.);
@@ -1301,29 +1303,38 @@ float grain=frac(52.9829189*frac(dot(Parameters.SvPosition.xy,float2(.06711056,.
 float stride=(to.y-to.x)/steps, through=1.;
 // Drops scatter mostly forwards: Henyey & Greenstein (1941).
 float2 ahead=float2(dot(d,sun),dot(d,lamp)), ring=.36/(12.566*pow(max(1.64-1.6*ahead,1e-3),1.5));
-bool two=max(Lamplight.r,Lamplight.g)>.002;
+bool sunLit=max(Sunlight.r,Sunlight.g)>.002, two=max(Lamplight.r,Lamplight.g)>.002;
+float curve=(1.-d.z*d.z)/(2.*Re);
 float3 light=0.;
 for(int i=0;i<steps;i++) {
  float t=to.x+stride*(i+grain);
- float3 p=float3(d.xy*t,Up.a+d.z*t+t*t*(1.-d.z*d.z)/(2.*Re));
- float n=w.dense(Billows,BillowsSampler,p,t);
+ float3 p=float3(d.xy*t,Up.a+d.z*t+t*t*curve);
+ float biteFade=1.-smoothstep(15000.,60000.,t);
+ float n=w.dense(Billows,BillowsSampler,p,biteFade);
  if(n<=.003) continue;
- float h=saturate((p.z-w.low)/w.tall);
+ float h=saturate((p.z-w.low)*w.invTall);
  float2 deep=0.;
  if(w.grey>.5) {
-  float r=w.at(Billows,BillowsSampler,float3((p.xy-float2(0.,w.drift))/5200.+float2(.5,.2),.6)).r, r2=w.at(Billows,BillowsSampler,float3((p.xy-float2(0.,w.drift))/1900.+float2(.5,.2),.1)).r;
-  deep=.04*(1.-h)*w.tall*(.35+1.6*r*r*(.6+.8*r2));
+  float r=w.at(Billows,BillowsSampler,float3((p.xy-float2(0.,w.drift))*(1./5200.)+float2(.5,.2),.6)).r, r2=w.at(Billows,BillowsSampler,float3((p.xy-float2(0.,w.drift))*(1./1900.)+float2(.5,.2),.1)).r;
+  deep=.04*(1.-h)*tall*(.35+1.6*r*r*(.6+.8*r2));
   // A lamp below them, or far off to the side, shines on their underside.
   deep.y*=smoothstep(.02,.30,lamp.z);
  }
  else {
-  deep.x=.04*(130.*w.dense(Billows,BillowsSampler,p+sun*70.,t)+200.*w.dense(Billows,BillowsSampler,p+sun*200.,t)+420.*w.dense(Billows,BillowsSampler,p+sun*480.,t));
-  if(two) deep.y=.04*(200.*w.dense(Billows,BillowsSampler,p+lamp*100.,t)+500.*w.dense(Billows,BillowsSampler,p+lamp*350.,t));
+  if(sunLit) deep.x=.04*(130.*w.dense(Billows,BillowsSampler,p+sun*70.,biteFade)+200.*w.dense(Billows,BillowsSampler,p+sun*200.,biteFade)+420.*w.dense(Billows,BillowsSampler,p+sun*480.,biteFade));
+  if(two) deep.y=.04*(200.*w.dense(Billows,BillowsSampler,p+lamp*100.,biteFade)+500.*w.dense(Billows,BillowsSampler,p+lamp*350.,biteFade));
  }
  // What bounces about in a cloud gets through by 1/(1+.75(1-g) deep), and as much as that is missing comes back: two streams, g=.85.
- float2 glow=.27/(1.+.1125*deep)+.5*ring*exp(-deep)+.06*exp(-.25*deep);
- if(w.grey>.5) glow.x*=1.6*max(sun.z,.03);
- float3 here=Sunlight.rgb*glow.x+Lamplight.rgb*glow.y+Skylight.rgb*((.18+.82*h)/3.1416);
+ float3 here=Skylight.rgb*((.18+.82*h)/3.1416);
+ if(sunLit) {
+  float gx=.27/(1.+.1125*deep.x)+.5*ring.x*exp(-deep.x)+.06*exp(-.25*deep.x);
+  if(w.grey>.5) gx*=1.6*max(sun.z,.03);
+  here+=Sunlight.rgb*gx;
+ }
+ if(two) {
+  float gy=.27/(1.+.1125*deep.y)+.5*ring.y*exp(-deep.y)+.06*exp(-.25*deep.y);
+  here+=Lamplight.rgb*gy;
+ }
  float stop=1.-exp(-.04*n*stride);
  light+=here*(through*stop);
  through*=1.-stop;
