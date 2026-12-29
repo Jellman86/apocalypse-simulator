@@ -216,9 +216,11 @@ impact::CloudFilm::Frame AImpactScene::CloudNow() const
 FVector AImpactScene::CloudAxis(double HeightM, const impact::CloudFilm::Frame& Now) const
 {
 	const impact::CloudFilm* Film = Cloud->GetFilm();
-	if (!IsRock() || !Dug || Dug->lean <= 0 || !Film)
+	if (!IsRock())
 		return FVector(0, 0, HeightM);
-	const FVector Burst = AsteroidAt(0);
+	const FVector Burst = AsteroidAt(0); // in the air it is not above the place that the asteroid was heading for
+	if (!Dug || Dug->lean <= 0 || !Film)
+		return FVector(Burst.X, 0, HeightM);
 	return FVector(Burst.X + (Burst.Z - HeightM) * Dug->leanAt(Film->frames.front().smokeTopM, Now.smokeTopM), 0, HeightM);
 }
 

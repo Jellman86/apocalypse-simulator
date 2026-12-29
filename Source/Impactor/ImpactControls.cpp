@@ -2495,6 +2495,7 @@ void FImpactControls::PlanSky()
 	Enter(TEXT("Impact"), TEXT("45.76, 4.95"));
 	Enter(TEXT("Yield"), TEXT("0.3 Mt"));
 	Until(5, [this] { return Tagged(TEXT("Sky there")).IsValid(); });
+	Wait(2); // the number of dead comes in below the settings and takes some of their room
 	Reveal([this] { return Tagged(TEXT("Sky there")); });
 	Click(TEXT("Sky there"));
 	Wait(0.3);
