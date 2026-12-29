@@ -200,6 +200,9 @@ double AImpactScene::CloudShare(const impact::Frame& Frame) const
 {
 	if (!bShowMushroom || !Cloud->IsReady() || Time <= 0 || !HasCloud())
 		return 0;
+	// Of one that bursts in the air there is only the trail, and the simulated heat takes over from that within seconds. How fast is drawn.
+	if (Simulation->summary().outcome == impact::Outcome::Airburst)
+		return FMath::SmoothStep(0.0, 4.0, Time);
 	const impact::CloudFilm::Frame Picture = CloudNow();
 	return FMath::SmoothStep(0.7, 1.4, FMath::Max(Picture.smokeTopM, Picture.cloudTopM) / FMath::Max(FireballDrawnM(Frame), 1.0));
 }

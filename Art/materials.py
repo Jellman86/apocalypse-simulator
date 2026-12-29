@@ -1468,7 +1468,7 @@ wisp = {
     "Sun": (vector(smoke, "SunDirection"), "RGBA"),
     "Eye": (node(smoke, "CameraPositionWS"), ""),
     # 1 for the trail that an asteroid leaves in the air. Then Own is its brightness against the brightest place and the second at which it
-    # comes to be, and Upward.w is the time.
+    # comes to be, Upward.w is the time, and Sun.w what is left of it to be seen.
     "Wake": (node(smoke, "ScalarParameter", parameter_name="Wake", default_value=0), ""),
     "Reach": (node(smoke, "ScalarParameter", parameter_name="Reach", default_value=1e6), ""),
 }
@@ -1519,7 +1519,7 @@ if(Wake>.5) {
  float3 c=float3(.80,.77,.73)*(1.5*float3(.95,.88,.78)*day*light+float3(.17,.23,.33)*day+.004);
  // The air in it still glows for some seconds.
  float hot=Own.x*exp(-age/2.2);
- return float4(c*hides+float3(1.,.62,.28)*(14.*hot+2.*sqrt(Own.x)*exp(-age/7.))*round1*(.5+n),hides);
+ return float4(c*hides+float3(1.,.62,.28)*(14.*hot+2.*sqrt(Own.x)*exp(-age/7.))*round1*(.5+n),hides)*Sun.w;
 }
 float grow=smoothstep(Own.y-.02,Own.y+.12,Sun.w);
 if(grow<=0.) return 0.;

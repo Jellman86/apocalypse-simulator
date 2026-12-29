@@ -1600,7 +1600,9 @@ void AImpactScene::UpdateWake()
 	const FVector Shines = ToLight();
 	WakeMaterial->SetVectorParameterValue(TEXT("Along"), FLinearColor(1, 0, 0, 0));
 	WakeMaterial->SetVectorParameterValue(TEXT("Up"), FLinearColor(0, 0, 1, static_cast<float>(Time)));
-	WakeMaterial->SetVectorParameterValue(TEXT("SunDirection"), FLinearColor(Shines.X, Shines.Y, Shines.Z, 1));
+	// Where the cloud of the explosion is simulated, it is made of the same dust.
+	const double Taken = Setup == ESetup::None && !IsOverlayOn() ? CloudShare(Simulation->frameAt(Time)) : 0;
+	WakeMaterial->SetVectorParameterValue(TEXT("SunDirection"), FLinearColor(Shines.X, Shines.Y, Shines.Z, static_cast<float>(1 - Taken)));
 }
 
 double AImpactScene::ShineOn(const FVector& Out, FVector& ToFire) const
