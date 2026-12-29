@@ -348,17 +348,22 @@ static void giants()
         std::printf("%s: %.0f km\n", what, got / 1000);
         truth(what, got > low * 1000 && got < high * 1000);
     };
-    // The explosion on the ground simulated with 40 instead of 24 cells to its length: 21.5, 31.9, 48.8, 158 and 199 km for 20, 10, 5, 2 and 1 psi.
+    // The explosion on the ground simulated with 40 instead of 24 cells to its length: 21.5, 31.9, 48.8, 158 and 199 km for 20, 10, 5, 2 and 1 psi. Close
+    // in the formulas say more than any grid of ours.
     const Nuclear gnomon(burst(1e6, 0)), sundial(burst(1e7, 0));
-    within("1,000 Mt on the ground, 20 psi", gnomon.radiusOfOverpressure(20 * kPsi), 19, 24);
-    within("1,000 Mt on the ground, 10 psi", gnomon.radiusOfOverpressure(10 * kPsi), 28, 36);
-    within("1,000 Mt on the ground, 5 psi", gnomon.radiusOfOverpressure(5 * kPsi), 42, 56);
-    within("1,000 Mt on the ground, 1 psi", gnomon.radiusOfOverpressure(1 * kPsi), 150, 260);
+    within("1,000 Mt on the ground, 20 psi", gnomon.radiusOfOverpressure(20 * kPsi), 21, 26);
+    within("1,000 Mt on the ground, 10 psi", gnomon.radiusOfOverpressure(10 * kPsi), 31, 37);
+    within("1,000 Mt on the ground, 5 psi", gnomon.radiusOfOverpressure(5 * kPsi), 48, 55);
+    within("1,000 Mt on the ground, 2 psi", gnomon.radiusOfOverpressure(2 * kPsi), 140, 175);
+    within("1,000 Mt on the ground, 1 psi", gnomon.radiusOfOverpressure(1 * kPsi), 180, 220);
     // Coates et al. (2023), NASA 20230008711, Fig. 6: an asteroid of 10,290 Mt that hits the ground. 40, 72, 126 and 226 km for 10, 4, 2 and 1 psi. Such
-    // an impact leaves more of its energy in the ground than a bomb does.
-    within("10,000 Mt on the ground, 10 psi", sundial.radiusOfOverpressure(10 * kPsi), 40, 80);
-    within("10,000 Mt on the ground, 4 psi", sundial.radiusOfOverpressure(4 * kPsi), 72, 144);
+    // an impact leaves more of its energy in the ground than a bomb does, so a bomb reaches further: 68 to 307 km by the cube-root rule.
+    within("10,000 Mt on the ground, 10 psi", sundial.radiusOfOverpressure(10 * kPsi), 40, 100);
+    within("10,000 Mt on the ground, 4 psi", sundial.radiusOfOverpressure(4 * kPsi), 72, 160);
     within("10,000 Mt on the ground, 1 psi", sundial.radiusOfOverpressure(1 * kPsi), 200, 400);
+    // Diaz & Rigby (2022): 460 to 530 Pa from top to bottom of the wave of the Tsar Bomba 1,000 km away, so about half of that at the top.
+    const double tsar = Nuclear(burst(50000, 4000)).effectsAt(1e6).blast->overpressurePa;
+    truth("Tsar Bomba 1,000 km away", tsar > 200 && tsar < 330);
     // Passell (1963), AD0404590, Figs. 8 and 9: 10 and 25 cal/cm2 within the first second, on a clear day, from 50 km up.
     for (const auto &[kt, ten, more] : {std::tuple{1.001e5, 103.0, 56.0}, {1e6, 255.0, 182.0}, {1e7, 550.0, 405.0}})
     {
@@ -417,7 +422,7 @@ static void everywhere()
                 const double r = n.radiusOfOverpressure(psi * kPsi);
                 ordered &= r <= reach;
                 reach = r;
-                if (r > 1)
+                if (r > 1 && r < 2.0e7) // no place on Earth is further away than that
                     inverse &= n.effectsAt(0.999 * r).blast->overpressurePa >= psi * kPsi && n.effectsAt(1.001 * r).blast.value_or(NuclearBlast{}).overpressurePa <= psi * kPsi;
             }
             ordered &= n.radiusOfBurn(NuclearBurn::Third) <= n.radiusOfBurn(NuclearBurn::Second) && n.radiusOfBurn(NuclearBurn::Second) <= n.radiusOfBurn(NuclearBurn::First);
@@ -435,13 +440,18 @@ static void everywhere()
         {
             const double d = scaled * std::cbrt(yield);
             NuclearEffects last = Nuclear(burst(yield, 5)).effectsAt(d);
+            double before = 0;
             for (double height = 5.05; height <= highestBurstM(yield); height *= 1.01)
             {
                 const NuclearEffects e = Nuclear(burst(yield, height)).effectsAt(d);
                 if (e.blast && last.blast)
                     smooth &= std::abs(std::log(e.blast->overpressurePa / last.blast->overpressurePa)) < 0.08;
-                if (e.heat.exposureJm2 > 1) // through a lot of haze a small change of the path is a few percent of the heat
-                    smooth &= std::abs(std::log(e.heat.exposureJm2 / last.heat.exposureJm2)) < 0.08;
+                // Through a lot of haze a small change of the path is a few percent of the heat. Where the fireball of a giant comes over the
+                // horizon it is more, but about the same with every step.
+                const double step = last.heat.exposureJm2 > 0 && e.heat.exposureJm2 > 0 ? std::log(e.heat.exposureJm2 / last.heat.exposureJm2) : 0;
+                if (e.heat.exposureJm2 > (yield > kNuclearGiantKt ? 100 : 1))
+                    smooth &= std::abs(step) < 0.08 || std::abs(step - before) < 0.03;
+                before = step;
                 last = e;
             }
         }

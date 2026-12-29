@@ -274,22 +274,31 @@ Above 2 million Mt there is no such cloud. It would reach so far that the Earth 
 
 The largest bomb ever tested had 50 Mt and was designed for 100. In July 1954 Edward Teller told advisers of the US Atomic Energy Commission about [Gnomon, of 1,000 Mt, and Sundial, of 10,000 Mt](https://thebulletin.org/2021/11/the-untold-story-of-the-worlds-biggest-nuclear-bomb/). The minutes of that meeting record that one of them was shocked, because it would contaminate the Earth, and that another called it an advertising stunt. Neither was built.
 
-So nothing here can be checked against a test. Up to 10 Mt everything is as described above. From there to 100 Mt the steps below fade in, and above 100 Mt they hold in full.
+So there is no test to check a whole one against, only parts of it, and those comparisons are below. Up to 10 Mt everything is as described above. From there to 100 Mt the steps below fade in, and above 100 Mt they hold in full.
 
-**Blast.** The rule that eight times the energy reaches twice as far holds in air that is the same everywhere. The air is not. It gets thinner by a factor of e every 8 km, and the energy of 1,000 Mt fills the air around it out to 27 km. The shock runs ahead in the thin air above, and part of it comes back down far away. `Tools/giant_blast.cpp` solves the equations of moving air around the axis of the explosion, up to 250 km high, once through the [US Standard Atmosphere](https://ntrs.nasa.gov/citations/19770009539) and once through even air. The app multiplies the pressures and durations of [B87] by the ratio of the two. Energy that goes into the blast: half, and less from 12 km up, by the middle of [GD] Table 3.68.
+**Blast.** The rule that eight times the energy reaches twice as far holds in air that is the same everywhere. The air is not. It gets thinner by a factor of e every 8 km, and the energy of 1,000 Mt fills the air around it out to 27 km. The shock runs ahead in the thin air above, and part of it comes back down far away. `Tools/giant_blast.cpp` solves the equations of moving air around the axis of the explosion, up to 250 km high, once through the [US Standard Atmosphere](https://ntrs.nasa.gov/citations/19770009539) and once through even air. The app multiplies the pressures and durations of [B87] by the ratio of the two. Far out a shock is thinner than a cell of the grid, which wears it down in even air, but hardly touches the long wave that comes back from above. So from 10 to 15 km on (for 1 Mt, and further by the rule for more) the pressure of the real air is divided by that of [B87] itself. Energy that goes into the blast: half, and less from 12 km up, by the middle of [GD] Table 3.68.
 
-@@BLAST@@
+| Extra pressure | 100 Mt | by the rule | 1,000 Mt | by the rule | 10,000 Mt | by the rule |
+|---|---|---|---|---|---|---|
+| 138 kPa (20 psi) | 11 km | 10 km | 25 km | 22 km | 68 km | 48 km |
+| 69 kPa (10 psi) | 15 km | 15 km | 36 km | 31 km | 95 km | 68 km |
+| 34 kPa (5 psi) | 22 km | 22 km | 54 km | 46 km | 119 km | 100 km |
+| 14 kPa (2 psi) | 38 km | 40 km | 151 km | 85 km | 229 km | 184 km |
+| 7 kPa (1 psi) | 55 km | 66 km | 194 km | 143 km | 363 km | 307 km |
 
 What this shows:
 
-- **Out to 50 km not much changes**, even for 1,000 Mt.
-- **Further out, weak pressure reaches much further than the rule says.** At 1,000 Mt the pressure hardly falls between 90 and 155 km, because what went up comes back down there. The app needs one distance for each pressure, so it averages stretches in which the pressure rises again.
+- **Out to 50 km not much changes**, even for 1,000 Mt: about a sixth.
+- **At 100 Mt weak pressure reaches less far than the rule says.** Part of the blast is on its way up and has not come back yet.
+- **From larger bombs it reaches much further.** At 1,000 Mt the pressure hardly falls between 90 and 140 km, because what went up comes back down there. The app needs one distance for each pressure, so it averages stretches in which the pressure rises again.
 - **It is of no use to explode a giant bomb very high for its blast.** The rule would put 10,000 Mt at 60 km, where there is next to no air to push.
 
 Compared with others:
 
-- The [NASA model for asteroids](https://ntrs.nasa.gov/citations/20230008711) puts 10, 4, 2 and 1 psi at 40, 72, 126 and 226 km for an impact of 10,290 Mt (Fig. 6). Here a bomb of 10,000 Mt on the ground gives @@COATES@@. An impact leaves more of its energy in the ground.
-- For Tsar Bomba the same simulation gives a peak of 382 Pa at 1,000 km. The line that [Díaz and Rigby 2022](https://doi.org/10.1007/s00193-022-01092-4) fitted to what barographs in Africa, Europe, the USA and New Zealand drew in 1961 gives a swing of 460 to 530 Pa from top to bottom, for 50 and 58 Mt.
+- The [NASA model for asteroids](https://ntrs.nasa.gov/citations/20230008711) puts 10, 4, 2 and 1 psi at 40, 72, 126 and 226 km for an impact of 10,290 Mt (Fig. 6). Here a bomb of 10,000 Mt on the ground gives 95, 144, 229 and 363 km. An impact leaves more of its energy in the ground.
+- For Tsar Bomba the app gives a peak of 260 Pa at 1,000 km. The line that [Díaz and Rigby 2022](https://doi.org/10.1007/s00193-022-01092-4) fitted to what barographs in Africa, Europe, the USA and New Zealand drew in 1961 gives a swing of 460 to 530 Pa from top to bottom, for 50 and 58 Mt.
+- With cells of 60% of the size, the simulation of 1,000 Mt puts 2 and 1 psi at 158 and 199 km, against 151 and 194 km here.
+- Three explosions between the rows of the table, of 562, 1,778 and 5,623 Mt, were simulated on their own. The distances that the app reads between the rows are within 3% down to 2 psi, and 20% off on a stretch where the pressure hardly falls.
 - Beyond the last distance of a simulation, 300 to 1,600 km, the pressure fades as distance^-0.684, from the same paper.
 
 **Heat.** Above 10 Mt the share of the energy that is sent out as heat follows [GD] Table 7.88 up to 100,000 ft and Sec. 7.90 above that: about 0.6 at 45 km. It reaches the ground through the haze layer described above, worked out along a straight ray over a round Earth. [Passell 1963](https://archive.org/details/DTIC_AD0404590), a study for the US Office of Civil Defense, worked out how far explosions 50 km up set things on fire on a clear day. It counts what arrives in the first second, and this app counts all of it:

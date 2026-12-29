@@ -5,13 +5,15 @@
 
 Each explosion is simulated twice by Tools/giant_blast.cpp (build it first, see there): through the standard atmosphere, and through air that is as thick
 everywhere as at sea level. The table holds one over the other. So whatever the grid does to both of them cancels out, and near the explosion, where
-there is no difference, the published formulas stay as they are.
+there is no difference, the published formulas stay as they are. Far out, a shock is thinner than a cell. The grid wears it down there, but hardly the
+long wave that comes back from above in the real air. So from where the two still agree, the formulas take the place of the simulation in even air.
 """
 import math, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUNS = os.path.join(ROOT, 'out', 'giant')
+AGREE = 10.0, 15.0  # km at 1 Mt: up to the first the simulation in even air is the measure, from the second on the formulas are
 CELLS = 24  # to the length over which the energy fills the air around it
 
 LOG_KT = [4, 4.5, 5, 5.5, 6, 6.5, 7]
@@ -66,6 +68,11 @@ def load(name):  # km, Pa at the front, Pa in the cells, s of the front, s until
         return [list(map(float, line.split())) for line in f if line[0] != '#']
 
 
+def formulas(mt, km):  # km, Pa
+    said = subprocess.run([os.path.join(ROOT, 'out', 'giant_blast'), '%g' % mt, '%g' % km], capture_output=True, text=True, check=True).stdout
+    return [list(map(float, line.split())) for line in said.splitlines()]
+
+
 def never_rises(values):
     """The nearest line that never rises: neighbours that do are averaged. Far out the simulated wave gets stronger again here and there, where what went up
     comes down. The app has one radius for one pressure, and so it needs a line that falls."""
@@ -101,6 +108,10 @@ def row(mt, km):
         return [smooth(points, x, half) for x in fine]
 
     push, push_even = never_rises(line(real, 1, 1, .05)), line(even, 1, root, .05)
+    said = line(formulas(mt, km), 1, 1, .03)
+    for i, x in enumerate(fine):
+        there = min(max((x - math.log(AGREE[0] * root)) / math.log(AGREE[1] / AGREE[0]), 0), 1)
+        push_even[i] += there * (said[i] - push_even[i])
     lasts, lasts_even = [-v for v in never_rises([-v for v in line(real, 4, 1, .15)])], line(even, 4, root, .15)
     pushes, longer = [], []
     for j in range(FAR):

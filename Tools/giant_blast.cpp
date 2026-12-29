@@ -4,6 +4,8 @@
 // Source/ImpactCore/Private/GiantBlast.inc, and Docs/NUCLEAR.md says how well it does.
 //   c++ -std=c++20 -O3 -ISource/ImpactCore/Public Tools/giant_blast.cpp out/libImpactCore.a -o out/giant_blast
 //   out/giant_blast MEGATONS HEIGHT_KM EVEN(0/1) CELLS_PER_LENGTH SHARE_IN_THE_BLAST REACH_KM > FILE
+//   out/giant_blast MEGATONS HEIGHT_KM    # what the published formulas say for even air: km, Pa
+#include "ImpactCore/Nuclear.h"
 #include "ImpactCore/Shock.h"
 #include <algorithm>
 #include <cmath>
@@ -55,8 +57,23 @@ static Flux hllc(const State &l, const State &r, double still)
     return ss >= 0 ? star(l, el, sl) : star(r, er, sr);
 }
 
+// Every yield is one megaton at another scale there, and up to 10 Mt the app uses the formulas as they are.
+static int formulas(double mt, double heightKm)
+{
+    const double root = std::cbrt(mt);
+    NuclearScenario one;
+    one.yieldKt = 1000, one.burstHeightM = 1000 * heightKm / root;
+    const Nuclear bomb(one);
+    for (double km = 1; km < 3000; km *= 1.02)
+        if (const auto blast = bomb.effectsAt(1000 * km / root).blast)
+            printf("%.6g %.6g\n", km, blast->overpressurePa);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
+    if (argc == 3)
+        return formulas(atof(argv[1]), atof(argv[2]));
     if (argc != 7)
     {
         fprintf(stderr, "giant_blast MEGATONS HEIGHT_KM EVEN(0/1) CELLS_PER_LENGTH SHARE_IN_THE_BLAST REACH_KM\n");

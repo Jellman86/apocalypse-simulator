@@ -881,13 +881,12 @@ double Nuclear::slantRange(double groundDistanceM) const
 // comes from level strips of its disc, each with a path of its own, and the ground is round.
 double Nuclear::exposureInHaze(double groundDistanceM) const
 {
-    constexpr int strips = 16;
+    constexpr int strips = 48;
     double seen = 0, all = 0;
+    const double foot = std::max(-1.0, -s.burstHeightM / m.fireballRadiusM); // of what is above the ground
     for (int i = 0; i < strips; ++i)
     {
-        const double at = -1 + (2 * i + 1.0) / strips, high = s.burstHeightM + at * m.fireballRadiusM, wide = std::sqrt(1 - at * at);
-        if (high < 0)
-            continue;
+        const double at = foot + (1 - foot) * (i + 0.5) / strips, high = s.burstHeightM + at * m.fireballRadiusM, wide = std::sqrt(1 - at * at);
         all += wide;
         if (const double path = nukeHazeM(groundDistanceM, high); path >= 0)
             seen += wide * nukeTransmittance(path * 19312 / s.visibilityM / (1000 * kNukeFootM));
