@@ -2992,7 +2992,10 @@ void FImpactControls::PlanQuake()
 	Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
 	Wait(1);
 	Shot(TEXT("tohoku_9_deaths"));
-	Check(TEXT("Nobody dies of the shaking at sea, and the key says that few do on land"), [this] { return True(TEXT("No colour"), Scene().GetOverlay()->PlaceAt(Scene(), 38.3, 143) < 0) + True(TEXT("Said"), Scene().GetOverlay()->IsNowhere()); });
+	Check(TEXT("Nobody dies of the shaking at sea, and the key says how few do on land"), [this] {
+		const double Most = Scene().GetOverlay()->Deadliest();
+		return True(TEXT("No colour"), Scene().GetOverlay()->PlaceAt(Scene(), 38.3, 143) < 0) + True(*FString::Printf(TEXT("A share of %.5f"), Most), Most > 3e-4 && Most < 5e-3) + CutOff();
+	});
 	Do([this] { OldExports = ExportFolders(); });
 	Click(TEXT("Save"));
 	Check(TEXT("The numbers of an earthquake can be saved"), [this] {

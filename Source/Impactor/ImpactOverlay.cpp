@@ -384,16 +384,16 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 			// Nobody lives at sea. The table of countries reaches some way out, so that small islands and harbours have one.
 			if (Field->Layer == Layer::Death && !bMoment)
 			{
-				Field->bNowhere = true;
+				Field->Deadliest = 0;
 				for (int32 i = 0; i < Field->Values.Num(); ++i)
 				{
-					if (Whole[i] < 5e-4f)
+					if (Whole[i] < 1e-4f)
 						continue;
 					const FVector2D From((2 * (i % Field->Columns + 0.5) / Field->Columns - 1) * Field->HalfM, (2 * (i / Field->Columns + 0.5) / Field->Columns - 1) * Field->HalfM);
 					const FVector2D Place = AImpactScene::PlaceFrom(Field->LatitudeDeg, Field->LongitudeDeg, From.Size(), FMath::RadiansToDegrees(FMath::Atan2(From.X, From.Y)));
 					if (Floor && UImpactOcean::DepthOn(*Floor, Place.X, Place.Y) > 0)
 						Whole[i] = 0;
-					Field->bNowhere &= Whole[i] < 1e-3f;
+					Field->Deadliest = FMath::Max(Field->Deadliest, Whole[i]);
 				}
 			}
 			const std::vector<float>& Values = bMoment ? Kept->Strength : Whole;
