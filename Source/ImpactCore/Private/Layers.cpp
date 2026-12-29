@@ -455,8 +455,16 @@ Direction outward(double latitudeDeg, double longitudeDeg)
 double dot(const Direction &a, const Direction &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
 // The chance of dying goes in jumps. A cell on the edge of a zone gets the average over so many points along each of its sides, or the edge
-// would be a staircase. These are the cells.
+// would be a staircase. It is the average along the scale of colours. That is a logarithmic one, so with the average of the chances themselves
+// a cell that only touches a deadly zone would have nearly all of its colour. No danger counts as one stop below the first.
 constexpr int kEdgePoints = 4;
+double deadPlace(double chance)
+{
+    static const LayerScale &colours = scale(Layer::Death);
+    return std::max(colours.place(chance), -1.0 / static_cast<double>(colours.stops.size()));
+}
+float fromPlaces(double sum) { return static_cast<float>(scale(Layer::Death).value(sum / (kEdgePoints * kEdgePoints))); }
+// The cells on an edge: the scale changes by half the way from one stop to the next between them and one of those around them.
 std::vector<int> edgesOf(const std::vector<float> &map, int size)
 {
     std::vector<int> out;
@@ -470,7 +478,7 @@ std::vector<int> edgesOf(const std::vector<float> &map, int size)
                 const float there = map[static_cast<std::size_t>(here + (k / 3 - 1) * size + k % 3 - 1)];
                 most = std::max(most, there), least = std::min(least, there);
             }
-            if (most - least > 0.01F)
+            if (most > 1.1F * least && deadPlace(most) - deadPlace(least) > 0.06)
                 out.push_back(here);
         }
     return out;
@@ -858,9 +866,11 @@ std::vector<float> cometMap(const Comet &comet, Layer layer, double latitudeDeg,
             {
                 double sum = 0;
                 for (int k = 0; k < kEdgePoints * kEdgePoints; ++k)
-                    if (const auto [i, j] = edgePoint(edges[static_cast<std::size_t>(e)], size, k); const std::optional<Reading> value = reading(i, j))
-                        sum += value->value;
-                out[static_cast<std::size_t>(edges[static_cast<std::size_t>(e)])] = static_cast<float>(sum / (kEdgePoints * kEdgePoints));
+                {
+                    const auto [i, j] = edgePoint(edges[static_cast<std::size_t>(e)], size, k);
+                    sum += deadPlace(reading(i, j).value_or(Reading{}).value);
+                }
+                out[static_cast<std::size_t>(edges[static_cast<std::size_t>(e)])] = fromPlaces(sum);
             }
         }, 64);
     }
@@ -908,7 +918,7 @@ std::vector<float> strikeMap(const Strike &strike, Layer layer, double latitudeD
         const std::vector<float> closer = dead(Spots(sheet, edges));
         constexpr std::size_t kEach = static_cast<std::size_t>(kEdgePoints) * kEdgePoints;
         for (std::size_t e = 0; e < edges.size(); ++e)
-            out[static_cast<std::size_t>(edges[e])] = std::accumulate(&closer[e * kEach], &closer[e * kEach] + kEach, 0.F) / static_cast<float>(kEach);
+            out[static_cast<std::size_t>(edges[e])] = fromPlaces(std::accumulate(&closer[e * kEach], &closer[e * kEach] + kEach, 0.0, [](double sum, float chance) { return sum + deadPlace(chance); }));
         break;
     }
     default: break;

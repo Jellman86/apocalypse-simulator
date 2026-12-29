@@ -314,9 +314,10 @@ if(Paint.x>0.) {
  float3 ink=Texture2DSampleLevel(Ramp,RampSampler,float2((saturate(on.r)*255.+.5)/256.,.5),0.).rgb;
  float3 seen3=lerp(base,ink*lerp(1.,clamp(light/around,.6,1.35),.45),cover);
  // Lines at the stops of the scale, where they are not too close together to see. None where the value stays the same, or
- // a whole area that lies at a stop, such as one with a chance of dying of 1%, would be one white line.
+ // a whole area that lies at a stop, such as one with a chance of dying of 1%, would be one white line. None on a sheet where it jumps either:
+ // the colours show that edge, and a line would follow the cells of the sheet.
  float steps=on.r*Paint.z, turns=fwidth(steps), wide=max(turns,1e-5);
- float edge=(1.-smoothstep(.45,1.1,abs(frac(steps+.5)-.5)/wide))*step(.5,steps)*step(steps,Paint.z-.5)*(1.-smoothstep(.2,.5,wide))*step(.99,on.g)*step(1e-6,turns);
+ float edge=(1.-smoothstep(.45,1.1,abs(frac(steps+.5)-.5)/wide))*step(.5,steps)*step(steps,Paint.z-.5)*(1.-(Paint.x>1.5 && Paint.x<2.5 ? smoothstep(.1,.2,wide) : smoothstep(.2,.5,wide)))*step(.99,on.g)*step(1e-6,turns);
  seen3=lerp(seen3,1.,edge*.65);
  // A dashed red line where people start to die, and a thick one where most do, both with a dark edge, or they would be lost on red.
  float turn=max(fwidth(on.r),1e-6), drawn=step(.99,on.g)*step(1e-6,turns)*(1.-smoothstep(.02,.05,turn));

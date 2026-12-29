@@ -98,7 +98,7 @@ static void compare(const std::string &name, const Strike &strike, double lat, d
         for (int j = 3; j < size; j += 7)
             for (int i = 3; i < size; i += 7)
             {
-                // The chance of dying goes in jumps, so a cell has the average over it.
+                // The chance of dying goes in jumps, so a cell has the average over it, along the scale of colours.
                 const int points = layer == Layer::Death ? 4 : 1;
                 double want = 0;
                 bool known = false;
@@ -106,10 +106,10 @@ static void compare(const std::string &name, const Strike &strike, double lat, d
                 {
                     const double x = half * (2 * (i + (k % points + 0.5) / points) / size - 1), y = half * (2 * (j + (k / points + 0.5) / points) / size - 1);
                     const Position at = positionAt(lat, lon, std::hypot(x, y), std::atan2(x, y) * 180 / 3.14159265358979323846);
-                    if (const std::optional<Reading> there = read(layer, strike.at(at.latitudeDeg, at.longitudeDeg)))
-                        want += there->value / (points * points), known = true;
+                    const std::optional<Reading> there = read(layer, strike.at(at.latitudeDeg, at.longitudeDeg));
+                    want += std::max(s.place(there.value_or(Reading{}).value), -1.0 / static_cast<double>(s.stops.size())) / (points * points), known = known || there;
                 }
-                const double a = std::max(0.0, s.place(map[static_cast<std::size_t>(j * size + i)])), b = std::max(0.0, known ? s.place(want) : -1);
+                const double a = std::max(0.0, s.place(map[static_cast<std::size_t>(j * size + i)])), b = std::max(0.0, known ? want : -1);
                 shown += b > 0;
                 worst = std::max(worst, std::abs(a - b));
                 off += std::abs(a - b) > 0.02; // a sixth of the way from one stop to the next
@@ -144,20 +144,31 @@ static void attacks()
         const std::vector<float> map = strikeMap(Strike({high}), Layer::Death, 51.5, -0.1, 30e3, size);
         const auto cell = [&](int i, int j) { return static_cast<double>(map[static_cast<std::size_t>(j * size + i)]); };
         int edges = 0, between = 0;
-        double sum = 0, exact = 0;
+        const LayerScale &s = scale(Layer::Death);
         for (int j = 1; j < size - 1; ++j)
             for (int i = 1; i < size - 1; ++i)
             {
                 const double low = std::min({cell(i - 1, j), cell(i + 1, j), cell(i, j - 1), cell(i, j + 1)}), top = std::max({cell(i - 1, j), cell(i + 1, j), cell(i, j - 1), cell(i, j + 1)});
-                edges += top - low > 0.02;
-                between += top - low > 0.02 && cell(i, j) > low + 0.1 * (top - low) && cell(i, j) < top - 0.1 * (top - low);
-                sum += cell(i, j) * std::pow(60e3 / size, 2);
+                const double under = std::max(s.place(low), -0.125), over = std::max(s.place(top), -0.125), here = std::max(s.place(cell(i, j)), -0.125);
+                edges += over - under > 0.06;
+                between += over - under > 0.06 && here > under + 0.1 * (over - under) && here < over - 0.1 * (over - under);
             }
         const Strike alone({high});
-        for (double r = 5; r < 29.8e3; r += 10)
-            exact += read(Layer::Death, alone.at(51.5 + r / 111194.93, -0.1)).value_or(Reading{}).value * 2 * 3.14159265 * r * 10;
         truth("edges of the zones: " + std::to_string(between) + " of " + std::to_string(edges) + " cells lie between their sides", edges > 500 && between > 0.25 * edges);
-        near("as much ground as by the circles, km2", sum / 1e6, exact / 1e6, 0.004);
+        // Each colour reaches as far out as the chance itself is that high, to less than a cell.
+        for (const double stop : s.stops)
+        {
+            double reach = 0, sum = 0;
+            for (double r = 5; r < 29.8e3; r += 5)
+                if (read(Layer::Death, alone.at(51.5 + r / 111194.93, -0.1)).value_or(Reading{}).value >= stop)
+                    reach = r;
+            for (int j = 0; j < size; ++j)
+                for (int i = 0; i < size; ++i)
+                    sum += cell(i, j) >= 0.999 * stop;
+            const double drawn = std::sqrt(sum / 3.14159265) * 60e3 / size;
+            if (reach > 0)
+                truth("a chance of " + std::to_string(stop) + " reaches " + std::to_string(drawn) + " m, and should " + std::to_string(reach), std::abs(drawn - reach) < 0.7 * 60e3 / size);
+        }
     }
     truth("another side of the world", [&] {
         for (const float v : strikeMap(Strike({one}), Layer::Pressure, -51.5, 179.9, 100e3, 32))
