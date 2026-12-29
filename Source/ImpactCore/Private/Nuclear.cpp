@@ -531,6 +531,13 @@ double FalloutPoint::doseGy(double fromSeconds, double toSeconds, double protect
     return 5 * rateAtOneHourGyH * (std::pow(from, -0.2) - std::pow(to, -0.2)) / std::max(1.0, protectionFactor);
 }
 
+double blastLengthM(double yieldKt, double groundDistanceM)
+{
+    const double larger = std::cbrt(std::max(yieldKt, 1e-9)); // than a kiloton: distances and times grow by this much
+    const double x = std::max(groundDistanceM / (1000 * kNukeFootM * larger), 0.1);
+    return nukeDurationMs(x, 0, nukeArrivalMs(x, 0)) / 1000 * larger * 340.3;
+}
+
 Nuclear::Nuclear(const NuclearScenario &scenario) : s(scenario)
 {
     const double kt = s.yieldKt, heightFt = s.burstHeightM / kNukeFootM, kt04 = std::pow(kt, 0.4), root = std::cbrt(kt);

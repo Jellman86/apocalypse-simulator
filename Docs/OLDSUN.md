@@ -19,7 +19,7 @@ If the Sun goes out in the middle of June:
 
 | After | World average | |
 |---|---|---|
-| before | 15.6 °C | |
+| before | 15.6 °C | As every June. Averaged over the year it is 14 °C, because the land of the north is so much warmer in summer |
 | 1 week | 11.3 °C | The middle of Siberia is 29 °C colder than usual, the middle of the Pacific 0.7 °C |
 | 1 month | 6.0 °C | |
 | 3 months | −0.3 °C | London has stayed below freezing since day 50 or so |

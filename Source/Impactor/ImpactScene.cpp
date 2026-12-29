@@ -1740,18 +1740,23 @@ void AImpactScene::UpdateSpheres(const impact::Frame& Frame, const FVector& Eye,
 	BlastMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.55f, 0.78f, 1) * static_cast<float>(2 * (Frame.shockCompression - 1) / 5));
 }
 
-// The furthest place where the simulated air blast has raised the pressure by 1 kPa.
-static double BlastFront(const impact::Air* Air, double Seconds)
+// The furthest place where the simulated air blast has raised the pressure by 1 kPa, and how far behind it the pressure is back to normal.
+static FVector2D BlastFront(const impact::Air* Air, double Seconds)
 {
-	double Front = 0;
+	FVector2D Front(0, 0);
+	double Calm = 0;
 	if (Air)
 		for (const impact::AirRing& Ring : Air->rings(Seconds))
+		{
 			if (FMath::Abs(Ring.overpressurePa) > 1000)
-				Front = Ring.distanceM;
+				Front = FVector2D(Ring.distanceM, Ring.distanceM - Calm);
+			if (Ring.overpressurePa <= 0)
+				Calm = Ring.distanceM;
+		}
 	return Front;
 }
 
-double AImpactScene::BlastNowM() const { return !IsRock() && !IsNuclear() ? 0 : IsNuclear() ? Bombs.Bomb().frameAt(SinceBurst()).blastRadiusM.value_or(0) : Fluid->IsRunning() ? BlastFront(Fluid->Air().get(), FluidSeconds()) : Simulation->frameAt(Time).blastRadiusM; }
+double AImpactScene::BlastNowM() const { return !IsRock() && !IsNuclear() ? 0 : IsNuclear() ? Bombs.Bomb().frameAt(SinceBurst()).blastRadiusM.value_or(0) : Fluid->IsRunning() ? BlastFront(Fluid->Air().get(), FluidSeconds()).X : Simulation->frameAt(Time).blastRadiusM; }
 double AImpactScene::ShakingNowM() const { return Simulation->frameAt(Time).seismicRadiusM; }
 
 void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
@@ -1775,12 +1780,13 @@ void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
 	if (Fluid->IsRunning())
 	{
 		// Everything the quick model would paint on the ground gives way to the simulation.
-		const double Front = bShowBlast ? BlastNowM() : 0;
-		const FLinearColor Fronts(Metres(Front), Metres(Frame.seismicRadiusM), bFromAbove ? -1e6f : Metres(ObserverM), 0);
+		const FVector2D Front = bShowBlast ? BlastFront(Fluid->Air().get(), FluidSeconds()) : FVector2D::ZeroVector;
+		const FLinearColor Fronts(Metres(Front.X), Metres(Frame.seismicRadiusM), bFromAbove ? -1e6f : Metres(ObserverM), 0);
 		const FLinearColor Zones(0, 0, 0, bShowClouds && !bFromAbove ? 1.f : 0.f);
 		for (UMaterialInstanceDynamic* Material : {GroundMaterial.Get(), Fluid->SurfaceMaterial.Get()})
 		{
 			Material->SetVectorParameterValue(TEXT("Fronts"), Fronts);
+			Material->SetVectorParameterValue(TEXT("Since"), FLinearColor(0, 0, Metres(Front.Y), 0));
 			Material->SetVectorParameterValue(TEXT("Zones"), Zones);
 			Material->SetVectorParameterValue(TEXT("Look"), FLinearColor(bShowPlaces ? 1.f : 0.f, 0, Metres(ClearedM()), bFromAbove ? 0.f : static_cast<float>(Fluid->Bury(Material))));
 			Material->SetVectorParameterValue(TEXT("Melt"), FLinearColor(0, 0, 0, 0));

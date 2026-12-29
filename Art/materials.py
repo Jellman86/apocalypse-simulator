@@ -80,7 +80,7 @@ def vector(mat, name):
 #   Zones  = wood buildings collapse, windows break, foliage burnt, clouds shown (0 or 1)
 #   Blast  = an asteroid's blast by direction, from ahead (+X) round to behind, and distance. The logarithm of its
 #            overpressure in pascals, and by how many seconds it lags behind sound along the ground. From UImpactBlast
-#   Since  = whether to use that rather than Fronts.x and circles (0 or 1), seconds since the burst or impact
+#   Since  = whether to use that rather than Fronts.x and circles (0 or 1), seconds since the burst or impact, length of the blast wave
 #   Look   = borders shown (0 or 1), debris front, how far out the air has become too warm for clouds, directions in Buried
 #   Buried = by direction and distance, the share of the ground that simulated debris hides, on land and at sea
 #   Melt   = temperature inside the molten rock on the crater floor, seconds since the impact, nothing, and its radius
@@ -129,6 +129,12 @@ struct Noise {
  float ring(float r,float at,float width,float pixel) {
   float w=max(width,pixel*1.3);
   return at>0. ? 1.-smoothstep(w*.5,w*.5+pixel*1.2,abs(r-at)) : 0.;
+ }
+ // A blast: the pressure jumps at its front and falls back to normal within the length of the wave, as (1-t)exp(-t) after Friedlander.
+ // From far away only its front is left to be seen. Air under pressure is hardly to be seen at all, so the light of it is drawn.
+ float wave(float r,float at,float length,float pixel) {
+  float wide=saturate(length/(pixel*14.)-.5), t=(at-r)/max(length,1.);
+  return ring(r,at,pixel*2.,pixel)*lerp(1.2,.5,wide)+(at>0. && t>0. && t<1. ? .34*wide*(1.-t)*exp(-t) : 0.);
  }
 };
 Noise n;
@@ -410,7 +416,7 @@ if(dark>0.) {
 float3 lines=0.;
 lines+=c*abs(swell)*.05; // so that they can be made out at night
 lines+=town;
-lines+=float3(.45,.75,1.)*n.ring(r,front,pixel*2.,pixel)*1.2;
+lines+=float3(.45,.75,1.)*n.wave(r,front,Since.z,pixel);
 lines+=float3(.55,.95,.5)*n.ring(r,Fronts.y,pixel*1.,pixel)*.4;
 lines+=float3(1.,.645,.014)*n.ring(r,Fronts.z,pixel*1.,pixel)*.9*step(.5,frac(atan2(p.y,p.x)*19.1));
 // The shadow of the mushroom cloud: how much dust and water lies between here and the sun.
@@ -555,7 +561,7 @@ lines+=h.glow(skin)*(1.-.8*shock);""",
     ),
     # Fronts run over the ground, not through the rock, and lamps stand on it.
     ("lines+=town;", "lines+=town*(1.-smoothstep(.75,1.3,Rock.x));"),
-    ("lines+=float3(.45,.75,1.)*n.ring(r,front", "lines+=float3(.45,.75,1.)*(1.-smoothstep(.75,1.3,Rock.x))*n.ring(r,front"),
+    ("lines+=float3(.45,.75,1.)*n.wave(r,front", "lines+=float3(.45,.75,1.)*(1.-smoothstep(.75,1.3,Rock.x))*n.wave(r,front"),
     ("n.ring(r,Fronts.y", "(1.-smoothstep(.75,1.3,Rock.x))*n.ring(r,Fronts.y"),
 ):
     assert fluid_code.count(old) == 1, old
@@ -1361,10 +1367,10 @@ normal = custom(
 float3 n=normalize(cross(ddy(P),ddx(P))+1e-12);
 n=dot(n,P)>0. ? -n : n;
 if(Kind.x>1.5 && Kind.x<2.5) {
- float3 q=float3(Off,High.x)*2.3+Luck.x*90.;
+ float3 q=float3(Off,High.x)*3.7+Luck.x*90.;
  float near1=saturate(1.5-.7*length(fwidth(q)));
  float3 leaves=float3(fate.clump(q),fate.clump(q+27.),fate.clump(q+61.))-.5;
- n=normalize(normalize(Round)+leaves*(1.+2.2*near1)+.25*n);
+ n=normalize(normalize(Round)+leaves*(.7+1.1*near1)+.25*n);
 }
 return n;
 """,
@@ -1476,7 +1482,7 @@ if(Kind.x<1.5) {
    c=lerp(c,float3(.05,.06,.075),pane3); rough=lerp(rough,.08,pane3);
   } else if(steep<=.12) {
    float2 g=At.xy/100.;
-   c*=.72+.34*fate.patch(g*.21+mine)+.22*fate.patch(g*.9+mine)+.10*fate.hash(dot(floor(g*6.),float2(12.9,78.2)))*saturate(1.3-fwidth(g.x)*6.);
+   c*=.55+.34*fate.patch(g*.21+mine)+.22*fate.patch(g*.9+mine)+.10*fate.hash(dot(floor(g*6.),float2(12.9,78.2)))*saturate(1.3-fwidth(g.x)*6.);
   } else c*=.8+.3*fate.patch(High.x*float2(.9,1.3)+mine); // the sides of what stands on a roof
  }
  float speck=fate.hash(floor(dot(At,float3(.021,.033,.027))));
@@ -1485,8 +1491,8 @@ if(Kind.x<1.5) {
  // Light and dark clumps of leaves, darker inside and below, and each tree with a green of its own.
  float3 q=float3(Off,High.x)+Luck.x*90.;
  float near1=saturate(1.6-1.2*length(fwidth(q*4.)));
- c*=lerp(float3(.72,1.,.85),float3(1.35,1.05,.80),Luck.y);
- c*=(.42+.58*smoothstep(.2,.85,High.x/max(High.y,1.)))*(.45+1.05*fate.clump(q*1.15))*lerp(1.,.45+1.1*fate.clump(q*4.7),near1);
+ c*=lerp(float3(.80,.92,.85),float3(1.30,.98,.85),Luck.y);
+ c*=(.50+.50*smoothstep(.2,.85,High.x/max(High.y,1.)))*(.60+.75*fate.clump(q*1.15))*lerp(1.,.55+.9*fate.clump(q*7.3),near1);
  c=lerp(c,float3(.055,.04,.03),Fall.w*.92);
 }
 else if(Kind.x>3.5 && Kind.x<4.5) {
@@ -1595,11 +1601,13 @@ if(Wake>.5) {
  // The hot air in it turns over and draws it apart into two.
  float two=smoothstep(8.,60.,age), x=abs(across)+.5*(n-.5);
  float round1=lerp(sqrt(saturate(1.-x*x)),sqrt(saturate(1.-pow((x-.52)/.46,2.))),two);
- float depth=Along.y*round1/wide*(.3+1.6*n)*smoothstep(.004,.05,Own.x)*exp(-age/1500.);
+ // Air that is stirred mixes dust outwards, so that it thins out towards the edge in a bell shape and not all at once.
+ float bell=pow(lerp(saturate(1.-x*x),saturate(1.-pow((x-.52)/.46,2.)),two),4.)*1.93; // as much dust as before
+ float depth=Along.y*bell/wide*(.3+1.6*n)*smoothstep(.004,.05,Own.x)*exp(-age/1500.);
  float hides=1.-exp(-depth);
  float3 way=normalize(Wind.xyz*Tilt.x+Upward.xyz*Tilt.y), seen=normalize(Where-Eye), out1=normalize(cross(way,seen));
  float3 face=normalize(out1*sign(Side.x)*lerp(abs(across),(abs(across)-.52)/.46,two)-seen*max(round1,.2)+Upward.xyz*(n-.5)*1.5);
- float light=saturate(.35+.65*dot(face,normalize(Sun.xyz))), day=smoothstep(-.06,.25,dot(normalize(Upward.xyz),normalize(Sun.xyz)))*length(Sun.xyz);
+ float light=saturate(.35+.65*dot(face,normalize(Sun.xyz)))*(.5+n), day=smoothstep(-.06,.25,dot(normalize(Upward.xyz),normalize(Sun.xyz)))*length(Sun.xyz);
  float3 c=float3(.80,.77,.73)*(1.5*float3(.95,.88,.78)*day*light+float3(.17,.23,.33)*day+.004);
  // The air in it still glows for some seconds.
  float hot=Own.x*exp(-age/2.2);
@@ -1772,7 +1780,7 @@ root=sqrt(root);
 float2 slab=(Size.yz-float2(R*R/12742000.,0.)-o.z)/(abs(d.z)<1e-5 ? 1e-5 : d.z);
 float from=max(max((-b-root)/a,min(slab.x,slab.y)),0.), to=min(min((-b+root)/a,max(slab.x,slab.y)),length(Where-Eye)/100.*SceneZ/max(PixelZ,1.));
 if(to<=from) return 0.;
-float fine=max(2.*L,Size.z-Size.y)/64.*Strides, coarse=max(2.*R,Size.z-Size.y)/64.*Strides;
+float fine=max(2.*L,Size.z-Size.y)/64.*Strides, coarse=max(2.*R,Size.z-Size.y)/(Smoke.x<1e8 ? 110. : 64.)*Strides; // shorter in fog, which has fine sheets
 // Steps as long as that would jump over a cloud that is a hundred times as wide as it is thick.
 if(mist.flat>0.) { fine=min(fine,max((to-from)/110.,500.)*Strides); coarse=min(coarse,2.*fine); }
 float grain=frac(52.9829189*frac(dot(Parameters.SvPosition.xy,float2(.06711056,.00583715)))+.618034*View.StateFrameIndexMod8);
@@ -1826,10 +1834,14 @@ if(Bolt.w>0.) {
  spread=pow(.35*wide.y+1500.,2.);
  bolt=float3(.80,.86,1.)*Bolt.w*most;
 }
-float t=from+fine*grain;
-for(int i=0;i<140./Strides && t<to;i++) {
+// Every pixel starts somewhere else within the first step, or the steps would show as slices.
+float3 p0=mist.level(o+d*from);
+float t=from+(max(length(p0.xy)/Smoke.x,p0.z/Smoke.y)<1.35 ? fine : coarse)*grain;
+for(int i=0;i<(Smoke.x<1e8 ? 200. : 140.)/Strides && t<to;i++) {
  if(t<boltAt) veiled=through.g;
  float3 p=mist.level(o+d*t);
+ // Real ones are never as straight as one that is worked out for all sides at once. How this one bends on its way up is drawn.
+ if(mist.flat<=0.) p.xy+=.36*L*smoothstep(0.,.3*Size.z,p.z)*(Billows.SampleLevel(BillowsSampler,float3(.31,.57,.09*p.z/L),0).ra-.45);
  // Its front runs ahead in some places and lags behind in others. How far, 4% or so, is drawn, as is where.
  if(mist.flat>0.) {
   float3 q=float3(p.xy/max(length(p.xy),1.),0.);

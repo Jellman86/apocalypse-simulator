@@ -289,6 +289,22 @@ void FImpactTown::Plant(const FVector2D& At, bool bNeedles, double Tall, bool bF
 				else
 					Triangles.Append({Net[L][k], Net[L][Next], Net[L + 1][k], Net[L][Next], Net[L + 1][Next], Net[L + 1][k]});
 		}
+		// Close by, twigs that stand out from it.
+		for (int32 i = 0, Twigs = At.Size() < 170 ? 90 : 0; i < Twigs; ++i)
+		{
+			const FVector Heart(At, 0.5 * (Foot + Tall));
+			const int32 L = Dice.RandHelper(Layers), k = Dice.RandHelper(Turns);
+			const FVector P = FMath::Lerp(Points[Net[L][k]], Points[Net[FMath::Min(L + 1, Layers - 1)][(k + 1) % Turns]], Dice.FRand()) / 100, Out = (P - Heart).GetSafeNormal();
+			const FVector Aside = FVector::CrossProduct(Out, FVector(Dice.GetUnitVector())).GetSafeNormal(), Way = (Out + 0.7 * FVector(Dice.GetUnitVector())).GetSafeNormal();
+			const double Size = Dice.FRandRange(0.035f, 0.08f) * Tall;
+			int32 V[3];
+			for (int32 c = 0; c < 3; ++c)
+			{
+				const FVector Corner = P + (c == 2 ? Way * Size : Aside * (c ? 0.5 : -0.5) * Size - Out * 0.3 * Size);
+				V[c] = Put(Of, FVector2D(Corner), Corner.Z, Leaves, 0, Out, Leaf);
+			}
+			Triangles.Append({V[0], V[1], V[2]});
+		}
 		++Trees;
 		return;
 	}

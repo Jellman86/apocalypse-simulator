@@ -19,7 +19,7 @@ Still water that covers the globe would rise, at an angle θ from the point belo
 
 ([Agnew 2007](https://booksite.elsevier.com/brochures/geophysics/PDFs/00056.pdf), equation 4), with the Moon's mass m against that of the Earth. γ allows for the ground, which follows the pull as well: 0.6948 for n = 2 (Agnew), 0.801 for n = 3 (IERS Conventions 2010, section 6.2 and 7.1) and 0.87 for n = 4 (our own guess, it matters by a few per cent at 20,000 km). The Sun pulls in the same way.
 
-The pull grows with the cube of the nearness. At half the distance it is eight times as strong, at 100,000 km 57 times, at 20,000 km more than 7,000 times.
+The pull grows with the cube of the nearness, and very close by even faster, because the terms with n = 3 and 4 come in. At half the distance it is eight times as strong. The app gives how high it would lift the sea below the Moon: 59 times as high as today at 100,000 km, and about 10,000 times at 20,000 km.
 
 ## The sea
 
@@ -101,5 +101,5 @@ London gets 27 m of water in the app and stays dry at 35 km, because the Thames 
 
 - Rivers, narrow bays and dykes.
 - Wind, clouds and rain, which would change with such a sea.
-- Earthquakes and volcanoes. The ground goes up and down by tens of metres at 20,000 km, and something would surely break, but nobody has a tested way to say what.
+- Earthquakes and volcanoes. The ground goes up and down by more than two kilometres at 20,000 km, and something would surely break, but nobody has a tested way to say what.
 - What it would take to move the Moon, and what happens to the Moon itself.

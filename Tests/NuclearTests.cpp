@@ -322,6 +322,18 @@ static void input()
 }
 
 // Every yield and height a slider can reach: finite, never negative, fading with distance, and no jumps.
+// The wave that is drawn behind the front is as long as the pressure lasts.
+static void wave()
+{
+    for (const double kt : {1.0, 300.0, 10000.0})
+        for (const double psi : {10.0, 1.0})
+        {
+            const Nuclear n(burst(kt, 0, typicalFissionShare(kt)));
+            const double d = n.radiusOfOverpressure(psi * 6894.76), lasts = n.effectsAt(d).blast->seconds;
+            truth("the blast wave is as long as its pressure lasts", std::abs(blastLengthM(kt, d) / (340.3 * lasts) - 1) < 0.02 && blastLengthM(kt, d) < d);
+        }
+}
+
 static void everywhere()
 {
     bool finite = true, fades = true, inverse = true, ordered = true, smooth = true, moving = true;
@@ -399,6 +411,7 @@ int main()
     groundAndCloud();
     fallout();
     input();
+    wave();
     everywhere();
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;

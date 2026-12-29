@@ -33,6 +33,10 @@ struct NuclearScenario
 // Empty when the scenario is usable, otherwise a message for the user.
 IMPACTCORE_API std::string validate(const NuclearScenario &scenario);
 
+// How far behind the front of a blast along the ground the pressure is back to normal: how long that takes at this distance, times the speed
+// of sound. For an explosion on the ground. Used to draw the wave.
+IMPACTCORE_API double blastLengthM(double yieldKt, double groundDistanceM);
+
 // All fission for small yields and half for large ones, as [GD] assumes. The change-over in between is our choice.
 IMPACTCORE_API double typicalFissionShare(double yieldKt);
 

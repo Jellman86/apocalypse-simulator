@@ -61,7 +61,11 @@ TSharedRef<SWidget> SImpactPanel::ResultsScreen()
 					Saved = Say(TEXT("Could not save the files. Is the disk full?"));
 			}, "Save") ] ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words([this] { return bSaved && !Saved.IsEmpty() ? FString() : Saved; }, 14, false, Bad) ]
+#if PLATFORM_IOS
+		+ SVerticalBox::Slot().AutoHeight()[ Words([this] { return bSaved && !Saved.IsEmpty() ? Say(TEXT("Saved. They are in the Files app, on this iPad.")) : FString(); }, 14, false, Soft) ]
+#else
 		+ SVerticalBox::Slot().AutoHeight()[ Small([this] { return bSaved && !Saved.IsEmpty() ? Say(TEXT("Saved. Show the folder")) : FString(); }, [this] { FPlatformProcess::ExploreFolder(*Saved); }, "Show folder", 14) ]
+#endif
 		+ SVerticalBox::Slot().AutoHeight()[ Words([this] { return bSaved && !Saved.IsEmpty() && Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(TEXT("The files include your location.")) : FString(); }, 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).HeightOverride(16) ];
 }

@@ -396,7 +396,7 @@ void AImpactScene::PaintNuclear(const impact::NuclearFrame& Frame)
 	const bool bPaint = bShowDamage && !bFromAbove && SinceBurst() > 0;
 	const auto Zone = [&](double Pascals) { return bPaint ? static_cast<float>(FMath::Min(Bomb.radiusOfOverpressure(Pascals), Front)) : 0.f; };
 	GroundMaterial->SetVectorParameterValue(TEXT("Fronts"), FLinearColor(static_cast<float>(Front), -1e6f, bFromAbove ? -1e6f : static_cast<float>(ObserverM), 0));
-	GroundMaterial->SetVectorParameterValue(TEXT("Since"), FLinearColor(0, 0, 0, 0));
+	GroundMaterial->SetVectorParameterValue(TEXT("Since"), FLinearColor(0, 0, Front > 0 ? static_cast<float>(impact::blastLengthM(Bomb.scenario().yieldKt, Front)) : 0.f, 0));
 	GroundMaterial->SetVectorParameterValue(TEXT("Zones"), FLinearColor(Zone(26800), Zone(impact::kWindowBreakPa),
 		bPaint && Frame.heatSent > 0.1 ? static_cast<float>(Bomb.radiusOfBurn(impact::NuclearBurn::Third)) : 0.f, bShowClouds && !bFromAbove ? 1.f : 0.f));
 	GroundMaterial->SetVectorParameterValue(TEXT("Look"), FLinearColor(bShowPlaces ? 1.f : 0.f, 0, static_cast<float>(ClearedM()), 0));

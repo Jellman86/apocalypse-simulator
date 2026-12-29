@@ -2,6 +2,8 @@
 
 #include "ImpactPicture.h"
 #include "ImpactWork.h"
+#include "ImpactCore/Nuclear.h"
+#include "ImpactCore/Simulation.h"
 
 #include "Engine/Texture2D.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -119,5 +121,6 @@ void UImpactBlast::Apply(UMaterialInstanceDynamic* Material, const impact::Simul
 	}
 	if (Picture)
 		Material->SetTextureParameterValue(TEXT("Blast"), Picture);
-	Material->SetVectorParameterValue(TEXT("Since"), FLinearColor(bOn && Picture ? 1.f : 0.f, static_cast<float>(FMath::Max(Seconds, 0.0)), 0, 0));
+	const double Front = bOn ? Impact.frameAt(Seconds).blastRadiusM : 0, Length = Front > 0 ? impact::blastLengthM(Impact.summary().entryEnergyJ / impact::kJoulesPerMt * 1000, Front) : 0;
+	Material->SetVectorParameterValue(TEXT("Since"), FLinearColor(bOn && Picture ? 1.f : 0.f, static_cast<float>(FMath::Max(Seconds, 0.0)), static_cast<float>(Length), 0));
 }

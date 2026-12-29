@@ -97,6 +97,18 @@ void LeaveTheKeyboard() { FSlateApplication::Get().SetAllUserFocusToGameViewport
 
 // ---- Layout --------------------------------------------------------------------------------------------------
 
+// The line at the bottom of an iPad that one swipes to leave an app lies over what is drawn there.
+static float BelowTheBar(const SWidget& Panel)
+{
+#if PLATFORM_IOS
+	FDisplayMetrics Metrics;
+	FSlateApplication::Get().GetCachedDisplayMetrics(Metrics);
+	return static_cast<float>(Metrics.TitleSafePaddingSize.W) / FMath::Max(Panel.GetTickSpaceGeometry().Scale, 1.f);
+#else
+	return FParse::Param(FCommandLine::Get(), TEXT("Fingers")) ? 20 : 0; // as much as there, to see what it looks like
+#endif
+}
+
 void SImpactPanel::Construct(const FArguments& Args)
 {
 	Scene = Args._Scene;
@@ -111,7 +123,7 @@ void SImpactPanel::Build()
 	const auto On = [this](EScreen Which) { return [this, Which] { return Screen == Which; }; };
 
 	const TSharedRef<SWidget> Side = SNew(SBox).WidthOverride(SideWidth)
-		[ SNew(SPane).BorderImage(&Look.Panel).Padding(FMargin(24, 20, 24, 0))
+		[ SNew(SPane).BorderImage(&Look.Panel).Padding_Lambda([this] { return FMargin(24, 20, 24, BelowTheBar(*this)); })
 			[ SNew(SOverlay)
 				+ SOverlay::Slot()[ When([this] { return Screen == EScreen::Start && Part == EPart::Whole; }, StartScreen()) ]
 				+ SOverlay::Slot()[ When([this] { return Screen == EScreen::Start && Part == EPart::Languages; }, LanguageScreen()) ]
@@ -119,7 +131,7 @@ void SImpactPanel::Build()
 				+ SOverlay::Slot()[ When([this] { return Screen == EScreen::Start && Part == EPart::About; }, AboutScreen()) ]
 				+ SOverlay::Slot()[ When(On(EScreen::Setup), SetupScreen()) ]
 				+ SOverlay::Slot()[ When(On(EScreen::Results), ResultsScreen()) ] ] ];
-	const TSharedRef<SWidget> Bottom = SNew(SBox).HeightOverride(BarHeight).Visibility_Lambda([this] { return Screen == EScreen::Results ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+	const TSharedRef<SWidget> Bottom = SNew(SBox).HeightOverride_Lambda([this] { return FOptionalSize(BarHeight + BelowTheBar(*this)); }).Visibility_Lambda([this] { return Screen == EScreen::Results ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 		[ SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth()[ SNew(SBox).WidthOverride(1)[ SNew(SImage).Image(&Look.White).ColorAndOpacity(Faint) ] ]
 			+ SHorizontalBox::Slot()[ SNew(SPane).BorderImage(&Look.Panel).Padding(FMargin(22, 13, 22, 0))[ Bar() ] ] ];

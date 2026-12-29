@@ -12,7 +12,7 @@ Nothing for asteroids that burst in the air, or with less than 200 million tonne
 |---|---|
 | Land on fire | Where the fireball lights dry leaves, and where the sky glows with more than 12.5 kW/m², which wood needs ([Melosh et al. 1990](https://doi.org/10.1038/343251a0)). Both come from the program's own model of the impact |
 | Soot | 3.7 kg of carbon in the plants of an average square metre of land ([IPCC 2013](https://www.ipcc.ch/report/ar5/wg1/), chapter 6). When everything burns at once 3% of it turns to soot, in ordinary wildfires sixty times less. A fifth is rained out over the fire |
-| Sulphur | 3.1% of the asteroid. Under Yucatan the ground is full of gypsum: 325 billion tonnes for the asteroid that killed the dinosaurs ([Artemieva et al. 2017](https://doi.org/10.1002/2017GL074879)), and for others there in step with their energy |
+| Sulphur | 3.1% of the asteroid. Under Yucatan the ground is full of gypsum. For the asteroid that killed the dinosaurs simulations found 325 billion tonnes of sulphur in all ([Artemieva et al. 2017](https://doi.org/10.1002/2017GL074879)), and what is left in the rock today says 67 ([Rodiouchkina et al. 2025](https://doi.org/10.1038/s41467-024-55145-6)). They are the most and the least, unless the asteroid itself brings more. Others there get as much as their energy to the power 2/3, because the gypsum lies in the upper layers, which we take to be 3 km deep. Those that do not get through them, below about 3 km across at 20 km/s, get it in step with their energy. For all but that one asteroid this is our own estimate |
 | Fine rock | 360 tonnes for each million tonnes of TNT: finer than a thousandth of a millimetre, and what is left after a tenth got above the weather |
 | Condensed rock vapour | From nothing up to 70% of the asteroid's mass, as grains of 20 millionths of a millimetre |
 | Into the sea | Only the share of the energy that gets to the sea floor counts. An asteroid that is small beside the depth throws up next to nothing |
@@ -61,16 +61,20 @@ What it says for asteroids at 20 km/s into the middle of France:
 
 | Across | Coldest year of the world: least, best, most |
 |---|---|
-| 300 m | 0.1, 0.3, 1.0 °C colder |
-| 500 m | 0.4, 1.0, 1.8 |
+| 300 m | 0.0, 0.3, 1.0 °C colder |
+| 500 m | 0.4, 1.0, 1.7 |
 | 1 km | 1.8, 2.2, 3.3 |
-| 2 km | 4.1, 3.8, 6.3 |
+| 2 km | 4.0, 3.8, 6.3 |
 | 5 km | 5.2, 5.4, 9.2 |
 | 10 km | 8.8, 10.2, 11.0 |
 
+Into the gypsum of Yucatan 1 km makes it 2.2, 3.2 and 3.8 °C colder, 5 km 5.3, 6.1 and 9.1 °C, and one that leaves a crater like the real one 13 °C in all three cases. Then it matters little how much sulphur there is, because the asteroid's own 280 billion tonnes and the soot do most of it.
+
+**The worst year for farmers is not always the first.** Under soot it is, because soot makes it dark. Sulphur takes years to turn into acid. With the least soot and the asteroid of Yucatan, five of the usual nine months are still warm and light enough for crops in Lyon in the first year, and none is in the fifth. The app shows the first year, and the worst if that is another.
+
 With 2 km the middle is less cold than the least. More dust also holds back more of the Earth's heat.
 
-A study of an asteroid 500 m across ([Dai & Timmermann 2025](https://doi.org/10.1126/sciadv.adq5399)) found up to 4 °C with 400 million tonnes of dust in the air, the most that it tried. Here 500 m makes 0.4 to 1.8 °C, because less dust gets up. The app mentions that study next to its own number.
+A study of an asteroid 500 m across ([Dai & Timmermann 2025](https://doi.org/10.1126/sciadv.adq5399)) found up to 4 °C with 400 million tonnes of dust in the air, the most that it tried. Here 500 m makes 0.4 to 1.7 °C, because less dust gets up. The app mentions that study next to its own number.
 
 ## Where it stops
 
