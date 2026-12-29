@@ -161,7 +161,7 @@ void SImpactPanel::Build()
 		SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
 		+ SOverlay::Slot()
 		[
-		SNew(SOverlay).Visibility_Lambda([this] { return Scene.IsValid() && Scene->Readying().IsWorking() ? EVisibility::Hidden : EVisibility::SelfHitTestInvisible; })
+		SNew(SOverlay).Visibility_Lambda([this] { return Scene.IsValid() && Scene->Readying().IsWorking() ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; })
 		+ SOverlay::Slot()[ SAssignNew(Hand, SImpactHand).Controller([this] { return Controller(); }) ]
 		+ SOverlay::Slot()
 		[ SNew(SImpactOrbits).Tag("Orbits")

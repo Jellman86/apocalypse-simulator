@@ -15,6 +15,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
 #include "HAL/PlatformMisc.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -755,7 +756,11 @@ void AImpactMode::EndPlay(const EEndPlayReason::Type Reason)
 void AImpactMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	FImpactPace::Tick(DeltaSeconds, Scene && Scene->Readying().IsWorking());
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	const AImpactPawn* Viewer = Player ? Cast<AImpactPawn>(Player->GetPawn()) : nullptr;
+	const bool bStands = Scene && (!Scene->bPlaying || Scene->bNothingYet || Scene->GetSetup() != AImpactScene::ESetup::None) && !(Viewer && Viewer->IsFlying());
+	const bool bUntouched = FSlateApplication::IsInitialized() && FSlateApplication::Get().GetCurrentTime() - FSlateApplication::Get().GetLastUserInteractionTime() > 1.5;
+	FImpactPace::Tick(DeltaSeconds, Scene && Scene->Readying().IsWorking(), bStands && bUntouched);
 	FImpactLog::Follow(*this, DeltaSeconds);
 	if (Shot >= 0)
 		TickCaptures();

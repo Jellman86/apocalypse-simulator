@@ -146,7 +146,6 @@ void UImpactCloud::Build(AActor& Owner)
 		Box->SetVisibility(false);
 		Boxes.Add(Box);
 	}
-	Carving = FImpactWork::Start(CarveBillows);
 }
 
 void UImpactCloud::Stop()
@@ -232,6 +231,8 @@ void UImpactCloud::Use(const std::shared_ptr<const impact::CloudFilm>& Ready)
 
 void UImpactCloud::Develop()
 {
+	if ((Latest || Run) && !Billows && !Carving.IsValid())
+		Carving = FImpactWork::Start(CarveBillows);
 	if (Preparing.IsValid() && Preparing.IsReady())
 	{
 		FPicture Picture = Preparing.Consume();

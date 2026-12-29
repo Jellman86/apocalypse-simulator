@@ -147,7 +147,7 @@ void FImpactPace::Apply()
 	Give(TEXT("r.AmbientOcclusionLevels"), Card < 2 ? 0 : -1);
 }
 
-void FImpactPace::Tick(float DeltaSeconds, bool bCovered)
+void FImpactPace::Tick(float DeltaSeconds, bool bCovered, bool bStill)
 {
 	if (bCovered)
 	{
@@ -166,13 +166,15 @@ void FImpactPace::Tick(float DeltaSeconds, bool bCovered)
 	}
 	if (!bRuns)
 		return;
-	// A picture that hardly changes needs no thousand frames a second, and fewer still behind another window.
+	// A picture that hardly changes needs no thousand frames a second, and fewer still when it stands or is behind another window.
 	if (!IsTest())
 	{
-		const float Rate = !FApp::HasFocus() ? 30 : Chosen == EWish::Light ? 40 : 120;
+		const float Rate = bStill || !FApp::HasFocus() ? 30 : Chosen == EWish::Light ? 40 : 120;
 		if (GEngine->GetMaxFPS() != Rate)
 			GEngine->SetMaxFPS(Rate);
 	}
+	if (bStill) // the card slows down as well, so its times say nothing about what it can do
+		return;
 	Since += DeltaSeconds;
 	if (Chosen == EWish::Fine || Busy <= 0 || Since < 0.3)
 		return;

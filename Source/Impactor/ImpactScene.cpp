@@ -107,6 +107,29 @@ void BuildBall(UProceduralMeshComponent* Mesh, TFunctionRef<FVector(const FVecto
 		Algo::Reverse(Triangles);
 	Mesh->CreateMeshSection(0, Points, Triangles, Normals, {}, {}, {}, false);
 }
+
+// Perfect balls, all of the same points. Some of them can be around the viewer and are seen from inside.
+void BuildUnitSpheres(TConstArrayView<UProceduralMeshComponent*> Outside, TConstArrayView<UProceduralMeshComponent*> Inside)
+{
+	TArray<FVector> Points;
+	Points.Reserve(RockRows * RockColumns);
+	for (int32 Row = 0; Row < RockRows; ++Row)
+	{
+		const double Down = UE_DOUBLE_PI * FMath::Clamp(static_cast<double>(Row) / (RockRows - 1), 1e-4, 1 - 1e-4);
+		for (int32 Column = 0; Column < RockColumns; ++Column)
+		{
+			const double Around = UE_DOUBLE_TWO_PI * (Column % (RockColumns - 1)) / (RockColumns - 1);
+			Points.Add(FVector(FMath::Sin(Down) * FMath::Cos(Around), FMath::Sin(Down) * FMath::Sin(Around), FMath::Cos(Down)));
+		}
+	}
+	TArray<int32> Triangles;
+	GridTriangles(RockRows, RockColumns, Triangles);
+	for (UProceduralMeshComponent* Mesh : Outside)
+		Mesh->CreateMeshSection(0, Points, Triangles, Points, {}, {}, {}, false);
+	Algo::Reverse(Triangles);
+	for (UProceduralMeshComponent* Mesh : Inside)
+		Mesh->CreateMeshSection(0, Points, Triangles, Points, {}, {}, {}, false);
+}
 } // namespace
 
 // The observer's place is remembered on this computer, but not used or changed by the automated captures and checks.
@@ -259,10 +282,7 @@ void AImpactScene::BeginPlay()
 	FireballMaterial = Instance(GlowPath);
 	BlastMaterial = Instance(GlowPath);
 	BlastMaterial->SetScalarParameterValue(TEXT("Rim"), 1);
-	for (UProceduralMeshComponent* Ball : {Glow.Get(), Fireball.Get(), Luna.Get()})
-		BuildBall(Ball, [](const FVector& D) { return D; });
-	for (UProceduralMeshComponent* Ball : {Stars.Get(), Blast.Get(), Lights.Get(), Streaks.Get(), Clouds[0].Get(), Clouds[1].Get()}) // which can be around the viewer
-		BuildBall(Ball, [](const FVector& D) { return D; }, true);
+	BuildUnitSpheres({Glow.Get(), Fireball.Get(), Luna.Get()}, {Stars.Get(), Blast.Get(), Lights.Get(), Streaks.Get(), Clouds[0].Get(), Clouds[1].Get()});
 	Glow->SetMaterial(0, GlowMaterial);
 	Fireball->SetMaterial(0, FireballMaterial);
 	Blast->SetMaterial(0, BlastMaterial);
@@ -1467,7 +1487,6 @@ void AImpactScene::Tick(float DeltaSeconds)
 	{
 		Daylight->SetVisibility(bWhole);
 		Sun->SetLightingChannels(!bWhole, false, bWhole); // nothing is on the last one
-		Sun->SetCastShadows(!bWhole);
 	}
 	Daylight->SetRelativeRotation(Sun->GetRelativeRotation());
 	Daylight->SetDynamicShadowDistanceMovableLight(Sun->DynamicShadowDistanceMovableLight);
@@ -1549,7 +1568,21 @@ void AImpactScene::Tick(float DeltaSeconds)
 		Overlay->Apply(Material, *this, bMeasured);
 	Sky->SetVisibility(!bMeasured);
 	SkyLight->SetVisibility(!bMeasured); // it lights by the sky, and complains on the screen when there is none
+	// Shadows cost as much for a light that is out, or when there is only the smooth globe, which cannot throw one on itself.
+	const bool bHasCrater = GroundTime > 0 && ((IsRock() && !Fluid->IsRunning()) || (IsNuclear() && Bombs.Bomb().summary().craterRadiusM.best > 0));
+	const bool bHasCasters = !bMeasured && (Houses->IsShown() || Rock->IsVisible() || Fluid->IsRunning() || bHasCrater);
+	const auto WantShadow = [](UDirectionalLightComponent* Light, bool bWant) {
+		if (static_cast<bool>(Light->CastShadows) != bWant)
+			Light->SetCastShadows(bWant);
+	};
+	WantShadow(Sun, bHasCasters && !Daylight->IsVisible() && Sun->Intensity > 1e-4f);
+	WantShadow(Daylight, bHasCasters && Daylight->IsVisible() && Daylight->Intensity > 1e-4f);
+	WantShadow(Flare, bHasCasters && Flare->IsVisible() && Flare->Intensity > 1e-4f);
 	FPostProcessSettings& Lens = Post->Settings;
+	// Shade in corners only shows between houses, and close to a crater or to flying rock.
+	const bool bNeedAO = !bMeasured && (Houses->IsShown() || (!bFromAbove && (Fluid->IsRunning() || bHasCrater)));
+	Lens.bOverride_AmbientOcclusionIntensity = !bNeedAO;
+	Lens.AmbientOcclusionIntensity = 0.0f;
 	Lens.BloomIntensity = bMeasured ? 0 : 0.8f;
 	static const IConsoleVariable* ByDay = IConsoleManager::Get().FindConsoleVariable(TEXT("r.DefaultFeature.AutoExposure.Bias"));
 	if (!FMath::IsFinite(EyeStops))

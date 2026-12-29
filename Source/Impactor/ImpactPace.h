@@ -15,7 +15,8 @@ public:
 		Fine   // every pixel, however long that takes
 	};
 	static void Open();
-	static void Tick(float DeltaSeconds, bool bCovered = false); // by the loading screen, when there is nothing to go by
+	// Covered by the loading screen there is nothing to go by. Still: nothing moves, and nobody has touched anything for a moment.
+	static void Tick(float DeltaSeconds, bool bCovered = false, bool bStill = false);
 
 	static EWish Wish() { return Chosen; }
 	static void Choose(EWish To);
