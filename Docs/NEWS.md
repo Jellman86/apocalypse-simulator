@@ -12,7 +12,7 @@
 **The picture**
 
 - You choose the time of day and the clouds at your place, and the light follows. [More](SKY.md)
-- The clouds of asteroids are simulated too. The largest shoot out of the atmosphere, and day turns to night under them. [More](NUCLEAR.md)
+- The clouds of asteroids are simulated too, up to 3 km wide, and of some that burst in the air, such as the one over Tunguska. The largest shoot out of the atmosphere, and day turns to night under them. [More](NUCLEAR.md)
 - An asteroid that bursts in the air lights up the land and leaves a trail.
 - Debris that falls back makes the sky glow, and later hides the Sun.
 - Smoke, volcanoes and fireballs look better from close up.
