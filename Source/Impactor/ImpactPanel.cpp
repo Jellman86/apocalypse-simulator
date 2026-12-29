@@ -205,6 +205,14 @@ void SImpactPanel::Tick(const FGeometry& Geometry, double Now, float DeltaSecond
 	}
 	if (Controller())
 		Controller()->Hand = Hand;
+	if (Awaited && HasHome())
+	{
+		const FAct Go = MoveTemp(Awaited);
+		Awaited = nullptr;
+		Go();
+	}
+	else if (Awaited && !Scene->bPickingHome)
+		Awaited = nullptr;
 	TickWaiting();
 	TickPicture();
 	TickQuestions();
@@ -246,6 +254,7 @@ void SImpactPanel::GoTo(EScreen Which)
 {
 	Screen = Which;
 	Part = EPart::Whole;
+	Awaited = nullptr;
 	Mistake.Empty();
 	Saved.Empty();
 	ToTheTop();

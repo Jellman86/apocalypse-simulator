@@ -427,6 +427,7 @@ void AImpactController::SetupInputComponent()
 	InputComponent->BindKey(EKeys::MouseScrollUp, IE_Pressed, this, &AImpactController::ZoomIn);
 	InputComponent->BindKey(EKeys::MouseScrollDown, IE_Pressed, this, &AImpactController::ZoomOut);
 	InputComponent->BindKey(EKeys::SpaceBar, IE_Pressed, this, &AImpactController::TogglePlay);
+	InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &AImpactController::PlayWaiting);
 	InputComponent->BindKey(EKeys::R, IE_Pressed, this, &AImpactController::RestartEvent);
 	InputComponent->BindKey(EKeys::P, IE_Pressed, this, &AImpactController::PlanetView);
 	InputComponent->BindKey(EKeys::F, IE_Pressed, this, &AImpactController::FollowAction);
@@ -683,6 +684,13 @@ void AImpactController::PlanetOr(bool bFar)
 }
 void AImpactController::MapView() { if (Rig()) Rig()->ShowMap(); }
 void AImpactController::HomeView() { if (Rig()) Rig()->LookFromHome(); }
+
+// What is ready on the loading screen, as with the button there.
+void AImpactController::PlayWaiting()
+{
+	if (AImpactScene* Scene = FindScene(this); Scene && Scene->Readying().IsOn() && !Scene->Readying().IsWorking())
+		Scene->Play();
+}
 
 void AImpactController::TogglePlay()
 {

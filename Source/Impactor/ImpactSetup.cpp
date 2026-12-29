@@ -242,7 +242,8 @@ TSharedRef<SWidget> SImpactPanel::HomeRow(const FString& Head)
 		+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words(Head, 15, true) ],
 		Small([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("Cancel")) : Say(TEXT("Pick on map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to home", 14)));
 	Put(Box, HomeSearch(Say(TEXT("Your town, to see what happens there"))), 8);
-	Put(Box, Words([this] { return HasHome() ? FString() : Say(TEXT("It stays on this device. Map pictures are downloaded.")); }, 14, false, Soft), 6);
+	Put(Box, Words([this] { return HasHome() || Awaited ? FString() : Say(TEXT("It stays on this device. Map pictures are downloaded.")); }, 14, false, Soft), 6);
+	Put(Box, Words([this] { return Awaited ? ForFingers() ? Say(TEXT("Where are you? Type your town above, or tap the map.")) : Say(TEXT("Where are you? Type your town above, or click the map.")) : FString(); }, 15, true, You), 6);
 	return Box;
 }
 
@@ -771,7 +772,7 @@ TSharedRef<SWidget> SImpactPanel::WeaponSettings()
 TSharedRef<SWidget> SImpactPanel::WarSettings()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, Words(Say(TEXT("None of these happened. They come from exercises, declassified studies and a US Congress report, all over 40 years old. Death counts use today's population.")), 15, false, Soft), 16);
+	Put(Box, Words(Say(TEXT("None of these happened. They come from exercises and studies that are over 40 years old. Death counts use today's population.")), 15, false, Soft), 16);
 	Put(Box, PlaceSettings(), 18);
 	const std::vector<War>& All = FImpactAttack::Wars();
 	const auto IsCity = [](const War& W) {

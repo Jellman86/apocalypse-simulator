@@ -551,9 +551,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			return FString();
 		if (Scene->GetAir())
 			return IsDark() ? FString() : Say(TEXT("The air here gets no warmer.")); // not right after how cold the years get
-		if (Scene->IsFluid())
-			return Say(TEXT("Air temperature here will appear once the simulation gets that far."));
-		return Scene->Sim().summary().mostAirWarmingK < 0.01 ? Say(TEXT("This impact is too small to warm the air here for more than a moment.")) : FString();
+		return Scene->IsFluid() ? Say(TEXT("Air temperature here will appear once the simulation gets that far.")) : FString();
 	}, 14, false, Soft), 20);
 	return Box;
 }

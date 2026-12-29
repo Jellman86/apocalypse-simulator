@@ -1225,9 +1225,14 @@ void FImpactControls::PlanSlips()
 		Scene().SetHome({}); // as for somebody who has not chosen one yet
 		Mode.Panel->GoTo(EScreen::Start);
 	});
-	Check(TEXT("The town can be typed in before anything else"), [this] { return True(TEXT("A field for it"), Tagged(TEXT("Home value")).IsValid()) + True(TEXT("Nothing about the user yet"), !Tagged(TEXT("Me bomb"))); });
+	Check(TEXT("The town can be typed in before anything else"), [this] { return True(TEXT("A field for it"), Tagged(TEXT("Home value")).IsValid()); });
+	Click(TEXT("Me bomb"));
+	Wait(0.5);
+	Shot(TEXT("slips_0_where"));
+	Check(TEXT("Somebody who asks what it would do to them is asked where they are"), [this] { return True(TEXT("Asked"), Scene().bPickingHome && Mode.Panel->GetScreen() == EScreen::Start) + CutOff(); });
+	Press(EKeys::Escape);
 	Enter(TEXT("Home"), TEXT("lisbon"));
-	Check(TEXT("And that is where one is"), [this] { return True(TEXT("Lisbon"), Scene().GetHome().Name.StartsWith(TEXT("Lisbon"))) + True(TEXT("What would happen there"), Tagged(TEXT("Me bomb")).IsValid()); });
+	Check(TEXT("And that is where one is"), [this] { return True(TEXT("Lisbon"), Scene().GetHome().Name.StartsWith(TEXT("Lisbon"))) + True(TEXT("Nothing has begun"), Mode.Panel->GetScreen() == EScreen::Start); });
 	Wait(3);
 	Shot(TEXT("slips_1_town"));
 
@@ -3577,12 +3582,13 @@ void FImpactControls::PlanAsk()
 	};
 
 	// Straight from the first screen, with the bomb right above.
-	Home(TEXT("Lyon, France"), 45.757, 4.79);
-	Do([this] { Mode.Panel->GoTo(EScreen::Start); });
-	Wait(1);
-	Shot(TEXT("ask_start"));
-	Check(TEXT("The first screen fits with a place on it"), [this] { return CutOff(); });
+	Do([this] {
+		Scene().SetHome({});
+		Mode.Panel->GoTo(EScreen::Start);
+	});
 	Click(TEXT("Me bomb"));
+	Enter(TEXT("Home"), TEXT("lyon"));
+	Wait(0.5);
 	Check(TEXT("One click sets off a bomb overhead"), [this] { return True(TEXT("A bomb"), Scene().IsNuclear()) + True(TEXT("Results"), Mode.Panel->GetScreen() == EScreen::Results) + Same(TEXT("Metres away"), Scene().ObserverM, 0, 1) + Same(TEXT("Yield"), Scene().Attack().Plan().Weapon.yieldKt, 300); });
 	Look(TEXT("bomb"), TEXT("time killers indoors safe towns closer really"));
 	Do([this] { Mode.Panel->ShowPage(EPage::Damage); });
@@ -3613,6 +3619,10 @@ void FImpactControls::PlanAsk()
 	Check(TEXT("The bomb can be moved from there"), [this] { return Same(TEXT("Metres away"), Scene().ObserverM, 10000, 60) + True(TEXT("Results"), Mode.Panel->GetScreen() == EScreen::Results); });
 	Look(TEXT("bomb_10km"), TEXT("time killers indoors safe towns closer really"));
 
+	Do([this] { Mode.Panel->GoTo(EScreen::Start); });
+	Wait(1);
+	Shot(TEXT("ask_start"));
+	Check(TEXT("The first screen fits with a place on it"), [this] { return CutOff(); });
 	const auto Me = [this](const TCHAR* Which) {
 		Do([this] { Mode.Panel->GoTo(EScreen::Start); });
 		Click(FString(TEXT("Me ")) + Which);

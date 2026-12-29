@@ -164,6 +164,7 @@ private:
 	// ---- ImpactStart.cpp
 	TSharedRef<SWidget> StartScreen();
 	TSharedRef<SWidget> ToYou(); // from the first screen straight to what some of them would do to the user
+	FAct Awaited; // which of those was asked for before anybody said where the user is
 	// In its place while one is open:
 	enum class EPart { Whole, Languages, Picture, About } Part = EPart::Whole;
 	enum class EShelf { Own, Real, Unreal } Shelf = EShelf::Own; // which list of it is open

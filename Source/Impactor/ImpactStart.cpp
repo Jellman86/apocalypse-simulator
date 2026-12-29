@@ -1,6 +1,7 @@
 // The first screen: what should happen, or which event of the past to watch.
 #include "ImpactEars.h"
 #include "ImpactLog.h"
+#include "ImpactMode.h"
 #include "ImpactPace.h"
 #include "ImpactPanel.h"
 
@@ -62,11 +63,20 @@ TSharedRef<SWidget> SImpactPanel::ToYou()
 		return [] {};
 	};
 	const TSharedRef<SWrapBox> Ways = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(8, 8));
-	Ways->AddSlot()[ Small(Say(TEXT("A nuclear bomb overhead")), Right(EKind::Weapon, [this] { ChangePlan([](FImpactAttack::FPlan& P) { P = FImpactAttack::FPlan(); P.Weapon.yieldKt = 300; }); }), "Me bomb", 14) ];
-	Ways->AddSlot()[ Small(Say(TEXT("A 100 m asteroid")), Right(EKind::Asteroid, [this] { Scenario Next; Next.diameterM = 100; Scene->SetScenario(Next, true); }), "Me asteroid", 14) ];
-	Ways->AddSlot()[ Small(Say(TEXT("An earthquake")), Right(EKind::Quake, [this] { QuakeScenario Next; Next.magnitude = 7; Scene->SetQuake(Next, true); }), "Me quake", 14) ];
-	Ways->AddSlot()[ Small(Say(TEXT("The dinosaurs' asteroid")), Seen("chicxulub"), "Me dinosaurs", 14) ];
-	Ways->AddSlot()[ Small(Say(TEXT("The Sun goes out")), Seen("sunout"), "Me sun", 14) ];
+	const auto Offer = [this, Ways](const FString& Name, FAct Go, FName Tag) {
+		Ways->AddSlot()[ Small(Name, [this, Go] {
+			if (HasHome())
+				return Go();
+			if (Controller())
+				Controller()->PickHome(true);
+			Awaited = Go;
+		}, Tag, 14) ];
+	};
+	Offer(Say(TEXT("A nuclear bomb overhead")), Right(EKind::Weapon, [this] { ChangePlan([](FImpactAttack::FPlan& P) { P = FImpactAttack::FPlan(); P.Weapon.yieldKt = 300; }); }), "Me bomb");
+	Offer(Say(TEXT("A 100 m asteroid")), Right(EKind::Asteroid, [this] { Scenario Next; Next.diameterM = 100; Scene->SetScenario(Next, true); }), "Me asteroid");
+	Offer(Say(TEXT("An earthquake")), Right(EKind::Quake, [this] { QuakeScenario Next; Next.magnitude = 7; Scene->SetQuake(Next, true); }), "Me quake");
+	Offer(Say(TEXT("The dinosaurs' asteroid")), Seen("chicxulub"), "Me dinosaurs");
+	Offer(Say(TEXT("The Sun goes out")), Seen("sunout"), "Me sun");
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("What if it happened to you?")), 15, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Ways ];
@@ -140,7 +150,7 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 	Put(Top, Words(Say(TEXT("Common Apocalypse Simulator")), 26, true));
 	Put(Top, Words(Say(TEXT("Choose a disaster, or watch one from history.")), 15, false, Soft), 5);
 	Put(Top, HomeRow(Say(TEXT("Your place"))), 16);
-	Put(Top, When([this] { return HasHome(); }, ToYou()), 14);
+	Put(Top, ToYou(), 14);
 	const auto Shown = [this](EShelf Which) { return [this, Which] { return Shelf == Which; }; };
 	const auto Open = [this](EShelf Which) { return [this, Which] { Shelf = Which; }; };
 	Put(Top, Switch({{Say(TEXT("Make your own")), Open(EShelf::Own), Shown(EShelf::Own)}, {Say(TEXT("Real events")), Open(EShelf::Real), Shown(EShelf::Real)}, {Say(TEXT("What if")), Open(EShelf::Unreal), Shown(EShelf::Unreal)}}), 18);

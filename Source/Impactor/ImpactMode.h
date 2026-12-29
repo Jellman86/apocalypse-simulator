@@ -112,6 +112,7 @@ public:
 	bool PlaceAt(const FVector2D& Pixel, double& Latitude, double& Longitude, double* PixelM = nullptr) const;
 	int32 PieceUnderCursor() const; // of a comet, once it has hit and the map is shown. -1 if there is none
 	void TogglePlay();
+	void PlayWaiting();
 
 	// From SImpactHand, in pixels of the whole window. Only the left button places anything.
 	void Press(const FVector2D& At, bool bPlaces);
