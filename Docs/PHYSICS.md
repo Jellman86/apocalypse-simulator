@@ -166,6 +166,21 @@ Every ring is the distance at which the numbers above fall below a published lim
 - Two pale rings also move across the map: where the air blast and the first shaking are now.
 - The number of people comes from a map of where everybody lives, in squares of about 1 km. See [PEOPLE.md](PEOPLE.md).
 
+## What things are compared with
+
+| Shown | Value | From |
+|---|---|---|
+| Eiffel Tower | 330 m high, 125 m wide at the foot | [Wikipedia](https://en.wikipedia.org/wiki/Eiffel_Tower) |
+| Mount Everest | 8,849 m above the sea | [measured by China and Nepal in 2020](https://en.wikipedia.org/wiki/Mount_Everest) |
+| Moon | 3,474.8 km across | [NASA](https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html), twice the mean radius |
+| A person, a bus | 1.7 m; 4.4 m high and 11 m long | round numbers of ours |
+| An hour of sunlight | 150,000 Mt of TNT: 1361 W/m² on a disc the size of the Earth, for 3600 s | [Kopp & Lean 2011](https://doi.org/10.1029/2010GL045777) |
+| Hiroshima, Tsar Bomba | 16 kt, 50 Mt | [NUCLEAR.md](NUCLEAR.md) |
+
+Everything in such a drawing has the same scale. Mountains are drawn from sea level, which is not how one sees them from their own foot.
+
+The figure of a hundred people shows the share of those at the user's place who die on the first day, the same number as in the sentence above it. It is rounded to whole people. Under half a person it is left out, and only the sentence says how few it is.
+
 ## How the visuals are calculated
 
 `ImpactCore` calculates every moving or glowing thing on screen. `Source/Impactor` only draws it.

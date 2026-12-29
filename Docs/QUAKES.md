@@ -114,6 +114,10 @@ The simulated height over the measured one, on average, and the number of places
 
 A grid of 3456 columns raises the waves on coasts nearby by a tenth to a fifth, for more than three times the work.
 
+## How often
+
+`quakesPerYear` counts from the catalogue of the [USGS](https://earthquake.usgs.gov/fdsnws/event/1/): 1976 to 2025 for magnitudes up to 8.5, and the five of 9 and more since 1900. In those 50 years there were 7,030 of magnitude 6 or more, 696 of 7 or more, and 40 of 8 or more. Between the steps the number falls evenly on a logarithmic scale. A few numbers change by a percent when the USGS revises old earthquakes.
+
 ## What else is left out
 
 - Liquid soil, landslides, fires, dams and power stations.

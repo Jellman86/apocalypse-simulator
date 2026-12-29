@@ -157,6 +157,10 @@ No source gives these. They fill gaps between sources.
 | Castle Bravo fireball, radius when brightest | 8,960 ft | 9,512 ft, DASA 1251 | -6% |
 | 1 Mt fireball goes dark | 72 s | by 50 s, [GD] Sec. 2.32 | +44% |
 
+## How many there are
+
+"About 12,000 nuclear weapons" is 12,241 in January 2025, as counted by [SIPRI](https://www.sipri.org/media/press-release/2025/nuclear-risks-grow-new-arms-race-looms-new-sipri-yearbook-out-now).
+
 ## Known mismatches
 
 - **Weak blast from a burst on the ground reaches 22% further than [GD] says** at 1 psi. Here we think the book is off, not the model. Three sources that do not depend on it agree with the model within 6%: the standard explosion that the US Defense Nuclear Agency adopted later, the US rules for storing explosives, and a Soviet officers' handbook. Studies and websites that use the 1977 book, such as [OTA], draw this ring at 4 miles for 160 kt where ours is at 4.8.

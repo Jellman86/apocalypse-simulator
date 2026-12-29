@@ -78,6 +78,10 @@ Waves here never break, so the column in the middle is too tall: 5.8 km for the 
 
 Once the hole has fallen in, half of the energy must be in the height of the waves and half in their motion. It is, within 1%. Between 2 and 15 radii from the middle the highest wave is 0.7 to 1.4 times Eq. 7 of Wünnemann, Collins & Weiss (2010), the most that any of their experiments and simulations gave. The estimates in the results use that paper directly, not this.
 
+## When it gets dangerous
+
+The first wave counts from when the water moves by a centimetre, which can be an hour before anybody has to run. So the app also says when the sea at the nearest coast first stands half a metre above normal (`SeaAt::highSeconds`). Water that deep on land sweeps people off their feet: see [DEATHS.md](DEATHS.md#where-people-start-to-die). The recording has half the detail of the simulation, so a wave that only just gets that high counts from its crest. Where the wave of the crater is an estimate, it counts from when its front gets there.
+
 ## At the shore
 
 The grid is too coarse for beaches. `Sea::at` gives the wave at the nearest sea cell, and two estimates from it:
