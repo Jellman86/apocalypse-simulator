@@ -2125,6 +2125,26 @@ void FImpactControls::PlanCloud()
 	CheckCloud(TEXT("And after 400 s"));
 	Click(TEXT("From your place"));
 	At(60, TEXT("cloud_1mt_from_home"));
+	// North of Lyon, where it hides the Sun after some minutes.
+	Set(1000, 0, 0, 45.75, 4.85);
+	Do([this] {
+		Scene().SetHour(14);
+		Scene().SetTime(420);
+		const AImpactScene::FDaytime Now = Scene().DaytimeAtHome();
+		const FVector Away = FVector(-Now.ToSun.X, -Now.ToSun.Y, 0).GetSafeNormal() * Scene().CloudNow().smokeMiddleM / FMath::Tan(FMath::DegreesToRadians(Now.SunHighDeg));
+		const FVector2D Place = AImpactScene::PlaceOf(Scene().ToEarth((Away + FVector(0, 0, impact::kEarthRadiusM)).GetSafeNormal()));
+		UE_LOG(LogTemp, Display, TEXT("SHADE %.1f km away, the Sun is %.0f degrees high"), Away.Size() / 1000, Now.SunHighDeg);
+		Scene().SetHome({TEXT("In the shade"), Place.X, Place.Y});
+	});
+	Click(TEXT("From your place"));
+	Wait(4);
+	for (const int32 Seconds : {5, 60, 180, 420, 600})
+		At(Seconds, *FString::Printf(TEXT("cloud_shade_%d"), Seconds));
+	Do([this] { Scene().SetTime(420); });
+	Wait(0.2);
+	Check(TEXT("The cloud of a bomb hides the Sun, but not the sky"), [this] {
+		return True(*FString::Printf(TEXT("%.2f of the light is left"), Scene().LightHere()), Scene().LightHere() > 0.02 && Scene().LightHere() < 0.5);
+	});
 	Do([this] { Rig().Follow(); });
 	Set(16, 600, 5, 25, 20);
 	Check(TEXT("Dry air: no fog"), [this] { return True(TEXT("None"), !FogAt(2.5)); });

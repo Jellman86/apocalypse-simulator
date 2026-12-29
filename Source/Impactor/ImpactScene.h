@@ -81,6 +81,7 @@ public:
 	bool IsVolcano() const { return Event == EEvent::Volcano; }
 	bool IsBehindCloud(const FVector& EyeM, const FVector& PlaceM) const;
 	bool IsUnderAsh(const FVector& From, const FVector& Place) const;
+	double LightHere() const { return bShaded ? UnderAsh : 1; } // the share of daylight that the cloud of an explosion leaves at home
 	bool IsDarkUnderPlume() const { return bShaded && UnderAsh < impact::kDusk; } // at home, right now
 	bool IsSolar() const { return Event == EEvent::Solar; }
 	bool IsPass() const { return Event == EEvent::Pass; }
@@ -465,8 +466,13 @@ private:
 	FVector Lamp = FVector::UpVector;  // towards what lights the smoke at home, as long as that is bright against the full Sun
 	FVector Shone = FVector::UpVector; // towards the fireball, and its light in suns
 	double ShoneSuns = 0;
-	double UnderAsh = 1; // the share of daylight that a volcano's cloud leaves at home, or that of a large asteroid
-	bool bShaded = false; // by the cloud of an asteroid
+	double UnderAsh = 1; // the share of daylight that a volcano's cloud leaves at home, or that of an explosion
+	bool bShaded = false; // by the cloud of an asteroid or a bomb
+	struct
+	{
+		FVector Out = FVector::UpVector; // from the middle of the Earth
+		double Seconds = -1; // since its explosion, or none at all
+	} CloudOver; // of the clouds that are to be seen, the one that the observer is nearest to
 	mutable struct
 	{
 		std::shared_ptr<const impact::CloudFilm> Film;

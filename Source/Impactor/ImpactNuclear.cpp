@@ -302,8 +302,17 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 			if (i != Main && Time > All[i].seconds && All[i].weapon.yieldKt == All[Main].weapon.yieldKt && All[i].weapon.burstHeightM == All[Main].weapon.burstHeightM)
 				Add(i, Bombs.Bomb().frameAt(Time - All[i].seconds));
 	}
+	CloudOver.Seconds = -1;
+	double Most = -1;
 	for (UImpactCloud::FStand& S : Stands)
+	{
 		S.Glare *= FMath::Pow(2, DazzledStops);
+		// The wind carries the cloud along while its foot stays where it is, as it is drawn.
+		const impact::CloudFilm::Frame Now = Cloud->GetFilm()->between(Cloud->GetFilm()->frameAt(S.Seconds));
+		const FVector At = IsRock() ? CloudOut(Now) : (S.BaseM + 2 * S.WindMps * S.Seconds * FMath::Min(Now.smokeMiddleM / FMath::Max(Now.topM, 1.0), 1.0) + FVector(0, 0, impact::kEarthRadiusM)).GetSafeNormal();
+		if (const double Near = FVector::DotProduct(At, ObserverOut()); Near > Most)
+			Most = Near, CloudOver.Out = At, CloudOver.Seconds = S.Seconds;
+	}
 	Cloud->Show(Stands, ToLight(bShaded), GroundMaterial); // what of the light gets into it is worked out there
 }
 
@@ -332,20 +341,20 @@ double AImpactScene::PlumeDark() const
 	return UnderPlume.Seconds;
 }
 
-// The plume of a large asteroid comes down as wide as a country, and day turns to night under it.
+// The plume of a large asteroid comes down as wide as a country, and day turns to night under it. The cloud of a bomb passes in front of the Sun.
 void AImpactScene::UpdateShade()
 {
 	const bool bWas = bShaded;
-	const bool bUnder = IsRock() && bLookFromHome && bShowMushroom && Time > 0 && Setup == ESetup::None && HasCloud() && Cloud->IsReady();
+	const bool bUnder = (IsRock() || IsNuclear()) && bLookFromHome && CloudOver.Seconds > 0 && Cloud->IsReady();
 	impact::UnderCloud Light;
 	if (bUnder)
 	{
-		const FVector Out = ObserverOut(), To = -Sun->GetForwardVector(), Middle = CloudOut(CloudNow()), Away = FVector::VectorPlaneProject(Out - Middle, Out).GetSafeNormal();
+		const FVector Out = ObserverOut(), To = -Sun->GetForwardVector(), Middle = CloudOver.Out, Away = FVector::VectorPlaneProject(Out - Middle, Out).GetSafeNormal();
 		const double High = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Out, To), -1.0, 1.0)));
 		const double Round = FMath::RadiansToDegrees(FMath::Atan2(FVector::DotProduct(FVector::CrossProduct(Out, Away), To), FVector::DotProduct(Away, To)));
-		Light = Cloud->GetFilm()->shadeAt(Time, impact::kEarthRadiusM * FMath::Acos(FMath::Clamp(FVector::DotProduct(Out, Middle), -1.0, 1.0)), High, Round);
+		Light = Cloud->GetFilm()->shadeAt(CloudOver.Seconds, impact::kEarthRadiusM * FMath::Acos(FMath::Clamp(FVector::DotProduct(Out, Middle), -1.0, 1.0)), High, Round);
 		// The film ends when there is not much more to see, and the cloud on the screen thins out from then on.
-		const double Thin = FMath::Exp(-FMath::Max(0.0, Time - Cloud->GetFilm()->frames.back().seconds) / 1800);
+		const double Thin = FMath::Exp(-FMath::Max(0.0, CloudOver.Seconds - Cloud->GetFilm()->frames.back().seconds) / 1800);
 		Light.through = FMath::Lerp(1.0, Light.through, Thin), Light.aside = FMath::Lerp(0.0, Light.aside, Thin), Light.horizon = FMath::Lerp(1.0, Light.horizon, Thin);
 	}
 	bShaded = bUnder && Light.all() < 0.98;
