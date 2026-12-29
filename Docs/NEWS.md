@@ -3,6 +3,7 @@
 ## 0.5
 
 - **Sound.** From your place you hear blasts, thunder, wind, shaking and falling stones when they get there, worked out from the same numbers as everything else. [More](SOUND.md)
+- **Save the picture** keeps what you see as an image, with what it shows and when written on it.
 
 ## 0.4
 

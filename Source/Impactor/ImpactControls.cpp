@@ -4829,6 +4829,39 @@ void FImpactControls::PlanSave()
 			IFileManager::Get().DeleteDirectory(*ExportRoot(), false, false);
 		return Problem;
 	});
+
+	// The picture has the view with its rings and names, but none of the lists and buttons around it.
+	const auto Pictures = [] {
+		TArray<FString> Out;
+		IFileManager::Get().FindFiles(Out, *(ExportRoot() / TEXT("*.png")), true, false);
+		return Out;
+	};
+	const TSharedRef<TArray<FString>> Old = MakeShared<TArray<FString>>();
+	for (const TCHAR* View : {TEXT("Map"), TEXT("Close up")})
+	{
+		Click(View);
+		Until(20, [this] { return Scene().GetCloud()->IsReady(); });
+		Render(100);
+		Wait(1);
+		Do([Old, Pictures] { *Old = Pictures(); });
+		Click(TEXT("Save picture"));
+		Until(10, [Old, Pictures] { return Pictures().Num() > Old->Num(); });
+		Wait(0.5);
+		Shot(TEXT("saved_picture"));
+		Check(TEXT("Saving the picture"), [this, Old, Pictures] {
+			const TArray<FString> New = Pictures().FilterByPredicate([Old](const FString& File) { return !Old->Contains(File); });
+			if (New.Num() != 1)
+				return FString::Printf(TEXT("%d new pictures"), New.Num());
+			FImage Image;
+			FString Problem = True(TEXT("Can be opened"), FImageUtils::LoadImage(*(ExportRoot() / New[0]), Image));
+			const FVector2D Window = FSlateApplication::Get().GetActiveTopLevelWindow() ? FVector2D(FSlateApplication::Get().GetActiveTopLevelWindow()->GetSizeInScreen()) : FVector2D(1, 1);
+			Problem += True(*FString::Printf(TEXT("%d by %d out of %.0f by %.0f"), Image.SizeX, Image.SizeY, Window.X, Window.Y), Image.SizeX > 600 && Image.SizeY > 500 && Image.SizeX < Image.SizeY * 2);
+			IFileManager::Get().Move(*(FPaths::ProjectSavedDir() / TEXT("Controls") / FString::Printf(TEXT("%02d_photo.png"), ++Shots)), *(ExportRoot() / New[0]));
+			if (OldExports.IsEmpty() && Old->IsEmpty())
+				IFileManager::Get().DeleteDirectory(*ExportRoot(), false, false);
+			return Problem;
+		});
+	}
 }
 
 void FImpactControls::PlanFluid()

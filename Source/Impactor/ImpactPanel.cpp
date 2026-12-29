@@ -181,11 +181,14 @@ void SImpactPanel::Build()
 			+ SHorizontalBox::Slot()
 			[ SNew(SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
 				+ SVerticalBox::Slot().FillHeight(1)
-				[ SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
-					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(16)[ Help ]
-					+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top)[ Right ]
-					+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(16)[ OnMap ]
-					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(16, 16, 16, 62)[ After ]
+				[ SAssignNew(PictureArea, SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
+					+ SOverlay::Slot()
+					[ SNew(SOverlay).Visibility_Lambda([this] { return Posing ? EVisibility::Hidden : EVisibility::SelfHitTestInvisible; })
+						+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(16)[ Help ]
+						+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top)[ Right ]
+						+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(16)[ OnMap ]
+						+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(16, 16, 16, 62)[ After ] ]
+					+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(16)[ PictureCaption() ]
 					+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom)[ Credit ] ]
 				+ SVerticalBox::Slot().AutoHeight()[ Bottom ] ] ]
 		]
@@ -205,6 +208,7 @@ void SImpactPanel::Tick(const FGeometry& Geometry, double Now, float DeltaSecond
 	if (Controller())
 		Controller()->Hand = Hand;
 	TickWaiting();
+	TickPicture();
 	if (UImpactViewport* View = Scene.IsValid() ? Cast<UImpactViewport>(Scene->GetWorld()->GetGameViewport()) : nullptr)
 		View->Covered = FMargin(SideWidth, 0, 0, Screen == EScreen::Results ? BarHeight : 0);
 }

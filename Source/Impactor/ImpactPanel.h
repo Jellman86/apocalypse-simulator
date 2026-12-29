@@ -310,6 +310,9 @@ private:
 	TSharedRef<SWidget> ColdChart(bool bWorld, FName Tag); // after a volcano, year by year
 	TSharedRef<SWidget> DoseTable();
 	FString Headline() const;
+	bool IsClosest() const;
+	FString ClockSays() const;
+	FString ClockSince() const;
 	TSharedRef<SWidget> WorkList(bool bPictures = true); // what is still being worked out, with how far it has got. With the map's pictures, too
 	FString Verdict() const; // whether people here live, with the number marked up
 	TSharedRef<SWidget> Fact(const FString& Label, FWords Value);
@@ -391,7 +394,15 @@ private:
 	int32 HomeChart = -1, WorldChart = 0, SunLine = 0, LightsLine = 0, WarmthLine = 0, ShoreLine = 0;
 	TWeakObjectPtr<AImpactScene> Scene;
 	FString Saved; // the folder with the numbers, or what went wrong
-	bool bSaved = false;
+	bool bSaved = false, bPhoto = false; // the numbers, or the picture
+
+	// Saves what the screen shows, without the lists and buttons that lie on it. In ImpactPhoto.cpp.
+	void TakePicture();
+	void TickPicture();
+	TSharedRef<SWidget> PictureCaption();
+	TSharedPtr<SWidget> PictureArea;
+	int32 Posing = 0; // pictures until it is taken. Below zero while it is on its way
+	FDelegateHandle Taken;
 	mutable FString PlaceName, TownName; // "Near Zurich" and "Zurich"
 	mutable bool bPlaceNear = false;
 	mutable FVector2D NamedAt = FVector2D(1e9);

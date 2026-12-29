@@ -226,6 +226,38 @@ TSharedRef<SWidget> SImpactPanel::Aftermath()
 
 // ---- Time ----------------------------------------------------------------------------------------------------
 
+bool SImpactPanel::IsClosest() const { return IsPass() && FMath::Abs(Scene->GetTime()) < 12 * 3600; }
+
+// "10.8 s", and "after the explosion"
+FString SImpactPanel::ClockSays() const { return !Scene.IsValid() ? FString() : IsClosest() ? Say(TEXT("Day 0")) : Clock(FMath::Abs(Scene->GetTime())); }
+FString SImpactPanel::ClockSince() const
+{
+	const bool bBefore = Scene->GetTime() < 0;
+	if (IsNuclear())
+		return Scene->Attack().Strike().lastSeconds() > 0 ? Say(bBefore ? TEXT("before the first explosion") : TEXT("after the first explosion")) : Say(bBefore ? TEXT("before the explosion") : TEXT("after the explosion"));
+	if (IsQuake())
+		return Say(bBefore ? TEXT("before the earthquake") : TEXT("after it begins"));
+	if (IsStar())
+		return Say(bBefore ? TEXT("before its rays arrive") : TEXT("after its rays arrive"));
+	if (IsVolcano())
+		return Say(bBefore ? TEXT("before the eruption") : TEXT("after it begins"));
+	if (IsPass())
+		return Say(IsClosest() ? TEXT("closest to the Sun") : bBefore ? TEXT("until it is closest") : TEXT("after it was closest"));
+	if (IsRush())
+		return Say(bBefore ? TEXT("before the ground stops") : TEXT("after the ground stopped"));
+	if (IsSunlight())
+		return Scene->Sunlight().Change().share > 0 || Scene->Sunlight().Change().years > 0 ? Say(TEXT("after it begins")) : Say(bBefore ? TEXT("before the Sun goes dark") : TEXT("after the Sun went dark"));
+	if (IsStill())
+		return Say(TEXT("one day lasts {0}"), {DayLong(StillEarth::dayHours(Scene->Turning()))});
+	if (IsMoon())
+		return Say(TEXT("the Moon is {0} away"), {Metres(ThreeFigures(Scene->MoonAway()))});
+	if (IsSolar())
+		return Say(bBefore ? TEXT("before the flare peaks") : TEXT("after the flare"));
+	if (Scene->Sim().summary().outcome == Outcome::Airburst)
+		return Say(bBefore ? TEXT("before the asteroid bursts") : TEXT("after the burst"));
+	return Say(bBefore ? TEXT("before the impact") : TEXT("after the impact"));
+}
+
 TSharedRef<SWidget> SImpactPanel::Bar()
 {
 	// The fall takes the first fifth of the line. After the impact, early moments get more room, above all in a whole day.
@@ -234,34 +266,6 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 	const auto PlaceOf = [this, Fall, Bend](double T) {
 		return T < 0 ? Fall() * (1 - FMath::Pow(FMath::Min(1.0, T / Scene->StartTime()), 1 / 3.0)) : Fall() + (1 - Fall()) * FMath::Pow(FMath::Min(1.0, T / Scene->EndTime()), 1 / Bend());
 	};
-	const auto IsClosest = [this] { return IsPass() && FMath::Abs(Scene->GetTime()) < 12 * 3600; };
-	const auto When = [this, IsClosest] {
-		const bool bBefore = Scene->GetTime() < 0;
-		if (IsNuclear())
-			return Scene->Attack().Strike().lastSeconds() > 0 ? Say(bBefore ? TEXT("before the first explosion") : TEXT("after the first explosion")) : Say(bBefore ? TEXT("before the explosion") : TEXT("after the explosion"));
-		if (IsQuake())
-			return Say(bBefore ? TEXT("before the earthquake") : TEXT("after it begins"));
-		if (IsStar())
-			return Say(bBefore ? TEXT("before its rays arrive") : TEXT("after its rays arrive"));
-		if (IsVolcano())
-			return Say(bBefore ? TEXT("before the eruption") : TEXT("after it begins"));
-		if (IsPass())
-			return Say(IsClosest() ? TEXT("closest to the Sun") : bBefore ? TEXT("until it is closest") : TEXT("after it was closest"));
-		if (IsRush())
-			return Say(bBefore ? TEXT("before the ground stops") : TEXT("after the ground stopped"));
-		if (IsSunlight())
-			return Scene->Sunlight().Change().share > 0 || Scene->Sunlight().Change().years > 0 ? Say(TEXT("after it begins")) : Say(bBefore ? TEXT("before the Sun goes dark") : TEXT("after the Sun went dark"));
-		if (IsStill())
-			return Say(TEXT("one day lasts {0}"), {DayLong(StillEarth::dayHours(Scene->Turning()))});
-		if (IsMoon())
-			return Say(TEXT("the Moon is {0} away"), {Metres(ThreeFigures(Scene->MoonAway()))});
-		if (IsSolar())
-			return Say(bBefore ? TEXT("before the flare peaks") : TEXT("after the flare"));
-		if (Scene->Sim().summary().outcome == Outcome::Airburst)
-			return Say(bBefore ? TEXT("before the asteroid bursts") : TEXT("after the burst"));
-		return Say(bBefore ? TEXT("before the impact") : TEXT("after the impact"));
-	};
-
 	// The speed of time: whatever suits the moment, or one chosen by hand.
 	const auto Change = [this](int32 By) {
 		if (!Scene.IsValid())
@@ -298,11 +302,11 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 		+ SHorizontalBox::Slot().AutoWidth()
 		[ SNew(SBox).WidthOverride(164)
 			[ SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()[ Words([this, IsClosest] { return !Scene.IsValid() ? FString() : IsClosest() ? Say(TEXT("Day 0")) : Clock(FMath::Abs(Scene->GetTime())); }, 19, true) ]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 1, 0, 0)[ Words([this, When] {
+				+ SVerticalBox::Slot().AutoHeight()[ Words([this] { return ClockSays(); }, 19, true) ]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 1, 0, 0)[ Words([this] {
 					if (!Scene.IsValid() || Screen != EScreen::Results)
 						return FString();
-					return Scene->IsWaiting() ? Say(TEXT("waiting for the simulation")) : When();
+					return Scene->IsWaiting() ? Say(TEXT("waiting for the simulation")) : ClockSince();
 				}, 14, false, Soft) ] ] ]
 		+ SHorizontalBox::Slot().Padding(4, 2, 22, 0)
 		[ SNew(STrack).Tag("Timeline").Filled(true)
