@@ -233,14 +233,16 @@ The asteroid itself goes up as dust with grains like those from the crater. For 
 
 | Asteroid | Middle of the dust at its highest | Its top | Width after 20 minutes |
 |---|---|---|---|
-| Piece of a comet, 500 m, 11 km/s | about 230 km after 4 minutes | 520 km | 1,700 km |
-| Stone, 500 m, 20 km/s | about 300 km after 5 minutes | 1,100 km | 2,300 km |
-| Stone, 1 km, 20 km/s | about 330 km after 4 minutes | above 1,350 km, where the box ends | above 1,800 km |
-| Stone, 2 km, 20 km/s | at least 200 km. Most of it is soon above the box | above 1,350 km, where the box ends | above 1,800 km |
+| Piece of a comet, 500 m, 11 km/s | about 220 km after 4 to 5 minutes | 560 km | 1,900 km |
+| Stone, 500 m, 20 km/s | about 310 km after 5 to 6 minutes | 1,450 km | 2,100 km |
+| Stone, 1 km, 20 km/s | about 310 km after 3 minutes | above 1,240 km | above 1,600 km |
+| Stone, 2 km, 20 km/s | at least 240 km. Most of it is soon above the box | above 1,290 km | above 1,700 km |
+
+The top and the width are those of the part that hides more than two thirds of what is behind it, seen from beside it. The box ends at 1,200 to 1,600 km.
 
 Three things were needed so that the same solver holds up in air a trillion times thinner than at the ground. The still air goes on to 1,000 km (US Standard Atmosphere 1976). Where density or pressure is more than twice or less than half that of still air, the solver works with the whole of it instead of the difference. And the coldest a gas can get is 30 K. For asteroids that reach the ground the heights do not depend on the size of the cells any more: 128 and 192 cells across agree within 10% on how high the middle of the dust gets. What rises above the box, 1,000 to 2,000 km, is lost. So that this does not show, the dust in the outer third of the largest box is thinned out towards a dome that just fits into it.
 
-Hot air that thin neither hides nor lights up anything, so gas counts as less and less visible between a thousandth and a ten-thousandth of the density at the ground. The dust starts only where there is at least a twentieth of the heat that there is in the middle, or the cold outside of the fireball would hide it. How dense dust has to be to count as cloud falls above 60 km, down to where one can see twice as far as the cloud is wide. The film of such a plume covers twenty minutes, and its end is not held, for it falls back over hundreds of kilometres instead of meeting on the axis.
+Hot air that thin neither hides nor lights up anything, so gas counts as less and less visible between a thousandth and a ten-thousandth of the density at the ground. The dust starts only where there is at least a twentieth of the heat that there is in the middle, or the cold outside of the fireball would hide it. The film of such a plume covers twenty minutes, and its end is not held, for it falls back over hundreds of kilometres instead of meeting on the axis.
 
 **Day turns to night under it.** `CloudFilm::shadeAt` adds up the dust along lines from a place on the ground: towards the Sun, across the whole sky, and just above the horizon. What gets through is [Bohren's (1987)](https://doi.org/10.1119/1.15109) formula, for dust that swallows 6% of the light at every bounce. The sky gives 15% of the light of a clear day. Ten minutes after the 500 m comet hits, 0.4% of the daylight is left 100 km away. Under the stone nothing is. The story of a place says when it gets darker than the end of dusk (3.4 lux), with the Sun halfway up and to one side.
 

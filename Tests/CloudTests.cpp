@@ -276,7 +276,7 @@ static void plume()
     {
         const char *name;
         double diameterM, densityKgM3, speedMps, leastM, mostM;
-    } cases[] = {{"piece of a comet", 500, 500, 11100, 200e3, 800e3}, {"half a kilometre", 500, 2700, 20000, 500e3, 1500e3}, {"a kilometre", 1000, 2700, 20000, 1000e3, 1e7}, {"three kilometres", 3000, 2700, 20000, 1000e3, 1e7}};
+    } cases[] = {{"piece of a comet", 500, 500, 11100, 200e3, 800e3}, {"half a kilometre", 500, 2700, 20000, 500e3, 1500e3}, {"a kilometre", 1000, 2700, 20000, 800e3, 1e7}, {"three kilometres", 3000, 2700, 20000, 800e3, 1e7}};
     for (const auto &c : cases)
     {
         Scenario s;

@@ -781,6 +781,25 @@ namespace
 {
 constexpr double kHigh = 60e3; // hardly any cloud of a bomb gets there
 
+// How wide and how high a cloud looks from beside it: out to where two thirds of what is behind it are hidden.
+std::pair<double, double> seenFromAside(const std::vector<float> &stops, int columns, int layers, double cell)
+{
+    std::pair<double, double> out{0, 0};
+    for (int k = 0; k < layers; ++k)
+        for (int i = columns - 1; i >= 0; --i)
+        {
+            const double past = (i + 0.5) * (i + 0.5); // where the line of sight comes closest to the axis
+            double depth = 0;
+            for (int j = i; j < columns && depth < 1; ++j)
+                depth += 2 * cell * (std::sqrt((j + 1.0) * (j + 1.0) - past) - std::sqrt(std::max(static_cast<double>(j) * j - past, 0.0))) * static_cast<double>(stops[static_cast<size_t>(k * columns + j)]);
+            if (depth < 1)
+                continue;
+            out = {std::max(out.first, (i + 1) * cell), (k + 1) * cell};
+            break;
+        }
+    return out;
+}
+
 // A picture of the flow as it is now.
 CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const CloudFilm::Frame *last, std::vector<CloudFilm::Point> &matter, std::vector<CloudFilm::Point> &motion)
 {
@@ -790,13 +809,18 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
     const float brownKg = static_cast<float>(cause.brownKg), smokeKg = static_cast<float>(cause.debrisKg * CloudFilm::kDebrisM2Kg / CloudFilm::kDustM2Kg + cause.rockKg);
     // Fog is where nobody sees further than a kilometre, which takes 3.9 / km (Koschmieder). But through a plume that is higher than any
     // other cloud nobody sees even where one could see as far as it is wide. How that takes over above 60 km is our choice.
-    const double wideM = last ? std::max(last->cloudRadiusM, 500.0) : 500, sightM = 1000 * std::clamp(std::pow((last ? last->cloudTopM : 0) / kHigh, 3), 1.0, std::max(1.0, wideM / 500));
+    const double wideM = last ? std::max(last->cloudRadiusM, 500.0) : 500, sightM = cause.rockKg > 0 ? 1000 : 1000 * std::clamp(std::pow((last ? last->cloudTopM : 0) / kHigh, 3), 1.0, std::max(1.0, wideM / 500));
+    // The dust of an asteroid thins out over hundreds of kilometres up there. So its cloud ends where it stops to hide most of what is behind it.
+    const double above = cause.rockKg > 0 && last ? std::clamp(last->topM / kHigh - 1, 0.0, 1.0) : 0;
+    const bool plume = sightM > 1000 || above > 0;
     // The picture reaches out to where next to nothing is left, or the edge of all that dust would look cut off.
     const double thick = 3.9 / sightM, thin = cause.rockKg > 0 ? std::min(1e-4, 0.05 / wideM) : 1e-4;
     double base = 1e9, foot = 1e9, all = 0;
     float thickest = 0;
     std::vector<CloudFlow::Cell> cells;
+    std::vector<float> stops; // light, per metre
     cells.reserve(static_cast<size_t>(flow.columns() * flow.layers()));
+    stops.reserve(cells.capacity());
     for (int k = 0; k < flow.layers(); ++k)
         for (int i = 0; i < flow.columns(); ++i)
         {
@@ -806,11 +830,11 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
             const double share = (i + 0.5) * c.smoke;
             all += share, out.smokeMiddleM += share * (k + 0.5) * cell;
             // What reaches the edge of the last and largest box goes on beyond it, unseen. That it thins out on the way there, and to a dome instead
-            // of to the walls of the box, is drawn. It is so much that a hundredth of it still hides what is behind.
+            // of to the walls of the box, is drawn. It is so much that a thousandth of it still hides what is behind.
             if (flow.layers() * cell > kHighestM)
             {
                 const double way = std::hypot((i + 0.5) / flow.columns(), (k + 0.5) / flow.layers()), far = std::max(way - 0.65, 0.0) / 0.35;
-                const float left = way < 1 ? static_cast<float>(std::exp(-10 * far * far)) : 0.F;
+                const float left = way < 1 ? static_cast<float>(std::exp(-30 * far * far)) : 0.F;
                 c.dust *= left, c.drops *= left, c.smoke *= left;
             }
             // Hot air hides what is behind it, and glows, where there is enough of it. That this ends between a thousandth and a ten-thousandth
@@ -818,12 +842,18 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
             c.kelvin = std::min(c.kelvin, 300 + std::clamp(std::log10(c.densityKgM3) + 4, 0.F, 1.F) * std::max(c.kelvin - 300, 0.F));
             out.hottestK = std::max<double>(out.hottestK, c.kelvin);
             const double hides = CloudFilm::kDustM2Kg * c.dust + CloudFilm::kDropsM2Kg * c.drops + CloudFilm::kBrownM2Kg[1] * brownKg * c.smoke;
+            stops.push_back(static_cast<float>(hides));
             if (hides > thick)
                 out.cloudRadiusM = std::max(out.cloudRadiusM, (i + 1) * cell), out.cloudTopM = std::max(out.cloudTopM, (k + 1) * cell), foot = std::min(foot, k * cell);
             if (hides > thin || c.kelvin > 700)
                 out.radiusM = std::max(out.radiusM, (i + 2) * cell), out.topM = std::max(out.topM, (k + 2) * cell), base = std::min(base, (k - 1) * cell);
         }
     out.smokeMiddleM /= std::max(all, 1e-30);
+    if (above > 0)
+    {
+        const auto [radiusM, topM] = seenFromAside(stops, flow.columns(), flow.layers(), cell);
+        out.cloudRadiusM = std::lerp(out.cloudRadiusM, std::max(radiusM, out.cloudRadiusM), above), out.cloudTopM = std::lerp(out.cloudTopM, std::max(topM, out.cloudTopM), above);
+    }
     // Fog far outside the hot air can only be the work of the shock.
     for (int k = 0; k < flow.layers(); ++k)
         for (int i = 0; i < flow.columns(); ++i)
@@ -831,11 +861,11 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
                 out.smokeRadiusM = std::max(out.smokeRadiusM, (i + 1) * cell), out.smokeTopM = std::max(out.smokeTopM, (k + 1) * cell);
             else if (CloudFilm::kDropsM2Kg * c.drops > 3.9e-3)
                 out.fogRadiusM = std::max(out.fogRadiusM, (i + 1) * cell), out.fogTopM = std::max(out.fogTopM, (k + 1) * cell);
-    if (out.fogRadiusM < 1.5 * out.smokeRadiusM || sightM > 1000)
+    if (out.fogRadiusM < 1.5 * out.smokeRadiusM || plume)
         out.fogRadiusM = out.fogTopM = 0;
-    if (out.cloudTopM < 0.8 * out.smokeTopM || out.cloudRadiusM < 0.8 * out.smokeRadiusM) // so thin that one sees through most of it
+    if (above < 1 && (out.cloudTopM < 0.8 * out.smokeTopM || out.cloudRadiusM < 0.8 * out.smokeRadiusM)) // so thin that one sees through most of it
         out.cloudRadiusM = out.smokeRadiusM, out.cloudTopM = out.smokeTopM;
-    if (sightM > 1000) // Such a plume is all hot air of the explosion, however thinly that is spread.
+    if (plume) // Such a plume is all hot air of the explosion, however thinly that is spread.
         out.smokeRadiusM = std::max(out.smokeRadiusM, out.cloudRadiusM), out.smokeTopM = std::max(out.smokeTopM, out.cloudTopM);
     if (cause.rockKg > 0) // room for the billows that are drawn on it, for it has no thin haze around it as the cloud of a bomb has
         out.radiusM = std::max(out.radiusM, 1.2 * out.smokeRadiusM), out.topM = std::max(out.topM, out.smokeTopM + 0.2 * out.smokeRadiusM);
