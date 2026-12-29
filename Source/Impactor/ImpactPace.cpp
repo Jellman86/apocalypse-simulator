@@ -173,7 +173,7 @@ void FImpactPace::Tick(float DeltaSeconds, bool bCovered, bool bStill)
 		if (GEngine->GetMaxFPS() != Rate)
 			GEngine->SetMaxFPS(Rate);
 	}
-	if (bStill) // the card slows down as well, so its times say nothing about what it can do
+	if (bStill && !IsTest()) // the card slows down as well, so its times say nothing about what it can do. In a test nobody ever touches anything
 		return;
 	Since += DeltaSeconds;
 	if (Chosen == EWish::Fine || Busy <= 0 || Since < 0.3)
