@@ -395,6 +395,7 @@ public:
 	UImpactOverlay* GetOverlay() const { return Overlay; }
 	UImpactHouses* GetHouses() const { return Houses; }
 	double PowerAgainstQuebec() const;
+	double PlumeDark() const; // from when on the cloud of a large asteroid makes it as dark, seconds since it hit. 0 for never
 	FVector2D DebrisDark() const;  // from when to when it is darker below it than once dusk has ended, seconds on the clock of the air. 0 for never
 	double DebrisSinksFor() const; // from high up in the air to the ground at the observer's place, seconds. In ImpactFalling.cpp
 	bool IsFlashing() const { return bFlashing; } // lightning over a volcano
@@ -461,6 +462,11 @@ private:
 	double ShoneSuns = 0;
 	double UnderAsh = 1; // the share of daylight that a volcano's cloud leaves at home, or that of a large asteroid
 	bool bShaded = false; // by the cloud of an asteroid
+	mutable struct
+	{
+		std::shared_ptr<const impact::CloudFilm> Film;
+		double Metres = -1, Seconds = 0;
+	} UnderPlume;
 	void UpdateShade();
 	void Darken(const impact::UnderCloud& Light);
 	double RimLight = 0.12; // the light from the open sky beyond its edge, deep under it

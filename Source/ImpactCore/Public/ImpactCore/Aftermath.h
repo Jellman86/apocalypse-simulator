@@ -10,6 +10,9 @@
 
 namespace impact
 {
+// Civil twilight ends at 3.4 lux, when it is too dark to read outdoors, and a bright day has 100,000.
+inline constexpr double kDusk = 3.4 / 100000;
+
 // An eruption, the ash that falls from it, and where that is.
 struct IMPACTCORE_API Volcano
 {

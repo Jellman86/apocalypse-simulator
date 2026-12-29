@@ -39,8 +39,6 @@ double Volcano::harmlessSeconds() const
 
 namespace
 {
-// Civil twilight ends at 3.4 lux, when it is too dark to read outdoors, and a bright day has 100,000.
-constexpr double kDusk = 3.4 / 100000;
 }
 
 VolcanoHere volcanoAt(const Eruption &eruption, const AshFall &ash, const Weather &weather, double ventLatitude, double ventLongitude,

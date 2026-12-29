@@ -27,6 +27,7 @@ public:
 	bool IsReady() const { return Film != nullptr; }
 	double GetProgress() const { return Run ? Run->progress().share : Preparing.IsValid() ? 1 : 0; }
 	const impact::CloudFilm* GetFilm() const { return Film.get(); }
+	const std::shared_ptr<const impact::CloudFilm>& Shared() const { return Film; }
 
 	// Where clouds stand and how old they are. All of them come from the same kind of explosion.
 	struct FStand

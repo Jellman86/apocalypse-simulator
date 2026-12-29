@@ -1323,6 +1323,7 @@ The close-up shows it once there is a first version.
 The cloud gets here in {0}
 The cloud is passing the Earth
 The cloud must leave the Sun at 450 to 7,000 km/s.
+The cloud of the impact covers the sky. It is darker than after dusk
 The cloud points north, so there is no storm.
 The cloud reaches the Earth
 The cloud was on its way for

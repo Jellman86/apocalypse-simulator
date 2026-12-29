@@ -288,6 +288,24 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 	Cloud->Show(Stands, ToLight(bShaded), GroundMaterial); // what of the light gets into it is worked out there
 }
 
+// With the Sun half way up, to one side: when this happens should not depend on the time of day.
+double AImpactScene::PlumeDark() const
+{
+	if (!IsRock() || !HasCloud() || !Cloud->IsReady())
+		return 0;
+	if (UnderPlume.Film != Cloud->Shared() || UnderPlume.Metres != ObserverM)
+	{
+		UnderPlume.Film = Cloud->Shared(), UnderPlume.Metres = ObserverM, UnderPlume.Seconds = 0;
+		for (const impact::CloudFilm::Frame& F : UnderPlume.Film->frames)
+			if (UnderPlume.Film->shadeAt(F.seconds, ObserverM, 45, 90).all() < impact::kDusk)
+			{
+				UnderPlume.Seconds = F.seconds;
+				break;
+			}
+	}
+	return UnderPlume.Seconds;
+}
+
 // The plume of a large asteroid comes down as wide as a country, and day turns to night under it.
 void AImpactScene::UpdateShade()
 {
