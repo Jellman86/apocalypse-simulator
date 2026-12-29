@@ -77,6 +77,7 @@ private:
 	};
 	static void Write(FField& Field, int32 Index, std::optional<double> Value);
 	static void Mend(FField& Field);
+	static void MarkJumps(FField& Field);
 	void Show();
 
 	uint64 Wanted = 0;

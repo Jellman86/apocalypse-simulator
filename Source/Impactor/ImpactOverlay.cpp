@@ -202,6 +202,30 @@ void UImpactOverlay::Write(FField& Field, int32 Index, std::optional<double> Val
 	Field.Values[Index] = Place > -1 ? FVector2f(static_cast<float>(Place), 1) : FVector2f(-1, 0);
 }
 
+// The chance of dying goes in jumps. The colours show such an edge well, but a line along it would follow the cells of the sheet, so the ground is
+// told where not to draw one: around cells that are half the way from one stop to the next apart from one of their neighbours.
+void UImpactOverlay::MarkJumps(FField& Field)
+{
+	const float Stops = static_cast<float>(impact::scale(Field.Layer).stops.size());
+	if (Field.Layer != Layer::Death)
+		return;
+	const int32 Size = Field.Columns;
+	TArray<FVector2f> Range; // the lowest and the highest of three in a row
+	Range.SetNumUninitialized(Field.Values.Num());
+	const auto Of = [&](int32 Index) { return Field.Values[Index].Y > 0 ? FMath::Max(Field.Values[Index].X, -1 / Stops) : -1 / Stops; };
+	for (int32 i = 0; i < Range.Num(); ++i)
+	{
+		const float Before = Of(i % Size ? i - 1 : i), Here = Of(i), After = Of((i + 1) % Size ? i + 1 : i);
+		Range[i] = FVector2f(FMath::Min3(Before, Here, After), FMath::Max3(Before, Here, After));
+	}
+	for (int32 i = 0; i < Range.Num(); ++i)
+	{
+		const FVector2f &Over = Range[FMath::Max(i - Size, i % Size)], &Here = Range[i], &Under = Range[i + Size < Range.Num() ? i + Size : i];
+		if (FMath::Max3(Over.Y, Here.Y, Under.Y) - FMath::Min3(Over.X, Here.X, Under.X) > 0.5f / Stops)
+			Field.Values[i].Y += 4; // as Art/materials.py has it
+	}
+}
+
 // Cells without a value get that of their neighbours, though still marked as having none. Otherwise the picture would run
 // through all the colours of the scale at the edge between the two.
 void UImpactOverlay::Mend(FField& Field)
@@ -354,6 +378,7 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 			for (int32 i = 0; i < Field->Values.Num(); ++i)
 				Write(*Field, i, Values[i]);
 			Mend(*Field);
+			MarkJumps(*Field);
 			return Field;
 		});
 	}
@@ -366,6 +391,7 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 			for (int32 i = 0; i < Field->Values.Num(); ++i)
 				Write(*Field, i, Values[i]);
 			Mend(*Field);
+			MarkJumps(*Field);
 			return Field;
 		});
 	}
@@ -649,7 +675,10 @@ double UImpactOverlay::PlaceAt(const AImpactScene& Scene, double LatitudeDeg, do
 	if (F.Kind == EKind::Sheet && (Column < 0 || Row < 0 || Column > F.Columns - 1 || Row > F.Rows - 1))
 		return -1;
 	const int32 C = FMath::FloorToInt32(Column), R = FMath::Clamp(FMath::FloorToInt32(Row), 0, F.Rows - 2);
-	const auto Value = [&F](int32 X, int32 Y) { return F.Values[Y * F.Columns + ((X % F.Columns) + F.Columns) % F.Columns]; };
+	const auto Value = [&F](int32 X, int32 Y) {
+		const FVector2f& There = F.Values[Y * F.Columns + ((X % F.Columns) + F.Columns) % F.Columns];
+		return FVector2f(There.X, FMath::Fmod(There.Y, 4.f));
+	};
 	const float X = static_cast<float>(Column - C), Y = static_cast<float>(FMath::Clamp(Row - R, 0.0, 1.0));
 	const FVector2f At = FMath::Lerp(FMath::Lerp(Value(C, R), Value(C + 1, R), X), FMath::Lerp(Value(C, R + 1), Value(C + 1, R + 1), X), Y);
 	return At.Y > 0.5f ? At.X : -1;

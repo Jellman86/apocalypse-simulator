@@ -105,7 +105,8 @@ def vector(mat, name):
 #            ground zero, 2 = by distance east and north of one place, 3 = by longitude and latitude; then how many
 #            directions, or half the width in metres; then the number of stops on the scale; then how many distances
 #   Field  = where each place is on the scale, from 0 to 1, and whether it has a value at all. From UImpactOverlay. For a tsunami the
-#            second number has 4 more for sea beside a coast where people start to die, and 8 more where most do
+#            second number has 4 more for sea beside a coast where people start to die, and 8 more where most do. For the chance of dying
+#            it has 4 more where that jumps
 #   Ramp   = the colours of that scale, as they are on the screen
 #   Danger = where on the scale people start to die and where most do, and the same again for what also kills at its other end.
 #            Below -5 where there is none
@@ -175,7 +176,7 @@ struct Sea {
   }
   return sum;
  }
- // What the coasts there have come through: the fours in the second number, of the worst of the four nearest cells.
+ // What the coasts there have come through, or whether the value jumps there: the fours in the second number, of the worst of the four nearest cells.
  float ashore(Texture2D<float4> t, float2 uv) {
   uint w,h;
   t.GetDimensions(w,h);
@@ -296,11 +297,12 @@ if(Look.x>0. || Paint.x>2.5) {
 if(Paint.x>0.) {
  // Where this place is on the scale.
  float2 on=float2(-1.,0.);
+ float jumps=0.;
  if(Paint.x<1.5) on=tide.between(Field,float2(atan2(p.y,p.x)/6.2831853+.5/Paint.y,(log(1.+r/2000.)/9.2592*(Paint.w-1.)+.5)/Paint.w),true);
  else if(Paint.x<2.5) {
   float2 along=float2(dot(d,SheetEast),dot(d,SheetNorth));
   float2 place=along/max(length(along),1e-9)*atan2(length(along),dot(d,SheetUp))*R/Paint.y;
-  if(max(abs(place.x),abs(place.y))<1.) on=tide.between(Field,place*.5+.5,false);
+  if(max(abs(place.x),abs(place.y))<1.) { on=tide.between(Field,place*.5+.5,false); jumps=tide.ashore(Field,place*.5+.5); }
  }
  else on=tide.between(Field,float2(uv.x,1.-uv.y),true);
 
@@ -314,10 +316,9 @@ if(Paint.x>0.) {
  float3 ink=Texture2DSampleLevel(Ramp,RampSampler,float2((saturate(on.r)*255.+.5)/256.,.5),0.).rgb;
  float3 seen3=lerp(base,ink*lerp(1.,clamp(light/around,.6,1.35),.45),cover);
  // Lines at the stops of the scale, where they are not too close together to see. None where the value stays the same, or
- // a whole area that lies at a stop, such as one with a chance of dying of 1%, would be one white line. None on a sheet where it jumps either:
- // the colours show that edge, and a line would follow the cells of the sheet.
+ // a whole area that lies at a stop, such as one with a chance of dying of 1%, would be one white line. None where it jumps either.
  float steps=on.r*Paint.z, turns=fwidth(steps), wide=max(turns,1e-5);
- float edge=(1.-smoothstep(.45,1.1,abs(frac(steps+.5)-.5)/wide))*step(.5,steps)*step(steps,Paint.z-.5)*(1.-(Paint.x>1.5 && Paint.x<2.5 ? smoothstep(.1,.2,wide) : smoothstep(.2,.5,wide)))*step(.99,on.g)*step(1e-6,turns);
+ float edge=(1.-smoothstep(.45,1.1,abs(frac(steps+.5)-.5)/wide))*step(.5,steps)*step(steps,Paint.z-.5)*(1.-smoothstep(.2,.5,wide))*step(jumps,.5)*step(.99,on.g)*step(1e-6,turns);
  seen3=lerp(seen3,1.,edge*.65);
  // A dashed red line where people start to die, and a thick one where most do, both with a dark edge, or they would be lost on red.
  float turn=max(fwidth(on.r),1e-6), drawn=step(.99,on.g)*step(1e-6,turns)*(1.-smoothstep(.02,.05,turn));
