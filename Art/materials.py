@@ -1340,17 +1340,22 @@ sheet = custom(
     + """
 float3 p=Where/100., out3=float3(p.xy,p.z+6371000.), up=normalize(out3);
 float pixel=max(length(fwidth(p))*.6,1.);
-float3 q=p/max(Spread,2000.)*5.;
-q+=1.3*(float3(n.at(q*.7+3.),n.at(q*.7+19.),n.at(q*.7+37.))-.5);
-float grain=0., weight=0., share=.5, size=max(Spread,2000.)/5.;
-for(int k=0;k<7;k++) {
- float seen=smoothstep(1.,4.,size/pixel);
- grain+=share*seen*(1.-abs(2.*n.at(q+k*7.7)-1.)); weight+=share*seen;
- q=q.yzx*2.17+1.3; size/=2.17; share*=.62;
+if(Stops<=1e-4 && Cover.r<=1e-4) return 0.;
+float grain=0., deep=0.;
+if(Stops>1e-4) {
+ float3 q=p/max(Spread,2000.)*5.;
+ q+=1.3*(float3(n.at(q*.7+3.),n.at(q*.7+19.),n.at(q*.7+37.))-.5);
+ float weight=0., share=.5, size=max(Spread,2000.)/5.;
+ for(int k=0;k<7 && size>pixel;k++) {
+  float seen=smoothstep(1.,4.,size/pixel);
+  grain+=share*seen*(1.-abs(2.*n.at(q+k*7.7)-1.)); weight+=share*seen;
+  q=q.yzx*2.17+1.3; size/=2.17; share*=.62;
+ }
+ grain=weight>0. ? grain/weight-.5 : 0.;
+ deep=lerp(-log(1.-min(Stops,.99)),exp2(16.*Cover.g)-1.,smoothstep(.8,.95,Stops));
+ deep*=exp(2.6*grain*exp(-.25*deep));
 }
-grain=weight>0. ? grain/weight-.5 : 0.;
-float deep=lerp(-log(1.-min(Stops,.99)),exp2(16.*Cover.g)-1.,smoothstep(.8,.95,Stops)), haze=-log(1.-min(Cover.r,.996));
-deep*=exp(2.6*grain*exp(-.25*deep));
+float haze=-log(1.-min(Cover.r,.996));
 float all=deep+haze, hides=1.-exp(-all);
 if(Hole>0.) hides*=lerp(smoothstep(.6,1.4,length(p.xy)/Hole),1.,Below);
 float high=dot(up,normalize(Sun)), day=smoothstep(-.06,.25,high)*length(Sun);
