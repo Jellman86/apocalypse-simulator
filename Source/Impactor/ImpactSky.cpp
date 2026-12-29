@@ -280,6 +280,17 @@ void AImpactScene::UpdateHours()
 		const FLinearColor Shade(Hot.r, Hot.g, Hot.b);
 		Glowing = Shade * static_cast<float>(UE_DOUBLE_PI * Down.CandelaM2 / 1e5 * SunLit * Through / FMath::Max(Shade.GetLuminance(), 1e-3f));
 	}
+	if (IsSolar() && bShowSky)
+	{
+		// The northern lights light the ground too. A thousand rayleighs of green light (557.7 nm) over the whole sky give 1e13 / 4 photons on every
+		// square metre in a second, which is 6.06e-4 lux. Bright ones have 100,000 rayleighs, class III of four. That this goes with the brightness
+		// they are drawn with, and how it falls off over the 9 degrees from which they can still be seen low in the sky, is our own.
+		const impact::SolarStorm& S = Gale.Storm();
+		const double Strength = -S.strengthNt(Time), Magnetic = FMath::RadiansToDegrees(FMath::Asin(FMath::Min(FMath::Abs(FVector::DotProduct(FromEarth(FImpactSun::ToMagneticPole()), Out)), 1.0)));
+		const double Lux = 6.06e-4 * 100 * FMath::Clamp(0.16 + Strength / 500, 0.16, 1.6) * FMath::SmoothStep(-9.0, 1.0, Magnetic - S.lightsEdge(-Strength));
+		const FLinearColor Green(0.42f, 1, 0.40f);
+		Glowing = Green * static_cast<float>(Lux * Now.Night / 1e5 * SunLit / Green.GetLuminance());
+	}
 	const double Embers = Glowing.GetLuminance() / SunLit;
 
 	// Under the ash of a volcano the sky can be bright at the horizon only, and eyes make up for some of that.

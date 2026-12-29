@@ -1489,6 +1489,17 @@ void AImpactScene::Tick(float DeltaSeconds)
 	}
 	UpdateHomeGround();
 	UpdateHouses();
+	if (bLookFromHome)
+	{
+		// The waves on the water around: where the eye is in them, and their own clock.
+		const FVector Out = ObserverOut(), Along = FVector::CrossProduct(Out, FMath::Abs(Out.X) < 0.9 ? FVector::ForwardVector : FVector::RightVector).GetSafeNormal(), Across = FVector::CrossProduct(Out, Along);
+		const FVector There = Eye / Cm + FVector(0, 0, impact::kEarthRadiusM) - Out * impact::kEarthRadiusM;
+		GroundMaterial->SetVectorParameterValue(TEXT("SeaAlong"), FLinearColor(Along));
+		GroundMaterial->SetVectorParameterValue(TEXT("SeaAcross"), FLinearColor(Across));
+		GroundMaterial->SetVectorParameterValue(TEXT("SeaAt"), FLinearColor(static_cast<float>(There | Along), static_cast<float>(There | Across), static_cast<float>(FMath::Fmod(FPlatformTime::Seconds(), 1000.0)), 1));
+	}
+	else
+		GroundMaterial->SetVectorParameterValue(TEXT("SeaAt"), FLinearColor(0, 0, 0, 0));
 	UpdateTrail(Frame, Eye, ViewM);
 	UpdateWake();
 	UpdateCurtain(Frame);

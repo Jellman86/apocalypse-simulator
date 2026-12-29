@@ -564,7 +564,31 @@ borders = import_texture("Borders.png", never_stream=True, srgb=False, compressi
 lights = import_texture("Lights.jpg", never_stream=True)
 moon = import_texture("Moon.png", never_stream=True)
 KINDS = {earth: u.MaterialSamplerType.SAMPLERTYPE_COLOR, lights: u.MaterialSamplerType.SAMPLERTYPE_COLOR, moon: u.MaterialSamplerType.SAMPLERTYPE_COLOR, borders: u.MaterialSamplerType.SAMPLERTYPE_MASKS}
-ground = material("M_Ground")
+# Waves on water around whoever stands beside it, as a wind of 5 m/s makes them on the open sea. Their mean square slope is
+# 0.003 + 0.00512 * 5: Cox & Munk (1954), J. Opt. Soc. Am. 44, 838. That is the square of alpha in Beckmann's distribution, and Unreal's
+# roughness is the root of alpha. Those from 23 m to 40 cm long are drawn one by one, with the spectrum of Pierson & Moskowitz (1964),
+# J. Geophys. Res. 69, 5181: 0.0081 g^2 / w^5 exp(-1.25 (w0/w)^4) and w0 = 0.877 g / U, with U = 5.3 m/s at 19.5 m. That gives each step
+# in length the same slope but for the longest: 0.0081 / 2 for each e-fold of k. Waves too small for a pixel stay in the roughness. Which way they
+# run, up to 63 degrees to either side of the wind, is made up, and so is the wind.
+#   At = where the eye is along and across the wind in metres, seconds, and whether somebody stands there (0 or 1)
+WAVES = """
+if(Wet*At.w<.01) return float4(N,lerp(.95,.4111,Wet));
+float2 p=At.xy+float2(dot(P,Along),dot(P,Across))/100., dx=ddx(p), dy=ddy(p), slope=0.;
+float peak=.2686, k=peak, rest=.0286;
+for(int i=0;i<16;i++) {
+ float turn=1.1*sin(2.4*i+.6);
+ float2 way=float2(cos(turn),sin(turn));
+ float each=.00405*log(1.31)*exp(-1.25*peak*peak/(k*k)); // of the mean square slope
+ float keep=1.-smoothstep(.9,2.4,k*(abs(dot(dx,way))+abs(dot(dy,way))));
+ slope+=keep*sqrt(2.*each)*way*cos(k*dot(p,way)-sqrt(9.81*k)*At.z+1.7*i*i);
+ rest-=keep*keep*each;
+ k*=1.31;
+}
+float3 n=normalize(N-Wet*(slope.x*Along+slope.y*Across)), v=-normalize(P);
+n=normalize(n+v*max(.02-dot(n,v),0.)); // the far side of a wave is hidden
+return float4(n,lerp(.95,sqrt(sqrt(rest)),Wet));
+"""
+ground = material("M_Ground", tangent_space_normal=False)
 where = node(ground, "WorldPosition")
 params = map_inputs(ground)
 for part, prop in ((0, "BASE_COLOR"), (1, "EMISSIVE_COLOR")):
@@ -575,14 +599,24 @@ for part, prop in ((0, "BASE_COLOR"), (1, "EMISSIVE_COLOR")):
     )
     output(mask(ground, shade, "rgb"), "", prop)
     if part == 0:
-        # Water has a refractive index of 1.33 and sends back 2% of what falls straight on it. Its waves are too small to be drawn one by one. In a
-        # wind of 5 m/s their mean square slope is 0.003 + 0.00512 * 5: Cox & Munk (1954), J. Opt. Soc. Am. 44, 838. That is the square of
-        # alpha in Beckmann's distribution, and Unreal's roughness is the root of alpha.
-        waves = (0.003 + 0.00512 * 5) ** 0.25
-        for dry, water, kind in ((0.95, waves, "ROUGHNESS"), (0.12, 0.25, "SPECULAR")):
-            shines = node(ground, "LinearInterpolate", const_a=dry, const_b=water)
-            assert lib.connect_material_expressions(mask(ground, shade, "a"), "", shines, "Alpha")
-            output(shines, "", kind)
+        # Water has a refractive index of 1.33 and sends back 2% of what falls straight on it.
+        shines = node(ground, "LinearInterpolate", const_a=0.12, const_b=0.25)
+        assert lib.connect_material_expressions(mask(ground, shade, "a"), "", shines, "Alpha")
+        output(shines, "", "SPECULAR")
+        waves = custom(
+            ground,
+            WAVES,
+            {
+                "Wet": (mask(ground, shade, "a"), ""),
+                "P": (node(ground, "WorldPosition", world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE), ""),
+                "N": (node(ground, "VertexNormalWS"), ""),
+                "Along": (vector(ground, "SeaAlong"), "RGB"),
+                "Across": (vector(ground, "SeaAcross"), "RGB"),
+                "At": (vector(ground, "SeaAt"), "RGBA"),
+            },
+        )
+        output(mask(ground, waves, "rgb"), "", "NORMAL")
+        output(mask(ground, waves, "a"), "", "ROUGHNESS")
 finish(ground)
 
 # The simulated rock. It uses the ground's own map lookup so that the two meet without a seam, but looks the
@@ -654,7 +688,12 @@ puff = custom(
     + """
 float3 q=float3(At*float2(3.4,1.5),Seed.x*31.+Seed.y*17.);
 float ragged=.55*n.at(q)+.3*n.at(q*2.7+5.)+.15*n.at(q*6.1+9.);
-float body=saturate(1.-length(At)*(.75+.7*ragged));
+// One that flies past is drawn out into threads, each with ends of its own.
+float2 wide1=float2(length(float2(ddx(At.x),ddy(At.x))),length(float2(ddx(At.y),ddy(At.y))));
+float drawn=smoothstep(1.2,2.4,wide1.x/max(wide1.y,1e-9));
+float thread=.6*n.at(float3(At.x*8.,At.y*.6,Seed.x*53.+Seed.y*29.))+.4*n.at(float3(At.x*21.,At.y*.9,Seed.x*11.+Seed.y*71.));
+float body=saturate(1.-length(At*float2(1.,lerp(1.,.6+.9*thread,drawn)))*(.75+.7*ragged));
+body*=lerp(1.,smoothstep(.30,.62,thread),drawn);
 float3 up=normalize(float3(Where.xy/100.,Where.z/100.+6371000.));
 float day=saturate(dot(up,normalize(Sun))*3.+.25)*length(Sun);
 // A cloud flying apart grows in area with the square of time, which sets how old each part of its surface is.
@@ -1926,9 +1965,14 @@ for(int i=0;i<(Smoke.x<1e8 ? 200. : 140.)/Strides && t<to;i++) {
  // dampness for all of them. Where they are is drawn, and that one can see through them.
  float calm=(1.-mist.flat)*smoothstep(1.,1.3,max(r/Smoke.x,p.z/Smoke.y));
  if(calm>0. && m.g>0.) {
-  float3 q=float3(p.xy*.30,p.z*1.7)/L;
-  float sheet=.62*Billows.SampleLevel(BillowsSampler,q+.21,0).r+.38*Billows.SampleLevel(BillowsSampler,q.yxz*2.7+.43,0).r;
-  m.g*=lerp(1.,.30*smoothstep(.43,.64,sheet),calm);
+  // Three looks in each step, or thin ones would be hit by one pixel and missed by the next.
+  float white=0.;
+  for(int k=0;k<3;k++) {
+   float3 q=(float3(p.xy*.30,p.z*1.7)+float3(d.xy*.30,d.z*1.7)*stride*(k-1.)/3.)/L;
+   float sheet=.62*Billows.SampleLevel(BillowsSampler,q+.21,0).r+.38*Billows.SampleLevel(BillowsSampler,q.yxz*2.7+.43,0).r;
+   white+=smoothstep(.43,.64,sheet)/3.;
+  }
+  m.g*=lerp(1.,.30*white,calm);
  }
  // The foot of a stem that hangs in the air frays into wisps. That is drawn, too.
  float up1=(p.z-Lean.w)/(.17*(Size.z-Lean.w));
