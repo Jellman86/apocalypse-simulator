@@ -178,8 +178,9 @@ void AImpactPawn::FollowCloud(const AImpactScene& Scene, float DeltaSeconds)
 	const double Ease = HasJumped(Scene) ? 1 : 1 - FMath::Exp(-2 * DeltaSeconds), High = Scene.HighFromHomeDeg();
 	if (!bByItself)
 		return;
-	const double Field = WideDeg + 20 * FMath::SmoothStep(35.0, 50.0, High), Half = FMath::RadiansToDegrees(FMath::Atan(FMath::Tan(FMath::DegreesToRadians(Field / 2)) * 0.625)); // up and down
-	UpDeg += Ease * (FMath::Clamp(High + 2 - Half, 14.0, Half - 4) - UpDeg), FieldDeg += Ease * (Field - FieldDeg);
+	constexpr double Roofs = 7.5; // those of the town stay in the picture below it, or nothing would show how big it is
+	const double Field = WideDeg + 24 * FMath::SmoothStep(35.0, 50.0, High), Half = FMath::RadiansToDegrees(FMath::Atan(FMath::Tan(FMath::DegreesToRadians(Field / 2)) * 0.625)); // up and down
+	UpDeg += Ease * (FMath::Clamp(High + 2 - Half, 14.0, Half - Roofs) - UpDeg), FieldDeg += Ease * (Field - FieldDeg);
 }
 
 // Whoever watches a Moon that comes closer wants to see it. When they go to a moment, or while it moves slowly on the clock of the viewer, the

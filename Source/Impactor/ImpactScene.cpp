@@ -1618,7 +1618,7 @@ void AImpactScene::UpdateHomeGround()
 	if (!bLookFromHome)
 		return;
 	const FVector Up = ObserverOut(), Centre(0, 0, -impact::kEarthRadiusM);
-	const FVector Side = FVector::CrossProduct(Up, FMath::Abs(Up.X) < 0.9 ? FVector::ForwardVector : FVector::RightVector).GetSafeNormal(), Front = FVector::CrossProduct(Side, Up);
+	const FVector Side = FVector::CrossProduct(Up, FMath::Abs(Up.X) < 0.9 ? FVector::ForwardVector : FVector::RightVector).GetSafeNormal(), Front = FVector::CrossProduct(Up, Side); // the other way round it would only be seen from below
 	// Out of the way where the ground has a shape of its own.
 	const double Shaped = RingM[Fluid->IsRunning() ? 0 : InnerRings - 1] * 1.2, Flood = FloodM();
 	SunkM = FMath::Max(0.0, Shaped - ObserverM);

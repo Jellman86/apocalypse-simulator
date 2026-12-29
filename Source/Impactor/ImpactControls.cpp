@@ -20,6 +20,7 @@
 #include "AssetCompilingManager.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
+#include "ProceduralMeshComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
@@ -1301,11 +1302,11 @@ void FImpactControls::PlanStore()
 	}
 	if (Wants(TEXT("6")))
 	{
-		From(TEXT("Lisbon, Portugal"), 38.72, -9.13);
+		From(TEXT("Madrid, Spain"), 40.4168, -3.7038); // too high for the sea to come
 		Watch(TEXT("near"));
 		Until(200, [this] { return Scene().Nearing().Sea() && Scene().Nearing().Sea()->progress().finished && Scene().Nearing().Toll(); });
-		Click(TEXT("From your place"));
-		Film([this] { return MoonLow(); }, EPage::Place, TEXT("6_moon"));
+		Click(TEXT("From space"));
+		Film(Is(78 * Hour), EPage::Place, TEXT("6_moon"));
 	}
 	if (Wants(TEXT("7")))
 	{
@@ -1316,10 +1317,10 @@ void FImpactControls::PlanStore()
 	}
 	if (Wants(TEXT("8")))
 	{
-		Watch(TEXT("taken"));
-		Until(120, [this] { return Scene().Passing().IsCurrent(); });
-		Click(TEXT("Solar system"));
-		Film(Is(365.25 * 24 * Hour), EPage::Damage, TEXT("8_star"));
+		From(TEXT("Denver, Colorado, United States"), 39.7392, -104.9903);
+		Watch(TEXT("chicxulub"));
+		Click(TEXT("From space"));
+		Film(Is(90), EPage::Real, TEXT("8_dinosaurs"));
 	}
 	if (Wants(TEXT("9")))
 	{
@@ -4183,6 +4184,21 @@ void FImpactControls::PlanStill()
 	Wait(1.5);
 	Shot(TEXT("still_4_comes"));
 	Check(TEXT("The sea stands between the houses"), [this] { const double Deep = Scene().FloodM(); return True(*FString::Printf(TEXT("%.1f m"), Deep), Deep > 0.5 && Deep < 40); });
+	Check(TEXT("One sees the water from above"), [this] {
+		// Unreal draws only the front of a triangle, so the ground at home has to be wound the way that the globe is.
+		const auto Upwards = [this](const TCHAR* Name) {
+			TInlineComponentArray<UProceduralMeshComponent*> Meshes(&Scene());
+			for (UProceduralMeshComponent* Mesh : Meshes)
+				if (const FProcMeshSection* S = Mesh->GetName() == Name ? Mesh->GetProcMeshSection(0) : nullptr)
+				{
+					const int32 First = S->ProcIndexBuffer.Num() / 2 / 3 * 3;
+					const auto At = [S, First](int32 i) { return S->ProcVertexBuffer[S->ProcIndexBuffer[First + i]].Position; };
+					return FMath::Sign(FVector::DotProduct(FVector::CrossProduct(At(1) - At(0), At(2) - At(0)), At(0) + FVector(0, 0, impact::kEarthRadiusM * 100)));
+				}
+			return 0.0;
+		};
+		return True(TEXT("The globe is there"), Upwards(TEXT("Ground")) != 0) + Same(TEXT("Which way it faces"), Upwards(TEXT("HomeGround")), Upwards(TEXT("Ground")));
+	});
 	At(3, TEXT("still_4_sea"));
 	Click(TEXT("From space"));
 	Do([this] { Scene().bAutoRate = true; Scene().SetTime(0); Scene().bPlaying = true; Saved = FPlatformTime::Seconds(); });
