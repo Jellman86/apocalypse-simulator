@@ -1139,6 +1139,49 @@ finish(dust)
 #   Axis  = towards the magnetic pole in the north, and seconds
 #   Day   = towards the Sun. In daylight the lights are far too faint to see
 #   Band  = magnetic latitude of the outer edge and of the inner one in radians, how strong, and share of the light that is red
+# The folds and the rays of the curtains go by the direction around the magnetic pole alone. So they are worked out once for every picture, as one long
+# strip, and M_Aurora looks them up there instead of adding up ten layers of noise at every step. Every row is for another distance from one look to
+# the next: what is smaller than that would only flicker.
+#   Arc  = the direction in the middle of the strip and how much of the circle is on it, in radians, seconds, and how many columns it has
+#   red, green = the folds over the north and over the south, plus a half; blue = the rays
+CURVES = """
+struct Lights {
+ float at(Texture3D t,SamplerState s,float3 p) { float3 i=floor(p), f=p-i; return t.SampleLevel(s,(i+f*f*(3.-2.*f)+.5)/64.,0).r; }
+};
+Lights a;
+#define NOISE_AT(p) a.at(Dice,DiceSampler,p)
+float angle=Arc.x+(Spot.x-.5)*Arc.y, row=saturate((Spot.y*32.-.5)/31.), columns=Arc.w/Arc.y;
+float2 turn=float2(cos(angle),sin(angle)), folds=.5;
+float aside=8.*exp2(9.344*row), size=5200., amount=.085;
+float3 q=float3(turn*1.5,Arc.z*.004), south=q+float3(0,0,40);
+for(int k=0;k<6;k++) {
+ folds+=amount*smoothstep(1.,3.,size/aside)*(float2(NOISE_AT(q),NOISE_AT(south))-.5);
+ q=float3(q.xy*2.9,q.z*1.9+7.); south=float3(south.xy*2.9,south.z*1.9+7.); size/=2.9; amount*=.47;
+}
+float rays=1., fine=.7*exp2(6.73*row), cells=70.;
+float3 w=float3(turn*cells,Arc.z*.05);
+for(int j=0;j<4;j++) {
+ rays*=lerp(1.,.3+1.4*NOISE_AT(w),smoothstep(.7,2.5,fine)*saturate(columns/cells-1.));
+ w=float3(w.xy*3.1,w.z*1.6+3.); fine/=3.1; cells*=3.1;
+}
+return float3(folds,rays);
+"""
+curves = material("M_Curves", shading_model=u.MaterialShadingModel.MSM_UNLIT)
+output(
+    custom(
+        curves,
+        CURVES,
+        {
+            "Dice": volume(curves, "Dice"),
+            "Arc": (vector(curves, "Arc"), "RGBA"),
+            "Spot": (node(curves, "TextureCoordinate"), ""),
+        },
+        u.CustomMaterialOutputType.CMOT_FLOAT3,
+    ),
+    "",
+    "EMISSIVE_COLOR",
+)
+finish(curves)
 AURORA = """
 struct Lights {
  float at(Texture3D t,SamplerState s,float3 p) { float3 i=floor(p), f=p-i; return t.SampleLevel(s,(i+f*f*(3.-2.*f)+.5)/64.,0).r; }
@@ -1187,13 +1230,10 @@ for(float i=0.;i<=steps;i++) {
  float cosFoot=sqrt(cos2), foot=acos(cosFoot);
  float2 turn=normalize(along0+along1*s);
  // How far it is from one look to the next, going around the pole. Anything smaller than that would only flicker.
- float aside=stride*sideways/r/max(sqrt(1.-up*up),.05)+pixel*s+.5;
- float fold=0., size=5200., amount=.085;
- float3 q=float3(turn*1.5,Axis.w*.004+(up>0. ? 0. : 40.));
- for(int k=0;k<6 && size>aside;k++) {
-  fold+=amount*smoothstep(1.,3.,size/aside)*(NOISE_AT(q)-.5);
-  q=float3(q.xy*2.9,q.z*1.9+7.); size/=2.9; amount*=.47;
- }
+ float aside=stride*sideways/r/max(sqrt(1.-up*up),.05)+pixel*s+.5, along=atan2(turn.y,turn.x)-Arc.x;
+ along=.5+(along-6.2831853*round(along/6.2831853))/Arc.y;
+ float2 folds=Curves.SampleLevel(CurvesSampler,float2(along,(.5+31.*saturate(log2(aside/8.)/9.344))/32.),0).rg;
+ float fold=(up>0. ? folds.x : folds.y)-.5;
  // Curtains at uneven distances, and each of them brighter in some places than in others.
  float x=(foot+fold)/.034, where1=x+.32*sin(2.1*x+1.)+.2*sin(4.7*x), across=where1-before, which=floor(first ? where1 : .5*(where1+before));
  // Adds up curtains that stand 1 apart.
@@ -1206,10 +1246,8 @@ for(float i=0.;i<=steps;i++) {
  if(band<=0.) continue;
  float patchy=.10+2.6*pow(smoothstep(.30,.85,NOISE_AT(float3(turn*2.4,which*.73))),1.6);
  float wide=.25+1.3*smoothstep(.25,.8,NOISE_AT(float3(turn*1.3+9.,foot*3.)));
- float stripes=1.;
- float3 w=float3(turn*70.,Axis.w*.05);
  float fine=2.*3.14159*Re*cosFoot/70./6.;
- for(int j=0;j<4 && fine>.7*aside;j++) { stripes*=lerp(1.,.3+1.4*NOISE_AT(w),smoothstep(.7,2.5,fine/aside)); w=float3(w.xy*3.1,w.z*1.6+3.); fine/=3.1; }
+ float stripes=Curves.SampleLevel(CurvesSampler,float2(along,(.5+31.*saturate(log2(fine/aside/.7)/6.73))/32.),0).b;
  float inward=smoothstep(Band.x,Band.x+.09,foot);
  float green=smoothstep(96.,108.,h)*exp(-max(0.,h-112.)/(20.+18.*stripes))*lerp(.15,1.,inward);
  float red=.5*smoothstep(150.,250.,h)*exp(-max(0.,h-270.)/75.)*Band.w;
@@ -1232,6 +1270,8 @@ seen = custom(
     AURORA,
     {
         "Dice": volume(aurora, "Dice"),  # random numbers from 0 to 1, 64 along each side
+        "Curves": (node(aurora, "TextureObjectParameter", parameter_name="Curves", texture=borders, sampler_type=KINDS[borders]), ""),  # see M_Curves
+        "Arc": (vector(aurora, "Arc"), "RGBA"),
         "Strides": (node(aurora, "ScalarParameter", parameter_name="Strides", default_value=1), ""),
         "Axis": (vector(aurora, "Axis"), "RGBA"),
         "Band": (vector(aurora, "Band"), "RGBA"),

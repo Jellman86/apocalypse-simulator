@@ -296,6 +296,7 @@ void AImpactScene::BeginPlay()
 	Streaks->SetMaterial(0, StreakMaterial);
 	LightsMaterial = Instance(TEXT("/Game/Materials/M_Aurora.M_Aurora"));
 	Lights->SetMaterial(0, LightsMaterial);
+	CurvesMaterial = Instance(TEXT("/Game/Materials/M_Curves.M_Curves"));
 	BuildClouds(Instance);
 	BuildFalling(Instance);
 	TArray<FFloat16> Dice; // for the folds of the curtains
@@ -304,6 +305,7 @@ void AImpactScene::BeginPlay()
 		Dice.Add(FFloat16(Hand.FRand()));
 	UTexture* AnyNumbers = ImpactPicture::MakeVolume(FIntVector(64), PF_R16F, Dice.GetData(), Dice.Num() * sizeof(FFloat16), TA_Wrap);
 	LightsMaterial->SetTextureParameterValue(TEXT("Dice"), AnyNumbers);
+	CurvesMaterial->SetTextureParameterValue(TEXT("Dice"), AnyNumbers);
 	Houses->SetDice(AnyNumbers);
 	WakeMaterial = Instance(TEXT("/Game/Materials/M_Smoke.M_Smoke"));
 	WakeMaterial->SetTextureParameterValue(TEXT("Dice"), AnyNumbers);
@@ -1553,7 +1555,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	UpdateShade();
 	if (IsStar())
 		UpdateStar(Eye);
-	UpdateSolar(Space);
+	UpdateSolar(Space, Eye);
 	UpdateWarmth(Space);
 	UpdateStill(Eye);
 	UpdateMoon();

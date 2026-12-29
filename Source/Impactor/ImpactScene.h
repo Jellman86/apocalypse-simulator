@@ -625,7 +625,8 @@ private:
 	double SolarRate() const;
 	double SolarDistance(FVector& Target) const;
 	void TickSolar();
-	void UpdateSolar(double Space); // 0 on the ground to 1 out in space
+	void UpdateSolar(double Space, const FVector& Eye); // 0 on the ground to 1 out in space, and where that is, in centimetres
+	void DrawCurtains(const FVector& Pole, const FVector& Eye); // as far as they go by the direction around the pole alone
 	mutable impact::SolarHere GaleHere;
 	mutable uint32 GaleBy = 0;
 	mutable FVector2D GaleAt = FVector2D(1e9);
@@ -779,6 +780,8 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GroundMaterial;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GlowMaterial;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> LightsMaterial;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> CurvesMaterial;
+	UPROPERTY() TObjectPtr<UTextureRenderTarget2D> Curves;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> FireballMaterial;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> BlastMaterial;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> DustMaterial;
