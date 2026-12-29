@@ -224,7 +224,12 @@ int main(int argc, char **argv)
     {
         s.circling = false, s.pieces = 5, s.piece.speedMps = 30000, s.piece.diameterM = 4000, s.latitudeDeg = 50, s.longitudeDeg = 20;
         const std::optional<Relief> relief = Relief::load("Content/Data/Relief.bin");
-        truth("the shape of the land", relief.has_value());
+        const std::optional<Weather> weather = Weather::load("Content/Data/Weather.bin");
+        if (!relief || !weather)
+        {
+            std::printf("FAIL Content/Data is missing: run this from the folder of the project\n");
+            return 1;
+        }
         Comet comet(s, [&](double latitude, double longitude) { const Place p = relief->at(latitude, longitude); return p.ocean ? -p.heightM : 0.0; });
         comet.workOutSky();
         const VeilLoads all = veilOf(comet, *relief);
@@ -239,8 +244,6 @@ int main(int argc, char **argv)
         near("all of the dust", all.best.rock / rock, 1, 1e-9);
         truth("fires", all.burntM2 > 1e12);
         truth("the fires no more than once", all.burntM2 <= burnt * (1 + 1e-9) && all.burntM2 >= widest * (1 - 1e-9));
-        const std::optional<Weather> weather = Weather::load("Content/Data/Weather.bin");
-        truth("weather", weather.has_value());
         const DarkSpread years = darkYearsOf(comet, *relief, *weather);
         truth("it gets colder", years.matters());
         const DarkSpread one = darkYearsOf(comet.hit(0), *relief, *weather, 50, 40);

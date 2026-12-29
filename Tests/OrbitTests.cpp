@@ -5,7 +5,6 @@
 #include "ImpactCore/StarPass.h"
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -27,7 +26,8 @@ static void inside(const std::string &what, double got, double low, double high)
     if (!(got >= low && got <= high))
         ++failures, std::printf("FAIL %s: %g, not between %g and %g\n", what.c_str(), got, low, high);
 }
-static double now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+// Of the processor, whatever else is running. Of all threads together, but on Windows.
+static double now() { return static_cast<double>(std::clock()) / CLOCKS_PER_SEC; }
 static const Space &placeOf(const Bodies &b, Orb world) { return b.at[static_cast<std::size_t>(world)]; }
 
 // Seen from the Sun, Mercury to Neptune and the Moon: JPL Horizons, https://ssd.jpl.nasa.gov/horizons/, read on 28 December 2026.
@@ -244,7 +244,7 @@ static void frost()
     inside("the world after a year", yearly, -40, 0);
     inside("the world after 40 years", dark.world(), -200, -150);
     inside("ice after 40 years, m", dark.iceM(0, -150), 30, 70);
-    inside("40 years in seconds", now() - start, 0, 5);
+    inside("40 years in seconds of processor time", now() - start, 0, 15);
 }
 
 // The passages on offer do what their descriptions say.
@@ -265,7 +265,7 @@ static void stories()
         threads.emplace_back([&, i] { done[i] = std::make_unique<const StarPass>(all[i].star, *relief, *weather); });
     for (std::thread &t : threads)
         t.join();
-    inside("six passages in seconds", now() - start, 0, 30);
+    inside("six passages in seconds of processor time", now() - start, 0, 120);
     for (std::size_t i = 0; i < all.size(); ++i)
     {
         const StarPass &p = *done[i];

@@ -72,12 +72,16 @@ add_executable(core_tests Tests/CoreTests.cpp)
 target_link_libraries(core_tests PRIVATE ImpactCore)
 add_test(NAME core COMMAND core_tests)
 
-foreach(name Air Blast Layer FluidRun Comet)
+foreach(name Air Blast Layer FluidRun)
   string(TOLOWER ${name} test)
   add_executable(${test}_tests Tests/${name}Tests.cpp)
   target_link_libraries(${test}_tests PRIVATE ImpactCore)
   add_test(NAME ${test} COMMAND ${test}_tests)
 endforeach()
+
+add_executable(comet_tests Tests/CometTests.cpp)
+target_link_libraries(comet_tests PRIVATE ImpactCore)
+add_test(NAME comet COMMAND comet_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 
 add_executable(fluid_tests Tests/FluidTests.cpp)
 target_link_libraries(fluid_tests PRIVATE ImpactCore)
