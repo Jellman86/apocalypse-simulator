@@ -464,7 +464,8 @@ if(Paint.x>0.) {
  float steps=on.r*Paint.z, turns=fwidth(steps), wide=max(turns,1e-5);
  float edge=(1.-smoothstep(.45,1.1,abs(frac(steps+.5)-.5)/wide))*step(.5,steps)*step(steps,Paint.z-.5)*(1.-smoothstep(.2,.5,wide))*step(.99,on.g)*step(1e-6,turns);
  seen3=lerp(seen3,1.,edge*.65);
- seen3=lerp(seen3,1.,saturate(border.g*.4+border.r*.55));
+ // Coasts and borders are white, or dark where the colours are too pale for white to be seen on them.
+ seen3=lerp(seen3,lerp(1.,.08,smoothstep(.48,.62,dot(seen3,grey))),saturate(border.g*.4+border.r*.55));
  seen3=saturate(seen3);
  return Part<.5 ? float4(0.,0.,0.,1.) : float4(lerp(pow((seen3+.055)/1.055,2.4),seen3/12.92,step(seen3,.04045)),1.);
 }

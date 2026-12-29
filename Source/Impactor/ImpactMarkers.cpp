@@ -164,6 +164,8 @@ int32 SPlaceMarkers::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 		DrawWayIn(Canvas);
 	if (!bGlobe && Source->HasCloud() && Source->bShowMushroom)
 		DrawFog(Canvas);
+	if (Source->IsMoon() && Rig->IsPlanet() && Source->GetSetup() == AImpactScene::ESetup::None)
+		DrawMoon(Canvas);
 	if (Source->IsOverlayOn())
 		DrawStops(Canvas);
 	if (bRings || (Source->IsQuake() && bGlobe))
@@ -710,6 +712,17 @@ void SPlaceMarkers::DrawWayIn(const FCanvas& Canvas) const
 		Canvas.Label(At, Say(TEXT("{0} up, {1}"), {Metres(Now.Size() - R), Fast(Speed)}), FMath::Max(16.0, Across + 8));
 	}
 	Canvas.Layer += 4;
+}
+
+// From space a new Moon is behind the eye, which then looks at the bright side of the Earth. Whoever has just brought it here would miss it.
+void SPlaceMarkers::DrawMoon(const FCanvas& Canvas) const
+{
+	const AImpactScene& S = Canvas.Scene;
+	if (FVector::DotProduct(S.ToMoon() * S.MoonAway() - Canvas.Eye, Canvas.Eye) < 0)
+		return;
+	const FString Words = Say(TEXT("The Moon is behind you"));
+	Canvas.Write(FVector2D(Canvas.Area.GetCenter().X - Canvas.Measure(Words, Font(14)).X / 2, Canvas.Area.Min.Y + 20), Words, Font(14));
+	Canvas.Layer += 2;
 }
 
 void SPlaceMarkers::DrawObserver(const FCanvas& Canvas) const

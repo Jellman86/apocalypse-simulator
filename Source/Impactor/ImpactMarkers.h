@@ -40,6 +40,7 @@ private:
 	void DrawStops(const FCanvas& Canvas) const;
 	void DrawGroundZero(const FCanvas& Canvas) const;
 	void DrawWayIn(const FCanvas& Canvas) const;
+	void DrawMoon(const FCanvas& Canvas) const;
 	void DrawObserver(const FCanvas& Canvas) const;
 	void DrawFog(const FCanvas& Canvas) const;
 	void DrawPointer(const FCanvas& Canvas) const;
