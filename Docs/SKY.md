@@ -28,7 +28,7 @@ All others happen at 14:00 in March, when day and night are equally long, until 
 - **Clouds**: a sky that is all grey lets through a quarter of the light, and one half covered almost all of it, by G = G₀ (1 − 0.75 N³·⁴) ([Kasten & Czeplak 1980](https://doi.org/10.1016/0038-092X(80)90391-6)).
 - **A fireball** is as bright as the model says, but only the part of its heat that eyes can see counts here. A black surface as hot as the Sun gives 92 lumens for each watt, one at 3,000 K 21, and one at 1,500 K less than a tenth of a lumen. So a mushroom cloud still glows at night, but no longer lights up the land.
 - **Streets and windows**: 0.4 cd/m² on the street below a lamp, within the range of the European standard for road lighting (EN 13201-2), and 50 cd/m² for a lit window, which is our own estimate. Half of the windows are lit. Where houses have fallen it is dark.
-- **Haze** makes far hills pale. The air holds as much of it as on a clear day over land, halfway between the clean and the average air of [Hess, Koepke & Schult 1998](https://www.cfa.harvard.edu/hitran/HITRAN2012/Aerosols/papers/hess_opac_1998.pdf): near the ground one sees some 60 km.
+- **Haze** makes far hills pale. The air holds as much of it as clean air over land in [Hess, Koepke & Schult 1998](https://www.cfa.harvard.edu/hitran/HITRAN2012/Aerosols/papers/hess_opac_1998.pdf): near the ground one sees 79 km. It scatters more blue light than red, so the sky stays blue.
 
 An eye takes in a range from starlight to snow in the sun, and a screen cannot. So the picture is made brighter the darker it is: by the light to the power of −0.78. That number is ours. It leaves the night darker than the day, but lets you see the streets.
 

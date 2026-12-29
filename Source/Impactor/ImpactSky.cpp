@@ -204,21 +204,26 @@ AImpactScene::FDaytime AImpactScene::DaytimeAtHome() const
 
 // Light at home by the time of day. As in UpdateMoon, an eye or a camera makes up for most of what is missing at night, and by how
 // much is our own. The light of a fireball keeps its strength against the others, so that it turns the night into day.
-// Ordinary air is a little hazy, which is what makes hills blue and far houses pale. This is halfway between clean and average air over land in
-// Table 4 of Hess, Koepke & Schult (1998), Bulletin of the American Meteorological Society 79, 831: near the ground it takes 0.05 of green
-// light away on every kilometre, in natural logarithms, and 0.1075 on the way straight down. So one sees some 60 km. From above there is
-// less of it than there is in the world, so that what has happened can be made out through it.
+// The air is a little hazy even on a clear day, which is what makes hills blue and far houses pale. This is the clean air over land in
+// Table 3 of Hess, Koepke & Schult (1998), Bulletin of the American Meteorological Society 79, 831: near the ground it takes 0.026 of green
+// light away on every kilometre, in natural logarithms, and 0.064 on the way straight down. So one sees 79 km. It scatters red light less and
+// blue light more, with the power 1.42 of the wavelength above 500 nm and 1.10 below. Unreal's sky has 680, 550 and 440 nm. From above there
+// is less of it than there is in the world, so that what has happened can be made out through it.
 void AImpactScene::UpdateAir()
 {
 	if (const bool bNow = bLookFromHome; bNow != bHazy)
 	{
 		bHazy = bNow;
-		constexpr float PerKm = 0.05f, HighKm = 0.1075f / PerKm, Sent = 0.95f, Onwards = 0.7f; // the share that it sends on, and how much of that forwards
+		constexpr float PerKm = 0.026f, HighKm = 0.064f / PerKm, Sent = 0.972f, Onwards = 0.709f; // the share that it sends on, and how much of that forwards
+		const float Red = FMath::Pow(550.f / 680, 1.42f), Blue = FMath::Pow(550.f / 500, 1.42f) * FMath::Pow(500.f / 440, 1.10f); // against green
+		const FLinearColor Tint(Red / Blue, 1 / Blue, 1); // Unreal takes nothing above 1
 		const USkyAtmosphereComponent* Usual = GetDefault<USkyAtmosphereComponent>();
 		Sky->SetAerialPespectiveViewDistanceScale(bHazy ? 1 : 0.25f);
 		Sky->SetMieExponentialDistribution(bHazy ? HighKm : Usual->MieExponentialDistribution);
-		Sky->SetMieScatteringScale(bHazy ? Sent * PerKm : Usual->MieScatteringScale);
-		Sky->SetMieAbsorptionScale(bHazy ? (1 - Sent) * PerKm : Usual->MieAbsorptionScale);
+		Sky->SetMieScattering(bHazy ? Tint : Usual->MieScattering);
+		Sky->SetMieAbsorption(bHazy ? Tint : Usual->MieAbsorption);
+		Sky->SetMieScatteringScale(bHazy ? Sent * PerKm * Blue : Usual->MieScatteringScale);
+		Sky->SetMieAbsorptionScale(bHazy ? (1 - Sent) * PerKm * Blue : Usual->MieAbsorptionScale);
 		Sky->SetMieAnisotropy(bHazy ? Onwards : Usual->MieAnisotropy);
 	}
 }
