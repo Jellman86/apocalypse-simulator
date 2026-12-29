@@ -103,7 +103,7 @@ add_test(NAME people COMMAND people_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOUR
 # Reads Content/Data/Relief.bin as well, and Tests/tides.tsv.
 add_executable(tide_tests Tests/TideTests.cpp)
 target_link_libraries(tide_tests PRIVATE ImpactCore)
-foreach(group today near)
+foreach(group today near turning)
   add_test(NAME tides_${group} COMMAND tide_tests ${group} WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 endforeach()
 

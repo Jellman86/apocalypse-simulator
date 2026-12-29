@@ -217,6 +217,7 @@ About 50,000 years ago, Arizona. An iron asteroid, and the best-preserved crater
 About 74,000 years ago, Indonesia. A lake about 100 km long fills the hole that it left.	Vor etwa 74.000 Jahren, Indonesien. Das Loch, das der Ausbruch hinterließ, füllt heute ein See von etwa 100 km Länge.
 About a minute left.	Noch etwa eine Minute.
 About and credits	Über die App und Quellen
+About {0} die of other things on the first day.	An allem anderen stirbt am ersten Tag etwa {0}.
 About {0} die of the shaking.	Das Beben tötet etwa {0}.
 About {0} hours left.	Noch etwa {0} Stunden.
 About {0} minutes left.	Noch etwa {0} Minuten.
@@ -605,7 +606,7 @@ Glowing flows	Glutstrom
 Glowing sky	Glühender Himmel
 Go to piece {0}	Zu Stück {0}
 Go to your place	Zu Ihrem Ort
-Go to: {0}	Gehe zu: {0}
+Go to: {0}	Zu: {0}
 Going up by one, say from 6 to 7, means 32 times the energy.	Eine Stufe mehr, zum Beispiel 7 statt 6, bedeutet 32-mal so viel Energie.
 Goldberg, Bauer & Howell 2020, Research Notes of the AAS 4, 35. Joyce et al. 2020, Astrophysical Journal 902, 63.	Goldberg, Bauer & Howell 2020, Research Notes of the AAS 4, 35. Joyce et al. 2020, Astrophysical Journal 902, 63.
 Ground	Boden
@@ -614,7 +615,8 @@ Guamblin Island	Insel Guamblin
 Haiti	Haiti
 Half the energy of this impact could turn the whole sea into steam, leaving none for a tsunami to cross.	Schon die Hälfte der Energie dieses Einschlags reicht, um das ganze Meer in heißen Dampf zu verwandeln. Es bleibt kein Meer, durch das ein Tsunami laufen könnte.
 Hardly any	Kaum etwas
-Hardly any earthquake on an edge like this is stronger than magnitude {0}.	An einem solchen Plattenrand ist kaum ein Erdbeben stärker als Magnitude {0}.
+Hardly any earthquake on the nearest plate boundary is stronger than magnitude {0}.	An der nächsten Plattengrenze ist kaum ein Erdbeben stärker als Magnitude {0}.
+Hardly anybody dies of anything else on the first day.	An allem anderen stirbt am ersten Tag kaum jemand.
 Hardly anybody dies of the shaking.	Kaum jemand stirbt durch das Beben.
 Hardly anybody here dies on the first day.	Am ersten Tag stirbt hier kaum jemand.
 Hardly anybody here lives through the first day. About {0} die.	Kaum jemand hier überlebt den ersten Tag. Etwa {0} Menschen sterben.
@@ -732,6 +734,8 @@ In the year after, no month is warm and light enough for crops to grow.	Im Jahr 
 In the year after, no month is warm enough for crops to grow.	Im Jahr danach ist kein Monat warm genug, dass auf den Feldern etwas wächst.
 In the year after, only {0} of the {1} months that crops usually have are warm and light enough.	Im Jahr danach sind nur {0} der sonst {1} Monate warm und hell genug für den Anbau.
 In the year after, only {0} of the {1} months that crops usually have are warm enough.	Im Jahr danach sind von den {1} Monaten, in denen auf den Feldern sonst etwas wächst, nur {0} warm genug.
+In year {0} after the impact, the worst, no month is warm and light enough for crops to grow.	Im {0}. Jahr nach dem Einschlag, dem schlimmsten, ist kein Monat warm und hell genug, damit etwas wächst.
+In year {0} after the impact, the worst, only {1} of the {2} months that crops usually have are warm and light enough.	Im {0}. Jahr nach dem Einschlag, dem schlimmsten, sind nur {1} der sonst {2} Monate warm und hell genug für die Ernte.
 Indian Ocean	Indischer Ozean
 Injured	Verletzte
 Inside the fireball: everything incinerated	Im Feuerball: Alles verbrennt
@@ -1150,7 +1154,7 @@ Sendai	Sendai
 Sep	Sep
 September	September
 Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, send one through the solar system, put out the Sun, stop the Earth from turning, or pull the Moon closer. See what it does, and whether you would live through it.	Lassen Sie irgendwo auf der Erde einen Asteroiden einschlagen, die Erde beben, einen Vulkan ausbrechen oder eine Atombombe explodieren. Sprengen Sie einen Stern, schicken Sie einen durchs Sonnensystem, löschen Sie die Sonne, halten Sie die Drehung der Erde an, oder holen Sie den Mond näher heran. Sehen Sie, was dann geschieht und ob Sie es überleben würden.
-Set the distance from you	In einer Entfernung von Ihnen auslösen
+Set the distance from you	Entfernung zu Ihrem Ort festlegen
 Severe radiation sickness, and nine in ten or more die within weeks	Schwere Strahlenkrankheit. Binnen Wochen sterben mindestens neun von zehn
 Shake with the ground	Bild bebt mit dem Boden
 Shaken hard	Stark durchgeschüttelt
@@ -1545,6 +1549,7 @@ The sun is at its strongest	Die Sonne ist am stärksten
 The temperatures appear when it is done.	Danach erscheinen die Temperaturen.
 The temperatures are a sketch. They follow the heat of the land, the sea and the ice, but they leave out clouds that thicken or vanish.	Die Temperaturen sind nur eine grobe Schätzung. Sie berücksichtigen die Wärme von Land, Meer und Eis, aber keine Wolken, die dichter werden oder verschwinden.
 The tsunami arrives	Der Tsunami kommt an
+The tsunami is still being worked out. Nobody can say yet what it does here.	Der Tsunami wird noch berechnet. Was er hier anrichtet, kann noch niemand sagen.
 The tsunami is the main danger here.	Die größte Gefahr hier ist der Tsunami.
 The tsunami would kill more. How many depends on who gets to high ground in time.	Der Tsunami würde noch mehr Menschen töten. Wie viele, hängt davon ab, wer rechtzeitig höheres Gelände erreicht.
 The two sides slide past each other, as along the San Andreas Fault.	Die beiden Seiten gleiten aneinander vorbei, so wie an der San-Andreas-Verwerfung.
@@ -1593,6 +1598,7 @@ This is only the first day.	Das ist nur der erste Tag.
 This only changes the view from your place, not the numbers. The Sun is highest at 12:00. Nights always have a full Moon, so that you can see something.	Das ändert nur die Aussicht, nicht die Zahlen. Um 12:00 steht die Sonne am höchsten. Nachts ist immer Vollmond, damit Sie etwas sehen.
 Throw this away?	Verwerfen?
 Thrown out	Hinausgeworfen
+Tick what to show on the map. Distances are from the centre of the explosion that reaches furthest.	Kreuzen Sie an, was die Karte zeigen soll. Entfernungen zählen ab der Mitte der Explosion, die am weitesten reicht.
 Tick what to show on the map. Distances are from the centre.	Kreuzen Sie an, was die Karte zeigen soll. Entfernungen zählen ab der Mitte.
 Tick what to show on the map. Distances are from the nearest part of the fault.	Kreuzen Sie an, was die Karte zeigen soll. Entfernungen zählen ab dem nächsten Teil der Verwerfung.
 Tides	Gezeiten
@@ -1820,6 +1826,7 @@ allegedly	angeblich
 an eruption this big or bigger about every {0}, somewhere on Earth	ein so großer oder größerer Ausbruch etwa alle {0}, irgendwo auf der Erde
 an impact this big or bigger about every {0}, somewhere on Earth	ein so großer oder größerer Einschlag etwa alle {0}, irgendwo auf der Erde
 arrival	Ankunft
+as much as the asteroid itself	so viel wie der Asteroid selbst
 as today	wie heute
 as usual	wie üblich
 as warm as now	so warm wie jetzt
@@ -1980,8 +1987,10 @@ none. It is too far away	keiner. Der Stern ist zu weit weg
 north	Norden
 north-east	Nordosten
 north-west	Nordwesten
+not known, for the same reason	unbekannt, aus demselben Grund
 not known. Harvests would fail, and hunger would follow	nicht bekannt. Die Ernten würden ausfallen, und Hunger würde folgen
 not known. The harm comes slowly, through the sun, the harvests and the sea	nicht bekannt. Der Schaden kommt langsam, über die Sonne, die Ernten und das Meer
+not known: the Moon passes too slowly to tell from a few days	unbekannt: Der Mond zieht zu langsam vorbei, um es nach wenigen Tagen zu sagen
 not once since the Earth was young	zuletzt, als die Erde noch jung war
 not worked out yet	noch nicht berechnet
 not worked out. The wave is followed to the shore, but not up the valleys	nicht berechnet. Die Welle wird bis zur Küste verfolgt, aber nicht die Täler hinauf
@@ -2132,6 +2141,7 @@ year	12 Monate
 {0} billion	{0} Mrd.
 {0} billion km	{0} Mrd. km
 {0} billion light years	{0} Mrd. Lichtjahre
+{0} billion megatons	{0} Mrd. Megatonnen
 {0} billion tonnes	{0} Mrd. Tonnen
 {0} billion years	{0} Mrd. Jahre
 {0} bursts {2} above the sea at {1}	{0} explodiert {2} über dem Meer bei {1}
@@ -2139,6 +2149,7 @@ year	12 Monate
 {0} bursts {2} up, at {1}	{0} explodiert in {2} Höhe bei {1}
 {0} bursts {2} up, near {1}	{0} explodiert in {2} Höhe nahe {1}
 {0} by the shaking, or anything from {1} to {2}	{0} durch das Beben, möglich sind {1} bis {2}
+{0} closer	{0} näher
 {0} closer, and in the end it would fall	{0} näher, und am Ende würde er herabstürzen
 {0} colder all over the world on average, after {1}	weltweit im Schnitt {0} kälter, {1} nach dem Beginn
 {0} colder on average	im Schnitt {0} kälter
@@ -2247,6 +2258,8 @@ year	12 Monate
 {0} to {1}%	{0} bis {1} %
 {0} tonnes	{0} t
 {0} tons	{0} Tonnen
+{0} trillion	{0} Bio.
+{0} trillion megatons	{0} Bio. Megatonnen
 {0} trillion tonnes	{0} Bio. Tonnen
 {0} up	in {0} Höhe
 {0} up, where it flattens the most houses	in {0} Höhe, wo sie die meisten Häuser zerstört

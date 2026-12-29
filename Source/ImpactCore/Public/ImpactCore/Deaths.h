@@ -39,7 +39,7 @@ IMPACTCORE_API double killedByRoofs(double kgPerM2);
 struct RiskRing
 {
     double distanceM = 0.0;
-    Risk risk;
+    double dies = 0.0; // the share of the people there
 };
 IMPACTCORE_API std::vector<RiskRing> risks(const Simulation &impact, const Air &air, double craterM);
 

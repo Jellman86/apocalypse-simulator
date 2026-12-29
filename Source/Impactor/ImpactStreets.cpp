@@ -1,24 +1,24 @@
 #include "ImpactStreets.h"
 
+#include "ImpactTiles.h"
 #include "ImpactWork.h"
 
 #include "HAL/FileManager.h"
-#include "HttpModule.h"
 #include "Interfaces/IHttpRequest.h"
 #include "Interfaces/IHttpResponse.h"
 #include "Misc/Compression.h"
-#include "Misc/FileHelper.h"
-#include "Misc/Paths.h"
 
 namespace
 {
 // https://openfreemap.org/quick_start: free for everyone, with their credit line. Every week's map has an address of its own.
 constexpr const TCHAR* Server = TEXT("https://tiles.openfreemap.org/planet");
-FString Pattern; // of the addresses, once it is known. On the game thread only
+FString Pattern;	 // of the addresses, once it is known. On the game thread only
+uint32 Latest = 0; // the place that was asked for last. The same
 
 struct FJob
 {
 	FVector2D Place;
+	uint32 Number = 0;
 	std::vector<impact::MapSquare> Squares;
 	TArray<TArray<uint8>> Files;
 	TArray<bool> Known;
@@ -31,7 +31,7 @@ struct FJob
 	}
 	TPromise<FImpactStreets::FMap> Answer;
 	std::atomic<bool> bGiven{false};
-	static FString Path(const impact::MapSquare& S) { return FPaths::ProjectSavedDir() / FString::Printf(TEXT("Map/streets/%d_%d.pbf"), S.column, S.row); }
+	static FString Path(const impact::MapSquare& S) { return FImpactTiles::Folder() / FString::Printf(TEXT("streets/%d_%d.pbf"), S.column, S.row); }
 };
 using FJobRef = TSharedRef<FJob>;
 
@@ -54,6 +54,8 @@ void Unpack(TArray<uint8>& File)
 void Read(const FJobRef& Job)
 {
 	const TSharedRef<impact::StreetMap> Map = MakeShared<impact::StreetMap>();
+	for (TArray<uint8>& File : Job->Files)
+		Unpack(File);
 	for (int32 i = 0; i < Job->Files.Num(); ++i)
 		if (!Job->Known[i] || !Map->add(Job->Files[i].GetData(), static_cast<std::size_t>(Job->Files[i].Num()), Job->Squares[static_cast<std::size_t>(i)], Job->Place.X, Job->Place.Y))
 		{
@@ -64,15 +66,6 @@ void Read(const FJobRef& Job)
 	Job->Give(Map);
 }
 
-TSharedRef<IHttpRequest> Ask(const FString& Address)
-{
-	const TSharedRef<IHttpRequest> Request = FHttpModule::Get().CreateRequest();
-	Request->SetURL(Address);
-	Request->SetHeader(TEXT("User-Agent"), TEXT("CommonApocalypseSimulator/1.0"));
-	Request->SetTimeout(15);
-	return Request;
-}
-
 void Fetch(const FJobRef& Job)
 {
 	for (int32 i = 0; i < Job->Files.Num(); ++i)
@@ -80,25 +73,12 @@ void Fetch(const FJobRef& Job)
 		if (Job->Known[i])
 			continue;
 		const impact::MapSquare Square = Job->Squares[static_cast<std::size_t>(i)];
-		const TSharedRef<IHttpRequest> Request = Ask(Pattern.Replace(TEXT("{z}"), *FString::FromInt(impact::StreetMap::kZoom)).Replace(TEXT("{x}"), *FString::FromInt(Square.column)).Replace(TEXT("{y}"), *FString::FromInt(Square.row)));
-		Request->OnProcessRequestComplete().BindLambda([Job, i](FHttpRequestPtr, FHttpResponsePtr Reply, bool bDone) {
-			if (FImpactWork::IsClosing())
-				return;
-			if (bDone && Reply && (Reply->GetResponseCode() == 200 || Reply->GetResponseCode() == 204)) // 204: nothing is there
-				Job->Files[i] = Reply->GetContent(), Job->Known[i] = true;
-			if (--Job->Missing > 0)
-				return;
-			FImpactWork::Start([Job] {
-				for (int32 k = 0; k < Job->Files.Num(); ++k)
-				{
-					Unpack(Job->Files[k]);
-					if (Job->Known[k])
-						FFileHelper::SaveArrayToFile(Job->Files[k], *FJob::Path(Job->Squares[static_cast<std::size_t>(k)]));
-				}
+		const FString Address = Pattern.Replace(TEXT("{z}"), *FString::FromInt(impact::StreetMap::kZoom)).Replace(TEXT("{x}"), *FString::FromInt(Square.column)).Replace(TEXT("{y}"), *FString::FromInt(Square.row));
+		FImpactTiles::Fetch(Address, FJob::Path(Square), [Job] { return Job->Number == Latest; }, [Job, i](TArray<uint8>&& File, bool bKnown) {
+			Job->Files[i] = MoveTemp(File), Job->Known[i] = bKnown;
+			if (--Job->Missing <= 0)
 				Read(Job);
-			});
 		});
-		Request->ProcessRequest();
 	}
 }
 } // namespace
@@ -107,6 +87,7 @@ TFuture<FImpactStreets::FMap> FImpactStreets::Load(const FVector2D& Place, doubl
 {
 	const FJobRef Job = MakeShared<FJob>();
 	Job->Place = Place;
+	Job->Number = ++Latest;
 	Job->Squares = impact::StreetMap::around(Place.X, Place.Y, RadiusM);
 	Job->Files.SetNum(static_cast<int32>(Job->Squares.size()));
 	Job->Known.Init(false, Job->Files.Num());
@@ -119,8 +100,7 @@ TFuture<FImpactStreets::FMap> FImpactStreets::Load(const FVector2D& Place, doubl
 	FImpactWork::Start([Job] {
 		for (int32 i = 0; i < Job->Files.Num(); ++i)
 		{
-			const FString Path = FJob::Path(Job->Squares[static_cast<std::size_t>(i)]);
-			Job->Known[i] = IFileManager::Get().FileExists(*Path) && FFileHelper::LoadFileToArray(Job->Files[i], *Path);
+			Job->Known[i] = FImpactTiles::Read(Job->Files[i], FJob::Path(Job->Squares[static_cast<std::size_t>(i)]));
 			Job->Missing += Job->Known[i] ? 0 : 1;
 		}
 		if (!Job->Missing)
@@ -130,7 +110,7 @@ TFuture<FImpactStreets::FMap> FImpactStreets::Load(const FVector2D& Place, doubl
 				return;
 			if (!Pattern.IsEmpty())
 				return Fetch(Job);
-			const TSharedRef<IHttpRequest> Request = Ask(Server);
+			const TSharedRef<IHttpRequest> Request = FImpactTiles::Ask(Server);
 			Request->OnProcessRequestComplete().BindLambda([Job](FHttpRequestPtr, FHttpResponsePtr Reply, bool bDone) {
 				if (FImpactWork::IsClosing())
 					return;

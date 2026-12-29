@@ -77,7 +77,10 @@ private:
 	TBitArray<> Cells = TBitArray<>(false, Side * Side);
 };
 
-double Thins(double Metres) { return 1 - FMath::SmoothStep(0.55 * FImpactTown::ReachM, FImpactTown::ReachM, Metres); }
+// How far trees, cars and all the small things on a house go, for a phone, a tablet, a laptop and a large graphics card.
+constexpr double Reaches[] = {260, 340, 420, 750};
+
+double Thins(double Metres, double Reach) { return 1 - FMath::SmoothStep(0.55 * Reach, Reach, Metres); }
 double NeedlesAt(double LatitudeDeg) { return FMath::SmoothStep(48.0, 62.0, FMath::Abs(LatitudeDeg)); }
 double TreeHeight(bool bNeedles, FRandomStream& Dice) { return Dice.FRandRange(6.f, 13.f) * (bNeedles ? 1.25 : 1); }
 
@@ -105,6 +108,23 @@ int32 FImpactTown::Put(const FThing& Of, const FVector2D& Place, double Z, EKind
 	What.Add(FVector2D(Kind, Piece % 90 + (Of.bStrong ? 100 : 0)));
 	Colours.Add(Colour);
 	return Points.Num() - 1;
+}
+
+void FImpactTown::Box(const FThing& Of, const FVector2D& At, const FVector2D& Along, const FVector2D& Half, double Low, double Up, int32 Piece, const FColor& Colour)
+{
+	const FVector2D Across(-Along.Y, Along.X);
+	FVector2D P[4];
+	for (int32 i = 0; i < 4; ++i)
+		P[i] = At + Along * (i == 1 || i == 2 ? Half.X : -Half.X) + Across * (i < 2 ? -Half.Y : Half.Y);
+	int32 Lid[4];
+	for (int32 i = 0; i < 4; ++i)
+	{
+		const FVector2D &A = P[i], &B = P[(i + 1) % 4];
+		const FVector Out(((A + B) / 2 - At).GetSafeNormal(), 0);
+		Quad(Put(Of, A, Low, Roof, Piece, Out, Colour), Put(Of, B, Low, Roof, Piece, Out, Colour), Put(Of, B, Up, Roof, Piece, Out, Colour), Put(Of, A, Up, Roof, Piece, Out, Colour));
+		Lid[i] = Put(Of, A, Up, Roof, Piece, FVector::UpVector, Colour);
+	}
+	Quad(Lid[0], Lid[1], Lid[2], Lid[3]);
 }
 
 void FImpactTown::Build(const std::vector<MapRing>& Rings, double Foot, double Top, bool bFine, FRandomStream& Dice)
@@ -180,6 +200,11 @@ void FImpactTown::Build(const std::vector<MapRing>& Rings, double Foot, double T
 			Triangles.Append({Add(Corner(At), Eaves), Add(Corner(At + 1), Eaves), Add((Corner(At) + Corner(At + 1)) / 2, Top - 0.08)});
 			++Piece;
 		}
+		// Chimneys, close to the ends of the ridge.
+		if (bFine && Top - Foot > 4)
+			for (const double Share : {0.16, 0.84})
+				if (Dice.FRand() < 0.6)
+					Box(Of, FMath::Lerp(Start, End, Share) + Over * Dice.FRandRange(-0.5f, 0.5f), Over, FVector2D(0.45, 0.32), Top - 0.6, Top + Dice.FRandRange(0.6f, 1.1f), Piece++, Dice.FRand() < 0.6 ? FColor(134, 84, 66) : Paint);
 	}
 	else
 	{
@@ -193,24 +218,37 @@ void FImpactTown::Build(const std::vector<MapRing>& Rings, double Foot, double T
 				Lid[0][static_cast<std::size_t>(i)] = Mapped(In(i));
 			}
 		const FColor Cover = bAround ? Tile : Any(Flats, Dice);
+		// The walls stand up a little around a flat roof.
+		const double Floor = bAround || Top - Foot < 5 ? Top : Top - (Of.bStrong ? 0.9 : 0.45);
+		if (bFine && !bAround && Area > 120 && Top > 7)
+			for (int32 i = FMath::Min(FMath::RoundToInt32(Dice.FRand() * Area / 260 + 0.6), 5); i > 0; --i)
+			{
+				// Stairs, lifts and what cools the rooms below, not too near the edge.
+				const int32 At = Dice.RandHelper(Count);
+				const FVector2D Way = (Corner(At + 1) - Corner(At)).GetSafeNormal(), Spot = FMath::Lerp((Corner(At) + Corner(At + 1)) / 2, Of.Middle, Dice.FRandRange(0.45f, 0.95f));
+				Box(Of, Spot, Way, FVector2D(Dice.FRandRange(0.7f, 2.2f), Dice.FRandRange(0.6f, 1.5f)), Floor, Floor + Dice.FRandRange(1.f, 2.6f), Piece++, Shaded(Dice.FRand() < 0.5 ? Paint : FColor(150, 152, 154), Dice.FRandRange(0.8f, 1.f)));
+			}
 		const int32 First = Points.Num();
 		for (const MapRing& Ring : Lid)
 			for (const MapPoint& P : Ring)
-				Put(Of, Flat(P), Top, Roof, Piece, FVector::UpVector, Cover);
+				Put(Of, Flat(P), Floor, Roof, Piece, FVector::UpVector, Cover);
 		for (const int i : impact::triangles(Lid))
 			Triangles.Add(First + i);
 	}
 	++Houses;
 }
 
-void FImpactTown::Plant(const FVector2D& At, bool bNeedles, double Tall, FRandomStream& Dice)
+void FImpactTown::Plant(const FVector2D& At, bool bNeedles, double Tall, bool bFine, FRandomStream& Dice)
 {
 	const double Crown = Tall * (bNeedles ? 0.17 : Dice.FRandRange(0.27f, 0.36f)), Foot = Tall * (bNeedles ? 0.14 : 0.25), Shade = Dice.FRandRange(0.75f, 1.2f);
 	const FColor Leaf = Shaded(bNeedles ? FColor(34, 56, 34) : FColor(58, 82, 36), Shade), Bark(84, 66, 50);
 	FThing Of;
 	Of.Middle = At, Of.Dice = FVector2D(Dice.FRand(), Dice.FRand()), Of.Tall = Tall;
+	// The leaves are lit as if the crown were a ball, or a cone for one with needles.
 	const auto Add = [&](double Angle, double R, double Z, EKind Kind) {
-		return Put(Of, At + FVector2D(FMath::Cos(Angle), FMath::Sin(Angle)) * R, Z, Kind, 0, FVector::UpVector, Kind == Leaves ? Leaf : Bark);
+		const FVector2D Out(FMath::Cos(Angle), FMath::Sin(Angle));
+		const double Up = bNeedles ? 0.35 * Crown : (Z - 0.5 * (Foot + Tall)) * 2 * Crown / (Tall - Foot);
+		return Put(Of, At + Out * R, Z, Kind, 0, FVector(Out * FMath::Max(R, 0.01), Kind == Leaves ? Up : 0).GetSafeNormal(), Kind == Leaves ? Leaf : Bark);
 	};
 	const double Spin = Dice.FRandRange(0.f, UE_TWO_PI), Thick = 0.022 * Tall;
 	int32 Ring[2][6];
@@ -218,8 +256,43 @@ void FImpactTown::Plant(const FVector2D& At, bool bNeedles, double Tall, FRandom
 		Ring[0][k] = Add(Spin + k * UE_TWO_PI / 3, Thick, 0, Trunk), Ring[1][k] = Add(Spin + k * UE_TWO_PI / 3, Thick * 0.7, Foot * 1.5, Trunk);
 	for (int32 k = 0; k < 3; ++k)
 		Quad(Ring[0][k], Ring[0][(k + 1) % 3], Ring[1][(k + 1) % 3], Ring[1][k]);
-	// A crown of two rings and a point above and below, each a little out of true.
 	const auto Loose = [&Dice] { return Dice.FRandRange(0.8f, 1.2f); };
+	if (bFine)
+	{
+		// A crown of many rings, with a few boughs that stand out further than the others.
+		constexpr int32 Turns = 10, Layers = 6;
+		struct FBough
+		{
+			double Angle, Up, Out;
+		};
+		TArray<FBough, TInlineAllocator<6>> Boughs;
+		for (int32 i = 0; i < 6; ++i)
+			Boughs.Add({Spin + (i + Dice.FRandRange(-0.3f, 0.3f)) * UE_TWO_PI / 3, i < 3 ? Dice.FRandRange(0.2f, 0.45f) : Dice.FRandRange(0.55f, 0.85f), Dice.FRandRange(0.16f, 0.38f)});
+		int32 Net[Layers][Turns];
+		for (int32 L = 0; L < Layers; ++L)
+			for (int32 k = 0; k < Turns; ++k)
+			{
+				const double Up = (L + 0.5) / Layers, Angle = Spin + (k + 0.5 * (L % 2)) * UE_TWO_PI / Turns;
+				double R = bNeedles ? (1.05 - Up) * (L % 2 ? 0.86 : 1.12) : 0.86 * FMath::Sqrt(FMath::Max(1 - FMath::Square(1.9 * Up - 0.9), 0.05));
+				for (const FBough& B : Boughs)
+					R += bNeedles ? 0 : B.Out * FMath::Exp(-3.2 * (1 - FMath::Cos(Angle - B.Angle)) - FMath::Square((Up - B.Up) / 0.2));
+				Net[L][k] = Add(Angle, Crown * R * Dice.FRandRange(0.9f, 1.1f), Foot + (Tall - Foot) * (Up + Dice.FRandRange(-0.03f, 0.03f)), Leaves);
+			}
+		const int32 Below = Add(0, 0, Foot, Leaves), Tip = Add(0, 0, Tall, Leaves);
+		for (int32 k = 0; k < Turns; ++k)
+		{
+			const int32 Next = (k + 1) % Turns;
+			Triangles.Append({Below, Net[0][Next], Net[0][k], Net[Layers - 1][k], Net[Layers - 1][Next], Tip});
+			for (int32 L = 0; L + 1 < Layers; ++L)
+				if (L % 2) // every other ring is turned by half a step
+					Triangles.Append({Net[L][k], Net[L][Next], Net[L + 1][Next], Net[L][k], Net[L + 1][Next], Net[L + 1][k]});
+				else
+					Triangles.Append({Net[L][k], Net[L][Next], Net[L + 1][k], Net[L][Next], Net[L + 1][Next], Net[L + 1][k]});
+		}
+		++Trees;
+		return;
+	}
+	// Far away it is two rings and a point above and below, each a little out of true.
 	const int32 Under = Add(0, 0, Foot, Leaves), Over = Add(0, 0, Tall, Leaves);
 	for (int32 k = 0; k < 6; ++k)
 	{
@@ -377,8 +450,8 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 {
 	// As much as the graphics card can take: triangle corners in all, and how far trees, cars and the like go.
 	static constexpr int32 Corners[] = {260000, 400000, 520000, 1300000};
-	static constexpr double Reaches[] = {260, 340, 420, 750};
-	const int32 MostPoints = Corners[FImpactPace::Size()];
+	static constexpr int32 Forests[] = {2500, 4000, 6000, 12000};
+	const int32 MostPoints = Corners[FImpactPace::Size()], MostTrees = Forests[FImpactPace::Size()];
 	const double FineM = Reaches[FImpactPace::Size()];
 	constexpr double Clear = 14; // nothing stands closer to the observer
 	FImpactTown Out;
@@ -421,6 +494,7 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 		}
 	}
 	TArray<TPair<FVector2D, FVector2D>> Kerbs; // where cars may stand, and which way
+	TArray<FVector2D> Avenues;				   // where trees may stand along the streets. The map does not have them, so which streets have some is made up
 	for (const impact::MapRoad& Road : Map.roads)
 	{
 		TArray<FVector2D> Line;
@@ -434,6 +508,7 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 		if (Nearest > ReachM)
 			continue;
 		const double Wide = Road.widthM();
+		const bool bLined = (Road.kind == RoadKind::Street || Road.kind == RoadKind::Main) && Nearest < 1200 && Dice.FRand() < 0.15 + 0.35 * Wooded;
 		Out.Pave(Line, Wide, static_cast<int32>(Road.kind), 0.14 + 0.02 * (static_cast<int32>(RoadKind::Rail) - static_cast<int32>(Road.kind)));
 		for (int32 i = 1; i < Line.Num(); ++i)
 		{
@@ -445,6 +520,11 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 			if (Road.kind == RoadKind::Street && Nearest < 900)
 				for (double D = Dice.FRandRange(6.f, 12.f); D < Length - 6; D += Dice.FRandRange(6.f, 26.f))
 					Kerbs.Add({Line[i - 1] + Way * D + Across * (Dice.FRand() < 0.5 ? -1 : 1) * (0.5 * Wide - 2.1), Way});
+			if (bLined)
+				for (double D = Dice.FRandRange(3.f, 11.f); D < Length - 3; D += Dice.FRandRange(8.f, 13.f))
+					for (const double Edge : {-1.0, 1.0})
+						if (Dice.FRand() < 0.85)
+							Avenues.Add(Line[i - 1] + Way * D + Across * Edge * (0.5 * Wide - 0.4));
 		}
 	}
 
@@ -455,6 +535,7 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 			Standing.Add(&B);
 	Standing.Sort([](const impact::MapBuilding& A, const impact::MapBuilding& B) { return Flat(A.middle).SizeSquared() < Flat(B.middle).SizeSquared(); });
 	double Built = 0;
+	FTaken Roofed;
 	for (const impact::MapBuilding* B : Standing)
 	{
 		double Closest = UE_DOUBLE_BIG_NUMBER;
@@ -471,11 +552,15 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 			continue;
 		if (Out.Points.Num() > MostPoints)
 			break;
+		// Towards the edge only the larger ones, which are the ones that can be seen from here.
+		if (Closest > 0.6 * ReachM && B->heightM * FMath::Sqrt(B->areaM2) < 220 * (Closest / ReachM - 0.6) / 0.4 * Dice.FRandRange(0.5f, 1.5f))
+			continue;
 		Out.Build(B->rings, B->fromM, B->heightM, Closest < FineM, Dice);
 		Built += B->areaM2;
 		for (int32 i = First; i < Out.Triangles.Num(); i += 3)
 			if (Out.What[Out.Triangles[i]].X == Roof)
-				Taken.MarkTriangle(FVector2D(Out.Points[Out.Triangles[i]]) / 100, FVector2D(Out.Points[Out.Triangles[i + 1]]) / 100, FVector2D(Out.Points[Out.Triangles[i + 2]]) / 100);
+				for (FTaken* Which : {&Taken, &Roofed})
+					Which->MarkTriangle(FVector2D(Out.Points[Out.Triangles[i]]) / 100, FVector2D(Out.Points[Out.Triangles[i + 1]]) / 100, FVector2D(Out.Points[Out.Triangles[i + 2]]) / 100);
 	}
 	for (const TPair<FVector2D, FVector2D>& Kerb : Kerbs)
 		if (Dice.FRand() < 0.55 && Kerb.Key.Size() < 900 && Kerb.Key.Size() > Clear)
@@ -487,10 +572,13 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 		if (At.Size() < 20 || At.Size() > ReachM || Taken.At(At))
 			return;
 		const bool bNeedles = Dice.FRand() < Needles;
-		Out.Plant(At, bNeedles, TreeHeight(bNeedles, Dice), Dice);
+		Out.Plant(At, bNeedles, TreeHeight(bNeedles, Dice), At.Size() < FineM, Dice);
 		Taken.Mark(At);
 	};
-	for (int32 i = 0, Tries = Woods.IsEmpty() ? 0 : FMath::Min(26000, FMath::RoundToInt32(WoodM2 / 45)); i < Tries && Out.Trees < 5000; ++i)
+	for (const FVector2D& At : Avenues)
+		if (At.Size() > 20 && !Roofed.At(At) && Out.Trees < MostTrees / 2)
+			Out.Plant(At, false, Dice.FRandRange(6.f, 10.f), At.Size() < FineM, Dice);
+	for (int32 i = 0, Tries = Woods.IsEmpty() ? 0 : FMath::Min(26000, FMath::RoundToInt32(WoodM2 / 45)); i < Tries && Out.Trees < 0.8 * MostTrees; ++i)
 	{
 		const double Pick = Dice.FRand() * WoodM2;
 		const FWood& W = Woods[FMath::Min(Algo::LowerBoundBy(Woods, Pick, &FWood::Until), Woods.Num() - 1)];
@@ -500,7 +588,7 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 			Grow(At);
 	}
 	const double Open = FMath::Clamp(1 - 2.5 * Built / (UE_DOUBLE_PI * ReachM * ReachM), 0.2, 1.0);
-	for (int32 i = 0, Tries = FMath::RoundToInt32((400 + 2600 * Wooded) * Open); i < Tries && LatitudeDeg < 72 && LatitudeDeg > -60; ++i)
+	for (int32 i = 0, Tries = FMath::RoundToInt32((0.12 + 0.6 * Wooded) * Open * MostTrees); i < Tries && LatitudeDeg < 72 && LatitudeDeg > -60; ++i)
 	{
 		const double Way = Dice.FRandRange(0.f, UE_TWO_PI);
 		Grow(FVector2D(FMath::Cos(Way), FMath::Sin(Way)) * (20 + (ReachM - 20) * FMath::Pow(Dice.FRand(), 1.35)));
@@ -514,6 +602,7 @@ FImpactTown FImpactTown::Invent(double PeopleKm2, double Wooded, double Latitude
 	constexpr double PerHouse = 2.5, Rows = 31, Closest = 15;
 	static constexpr int32 Built[] = {3500, 5000, 7000, 14000}; // for a phone, a tablet, a laptop and a large graphics card
 	const int32 Most = Built[FImpactPace::Size()];
+	const double FineM = Reaches[FImpactPace::Size()];
 	FImpactTown Out;
 	FRandomStream Dice(static_cast<int32>(Seed));
 	const double Turned = Dice.FRandRange(0.f, UE_HALF_PI);
@@ -521,10 +610,12 @@ FImpactTown FImpactTown::Invent(double PeopleKm2, double Wooded, double Latitude
 	// In dense towns people live above each other.
 	const double Floors = FMath::Clamp(PeopleKm2 / (PerHouse * 1e6 / (Rows * Closest)), 1.4, 9.0), Homes = PeopleKm2 / PerHouse / FMath::Max(1.0, Floors / 1.4);
 	const double Kept = FMath::Clamp(Homes * Rows * Closest / 1e6, 0.0, 0.9);
+	// As far as there are houses for. Nine plots of ten can have one, and where they thin out they fill six tenths of the circle.
+	const double Reach = FMath::Min(ReachM, FMath::Sqrt(Most * Rows * Closest / (0.9 * 0.6 * FMath::Max(Kept, 0.01) * UE_DOUBLE_PI)));
 	FTaken Taken;
-	const int32 Plots = FMath::CeilToInt32(ReachM / Closest), Lines = FMath::CeilToInt32(ReachM / Rows);
+	const int32 Plots = FMath::CeilToInt32(Reach / Closest), Lines = FMath::CeilToInt32(Reach / Rows);
 	const auto Lane = [&](const FVector2D& From, const FVector2D& To, double Z) {
-		if (Kept * Thins(From.Size()) < 0.12 || Kept * Thins(To.Size()) < 0.12)
+		if (Kept * Thins(From.Size(), Reach) < 0.12 || Kept * Thins(To.Size(), Reach) < 0.12)
 			return;
 		Out.Pave({From, To}, 9, static_cast<int32>(RoadKind::Street), Z);
 		const FVector2D Way = (To - From).GetSafeNormal(), Aside(-Way.Y, Way.X);
@@ -545,7 +636,7 @@ FImpactTown FImpactTown::Invent(double PeopleKm2, double Wooded, double Latitude
 				Lane(Middle + Across * (Rows / 2) - Along * (Closest / 2), Middle + Across * (Rows / 2) + Along * (Closest / 2), 0.24);
 			const double Shift = Row % 2 ? 5.5 : -5.5;
 			const FVector2D At = Middle + Along * Dice.FRandRange(-1.2f, 1.2f) + Across * (Shift + Dice.FRandRange(-1.5f, 1.5f));
-			if (bAside || Dice.FRand() > Kept * Thins(At.Size()) || At.Size() < 30)
+			if (bAside || Dice.FRand() > Kept * Thins(At.Size(), Reach) || At.Size() < 30)
 				continue;
 			const double Skew = (Kept < 0.3 ? Dice.FRandRange(-1.f, 1.f) : Dice.FRandRange(-0.05f, 0.05f)) * 57;
 			const FVector2D Front = Along.GetRotated(Skew), Side = Across.GetRotated(Skew);
@@ -567,7 +658,7 @@ FImpactTown FImpactTown::Invent(double PeopleKm2, double Wooded, double Latitude
 				Out.Spread({Garden}, Field, 0.08, FColor(static_cast<uint8>(Green.R), static_cast<uint8>(Green.G), static_cast<uint8>(Green.B)));
 			}
 			const int32 First = Out.Triangles.Num();
-			Out.Build({Outline}, 0, 2.9 * Storeys + (Storeys > 3 ? 0.4 : 2.4), At.Size() < 420, Dice);
+			Out.Build({Outline}, 0, 2.9 * Storeys + (Storeys > 3 ? 0.4 : 2.4), At.Size() < FineM, Dice);
 			for (int32 i = First; i < Out.Triangles.Num(); i += 3)
 				Taken.MarkTriangle(FVector2D(Out.Points[Out.Triangles[i]]) / 100, FVector2D(Out.Points[Out.Triangles[i + 1]]) / 100, FVector2D(Out.Points[Out.Triangles[i + 2]]) / 100);
 		}
@@ -576,10 +667,10 @@ FImpactTown FImpactTown::Invent(double PeopleKm2, double Wooded, double Latitude
 	{
 		const double Far = 28 + (ReachM - 28) * FMath::Pow(Dice.FRand(), 1.35), Way = Dice.FRandRange(0.f, UE_TWO_PI);
 		const FVector2D At = FVector2D(FMath::Cos(Way), FMath::Sin(Way)) * Far;
-		if (Dice.FRand() > Thins(Far) || Taken.At(At))
+		if (Dice.FRand() > Thins(Far, ReachM) || Taken.At(At))
 			continue;
 		const bool bNeedles = Dice.FRand() < Needles;
-		Out.Plant(At, bNeedles, TreeHeight(bNeedles, Dice), Dice);
+		Out.Plant(At, bNeedles, TreeHeight(bNeedles, Dice), Far < FineM, Dice);
 	}
 	return Out;
 }

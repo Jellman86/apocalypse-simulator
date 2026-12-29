@@ -109,7 +109,7 @@ class IMPACTCORE_API SuddenStop
         double thrown = 0; // see kThrownMps
         double flooded = 0, blown = 0;
     };
-    static Toll toll(const Extremes &extremes, const Relief &relief, const People &people, double turning);
+    static Toll toll(const Extremes &extremes, const Relief &relief, const People &people, double turning, const std::atomic<bool> *stop = nullptr);
     // Whatever is not part of the rock goes on at the speed that the ground has lost. From this speed on nobody can expect
     // to live when something stops them: it is that of a fall from 46 metres. Our own limit.
     static constexpr double kThrownMps = 30;

@@ -213,10 +213,10 @@ std::optional<Reading> read(Layer layer, const Simulation &impact, const Air &ai
         // Closer in than the first distance everything is over anyway.
         const auto after = std::upper_bound(risks.begin(), risks.end(), distanceM, [](double d, const RiskRing &r) { return d < r.distanceM; });
         if (after == risks.begin() || after == risks.end())
-            return Reading{(after == risks.begin() ? risks.front() : risks.back()).risk.all()};
+            return Reading{(after == risks.begin() ? risks.front() : risks.back()).dies};
         const RiskRing &a = *(after - 1), &b = *after;
         const double share = std::log(distanceM / a.distanceM) / std::log(b.distanceM / a.distanceM);
-        return Reading{a.risk.all() + share * (b.risk.all() - a.risk.all())};
+        return Reading{std::lerp(a.dies, b.dies, share)};
     }
     if (layer == Layer::Flash || layer == Layer::Tsunami || layer == Layer::Radiation || layer == Layer::Fallout)
         return std::nullopt;

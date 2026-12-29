@@ -171,6 +171,7 @@ void AImpactScene::UpdateMoon()
 			Flare->SetAtmosphereSunDiskColorScale(FLinearColor::White);
 			Flare->SetLightColor(FLinearColor(1, 0.93f, 0.82f));
 			Sun->SetIntensity(static_cast<float>(SunLit));
+			Sun->SetAtmosphereSunDiskColorScale(FLinearColor::White);
 			GroundMaterial->SetVectorParameterValue(TEXT("Eclipse"), FLinearColor(0, 0, 0, 0));
 		}
 		bMoonlit = false;
@@ -189,7 +190,11 @@ void AImpactScene::UpdateMoon()
 	{
 		const FMoonlight Now = MoonlightAtHome();
 		Gain = FMath::Pow(FMath::Clamp(Now.Sun + Now.Moon, 1e-6, 1.0), -0.7);
-		Sun->SetIntensity(static_cast<float>(SunLit * FMath::Max(1 - Now.Hidden, 1e-4) * FMath::Min(Gain, 30.0)));
+		const double Bare = FMath::Max(1 - Now.Hidden, 1e-4);
+		Sun->SetIntensity(static_cast<float>(SunLit * Bare * FMath::Min(Gain, 30.0)));
+		// What is still to be seen of the Sun shines as brightly as all of it did.
+		if (const float Glares = static_cast<float>(1 / FMath::Max(Bare, 1e-3)); FMath::Abs(Glares / Sun->AtmosphereSunDiskColorScale.R - 1) > 0.05f)
+			Sun->SetAtmosphereSunDiskColorScale(FLinearColor(Glares, Glares, Glares));
 		Flare->SetIntensity(static_cast<float>(SunLit * Now.Above * Gain));
 		Flare->SetRelativeRotation((-Now.ToMoon).Rotation());
 		Flare->SetLightColor(FLinearColor(1, 0.96f, 0.88f));
@@ -206,6 +211,7 @@ void AImpactScene::UpdateMoon()
 	else
 	{
 		Sun->SetIntensity(static_cast<float>(SunLit));
+		Sun->SetAtmosphereSunDiskColorScale(FLinearColor::White);
 		MoonMaterial->SetScalarParameterValue(TEXT("Hides"), 1);
 	}
 	Flare->SetVisibility(bGround && Flare->Intensity > 1e-4);
@@ -226,8 +232,10 @@ void AImpactScene::UpdateMoon()
 	const double Evenly = Half < 1e-3 ? 1 : 1 - FMath::Sin(Half) * FMath::Tan(Half) * FMath::Loge(1 / FMath::Tan(0.5 * Half)); // Lommel & Seeliger's law over the whole disc
 	const double Rough = FMath::Clamp(NearMoon::dims(Phase) / FMath::Max(Evenly, 1e-3), 0.05, 1.0);
 	MoonMaterial->SetScalarParameterValue(TEXT("Strength"), static_cast<float>(FullMoon * SunLit / UE_DOUBLE_PI * Rough));
-	// The Earth is as good as full for the Moon when the Moon is new for us. Nobody could see the dark side by day.
-	MoonMaterial->SetScalarParameterValue(TEXT("Earthlight"), static_cast<float>(FullMoon * SunLit / UE_DOUBLE_PI * EarthShine / FMath::Square(Radii) * (1 - M.lit(Time)) * FMath::Min(Gain, 200.0)));
+	// The Earth is as good as full for the Moon when the Moon is new for us. Nobody could see the dark side by day. By night the eye makes
+	// up for some of the missing light, but no more than if this were all there is to see: it stays much darker than a lit Moon.
+	const double FromUs = EarthShine / FMath::Square(Radii) * (1 - M.lit(Time)), Helped = FMath::Min(Gain, FMath::Pow(FMath::Max(FromUs, 1e-6), -0.7));
+	MoonMaterial->SetScalarParameterValue(TEXT("Earthlight"), static_cast<float>(FullMoon * SunLit / UE_DOUBLE_PI * FromUs * Helped));
 
 	FLinearColor Shadow(Up * Radii);
 	Shadow.A = bGround || bFromAbove || Setup != ESetup::None || IsOverlayOn() ? 0.f : static_cast<float>(Wide);

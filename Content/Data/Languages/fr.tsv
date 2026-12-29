@@ -203,6 +203,7 @@ About 50,000 years ago, Arizona. An iron asteroid, and the best-preserved crater
 About 74,000 years ago, Indonesia. A lake about 100 km long fills the hole that it left.	Il y a environ 74 000 ans, en Indonésie. Un lac d’environ 100 km de long remplit le trou laissé par l’éruption.
 About a minute left.	Il reste environ une minute.
 About and credits	À propos et crédits
+About {0} die of other things on the first day.	Environ {0} meurt d’autre chose le premier jour.
 About {0} die of the shaking.	Les secousses tuent environ {0}.
 About {0} hours left.	Il reste environ {0} heures.
 About {0} minutes left.	Il reste environ {0} minutes.
@@ -600,7 +601,8 @@ Guamblin Island	Île Guamblin
 Haiti	Haïti
 Half the energy of this impact could turn the whole sea into steam, leaving none for a tsunami to cross.	La moitié de l’énergie de cet impact suffit à changer toute la mer en vapeur brûlante. Il ne reste plus de mer qu’un tsunami pourrait traverser.
 Hardly any	Presque rien
-Hardly any earthquake on an edge like this is stronger than magnitude {0}.	Sur une limite de plaques comme celle-ci, presque aucun séisme ne dépasse la magnitude {0}.
+Hardly any earthquake on the nearest plate boundary is stronger than magnitude {0}.	Sur la limite de plaques la plus proche, presque aucun séisme ne dépasse la magnitude {0}.
+Hardly anybody dies of anything else on the first day.	Presque personne ne meurt d’autre chose le premier jour.
 Hardly anybody dies of the shaking.	Les secousses ne tuent presque personne.
 Hardly anybody here dies on the first day.	Presque personne ne meurt ici le premier jour.
 Hardly anybody here lives through the first day. About {0} die.	Presque personne ici ne survit au premier jour. Le risque de mourir est d’environ {0}.
@@ -718,6 +720,8 @@ In the year after, no month is warm and light enough for crops to grow.	L’ann�
 In the year after, no month is warm enough for crops to grow.	L’année suivante, aucun mois n’est assez chaud pour que les cultures poussent.
 In the year after, only {0} of the {1} months that crops usually have are warm and light enough.	L’année suivante, seuls {0} des {1} mois habituels sont assez chauds et lumineux pour les cultures.
 In the year after, only {0} of the {1} months that crops usually have are warm enough.	L’année suivante, mois assez chauds pour les cultures : {0} au lieu de {1}.
+In year {0} after the impact, the worst, no month is warm and light enough for crops to grow.	La pire année est la numéro {0} après l’impact : aucun mois n’est assez chaud et lumineux pour les cultures.
+In year {0} after the impact, the worst, only {1} of the {2} months that crops usually have are warm and light enough.	La pire année est la numéro {0} après l’impact : sur les {2} mois habituels des cultures, seuls {1} sont assez chauds et lumineux.
 Indian Ocean	Océan Indien
 Injured	Blessés
 Inside the fireball: everything incinerated	Dans la boule de feu : tout est réduit en cendres
@@ -1531,6 +1535,7 @@ The sun is at its strongest	Le soleil est au plus fort
 The temperatures appear when it is done.	Les températures s’afficheront à la fin.
 The temperatures are a sketch. They follow the heat of the land, the sea and the ice, but they leave out clouds that thicken or vanish.	Les températures ne sont qu’une esquisse. Elles suivent la chaleur des terres, de la mer et de la glace, mais pas les nuages qui s’épaississent ou disparaissent.
 The tsunami arrives	Le tsunami arrive
+The tsunami is still being worked out. Nobody can say yet what it does here.	Le calcul du tsunami est en cours. Personne ne peut encore dire ce qu’il fera ici.
 The tsunami is the main danger here.	Ici, le principal danger est le tsunami.
 The tsunami would kill more. How many depends on who gets to high ground in time.	Le tsunami ferait d’autres morts. Leur nombre dépend de qui gagne les hauteurs à temps.
 The two sides slide past each other, as along the San Andreas Fault.	Les deux côtés glissent l’un contre l’autre, comme le long de la faille de San Andreas.
@@ -1579,6 +1584,7 @@ This is only the first day.	Ce n’est que le premier jour.
 This only changes the view from your place, not the numbers. The Sun is highest at 12:00. Nights always have a full Moon, so that you can see something.	Cela ne change que la vue, pas les chiffres. Le Soleil est au plus haut à 12:00. La nuit, c’est toujours la pleine lune, pour que vous puissiez voir quelque chose.
 Throw this away?	Tout effacer ?
 Thrown out	Éjectée
+Tick what to show on the map. Distances are from the centre of the explosion that reaches furthest.	Cochez ce que la carte doit montrer. Les distances partent du centre de l’explosion qui porte le plus loin.
 Tick what to show on the map. Distances are from the centre.	Cochez ce que la carte doit montrer. Les distances partent du centre.
 Tick what to show on the map. Distances are from the nearest part of the fault.	Cochez ce que la carte doit montrer. Les distances partent du point le plus proche de la faille.
 Tides	Marées
@@ -1806,6 +1812,7 @@ allegedly	paraît-il
 an eruption this big or bigger about every {0}, somewhere on Earth	une éruption de cette ampleur ou plus environ une fois en {0}, quelque part sur Terre
 an impact this big or bigger about every {0}, somewhere on Earth	un impact de cette ampleur ou plus environ une fois en {0}, quelque part sur Terre
 arrival	arrivée
+as much as the asteroid itself	autant que l’astéroïde lui-même
 as today	comme aujourd’hui
 as usual	comme d’habitude
 as warm as now	même température qu’aujourd’hui
@@ -1966,8 +1973,10 @@ none. It is too far away	aucun. Elle est trop loin
 north	nord
 north-east	nord-est
 north-west	nord-ouest
+not known, for the same reason	inconnu, pour la même raison
 not known. Harvests would fail, and hunger would follow	nombre inconnu. Les récoltes seraient perdues, et la faim suivrait
 not known. The harm comes slowly, through the sun, the harvests and the sea	nombre inconnu. Le mal vient lentement, par le soleil, les récoltes et la mer
+not known: the Moon passes too slowly to tell from a few days	inconnue : la Lune passe trop lentement pour le dire en quelques jours
 not once since the Earth was young	pas une fois depuis la jeunesse de la Terre
 not worked out yet	pas encore calculé
 not worked out. The wave is followed to the shore, but not up the valleys	non calculé. La vague est suivie jusqu’au rivage, mais pas en remontant les vallées
@@ -2110,7 +2119,7 @@ year	un an
 {0} as strong as those of the Moon	{0} de celles de la Lune
 {0} at night, {1} on a sunny afternoon	{0} la nuit, {1} par un après-midi ensoleillé
 {0} at the end of the second year, if countries stop trading food	{0} à la fin de la deuxième année, si les pays cessent d’échanger de la nourriture
-{0} away	À {0} de nous
+{0} away	À {0} de distance
 {0} away. Remembered on this device only.	À {0} de distance. Enregistré seulement sur cet appareil.
 {0} before	{0} avant
 {0} before piece 1	{0} avant le morceau 1
@@ -2118,6 +2127,7 @@ year	un an
 {0} billion	{0} milliard de|{0} milliards de
 {0} billion km	{0} milliard de km|{0} milliards de km
 {0} billion light years	{0} milliard d’années-lumière|{0} milliards d’années-lumière
+{0} billion megatons	{0} milliard de mégatonnes|{0} milliards de mégatonnes
 {0} billion tonnes	{0} milliard de tonnes|{0} milliards de tonnes
 {0} billion years	{0} milliard d’années|{0} milliards d’années
 {0} bursts {2} above the sea at {1}	{1} : {0} explose à {2} au-dessus de la mer
@@ -2125,6 +2135,7 @@ year	un an
 {0} bursts {2} up, at {1}	{1} : {0} explose à {2} d’altitude
 {0} bursts {2} up, near {1}	Vers {1} : {0} explose à {2} d’altitude
 {0} by the shaking, or anything from {1} to {2}	{0} par les secousses (de {1} morts à {2} morts)
+{0} closer	{0} plus près
 {0} closer, and in the end it would fall	{0} plus près, et elle finirait par tomber
 {0} colder all over the world on average, after {1}	{0} de moins en moyenne dans le monde entier, au bout de {1}
 {0} colder on average	{0} de moins en moyenne
@@ -2233,6 +2244,8 @@ year	un an
 {0} to {1}%	{0} à {1} %
 {0} tonnes	{0} tonne|{0} tonnes
 {0} tons	{0} tonne|{0} tonnes
+{0} trillion	{0} billion de|{0} billions de
+{0} trillion megatons	{0} billion de mégatonnes|{0} billions de mégatonnes
 {0} trillion tonnes	{0} billion de tonnes|{0} billions de tonnes
 {0} up	à {0} d’altitude
 {0} up, where it flattens the most houses	À {0} d’altitude, là où elle détruit le plus de maisons

@@ -10,7 +10,7 @@ struct FRandomStream;
 class FImpactTown
 {
 public:
-	static constexpr double ReachM = 1500; // from the observer
+	static constexpr double ReachM = 2200; // from the observer
 	enum EKind
 	{
 		Wall,
@@ -55,9 +55,10 @@ private:
 	};
 	int32 Put(const FThing& Of, const FVector2D& Place, double Z, EKind Kind, int32 Piece, const FVector& Normal, const FColor& Colour);
 	void Quad(int32 A, int32 B, int32 C, int32 D) { Triangles.Append({A, B, C, A, C, D}); }
+	void Box(const FThing& Of, const FVector2D& At, const FVector2D& Along, const FVector2D& Half, double Low, double Up, int32 Piece, const FColor& Colour); // on a roof
 	// A standing building. The outline runs anticlockwise on a map, then come yards.
 	void Build(const std::vector<impact::MapRing>& Rings, double Foot, double Top, bool bFine, FRandomStream& Dice);
-	void Plant(const FVector2D& At, bool bNeedles, double Tall, FRandomStream& Dice);
+	void Plant(const FVector2D& At, bool bNeedles, double Tall, bool bFine, FRandomStream& Dice);
 	void Park(const FVector2D& At, const FVector2D& Along, FRandomStream& Dice);
 	void Pave(const TArray<FVector2D>& Line, double Wide, int32 Type, double Z);
 	void Spread(const std::vector<impact::MapRing>& Rings, EKind Kind, double Z, const FColor& Colour);

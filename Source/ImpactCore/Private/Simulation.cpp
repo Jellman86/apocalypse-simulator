@@ -748,7 +748,8 @@ Effects Simulation::effectsAt(double distanceM, Bearing bearing) const
         const double flight = ejectaFlightSeconds(r);
         if (r <= ejectaLimit(m) && flight <= kEjectaMaxSeconds)
         {
-            e.ejectaThicknessM = std::pow(m.transientDiameterM.best, 4) / (112 * std::pow(r, 3)); // Eq. 47
+            // Eq. 47, which is meant for a flat Earth. On the globe the same rock lands on less ground, the more so the further it flies.
+            e.ejectaThicknessM = std::pow(m.transientDiameterM.best, 4) / (112 * std::pow(r, 3)) * angle / std::sin(angle);
             e.ejectaArrivalSeconds = flight;
             if (r >= 2 * rim) // Eq. 53
                 e.ejectaFragmentM = 2400 * std::pow(rim / 1000, -1.62) * std::pow(rim / r, 2.65);

@@ -204,6 +204,24 @@ AImpactScene::FDaytime AImpactScene::DaytimeAtHome() const
 
 // Light at home by the time of day. As in UpdateMoon, an eye or a camera makes up for most of what is missing at night, and by how
 // much is our own. The light of a fireball keeps its strength against the others, so that it turns the night into day.
+// Ordinary air is a little hazy, which is what makes hills blue and far houses pale. Over land it takes away 0.19 of green light on its way
+// straight down, in natural logarithms: Remer et al. (2008), J. Geophys. Res. 113, D14S07. It thins out with height as the haze layer of
+// Glasstone & Dolan does in Docs/NUCLEAR.md, so one sees 39 km along the ground. From above there is less of it than there is in the
+// world, so that what has happened can be made out through it.
+void AImpactScene::UpdateAir()
+{
+	if (const bool bNow = bLookFromHome; bNow != bHazy)
+	{
+		bHazy = bNow;
+		constexpr float Depth = 0.19f, HighKm = 1.9f, Sent = 0.9f;
+		const USkyAtmosphereComponent* Usual = GetDefault<USkyAtmosphereComponent>();
+		Sky->SetAerialPespectiveViewDistanceScale(bHazy ? 1 : 0.25f);
+		Sky->SetMieExponentialDistribution(bHazy ? HighKm : Usual->MieExponentialDistribution);
+		Sky->SetMieScatteringScale(bHazy ? Sent * Depth / HighKm : Usual->MieScatteringScale);
+		Sky->SetMieAbsorptionScale(bHazy ? (1 - Sent) * Depth / HighKm : Usual->MieAbsorptionScale);
+	}
+}
+
 void AImpactScene::UpdateHours()
 {
 	// What the sky sends down is caught where the viewer is. Elsewhere on Earth it can be night, and the horizon stands upright.

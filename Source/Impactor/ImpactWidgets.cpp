@@ -63,7 +63,8 @@ bool HasLength(TConstArrayView<FVector2D> Points)
 
 namespace
 {
-// Where a line may end: as usual, but never after a slash, which would tear km/h apart.
+// Where a line may end: as usual, but never after a slash, which would tear km/h apart, nor within a Japanese word of borrowed sounds, nor
+// so that only a sign or two are left for the last line.
 class FWholeUnits final : public IBreakIterator
 {
 public:
@@ -88,9 +89,23 @@ public:
 private:
 	int32 Skip(int32 At, int32 (IBreakIterator::*Further)())
 	{
-		while (At > 0 && At < View.Len() && View[At - 1] == TEXT('/'))
+		while (At > 0 && At < View.Len() && IsWithin(At))
 			At = ((*Usual).*Further)();
 		return At;
+	}
+	bool IsWithin(int32 At) const
+	{
+		const auto Borrowed = [this](int32 i) { return View.IsValidIndex(i) && ((View[i] >= 0x30A1 && View[i] <= 0x30FA) || View[i] == 0x30FC); };
+		if (View[At - 1] == TEXT('/') || (View.Len() - At <= 2 && View[At] >= 0x3000 && View.Len() > 8))
+			return true;
+		if (!Borrowed(At - 1) || !Borrowed(At))
+			return false;
+		int32 First = At, Last = At;
+		while (Borrowed(First - 1))
+			--First;
+		while (Borrowed(Last + 1))
+			++Last;
+		return Last - First < 12; // longer ones may not fit on a line of their own
 	}
 	TSharedRef<IBreakIterator> Usual = FBreakIterator::CreateLineBreakIterator();
 	FString Own;
@@ -142,6 +157,35 @@ void ToTheTop()
 			Box->ScrollToStart();
 }
 
+// The panel gets darker towards the bottom of a list that goes on, so that a line cut in half does not look like the last one.
+class SMoreBelow : public SLeafWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SMoreBelow) {}
+		SLATE_ARGUMENT(TWeakPtr<SScrollBox>, Of)
+	SLATE_END_ARGS()
+	void Construct(const FArguments& Args)
+	{
+		Whose = Args._Of;
+		SetVisibility(EVisibility::HitTestInvisible);
+		SetCanTick(false);
+	}
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(1, 44); }
+	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override
+	{
+		const TSharedPtr<SScrollBox> Box = Whose.Pin();
+		const float Left = Box ? Box->GetScrollOffsetOfEnd() - Box->GetScrollOffset() : 0;
+		if (Left < 2)
+			return Layer;
+		const FLinearColor Panel = Hex(0x161615);
+		FSlateDrawElement::MakeGradient(Out, Layer, Geometry.ToPaintGeometry(), {FSlateGradientStop(FVector2D::ZeroVector, Panel.CopyWithNewOpacity(0)), FSlateGradientStop(FVector2D(Geometry.GetLocalSize()), Panel.CopyWithNewOpacity(0.94f * FMath::Min(Left / 30, 1.f)))}, Orient_Horizontal);
+		return Layer + 1;
+	}
+
+private:
+	TWeakPtr<SScrollBox> Whose;
+};
+
 TSharedRef<SWidget> Scrolling(TSharedRef<SWidget> Content)
 {
 	static const FScrollBoxStyle Plain = FScrollBoxStyle().SetTopShadowBrush(FSlateNoResource()).SetBottomShadowBrush(FSlateNoResource()).SetLeftShadowBrush(FSlateNoResource()).SetRightShadowBrush(FSlateNoResource());
@@ -151,6 +195,7 @@ TSharedRef<SWidget> Scrolling(TSharedRef<SWidget> Content)
 	Scrolls().Add(Box);
 	return SNew(SOverlay)
 		+ SOverlay::Slot()[ Box ]
+		+ SOverlay::Slot().VAlign(VAlign_Bottom)[ SNew(SMoreBelow).Of(Box) ]
 		+ SOverlay::Slot().HAlign(HAlign_Right).Padding(0, 0, -18, 0)[ Bar ];
 }
 

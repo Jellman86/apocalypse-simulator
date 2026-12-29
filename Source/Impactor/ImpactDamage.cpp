@@ -67,7 +67,10 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 			return P.seconds > 0 ? Text(P) : FString();
 		};
 	};
-	const auto Masses = [this](double Kg) { return Say(TEXT("{0} times the asteroid's own weight"), {Num(TwoFigures(Kg / Scene->Sim().summary().massKg))}); };
+	const auto Masses = [this](double Kg) {
+		const double Times = TwoFigures(Kg / Scene->Sim().summary().massKg);
+		return Times >= 0.95 && Times < 1.05 ? Say(TEXT("as much as the asteroid itself")) : Say(TEXT("{0} times the asteroid's own weight"), {Num(Times)});
+	};
 	Put(Rock, Fact(Say(TEXT("Rock falling back")), Fluid([Masses](const FluidProgress& P) { return Masses(P.fallingKg); })));
 	Put(Rock, Fact(Say(TEXT("Rock lost to space")), Fluid([Masses](const FluidProgress& P) { return Masses(P.escapedKg); })));
 	Put(Rock, Fact(Say(TEXT("Rock melted")), Fluid([Masses](const FluidProgress& P) { return Masses(P.meltedKg); })));
@@ -274,7 +277,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 
 	Put(Box, When([this] { return Scene.IsValid() && Screen == EScreen::Results && !Scene->Zones().empty(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("How far it reaches")), 17, true) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 8)[ Words([this] { return IsQuake() ? Say(TEXT("Tick what to show on the map. Distances are from the nearest part of the fault.")) : Say(TEXT("Tick what to show on the map. Distances are from the centre.")); }, 14, false, Soft) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 8)[ Words([this] { return IsQuake() ? Say(TEXT("Tick what to show on the map. Distances are from the nearest part of the fault.")) : IsWar() ? Say(TEXT("Tick what to show on the map. Distances are from the centre of the explosion that reaches furthest.")) : Say(TEXT("Tick what to show on the map. Distances are from the centre.")); }, 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight()[ RingList() ]), 22);
 	Put(Box, WarNotes());
 	Put(Box, Words([this, S] {

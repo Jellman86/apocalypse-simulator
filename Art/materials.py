@@ -763,6 +763,7 @@ luna = material(
     blend_mode=u.BlendMode.BLEND_ALPHA_COMPOSITE,
     shading_model=u.MaterialShadingModel.MSM_UNLIT,
 )
+beside = node(luna, "SceneColor", input_mode=u.MaterialSceneAttributeInputMode.OFFSET_FRACTION, const_input=u.Vector2D(0.012, 0)) # the sky, a degree next to the Sun
 shade = custom(
     luna,
     """
@@ -788,7 +789,7 @@ float3 light=lit*(1.-shade)*Strength+lit*shade*Strength*float3(3e-3,6e-4,2e-4)+E
 // Against the mean of the side that faces us.
 float3 c=map.rgb/.224*light;
 float covers=max(Hides,smoothstep(.99997,.99999,dot(-v,s)));
-return float4(c,covers);
+return float4(c+Beside*(covers-Hides),covers); // it hides the Sun, but not the bright air in front of it
 """,
     {
         "Normal": (node(luna, "VertexNormalWS"), ""),
@@ -801,6 +802,7 @@ return float4(c,covers);
         "Strength": (node(luna, "ScalarParameter", parameter_name="Strength", default_value=0), ""),
         "Earthlight": (node(luna, "ScalarParameter", parameter_name="Earthlight", default_value=0), ""),
         "Hides": (node(luna, "ScalarParameter", parameter_name="Hides", default_value=1), ""),
+        "Beside": (beside, ""),
     },
 )
 output(mask(luna, shade, "rgb"), "", "EMISSIVE_COLOR")
@@ -1281,6 +1283,8 @@ struct Fate {
   float2 i=floor(p), f=p-i; f=f*f*(3.-2.*f);
   float a=hash(dot(i,float2(7.13,31.7))), b=hash(dot(i+float2(1.,0.),float2(7.13,31.7))), c=hash(dot(i+float2(0.,1.),float2(7.13,31.7))), d=hash(dot(i+1.,float2(7.13,31.7)));
   return lerp(lerp(a,b,f.x),lerp(c,d,f.x),f.y); }
+ // Clumps of about one unit across in space, from 0 to 1.
+ float clump(float3 p) { return (patch(p.xy+.37*p.z)+patch(p.yz+17.+.31*p.x)+patch(p.zx+41.+.29*p.y))/3.; }
  float tree(float2 base,float2 luck,float4 blow,float4 fall,float4 clock) { float k=luck.x<fall.y ? smoothstep(0.,1.+.9*luck.y,when(base,luck,blow,clock)-.2*luck.y) : 0.; return k*k; }
 };
 Fate fate;
@@ -1349,8 +1353,24 @@ return (AxisX*q.x+AxisY*q.y+AxisZ*q.z)*100.;
 )
 output(moved, "", "WORLD_POSITION_OFFSET")
 near = node(houses, "WorldPosition", world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE)
-# Flat pieces, whichever way they lie.
-normal = custom(houses, "float3 n=normalize(cross(ddy(P),ddx(P))+1e-12); return dot(n,P)>0. ? -n : n;", {"P": (near, "")}, u.CustomMaterialOutputType.CMOT_FLOAT3)
+# Flat pieces, whichever way they lie. The crowns of trees are round, with leaves that point all ways.
+normal = custom(
+    houses,
+    FATE
+    + """
+float3 n=normalize(cross(ddy(P),ddx(P))+1e-12);
+n=dot(n,P)>0. ? -n : n;
+if(Kind.x>1.5 && Kind.x<2.5) {
+ float3 q=float3(Off,High.x)*2.3+Luck.x*90.;
+ float near1=saturate(1.5-.7*length(fwidth(q)));
+ float3 leaves=float3(fate.clump(q),fate.clump(q+27.),fate.clump(q+61.))-.5;
+ n=normalize(normalize(Round)+leaves*(1.+2.2*near1)+.25*n);
+}
+return n;
+""",
+    {**given, "P": (near, ""), "Round": (node(houses, "VertexNormalWS"), "")},
+    u.CustomMaterialOutputType.CMOT_FLOAT3,
+)
 output(normal, "", "NORMAL")
 for part, prop in ((0, "BASE_COLOR"), (1, "EMISSIVE_COLOR"), (2, "ROUGHNESS")):
     look = custom(
@@ -1375,13 +1395,28 @@ if(Kind.x<1.5) {
   float2 soft=fwidth(wall)+.012;
   // Tall windows, square ones, and in some of the bigger houses bands of glass all along a storey.
   float2 half1=big*step(.62,kind)>.5 ? float2(.46,.25) : float2(lerp(.15,.24,fate.hash(kind*31.)),lerp(.22,.29,fate.hash(kind*57.)));
+  // Shops on the ground in half of the bigger houses.
+  float shop=big*step(fate.hash(kind*83.),.5)*step(one.y,.5)*step(6.,High.y);
+  half1=lerp(half1,float2(.43,.33),shop);
   float far1=saturate(max(soft.x,soft.y)*2.2-.35); // too far away to be told apart
   float4 edge=float4(saturate((half1-in1)/soft+.5),saturate((half1+float2(.035,.03)-in1)/soft+.5));
-  float glass=lerp(edge.x*edge.y,4.*half1.x*half1.y,far1)*step(High.x,High.y-.3), frame=saturate(edge.z*edge.w*step(High.x,High.y-.3)*(1.-far1)-glass);
+  float top=big>.5 ? 1.2 : .6, glass=lerp(edge.x*edge.y,4.*half1.x*half1.y,far1)*step(High.x,High.y-top), frame=saturate(edge.z*edge.w*step(High.x,High.y-top)*(1.-far1)-glass);
   float bar=(1.-saturate((abs(frac(wall.x)-.5)-.008)/soft.x+.5))*(1.-far1); // down the middle
   // A slab at each floor, dirt below the edges, and a darker ground floor.
   c*=1.-.10*(1.-saturate((.47-in1.y)/soft.y+.5))*(1.-far1);
-  c*=.90+.14*fate.hash(one.y*3.7+mine.x)+.05*sin(High.x*.7+mine.y);
+  c*=.96+.05*fate.hash(one.y*3.7+mine.x);
+  // Plaster that has aged: in patches, in streaks below the edge of the roof, and dark near the ground.
+  float2 age=wall+17.*mine;
+  c*=.82+.30*fate.patch(age*float2(.23,.31))+.08*fate.patch(age*float2(1.7,1.9))*(1.-far1);
+  c*=1.-.16*(1.-far1)*smoothstep(.55,.95,fate.patch(age*float2(3.1,.22)))*saturate(High.x/max(High.y,1.));
+  c*=lerp(.66,1.,saturate(High.x/3.5));
+  // Shutters beside the windows of some of the smaller houses, and balconies along some of the bigger ones.
+  float shut=(1.-big)*step(.5,fate.hash(kind*19.))*(1.-far1)*(1.-k)*step(High.x,High.y-top)*saturate((half1.y-in1.y)/soft.y+.5)*saturate((in1.x-half1.x)/soft.x+.5)*saturate((half1.x*1.9-in1.x)/soft.x+.5);
+  float paint=fate.hash(kind*47.);
+  float3 wood=paint<.3 ? float3(.055,.11,.075) : paint<.55 ? float3(.10,.16,.21) : paint<.8 ? float3(.19,.09,.05) : float3(.50,.49,.45);
+  c=lerp(c,wood*(.8+.4*step(.5,frac(wall.y*18.))*saturate(.03/soft.y)),shut*.92);
+  float ledge=big*step(kind,.62)*step(.45,fate.hash(kind*29.))*(1.-shop)*step(.5,one.y)*step(High.x,High.y-top)*(1.-k);
+  float rail=saturate((-.19-(frac(wall.y)-.5))/soft.y+.5), slab1=saturate((-.44-(frac(wall.y)-.5))/soft.y+.5);
   c=lerp(c,big*step(.62,kind)>.5 ? c*.8 : saturate(c*1.25+.05),frame*(1.-k));
   // The blast gets to each at its own moment. What stays are splinters along the frame, and a dark room.
   float dice=fate.hash(dot(one,float2(9.7,23.1))+mine.x*2.3+mine.y*5.1);
@@ -1395,6 +1430,11 @@ if(Kind.x<1.5) {
   float blind=step(.55,fate.hash(dice*13.7))*step(frac(wall.y)*.8+.1,fate.hash(dice*29.3))*(1.-broken);
   room=lerp(room,float3(.30,.28,.25)*(.6+.6*fate.hash(dice*5.)),.55*blind);
   c=lerp(c,lerp(room,float3(.55,.55,.53),bar*(1.-broken)*step(kind,.62)*.8),glass*(1.-k)*.94);
+  // The rail in front of a window: bars close by, a grey band from further off. Below it is the edge of the floor.
+  float bars=lerp(saturate((.18-abs(frac(wall.x*16.)-.5))/(soft.x*16.)+.5),.36,saturate(soft.x*16.-.5));
+  c=lerp(c,paint<.5 ? float3(.05,.052,.055) : float3(.42,.41,.39),ledge*rail*(paint<.5 ? bars : .85)*(1.-far1)*(1.-slab1));
+  c=lerp(c,float3(.40,.39,.36),ledge*slab1*(1.-far1)*.8);
+  glass*=1.-ledge*rail*(paint<.5 ? bars : .85)*(1.-far1);
   rough=lerp(rough,.07,pane*.9);
   float lit=dice<Clock.w*(.25+.9*kind)*(1.-broken) ? 1. : 0.;
   shine=glass*(1.-k)*lit*float3(1.,.66,.32)*(.5+.9*fate.hash(one.x*7.7+one.y*3.3+mine.x*.8))*Harm.w;
@@ -1417,9 +1457,38 @@ if(Kind.x<1.5) {
   float up1=frac(wall.y)-.5, over=max(here*smoothstep(half1.y-.05,half1.y+.05,up1),below*smoothstep(half1.y,-.5,up1+.0)*.9);
   c*=1.-ablaze*(1.-k)*(.86*over*exp(-3.*max(in1.x-half1.x,0.))+.25+.4*here*glass);
  }
+ else {
+  // Tiles in rows down a slope, and gravel or felt on a flat roof, with what the weather has left on them.
+  float2 mine=floor(64.*Luck+.5);
+  float steep=length(side);
+  if(steep>.12 && steep<.93) {
+   float2 along=float2(-side.y,side.x)/steep;
+   float2 tile=float2(dot(Off,along)/.26,(High.y-High.x)/steep/.36), wide=fwidth(tile)+1e-4;
+   float near1=saturate(1.4-1.6*wide.y), near2=saturate(1.4-1.6*max(wide.x,wide.y)), row=floor(tile.y);
+   c*=1.-near1*.34*(1.-smoothstep(.0,.30,frac(tile.y)));
+   c*=1.+near2*(.30*fate.hash(floor(tile.x+.5*row)+row*57.+mine.x)-.15);
+   c*=.74+.46*fate.patch(tile*float2(.09,.13)+mine)+.10*fate.patch(tile*float2(.5,.37)+mine);
+   c=lerp(c,float3(.085,.095,.05),.5*smoothstep(.62,.9,fate.patch(tile*float2(.13,.17)+mine*3.))*step(.5,fate.hash(mine.y*7.1)));
+   // Windows in some of the slopes.
+   float2 cell1=float2(tile.x/13.,(High.y-High.x)/3.1), in3=abs(frac(cell1)-.5), soft3=fwidth(cell1)+.01;
+   float light=step(fate.hash(dot(floor(cell1),float2(5.3,17.9))+mine.x+31.*floor(side.x*2.+.5)),.28)*step(.45,fate.hash(mine.x*1.9))*step(1.,High.y-High.x)*step(5.5,High.x);
+   float pane3=light*saturate((float2(.115,.2)-in3).x/soft3.x+.5)*saturate((.2-in3.y)/soft3.y+.5)*(1.-k);
+   c=lerp(c,float3(.05,.06,.075),pane3); rough=lerp(rough,.08,pane3);
+  } else if(steep<=.12) {
+   float2 g=At.xy/100.;
+   c*=.72+.34*fate.patch(g*.21+mine)+.22*fate.patch(g*.9+mine)+.10*fate.hash(dot(floor(g*6.),float2(12.9,78.2)))*saturate(1.3-fwidth(g.x)*6.);
+  } else c*=.8+.3*fate.patch(High.x*float2(.9,1.3)+mine); // the sides of what stands on a roof
+ }
  float speck=fate.hash(floor(dot(At,float3(.021,.033,.027))));
  c=lerp(c,float3(.22,.18,.145)*(.55+.9*speck),.6*k);
-} else if(Kind.x<2.5) c=lerp(c,float3(.055,.04,.03),Fall.w*.92);
+} else if(Kind.x<2.5) {
+ // Light and dark clumps of leaves, darker inside and below, and each tree with a green of its own.
+ float3 q=float3(Off,High.x)+Luck.x*90.;
+ float near1=saturate(1.6-1.2*length(fwidth(q*4.)));
+ c*=lerp(float3(.72,1.,.85),float3(1.35,1.05,.80),Luck.y);
+ c*=(.42+.58*smoothstep(.2,.85,High.x/max(High.y,1.)))*(.45+1.05*fate.clump(q*1.15))*lerp(1.,.45+1.1*fate.clump(q*4.7),near1);
+ c=lerp(c,float3(.055,.04,.03),Fall.w*.92);
+}
 else if(Kind.x>3.5 && Kind.x<4.5) {
  float x=abs(Luck.x), wide=fwidth(Luck.x)+.01;
  // Motorways, main roads and streets have a line in the middle and a pavement, lanes and paths have neither, and railways have rails.

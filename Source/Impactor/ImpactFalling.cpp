@@ -24,7 +24,8 @@ constexpr double Largest = 0.05;      // m, of what comes down close to the crat
 double AImpactScene::DebrisGrainM() const
 {
 	const impact::Effects& E = EffectsHere();
-	return E.ejectaFragmentM > 0 ? FMath::Clamp(E.ejectaFragmentM, impact::AirSettings().dropletM, Largest) : Largest;
+	const double Droplet = impact::AirSettings().dropletM;
+	return E.ejectaFragmentM > 0 ? FMath::Clamp(E.ejectaFragmentM, Droplet, Largest) : ObserverM > Simulation->summary().craterDiameterM.best ? Droplet : Largest;
 }
 
 // Thrown out through the air and back into it, they lose their speed high up and sink from there.
@@ -71,8 +72,13 @@ FVector2D AImpactScene::DebrisDark() const
 	if (const FVector4 Asked(ObserverM, ObserverBearing(), ScenarioNumber, End); DarkenedOf != Asked || DarkenedBy != Air.get())
 	{
 		DarkenedOf = Asked, DarkenedBy = Air.get(), Darkened = FVector2D::ZeroVector;
+		// By day, and with the light of the debris itself, which comes from the whole sky.
+		const auto IsDarkAt = [&](double T) {
+			const FDebris Above = DebrisAt(ObserverM, ObserverBearing(), Grain, Sinks, T);
+			return Above.Through + UE_DOUBLE_PI * Above.CandelaM2 / 100000 < Dusk;
+		};
 		for (double T = Step; T <= End; T += Step)
-			if (DebrisAt(ObserverM, ObserverBearing(), Grain, Sinks, T).Through < Dusk)
+			if (IsDarkAt(T))
 				Darkened = FVector2D(Darkened.X > 0 ? Darkened.X : T, T + Step);
 			else if (Darkened.X > 0)
 				break;

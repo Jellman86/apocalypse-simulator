@@ -2,6 +2,7 @@
 
 #include "ImpactOcean.h"
 #include "ImpactText.h"
+#include "ImpactTiles.h"
 #include "ImpactWork.h"
 
 #include "ImpactCore/People.h"
@@ -9,10 +10,8 @@
 #include "Async/ParallelFor.h"
 #include "Engine/Texture2D.h"
 #include "HAL/FileManager.h"
-#include "HttpModule.h"
 #include "IImageWrapperModule.h"
 #include "ImageCore.h"
-#include "Interfaces/IHttpResponse.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/App.h"
 #include "Misc/Compression.h"
@@ -192,6 +191,25 @@ FImpactPlaces::FNames& FImpactPlaces::Names() const
 		(bRegion ? Spoken.Regions : Spoken.Towns)[Index] = MoveTemp(Name);
 	}
 	return Spoken;
+}
+
+TArray<const FImpactPlaces::FPlace*> FImpactPlaces::Largest(int32 Most) const
+{
+	TArray<const FPlace*> Out;
+	TSet<FString> Countries;
+	for (const FPlace& P : Places)
+	{
+		if (Out.Num() >= Most)
+			break;
+		FString Country = Regions[P.Region];
+		if (int32 Comma; Country.FindLastChar(TEXT(','), Comma))
+			Country.RightChopInline(Comma + 1);
+		bool bBefore = false;
+		Countries.Add(Country.TrimStartAndEnd(), &bBefore);
+		if (!bBefore)
+			Out.Add(&P);
+	}
+	return Out;
 }
 
 FString FImpactPlaces::Shown(const FPlace& Place) const
@@ -445,30 +463,15 @@ void UImpactImagery::Load(int32 Level)
 	for (int32 i = 0; i < Picture->Tiles.Num(); ++i)
 	{
 		const int32 X = (Picture->Left + i % Picture->Wide + 2 * Around) % Around, Y = Picture->Top + i / Picture->Wide;
-		const FString Path = FPaths::ProjectSavedDir() / FString::Printf(TEXT("Map/%d/%d_%d.jpg"), Picture->Zoom, X, Y);
-		const auto Fetch = [Arrived, Path, i, Zoom = Picture->Zoom, X, Y] {
-			const TSharedRef<IHttpRequest> Request = FHttpModule::Get().CreateRequest();
+		const FString Path = FImpactTiles::Folder() / FString::Printf(TEXT("%d/%d_%d.jpg"), Picture->Zoom, X, Y);
+		const auto Fetch = [This = TWeakObjectPtr<UImpactImagery>(this), Mine = Generation, Arrived, Path, i, Zoom = Picture->Zoom, X, Y] {
 			// Sentinel-2 cloudless 2016 by EOX, CC BY 4.0. See Art/Source/CREDITS.md.
-			Request->SetURL(FString::Printf(TEXT("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/%d/%d/%d.jpg"), Zoom, Y, X));
-			Request->SetHeader(TEXT("User-Agent"), TEXT("Impactor/1.0"));
-			Request->SetTimeout(20);
-			Request->OnProcessRequestComplete().BindLambda([Arrived, Path, i](FHttpRequestPtr, FHttpResponsePtr Reply, bool bDone) {
-				if (FImpactWork::IsClosing())
-					return;
-				TArray<uint8> File;
-				if (bDone && Reply && Reply->GetResponseCode() == 200)
-					File = Reply->GetContent();
-				FImpactWork::Start([Arrived, Path, i, File = MoveTemp(File)] {
-					if (!File.IsEmpty())
-						FFileHelper::SaveArrayToFile(File, *Path);
-					Arrived(i, File);
-				});
-			});
-			Request->ProcessRequest();
+			FImpactTiles::Fetch(FString::Printf(TEXT("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/%d/%d/%d.jpg"), Zoom, Y, X), Path,
+				[This, Mine] { return This.IsValid() && This->Generation == Mine; }, [Arrived, i](TArray<uint8>&& File, bool) { Arrived(i, File); });
 		};
 		FImpactWork::Start([Arrived, Path, i, Fetch] {
 			TArray<uint8> File;
-			if (IFileManager::Get().FileExists(*Path) && FFileHelper::LoadFileToArray(File, *Path))
+			if (FImpactTiles::Read(File, Path))
 				Arrived(i, File);
 			else
 				AsyncTask(ENamedThreads::GameThread, Fetch);

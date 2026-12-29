@@ -53,5 +53,5 @@ void FImpactMoon::Tick(bool bShown)
 	if (Count.IsValid() && Count.IsReady())
 		Wet = Count.Consume();
 	if (const std::shared_ptr<const impact::People> People = FImpactPlaces::People(); People && Running && !Wet && !Count.IsValid() && Running->progress().finished)
-		Count = FImpactWork::Start([People, Floor = UImpactOcean::Relief(), Worst = Running->extremes()] { return impact::Tides::toll(*Worst, *Floor, *People); });
+		Count = FImpactWork::Start([People, Floor = UImpactOcean::Relief(), Worst = Running->extremes()] { return impact::Tides::toll(*Worst, *Floor, *People, FImpactWork::Closing()); });
 }

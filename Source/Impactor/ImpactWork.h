@@ -26,6 +26,7 @@ public:
 		});
 	}
 	static bool IsClosing() { return bClosing; } // so there is no point in going on
+	static const std::atomic<bool>* Closing() { return &bClosing; }
 	static void Close();
 	static void Open() { bClosing = false; }
 

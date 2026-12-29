@@ -8,6 +8,7 @@
 #include "ImpactOverlay.h"
 #include "ImpactPicture.h"
 #include "ImpactText.h"
+#include "ImpactTiles.h"
 #include "ImpactWork.h"
 
 #include "ImpactCore/People.h"
@@ -212,6 +213,10 @@ void AImpactScene::EndPlay(const EEndPlayReason::Type Reason)
 	if (SkyTask)
 		SkyTask->stop = true;
 	Haze.Stop();
+	Wanderer.Stop();
+	Dimmer.Stop();
+	Orbiter.Stop();
+	Brake.Stop();
 	Shock->Stop();
 	Cloud->Stop();
 	Ocean->Stop();
@@ -223,6 +228,7 @@ void AImpactScene::BeginPlay()
 {
 	Super::BeginPlay();
 	FImpactWork::Open();
+	FImpactTiles::Trim();
 	FImpactPlaces::Load();
 	UImpactOcean::Load();
 	FImpactQuake::Load();
@@ -735,9 +741,9 @@ double AImpactScene::ChanceAt(double DistanceM, double Bearing) const
 	while (i < KnownRisks.size() && KnownRisks[i].distanceM < DistanceM)
 		++i;
 	if (i == 0 || i == KnownRisks.size())
-		return KnownRisks[i == 0 ? 0 : i - 1].risk.all();
+		return KnownRisks[i == 0 ? 0 : i - 1].dies;
 	const impact::RiskRing &A = KnownRisks[i - 1], &B = KnownRisks[i];
-	return FMath::Lerp(A.risk.all(), B.risk.all(), FMath::Loge(DistanceM / A.distanceM) / FMath::Loge(B.distanceM / A.distanceM));
+	return FMath::Lerp(A.dies, B.dies, FMath::Loge(DistanceM / A.distanceM) / FMath::Loge(B.distanceM / A.distanceM));
 }
 
 const TArray<FImpactShare>* AImpactScene::Shares() const
@@ -1348,7 +1354,8 @@ void AImpactScene::Tick(float DeltaSeconds)
 	Sun->SetRelativeRotation((bFromAbove || bStarlit ? Behind : IsSolar() ? (-ToSun()).Rotation().Quaternion() : bLookFromHome && HasHours() ? (-DaytimeAtHome().ToSun).Rotation().Quaternion() : IsEverywhere() ? (-ToLamp(impact::Orb::Sun)).Rotation().Quaternion() : Later > 0 ? FQuat::Slerp(Usual, Behind, Later) : Usual).Rotator());
 	const impact::Frame Frame = Simulation->frameAt(Time);
 
-	Sun->SetDynamicShadowDistanceMovableLight((bLookFromHome ? 1.5 * FImpactTown::ReachM : FMath::Min(ViewM * 3, 2e6)) * Cm);
+	Sun->SetDynamicShadowDistanceMovableLight((bLookFromHome ? 2250 : FMath::Min(ViewM * 3, 2e6)) * Cm);
+	UpdateAir();
 	if (const bool bWhole = bFromAbove || IsSolar() || IsVolcano() || (IsEverywhere() && !bLookFromHome) || (bLookFromHome && HasHours()); bWhole != Daylight->IsVisible())
 	{
 		Daylight->SetVisibility(bWhole);

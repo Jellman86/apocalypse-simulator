@@ -9,6 +9,7 @@
 // [J76] Joseph, Wiscombe & Weinman (1976), Journal of the Atmospheric Sciences 33, 2452: light through a haze.
 // [T20] Tabor et al. (2020), Geophysical Research Letters 47, e60121. [C13] Ciais et al. (2013), IPCC AR5 WG1, chapter 6.
 // [M90] Melosh, Schneider, Zahnle & Latham (1990), Nature 343, 251. [A17] Artemieva et al. (2017), Geophysical Research Letters 44, 10180.
+// [R25] Rodiouchkina et al. (2025), Nature Communications 16, 620.
 #include "ImpactCore/Veil.h"
 #include "ImpactCore/Reentry.h"
 
@@ -469,10 +470,10 @@ VeilLoads veilWith(const Simulation &impact, const Relief &relief, double latitu
     // Everything burns out to where dry leaves catch fire from the fireball, or where the sky glows with as much as wood needs. [M90]
     constexpr double woodBurnsWm2 = 12.5e3, half = kVeilPi / 360;
     const double fire = impact.frameAt(1e9).ignitionRadiusM;
-    const auto burns = [&](double m) { return m <= fire || impact.effectsAt(m).skyFluxWm2 >= woodBurnsWm2; };
+    const bool wide = fire >= 80e3; // than the cells
     std::array<bool, 401> table{};
     for (size_t i = 0; i < table.size(); ++i)
-        table[i] = burns(std::max(1.0, static_cast<double>(i) * 50e3));
+        table[i] = impact.effectsAt(std::max(1.0, static_cast<double>(i) * 50e3)).skyFluxWm2 >= woodBurnsWm2;
     const double y0 = latitudeDeg * 2 * half;
     for (int row = 0; row < kFireRows; ++row)
         for (int column = 0; column < kFireColumns; ++column)
@@ -485,15 +486,15 @@ VeilLoads veilWith(const Simulation &impact, const Relief &relief, double latitu
                 continue;
             const double cosine = std::sin(y) * std::sin(y0) + std::cos(y) * std::cos(y0) * std::cos((lon - longitudeDeg) * 2 * half);
             const double away = kEarthRadiusM * std::acos(std::clamp(cosine, -1.0, 1.0));
-            if (away <= fire || table[std::min(table.size() - 1, static_cast<size_t>(away / 50e3 + 0.5))])
+            if ((wide && away <= fire) || table[std::min(table.size() - 1, static_cast<size_t>(away / 50e3 + 0.5))])
             {
                 out.burntM2 += std::pow(kEarthRadiusM * half, 2) * std::cos(y);
-                if (before && fire >= 80e3)
+                if (before)
                     *before = 1;
             }
         }
-    if (fire > 0 && fire < 80e3) // smaller than the cells above
-        out.burntM2 = relief.at(latitudeDeg, longitudeDeg).ocean ? 0 : kVeilPi * fire * fire;
+    if (fire > 0 && !wide && !relief.at(latitudeDeg, longitudeDeg).ocean) // and what the sky lights comes on top
+        out.burntM2 += kVeilPi * fire * fire;
 
     // Soot: what grows on an average square metre of land [C13], and how much of it turns to soot, in wildfires or, as the soot in the
     // rock of 66 million years ago says, sixty times as much when everything burns at once. [T16] Sect. 2.3
@@ -505,14 +506,20 @@ VeilLoads veilWith(const Simulation &impact, const Relief &relief, double latitu
     constexpr double vapourShare = 0.7;                       // at most, of the asteroid's mass, half of it from the ground. [T16] Table 3
     out.most.soot = out.burntM2 * carbonKgM2 * soot, out.least.soot = out.most.soot * wild;
     out.most.sulphur = out.least.sulphur = s.massKg * sulphurShare * ground;
-    // The rock under Yucatan is full of gypsum. [A17]: 325 Gt of sulphur from an asteroid of 4e23 J, thirteen times what it brought itself.
+    // The rock under Yucatan is full of gypsum. For the asteroid that hit it 66 million years ago simulations found 325 Gt of sulphur in
+    // all [A17], and what is left of it in the rock says 67 [R25]. It is known by its crater, for which it needs 1.65e24 J here. The
+    // gypsum is in the layers on top, which we take to be 3 km deep: a wide asteroid gets as much as its area, and a small one as its
+    // volume. For others than that one this is our own estimate.
     if (latitudeDeg > 18 && latitudeDeg < 24 && longitudeDeg > -93 && longitudeDeg < -86)
-        out.most.sulphur = out.least.sulphur = std::max(out.most.sulphur, 325e12 * s.groundEnergyJ / 4e23);
+    {
+        const double energy = s.groundEnergyJ / 1.65e24, gypsum = std::min(std::pow(energy, 2.0 / 3), 6 * energy);
+        out.most.sulphur = std::max(out.most.sulphur, 325e12 * gypsum), out.least.sulphur = std::max(out.least.sulphur, 67e12 * gypsum);
+    }
     out.most.rock = out.least.rock = splintersKgMt * s.groundEnergyJ / kJoulesPerMt;
     out.most.vapour = vapourShare * s.massKg * ground;
     const auto middle = [](double a, double b) { return std::sqrt(a * b); };
     out.best = out.most;
-    out.best.soot = middle(out.least.soot, out.most.soot);
+    out.best.soot = middle(out.least.soot, out.most.soot), out.best.sulphur = middle(out.least.sulphur, out.most.sulphur);
     out.best.vapour = std::max(0.0, middle(out.least.rock, out.most.rock + out.most.vapour) - out.most.rock);
     return out;
 }
@@ -670,18 +677,28 @@ double DarkYears::coldest(double latitudeDeg, double longitudeDeg) const
     return most;
 }
 
-Winter::Growing DarkYears::growing(double latitudeDeg, double longitudeDeg) const
+Winter::Growing DarkYears::growing(double latitudeDeg, double longitudeDeg, int year) const
 {
     Winter::Growing out;
     for (int month = 0; month < 12; ++month)
     {
-        const double days = (month + 0.5) * 365.25 / 12;
+        const double days = (12 * year + month + 0.5) * 365.25 / 12;
         const bool grows = usual(latitudeDeg, longitudeDeg, days) > 5;
         out.usual += grows;
         // The maps are good to about a third of a degree.
         out.months += grows && (celsius(latitudeDeg, longitudeDeg, days) > 5 || colder(latitudeDeg, longitudeDeg, days) < 0.4) && light(days) > kTooDark;
     }
     return out;
+}
+
+int DarkYears::worstYear(double latitudeDeg, double longitudeDeg) const
+{
+    int worst = 0;
+    double least = 1e9;
+    for (int year = 0; year < static_cast<int>(kYears); ++year)
+        if (const double months = growing(latitudeDeg, longitudeDeg, year).months; months < least)
+            worst = year, least = months;
+    return worst;
 }
 
 Range DarkSpread::over(const std::function<double(const DarkYears &)> &of) const

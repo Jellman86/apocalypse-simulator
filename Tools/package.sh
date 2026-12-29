@@ -28,6 +28,9 @@ plist="$app/Contents/Info.plist"
 plutil -replace CFBundleDisplayName -string "$name" "$plist"
 plutil -replace CFBundleName -string "$name" "$plist"
 plutil -replace CFBundleShortVersionString -string "${version#v}" "$plist"
+# Unreal's own form for the App Store says that data is collected, for games that use its services. This app collects none.
+rm -f "$app/Contents/Resources/UEMetadata/PrivacyInfo.xcprivacy"
+cp Build/Mac/Resources/PrivacyInfo.xcprivacy "$app/Contents/Resources/PrivacyInfo.xcprivacy"
 
 # The program remembers where its source code was, which names whoever built it. Keep the length, or nothing would fit.
 program="$app/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$plist")"

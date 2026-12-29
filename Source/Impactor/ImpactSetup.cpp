@@ -597,7 +597,14 @@ TSharedRef<SWidget> SImpactPanel::QuakeSettings()
 		.Read = [this, Now] { return Scene.IsValid() ? Now().magnitude : 7.0; },
 		.Write = [this, Most](double V) { ChangeQuake([V, Most](QuakeScenario& S) { S.magnitude = FMath::Min(V, Most()), S.lengthM.reset(); }); },
 		.Problem = [Most](double V) { return V >= 5 && V <= Most() + 1e-9 ? FString() : Say(TEXT("Between {0} and {1} for this kind of earthquake."), {Fixed(5, 1), Fixed(Most(), 1)}); }});
+	const auto Plate = [this] { return Scene.IsValid() && Scene->Tremor().Quake().onKnownPlate(); };
 	Put(Box, Magnitude, 18);
+	// Whether faults there are known to be that strong.
+	Put(Box, Words([this, Now, Plate] {
+		const std::optional<PlateEdges::Near> Edge = Scene.IsValid() && IsQuake() && !Plate() && !IsReal() ? Scene->NearestEdge() : std::nullopt;
+		const double Greatest = Edge ? Edge->greatest() : 0;
+		return Greatest > 0 && Now().magnitude > Greatest + 0.05 ? Say(TEXT("Hardly any earthquake on the nearest plate boundary is stronger than magnitude {0}."), {Fixed(Greatest, 1)}) : FString();
+	}, 14, false, Bad), 2);
 	Put(Box, Words(Say(TEXT("Going up by one, say from 6 to 7, means 32 times the energy.")), 14, false, Soft), 2);
 	Put(Box, PlaceSettings(), 16);
 
@@ -626,8 +633,7 @@ TSharedRef<SWidget> SImpactPanel::QuakeSettings()
 		}
 	}, 14, false, Soft), 6);
 
-	const auto Plate = [this] { return Scene.IsValid() && Scene->Tremor().Quake().onKnownPlate(); };
-	// Where the direction comes from, and whether faults there are known to be that strong.
+	// Where the direction comes from.
 	Put(Box, Words([this, Now, Plate] {
 		if (!Scene.IsValid() || !IsQuake() || Plate() || IsReal() || !FImpactQuake::Edges())
 			return FString();
@@ -638,11 +644,6 @@ TSharedRef<SWidget> SImpactPanel::QuakeSettings()
 		return Off < 1 ? Say(TEXT("The fault runs the same way as the nearest plate boundary, {0} away."), {Rough(Edge->distanceM)})
 					   : Say(TEXT("The nearest plate boundary is {0} away and runs another way, towards {1}."), {Rough(Edge->distanceM), Compass(Edge->strikeDeg)});
 	}, 14, false, Soft), 8);
-	Put(Box, Words([this, Now, Plate] {
-		const std::optional<PlateEdges::Near> Edge = Scene.IsValid() && IsQuake() && !Plate() && !IsReal() ? Scene->NearestEdge() : std::nullopt;
-		const double Greatest = Edge ? Edge->greatest() : 0;
-		return Greatest > 0 && Now().magnitude > Greatest + 0.05 ? Say(TEXT("Hardly any earthquake on an edge like this is stronger than magnitude {0}."), {Fixed(Greatest, 1)}) : FString();
-	}, 14, false, Bad), 8);
 	const auto Free = [Plate] { return !Plate(); };
 	const TSharedRef<SVerticalBox> Shape = SNew(SVerticalBox), More = SNew(SVerticalBox);
 	Put(Shape, QuakeControl({.Label = Say(TEXT("Depth")), .Tag = "Depth", .Low = 0, .High = 70000, .Step = 1000, .Units = kLength, .Format = LengthOf, .Note = [] { return Say(TEXT("where it starts")); }},

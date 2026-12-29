@@ -125,24 +125,23 @@ std::vector<RiskRing> risks(const Simulation &impact, const Air &air, double cra
     {
         RiskRing &ring = out[static_cast<std::size_t>(i)];
         ring.distanceM = nearest * std::pow(kHalfWorldM / nearest, static_cast<double>(i) / (count - 1));
-        Risk &r = ring.risk;
+        const double shaking = impact.summary().hasSeismic ? killedByShaking(impact.effectsAt(ring.distanceM).effectiveMagnitude) : 0;
         for (int turn = 0; turn < 4; ++turn)
         {
+            Risk r;
+            r.shaking = shaking;
             const Outlook o = air.outlookAt(std::min(ring.distanceM, kHalfWorldM * (1 - 1e-9)), turn * kDeathPi / 2);
-            if (o.buriedSeconds > 0 || o.airK.value == 0)
+            if (o.buriedSeconds > 0 || o.airK.value == 0 || ring.distanceM < craterM / 2)
+                r.buried = 1;
+            else
             {
-                r.buried += 0.25;
-                continue;
+                r.pressure = killedByPressure(o.overpressurePa.value);
+                r.wind = killedByWind(o.windMps.value);
+                r.heat = killedByGlow(o.groundFluxWm2.value, o.groundHeatJm2);
+                r.debris = killedByRoofs(o.rockKgM2);
             }
-            r.pressure += killedByPressure(o.overpressurePa.value) / 4;
-            r.wind += killedByWind(o.windMps.value) / 4;
-            r.heat += killedByGlow(o.groundFluxWm2.value, o.groundHeatJm2) / 4;
-            r.debris += killedByRoofs(o.rockKgM2) / 4;
+            ring.dies += r.all() / 4;
         }
-        if (ring.distanceM < craterM / 2)
-            r.buried = 1;
-        if (impact.summary().hasSeismic)
-            r.shaking = killedByShaking(impact.effectsAt(ring.distanceM).effectiveMagnitude);
     }
     return out;
 }

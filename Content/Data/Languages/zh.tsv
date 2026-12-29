@@ -193,6 +193,7 @@ About 50,000 years ago, Arizona. An iron asteroid, and the best-preserved crater
 About 74,000 years ago, Indonesia. A lake about 100 km long fills the hole that it left.	约 7.4 万年前，印度尼西亚。喷发留下的大坑如今是一个长约 100 km 的湖。
 About a minute left.	大约还剩一分钟。
 About and credits	关于与资料来源
+About {0} die of other things on the first day.	第一天约{0}的人死于其他原因。
 About {0} die of the shaking.	约{0}死于震动。
 About {0} hours left.	大约还剩 {0} 小时。
 About {0} minutes left.	大约还剩 {0} 分钟。
@@ -590,7 +591,8 @@ Guamblin Island	关布林岛
 Haiti	海地
 Half the energy of this impact could turn the whole sea into steam, leaving none for a tsunami to cross.	这次撞击一半的能量就足以把整个海洋变成炽热的蒸汽，再没有海洋可供海啸传播。
 Hardly any	几乎没有
-Hardly any earthquake on an edge like this is stronger than magnitude {0}.	在这样的板块边界上，几乎没有超过 {0} 级的地震。
+Hardly any earthquake on the nearest plate boundary is stronger than magnitude {0}.	在最近的板块边界上，几乎没有超过 {0} 级的地震。
+Hardly anybody dies of anything else on the first day.	第一天几乎没有人死于其他原因。
 Hardly anybody dies of the shaking.	几乎没有人死于震动。
 Hardly anybody here dies on the first day.	第一天这里几乎没有人死亡。
 Hardly anybody here lives through the first day. About {0} die.	这里几乎没有人能活过第一天，大约每 {0}死亡。
@@ -708,6 +710,8 @@ In the year after, no month is warm and light enough for crops to grow.	之后�
 In the year after, no month is warm enough for crops to grow.	随后的一年里，没有一个月暖和到庄稼能够生长。
 In the year after, only {0} of the {1} months that crops usually have are warm and light enough.	之后的一年里，平常适合庄稼生长的{1}个月中，只有{0}个月的温度和光照足够。
 In the year after, only {0} of the {1} months that crops usually have are warm enough.	随后的一年里，平时适合庄稼生长的 {1} 个月中，只有 {0} 个月足够暖和。
+In year {0} after the impact, the worst, no month is warm and light enough for crops to grow.	最糟的是撞击后第 {0} 年：没有一个月的温度和光照足以让作物生长。
+In year {0} after the impact, the worst, only {1} of the {2} months that crops usually have are warm and light enough.	最糟的是撞击后第 {0} 年：作物通常有 {2} 个月的生长期，其中只有 {1} 个月足够温暖明亮。
 Indian Ocean	印度洋
 Injured	受伤
 Inside the fireball: everything incinerated	火球内：一切化为灰烬
@@ -1521,6 +1525,7 @@ The sun is at its strongest	阳光最强
 The temperatures appear when it is done.	完成后会显示气温。
 The temperatures are a sketch. They follow the heat of the land, the sea and the ice, but they leave out clouds that thicken or vanish.	气温只是粗略估算。它计算了陆地、海洋和冰的热量，但没有考虑云层增厚或消散。
 The tsunami arrives	海啸到达
+The tsunami is still being worked out. Nobody can say yet what it does here.	海啸仍在计算中。还无法说明它对这里的影响。
 The tsunami is the main danger here.	这里最大的危险是海啸。
 The tsunami would kill more. How many depends on who gets to high ground in time.	海啸还会造成更多死亡，具体多少取决于有多少人及时跑到高处。
 The two sides slide past each other, as along the San Andreas Fault.	两侧相互水平滑动，圣安德烈亚斯断层就是这样。
@@ -1569,6 +1574,7 @@ This is only the first day.	这只是第一天。
 This only changes the view from your place, not the numbers. The Sun is highest at 12:00. Nights always have a full Moon, so that you can see something.	这只改变景象，不改变数字。12:00时太阳最高。夜里总是满月，这样您能看得见。
 Throw this away?	放弃这次结果？
 Thrown out	被抛出太阳系
+Tick what to show on the map. Distances are from the centre of the explosion that reaches furthest.	勾选要在地图上显示的内容。距离从影响最远的那次爆炸的中心算起。
 Tick what to show on the map. Distances are from the centre.	勾选要在地图上显示的内容。距离从中心算起。
 Tick what to show on the map. Distances are from the nearest part of the fault.	勾选要在地图上显示的内容。距离从断层最近处算起。
 Tides	潮汐
@@ -1796,6 +1802,7 @@ allegedly	据说
 an eruption this big or bigger about every {0}, somewhere on Earth	在地球某处，这样或更大规模的喷发大约每 {0}发生一次
 an impact this big or bigger about every {0}, somewhere on Earth	在地球某处，这样或更大规模的撞击大约每 {0}发生一次
 arrival	到达
+as much as the asteroid itself	与小行星本身一样重
 as today	和今天一样
 as usual	与常年相同
 as warm as now	与现在一样
@@ -1956,8 +1963,10 @@ none. It is too far away	无，距离太远
 north	北
 north-east	东北
 north-west	西北
+not known, for the same reason	未知，原因相同
 not known. Harvests would fail, and hunger would follow	未知。庄稼会歉收，随后发生饥荒
 not known. The harm comes slowly, through the sun, the harvests and the sea	未知。危害通过阳光、收成和海洋慢慢显现
+not known: the Moon passes too slowly to tell from a few days	未知：月球经过得太慢，几天内看不出来
 not once since the Earth was young	自地球形成初期以来一次也没有
 not worked out yet	尚未算出
 not worked out. The wave is followed to the shore, but not up the valleys	未计算。海浪只追踪到岸边，不追踪它沿山谷上涌
@@ -2108,6 +2117,7 @@ year	1 年
 {0} billion	{0} 十亿
 {0} billion km	{0} 十亿 km
 {0} billion light years	{0} 十亿光年
+{0} billion megatons	{0} 十亿兆吨
 {0} billion tonnes	{0} 十亿吨
 {0} billion years	{0} 十亿年
 {0} bursts {2} above the sea at {1}	{0}在{1} 的海面上空 {2} 处爆炸
@@ -2115,6 +2125,7 @@ year	1 年
 {0} bursts {2} up, at {1}	{0}在{1} 上空 {2} 处爆炸
 {0} bursts {2} up, near {1}	{0}在 {1} 附近上空 {2} 处爆炸
 {0} by the shaking, or anything from {1} to {2}	震动造成{0}，估计范围为 {1} 至 {2}人
+{0} closer	靠近 {0}
 {0} closer, and in the end it would fall	靠近 {0}，最终会坠落
 {0} colder all over the world on average, after {1}	{1}后全球平均降温 {0}
 {0} colder on average	平均降温 {0}
@@ -2223,6 +2234,8 @@ year	1 年
 {0} to {1}%	{0} 至 {1}%
 {0} tonnes	{0} 吨
 {0} tons	{0} 吨
+{0} trillion	{0} 万亿
+{0} trillion megatons	{0} 万亿兆吨
 {0} trillion tonnes	{0} 万亿吨
 {0} up	离地 {0}
 {0} up, where it flattens the most houses	离地 {0}，在这个高度能夷平最多房屋

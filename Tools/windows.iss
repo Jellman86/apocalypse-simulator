@@ -41,6 +41,6 @@ Name: "{autoprograms}\{#Name}"; Filename: "{app}\Impactor.exe"
 Name: "{autodesktop}\{#Name}"; Filename: "{app}\Impactor.exe"; Tasks: desktopicon
 
 [Run]
-; Microsoft's libraries and DirectX. Only an administrator can install these, and most computers have them already.
+; Microsoft's libraries and DirectX. Only an administrator can install these. The app brings its own copies of the libraries for everybody else.
 Filename: "{app}\Engine\Extras\Redist\en-us\UEPrereqSetup_x64.exe"; Parameters: "/install /quiet /norestart"; Check: IsAdminInstallMode; Flags: skipifdoesntexist
 Filename: "{app}\Impactor.exe"; Description: "{cm:LaunchProgram,{#Name}}"; Flags: nowait postinstall skipifsilent

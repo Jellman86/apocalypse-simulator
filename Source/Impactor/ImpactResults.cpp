@@ -323,12 +323,16 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 	Put(Box, Words([this] {
 		if (!Scene.IsValid() || Screen != EScreen::Results)
 			return FString();
+		if (IsWaveToCome())
+			return Say(TEXT("The tsunami is still being worked out. Nobody can say yet what it does here."));
+		const auto Drown = [] { // Suppasri et al. (2016), Frontiers in Built Environment 2, 32, who also give those of Koshimura et al. (2009) for Banda Aceh.
+			return Say(TEXT("How many the wave kills depends on who gets to high ground. Where the water stood 2 m deep, about 3 in 100 died in Japan in 2011, and 10 in 100 in Banda Aceh in 2004."));
+		};
 		if (IsRock())
 		{
-			bool bSea = false;
-			TellSea([&bSea](const FEvent&) { bSea = true; });
+			const TOptional<FImpactShare> Found = Scene->KilledHere();
 			// Lower waves than this only make the currents at the shore stronger.
-			return bSea && Scene->GetOcean()->Home()->peakM.high >= 0.3 ? Say(TEXT("That does not count people who drown in the tsunami.")) : FString();
+			return !WaveHere() || WaveHere()->peakM.high < 0.3 ? FString() : Found && !IsComet() && !SeaVerdict(Found->Night).IsEmpty() ? Drown() : Say(TEXT("That does not count people who drown in the tsunami."));
 		}
 		if (IsStar())
 			return Scene->Shine().Harms() ? Say(TEXT("Nobody can say how many would die. For years the sun would harm people, crops and life in the sea, and hunger could follow.")) : FString();
@@ -351,8 +355,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			return !H || H->flows ? FString() : H->colder.best >= 1 ? Say(TEXT("Harvests would fail in the cold years that follow. How many would die of hunger is not simulated.")) : H->maybeFlows ? Say(TEXT("But you are close enough that glowing ash flows might get here.")) : FString();
 		}
 		if (IsQuake())
-			// Suppasri et al. (2016), Frontiers in Built Environment 2, 32, who also give those of Koshimura et al. (2009) for Banda Aceh.
-			return !WaveHere() ? FString() : SeaVerdict(0).IsEmpty() ? Say(TEXT("That counts only the shaking, not the tsunami.")) : Say(TEXT("How many the wave kills depends on who gets to high ground. Where the water stood 2 m deep, about 3 in 100 died in Japan in 2011, and 10 in 100 in Banda Aceh in 2004."));
+			return !WaveHere() ? FString() : SeaVerdict(0).IsEmpty() ? Say(TEXT("That counts only the shaking, not the tsunami.")) : Drown();
 		const StrikeHere& H = HereAttacked();
 		return !H.fallout.empty() && H.falloutGy(0, H.falloutSeconds + 86400) > 0.1 ? Say(TEXT("That does not count the fallout, which comes later and kills more slowly.")) : FString();
 	}, 15, false, Soft), 4);
@@ -393,7 +396,22 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			const FString Best = Degrees(Most.best, false), Least = Degrees(Most.low, false), Greatest = Degrees(Most.high, false);
 			return Least == Greatest ? Say(TEXT("It gets about {0} colder here than usual."), {Best}) : Say(TEXT("It gets about {0} colder here than usual. Other estimates go from {1} to {2}."), {Best, Least, Greatest});
 		}), 15) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(After([](const impact::DarkSpread& Years, const FVector2D& Here) { return Harvest(Years.best->growing(Here.X, Here.Y), true); }), 15) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(After([](const impact::DarkSpread& Years, const FVector2D& Here) {
+			struct FWorst
+			{
+				const void* Of = nullptr;
+				FVector2D At;
+				int32 Year;
+			};
+			static FWorst Kept;
+			if (Kept.Of != Years.best.get() || Kept.At != Here)
+				Kept = {Years.best.get(), Here, Years.best->worstYear(Here.X, Here.Y)};
+			const impact::Winter::Growing First = Years.best->growing(Here.X, Here.Y), Worst = Years.best->growing(Here.X, Here.Y, Kept.Year);
+			if (Kept.Year == 0 || First.months < 1)
+				return Harvest(First, true);
+			return Worst.months < 1 ? Say(TEXT("In year {0} after the impact, the worst, no month is warm and light enough for crops to grow."), {FString::FromInt(Kept.Year + 1)})
+				: Worst.months < Worst.usual ? Say(TEXT("In year {0} after the impact, the worst, only {1} of the {2} months that crops usually have are warm and light enough."), {FString::FromInt(Kept.Year + 1), Num(Worst.months), Num(Worst.usual)}) : FString();
+		}), 15) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ ColdChart(false, "Years after here") ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Compared with a usual year, month by month. Individual days can be much warmer or colder.")), 14, false, Soft) ]), 24);
 
@@ -454,7 +472,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 		if (!IsRock() || Changes())
 			return FString();
 		if (Scene->GetAir())
-			return Say(TEXT("The air here gets no warmer."));
+			return IsDark() ? FString() : Say(TEXT("The air here gets no warmer.")); // not right after how cold the years get
 		if (Scene->IsFluid())
 			return Say(TEXT("Air temperature here will appear once the simulation gets that far."));
 		return Scene->Sim().summary().mostAirWarmingK < 0.01 ? Say(TEXT("This impact is too small to warm the air here for more than a moment.")) : FString();

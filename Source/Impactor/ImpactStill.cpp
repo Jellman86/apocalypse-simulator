@@ -79,7 +79,7 @@ void FImpactStill::Tick(bool bShown)
 	if (Bury.IsValid() && Bury.IsReady())
 		Dead = Bury.Consume();
 	if (const std::shared_ptr<const impact::People> People = FImpactPlaces::People(); People && Rushing && !Dead && !Bury.IsValid() && Rushing->progress().finished)
-		Bury = FImpactWork::Start([People, Floor = UImpactOcean::Relief(), Worst = Rushing->extremes(), Left = RushingTo] { return impact::SuddenStop::toll(*Worst, *Floor, *People, Left); });
+		Bury = FImpactWork::Start([People, Floor = UImpactOcean::Relief(), Worst = Rushing->extremes(), Left = RushingTo] { return impact::SuddenStop::toll(*Worst, *Floor, *People, Left, FImpactWork::Closing()); });
 	if (Work.IsValid() && Work.IsReady())
 		Latest = Work.Consume();
 	if (Count.IsValid() && Count.IsReady())

@@ -5,6 +5,7 @@
 #include "ImpactScene.h"
 #include "ImpactScroll.h"
 
+#include "Algo/Count.h"
 #include "Algo/RandomShuffle.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SBox.h"
@@ -86,6 +87,7 @@ TSharedRef<SWidget> SImpactPanel::WaitingScreen()
 	const auto At = [Ready] { return Ready().GetState(); };
 
 	// What is worked out side by side.
+	const auto Left = [Ready] { return Algo::CountIf(Ready().Parts(), [](const FImpactReady::FPart& P) { return !P.bDone; }); };
 	const TSharedRef<SWrapBox> Parts = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(26, 4));
 	for (int32 i = 0; i < 10; ++i)
 	{
@@ -95,7 +97,8 @@ TSharedRef<SWidget> SImpactPanel::WaitingScreen()
 		[ When([One] { return One() != nullptr; }, SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth()[ SNew(STextBlock).Font(Font(14)).ColorAndOpacity_Lambda(Colour).Text_Lambda([One] { return FText::FromString(One() ? One()->Name : FString()); }) ]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)[ SNew(STextBlock).Font(Font(14, true)).ColorAndOpacity_Lambda(Colour)
-				.Text_Lambda([One] { return FText::FromString(!One() ? FString() : One()->bDone ? Say(TEXT("done")) : Percent(FMath::Min(99, FMath::FloorToInt32(100 * One()->Share)))); }) ]) ];
+				// The last one gets no share: next to that of the whole, which goes by the time, it would look like a mistake.
+				.Text_Lambda([One, Left] { return FText::FromString(!One() ? FString() : One()->bDone ? Say(TEXT("done")) : Left() == 1 ? FString(TEXT("…")) : Percent(FMath::Min(99, FMath::FloorToInt32(100 * One()->Share)))); }) ]) ];
 	}
 
 	const TSharedRef<SWidget> Telling = SNew(SVerticalBox)

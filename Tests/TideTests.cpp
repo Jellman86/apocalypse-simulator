@@ -1,6 +1,6 @@
 // Checks the tides of the Moon against tide gauges and what is measured of the Earth and the Moon, and those of a Moon that comes
 // closer against what must hold for them. Runs in the project folder.
-//   tide_tests today|near [table]
+//   tide_tests today|near|turning [table]
 #include "ImpactCore/Layers.h"
 #include "ImpactCore/People.h"
 #include "ImpactCore/Report.h"
@@ -80,6 +80,13 @@ static void path()
         inside(std::string(one.name) + " can be used", validate(one.moon).empty(), 1, 1);
 }
 
+static const Tides::Extremes &worst(const Tides &sea)
+{
+    static std::shared_ptr<const Tides::Extremes> kept;
+    kept = sea.extremes();
+    return *kept;
+}
+
 // The Moon of today alone, on a circle over the equator, and the wave that it raises twice a day.
 static void today(const std::shared_ptr<const Relief> &relief)
 {
@@ -112,11 +119,38 @@ static void today(const std::shared_ptr<const Relief> &relief)
     inside("share of their tide that the model explains", 1 - misfit / signal, 0.82, 0.90);
     inside("its height against theirs", std::exp(ratio / gauges), 0.80, 0.98);
     inside("scatter of that", std::exp(std::sqrt(scatter / gauges - std::pow(ratio / gauges, 2))), 1, 1.7);
-    const double watts = sea.extremes()->watts * real * real;
+    const double watts = sea.extremes()->watts() * real * real;
     inside("the Moon does 2.4 to 2.5 TW of work on the sea by this wave", watts / 1e12, 2.2, 3.2);
-    const Tides::Braking b = Tides::braking(watts, NearMoon::kTodayM);
+    const Tides::Braking b = Tides::braking(*sea.extremes(), NearMoon::kTodayM, real * real);
     inside("it moves away by 3.8 cm a year, by all of its tides", 100 * b.moonAwayM, 3, 4.5);
     inside("and makes the day 2.3 ms longer in a century", 100 * 1000 * b.dayLongerS, 1.8, 2.9);
+    // The Earth turns once a day and the Moon goes round once in 27.3 days, about the same axis here: one and the same couple.
+    inside("the path gains as much less than the spin loses as it is slower", worst(sea).moonWatts / worst(sea).spinWatts, 0.036, 0.0372);
+}
+
+// Where the Moon goes round about as fast as the Earth turns. The Sun stands still in this test and the Moon goes round over the
+// equator, so that nothing but that slow passing moves the water: there is little work, and the braking stays finite.
+static void turning(const std::shared_ptr<const Relief> &relief)
+{
+    const auto brakes = [&](double km) {
+        NearMoon m;
+        m.distanceM = km * 1000, m.tiltDeg = 0, m.sun = false, m.comesDays = 1, m.days = km > 42000 && km < 43000 ? 3 : 9;
+        const Tides sea(relief, m, {.columns = 180});
+        wait(sea);
+        const Tides::Extremes &e = worst(sea);
+        const Tides::Braking b = Tides::braking(e, m.distanceM);
+        if (table)
+            std::printf("%8.0f km: spin %8.1f TW, path %8.1f TW, rubbing %8.1f TW, day longer by %8.3f s and Moon away by %8.1f m a year\n", km, e.spinWatts / 1e12, e.moonWatts / 1e12, e.watts() / 1e12, b.dayLongerS, b.moonAwayM);
+        return b;
+    };
+    const Tides::Braking inner = brakes(38000), still = brakes(42336), over = brakes(42800), outer = brakes(48000);
+    inside("further out than a day's path the day gets longer", outer.dayLongerS, 0.001, 100);
+    inside("and the Moon goes away", outer.moonAwayM, 0.1, 1e5);
+    inside("nearer than that the day gets shorter", inner.dayLongerS, -100, -0.001);
+    inside("and the Moon comes down", inner.moonAwayM, -1e5, -0.1);
+    inside("where it hangs still there is no leap", std::abs(still.dayLongerS), 0, std::max(outer.dayLongerS, -inner.dayLongerS));
+    inside("and next to no friction", still.seaWarmerC / outer.seaWarmerC, 0, 0.001);
+    inside("a part of a round says nothing about a year, unless a year is no more than that", inner.known && outer.known && still.known && still.stays && !over.known, 1, 1);
 }
 
 static void near(const std::shared_ptr<const Relief> &relief)
@@ -145,18 +179,18 @@ static void near(const std::shared_ptr<const Relief> &relief)
     };
     const auto [sum, moved] = volume(5 * kDay);
     inside("the water that is missing in one place is elsewhere, as a share of what has moved", sum / moved, -0.1, 0.1);
-    const auto worst = sea.extremes();
+    const auto most = sea.extremes();
     const Tides::Story york = sea.story(40.71, -74.01), madrid = sea.story(40.42, -3.70);
     inside("the sea comes to New York", york.deepestM, 20, 120);
     inside("more than once", york.floods, 2, 12);
     inside("and never to Madrid", madrid.comesS, -1, -1);
-    inside("the highest water is what the map of the floods says", worst->deepestM(40.71, -74.01, sea.at(40.71, -74.01, 0).groundM) / york.deepestM, 0.8, 1.3);
+    inside("the highest water is what the map of the floods says", most->deepestM(40.71, -74.01, sea.at(40.71, -74.01, 0).groundM) / york.deepestM, 0.8, 1.3);
     const auto flood = read(Layer::Flood, sea, 40.71, -74.01, 0), level = read(Layer::Level, sea, 0, -150, 5 * kDay);
     inside("the map of the floods has New York", flood ? flood->value : 0, 20, 120);
     inside("and that of the sea level the Pacific", level ? std::abs(level->value) : 1e9, 0, 200);
     inside("but no level where it is dry", read(Layer::Level, sea, 40.42, -3.70, 5 * kDay).has_value(), 0, 0);
     const People people = *People::load("Content/Data/People.bin");
-    const Tides::Toll toll = Tides::toll(*worst, *relief, people);
+    const Tides::Toll toll = Tides::toll(*most, *relief, people);
     inside("at 60,000 km one part in twenty of the land is flooded", toll.land, 0.03, 0.10);
     inside("it reaches one person in four: most live low and near the coast in Asia", toll.flooded, 1.5e9, 3e9);
     inside("and more of them with a metre of water than with two", toll.wet / toll.flooded, 1, 1.5);
@@ -169,9 +203,11 @@ int main(int count, char **words)
     const std::string which = count > 1 ? words[1] : "";
     table = count > 2;
     const auto relief = std::make_shared<const Relief>(*Relief::load("Content/Data/Relief.bin"));
-    if (which != "near")
+    if (which.empty() || which == "today")
         path(), today(relief);
-    if (which != "today")
+    if (which.empty() || which == "turning")
+        turning(relief);
+    if (which.empty() || which == "near")
         near(relief);
     std::printf("%d checks, %d failed\n", checks, failures);
     return failures != 0;

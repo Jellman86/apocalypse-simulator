@@ -51,21 +51,23 @@ for name, file, wanted in (("Slanted", "STIXTwoText-Italic.ttf", LETTERS), ("Upr
     font["OS/2"].usWinAscent, font["OS/2"].usWinDescent = 950, 350
     font.save(OUT / f"Formulas-{name}.ttf")
 
-for code, file, numbers in (("ja", "NotoSansJP[wght].ttf", "万億兆"), ("zh", "NotoSansSC[wght].ttf", "万亿")):
+for code, file, numbers, coded, last in (("ja", "NotoSansJP[wght].ttf", "万億兆", "euc_jp", 0xCF), ("zh", "NotoSansSC[wght].ttf", "万亿", "gb2312", 0xD7)):
     words = ROOT / "Content/Data/Languages" / f"{code}.tsv"
     if not words.exists():
         continue
     # What each language calls itself is shown in the list of languages too.
     places = "".join((words.parent / of / words.name).read_text(encoding="utf-8") for of in ("Countries", "Seas")) + gzip.decompress((words.parent / "Towns" / f"{words.name}.gz").read_bytes()).decode()
     needed = {c for c in words.read_text(encoding="utf-8") + places if ord(c) >= 0x2E80} | set(numbers)  # and the large numbers, see Myriads() in ImpactText.cpp
+    # Somebody may type any other in the search. Those in everyday use come first in JIS X 0208 and in GB 2312, from row 16 on.
+    typed = {c for row in range(0xB0, last + 1) for c in bytes(b for cell in range(0xA1, 0xFF) for b in (row, cell)).decode(coded, "ignore")}
     for name, weight in WEIGHTS.items():
         font = TTFont(FOLDER / file)
         options = Options(layout_features=["kern", "vert", "locl"], name_IDs=[0, 1, 2, 13, 14], notdef_outline=True)
         subsetter = Subsetter(options)
-        subsetter.populate(unicodes=[ord(c) for c in needed])
+        subsetter.populate(unicodes=[ord(c) for c in needed | (typed if name == "Regular" else set())])
         subsetter.subset(font)
         lacks = needed - {chr(c) for c in font.getBestCmap()}
         assert not lacks, f"{file} lacks {''.join(sorted(lacks))}"
         font = instantiateVariableFont(font, {"wght": weight})
         font.save(OUT / f"NotoSans-{code}-{name}.ttf")
-        print(f"NotoSans-{code}-{name}.ttf: {len(needed)} characters, {(OUT / f'NotoSans-{code}-{name}.ttf').stat().st_size // 1024} KB")
+        print(f"NotoSans-{code}-{name}.ttf: {len(font.getBestCmap())} characters, {(OUT / f'NotoSans-{code}-{name}.ttf').stat().st_size // 1024} KB")

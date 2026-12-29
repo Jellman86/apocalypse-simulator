@@ -334,7 +334,7 @@ Click **Map**. At the top right you see **Colour the map by**. It starts with **
 ![The Atlantic coloured by the height of the tsunami, brightest around the impact. A label at the pointer says 5.8 m, and the scale at the top right has a mark at the same value.](images/map-colours.jpg)
 
 - **Read the scale.** It appears below the name you chose. Brighter colours mean more. In **When the blast arrives**, brighter means sooner.
-- **Point at a place.** Move the pointer over the map, and a label says the value there and often what it does. In the picture, the highest water at the pointer is 5.8 m above normal. This does not work with **Damage rings**.
+- **Point at a place.** Move the pointer over the map, and a label says the value there and often what it does. In the picture, the highest water at the pointer is 5.8 m above normal. With **Damage rings** it says which town the place is near, and which of the rings it is in.
 - **At its worst** shows the highest value at each place during the first day. Different places can have it at different times.
 - **Now** shows the moment on the clock. Press play and watch the colours move.
 

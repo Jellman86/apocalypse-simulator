@@ -550,9 +550,11 @@ std::string toJson(const Tides &tides, const Tides::Toll *toll, double latitudeD
     {
         if (toll)
             world.add("land_under_water_at_some_time_share", toll->land);
-        world.add("work_of_the_moon_on_the_sea_w", worst->watts);
-        const Tides::Braking b = Tides::braking(worst->watts, m.distanceM);
-        world.add("day_longer_after_a_year_s", b.dayLongerS), world.add("moon_farther_after_a_year_m", b.moonAwayM), world.add("sea_warmer_after_a_year_if_no_heat_got_away_c", b.seaWarmerC);
+        world.add("work_of_the_moon_on_the_sea_w", worst->watts()), world.add("taken_from_the_turning_of_the_earth_w", worst->spinWatts), world.add("given_to_the_moon_on_its_path_w", worst->moonWatts);
+        const Tides::Braking b = Tides::braking(*worst, m.distanceM);
+        if (b.known)
+            world.add("day_longer_after_a_year_s", b.dayLongerS), world.add("moon_farther_after_a_year_m", b.moonAwayM);
+        world.add("sea_warmer_after_a_year_if_no_heat_got_away_c", b.seaWarmerC);
     }
     all.raw("world", world.str());
     if (toll)

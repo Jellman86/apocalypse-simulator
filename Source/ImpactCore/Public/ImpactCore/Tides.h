@@ -139,9 +139,11 @@ class IMPACTCORE_API Tides
         double deepestM(double latitudeDeg, double longitudeDeg, double groundM) const { return std::max(0.0, highestM(latitudeDeg, longitudeDeg) - groundM); }
         double lowestM(double latitudeDeg, double longitudeDeg) const;  // at sea; that of its floor where it has fallen dry
         double landWet = 0; // share of today's land that has been under a metre of water at some time, in cells of the grid only
-        // The Moon does this much work on the sea, which rubs it into heat, on average since it has come. It brakes the
-        // Earth, and lifts the Moon or brings it down.
-        double watts = 0;
+        // On average since the Moon has come. It pulls at the water that it has piled up, which takes this much out of the turning of
+        // the Earth, or adds to it if below zero, and gives this much to the Moon on its path. The sea rubs the difference into heat.
+        double spinWatts = 0, moonWatts = 0;
+        double rounds = 0; // how often the Moon has passed over each place in that time
+        double watts() const { return spinWatts - moonWatts; }
 
       private:
         friend class Tides;
@@ -155,15 +157,18 @@ class IMPACTCORE_API Tides
         double wet = 0;      // or a metre
         double land = 0;     // share of today's land that has been under a metre of water, down to the cells of the relief
     };
-    static Toll toll(const Extremes &extremes, const Relief &relief, const People &people);
-    // What that work does to the day and to the Moon's path, with the Earth and the Moon as they are otherwise.
+    static Toll toll(const Extremes &extremes, const Relief &relief, const People &people, const std::atomic<bool> *stop = nullptr);
+    // What that does to the day and to the Moon's path, with the Earth and the Moon as they are otherwise.
     struct Braking
     {
         double dayLongerS = 0; // after a year
         double moonAwayM = 0;  // after a year. Below zero it comes closer
         double seaWarmerC = 0; // after a year, if none of that heat got away
+        // Water that stands still pulls at the Moon as well, one way or the other, as the continents lie. It comes to nothing over a
+        // whole round, so a part of one says nothing about a year. A Moon that takes years for a round stays where it stands.
+        bool known = true, stays = false;
     };
-    static Braking braking(double watts, double distanceM);
+    static Braking braking(const Extremes &extremes, double distanceM, double share = 1); // or a share of that work
 
     // The rise and fall with a period of its own at a place, from the last whole periods of the run.
     struct Wave

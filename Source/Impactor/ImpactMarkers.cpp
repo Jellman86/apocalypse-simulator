@@ -86,7 +86,8 @@ struct SPlaceMarkers::FCanvas
 		return !Taken.ContainsByPredicate([&Wanted](const FBox2D& Other) { return Other.Intersect(Wanted); });
 	}
 	// The name of something at a point: to the right of it, to the left, above, below, or a little further off.
-	void Label(const FVector2D& At, const FString& Text, double Gap = 13) const
+	// To the right of it or to the left, or else above or below. Or right below, for what lies across.
+	void Label(const FVector2D& At, const FString& Text, double Gap = 13, bool bBelow = false) const
 	{
 		const FSlateFontInfo Used = Font(15, true);
 		const FVector2D Words = Measure(Text, Used);
@@ -98,9 +99,9 @@ struct SPlaceMarkers::FCanvas
 			Write(Corner, Text, Used);
 			return true;
 		};
-		if (Try(At + FVector2D(Gap, -Words.Y / 2)) || Try(At + FVector2D(-Gap - Words.X, -Words.Y / 2)))
-			return;
 		const double X = FMath::Clamp(At.X - Words.X / 2, Area.Min.X + 6, FMath::Max(Area.Min.X + 6, Area.Max.X - Words.X - 6));
+		if (bBelow ? Try(FVector2D(X, At.Y + Gap)) : Try(At + FVector2D(Gap, -Words.Y / 2)) || Try(At + FVector2D(-Gap - Words.X, -Words.Y / 2)))
+			return;
 		for (int32 i = 0; i < 6; ++i)
 			if (Try(FVector2D(X, At.Y - Gap - Words.Y - i * (Words.Y + 2))) || Try(FVector2D(X, At.Y + Gap + i * (Words.Y + 2))))
 				return;
@@ -284,13 +285,13 @@ void SPlaceMarkers::DrawFault(const FCanvas& Canvas) const
 	for (FVector3f& Point : Edge)
 		Point = ToScene.TransformVector(Point);
 	DrawOnGround(Canvas, Edge, Ink);
-	// Named at its lowest corner on the screen: the names of the rings are at the top of theirs.
-	FVector2D Lowest(0, -UE_BIG_NUMBER);
+	// Named below it on the screen: the names of the rings are at the top of theirs.
+	FBox2D Covers(ForceInit);
 	for (const FVector3f& Point : Edge)
-		if (FVector2D At; Canvas.OnGround(FVector(Point), At) && Canvas.Area.IsInside(At) && At.Y > Lowest.Y)
-			Lowest = At;
-	if (Lowest.Y > Canvas.Area.Min.Y)
-		Canvas.Label(Lowest, ImpactText::Say(TEXT("The part that breaks")), 8);
+		if (FVector2D At; Canvas.OnGround(FVector(Point), At) && Canvas.Area.IsInside(At))
+			Covers += At;
+	if (Covers.bIsValid)
+		Canvas.Label(FVector2D(Covers.GetCenter().X, Covers.Max.Y), ImpactText::Say(TEXT("The part that breaks")), 12, true);
 	if (S.GetSetup() == AImpactScene::ESetup::None && S.GetTime() > 0)
 		for (const bool bStrong : {false, true})
 			DrawOnGround(Canvas, Front(S, bStrong), bStrong ? Ink : Ink.CopyWithNewOpacity(0.55f));
@@ -793,22 +794,51 @@ void SPlaceMarkers::DrawFog(const FCanvas& Canvas) const
 		Canvas.Label(At, Words, 0);
 }
 
-// What is under the pointer: the value of a coloured map, or the place that a click would choose.
+// Which of the rings a place is in, the smallest first, up to three of them.
+static FString RingsAround(const AImpactScene& Scene, const FVector& Place)
+{
+	TArray<TPair<double, FString>> In;
+	const FVector Side = FVector::CrossProduct(Place, FMath::Abs(Place.Z) < 0.9 ? FVector::UpVector : FVector::ForwardVector).GetSafeNormal(), Ahead = FVector::CrossProduct(Side, Place);
+	ForEachEdge(Scene, [&](const impact::Zone& Zone, TConstArrayView<TArray<FVector3f>> Lines) {
+		// A line round it turns through a whole circle, seen from there.
+		double Turned = 0;
+		for (const TArray<FVector3f>& Line : Lines)
+			for (int32 i = 0; i < Line.Num(); ++i)
+			{
+				const FVector A(Line[i]), B(Line[(i + 1) % Line.Num()]);
+				Turned += FMath::FindDeltaAngleRadians(FMath::Atan2(FVector::DotProduct(A, Side), FVector::DotProduct(A, Ahead)), FMath::Atan2(FVector::DotProduct(B, Side), FVector::DotProduct(B, Ahead)));
+			}
+		// Seen from the far side of the Earth it does so as well.
+		const bool bNear = Lines.Num() && Lines[0].Num() && (Zone.radiusM > UE_DOUBLE_HALF_PI * R || FVector::DotProduct(FVector(Lines[0][0]), Place) > 0);
+		if (bNear && FMath::Abs(Turned) > UE_DOUBLE_PI)
+			In.Add({Zone.radiusM, Say(Zone.name)});
+	});
+	In.Sort([](const TPair<double, FString>& A, const TPair<double, FString>& B) { return A.Key < B.Key; });
+	FString Text;
+	for (int32 i = 0; i < FMath::Min(In.Num(), 3); ++i)
+		Text = i ? List(Text, In[i].Value) : In[i].Value;
+	return Text;
+}
+
+// What is under the pointer: the value of a coloured map, the rings around it, or the place that a click would choose.
 void SPlaceMarkers::DrawPointer(const FCanvas& Canvas) const
 {
 	const AImpactScene& S = Canvas.Scene;
 	FVector2D Mouse;
 	double Latitude, Longitude;
 	const bool bChoosing = S.bPlacing || S.bPickingHome;
-	if (!Canvas.Rig.IsMap() || !(bChoosing || S.IsOverlayOn()) || Canvas.Player.IsDragging() || !Canvas.Player.IsOverPicture() || !Canvas.Player.Pointer(Mouse) || !Canvas.Player.PlaceUnderCursor(Latitude, Longitude))
+	const bool bRings = S.bShowRings && !S.IsOverlayOn() && !S.bNothingYet && S.GetSetup() == AImpactScene::ESetup::None && !S.Zones().empty();
+	if (!Canvas.Rig.IsMap() || !(bChoosing || S.IsOverlayOn() || bRings) || Canvas.Player.IsDragging() || !Canvas.Player.IsOverPicture() || !Canvas.Player.Pointer(Mouse) || !Canvas.Player.PlaceUnderCursor(Latitude, Longitude))
 		return;
 	FString Loud, Rest;
-	if (bChoosing)
+	if (bChoosing || bRings)
 	{
 		if (PointedAt != FVector2D(Latitude, Longitude))
 			PointedName = ImpactText::SayPlace(AImpactScene::NameOf(Latitude, Longitude));
 		PointedAt = FVector2D(Latitude, Longitude);
 		Loud = PointedName;
+		if (const FString Around = bChoosing ? FString() : RingsAround(S, S.FromEarth(FRotator(Latitude, Longitude, 0).Vector())); !Around.IsEmpty())
+			Rest = TEXT("   ") + Around;
 	}
 	else if (const std::optional<impact::Reading> Found = S.GetOverlay()->At(S, Latitude, Longitude))
 	{

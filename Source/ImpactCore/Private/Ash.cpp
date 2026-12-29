@@ -125,17 +125,31 @@ double areaOfRing(int i) { return 2 * kAshPi * kEarthRadiusM * kEarthRadiusM * (
 std::optional<Weather> Weather::load(const std::string &path)
 {
     std::ifstream file(path, std::ios::binary);
+    const std::vector<char> data{std::istreambuf_iterator<char>(file), {}};
+    return read(data.data(), data.size());
+}
+
+std::optional<Weather> Weather::read(const void *data, std::size_t bytes)
+{
+    const char *next = static_cast<const char *>(data);
+    const auto take = [&](void *to, std::size_t count) {
+        if (count > bytes)
+            return false;
+        std::memcpy(to, next, count);
+        next += count, bytes -= count;
+        return true;
+    };
     char name[4];
     std::uint16_t size[4];
     float hours = 0;
-    if (!file.read(name, 4) || std::memcmp(name, "WE01", 4) || !file.read(reinterpret_cast<char *>(size), sizeof size) || !file.read(reinterpret_cast<char *>(&hours), 4))
+    if (!take(name, 4) || std::memcmp(name, "WE01", 4) || !take(size, sizeof size) || !take(&hours, 4))
         return std::nullopt;
     if (size[0] != kWeatherMonths || size[1] < 2 || size[1] > 100 || size[2] != kWeatherRows || size[3] != kWeatherColumns || !(hours > 0))
         return std::nullopt;
     Weather w;
     w.m_levels = size[1], w.m_hours = static_cast<double>(hours);
     std::vector<float> levels(size[1]);
-    if (!file.read(reinterpret_cast<char *>(levels.data()), static_cast<std::streamsize>(levels.size() * 4)))
+    if (!take(levels.data(), levels.size() * 4))
         return std::nullopt;
     // The height at which the standard atmosphere has this pressure.
     const StillAir air = StillAir::standard();
@@ -151,14 +165,14 @@ std::optional<Weather> Weather::load(const std::string &path)
     }
     const std::size_t cells = kWeatherMonths * kWeatherRows * kWeatherColumns, belts = static_cast<std::size_t>(kWeatherMonths * w.m_levels * kWeatherRows);
     w.m_warmth.resize(cells);
-    file.read(reinterpret_cast<char *>(w.m_warmth.data()), static_cast<std::streamsize>(cells * 2));
     for (std::vector<std::int8_t> *v : {&w.m_east, &w.m_north})
-        v->resize(cells * static_cast<std::size_t>(w.m_levels)), file.read(reinterpret_cast<char *>(v->data()), static_cast<std::streamsize>(v->size()));
+        v->resize(cells * static_cast<std::size_t>(w.m_levels));
     for (std::vector<std::int8_t> *v : {&w.m_eastScatter, &w.m_northScatter})
-        v->resize(belts), file.read(reinterpret_cast<char *>(v->data()), static_cast<std::streamsize>(belts));
-    if (!file)
-        return std::nullopt;
-    return w;
+        v->resize(belts);
+    bool whole = take(w.m_warmth.data(), cells * 2);
+    for (std::vector<std::int8_t> *v : {&w.m_east, &w.m_north, &w.m_eastScatter, &w.m_northScatter})
+        whole = whole && take(v->data(), v->size());
+    return whole ? std::optional(std::move(w)) : std::nullopt;
 }
 
 namespace

@@ -243,10 +243,9 @@ TSharedRef<SWidget> SImpactPanel::StillPage()
 			Kept->Of = Scene->Slowed().Version(), Kept->bRun = bRun;
 			Kept->All.Reset();
 			const Slowing& S = Scene->Slowed().Slowing();
-			const int32 Shown = IsRush() && !bRun ? 0 : FMath::Min(MostCities, Places->All().Num());
-			for (int32 i = 0; i < Shown; ++i) // the largest come first
+			for (const FImpactPlaces::FPlace* One : Places->Largest(IsRush() && !bRun ? 0 : MostCities))
 			{
-				const FImpactPlaces::FPlace& P = Places->All()[i];
+				const FImpactPlaces::FPlace& P = *One;
 				const StillEarth::Spot End = Known()->Earth->at(P.LatitudeDeg, P.LongitudeDeg, S.turning, true);
 				if (IsRush())
 				{

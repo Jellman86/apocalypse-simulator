@@ -550,7 +550,7 @@ FImpactSums FImpactSums::About(const AImpactScene& Scene)
 		F.Add(TEXT("σ = 0.72 + \\frac{0.23}{1 + (R/44.7)^2}"));
 		F.Add(TEXT("I = −1.60 + 3.70\\log_{10}a_{max}"));
 		F.Add(TEXT("λ(t) = 10^{a + b(M − M_c)}(t + c)^{−p}"));
-		F.Add(TEXT("T = 2.03×10^{−9}M_0^{1/3} = ") + In(2.03e-9 * std::cbrt(Q.momentNm() * 1e7), TEXT("s")));
+		F.Add(TEXT("T_R = 4.37×10^{−7}M_0^{1/3} = ") + In(4.37e-7 * std::cbrt(Q.momentNm()), TEXT("s")));
 		F.Add(TEXT("P(I) = Φ\\par{\\frac{\\ln (I/θ)}{β}}"));
 		F.Add(TEXT("E = 10^{1.5M + 4.8} = ") + In(FMath::Pow(10.0, 1.5 * M + 4.8), TEXT("J")));
 		F.Add(TEXT("N = \\sum_{i}P(I_i)n_i"));

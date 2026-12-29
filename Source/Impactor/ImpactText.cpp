@@ -364,12 +364,12 @@ static FString Scaled(double V, const TCHAR* Plain, std::initializer_list<TPair<
 	return Some(V, nullptr, Plain);
 }
 
-FString Energy(double Mt) { return Mt >= 1e5 ? Scaled(Mt, TEXT("{0} megatons"), {{TEXT("{0} million megatons"), 1e6}}) : Mt >= 1 ? Some(Mt, TEXT("1 megaton"), TEXT("{0} megatons")) : Mt >= 1e-3 ? Some(Mt * 1000, TEXT("1 kiloton"), TEXT("{0} kilotons")) : Some(Mt * 1e6, TEXT("1 ton"), TEXT("{0} tons")); }
+FString Energy(double Mt) { return Mt >= 1e5 ? Scaled(Mt, TEXT("{0} megatons"), {{TEXT("{0} trillion megatons"), 1e12}, {TEXT("{0} billion megatons"), 1e9}, {TEXT("{0} million megatons"), 1e6}}) : Mt >= 1 ? Some(Mt, TEXT("1 megaton"), TEXT("{0} megatons")) : Mt >= 1e-3 ? Some(Mt * 1000, TEXT("1 kiloton"), TEXT("{0} kilotons")) : Some(Mt * 1e6, TEXT("1 ton"), TEXT("{0} tons")); }
 FString Many(double V)
 {
 	if (const TOptional<FString> Text = InMyriads(V))
 		return *Text;
-	return V >= 1e9 ? Some(ThreeFigures(V) / 1e9, nullptr, TEXT("{0} billion")) : V >= 1e6 ? Some(ThreeFigures(V) / 1e6, nullptr, TEXT("{0} million")) : Num(FMath::RoundToDouble(V));
+	return V >= 1e12 ? Some(ThreeFigures(V) / 1e12, nullptr, TEXT("{0} trillion")) : V >= 1e9 ? Some(ThreeFigures(V) / 1e9, nullptr, TEXT("{0} billion")) : V >= 1e6 ? Some(ThreeFigures(V) / 1e6, nullptr, TEXT("{0} million")) : Num(FMath::RoundToDouble(V));
 }
 FString Big(double V) { return V >= 1e6 ? Many(V) : Num(V); }
 FString About(double V) { return V < 0.5 ? Say(TEXT("nobody")) : V < 1.5 ? Say(TEXT("1 person")) : V < 10 ? Say(TEXT("a few people")) : Say(TEXT("about {0} people"), {Many(TwoFigures(V))}); }

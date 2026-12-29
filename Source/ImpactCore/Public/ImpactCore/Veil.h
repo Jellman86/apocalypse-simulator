@@ -73,7 +73,8 @@ class IMPACTCORE_API DarkYears : public WarmYears
     double coldestDays() const { return m_coldestDays; }           // the middle of that year
     double darkDays() const;                                       // for so long it is too dark for plants
     // Of the first twelve months: how many are warm and light enough for crops, above 5 degrees on average, and how many usually are.
-    Winter::Growing growing(double latitudeDeg, double longitudeDeg) const;
+    Winter::Growing growing(double latitudeDeg, double longitudeDeg, int year = 0) const;
+    int worstYear(double latitudeDeg, double longitudeDeg) const; // the one with the fewest such months, from 0. The first of them
 
   private:
     Veil m_veil;

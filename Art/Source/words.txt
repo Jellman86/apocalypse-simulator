@@ -176,6 +176,7 @@ About 50,000 years ago, Arizona. An iron asteroid, and the best-preserved crater
 About 74,000 years ago, Indonesia. A lake about 100 km long fills the hole that it left.
 About a minute left.
 About and credits
+About {0} die of other things on the first day.
 About {0} die of the shaking.
 About {0} hours left.
 About {0} minutes left.
@@ -572,7 +573,8 @@ Guamblin Island
 Haiti
 Half the energy of this impact could turn the whole sea into steam, leaving none for a tsunami to cross.
 Hardly any
-Hardly any earthquake on an edge like this is stronger than magnitude {0}.
+Hardly any earthquake on the nearest plate boundary is stronger than magnitude {0}.
+Hardly anybody dies of anything else on the first day.
 Hardly anybody dies of the shaking.
 Hardly anybody here dies on the first day.
 Hardly anybody here lives through the first day. About {0} die.
@@ -690,6 +692,8 @@ In the year after, no month is warm and light enough for crops to grow.
 In the year after, no month is warm enough for crops to grow.
 In the year after, only {0} of the {1} months that crops usually have are warm and light enough.
 In the year after, only {0} of the {1} months that crops usually have are warm enough.
+In year {0} after the impact, the worst, no month is warm and light enough for crops to grow.
+In year {0} after the impact, the worst, only {1} of the {2} months that crops usually have are warm and light enough.
 Indian Ocean
 Injured
 Inside the fireball: everything incinerated
@@ -1503,6 +1507,7 @@ The sun is at its strongest
 The temperatures appear when it is done.
 The temperatures are a sketch. They follow the heat of the land, the sea and the ice, but they leave out clouds that thicken or vanish.
 The tsunami arrives
+The tsunami is still being worked out. Nobody can say yet what it does here.
 The tsunami is the main danger here.
 The tsunami would kill more. How many depends on who gets to high ground in time.
 The two sides slide past each other, as along the San Andreas Fault.
@@ -1551,6 +1556,7 @@ This is only the first day.
 This only changes the view from your place, not the numbers. The Sun is highest at 12:00. Nights always have a full Moon, so that you can see something.
 Throw this away?
 Thrown out
+Tick what to show on the map. Distances are from the centre of the explosion that reaches furthest.
 Tick what to show on the map. Distances are from the centre.
 Tick what to show on the map. Distances are from the nearest part of the fault.
 Tides
@@ -1778,6 +1784,7 @@ allegedly
 an eruption this big or bigger about every {0}, somewhere on Earth
 an impact this big or bigger about every {0}, somewhere on Earth
 arrival
+as much as the asteroid itself
 as today
 as usual
 as warm as now
@@ -1938,8 +1945,10 @@ none. It is too far away
 north
 north-east
 north-west
+not known, for the same reason
 not known. Harvests would fail, and hunger would follow
 not known. The harm comes slowly, through the sun, the harvests and the sea
+not known: the Moon passes too slowly to tell from a few days
 not once since the Earth was young
 not worked out yet
 not worked out. The wave is followed to the shore, but not up the valleys
@@ -2090,6 +2099,7 @@ year
 {0} billion
 {0} billion km
 {0} billion light years
+{0} billion megatons
 {0} billion tonnes
 {0} billion years
 {0} bursts {2} above the sea at {1}
@@ -2097,6 +2107,7 @@ year
 {0} bursts {2} up, at {1}
 {0} bursts {2} up, near {1}
 {0} by the shaking, or anything from {1} to {2}
+{0} closer
 {0} closer, and in the end it would fall
 {0} colder all over the world on average, after {1}
 {0} colder on average
@@ -2205,6 +2216,8 @@ year
 {0} to {1}%
 {0} tonnes
 {0} tons
+{0} trillion
+{0} trillion megatons
 {0} trillion tonnes
 {0} up
 {0} up, where it flattens the most houses

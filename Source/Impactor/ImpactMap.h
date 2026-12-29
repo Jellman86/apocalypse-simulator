@@ -31,7 +31,8 @@ public:
 	static FString Sea(double LatitudeDeg, double LongitudeDeg); // which one that is, in English. Empty on land, at places far from any, and until loaded
 	static std::shared_ptr<const impact::People> People(); // everybody on Earth, not only in towns. Null until loaded
 
-	const TArray<FPlace>& All() const { return Places; }
+	const TArray<FPlace>& All() const { return Places; } // the largest come first
+	TArray<const FPlace*> Largest(int32 Most) const; // of every country only its largest town, because half of the largest are in China
 	FString FullName(const FPlace& Place) const
 	{
 		return Full(Place.Name, Regions[Place.Region]);

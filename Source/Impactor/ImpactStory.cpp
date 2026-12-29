@@ -244,12 +244,21 @@ const SeaAt* SImpactPanel::WaveHere() const
 	return !At || At->arrivalSeconds < 0 || At->peakM.best < 0.05 || At->coastKm > FMath::Max(50.0, 1.5 * At->inlandKm) ? nullptr : At;
 }
 
+// Whether the wave is still on its way through the simulation, so that nobody knows yet what it does here.
+bool SImpactPanel::IsWaveToCome() const
+{
+	const UImpactOcean* Ocean = Scene->GetOcean();
+	return (IsRock() || IsQuake()) && Ocean->IsRunning() && !Ocean->Progress().finished && !WaveHere() && (!Ocean->Home() || Ocean->Home()->coastKm < 100);
+}
+
 FString SImpactPanel::SeaVerdict(double Share) const
 {
-	const SeaAt* At = IsQuake() ? WaveHere() : nullptr;
+	const SeaAt* At = IsQuake() || (IsRock() && Share < 0.1) ? WaveHere() : nullptr;
 	if (!At || At->shoreM.best < 1 || (At->floodM < 0.1 && At->coastKm > FMath::Max(5.0, At->inlandKm)))
 		return FString();
 	const FString Text = Then(TEXT("<red>") + Say(TEXT("The tsunami is the main danger here.")) + TEXT("</>"), Say(TEXT("The highest wave comes after {0}, about {1} high where it runs up a beach."), {ImpactText::Seconds(FMath::Max(At->peakSeconds, At->arrivalSeconds + 1)), Rough(At->shoreM.best)}));
+	if (IsRock())
+		return Then(Text, Share < 0.0005 ? Say(TEXT("Hardly anybody dies of anything else on the first day.")) : Say(TEXT("About {0} die of other things on the first day."), {OneIn(Share)}));
 	return Then(Text, Share < 0.0005 ? Say(TEXT("Hardly anybody dies of the shaking.")) : Say(TEXT("About {0} die of the shaking."), {OneIn(Share)}));
 }
 

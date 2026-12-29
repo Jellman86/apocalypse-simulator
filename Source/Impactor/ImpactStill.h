@@ -31,7 +31,7 @@ public:
 	uint32 Version() const { return Changes; }
 	double GetProgress() const { return Latest ? 0.8 + (bCounted ? 0.2 : 0.0) : 0.8 * Doing->done.load(); }
 	void Tick(bool bShown); // a sudden stop is only worked out while it is shown
-	void Stop() const { Doing->stop = true; } // it need not finish
+	void Stop() { Doing->stop = true, Rushing.reset(); } // for good
 
 	// If it stops at once, what the sea and the air do. Null until it runs. It is still being worked out while one watches.
 	const impact::SuddenStop* Rush() const { return Rushing.get(); }

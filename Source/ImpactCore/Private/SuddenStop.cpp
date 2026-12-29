@@ -396,10 +396,12 @@ double SuddenStop::Extremes::strongestMps(double latitudeDeg, double longitudeDe
     return wind;
 }
 
-SuddenStop::Toll SuddenStop::toll(const Extremes &extremes, const Relief &relief, const People &people, double turning)
+SuddenStop::Toll SuddenStop::toll(const Extremes &extremes, const Relief &relief, const People &people, double turning, const std::atomic<bool> *stop)
 {
     Toll t;
     people.visit(0, 0, std::numbers::pi * kEarthRadiusM * 1.01, [&](double latitude, double longitude, double, double count) {
+        if (stop && *stop)
+            return;
         const Place p = relief.at(latitude, longitude);
         if (groundSpeedMps(latitude, turning) > kThrownMps)
             t.thrown += count;

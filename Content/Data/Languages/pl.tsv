@@ -214,6 +214,7 @@ About 50,000 years ago, Arizona. An iron asteroid, and the best-preserved crater
 About 74,000 years ago, Indonesia. A lake about 100 km long fills the hole that it left.	Około 74 000 lat temu, Indonezja. Dziurę, która została po erupcji, wypełnia jezioro długie na około 100 km.
 About a minute left.	Jeszcze około minuty.
 About and credits	O aplikacji i źródłach
+About {0} die of other things on the first day.	Pierwszego dnia z innych powodów ginie około {0}.
 About {0} die of the shaking.	Od wstrząsów ginie około {0}.
 About {0} hours left.	Jeszcze około {0} godzin.
 About {0} minutes left.	Jeszcze około {0} minut.
@@ -611,7 +612,8 @@ Guamblin Island	Wyspa Guamblin
 Haiti	Haiti
 Half the energy of this impact could turn the whole sea into steam, leaving none for a tsunami to cross.	Połowa energii tego uderzenia wystarczy, by zamienić całe morze w gorącą parę. Nie zostaje morze, przez które mogłoby przejść tsunami.
 Hardly any	Prawie wcale
-Hardly any earthquake on an edge like this is stronger than magnitude {0}.	Na takiej granicy płyt prawie żadne trzęsienie nie przekracza magnitudy {0}.
+Hardly any earthquake on the nearest plate boundary is stronger than magnitude {0}.	Na najbliższej granicy płyt prawie żadne trzęsienie nie przekracza magnitudy {0}.
+Hardly anybody dies of anything else on the first day.	Pierwszego dnia prawie nikt nie ginie z innego powodu.
 Hardly anybody dies of the shaking.	Od wstrząsów prawie nikt nie ginie.
 Hardly anybody here dies on the first day.	Pierwszego dnia prawie nikt tu nie ginie.
 Hardly anybody here lives through the first day. About {0} die.	Prawie nikt tu nie przeżywa pierwszego dnia. Ginie około {0} mieszkańców.
@@ -729,6 +731,8 @@ In the year after, no month is warm and light enough for crops to grow.	W nastę
 In the year after, no month is warm enough for crops to grow.	W następnym roku żaden miesiąc nie jest dość ciepły, by rosły uprawy.
 In the year after, only {0} of the {1} months that crops usually have are warm and light enough.	W następnym roku tylko {0} z {1} miesięcy zwykłego okresu upraw jest dość ciepłych i jasnych.
 In the year after, only {0} of the {1} months that crops usually have are warm enough.	W następnym roku z {1} miesięcy, w których zwykle rosną uprawy, dość ciepłych jest tylko {0}.
+In year {0} after the impact, the worst, no month is warm and light enough for crops to grow.	Najgorszy jest rok {0}. po uderzeniu: w żadnym miesiącu nie jest dość ciepło i jasno, by coś urosło.
+In year {0} after the impact, the worst, only {1} of the {2} months that crops usually have are warm and light enough.	Najgorszy jest rok {0}. po uderzeniu: z {2} miesięcy, w których zwykle rosną uprawy, dość ciepłe i jasne są tylko {1}.
 Indian Ocean	Ocean Indyjski
 Injured	Ranni
 Inside the fireball: everything incinerated	W kuli ognia wszystko spala się na popiół
@@ -1542,6 +1546,7 @@ The sun is at its strongest	Słońce pali najmocniej
 The temperatures appear when it is done.	Potem pojawią się temperatury.
 The temperatures are a sketch. They follow the heat of the land, the sea and the ice, but they leave out clouds that thicken or vanish.	Temperatury są tylko przybliżone. Uwzględniają ciepło lądu, morza i lodu, ale nie chmury, które gęstnieją lub znikają.
 The tsunami arrives	Dociera tsunami
+The tsunami is still being worked out. Nobody can say yet what it does here.	Tsunami jest jeszcze obliczane. Nikt nie wie na razie, co zrobi tutaj.
 The tsunami is the main danger here.	Największym zagrożeniem jest tu tsunami.
 The tsunami would kill more. How many depends on who gets to high ground in time.	Tsunami zabiłoby kolejnych ludzi. Ilu, zależy od tego, kto na czas dotrze na wyżej położony teren.
 The two sides slide past each other, as along the San Andreas Fault.	Obie strony przesuwają się obok siebie, jak wzdłuż uskoku San Andreas.
@@ -1590,6 +1595,7 @@ This is only the first day.	To tylko pierwszy dzień.
 This only changes the view from your place, not the numbers. The Sun is highest at 12:00. Nights always have a full Moon, so that you can see something.	To zmienia tylko widok, a nie liczby. Słońce stoi najwyżej o 12:00. Nocą zawsze jest pełnia, żeby było coś widać.
 Throw this away?	Odrzucić to?
 Thrown out	Wyrzucona
+Tick what to show on the map. Distances are from the centre of the explosion that reaches furthest.	Zaznacz, co pokazać na mapie. Odległości są liczone od środka wybuchu, który sięga najdalej.
 Tick what to show on the map. Distances are from the centre.	Zaznacz, co pokazać na mapie. Odległości są liczone od środka.
 Tick what to show on the map. Distances are from the nearest part of the fault.	Zaznacz, co pokazać na mapie. Odległości są liczone od najbliższej części uskoku.
 Tides	Pływy
@@ -1817,6 +1823,7 @@ allegedly	podobno
 an eruption this big or bigger about every {0}, somewhere on Earth	erupcja tej wielkości lub większa mniej więcej co {0}, gdzieś na Ziemi
 an impact this big or bigger about every {0}, somewhere on Earth	uderzenie tej wielkości lub większe mniej więcej co {0}, gdzieś na Ziemi
 arrival	dotarcie
+as much as the asteroid itself	tyle co sama asteroida
 as today	jak dziś
 as usual	jak zwykle
 as warm as now	tak ciepło jak teraz
@@ -1977,8 +1984,10 @@ none. It is too far away	brak. Gwiazda jest za daleko
 north	północ
 north-east	północny wschód
 north-west	północny zachód
+not known, for the same reason	nie wiadomo, z tego samego powodu
 not known. Harvests would fail, and hunger would follow	nie wiadomo. Zawiodłyby zbiory i przyszedłby głód
 not known. The harm comes slowly, through the sun, the harvests and the sea	nie wiadomo. Szkody przychodzą powoli, przez słońce, zbiory i morze
+not known: the Moon passes too slowly to tell from a few days	nie wiadomo: Księżyc przesuwa się zbyt wolno, by to ocenić po kilku dniach
 not once since the Earth was young	ostatni raz, gdy Ziemia była jeszcze młoda
 not worked out yet	jeszcze nie obliczone
 not worked out. The wave is followed to the shore, but not up the valleys	nie obliczono. Falę śledzimy do brzegu, ale nie w górę dolin
@@ -2121,7 +2130,7 @@ year	rok
 {0} as strong as those of the Moon	{0} siły pływów od Księżyca
 {0} at night, {1} on a sunny afternoon	w nocy {0}, w słoneczne popołudnie {1}
 {0} at the end of the second year, if countries stop trading food	{0} pod koniec drugiego roku, jeśli kraje przestaną handlować żywnością
-{0} away	{0} stąd
+{0} away	W odległości {0}
 {0} away. Remembered on this device only.	Odległość: {0}. Zapisane tylko na tym urządzeniu.
 {0} before	{0} wcześniej
 {0} before piece 1	{0} przed kawałkiem 1
@@ -2129,6 +2138,7 @@ year	rok
 {0} billion	{0} mld
 {0} billion km	{0} mld km
 {0} billion light years	{0} mld lat świetlnych
+{0} billion megatons	{0} mld Mt
 {0} billion tonnes	{0} mld ton
 {0} billion years	{0} mld lat
 {0} bursts {2} above the sea at {1}	Morze, {1}: {0} wybucha na wysokości {2}
@@ -2136,6 +2146,7 @@ year	rok
 {0} bursts {2} up, at {1}	{1}: {0} wybucha na wysokości {2}
 {0} bursts {2} up, near {1}	Koło miejscowości {1}: {0} wybucha na wysokości {2}
 {0} by the shaking, or anything from {1} to {2}	{0} od wstrząsów, możliwe od {1} do {2}
+{0} closer	{0} bliżej
 {0} closer, and in the end it would fall	{0} bliżej, a w końcu by spadł
 {0} colder all over the world on average, after {1}	średnio o {0} zimniej na całym świecie, {1} po początku
 {0} colder on average	średnio o {0} zimniej
@@ -2244,6 +2255,8 @@ year	rok
 {0} to {1}%	{0}–{1}%
 {0} tonnes	{0} t
 {0} tons	{0} t
+{0} trillion	{0} bln
+{0} trillion megatons	{0} bln Mt
 {0} trillion tonnes	{0} bln ton
 {0} up	na wysokości {0}
 {0} up, where it flattens the most houses	na wysokości {0}, z której burzy najwięcej domów

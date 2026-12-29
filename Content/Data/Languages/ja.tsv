@@ -194,6 +194,7 @@ About 50,000 years ago, Arizona. An iron asteroid, and the best-preserved crater
 About 74,000 years ago, Indonesia. A lake about 100 km long fills the hole that it left.	約7万4000年前、インドネシア。噴火でできた穴は、今は長さ約100 kmの湖になっています。
 About a minute left.	残り約1分です。
 About and credits	このアプリと出典について
+About {0} die of other things on the first day.	1日目にほかの原因で亡くなるのは約{0}です。
 About {0} die of the shaking.	揺れでおよそ{0}が死亡します。
 About {0} hours left.	残り約{0}時間です。
 About {0} minutes left.	残り約{0}分です。
@@ -591,7 +592,8 @@ Guamblin Island	グアンブリン島
 Haiti	ハイチ
 Half the energy of this impact could turn the whole sea into steam, leaving none for a tsunami to cross.	この衝突のエネルギーの半分だけで、海全体が熱い蒸気に変わります。津波が渡る海は残りません。
 Hardly any	ほとんどなし
-Hardly any earthquake on an edge like this is stronger than magnitude {0}.	このような境界で、マグニチュード{0}を超える地震はほとんどありません。
+Hardly any earthquake on the nearest plate boundary is stronger than magnitude {0}.	最も近いプレート境界で、マグニチュード{0}を超える地震はほとんどありません。
+Hardly anybody dies of anything else on the first day.	1日目にほかの原因で亡くなる人はほとんどいません。
 Hardly anybody dies of the shaking.	揺れで死亡する人はほとんどいません。
 Hardly anybody here dies on the first day.	ここで1日目に死亡する人はほとんどいません。
 Hardly anybody here lives through the first day. About {0} die.	ここで1日目を生き延びる人はほとんどいません。およそ{0}が死亡します。
@@ -709,6 +711,8 @@ In the year after, no month is warm and light enough for crops to grow.	その�
 In the year after, no month is warm enough for crops to grow.	その後の1年間、作物が育つほど暖かい月はありません。
 In the year after, only {0} of the {1} months that crops usually have are warm and light enough.	その後の1年で、作物が育つほど暖かく明るい月は、ふだんの{1}か月のうち{0}か月だけです。
 In the year after, only {0} of the {1} months that crops usually have are warm enough.	その後の1年間で、作物が育つほど暖かい月は、普段の{1}か月のうち{0}か月だけです。
+In year {0} after the impact, the worst, no month is warm and light enough for crops to grow.	最も厳しいのは衝突から{0}年目で、作物が育つほど暖かく明るい月はありません。
+In year {0} after the impact, the worst, only {1} of the {2} months that crops usually have are warm and light enough.	最も厳しいのは衝突から{0}年目で、ふだん作物が育つ{2}か月のうち、十分に暖かく明るいのは{1}か月だけです。
 Indian Ocean	インド洋
 Injured	負傷者
 Inside the fireball: everything incinerated	火球の中：すべてが焼き尽くされる
@@ -1522,6 +1526,7 @@ The sun is at its strongest	日差しが最も強くなる
 The temperatures appear when it is done.	終わると気温が表示されます。
 The temperatures are a sketch. They follow the heat of the land, the sea and the ice, but they leave out clouds that thicken or vanish.	気温は大まかな計算です。陸、海、氷の熱は計算していますが、雲が厚くなったり消えたりする影響は考慮していません。
 The tsunami arrives	津波が到達する
+The tsunami is still being worked out. Nobody can say yet what it does here.	津波はまだ計算中です。ここで何が起きるかはまだ分かりません。
 The tsunami is the main danger here.	ここで最も危険なのは津波です。
 The tsunami would kill more. How many depends on who gets to high ground in time.	津波で死者はさらに増えます。その数は、どれだけの人が間に合って高台へ逃げられるかで変わります。
 The two sides slide past each other, as along the San Andreas Fault.	サンアンドレアス断層のように、両側が横にすれ違います。
@@ -1570,6 +1575,7 @@ This is only the first day.	これは最初の1日だけです。
 This only changes the view from your place, not the numbers. The Sun is highest at 12:00. Nights always have a full Moon, so that you can see something.	変わるのは眺めだけで、数値は変わりません。太陽は12:00に最も高くなります。夜はいつも満月なので、何も見えないことはありません。
 Throw this away?	破棄しますか？
 Thrown out	太陽系の外へ放り出される
+Tick what to show on the map. Distances are from the centre of the explosion that reaches furthest.	地図に表示するものを選んでください。距離は最も遠くまで届く爆発の中心から測ったものです。
 Tick what to show on the map. Distances are from the centre.	地図に表示するものを選んでください。距離は中心から測ったものです。
 Tick what to show on the map. Distances are from the nearest part of the fault.	地図に表示するものを選んでください。距離は断層の最も近い部分から測ったものです。
 Tides	潮の満ち引き
@@ -1797,6 +1803,7 @@ allegedly	らしい
 an eruption this big or bigger about every {0}, somewhere on Earth	この規模以上の噴火は、地球のどこかで約{0}に1回
 an impact this big or bigger about every {0}, somewhere on Earth	この規模以上の衝突は、地球のどこかで約{0}に1回
 arrival	到着
+as much as the asteroid itself	小惑星自身と同じ重さ
 as today	今と同じ
 as usual	平年並み
 as warm as now	今と同じ
@@ -1957,8 +1964,10 @@ none. It is too far away	なし。遠すぎるため
 north	北
 north-east	北東
 north-west	北西
+not known, for the same reason	同じ理由で不明
 not known. Harvests would fail, and hunger would follow	不明。凶作になり、飢えが続く
 not known. The harm comes slowly, through the sun, the harvests and the sea	不明。日差し、作物、海への影響を通じて、被害はゆっくり現れる
+not known: the Moon passes too slowly to tell from a few days	不明。月の動きが遅すぎて、数日間では分かりません
 not once since the Earth was young	地球が若かった頃を最後に、一度もない
 not worked out yet	まだ計算していません
 not worked out. The wave is followed to the shore, but not up the valleys	計算していません。波は海岸まで追いますが、谷をさかのぼる動きは追いません
@@ -2109,6 +2118,7 @@ year	1年
 {0} billion	{0}十億
 {0} billion km	{0}十億 km
 {0} billion light years	{0}十億光年
+{0} billion megatons	{0}十億メガトン
 {0} billion tonnes	{0}十億トン
 {0} billion years	{0}十億年
 {0} bursts {2} above the sea at {1}	{0}が{1}の海の上空{2}で爆発
@@ -2116,6 +2126,7 @@ year	1年
 {0} bursts {2} up, at {1}	{0}が{1}の上空{2}で爆発
 {0} bursts {2} up, near {1}	{0}が{1}付近の上空{2}で爆発
 {0} by the shaking, or anything from {1} to {2}	揺れによる死者は{0}。推定の幅は{1}〜{2}人
+{0} closer	{0}近づく
 {0} closer, and in the end it would fall	{0}近づき、最後には落ちてくる
 {0} colder all over the world on average, after {1}	世界全体の平均で{0}低下（{1}後）
 {0} colder on average	平均{0}低下
@@ -2224,6 +2235,8 @@ year	1年
 {0} to {1}%	{0}〜{1}%
 {0} tonnes	{0}トン
 {0} tons	{0}トン
+{0} trillion	{0}兆
+{0} trillion megatons	{0}兆メガトン
 {0} trillion tonnes	{0}兆トン
 {0} up	上空{0}
 {0} up, where it flattens the most houses	上空{0}、最も多くの家が倒壊する高さ

@@ -4,6 +4,7 @@
 #include "ImpactOcean.h"
 #include "ImpactWork.h"
 
+#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 
 void FImpactWinter::Tick(const FImpactAttack& Attack)
@@ -21,7 +22,10 @@ void FImpactWinter::Tick(const FImpactAttack& Attack)
 		static const std::vector<float> Land = impact::Climate::landOf(*Floor), Crowd = impact::Winter::peopleOf(*People);
 		static const std::optional<impact::SmokeRuns> Runs = [] {
 			const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("Data/Smoke.bin"));
-			std::optional<impact::SmokeRuns> Read = impact::SmokeRuns::load(TCHAR_TO_UTF8(*Path));
+			TArray<uint8> Raw;
+			std::optional<impact::SmokeRuns> Read;
+			if (FFileHelper::LoadFileToArray(Raw, *Path))
+				Read = impact::SmokeRuns::read(Raw.GetData(), Raw.Num());
 			UE_CLOG(!Read, LogTemp, Error, TEXT("Missing or damaged %s. Run Art/smoke.py."), *Path);
 			return Read;
 		}();

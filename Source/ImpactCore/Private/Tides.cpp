@@ -36,7 +36,7 @@ constexpr double kSunM = 1.495979e11, kSunRadiusM = 6.957e8;
 constexpr double kEarthRho = 5514, kMoonRho = 3344, kWaterRho = ShallowWater::kDensity;
 constexpr double kInertia = 8.034e37;                         // of the Earth about its axis, kg m2: IERS
 constexpr double kFelt[] = {0, 0, 0.6948, 1 + 0.093 - 0.292, 0.87}; // [Agnew], [IERS], and our own guess
-constexpr double kGivesWay = 0.6032;                          // [Agnew], h2: how far the ground rises, against the pull
+constexpr double kGivesWay[] = {0.6032, 0.292, 0.18};         // how far the ground rises, against the pull: [Agnew], [IERS], and about what is usual for the fourth wave
 constexpr float kDry = -1e6F;
 constexpr double kStep = 300;      // s at most
 constexpr double kKeepS = 1800;    // between two moments kept
@@ -48,6 +48,7 @@ struct Vec
 };
 Vec direction(double latitudeRad, double longitudeRad) { return {std::cos(latitudeRad) * std::cos(longitudeRad), std::cos(latitudeRad) * std::sin(longitudeRad), std::sin(latitudeRad)}; }
 double dot(const Vec &a, const Vec &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+Vec cross(const Vec &a, const Vec &b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
 
 // Metres that the level of still water rises for a cosine of the angle from the body overhead [Agnew, Eq. 4].
 struct Pulling
@@ -59,6 +60,7 @@ struct Pulling
         const double y = x * x;
         return of[0] * 0.5 * (3 * y - 1) + of[1] * 0.5 * x * (5 * y - 3) + of[2] * 0.125 * (y * (35 * y - 30) + 3);
     }
+    double slope(double x) const { return of[0] * 3 * x + of[1] * 0.5 * (15 * x * x - 3) + of[2] * 0.125 * x * (140 * x * x - 60); }
 };
 std::array<double, 3> strength(double massShare, double distanceM, bool felt)
 {
@@ -71,6 +73,13 @@ std::array<double, 3> strength(double massShare, double distanceM, bool felt)
 // Along the yearly path of the Sun, as seen from the Earth among the stars: x to the point of spring, z to the north pole.
 Vec onPath(double alongRad, double tiltDeg) { return {std::cos(alongRad), std::sin(alongRad) * std::cos(tiltDeg * kDeg), std::sin(alongRad) * std::sin(tiltDeg * kDeg)}; }
 double sunAlong(double day) { return 2 * kPi * (day - 80) / kYearDays; } // a circle: at most 2 degrees from the truth
+// The direction about which the Moon goes round, from the ground.
+Vec poleOfPath(const NearMoon &m, double seconds)
+{
+    const Vec first = onPath(sunAlong(m.startsDay), m.tiltDeg);
+    const double ground = std::atan2(first.y, first.x) + kSpin * seconds, tilt = m.tiltDeg * kDeg;
+    return {-std::sin(tilt) * std::sin(ground), -std::sin(tilt) * std::cos(ground), std::cos(tilt)};
+}
 
 // 16 bits: a height to the nearest centimetre near zero and to the metre at some kilometres.
 constexpr std::int16_t kNone = -32768;
@@ -169,7 +178,16 @@ NearMoon::Pull NearMoon::pull(double distanceM)
     return out;
 }
 
-double NearMoon::rockM(double distanceM) { return kGivesWay * 1.5 * strength(kMoonShare, distanceM, false)[0]; }
+double NearMoon::rockM(double distanceM)
+{
+    Pulling p{strength(kMoonShare, distanceM, false), {}};
+    for (std::size_t n = 0; n < 3; ++n)
+        p.of[n] *= kGivesWay[n];
+    double high = p(1), low = high;
+    for (int i = -100; i <= 100; ++i)
+        high = std::max(high, p(i / 100.0)), low = std::min(low, p(i / 100.0));
+    return high - low;
+}
 
 std::string validate(const NearMoon &m)
 {
@@ -251,7 +269,16 @@ template <typename Get> float level(const TideChart::Between &at, const Get &get
     return share > 0.02F ? sum / share : kDry;
 }
 
-std::shared_ptr<const TideChart> draw(const Relief &relief, int columns, std::vector<float> &loss)
+// Waves between the layers of the sea can only run where they are quicker than half a day of the stars, divided by the sine of the
+// latitude. The Moon raises one tide twice every time it passes and, as its path is tilted, one that comes once a day. This is the
+// latitude, in degrees, up to which the quicker of the two makes such waves: 74 for the Moon of today.
+double makesWavesTo(double distanceM)
+{
+    const double passes = std::abs(1 - 2 * kPi / NearMoon::monthS(distanceM) / kSpin);
+    return std::asin(std::min(std::max(passes, 0.5), 1.0)) / kDeg;
+}
+
+std::shared_ptr<const TideChart> draw(const Relief &relief, int columns, double wavesTo, std::vector<float> &loss)
 {
     const auto c = std::make_shared<TideChart>();
     c->columns = columns, c->rows = columns / 2;
@@ -298,10 +325,10 @@ std::shared_ptr<const TideChart> draw(const Relief &relief, int columns, std::ve
             const double deep = -static_cast<double>(c->ground[k]);
             c->depth[k] = static_cast<float>(deep);
             // [JSL], Eq. 2: half of the wave number, times the square of the roughness of the floor, times how strongly the water
-            // is layered down there. Poleward of 74 degrees the tide is too slow to make such waves.
+            // is layered down there.
             constexpr double kWave = 2 * kPi / 10000, kLayered = 5.24e-3, kFallsM = 1300; // their numbers
             const double rough2 = s.sea > 0 ? std::max(0.0, s.floor2 / s.sea - ground * ground) : 0;
-            if (std::abs(la) < 74)
+            if (std::abs(la) < wavesTo)
                 loss[k] = static_cast<float>(0.5 * kWave * rough2 * kLayered * std::exp(-deep / kFallsM) / deep);
         }
     }
@@ -340,7 +367,7 @@ void Tides::work()
     const auto began = std::chrono::steady_clock::now();
     const int threads = m_settings.threads > 0 ? m_settings.threads : std::clamp(static_cast<int>(std::thread::hardware_concurrency()) - 3, 1, 8);
     std::vector<float> loss;
-    const std::shared_ptr<const TideChart> chart = draw(*m_relief, m_settings.columns, loss);
+    const std::shared_ptr<const TideChart> chart = draw(*m_relief, m_settings.columns, makesWavesTo(m_moon.distanceM), loss);
     const int columns = chart->columns, rows = chart->rows;
     const std::size_t count = chart->ground.size(), wide = static_cast<std::size_t>(columns);
     {
@@ -387,8 +414,7 @@ void Tides::work()
         }, 8);
         own.rise(moved, lifts, threads);
     };
-    // The level that still water would seek now, from the Moon, the Sun and the moved water, as a pressure. And the part of the Moon alone.
-    std::vector<float> pulls(count, 0.F);
+    // The level that still water would seek now, from the Moon, the Sun and the moved water, as a pressure.
     const auto tug = [&](double seconds) {
         const auto towards = [](const NearMoon::Overhead &o) { return direction(o.latitudeDeg * kDeg, o.longitudeDeg * kDeg); };
         const Pulling moon{strength(kMoonShare, m_moon.distance(seconds), true), towards(m_moon.moon(seconds))};
@@ -404,8 +430,7 @@ void Tides::work()
                 const int left = (static_cast<int>(std::floor(a)) + wideOwn) % wideOwn, right = (left + 1) % wideOwn;
                 const auto lift = [&](int m, int n) { return lifts[static_cast<std::size_t>(n * wideOwn + m)]; };
                 const double self = std::lerp(std::lerp(lift(left, below), lift(right, below), u), std::lerp(lift(left, below + 1), lift(right, below + 1), u), v);
-                pulls[k] = static_cast<float>(moon(dot(points[k], moon.from)));
-                row[static_cast<std::size_t>(i)] = static_cast<float>(-kWaterRho * kGravity) * (pulls[k] + static_cast<float>(sun(dot(points[k], sun.from)) + self));
+                row[static_cast<std::size_t>(i)] = static_cast<float>(-kWaterRho * kGravity * (moon(dot(points[k], moon.from)) + sun(dot(points[k], sun.from)) + self));
             }
             water.setPressure(0, j, row.data(), columns);
         });
@@ -426,26 +451,43 @@ void Tides::work()
                 sum += water.surface(i, j), ++wet;
         return wet ? static_cast<float>(sum / wet) : kDry;
     };
-    std::vector<double> workRows(static_cast<std::size_t>(rows));
-    std::vector<float> before(count, 0.F);
-    double work = 0, workFrom = -1;
+    // The Moon pulls at the water that it has piled up. That turns the Earth more slowly or faster about its axis, and drives the
+    // Moon along its path or holds it back.
+    struct Couple
+    {
+        double axis = 0, path = 0;
+    };
+    std::vector<Couple> couples(static_cast<std::size_t>(rows));
+    double spins = 0, drives = 0, counted = 0; // J that the turning of the Earth has lost and the path of the Moon has gained, and in how many seconds
     const double settled = std::min(m_moon.comesDays + 1, 0.5 * (m_moon.comesDays + m_moon.days)) * 86400;
-    const auto watch = [&](bool counts) {
+    const auto watch = [&](double during) { // for how long it counts for the couples
+        const double seconds = water.seconds(), round = 2 * kPi / NearMoon::monthS(m_moon.distance(seconds));
+        const NearMoon::Overhead o = m_moon.moon(seconds);
+        const Vec moonwards = direction(o.latitudeDeg * kDeg, o.longitudeDeg * kDeg), onwards = cross(poleOfPath(m_moon, seconds), moonwards);
+        const Pulling moon{strength(kMoonShare, m_moon.distance(seconds), true), moonwards};
         each([&](int j) {
-            double sum = 0;
+            Couple sum;
             for (int i = 0; i < columns; ++i)
             {
                 const std::size_t k = chart->index(i, j);
-                const float now = static_cast<float>(water.change(i, j));
-                sum += static_cast<double>(pulls[k]) * static_cast<double>(now - before[k]);
-                before[k] = now;
                 everWet[k] |= !chart->sea[k] && water.depth(i, j) > kWetM;
+                if (during <= 0)
+                    continue;
+                const Vec &p = points[k];
+                const double pull = water.change(i, j) * moon.slope(dot(p, moonwards));
+                sum.axis += pull * (p.x * moonwards.y - p.y * moonwards.x), sum.path += pull * dot(p, onwards);
             }
-            workRows[static_cast<std::size_t>(j)] = sum * chart->area[static_cast<std::size_t>(j)];
+            const double area = chart->area[static_cast<std::size_t>(j)];
+            couples[static_cast<std::size_t>(j)] = {sum.axis * area, sum.path * area};
         });
-        if (counts)
-            for (double w : workRows)
-                work += w * kWaterRho * kGravity;
+        if (during > 0)
+        {
+            Couple all;
+            for (const Couple &c : couples)
+                all.axis += c.axis, all.path += c.path;
+            counted += during;
+            spins -= during * kSpin * kWaterRho * kGravity * all.axis, drives += during * round * kWaterRho * kGravity * all.path;
+        }
         parallel(threads, highHalf, [&](int from, int to) {
             for (int y = from; y < to; ++y)
                 for (int x = 0; x < wideHalf; ++x)
@@ -486,7 +528,8 @@ void Tides::work()
                     wet += water.depth(i, j) > kWetM ? chart->area[static_cast<std::size_t>(j)] : 0, ever += everWet[k] ? chart->area[static_cast<std::size_t>(j)] : 0;
         s->whole.landWet = wet / landAll, s->whole.movingJ = water.energy().kineticJ;
         worst.landWet = ever / landAll;
-        worst.watts = workFrom >= 0 && water.seconds() > workFrom ? work / (water.seconds() - workFrom) : 0;
+        if (counted > 0)
+            worst.spinWatts = spins / counted, worst.moonWatts = drives / counted, worst.rounds = std::abs(counted / m_moon.passesS());
         const auto known = std::make_shared<const Extremes>(worst);
         const std::lock_guard hold(m_lock);
         m_snapshots.push_back(s);
@@ -494,7 +537,7 @@ void Tides::work()
         m_progress.seconds = s->seconds;
         m_progress.workSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
     };
-    watch(false);
+    watch(0);
     keep();
     const double until = m_moon.days * 86400;
     double next = kKeepS;
@@ -503,11 +546,9 @@ void Tides::work()
     {
         weigh();
         tug(water.seconds());
+        const double from = water.seconds();
         water.step(kStep);
-        const bool counts = water.seconds() > settled;
-        watch(counts && workFrom >= 0);
-        if (counts && workFrom < 0)
-            workFrom = water.seconds();
+        watch(from > settled ? water.seconds() - from : 0);
         cut = m_finish && water.seconds() < until;
         if (cut || water.seconds() >= next || water.seconds() >= until)
             keep(), next = water.seconds() + kKeepS;
@@ -652,39 +693,35 @@ double Tides::Extremes::lowestM(double latitudeDeg, double longitudeDeg) const
     return static_cast<double>(level(m_chart->between(latitudeDeg, longitudeDeg), [&](std::size_t k) { return m_lowest[k] < -kDry ? m_lowest[k] : kDry; }));
 }
 
-Tides::Toll Tides::toll(const Extremes &extremes, const Relief &relief, const People &people)
+Tides::Toll Tides::toll(const Extremes &extremes, const Relief &relief, const People &people, const std::atomic<bool> *stop)
 {
     Toll t;
     people.visit(0, 0, kPi * kEarthRadiusM * 1.01, [&](double latitude, double longitude, double, double count) {
+        if (stop && *stop)
+            return;
         const Place p = relief.at(latitude, longitude);
         const double deep = extremes.deepestM(latitude, longitude, p.ocean ? 0 : std::max(p.heightM, 0.0));
         t.flooded += deep >= 2 ? count : 0, t.wet += deep >= 1 ? count : 0;
     });
     double all = 0;
-    for (int j = 0; j < relief.rows(); ++j)
+    for (int j = 0; j < relief.rows() && !(stop && *stop); ++j)
         for (int i = 0; i < relief.columns(); ++i)
             if (const Place p = relief.cell(i, j); !p.ocean)
             {
                 const double latitude = -90 + 180 * (j + 0.5) / relief.rows(), w = std::cos(latitude * kDeg);
                 all += w, t.land += extremes.deepestM(latitude, -180 + 360 * (i + 0.5) / relief.columns(), std::max(p.heightM, 0.0)) >= kWetM ? w : 0;
             }
-    t.land /= all;
+    t.land /= std::max(all, 1e-9);
     return t;
 }
 
-Tides::Braking Tides::braking(double watts, double distanceM)
+Tides::Braking Tides::braking(const Extremes &extremes, double distanceM, double share)
 {
-    // The work is the couple of the Moon's pull times how fast the Earth turns past the Moon. The Earth's spin loses what the
-    // Moon's path gains.
-    const double round = 2 * kPi / NearMoon::monthS(distanceM), past = kSpin - round, year = kYearDays * 86400;
     constexpr double seaKg = 1.335e18 * kWaterRho, warms = 3990; // NOAA's volume of the sea, m3, and J/kg/K
-    const double warmer = watts * year / (seaKg * warms);
-    if (std::abs(past) < 2e-3 * kSpin)
-        return {0, 0, warmer};
-    const double couple = watts / past; // Nm
-    const double day = 2 * kPi / kSpin, slower = couple / kInertia;
-    const double moonKg = kMoonShare * kEarthGm / 6.6743e-11 / (1 + kMoonShare); // moves about the common middle
-    return {day * slower / kSpin * year, 2 * couple / (moonKg * round * distanceM) * year, warmer};
+    constexpr double year = kYearDays * 86400, day = 2 * kPi / kSpin, moonKg = kMoonShare * kEarthGm / 6.6743e-11;
+    // The energy of the spin is half the inertia times its square, and that of the path half the Earth's pull on the Moon times the distance.
+    const bool stays = std::abs(NearMoon{.distanceM = distanceM}.passesS()) > year;
+    return {day * share * extremes.spinWatts * year / (kInertia * kSpin * kSpin), 2 * distanceM * distanceM * share * extremes.moonWatts * year / (kEarthGm * moonKg), share * extremes.watts() * year / (seaKg * warms), stays || extremes.rounds >= 1, stays};
 }
 
 Tides::Wave Tides::wave(double latitudeDeg, double longitudeDeg, double periodS, int periods) const

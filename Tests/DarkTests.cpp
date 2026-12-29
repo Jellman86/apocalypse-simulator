@@ -140,10 +140,13 @@ int main(int count, char **)
         const DarkYears after(one.best, *relief, *weather, 150);
         inside("1 km on land, best estimate: the coldest year", after.coldestWorld(), 1, 4);
         const VeilLoads yucatan = hit(10000, 21.3, -89.5), france = hit(10000, 45.76, 4.84);
-        inside("gypsum under Yucatan: times as much sulphur as in France", yucatan.best.sulphur / france.best.sulphur, 4, 14);
+        inside("gypsum under Yucatan: times as much sulphur as in France", yucatan.most.sulphur / france.most.sulphur, 2, 3);
+        const VeilLoads real = hit(18000, 21.3, -89.5);
+        inside("the crater of 66 million years ago: sulphur at most, thousand million tonnes", real.most.sulphur / 1e12, 300, 350);
+        inside("and the least is what the asteroid itself brings", real.least.sulphur / france.least.sulphur / std::pow(1.8, 3), 0.99, 1.01);
         // From dust on a rock in Italy to the whole of the land: everybody finds a deep winter for Chicxulub.
-        for (const VeilLoad *load : {&yucatan.least, &yucatan.best, &yucatan.most})
-            inside("10 km at Yucatan: the coldest year", DarkYears(*load, *relief, *weather, 150).coldestWorld(), 9, 27);
+        for (const VeilLoad *load : {&real.least, &real.best, &real.most})
+            inside("18 km at Yucatan: the coldest year", DarkYears(*load, *relief, *weather, 150).coldestWorld(), 9, 27);
     }
     // All of it together, as the app asks for it.
     {

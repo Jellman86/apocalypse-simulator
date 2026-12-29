@@ -464,6 +464,7 @@ private:
 	double Streetlit = 0; // how much light the lamps around the observer give, against a town where all are on
 	double AirLit = 1; // the share of the air around the observer that is not in the shade of the ash, or of a town's dust
 	double DustClear = 1; // what gets through that dust
+	bool bHazy = false;	  // the air is as hazy as it is
 	FVector Lamp = FVector::UpVector;  // towards what lights the smoke at home, as long as that is bright against the full Sun
 	FVector Shone = FVector::UpVector; // towards the fireball, and its light in suns
 	double ShoneSuns = 0;
@@ -571,6 +572,7 @@ private:
 	double StillDistance(FVector& Target) const;
 	double StillSpin() const;
 	void UpdateDust(const FVector& Eye);
+	void UpdateAir();
 	void TickStill();
 	void UpdateStill(const FVector& Eye);
 	bool bStilled = false;				// the last picture was of this

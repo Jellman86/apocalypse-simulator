@@ -18,6 +18,7 @@ namespace impact
 class IMPACTCORE_API Weather
 {
   public:
+    static std::optional<Weather> read(const void *data, std::size_t bytes); // nothing if the data is damaged
     static std::optional<Weather> load(const std::string &path);
 
     struct Wind

@@ -6,6 +6,7 @@
 #include "ImpactWork.h"
 
 #include "ImpactCore/Climate.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 
 namespace
@@ -22,7 +23,10 @@ void FImpactVolcano::Load()
 	bAsked = true;
 	FImpactWork::Start([] {
 		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("Data/Weather.bin"));
-		std::optional<impact::Weather> Read = impact::Weather::load(TCHAR_TO_UTF8(*Path));
+		TArray<uint8> Raw;
+		std::optional<impact::Weather> Read;
+		if (FFileHelper::LoadFileToArray(Raw, *Path))
+			Read = impact::Weather::read(Raw.GetData(), Raw.Num());
 		if (!Read)
 		{
 			UE_LOG(LogTemp, Error, TEXT("Missing or damaged %s. Run Art/weather.py."), *Path);

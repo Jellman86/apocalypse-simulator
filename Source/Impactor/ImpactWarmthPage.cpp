@@ -201,10 +201,10 @@ TSharedRef<SWidget> SImpactPanel::CityWarmth()
 				}
 				return Sum / Parts;
 			};
-			for (int32 i = 0; i < FMath::Min(MostCities, Places->All().Num()); ++i) // the largest come first
+			for (const FImpactPlaces::FPlace* One : Places->Largest(MostCities))
 			{
-				const FImpactPlaces::FPlace& Of = Places->All()[i];
-				Kept->All.Add({Of.Name, Mean(Of, 0, true), Mean(Of, H->Zero, false), Mean(Of, H->Zero + 9 * YearDays, false)});
+				const FImpactPlaces::FPlace& Of = *One;
+				Kept->All.Add({Places->Shown(Of), Mean(Of, 0, true), Mean(Of, H->Zero, false), Mean(Of, H->Zero + 9 * YearDays, false)});
 			}
 		}
 		return Kept->All;

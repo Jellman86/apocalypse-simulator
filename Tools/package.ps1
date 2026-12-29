@@ -14,7 +14,7 @@ New-Item -ItemType Directory -Force $out, $logs | Out-Null
 if (Test-Path "$out\Windows") { Remove-Item -Recurse -Force "$out\Windows" }
 
 & "$engine\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun "-project=$repo\Impactor.uproject" -target=Impactor -platform=Win64 `
-    -clientconfig=Shipping -build -cook -stage -pak -iostore -compressed -package -archive "-archivedirectory=$out" -prereqs `
+    -clientconfig=Shipping -build -cook -stage -pak -iostore -compressed -package -archive "-archivedirectory=$out" -prereqs "-applocaldirectory=$engine\Engine\Binaries\ThirdParty\AppLocalDependencies" `
     -nop4 -utf8output -unattended -nodebuginfo *> "$logs\package.log"
 if ($LASTEXITCODE -ne 0) {
     Select-String -Path "$logs\package.log" -Pattern "ERROR|error C|Error:" | Select-Object -First 20 | ForEach-Object { $_.Line }

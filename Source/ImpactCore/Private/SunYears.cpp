@@ -66,7 +66,7 @@ double SunYears::yearsFromNow(double share)
     return age >= 0 && age <= 10e9 ? age - kAge : std::numeric_limits<double>::quiet_NaN();
 }
 
-LastGlow lastGlow(double au) { return {(2 * au - 2) * kSunlightS, 2 * au * kSunlightS}; }
+LastGlow lastGlow(double au) { return {std::max(2 * au - 2, 0.0) * kSunlightS, 2 * au * kSunlightS}; }
 
 const std::vector<ImaginedSun> &imaginedSuns()
 {
