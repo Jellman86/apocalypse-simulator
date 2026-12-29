@@ -7,7 +7,7 @@
 - The slider for the explosive power of a bomb now goes up to 10,000 megatons. [How that is worked out](NUCLEAR.md#bombs-of-more-than-100-megatons)
 - **Gnomon** and **Sundial**, of 1,000 and 10,000 megatons, were planned in the United States in 1954 and never built. Both are in the list of what never happened.
 - A bomb this large can explode up to 45 km high. You choose whether it is to do the most with its blast or with its heat, which are now far apart.
-- Its cloud leaves the atmosphere and falls back over hundreds of kilometres.
+- Its cloud leaves the atmosphere and falls back over hundreds of kilometres. High up, where there is hardly any dust, what you see is the glow of the hot air itself.
 
 **Looks**
 

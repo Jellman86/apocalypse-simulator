@@ -881,7 +881,7 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
         for (int i = 0; i < flow.columns(); ++i)
         {
             CloudFlow::Cell &c = cells.emplace_back(flow.cell(i, k));
-            const bool own = c.smoke > 1e-2F * thickest;
+            const bool glows = c.smoke > 1e-2F * thickest || (cause.rockKg <= 0 && out.seconds < 60);
             c.dust += smokeKg * c.smoke;
             const double share = (i + 0.5) * c.smoke;
             all += share, out.smokeMiddleM += share * (k + 0.5) * cell;
@@ -899,8 +899,10 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
             const bool thinned = dense < 1 && c.kelvin > 600;
             const HotAir air = thinned ? HotAir::of(2.5 * kDry * c.kelvin, c.densityKgM3) : HotAir();
             c.kelvin = std::min(c.kelvin, 300 + dense * std::max((thinned ? static_cast<float>(air.kelvin) : c.kelvin) - 300, 0.F));
-            // The explosion's own air can be hotter still. Then its free electrons glow, however thin it is, if there is enough of it one behind the other.
-            if (own && thinned)
+            // The explosion's own air can be hotter still, and at first the air that the shock of a bomb runs through. Then its free electrons glow,
+            // however thin it is, if there is enough of it one behind the other. Later on, hot air that is not the explosion's own falls back in
+            // narrow streams that only a perfectly round flow has.
+            if (glows && thinned)
                 if (const float looks = static_cast<float>(air.looksK(wideM)); looks > c.kelvin)
                     c.kelvin = looks, out.thinK = std::max<double>(out.thinK, looks);
             out.hottestK = std::max<double>(out.hottestK, c.kelvin);

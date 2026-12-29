@@ -193,19 +193,20 @@ impact::NuclearFrame AImpactScene::ExplosionNow() const
 {
 	impact::NuclearFrame Frame = Bombs.Bomb().frameAt(FMath::Max(SinceBurst(), 0.0));
 	if (const impact::CloudFilm* Film = Cloud->GetFilm(); Film && !Film->frames.empty() && Bombs.Bomb().summary().cloudLeaves && !Bombs.Bomb().summary().cloudThin)
-		Frame.fireballHeightM = FMath::Max(Bombs.Burst().weapon.burstHeightM, CloudNow().smokeTopM - Frame.fireballRadiusM);
+		Frame.fireballHeightM = Bombs.Burst().weapon.burstHeightM + FMath::Max(0.0, CloudNow().smokeMiddleM - Film->frames.front().smokeMiddleM);
 	return Frame;
 }
 
 // The simulated cloud knows nothing of the light of the first moments, so it fades in as that is spent. High up in thin air it is the simulated air
-// that glows, as soon as it reaches further than the fireball of the formulas.
+// that glows, as soon as it reaches further than the fireball of the formulas. And hot air on its way out of the atmosphere soon is no ball any more.
 double AImpactScene::CloudShare(const impact::NuclearFrame& Frame, double Seconds) const
 {
 	if (!bShowMushroom || !Cloud->IsReady())
 		return 0;
 	const impact::CloudFilm::Frame Picture = Cloud->GetFilm()->between(Cloud->GetFilm()->frameAt(Seconds));
 	const double Thin = Bombs.Bomb().summary().cloudThin && Seconds > 0 ? FMath::SmoothStep(0.7, 1.4, Picture.smokeRadiusM / FMath::Max(Frame.fireballRadiusM, 1.0)) : 0;
-	return FMath::Max(Thin, FMath::SmoothStep(0.3, 0.7, Frame.heatSent));
+	const double Tall = Bombs.Bomb().summary().cloudLeaves && Seconds > 0 ? FMath::SmoothStep(1.1, 1.8, Picture.smokeTopM / FMath::Max(Bombs.Burst().weapon.burstHeightM + 2 * Frame.fireballRadiusM, 1.0)) : 0;
+	return FMath::Max3(Thin, Tall, FMath::SmoothStep(0.3, 0.7, Frame.heatSent));
 }
 
 // The equations let the fireball of an asteroid shine for a minute or more, and stay where it is. The simulated one is as hot, and by then it has

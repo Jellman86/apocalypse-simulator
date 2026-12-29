@@ -1983,7 +1983,9 @@ for(int i=0;i<(Smoke.x<1e8 ? 200. : 140.)/Strides && t<to;i++) {
  }
  if(Skin>800.) m.a=max(m.a,mist.at(Matter,MatterSampler,p-out3*bump-float3(side*n.x,n.y)*Edge,Size).a);
  float hot=smoothstep(900.,1500.,m.a);
- float3 stop=mist.stops(m)*.001*Base.w+hot*20./L;
+ // Thin air is clear once its glow is weaker than daylight on the ground, 10,000 candelas for each square metre: a black body of 1,500 K.
+ if(Bare>0.) hot=smoothstep(900.,1500.,m.a-600.*saturate(length(Sun)));
+ float3 stop=mist.stops(m)*.001*Base.w+(Bare>0. ? hot*hot : hot)*20./L;
  if(stop.g*L>.02) {
   float3 deep=0.;
   // All the way up through the cloud where that is wide, for hardly any light comes in from the side.

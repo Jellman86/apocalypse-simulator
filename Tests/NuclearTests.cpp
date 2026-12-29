@@ -233,6 +233,12 @@ static void groundAndCloud()
     const Nuclear big(burst(1000, 6500 * kFt));
     near("1 Mt fireball at 10 s", big.frameAt(10).fireballRadiusM, 2850 * kFt, 0.001);
     near("20 kt fireball at 0.15 s ([GD] Fig. 2.121)", Nuclear(burst(20, 1000)).frameAt(0.15).fireballRadiusM, 643 * kFt, 0.005);
+    bool inside = true;
+    for (double kt : {20.0, 1e3, 1e4, 1e5, 1e6})
+        for (double t = 0.05; t < 30; t *= 1.3)
+            if (const NuclearFrame f = Nuclear(burst(kt, 0)).frameAt(t); f.blastRadiusM)
+                inside &= f.fireballRadiusM <= 1.02 * *f.blastRadiusM;
+    truth("no fireball outruns its shock wave", inside);
     near("1 Mt cloud after 66 s: 6 miles ([GD] Table 2.12)", big.frameAt(66).cloudTopM - big.scenario().burstHeightM, 6 * kMile, 0.12);
     near("1 Mt fireball dark by 50 s", big.summary().fadedSeconds, 50, 0.45);
     truth("fireball fades", big.frameAt(big.summary().fadedSeconds + 1).fireballK < 801 && big.frameAt(1e6).fireballK >= 288);

@@ -1053,7 +1053,11 @@ double Nuclear::fireballRadius(double seconds) const
     // Sizes and times both grow as yield^0.4 ([GD] Sec. 2.127). A burst on the ground makes a larger one.
     const double scale = std::pow(s.yieldKt / 20, 0.4);
     const double feet = seconds <= 0 ? 0 : nukeLogLine(kNukeBallS, kNukeBallFt, std::min(seconds / scale, 0.85)) * scale;
-    return std::min(feet * kNukeFootM * (1 + 35.0 / 110 * contact), m.fireballRadiusM);
+    const double radius = std::min(feet * kNukeFootM * (1 + 35.0 / 110 * contact), m.fireballRadiusM);
+    // No fireball outruns its own shock wave. Early on the two are one, and its size is that of a strong shock: Taylor (1950), Proc. R. Soc. Lond. A
+    // 201, 159, with 0.89 for air so hot that its heats have a ratio of 1.2. A burst on the ground counts as twice the yield.
+    const double shock = 0.89 * std::pow(s.yieldKt * kJoulesPerKt * (1 + contact) * seconds * seconds / (kNukeAirDensity * nukeAirLeft(s.burstHeightM)), 0.2);
+    return std::min(radius, shock);
 }
 
 NuclearFrame Nuclear::frameAt(double seconds) const
