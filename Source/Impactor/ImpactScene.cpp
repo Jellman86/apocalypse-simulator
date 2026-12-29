@@ -1568,27 +1568,27 @@ void AImpactScene::Tick(float DeltaSeconds)
 		Overlay->Apply(Material, *this, bMeasured);
 	Sky->SetVisibility(!bMeasured);
 	SkyLight->SetVisibility(!bMeasured); // it lights by the sky, and complains on the screen when there is none
-	// Shadows cost as much for a light that is out, or when there is only the smooth globe, which cannot throw one on itself.
+	// Shadows cost as much for a light that is out, or when there is only the smooth globe, which cannot throw one on itself. Nobody sees the
+	// shadow of a light that gives less than a hundredth of what the brightest one does.
 	const bool bHasCrater = GroundTime > 0 && ((IsRock() && !Fluid->IsRunning()) || (IsNuclear() && Bombs.Bomb().summary().craterRadiusM.best > 0));
 	const bool bHasCasters = !bMeasured && (Houses->IsShown() || Rock->IsVisible() || Fluid->IsRunning() || bHasCrater);
-	const auto WantShadow = [](UDirectionalLightComponent* Light, bool bWant) {
-		if (static_cast<bool>(Light->CastShadows) != bWant)
+	const auto Given = [](const UDirectionalLightComponent* Light) { return Light->Intensity * FLinearColor(Light->LightColor).GetLuminance(); };
+	const float BySun = Daylight->IsVisible() ? 0 : Given(Sun), ByDay = Daylight->IsVisible() ? Given(Daylight) : 0, ByFlare = Flare->IsVisible() ? Given(Flare) : 0;
+	const float Seen = FMath::Max(1e-4f, 0.01f * FMath::Max3(BySun, ByDay, ByFlare));
+	for (const auto& [Light, Gives] : {std::pair(Sun.Get(), BySun), std::pair(Daylight.Get(), ByDay), std::pair(Flare.Get(), ByFlare)})
+		if (const bool bWant = bHasCasters && Gives > Seen; bWant != static_cast<bool>(Light->CastShadows))
 			Light->SetCastShadows(bWant);
-	};
-	WantShadow(Sun, bHasCasters && !Daylight->IsVisible() && Sun->Intensity > 1e-4f);
-	WantShadow(Daylight, bHasCasters && Daylight->IsVisible() && Daylight->Intensity > 1e-4f);
-	WantShadow(Flare, bHasCasters && Flare->IsVisible() && Flare->Intensity > 1e-4f);
 	FPostProcessSettings& Lens = Post->Settings;
 	// Shade in corners only shows between houses, and close to a crater or to flying rock.
 	const bool bNeedAO = !bMeasured && (Houses->IsShown() || (!bFromAbove && (Fluid->IsRunning() || bHasCrater)));
 	Lens.bOverride_AmbientOcclusionIntensity = !bNeedAO;
 	Lens.AmbientOcclusionIntensity = 0.0f;
 	Lens.BloomIntensity = bMeasured ? 0 : 0.8f;
-	static const IConsoleVariable* ByDay = IConsoleManager::Get().FindConsoleVariable(TEXT("r.DefaultFeature.AutoExposure.Bias"));
+	static const IConsoleVariable* Exposure = IConsoleManager::Get().FindConsoleVariable(TEXT("r.DefaultFeature.AutoExposure.Bias"));
 	if (!FMath::IsFinite(EyeStops))
 		EyeStops = 0; // rather than a black picture
 	Lens.bOverride_AutoExposureBias = bMeasured || EyeStops != 0;
-	Lens.AutoExposureBias = bMeasured ? 0 : (ByDay ? ByDay->GetFloat() : 1.f) + static_cast<float>(EyeStops);
+	Lens.AutoExposureBias = bMeasured ? 0 : (Exposure ? Exposure->GetFloat() : 1.f) + static_cast<float>(EyeStops);
 	Lens.VignetteIntensity = bMeasured ? 0 : 0.2f;
 	Lens.bOverride_ToneCurveAmount = Lens.bOverride_ExpandGamut = Lens.bOverride_BlueCorrection = bMeasured;
 	Lens.ToneCurveAmount = Lens.ExpandGamut = Lens.BlueCorrection = 0;
