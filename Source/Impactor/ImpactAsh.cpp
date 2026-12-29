@@ -259,6 +259,7 @@ void AImpactScene::UpdateVolcano(const FVector& Eye)
 		GroundMaterial->SetVectorParameterValue(TEXT("Look"), FLinearColor(bShowPlaces ? 1.f : 0.f, 0, 0, AshFall::kWays));
 	Sun->SetIntensity(static_cast<float>(5 * FMath::Max(Light.horizon, Light.through)));
 	Daylight->SetIntensity(static_cast<float>(5 * Light.through));
+	Cloud->Sunlit = bLookFromHome ? Light.through : 1;
 	if (bLookFromHome)
 	{
 		SkyLight->SetIntensity(static_cast<float>(FMath::Clamp(Around / FMath::Max3(Light.horizon, Light.through, 1e-6), 1e-4, 1.0))); // of a sky that is dimmer already

@@ -325,7 +325,7 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 		{
 			Ground->SetTextureParameterValue(TEXT("Mist"), Matter);
 			Ground->SetVectorParameterValue(TEXT("MistSize"), Pack(F.radiusM, F.baseM, F.topM, (Shown + 0.5) / impact::CloudFilm::kFrames));
-			Ground->SetVectorParameterValue(TEXT("MistLean"), Pack(Lean.X, Lean.Y, S.BaseM.X, S.Share * Thin));
+			Ground->SetVectorParameterValue(TEXT("MistLean"), Pack(Lean.X, Lean.Y, S.BaseM.X, S.Share * Thin * Sunlit));
 			Ground->SetVectorParameterValue(TEXT("MistSun"), Pack(ToSun.X, ToSun.Y, ToSun.Z, Film->power));
 		}
 	}

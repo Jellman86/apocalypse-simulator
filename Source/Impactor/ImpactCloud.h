@@ -46,6 +46,7 @@ public:
 		bool bLasting = false; // it is fed for hours, so it neither ages nor thins out by itself
 	};
 	bool bShadow = true;
+	double Sunlit = 1; // Of the sunshine at the viewer, who stands on the ground. Where the lamp for that is dimmed, its shadow must not be painted as well.
 	static constexpr int32 Most = 12;
 	void Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UMaterialInstanceDynamic* Ground); // the first of them throws its shadow there
 	bool Hides(const FVector& EyeM, const FVector& PlaceM) const; // whether the upper part of one of them is in the way, roughly

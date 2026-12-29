@@ -363,6 +363,8 @@ void AImpactScene::UpdateShade()
 		Light.through = FMath::Lerp(1.0, Light.through, Thin), Light.aside = FMath::Lerp(0.0, Light.aside, Thin), Light.horizon = FMath::Lerp(1.0, Light.horizon, Thin);
 	}
 	bShaded = bUnder && Light.all() < 0.98;
+	if (!IsVolcano())
+		Cloud->Sunlit = Light.through;
 	if (bShaded)
 		Darken(Light);
 	else if (bWas)
