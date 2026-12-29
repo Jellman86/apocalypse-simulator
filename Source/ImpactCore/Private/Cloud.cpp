@@ -610,11 +610,18 @@ CloudCause CloudCause::fromNuclear(const Nuclear &bomb)
     // [N85]: 0.2 to 0.5 million tonnes a megaton for explosions on the ground.
     out.craterM = m.craterRadiusM.best;
     out.dustKg = out.craterM > 0 ? 0.3e9 * megatons : 0;
-    // From Little Boy, 4.4 t, to a W88, 0.36 t. Our choice.
-    out.debrisKg = 1000;
+    // From Little Boy, 4.4 t, to a W88, 0.36 t. Our choice. But no bomb gives more than about 6 kt for every kilogram it weighs.
+    out.debrisKg = std::max(1000.0, bomb.scenario().yieldKt / 6);
     // [N85]: 1e32 molecules of nitric oxide a megaton, give or take a factor of two. How much of it has turned into the
     // brown dioxide is our assumption: a tenth.
     out.brownKg = 0.1 * 1e32 * megatons * 0.046 / 6.022e23;
+    // Above the ozone layer nothing makes it from the monoxide, and daylight splits it. Between which heights it goes is our choice.
+    const double thin = std::clamp((out.heightM - 25e3) / 20e3, 0.0, 1.0);
+    out.brownKg *= 1 - thin * thin * (3 - 2 * thin);
+    // The rays of the bomb heat the air around it before anything can move. From 300,000 K on the air does: at 20 kt that is a ball of 40 feet [GD, Sec.
+    // 2.115]. The same energy heats the same mass, which fills far more room high up. The bell that starts the simulation has the mass of that ball.
+    static const StillAir still = StillAir::standard();
+    out.wideM = std::cbrt(4.0 / 3 * kCloudPi / std::pow(2 * kCloudPi, 1.5) * bomb.scenario().yieldKt / 20 * still.density(0) / still.density(out.heightM)) * 40 * 0.3048;
     return out;
 }
 
@@ -696,7 +703,11 @@ double CloudCause::allJ() const
 
 // What an asteroid throws out of the atmosphere takes about twice as long as other clouds, until it has fallen back and spread out. Above twice
 // the height in which the air gets thinner by a factor of e, nothing holds it back.
-double CloudCause::untilS() const { return rockKg > 0 && lengthM() > 1.5 * 8500 ? 2 * CloudRun::kUntil : CloudRun::kUntil; }
+// The heat of a bomb starts out in less air than that of an asteroid. In these simulations its cloud rises past 100 km from about 450 Mt on the ground
+// on, which is three times that height.
+bool CloudCause::leaves() const { return lengthM() > (rockKg > 0 ? 1.5 : 2.85) * 8500; }
+
+double CloudCause::untilS() const { return leaves() ? 2 * CloudRun::kUntil : CloudRun::kUntil; }
 
 double CloudCause::lengthM() const
 {
@@ -810,8 +821,8 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
     // Fog is where nobody sees further than a kilometre, which takes 3.9 / km (Koschmieder). But through a plume that is higher than any
     // other cloud nobody sees even where one could see as far as it is wide. How that takes over above 60 km is our choice.
     const double wideM = last ? std::max(last->cloudRadiusM, 500.0) : 500, sightM = cause.rockKg > 0 ? 1000 : 1000 * std::clamp(std::pow((last ? last->cloudTopM : 0) / kHigh, 3), 1.0, std::max(1.0, wideM / 500));
-    // The dust of an asteroid thins out over hundreds of kilometres up there. So its cloud ends where it stops to hide most of what is behind it.
-    const double above = cause.rockKg > 0 && last ? std::clamp(last->topM / kHigh - 1, 0.0, 1.0) : 0;
+    // The dust of an asteroid, or of a giant bomb, thins out over hundreds of kilometres up there. So its cloud ends where it stops to hide most of what is behind it.
+    const double above = (cause.rockKg > 0 || cause.leaves()) && last ? std::clamp(last->topM / kHigh - 1, 0.0, 1.0) : 0;
     const bool plume = sightM > 1000 || above > 0;
     // The picture reaches out to where next to nothing is left, or the edge of all that dust would look cut off.
     const double thick = 3.9 / sightM, thin = cause.rockKg > 0 ? std::min(1e-4, 0.05 / wideM) : 1e-4;
@@ -966,10 +977,11 @@ std::shared_ptr<const CloudFilm> CloudRun::simulate(int columns, double from, do
 {
     const auto begun = std::chrono::steady_clock::now();
     const double size = m_cause.lengthM(), layers = columns * 4.0 / 3;
-    double cell = std::max(size / (0.2 * columns), m_cause.heightM / (0.39 * layers));
+    // High up, or for a giant bomb, that length is far more than the height in which the air gets thinner by a factor of e, which takes several cells.
+    double cell = std::max(std::min(size / (0.2 * columns), 8500.0 / 6), m_cause.heightM / (0.39 * layers));
     // The heat of an asteroid begins in as much air as it weighs and as it swept aside, whatever the size of the cells. They have to be small
     // enough for that, but the first box also has to hold the whole of its way.
-    if (m_cause.wideM > 0 && m_cause.energyJ > 0)
+    if (m_cause.rockKg > 0 && m_cause.energyJ > 0)
         cell = std::min(cell, m_cause.wideM / 1.5);
     for (const CloudCause::Heat &h : m_cause.way)
         cell = std::min(cell, h.wideM / 1.5);
@@ -996,8 +1008,9 @@ std::shared_ptr<const CloudFilm> CloudRun::simulate(int columns, double from, do
     double highest = 0;
     std::optional<size_t> lowest; // picture of the cloud since it began to sink
     bool bounced = false, left = false;
-    // The column of air that an asteroid heats is hot from the ground to where the air ends, and its plume is fast, so its film starts at once.
-    const double shock = size / 340, until = m_cause.untilS(), first = m_cause.rockKg <= 0 ? 0.1 * shock : std::min(0.1 * shock, 0.5), ratio = std::pow(until / first, 1.0 / (CloudFilm::kFrames - 1));
+    // The column of air that an asteroid heats is hot from the ground to where the air ends, and its plume is fast, so its film starts at once. So it does
+    // for a bomb that throws its cloud out of the atmosphere.
+    const double shock = size / 340, until = m_cause.untilS(), first = m_cause.rockKg <= 0 && !m_cause.leaves() ? 0.1 * shock : std::min(0.1 * shock, 0.5), ratio = std::pow(until / first, 1.0 / (CloudFilm::kFrames - 1));
     for (double next = first; static_cast<int>(film->frames.size()) < CloudFilm::kFrames; next *= ratio)
     {
         while (flow.seconds() < next * (1 - 1e-6))

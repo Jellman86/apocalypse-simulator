@@ -801,7 +801,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("spoken"), &FImpactControls::PlanSpoken}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("giants"), &FImpactControls::PlanGiants}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("spoken"), &FImpactControls::PlanSpoken}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("ask"), &FImpactControls::PlanAsk}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("store"), &FImpactControls::PlanStore}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("store"), TEXT("hand")};
@@ -2864,6 +2864,92 @@ void FImpactControls::PlanSky()
 }
 
 // One nuclear explosion, then several, from the settings to the results.
+// The bombs of more than 100 megatons that nobody ever built.
+void FImpactControls::PlanGiants()
+{
+	const auto Attack = [this]() -> const FImpactAttack& { return Scene().Attack(); };
+	const auto Weapon = [this]() -> const impact::NuclearScenario& { return Scene().Attack().Plan().Weapon; };
+	const auto Settled = [this] {
+		Until(60, [this] { return Scene().Attack().IsReachCurrent(); });
+		Do([this] { Rig().Snap(); });
+		Wait(1);
+	};
+	const auto At = [this](double Seconds, const TCHAR* Name) {
+		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); Rig().Snap(); });
+		Wait(0.5);
+		Shot(Name);
+	};
+	Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
+	Take(TEXT("weapon"));
+	Enter(TEXT("Impact"), TEXT("paris"));
+	Enter(TEXT("Yield"), TEXT("100 Mt"));
+	Check(TEXT("100 megatons were possible"), [this] { return True(TEXT("No warning"), !Text(TEXT("Nothing this large was ever built")).IsValid()) + True(TEXT("No choice between blast and heat"), !Text(TEXT("For its heat")).IsValid()); });
+	Enter(TEXT("Yield"), TEXT("2000 Mt"));
+	Check(TEXT("2,000 megatons were not"), [this, Weapon] { return Same(TEXT("Yield"), Weapon().yieldKt, 2e6) + True(TEXT("It says so"), Text(TEXT("Nothing this large was ever built")).IsValid()); });
+	Settled();
+	Shot(TEXT("giant_1_blast"));
+	Click(TEXT("For its heat"));
+	Check(TEXT("Its heat reaches furthest from high up"), [Weapon] { return Same(TEXT("Height"), Weapon().burstHeightM, std::round(impact::furthestBurnsBurstHeight(2e6)), 5) + True(TEXT("Far above any weather"), Weapon().burstHeightM > 25000); });
+	Settled();
+	Shot(TEXT("giant_2_heat"));
+	Enter(TEXT("Yield"), TEXT("50 Mt"));
+	Check(TEXT("A smaller one goes back down"), [Weapon] { return True(TEXT("Below 12 km"), Weapon().burstHeightM <= impact::kNuclearMaxBurstM); });
+	Enter(TEXT("Yield"), TEXT("10000 Mt"));
+	Click(TEXT("On the ground"));
+	Check(TEXT("On the ground, but without a map of the fallout"), [Weapon, Attack] { return Same(TEXT("Height"), Weapon().burstHeightM, 0) + True(TEXT("No map"), !Attack().HasFallout()) + True(TEXT("Dust everywhere"), Attack().Bomb().summary().spreadsFallout); });
+	Settled();
+	Shot(TEXT("giant_3_ground"));
+	Click(TEXT("More"));
+	Enter(TEXT("Height of a giant"), TEXT("30 km"));
+	Check(TEXT("Any height up to 45 km"), [Weapon] { return Same(TEXT("Height"), Weapon().burstHeightM, 30000); });
+	Reveal([this] { return Tagged(TEXT("Height of a giant")); });
+	Shot(TEXT("giant_4_more"));
+	Click(TEXT("More"));
+
+	Do([this] { Scene().SetHome({TEXT("Las Vegas, Nevada, United States"), 36.175, -115.137}); });
+	Watch(TEXT("gnomon"));
+	Until(200, [this] { return Scene().GetCloud()->IsReady() && !Scene().GetCloud()->IsWorking(); });
+	Check(TEXT("Gnomon: its cloud leaves the atmosphere"), [this] { return True(TEXT("Ready"), Scene().GetCloud()->IsReady()) + True(TEXT("The chart says so"), Scene().Attack().Bomb().summary().cloudLeaves); });
+	for (const int32 Seconds : {1, 6, 20, 50, 100, 200, 600, 1100})
+		At(Seconds, *FString::Printf(TEXT("gnomon_%04d"), Seconds));
+	Check(TEXT("After 200 s it is higher than 150 km"), [this] { Scene().SetTime(200); return True(TEXT("High"), Scene().CloudNow().cloudTopM > 150e3); });
+	Click(TEXT("Planet"));
+	At(200, TEXT("gnomon_space_0200"));
+	Click(TEXT("From your place"));
+	for (const int32 Seconds : {1, 8, 60, 200})
+		At(Seconds, *FString::Printf(TEXT("gnomon_from_vegas_%04d"), Seconds));
+	Click(TEXT("Map"));
+	Settled();
+	Shot(TEXT("gnomon_map"));
+	Click(TEXT("Damage"));
+	Check(TEXT("The page says how high the cloud gets"), [this] { return True(TEXT("Out of the atmosphere"), Text(TEXT("out of the atmosphere")).IsValid()) + CutOff(); });
+	Shot(TEXT("gnomon_damage"));
+	Click(TEXT("In reality"));
+	Check(TEXT("And that it was never built"), [this] { return True(TEXT("Nobody knows"), Text(TEXT("nobody knows")).IsValid()) + CutOff(); });
+	Shot(TEXT("gnomon_real"));
+
+	Do([this] { Scene().SetHome({TEXT("Los Angeles, California, United States"), 34.052, -118.244}); });
+	Watch(TEXT("sundial"));
+	Until(200, [this] { return Scene().GetCloud()->IsReady() && !Scene().GetCloud()->IsWorking(); });
+	for (const int32 Seconds : {0, 1, 5, 15, 40, 120, 600})
+		At(FMath::Max(0.1, static_cast<double>(Seconds)), *FString::Printf(TEXT("sundial_%04d"), Seconds));
+	Click(TEXT("Planet"));
+	At(5, TEXT("sundial_space_0005"));
+	At(40, TEXT("sundial_space_0040"));
+	Click(TEXT("From your place"));
+	for (const int32 Seconds : {1, 5, 40, 300})
+		At(Seconds, *FString::Printf(TEXT("sundial_from_la_%04d"), Seconds));
+	Click(TEXT("Map"));
+	Settled();
+	Shot(TEXT("sundial_map"));
+	Click(TEXT("Your place"));
+	Check(TEXT("Los Angeles burns"), [this] { return True(TEXT("Heat"), Scene().Attack().Bomb().effectsAt(Scene().ObserverM).heat.exposureJm2 > 4e5) + CutOff(); });
+	Shot(TEXT("sundial_you"));
+	Click(TEXT("In reality"));
+	Shot(TEXT("sundial_real"));
+	Do([this] { Scene().SetHome({}); });
+}
+
 void FImpactControls::PlanNuclear()
 {
 	using ESetup = AImpactScene::ESetup;
@@ -2891,7 +2977,7 @@ void FImpactControls::PlanNuclear()
 	Click(TEXT("Weapons"));
 	Enter(TEXT("Yield"), TEXT("0.3 Mt"));
 	Check(TEXT("Or any yield"), [Weapon] { return Same(TEXT("Yield"), Weapon().yieldKt, 300) + Same(TEXT("Best height"), Weapon().burstHeightM, std::round(impact::furthestReachBurstHeight(300)), 5); });
-	Enter(TEXT("Yield"), TEXT("5000 Mt"));
+	Enter(TEXT("Yield"), TEXT("50000 Mt"));
 	Check(TEXT("Beyond the model is refused"), [this, Weapon] { return Same(TEXT("Yield"), Weapon().yieldKt, 300) + True(TEXT("Explains why"), !ErrorShown(TEXT("Yield")).IsEmpty()); });
 	Click(TEXT("On the ground"));
 	Check(TEXT("On the ground there is fallout"), [Weapon, Attack] { return Same(TEXT("Height"), Weapon().burstHeightM, 0) + True(TEXT("Fallout"), Attack().HasFallout()); });

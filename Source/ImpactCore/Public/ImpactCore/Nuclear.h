@@ -17,7 +17,11 @@ namespace impact
 constexpr double kJoulesPerKt = kJoulesPerMt / 1000;
 constexpr double kPascalPerPsi = 6894.757;
 constexpr double kJm2PerCalCm2 = 41840.0;
-constexpr double kNuclearMaxBurstM = 12000.0; // the blast fit needs no correction for thin air up to 40,000 ft
+constexpr double kNuclearMostKt = 1e7;         // 10,000 Mt, what Edward Teller proposed in 1954. The largest ever exploded had 50 Mt
+constexpr double kNuclearMaxBurstM = 12000.0;  // the blast fit needs no correction for thin air up to 40,000 ft
+constexpr double kNuclearGiantKt = 1e5;        // above this nothing was ever built, and the blast is from a simulation
+constexpr double kNuclearGiantBurstM = 45000.0; // for those. [GD] Table 3.68, of how much goes into the blast, ends at 150,000 ft
+constexpr double highestBurstM(double yieldKt) { return yieldKt > kNuclearGiantKt ? kNuclearGiantBurstM : kNuclearMaxBurstM; }
 
 struct NuclearScenario
 {
@@ -40,8 +44,10 @@ IMPACTCORE_API double blastLengthM(double yieldKt, double groundDistanceM);
 // All fission for small yields and half for large ones, as [GD] assumes. The change-over in between is our choice.
 IMPACTCORE_API double typicalFissionShare(double yieldKt);
 
-// The burst height at which the given overpressure reaches furthest over the ground. Never above kNuclearMaxBurstM.
+// The burst height at which the given overpressure reaches furthest over the ground. Never above highestBurstM().
 IMPACTCORE_API double furthestReachBurstHeight(double yieldKt, double overpressurePa = 5 * kPascalPerPsi);
+// The same for third-degree burns.
+IMPACTCORE_API double furthestBurnsBurstHeight(double yieldKt);
 
 struct NuclearPreset
 {
@@ -85,9 +91,11 @@ struct NuclearSummary
     double cloudBaseM = 0;
     double cloudRadiusM = 0;
     double cloudStableSeconds = 0;
+    bool cloudLeaves = false; // the atmosphere, and falls back into it. Then the top is the highest it gets
 
     bool makesFallout = false;      // low enough for heavy local fallout
     double falloutBelowM = 0;       // burst height below which that happens
+    bool spreadsFallout = false;    // so large that most of it goes around the world, and nobody can say how much comes down nearby
     bool nearFalloutLimit = false;  // within 30% of that height, as sharp as its source says it is. Little may fall
     std::vector<std::string> notes; // where this scenario leaves the range of a source, for the user to read
 };
@@ -193,9 +201,13 @@ private:
 
     double scaled(double metres) const { return metres / blastUnitM; }
     double overpressurePsi(double x) const; // x in thousands of feet at 1 kt
+    double evenPsi(double x) const; // by the fits, for even air
     double dynamicPsi(double x, double overPsi) const;
+    double evenDynamicPsi(double x, double overPsi) const;
     double visibleShare(double angle) const;
     double exposure(double groundDistanceM) const;
+    double exposureInHaze(double groundDistanceM) const;
+    void prepareGiant();
     double slantRange(double groundDistanceM) const;
     Range neutrons(double slantM) const;
     Range gammas(double slantM) const;
@@ -208,6 +220,11 @@ private:
     Shock faint;
     double contact = 0;    // 1 for a burst on the ground, 0 for one in free air
     double pathShare = 1;  // haze along a slanted path compared with one at ground level
+    double giant = 0;      // 0 up to 10 Mt, where the fits hold, and 1 from 100 Mt
+    double burnKt = 0;     // the yield whose flash lasts as long when it is not in thin air
+    // Above 10 Mt, at distances that grow by the same share from one to the next: psi on the ground, how many times longer the push lasts
+    // than in the fits, and J/m2.
+    std::vector<double> farPsi, farLonger, farJm2;
     double doseDensity = 1;
     Wseg w;
 };

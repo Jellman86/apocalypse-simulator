@@ -93,12 +93,14 @@
 4 to 5 km deep	深さ4〜5 km
 4.5 Gy	4.5 Gy
 400 to 600 kilotons	400〜600キロトン
+405 km away at most	最大405 km先まで
 41,000 years ago	4万1000年前
 42.6 kPa	42.6 kPa
 43 km up	上空43 km
 470 km of the San Andreas Fault broke in one go	サンアンドレアス断層が470 kmにわたって一気に動いた
 50,000 years ago	5万年前
 53 to 67 m	53〜67 m
+550 km away at most, on a clear day and from 50 km up	晴れた日に上空50 kmで爆発した場合、最大550 km先まで
 56,697 by both	2つの地震で56,697人
 6 August 1945, 8:15 in the morning.	1945年8月6日、午前8時15分。
 6 February 2023, 4:17 in the morning. A second one almost as strong followed nine hours later, and is not simulated here.	2023年2月6日、午前4時17分。9時間後にほぼ同じ強さの地震がもう一度起きましたが、ここでは計算していません。
@@ -405,6 +407,7 @@ Close	閉じる
 Close the list	一覧を閉じる
 Close up	近景
 Closest to the Sun	太陽に最接近
+Clothes catch fire	衣服に火がつく
 Clothing catches fire	服に火がつく
 Clothing catches fire, and widespread fires start	服に火がつき、広い範囲で火災が起こる
 Cloud	ガスの雲
@@ -474,6 +477,7 @@ Detroit, 1 megaton in the air	デトロイト、上空で1メガトン
 Detroit, 1 megaton on the ground	デトロイト、地上で1メガトン
 Detroit, 25 megatons in the air	デトロイト、上空で25メガトン
 Digs a crater, and the dust falls back as radioactive fallout	クレーターができ、巻き上がったちりが放射性降下物となって落ちてくる
+Digs a crater, and throws radioactive dust around the whole world	クレーターができ、放射性のちりが世界中に広がる
 Direction from you	あなたからの方角
 Direction must be between 0° and 360°.	方角は0°から360°までです。
 Direction of the fault must be between 0 and 360 degrees.	断層の方角は0〜360度の範囲で入力してください。
@@ -501,6 +505,8 @@ Earthquake	地震
 Earthquakes	地震
 Earthquakes strike off this coast every 100 to 150 years, the last ones in 1944 and 1946. This is the worst case that the Japanese government plans for.	日本の南の沖では100〜150年ごとに大地震が起きており、最後は1944年と1946年でした。これは日本政府が備えている最悪の想定です。
 Edges of the plates	プレートの境界
+Edward Teller told US advisers about it in July 1954. One said it would contaminate the Earth, another took it for an advertising stunt. Here it explodes 45 km above the test site in Nevada.	1954年7月、エドワード・テラーがアメリカ政府の諮問委員に説明した。ある委員は「地球が汚染される」と言い、別の委員は宣伝のための話だと受け止めた。ここではネバダの核実験場の上空45 kmで爆発する。
+Edward Teller's laboratory in California worked on it in 1954. It was to set off Sundial, an even larger bomb. Here it explodes on the ground at the test site in Nevada.	1954年、カリフォルニアにあるエドワード・テラーの研究所が取り組んでいた。さらに大きな爆弾サンダイアルを起爆するためのものだった。ここではネバダの核実験場の地上で爆発する。
 Eiffel Tower, {0}	エッフェル塔（{0}）
 Eltanin, off Cape Horn	エルタニン（ホーン岬沖）
 Energy	エネルギー
@@ -524,7 +530,7 @@ Exact explosive powers are secret. These are estimates by the Federation of Amer
 Explodes	爆発する位置
 Explosion	爆発
 Explosive power	威力
-Explosive power must be between 0.01 kt and 100 Mt.	威力は0.01 kt〜100 Mtの範囲で入力してください。
+Explosive power must be between 0.01 kt and 10,000 Mt.	威力は0.01 kt〜10,000 Mtの範囲で入力してください。
 Extra air pressure from the blast, right now	爆風による、いまの気圧の上昇
 Fair skin burns in {0} minutes	色白の肌は{0}分で赤く焼ける
 Fallen debris	積もった破片
@@ -534,6 +540,7 @@ Fallout	放射性降下物
 Fallout comes down	放射性降下物が落ちてくる
 Fallout deadly after a day outdoors	放射性降下物：屋外1日で致死量
 Fallout dose 160 km downwind	風下160 kmでの放射性降下物の線量
+Fallout is not shown above 100 Mt. Most of the dust would leave the lower air and come down all around the world, over months and years. Nobody can say how much of it would fall nearby.	100 Mtを超える場合、放射性降下物は表示しません。ちりの大部分は下層の大気を離れ、何か月も何年もかけて世界中に降ってきます。近くにどれだけ降るかは誰にもわかりません。
 Fallout makes some ill after a day	放射性降下物：屋外1日で一部が発症
 Fallout shown is for a ground burst. At this height there would be less, and almost none if the fireball stays clear of the ground.	ここに示す放射性降下物は、地上で爆発した場合のものです。この高さならこれより少なく、火球が地面にかろうじて届く程度なら、ほとんど生じません。
 Fallout starts to come down after {0}. Outdoors it adds up to a deadly dose within {1}.	放射性降下物は{0}後に降り始めます。屋外では{1}で致死量に達します。
@@ -576,6 +583,8 @@ Fog, because the air cools behind the blast	爆風の後ろで空気が冷えて
 Following the ash through the wind	風に運ばれる火山灰を計算中
 Following the star and the planets	星と惑星の動きを計算中
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.	6月に衝突した場合です。作物は実りません。餓死する人の数はシミュレーションしていません。
+For its blast	爆風を優先
+For its heat	熱を優先
 For people who are not used to thin air	薄い空気に慣れていない人の場合
 For people who do not get away, where it stands this deep on land	陸上でこの深さになった場所から逃げられない人の場合
 For people who stay by the shore. Waves grow as they run ashore. The map marks these coasts in red	海岸にとどまる人の場合。波は岸に近づくと高くなります。地図ではこうした海岸を赤で示します
@@ -615,6 +624,8 @@ Glowing ash flows bury the place	火砕流に埋まる
 Glowing ash flows could get this far	火砕流が届く可能性がある
 Glowing flows	火砕流
 Glowing sky	光る空
+Gnomon, 1,000 Mt	グノモン、1,000 Mt
+Gnomon, 1,000 megatons	グノモン、1,000メガトン
 Go to piece {0}	破片{0}へ
 Go to your place	自分の場所へ
 Go to: {0}	移動先：{0}
@@ -652,7 +663,7 @@ Heat from the sky here	ここに届く空からの熱
 Heat reaching the ground from glowing debris and hot air. Averaged over day, night and the whole Earth, sunshine is 0.2 kW/m².	光る破片と熱い空気から地面に届く熱です。日差しは、昼夜を通した地球全体の平均で0.2 kW/m²です。
 Height and depth	標高と水深
 Height of the explosion	爆発の高さ
-Height of the explosion must be between 0 m and 12 km.	爆発の高さは0 m〜12 kmの範囲で入力してください。
+Height of the explosion must be between 0 m and 45 km.	爆発の高さは0 m〜45 kmの範囲で入力してください。
 Height of the sea above normal, at this moment	平常時と比べた、いまの海面の高さ
 Height of the sea now	いまの海面の高さ
 Here	ここ
@@ -843,6 +854,7 @@ It would kill {0}, if nobody left.	誰も避難しなければ、{0}が死亡し
 It would look {0} times as wide as today.	見かけの大きさは今の{0}倍になります。
 It would pull at the sea {0} times as hard.	海を引く力は{0}倍になります。
 Its ash rises {0} into the air.	噴煙は高さ{0}まで昇ります。
+Its heat alone would burn people 500 km away. Never built	その熱だけで500 km先の人がやけどをする。作られることはなかった
 Its light left the Sun eight minutes ago, and no warning can travel faster	この光が太陽を出たのは8分前で、これより速く届く警報はない
 Its magnetic field	雲の磁場
 Its tides are {0} as strong as those of the Moon	潮を起こす力は月の{0}
@@ -971,6 +983,7 @@ Nearly everybody feels it, some windows break	ほとんどの人が揺れを感�
 Nearly everything is destroyed	ほぼすべてが破壊される
 Nepal	ネパール
 Neptune	海王星
+Nevada, USA	アメリカ・ネバダ州
 Never	起こらない
 New York	ニューヨーク
 New land	新しい陸地
@@ -981,6 +994,7 @@ Next	次へ
 Next piece	次の破片
 Night	夜
 No ash falls here. All you notice is the cold.	ここには火山灰は降りません。感じるのは寒さだけです。
+No bomb of more than 50 Mt has ever been tested. Above 100 Mt, blast and cloud come from simulations made for this app, and heat and crater from formulas for smaller bombs.	50 Mtを超える爆弾が実験されたことはありません。100 Mtを超える場合、爆風と雲はこのアプリのために行ったシミュレーション、熱とクレーターは小さな爆弾の計算式によります。
 No burns	やけどなし
 No burns expected	やけどのおそれなし
 No colder	低下なし
@@ -1037,6 +1051,7 @@ Nothing deadly gets here on the first day.	1日目に命に関わるものはこ
 Nothing here is left	ここには何も残らない
 Nothing holds Earth now	もう何にもつなぎとめられていない
 Nothing this big has hit since the Earth was young.	これほど大きなものは、地球が若かった頃を最後に衝突していません。
+Nothing this large was ever built. The largest bomb ever tested had 50 megatons. These numbers come from formulas and simulations.	これほど大きな爆弾が作られたことはありません。実験された最大の爆弾は50メガトンでした。この数値は計算式とシミュレーションによるものです。
 Nothing we know of could do this. If it did happen, this is what the sea would do.	これを起こせるものは知られていません。もし起きたとすれば、海はここに示すように動きます。
 Nothing we know of could do this. If it did happen, this is where the sea would go.	これを起こせるものは知られていません。もし起きたとすれば、海はここに示すように移動します。
 Nothing.	ありません。
@@ -1086,6 +1101,7 @@ One very large weapon over central Detroit, 25 times the size of the study's usu
 One weapon arrives at each place and two at London, the lowest numbers in the paper. Where it gives 1 to 5 megatons, 1 is used.	各地に1発、ロンドンに2発が届くものとしました。文書にある最小の数です。威力が1〜5メガトンとある場所は、1メガトンとしました。
 One weapon of {0}.	{0}の核兵器1発。
 One weapon over central Detroit, set off high enough to knock down more buildings than a ground burst.	デトロイト中心部の上空で、核兵器1発が爆発します。地上で爆発するより広い範囲の建物が倒れる高さです。
+Only bombs of more than 100 Mt can explode higher than 12 km here.	12 kmより高い場所で爆発させられるのは、100 Mtを超える爆弾だけです。
 Only instruments notice it	気づくのは計測器だけ
 Only the tallest towers would rise above it	水面から出ているのは、ごく一部の超高層ビルだけ
 Only {0} of the {1} months that crops usually have to grow are warm enough	作物が育つほど暖かい月は、普段の{1}か月のうち{0}か月だけ
@@ -1126,6 +1142,7 @@ Place names	地名
 Plan of the Easterners' First Massive Nuclear Strike, Hungarian army, June 1965, Parallel History Project	東側による最初の大規模核攻撃の計画、ハンガリー軍、1965年6月、Parallel History Project
 Planet	地球
 Planets	惑星
+Planned in 1954	1954年の計画
 Plates	プレート
 Play	再生
 Play sound	音を鳴らす
@@ -1333,6 +1350,9 @@ Sulphur dioxide	二酸化硫黄
 Sulphur dioxide turns into a haze high above the weather. It spreads around the world and blocks some sunlight until it rains out. The land cools by up to {0}, and the sea less.	二酸化硫黄は、雨雲よりずっと高いところでもやになります。もやは世界中に広がり、雨に洗い流されるまで日差しの一部をさえぎります。気温は海より陸で大きく下がり、最大で{0}低くなります。
 Sun	太陽
 Sunburn	日焼け
+Sundial	Sundial
+Sundial, 10,000 Mt	サンダイアル、10,000 Mt
+Sundial, 10,000 megatons	サンダイアル、10,000メガトン
 Sunlight	日差し
 Sunlight that is left	残る日光
 Supernova	超新星
@@ -1492,7 +1512,7 @@ The first wave reaches the nearest coast, {0} from you	最初の波が、{0}先�
 The first weak tremors arrive {0} before it.	最初の弱い揺れはその{0}前に届きます。
 The flare must be between class M1 and X10,000.	フレアはM1〜X10000クラスの範囲で入力してください。
 The flare of a dead star	死んだ星のフレア
-The formula for the size of the mushroom cloud ends at 30 Mt. Above that it is an estimate.	30 Mtを超える爆発では、きのこ雲の大きさは実験データの範囲外の推定値です。
+The formula for the size of the mushroom cloud ends at 30 Mt. Above that it comes from our own simulation.	きのこ雲の大きさの計算式は30 Mtまでのものです。それを超える分は、このアプリ独自のシミュレーションによります。
 The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.	破片が散らばる範囲は、できるはずのクレーターより広くなります。小さなクレーターがいくつもできると考えられます。
 The ground has shifted for good	地面がずれ、元に戻らない
 The ground shakes	地面が揺れる
@@ -1735,11 +1755,14 @@ Tunguska, Siberia	シベリア・ツングースカ
 Turkey and Syria	トルコ・シリア
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.	Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
 Twenty hits in five and a half days, as on Jupiter in 1994	1994年の木星のように、5日半で20回の衝突
+Twenty times the largest bomb ever tested. Never built	実験された史上最大の爆弾の20倍。作られることはなかった
 Two huge stars that circle each other, 8,000 light years away. One of them will explode within a few hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.	互いのまわりを回る2つの巨大な星で、8,000光年離れています。数十万年以内に、どちらかが爆発します。そのときガンマ線バーストを放つかどうかは、誰にもわかりません。
 Two years after a star has passed	星が通り過ぎてから2年後
 Type something like {0}	「{0}」のように入力してください
 Typeface	書体
 UK: Trident, 100 kt	イギリス：Trident、100 kt
+US Atomic Energy Commission, General Advisory Committee, July 1954. Passell 1963, Stanford Research Institute. Wellerstein 2021, Bulletin of the Atomic Scientists.	US Atomic Energy Commission, General Advisory Committee、1954年7月。Passell 1963, Stanford Research Institute。Wellerstein 2021, Bulletin of the Atomic Scientists.
+US Atomic Energy Commission, General Advisory Committee, July 1954. Wellerstein 2021, Bulletin of the Atomic Scientists.	US Atomic Energy Commission, General Advisory Committee、1954年7月。Wellerstein 2021, Bulletin of the Atomic Scientists.
 US Congress, Office of Technology Assessment, The Effects of Nuclear War, May 1979	米国議会、Office of Technology Assessment、The Effects of Nuclear War、1979年5月
 US Geological Survey, Fact Sheet 2025-3050. NOAA JetStream.	US Geological Survey, Fact Sheet 2025-3050. NOAA JetStream.
 US Geological Survey. Mastin, Van Eaton and Lowenstern 2014, Geochemistry, Geophysics, Geosystems 15, 3459.	US Geological Survey. Mastin, Van Eaton and Lowenstern 2014, Geochemistry, Geophysics, Geosystems 15, 3459.
@@ -1952,6 +1975,7 @@ after the flare	フレアからの時間
 after the ground stopped	停止からの時間
 after the impact	衝突からの時間
 after {0}	{0}後
+all around the world. Nobody can say how much falls where	世界中に降る。どこにどれだけ降るかは誰にもわからない
 all buildings destroyed	すべての建物が全壊
 all over the world on average, in the coldest year.	最も寒い年の世界平均です。
 all over the world on average, in the coldest year. Other estimates go from {0} to {1}.	最も寒い年の世界平均です。ほかの見積もりでは{0}から{1}です。
@@ -2130,6 +2154,7 @@ nobody	0人
 nobody by the storm itself. Long power cuts would kill, and that is not simulated	太陽嵐そのものでは0人。長い停電は死者を出すが、計算に入れていない
 nobody dies	死者なし
 nobody knows	わかっていない
+nobody knows. The largest bomb ever tested reached 64 km	わかっていない。実験された最大の爆弾では64 kmだった
 nobody. Over 1,000 asked for medical help	0人。1,000人以上が治療を求めた
 none	なし
 none found so far	見つかっていない
@@ -2206,6 +2231,7 @@ several every year, somewhere on Earth	地球のどこかで、毎年数回
 shaking	揺れ
 shaking eases	揺れが弱まる
 shallow	浅い
+shoots {0} up, out of the atmosphere, and is {1} wide after {2}	大気圏を突き抜けて高さ{0}に達し、{2}後に幅{1}になる
 short-wave radio silent on the day side for {0}	昼側で短波が{0}途絶える
 side by side	隣り合わせ
 slows down when a lot happens	変化が多いときは遅くなります
@@ -2441,6 +2467,7 @@ yes, but rarely	まれにある
 {0} trillion megatons	{0}兆メガトン
 {0} trillion tonnes	{0}兆トン
 {0} up	上空{0}
+{0} up, where it burns people furthest away	上空{0}、最も遠くの人までやけどをする高さ
 {0} up, where it flattens the most houses	上空{0}、最も多くの家が倒壊する高さ
 {0} up, {1}	上空{0}、{1}
 {0} warmer at its peak, {1} after the impact	最大で{0}上昇（衝突から{1}後）

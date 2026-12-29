@@ -92,12 +92,14 @@
 4 to 5 km deep	深 4 至 5 km
 4.5 Gy	4.5 Gy
 400 to 600 kilotons	400 至 600 千吨
+405 km away at most	最远 405 km
 41,000 years ago	4.1 万年前
 42.6 kPa	42.6 kPa
 43 km up	离地 43 km
 470 km of the San Andreas Fault broke in one go	圣安德烈亚斯断层一次破裂了 470 km
 50,000 years ago	5 万年前
 53 to 67 m	53 至 67 m
+550 km away at most, on a clear day and from 50 km up	晴天、在 50 km 高空爆炸时，最远 550 km
 56,697 by both	两次地震共 56,697 人
 6 August 1945, 8:15 in the morning.	1945 年 8 月 6 日上午 8 时 15 分。
 6 February 2023, 4:17 in the morning. A second one almost as strong followed nine hours later, and is not simulated here.	2023 年 2 月 6 日凌晨 4 时 17 分。九小时后又发生了一次强度相近的地震，这里没有模拟。
@@ -404,6 +406,7 @@ Close	关闭
 Close the list	收起列表
 Close up	近景
 Closest to the Sun	最接近太阳
+Clothes catch fire	衣物起火
 Clothing catches fire	衣物起火
 Clothing catches fire, and widespread fires start	衣物起火，并引发大面积火灾
 Cloud	气体云
@@ -473,6 +476,7 @@ Detroit, 1 megaton in the air	底特律，1 兆吨空中爆炸
 Detroit, 1 megaton on the ground	底特律，1 兆吨地面爆炸
 Detroit, 25 megatons in the air	底特律，25 兆吨空中爆炸
 Digs a crater, and the dust falls back as radioactive fallout	炸出大坑，扬起的尘土落回地面，成为放射性尘埃
+Digs a crater, and throws radioactive dust around the whole world	炸出大坑，把放射性尘埃抛向全世界
 Direction from you	从你那里看的方向
 Direction must be between 0° and 360°.	方向在0°到360°之间。
 Direction of the fault must be between 0 and 360 degrees.	断层走向必须在 0 至 360 度之间。
@@ -500,6 +504,8 @@ Earthquake	地震
 Earthquakes	地震
 Earthquakes strike off this coast every 100 to 150 years, the last ones in 1944 and 1946. This is the worst case that the Japanese government plans for.	日本南部外海每隔 100 至 150 年发生一次大地震，最近两次在 1944 年和 1946 年。这是日本政府制定预案时考虑的最坏情况。
 Edges of the plates	板块边界
+Edward Teller told US advisers about it in July 1954. One said it would contaminate the Earth, another took it for an advertising stunt. Here it explodes 45 km above the test site in Nevada.	1954 年 7 月，爱德华·泰勒向美国政府的顾问介绍了它。一位顾问说它会污染整个地球，另一位认为这只是宣传噱头。这里设定它在内华达试验场上空 45 km 处爆炸。
+Edward Teller's laboratory in California worked on it in 1954. It was to set off Sundial, an even larger bomb. Here it explodes on the ground at the test site in Nevada.	1954 年，爱德华·泰勒在加利福尼亚的实验室研究过它，原本要用来引爆更大的核弹 Sundial。这里设定它在内华达试验场的地面爆炸。
 Eiffel Tower, {0}	埃菲尔铁塔，{0}
 Eltanin, off Cape Horn	埃尔塔宁，合恩角附近海域
 Energy	能量
@@ -523,7 +529,7 @@ Exact explosive powers are secret. These are estimates by the Federation of Amer
 Explodes	爆炸位置
 Explosion	爆炸
 Explosive power	爆炸当量
-Explosive power must be between 0.01 kt and 100 Mt.	爆炸当量必须在 0.01 kt 至 100 Mt 之间。
+Explosive power must be between 0.01 kt and 10,000 Mt.	爆炸当量必须在 0.01 kt 至 10,000 Mt 之间。
 Extra air pressure from the blast, right now	此刻冲击波造成的气压升高
 Fair skin burns in {0} minutes	浅色皮肤 {0} 分钟就会晒伤
 Fallen debris	落下的碎屑
@@ -533,6 +539,7 @@ Fallout	放射性尘埃
 Fallout comes down	放射性尘埃落下
 Fallout deadly after a day outdoors	放射性尘埃：户外一天可致命
 Fallout dose 160 km downwind	下风向 160 km 处的放射性尘埃剂量
+Fallout is not shown above 100 Mt. Most of the dust would leave the lower air and come down all around the world, over months and years. Nobody can say how much of it would fall nearby.	超过 100 Mt 时不显示放射性尘埃。大部分尘埃会离开低层大气，在数月乃至数年间落到世界各地。没有人能说清有多少会落在附近。
 Fallout makes some ill after a day	放射性尘埃：户外一天部分人患病
 Fallout shown is for a ground burst. At this height there would be less, and almost none if the fireball stays clear of the ground.	这里显示的放射性尘埃按地面爆炸计算。在这个高度爆炸时会少一些；如果火球只是勉强碰到地面，则几乎没有。
 Fallout starts to come down after {0}. Outdoors it adds up to a deadly dose within {1}.	放射性尘埃在 {0}后开始落下。在户外，{1}内就会累积到致死剂量。
@@ -575,6 +582,8 @@ Fog, because the air cools behind the blast	冲击波过后空气变冷形成的
 Following the ash through the wind	正在计算火山灰随风飘散
 Following the star and the planets	正在计算恒星和行星的运行
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.	按六月撞击计算。庄稼会绝收。有多少人会饿死，这里没有模拟。
+For its blast	侧重冲击波
+For its heat	侧重热量
 For people who are not used to thin air	针对不适应稀薄空气的人
 For people who do not get away, where it stands this deep on land	针对陆上水深达到此值处未能逃离的人
 For people who stay by the shore. Waves grow as they run ashore. The map marks these coasts in red	针对留在岸边的人。海浪冲上岸时会变高。地图用红色标出这些海岸
@@ -614,6 +623,8 @@ Glowing ash flows bury the place	火山碎屑流掩埋这里
 Glowing ash flows could get this far	火山碎屑流可能到达这里
 Glowing flows	火山碎屑流
 Glowing sky	发光的天空
+Gnomon, 1,000 Mt	Gnomon，1,000 Mt
+Gnomon, 1,000 megatons	Gnomon，1,000 兆吨
 Go to piece {0}	前往第{0}块
 Go to your place	回到你的位置
 Go to: {0}	前往：{0}
@@ -651,7 +662,7 @@ Heat from the sky here	这里来自天空的热量
 Heat reaching the ground from glowing debris and hot air. Averaged over day, night and the whole Earth, sunshine is 0.2 kW/m².	发光的碎屑和热空气传到地面的热量。全球昼夜平均的日照为 0.2 kW/m²。
 Height and depth	海拔与水深
 Height of the explosion	爆炸高度
-Height of the explosion must be between 0 m and 12 km.	爆炸高度必须在 0 m 至 12 km 之间。
+Height of the explosion must be between 0 m and 45 km.	爆炸高度必须在 0 m 至 45 km 之间。
 Height of the sea above normal, at this moment	此刻海面高出平时的高度
 Height of the sea now	此刻的海面高度
 Here	这里
@@ -842,6 +853,7 @@ It would kill {0}, if nobody left.	如果没有人撤离，会造成{0}死亡。
 It would look {0} times as wide as today.	看上去会是今天的 {0} 倍宽。
 It would pull at the sea {0} times as hard.	对海水的牵引会是今天的 {0} 倍。
 Its ash rises {0} into the air.	火山灰会升到 {0} 的高空。
+Its heat alone would burn people 500 km away. Never built	单凭热量就能灼伤 500 km 外的人，从未造出
 Its light left the Sun eight minutes ago, and no warning can travel faster	这道光八分钟前离开太阳，任何预警都不可能比它更快
 Its magnetic field	气体云的磁场
 Its tides are {0} as strong as those of the Moon	引起潮汐的力量是月球的 {0}
@@ -970,6 +982,7 @@ Nearly everybody feels it, some windows break	几乎人人有感，部分窗户�
 Nearly everything is destroyed	几乎一切被毁
 Nepal	尼泊尔
 Neptune	海王星
+Nevada, USA	美国内华达州
 Never	不会发生
 New York	纽约
 New land	新陆地
@@ -980,6 +993,7 @@ Next	下一个
 Next piece	下一块
 Night	夜晚
 No ash falls here. All you notice is the cold.	这里不会落灰。你只会感到变冷。
+No bomb of more than 50 Mt has ever been tested. Above 100 Mt, blast and cloud come from simulations made for this app, and heat and crater from formulas for smaller bombs.	从未试验过超过 50 Mt 的核弹。超过 100 Mt 时，冲击波和蘑菇云来自为本应用所做的模拟，热量和弹坑来自较小核弹的公式。
 No burns	无烧伤
 No burns expected	预计不会烧伤
 No colder	没有降温
@@ -1036,6 +1050,7 @@ Nothing deadly gets here on the first day.	第一天没有任何致命影响会�
 Nothing here is left	这里什么都没有留下
 Nothing holds Earth now	从此再没有什么能留住它
 Nothing this big has hit since the Earth was young.	自地球形成初期以来，还没有这么大的天体撞击过地球。
+Nothing this large was ever built. The largest bomb ever tested had 50 megatons. These numbers come from formulas and simulations.	从未造出过这么大的核弹。试验过的最大核弹为 50 兆吨。这些数字来自公式和模拟。
 Nothing we know of could do this. If it did happen, this is what the sea would do.	据我们所知，没有什么能造成这种情况。假如真的发生，海水就会像这里显示的那样涨落。
 Nothing we know of could do this. If it did happen, this is where the sea would go.	据我们所知，没有什么能造成这种情况。假如真的发生，海水就会像这里显示的那样流动。
 Nothing.	无。
@@ -1085,6 +1100,7 @@ One very large weapon over central Detroit, 25 times the size of the study's usu
 One weapon arrives at each place and two at London, the lowest numbers in the paper. Where it gives 1 to 5 megatons, 1 is used.	每个地点有一枚命中，伦敦两枚，这是文件中的最低数字。文件写明 1 至 5 兆吨的，按 1 兆吨计算。
 One weapon of {0}.	一枚 {0}核武器。
 One weapon over central Detroit, set off high enough to knock down more buildings than a ground burst.	一枚核武器在底特律市中心上空爆炸，这个高度能比地面爆炸摧毁更多城区。
+Only bombs of more than 100 Mt can explode higher than 12 km here.	这里只有超过 100 Mt 的核弹才能在 12 km 以上爆炸。
 Only instruments notice it	只有仪器能察觉
 Only the tallest towers would rise above it	只有最高的摩天大楼还露出水面
 Only {0} of the {1} months that crops usually have to grow are warm enough	平时适合庄稼生长的 {1} 个月中，只有 {0} 个月足够暖和
@@ -1125,6 +1141,7 @@ Place names	地名
 Plan of the Easterners' First Massive Nuclear Strike, Hungarian army, June 1965, Parallel History Project	东方首次大规模核打击计划，匈牙利军队，1965 年 6 月，Parallel History Project
 Planet	地球
 Planets	行星
+Planned in 1954	1954 年的计划
 Plates	板块
 Play	播放
 Play sound	播放声音
@@ -1332,6 +1349,9 @@ Sulphur dioxide	二氧化硫
 Sulphur dioxide turns into a haze high above the weather. It spreads around the world and blocks some sunlight until it rains out. The land cools by up to {0}, and the sea less.	二氧化硫在云雨之上的高空变成薄霾，扩散到全世界，遮挡一部分阳光，直到被雨水带走。陆地比海洋降温更多，最多 {0}。
 Sun	太阳
 Sunburn	晒伤
+Sundial	Sundial
+Sundial, 10,000 Mt	Sundial，10,000 Mt
+Sundial, 10,000 megatons	Sundial，10,000 兆吨
 Sunlight	阳光
 Sunlight that is left	剩余阳光
 Supernova	超新星
@@ -1491,7 +1511,7 @@ The first wave reaches the nearest coast, {0} from you	第一波海浪到达离�
 The first weak tremors arrive {0} before it.	初始弱震比它早到 {0}。
 The flare must be between class M1 and X10,000.	耀斑必须在 M1 至 X10000 级之间。
 The flare of a dead star	恒星残骸的耀斑
-The formula for the size of the mushroom cloud ends at 30 Mt. Above that it is an estimate.	超过 30 Mt 时，蘑菇云的大小是超出试验数据范围的推算值。
+The formula for the size of the mushroom cloud ends at 30 Mt. Above that it comes from our own simulation.	蘑菇云大小的公式只到 30 Mt。超过时使用我们自己的模拟结果。
 The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.	碎片散布的范围比它们能撞出的坑还大，因此预计会形成许多较小的坑。
 The ground has shifted for good	地面发生永久位移
 The ground shakes	地面震动
@@ -1734,11 +1754,14 @@ Tunguska, Siberia	西伯利亚通古斯
 Turkey and Syria	土耳其和叙利亚
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.	Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
 Twenty hits in five and a half days, as on Jupiter in 1994	五天半内二十次撞击，就像1994年的木星
+Twenty times the largest bomb ever tested. Never built	威力是试验过的最大核弹的 20 倍，从未造出
 Two huge stars that circle each other, 8,000 light years away. One of them will explode within a few hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.	两颗互相绕转的巨大恒星，距离 8,000 光年。其中一颗会在几十万年内爆炸，届时会不会射出伽马射线暴，没有人知道。
 Two years after a star has passed	恒星路过两年之后
 Type something like {0}	请按这样的格式输入：{0}
 Typeface	字体
 UK: Trident, 100 kt	英国：Trident，100 kt
+US Atomic Energy Commission, General Advisory Committee, July 1954. Passell 1963, Stanford Research Institute. Wellerstein 2021, Bulletin of the Atomic Scientists.	US Atomic Energy Commission, General Advisory Committee，1954 年 7 月。Passell 1963, Stanford Research Institute。Wellerstein 2021, Bulletin of the Atomic Scientists。
+US Atomic Energy Commission, General Advisory Committee, July 1954. Wellerstein 2021, Bulletin of the Atomic Scientists.	US Atomic Energy Commission, General Advisory Committee，1954 年 7 月。Wellerstein 2021, Bulletin of the Atomic Scientists。
 US Congress, Office of Technology Assessment, The Effects of Nuclear War, May 1979	美国国会，Office of Technology Assessment，The Effects of Nuclear War，1979 年 5 月
 US Geological Survey, Fact Sheet 2025-3050. NOAA JetStream.	US Geological Survey, Fact Sheet 2025-3050. NOAA JetStream.
 US Geological Survey. Mastin, Van Eaton and Lowenstern 2014, Geochemistry, Geophysics, Geosystems 15, 3459.	US Geological Survey. Mastin, Van Eaton and Lowenstern 2014, Geochemistry, Geophysics, Geosystems 15, 3459.
@@ -1951,6 +1974,7 @@ after the flare	耀斑后
 after the ground stopped	地面停住后
 after the impact	撞击后
 after {0}	{0}后
+all around the world. Nobody can say how much falls where	遍及全世界。没有人能说清哪里会落下多少
 all buildings destroyed	所有建筑被毁
 all over the world on average, in the coldest year.	最冷一年的全球平均值。
 all over the world on average, in the coldest year. Other estimates go from {0} to {1}.	最冷一年的全球平均值。其他估计为{0}到{1}。
@@ -2129,6 +2153,7 @@ nobody	0 人
 nobody by the storm itself. Long power cuts would kill, and that is not simulated	风暴本身不会造成死亡。长时间停电会致人死亡，这里没有模拟
 nobody dies	无人死亡
 nobody knows	没有人知道
+nobody knows. The largest bomb ever tested reached 64 km	没有人知道。试验过的最大核弹达到 64 km
 nobody. Over 1,000 asked for medical help	0 人。1,000 多人就医
 none	无
 none found so far	至今没有找到
@@ -2205,6 +2230,7 @@ several every year, somewhere on Earth	在地球某处，每年数次
 shaking	震动
 shaking eases	震动减弱
 shallow	低角度
+shoots {0} up, out of the atmosphere, and is {1} wide after {2}	冲出大气层，升至 {0}，{2}后宽 {1}
 short-wave radio silent on the day side for {0}	白昼一侧短波中断 {0}
 side by side	并排
 slows down when a lot happens	变化多时自动放慢
@@ -2440,6 +2466,7 @@ yes, but rarely	是，但极少
 {0} trillion megatons	{0} 万亿兆吨
 {0} trillion tonnes	{0} 万亿吨
 {0} up	离地 {0}
+{0} up, where it burns people furthest away	离地 {0}，在这个高度能灼伤最远处的人
 {0} up, where it flattens the most houses	离地 {0}，在这个高度能夷平最多房屋
 {0} up, {1}	离地 {0}，{1}
 {0} warmer at its peak, {1} after the impact	最高升温 {0}，在撞击后 {1}

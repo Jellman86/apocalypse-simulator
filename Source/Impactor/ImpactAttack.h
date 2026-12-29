@@ -13,6 +13,7 @@ public:
 	{
 		impact::NuclearScenario Weapon; // each of them
 		bool bBestHeight = true;		// burst where it flattens the most houses, whatever the yield
+		bool bForHeat = false;			// a giant bomb: rather where it burns people furthest away. For all others the two are close together
 		int32 Count = 1;
 		double SpacingM = 0; // between neighbours; 0 = their 5 psi circles touch
 		int32 War = -1;		 // one of Wars() instead of all this
@@ -31,6 +32,7 @@ public:
 	const impact::Strike& Strike() const { return *Current; }
 	std::shared_ptr<const impact::Strike> Shared() const { return Current; } // for work on other threads
 	uint32 Version() const { return Changes; } // grows with every change
+	static double BestHeightM(const FPlan& Plan);
 	int32 MainIndex() const { return Main; } // the one the scene is built around
 	const impact::Burst& Burst() const { return Current->bursts()[Main]; }
 	const impact::Nuclear& Bomb() const { return Current->weapon(Main); }

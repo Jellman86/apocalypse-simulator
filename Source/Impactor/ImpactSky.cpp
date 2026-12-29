@@ -135,6 +135,8 @@ TOptional<double> FImpactSky::DayOf(const char* Id)
 	static const TPair<const char*, double> Known[] = {
 		{"chelyabinsk", DayAt(46, 3, 20)}, {"tunguska", DayAt(182, 0, 14)},
 		{"hiroshima", DayAt(217, 23, 15)}, {"nagasaki", DayAt(221, 2, 2)}, {"castle_bravo", DayAt(59, 18, 45)}, {"tsar_bomba", DayAt(303, 8, 32)},
+		// Invented: a summer morning, and the end of a summer's day.
+		{"gnomon", DayAt(194, 15, 0)}, {"sundial", DayAt(195, 3, 0)},
 		{"tohoku2011", DayAt(70, 5, 46)}, {"sumatra2004", DayAt(361, 0, 59)}, {"valdivia1960", DayAt(143, 19, 11)}, {"alaska1964", DayAt(88, 3, 36)}, {"sanfrancisco1906", DayAt(108, 13, 12)},
 		{"turkey2023", DayAt(37, 1, 17)}, {"haiti2010", DayAt(12, 21, 53)}, {"nepal2015", DayAt(115, 6, 11)}, {"sichuan2008", DayAt(133, 6, 28)}, {"kobe1995", DayAt(16, 20, 47)},
 		{"pinatubo", DayAt(166, 5, 42)},

@@ -100,6 +100,7 @@ template <int32 FromM, int32 ToM> FString Die(const AImpactScene& S)
 FString Brick(const AImpactScene& S) { return OutTo(Bomb(S).radiusOfOverpressure(42600)); }
 FString Wood(const AImpactScene& S) { return OutTo(Bomb(S).radiusOfOverpressure(26800)); }
 FString BombCloud(const AImpactScene& S) { return Up(Bomb(S).summary().cloudTopM); }
+template <int32 Calories> FString FireAt(const AImpactScene& S) { return OutTo(Bomb(S).radiusOfHeat(Calories * 41840)); } // per square centimetre
 
 FString Shaken(const AImpactScene& S)
 {
@@ -230,6 +231,14 @@ const TArray<FHappening>& Happenings()
 				}},
 				{TEXT("Windows break"), TEXT("in places out to 900 km, where the air bent the sound back down"), [](const AImpactScene& S) { return OutTo(Bomb(S).radiusOfOverpressure(kWindowBreakPa)); }}},
 			TEXT("Nuclear Weapon Archive. It rests on Russian accounts, which nobody else could check.")},
+		{"gnomon", TEXT("Nevada, USA"), TEXT("Edward Teller's laboratory in California worked on it in 1954. It was to set off Sundial, an even larger bomb. Here it explodes on the ground at the test site in Nevada."),
+			{{TEXT("Mushroom cloud top"), TEXT("nobody knows. The largest bomb ever tested reached 64 km"), &BombCloud},
+				{TEXT("Crater"), TEXT("nobody knows"), [](const AImpactScene& S) { return Say(TEXT("{0} wide, {1} deep, in dry soil"), {Rough(2 * Bomb(S).summary().craterRadiusM.best), Rough(Bomb(S).summary().craterDepthM.best)}); }}},
+			TEXT("US Atomic Energy Commission, General Advisory Committee, July 1954. Wellerstein 2021, Bulletin of the Atomic Scientists.")},
+		{"sundial", TEXT("Nevada, USA"), TEXT("Edward Teller told US advisers about it in July 1954. One said it would contaminate the Earth, another took it for an advertising stunt. Here it explodes 45 km above the test site in Nevada."),
+			{{TEXT("Newspaper and dry leaves catch fire"), TEXT("550 km away at most, on a clear day and from 50 km up"), &FireAt<10>},
+				{TEXT("Clothes catch fire"), TEXT("405 km away at most"), &FireAt<25>}},
+			TEXT("US Atomic Energy Commission, General Advisory Committee, July 1954. Passell 1963, Stanford Research Institute. Wellerstein 2021, Bulletin of the Atomic Scientists.")},
 		{"turkey2023", TEXT("Turkey and Syria"), TEXT("6 February 2023, 4:17 in the morning. A second one almost as strong followed nine hours later, and is not simulated here."),
 			{{TEXT("Killed"), TEXT("56,697 by both"), &Shaken},
 				{TEXT("The fault slipped by"), TEXT("up to 7.5 m"), &MostSlip}},

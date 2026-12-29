@@ -112,12 +112,14 @@
 4 to 5 km deep	4 a 5 km de profundidad
 4.5 Gy	4,5 Gy
 400 to 600 kilotons	400 a 600 kilotones
+405 km away at most	a 405 km como mucho
 41,000 years ago	hace 41 000 años
 42.6 kPa	42,6 kPa
 43 km up	a 43 km de altura
 470 km of the San Andreas Fault broke in one go	Se rompieron de golpe 470 km de la falla de San Andrés
 50,000 years ago	Hace 50 000 años
 53 to 67 m	53 a 67 m
+550 km away at most, on a clear day and from 50 km up	a 550 km como mucho, en un día despejado y desde 50 km de altura
 56,697 by both	56 697 entre los dos
 6 August 1945, 8:15 in the morning.	6 de agosto de 1945, 8:15 de la mañana.
 6 February 2023, 4:17 in the morning. A second one almost as strong followed nine hours later, and is not simulated here.	6 de febrero de 2023, 4:17 de la mañana. Nueve horas después hubo otro casi igual de fuerte, que aquí no se simula.
@@ -424,6 +426,7 @@ Close	Cerrar
 Close the list	Cerrar la lista
 Close up	De cerca
 Closest to the Sun	Punto más cercano al Sol
+Clothes catch fire	La ropa se incendia
 Clothing catches fire	La ropa arde
 Clothing catches fire, and widespread fires start	La ropa arde y se declaran incendios por todas partes
 Cloud	Nube
@@ -493,6 +496,7 @@ Detroit, 1 megaton in the air	Detroit, 1 megatón en el aire
 Detroit, 1 megaton on the ground	Detroit, 1 megatón en el suelo
 Detroit, 25 megatons in the air	Detroit, 25 megatones en el aire
 Digs a crater, and the dust falls back as radioactive fallout	Abre un cráter, y el polvo vuelve a caer como lluvia radiactiva
+Digs a crater, and throws radioactive dust around the whole world	Abre un cráter y lanza polvo radiactivo por todo el mundo
 Direction from you	Dirección desde tu lugar
 Direction must be between 0° and 360°.	Una dirección está entre 0° y 360°.
 Direction of the fault must be between 0 and 360 degrees.	La dirección de la falla debe estar entre 0 y 360 grados.
@@ -520,6 +524,8 @@ Earthquake	Terremoto
 Earthquakes	Terremotos
 Earthquakes strike off this coast every 100 to 150 years, the last ones in 1944 and 1946. This is the worst case that the Japanese government plans for.	Frente a esta costa hay un terremoto cada 100 a 150 años; los últimos fueron en 1944 y 1946. Este es el peor caso para el que se prepara el Gobierno japonés.
 Edges of the plates	Bordes de las placas
+Edward Teller told US advisers about it in July 1954. One said it would contaminate the Earth, another took it for an advertising stunt. Here it explodes 45 km above the test site in Nevada.	Edward Teller habló de ella a los asesores del gobierno de Estados Unidos en julio de 1954. Uno dijo que contaminaría la Tierra; otro la tomó por un truco publicitario. Aquí explota a 45 km sobre el campo de pruebas de Nevada.
+Edward Teller's laboratory in California worked on it in 1954. It was to set off Sundial, an even larger bomb. Here it explodes on the ground at the test site in Nevada.	El laboratorio de Edward Teller en California trabajaba en ella en 1954. Debía detonar una bomba aún mayor, Sundial. Aquí explota en el suelo, en el campo de pruebas de Nevada.
 Eiffel Tower, {0}	Torre Eiffel, {0}
 Eltanin, off Cape Horn	Eltanin, frente al cabo de Hornos
 Energy	Energía
@@ -543,7 +549,7 @@ Exact explosive powers are secret. These are estimates by the Federation of Amer
 Explodes	Explota
 Explosion	Explosión
 Explosive power	Potencia
-Explosive power must be between 0.01 kt and 100 Mt.	La potencia debe estar entre 0,01 kt y 100 Mt.
+Explosive power must be between 0.01 kt and 10,000 Mt.	La potencia debe estar entre 0,01 kt y 10 000 Mt.
 Extra air pressure from the blast, right now	Presión adicional del aire por la onda expansiva, ahora mismo
 Fair skin burns in {0} minutes	La piel clara se quema en {0} minutos
 Fallen debris	Escombros caídos
@@ -553,6 +559,7 @@ Fallout	Lluvia radiactiva
 Fallout comes down	Cae la lluvia radiactiva
 Fallout deadly after a day outdoors	Lluvia radiactiva mortal tras un día al aire libre
 Fallout dose 160 km downwind	Dosis de la lluvia radiactiva a 160 km, a favor del viento
+Fallout is not shown above 100 Mt. Most of the dust would leave the lower air and come down all around the world, over months and years. Nobody can say how much of it would fall nearby.	Por encima de 100 Mt no se muestra la lluvia radiactiva. La mayor parte del polvo saldría de la baja atmósfera y caería por todo el mundo durante meses y años. Nadie puede decir cuánta caería cerca.
 Fallout makes some ill after a day	Lluvia radiactiva que enferma a algunos en un día
 Fallout shown is for a ground burst. At this height there would be less, and almost none if the fireball stays clear of the ground.	La lluvia radiactiva que se muestra es la de una explosión en el suelo. Desde esta altura habría menos, y casi ninguna si la bola de fuego apenas llega al suelo.
 Fallout starts to come down after {0}. Outdoors it adds up to a deadly dose within {1}.	La lluvia radiactiva empieza a caer tras {0}. Al aire libre se acumula una dosis mortal en {1}.
@@ -595,6 +602,8 @@ Fog, because the air cools behind the blast	Niebla, porque el aire se enfría tr
 Following the ash through the wind	Siguiendo la ceniza en el viento
 Following the star and the planets	Siguiendo la estrella y los planetas
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.	Para un impacto en junio. Se perderían las cosechas. No se simula cuántos morirían de hambre.
+For its blast	Por la onda expansiva
+For its heat	Por el calor
 For people who are not used to thin air	Para quien no está acostumbrado al aire enrarecido
 For people who do not get away, where it stands this deep on land	Para quien no huye, donde el agua llega a esta profundidad en tierra
 For people who stay by the shore. Waves grow as they run ashore. The map marks these coasts in red	Para quien se queda en la orilla. Las olas crecen al llegar a tierra. El mapa marca estas costas en rojo
@@ -634,6 +643,8 @@ Glowing ash flows bury the place	Los flujos ardientes sepultan el lugar
 Glowing ash flows could get this far	Aquí podrían llegar flujos ardientes
 Glowing flows	Flujos ardientes
 Glowing sky	Cielo al rojo
+Gnomon, 1,000 Mt	Gnomon, 1000 Mt
+Gnomon, 1,000 megatons	Gnomon, 1000 megatones
 Go to piece {0}	Ir al trozo {0}
 Go to your place	Ir a tu lugar
 Go to: {0}	Ir a: {0}
@@ -671,7 +682,7 @@ Heat from the sky here	Calor del cielo aquí
 Heat reaching the ground from glowing debris and hot air. Averaged over day, night and the whole Earth, sunshine is 0.2 kW/m².	Calor que llega al suelo de los escombros al rojo y el aire caliente. El sol da en promedio 0,2 kW/m² en toda la Tierra, contando día y noche.
 Height and depth	Altura y profundidad
 Height of the explosion	Altura de la explosión
-Height of the explosion must be between 0 m and 12 km.	La altura de la explosión debe estar entre 0 m y 12 km.
+Height of the explosion must be between 0 m and 45 km.	La altura de la explosión debe estar entre 0 m y 45 km.
 Height of the sea above normal, at this moment	Altura del mar sobre lo normal, en este momento
 Height of the sea now	Altura del mar ahora
 Here	Aquí
@@ -862,6 +873,7 @@ It would kill {0}, if nobody left.	Mataría a {0} si nadie se fuera.
 It would look {0} times as wide as today.	Se vería {0} veces más ancha que hoy.
 It would pull at the sea {0} times as hard.	Tiraría del mar con {0} veces más fuerza.
 Its ash rises {0} into the air.	Su ceniza sube {0} por el aire.
+Its heat alone would burn people 500 km away. Never built	Solo su calor quemaría a personas a 500 km. Nunca se construyó
 Its light left the Sun eight minutes ago, and no warning can travel faster	Su luz salió del Sol hace ocho minutos, y ningún aviso puede viajar más rápido
 Its magnetic field	Su campo magnético
 Its tides are {0} as strong as those of the Moon	Sus mareas tienen un {0} de la fuerza de las de la Luna
@@ -990,6 +1002,7 @@ Nearly everybody feels it, some windows break	Casi todos lo notan, se rompen alg
 Nearly everything is destroyed	Casi todo queda destruido
 Nepal	Nepal
 Neptune	Neptuno
+Nevada, USA	Nevada, Estados Unidos
 Never	Nunca
 New York	Nueva York
 New land	Tierra nueva
@@ -1000,6 +1013,7 @@ Next	Siguiente
 Next piece	Siguiente trozo
 Night	De noche
 No ash falls here. All you notice is the cold.	Aquí no cae ceniza. Lo único que notas es el frío.
+No bomb of more than 50 Mt has ever been tested. Above 100 Mt, blast and cloud come from simulations made for this app, and heat and crater from formulas for smaller bombs.	Nunca se ha probado una bomba de más de 50 Mt. Por encima de 100 Mt, la onda expansiva y la nube salen de simulaciones hechas para esta aplicación, y el calor y el cráter, de fórmulas para bombas menores.
 No burns	Sin quemaduras
 No burns expected	No se esperan quemaduras
 No colder	Igual que antes
@@ -1056,6 +1070,7 @@ Nothing deadly gets here on the first day.	El primer día no llega nada mortal a
 Nothing here is left	Aquí no queda nada
 Nothing holds Earth now	A partir de ahora nada la retiene
 Nothing this big has hit since the Earth was young.	Nada tan grande ha caído desde que la Tierra era joven.
+Nothing this large was ever built. The largest bomb ever tested had 50 megatons. These numbers come from formulas and simulations.	Nunca se construyó nada tan grande. La mayor bomba probada tenía 50 megatones. Estas cifras salen de fórmulas y simulaciones.
 Nothing we know of could do this. If it did happen, this is what the sea would do.	Nada de lo que conocemos podría causar esto. Si aun así ocurriera, esto es lo que haría el mar.
 Nothing we know of could do this. If it did happen, this is where the sea would go.	Nada de lo que conocemos podría causar esto. Si aun así ocurriera, aquí se ve adónde iría el mar.
 Nothing.	Nada.
@@ -1105,6 +1120,7 @@ One very large weapon over central Detroit, 25 times the size of the study's usu
 One weapon arrives at each place and two at London, the lowest numbers in the paper. Where it gives 1 to 5 megatons, 1 is used.	Llega un arma a cada lugar y dos a Londres, las cifras más bajas del documento. Donde indica de 1 a 5 megatones, se usa 1.
 One weapon of {0}.	Un arma de {0}.
 One weapon over central Detroit, set off high enough to knock down more buildings than a ground burst.	Un arma sobre el centro de Detroit, detonada a una altura suficiente para destruir una parte mayor de la ciudad que en el suelo.
+Only bombs of more than 100 Mt can explode higher than 12 km here.	Aquí solo las bombas de más de 100 Mt pueden explotar por encima de 12 km.
 Only instruments notice it	Solo la notan los instrumentos
 Only the tallest towers would rise above it	Solo asomarían las torres más altas
 Only {0} of the {1} months that crops usually have to grow are warm enough	Solo {0} de los {1} meses en que suelen crecer los cultivos son lo bastante cálidos
@@ -1145,6 +1161,7 @@ Place names	Nombres de lugares
 Plan of the Easterners' First Massive Nuclear Strike, Hungarian army, June 1965, Parallel History Project	Plan of the Easterners’ First Massive Nuclear Strike, ejército húngaro, junio de 1965, Parallel History Project
 Planet	Planeta
 Planets	Planetas
+Planned in 1954	Planeada en 1954
 Plates	Placas
 Play	Reproducir
 Play sound	Activar el sonido
@@ -1352,6 +1369,9 @@ Sulphur dioxide	Dióxido de azufre
 Sulphur dioxide turns into a haze high above the weather. It spreads around the world and blocks some sunlight until it rains out. The land cools by up to {0}, and the sea less.	El dióxido de azufre se convierte en una bruma muy por encima de las nubes. Se extiende por todo el mundo y no deja pasar parte de la luz del sol hasta que la lluvia se la lleva. La tierra se enfría más que el mar: hasta {0} menos.
 Sun	Sol
 Sunburn	Quemaduras solares
+Sundial	Sundial
+Sundial, 10,000 Mt	Sundial, 10 000 Mt
+Sundial, 10,000 megatons	Sundial, 10 000 megatones
 Sunlight	Luz del sol
 Sunlight that is left	Luz solar que queda
 Supernova	Supernova
@@ -1511,7 +1531,7 @@ The first wave reaches the nearest coast, {0} from you	La primera ola llega a la
 The first weak tremors arrive {0} before it.	Los primeros temblores débiles llegan {0} antes.
 The flare must be between class M1 and X10,000.	La llamarada debe estar entre las clases M1 y X10000.
 The flare of a dead star	Llamarada de una estrella muerta
-The formula for the size of the mushroom cloud ends at 30 Mt. Above that it is an estimate.	Por encima de 30 Mt no hay datos de pruebas: el tamaño de la nube de hongo es una estimación.
+The formula for the size of the mushroom cloud ends at 30 Mt. Above that it comes from our own simulation.	La fórmula para el tamaño de la nube de hongo llega hasta 30 Mt. Por encima, sale de nuestra propia simulación.
 The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.	Los fragmentos se dispersan más allá del cráter que abrirían, así que cabe esperar un campo de cráteres más pequeños.
 The ground has shifted for good	El suelo se ha desplazado para siempre
 The ground shakes	El suelo tiembla
@@ -1754,11 +1774,14 @@ Tunguska, Siberia	Tunguska, Siberia
 Turkey and Syria	Turquía y Siria
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.	Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
 Twenty hits in five and a half days, as on Jupiter in 1994	Veinte impactos en cinco días y medio, como en Júpiter en 1994
+Twenty times the largest bomb ever tested. Never built	Veinte veces la mayor bomba jamás probada. Nunca se construyó
 Two huge stars that circle each other, 8,000 light years away. One of them will explode within a few hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.	Dos estrellas enormes que giran una alrededor de la otra, a 8000 años luz. Una de ellas explotará dentro de unos cientos de miles de años. Nadie sabe si entonces lanzará un estallido de rayos gamma.
 Two years after a star has passed	Dos años después de que pase una estrella
 Type something like {0}	Escribe algo como {0}
 Typeface	Tipo de letra
 UK: Trident, 100 kt	Reino Unido: Trident, 100 kt
+US Atomic Energy Commission, General Advisory Committee, July 1954. Passell 1963, Stanford Research Institute. Wellerstein 2021, Bulletin of the Atomic Scientists.	US Atomic Energy Commission, General Advisory Committee, julio de 1954. Passell 1963, Stanford Research Institute. Wellerstein 2021, Bulletin of the Atomic Scientists.
+US Atomic Energy Commission, General Advisory Committee, July 1954. Wellerstein 2021, Bulletin of the Atomic Scientists.	US Atomic Energy Commission, General Advisory Committee, julio de 1954. Wellerstein 2021, Bulletin of the Atomic Scientists.
 US Congress, Office of Technology Assessment, The Effects of Nuclear War, May 1979	Congreso de Estados Unidos, Office of Technology Assessment, The Effects of Nuclear War, mayo de 1979
 US Geological Survey, Fact Sheet 2025-3050. NOAA JetStream.	Servicio Geológico de Estados Unidos, Fact Sheet 2025-3050. NOAA JetStream.
 US Geological Survey. Mastin, Van Eaton and Lowenstern 2014, Geochemistry, Geophysics, Geosystems 15, 3459.	Servicio Geológico de Estados Unidos. Mastin, Van Eaton y Lowenstern 2014, Geochemistry, Geophysics, Geosystems 15, 3459.
@@ -1971,6 +1994,7 @@ after the flare	tras la llamarada
 after the ground stopped	tras el frenazo
 after the impact	tras el impacto
 after {0}	tras {0}
+all around the world. Nobody can say how much falls where	por todo el mundo. Nadie puede decir cuánta cae en cada sitio
 all buildings destroyed	todos los edificios destruidos
 all over the world on average, in the coldest year.	de media en todo el mundo, en el año más frío.
 all over the world on average, in the coldest year. Other estimates go from {0} to {1}.	de media en todo el mundo, en el año más frío. Otras estimaciones van de {0} a {1}.
@@ -2149,6 +2173,7 @@ nobody	nadie
 nobody by the storm itself. Long power cuts would kill, and that is not simulated	nadie por la tormenta en sí. Los cortes de electricidad largos matarían, y eso no se simula
 nobody dies	no muere nadie
 nobody knows	nadie lo sabe
+nobody knows. The largest bomb ever tested reached 64 km	nadie lo sabe. La de la mayor bomba probada llegó a 64 km
 nobody. Over 1,000 asked for medical help	nadie. Más de 1000 pidieron atención médica
 none	ninguno
 none found so far	ninguno encontrado hasta ahora
@@ -2225,6 +2250,7 @@ several every year, somewhere on Earth	varias cada año, en algún lugar de la T
 shaking	temblor
 shaking eases	el temblor cede
 shallow	rasante
+shoots {0} up, out of the atmosphere, and is {1} wide after {2}	sale disparada hasta {0}, fuera de la atmósfera, y mide {1} de ancho tras {2}
 short-wave radio silent on the day side for {0}	ondas cortas en silencio en el lado diurno durante {0}
 side by side	una junto a otra
 slows down when a lot happens	más lento cuando pasa mucho
@@ -2460,6 +2486,7 @@ yes, but rarely	sí, pero rara vez
 {0} trillion megatons	{0} billón de megatones|{0} billones de megatones
 {0} trillion tonnes	{0} billón de toneladas|{0} billones de toneladas
 {0} up	a {0} de altura
+{0} up, where it burns people furthest away	A {0} de altura, donde su calor quema más lejos
 {0} up, where it flattens the most houses	A {0} de altura, donde derriba más casas
 {0} up, {1}	a {0} de altura, {1}
 {0} warmer at its peak, {1} after the impact	Hasta {0} más, {1} después del impacto

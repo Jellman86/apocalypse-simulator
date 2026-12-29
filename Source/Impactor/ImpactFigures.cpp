@@ -346,7 +346,7 @@ FThing BesideFor(double HeightM)
 		return {E::Bus, 4.4, 11, Say(TEXT("a bus"))};
 	if (HeightM < 2500)
 		return {E::Tower, 330, 125, Say(TEXT("Eiffel Tower, {0}"), {Metres(330)})};
-	if (HeightM < 60000)
+	if (HeightM < 175000) // where Everest and the Moon would differ from it by the same factor
 		return {E::Mountain, 8849, 17000, Say(TEXT("Mount Everest"))};
 	return {E::Moon, 3474800, 3474800, Say(TEXT("the Moon"))};
 }

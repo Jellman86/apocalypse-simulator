@@ -75,12 +75,14 @@
 4 to 5 km deep
 4.5 Gy
 400 to 600 kilotons
+405 km away at most
 41,000 years ago
 42.6 kPa
 43 km up
 470 km of the San Andreas Fault broke in one go
 50,000 years ago
 53 to 67 m
+550 km away at most, on a clear day and from 50 km up
 56,697 by both
 6 August 1945, 8:15 in the morning.
 6 February 2023, 4:17 in the morning. A second one almost as strong followed nine hours later, and is not simulated here.
@@ -387,6 +389,7 @@ Close
 Close the list
 Close up
 Closest to the Sun
+Clothes catch fire
 Clothing catches fire
 Clothing catches fire, and widespread fires start
 Cloud
@@ -456,6 +459,7 @@ Detroit, 1 megaton in the air
 Detroit, 1 megaton on the ground
 Detroit, 25 megatons in the air
 Digs a crater, and the dust falls back as radioactive fallout
+Digs a crater, and throws radioactive dust around the whole world
 Direction from you
 Direction must be between 0° and 360°.
 Direction of the fault must be between 0 and 360 degrees.
@@ -483,6 +487,8 @@ Earthquake
 Earthquakes
 Earthquakes strike off this coast every 100 to 150 years, the last ones in 1944 and 1946. This is the worst case that the Japanese government plans for.
 Edges of the plates
+Edward Teller told US advisers about it in July 1954. One said it would contaminate the Earth, another took it for an advertising stunt. Here it explodes 45 km above the test site in Nevada.
+Edward Teller's laboratory in California worked on it in 1954. It was to set off Sundial, an even larger bomb. Here it explodes on the ground at the test site in Nevada.
 Eiffel Tower, {0}
 Eltanin, off Cape Horn
 Energy
@@ -505,7 +511,7 @@ Exact explosive powers are secret. These are estimates by the Federation of Amer
 Explodes
 Explosion
 Explosive power
-Explosive power must be between 0.01 kt and 100 Mt.
+Explosive power must be between 0.01 kt and 10,000 Mt.
 Extra air pressure from the blast, right now
 Fair skin burns in {0} minutes
 Fallen debris
@@ -515,6 +521,7 @@ Fallout
 Fallout comes down
 Fallout deadly after a day outdoors
 Fallout dose 160 km downwind
+Fallout is not shown above 100 Mt. Most of the dust would leave the lower air and come down all around the world, over months and years. Nobody can say how much of it would fall nearby.
 Fallout makes some ill after a day
 Fallout shown is for a ground burst. At this height there would be less, and almost none if the fireball stays clear of the ground.
 Fallout starts to come down after {0}. Outdoors it adds up to a deadly dose within {1}.
@@ -557,6 +564,8 @@ Fog, because the air cools behind the blast
 Following the ash through the wind
 Following the star and the planets
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.
+For its blast
+For its heat
 For people who are not used to thin air
 For people who do not get away, where it stands this deep on land
 For people who stay by the shore. Waves grow as they run ashore. The map marks these coasts in red
@@ -596,6 +605,8 @@ Glowing ash flows bury the place
 Glowing ash flows could get this far
 Glowing flows
 Glowing sky
+Gnomon, 1,000 Mt
+Gnomon, 1,000 megatons
 Go to piece {0}
 Go to your place
 Go to: {0}
@@ -633,7 +644,7 @@ Heat from the sky here
 Heat reaching the ground from glowing debris and hot air. Averaged over day, night and the whole Earth, sunshine is 0.2 kW/m².
 Height and depth
 Height of the explosion
-Height of the explosion must be between 0 m and 12 km.
+Height of the explosion must be between 0 m and 45 km.
 Height of the sea above normal, at this moment
 Height of the sea now
 Here
@@ -824,6 +835,7 @@ It would kill {0}, if nobody left.
 It would look {0} times as wide as today.
 It would pull at the sea {0} times as hard.
 Its ash rises {0} into the air.
+Its heat alone would burn people 500 km away. Never built
 Its light left the Sun eight minutes ago, and no warning can travel faster
 Its magnetic field
 Its tides are {0} as strong as those of the Moon
@@ -952,6 +964,7 @@ Nearly everybody feels it, some windows break
 Nearly everything is destroyed
 Nepal
 Neptune
+Nevada, USA
 Never
 New York
 New land
@@ -962,6 +975,7 @@ Next
 Next piece
 Night
 No ash falls here. All you notice is the cold.
+No bomb of more than 50 Mt has ever been tested. Above 100 Mt, blast and cloud come from simulations made for this app, and heat and crater from formulas for smaller bombs.
 No burns
 No burns expected
 No colder
@@ -1018,6 +1032,7 @@ Nothing deadly gets here on the first day.
 Nothing here is left
 Nothing holds Earth now
 Nothing this big has hit since the Earth was young.
+Nothing this large was ever built. The largest bomb ever tested had 50 megatons. These numbers come from formulas and simulations.
 Nothing we know of could do this. If it did happen, this is what the sea would do.
 Nothing we know of could do this. If it did happen, this is where the sea would go.
 Nothing.
@@ -1067,6 +1082,7 @@ One very large weapon over central Detroit, 25 times the size of the study's usu
 One weapon arrives at each place and two at London, the lowest numbers in the paper. Where it gives 1 to 5 megatons, 1 is used.
 One weapon of {0}.
 One weapon over central Detroit, set off high enough to knock down more buildings than a ground burst.
+Only bombs of more than 100 Mt can explode higher than 12 km here.
 Only instruments notice it
 Only the tallest towers would rise above it
 Only {0} of the {1} months that crops usually have to grow are warm enough
@@ -1107,6 +1123,7 @@ Place names
 Plan of the Easterners' First Massive Nuclear Strike, Hungarian army, June 1965, Parallel History Project
 Planet
 Planets
+Planned in 1954
 Plates
 Play
 Play sound
@@ -1314,6 +1331,9 @@ Sulphur dioxide
 Sulphur dioxide turns into a haze high above the weather. It spreads around the world and blocks some sunlight until it rains out. The land cools by up to {0}, and the sea less.
 Sun
 Sunburn
+Sundial
+Sundial, 10,000 Mt
+Sundial, 10,000 megatons
 Sunlight
 Sunlight that is left
 Supernova
@@ -1473,7 +1493,7 @@ The first wave reaches the nearest coast, {0} from you
 The first weak tremors arrive {0} before it.
 The flare must be between class M1 and X10,000.
 The flare of a dead star
-The formula for the size of the mushroom cloud ends at 30 Mt. Above that it is an estimate.
+The formula for the size of the mushroom cloud ends at 30 Mt. Above that it comes from our own simulation.
 The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.
 The ground has shifted for good
 The ground shakes
@@ -1716,11 +1736,14 @@ Tunguska, Siberia
 Turkey and Syria
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
 Twenty hits in five and a half days, as on Jupiter in 1994
+Twenty times the largest bomb ever tested. Never built
 Two huge stars that circle each other, 8,000 light years away. One of them will explode within a few hundred thousand years. Nobody knows whether it will shoot out a gamma-ray burst when it does.
 Two years after a star has passed
 Type something like {0}
 Typeface
 UK: Trident, 100 kt
+US Atomic Energy Commission, General Advisory Committee, July 1954. Passell 1963, Stanford Research Institute. Wellerstein 2021, Bulletin of the Atomic Scientists.
+US Atomic Energy Commission, General Advisory Committee, July 1954. Wellerstein 2021, Bulletin of the Atomic Scientists.
 US Congress, Office of Technology Assessment, The Effects of Nuclear War, May 1979
 US Geological Survey, Fact Sheet 2025-3050. NOAA JetStream.
 US Geological Survey. Mastin, Van Eaton and Lowenstern 2014, Geochemistry, Geophysics, Geosystems 15, 3459.
@@ -1933,6 +1956,7 @@ after the flare
 after the ground stopped
 after the impact
 after {0}
+all around the world. Nobody can say how much falls where
 all buildings destroyed
 all over the world on average, in the coldest year.
 all over the world on average, in the coldest year. Other estimates go from {0} to {1}.
@@ -2111,6 +2135,7 @@ nobody
 nobody by the storm itself. Long power cuts would kill, and that is not simulated
 nobody dies
 nobody knows
+nobody knows. The largest bomb ever tested reached 64 km
 nobody. Over 1,000 asked for medical help
 none
 none found so far
@@ -2187,6 +2212,7 @@ several every year, somewhere on Earth
 shaking
 shaking eases
 shallow
+shoots {0} up, out of the atmosphere, and is {1} wide after {2}
 short-wave radio silent on the day side for {0}
 side by side
 slows down when a lot happens
@@ -2422,6 +2448,7 @@ yes, but rarely
 {0} trillion megatons
 {0} trillion tonnes
 {0} up
+{0} up, where it burns people furthest away
 {0} up, where it flattens the most houses
 {0} up, {1}
 {0} warmer at its peak, {1} after the impact

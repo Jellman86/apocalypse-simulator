@@ -35,6 +35,12 @@ FString FImpactAttack::Problem(const FPlan& Plan)
 	return ImpactText::Say(impact::validate(Plan.Weapon).c_str());
 }
 
+double FImpactAttack::BestHeightM(const FPlan& Plan)
+{
+	const double Kt = Plan.Weapon.yieldKt;
+	return FMath::RoundToDouble(Plan.bForHeat && Kt > impact::kNuclearGiantKt ? impact::furthestBurnsBurstHeight(Kt) : impact::furthestReachBurstHeight(Kt));
+}
+
 void FImpactAttack::Set(const FPlan& Plan, double LatitudeDeg, double LongitudeDeg)
 {
 	if (!Problem(Plan).IsEmpty() || Plan.War >= static_cast<int32>(Wars().size()))
@@ -65,7 +71,7 @@ void FImpactAttack::Set(const FPlan& Plan, double LatitudeDeg, double LongitudeD
 	else
 	{
 		if (Chosen.bBestHeight)
-			Chosen.Weapon.burstHeightM = FMath::RoundToDouble(impact::furthestReachBurstHeight(Chosen.Weapon.yieldKt));
+			Chosen.Weapon.burstHeightM = BestHeightM(Chosen);
 		impact::Burst Middle;
 		Middle.latitudeDeg = LatitudeDeg;
 		Middle.longitudeDeg = LongitudeDeg;

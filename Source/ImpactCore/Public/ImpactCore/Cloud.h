@@ -147,6 +147,7 @@ struct IMPACTCORE_API CloudCause
     static std::optional<CloudCause> fromImpact(const Simulation &run);
     double allJ() const;    // of both
     double lengthM() const; // over which the energy fills the air around it
+    bool leaves() const;    // the atmosphere, to fall back over hundreds of kilometres
     double untilS() const;  // when there is not much more to see
     bool operator==(const CloudCause &) const = default;
 };

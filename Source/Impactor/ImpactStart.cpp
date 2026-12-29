@@ -121,6 +121,8 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 		{"cascadia", TEXT("Any day"), TEXT("The next big one, Pacific Northwest"), TEXT("Magnitude 9, as in the year 1700")},
 		{"shakeout", TEXT("Any day"), TEXT("The next big one, California"), TEXT("The southern San Andreas Fault, magnitude 7.8")},
 		{"nankai", TEXT("Any day"), TEXT("The next big one, Japan"), TEXT("The worst case the Japanese government plans for")},
+		{"gnomon", TEXT("Planned in 1954"), TEXT("Gnomon, 1,000 megatons"), TEXT("Twenty times the largest bomb ever tested. Never built")},
+		{"sundial", TEXT("Planned in 1954"), TEXT("Sundial, 10,000 megatons"), TEXT("Its heat alone would burn people 500 km away. Never built")},
 		{"miss2012", TEXT("2012"), TEXT("The solar storm that missed us"), TEXT("It crossed our path nine days too late")},
 		{"2024yr4", TEXT("2032"), TEXT("Asteroid 2024 YR4, if it hit"), TEXT("It will miss, but for a while nobody could be sure")},
 		{"wr104", TEXT("One day, perhaps"), TEXT("WR 104 points at us"), TEXT("A gamma-ray burst that strips a third of the ozone layer")},

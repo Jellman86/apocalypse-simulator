@@ -715,9 +715,11 @@ TSharedRef<SWidget> SImpactPanel::WeaponSettings()
 	using FPlan = FImpactAttack::FPlan;
 	const auto Plan = [this]() -> const FPlan& { return Scene->Attack().Plan(); };
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, PlanControl({.Label = Say(TEXT("Explosive power")), .Tag = "Yield", .Low = 0.01, .High = 100000, .Units = {{TEXT("kt"), 1}, {TEXT("mt"), 1000}, {TEXT("t"), 0.001}}, .Format = Yield,
-		.Marks = {{Say(TEXT("smallest")), 0.02}, {Say(TEXT("Hiroshima")), 16}, {Say(TEXT("Tsar Bomba")), 50000}}},
-		[](const FPlan& P) { return P.Weapon.yieldKt; }, [](FPlan& P, double V) { P.Weapon.yieldKt = V; }), 18);
+	Put(Box, PlanControl({.Label = Say(TEXT("Explosive power")), .Tag = "Yield", .Low = 0.01, .High = kNuclearMostKt, .Units = {{TEXT("kt"), 1}, {TEXT("mt"), 1000}, {TEXT("t"), 0.001}}, .Format = Yield,
+		.Marks = {{Say(TEXT("smallest")), 0.02}, {Say(TEXT("Hiroshima")), 16}, {Say(TEXT("Tsar Bomba")), 50000}, {Say(TEXT("Sundial")), kNuclearMostKt}}},
+		[](const FPlan& P) { return P.Weapon.yieldKt; }, [](FPlan& P, double V) { P.Weapon.yieldKt = V, P.Weapon.burstHeightM = FMath::Min(P.Weapon.burstHeightM, highestBurstM(V)); }), 18);
+	const auto Giant = [this, Plan] { return Scene.IsValid() && Plan().Weapon.yieldKt > kNuclearGiantKt; };
+	Put(Box, When(Giant, Words(Say(TEXT("Nothing this large was ever built. The largest bomb ever tested had 50 megatons. These numbers come from formulas and simulations.")), 14, false, Soft)), 6);
 
 	const TSharedRef<SVerticalBox> Real = SNew(SVerticalBox);
 	for (const NuclearPreset& P : nuclearPresets())
@@ -740,8 +742,10 @@ TSharedRef<SWidget> SImpactPanel::WeaponSettings()
 	const auto InAir = [this, Plan] { return Scene.IsValid() && (Plan().bBestHeight || Plan().Weapon.burstHeightM > 0); };
 	Put(Box, Switch({{Say(TEXT("In the air")), [this] { ChangePlan([](FPlan& P) { P.bBestHeight = true; }); }, InAir},
 		{Say(TEXT("On the ground")), [this] { ChangePlan([](FPlan& P) { P.bBestHeight = false, P.Weapon.burstHeightM = 0; }); }, [InAir] { return !InAir(); }}}), 8);
-	Put(Box, Words([this, Plan, InAir] {
-		return !Scene.IsValid() ? FString() : !InAir() ? Say(TEXT("Digs a crater, and the dust falls back as radioactive fallout")) : Plan().bBestHeight ? Say(TEXT("{0} up, where it flattens the most houses"), {Metres(Plan().Weapon.burstHeightM)}) : Say(TEXT("{0} up"), {Metres(Plan().Weapon.burstHeightM)});
+	Put(Box, When([Giant, InAir] { return Giant() && InAir(); }, Switch({{Say(TEXT("For its blast")), [this] { ChangePlan([](FPlan& P) { P.bBestHeight = true, P.bForHeat = false; }); }, [this, Plan] { return Scene.IsValid() && Plan().bBestHeight && !Plan().bForHeat; }},
+		{Say(TEXT("For its heat")), [this] { ChangePlan([](FPlan& P) { P.bBestHeight = P.bForHeat = true; }); }, [this, Plan] { return Scene.IsValid() && Plan().bBestHeight && Plan().bForHeat; }}})), 8);
+	Put(Box, Words([this, Plan, InAir, Giant] {
+		return !Scene.IsValid() ? FString() : !InAir() ? Giant() ? Say(TEXT("Digs a crater, and throws radioactive dust around the whole world")) : Say(TEXT("Digs a crater, and the dust falls back as radioactive fallout")) : Plan().bBestHeight && Plan().bForHeat && Giant() ? Say(TEXT("{0} up, where it burns people furthest away"), {Metres(Plan().Weapon.burstHeightM)}) : Plan().bBestHeight ? Say(TEXT("{0} up, where it flattens the most houses"), {Metres(Plan().Weapon.burstHeightM)}) : Say(TEXT("{0} up"), {Metres(Plan().Weapon.burstHeightM)});
 	}, 14, false, Soft), 6);
 
 	const auto Fallout = [this] { return IsNuclear() && Scene->Attack().HasFallout(); };
@@ -758,8 +762,12 @@ TSharedRef<SWidget> SImpactPanel::WeaponSettings()
 	Put(Box, PlaceSettings(), 10);
 
 	const TSharedRef<SVerticalBox> More = SNew(SVerticalBox);
-	Put(More, PlanControl({.Label = Say(TEXT("Height of the explosion")), .Tag = "Height", .Low = 10, .High = kNuclearMaxBurstM, .bZero = true, .Units = kLength, .Format = LengthOf},
-		[](const FPlan& P) { return P.Weapon.burstHeightM; }, [](FPlan& P, double V) { P.Weapon.burstHeightM = V, P.bBestHeight = false; }), 12);
+	const auto Height = [this](FName Tag, double Highest) {
+		return PlanControl({.Label = Say(TEXT("Height of the explosion")), .Tag = Tag, .Low = 10, .High = Highest, .bZero = true, .Units = kLength, .Format = LengthOf},
+			[](const FPlan& P) { return P.Weapon.burstHeightM; }, [](FPlan& P, double V) { P.Weapon.burstHeightM = V, P.bBestHeight = false; });
+	};
+	Put(More, When([Giant] { return !Giant(); }, Height("Height", kNuclearMaxBurstM)), 12);
+	Put(More, When(Giant, Height("Height of a giant", kNuclearGiantBurstM)));
 	Put(More, When([this, Plan] { return Scene.IsValid() && Plan().Count > 1; }, PlanControl({.Label = Say(TEXT("Distance between them")), .Tag = "Spacing", .Low = 100, .High = 100000, .bZero = true, .Units = kLength,
 		.Format = [this](double V) { return Metres(V > 0 || !Scene.IsValid() ? V : Scene->Attack().SpacingM()); },
 		.Note = [this, Plan] { return Scene.IsValid() && Plan().SpacingM > 0 ? FString() : Say(TEXT("side by side")); }}, [](const FPlan& P) { return P.SpacingM; }, [](FPlan& P, double V) { P.SpacingM = V; })), 12);

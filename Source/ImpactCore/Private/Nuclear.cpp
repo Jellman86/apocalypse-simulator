@@ -1,9 +1,11 @@
 #include "ImpactCore/Nuclear.h"
+#include "ImpactCore/Shock.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <iterator>
+#include <numeric>
 
 // [GD], [B87] and [H80] are listed in Nuclear.h. The fits are kept in the units of their source (feet, psi, kilotons,
 // yards, rad, statute miles, hours), so they can be checked against the page. Everything public is SI.
@@ -23,6 +25,7 @@ constexpr double kNukeGlowEndsK = 800;      // where glowColour() turns black
 constexpr double kNukeAirK = 288;           // the air around, which the fireball cannot cool below
 constexpr double kNukeDoseMaxKt = 20000;    // [GD] Figs. 8.130b and 8.132 end here
 constexpr double kNukeCloudStableS = 600;   // [GD] Table 2.12
+constexpr double kNukeEvenAirKt = 10000;    // from there to 100 Mt the simulated blast takes over from the fits
 
 double nukeUnit(double x) { return std::clamp(x, 0.0, 1.0); }
 
@@ -179,6 +182,56 @@ double nukeDurationMs(double x, double y, double t)
             (0.6126 + 0.5486 * std::pow(t, 0.25) / (1 + 0.00357 * t15) - 3.47 * std::pow(t, 0.637) / (1 + 5.696 * std::pow(t, 0.645))) * s2);
 }
 
+// ---------------------------------------------------------------- blast of the giants
+
+// What the real air does to a very large blast. The fits above are for even air. A blast that is wider than the air is high leaves through
+// the top, runs ahead up there and comes back down: near the explosion it makes little difference, and far away the push is stronger than
+// they say and lasts longer. Tools/giant_blast.cpp simulates both cases and Docs/NUCLEAR.md says how well that does. The table holds one
+// over the other, as natural logarithms: kGiantPush of the peak pressure, kGiantLonger of how long it lasts.
+#include "GiantBlast.inc"
+
+struct NukeThin
+{
+    double push = 1, longer = 1;
+};
+
+NukeThin nukeThinAir(double kt, double heightM, double groundM)
+{
+    constexpr int yields = static_cast<int>(std::size(kGiantLogKt)), heights = static_cast<int>(std::size(kGiantKm)), far = kGiantFar;
+    const auto place = [](const auto &xs, int n, double x) {
+        int i = 0;
+        while (i + 2 < n && x > xs[i + 1])
+            ++i;
+        return std::pair{i, nukeUnit((x - xs[i]) / (xs[i + 1] - xs[i]))};
+    };
+    const auto [w, dw] = place(kGiantLogKt, yields, std::log10(kt));
+    const auto [z, dz] = place(kGiantKm, heights, heightM / 1000);
+    const double along = std::clamp(std::log(std::max(groundM, 1.0) / 1000 / kGiantFirstKm) / std::log(kGiantStep), 0.0, far - 1.0);
+    const int d = std::min(static_cast<int>(along), far - 2);
+    const double dd = along - d;
+    const auto read = [&](const auto &table) {
+        double sum = 0;
+        for (int i = 0; i < 8; ++i)
+            sum += (i & 1 ? dw : 1 - dw) * (i & 2 ? dz : 1 - dz) * (i & 4 ? dd : 1 - dd) * table[w + (i & 1)][z + (i >> 1 & 1)][d + (i >> 2 & 1)];
+        return std::exp(0.01 * sum);
+    };
+    return {read(kGiantPush), read(kGiantLonger)};
+}
+
+// Distances of the profiles that a giant keeps.
+constexpr int kNukeFar = 160;
+constexpr double kNukeFarFirstM = 1000, kNukeFarLastM = 1e7;
+double nukeFarM(int i) { return kNukeFarFirstM * std::pow(kNukeFarLastM / kNukeFarFirstM, i / (kNukeFar - 1.0)); }
+
+// Straight lines between them on log scales, or plain ones next to nothing at all.
+double nukeFar(const std::vector<double> &values, double groundM)
+{
+    const double at = std::clamp(std::log(std::max(groundM, 1.0) / kNukeFarFirstM) / std::log(kNukeFarLastM / kNukeFarFirstM), 0.0, 1.0) * (kNukeFar - 1);
+    const std::size_t i = std::min(static_cast<std::size_t>(at), values.size() - 2);
+    const double part = at - static_cast<double>(i), a = values[i], b = values[i + 1];
+    return a > 0 && b > 0 ? a * std::pow(b / a, part) : a + (b - a) * part;
+}
+
 // ---------------------------------------------------------------- fireball and heat
 
 // Radius (feet) and surface temperature (Celsius) of a 20 kt fireball in free air. Read off [GD] Figs. 2.121, 2.123.
@@ -227,14 +280,19 @@ double nukeFlash(double t)
 // Share of the heat sent by time t: 80% by ten times the peak time ([GD] Sec. 7.86), and the rest as the tail of Eq. 75.
 double nukeHeatSent(double t) { return t <= 0 ? 0 : t < 10 ? 0.8 * nukeFlash(t) / nukeFlash(10) : 1 - 2 / t; }
 
-// Share of the yield sent out as heat by an air burst, [GD] Table 7.88, up to 40,000 ft.
+// Share of the yield sent out as heat by an air burst, [GD] Table 7.88. From 100,000 to 160,000 ft it is about 0.6 (Sec. 7.90), and between
+// 100,000 and 130,000 ft the flash changes from two pulses into one (Sec. 7.89): that the share goes up over the same stretch is ours.
 double nukeAirPartition(double kt, double heightKft)
 {
-    constexpr double logKt[] = {0, 1, 2, 3, 4}, kft[] = {15, 20, 30, 40};
-    constexpr double at[4][5] = {{0.35, 0.35, 0.35, 0.35, 0.35}, {0.35, 0.36, 0.39, 0.41, 0.43}, {0.35, 0.36, 0.39, 0.41, 0.43}, {0.35, 0.36, 0.38, 0.40, 0.42}};
+    constexpr double logKt[] = {0, 1, 2, 3, 4}, kft[] = {15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 130};
+    constexpr double at[std::size(kft)][5] = {{0.35, 0.35, 0.35, 0.35, 0.35}, {0.35, 0.36, 0.39, 0.41, 0.43}, {0.35, 0.36, 0.39, 0.41, 0.43}, {0.35, 0.36, 0.38, 0.40, 0.42},
+                                              {0.35, 0.36, 0.38, 0.40, 0.42}, {0.35, 0.37, 0.38, 0.40, 0.42}, {0.36, 0.37, 0.39, 0.40, 0.42}, {0.37, 0.38, 0.39, 0.41, 0.43},
+                                              {0.38, 0.39, 0.40, 0.41, 0.43}, {0.40, 0.40, 0.41, 0.42, 0.45}, {0.60, 0.60, 0.60, 0.60, 0.60}};
     const double l = std::clamp(std::log10(kt), 0.0, 4.0);
-    const double column[] = {nukeLine(logKt, at[0], l), nukeLine(logKt, at[1], l), nukeLine(logKt, at[2], l), nukeLine(logKt, at[3], l)};
-    return nukeLine(kft, column, std::clamp(heightKft, 15.0, 40.0));
+    double column[std::size(kft)];
+    for (std::size_t i = 0; i < std::size(kft); ++i)
+        column[i] = nukeLine(logKt, at[i], l);
+    return nukeLine(kft, column, std::clamp(heightKft, 15.0, 130.0));
 }
 
 // Share of the heat that gets through haze. [GD] Fig. 7.98 for 12 miles visibility, as one curve against the length of
@@ -246,17 +304,45 @@ double nukeTransmittance(double kft)
     return std::exp(nukeLine(path, logShare, kft));
 }
 
+// How much air there is at a height, over that at the ground.
+double nukeAirLeft(double heightM)
+{
+    static const StillAir air = StillAir::standard();
+    return air.density(heightM) / air.density(0);
+}
+
+// Haze on the way from a point on the ground to one above the ground some way off, as metres of path at ground level. The haze is the layer
+// of the constructor, and the ground is round. Less than zero if the point is below the horizon.
+double nukeHazeM(double groundM, double heightM)
+{
+    constexpr double layerM = 6200 * kNukeFootM;
+    constexpr int parts = 24;
+    const double angle = groundM / kEarthRadiusM, across = (kEarthRadiusM + heightM) * std::sin(angle), up = (kEarthRadiusM + heightM) * std::cos(angle) - kEarthRadiusM;
+    if (up < 0)
+        return -1;
+    double sum = 0;
+    for (int i = 0; i < parts; ++i) // shorter ones near the ground, where the haze is
+    {
+        const double s = (i + 0.5) / parts, along = s * s, high = std::hypot(across * along, kEarthRadiusM + up * along) - kEarthRadiusM;
+        sum += 2 * s / parts * std::exp(-high / layerM);
+    }
+    return sum * std::hypot(across, up);
+}
+
 // Heat for an even chance of a burn to bare skin, cal/cm2. Straight lines in log yield, [GD] Fig. 12.65. Not carried
-// below 1 kt, where the figure ends.
+// below 1 kt, where the figure ends. It ends at 10 Mt as well: from there on it takes as much heat as goes with the same burn when it comes more
+// slowly. What counts is the time multiplied by the power to 4/3, as for heat that goes on for minutes (Deaths.cpp), so that the heat goes with the
+// fourth root of the time, and that with the yield to 0.44.
 double nukeBurnCal(NuclearBurn burn, double kt)
 {
     constexpr double logKt[] = {0, 1, 2, 3, 4};
     constexpr double first[] = {2.0, 2.4, 2.8, 3.2, 3.65}, second[] = {4.0, 4.7, 5.5, 6.2, 7.0}, third[] = {6.0, 7.2, 8.5, 9.7, 11.0};
-    const double l = std::max(0.0, std::log10(kt));
-    return nukeLine(logKt, burn == NuclearBurn::First ? first : burn == NuclearBurn::Second ? second : third, l);
+    const double l = std::clamp(std::log10(kt), 0.0, 4.0), slower = std::pow(std::max(kt / 1e4, 1.0), 0.44 / 4);
+    return slower * nukeLine(logKt, burn == NuclearBurn::First ? first : burn == NuclearBurn::Second ? second : third, l);
 }
 
-// [GD] Tables 7.35 and 7.40: heat that sets things alight at 35 kt, 1.4 Mt and 20 Mt, cal/cm2.
+// [GD] Tables 7.35 and 7.40: heat that sets things alight at 35 kt, 1.4 Mt and 20 Mt, cal/cm2. Above that it grows with the yield to 1/6, as
+// Collins et al. (2005) take it to do in their Eq. 39.
 const char *nukeIgnition(double cal, double kt)
 {
     struct Fuel
@@ -270,9 +356,9 @@ const char *nukeIgnition(double cal, double kt)
                               {"Newspaper and dry leaves catch fire", {6, 8, 15}},
                               {"Dry leaves and rotten wood catch fire", {4, 6, 8}}};
     constexpr double logKt[] = {1.544068, 3.146128, 4.301030};
-    const double l = std::clamp(std::log10(kt), logKt[0], logKt[2]);
+    const double l = std::clamp(std::log10(kt), logKt[0], logKt[2]), slower = std::pow(std::max(kt / 2e4, 1.0), 1.0 / 6);
     for (const Fuel &fuel : fuels)
-        if (cal >= nukeLine(logKt, fuel.cal, l))
+        if (cal >= slower * nukeLine(logKt, fuel.cal, l))
             return fuel.text;
     return "Too weak to set dry leaves alight";
 }
@@ -392,6 +478,26 @@ constexpr double kCloudBase[] = {5.2, 5.9, 7.5, 8.8, 11.8, 14.3, 16.2, 20.9, 25.
 constexpr double kCloudWideKt[] = {1, 1.5, 14, 70, 140, 300, 700, 1400, 3000, 7000, 14000, 22000, 30000};
 constexpr double kCloudWide[] = {1.1, 1.3, 4.0, 7.8, 10.8, 15.6, 23.9, 34.2, 51.6, 88.6, 146.1, 215, 300};
 
+#include "GiantCloud.inc"
+
+// How high the cloud of a giant bomb gets, and its radius after ten minutes. Below 100 Mt as at 100 Mt.
+std::pair<double, double> nukeGiantCloud(double kt, double heightM)
+{
+    constexpr std::size_t yields = std::size(kGiantCloudMt), heights = std::size(kGiantCloudBurstKm);
+    std::size_t w = 0, z = 0;
+    while (w + 2 < yields && kt / 1000 > kGiantCloudMt[w + 1])
+        ++w;
+    while (z + 2 < heights && heightM / 1000 > kGiantCloudBurstKm[z + 1])
+        ++z;
+    const double dw = nukeUnit(std::log(kt / 1000 / kGiantCloudMt[w]) / std::log(kGiantCloudMt[w + 1] / kGiantCloudMt[w]));
+    const double dz = nukeUnit((heightM / 1000 - kGiantCloudBurstKm[z]) / (kGiantCloudBurstKm[z + 1] - kGiantCloudBurstKm[z]));
+    const auto read = [&](std::size_t which) {
+        const auto at = [&](std::size_t i) { return std::lerp(std::log(kGiantCloud[i][z][which]), std::log(kGiantCloud[i][z + 1][which]), dz); };
+        return 1000 * std::exp(std::lerp(at(w), at(w + 1), dw));
+    };
+    return {read(0), read(1)};
+}
+
 // Share of the climb done after a time. [GD] Table 2.12 for 1 Mt, over its final height. Used for every yield: how
 // long a buoyant cloud climbs is set by the layering of the air, not by its size.
 double nukeClimb(double seconds)
@@ -407,8 +513,9 @@ std::string validate(const NuclearScenario &scenario)
 {
     // Written as "not inside" so that NaN is rejected too.
     const auto outside = [](double v, double low, double high) { return !(v >= low && v <= high); };
-    if (outside(scenario.yieldKt, 0.01, 100000)) return "Explosive power must be between 0.01 kt and 100 Mt.";
-    if (outside(scenario.burstHeightM, 0, kNuclearMaxBurstM)) return "Height of the explosion must be between 0 m and 12 km.";
+    if (outside(scenario.yieldKt, 0.01, kNuclearMostKt)) return "Explosive power must be between 0.01 kt and 10,000 Mt.";
+    if (outside(scenario.burstHeightM, 0, kNuclearGiantBurstM)) return "Height of the explosion must be between 0 m and 45 km.";
+    if (scenario.burstHeightM > highestBurstM(scenario.yieldKt)) return "Only bombs of more than 100 Mt can explode higher than 12 km here.";
     if (scenario.fissionShare && outside(*scenario.fissionShare, 0, 1)) return "Fission share must be between 0 and 1.";
     if (outside(scenario.visibilityM, 1000, 100000)) return "Visibility must be between 1 and 100 km.";
     if (outside(scenario.windMps, 0, 50)) return "Wind speed must be between 0 and 180 km/h (50 m/s).";
@@ -422,8 +529,34 @@ double typicalFissionShare(double yieldKt)
     return 1 - 0.5 * nukeUnit(std::log(yieldKt / 20) / std::log(5.0)); // 1 up to 20 kt, 0.5 from 100 kt
 }
 
+// The height at which something reaches furthest, for a giant: tried from one kilometre to the next, and then between the best ones.
+template <class Reach> double nukeBestHeight(double yieldKt, Reach reach)
+{
+    NuclearScenario one;
+    one.yieldKt = yieldKt;
+    double best = 0, most = -1;
+    const auto tryAll = [&](double from, double to, double step) {
+        for (double h = std::max(from, 0.0); h <= std::min(to, highestBurstM(yieldKt)) + 1; h += step)
+        {
+            one.burstHeightM = std::min(h, highestBurstM(yieldKt));
+            if (const double far = reach(Nuclear(one)); far > most)
+                most = far, best = one.burstHeightM;
+        }
+    };
+    tryAll(0, 1e9, 1000);
+    tryAll(best - 900, best + 900, 100);
+    return best;
+}
+
+double furthestBurnsBurstHeight(double yieldKt)
+{
+    return nukeBestHeight(yieldKt, [](const Nuclear &bomb) { return bomb.radiusOfBurn(NuclearBurn::Third); });
+}
+
 double furthestReachBurstHeight(double yieldKt, double overpressurePa)
 {
+    if (yieldKt > kNukeEvenAirKt)
+        return nukeBestHeight(yieldKt, [&](const Nuclear &bomb) { return bomb.radiusOfOverpressure(overpressurePa); });
     // Blast heights and distances both grow as the cube root of the yield, so this is solved once at 1 kt.
     const auto reach = [&](double heightM) {
         NuclearScenario one;
@@ -479,6 +612,10 @@ const std::vector<NuclearPreset> &nuclearPresets()
             {"nagasaki", "Nagasaki 1945", event(21, 503, 1.0), 32.7738, 129.8633},
             {"castle_bravo", "Castle Bravo 1954", event(15000, 2.1, 0.67, 10), 11.6972, 165.2719},
             {"tsar_bomba", "Tsar Bomba 1961", event(50000, 4000, 0.03), 73.85, 54.50},
+            // Never built, and nobody said where or how high. Over the American test site in Nevada they are our choice, one on the ground and one where its
+            // heat goes furthest.
+            {"gnomon", "Gnomon, 1,000 Mt", event(1e6, 0, std::nullopt), 37.1, -116.05},
+            {"sundial", "Sundial, 10,000 Mt", event(1e7, kNuclearGiantBurstM, std::nullopt), 37.1, -116.05},
             {"ru100", "Russia: Yars or Bulava, 100 kt", typical(100), std::nullopt, std::nullopt},
             {"ru800", "Russia: Topol-M, 800 kt", typical(800), std::nullopt, std::nullopt},
             {"us8", "US: Trident, 8 kt", typical(8), std::nullopt, std::nullopt},
@@ -542,6 +679,8 @@ Nuclear::Nuclear(const NuclearScenario &scenario) : s(scenario)
 {
     const double kt = s.yieldKt, heightFt = s.burstHeightM / kNukeFootM, kt04 = std::pow(kt, 0.4), root = std::cbrt(kt);
     m.energyJ = kt * kJoulesPerKt;
+    giant = nukeUnit(std::log10(kt / kNukeEvenAirKt)), giant *= giant * (3 - 2 * giant);
+    const double airLeft = nukeAirLeft(s.burstHeightM);
     m.fissionShare = s.fissionShare.value_or(typicalFissionShare(kt));
 
     // Blast. Eq. 62 ends at 1 psi. Further out the pressure follows a burst on the ground, and what is left of the
@@ -575,6 +714,7 @@ Nuclear::Nuclear(const NuclearScenario &scenario) : s(scenario)
     contact = 1 - nukeUnit((heightFt - groundFt) / (airFt - groundFt));
     m.falloutBelowM = airFt * kNukeFootM;
     m.makesFallout = s.burstHeightM < m.falloutBelowM;
+    m.spreadsFallout = m.makesFallout && kt > kNuclearGiantKt;
     m.nearFalloutLimit = m.makesFallout && s.burstHeightM > 0.7 * m.falloutBelowM; // [GD] Sec. 2.128: good to 30%
 
     // Fireball at its largest. In air 763 ft at 20 kt ([GD] Fig. 2.121) and 2850 ft at 1 Mt (Sec. 2.05), with a straight
@@ -584,9 +724,15 @@ Nuclear::Nuclear(const NuclearScenario &scenario) : s(scenario)
     const double ballKt = kt * (1 + contact), ballPower = ballKt < 20 ? 0.4 : std::log(2850.0 / 763) / std::log(50.0);
     m.fireballRadiusM = 763 * std::pow(ballKt / 20, ballPower) * kNukeFootM;
     m.fireballTouchesGround = m.fireballRadiusM >= s.burstHeightM;
+    // In thin air it gets larger. The test Teak, of 3.8 Mt at 77 km, had one of 18 miles ([GD] Sec. 2.56), ten and a half times what the line
+    // above gives, in air 40,000 times as thin: that is the power -0.22. It grows upwards then. That it leaves a fifth of its height free
+    // below it is ours.
+    if (giant > 0 && !m.fireballTouchesGround)
+        m.fireballRadiusM = std::max(m.fireballRadiusM, std::min(m.fireballRadiusM * std::pow(airLeft, -0.22 * giant), 0.8 * s.burstHeightM));
     // Time of the peak: [B87] Eqs. 76 and 91, and above 15,000 ft [GD] Sec. 7.85, eased in over 12,000 to 18,000 ft.
-    const double thin = nukeUnit((heightFt - 12000) / 6000), density = std::pow(std::max(0.0, 1 - 2.25577e-5 * s.burstHeightM), 4.2559);
-    const double air = (1 - thin) * nukeBrightestAir(kt) + thin * 0.038 * std::pow(kt, 0.44) * std::pow(density, 0.36);
+    const double thin = nukeUnit((heightFt - 12000) / 6000);
+    const double air = (1 - thin) * nukeBrightestAir(kt) + thin * 0.038 * std::pow(kt, 0.44) * std::pow(airLeft, 0.36);
+    burnKt = giant > 0 ? kt * std::pow(air / nukeBrightestAir(kt), giant / 0.44) : kt;
     m.brightestSeconds = air + contact * (0.0419 * std::pow(kt, 0.464) - nukeBrightestAir(kt));
     m.heatSeconds = 10 * m.brightestSeconds;
     m.fadedSeconds = nukeFadedSeconds(m.brightestSeconds);
@@ -601,6 +747,13 @@ Nuclear::Nuclear(const NuclearScenario &scenario) : s(scenario)
 
     m.craterRadiusM = nukeCrater(kCraterRadius, kt, s.burstHeightM);
     m.craterDepthM = nukeCrater(kCraterDepth, kt, s.burstHeightM);
+    // Above 3.2 km the walls of a crater slide in and its floor comes up, which makes it wider and shallower: Collins et al. (2005), Eqs. 27 and 28.
+    // Their 2.56 km is where that begins for the crater before it does so. The two are joined here without a step.
+    const auto slump = [](double &radiusM, double &depthM) {
+        if (const double wideKm = 2 * radiusM / 1000; wideKm > 2.56)
+            radiusM *= std::pow(wideKm / 2.56, 0.13), depthM = std::min(depthM, 400 * std::pow(2 * radiusM / 1000, 0.3));
+    };
+    slump(m.craterRadiusM.low, m.craterDepthM.low), slump(m.craterRadiusM.best, m.craterDepthM.best), slump(m.craterRadiusM.high, m.craterDepthM.high);
     m.craterSeconds = std::sqrt(2 * m.craterDepthM.best / kGravity);
 
     const double kft = 1000 * kNukeFootM, large = nukeUnit(std::log10(kt / 100));
@@ -612,8 +765,18 @@ Nuclear::Nuclear(const NuclearScenario &scenario) : s(scenario)
     m.cloudBaseM = m.cloudTopM - (top - cloud(nukeCloudBase(kt), kCloudBase));
     m.cloudRadiusM = nukeLogLine(kCloudWideKt, kCloudWide, kt) * kft;
     m.cloudStableSeconds = kNukeCloudStableS;
+    // The chart ends at 30 Mt. The clouds of larger bombs run into thinner and thinner air, and out of it from about 450 Mt on. Their size is that of the
+    // simulation in Cloud.h, worked out in advance by Tools/giant_cloud.cpp. How one takes over from the other between 30 and 100 Mt is our choice.
+    if (kt > 30000)
+    {
+        const auto [topM, wideM] = nukeGiantCloud(kt, s.burstHeightM);
+        const double base = m.cloudBaseM / m.cloudTopM, take = nukeUnit(std::log(kt / 30000) / std::log(100.0 / 30));
+        m.cloudTopM *= std::pow(std::max(topM / m.cloudTopM, 1e-3), take), m.cloudBaseM = base * m.cloudTopM;
+        m.cloudRadiusM = std::pow(kCloudWide[std::size(kCloudWide) - 1] * kft, 1 - take) * std::pow(wideM, take);
+        m.cloudLeaves = m.cloudTopM > 100e3;
+    }
 
-    if (m.makesFallout && kt >= 1)
+    if (m.makesFallout && kt >= 1 && kt <= kNuclearGiantKt)
     {
         // WSEG-10. Miles, hours, megatons, thousands of feet. Numbers are the equations of [H80].
         const double mt = kt / 1000, logMt = std::log(mt), k = logMt + 2.42;
@@ -632,15 +795,42 @@ Nuclear::Nuclear(const NuclearScenario &scenario) : s(scenario)
         w.scale = mt * 2e6 * m.fissionShare / (w.l * std::tgamma(1 + 1 / w.n)); // (22) with the front of (18)
     }
 
+    if (giant > 0)
+        prepareGiant();
+
     if (kt < 1) m.notes.push_back("Below 1 kt, the width of the cloud is an estimate, burn levels use the figures for 1 kt, and fallout is not simulated.");
     if (kt > 10000) m.notes.push_back("Above 10 Mt, burn levels are estimated beyond the test data.");
     if (kt > kNukeDoseMaxKt) m.notes.push_back("Above 20 Mt, there are no published figures for radiation in the first minute, so it is left out. Blast and heat reach much further.");
-    if (kt > 30000) m.notes.push_back("The formula for the size of the mushroom cloud ends at 30 Mt. Above that it is an estimate.");
+    if (kt > kNuclearGiantKt) m.notes.push_back("No bomb of more than 50 Mt has ever been tested. Above 100 Mt, blast and cloud come from simulations made for this app, and heat and crater from formulas for smaller bombs.");
+    else if (kt > 30000) m.notes.push_back("The formula for the size of the mushroom cloud ends at 30 Mt. Above that it comes from our own simulation.");
+    if (m.spreadsFallout) m.notes.push_back("Fallout is not shown above 100 Mt. Most of the dust would leave the lower air and come down all around the world, over months and years. Nobody can say how much of it would fall nearby.");
     if (m.makesFallout && kt >= 1 && heightFt > groundFt)
         m.notes.push_back("Fallout shown is for a ground burst. At this height there would be less, and almost none if the fireball stays clear of the ground.");
 }
 
-double Nuclear::overpressurePsi(double x) const
+// The profiles of a giant, from far away to near. Where the simulation has a stretch in which the push is weaker than farther out, the table has
+// the average, so that what fades with distance only fades. The same is done here, for what lies between two of its rows.
+void Nuclear::prepareGiant()
+{
+    farPsi.resize(kNukeFar), farLonger.resize(kNukeFar), farJm2.resize(kNukeFar);
+    double least = 0;
+    for (std::size_t i = kNukeFar; i-- > 0;)
+    {
+        const double d = nukeFarM(static_cast<int>(i));
+        const NukeThin air = nukeThinAir(s.yieldKt, s.burstHeightM, d);
+        // The table ends at 2000 km. The pressure waves of the largest explosions fade as the distance to the power 0.684 out there: Diaz & Rigby
+        // (2022), Shock Waves 32, 553, from the records of the Tsar Bomba. The fits have it fade as the distance itself.
+        const double beyond = std::pow(std::max(d / kGiantLastM, 1.0), 1 - 0.684);
+        farPsi[i] = least = std::max(least, evenPsi(scaled(d)) * std::pow(air.push * beyond, giant));
+        farLonger[i] = std::pow(air.longer, giant);
+        const double plain = exposure(d), hazy = exposureInHaze(d);
+        farJm2[i] = plain > 0 && hazy > 0 ? std::pow(plain, 1 - giant) * std::pow(hazy, giant) : giant * hazy;
+    }
+}
+
+double Nuclear::overpressurePsi(double x) const { return farPsi.empty() ? evenPsi(x) : std::max(nukeFar(farPsi, x * blastUnitM), x * blastUnitM < kNukeFarFirstM ? evenPsi(x) : 0); }
+
+double Nuclear::evenPsi(double x) const
 {
     if (x <= faint.x)
         return nukePeakPsi(nukeAside(x, y), y);
@@ -649,6 +839,16 @@ double Nuclear::overpressurePsi(double x) const
 }
 
 double Nuclear::dynamicPsi(double x, double overPsi) const
+{
+    if (!farPsi.empty()) // a front that is stronger has stronger wind behind it
+    {
+        const double even = evenPsi(x);
+        return evenDynamicPsi(x, even) * nukeShockPsi(overPsi) / nukeShockPsi(even);
+    }
+    return evenDynamicPsi(x, overPsi);
+}
+
+double Nuclear::evenDynamicPsi(double x, double overPsi) const
 {
     if (x <= faint.x)
         return std::max(0.0, nukeDynamicPsi(nukeAside(x, y), y));
@@ -675,8 +875,29 @@ double Nuclear::slantRange(double groundDistanceM) const
     return std::sqrt(h * h + 4 * kEarthRadiusM * (kEarthRadiusM + h) * half * half);
 }
 
+// The same for a giant, whose fireball is so tall that its top is seen above the haze and over the horizon while its foot is not. So the light
+// comes from level strips of its disc, each with a path of its own, and the ground is round.
+double Nuclear::exposureInHaze(double groundDistanceM) const
+{
+    constexpr int strips = 16;
+    double seen = 0, all = 0;
+    for (int i = 0; i < strips; ++i)
+    {
+        const double at = -1 + (2 * i + 1.0) / strips, high = s.burstHeightM + at * m.fireballRadiusM, wide = std::sqrt(1 - at * at);
+        if (high < 0)
+            continue;
+        all += wide;
+        if (const double path = nukeHazeM(groundDistanceM, high); path >= 0)
+            seen += wide * nukeTransmittance(path * 19312 / s.visibilityM / (1000 * kNukeFootM));
+    }
+    const double slant = std::max(slantRange(groundDistanceM), m.fireballRadiusM);
+    return m.heatEnergyJ * seen / all / (4 * kNukePi * slant * slant);
+}
+
 double Nuclear::exposure(double groundDistanceM) const // [GD] Eq. 7.96.1
 {
+    if (farJm2.size() == kNukeFar && farJm2.front() > 0) // once all of it is there
+        return nukeFar(farJm2, groundDistanceM);
     const double slant = std::max(slantRange(groundDistanceM), m.fireballRadiusM);
     const double through = nukeTransmittance(slant * pathShare / (1000 * kNukeFootM));
     return m.heatEnergyJ * through * visibleShare(groundDistanceM / kEarthRadiusM) / (4 * kNukePi * slant * slant);
@@ -725,7 +946,7 @@ NuclearEffects Nuclear::effectsAt(double groundDistanceM) const
         const double dense = kNukeAirDensity * (7 + 6 * p / kNukeAirPsi) / (7 + p / kNukeAirPsi);
         b.windMps = std::sqrt(2 * b.dynamicPressurePa / dense);
         b.arrivalSeconds = arrival * stretch;
-        b.seconds = nukeDurationMs(at, y, arrival) * stretch;
+        b.seconds = nukeDurationMs(at, y, arrival) * stretch * (farLonger.empty() ? 1 : nukeFar(farLonger, groundDistanceM));
         b.damage = blastDamage(b.overpressurePa);
         e.blast = b;
     }
@@ -738,9 +959,9 @@ NuclearEffects Nuclear::effectsAt(double groundDistanceM) const
     h.fireballDeg = h.visibleShare > 0 ? 360 / kNukePi * std::asin(std::min(1.0, m.fireballRadiusM / std::max(e.slantRangeM, 1.0))) : 0;
     const double cal = h.exposureCalCm2();
     for (const NuclearBurn burn : {NuclearBurn::First, NuclearBurn::Second, NuclearBurn::Third})
-        if (cal >= nukeBurnCal(burn, s.yieldKt))
+        if (cal >= nukeBurnCal(burn, burnKt))
             h.burn = burn;
-    h.ignition = nukeIgnition(cal, s.yieldKt);
+    h.ignition = nukeIgnition(cal, burnKt);
 
     if (s.yieldKt <= kNukeDoseMaxKt)
     {
@@ -771,7 +992,7 @@ double Nuclear::radiusOfBurn(NuclearBurn burn) const
     return radiusOfHeat(heatOfBurn(burn));
 }
 
-double Nuclear::heatOfBurn(NuclearBurn burn) const { return burn == NuclearBurn::None ? 0 : nukeBurnCal(burn, s.yieldKt) * kJm2PerCalCm2; }
+double Nuclear::heatOfBurn(NuclearBurn burn) const { return burn == NuclearBurn::None ? 0 : nukeBurnCal(burn, burnKt) * kJm2PerCalCm2; }
 
 std::optional<double> Nuclear::radiusOfDose(double gray) const
 {
@@ -786,7 +1007,7 @@ std::optional<double> Nuclear::radiusOfDose(double gray) const
 
 std::optional<FalloutPoint> Nuclear::falloutAt(double downwindM, double crosswindM) const
 {
-    if (!m.makesFallout || s.yieldKt < 1)
+    if (!m.makesFallout || s.yieldKt < 1 || s.yieldKt > kNuclearGiantKt)
         return std::nullopt;
     const double x = downwindM / kNukeMileM, across = crosswindM / kNukeMileM; // miles
     const double sigmaX = std::sqrt(w.sigmaX2), ahead = x + 2 * sigmaX, o2 = w.sigma0 * w.sigma0;

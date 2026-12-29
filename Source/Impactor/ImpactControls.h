@@ -36,6 +36,7 @@ private:
 	void PlanColours();
 	void PlanHeat();
 	void PlanNuclear();
+	void PlanGiants();
 	void PlanQuake();
 	void PlanStar();
 	void PlanSolar();

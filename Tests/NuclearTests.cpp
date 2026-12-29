@@ -315,9 +315,10 @@ static void input()
     for (const NuclearPreset &preset : nuclearPresets())
         truth(std::string("preset ") + preset.id, validate(preset.scenario).empty() && preset.latitudeDeg.has_value() == preset.longitudeDeg.has_value());
     truth("too small", !validate(burst(0.001, 0)).empty());
-    truth("too large", !validate(burst(2e5, 0)).empty());
+    truth("too large", !validate(burst(1.1e7, 0)).empty());
     truth("not a number", !validate(burst(std::nan(""), 0)).empty() && !validate(burst(1, std::nan(""))).empty() && !validate(burst(1, 0, std::nan(""))).empty());
-    truth("too high", !validate(burst(1, 13000)).empty());
+    truth("too high", !validate(burst(1, 13000)).empty() && !validate(burst(1e5, 13000)).empty() && !validate(burst(1e6, 46000)).empty());
+    truth("a giant can explode higher", validate(burst(1.01e5, 45000)).empty() && validate(burst(1e7, 45000)).empty());
     truth("below ground", !validate(burst(1, -1)).empty());
 }
 
@@ -334,14 +335,59 @@ static void wave()
         }
 }
 
+// Above 100 Mt nothing was ever tested. What there is to compare with are other people's calculations and our own simulation on a finer grid.
+static void giants()
+{
+    const auto within = [](const char *what, double got, double low, double high) {
+        std::printf("%s: %.0f km\n", what, got / 1000);
+        truth(what, got > low * 1000 && got < high * 1000);
+    };
+    // The explosion on the ground simulated with 40 instead of 24 cells to its length: 21.5, 31.9, 48.8, 158 and 199 km for 20, 10, 5, 2 and 1 psi.
+    const Nuclear gnomon(burst(1e6, 0)), sundial(burst(1e7, 0));
+    within("1,000 Mt on the ground, 20 psi", gnomon.radiusOfOverpressure(20 * kPsi), 19, 24);
+    within("1,000 Mt on the ground, 10 psi", gnomon.radiusOfOverpressure(10 * kPsi), 28, 36);
+    within("1,000 Mt on the ground, 5 psi", gnomon.radiusOfOverpressure(5 * kPsi), 42, 56);
+    within("1,000 Mt on the ground, 1 psi", gnomon.radiusOfOverpressure(1 * kPsi), 150, 260);
+    // Coates et al. (2023), NASA 20230008711, Fig. 6: an asteroid of 10,290 Mt that hits the ground. 40, 72, 126 and 226 km for 10, 4, 2 and 1 psi. Such
+    // an impact leaves more of its energy in the ground than a bomb does.
+    within("10,000 Mt on the ground, 10 psi", sundial.radiusOfOverpressure(10 * kPsi), 40, 80);
+    within("10,000 Mt on the ground, 4 psi", sundial.radiusOfOverpressure(4 * kPsi), 72, 144);
+    within("10,000 Mt on the ground, 1 psi", sundial.radiusOfOverpressure(1 * kPsi), 200, 400);
+    // Passell (1963), AD0404590, Figs. 8 and 9: 10 and 25 cal/cm2 within the first second, on a clear day, from 50 km up.
+    for (const auto &[kt, ten, more] : {std::tuple{1.001e5, 103.0, 56.0}, {1e6, 255.0, 182.0}, {1e7, 550.0, 405.0}})
+    {
+        const Nuclear high(burst(kt, 45000));
+        const std::string name = std::to_string(static_cast<int>(kt / 1000)) + " Mt, 45 km up: ";
+        within((name + "10 cal/cm2").c_str(), high.radiusOfHeat(10 * 41840), 0.7 * ten, 1.6 * ten);
+        within((name + "25 cal/cm2").c_str(), high.radiusOfHeat(25 * 41840), 0.7 * more, 1.9 * more);
+    }
+    // Nothing jumps where one way to work it out takes over from the other.
+    bool same = true;
+    for (const double height : {0.0, 3000.0, 12000.0})
+        for (const double km : {5.0, 20.0, 60.0, 200.0, 900.0})
+        {
+            const NuclearEffects below = Nuclear(burst(1e5, height)).effectsAt(km * 1000), above = Nuclear(burst(1.0001e5, height)).effectsAt(km * 1000);
+            same &= std::abs(above.heat.exposureJm2 - below.heat.exposureJm2) <= 0.01 * below.heat.exposureJm2 + 1e-9;
+            if (below.blast && above.blast)
+                same &= std::abs(above.blast->overpressurePa / below.blast->overpressurePa - 1) < 0.01;
+        }
+    truth("nothing jumps at 100 Mt", same);
+    truth("the best height for the blast stays where there is air", furthestReachBurstHeight(1e7) < 20000 && furthestReachBurstHeight(1e6) > 3000);
+    truth("and that for the heat is far above it", furthestBurnsBurstHeight(1e7) > 30000);
+    truth("the cloud leaves the atmosphere", gnomon.summary().cloudLeaves && !Nuclear(burst(3e5, 0)).summary().cloudLeaves && !Nuclear(burst(5e4, 4000)).summary().cloudLeaves);
+    truth("nobody knows its fallout", gnomon.summary().spreadsFallout && !gnomon.falloutAt(0, 0) && Nuclear(burst(1e5, 0)).falloutAt(0, 0));
+}
+
 static void everywhere()
 {
     bool finite = true, fades = true, inverse = true, ordered = true, smooth = true, moving = true;
-    for (double kt = 0.01; kt <= 100001; kt *= std::sqrt(10.0))
+    for (double kt = 0.01; kt <= 1.001e7; kt *= std::sqrt(10.0))
     {
-        const double yield = std::min(kt, 100000.0);
-        for (const double height : {0.0, 1.0, 10.0, 50.0, 150.0, 400.0, 1000.0, 2500.0, 5000.0, 8000.0, 12000.0})
+        const double yield = std::min(kt, kNuclearMostKt);
+        for (const double height : {0.0, 1.0, 10.0, 50.0, 150.0, 400.0, 1000.0, 2500.0, 5000.0, 8000.0, 12000.0, 18000.0, 28000.0, 45000.0})
         {
+            if (height > highestBurstM(yield))
+                break;
             const Nuclear n(burst(yield, height, typicalFissionShare(yield)));
             double pressure = 1e99, heatJm2 = 1e99, dose = 1e99, arrival = 0;
             for (double d = 0; d < 3e6; d = d * 1.07 + 5)
@@ -383,7 +429,7 @@ static void everywhere()
         {
             const double d = scaled * std::cbrt(yield);
             NuclearEffects last = Nuclear(burst(yield, 5)).effectsAt(d);
-            for (double height = 5.05; height <= 12000; height *= 1.01)
+            for (double height = 5.05; height <= highestBurstM(yield); height *= 1.01)
             {
                 const NuclearEffects e = Nuclear(burst(yield, height)).effectsAt(d);
                 if (e.blast && last.blast)
@@ -412,6 +458,7 @@ int main()
     fallout();
     input();
     wave();
+    giants();
     everywhere();
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;

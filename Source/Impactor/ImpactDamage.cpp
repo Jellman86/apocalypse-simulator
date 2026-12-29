@@ -149,7 +149,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	}));
 	Put(Bomb, Early(IsBomb, Say(TEXT("Fireball")), Each([](const NuclearSummary& M) { return Say(TEXT("{0} wide, and glows for {1}"), {Metres(TwoFigures(2 * M.fireballRadiusM)), Seconds(M.fadedSeconds)}); })));
 	Put(Bomb, Fact(Say(TEXT("Crater")), Each([](const NuclearSummary& M) { return M.craterRadiusM.best > 0 ? Say(TEXT("{0} wide, {1} deep"), {Metres(TwoFigures(2 * M.craterRadiusM.best)), Metres(TwoFigures(M.craterDepthM.best))}) : Say(TEXT("none")); })));
-	Put(Bomb, Early(IsBomb, Say(TEXT("Mushroom cloud")), Each([](const NuclearSummary& M) { return Say(TEXT("rises to {0}, and is {1} wide after {2}"), {Metres(TwoFigures(M.cloudTopM)), Metres(TwoFigures(2 * M.cloudRadiusM)), Seconds(M.cloudStableSeconds)}); })));
+	Put(Bomb, Early(IsBomb, Say(TEXT("Mushroom cloud")), Each([](const NuclearSummary& M) { return Say(M.cloudLeaves ? TEXT("shoots {0} up, out of the atmosphere, and is {1} wide after {2}") : TEXT("rises to {0}, and is {1} wide after {2}"), {Metres(TwoFigures(M.cloudTopM)), Metres(TwoFigures(2 * M.cloudRadiusM)), Seconds(M.cloudStableSeconds)}); })));
 	Put(Bomb, ToScale([this] {
 		TArray<FThing> Both;
 		if (IsNuclear() && !IsWar() && Screen == EScreen::Results && Page == EPage::Damage)
@@ -160,7 +160,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 		return Both;
 	}, "Cloud to scale"), 4);
 	Put(Bomb, SNew(SBox), 10);
-	Put(Bomb, Early(IsBomb, Say(TEXT("Fallout")), Each([](const NuclearSummary& M) { return !M.makesFallout ? Say(TEXT("little, because the fireball stays clear of the ground")) : M.nearFalloutLimit ? Say(TEXT("some, perhaps heavy, downwind")) : Say(TEXT("heavy, downwind")); })));
+	Put(Bomb, Early(IsBomb, Say(TEXT("Fallout")), Each([](const NuclearSummary& M) { return !M.makesFallout ? Say(TEXT("little, because the fireball stays clear of the ground")) : M.spreadsFallout ? Say(TEXT("all around the world. Nobody can say how much falls where")) : M.nearFalloutLimit ? Say(TEXT("some, perhaps heavy, downwind")) : Say(TEXT("heavy, downwind")); })));
 
 	// ---- Earthquakes
 	const auto Felt = [this](TFunction<FString(const FImpactQuake&)> Text) { return [this, Text] { return IsQuake() ? Text(Scene->Tremor()) : FString(); }; };
