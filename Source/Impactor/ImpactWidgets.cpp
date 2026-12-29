@@ -469,7 +469,7 @@ TSharedRef<SWidget> Switch(const TArray<FOption>& Options, bool bWide)
 		const FMargin Overlap(bFirst ? 0 : -1, 0, 0, 0); // one line between them, not two
 		bFirst = false;
 		if (bWide)
-			Box->AddSlot().FillWidth(static_cast<float>(60 + Measure(O.Name, Font(14, true), 1).X)).Padding(Overlap)[ One ]; // wider for longer words
+			Box->AddSlot().FillWidth(static_cast<float>(24 + Measure(O.Name, Font(14, true), 1).X)).Padding(Overlap)[ One ]; // wider for longer words
 		else
 			Box->AddSlot().AutoWidth().Padding(Overlap)[ One ];
 	}

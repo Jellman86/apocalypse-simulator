@@ -842,7 +842,9 @@ FString FImpactControls::CutOff() const
 		if (Widget.GetType() == TEXT("STextBlock") && FSlateRect::DoRectanglesIntersect(Box, Seen.Window))
 		{
 			const FString Shown = static_cast<STextBlock&>(Widget).GetText().ToString();
-			const double Needs = Widget.GetDesiredSize().X, Has = Shape.GetLocalSize().X;
+			// The space at which a line is broken counts in its width, though nobody sees it.
+			const double Size = static_cast<STextBlock&>(Widget).GetFontRef().Size, Space = Widget.GetDesiredSize().Y > 2.2 * Size ? 0.3 * Size : 0;
+			const double Needs = Widget.GetDesiredSize().X - Space, Has = Shape.GetLocalSize().X;
 			if (!Shown.IsEmpty() && Has > 0 && (Needs > Has + 4 || Box.Right > Seen.Room.Right + 1.5))
 				Problem += FString::Printf(TEXT("\"%s\" needs %.0f and has %.0f. "), *Shown, Needs, Has - FMath::Max(0.f, Box.Right - Seen.Room.Right));
 		}
@@ -868,6 +870,7 @@ FString FImpactControls::CutOff() const
 void FImpactControls::PlanLanguages()
 {
 	Do([this] { Mode.Panel->GoTo(EScreen::Start); });
+	Shelf(TEXT("Make your own"));
 	Click(TEXT("Language"));
 	Wait(0.3);
 	Shot(TEXT("languages"));
@@ -929,7 +932,11 @@ void FImpactControls::PlanLanguages()
 			return True(*(TEXT("Remembered as ") + English), English == TEXT("Munich, Bavaria, Germany")) + True(*(TEXT("Shown as ") + Shown), Shown == Munich[Code].Value) + True(*Near, Near.Contains(Shown))
 				+ (Code == TEXT("en") ? True(TEXT("Cologne"), !Koeln.IsEmpty() && Places.Shown(*Koeln[0]) == TEXT("Cologne")) : FString());
 		});
-		Look(TEXT("start"));
+		for (const TCHAR* Name : {TEXT("Real events"), TEXT("What if"), TEXT("Make your own")}) // the chosen one is bold, and wider for it
+		{
+			Shelf(Name);
+			Look(*(FString(TEXT("start_")) + FString(Name).Left(4)));
+		}
 		Click(TEXT("Picture"));
 		Look(TEXT("picture"));
 		Click(TEXT("Picture back"));

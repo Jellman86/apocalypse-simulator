@@ -320,7 +320,7 @@ TSharedRef<SWidget> Hundred(TFunction<TOptional<double>()> Share, FName Tag)
 	const auto Dead = [Share] { return OfHundred(Share().Get(0)); };
 	return When([Dead] { return Dead() > 0; }, SNew(SVerticalBox).Tag(Tag)
 		+ SVerticalBox::Slot().AutoHeight()[ SNew(SHundred, Dead) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 0)[ Words([Dead] { return Say(TEXT("Of 100 people here, {0} die."), {Dead()}); }, 14, false, Soft) ]);
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 0)[ Words([Dead] { return Dead() == 1 ? Say(TEXT("Of 100 people here, 1 dies.")) : Say(TEXT("Of 100 people here, {0} die."), {Dead()}); }, 14, false, Soft) ]);
 }
 
 TSharedRef<SWidget> ToScale(TFunction<TArray<FThing>()> Things, FName Tag, float Height)

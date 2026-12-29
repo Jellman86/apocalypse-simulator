@@ -1016,6 +1016,7 @@ Nowhere on Earth is further than 20,000 km away.
 Nowhere. People die in every town on Earth.
 Nuclear Weapon Archive. It rests on Russian accounts, which nobody else could check.
 Oct
+Of 100 people here, 1 dies.
 Of 100 people here, {0} die.
 Of how fast it turns today. One day then lasts {0}.
 Of the air near the ground at this moment, on average over day and night
