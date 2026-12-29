@@ -1087,14 +1087,10 @@ void FImpactControls::PlanGuide()
 	Click(TEXT("Damage"));
 	At(Is(8 * Hour), TEXT("results-damage"));
 	Click(TEXT("Your place"));
-	Do([this] { Scene().SetTime(8 * Hour); });
-	Wait(2);
-	Click(TEXT("Ask towns"));
-	Take1(TEXT("your-place"));
-	Click(TEXT("Ask towns"));
 	Click(TEXT("Close up"));
 	At(Is(600), TEXT("close-up"));
 	Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
+	Take1(TEXT("your-place"));
 	Click(TEXT("From your place"));
 	At(Is(0.3), TEXT("town-flash"));
 	At([this] { return Scene().GetTime() - Scene().HousesAtHome().Seconds + 6; }, TEXT("town-blast"));
