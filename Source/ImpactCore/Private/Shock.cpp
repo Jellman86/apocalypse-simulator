@@ -20,17 +20,29 @@
 #include "Parallel.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
-#include <iterator>
+#include <cstdint>
 #include <cstring>
+#include <iterator>
 #include <thread>
 #include <vector>
+
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wpass-failed"
+#define SHOCK_VECTOR_LOOP _Pragma("clang loop vectorize(assume_safety) vectorize_width(4)")
+#elif defined(__GNUC__)
+#define SHOCK_VECTOR_LOOP _Pragma("GCC ivdep")
+#else
+#define SHOCK_VECTOR_LOOP
+#endif
 
 namespace impact
 {
 namespace
 {
 constexpr float kGas = static_cast<float>(StillAir::kHeatRatio);
+constexpr float kInvGm1 = 1.F / (kGas - 1.F);
 constexpr int kGhosts = 2;                              // cells needed from the tile on either side
 constexpr int kLong = Shock::kTile + 2 * kGhosts;       // cells along a sweep
 constexpr int kLanes = Shock::kTile * Shock::kTile;     // rows of cells swept side by side
@@ -153,18 +165,19 @@ struct Shock::Tile
     float q[2][kQuantities][kTile][kTile][kTile] = {}; // Z, Y, X. Per cubic metre, less that of still air
     int a, b, c;
     bool stirred = false;
+    bool touched[2] = {false, false}; // false guarantees every cell in that buffer is exactly zero
 };
 
-// Room for one tile and its neighbours' nearest cells. The first index after the quantity runs along the sweep.
+// Streaming tile workspace (~212 KB total, 25 KB active in L1D across slice-by-slice reconstruction/HLLC/update).
 struct Shock::Work
 {
     alignas(64) float q[kQuantities][kLong][kLanes];
-    alignas(64) float before[kQuantities][kTile][kLanes];
-    alignas(64) float volume[kLong][kLanes]; // of a kilogram
-    alignas(64) float stillPa[kLong][kLanes], stillKg[kLong][kLanes];
-    alignas(64) float betweenPa[kTile + 1][kLanes], betweenKg[kTile + 1][kLanes];
-    alignas(64) float low[kQuantities][kLong][kLanes], high[kQuantities][kLong][kLanes]; // at either end of a cell
-    alignas(64) float flux[kQuantities][kTile + 1][kLanes];
+    alignas(64) float before[kQuantities][kTile][kLanes]; // Way 0/1: initial conserved state, then Way 0 transpose buffer
+    alignas(64) float layerPa[kLanes], layerKg[kLanes];   // Way 0/1: ambient rest state (2 KB reused across all slices/faces)
+    alignas(64) float layerInvPa[kLanes], layerInvKg[kLanes];
+    alignas(64) float high[2][kQuantities][kLanes];       // streaming right-edge state for slice s-1 / s
+    alignas(64) float low[kQuantities][kLanes];           // streaming left-edge state for slice s
+    alignas(64) float flux[2][kQuantities][kLanes];       // streaming HLLC flux for face f-1 / f
 };
 
 Shock::Shock(int tilesX, int tilesY, int tilesZ, double cellM, const StillAir &air, int threads)
@@ -183,6 +196,19 @@ Shock::Shock(int tilesX, int tilesY, int tilesZ, double cellM, const StillAir &a
         const double below = m_pressureBetween[k], above = m_pressureBetween[k + 1];
         m_pressure.push_back(static_cast<float>(0.5 * (below + above)));
         m_density.push_back(air.gravity() > 0 ? static_cast<float>((below - above) / (air.gravity() * cellM)) : m_densityBetween[k]);
+    }
+    m_tileStillSound.resize(static_cast<size_t>(tilesZ));
+    m_tileStillSound2.resize(static_cast<size_t>(tilesZ));
+    for (int c = 0; c < tilesZ; ++c)
+    {
+        float maxC2 = 0.F;
+        for (int n = 0; n < kTile; ++n)
+        {
+            const size_t k = static_cast<size_t>(c * kTile + n);
+            maxC2 = std::max(maxC2, kGas * m_pressure[k] / m_density[k]);
+        }
+        m_tileStillSound2[static_cast<size_t>(c)] = maxC2;
+        m_tileStillSound[static_cast<size_t>(c)] = std::sqrt(maxC2);
     }
 }
 
@@ -224,6 +250,7 @@ void Shock::add(double xM, double zM, double spreadM, double energyJ, double pus
     each([&](int i, int j, int k, double share) {
         Tile &t = wake(i / kTile, j / kTile, k / kTile);
         t.stirred = true;
+        t.touched[m_now] = true;
         const auto place = [&](int what) -> float & { return t.q[m_now][what][k % kTile][j % kTile][i % kTile]; };
         place(kEnergy) += static_cast<float>(energyJ * part * share);
         place(kAlong) += static_cast<float>(pushX * part * share);
@@ -277,7 +304,9 @@ void Shock::sweep(int way, float dt)
             for (int n = from; n < to; ++n)
             {
                 const Tile &t = *m_air[static_cast<size_t>(m_awake[static_cast<size_t>(n)])];
-                fastest[static_cast<size_t>(n)] = advance(work, t.a, t.b, t.c, way, dt);
+                fastest[static_cast<size_t>(n)] = way == 0 ? advance<0>(work, t.a, t.b, t.c, dt)
+                                                  : way == 1 ? advance<1>(work, t.a, t.b, t.c, dt)
+                                                             : advance<2>(work, t.a, t.b, t.c, dt);
             }
         },
         1);
@@ -287,180 +316,438 @@ void Shock::sweep(int way, float dt)
 }
 
 // One tile, one axis. Returns the fastest signal.
-float Shock::advance(Work &w, int a, int b, int c, int way, float dt)
+template <int Way> float Shock::advance(Work &w, int a, int b, int c, float dt)
 {
     Tile &own = *tile(a, b, c);
-    // The speed along the sweep comes first, so that the same lines serve all three axes.
-    const int order[] = {kDensity, kAlong + way, way == 0 ? kAcross : kAlong, way == 2 ? kAcross : kUp, kEnergy};
-    const int layer = c * kTile;
-    const auto lane = [](int n, int m) { return n * kTile + m; };
-
-    // Collect the cells.
-    for (int s = 0; s < kLong; ++s)
+    int prevPos[] = {a, b, c}, nextPos[] = {a, b, c};
+    prevPos[Way] -= 1;
+    nextPos[Way] += 1;
+    const Tile *prevTile = prevPos[Way] >= 0 ? tile(prevPos[0], prevPos[1], prevPos[2]) : nullptr;
+    const Tile *nextTile = nextPos[Way] < m_tiles[Way] ? tile(nextPos[0], nextPos[1], nextPos[2]) : nullptr;
+    const bool canSkipStill = m_tileStillSound2[static_cast<size_t>(c)] * m_hottest <= 1.F;
+    // If this tile and both sweep-adjacent tiles are identically at rest, the sweep leaves all cells at zero.
+    if (!own.touched[m_now] && !(prevTile && prevTile->touched[m_now]) && !(nextTile && nextTile->touched[m_now]) && canSkipStill)
     {
+        if (own.touched[1 - m_now])
+        {
+            std::memset(own.q[1 - m_now], 0, sizeof own.q[1 - m_now]);
+            own.touched[1 - m_now] = false;
+        }
+        return m_tileStillSound[static_cast<size_t>(c)];
+    }
+
+    // The speed along the sweep comes first, so that the same lines serve all three axes.
+    constexpr int order[] = {kDensity, kAlong + Way, Way == 0 ? kAcross : kAlong, Way == 2 ? kAcross : kUp, kEnergy};
+    const int layer = c * kTile;
+    const int now = m_now, nxt = 1 - m_now;
+
+    // Gather ghost slices and interior slices in the tile's natural memory order.
+    const auto gatherSlice = [&](int s) {
         const Tile *from = &own;
         int at = s - kGhosts;
-        float flip = 1;
+        float flip = 1.F;
         if (at < 0 || at >= kTile)
         {
             const int side = at < 0 ? -1 : 1;
-            int where[] = {a, b, c};
-            where[way] += side;
-            if (where[way] >= 0 && where[way] < m_tiles[way])
+            const int coord = (Way == 0 ? a : Way == 1 ? b : c) + side;
+            if (coord >= 0 && coord < m_tiles[Way])
             {
-                from = tile(where[0], where[1], where[2]);
+                from = side < 0 ? prevTile : nextTile;
                 at -= side * kTile;
             }
-            else if (side < 0 && way > 0) // the mirror, or the ground
+            else if (side < 0 && Way > 0) // the mirror, or the ground
             {
                 at = -1 - at;
-                flip = -1;
+                flip = -1.F;
             }
             else // the open sides let everything out
                 at = std::clamp(at, 0, kTile - 1);
         }
         for (int v = 0; v < kQuantities; ++v)
         {
-            float *to = w.q[v][s];
-            if (!from)
+            float *__restrict to = w.q[v][s];
+            if (!from || !from->touched[now])
             {
                 std::fill_n(to, kLanes, 0.F);
                 continue;
             }
-            const auto &q = from->q[m_now][order[v]];
-            const float sign = v == 1 ? flip : 1.F;
-            for (int n = 0; n < kTile; ++n)
-                for (int m = 0; m < kTile; ++m)
-                    to[lane(n, m)] = sign * (way == 0 ? q[n][m][at] : way == 1 ? q[n][at][m] : q[at][n][m]);
+            const auto &q = from->q[now][order[v]];
+            const bool negate = v == 1 && flip < 0.F;
+            if constexpr (Way == 2)
+            {
+                const float *__restrict src = &q[at][0][0];
+                if (!negate)
+                    std::memcpy(to, src, kLanes * sizeof(float));
+                else
+                {
+                    SHOCK_VECTOR_LOOP
+                    for (int l = 0; l < kLanes; ++l)
+                        to[l] = -src[l];
+                }
+            }
+            else if constexpr (Way == 1)
+            {
+                if (!negate)
+                {
+                    for (int n = 0; n < kTile; ++n)
+                        std::memcpy(to + n * kTile, &q[n][at][0], kTile * sizeof(float));
+                }
+                else
+                {
+                    for (int n = 0; n < kTile; ++n)
+                    {
+                        const float *__restrict src = &q[n][at][0];
+                        float *__restrict dst = to + n * kTile;
+                        SHOCK_VECTOR_LOOP
+                        for (int m = 0; m < kTile; ++m)
+                            dst[m] = -src[m];
+                    }
+                }
+            }
+            else
+            {
+                const float sign = negate ? -1.F : 1.F;
+                for (int n = 0; n < kTile; ++n)
+                    for (int m = 0; m < kTile; ++m)
+                        to[n * kTile + m] = sign * q[n][m][at];
+            }
         }
-        for (int n = 0; n < kTile; ++n)
+    };
+
+    // Gather the four ghost slices first; if own is untouched and all four ghost slices are identically zero, skip the tile.
+    gatherSlice(0);
+    gatherSlice(1);
+    gatherSlice(kGhosts + kTile);
+    gatherSlice(kGhosts + kTile + 1);
+    if (!own.touched[now] && canSkipStill)
+    {
+        std::uint32_t anyNonZero = 0;
+        for (int v = 0; v < kQuantities && !anyNonZero; ++v)
+            for (const int s : {0, 1, kGhosts + kTile, kGhosts + kTile + 1})
+            {
+                const float *__restrict src = w.q[v][s];
+                for (int l = 0; l < kLanes; ++l)
+                    anyNonZero |= std::bit_cast<std::uint32_t>(src[l]) & 0x7fffffffU;
+            }
+        if (!anyNonZero)
         {
-            int k = layer + (way == 2 ? s - kGhosts : n);
-            k = std::min(k < 0 ? -1 - k : k, layers() - 1);
-            std::fill_n(w.stillPa[s] + lane(n, 0), kTile, m_pressure[static_cast<size_t>(k)]);
-            std::fill_n(w.stillKg[s] + lane(n, 0), kTile, m_density[static_cast<size_t>(k)]);
+            if (own.touched[nxt])
+            {
+                std::memset(own.q[nxt], 0, sizeof own.q[nxt]);
+                own.touched[nxt] = false;
+            }
+            return m_tileStillSound[static_cast<size_t>(c)];
         }
     }
-    for (int f = 0; f <= kTile; ++f)
+
+    if (!own.touched[now])
+    {
+        for (int v = 0; v < kQuantities; ++v)
+            std::memset(w.q[v][kGhosts], 0, kTile * kLanes * sizeof(float));
+    }
+    else if constexpr (Way == 0)
+    {
+        // Sequential read over own.q[n][m][0..15] instead of stride-16 gather per slice.
+        for (int v = 0; v < kQuantities; ++v)
+        {
+            const auto &q = own.q[now][order[v]];
+            for (int n = 0; n < kTile; ++n)
+                for (int m = 0; m < kTile; ++m)
+                {
+                    const int l = n * kTile + m;
+                    const float *__restrict src = q[n][m];
+                    for (int at = 0; at < kTile; ++at)
+                        w.q[v][kGhosts + at][l] = src[at];
+                }
+        }
+    }
+    else
+    {
+        for (int s = kGhosts; s < kGhosts + kTile; ++s)
+            gatherSlice(s);
+    }
+
+    if constexpr (Way != 2)
+    {
+        for (int v = 0; v < kQuantities; ++v)
+            std::memcpy(w.before[v], w.q[v][kGhosts], sizeof w.before[v]);
         for (int n = 0; n < kTile; ++n)
         {
-            const size_t k = static_cast<size_t>(layer + (way == 2 ? f : n));
-            std::fill_n(w.betweenPa[f] + lane(n, 0), kTile, way == 2 ? m_pressureBetween[k] : m_pressure[k]);
-            std::fill_n(w.betweenKg[f] + lane(n, 0), kTile, way == 2 ? m_densityBetween[k] : m_density[k]);
+            const size_t k = static_cast<size_t>(layer + n);
+            const float pa = m_pressure[k], kg = m_density[k];
+            std::fill_n(w.layerPa + n * kTile, kTile, pa);
+            std::fill_n(w.layerKg + n * kTile, kTile, kg);
+            std::fill_n(w.layerInvPa + n * kTile, kTile, 1.F / pa);
+            std::fill_n(w.layerInvKg + n * kTile, kTile, 1.F / kg);
         }
-    for (int v = 0; v < kQuantities; ++v)
-        std::memcpy(w.before[v], w.q[v][kGhosts], sizeof w.before[v]);
+    }
+
+    const auto sliceLayer = [&](int s) -> size_t {
+        int k = layer + s - kGhosts;
+        return static_cast<size_t>(std::min(k < 0 ? -1 - k : k, layers() - 1));
+    };
 
     // From density, momentum and energy to density, velocity and pressure. Density and pressure stay differences.
     for (int s = 0; s < kLong; ++s)
     {
-        float *r = w.q[0][s], *u = w.q[1][s], *v = w.q[2][s], *x = w.q[3][s], *e = w.q[4][s], *volume = w.volume[s];
-        const float *stillPa = w.stillPa[s], *stillKg = w.stillKg[s];
-        for (int l = 0; l < kLanes; ++l)
+        float *__restrict r = w.q[0][s], *__restrict u = w.q[1][s], *__restrict v = w.q[2][s], *__restrict x = w.q[3][s], *__restrict e = w.q[4][s];
+        if constexpr (Way == 2)
         {
-            const float density = std::max(r[l] + stillKg[l], kThinnest * stillKg[l]), per = 1 / density;
-            u[l] *= per, v[l] *= per, x[l] *= per;
-            const float moving = 0.5F * density * (u[l] * u[l] + v[l] * v[l] + x[l] * x[l]);
-            e[l] = std::max((kGas - 1) * (e[l] - moving), -0.99F * stillPa[l]);
-            volume[l] = per;
-            r[l] = density - stillKg[l];
-        }
-    }
-
-    // Slopes, and half a step onwards. Only on the way up does still air have a slope of its own.
-    const float cell = static_cast<float>(m_cellM), ratio = dt / cell, half = 0.5F * ratio, weight = way == 2 ? m_gravity : 0.F;
-    for (int s = 1; s < kLong - 1; ++s)
-    {
-        float d[kQuantities][kLanes];
-        for (int v = 0; v < kQuantities; ++v)
-        {
-            const float *last = w.q[v][s - 1], *here = w.q[v][s], *next = w.q[v][s + 1];
+            const size_t k = sliceLayer(s);
+            const float sPa = m_pressure[k], sKg = m_density[k], minKg = kThinnest * sKg, minOver = -0.99F * sPa;
+            SHOCK_VECTOR_LOOP
             for (int l = 0; l < kLanes; ++l)
-                d[v][l] = slope(here[l] - last[l], next[l] - here[l]);
+            {
+                const float density = std::max(r[l] + sKg, minKg), per = 1.F / density;
+                const float ul = u[l] * per, vl = v[l] * per, xl = x[l] * per;
+                u[l] = ul, v[l] = vl, x[l] = xl;
+                const float moving = 0.5F * density * (ul * ul + vl * vl + xl * xl);
+                e[l] = std::max((kGas - 1.F) * (e[l] - moving), minOver);
+                r[l] = density - sKg;
+            }
         }
-        const float *r = w.q[0][s], *u = w.q[1][s], *p = w.q[4][s], *volume = w.volume[s], *stillPa = w.stillPa[s], *stillKg = w.stillKg[s];
-        for (int l = 0; l < kLanes; ++l)
+        else
         {
-            const float fallPa = -weight * stillKg[l] * cell, fallKg = fallPa * stillKg[l] / stillPa[l];
-            const float then[] = {r[l] - half * (u[l] * (d[0][l] + fallKg) + (r[l] + stillKg[l]) * d[1][l]),
-                                  u[l] - half * (u[l] * d[1][l] + volume[l] * (d[4][l] + weight * cell * r[l])),
-                                  w.q[2][s][l] - half * u[l] * d[2][l], w.q[3][s][l] - half * u[l] * d[3][l],
-                                  p[l] - half * (u[l] * (d[4][l] + fallPa) + kGas * (p[l] + stillPa[l]) * d[1][l])};
-            for (int v = 0; v < kQuantities; ++v)
-                w.low[v][s][l] = then[v] - 0.5F * d[v][l], w.high[v][s][l] = then[v] + 0.5F * d[v][l];
+            const float *__restrict stillPa = w.layerPa, *__restrict stillKg = w.layerKg;
+            SHOCK_VECTOR_LOOP
+            for (int l = 0; l < kLanes; ++l)
+            {
+                const float sKg = stillKg[l], density = std::max(r[l] + sKg, kThinnest * sKg), per = 1.F / density;
+                const float ul = u[l] * per, vl = v[l] * per, xl = x[l] * per;
+                u[l] = ul, v[l] = vl, x[l] = xl;
+                const float moving = 0.5F * density * (ul * ul + vl * vl + xl * xl);
+                e[l] = std::max((kGas - 1.F) * (e[l] - moving), -0.99F * stillPa[l]);
+                r[l] = density - sKg;
+            }
         }
     }
 
-    // What passes between cells. L is the side the sweep comes from. The pressure of still air is left out of the push,
-    // because it is the same on both faces of a cell, or held up by the weight that is left out too.
+    // Stream slice-by-slice: slopes + half-step -> HLLC flux -> conservative cell update (25 KB hot in L1D).
+    const float cell = static_cast<float>(m_cellM), ratio = dt / cell, half = 0.5F * ratio;
+    const float weight = Way == 2 ? m_gravity : 0.F, weightCell = weight * cell, halfDtWeight = 0.5F * dt * weight;
+
+    const auto reconstruct = [&]<bool NeedLow, bool NeedHigh>(int s, float (*__restrict lowOut)[kLanes], float (*__restrict highOut)[kLanes]) {
+        const float *__restrict rM = w.q[0][s - 1], *__restrict rC = w.q[0][s], *__restrict rP = w.q[0][s + 1];
+        const float *__restrict uM = w.q[1][s - 1], *__restrict uC = w.q[1][s], *__restrict uP = w.q[1][s + 1];
+        const float *__restrict vM = w.q[2][s - 1], *__restrict vC = w.q[2][s], *__restrict vP = w.q[2][s + 1];
+        const float *__restrict xM = w.q[3][s - 1], *__restrict xC = w.q[3][s], *__restrict xP = w.q[3][s + 1];
+        const float *__restrict pM = w.q[4][s - 1], *__restrict pC = w.q[4][s], *__restrict pP = w.q[4][s + 1];
+        if constexpr (Way == 2)
+        {
+            const size_t k = sliceLayer(s);
+            const float sPa = m_pressure[k], sKg = m_density[k];
+            const float fallPa = -weightCell * sKg, fallKg = fallPa * sKg / sPa;
+            SHOCK_VECTOR_LOOP
+            for (int l = 0; l < kLanes; ++l)
+            {
+                const float rl = rC[l], ul = uC[l], vl = vC[l], xl = xC[l], pl = pC[l];
+                const float d0 = slope(rl - rM[l], rP[l] - rl);
+                const float d1 = slope(ul - uM[l], uP[l] - ul);
+                const float d2 = slope(vl - vM[l], vP[l] - vl);
+                const float d3 = slope(xl - xM[l], xP[l] - xl);
+                const float d4 = slope(pl - pM[l], pP[l] - pl);
+                const float rho = rl + sKg;
+                const float t0 = rl - half * (ul * (d0 + fallKg) + rho * d1);
+                const float t1 = ul - half * (ul * d1 + (d4 + weightCell * rl) / rho);
+                const float t2 = vl - half * ul * d2;
+                const float t3 = xl - half * ul * d3;
+                const float t4 = pl - half * (ul * (d4 + fallPa) + kGas * (pl + sPa) * d1);
+                if constexpr (NeedLow)
+                {
+                    lowOut[0][l] = t0 - 0.5F * d0, lowOut[1][l] = t1 - 0.5F * d1, lowOut[2][l] = t2 - 0.5F * d2;
+                    lowOut[3][l] = t3 - 0.5F * d3, lowOut[4][l] = t4 - 0.5F * d4;
+                }
+                if constexpr (NeedHigh)
+                {
+                    highOut[0][l] = t0 + 0.5F * d0, highOut[1][l] = t1 + 0.5F * d1, highOut[2][l] = t2 + 0.5F * d2;
+                    highOut[3][l] = t3 + 0.5F * d3, highOut[4][l] = t4 + 0.5F * d4;
+                }
+            }
+        }
+        else
+        {
+            const float *__restrict stillPa = w.layerPa, *__restrict stillKg = w.layerKg;
+            SHOCK_VECTOR_LOOP
+            for (int l = 0; l < kLanes; ++l)
+            {
+                const float rl = rC[l], ul = uC[l], vl = vC[l], xl = xC[l], pl = pC[l];
+                const float d0 = slope(rl - rM[l], rP[l] - rl);
+                const float d1 = slope(ul - uM[l], uP[l] - ul);
+                const float d2 = slope(vl - vM[l], vP[l] - vl);
+                const float d3 = slope(xl - xM[l], xP[l] - xl);
+                const float d4 = slope(pl - pM[l], pP[l] - pl);
+                const float rho = rl + stillKg[l];
+                const float t0 = rl - half * (ul * d0 + rho * d1);
+                const float t1 = ul - half * (ul * d1 + d4 / rho);
+                const float t2 = vl - half * ul * d2;
+                const float t3 = xl - half * ul * d3;
+                const float t4 = pl - half * (ul * d4 + kGas * (pl + stillPa[l]) * d1);
+                if constexpr (NeedLow)
+                {
+                    lowOut[0][l] = t0 - 0.5F * d0, lowOut[1][l] = t1 - 0.5F * d1, lowOut[2][l] = t2 - 0.5F * d2;
+                    lowOut[3][l] = t3 - 0.5F * d3, lowOut[4][l] = t4 - 0.5F * d4;
+                }
+                if constexpr (NeedHigh)
+                {
+                    highOut[0][l] = t0 + 0.5F * d0, highOut[1][l] = t1 + 0.5F * d1, highOut[2][l] = t2 + 0.5F * d2;
+                    highOut[3][l] = t3 + 0.5F * d3, highOut[4][l] = t4 + 0.5F * d4;
+                }
+            }
+        }
+    };
+
+    reconstruct.template operator()<false, true>(1, w.low, w.high[0]);
+    float fastest = 0.F, most = 0.F;
     for (int f = 0; f <= kTile; ++f)
     {
-        const int s = f + kGhosts - 1;
-        const float *stillPa = w.betweenPa[f], *stillKg = w.betweenKg[f];
+        const int highIn = f & 1, highNext = 1 - highIn;
+        const int fluxOut = f & 1, fluxPrev = 1 - fluxOut;
+        if (f < kTile)
+            reconstruct.template operator()<true, true>(f + kGhosts, w.low, w.high[highNext]);
+        else
+            reconstruct.template operator()<true, false>(f + kGhosts, w.low, w.high[highNext]);
+
+        // HLLC Riemann flux across face f.
+        const float *__restrict h0 = w.high[highIn][0], *__restrict h1 = w.high[highIn][1], *__restrict h2 = w.high[highIn][2];
+        const float *__restrict h3 = w.high[highIn][3], *__restrict h4 = w.high[highIn][4];
+        const float *__restrict l0 = w.low[0], *__restrict l1 = w.low[1], *__restrict l2 = w.low[2], *__restrict l3 = w.low[3], *__restrict l4 = w.low[4];
+        float *__restrict fl0 = w.flux[fluxOut][0], *__restrict fl1 = w.flux[fluxOut][1], *__restrict fl2 = w.flux[fluxOut][2];
+        float *__restrict fl3 = w.flux[fluxOut][3], *__restrict fl4 = w.flux[fluxOut][4];
+        const float facePa = Way == 2 ? m_pressureBetween[static_cast<size_t>(layer + f)] : 0.F;
+        const float faceKg = Way == 2 ? m_densityBetween[static_cast<size_t>(layer + f)] : 0.F;
+        const float *__restrict stillPa = w.layerPa, *__restrict stillKg = w.layerKg;
+        SHOCK_VECTOR_LOOP
         for (int l = 0; l < kLanes; ++l)
         {
-            const float rL = std::max(w.high[0][s][l] + stillKg[l], kThinnest * stillKg[l]), rR = std::max(w.low[0][s + 1][l] + stillKg[l], kThinnest * stillKg[l]);
-            const float uL = w.high[1][s][l], vL = w.high[2][s][l], xL = w.high[3][s][l], uR = w.low[1][s + 1][l], vR = w.low[2][s + 1][l], xR = w.low[3][s + 1][l];
-            const float overL = std::max(w.high[4][s][l], -0.99F * stillPa[l]), overR = std::max(w.low[4][s + 1][l], -0.99F * stillPa[l]);
-            const float pL = overL + stillPa[l], pR = overR + stillPa[l];
+            const float sPa = Way == 2 ? facePa : stillPa[l];
+            const float sKg = Way == 2 ? faceKg : stillKg[l];
+            const float minKg = kThinnest * sKg, minOver = -0.99F * sPa;
+            const float rL = std::max(h0[l] + sKg, minKg), rR = std::max(l0[l] + sKg, minKg);
+            const float uL = h1[l], vL = h2[l], xL = h3[l], uR = l1[l], vR = l2[l], xR = l3[l];
+            const float overL = std::max(h4[l], minOver), overR = std::max(l4[l], minOver);
+            const float pL = overL + sPa, pR = overR + sPa;
             const float soundL = kGas * pL / rL, soundR = kGas * pR / rR; // squared
-            const float rootL = std::sqrt(rL), rootR = std::sqrt(rR), share = 1 / (rootL + rootR);
+            const float rootL = std::sqrt(rL), rootR = std::sqrt(rR), share = 1.F / (rootL + rootR);
             const float mean = (rootL * uL + rootR * uR) * share;
-            const float spreading = std::sqrt((rootL * soundL + rootR * soundR) * share + 0.5F * rootL * rootR * share * share * (uR - uL) * (uR - uL));
+            const float du = uR - uL;
+            const float spreading = std::sqrt((rootL * soundL + rootR * soundR) * share + 0.5F * rootL * rootR * share * share * du * du);
             const float first = std::min(uL - std::sqrt(soundL), mean - spreading), last = std::max(uR + std::sqrt(soundR), mean + spreading);
             const float massL = rL * (first - uL), massR = rR * (last - uR);
             const float contact = (overR - overL + uL * massL - uR * massR) / (massL - massR); // Eq. 10.37
-            const float energyL = pL / (kGas - 1) + 0.5F * rL * (uL * uL + vL * vL + xL * xL);
-            const float energyR = pR / (kGas - 1) + 0.5F * rR * (uR * uR + vR * vR + xR * xR);
-            const bool left = contact >= 0;
+            const bool left = contact >= 0.F;
             const float r = left ? rL : rR, u = left ? uL : uR, v = left ? vL : vR, x = left ? xL : xR;
-            const float over = left ? overL : overR, p = left ? pL : pR, energy = left ? energyL : energyR, edge = left ? first : last;
-            // Behind the wave, Eq. 10.39, unless the wave itself has been carried across.
-            const bool carried = left ? first >= 0 : last <= 0;
-            const float star = r * (edge - u) / (edge - contact), jump = carried ? 0.F : edge;
-            const float energyStar = star * (energy / r + (contact - u) * (contact + p / (r * (edge - u))));
+            const float over = left ? overL : overR, p = left ? pL : pR, edge = left ? first : last;
+            const float energy = p * kInvGm1 + 0.5F * r * (u * u + v * v + x * x);
+            const bool carried = left ? first >= 0.F : last <= 0.F;
+            const float rEdgeU = r * (edge - u), invEC = 1.F / (edge - contact);
+            const float star = rEdgeU * invEC, jump = carried ? 0.F : edge;
+            // Cancel r and rEdgeU algebraically from star * (energy/r + (contact-u)*(contact + p/rEdgeU)).
+            const float energyStar = ((edge - u) * energy + (contact - u) * (p + rEdgeU * contact)) * invEC;
             const float mass = r * u + jump * (star - r);
-            w.flux[0][f][l] = mass;
-            w.flux[1][f][l] = r * u * u + over + jump * (star * contact - r * u);
-            w.flux[2][f][l] = mass * v;
-            w.flux[3][f][l] = mass * x;
-            w.flux[4][f][l] = u * (energy + p) + jump * (energyStar - energy);
+            fl0[l] = mass;
+            fl1[l] = r * u * u + over + jump * (star * contact - r * u);
+            fl2[l] = mass * v;
+            fl3[l] = mass * x;
+            fl4[l] = u * (energy + p) + jump * (energyStar - energy);
+        }
+
+        if (f == 0)
+            continue;
+        const int cellIdx = f - 1;
+        const float *__restrict fp0 = w.flux[fluxPrev][0], *__restrict fp1 = w.flux[fluxPrev][1], *__restrict fp2 = w.flux[fluxPrev][2];
+        const float *__restrict fp3 = w.flux[fluxPrev][3], *__restrict fp4 = w.flux[fluxPrev][4];
+        const float *__restrict b0 = Way == 2 ? &own.q[now][order[0]][cellIdx][0][0] : w.before[0][cellIdx];
+        const float *__restrict b1 = Way == 2 ? &own.q[now][order[1]][cellIdx][0][0] : w.before[1][cellIdx];
+        const float *__restrict b2 = Way == 2 ? &own.q[now][order[2]][cellIdx][0][0] : w.before[2][cellIdx];
+        const float *__restrict b3 = Way == 2 ? &own.q[now][order[3]][cellIdx][0][0] : w.before[3][cellIdx];
+        const float *__restrict b4 = Way == 2 ? &own.q[now][order[4]][cellIdx][0][0] : w.before[4][cellIdx];
+        alignas(64) float outBuf[kQuantities][kLanes];
+        float *__restrict o0 = Way == 2 ? &own.q[nxt][order[0]][cellIdx][0][0] : outBuf[0];
+        float *__restrict o1 = Way == 2 ? &own.q[nxt][order[1]][cellIdx][0][0] : outBuf[1];
+        float *__restrict o2 = Way == 2 ? &own.q[nxt][order[2]][cellIdx][0][0] : outBuf[2];
+        float *__restrict o3 = Way == 2 ? &own.q[nxt][order[3]][cellIdx][0][0] : outBuf[3];
+        float *__restrict o4 = Way == 2 ? &own.q[nxt][order[4]][cellIdx][0][0] : outBuf[4];
+        alignas(64) float signal[kLanes], changed[kLanes];
+        const float cellPa = Way == 2 ? m_pressure[static_cast<size_t>(layer + cellIdx)] : 0.F;
+        const float cellKg = Way == 2 ? m_density[static_cast<size_t>(layer + cellIdx)] : 0.F;
+        const float invCellPa = Way == 2 ? 1.F / cellPa : 0.F;
+        const float invCellKg = Way == 2 ? 1.F / cellKg : 0.F;
+        const float *__restrict invStillPa = w.layerInvPa, *__restrict invStillKg = w.layerInvKg;
+        SHOCK_VECTOR_LOOP
+        for (int l = 0; l < kLanes; ++l)
+        {
+            const float sPa = Way == 2 ? cellPa : stillPa[l];
+            const float sKg = Way == 2 ? cellKg : stillKg[l];
+            const float invPa = Way == 2 ? invCellPa : invStillPa[l];
+            const float invKg = Way == 2 ? invCellKg : invStillKg[l];
+            float q0 = b0[l] - ratio * (fl0[l] - fp0[l]);
+            float q1 = b1[l] - ratio * (fl1[l] - fp1[l]);
+            const float q2 = b2[l] - ratio * (fl2[l] - fp2[l]);
+            const float q3 = b3[l] - ratio * (fl3[l] - fp3[l]);
+            float q4 = b4[l] - ratio * (fl4[l] - fp4[l]);
+            if constexpr (Way == 2)
+            {
+                q1 -= halfDtWeight * (b0[l] + q0);
+                q4 -= halfDtWeight * (fp0[l] + fl0[l]);
+            }
+            const float thin = std::max(q0 + sKg, kThinnest * sKg);
+            const float p2 = q1 * q1 + q2 * q2 + q3 * q3;
+            const float moving = 0.5F * p2 / thin;
+            const float over = std::max((kGas - 1.F) * (q4 - moving), -kEmptiest * sPa), pressure = over + sPa;
+            const float density = std::max(thin, kGas * pressure * m_hottest);
+            const float invD = 1.F / density;
+            const float kinetic = 0.5F * p2 * invD;
+            q0 = density - sKg;
+            o0[l] = q0;
+            o1[l] = q1;
+            o2[l] = q2;
+            o3[l] = q3;
+            o4[l] = over * kInvGm1 + kinetic;
+            signal[l] = std::sqrt(kGas * pressure * invD) + std::sqrt(p2) * invD;
+            changed[l] = std::max(std::abs(over) * invPa, std::abs(q0) * invKg);
+        }
+        std::int32_t fastBits = std::bit_cast<std::int32_t>(fastest), mostBits = std::bit_cast<std::int32_t>(most);
+        SHOCK_VECTOR_LOOP
+        for (int l = 0; l < kLanes; ++l)
+        {
+            fastBits = std::max(fastBits, std::bit_cast<std::int32_t>(signal[l]));
+            mostBits = std::max(mostBits, std::bit_cast<std::int32_t>(changed[l]));
+        }
+        fastest = std::bit_cast<float>(fastBits), most = std::bit_cast<float>(mostBits);
+        if constexpr (Way == 0)
+        {
+            for (int v = 0; v < kQuantities; ++v)
+                std::memcpy(w.before[v][cellIdx], outBuf[v], kLanes * sizeof(float));
+        }
+        else if constexpr (Way == 1)
+        {
+            for (int v = 0; v < kQuantities; ++v)
+            {
+                auto &q = own.q[nxt][order[v]];
+                for (int n = 0; n < kTile; ++n)
+                    std::memcpy(&q[n][cellIdx][0], outBuf[v] + n * kTile, kTile * sizeof(float));
+            }
         }
     }
 
-    float fastest = 0, most = 0;
-    for (int f = 0; f < kTile; ++f)
+    if constexpr (Way == 0)
     {
-        float out[kQuantities][kLanes], signal[kLanes], changed[kLanes];
-        for (int v = 0; v < kQuantities; ++v)
-            for (int l = 0; l < kLanes; ++l)
-                out[v][l] = w.before[v][f][l] - ratio * (w.flux[v][f + 1][l] - w.flux[v][f][l]);
-        const float *stillPa = w.stillPa[f + kGhosts], *stillKg = w.stillKg[f + kGhosts];
-        for (int l = 0; l < kLanes; ++l)
-        {
-            // The weight of the air that is there on top of still air, and the work done against it.
-            out[1][l] -= dt * weight * 0.5F * (w.before[0][f][l] + out[0][l]);
-            out[4][l] -= dt * weight * 0.5F * (w.flux[0][f][l] + w.flux[0][f + 1][l]);
-            const float thin = std::max(out[0][l] + stillKg[l], kThinnest * stillKg[l]);
-            const float moving = 0.5F * (out[1][l] * out[1][l] + out[2][l] * out[2][l] + out[3][l] * out[3][l]) / thin;
-            const float over = std::max((kGas - 1) * (out[4][l] - moving), -kEmptiest * stillPa[l]), pressure = over + stillPa[l];
-            const float density = std::max(thin, kGas * pressure * m_hottest), kinetic = moving * thin / density;
-            out[0][l] = density - stillKg[l];
-            out[4][l] = over / (kGas - 1) + kinetic;
-            signal[l] = std::sqrt(kGas * pressure / density) + std::sqrt(2 * kinetic / density);
-            changed[l] = std::max(std::abs(over) / stillPa[l], std::abs(out[0][l]) / stillKg[l]);
-        }
-        for (int l = 0; l < kLanes; ++l)
-            fastest = std::max(fastest, signal[l]), most = std::max(most, changed[l]);
         for (int v = 0; v < kQuantities; ++v)
         {
-            auto &q = own.q[1 - m_now][order[v]];
+            auto &q = own.q[nxt][order[v]];
             for (int n = 0; n < kTile; ++n)
                 for (int m = 0; m < kTile; ++m)
-                    (way == 0 ? q[n][m][f] : way == 1 ? q[n][f][m] : q[f][n][m]) = out[v][lane(n, m)];
+                {
+                    const int l = n * kTile + m;
+                    float *__restrict dst = q[n][m];
+                    for (int f = 0; f < kTile; ++f)
+                        dst[f] = w.before[v][f][l];
+                }
         }
     }
+
     own.stirred = own.stirred || most > kStirred;
+    own.touched[nxt] = true;
     return fastest;
 }
 
@@ -468,7 +755,7 @@ Shock::Cell Shock::cell(int i, int j, int k) const
 {
     const float stillKg = m_density[static_cast<size_t>(k)];
     const Tile *t = tile(i / kTile, j / kTile, k / kTile);
-    if (!t)
+    if (!t || !t->touched[m_now])
         return {0.F, stillKg, 0.F, 0.F, 0.F};
     const auto q = [&](int what) { return t->q[m_now][what][k % kTile][j % kTile][i % kTile]; };
     Cell out;
@@ -488,10 +775,15 @@ double Shock::energyJ() const
 {
     double sum = 0;
     for (const int at : m_awake)
-        for (const auto &layer : m_air[static_cast<size_t>(at)]->q[m_now][kEnergy])
+    {
+        const Tile &t = *m_air[static_cast<size_t>(at)];
+        if (!t.touched[m_now])
+            continue;
+        for (const auto &layer : t.q[m_now][kEnergy])
             for (const auto &row : layer)
                 for (const float e : row)
                     sum += e;
+    }
     return 2 * sum * std::pow(m_cellM, 3);
 }
 

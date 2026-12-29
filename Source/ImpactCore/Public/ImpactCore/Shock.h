@@ -123,7 +123,7 @@ class IMPACTCORE_API Shock
     Tile &wake(int a, int b, int c);
     void spread();
     void sweep(int way, float dt);
-    float advance(Work &w, int a, int b, int c, int way, float dt);
+    template <int Way> float advance(Work &w, int a, int b, int c, float dt);
 
     int m_tiles[3];
     double m_cellM, m_seconds = 0.0;
@@ -135,6 +135,7 @@ class IMPACTCORE_API Shock
     float m_hottest = 0.0F; // 1 / speed of sound squared, for thicken()
     // Of the air at rest, for each layer and for the surfaces between them.
     std::vector<float> m_pressure, m_density, m_pressureBetween, m_densityBetween;
+    std::vector<float> m_tileStillSound, m_tileStillSound2;
     std::vector<std::unique_ptr<Tile>> m_air;
     std::vector<int> m_awake;
 };
