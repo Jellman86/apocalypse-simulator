@@ -244,7 +244,7 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 				if (!Scene.IsValid() || IsNuclear() || IsStar())
 					return FString();
 				const double Deep = IsQuake() || IsVolcano() ? UImpactOcean::DepthAt(Scene->LatitudeDeg, Scene->LongitudeDeg) : Scene->GetScenario().waterDepthM;
-				return Deep > 0 ? Say(TEXT("sea, {0} deep"), {Metres(TwoFigures(Deep))}) : Say(TEXT("land"));
+				return Deep > 0 ? Say(TEXT("{0} deep"), {Metres(TwoFigures(Deep))}) : Say(TEXT("land"));
 			}) ]));
 	Put(Box, Head(SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[ SNew(SBox).WidthOverride(11).HeightOverride(11)[ SNew(SBorder).BorderImage(&FLook::Get().Round).BorderBackgroundColor(You) ] ]

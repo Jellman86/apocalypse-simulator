@@ -283,7 +283,7 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 		// The wind grows with height, so that it carries the cloud along and leaves the foot of the stem. Afterwards the
 		// cloud thins out over an hour or so. Neither is simulated.
 		const double Late = S.bLasting ? 0 : FMath::Max(0.0, S.Seconds - Film->frames.back().seconds), Thin = FMath::Exp(-Late / 1800);
-		const FVector Lean = 2 * S.WindMps * S.Seconds / FMath::Max(F.topM, 1.0);
+		const FVector Lean = S.Lean + 2 * S.WindMps * S.Seconds / FMath::Max(F.topM, 1.0);
 		const double Wide = F.radiusM + Lean.Size() * F.topM;
 		if (S.Share > 0.3)
 			Seen.Add({S.BaseM + Lean * F.smokeTopM, S.Up, 0.9 * F.smokeRadiusM, F.smokeTopM > 100e3 ? 0.0 : FMath::Max(F.smokeTopM - 1.6 * F.smokeRadiusM, 0.0), F.smokeTopM}); // a plume into space is as wide at its foot
@@ -325,7 +325,7 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 		{
 			Ground->SetTextureParameterValue(TEXT("Mist"), Matter);
 			Ground->SetVectorParameterValue(TEXT("MistSize"), Pack(F.radiusM, F.baseM, F.topM, (Shown + 0.5) / impact::CloudFilm::kFrames));
-			Ground->SetVectorParameterValue(TEXT("MistLean"), Pack(Lean.X, Lean.Y, 0, S.Share * Thin));
+			Ground->SetVectorParameterValue(TEXT("MistLean"), Pack(Lean.X, Lean.Y, S.BaseM.X, S.Share * Thin));
 			Ground->SetVectorParameterValue(TEXT("MistSun"), Pack(ToSun.X, ToSun.Y, ToSun.Z, Film->power));
 		}
 	}

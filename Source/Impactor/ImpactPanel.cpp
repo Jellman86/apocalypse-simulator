@@ -27,6 +27,22 @@ using namespace ImpactUi;
 
 namespace
 {
+// A line for the name of a place. As long as nothing has been typed over that name, a click selects all of it, also when the line already has the
+// keyboard: nobody means to type into the middle of the name of a town.
+class SPlaceLine : public SEditableText
+{
+public:
+	TFunction<bool()> Untouched;
+
+	virtual FReply OnMouseButtonUp(const FGeometry& Geometry, const FPointerEvent& Event) override
+	{
+		const FReply Reply = SEditableText::OnMouseButtonUp(Geometry, Event);
+		if (Untouched && Untouched())
+			SelectAllText();
+		return Reply;
+	}
+};
+
 // Splits "1,250.5 km" into a number and a unit, in lower case without spaces or degree signs. Some languages write part of
 // the unit in front ("東経13.4°"), and some have a full stop in it ("2,5 Mio. Tonnen").
 bool ReadNumber(const FString& Text, double& Number, FString& Unit)
@@ -608,7 +624,7 @@ TSharedRef<SWidget> SImpactPanel::Search(FName Tag, FWords Now, const FString& H
 		if (Scene.IsValid())
 			Chosen(Place.Name, Place.Latitude, Place.Longitude);
 	};
-	const TSharedRef<SEditableText> Text = SNew(SEditableText)
+	const TSharedRef<SPlaceLine> Text = SNew(SPlaceLine)
 		.Tag(FName(Tag.ToString() + TEXT(" value")))
 		.Font(Font(15)).ColorAndOpacity(Ink).HintText(FText::FromString(Hint)).SelectAllTextWhenFocused(true).ClearKeyboardFocusOnCommit(false) // what was not found can be put right
 		.Text_Lambda([Now] { return FText::FromString(Now()); })
@@ -640,6 +656,10 @@ TSharedRef<SWidget> SImpactPanel::Search(FName Tag, FWords Now, const FString& H
 				Choose(0);
 		});
 	State->Box = Text;
+	Text->Untouched = [State, Now] {
+		const TSharedPtr<SEditableText> Box = State->Box.Pin();
+		return Box && Box->GetText().ToString() == Now();
+	};
 	const TWeakPtr<SEditableText> Weak = Text;
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()

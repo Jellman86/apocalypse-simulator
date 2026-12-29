@@ -239,13 +239,35 @@ static void asteroid()
     s.waterDepthM = 0, s.speedMps = 13000;
     const auto slow = CloudCause::fromImpact(Simulation(s));
     truth("too slow to turn rock into gas: only the heat of its way down", slow && slow->energyJ == 0 && !slow->way.empty());
-    s.speedMps = 24000, s.diameterM = 2000;
-    truth("too big for the atmosphere: none", !CloudCause::fromImpact(Simulation(s)));
-    s.diameterM = 20, s.densityKgM3 = 3300;
-    truth("bursts in the air: none", !CloudCause::fromImpact(Simulation(s)));
+    s.speedMps = 24000, s.diameterM = 2000, s.densityKgM3 = 2700;
+    truth("two kilometres: as well", CloudCause::fromImpact(Simulation(s)).has_value());
+    s.diameterM = 4000;
+    truth("too big for flat ground: none", !CloudCause::fromImpact(Simulation(s)));
+    // Boslough (2015): no plume at Chelyabinsk, whose heat was spread along a flat path, but one is expected at Tunguska.
+    const auto real = [](const char *id) { return Simulation(std::ranges::find_if(presets(), [id](const Preset &p) { return std::string_view(p.id) == id; })->scenario); };
+    truth("Chelyabinsk: none", !CloudCause::fromImpact(real("chelyabinsk")));
+    const Simulation forest = real("tunguska");
+    const auto burst = CloudCause::fromImpact(forest);
+    truth("Tunguska: a cloud from the air alone", burst && burst->energyJ == 0 && burst->dustKg == 0 && burst->craterM == 0);
+    if (!burst)
+        return;
+    truth("that leans back along the path", burst->lean > 0.9 && burst->lean <= 1);
+    const double lost = forest.summary().entryEnergyJ;
+    truth("less heat than all of its energy", burst->allJ() > 0.5 * lost && burst->allJ() < lost);
+    CloudRun rising(*burst, 64);
+    rising.wait();
+    const auto film = rising.film();
+    truth("a film", film != nullptr);
+    if (!film)
+        return;
+    const auto highest = std::ranges::max_element(film->frames, {}, &CloudFilm::Frame::smokeMiddleM);
+    std::printf("Tunguska: middle from %.0f km to %.0f km after %.0f s, top %.0f km\n", film->frames.front().smokeMiddleM / 1e3, highest->smokeMiddleM / 1e3, highest->seconds,
+                std::ranges::max(film->frames, {}, &CloudFilm::Frame::cloudTopM).cloudTopM / 1e3);
+    // Bright nights over Europe came from dust above 50 km or so, where the Sun still shone. The published simulations throw it higher than ours.
+    truth("high above the weather", highest->smokeMiddleM > 35e3 && highest->smokeMiddleM < 300e3);
 }
 
-// Asteroids of 240 to 65,000 megatons throw their cloud out of the atmosphere. It rises like a ball, falls back, and spreads out where the
+// Asteroids of 240 to 1.8 million megatons throw their cloud out of the atmosphere. It rises like a ball, falls back, and spreads out where the
 // air stops it. Nothing holds it up there, so a ball thrown as fast is the measure: it gets v^2 / 2 g high, and is back after 2 v / g.
 static void plume()
 {
@@ -253,7 +275,7 @@ static void plume()
     {
         const char *name;
         double diameterM, densityKgM3, speedMps, leastM, mostM;
-    } cases[] = {{"piece of a comet", 500, 500, 11100, 200e3, 800e3}, {"half a kilometre", 500, 2700, 20000, 500e3, 1500e3}, {"a kilometre", 1000, 2700, 20000, 1000e3, 1e7}};
+    } cases[] = {{"piece of a comet", 500, 500, 11100, 200e3, 800e3}, {"half a kilometre", 500, 2700, 20000, 500e3, 1500e3}, {"a kilometre", 1000, 2700, 20000, 1000e3, 1e7}, {"three kilometres", 3000, 2700, 20000, 1000e3, 1e7}};
     for (const auto &c : cases)
     {
         Scenario s;
@@ -282,7 +304,8 @@ static void plume()
         truth("and back", last.smokeMiddleM < 0.8 * highest->smokeMiddleM);
         // The hot air goes on to push it for a while, so it takes longer than the ball. What leaves the box for good makes it seem shorter.
         const double ball = std::sqrt(2 * highest->smokeMiddleM / 9.81);
-        truth("about as long as a ball takes to its height, up to twice", highest->seconds > 0.8 * ball && highest->seconds < 2 * ball);
+        if (c.diameterM <= 1000) // Of a larger one most is soon above the box.
+            truth("about as long as a ball takes to its height, up to twice", highest->seconds > 0.8 * ball && highest->seconds < 2 * ball);
         truth("wider and wider", last.cloudRadiusM > 1.5 * highest->smokeMiddleM);
         // Hot air more than 100 km up is too thin to be seen, or it would hide the stars.
         for (std::size_t f = 0; f < film->frames.size(); ++f)
@@ -290,14 +313,15 @@ static void plume()
                 if (const CloudFilm::Frame &at = film->frames[f]; at.seconds > 100 && at.baseM + (static_cast<double>(row) + 0.5) / CloudFilm::kRows * (at.topM - at.baseM) > 100e3 + 3 * at.cellM)
                     for (std::size_t i = 0; i < CloudFilm::kColumns; ++i)
                         sound &= film->matter[(f * CloudFilm::kRows + row) * CloudFilm::kColumns + i][3] < 900;
-        truth("no glow where there is hardly any air", sound);
+        if (c.diameterM <= 1000) // The gas of a larger one is so much that it is still thick up there.
+            truth("no glow where there is hardly any air", sound);
         // Under it, it is dark. Before it comes, and where it never does, it is not. With the Sun low on the far side it is dark sooner.
         const UnderCloud early = film->shadeAt(2, 300e3, 45, 0), under = film->shadeAt(600, 100e3, 45, 0), far = film->shadeAt(600, 5000e3, 45, 0), behind = film->shadeAt(60, 150e3, 20, 180), beside = film->shadeAt(60, 150e3, 20, 0);
         std::printf("light after 10 minutes 100 km away %.2g, horizon %.2g; after one minute 150 km away %.2g with the Sun behind it and %.2g if not\n", under.all(), under.horizon, behind.all(), beside.all());
         truth("daylight before it comes", early.all() > 0.9);
         truth("and far from it", far.all() > 0.99 && far.horizon > 0.99);
         truth("dark under it", under.all() < 0.05);
-        truth("dark sooner where the Sun is behind it", behind.all() < 0.3 && beside.all() > 0.8);
+        truth("dark sooner where the Sun is behind it", behind.all() < 0.3 && (beside.all() > 0.8 || (c.diameterM > 1000 && beside.all() > behind.all())));
     }
 }
 

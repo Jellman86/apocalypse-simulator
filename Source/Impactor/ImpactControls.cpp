@@ -1976,7 +1976,7 @@ void FImpactControls::ColourBy(const TCHAR* What, std::initializer_list<impact::
 		// Radiation does not reach far, and the ash kills few people anywhere but near the volcano, so go closer.
 		const bool bNear = Layer == impact::Layer::Radiation || (Layer == impact::Layer::Death && !FCString::Strcmp(What, TEXT("A volcano"))) || bSmall;
 		if (bNear)
-			Do([this, bSmall, Layer] { Rig().Zoom(bSmall && Layer == impact::Layer::Death ? 15 : 9); Rig().Snap(); });
+			Do([this, bSmall, Layer] { Rig().Zoom(bSmall && Layer == impact::Layer::Death ? 20 : 9); Rig().Snap(); });
 		CheckColours(FString::Printf(TEXT("%s: the colours of %s are those of the key"), What, *ImpactText::Lower(Name)));
 		if (bNear)
 			Do([this] { Rig().ShowMap(); Rig().Snap(); });
@@ -2193,6 +2193,32 @@ void FImpactControls::PlanPlume()
 	Throw(TEXT("piece of a comet"), 500, 500, 11100);
 	for (const int32 Seconds : {2, 8, 25, 60, 200, 600})
 		At(Seconds, *FString::Printf(TEXT("plume_comet_%04d"), Seconds));
+	Throw(TEXT("two kilometres"), 2000, 2700, 20000);
+	for (const int32 Seconds : {2, 6, 15, 40})
+		At(Seconds, *FString::Printf(TEXT("plume_2km_%04d"), Seconds));
+	Do([this] { Rig().ShowPlanet(); });
+	for (const int32 Seconds : {40, 120, 400, 1200})
+		At(Seconds, *FString::Printf(TEXT("plume_2km_planet_%04d"), Seconds));
+
+	// One that bursts in the air leaves its heat along its way, and its cloud leans back that way.
+	Watch(TEXT("tunguska"));
+	Click(TEXT("Close up"));
+	Until(120, [this] { return Scene().GetCloud()->IsReady() && !Scene().GetCloud()->IsWorking(); });
+	for (const int32 Seconds : {0, 1, 3, 8, 20, 45, 100, 200, 400, 600})
+		At(Seconds, *FString::Printf(TEXT("plume_tunguska_%04d"), Seconds));
+	Do([this] { Scene().SetTime(200); });
+	Check(TEXT("Tunguska: the middle of its cloud is high above the weather, back along the path"), [this] {
+		const impact::CloudFilm::Frame Now = Scene().CloudNow();
+		const FVector Low = Scene().CloudAxis(0), High = Scene().CloudAxis(Now.smokeMiddleM);
+		UE_LOG(LogTemp, Display, TEXT("BURST middle %.0f km up, top %.0f km, %.0f km wide, foot at %.0f km, middle at %.0f km"), Now.smokeMiddleM / 1000, Now.cloudTopM / 1000, 2 * Now.cloudRadiusM / 1000, Low.X / 1000, High.X / 1000);
+		return True(TEXT("Higher than 30 km"), Now.smokeMiddleM > 30e3) + True(TEXT("Leans back"), Scene().AsteroidAt(-1).X < Scene().AsteroidAt(0).X && High.X < Low.X);
+	});
+	Click(TEXT("From your place"));
+	Wait(4);
+	for (const int32 Seconds : {1, 10, 60, 200, 500})
+		At(Seconds, *FString::Printf(TEXT("plume_tunguska_home_%04d"), Seconds));
+	Watch(TEXT("chelyabinsk"));
+	Check(TEXT("Chelyabinsk: no such cloud"), [this] { return True(TEXT("None"), !Scene().GetCloud()->IsReady() && Scene().CloudNow().cloudTopM <= 0); });
 	Do([this] { Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });
 }
 

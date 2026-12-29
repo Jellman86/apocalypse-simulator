@@ -36,6 +36,7 @@ public:
 		double Aside = 0.12; // the light from all around that is left deep under a wide cloud, as a share of what there is beside it
 		FVector BaseM = FVector::ZeroVector, Up = FVector::UpVector; // on the ground, in the scene
 		FVector WindMps = FVector::ZeroVector;						 // on average between the ground and the top
+		FVector Lean = FVector::ZeroVector;							 // how far it leans to the side for every metre up, without the wind
 		double Seconds = 0;
 		double Share = 1;  // less while it takes over from the fireball
 		double Glare = 1; // how much brighter what glows has to be drawn, because the picture is darkened

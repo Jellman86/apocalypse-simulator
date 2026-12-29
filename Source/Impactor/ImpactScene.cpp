@@ -1225,14 +1225,14 @@ double AImpactScene::SuggestedDistance() const
 	const impact::Frame Frame = Simulation->frameAt(Time);
 	const FVector Asteroid = AsteroidAt(FMath::Min(Time, 0.0));
 	const double Diving = Time < 0 ? 2.6 * FMath::Max(Asteroid.Z, -Asteroid.X * 0.7) : 0;
+	// Follows the cloud up, as far as it is in the picture.
+	const impact::CloudFilm::Frame Picture = Time < 0 ? impact::CloudFilm::Frame() : CloudNow();
+	const double Rising = FMath::Max(2.3 * CloudGrownM(Picture), 2.2 * Picture.cloudRadiusM);
 	if (S.outcome == impact::Outcome::Airburst) // with its trail, which gets much wider than it is at first
-		return FMath::Max3(S.burstAltitudeM * 3.2, 12 * WakeWideM, Diving);
+		return FMath::Max3(S.burstAltitudeM * 3.2, 12 * WakeWideM, FMath::Max(Diving, Rising));
 	const double Crater = Fluid->IsRunning() ? S.transientDiameterM.best * 3.4 : Simulation->splash() ? 5 * Simulation->splash()->radiusM() : FMath::Max(S.craterDiameterM.best * 2.4, 200.0);
 	if (Time < 0)
 		return FMath::Max(Crater * 2, Diving);
-	// Follows the cloud up, as far as it is in the picture.
-	const impact::CloudFilm::Frame Picture = CloudNow();
-	const double Rising = FMath::Max(2.3 * Picture.cloudTopM, 2.2 * Picture.cloudRadiusM);
 	return Fluid->IsRunning() ? Crater : FMath::Max3(Crater, Rising, FireballDrawnM(Frame) * 4 * Frame.fireballHeat);
 }
 
@@ -1246,8 +1246,13 @@ FVector AImpactScene::SuggestedTarget() const
 	}
 	const impact::Summary& S = Simulation->summary();
 	const FVector P = AsteroidAt(FMath::Min(Time, 0.0));
+	if (S.outcome == impact::Outcome::Airburst && Time < 0)
+		return FVector(P.X * 0.5, 0, FMath::Max(S.burstAltitudeM, P.Z) * 0.5);
 	if (S.outcome == impact::Outcome::Airburst)
-		return FVector(Time < 0 ? P.X * 0.5 : AsteroidAt(0).X, 0, FMath::Max(S.burstAltitudeM, P.Z) * 0.5);
+	{
+		const double Middle = FMath::Max(S.burstAltitudeM * 0.5, 0.53 * CloudGrownM(CloudNow()));
+		return FVector(CloudAxis(FMath::Max(Middle, S.burstAltitudeM)).X, 0, Middle);
+	}
 	return Time < 0 ? P * 0.5 : FVector(0, 0, 0.53 * CloudNow().cloudTopM);
 }
 

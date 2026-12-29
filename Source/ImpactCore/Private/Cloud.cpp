@@ -538,7 +538,7 @@ bool CloudFlow::crowded() const
     for (const float smoke : m_now[kSmoke])
         most = std::max(most, smoke);
     // Above 50 km or so, where the air has less than a thousandth of the density at the ground, much less of it is a cloud too.
-    const auto marked = [this, most](int i, int k) { return at(kSmoke, i, k) > 1e-3F * most * std::clamp(1e3F * m_density[static_cast<size_t>(k)], 1e-6F, 1.F); };
+    const auto marked = [this, most](int i, int k) { return at(kSmoke, i, k) > 1e-3F * most * std::clamp(1e3F * m_density[static_cast<size_t>(k)], 1e-8F, 1.F); };
     for (int i = 0; i < m_columns; ++i)
         if (marked(i, m_layers * 7 / 8))
             return true;
@@ -623,12 +623,15 @@ std::optional<CloudCause> CloudCause::fromImpact(const Simulation &run)
     static const double kGroundKgM3 = StillAir::standard().density(0);
     const Summary &m = run.summary();
     const double megatons = m.surfaceEnergyJ / 4.184e15;
-    if (m.outcome != Outcome::Crater || megatons > 1e5)
+    // About 3 km of stone at 20 km/s. Clouds of larger ones reach so far that the Earth falls away under them by more than 150 km, and so high
+    // that gravity is much weaker there. The simulation has flat ground and the same gravity everywhere. Where to stop is our choice.
+    if (megatons > 2e6)
         return {};
+    const bool burst = m.outcome == Outcome::Airburst;
     CloudCause out;
     // The air blast of an impact is taken to be that of a nuclear explosion with the same energy. So is its cloud, except
     // that half of the energy goes into the ground. That half is our choice. If it is too slow to turn rock into gas, all of it does.
-    out.energyJ = m.fireballRadiusM > 0 ? 0.5 * m.surfaceEnergyJ : 0;
+    out.energyJ = m.fireballRadiusM > 0 && !burst ? 0.5 * m.surfaceEnergyJ : 0;
     // What the asteroid leaves in the air on its way down, without what shines away. It stands here in a column above the crater,
     // though the path is a slanting one.
     constexpr double step = 500;
@@ -649,6 +652,30 @@ std::optional<CloudCause> CloudCause::fromImpact(const Simulation &run)
     std::erase_if(out.way, [all](const Heat &h) { return h.energyJ < 1e-3 * all; }); // hardly any air is there to be warmed by the rest
     if (all < 0.5 * 2e-4 * 4.184e15)
         return {};
+    if (burst)
+    {
+        // The asteroid leaves a channel of thin hot air behind it, all the way out of the atmosphere, and the explosion goes that way: Boslough &
+        // Crawford (2008), Int. J. Impact Eng. 35, 1441. That the cloud leans no further than 45 degrees is our choice.
+        const double flat = 1 / std::tan(run.scenario().angleDeg * kCloudPi / 180);
+        out.lean = std::min(flat, 1.0);
+        // Tunguska, at 35 degrees, is thought to have had such a plume. Chelyabinsk, at 18, had none: its heat was spread along the path, and
+        // its trail rolled up into two long clouds (Boslough 2015, Handbook of Cosmic Hazards and Planetary Defense). So the stretch on which
+        // the middle eight tenths of the heat are left must not be much longer than the cloud gets wide. What is too long, between those two,
+        // is our choice.
+        double sum = 0, low = 0, high = 0;
+        for (const Heat &h : out.way)
+        {
+            if (sum <= 0.1 * all)
+                low = h.heightM;
+            if (sum <= 0.9 * all)
+                high = h.heightM;
+            sum += h.energyJ;
+        }
+        if ((high - low) * flat > 4 * out.lengthM())
+            return {};
+        out.rockKg = m.massKg;
+        return out;
+    }
     out.craterM = 0.5 * m.transientDiameterM.best;
     out.dustKg = 0.3e9 * megatons;
     // What it was made of itself: vapour and melt, which end as drops and grains. That all of it goes up is our choice.
@@ -939,8 +966,8 @@ std::shared_ptr<const CloudFilm> CloudRun::simulate(int columns, double from, do
     double highest = 0;
     std::optional<size_t> lowest; // picture of the cloud since it began to sink
     bool bounced = false, left = false;
-    // The column of air that an asteroid heats is hot from the ground to where the air ends, so its film starts at once.
-    const double shock = size / 340, until = m_cause.untilS(), first = m_cause.way.empty() ? 0.1 * shock : std::min(0.1 * shock, 0.5), ratio = std::pow(until / first, 1.0 / (CloudFilm::kFrames - 1));
+    // The column of air that an asteroid heats is hot from the ground to where the air ends, and its plume is fast, so its film starts at once.
+    const double shock = size / 340, until = m_cause.untilS(), first = m_cause.rockKg <= 0 ? 0.1 * shock : std::min(0.1 * shock, 0.5), ratio = std::pow(until / first, 1.0 / (CloudFilm::kFrames - 1));
     for (double next = first; static_cast<int>(film->frames.size()) < CloudFilm::kFrames; next *= ratio)
     {
         while (flow.seconds() < next * (1 - 1e-6))

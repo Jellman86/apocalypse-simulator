@@ -110,7 +110,7 @@ def vector(mat, name):
 #   Drift  = how far the air has run round the Earth ahead of the ground, in radians
 #   Street = whether the viewer stands in a town (0 or 1), and how bright the ground is there on average by the light of its lamps
 #   Mist, MistSize, MistLean, MistSun = Matter, Size, Lean and SunDirection of the mushroom cloud at ground zero, for its
-#            shadow. See M_Cloud. The last number of MistLean is how much of the cloud there is (0 to 1), and that of
+#            shadow. See M_Cloud. The third number of MistLean is how far along X it stands, the last is how much of the cloud there is (0 to 1), and that of
 #            MistSun is the power of the distance from the axis, the third of Turn there
 NOISE = """
 struct Noise {
@@ -402,7 +402,7 @@ lines+=float3(1.,.645,.014)*n.ring(r,Fronts.z,pixel*1.,pixel)*.9*step(.5,frac(at
 // The shadow of the mushroom cloud: how much dust and water lies between here and the sun.
 if(MistLean.w>0.) {
  float3 q3=float3(p.xy*(r/max(length(p.xy),1.)),length(out3)-R), sun=normalize(MistSun.xyz);
- q3.xy-=MistLean.xy*q3.z; sun.xy-=MistLean.xy*sun.z;
+ q3.x-=MistLean.z; q3.xy-=MistLean.xy*q3.z; sun.xy-=MistLean.xy*sun.z;
  float a=dot(sun.xy,sun.xy), b=dot(q3.xy,sun.xy), root=b*b-a*(dot(q3.xy,q3.xy)-MistSize.x*MistSize.x);
  if(root>0.) {
   float2 slab=(MistSize.yz-q3.z)/max(sun.z,.05);

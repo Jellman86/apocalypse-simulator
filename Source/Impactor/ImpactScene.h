@@ -303,6 +303,9 @@ public:
 	double ObserverEyeM() const; // height of their eyes above the undisturbed ground
 	// How high above their horizon the top of the cloud stands, or the place where a bomb or an asteroid bursts. Less if it is about to be overhead, where
 	// nobody could look at it and at the horizon as well.
+	FVector CloudOut(const impact::CloudFilm::Frame& Now) const;
+	FVector CloudAxis(double HeightM) const; // the middle of an asteroid's cloud at that height. It leans if it burst in the air
+	double CloudGrownM(const impact::CloudFilm::Frame& Now) const; // how high its top is. A burst begins where it is brightest, not at the top of its trail
 	double HighFromHomeDeg() const;
 	double MoonEyeRadii() const; // how far from the Earth's centre it is seen from in space, so that the Moon gets into the picture
 	FVector ObserverEye() const;  // where they are, in metres from the Earth's centre: on a roof nearby if houses stand in the way
@@ -467,7 +470,8 @@ private:
 	mutable struct
 	{
 		std::shared_ptr<const impact::CloudFilm> Film;
-		double Metres = -1, Seconds = 0;
+		FVector2D At = FVector2D(-1, 0); // how far away and in which direction
+		double Seconds = 0;
 	} UnderPlume;
 	void UpdateShade();
 	void Darken(const impact::UnderCloud& Light);

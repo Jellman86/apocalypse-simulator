@@ -1989,7 +1989,6 @@ rose by 1.3 m
 rose by 5.7 m
 rose by up to 11.6 m
 sea
-sea, {0} deep
 several every year, somewhere on Earth
 shaking
 shaking eases

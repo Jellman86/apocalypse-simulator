@@ -210,12 +210,28 @@ impact::CloudFilm::Frame AImpactScene::CloudNow() const
 	return Film && HasCloud() ? Film->between(Film->frameAt(SinceCloud())) : impact::CloudFilm::Frame();
 }
 
+FVector AImpactScene::CloudAxis(double HeightM) const
+{
+	if (!IsRock() || !Dug || Dug->lean <= 0)
+		return FVector(0, 0, HeightM);
+	const FVector Burst = AsteroidAt(0);
+	return FVector(Burst.X + (Burst.Z - HeightM) * Dug->lean, 0, HeightM);
+}
+
+double AImpactScene::CloudGrownM(const impact::CloudFilm::Frame& Now) const
+{
+	const impact::Summary& S = Simulation->summary();
+	if (!IsRock() || S.outcome != impact::Outcome::Airburst || Now.cloudTopM <= 0)
+		return Now.cloudTopM;
+	return S.burstAltitudeM + FMath::Max(Now.cloudTopM - Cloud->GetFilm()->frames.front().cloudTopM, 0.0);
+}
+
 double AImpactScene::HighFromHomeDeg() const
 {
 	impact::CloudFilm::Frame Picture = CloudNow();
 	if (const FImpactVolcano::FKnown* Known = IsVolcano() ? Mountain.Known() : nullptr; Known && Known->Film && !Known->Film->frames.empty() && Time > 0)
 		Picture = Known->Film->between(Known->Film->frameAt(Time));
-	FVector Top(0, 0, 1.05 * Picture.cloudTopM);
+	FVector Top = CloudAxis(1.05 * CloudGrownM(Picture));
 	if (IsNuclear()) // many of them stand all over the place
 		Top.Z = Bombs.War() ? 0 : FMath::Max(Top.Z, Bombs.Burst().weapon.burstHeightM + 1.2 * Bombs.Bomb().summary().fireballRadiusM);
 	if (const impact::Summary& S = Simulation->summary(); IsRock() && S.outcome == impact::Outcome::Airburst && 1.1 * S.burstAltitudeM > Top.Z)
@@ -256,6 +272,8 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 		// any cloud. That it is only a few times brighter is drawn, or there would be nothing else to be seen.
 		S.SkinK = FMath::Max(impact::cloudSkinTemperature(3000, Time), 3000 * FMath::Pow(Frame.fireballHeat, 0.25));
 		S.Glare = 1 + (bLookFromHome ? 4 : 0.5) * Frame.fireballHeat;
+		S.BaseM = CloudAxis(0);
+		S.Lean = CloudAxis(1) - S.BaseM - FVector::UpVector;
 		S.bOverhead = bShaded;
 		if (bShaded)
 			S.Aside = RimLight;
@@ -289,16 +307,23 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 	Cloud->Show(Stands, ToLight(bShaded), GroundMaterial); // what of the light gets into it is worked out there
 }
 
+// The place on the ground, as a direction from the middle of the Earth, that the middle of the dust is above.
+FVector AImpactScene::CloudOut(const impact::CloudFilm::Frame& Now) const
+{
+	const FVector At = CloudAxis(Now.smokeMiddleM);
+	return FVector(FMath::Sin(At.X / impact::kEarthRadiusM), 0, FMath::Cos(At.X / impact::kEarthRadiusM));
+}
+
 // With the Sun half way up, to one side: when this happens should not depend on the time of day.
 double AImpactScene::PlumeDark() const
 {
 	if (!IsRock() || !HasCloud() || !Cloud->IsReady())
 		return 0;
-	if (UnderPlume.Film != Cloud->Shared() || UnderPlume.Metres != ObserverM)
+	if (const FVector2D At(ObserverM, ObserverBearing()); UnderPlume.Film != Cloud->Shared() || UnderPlume.At != At)
 	{
-		UnderPlume.Film = Cloud->Shared(), UnderPlume.Metres = ObserverM, UnderPlume.Seconds = 0;
+		UnderPlume.Film = Cloud->Shared(), UnderPlume.At = At, UnderPlume.Seconds = 0;
 		for (const impact::CloudFilm::Frame& F : UnderPlume.Film->frames)
-			if (UnderPlume.Film->shadeAt(F.seconds, ObserverM, 45, 90).all() < impact::kDusk)
+			if (UnderPlume.Film->shadeAt(F.seconds, impact::kEarthRadiusM * FMath::Acos(FMath::Clamp(FVector::DotProduct(ObserverOut(), CloudOut(F)), -1.0, 1.0)), 45, 90).all() < impact::kDusk)
 			{
 				UnderPlume.Seconds = F.seconds;
 				break;
@@ -315,10 +340,10 @@ void AImpactScene::UpdateShade()
 	impact::UnderCloud Light;
 	if (bUnder)
 	{
-		const FVector Out = ObserverOut(), To = -Sun->GetForwardVector(), Away = FVector::VectorPlaneProject(Out - FVector::UpVector, Out).GetSafeNormal();
+		const FVector Out = ObserverOut(), To = -Sun->GetForwardVector(), Middle = CloudOut(CloudNow()), Away = FVector::VectorPlaneProject(Out - Middle, Out).GetSafeNormal();
 		const double High = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Out, To), -1.0, 1.0)));
 		const double Round = FMath::RadiansToDegrees(FMath::Atan2(FVector::DotProduct(FVector::CrossProduct(Out, Away), To), FVector::DotProduct(Away, To)));
-		Light = Cloud->GetFilm()->shadeAt(Time, ObserverM, High, Round);
+		Light = Cloud->GetFilm()->shadeAt(Time, impact::kEarthRadiusM * FMath::Acos(FMath::Clamp(FVector::DotProduct(Out, Middle), -1.0, 1.0)), High, Round);
 		// The film ends when there is not much more to see, and the cloud on the screen thins out from then on.
 		const double Thin = FMath::Exp(-FMath::Max(0.0, Time - Cloud->GetFilm()->frames.back().seconds) / 1800);
 		Light.through = FMath::Lerp(1.0, Light.through, Thin), Light.aside = FMath::Lerp(0.0, Light.aside, Thin), Light.horizon = FMath::Lerp(1.0, Light.horizon, Thin);

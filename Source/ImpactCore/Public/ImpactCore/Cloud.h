@@ -137,6 +137,7 @@ struct IMPACTCORE_API CloudCause
     double rockKg = 0.0;   // of the asteroid itself, which ends as dust
     double brownKg = 0.0; // nitrogen dioxide, which colours it
     double damp = kDampOnAverage;
+    double lean = 0.0; // of an asteroid that bursts in the air: how far its axis goes back along the path for every metre up. The simulation is upright
     bool water = false; // it stands over water, which gives no dust. The spray it does give is left out
 
     static CloudCause fromNuclear(const Nuclear &bomb);
