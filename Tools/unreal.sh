@@ -4,6 +4,7 @@
 # Sections of controls, joined with +: start events sliders typing timeline placing closeup places slips rings colours heat nuclear quake star volcano homes sky views real solar sunlight dark pass still moon comet cloud plume war sea save fluid languages touch waiting map ask spoiled. All of them by default.
 # Two more take pictures without checking anything: art, without the panels, for icons and documentation, and lights, of the
 # northern lights. For a larger picture: SIZE=2048x2048 Tools/unreal.sh controls art
+# store takes the pictures for the App Store in every language: SIZE=2560x1600 Tools/unreal.sh controls store
 # guide takes the pictures of Docs/GUIDE.md, and Art/guide.py puts them there. speed measures for Docs/SPEED.md.
 # chance does hundreds of things at random and looks after each whether there is still a picture: EXTRA="-ImpactSeed=2 -ImpactTurns=600".
 # hand puts someone else at the mouse, who writes what to do into Saved/Controls/do.txt, line by line: click X Y, drag X Y X Y, turn X Y X Y

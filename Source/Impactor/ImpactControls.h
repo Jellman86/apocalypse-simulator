@@ -47,6 +47,8 @@ private:
 	void PlanDark();
 	void PlanLights();
 	void PlanGuide();
+	void PlanStore();
+	double MoonLow() const;
 	void PlanSpeed();
 	void PlanSmooth();
 	void PlanVolcano();

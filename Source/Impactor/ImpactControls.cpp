@@ -796,9 +796,9 @@ void FImpactControls::Plan()
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
 		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("spoken"), &FImpactControls::PlanSpoken}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
-		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("ask"), &FImpactControls::PlanAsk}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
+		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("ask"), &FImpactControls::PlanAsk}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("store"), &FImpactControls::PlanStore}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
-	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("hand")};
+	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("store"), TEXT("hand")};
 	FString Asked;
 	FParse::Value(FCommandLine::Get(), TEXT("-ControlsOnly="), Asked);
 	TArray<FString> Only;
@@ -1179,20 +1179,7 @@ void FImpactControls::PlanGuide()
 	Click(TEXT("From space"));
 	At(Is(78 * Hour), TEXT("moon-tides"));
 	Click(TEXT("From your place"));
-	At([this] {
-		// Low over the land, by day.
-		double Best = 0, Least = UE_BIG_NUMBER;
-		for (double Seconds = 72 * Hour; Seconds < 200 * Hour; Seconds += 600)
-		{
-			Scene().SetTime(Seconds);
-			const FVector Up = Scene().ObserverOut(), Moon = (Scene().ToMoon() * Scene().MoonAway() - Up * impact::kEarthRadiusM).GetSafeNormal(), Sun = Scene().FromEarth(FRotator(Scene().Nearing().Moon().sunAt(Seconds).latitudeDeg, Scene().Nearing().Moon().sunAt(Seconds).longitudeDeg, 0).Vector());
-			const double High = FMath::RadiansToDegrees(FMath::Asin(Moon | Up)), SunHigh = FMath::RadiansToDegrees(FMath::Asin(Sun | Up)), Apart = FMath::RadiansToDegrees(FMath::Acos(Moon | Sun));
-			// Mostly lit, and not in the full light of the day.
-			if (const double Off = FMath::Abs(High - 15) + FMath::Abs(SunHigh - 6) + FMath::Max(0.0, 100 - Apart); Off < Least)
-				Least = Off, Best = Seconds;
-		}
-		return Best;
-	}, TEXT("moon-rises"));
+	At([this] { return MoonLow(); }, TEXT("moon-rises"));
 
 	Do([this] { Scene().SetHome({TEXT("Naples, Campania, Italy"), 40.8518, 14.2681}); });
 	Watch(TEXT("levy"));
@@ -1223,6 +1210,102 @@ void FImpactControls::PlanGuide()
 	Watch(TEXT("sudden"));
 	Until(200, [this] { return Scene().Slowed().Rush() && Scene().Slowed().Rush()->progress().finished && Scene().Slowed().Toll(); });
 	At(Is(3 * Hour), TEXT("sudden-stop"));
+}
+
+// When the near Moon stands low over the land around the observer, by day.
+double FImpactControls::MoonLow() const
+{
+	constexpr double Hour = 3600;
+	double Best = 0, Least = UE_BIG_NUMBER;
+	for (double Seconds = 72 * Hour; Seconds < 200 * Hour; Seconds += 600)
+	{
+		Scene().SetTime(Seconds);
+		const FVector Up = Scene().ObserverOut(), Moon = (Scene().ToMoon() * Scene().MoonAway() - Up * impact::kEarthRadiusM).GetSafeNormal(), Sun = Scene().FromEarth(FRotator(Scene().Nearing().Moon().sunAt(Seconds).latitudeDeg, Scene().Nearing().Moon().sunAt(Seconds).longitudeDeg, 0).Vector());
+		const double High = FMath::RadiansToDegrees(FMath::Asin(Moon | Up)), SunHigh = FMath::RadiansToDegrees(FMath::Asin(Sun | Up)), Apart = FMath::RadiansToDegrees(FMath::Acos(Moon | Sun));
+		// Mostly lit, and not in the full light of the day.
+		if (const double Off = FMath::Abs(High - 15) + FMath::Abs(SunHigh - 6) + FMath::Max(0.0, 100 - Apart); Off < Least)
+			Least = Off, Best = Seconds;
+	}
+	return Best;
+}
+
+// The pictures for the App Store, each in every language. SIZE=2560x1600 makes them as large as the store wants them.
+void FImpactControls::PlanStore()
+{
+	constexpr double Hour = 3600;
+	const auto Film = [this](TFunction<double()> Seconds, EPage Page, const TCHAR* Name) {
+		Do([this, Seconds, Page] {
+			Scene().bPlaying = false;
+			Scene().SetTime(FMath::Clamp(Seconds(), Scene().StartTime(), Scene().EndTime()));
+			Rig().Snap();
+			Mode.Panel->ShowPage(Page);
+		});
+		Wait(1);
+		Until(180, [this] { return Scene().GetProgress().Tasks().IsEmpty() && (!Scene().IsOverlayOn() || Scene().GetOverlay()->IsReady()); });
+		Wait(6); // for the satellite pictures and the streets
+		for (const ImpactText::FLanguage& L : ImpactText::Languages())
+		{
+			Do([this, Code = L.Code] { Mode.Panel->Tell(Code); });
+			Wait(0.5);
+			Until(20, [] { return FImpactPlaces::Get() != nullptr; });
+			Shot(TEXT("store_") + L.Code + TEXT("_") + Name);
+		}
+		Do([this] { Mode.Panel->Tell(TEXT("en")); });
+		Wait(0.5);
+	};
+	const auto Is = [](double Seconds) { return [Seconds] { return Seconds; }; };
+	const auto From = [this](const TCHAR* Name, double Latitude, double Longitude) { Do([this, Name, Latitude, Longitude] { Scene().SetHome({Name, Latitude, Longitude}); }); };
+	const auto Clouds = [this] { Until(300, [this] { return Scene().GetCloud()->IsReady() && !Scene().GetCloud()->IsWorking(); }); };
+
+	// An asteroid in the desert, from space and from the next town.
+	Take(TEXT("asteroid"));
+	Enter(TEXT("Diameter"), TEXT("500 m"));
+	Enter(TEXT("Speed"), TEXT("20 km/s"));
+	Enter(TEXT("Impact"), TEXT("39.5, -117"));
+	From(TEXT("Elko, Nevada, United States"), 40.8324, -115.7631);
+	Click(TEXT("Simulate"));
+	Clouds();
+	Do([this] { Rig().ShowPlanet(); });
+	Film(Is(200), EPage::Damage, TEXT("1_plume"));
+	Click(TEXT("From your place"));
+	Film(Is(60), EPage::Place, TEXT("2_your_place"));
+
+	From(TEXT("Portland, Oregon, United States"), 45.5234, -122.6762);
+	Watch(TEXT("cascadia"));
+	Click(TEXT("Map"));
+	Click(TEXT("Colour shaking"));
+	Do([this] { Move(PlaceOnScreen(46.2, -123.6)); });
+	Film([this] { return Scene().EndTime(); }, EPage::Damage, TEXT("3_map"));
+
+	Watch(TEXT("pinatubo"));
+	Click(TEXT("Close up"));
+	Clouds();
+	Film(Is(0.6 * Hour), EPage::Real, TEXT("4_volcano"));
+
+	From(TEXT("Quebec, Canada"), 46.8123, -71.2145);
+	Watch(TEXT("carrington"));
+	Click(TEXT("From your place"));
+	Film([this] { return Scene().SolarAtHome().seenBest; }, EPage::Place, TEXT("5_aurora"));
+
+	From(TEXT("Lisbon, Portugal"), 38.72, -9.13);
+	Watch(TEXT("near"));
+	Until(200, [this] { return Scene().Nearing().Sea() && Scene().Nearing().Sea()->progress().finished && Scene().Nearing().Toll(); });
+	Click(TEXT("From your place"));
+	Film([this] { return MoonLow(); }, EPage::Place, TEXT("6_moon"));
+
+	Watch(TEXT("castle_bravo"));
+	Click(TEXT("Close up"));
+	Clouds();
+	Film(Is(240), EPage::Real, TEXT("7_test"));
+
+	Watch(TEXT("taken"));
+	Until(120, [this] { return Scene().Passing().IsCurrent(); });
+	Click(TEXT("Solar system"));
+	Film(Is(365.25 * 24 * Hour), EPage::Damage, TEXT("8_star"));
+
+	Do([this] { Scene().SetHome({}); Mode.Panel->GoTo(EScreen::Start); });
+	Move(FVector2D(900, 20));
+	Film(Is(0), EPage::Place, TEXT("9_start"));
 }
 
 // From opening the app to watching an asteroid of one's own, with the mouse.
