@@ -432,6 +432,10 @@ On a Mac, move the pointer to the top of the screen until the menu bar appears. 
 
 On Windows, F11 switches between the full screen and a window, and Alt+F4 closes the app.
 
+### Can I use it with a screen reader?
+
+On a Mac, turn on VoiceOver before you start the app. It then reads the texts, buttons, sliders and tick boxes, and you can work them with it. The map and the pictures have no description, but the page **Your place** says in words what happens there and when.
+
 ### Why does it say "still simulating"?
 
 You see this when you have unticked **Work everything out before it starts**, and for the cold years after a war or an asteroid. Some things take the app from a few seconds to several minutes to work out. A bar at the bottom left says what it is doing and about how long is left. You can keep using the app. The words **still simulating…** stand where a number will appear.
