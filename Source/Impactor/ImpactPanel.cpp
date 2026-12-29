@@ -335,6 +335,9 @@ void SImpactPanel::Take(EKind Which)
 	if (!Scene.IsValid())
 		return;
 	using EEvent = AImpactScene::EEvent;
+	// The next bomb is not the real one that was looked at last. Its height would go unnoticed and make another bomb much weaker.
+	if (RealAgain && RealKind == EKind::Weapon)
+		ChangePlan([](FImpactAttack::FPlan& P) { P = FImpactAttack::FPlan(); });
 	const bool bRock = IsRock();
 	Scene->SetEvent(Which == EKind::Asteroid || Which == EKind::Comet ? EEvent::Asteroid : Which == EKind::Quake ? EEvent::Quake : Which == EKind::Star ? EEvent::Star : Which == EKind::Volcano ? EEvent::Volcano : Which == EKind::Solar ? EEvent::Solar : Which == EKind::Pass ? EEvent::Pass : Which == EKind::Still ? EEvent::Still : Which == EKind::Sunlight ? EEvent::Sunlight : Which == EKind::Moon ? EEvent::Moon : EEvent::Weapon);
 	if (IsRock())

@@ -2386,6 +2386,10 @@ void FImpactControls::PlanReal()
 	Check(TEXT("An asteroid does not go to where a real bomb fell"), [this] { return True(TEXT("Elsewhere"), FMath::Abs(Scene().LatitudeDeg - 34.3946) + FMath::Abs(Scene().LongitudeDeg - 132.4548) > 1); });
 	Watch(TEXT("hiroshima"));
 	Take(TEXT("weapon"));
+	Check(TEXT("One's own bomb is not the real one either"), [this] {
+		const FImpactAttack::FPlan& Plan = Scene().Attack().Plan();
+		return True(TEXT("At the best height"), Plan.bBestHeight) + Same(TEXT("Yield"), Plan.Weapon.yieldKt, FImpactAttack::FPlan().Weapon.yieldKt);
+	});
 	Check(TEXT("Nor does a bomb of one's own"), [this] { return True(TEXT("Elsewhere"), FMath::Abs(Scene().LatitudeDeg - 34.3946) + FMath::Abs(Scene().LongitudeDeg - 132.4548) > 1); });
 }
 
