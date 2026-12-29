@@ -224,7 +224,7 @@ Nothing we know of could do this. [How it is worked out](STILL.md) says what is 
 
 The other settings are those of an asteroid. They are about the first piece, and the app works out where the others hit.
 
-The picture, the timeline and the story of your place follow one piece at a time. **Previous** and **Next** at the top of the results take you to the others. The map, the damage and the years after are about all pieces together, and the app tells you which piece is the worst for your place.
+The picture, the timeline and the story of your place follow one piece at a time. **Previous** and **Next** at the top of the results take you to the others, and so does a click on a numbered dot on the map. The map, the damage and the years after are about all pieces together, and the app tells you which piece is the worst for your place.
 
 ![The map after 20 pieces of a comet have hit the Earth, coloured by blast pressure. Bright spots lie on one line from the Atlantic over Spain and the Mediterranean to Central Asia.](images/comet.jpg)
 

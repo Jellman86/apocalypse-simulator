@@ -2072,7 +2072,7 @@ void FImpactControls::PlanHeat()
 	Click(TEXT("Colour warming"));
 	Click(TEXT("Now"));
 	Do([this] { Scene().SetTime(3600); });
-	Until(30, [this] { return Scene().GetOverlay()->IsReady(); });
+	Until(30, [this] { return !Scene().IsOverlayOn() || Scene().GetOverlay()->IsReady(); });
 	Check(TEXT("At this moment instead of the worst"), [this] { return True(TEXT("Now"), Scene().GetOverlay()->bNow); });
 	Shot(TEXT("heat_map_after_an_hour"));
 	Click(TEXT("At its worst"));
@@ -2275,7 +2275,7 @@ void FImpactControls::PlanViews()
 	const auto At = [this](double Seconds, const TCHAR* Name) {
 		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); Rig().Snap(); });
 		Wait(0.9);
-		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Until(20, [this] { return !Scene().IsOverlayOn() || Scene().GetOverlay()->IsReady(); });
 		Shot(Name);
 	};
 	Do([this] { Scene().SetHome({TEXT("Paris"), 48.8534, 2.3488}); });
@@ -2388,7 +2388,7 @@ void FImpactControls::PlanHomes()
 	const auto At = [this](TFunction<double()> Seconds, const TCHAR* Name) {
 		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds()); Rig().Snap(); });
 		Wait(0.7);
-		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Until(20, [this] { return !Scene().IsOverlayOn() || Scene().GetOverlay()->IsReady(); });
 		Shot(Name);
 	};
 	const auto Blast = [this] { return Scene().GetTime() - Scene().HousesAtHome().Seconds; }; // when it gets there
@@ -2700,7 +2700,7 @@ void FImpactControls::PlanQuake()
 	const auto At = [this](double Seconds, const TCHAR* Name) {
 		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); Rig().Snap(); });
 		Wait(0.5);
-		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Until(20, [this] { return !Scene().IsOverlayOn() || Scene().GetOverlay()->IsReady(); });
 		Shot(Name);
 	};
 	At(20, TEXT("tohoku_1_20s"));
@@ -2804,7 +2804,7 @@ void FImpactControls::PlanStar()
 	const auto At = [this](double Seconds, const TCHAR* Name) {
 		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); Rig().Snap(); });
 		Wait(0.5);
-		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Until(20, [this] { return !Scene().IsOverlayOn() || Scene().GetOverlay()->IsReady(); });
 		Shot(Name);
 	};
 	for (const char* Id : {"flare2004", "burst2022", "betelgeuse", "wr104"})
@@ -3621,7 +3621,7 @@ void FImpactControls::PlanSolar()
 	const auto At = [this](TFunction<double()> Seconds, const TCHAR* Name) {
 		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds()); Rig().Snap(); });
 		Wait(0.7);
-		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Until(20, [this] { return !Scene().IsOverlayOn() || Scene().GetOverlay()->IsReady(); });
 		Shot(Name);
 	};
 	for (const char* Id : {"miss2012", "carrington"})
@@ -3715,7 +3715,7 @@ void FImpactControls::PlanStill()
 	const auto At = [this](double Years, const TCHAR* Name) {
 		Do([this, Years] { Scene().bPlaying = false; Scene().SetTime(Years * Year); Rig().Snap(); });
 		Wait(1.2);
-		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Until(20, [this] { return !Scene().IsOverlayOn() || Scene().GetOverlay()->IsReady(); });
 		Shot(Name);
 	};
 	Watch(TEXT("still"));
@@ -3896,7 +3896,7 @@ void FImpactControls::PlanDark()
 	Shot(TEXT("dark_2_world_below"));
 	Click(TEXT("Coldest after"));
 	Check(TEXT("The button shows the cold on the map"), [this] { return True(TEXT("Cold"), Scene().GetOverlay()->Chosen == impact::Layer::Cooling) + True(TEXT("Map"), Rig().IsMap()); });
-	Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+	Until(20, [this] { return !Scene().IsOverlayOn() || Scene().GetOverlay()->IsReady(); });
 	Do([this] { Rig().Snap(); });
 	Wait(1);
 	Shot(TEXT("dark_3_map"));
@@ -3928,7 +3928,7 @@ void FImpactControls::PlanComet()
 	const auto At = [this](double Seconds, const TCHAR* Name) {
 		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(FMath::Clamp(Seconds, Scene().StartTime(), Scene().EndTime())); Rig().Snap(); });
 		Wait(1.2);
-		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Until(20, [this] { return !Scene().IsOverlayOn() || Scene().GetOverlay()->IsReady(); });
 		Shot(Name);
 	};
 	const auto Shown = [this](int32 Which) {
@@ -3959,6 +3959,11 @@ void FImpactControls::PlanComet()
 		const impact::Comet::Here* H = Scene().PiecesAtHome();
 		return !H ? FString(TEXT("Not worked out")) : True(*FString::Printf(TEXT("%d, %.0f km away at the least, %.2g killed"), H->worst + 1, H->closestM / 1000, H->killed), H->worst >= 0 && H->closestM < 1e6);
 	});
+	ClickAt([this] { const impact::CometPiece& P = Scene().Comet().Pieces()[7]; return PlaceOnScreen(P.latitudeDeg, P.longitudeDeg); });
+	Wait(1);
+	Check(TEXT("A click on the dot of a piece goes there"), [Shown] { return Shown(7); });
+	Do([this] { Mode.Panel->ShowPiece(0); });
+	Wait(4);
 	Click(TEXT("Piece after"));
 	Wait(4);
 	Check(TEXT("The next piece"), [Shown] { return Shown(1); });
@@ -4074,7 +4079,7 @@ void FImpactControls::PlanMoon()
 	const auto At = [this](double Seconds, const TCHAR* Name) {
 		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(FMath::Clamp(Seconds, Scene().StartTime(), Scene().EndTime())); Rig().Snap(); });
 		Wait(1.2);
-		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Until(20, [this] { return !Scene().IsOverlayOn() || Scene().GetOverlay()->IsReady(); });
 		Shot(Name);
 	};
 	const auto Name = [this] { return FString(Scene().Nearing().Imagined() ? Scene().Nearing().Imagined() : "none"); };
@@ -4236,7 +4241,7 @@ void FImpactControls::PlanSunlight()
 	const auto At = [this](double Seconds, const TCHAR* Name) {
 		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(FMath::Clamp(Seconds, Scene().StartTime(), Scene().EndTime())); Rig().Snap(); });
 		Wait(1.2);
-		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Until(20, [this] { return !Scene().IsOverlayOn() || Scene().GetOverlay()->IsReady(); });
 		Shot(Name);
 	};
 	const auto World = [this](double Seconds) { return Scene().Warm() ? Scene().Warm()->world(Seconds / Day) : 999.0; };
@@ -4327,7 +4332,7 @@ void FImpactControls::PlanPass()
 	const auto At = [this](double Years, const TCHAR* Name) {
 		Do([this, Years] { Scene().bPlaying = false; Scene().SetTime(FMath::Clamp(Years * Year, Scene().StartTime(), Scene().EndTime())); Rig().Snap(); });
 		Wait(1.2);
-		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Until(20, [this] { return !Scene().IsOverlayOn() || Scene().GetOverlay()->IsReady(); });
 		Shot(Name);
 	};
 	using EFate = impact::Fate;
@@ -4440,7 +4445,7 @@ void FImpactControls::PlanVolcano()
 	const auto At = [this](double Seconds, const TCHAR* Name) {
 		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); Rig().Snap(); });
 		Wait(0.7);
-		Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+		Until(20, [this] { return !Scene().IsOverlayOn() || Scene().GetOverlay()->IsReady(); });
 		if (Name)
 			Shot(Name);
 	};
@@ -4611,7 +4616,7 @@ void FImpactControls::PlanWar()
 	Shot(TEXT("war_8_years_after"));
 	Click(TEXT("Coldest after"));
 	Check(TEXT("The button shows the cold on the map"), [this] { return True(TEXT("Cold"), Scene().GetOverlay()->Chosen == impact::Layer::Cooling) + True(TEXT("Map"), Rig().IsMap()); });
-	Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+	Until(20, [this] { return !Scene().IsOverlayOn() || Scene().GetOverlay()->IsReady(); });
 	Do([this] { Rig().Snap(); });
 	Wait(1);
 	Shot(TEXT("war_9_cold"));

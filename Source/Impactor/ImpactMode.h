@@ -110,6 +110,7 @@ public:
 	bool IsDragging() const { return bDragging && !bClick; }
 	bool PlaceUnderCursor(double& Latitude, double& Longitude) const;
 	bool PlaceAt(const FVector2D& Pixel, double& Latitude, double& Longitude, double* PixelM = nullptr) const;
+	int32 PieceUnderCursor() const; // of a comet, once it has hit and the map is shown. -1 if there is none
 	void TogglePlay();
 
 	// From SImpactHand, in pixels of the whole window. Only the left button places anything.

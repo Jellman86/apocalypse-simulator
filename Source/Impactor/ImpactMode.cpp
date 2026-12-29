@@ -439,7 +439,7 @@ void AImpactController::PlayerTick(float DeltaSeconds)
 	Super::PlayerTick(DeltaSeconds);
 	const AImpactScene* Scene = FindScene(this);
 	const bool bChoosing = Scene && Rig() && Rig()->IsMap() && (Scene->bPlacing || Scene->bPickingHome);
-	CurrentMouseCursor = IsDragging() ? EMouseCursor::GrabHandClosed : bChoosing ? EMouseCursor::Crosshairs : EMouseCursor::Default;
+	CurrentMouseCursor = IsDragging() ? EMouseCursor::GrabHandClosed : bChoosing ? EMouseCursor::Crosshairs : PieceUnderCursor() >= 0 ? EMouseCursor::Hand : EMouseCursor::Default;
 	if (!bDragging || !Rig())
 		return;
 	FVector2D Mouse;
@@ -577,6 +577,7 @@ void AImpactController::StopDrag()
 	if (bThere && !bClick && Rig())
 		Turn(Last); // the last stretch
 	double Latitude = 0, Longitude = 0;
+	const int32 Piece = bThere && bClick ? PieceUnderCursor() : -1;
 	const bool bPlace = bThere && bClick && Scene && Rig() && Rig()->IsMap() && (Scene->bPickingHome || Scene->bPlacing) && PlaceUnderCursor(Latitude, Longitude);
 	bDragging = false;
 	if (bPlace)
@@ -588,6 +589,30 @@ void AImpactController::StopDrag()
 			Scene->SetGroundZero(Latitude, Longitude);
 		Scene->bPickingHome = false;
 	}
+	else if (const AImpactMode* Mode = GetWorld()->GetAuthGameMode<AImpactMode>(); Piece >= 0 && Mode && Mode->Panel)
+		Mode->Panel->ShowPiece(Piece);
+}
+
+int32 AImpactController::PieceUnderCursor() const
+{
+	const AImpactScene* Scene = FindScene(this);
+	FVector2D Mouse;
+	if (!Scene || !Scene->IsComet() || Scene->GetSetup() != AImpactScene::ESetup::None || Scene->bPickingHome || !Rig() || !Rig()->IsMap() || !IsOverPicture() || !Pointer(Mouse))
+		return -1;
+	const FVector Eye = Rig()->GetActorLocation() / 100 + FVector(0, 0, impact::kEarthRadiusM);
+	int32 Found = -1;
+	double Nearest = (bTouched ? 24 : 12) * Fine();
+	for (int32 i = 0; i < static_cast<int32>(Scene->Comet().Pieces().size()); ++i)
+	{
+		const impact::CometPiece& P = Scene->Comet().Pieces()[i];
+		const FVector Out = Scene->FromEarth(FRotator(P.latitudeDeg, P.longitudeDeg, 0).Vector());
+		FVector2D At;
+		if (i == Scene->Comet().Shown || FVector::DotProduct(Eye, Out) < impact::kEarthRadiusM || !ProjectWorldLocationToScreen((Out * impact::kEarthRadiusM - FVector(0, 0, impact::kEarthRadiusM)) * 100, At))
+			continue;
+		if (const double Away = FVector2D::Distance(At, Mouse); Away < Nearest)
+			Nearest = Away, Found = i;
+	}
+	return Found;
 }
 
 bool AImpactController::PlaceAt(const FVector2D& Pixel, double& Latitude, double& Longitude, double* PixelM) const
