@@ -374,6 +374,9 @@ Buried by flying rock	Soterrado pelas rochas
 Buries houses	Soterra as casas
 Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the Sun all over the world for years.	Cidades em chamas produzem fumaça. Se ela sobe acima das nuvens, nenhuma chuva consegue removê-la, e ela enfraquece o sol no mundo todo durante anos.
 Burning up in the air is not included, which matters for asteroids this small.	Não se inclui o que queima no ar, o que é importante em asteroides tão pequenos.
+Burns, for people outdoors or at a window	Queimaduras, para quem está ao ar livre ou perto de uma janela
+Burns, for people outdoors who get no treatment	Queimaduras, para quem está ao ar livre e não recebe tratamento
+Burns, for people outdoors, as this heat can last for hours	Queimaduras, para quem está ao ar livre, pois este calor pode durar horas
 Burst	Explosão
 Burst height	Altura da explosão
 But fallout comes down after {0}, and about {1} people who stay outdoors for a day die of it.	Mas a chuva radioativa cai após {0}, e cerca de {1} pessoas que passam um dia ao ar livre morrem por causa dela.
@@ -586,6 +589,9 @@ Fog, because the air cools behind the blast	Neblina, porque o ar esfria depois d
 Following the ash through the wind	Seguindo a cinza no vento
 Following the star and the planets	Seguindo a estrela e os planetas
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.	Para um impacto em junho. As colheitas falhariam. Não se simula quantos morreriam de fome.
+For people who are not used to thin air	Para quem não está acostumado ao ar rarefeito
+For people who do not get away, where it stands this deep on land	Para quem não foge, onde a água em terra chega a esta profundidade
+For people who stay outdoors, without treatment	Para quem fica ao ar livre, sem tratamento
 For this place, piece {0} is the worst.	Para este lugar, o pior é o pedaço {0}.
 For this place, piece {0} is the worst. It hits {1} after piece 1.	Para este lugar, o pior é o pedaço {0}. Ele atinge a Terra {1} depois do pedaço 1.
 For this place, piece {0} is the worst. It hits {1} before piece 1.	Para este lugar, o pior é o pedaço {0}. Ele atinge a Terra {1} antes do pedaço 1.
@@ -683,6 +689,8 @@ Hot ash and gas rush down from the volcano, faster than anybody can run. The hou
 Hotter than any month ever measured	Mais quente que qualquer mês já medido
 Hotter than any usual summer	Mais quente que qualquer verão normal
 Houses and trees	Casas e árvores
+Houses fall in	Casas desabam
+Houses fall in, and things fly about	Casas desabam e objetos voam
 How close to the Sun	A que distância do Sol
 How deep the water is here	Profundidade da água aqui
 How far away	A que distância
@@ -730,6 +738,7 @@ If it came from another side	Se viesse de outro lado
 If it came from another side or on another day, the Earth would be lost in {0} of all cases.	Se viesse de outro lado ou em outro dia, a Terra se perderia em {0} dos casos.
 If nobody leaves, about {0} people here die under collapsing roofs.	Se ninguém sair, aqui cerca de {0} pessoas morrem sob telhados que desabam.
 If something goes wrong	Se algo der errado
+If the air was at 15 °C before, and stays this hot for hours	Se antes o ar estava a 15 °C e continua quente assim por horas
 If the sky is clear, the northern lights will stand right above you.	Com o céu limpo, a aurora boreal ficará bem acima do seu local.
 If the sky is clear, the southern lights will stand right above you.	Com o céu limpo, a aurora austral ficará bem acima do seu local.
 If the sky is clear, you will see the northern lights.	Com o céu limpo, será possível ver a aurora boreal.
@@ -750,6 +759,7 @@ In the end	No final
 In the end it is {0} deep. Whoever stays drowns.	No final, são {0} de profundidade. Quem ficar se afoga.
 In the first days	Nos primeiros dias
 In the sky	No céu
+In the usual houses of the country that it strikes	Nas casas comuns do país atingido
 In the year after, no month is warm and light enough for crops to grow.	No ano seguinte, nenhum mês é quente e claro o bastante para as culturas.
 In the year after, no month is warm enough for crops to grow.	No ano seguinte, nenhum mês é quente o bastante para as plantações crescerem.
 In the year after, only {0} of the {1} months that crops usually have are warm and light enough.	No ano seguinte, só {0} dos {1} meses habituais de cultivo são quentes e claros o bastante.
@@ -1057,6 +1067,7 @@ On the first day	No primeiro dia
 On the first day, if it happens at night	No primeiro dia, se acontecer à noite
 On the ground	No solo
 Once round	Uma volta
+Once the heating fails	Quando o aquecimento falha
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	Uma arma americana sobre uma cidade soviética de tamanho parecido com o de Detroit, hoje São Petersburgo.
 One bomb, or hundreds	Uma bomba, ou centenas
 One day	Um dia
@@ -1178,6 +1189,7 @@ Rock lost to space	Rocha perdida no espaço
 Rock melted	Rocha derretida
 Rock vaporised	Rocha vaporizada
 Roofs and inside walls of wood-framed buildings give way	Telhados e paredes internas de prédios de madeira cedem
+Roofs fall in under the weight	Telhados desabam sob o peso
 Rounding to the nearest catastrophe.	Arredondando para a catástrofe mais próxima.
 Rubble	Rocha solta
 Russia: Topol-M, 800 kt	Rússia: Topol-M, 800 kt
@@ -1833,7 +1845,9 @@ With a tsunami, if it moves the sea floor	Com um tsunami, se mover o fundo do ma
 Within hours the sea runs over most of the land	Em poucas horas o mar cobre a maior parte das terras
 Within minutes	Em minutos
 Within the first minute.	No primeiro minuto.
+Without a cool place to go to	Sem um lugar fresco para onde ir
 Without food	Sem alimentos
+Without treatment, within weeks	Sem tratamento, em algumas semanas
 Without warning. Fallout and fires would kill more.	Sem aviso. A chuva radioativa e os incêndios matariam mais gente.
 Wood-framed buildings collapse, and up to 90% of trees are blown down	Prédios de madeira desabam e até 90% das árvores caem
 Wooden homes ruined	Casas de madeira destruídas

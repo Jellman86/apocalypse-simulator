@@ -59,7 +59,7 @@ constexpr double kSweptAwayM = 0.5;   // flowing at 1 m/s: "danger for some" in 
 Danger underTheSky(const std::vector<std::pair<double, double>> &places) // the strongest, W/m2, and in all, J/m2
 {
     Danger d;
-    d.how = "Burns, for people outdoors";
+    d.how = "Burns, for people outdoors, as this heat can last for hours";
     const auto limit = [&places](double share) {
         double at = kNoDanger;
         for (int again = 0; again < 4; ++again)

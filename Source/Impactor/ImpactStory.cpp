@@ -252,6 +252,9 @@ bool SImpactPanel::IsSeaWorst(const SeaAt& At) { return IsWave(At) && At.shoreM.
 
 double SImpactPanel::SeaRises(const SeaAt& At) { return FMath::Max(1.0, At.highSeconds >= 0 ? At.highSeconds : FMath::Max(At.peakSeconds, At.arrivalSeconds)); }
 
+// When anybody would notice the first wave. The simulation counts it from the first centimetre, which can be long before that.
+double SImpactPanel::SeaComes(const SeaAt& At) { return FMath::Max(At.arrivalSeconds, At.highSeconds); }
+
 // Whether the wave is still on its way through the simulation, so that nobody knows yet what it does here.
 bool SImpactPanel::IsWaveToCome() const
 {
@@ -276,7 +279,7 @@ void SImpactPanel::TellSea(TFunctionRef<void(FEvent)> Add) const
 	if (!At)
 		return;
 	const bool bAtSea = At->coastKm <= 0;
-	Add({At->arrivalSeconds, Say(TEXT("tsunami")), Say(TEXT("The tsunami arrives")), bAtSea ? Say(TEXT("The first wave gets here")) : Say(TEXT("The first wave reaches the nearest coast, {0} from you"), {Metres(1000 * At->coastKm)})});
+	Add({SeaComes(*At), Say(TEXT("tsunami")), Say(TEXT("The tsunami arrives")), bAtSea ? Say(TEXT("The first wave gets here")) : Say(TEXT("The first wave reaches the nearest coast, {0} from you"), {Metres(1000 * At->coastKm)})});
 	const FString Height = At->peakM.high > 1.05 * At->peakM.low ? Between(At->peakM, Rough) : Rough(At->peakM.best);
 	FString Detail;
 	if (bAtSea)

@@ -364,6 +364,9 @@ Buried by flying rock	Sepolto dalla roccia scagliata
 Buries houses	Seppellisce le case
 Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the Sun all over the world for years.	Le città in fiamme producono fumo. Se sale sopra le nuvole, la pioggia non può più farlo ricadere, e il fumo offusca il sole in tutto il mondo per anni.
 Burning up in the air is not included, which matters for asteroids this small.	L’asteroide si consuma in parte nell’aria. Il calcolo non ne tiene conto, ma per asteroidi così piccoli ha il suo peso.
+Burns, for people outdoors or at a window	Ustioni, per chi è all’aperto o a una finestra
+Burns, for people outdoors who get no treatment	Ustioni, per chi è all’aperto e non riceve cure
+Burns, for people outdoors, as this heat can last for hours	Ustioni, per chi è all’aperto, perché questo calore può durare ore
 Burst	Esplosione
 Burst height	Quota dell’esplosione
 But fallout comes down after {0}, and about {1} people who stay outdoors for a day die of it.	Ma il fallout arriva dopo {0}, e per chi resta all’aperto un giorno il rischio di morirne è di circa {1}.
@@ -576,6 +579,9 @@ Fog, because the air cools behind the blast	Nebbia: l’aria si raffredda dietro
 Following the ash through the wind	Calcolo della cenere nel vento
 Following the star and the planets	Calcolo del moto di stella e pianeti
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.	Per un impatto a giugno. I raccolti andrebbero persi. Non viene simulato quanti morirebbero di fame.
+For people who are not used to thin air	Per chi non è abituato all’aria rarefatta
+For people who do not get away, where it stands this deep on land	Per chi non fugge, dove l’acqua a terra è così alta
+For people who stay outdoors, without treatment	Per chi resta all’aperto, senza cure
 For this place, piece {0} is the worst.	Per questo luogo, il peggiore è il pezzo {0}.
 For this place, piece {0} is the worst. It hits {1} after piece 1.	Per questo luogo, il peggiore è il pezzo {0}. Colpisce {1} dopo il pezzo 1.
 For this place, piece {0} is the worst. It hits {1} before piece 1.	Per questo luogo, il peggiore è il pezzo {0}. Colpisce {1} prima del pezzo 1.
@@ -673,6 +679,8 @@ Hot ash and gas rush down from the volcano, faster than anybody can run. The hou
 Hotter than any month ever measured	Più caldo di ogni mese mai misurato
 Hotter than any usual summer	Più caldo di ogni estate normale
 Houses and trees	Case e alberi
+Houses fall in	Crollano case
+Houses fall in, and things fly about	Crollano case e volano oggetti
 How close to the Sun	Distanza minima dal Sole
 How deep the water is here	Profondità dell’acqua qui
 How far away	Distanza
@@ -720,6 +728,7 @@ If it came from another side	Se arrivasse da un altro lato
 If it came from another side or on another day, the Earth would be lost in {0} of all cases.	Se l’astro arrivasse da un altro lato o in un altro giorno, la Terra andrebbe perduta in una parte dei casi: {0}.
 If nobody leaves, about {0} people here die under collapsing roofs.	Se nessuno se ne va, qui il rischio di morire sotto un tetto crollato è di circa {0}.
 If something goes wrong	Se qualcosa va storto
+If the air was at 15 °C before, and stays this hot for hours	Se prima l’aria era a 15 °C e resta così calda per ore
 If the sky is clear, the northern lights will stand right above you.	Se il cielo è sereno, l’aurora boreale sarà proprio sopra di te.
 If the sky is clear, the southern lights will stand right above you.	Se il cielo è sereno, l’aurora australe sarà proprio sopra di te.
 If the sky is clear, you will see the northern lights.	Se il cielo è sereno, vedrai l’aurora boreale.
@@ -740,6 +749,7 @@ In the end	Alla fine
 In the end it is {0} deep. Whoever stays drowns.	Alla fine è profondo {0}. Chi resta annega.
 In the first days	Nei primi giorni
 In the sky	Nel cielo
+In the usual houses of the country that it strikes	Nelle case tipiche del paese colpito
 In the year after, no month is warm and light enough for crops to grow.	Nell’anno successivo nessun mese è abbastanza caldo e luminoso per coltivare.
 In the year after, no month is warm enough for crops to grow.	L’anno dopo, nessun mese è abbastanza caldo perché le colture crescano.
 In the year after, only {0} of the {1} months that crops usually have are warm and light enough.	Nell’anno successivo solo {0} dei {1} mesi di coltivazione abituali sono abbastanza caldi e luminosi.
@@ -1047,6 +1057,7 @@ On the first day	Il primo giorno
 On the first day, if it happens at night	Il primo giorno, se succede di notte
 On the ground	Al suolo
 Once round	Un giro
+Once the heating fails	Quando si ferma il riscaldamento
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	Un’arma americana sopra una città sovietica grande più o meno come Detroit, oggi San Pietroburgo.
 One bomb, or hundreds	Una bomba, o centinaia
 One day	Un giorno
@@ -1168,6 +1179,7 @@ Rock lost to space	Roccia persa nello spazio
 Rock melted	Roccia fusa
 Rock vaporised	Roccia vaporizzata
 Roofs and inside walls of wood-framed buildings give way	Cedono i tetti e i muri interni degli edifici con struttura in legno
+Roofs fall in under the weight	I tetti crollano sotto il peso
 Rounding to the nearest catastrophe.	Arrotondamento alla catastrofe più vicina.
 Rubble	Detriti
 Russia: Topol-M, 800 kt	Russia: Topol-M, 800 kt
@@ -1823,7 +1835,9 @@ With a tsunami, if it moves the sea floor	Con uno tsunami, se sposta il fondale 
 Within hours the sea runs over most of the land	In poche ore il mare copre la maggior parte delle terre
 Within minutes	In pochi minuti
 Within the first minute.	Entro il primo minuto.
+Without a cool place to go to	Senza un luogo fresco dove andare
 Without food	Senza cibo
+Without treatment, within weeks	Senza cure, entro qualche settimana
 Without warning. Fallout and fires would kill more.	Senza preavviso. Fallout e incendi farebbero altri morti.
 Wood-framed buildings collapse, and up to 90% of trees are blown down	Crollano gli edifici con struttura in legno, e fino al 90% degli alberi è abbattuto
 Wooden homes ruined	Case di legno distrutte

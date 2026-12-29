@@ -338,6 +338,9 @@ Buried by flying rock
 Buries houses
 Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the Sun all over the world for years.
 Burning up in the air is not included, which matters for asteroids this small.
+Burns, for people outdoors or at a window
+Burns, for people outdoors who get no treatment
+Burns, for people outdoors, as this heat can last for hours
 Burst
 Burst height
 But fallout comes down after {0}, and about {1} people who stay outdoors for a day die of it.
@@ -549,6 +552,9 @@ Fog, because the air cools behind the blast
 Following the ash through the wind
 Following the star and the planets
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.
+For people who are not used to thin air
+For people who do not get away, where it stands this deep on land
+For people who stay outdoors, without treatment
 For this place, piece {0} is the worst.
 For this place, piece {0} is the worst. It hits {1} after piece 1.
 For this place, piece {0} is the worst. It hits {1} before piece 1.
@@ -646,6 +652,8 @@ Hot ash and gas rush down from the volcano, faster than anybody can run. The hou
 Hotter than any month ever measured
 Hotter than any usual summer
 Houses and trees
+Houses fall in
+Houses fall in, and things fly about
 How close to the Sun
 How deep the water is here
 How far away
@@ -693,6 +701,7 @@ If it came from another side
 If it came from another side or on another day, the Earth would be lost in {0} of all cases.
 If nobody leaves, about {0} people here die under collapsing roofs.
 If something goes wrong
+If the air was at 15 °C before, and stays this hot for hours
 If the sky is clear, the northern lights will stand right above you.
 If the sky is clear, the southern lights will stand right above you.
 If the sky is clear, you will see the northern lights.
@@ -713,6 +722,7 @@ In the end
 In the end it is {0} deep. Whoever stays drowns.
 In the first days
 In the sky
+In the usual houses of the country that it strikes
 In the year after, no month is warm and light enough for crops to grow.
 In the year after, no month is warm enough for crops to grow.
 In the year after, only {0} of the {1} months that crops usually have are warm and light enough.
@@ -1020,6 +1030,7 @@ On the first day
 On the first day, if it happens at night
 On the ground
 Once round
+Once the heating fails
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.
 One bomb, or hundreds
 One day
@@ -1141,6 +1152,7 @@ Rock lost to space
 Rock melted
 Rock vaporised
 Roofs and inside walls of wood-framed buildings give way
+Roofs fall in under the weight
 Rounding to the nearest catastrophe.
 Rubble
 Russia: Topol-M, 800 kt
@@ -1796,7 +1808,9 @@ With a tsunami, if it moves the sea floor
 Within hours the sea runs over most of the land
 Within minutes
 Within the first minute.
+Without a cool place to go to
 Without food
+Without treatment, within weeks
 Without warning. Fallout and fires would kill more.
 Wood-framed buildings collapse, and up to 90% of trees are blown down
 Wooden homes ruined

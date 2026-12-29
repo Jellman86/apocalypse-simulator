@@ -96,7 +96,7 @@ def tables():
     out |= {plain(t) for t in re.findall(r'\tAdd\(TEXT\("([^"]+)"\)', source("ImpactColumn.cpp"))}
     out |= {plain(t) for t in re.findall(r'\{Orb::\w+, TEXT\("(\w+)"\)', source("ImpactOrbits.cpp"))}
     core = set()
-    for name in ("Simulation", "Zones", "Nuclear", "Strike", "Deaths", "Sea", "Layers", "Aftermath", "Reentry", "Quake", "QuakeList", "Star", "Volcano", "SolarStorm", "StarPass", "Orbits", "StillEarth"):
+    for name in ("Simulation", "Zones", "Nuclear", "Strike", "Deaths", "Danger", "Sea", "Layers", "Aftermath", "Reentry", "Quake", "QuakeList", "Star", "Volcano", "SolarStorm", "StarPass", "Orbits", "StillEarth"):
         source = (ROOT / f"Source/ImpactCore/Private/{name}.cpp").read_text(encoding="utf-8")
         source = re.sub(r"^\s*(#|//).*$", "", source, flags=re.M)
         source = re.sub(r'(?<!\\)"\s*\n\s*"', "", source)  # one text on two lines

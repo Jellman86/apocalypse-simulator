@@ -277,6 +277,8 @@ FString SImpactPanel::Verdict() const
 		return Say(TEXT("Working out who lives and who dies here…"));
 	if (const FString Sea = SeaVerdict(Share); !Sea.IsEmpty())
 		return Sea;
+	if (IsWaveToCome() && Share < 0.1) // nobody is told that they live before it is known
+		return !IsQuake() ? Say(TEXT("Working out what happens here…")) : Share < 0.0005 ? Say(TEXT("Hardly anybody dies of the shaking.")) : Say(TEXT("About {0} die of the shaking."), {OneIn(Share)});
 	if (Share < 1e-7 && Story().IsEmpty())
 		return IsRock() && Scene->IsFluid() ? Say(TEXT("Working out what happens here…")) : Say(TEXT("None of it reaches this place."));
 	const FString Dying = Red(OneIn(Share));

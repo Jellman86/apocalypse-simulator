@@ -424,6 +424,7 @@ private:
 	const impact::SeaAt* WaveHere() const; // null when no wave comes near enough to care
 	static bool IsSeaWorst(const impact::SeaAt& At); // whether it is what people there have to fear most, if little else kills them
 	static double SeaRises(const impact::SeaAt& At); // when it gets dangerous there, in seconds from the start
+	static double SeaComes(const impact::SeaAt& At);
 	TOptional<double> DiesHere() const;
 	double KilledByFallout() const;
 	FString SeaVerdict(double Share) const; // where the wave is worse than all the rest, which kills this share. Or empty

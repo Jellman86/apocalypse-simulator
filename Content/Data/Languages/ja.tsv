@@ -356,6 +356,9 @@ Buried by flying rock	飛んできた岩に埋まる
 Buries houses	家が埋まる
 Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the Sun all over the world for years.	燃える都市は煙を出します。煙が雨雲より高く昇ると、雨では洗い流されず、世界中で何年も日差しを弱めます。
 Burning up in the air is not included, which matters for asteroids this small.	空中で燃えて減る分は計算に入れていません。これほど小さな小惑星では、結果に影響します。
+Burns, for people outdoors or at a window	屋外や窓際にいる人がやけどで死亡
+Burns, for people outdoors who get no treatment	屋外にいて治療を受けられない人がやけどで死亡
+Burns, for people outdoors, as this heat can last for hours	屋外にいる人がやけどで死亡。この熱は何時間も続くことがある
 Burst	空中爆発
 Burst height	爆発の高さ
 But fallout comes down after {0}, and about {1} people who stay outdoors for a day die of it.	ただし、{0}後に放射性降下物が降ってきます。1日屋外で過ごした人のうち、およそ{1}がそれで死亡します。
@@ -568,6 +571,9 @@ Fog, because the air cools behind the blast	爆風の後ろで空気が冷えて
 Following the ash through the wind	風に運ばれる火山灰を計算中
 Following the star and the planets	星と惑星の動きを計算中
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.	6月に衝突した場合です。作物は実りません。餓死する人の数はシミュレーションしていません。
+For people who are not used to thin air	薄い空気に慣れていない人の場合
+For people who do not get away, where it stands this deep on land	陸上でこの深さになった場所から逃げられない人の場合
+For people who stay outdoors, without treatment	屋外にとどまり、治療を受けない人の場合
 For this place, piece {0} is the worst.	この場所にとって最悪なのは破片{0}です。
 For this place, piece {0} is the worst. It hits {1} after piece 1.	この場所にとって最悪なのは破片{0}です。破片1の{1}後に衝突します。
 For this place, piece {0} is the worst. It hits {1} before piece 1.	この場所にとって最悪なのは破片{0}です。破片1の{1}前に衝突します。
@@ -665,6 +671,8 @@ Hot ash and gas rush down from the volcano, faster than anybody can run. The hou
 Hotter than any month ever measured	観測史上最も暑い月より暑い
 Hotter than any usual summer	平年のどの夏よりも暑い
 Houses and trees	家と木
+Houses fall in	家が崩れる
+Houses fall in, and things fly about	家が崩れ、物が飛んでくる
 How close to the Sun	太陽にどこまで近づくか
 How deep the water is here	ここの水の深さ
 How far away	距離
@@ -712,6 +720,7 @@ If it came from another side	別の方向から来たら
 If it came from another side or on another day, the Earth would be lost in {0} of all cases.	別の方向から、または別の日に来た場合、{0}の割合で地球が失われます。
 If nobody leaves, about {0} people here die under collapsing roofs.	誰も避難しなければ、ここではおよそ{0}が、崩れた屋根の下敷きになって死亡します。
 If something goes wrong	うまく動かないとき
+If the air was at 15 °C before, and stays this hot for hours	もとの気温が15 °Cで、この暑さが何時間も続く場合
 If the sky is clear, the northern lights will stand right above you.	晴れていれば、オーロラが真上に見えます。
 If the sky is clear, the southern lights will stand right above you.	晴れていれば、オーロラが真上に見えます。
 If the sky is clear, you will see the northern lights.	晴れていれば、オーロラが見えます。
@@ -732,6 +741,7 @@ In the end	最終的な状態
 In the end it is {0} deep. Whoever stays drowns.	最終的な深さは{0}です。残った人はおぼれます。
 In the first days	最初の数日間
 In the sky	空での見え方
+In the usual houses of the country that it strikes	被害を受けた国の一般的な家の場合
 In the year after, no month is warm and light enough for crops to grow.	その後の1年は、作物が育つほど暖かく明るい月がありません。
 In the year after, no month is warm enough for crops to grow.	その後の1年間、作物が育つほど暖かい月はありません。
 In the year after, only {0} of the {1} months that crops usually have are warm and light enough.	その後の1年で、作物が育つほど暖かく明るい月は、ふだんの{1}か月のうち{0}か月だけです。
@@ -1039,6 +1049,7 @@ On the first day	1日目に死亡する確率
 On the first day, if it happens at night	夜に起きた場合に、1日目に死亡する確率
 On the ground	地上
 Once round	一周
+Once the heating fails	暖房が止まった場合
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	デトロイトとほぼ同じ規模のソ連の都市（現在のサンクトペテルブルク）の上空で、アメリカの核兵器1発が爆発します。
 One bomb, or hundreds	1発から数百発まで
 One day	いつか
@@ -1160,6 +1171,7 @@ Rock lost to space	宇宙へ飛び去る岩
 Rock melted	溶けた岩
 Rock vaporised	蒸発した岩
 Roofs and inside walls of wood-framed buildings give way	木造の建物の屋根と内壁が崩れる
+Roofs fall in under the weight	重みで屋根が崩れ落ちる
 Rounding to the nearest catastrophe.	一番近い大惨事に四捨五入しています。
 Rubble	がれき
 Russia: Topol-M, 800 kt	ロシア：Topol-M、800 kt
@@ -1815,7 +1827,9 @@ With a tsunami, if it moves the sea floor	海底が動けば、津波も起こ�
 Within hours the sea runs over most of the land	数時間のうちに、海が陸地の大部分をおおう
 Within minutes	数分のうちに
 Within the first minute.	最初の1分以内です。
+Without a cool place to go to	涼しい場所に避難できない場合
 Without food	食料のない人
+Without treatment, within weeks	治療を受けない場合、数週間以内
 Without warning. Fallout and fires would kill more.	警報がなかった場合の人数です。放射性降下物と火災で、死者はさらに増えます。
 Wood-framed buildings collapse, and up to 90% of trees are blown down	木造の建物が倒壊し、最大90%の木が倒れる
 Wooden homes ruined	木造住宅の倒壊

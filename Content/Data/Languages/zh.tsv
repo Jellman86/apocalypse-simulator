@@ -355,6 +355,9 @@ Buried by flying rock	被飞来的岩石掩埋
 Buries houses	掩埋房屋
 Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the Sun all over the world for years.	燃烧的城市会冒出浓烟。浓烟如果升到云雨之上，就不会被雨水冲走，会使全世界的阳光减弱好几年。
 Burning up in the air is not included, which matters for asteroids this small.	没有计入在空中烧蚀的部分。对这么小的小行星来说，这会影响结果。
+Burns, for people outdoors or at a window	户外或窗边的人会被烧伤
+Burns, for people outdoors who get no treatment	户外的人被烧伤且得不到治疗
+Burns, for people outdoors, as this heat can last for hours	户外的人会被烧伤，因为这种高温可能持续数小时
 Burst	空中爆炸
 Burst height	爆炸高度
 But fallout comes down after {0}, and about {1} people who stay outdoors for a day die of it.	但 {0}后放射性尘埃就会落下，在户外待上一天的人中，大约 {1}会因此死亡。
@@ -567,6 +570,9 @@ Fog, because the air cools behind the blast	冲击波过后空气变冷形成的
 Following the ash through the wind	正在计算火山灰随风飘散
 Following the star and the planets	正在计算恒星和行星的运行
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.	按六月撞击计算。庄稼会绝收。有多少人会饿死，这里没有模拟。
+For people who are not used to thin air	针对不适应稀薄空气的人
+For people who do not get away, where it stands this deep on land	针对陆上水深达到此值处未能逃离的人
+For people who stay outdoors, without treatment	针对留在户外且得不到治疗的人
 For this place, piece {0} is the worst.	对这个地方来说，第{0}块最糟糕。
 For this place, piece {0} is the worst. It hits {1} after piece 1.	对这个地方来说，第{0}块最糟糕。它在第1块之后{1}撞上。
 For this place, piece {0} is the worst. It hits {1} before piece 1.	对这个地方来说，第{0}块最糟糕。它在第1块之前{1}撞上。
@@ -664,6 +670,8 @@ Hot ash and gas rush down from the volcano, faster than anybody can run. The hou
 Hotter than any month ever measured	比有记录以来最热的月份还热
 Hotter than any usual summer	比往年任何夏天都热
 Houses and trees	房屋和树木
+Houses fall in	房屋倒塌
+Houses fall in, and things fly about	房屋倒塌，杂物乱飞
 How close to the Sun	离太阳有多近
 How deep the water is here	这里的水深
 How far away	距离
@@ -711,6 +719,7 @@ If it came from another side	假如从别的方向来
 If it came from another side or on another day, the Earth would be lost in {0} of all cases.	如果它从别的方向或在别的日子到来，地球有 {0} 的可能保不住。
 If nobody leaves, about {0} people here die under collapsing roofs.	如果没有人撤离，这里大约每 {0}死于屋顶垮塌。
 If something goes wrong	如果出现问题
+If the air was at 15 °C before, and stays this hot for hours	假设原来气温为 15 °C，且高温持续数小时
 If the sky is clear, the northern lights will stand right above you.	如果天气晴朗，北极光会出现在你头顶正上方。
 If the sky is clear, the southern lights will stand right above you.	如果天气晴朗，南极光会出现在你头顶正上方。
 If the sky is clear, you will see the northern lights.	如果天气晴朗，你会看到北极光。
@@ -731,6 +740,7 @@ In the end	最终
 In the end it is {0} deep. Whoever stays drowns.	最终水深 {0}。留下的人会淹死。
 In the first days	最初几天
 In the sky	在天空中
+In the usual houses of the country that it strikes	针对受灾国的普通房屋
 In the year after, no month is warm and light enough for crops to grow.	之后的一年里，没有一个月的温度和光照足够庄稼生长。
 In the year after, no month is warm enough for crops to grow.	随后的一年里，没有一个月暖和到庄稼能够生长。
 In the year after, only {0} of the {1} months that crops usually have are warm and light enough.	之后的一年里，平常适合庄稼生长的{1}个月中，只有{0}个月的温度和光照足够。
@@ -1038,6 +1048,7 @@ On the first day	第一天内的死亡概率
 On the first day, if it happens at night	第一天内的死亡概率，假设发生在夜间
 On the ground	地面
 Once round	绕一圈
+Once the heating fails	一旦供暖中断
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	一枚美国核武器在一座与底特律规模相近的苏联城市（今圣彼得堡）上空爆炸。
 One bomb, or hundreds	一枚，或数百枚
 One day	总有一天
@@ -1159,6 +1170,7 @@ Rock lost to space	飞入太空的岩石
 Rock melted	熔化的岩石
 Rock vaporised	汽化的岩石
 Roofs and inside walls of wood-framed buildings give way	木结构建筑的屋顶和内墙垮塌
+Roofs fall in under the weight	屋顶被压垮
 Rounding to the nearest catastrophe.	四舍五入到最近的灾难。
 Rubble	碎石堆
 Russia: Topol-M, 800 kt	俄罗斯：Topol-M，800 kt
@@ -1814,7 +1826,9 @@ With a tsunami, if it moves the sea floor	如果海底移动，还会引发海�
 Within hours the sea runs over most of the land	几小时之内，海水淹没大部分陆地
 Within minutes	数分钟内
 Within the first minute.	发生在第一分钟内。
+Without a cool place to go to	如果没有凉快的地方可去
 Without food	断粮的人
+Without treatment, within weeks	若不治疗，数周内
 Without warning. Fallout and fires would kill more.	这是没有预警时的情况。放射性尘埃和火灾还会造成更多死亡。
 Wood-framed buildings collapse, and up to 90% of trees are blown down	木结构建筑倒塌，多达 90% 的树木被吹倒
 Wooden homes ruined	木结构住宅被毁

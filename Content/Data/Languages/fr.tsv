@@ -365,6 +365,9 @@ Buried by flying rock	Enseveli sous les roches projetées
 Buries houses	Ensevelit les maisons
 Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the Sun all over the world for years.	Les villes qui brûlent font de la fumée. Si elle monte au-dessus des nuages, la pluie ne peut plus la faire retomber, et elle voile le soleil dans le monde entier pendant des années.
 Burning up in the air is not included, which matters for asteroids this small.	L’astéroïde se consume en partie dans l’air. Le calcul n’en tient pas compte, alors que cela compte à cette taille.
+Burns, for people outdoors or at a window	Brûlures, pour les gens dehors ou à une fenêtre
+Burns, for people outdoors who get no treatment	Brûlures, pour les gens dehors qui ne sont pas soignés
+Burns, for people outdoors, as this heat can last for hours	Brûlures, pour les gens dehors, car cette chaleur peut durer des heures
 Burst	Explosion
 Burst height	Altitude de l’explosion
 But fallout comes down after {0}, and about {1} people who stay outdoors for a day die of it.	Mais les retombées arrivent après {0}, et pour qui reste dehors une journée, le risque d’en mourir est d’environ {1}.
@@ -577,6 +580,9 @@ Fog, because the air cools behind the blast	Brouillard : l’air se refroidit d
 Following the ash through the wind	Suivi des cendres dans le vent
 Following the star and the planets	Suivi de l’étoile et des planètes
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.	Pour un impact en juin. Les récoltes seraient perdues. Le nombre de morts de faim n’est pas simulé.
+For people who are not used to thin air	Pour les gens qui n’ont pas l’habitude de l’air raréfié
+For people who do not get away, where it stands this deep on land	Pour les gens qui ne s’enfuient pas, là où l’eau est aussi haute à terre
+For people who stay outdoors, without treatment	Pour les gens qui restent dehors, sans soins
 For this place, piece {0} is the worst.	Pour ce lieu, le pire est le morceau {0}.
 For this place, piece {0} is the worst. It hits {1} after piece 1.	Pour ce lieu, le pire est le morceau {0}. Il frappe {1} après le morceau 1.
 For this place, piece {0} is the worst. It hits {1} before piece 1.	Pour ce lieu, le pire est le morceau {0}. Il frappe {1} avant le morceau 1.
@@ -674,6 +680,8 @@ Hot ash and gas rush down from the volcano, faster than anybody can run. The hou
 Hotter than any month ever measured	Plus chaud que tous les mois jamais mesurés
 Hotter than any usual summer	Plus chaud que les étés habituels
 Houses and trees	Maisons et arbres
+Houses fall in	Des maisons s’effondrent
+Houses fall in, and things fly about	Des maisons s’effondrent et des objets volent
 How close to the Sun	Distance minimale au Soleil
 How deep the water is here	Profondeur de l’eau ici
 How far away	Distance
@@ -721,6 +729,7 @@ If it came from another side	Si l’astre venait d’un autre côté
 If it came from another side or on another day, the Earth would be lost in {0} of all cases.	Si l’astre venait d’un autre côté ou un autre jour, la Terre serait perdue dans {0} des cas.
 If nobody leaves, about {0} people here die under collapsing roofs.	Si personne ne part, le risque de mourir ici sous un toit effondré est d’environ {0}.
 If something goes wrong	En cas de problème
+If the air was at 15 °C before, and stays this hot for hours	Si l’air était à 15 °C avant, et reste aussi chaud pendant des heures
 If the sky is clear, the northern lights will stand right above you.	Si le ciel est dégagé, les aurores boréales seront juste au-dessus de vous.
 If the sky is clear, the southern lights will stand right above you.	Si le ciel est dégagé, les aurores australes seront juste au-dessus de vous.
 If the sky is clear, you will see the northern lights.	Si le ciel est dégagé, vous verrez les aurores boréales.
@@ -741,6 +750,7 @@ In the end	À la fin
 In the end it is {0} deep. Whoever stays drowns.	À la fin, elle a {0} de profondeur. Ceux qui restent se noient.
 In the first days	Les premiers jours
 In the sky	Dans le ciel
+In the usual houses of the country that it strikes	Dans les maisons habituelles du pays touché
 In the year after, no month is warm and light enough for crops to grow.	L’année suivante, aucun mois n’est assez chaud et lumineux pour les cultures.
 In the year after, no month is warm enough for crops to grow.	L’année suivante, aucun mois n’est assez chaud pour que les cultures poussent.
 In the year after, only {0} of the {1} months that crops usually have are warm and light enough.	L’année suivante, seuls {0} des {1} mois habituels sont assez chauds et lumineux pour les cultures.
@@ -1048,6 +1058,7 @@ On the first day	Le premier jour
 On the first day, if it happens at night	Le premier jour, si cela arrive la nuit
 On the ground	Au sol
 Once round	Un tour
+Once the heating fails	Une fois le chauffage en panne
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	Une arme américaine au-dessus d’une ville soviétique à peu près de la taille de Détroit, aujourd’hui Saint-Pétersbourg.
 One bomb, or hundreds	Une bombe, ou des centaines
 One day	Un jour
@@ -1169,6 +1180,7 @@ Rock lost to space	Roche perdue dans l’espace
 Rock melted	Roche fondue
 Rock vaporised	Roche vaporisée
 Roofs and inside walls of wood-framed buildings give way	Les toits et les murs intérieurs des maisons à ossature en bois cèdent
+Roofs fall in under the weight	Les toits s’effondrent sous le poids
 Rounding to the nearest catastrophe.	Arrondi à la catastrophe la plus proche.
 Rubble	Roche friable
 Russia: Topol-M, 800 kt	Russie : Topol-M, 800 kt
@@ -1824,7 +1836,9 @@ With a tsunami, if it moves the sea floor	Avec un tsunami, s’il déplace le fo
 Within hours the sea runs over most of the land	En quelques heures, la mer recouvre la plupart des terres
 Within minutes	En quelques minutes
 Within the first minute.	Dans la première minute.
+Without a cool place to go to	Sans endroit frais où aller
 Without food	Sans nourriture
+Without treatment, within weeks	Sans soins, en quelques semaines
 Without warning. Fallout and fires would kill more.	Sans alerte. Les retombées et les incendies feraient d’autres morts.
 Wood-framed buildings collapse, and up to 90% of trees are blown down	Les maisons à ossature en bois s’effondrent, et jusqu’à 90 % des arbres sont couchés
 Wooden homes ruined	Maisons en bois détruites

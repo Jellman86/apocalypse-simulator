@@ -379,6 +379,9 @@ Buried by flying rock	Unter Gestein begraben
 Buries houses	Begräbt Häuser
 Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the Sun all over the world for years.	Brennende Städte erzeugen Rauch. Steigt er bis hoch über die Wolken, kann ihn kein Regen auswaschen, und er trübt jahrelang überall auf der Welt die Sonne.
 Burning up in the air is not included, which matters for asteroids this small.	Dass Asteroiden in der Luft verglühen, ist nicht berücksichtigt. Bei so kleinen spielt das eine Rolle.
+Burns, for people outdoors or at a window	Verbrennungen, im Freien oder am Fenster
+Burns, for people outdoors who get no treatment	Verbrennungen, im Freien und ohne Behandlung
+Burns, for people outdoors, as this heat can last for hours	Verbrennungen, im Freien, denn diese Hitze kann stundenlang anhalten
 Burst	Explosion
 Burst height	Höhe der Explosion
 But fallout comes down after {0}, and about {1} people who stay outdoors for a day die of it.	Doch {0} später geht Fallout nieder und kostet etwa {1} Menschen das Leben, die einen Tag lang im Freien bleiben.
@@ -591,6 +594,9 @@ Fog, because the air cools behind the blast	Nebel, weil sich die Luft hinter der
 Following the ash through the wind	Weg der Asche im Wind wird berechnet
 Following the star and the planets	Weg von Stern und Planeten wird berechnet
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.	Für einen Einschlag im Juni. Ernten würden ausfallen. Wie viele verhungern würden, wird nicht simuliert.
+For people who are not used to thin air	Wer dünne Luft nicht gewohnt ist
+For people who do not get away, where it stands this deep on land	Wer nicht wegkommt, wo das Wasser an Land so tief steht
+For people who stay outdoors, without treatment	Wer im Freien bleibt, ohne Behandlung
 For this place, piece {0} is the worst.	Für diesen Ort ist Stück {0} das schlimmste.
 For this place, piece {0} is the worst. It hits {1} after piece 1.	Für diesen Ort ist Stück {0} das schlimmste. Es schlägt {1} nach Stück 1 ein.
 For this place, piece {0} is the worst. It hits {1} before piece 1.	Für diesen Ort ist Stück {0} das schlimmste. Es schlägt {1} vor Stück 1 ein.
@@ -688,6 +694,8 @@ Hot ash and gas rush down from the volcano, faster than anybody can run. The hou
 Hotter than any month ever measured	Heißer als jeder je gemessene Monat
 Hotter than any usual summer	Heißer als jeder übliche Sommer
 Houses and trees	Häuser und Bäume
+Houses fall in	Häuser stürzen ein
+Houses fall in, and things fly about	Häuser stürzen ein, und Trümmer fliegen umher
 How close to the Sun	Wie nah an der Sonne
 How deep the water is here	Wie tief das Wasser hier ist
 How far away	Wie weit weg
@@ -735,6 +743,7 @@ If it came from another side	Aus einer anderen Richtung
 If it came from another side or on another day, the Earth would be lost in {0} of all cases.	Von einer anderen Seite oder an einem anderen Tag wäre die Erde in {0} der Fälle verloren.
 If nobody leaves, about {0} people here die under collapsing roofs.	Bleiben alle hier, kosten einstürzende Dächer etwa {0} Menschen das Leben.
 If something goes wrong	Wenn etwas nicht klappt
+If the air was at 15 °C before, and stays this hot for hours	Wenn die Luft vorher 15 °C hatte und stundenlang so heiß bleibt
 If the sky is clear, the northern lights will stand right above you.	Bei klarem Himmel steht das Nordlicht genau über Ihnen.
 If the sky is clear, the southern lights will stand right above you.	Bei klarem Himmel steht das Südlicht genau über Ihnen.
 If the sky is clear, you will see the northern lights.	Bei klarem Himmel sehen Sie das Nordlicht.
@@ -755,6 +764,7 @@ In the end	Am Ende
 In the end it is {0} deep. Whoever stays drowns.	Am Ende ist es {0} tief. Wer bleibt, ertrinkt.
 In the first days	In den ersten Tagen
 In the sky	Am Himmel
+In the usual houses of the country that it strikes	In den üblichen Häusern des betroffenen Landes
 In the year after, no month is warm and light enough for crops to grow.	Im Jahr danach ist kein Monat warm und hell genug, damit etwas wächst.
 In the year after, no month is warm enough for crops to grow.	Im Jahr danach ist kein Monat warm genug, dass auf den Feldern etwas wächst.
 In the year after, only {0} of the {1} months that crops usually have are warm and light enough.	Im Jahr danach sind nur {0} der sonst {1} Monate warm und hell genug für den Anbau.
@@ -1062,6 +1072,7 @@ On the first day	Am ersten Tag
 On the first day, if it happens at night	Am ersten Tag, wenn es nachts geschieht
 On the ground	Am Boden
 Once round	Ein Umlauf
+Once the heating fails	Sobald die Heizung ausfällt
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	Eine US-Waffe über einer sowjetischen Stadt von etwa der Größe Detroits, dem heutigen Sankt Petersburg.
 One bomb, or hundreds	Eine Bombe oder Hunderte
 One day	Eines Tages
@@ -1183,6 +1194,7 @@ Rock lost to space	Gestein, das ins All fliegt
 Rock melted	Gestein geschmolzen
 Rock vaporised	Gestein verdampft
 Roofs and inside walls of wood-framed buildings give way	Dächer und Innenwände von Holzhäusern geben nach
+Roofs fall in under the weight	Dächer stürzen unter dem Gewicht ein
 Rounding to the nearest catastrophe.	Gerundet wird auf die nächste Katastrophe.
 Rubble	Schutt
 Russia: Topol-M, 800 kt	Russland: Topol-M, 800 kt
@@ -1838,7 +1850,9 @@ With a tsunami, if it moves the sea floor	Mit Tsunami, wenn sich der Meeresboden
 Within hours the sea runs over most of the land	Binnen Stunden läuft das Meer über den größten Teil des Landes
 Within minutes	In Minuten
 Within the first minute.	Innerhalb der ersten Minute.
+Without a cool place to go to	Ohne einen kühlen Ort in Reichweite
 Without food	Ohne Nahrung
+Without treatment, within weeks	Ohne Behandlung, innerhalb von Wochen
 Without warning. Fallout and fires would kill more.	Ohne Vorwarnung. Fallout und Brände würden noch mehr Menschen töten.
 Wood-framed buildings collapse, and up to 90% of trees are blown down	Holzhäuser stürzen ein, und bis zu 90 % der Bäume werden umgeworfen
 Wooden homes ruined	Holzhäuser zerstört

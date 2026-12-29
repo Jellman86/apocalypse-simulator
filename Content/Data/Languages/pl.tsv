@@ -376,6 +376,9 @@ Buried by flying rock	Zasypane skałami
 Buries houses	Zasypuje domy
 Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the Sun all over the world for years.	Płonące miasta wytwarzają dym. Jeśli wzniesie się wysoko nad chmury, nie zmyje go żaden deszcz i przez lata będzie przyćmiewał słońce na całym świecie.
 Burning up in the air is not included, which matters for asteroids this small.	Spalanie się w powietrzu nie jest uwzględnione, a przy tak małych asteroidach ma znaczenie.
+Burns, for people outdoors or at a window	Oparzenia u ludzi na zewnątrz lub przy oknie
+Burns, for people outdoors who get no treatment	Oparzenia u ludzi na zewnątrz, bez leczenia
+Burns, for people outdoors, as this heat can last for hours	Oparzenia u ludzi na zewnątrz, bo to ciepło może trwać godzinami
 Burst	Wybuch
 Burst height	Wysokość wybuchu
 But fallout comes down after {0}, and about {1} people who stay outdoors for a day die of it.	Ale {0} później zaczyna się opad radioaktywny i ginie od niego około {1} osób, które zostaną na zewnątrz przez dobę.
@@ -588,6 +591,9 @@ Fog, because the air cools behind the blast	Mgła, bo za falą uderzeniową powi
 Following the ash through the wind	Śledzenie popiołu niesionego przez wiatr
 Following the star and the planets	Śledzenie gwiazdy i planet
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.	Dla uderzenia w czerwcu. Plony by przepadły. Symulacja nie obejmuje liczby ofiar głodu.
+For people who are not used to thin air	Dla ludzi, którzy nie są przyzwyczajeni do rzadkiego powietrza
+For people who do not get away, where it stands this deep on land	Dla ludzi, którzy nie uciekną, tam gdzie woda na lądzie jest tak głęboka
+For people who stay outdoors, without treatment	Dla ludzi, którzy zostają na zewnątrz, bez leczenia
 For this place, piece {0} is the worst.	Dla tego miejsca najgorszy jest kawałek {0}.
 For this place, piece {0} is the worst. It hits {1} after piece 1.	Dla tego miejsca najgorszy jest kawałek {0}. Uderza {1} po kawałku 1.
 For this place, piece {0} is the worst. It hits {1} before piece 1.	Dla tego miejsca najgorszy jest kawałek {0}. Uderza {1} przed kawałkiem 1.
@@ -685,6 +691,8 @@ Hot ash and gas rush down from the volcano, faster than anybody can run. The hou
 Hotter than any month ever measured	Goręcej niż w najgorętszym zmierzonym miesiącu
 Hotter than any usual summer	Goręcej niż podczas zwykłego lata
 Houses and trees	Domy i drzewa
+Houses fall in	Walą się domy
+Houses fall in, and things fly about	Walą się domy i latają odłamki
 How close to the Sun	Jak blisko Słońca
 How deep the water is here	Jak głęboka jest tu woda
 How far away	Jak daleko
@@ -732,6 +740,7 @@ If it came from another side	Gdyby nadleciała z innej strony
 If it came from another side or on another day, the Earth would be lost in {0} of all cases.	Gdyby przelot nastąpił z innej strony albo innego dnia, Ziemia przepadłaby w {0} przypadków.
 If nobody leaves, about {0} people here die under collapsing roofs.	Jeśli nikt nie ucieknie, pod walącymi się dachami zginie tu około {0} mieszkańców.
 If something goes wrong	Gdy coś pójdzie nie tak
+If the air was at 15 °C before, and stays this hot for hours	Jeśli wcześniej powietrze miało 15 °C i pozostaje tak gorące przez wiele godzin
 If the sky is clear, the northern lights will stand right above you.	Przy czystym niebie zorza polarna stanie dokładnie nad tobą.
 If the sky is clear, the southern lights will stand right above you.	Przy czystym niebie zorza polarna stanie dokładnie nad tobą.
 If the sky is clear, you will see the northern lights.	Przy czystym niebie zobaczysz zorzę polarną.
@@ -752,6 +761,7 @@ In the end	Na końcu
 In the end it is {0} deep. Whoever stays drowns.	Na końcu ma tu głębokość {0}. Kto zostanie, utonie.
 In the first days	W pierwszych dniach
 In the sky	Na niebie
+In the usual houses of the country that it strikes	W domach typowych dla dotkniętego kraju
 In the year after, no month is warm and light enough for crops to grow.	W następnym roku żaden miesiąc nie jest dość ciepły i jasny dla upraw.
 In the year after, no month is warm enough for crops to grow.	W następnym roku żaden miesiąc nie jest dość ciepły, by rosły uprawy.
 In the year after, only {0} of the {1} months that crops usually have are warm and light enough.	W następnym roku tylko {0} z {1} miesięcy zwykłego okresu upraw jest dość ciepłych i jasnych.
@@ -1059,6 +1069,7 @@ On the first day	Pierwszego dnia
 On the first day, if it happens at night	Pierwszego dnia, jeśli stanie się to w nocy
 On the ground	Na ziemi
 Once round	Jedno okrążenie
+Once the heating fails	Gdy przestanie działać ogrzewanie
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	Jeden amerykański ładunek nad radzieckim miastem podobnej wielkości co Detroit, dzisiejszym Petersburgiem.
 One bomb, or hundreds	Jedna bomba albo setki
 One day	Kiedyś
@@ -1180,6 +1191,7 @@ Rock lost to space	Skały w kosmosie
 Rock melted	Stopione skały
 Rock vaporised	Odparowane skały
 Roofs and inside walls of wood-framed buildings give way	Walą się dachy i ściany wewnętrzne drewnianych domów
+Roofs fall in under the weight	Dachy walą się pod ciężarem
 Rounding to the nearest catastrophe.	Zaokrąglanie do najbliższej katastrofy.
 Rubble	Gruz
 Russia: Topol-M, 800 kt	Rosja: Topol-M, 800 kt
@@ -1835,7 +1847,9 @@ With a tsunami, if it moves the sea floor	Z tsunami, jeśli poruszy się dno mor
 Within hours the sea runs over most of the land	W ciągu kilku godzin morze zalewa większość lądów
 Within minutes	W kilka minut
 Within the first minute.	W pierwszej minucie.
+Without a cool place to go to	Bez chłodnego miejsca, w którym można się schronić
 Without food	Bez jedzenia
+Without treatment, within weeks	Bez leczenia, w ciągu kilku tygodni
 Without warning. Fallout and fires would kill more.	Bez ostrzeżenia. Opad i pożary zabiłyby kolejnych ludzi.
 Wood-framed buildings collapse, and up to 90% of trees are blown down	Walą się drewniane domy, wiatr powala do 90% drzew
 Wooden homes ruined	Zniszczone drewniane domy

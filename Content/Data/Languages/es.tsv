@@ -375,6 +375,9 @@ Buried by flying rock	Sepultado por las rocas
 Buries houses	Sepulta las casas
 Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the Sun all over the world for years.	Las ciudades en llamas producen humo. Si sube por encima de las nubes, ninguna lluvia puede arrastrarlo, y atenúa el sol en todo el mundo durante años.
 Burning up in the air is not included, which matters for asteroids this small.	No se incluye lo que se quema en el aire, algo que en asteroides tan pequeños importa.
+Burns, for people outdoors or at a window	Quemaduras, para quien está al aire libre o junto a una ventana
+Burns, for people outdoors who get no treatment	Quemaduras, para quien está al aire libre y no recibe tratamiento
+Burns, for people outdoors, as this heat can last for hours	Quemaduras, para quien está al aire libre, porque este calor puede durar horas
 Burst	Estallido
 Burst height	Altura del estallido
 But fallout comes down after {0}, and about {1} people who stay outdoors for a day die of it.	Pero la lluvia radiactiva cae tras {0}, y cerca de {1} personas que pasan un día al aire libre mueren por ella.
@@ -587,6 +590,9 @@ Fog, because the air cools behind the blast	Niebla, porque el aire se enfría tr
 Following the ash through the wind	Siguiendo la ceniza en el viento
 Following the star and the planets	Siguiendo la estrella y los planetas
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.	Para un impacto en junio. Se perderían las cosechas. No se simula cuántos morirían de hambre.
+For people who are not used to thin air	Para quien no está acostumbrado al aire enrarecido
+For people who do not get away, where it stands this deep on land	Para quien no huye, donde el agua llega a esta profundidad en tierra
+For people who stay outdoors, without treatment	Para quien se queda al aire libre, sin tratamiento
 For this place, piece {0} is the worst.	Para este lugar, el peor es el trozo {0}.
 For this place, piece {0} is the worst. It hits {1} after piece 1.	Para este lugar, el peor es el trozo {0}. Impacta {1} después del trozo 1.
 For this place, piece {0} is the worst. It hits {1} before piece 1.	Para este lugar, el peor es el trozo {0}. Impacta {1} antes del trozo 1.
@@ -684,6 +690,8 @@ Hot ash and gas rush down from the volcano, faster than anybody can run. The hou
 Hotter than any month ever measured	Más calor que en ningún mes medido
 Hotter than any usual summer	Más caluroso que cualquier verano normal
 Houses and trees	Casas y árboles
+Houses fall in	Se derrumban casas
+Houses fall in, and things fly about	Se derrumban casas y vuelan objetos
 How close to the Sun	A qué distancia del Sol
 How deep the water is here	Qué profundidad tiene el agua aquí
 How far away	A qué distancia
@@ -731,6 +739,7 @@ If it came from another side	Si viniera de otro lado
 If it came from another side or on another day, the Earth would be lost in {0} of all cases.	Si viniera de otro lado o en otro día, la Tierra se perdería en el {0} de los casos.
 If nobody leaves, about {0} people here die under collapsing roofs.	Si nadie se va, aquí cerca de {0} personas mueren bajo techos que se hunden.
 If something goes wrong	Si algo va mal
+If the air was at 15 °C before, and stays this hot for hours	Si antes el aire estaba a 15 °C y sigue así de caliente durante horas
 If the sky is clear, the northern lights will stand right above you.	Si el cielo está despejado, tendrás la aurora boreal justo encima.
 If the sky is clear, the southern lights will stand right above you.	Si el cielo está despejado, tendrás la aurora austral justo encima.
 If the sky is clear, you will see the northern lights.	Si el cielo está despejado, verás la aurora boreal.
@@ -751,6 +760,7 @@ In the end	Al final
 In the end it is {0} deep. Whoever stays drowns.	Al final tiene {0} de profundidad. Quien se queda se ahoga.
 In the first days	En los primeros días
 In the sky	En el cielo
+In the usual houses of the country that it strikes	En las casas habituales del país afectado
 In the year after, no month is warm and light enough for crops to grow.	En el año siguiente, ningún mes es lo bastante cálido y luminoso para cultivar.
 In the year after, no month is warm enough for crops to grow.	En el año siguiente, ningún mes es lo bastante cálido para que crezcan los cultivos.
 In the year after, only {0} of the {1} months that crops usually have are warm and light enough.	En el año siguiente, solo {0} de los {1} meses habituales de cultivo son lo bastante cálidos y luminosos.
@@ -1058,6 +1068,7 @@ On the first day	El primer día
 On the first day, if it happens at night	El primer día, si ocurre de noche
 On the ground	En el suelo
 Once round	Una vuelta
+Once the heating fails	Cuando falla la calefacción
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.	Un arma estadounidense sobre una ciudad soviética de tamaño parecido al de Detroit, hoy San Petersburgo.
 One bomb, or hundreds	Una bomba, o cientos
 One day	Algún día
@@ -1179,6 +1190,7 @@ Rock lost to space	Roca perdida en el espacio
 Rock melted	Roca fundida
 Rock vaporised	Roca vaporizada
 Roofs and inside walls of wood-framed buildings give way	Ceden techos y paredes internas de edificios de madera
+Roofs fall in under the weight	Los techos ceden bajo el peso
 Rounding to the nearest catastrophe.	Redondeando a la catástrofe más cercana.
 Rubble	Roca suelta
 Russia: Topol-M, 800 kt	Rusia: Topol-M, 800 kt
@@ -1834,7 +1846,9 @@ With a tsunami, if it moves the sea floor	Con un tsunami, si mueve el fondo del 
 Within hours the sea runs over most of the land	En pocas horas el mar cubre la mayor parte de la tierra
 Within minutes	En minutos
 Within the first minute.	En el primer minuto.
+Without a cool place to go to	Sin un lugar fresco adonde ir
 Without food	Sin alimentos
+Without treatment, within weeks	Sin tratamiento, en unas semanas
 Without warning. Fallout and fires would kill more.	Sin previo aviso. La lluvia radiactiva y los incendios matarían a más gente.
 Wood-framed buildings collapse, and up to 90% of trees are blown down	Se derrumban edificios de madera y cae hasta el 90% de los árboles
 Wooden homes ruined	Casas de madera destruidas

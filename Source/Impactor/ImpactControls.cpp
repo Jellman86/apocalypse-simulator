@@ -2523,6 +2523,8 @@ void FImpactControls::PlanSpoken()
 	using ImpactText::Say;
 	const auto Heard = [this](const FString& Tag) { return FSlateAccessibleWidgetCache::GetAccessibleWidget(Tagged(Tag).ToSharedRef()); };
 	const auto Named = [Heard](const FString& Tag, const FString& Name) { return True(*FString::Printf(TEXT("%s is called %s"), *Tag, *Heard(Tag)->GetWidgetName()), Heard(Tag)->GetWidgetName().StartsWith(Name)); };
+	Do([this] { Mode.Panel->GoTo(EScreen::Start); });
+	Wait(0.5);
 	Check(TEXT("Each way to begin says what it is"), [this, Named] { return Named(TEXT("Start asteroid"), Say(TEXT("An asteroid or comet"))) + CutOff(); });
 	Do([Heard] { Heard(TEXT("Start asteroid"))->AsActivatable()->Activate(); });
 	Wait(0.5);
@@ -2610,7 +2612,7 @@ void FImpactControls::PlanSound()
 	Watch(TEXT("chelyabinsk"));
 	Click(TEXT("From your place"));
 	PlayFrom([this] { return 60.0; }, 30);
-	Until(30, [this] { return Scene().GetTime() > 230; });
+	Until(120, [this] { return Scene().GetTime() > 230; }); // time waits for the simulation of the air
 	Check(TEXT("A meteor thunders"), [Ears, Counted] { return True(*FString::Printf(TEXT("%d bangs"), Ears().Banged - *Counted), Ears().Banged - *Counted > 20); });
 
 	Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });

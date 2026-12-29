@@ -354,7 +354,7 @@ FString SImpactPanel::WaveComes(bool bShort) const
 	const bool bWet = At->floodM > 0.1;
 	if (bShort)
 		return bWet ? Seconds(SeaRises(*At)) : Say(TEXT("only the coast"));
-	const FString Comes = At->coastKm <= 0 ? Say(TEXT("The first wave gets here after {0}."), {Seconds(At->arrivalSeconds)}) : Say(TEXT("The first wave gets to the nearest coast after {0}, {1} from you."), {Seconds(At->arrivalSeconds), Metres(1000 * At->coastKm)});
+	const FString Comes = At->coastKm <= 0 ? Say(TEXT("The first wave gets here after {0}."), {Seconds(SeaComes(*At))}) : Say(TEXT("The first wave gets to the nearest coast after {0}, {1} from you."), {Seconds(SeaComes(*At)), Metres(1000 * At->coastKm)});
 	return Then(Comes, bWet ? Say(TEXT("Where you are, the water gets {0} deep."), {Rough(At->floodM)}) : Say(TEXT("In this simulation it stays dry where you are. The highest wave runs about {0} up the beach."), {Rough(At->shoreM.best)}));
 }
 
