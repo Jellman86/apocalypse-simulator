@@ -19,6 +19,7 @@ namespace impact
 {
 namespace
 {
+constexpr double kHighestM = 1000e3; // the box of the simulation is not made larger once it is higher than this
 constexpr float kGas = static_cast<float>(StillAir::kHeatRatio);
 constexpr float kStep = 0.45F, kThinnest = 1e-5F, kColdest = 30.F, kCliff = 10.F; // share of a cell, share of still air, K, and between two cells
 constexpr float kDry = 287.053F, kSteam = 461.5F, kHeat = 1004.7F; // J/kg/K: gas constants of air and steam, heat of air
@@ -527,9 +528,7 @@ void CloudFlow::condense()
     });
 }
 
-// The cloud, or the hot air that will be part of it, comes near the edge. What gets higher than this leaves through the edge and is lost.
-constexpr double kHighestM = 1000e3;
-
+// The cloud, or the hot air that will be part of it, comes near the edge. What gets higher than kHighestM leaves through the edge and is lost.
 bool CloudFlow::crowded() const
 {
     if (m_cellM * m_layers > kHighestM)
@@ -773,6 +772,13 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
             CloudFlow::Cell &c = cells.emplace_back(flow.cell(i, k));
             thickest = std::max(thickest, c.smoke);
             c.dust += smokeKg * c.smoke;
+            // What reaches the edge of the last and largest box goes on beyond it, unseen. That it thins out on the way there is drawn.
+            if (flow.layers() * cell > kHighestM)
+            {
+                const double near = std::clamp((1 - std::max((i + 0.5) / flow.columns(), (k + 0.5) / flow.layers())) / 0.25, 0.0, 1.0);
+                const float left = static_cast<float>(near * near * (3 - 2 * near));
+                c.dust *= left, c.drops *= left, c.smoke *= left;
+            }
             // Hot air hides what is behind it, and glows, where there is enough of it. That this ends between a thousandth and a ten-thousandth
             // of the density at the ground, 50 to 65 km up, is our choice.
             c.kelvin = std::min(c.kelvin, 300 + std::clamp(std::log10(c.densityKgM3) + 4, 0.F, 1.F) * std::max(c.kelvin - 300, 0.F));
@@ -804,6 +810,8 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
         out.cloudRadiusM = out.smokeRadiusM, out.cloudTopM = out.smokeTopM;
     if (sightM > 1000) // Such a plume is all hot air of the explosion, however thinly that is spread.
         out.smokeRadiusM = std::max(out.smokeRadiusM, out.cloudRadiusM), out.smokeTopM = std::max(out.smokeTopM, out.cloudTopM);
+    if (cause.rockKg > 0) // room for the billows that are drawn on it, for it has no thin haze around it as the cloud of a bomb has
+        out.radiusM = std::max(out.radiusM, 1.2 * out.smokeRadiusM), out.topM = std::max(out.topM, out.smokeTopM + 0.2 * out.smokeRadiusM);
     out.baseM = std::clamp(base, 0.0, out.topM), out.footM = foot < out.topM ? foot : 0;
     out.radiusM = std::max(out.radiusM, 4 * cell), out.topM = std::max(out.topM, out.baseM + 4 * cell);
     if (last) // never jumps to a smaller size, which would show

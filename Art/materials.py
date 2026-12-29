@@ -1602,6 +1602,7 @@ struct Mist {
  float power;
  float rim; // where the edge of a volcano's cloud reaches out, below 1, and where it lags behind, above 1
  float flat; // 1 for the wide cloud of a volcano, 0 for a mushroom cloud
+ float wide; // 1 as well for the plume of an asteroid over the head of whoever stands under it
  float fine; // whether the small lumps are wide enough to be seen from here, 0 to 1
  float close; // and whether those on them are, on a graphics card that is fast enough for them
  float ring; // how wide the picture of the lumps is, as a share of the radius of the cloud
@@ -1664,6 +1665,7 @@ Mist mist;
 mist.power=Turn.z;
 mist.rim=1.;
 mist.flat=1.-step(.9,Turn.w);
+mist.wide=max(mist.flat,Under);
 float3 up=normalize(Axis.xyz);
 float3 ex=normalize(cross(up,abs(up.z)<.9 ? float3(0,0,1) : float3(0,1,0))), ey=cross(up,ex);
 float3x3 turned=float3x3(ex,ey,up);
@@ -1793,7 +1795,7 @@ for(int i=0;i<140./Strides && t<to;i++) {
  if(stop.g*L>.02) {
   float3 deep=0.;
   // All the way up through the cloud where that is wide, for hardly any light comes in from the side.
-  float reach=0., part=.025*max(S,mist.flat*(Size.z-p.z)/max(sun.z,.2));
+  float reach=0., part=.025*max(S,mist.wide*(Size.z-p.z)/max(sun.z,.2));
   for(int k=0;k<5;k++) {
    float3 q=p+sun*(reach+.5*part);
    // The lumps close by throw the shadows that are seen. Further on the ones of this place stand for all.
@@ -1806,13 +1808,13 @@ for(int i=0;i<140./Strides && t<to;i++) {
   float3 white=(m.g+m.r*float3(.97,.94,.88))/max(mist.stops(m),1e-9); // share of light that is scattered, not swallowed
   float3 dim=sqrt((1.-white)/(1.-.8*white)), sheen=(1.-dim)/(1.+dim), fades=sqrt(3.*(1.-white)*(1.-.8*white));
   float3 lit=5.*float3(.95,.88,.78)/12.566*(.5*white*phase1*exp(-deep)+sheen*(3.5*exp(-.5*deep)+2./(2.+.2*deep)*exp(-fades*deep)));
-  // Deep under a cloud as wide as that of a volcano hardly anything is left of the light from the sky.
-  float3 dark=lerp(1.,exp(-.06*deep),mist.flat);
+  // Deep under a cloud as wide as that of a volcano, or the plume of an asteroid, hardly anything is left of the light from the sky.
+  float3 dark=lerp(1.,exp(-.06*deep),mist.wide);
   lit+=sheen*(float3(.16,.22,.32)*(2./(2.+.2*over))+.05)*dark;
   lit*=length(Sun);
   // What there is comes from the side, from the pale sky beyond its edge: more on what faces outwards and on what is closer to that. How much
   // there is where one stands is worked out. How it is spread is drawn.
-  if(mist.flat>0. && Aside>0.) {
+  if(mist.wide>0. && Aside>0.) {
    float inside=length(o.xy)<.95*R ? clamp((R-length(o.xy))/max(R-r,.05*R),.4,3.) : 1.;
    lit+=Aside*(1.-dark)*sheen*float3(.27,.255,.225)*inside*(.45+.9*saturate(n.x))*(1.+clamp(bump,-.5,.5));
   }
@@ -1851,6 +1853,7 @@ seen = custom(
         "Skin": (node(cloud, "ScalarParameter", parameter_name="Skin", default_value=0), ""),
         "Edge": (node(cloud, "ScalarParameter", parameter_name="Edge", default_value=0), ""),
         "Aside": (node(cloud, "ScalarParameter", parameter_name="Aside", default_value=0.12), ""),
+        "Under": (node(cloud, "ScalarParameter", parameter_name="Under", default_value=0), ""),
         "Glare": (node(cloud, "ScalarParameter", parameter_name="Glare", default_value=1), ""),
         "Strides": (node(cloud, "ScalarParameter", parameter_name="Strides", default_value=1), ""),  # shorter ones on a fast graphics card
         "Where": (node(cloud, "WorldPosition"), ""),

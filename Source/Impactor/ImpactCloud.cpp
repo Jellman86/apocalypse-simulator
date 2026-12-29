@@ -314,6 +314,7 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 		M->SetVectorParameterValue(TEXT("SunDirection"), Pack(ToSun.X, ToSun.Y, ToSun.Z, 0));
 		M->SetVectorParameterValue(TEXT("Smoke"), F.fogRadiusM > 0 ? Pack(F.smokeRadiusM, F.smokeTopM, F.smokeRadiusM, 0) : Pack(1e9, 1e9, F.smokeRadiusM, 0));
 		M->SetScalarParameterValue(TEXT("Aside"), static_cast<float>(S.Aside));
+		M->SetScalarParameterValue(TEXT("Under"), S.bOverhead ? 1 : 0);
 		M->SetVectorParameterValue(TEXT("Bolt"), Pack(S.Bolt.X, S.Bolt.Y, S.Bolt.Z, S.Bolt.W));
 		M->SetScalarParameterValue(TEXT("Seed"), static_cast<float>(S.BoltSeed));
 		M->SetScalarParameterValue(TEXT("Glare"), static_cast<float>(S.Glare));

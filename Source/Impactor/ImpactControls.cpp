@@ -2168,7 +2168,7 @@ void FImpactControls::PlanPlume()
 	Do([this] { Scene().SetTime(200); });
 	Check(TEXT("Out of the atmosphere after three minutes"), [this] { return True(TEXT("Higher than 300 km"), Scene().CloudNow().cloudTopM > 300e3); });
 	Do([this] { Scene().SetTime(1200); });
-	Check(TEXT("Back again after twenty"), [this] { return True(TEXT("Lower than 250 km"), Scene().CloudNow().cloudTopM < 250e3) + True(TEXT("Wider than 800 km"), Scene().CloudNow().cloudRadiusM > 400e3); });
+	Check(TEXT("Back again after twenty"), [this] { return True(TEXT("The middle of the dust is lower than 150 km"), Scene().CloudNow().smokeMiddleM < 150e3) + True(TEXT("Wider than 800 km"), Scene().CloudNow().cloudRadiusM > 400e3); });
 	Do([this] { Rig().ShowPlanet(); });
 	for (const int32 Seconds : {10, 60, 200, 500, 1200})
 		At(Seconds, *FString::Printf(TEXT("plume_500m_planet_%04d"), Seconds));

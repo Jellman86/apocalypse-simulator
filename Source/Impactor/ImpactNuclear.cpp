@@ -256,6 +256,7 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 		// any cloud. That it is only a few times brighter is drawn, or there would be nothing else to be seen.
 		S.SkinK = FMath::Max(impact::cloudSkinTemperature(3000, Time), 3000 * FMath::Pow(Frame.fireballHeat, 0.25));
 		S.Glare = 1 + (bLookFromHome ? 4 : 0.5) * Frame.fireballHeat;
+		S.bOverhead = bShaded;
 		if (bShaded)
 			S.Aside = RimLight;
 	}
