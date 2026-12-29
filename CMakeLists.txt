@@ -190,7 +190,7 @@ add_executable(speed_probe Tools/speed_probe.cpp)
 target_link_libraries(speed_probe PRIVATE ImpactCore)
 if(NOT MSVC)
   # Without these GCC works through the water and the air one cell at a time, which takes twice as long.
-  set_source_files_properties(Source/ImpactCore/Private/ShallowWater.cpp Source/ImpactCore/Private/Shock.cpp Source/ImpactCore/Private/Cloud.cpp PROPERTIES
+  set_source_files_properties(Source/ImpactCore/Private/ShallowWater.cpp Source/ImpactCore/Private/Shock.cpp Source/ImpactCore/Private/Cloud.cpp Source/ImpactCore/Private/Fluid.cpp Source/ImpactCore/Private/Shell.cpp PROPERTIES
     COMPILE_OPTIONS "-fno-math-errno;-fno-trapping-math")
 endif()
 
