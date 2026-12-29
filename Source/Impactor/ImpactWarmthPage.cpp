@@ -213,18 +213,23 @@ TSharedRef<SWidget> SImpactPanel::CityWarmth()
 	const TSharedRef<SGridPanel> Table = SNew(SGridPanel).FillColumn(0, 1.4f).FillColumn(1, 0.8f).FillColumn(2, 1).FillColumn(3, 1);
 	for (int32 Line = 0; Line <= MostCities; ++Line)
 		for (int32 Column = 0; Column < 4; ++Column)
-			Table->AddSlot(Column, Line).Padding(0, 0, 4, Line == 0 ? 6 : 0)[ Words([Cities, Line, Column] {
+		{
+			const auto Mean = [Cities, Line, Column] { const FCity& C = Cities()[Line - 1]; return Column == 1 ? C.Now : Column == 2 ? C.First : C.Tenth; };
+			const TSharedRef<STextBlock> Here = Words([Cities, Line, Column, Mean] {
 				if (Line == 0)
 					return Column == 0 ? Say(TEXT("City")) : Column == 1 ? Say(TEXT("Usual")) : Column == 2 ? Say(TEXT("Year 1")) : Say(TEXT("Year 10"));
 				const TArray<FCity>& All = Cities();
 				if (!All.IsValidIndex(Line - 1))
 					return FString();
 				const FCity& C = All[Line - 1];
-				const double V = Column == 1 ? C.Now : Column == 2 ? C.First : C.Tenth;
+				const double V = Mean();
 				return Column == 0 ? C.Name : !FMath::IsFinite(V) ? FString(TEXT("–")) : V > 60 ? TEXT(">\u00A0") + Celsius(60) : Celsius(V);
-			}, 14, false, Line == 0 || Column == 0 ? Soft : Ink) ];
+			}, 14, false, Line == 0 || Column == 0 ? Soft : Ink);
+			Table->AddSlot(Column, Line).Padding(0, 0, 4, Line == 0 ? 6 : 0)[ Line && Column ? RedIf([this, Cities, Line, Mean] { return Cities().IsValidIndex(Line - 1) && FMath::IsFinite(Mean()) && IsDeadly(Layer::Celsius, Mean()); }, Here) : Here ];
+		}
 	return When([Cities] { return !Cities().IsEmpty(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Temperature in large cities")), 17, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)[ Words([this] { return IsPass() ? Say(TEXT("On average over a whole year, counted from when the star is closest to the Sun.")) : Say(TEXT("On average over a whole year, counted from when it begins.")); }, 14, false, Soft) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Table ]);
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Table ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ RedMeans() ]);
 }

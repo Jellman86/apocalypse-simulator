@@ -672,7 +672,7 @@ TSharedRef<SWidget> SImpactPanel::DoseTable()
 	const auto Cell = [&](int32 Column, int32 Line, FWords Text, TFunction<double()> Dosed = nullptr) {
 		const TSharedRef<STextBlock> Here = Words([this, Text] { return IsNuclear() && Screen == EScreen::Results ? Text() : FString(); }, 14, false, Line == 0 || Column == 0 ? Soft : Ink);
 		if (Dosed)
-			Here->SetColorAndOpacity(TAttribute<FSlateColor>::CreateLambda([this, Dosed] { return FSlateColor(IsNuclear() && Screen == EScreen::Results && IsDeadly(Layer::Fallout, Dosed()) ? Bad : Ink); }));
+			RedIf([this, Dosed] { return IsNuclear() && Screen == EScreen::Results && IsDeadly(Layer::Fallout, Dosed()); }, Here);
 		Grid->AddSlot(Column, Line).Padding(0, 0, 4, 6)[ Here ];
 	};
 	Cell(1, 0, [] { return Say(TEXT("Outdoors")); });

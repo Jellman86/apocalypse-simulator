@@ -319,15 +319,19 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	const TSharedRef<SGridPanel> Dusty = SNew(SGridPanel).FillColumn(0, 1.5f).FillColumn(1, 1).FillColumn(2, 1.1f);
 	for (int32 Line = 0; Line <= MostCities; ++Line)
 		for (int32 Column = 0; Column < 3; ++Column)
-			Dusty->AddSlot(Column, Line).Padding(0, 0, 4, Line == 0 ? 6 : 0)[ Words([Cities, Line, Column] {
+		{
+			const TSharedRef<STextBlock> Here = Words([Cities, Line, Column] {
 				if (Line == 0)
 					return Column == 0 ? Say(TEXT("City")) : Column == 1 ? Say(TEXT("Depth of ash")) : Say(TEXT("Begins after"));
 				const TArray<FDusty>& All = Cities();
 				return !All.IsValidIndex(Line - 1) ? FString() : Column == 0 ? All[Line - 1].Name : Column == 1 ? Rough(All[Line - 1].Metres) : Seconds(All[Line - 1].Begins);
-			}, 14, false, Line == 0 || Column == 0 ? Soft : Ink) ];
+			}, 14, false, Line == 0 || Column == 0 ? Soft : Ink);
+			Dusty->AddSlot(Column, Line).Padding(0, 0, 4, Line == 0 ? 6 : 0)[ Line && Column == 1 ? RedIf([this, Cities, Line] { return Cities().IsValidIndex(Line - 1) && IsDeadly(Layer::Ash, Cities()[Line - 1].Metres); }, Here) : Here ];
+		}
 	Put(Fire, When([Cities] { return !Cities().IsEmpty(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Ash on large cities")), 17, true) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Dusty ]), 16);
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Dusty ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ RedMeans() ]), 16);
 
 	Put(Box, When([this] { return IsVolcano(); }, Fire));
 	Put(Box, When([this] { return IsSolar(); }, Gust));
@@ -503,7 +507,7 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 	const auto Cell = [&](int32 Column, int32 Line, FWords Text, TFunction<bool()> Kills = nullptr) {
 		const TSharedRef<STextBlock> Here = Words([this, Text] { return Scene.IsValid() && Page == EPage::World && IsRock() ? Text() : FString(); }, 13, false, Line == 0 || Column == 0 ? Soft : Ink);
 		if (Kills)
-			Here->SetColorAndOpacity(TAttribute<FSlateColor>::CreateLambda([this, Kills] { return FSlateColor(Scene.IsValid() && Page == EPage::World && IsRock() && Kills() ? Bad : Ink); }));
+			RedIf([this, Kills] { return Scene.IsValid() && Page == EPage::World && IsRock() && Kills(); }, Here);
 		Here->SetAutoWrapText(Line == 0); // or a line would end inside km/h
 		Grid->AddSlot(Column, Line).Padding(0, 0, Column < 4 ? 8 : 0, 6)[ Here ];
 	};
@@ -564,8 +568,8 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 	const TCHAR* Titles[] = {TEXT("Port"), TEXT("First wave"), TEXT("At sea"), TEXT("On shore")};
 	for (int32 Line = 0; Line <= 15; ++Line)
 		for (int32 Column = 0; Column < 4; ++Column)
-			Coasts->AddSlot(Column, Line).Padding(0, 0, 4, Line == 0 ? 6 : 0)
-				[ Words([Sorted, Line, Column, Title = Titles[Column]] {
+		{
+			const TSharedRef<STextBlock> Here = Words([Sorted, Line, Column, Title = Titles[Column]] {
 					if (Line == 0)
 						return Say(Title);
 					const TArray<const UImpactOcean::FPlace*> All = Sorted();
@@ -573,11 +577,14 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 						return FString();
 					const UImpactOcean::FPlace& P = *All[Line - 1];
 					return Column == 0 ? (FImpactPlaces::Get() ? FImpactPlaces::Get()->Shown(P.Name, P.LatitudeDeg, P.LongitudeDeg) : P.Name) : Column == 1 ? Seconds(P.Sea.arrivalSeconds) : Metres(TwoFigures(Column == 2 ? P.Sea.peakM.best : P.Sea.shoreM.best));
-				}, 13, false, Line == 0 || Column == 0 ? Soft : Ink) ];
+				}, 13, false, Line == 0 || Column == 0 ? Soft : Ink);
+			// Water as deep as this stands on the lowest ground by the shore.
+			Coasts->AddSlot(Column, Line).Padding(0, 0, 4, Line == 0 ? 6 : 0)[ Line && Column == 3 ? RedIf([this, Sorted, Line] { return Sorted().IsValidIndex(Line - 1) && Sorted()[Line - 1]->Sea.shoreM.best >= dangers(Layer::Flood)[0].some; }, Here) : Here ];
+		}
 	const auto Waves = [this] { return Scene.IsValid() && !IsNuclear() && Scene->GetOcean()->IsRunning(); };
 	Whole->AddSlot().AutoHeight().Padding(TAttribute<FMargin>::CreateLambda([this] { return FMargin(0, IsQuake() ? 0 : 24, 0, 0); }))[ When(Waves, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Tsunamis")), 17, true) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ When([Sorted] { return !Sorted().IsEmpty(); }, Coasts) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ When([Sorted] { return !Sorted().IsEmpty(); }, SNew(SVerticalBox) + SVerticalBox::Slot().AutoHeight()[ Coasts ] + SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ RedMeans() ]) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ Words([this, Waves, Sorted] {
 			if (!Waves())
 				return FString();

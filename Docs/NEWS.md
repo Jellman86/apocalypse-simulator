@@ -2,9 +2,36 @@
 
 ## 0.5
 
+**What happens to me?**
+
+- The first screen asks what everybody asks. Type your town and click **A nuclear bomb overhead**, and the app does the rest.
+- **Your place** answers questions one by one: how much time you would have, what would kill people, whether going indoors helps, how far away is safe, what happens to the towns nearby, and whether it could really happen. [More](GUIDE.md#your-place)
+- A hundred small figures show how many people around you would die on the first day.
+- One click moves the disaster nearer or further away, or takes you to another town.
+
+**Where it gets deadly**
+
+- Maps, charts and tables mark in red from where on people start to die: of heat, cold, blast, wind, radiation, ash, water or thin air. [Where the limits come from](DEATHS.md#where-people-start-to-die)
+- The **Damage** page says how far each kind of harm reaches, drawn to scale.
+
+**Things to compare with**
+
+- Asteroids stand next to buildings and mountains, energies next to earthquakes and bombs, and the near Moon next to the one you know.
+
+**Also new**
+
 - **Sound.** From your place you hear blasts, thunder, wind, shaking and falling stones when they get there, worked out from the same numbers as everything else. [More](SOUND.md)
 - **Save the picture** keeps what you see as an image, with what it shows and when written on it.
 - **VoiceOver** can read every button, slider and result, and work them.
+- The disasters are in three lists: real events, what if, and your own.
+- The loading screen says what is being worked out and what to look out for. Enter or the space bar starts it once it is ready.
+
+## 0.4.1
+
+- The town around you is drawn better, and the air has the haze of a clear day.
+- Mushroom clouds bend less in the wind and look less smooth.
+- If the Moon stands behind you, the app says where to look.
+- Many small mistakes that a full review of 0.4 found are gone.
 
 ## 0.4
 

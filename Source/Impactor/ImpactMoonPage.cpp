@@ -190,7 +190,8 @@ TSharedRef<SWidget> SImpactPanel::MoonPage()
 	const TSharedRef<SGridPanel> Table = SNew(SGridPanel).FillColumn(0, 1.3f).FillColumn(1, 1.2f).FillColumn(2, 1);
 	for (int32 Line = 0; Line <= MostCities; ++Line)
 		for (int32 Column = 0; Column < 3; ++Column)
-			Table->AddSlot(Column, Line).Padding(0, 0, 4, Line == 0 ? 6 : 0)[ Words([Cities, Line, Column] {
+		{
+			const TSharedRef<STextBlock> Here = Words([Cities, Line, Column] {
 				if (Line == 0)
 					return Column == 0 ? Say(TEXT("City")) : Column == 1 ? Say(TEXT("Highest water")) : Say(TEXT("Sea comes after"));
 				const TArray<FCity>& All = Cities();
@@ -198,10 +199,13 @@ TSharedRef<SWidget> SImpactPanel::MoonPage()
 					return FString();
 				const FCity& C = All[Line - 1];
 				return Column == 0 ? C.Name : Column == 1 ? (C.Comes >= 0 ? Rough(C.Deepest) : Say(TEXT("stays dry"))) : C.Comes >= 0 ? Seconds(C.Comes) : FString(TEXT("–"));
-			}, 14, false, Line == 0 || Column == 0 ? Soft : Ink) ];
+			}, 14, false, Line == 0 || Column == 0 ? Soft : Ink);
+			Table->AddSlot(Column, Line).Padding(0, 0, 4, Line == 0 ? 6 : 0)[ Line && Column == 1 ? RedIf([Cities, Line] { return Cities().IsValidIndex(Line - 1) && Cities()[Line - 1].Comes >= 0 && Cities()[Line - 1].Deepest >= dangers(Layer::Flood)[0].some; }, Here) : Here ];
+		}
 	Put(Box, When([Cities] { return !Cities().IsEmpty(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Large cities")), 17, true) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Table ]), 16);
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Table ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ RedMeans() ]), 16);
 	Put(Box, Words(Say(TEXT("The model tracks Earth's water in 70 km squares as the Moon and Sun pull on it. It skips rivers and narrow bays, where water piles up higher, and leaves out wind, earthquakes and volcanoes that such a pull might trigger.")), 14, false, Soft), 14);
 	return Box;
 }

@@ -27,6 +27,8 @@ using FAct = TFunction<void()>;
 // Text that keeps up with what it is about, and takes no room while it is empty.
 TSharedRef<STextBlock> Words(FWords Text, float Size = 15, bool bBold = false, const FLinearColor& Colour = ImpactText::Ink);
 TSharedRef<STextBlock> Words(const FString& Text, float Size = 15, bool bBold = false, const FLinearColor& Colour = ImpactText::Ink);
+TSharedRef<STextBlock> RedIf(TFunction<bool()> Kills, TSharedRef<STextBlock> Text); // a value in a table, in red where people die of it
+TSharedRef<STextBlock> RedMeans(); // the note below such a table
 TSharedRef<STextBlock> Aside(FWords Text, float Size = 14); // a few words beside something, on one line
 TSharedRef<SWidget> When(FTest Shown, TSharedRef<SWidget> Content); // takes no room otherwise
 void Put(const TSharedRef<SVerticalBox>& Into, TSharedRef<SWidget> Widget, float Above = 0);

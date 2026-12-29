@@ -122,6 +122,14 @@ TSharedRef<STextBlock> Words(FWords Text, float Size, bool bBold, const FLinearC
 		.Visibility_Lambda([Text] { return Text().IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; });
 }
 
+TSharedRef<STextBlock> RedIf(TFunction<bool()> Kills, TSharedRef<STextBlock> Text)
+{
+	Text->SetColorAndOpacity(TAttribute<FSlateColor>::CreateLambda([Kills] { return FSlateColor(Kills() ? Bad : Ink); }));
+	return Text;
+}
+
+TSharedRef<STextBlock> RedMeans() { return Words(Say(TEXT("Red: people start to die.")), 14, false, Soft); }
+
 TSharedRef<STextBlock> Words(const FString& Text, float Size, bool bBold, const FLinearColor& Colour)
 {
 	return SNew(STextBlock).LineBreakPolicy(MakeShared<FWholeUnits>()).Font(Font(Size, bBold)).ColorAndOpacity(Colour).AutoWrapText(true).LineHeightPercentage(1.08f).Text(FText::FromString(Text)).Visibility(EVisibility::HitTestInvisible);
