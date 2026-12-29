@@ -1193,7 +1193,10 @@ void FImpactControls::PlanGuide()
 void FImpactControls::PlanSlips()
 {
 	using ESetup = AImpactScene::ESetup;
-	Do([this] { Mode.Panel->GoTo(EScreen::Start); });
+	Do([this] {
+		Scene().SetHome({}); // as for somebody who has not chosen one yet
+		Mode.Panel->GoTo(EScreen::Start);
+	});
 	Click(TEXT("Choose your place"));
 	Until(3, [this] { return Tagged(TEXT("First home")).IsValid(); });
 	Check(TEXT("The town can be typed in before anything else"), [this] { return True(TEXT("A field for it"), Tagged(TEXT("First home")).IsValid()); });
@@ -2830,7 +2833,9 @@ void FImpactControls::PlanStar()
 	Click(TEXT("From your place"));
 	At(1, TEXT("star_2_there"));
 	Click(TEXT("Map"));
+	Click(TEXT("At its worst")); // in the first second no ozone is lost yet
 	ColourBy(TEXT("An exploding star"), {impact::Layer::Ozone, impact::Layer::Sunburn});
+	Click(TEXT("Now"));
 	At(90 * 86400.0, TEXT("star_3_months"));
 	Check(TEXT("After some months the ozone is thin, and it comes back"), [this] {
 		const impact::Star& S = Scene().Shine().Star();

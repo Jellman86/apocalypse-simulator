@@ -57,7 +57,7 @@ TConstArrayView<uint32> RampColours(Layer Of)
 	// Red where the sea stands higher than today, blue where it stands lower.
 	static constexpr uint32 Level[] = {0x1b1a5a, 0x2f56a8, 0x7db3de, 0xf1efe8, 0xf0a964, 0xcf4b32, 0x5f0f1e};
 	static constexpr uint32 Flood[] = {0x0c3a42, 0x11616a, 0x2a9095, 0x71c3bd, 0xd3f1e4};
-	static constexpr uint32 Arrival[] = {0xf0f0ee, 0xb0b0ae, 0x7a7a78, 0x4a4a48, 0x222221}; // the first is the brightest
+	static constexpr uint32 Arrival[] = {0xf9b4e1, 0xe274bf, 0xb13f95, 0x6f2468, 0x2a0f33}; // the first is the brightest
 	switch (Of)
 	{
 	case Layer::Pressure: return Pressure;
