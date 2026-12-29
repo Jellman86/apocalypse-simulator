@@ -371,7 +371,7 @@ But fallout comes down after {0}, and about {1} people who stay outdoors for a d
 But the sea sinks so far that the air gets too thin to live in.	Mais la mer baisse tant que l’air devient trop rare pour y vivre.
 But you are close enough that glowing ash flows might get here.	Mais vous êtes assez près pour que des nuées ardentes arrivent jusqu’ici.
 By the eruption itself, if nobody leaves	Par l’éruption elle-même, si personne ne part
-By then 99% of the ozone layer is back, averaged over the whole world.	D’ici là, 99 % de la couche d’ozone est revenu, en moyenne sur toute la planète.
+By then 99% of the ozone layer is back, averaged over the whole world.	D’ici là, la couche d’ozone s’est reformée à 99 %, en moyenne sur toute la planète.
 By then the world is less than 0.2 °C colder than usual. One year differs from the next by as much.	D’ici là, le monde est à moins de 0,2 °C sous la normale. D’une année à l’autre, l’écart est aussi grand.
 Cabinet Office of Japan, March 2025.	Bureau du Cabinet du Japon, mars 2025.
 Campi Flegrei, Italy	Champs Phlégréens, Italie
@@ -395,7 +395,7 @@ Chiefs of Staff paper COS 1311/2/5/72, 2 May 1972, National Archives DEFE 11/646
 Chile	Chili
 China: DF-41, 425 kt	Chine : DF-41, 425 kt
 China: DF-5, 4.5 Mt	Chine : DF-5, 4,5 Mt
-Choose a disaster, or watch one from history.	Choisissez une catastrophe, ou regardez-en une de l’histoire.
+Choose a disaster, or watch one from history.	Choisissez une catastrophe, ou regardez un événement du passé.
 Choose how far away it should happen. Then it is worked out again.	Choisissez à quelle distance cela doit se produire. Le calcul sera relancé.
 Choose the speed for me	Vitesse automatique
 Choose your place	Choisir votre lieu
@@ -655,7 +655,7 @@ Here	Ici
 Here the Sun grows a tenth brighter within a century, as it really will in a billion years. Any brighter and the sea would begin to boil.	Le Soleil devient un dixième plus brillant, comme il le sera dans un milliard d’années. Ici, il n’en faut que cent. La mer n’en supporterait pas davantage.
 Hide the distance	Masquer la distance
 Hide this list	Masquer la liste
-Hide time and clouds	Masquer l’heure et les nuages
+Hide time and clouds	Masquer heure et nuages
 Hides the markings on roads, and makes them slippery	Cache le marquage au sol et rend les routes glissantes
 High	Haute
 High in the sky	Hautes dans le ciel
@@ -819,7 +819,7 @@ It slows steadily for ten years, until one day lasts a whole year.	Elle tourne d
 It stays dry here, {0} above the new sea.	Ici, le sol reste au sec, {0} au-dessus de la nouvelle mer.
 It stays dry here.	Ici, le sol reste au sec.
 It stays dry here. On the nearest coast the sea rises by up to {0}.	Ici, le sol reste au sec. Sur la côte la plus proche, la mer monte de {0} au maximum.
-It stays on this device. Map pictures are downloaded.	Il reste sur cet appareil. Les images de la carte sont téléchargées.
+It stays on this device. Map pictures are downloaded.	Votre lieu reste sur cet appareil. Les images de la carte sont téléchargées.
 It stops slowing down	Elle ne ralentit plus
 It was thrown out by the impact, and buries everything	Projeté par l’impact, il ensevelit tout
 It went out {0} ago. All of its last light is here now	Il s’est éteint il y a {0}. Sa dernière lumière vient d’arriver
@@ -1504,7 +1504,7 @@ The lights of May 2024	Les aurores de mai 2024
 The magnetic field of the cloud must be between −200 and 200 nanotesla.	Le champ magnétique du nuage doit être compris entre −200 et 200 nanoteslas.
 The map and the numbers appear when it is done.	La carte et les chiffres s’afficheront à la fin.
 The map is blurred until then.	En attendant, la carte est floue.
-The map is coloured by something else now: {0}. Tick a line to see its ring again.	La carte affiche autre chose en couleur pour l’instant : {0}. Cochez une ligne pour revoir son cercle.
+The map is coloured by something else now: {0}. Tick a line to see its ring again.	La carte est colorée par autre chose pour l’instant : {0}. Cochez une ligne pour revoir son cercle.
 The midday sun here	Le soleil de midi ici
 The middle of town is higher than the wave, but the lower parts are not	Le centre-ville est plus haut que la vague, mais pas les bas quartiers
 The model spreads the slip more evenly	Le modèle répartit le glissement plus uniformément
@@ -1581,7 +1581,7 @@ The share of ash must be between 5% and 100%.	La part de cendres doit être comp
 The simulation has not got that far yet.	La simulation n’en est pas encore là.
 The simulation is over. Look around, or drag the timeline back.	C’est tout. Regardez autour de vous, ou ramenez le temps en arrière.
 The simulation is over. Point at the map to see what happened there, or drag the timeline back.	C’est tout. Pointez la carte pour lire ce qui s’est passé à cet endroit, ou ramenez le temps en arrière pour revoir un moment.
-The simulation is over. Tap the map to see what happened there, or drag the timeline back.	C’est tout. Touchez la carte pour voir ce qui s’est passé là, ou ramenez le temps en arrière.
+The simulation is over. Tap the map to see what happened there, or drag the timeline back.	C’est tout. Touchez la carte pour voir ce qui s’est passé à cet endroit, ou ramenez le temps en arrière.
 The sky glows	Le ciel rougeoie
 The solar storm that missed us	La tempête solaire qui nous a manqués
 The southern San Andreas Fault, magnitude 7.8	Le sud de la faille de San Andreas, magnitude 7,8
@@ -1773,7 +1773,7 @@ What breaks	Ce qui se rompt
 What experts expect	Ce que prévoient les experts
 What gets here kills fewer than 1 in 1,000 people.	Ce qui arrive ici tue moins d’une personne sur 1000.
 What happens here, in order	Ce qui se passe ici, dans l’ordre
-What happens in the years after?	Que se passe-t-il les années suivantes ?
+What happens in the years after?	Et dans les années suivantes ?
 What happens to nearby towns?	Qu’arrive-t-il aux villes voisines ?
 What if	Et si…
 What if it happened to you?	Et si cela vous arrivait ?
@@ -1838,12 +1838,12 @@ Working out what happens here…	Calcul de ce qui se passe ici…
 Working out where the sea goes	Calcul du déplacement de la mer
 Working out where the sea goes…	Calcul du déplacement de la mer…
 Working out who lives and who dies here…	On calcule qui survit et qui meurt ici…
-Working out {0} things	Calcul de {0} éléments
+Working out {0} things	{0} calculs en cours
 World map	Carte du monde
 World temperature	Température mondiale
 Worst effects by distance	Effets maximaux selon la distance
 Would phones and radio work?	Mobiles et radio marcheraient-ils ?
-Would the power go out here?	Le courant couperait-il ici ?
+Would the power go out here?	Le courant serait-il coupé ici ?
 Wulf et al. 2014, EGU2014-6040.	Wulf et al. 2014, EGU2014-6040.
 Year	Année
 Year 1	Année 1

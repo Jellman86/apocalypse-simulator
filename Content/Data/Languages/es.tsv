@@ -641,8 +641,8 @@ Hardly anybody here dies on the first day.	Casi nadie muere aquí el primer día
 Hardly anybody lives there, but you do.	Allí no vive casi nadie, pero tú sí.
 Hardly anybody lives there.	Allí no vive casi nadie.
 Hardly ever	Casi nunca
-Hardly. It is not the heat that kills here.	Casi nada. Aquí no mata el calor.
-Hardly. The houses here do not stand.	Casi nada. Aquí las casas no aguantan en pie.
+Hardly. It is not the heat that kills here.	Apenas. Aquí no mata el calor.
+Hardly. The houses here do not stand.	Apenas. Aquí las casas no aguantan en pie.
 Harm	Daños
 Harvests would fail in the cold years that follow. How many would die of hunger is not simulated.	En los años fríos que siguen se perderían las cosechas. No se simula cuánta gente moriría de hambre.
 Harvests would fail. How many would die of hunger is not simulated.	Se perderían las cosechas. No se simula cuánta gente moriría de hambre.
@@ -804,7 +804,7 @@ It is never dark here while they last	Mientras dura, aquí nunca está oscuro
 It is too weak to matter here	Es demasiado débil para importar aquí
 It is {0} away, as it is today	Está a {0}, como hoy
 It is {0} here, and {1} on average all over the world	Aquí hay {0}, y en el mundo entero, {1} en promedio
-It keeps the ash out of eyes and lungs. But {0} of ash is enough to bring weak roofs down.	Mantiene la ceniza fuera de los ojos y los pulmones. Pero {0} de ceniza bastan para hundir los techos débiles.
+It keeps the ash out of eyes and lungs. But {0} of ash is enough to bring weak roofs down.	Evita que la ceniza entre en los ojos y los pulmones. Pero {0} de ceniza bastan para hundir los techos débiles.
 It lasted {0}, because that is how long the fault took to break. Aftershocks follow	Duró {0}, lo que tardó la falla en romperse. Después vienen réplicas
 It leaves a crater {0} wide.	Deja un cráter de {0} de ancho.
 It lies {0} deep	Tiene {0} de espesor
@@ -1268,7 +1268,7 @@ Some books say −73 °C after a year. That leaves out how long the sea keeps it
 Some dead stars have magnetic fields so strong they crack and flare for a fraction of a second. None we know of is near us.	Algunas estrellas muertas tienen campos magnéticos tan fuertes que se agrietan y lanzan una llamarada durante una fracción de segundo. Ninguna de las que se conocen está cerca de nosotros.
 Some games are best not played at all.	A algunos juegos es mejor no jugar.
 Some nausea and vomiting, with recovery expected	Algunas náuseas y vómitos; lo normal es recuperarse
-Some of it is still being worked out, so save again once that is done.	Parte todavía se está calculando, así que guarda de nuevo cuando termine.
+Some of it is still being worked out, so save again once that is done.	Aún se está calculando una parte, así que guarda de nuevo cuando termine.
 Some simulations take minutes. If you would rather not wait, you can watch while they run, but it may stutter.	Algunas simulaciones tardan minutos. Si prefieres no esperar, puedes verlas mientras se calculan, pero pueden ir a tirones.
 Some studies find that hardly any smoke gets that high. Then the climate stays as it is.	Según algunos estudios, casi nada del humo llega tan alto. En ese caso todo queda como está.
 Some windows break	Se rompen algunas ventanas
@@ -1514,7 +1514,7 @@ The lights of May 2024	La aurora de mayo de 2024
 The magnetic field of the cloud must be between −200 and 200 nanotesla.	El campo magnético de la nube debe estar entre −200 y 200 nanoteslas.
 The map and the numbers appear when it is done.	El mapa y las cifras aparecen al terminar.
 The map is blurred until then.	El mapa se ve borroso hasta entonces.
-The map is coloured by something else now: {0}. Tick a line to see its ring again.	Ahora el mapa muestra otro color: {0}. Marca una línea para volver a ver su anillo.
+The map is coloured by something else now: {0}. Tick a line to see its ring again.	Ahora el mapa está coloreado según otra cosa: {0}. Marca una línea para volver a ver su anillo.
 The midday sun here	El sol de mediodía aquí
 The middle of town is higher than the wave, but the lower parts are not	El centro está más alto que la ola, pero las zonas bajas no
 The model spreads the slip more evenly	El modelo reparte el deslizamiento de forma más uniforme
@@ -1848,12 +1848,12 @@ Working out what happens here…	Calculando qué ocurre aquí…
 Working out where the sea goes	Calculando adónde va el mar
 Working out where the sea goes…	Calculando adónde va el mar…
 Working out who lives and who dies here…	Calculando quién vive y quién muere aquí…
-Working out {0} things	Calculando {0} cosas
+Working out {0} things	{0} cálculos en marcha
 World map	Mapa del mundo
 World temperature	Temperatura mundial
 Worst effects by distance	Peores efectos según la distancia
 Would phones and radio work?	¿Funcionarían móvil y radio?
-Would the power go out here?	¿Se iría aquí la electricidad?
+Would the power go out here?	¿Se cortaría aquí la electricidad?
 Wulf et al. 2014, EGU2014-6040.	Wulf et al. 2014, EGU2014-6040.
 Year	Año
 Year 1	Año 1
@@ -1863,7 +1863,7 @@ Yellowstone	Yellowstone
 Yellowstone erupts again	Nueva erupción de Yellowstone
 Yellowstone, United States	Yellowstone, Estados Unidos
 Yes. Any shade keeps the harsh light off your skin. It does not help the crops, or the life in the sea.	Sí. Cualquier sombra protege tu piel de esa luz agresiva. No ayuda a los cultivos ni a la vida del mar.
-Yes. It keeps the ash out of eyes and lungs, and there is too little of it to break roofs.	Sí. Mantiene la ceniza fuera de los ojos y los pulmones, y hay demasiado poca para hundir los techos.
+Yes. It keeps the ash out of eyes and lungs, and there is too little of it to break roofs.	Sí. Evita que la ceniza entre en los ojos y los pulmones, y es muy poca para hundir los techos.
 You	Tú
 You are further inland than that	Estás más tierra adentro
 You are in	Estás en
@@ -2045,7 +2045,7 @@ half as bright	la mitad
 half as far	mitad
 hangs still	quieta
 harder than in any tornado ever measured, where another {0} live	más fuerte que en cualquier tornado medido, allí donde viven {0} más
-hardly	casi nada
+hardly	apenas
 hardly any	casi nada
 hardly any of it is flooded	casi nada se inunda
 hardly anybody	casi nadie

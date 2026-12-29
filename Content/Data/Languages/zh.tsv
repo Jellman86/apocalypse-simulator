@@ -386,7 +386,7 @@ Chile	智利
 China: DF-41, 425 kt	中国：DF-41，425 kt
 China: DF-5, 4.5 Mt	中国：DF-5，4.5 Mt
 Choose a disaster, or watch one from history.	选一场灾害，或者看看历史上发生过的事件。
-Choose how far away it should happen. Then it is worked out again.	选择灾害发生在离你多远的地方，然后系统会重新计算。
+Choose how far away it should happen. Then it is worked out again.	选择它发生在离你多远的地方，之后会重新计算。
 Choose the speed for me	自动调节速度
 Choose your place	选择你的位置
 Cities where it is strongest	受影响最强的城市
@@ -419,7 +419,7 @@ Concrete buildings destroyed	混凝土建筑被毁
 Cooling appears once the simulation finishes.	算完后会显示会有多冷。
 Costa et al. 2014, Frontiers in Earth Science 2, 16. Enger et al. 2024, arXiv:2404.01675.	Costa et al. 2014, Frontiers in Earth Science 2, 16. Enger et al. 2024, arXiv:2404.01675.
 Could not save the files. Is the disk full?	无法保存文件。请检查磁盘空间是否已满。
-Could this really happen?	这真的可能发生吗？
+Could this really happen?	这真的有可能发生吗？
 Counting the people in the area	正在统计该地区的人口
 Counting the people of the world	正在统计世界人口
 Counting the zeros. There are rather a lot of them.	正在数后面的零。数量相当可观。
@@ -475,8 +475,8 @@ Distance between them	核弹间距
 Distance from you	离你的距离
 Dividing by almost nothing. Stand back.	正在除以几乎为零的数。请后退。
 Do not bother with the washing today.	今天就别洗衣服了。
-Does a tsunami get here?	海啸会到达这里吗？
-Does going indoors help?	待在室内有用吗？
+Does a tsunami get here?	海啸会到这里吗？
+Does going indoors help?	待在室内有帮助吗？
 Down	下降
 Dry leaves and rotten wood catch fire	干树叶和朽木起火
 Dry pine needles, leaves and paper catch fire	干松针、树叶和纸张起火
@@ -621,8 +621,8 @@ Hardly anybody here dies on the first day.	第一天这里几乎没有人死亡�
 Hardly anybody lives there, but you do.	那里几乎无人居住，但你在其中。
 Hardly anybody lives there.	那里几乎无人居住。
 Hardly ever	几乎不会发生
-Hardly. It is not the heat that kills here.	几乎没用。在这里致命的不是高温。
-Hardly. The houses here do not stand.	几乎没用。这里的房屋撑不住。
+Hardly. It is not the heat that kills here.	几乎没有。在这里致命的不是高温。
+Hardly. The houses here do not stand.	几乎没有。这里的房屋撑不住。
 Harm	危害
 Harvests would fail in the cold years that follow. How many would die of hunger is not simulated.	随后几年天气寒冷，庄稼歉收。会有多少人饿死，这里没有模拟。
 Harvests would fail. How many would die of hunger is not simulated.	庄稼会歉收。会有多少人饿死，这里没有模拟。
@@ -1148,7 +1148,7 @@ Right here	就在这里
 Right under the bomb the blast comes from above, so there is little wind	在炸弹正下方，冲击波从上方压来，所以几乎没有风
 Right under the star	恒星正下方
 Right where it happens	就在事发地点
-Right where it happens, this is what it does: {0}.	在事发正中，后果是：{0}。
+Right where it happens, this is what it does: {0}.	就在事发地点，结果是：{0}。
 Rises	升起
 Roads cannot be used when it is wet	路面一湿就无法通行
 Rock	喷出的岩石
@@ -1494,7 +1494,7 @@ The lights of May 2024	2024 年 5 月的极光
 The magnetic field of the cloud must be between −200 and 200 nanotesla.	气体云的磁场必须在 −200 至 200 nT（纳特斯拉）之间。
 The map and the numbers appear when it is done.	完成后会显示地图和数字。
 The map is blurred until then.	在此之前，地图会比较模糊。
-The map is coloured by something else now: {0}. Tick a line to see its ring again.	地图现在按另一项着色：{0}。勾选任意一行即可重新查看它的范围圈。
+The map is coloured by something else now: {0}. Tick a line to see its ring again.	地图现在按另一项内容着色：{0}。勾选任意一行即可重新查看它的范围圈。
 The midday sun here	这里正午的阳光
 The middle of town is higher than the wave, but the lower parts are not	市中心高于海浪，但低处并非如此
 The model spreads the slip more evenly	模型中的滑动分布得更均匀
@@ -1613,7 +1613,7 @@ The usual winds of that month carry the ash away.	火山灰随当月常见的风
 The volcano is {0} that way	火山在这个方向，距离 {0}
 The volume must be between 0.01 and 10,000 km³.	岩浆量必须在 0.01 至 10,000 km³ 之间。
 The wall of rock gets here	岩石巨墙涌来
-The warmest month averages {0} instead of {1}, and the coldest {2} instead of {3}.	最热月份平均为 {0}（平时为 {1}），最冷月份为 {2}（平时为 {3}）。
+The warmest month averages {0} instead of {1}, and the coldest {2} instead of {3}.	最热月份平均为 {0}（常年为 {1}），最冷月份为 {2}（常年为 {3}）。
 The water has run off	水已退去
 The water runs off and comes back, {0} times in all.	海水退去又涌回，前后共 {0} 次。
 The water stands at its highest	水位达到最高
@@ -1640,7 +1640,7 @@ There is sea here. It falls by up to {0} and rises by up to {1}.	这里是海。
 There must be between 2 and 60 pieces.	碎块数必须在2到60之间。
 These numbers are those of piece {0} alone.	这些数字仅针对第{0}块。
 They are hot ash and gas that rush down from the volcano, faster than anybody can run. Some eruptions of this size have buried three times as much ground as is usual	它是从火山上冲下的炽热火山灰和气体，比任何人跑得都快。这种规模的喷发，有几次掩埋的面积达到通常的三倍
-They can come at any time of the eruption, faster than anybody can run.	它们在喷发期间随时可能袭来，速度快过任何人的奔跑。
+They can come at any time of the eruption, faster than anybody can run.	它们在喷发期间随时可能袭来，快得谁也跑不过。
 They reach {0}° up into the northern sky	在北方天空升到 {0}° 高
 They reach {0}° up into the southern sky	在南方天空升到 {0}° 高
 They stand right overhead	就在头顶正上方
@@ -1828,7 +1828,7 @@ Working out what happens here…	正在计算这里会发生什么…
 Working out where the sea goes	正在计算海水流向哪里
 Working out where the sea goes…	正在计算海水流向哪里…
 Working out who lives and who dies here…	正在计算这里的人能否活下来…
-Working out {0} things	正在计算 {0} 项
+Working out {0} things	正在计算 {0} 项内容
 World map	世界地图
 World temperature	全球气温
 Worst effects by distance	不同距离的最大影响
@@ -1842,8 +1842,8 @@ Years of extremes	酷暑与严寒
 Yellowstone	黄石
 Yellowstone erupts again	黄石再次喷发
 Yellowstone, United States	美国黄石
-Yes. Any shade keeps the harsh light off your skin. It does not help the crops, or the life in the sea.	有用。只要有遮荫，就能挡住强烈光线对皮肤的伤害。但这帮不了庄稼，也帮不了海洋生物。
-Yes. It keeps the ash out of eyes and lungs, and there is too little of it to break roofs.	有用。可以防止火山灰进入眼睛和肺部，而且这点积灰压不塌屋顶。
+Yes. Any shade keeps the harsh light off your skin. It does not help the crops, or the life in the sea.	有帮助。只要有遮荫，就能挡住强烈光线对皮肤的伤害。但这帮不了庄稼，也帮不了海洋生物。
+Yes. It keeps the ash out of eyes and lungs, and there is too little of it to break roofs.	有帮助。可以防止火山灰进入眼睛和肺部，而且这点积灰压不塌屋顶。
 You	你
 You are further inland than that	你的位置比这更深入内陆
 You are in	你的位置
@@ -2025,7 +2025,7 @@ half as bright	一半亮度
 half as far	一半距离
 hangs still	悬停
 harder than in any tornado ever measured, where another {0} live	另有{0}会遇到比有观测记录以来任何龙卷风都强的风
-hardly	几乎没用
+hardly	几乎没有
 hardly any	几乎没有
 hardly any of it is flooded	几乎没有被淹
 hardly anybody	几乎没有
@@ -2080,7 +2080,7 @@ never this fast. The Moon slows Earth too, so gently that it takes 200 million y
 never: nothing we know of could move the Moon like this	不会发生。据我们所知，没有什么能这样移动月球
 new star	新的星星
 night	夜晚
-no	不会
+no	否
 no air left	没有空气
 no colder	没有降温
 no danger	没有危险
@@ -2247,8 +2247,8 @@ where {0} live	那里住着{0}
 within 16° of us in one study, about 42° away from us in a later one	一项研究认为偏离我们不到 16°，后来的一项认为约 42°
 within weeks	几周内
 year	1 年
-yes	会
-yes, but rarely	会，但极少
+yes	是
+yes, but rarely	是，但极少
 {0} ({1} today)	{0}（今天为 {1}）
 {0} a second	每秒 {0}
 {0} above it	海拔 {0}

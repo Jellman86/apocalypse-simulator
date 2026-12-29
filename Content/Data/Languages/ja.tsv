@@ -358,7 +358,7 @@ Burning cities make smoke. If it rises above the weather, no rain can wash it ou
 Burning up in the air is not included, which matters for asteroids this small.	空中で燃えて減る分は計算に入れていません。これほど小さな小惑星では、結果に影響します。
 Burst	空中爆発
 Burst height	爆発の高さ
-But fallout comes down after {0}, and about {1} people who stay outdoors for a day die of it.	ただし、{0}後に放射性降下物が降ってきます。1日屋外にとどまった人のうち、およそ{1}がそれで死亡します。
+But fallout comes down after {0}, and about {1} people who stay outdoors for a day die of it.	ただし、{0}後に放射性降下物が降ってきます。1日屋外で過ごした人のうち、およそ{1}がそれで死亡します。
 But the sea sinks so far that the air gets too thin to live in.	しかし、海面が大きく下がるため、空気が薄くなりすぎて人は暮らせません。
 But you are close enough that glowing ash flows might get here.	ただし、火砕流が届くかもしれない近さです。
 By the eruption itself, if nobody leaves	誰も避難しない場合に、噴火そのもので死亡する確率
@@ -810,7 +810,7 @@ It slows steadily for ten years, until one day lasts a whole year.	10年かけ�
 It stays dry here, {0} above the new sea.	ここは水没せず、新しい海面から{0}の高さになります。
 It stays dry here.	ここは水没しません。
 It stays dry here. On the nearest coast the sea rises by up to {0}.	ここは水没しません。最も近い海岸では海面が最大{0}上がります。
-It stays on this device. Map pictures are downloaded.	位置はこの端末だけに保存されます。地図の画像はダウンロードします。
+It stays on this device. Map pictures are downloaded.	あなたの町はこの端末にだけ残ります。地図の画像はダウンロードされます。
 It stops slowing down	これ以上は遅くならない
 It was thrown out by the impact, and buries everything	衝突で吹き飛ばされた岩が、すべてを埋める
 It went out {0} ago. All of its last light is here now	消えたのは{0}前。最後の光がいま届き終わった
@@ -1149,7 +1149,7 @@ Right here	まさにここ
 Right under the bomb the blast comes from above, so there is little wind	爆弾の真下では爆風が上から来るため、横風はほとんどありません
 Right under the star	星の真下
 Right where it happens	起きた場所の真上
-Right where it happens, this is what it does: {0}.	起きた場所の真上ではこうなります：{0}。
+Right where it happens, this is what it does: {0}.	まさに起きた場所ではこうなります：{0}。
 Rises	月の出
 Roads cannot be used when it is wet	ぬれると道路が通れなくなる
 Rock	噴き出す岩
@@ -1187,7 +1187,7 @@ Second-degree burns, and dry leaves and plants catch fire	2度のやけどを負
 See it on the map	地図で見る
 See what happens there	そこで何が起こるか見る
 See where it gets coldest	最も寒くなる場所を見る
-See where it gets warmest	最も暑くなる場所を見る
+See where it gets warmest	最も気温が上がる場所を見る
 Seen from here it is {0}	ここから見ると{0}
 Sendai	仙台
 Sep	9月
@@ -1860,8 +1860,8 @@ You would almost certainly survive.	ほぼ確実に生き延びられるでし�
 You would die if you stayed.	ここに残れば命を落とすでしょう。
 You would die.	命を落とすでしょう。
 You would hardly notice it in the weather.	天気の変化には、ほとんど気づかないでしょう。
-You would have no time at all. The first deadly thing comes at once: {0}.	逃げる時間はまったくありません。最初の致死的な脅威が一瞬で来ます：{0}。
-You would have {0} until the first deadly thing gets here: {1}.	最初の致死的な脅威が届くまで{0}あります：{1}。
+You would have no time at all. The first deadly thing comes at once: {0}.	逃げる時間はまったくありません。最初に命を奪うものが一瞬で来ます：{0}。
+You would have {0} until the first deadly thing gets here: {1}.	最初に命を奪うものが届くまで{0}あります：{1}。
 You would have {0} until the sea at the nearest coast is half a metre higher than usual. That is enough to sweep people away.	最も近い海岸で海面が普段より50cm高くなるまで、{0}あります。それだけで人は流されます。
 You would have {0}.	{0}の猶予があります。
 You would not notice a thing.	まったく気づかないでしょう。

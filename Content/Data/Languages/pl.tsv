@@ -406,7 +406,7 @@ Chiefs of Staff paper COS 1311/2/5/72, 2 May 1972, National Archives DEFE 11/646
 Chile	Chile
 China: DF-41, 425 kt	Chiny: DF-41, 425 kt
 China: DF-5, 4.5 Mt	Chiny: DF-5, 4,5 Mt
-Choose a disaster, or watch one from history.	Wybierz katastrofę albo zobacz jedną z historii.
+Choose a disaster, or watch one from history.	Wybierz katastrofę albo zobacz zdarzenie z historii.
 Choose how far away it should happen. Then it is worked out again.	Wybierz, jak daleko ma do tego dojść. Potem wszystko zostanie obliczone na nowo.
 Choose the speed for me	Dobierz prędkość za mnie
 Choose your place	Wybierz swoje miejsce
@@ -642,8 +642,8 @@ Hardly anybody here dies on the first day.	Pierwszego dnia prawie nikt tu nie gi
 Hardly anybody lives there, but you do.	Prawie nikt tam nie mieszka, ale ty tak.
 Hardly anybody lives there.	Prawie nikt tam nie mieszka.
 Hardly ever	Prawie nigdy
-Hardly. It is not the heat that kills here.	Prawie wcale. Tutaj nie zabija ciepło.
-Hardly. The houses here do not stand.	Prawie wcale. Tutejsze domy nie wytrzymują.
+Hardly. It is not the heat that kills here.	Raczej nie. Tutaj nie zabija ciepło.
+Hardly. The houses here do not stand.	Raczej nie. Tutejsze domy nie wytrzymują.
 Harm	Szkody
 Harvests would fail in the cold years that follow. How many would die of hunger is not simulated.	W zimnych latach, które przyjdą potem, zawiodłyby zbiory. Symulacja nie pokazuje, ile osób umarłoby z głodu.
 Harvests would fail. How many would die of hunger is not simulated.	Zawiodłyby zbiory. Symulacja nie pokazuje, ile osób umarłoby z głodu.
@@ -1020,7 +1020,7 @@ None of it reaches this place.	Nic z tego nie dociera w to miejsce.
 None of the {0} pieces does anything here.	Żaden z kawałków ({0}) nic tu nie zmienia.
 None of the {0} pieces kills anybody here.	Żaden z kawałków ({0}) nikogo tu nie zabija.
 None of them die.	Nikt z nich nie ginie.
-None of these happened. They come from exercises and studies that are over 40 years old. Death counts use today's population.	Nic z tego się nie wydarzyło. Pochodzą z ćwiczeń i studiów sprzed ponad 40 lat. Liczby ofiar opierają się na dzisiejszej liczbie ludności.
+None of these happened. They come from exercises and studies that are over 40 years old. Death counts use today's population.	Nic z tego się nie wydarzyło. Plany pochodzą z ćwiczeń i studiów sprzed ponad 40 lat. Liczby ofiar opierają się na dzisiejszej liczbie ludności.
 North Korea: 2017 test, 250 kt	Korea Północna: próba z 2017 r., 250 kt
 Northern lights	Zorza polarna
 Northern lights far to the south, and power cuts	Zorza daleko na południu i przerwy w dostawach prądu
@@ -1515,7 +1515,7 @@ The lights of May 2024	Zorza z maja 2024
 The magnetic field of the cloud must be between −200 and 200 nanotesla.	Pole magnetyczne obłoku musi wynosić od −200 do 200 nanotesli.
 The map and the numbers appear when it is done.	Potem pojawią się mapa i liczby.
 The map is blurred until then.	Do tego czasu mapa jest rozmyta.
-The map is coloured by something else now: {0}. Tick a line to see its ring again.	Mapa jest teraz pokolorowana według czegoś innego: {0}. Zaznacz wiersz, żeby znowu zobaczyć jego krąg.
+The map is coloured by something else now: {0}. Tick a line to see its ring again.	Kolory na mapie pokazują teraz coś innego: {0}. Zaznacz wiersz, żeby znowu zobaczyć jego krąg.
 The midday sun here	Słońce w południe tutaj
 The middle of town is higher than the wave, but the lower parts are not	Środek miasta leży wyżej niż fala, ale niższe dzielnice już nie
 The model spreads the slip more evenly	Model rozkłada przesunięcie bardziej równomiernie
@@ -2046,7 +2046,7 @@ half as bright	o połowę słabsze
 half as far	pół drogi
 hangs still	bez ruchu
 harder than in any tornado ever measured, where another {0} live	silniejszy niż w jakimkolwiek zmierzonym tornadzie, a dotyka jeszcze {0}
-hardly	prawie wcale
+hardly	raczej nie
 hardly any	prawie nic
 hardly any of it is flooded	prawie nic nie zostaje zalane
 hardly anybody	prawie nikt
@@ -2054,7 +2054,7 @@ hardly anybody dies	prawie nikt nie ginie
 hardly disturbed	prawie bez zakłóceń
 heat	żar
 heat of the flash	żar błysku
-heat of the glowing sky	żar z płonącego nieba
+heat of the glowing sky	żar rozżarzonego nieba
 heavy, downwind	duży, z wiatrem
 height	szczyt
 highest for this kind	najwyższa dla tego rodzaju
@@ -2169,7 +2169,7 @@ planets	planety
 points north	skierowane na północ
 pressure wave	fala ciśnienia
 radiation	promieniowanie
-radiation of the first minute	promieniowanie z pierwszej minuty
+radiation of the first minute	promieniowanie 1. minuty
 radio back	radio działa
 rays	promienie
 real time	normalnie

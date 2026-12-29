@@ -404,7 +404,7 @@ Chiefs of Staff paper COS 1311/2/5/72, 2 May 1972, National Archives DEFE 11/646
 Chile	Chile
 China: DF-41, 425 kt	China: DF-41, 425 kt
 China: DF-5, 4.5 Mt	China: DF-5, 4,5 Mt
-Choose a disaster, or watch one from history.	Escolha um desastre ou veja um da história.
+Choose a disaster, or watch one from history.	Escolha um desastre ou veja um evento da história.
 Choose how far away it should happen. Then it is worked out again.	Escolha a que distância deve acontecer. Depois tudo é recalculado.
 Choose the speed for me	Velocidade automática
 Choose your place	Escolher o seu lugar
@@ -640,8 +640,8 @@ Hardly anybody here dies on the first day.	Quase ninguém morre aqui no primeiro
 Hardly anybody lives there, but you do.	Quase ninguém vive lá, mas você vive.
 Hardly anybody lives there.	Quase ninguém vive lá.
 Hardly ever	Quase nunca
-Hardly. It is not the heat that kills here.	Quase nada. Não é o calor que mata aqui.
-Hardly. The houses here do not stand.	Quase nada. As casas aqui não ficam de pé.
+Hardly. It is not the heat that kills here.	Dificilmente. Não é o calor que mata aqui.
+Hardly. The houses here do not stand.	Dificilmente. As casas aqui não ficam de pé.
 Harm	Danos
 Harvests would fail in the cold years that follow. How many would die of hunger is not simulated.	Nos anos frios que se seguem, as colheitas se perderiam. Quanta gente morreria de fome não é simulado.
 Harvests would fail. How many would die of hunger is not simulated.	As colheitas se perderiam. Quanta gente morreria de fome não é simulado.
@@ -803,7 +803,7 @@ It is never dark here while they last	Enquanto ela dura, aqui nunca fica escuro
 It is too weak to matter here	É fraca demais para importar aqui
 It is {0} away, as it is today	Está a {0}, como hoje
 It is {0} here, and {1} on average all over the world	Aqui faz {0}, e no mundo todo, {1} em média
-It keeps the ash out of eyes and lungs. But {0} of ash is enough to bring weak roofs down.	Mantém a cinza fora dos olhos e dos pulmões. Mas {0} de cinza bastam para derrubar telhados fracos.
+It keeps the ash out of eyes and lungs. But {0} of ash is enough to bring weak roofs down.	Evita que a cinza entre nos olhos e nos pulmões. Mas {0} de cinza bastam para derrubar telhados fracos.
 It lasted {0}, because that is how long the fault took to break. Aftershocks follow	Durou {0}, o tempo que a falha levou para se romper. Depois vêm réplicas
 It leaves a crater {0} wide.	Deixa uma cratera de {0} de largura.
 It lies {0} deep	Tem {0} de espessura
@@ -1089,7 +1089,7 @@ Or pick it on the map	Ou escolher no mapa
 Ordinary buildings partly collapse, chimneys fall	Prédios comuns desabam em parte, chaminés caem
 Osaka	Osaka
 Outdoors	Ao ar livre
-Outdoors, in the light	Ao ar livre, exposto à luz
+Outdoors, in the light	Ao ar livre, sob a luz
 Over days	Ao longo de dias
 Over the roofs of most houses	Acima do telhado da maioria das casas
 Overcast	Encoberto
@@ -1513,7 +1513,7 @@ The lights of May 2024	A aurora de maio de 2024
 The magnetic field of the cloud must be between −200 and 200 nanotesla.	O campo magnético da nuvem deve estar entre −200 e 200 nanoteslas.
 The map and the numbers appear when it is done.	O mapa e os números aparecem no final.
 The map is blurred until then.	O mapa fica borrado até lá.
-The map is coloured by something else now: {0}. Tick a line to see its ring again.	O mapa agora está colorido por outra coisa: {0}. Marque uma linha para ver o anel dela de novo.
+The map is coloured by something else now: {0}. Tick a line to see its ring again.	As cores do mapa agora mostram outra coisa: {0}. Marque uma linha para ver o anel dela de novo.
 The midday sun here	O sol do meio-dia aqui
 The middle of town is higher than the wave, but the lower parts are not	O centro fica mais alto que a onda, mas as partes baixas não
 The model spreads the slip more evenly	O modelo distribui o deslizamento de forma mais uniforme
@@ -1522,7 +1522,7 @@ The month must be between 1 and 12.	O mês deve estar entre 1 e 12.
 The most famous storm from the Sun, and one of the strongest	A tempestade solar mais famosa, e uma das mais fortes
 The nearest part that breaks is {0} away.	A parte mais próxima que se rompe fica a {0}.
 The nearest plate boundary is {0} away and runs another way, towards {1}.	A borda entre duas placas fica a {0} daqui e segue outra direção: {1}.
-The nearest town where hardly anybody dies is {0}, {1} {2} of you.	A cidade mais próxima onde quase ninguém morre é {0}, a {1} a {2} de você.
+The nearest town where hardly anybody dies is {0}, {1} {2} of you.	A cidade mais próxima onde quase ninguém morre é {0}, {1} a {2} de você.
 The next big one, California	Próximo grande terremoto, Califórnia
 The next big one, Japan	Próximo grande terremoto, Japão
 The next big one, Pacific Northwest	Próximo grande terremoto, Noroeste do Pacífico
@@ -1675,8 +1675,8 @@ This app is for learning and exploring. Do not use it to plan for an emergency, 
 This impact has enough energy to boil off more sea water than the whole atmosphere weighs. What follows is not simulated.	A energia deste impacto poderia transformar em vapor mais água do mar do que existe de ar. Como a Terra fica depois disso não é simulado.
 This impact is too small to warm the world's air.	Este impacto é pequeno demais para aquecer o ar do mundo.
 This is a rough model, and not advice for an emergency.	Este é um modelo aproximado, não orientação para uma emergência.
-This is about the first day, and leaves out the tsunami.	Isto diz respeito ao primeiro dia e deixa de fora o tsunami.
-This is about the first day.	Isto diz respeito ao primeiro dia.
+This is about the first day, and leaves out the tsunami.	Isso se refere ao primeiro dia e deixa de fora o tsunami.
+This is about the first day.	Isso se refere ao primeiro dia.
 This is only the first day.	Isto é só o primeiro dia.
 This only changes the view from your place, not the numbers. The Sun is highest at 12:00. Nights always have a full Moon, so that you can see something.	Isto só muda a vista, não os números. O Sol fica mais alto às 12:00. À noite há sempre lua cheia, para que você possa ver algo.
 Throw this away?	Descartar isto?
@@ -1847,12 +1847,12 @@ Working out what happens here…	Calculando o que acontece aqui…
 Working out where the sea goes	Calculando para onde vai o mar
 Working out where the sea goes…	Calculando para onde vai o mar…
 Working out who lives and who dies here…	Calculando quem vive e quem morre aqui…
-Working out {0} things	Calculando {0} itens
+Working out {0} things	{0} cálculos em andamento
 World map	Mapa do mundo
 World temperature	Temperatura mundial
 Worst effects by distance	Piores efeitos por distância
 Would phones and radio work?	Celulares e rádio funcionariam?
-Would the power go out here?	Faltaria luz aqui?
+Would the power go out here?	Faltaria energia aqui?
 Wulf et al. 2014, EGU2014-6040.	Wulf et al. 2014, EGU2014-6040.
 Year	Ano
 Year 1	Ano 1
@@ -1862,7 +1862,7 @@ Yellowstone	Yellowstone
 Yellowstone erupts again	Nova erupção de Yellowstone
 Yellowstone, United States	Yellowstone, Estados Unidos
 Yes. Any shade keeps the harsh light off your skin. It does not help the crops, or the life in the sea.	Sim. Qualquer sombra protege a pele dessa luz forte. Não ajuda as plantações nem a vida no mar.
-Yes. It keeps the ash out of eyes and lungs, and there is too little of it to break roofs.	Sim. Mantém a cinza fora dos olhos e dos pulmões, e há cinza pouca demais para derrubar telhados.
+Yes. It keeps the ash out of eyes and lungs, and there is too little of it to break roofs.	Sim. Evita que a cinza entre nos olhos e nos pulmões, e cai pouca demais para derrubar telhados.
 You	Seu local
 You are further inland than that	Seu local fica mais para o interior
 You are in	Seu local
@@ -2044,7 +2044,7 @@ half as bright	metade
 half as far	metade
 hangs still	parada
 harder than in any tornado ever measured, where another {0} live	mais forte que em qualquer tornado já medido, e atinge ainda {0}
-hardly	quase nada
+hardly	dificilmente
 hardly any	quase nada
 hardly any of it is flooded	quase nada é inundado
 hardly anybody	quase ninguém

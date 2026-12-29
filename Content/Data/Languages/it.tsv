@@ -394,7 +394,7 @@ Chiefs of Staff paper COS 1311/2/5/72, 2 May 1972, National Archives DEFE 11/646
 Chile	Cile
 China: DF-41, 425 kt	Cina: DF-41, 425 kt
 China: DF-5, 4.5 Mt	Cina: DF-5, 4,5 Mt
-Choose a disaster, or watch one from history.	Scegli un disastro, oppure guardane uno della storia.
+Choose a disaster, or watch one from history.	Scegli un disastro, oppure guardane uno del passato.
 Choose how far away it should happen. Then it is worked out again.	Scegli a che distanza deve accadere. Poi viene ricalcolato tutto.
 Choose the speed for me	Velocità automatica
 Choose your place	Scegli il tuo posto
@@ -495,7 +495,7 @@ Dust hides the Sun	La polvere nasconde il Sole
 E	E
 Each as if it were the only one.	Ogni effetto come se fosse l’unico.
 Each as if it were the only one. The tsunami as if nobody got away.	Ogni effetto come se fosse l’unico. Lo tsunami come se nessuno si mettesse in salvo.
-Each step along the line is ten times as much energy.	Ogni tacca lungo la linea vale dieci volte tanta energia.
+Each step along the line is ten times as much energy.	Ogni tacca lungo la linea vale dieci volte più energia.
 Earth	Terra
 Earth stays with the Sun, but the Moon's orbit is disturbed. Two years later it hits Earth.	La Terra resta con il Sole, ma l’orbita della Luna è sconvolta. Due anni dopo la Luna colpisce la Terra.
 Earthquake	Terremoto
@@ -630,8 +630,8 @@ Hardly anybody here dies on the first day.	Quasi nessuno muore qui il primo gior
 Hardly anybody lives there, but you do.	Non ci vive quasi nessuno, ma tu sì.
 Hardly anybody lives there.	Non ci vive quasi nessuno.
 Hardly ever	Quasi mai
-Hardly. It is not the heat that kills here.	Quasi per niente. Qui non è il calore a uccidere.
-Hardly. The houses here do not stand.	Quasi per niente. Qui le case non restano in piedi.
+Hardly. It is not the heat that kills here.	Difficilmente. Qui non è il calore a uccidere.
+Hardly. The houses here do not stand.	Difficilmente. Qui le case non restano in piedi.
 Harm	Danni
 Harvests would fail in the cold years that follow. How many would die of hunger is not simulated.	Negli anni freddi che seguono, i raccolti andrebbero perduti. Quanti morirebbero di fame non è simulato.
 Harvests would fail. How many would die of hunger is not simulated.	I raccolti andrebbero perduti. Quanti morirebbero di fame non è simulato.
@@ -793,7 +793,7 @@ It is never dark here while they last	Qui non fa mai buio finché dura
 It is too weak to matter here	È troppo debole per contare qui
 It is {0} away, as it is today	È a {0}, come oggi
 It is {0} here, and {1} on average all over the world	Qui ci sono {0}, e {1} in media in tutto il mondo
-It keeps the ash out of eyes and lungs. But {0} of ash is enough to bring weak roofs down.	Tiene la cenere fuori da occhi e polmoni. Ma {0} di cenere bastano a far crollare i tetti deboli.
+It keeps the ash out of eyes and lungs. But {0} of ash is enough to bring weak roofs down.	Impedisce alla cenere di entrare negli occhi e nei polmoni. Ma {0} di cenere bastano a far crollare i tetti deboli.
 It lasted {0}, because that is how long the fault took to break. Aftershocks follow	Sono durate {0}, il tempo che la faglia ha impiegato a rompersi. Seguiranno scosse di assestamento
 It leaves a crater {0} wide.	L’impatto lascia un cratere del diametro di {0}.
 It lies {0} deep	Spessore: {0}
@@ -1008,7 +1008,7 @@ None of it reaches this place.	Niente di tutto questo arriva qui.
 None of the {0} pieces does anything here.	Nessuno dei {0} pezzi ha effetti qui.
 None of the {0} pieces kills anybody here.	Nessuno dei {0} pezzi uccide qualcuno qui.
 None of them die.	Nessun morto.
-None of these happened. They come from exercises and studies that are over 40 years old. Death counts use today's population.	Niente di tutto questo è successo. Vengono da esercitazioni e studi di oltre 40 anni fa. Le vittime sono calcolate sulla popolazione di oggi.
+None of these happened. They come from exercises and studies that are over 40 years old. Death counts use today's population.	Niente di tutto questo è successo. Questi piani vengono da esercitazioni e studi di oltre 40 anni fa. Le vittime sono calcolate sulla popolazione di oggi.
 North Korea: 2017 test, 250 kt	Corea del Nord: test del 2017, 250 kt
 Northern lights	Aurora boreale
 Northern lights far to the south, and power cuts	Aurore boreali fin nel lontano sud, e blackout
@@ -1503,7 +1503,7 @@ The lights of May 2024	L’aurora del maggio 2024
 The magnetic field of the cloud must be between −200 and 200 nanotesla.	Il campo magnetico della nube deve essere compreso tra −200 e 200 nanotesla.
 The map and the numbers appear when it is done.	La mappa e i numeri compariranno alla fine.
 The map is blurred until then.	Nel frattempo la mappa è sfocata.
-The map is coloured by something else now: {0}. Tick a line to see its ring again.	Ora la mappa mostra un altro colore: {0}. Spunta una riga per rivederne l’anello.
+The map is coloured by something else now: {0}. Tick a line to see its ring again.	Ora la mappa è colorata in base ad altro: {0}. Spunta una riga per rivederne l’anello.
 The midday sun here	Il sole di mezzogiorno qui
 The middle of town is higher than the wave, but the lower parts are not	Il centro è più in alto dell’onda, ma le zone basse no
 The model spreads the slip more evenly	Il modello distribuisce lo scorrimento in modo più uniforme
@@ -1837,7 +1837,7 @@ Working out what happens here…	Calcoliamo che cosa succede qui…
 Working out where the sea goes	Calcolo dello spostamento del mare
 Working out where the sea goes…	Calcoliamo dove va il mare…
 Working out who lives and who dies here…	Calcoliamo chi sopravvive e chi muore qui…
-Working out {0} things	Calcolo di {0} elementi
+Working out {0} things	{0} calcoli in corso
 World map	Mappa del mondo
 World temperature	Temperatura mondiale
 Worst effects by distance	Effetti massimi in base alla distanza
@@ -1852,7 +1852,7 @@ Yellowstone	Yellowstone
 Yellowstone erupts again	Yellowstone erutta di nuovo
 Yellowstone, United States	Yellowstone, Stati Uniti
 Yes. Any shade keeps the harsh light off your skin. It does not help the crops, or the life in the sea.	Sì. Qualsiasi ombra ripara la pelle da quella luce aggressiva. Non aiuta le colture né la vita nel mare.
-Yes. It keeps the ash out of eyes and lungs, and there is too little of it to break roofs.	Sì. Tiene la cenere fuori da occhi e polmoni, ed è troppo poca per far crollare i tetti.
+Yes. It keeps the ash out of eyes and lungs, and there is too little of it to break roofs.	Sì. Impedisce alla cenere di entrare negli occhi e nei polmoni, ed è troppo poca per far crollare i tetti.
 You	Tu
 You are further inland than that	Tu sei ancora più nell’entroterra
 You are in	Ti trovi a
@@ -2034,7 +2034,7 @@ half as bright	la metà
 half as far	metà distanza
 hangs still	ferma
 harder than in any tornado ever measured, where another {0} live	più forte che in qualsiasi tornado mai misurato, là dove vivono {0} in più
-hardly	quasi per niente
+hardly	difficilmente
 hardly any	quasi niente
 hardly any of it is flooded	quasi niente viene sommerso
 hardly anybody	quasi nessuno
