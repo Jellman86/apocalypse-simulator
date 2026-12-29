@@ -85,6 +85,14 @@ static bool NeedsAn(const FString& Number)
 
 namespace
 {
+// What it is really like then, for whom a few degrees say little. Empty when it is hardly different.
+static FString WarmAndCold(const impact::Winter::Growing& G)
+{
+	if (G.usualWarmest - G.warmest < 1 && G.usualColdest - G.coldest < 1)
+		return FString();
+	return Say(TEXT("The warmest month averages {0} instead of {1}, and the coldest {2} instead of {3}."), {Celsius(G.warmest), Celsius(G.usualWarmest), Celsius(G.coldest), Celsius(G.usualColdest)});
+}
+
 // What is left of the months in which crops can grow, in the year after. Empty when it is all of them.
 FString Harvest(const impact::Winter::Growing& G, bool bDark)
 {
@@ -267,6 +275,12 @@ static const ISlateStyle& VerdictStyle()
 	return *Style;
 }
 
+TSharedRef<SWidget> SImpactPanel::VerdictWords(FName Tag)
+{
+	return SNew(SRichTextBlock).TextStyle(&VerdictStyle().GetWidgetStyle<FTextBlockStyle>("plain")).AutoWrapText(true).DecoratorStyleSet(&VerdictStyle()).Visibility(EVisibility::HitTestInvisible).Tag(Tag)
+		.Text_Lambda([this] { return Scene.IsValid() && Screen == EScreen::Results ? FText::FromString(Verdict()) : FText(); });
+}
+
 TSharedRef<SWidget> SImpactPanel::PlacePage()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
@@ -323,8 +337,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 		const double FaultM = Scene->QuakeAtHome().faultM;
 		return FaultM < 0.7 * Scene->ObserverM ? Say(TEXT("The nearest part that breaks is {0} away."), {Rough(FaultM)}) : FString();
 	}, 15, false, Soft), 1);
-	Put(Box, SNew(SRichTextBlock).TextStyle(&VerdictStyle().GetWidgetStyle<FTextBlockStyle>("plain")).AutoWrapText(true).DecoratorStyleSet(&VerdictStyle()).Visibility(EVisibility::HitTestInvisible).Tag("Verdict")
-		.Text_Lambda([this] { return Scene.IsValid() && Screen == EScreen::Results ? FText::FromString(Verdict()) : FText(); }), 12);
+	Put(Box, VerdictWords("Verdict"), 12);
 	Put(Box, Words([this] {
 		if (!Scene.IsValid() || Screen != EScreen::Results)
 			return FString();
@@ -388,7 +401,8 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			const std::shared_ptr<const impact::Weather> Usual = FImpactVolcano::Weather();
 			if (!Usual)
 				return FString();
-			return Harvest(After.Years->growing(*Usual, Here.X, Here.Y), false);
+			const impact::Winter::Growing Next = After.Years->growing(*Usual, Here.X, Here.Y);
+			return Then(WarmAndCold(Next), Harvest(Next, false));
 		}), 15) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ ColdChart(false, "Years after here") ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Some studies find that hardly any smoke gets that high. Then the climate stays as it is.")), 14, false, Soft) ]), 24);
@@ -413,9 +427,9 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 				Kept = {Years.best.get(), Here, Years.best->worstYear(Here.X, Here.Y)};
 			const impact::Winter::Growing First = Years.best->growing(Here.X, Here.Y), Worst = Years.best->growing(Here.X, Here.Y, Kept.Year);
 			if (Kept.Year == 0 || First.months < 1)
-				return Harvest(First, true);
-			return Worst.months < 1 ? Say(TEXT("In year {0} after the impact, the worst, no month is warm and light enough for crops to grow."), {FString::FromInt(Kept.Year + 1)})
-				: Worst.months < Worst.usual ? Say(TEXT("In year {0} after the impact, the worst, only {1} of the {2} months that crops usually have are warm and light enough."), {FString::FromInt(Kept.Year + 1), Num(Worst.months), Num(Worst.usual)}) : FString();
+				return Then(WarmAndCold(First), Harvest(First, true));
+			return Then(WarmAndCold(Worst), Worst.months < 1 ? Say(TEXT("In year {0} after the impact, the worst, no month is warm and light enough for crops to grow."), {FString::FromInt(Kept.Year + 1)})
+				: Worst.months < Worst.usual ? Say(TEXT("In year {0} after the impact, the worst, only {1} of the {2} months that crops usually have are warm and light enough."), {FString::FromInt(Kept.Year + 1), Num(Worst.months), Num(Worst.usual)}) : FString());
 		}), 15) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ ColdChart(false, "Years after here") ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Compared with a usual year, month by month. Individual days can be much warmer or colder.")), 14, false, Soft) ]), 24);
@@ -458,7 +472,8 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 				return std::numeric_limits<double>::quiet_NaN();
 			const std::optional<Sky> Above = Which == 3 ? Of->skyAt(Away, Bearing, At) : std::nullopt;
 			return Which == 0 ? A->temperatureK - kCalmAirK : Which == 1 ? FMath::Abs(A->windMps) * 3.6 : Which == 2 ? A->overpressurePa : A->groundFluxWm2 + (Above ? Above->groundFluxWm2 : 0);
-		}, [Which](double V) { return Which == 0 ? (V == 0 ? Say(TEXT("before")) : Degrees(V)) : Which == 1 ? Num(V) + TEXT("\u00A0km/h") : Which == 2 ? (V < 0 ? TEXT("−") : TEXT("")) + Pressure(FMath::Abs(V)) : Heat(V); }, Which == 0 ? 0.1 : 1e-6};
+		}, [Which](double V) { return Which == 0 ? (V == 0 ? Say(TEXT("before")) : Degrees(V)) : Which == 1 ? Num(V) + TEXT("\u00A0km/h") : Which == 2 ? (V < 0 ? TEXT("−") : TEXT("")) + Pressure(FMath::Abs(V)) : Heat(V); }, Which == 0 ? 0.1 : 1e-6, nullptr, false, nullptr,
+			SDayChart::FSeries::MarksOf(Scene->DangersOf(Which == 0 ? Layer::Warming : Which == 1 ? Layer::Wind : Which == 2 ? Layer::Pressure : Layer::SkyHeat), Which == 1 ? 3.6 : 1)};
 	}), 10);
 	Put(Air, Words([this, Around] {
 		// It is only as good as this for large impacts, and leaves out what the blast does nearby.
@@ -614,6 +629,12 @@ TSharedRef<SWidget> SImpactPanel::DoseTable()
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Radiation from the fallout")), 15, true) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Grid ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[ Words(Say(TEXT("Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.")), 14, false, Soft) ]);
+}
+
+TSharedRef<SWidget> SImpactPanel::Early(FTest Kind, const FString& Label, FWords Value)
+{
+	Firsts.Add({MoveTemp(Kind), Label, Value});
+	return Fact(Label, MoveTemp(Value));
 }
 
 TSharedRef<SWidget> SImpactPanel::Fact(const FString& Label, FWords Value)

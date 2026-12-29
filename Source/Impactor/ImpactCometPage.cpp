@@ -148,9 +148,9 @@ TSharedRef<SWidget> SImpactPanel::CometFacts()
 	const auto Whole = [this](TFunction<FString(const Comet::Toll&)> Text) { return [this, Text] { return !IsComet() ? FString() : Scene->HasCounted() ? Text(Scene->AllPieces()->Toll) : Say(TEXT("counting…")); }; };
 	Put(Box, Words(Of([](const FImpactComet& C) { return Say(TEXT("All {0} pieces together"), {Num(static_cast<double>(C.Pieces().size()))}); }), 17, true));
 	Put(Box, SNew(SBox), 8);
-	Put(Box, Fact(Say(TEXT("Killed")), Whole([](const Comet::Toll& T) { return About(T.killed); })));
+	Put(Box, Early([this] { return IsComet(); }, Say(TEXT("Killed")), Whole([](const Comet::Toll& T) { return About(T.killed); })));
 	Put(Box, Fact(FString(), Whole([](const Comet::Toll& T) { return T.killed < 1 ? FString() : Say(TEXT("Tsunamis, fires, hunger and cold would kill more later.")); })));
-	Put(Box, Fact(Say(TEXT("Energy")), [this] { return IsComet() && Scene->AllPieces() ? Tnt(Scene->AllPieces()->Comet->energyJ() / 4.184e15) : FString(); }));
+	Put(Box, Early([this] { return IsComet(); }, Say(TEXT("Energy")), [this] { return IsComet() && Scene->AllPieces() ? Tnt(Scene->AllPieces()->Comet->energyJ() / 4.184e15) : FString(); }));
 	Put(Box, Fact(Say(TEXT("Whole comet")), Of([](const FImpactComet& C) { return Say(TEXT("{0} wide"), {Metres(TwoFigures(wholeCometM(C.Scenario())))}); })));
 	Put(Box, Fact(Say(TEXT("Pieces")), Of([](const FImpactComet& C) { return Say(TEXT("{0} wide each"), {Metres(C.Scenario().piece.diameterM)}); })));
 	const auto Deadliest = [this] {
@@ -160,7 +160,7 @@ TSharedRef<SWidget> SImpactPanel::CometFacts()
 		const auto Most = std::max_element(Alone.begin(), Alone.end());
 		return Most == Alone.end() || *Most < 1 ? -1 : static_cast<int32>(Most - Alone.begin());
 	};
-	Put(Box, Fact(Say(TEXT("Deadliest")), [this, Deadliest] {
+	Put(Box, Early([this] { return IsComet(); }, Say(TEXT("Deadliest")), [this, Deadliest] {
 		const int32 i = Deadliest();
 		return i < 0 ? FString() : Say(TEXT("piece {0}, which alone would kill {1}"), {i + 1, About(Scene->AllPieces()->Toll.alone[i])});
 	}));

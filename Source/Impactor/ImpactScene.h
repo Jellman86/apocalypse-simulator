@@ -5,6 +5,7 @@
 #include "GameFramework/Actor.h"
 #include "ImpactAttack.h"
 #include "ImpactComet.h"
+#include "ImpactCore/Danger.h"
 #include "ImpactCore/Cloud.h"
 #include "ImpactCore/Fluid.h"
 #include "ImpactCore/Reentry.h"
@@ -92,6 +93,7 @@ public:
 	bool IsFast() const { return IsFluid() || (IsStill() && Brake.Slowing().sudden); } // the winds need the scale that goes up to thousands of km/h
 	const impact::LayerScale& ScaleOf(impact::Layer Of) const { return impact::scale(Of, IsWide(Of), IsVolcano()); }
 	bool IsWide(impact::Layer Of) const; // whether it takes the scale that goes further up
+	const impact::Dangers& DangersOf(impact::Layer Of) const; // from where on it kills, in this event
 	bool IsMoon() const { return Event == EEvent::Moon; }
 	bool IsEverywhere() const { return IsWarmth() || IsStill() || IsMoon(); } // it happens to the whole Earth, and ground zero is the observer's place
 
@@ -421,6 +423,12 @@ public:
 
 	double GroundHeight(double DistanceM) const; // now, by whichever formulas apply
 private:
+	struct FDeadly
+	{
+		uint64 Of = 0;
+		impact::Dangers Known;
+	};
+	mutable FDeadly Deadly[impact::kLayers];
 	EEvent Event = EEvent::Asteroid;
 	FImpactQuake Fault;
 	FVector2D FaultAt = FVector2D::ZeroVector; // where it was laid

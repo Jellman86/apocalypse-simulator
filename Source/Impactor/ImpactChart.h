@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ImpactCore/Danger.h"
 #include "Widgets/SLeafWidget.h"
 
 class AImpactScene;
@@ -20,6 +21,14 @@ public:
 		TFunction<double(double Seconds)> Usual = nullptr; // what it would have been without all this, as a fainter line
 		bool bApart = false; // on a time of its own, and not that of the scene
 		TFunction<FString(double)> Tell = nullptr; // for the one value above the line, if not as beside the lines across
+		struct FMark
+		{
+			double Value;
+			bool bMost, bBelow;
+		};
+		TArray<FMark> Marks = {}; // from where on people die, and most of them
+		// The same limits for a chart whose numbers are so many times those of the map, and start that much higher.
+		static TArray<FMark> MarksOf(const impact::Dangers& Dangers, double Times = 1, double Plus = 0);
 	};
 	SLATE_BEGIN_ARGS(SDayChart) {}
 		SLATE_ARGUMENT(TWeakObjectPtr<AImpactScene>, Scene)

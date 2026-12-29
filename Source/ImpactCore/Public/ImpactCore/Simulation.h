@@ -173,6 +173,7 @@ struct Effects
 
 // What an air blast does to buildings.
 IMPACTCORE_API const char *blastDamage(double overpressurePa);
+IMPACTCORE_API double blastWind(double overpressurePa); // that comes with it
 IMPACTCORE_API const char *shakingText(double intensity); // Modified Mercalli
 // How long bare skin takes to blister under steady heat radiation. Nothing below 1 kW/m2, about as much as midday
 // sunshine. Above 12 kW/m2 the time is an upper limit.

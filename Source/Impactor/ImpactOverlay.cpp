@@ -588,6 +588,13 @@ void UImpactOverlay::Apply(UMaterialInstanceDynamic* Material, const AImpactScen
 	Material->SetTextureParameterValue(TEXT("Ramp"), Ramp);
 	Material->SetVectorParameterValue(TEXT("Paint"), FLinearColor(static_cast<float>(Shown->Kind), Shown->Kind == EKind::Sheet ? static_cast<float>(Shown->HalfM) : static_cast<float>(Shown->Columns),
 		static_cast<float>(impact::scale(Shown->Layer).stops.size()), static_cast<float>(Shown->Rows)));
+	// On the scale that the picture was made with.
+	FVector4f Limits(-9, -9, -9, -9);
+	const impact::Dangers& Kills = Scene.DangersOf(Shown->Layer);
+	for (int32 i = 0; i < 4; ++i)
+		if (const double Limit = i % 2 ? Kills[i / 2].most : Kills[i / 2].some; FMath::IsFinite(Limit))
+			Limits[i] = static_cast<float>(impact::scale(Shown->Layer, Shown->bGiant, Shown->bSlow).place(Limit));
+	Material->SetVectorParameterValue(TEXT("Danger"), FLinearColor(Limits.X, Limits.Y, Limits.Z, Limits.W));
 	Material->SetVectorParameterValue(TEXT("SheetUp"), FLinearColor(Scene.FromEarth(Outward(Shown->LatitudeDeg, Shown->LongitudeDeg))));
 	Material->SetVectorParameterValue(TEXT("SheetEast"), FLinearColor(Scene.FromEarth(EastOf(Shown->LongitudeDeg))));
 	Material->SetVectorParameterValue(TEXT("SheetNorth"), FLinearColor(Scene.FromEarth(NorthOf(Shown->LatitudeDeg, Shown->LongitudeDeg))));

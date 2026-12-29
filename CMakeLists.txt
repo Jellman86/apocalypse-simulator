@@ -53,6 +53,7 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/OwnPull.cpp
   Source/ImpactCore/Private/StillEarth.cpp
   Source/ImpactCore/Private/Deaths.cpp
+  Source/ImpactCore/Private/Danger.cpp
   Source/ImpactCore/Private/Houses.cpp
   Source/ImpactCore/Private/StreetMap.cpp
   Source/ImpactCore/Private/Sound.cpp)

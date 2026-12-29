@@ -341,6 +341,11 @@ double cloudSkinTemperature(double insideK, double seconds)
     return seenK * std::pow(1 + 1.5 * kOpacity * kStefan * std::pow(seenK, 4) * std::max(0.0, seconds) / lost, -0.125);
 }
 
+double blastWind(double pa) // Eq. 59
+{
+    return 5 * pa / (7 * kAmbientPa) * kSoundSpeed / std::sqrt(1 + 6 * pa / (7 * kAmbientPa));
+}
+
 const char *blastDamage(double pa) // Table 4, with the two lowest levels from Gi et al. (2018), arXiv:1802.07299
 {
     if (pa >= 426000) return "Vehicles thrown and crushed, with almost nothing left standing";
@@ -643,8 +648,7 @@ double Simulation::windAt(double distanceM, Bearing bearing) const
 {
     if (m_map && bearing)
         return m_map->at(distanceM, *bearing).windMps;
-    const double pressure = overpressureAt(distanceM, bearing);
-    return 5 * pressure / (7 * kAmbientPa) * kSoundSpeed / std::sqrt(1 + 6 * pressure / (7 * kAmbientPa)); // Eq. 59
+    return blastWind(overpressureAt(distanceM, bearing));
 }
 
 double Simulation::radiusOfOverpressure(double pressurePa, Bearing bearing) const

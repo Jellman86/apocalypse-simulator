@@ -29,11 +29,13 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	const TSharedRef<SVerticalBox> Rock = SNew(SVerticalBox), Bomb = SNew(SVerticalBox), Tremor = SNew(SVerticalBox), Shine = SNew(SVerticalBox), Fire = SNew(SVerticalBox), Gust = SNew(SVerticalBox);
 
+	const FTest IsOne = [this] { return IsRock() && !IsComet(); }, IsBomb = [this] { return IsNuclear(); }, Shakes = [this] { return IsQuake(); }, Shines = [this] { return IsStar(); }, Erupts = [this] { return IsVolcano(); },
+		Storms = [this] { return IsSolar(); };
 	// ---- An asteroid. The formulas give way to the fluid simulation when it is running.
 	const auto S = [this]() -> const Summary& { return Scene->Sim().summary(); };
 	const auto Quick = [this](FWords Text) { return [this, Text] { return Scene->IsFluid() ? FString() : Text(); }; };
 	Put(Rock, When([this] { return IsComet(); }, CometFacts()));
-	Put(Rock, Fact(Say(TEXT("Killed")), [this] {
+	Put(Rock, Early(IsOne, Say(TEXT("Killed")), [this] {
 		if (IsComet())
 			return FString();
 		const TOptional<FImpactShare> All = Scene->KilledInAll();
@@ -43,12 +45,12 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 		const TOptional<FImpactShare> All = Scene->KilledInAll();
 		return !All || All->Killed < 1 || IsComet() ? FString() : Say(Scene->GetScenario().waterDepthM > 0 ? TEXT("Tsunamis, fires, hunger and cold would kill more later.") : TEXT("Fires, hunger and cold would kill more later."));
 	}));
-	Put(Rock, Fact(Say(TEXT("Energy")), [S] { return Tnt(S().entryEnergyMt); }));
+	Put(Rock, Early(IsOne, Say(TEXT("Energy")), [S] { return Tnt(S().entryEnergyMt); }));
 	Put(Rock, Fact(Say(TEXT("How often")), [this, S] { return IsComet() ? FString() : S().recurrenceYears > 4.5e9 ? Say(TEXT("not once since the Earth was young")) : Say(TEXT("an impact this big or bigger about every {0}, somewhere on Earth"), {Years(S().recurrenceYears)}); }));
 	Put(Rock, Fact(Say(TEXT("Breaks up")), [S] { return S().breaksUp ? Say(TEXT("{0} up"), {Metres(S().breakupAltitudeM)}) : FString(); }));
 	Put(Rock, Fact(Say(TEXT("Impact speed")), [S] { return S().outcome == Outcome::Crater ? Num(S().finalSpeedMps / 1000) + TEXT("\u00A0km/s") : FString(); }));
 	Put(Rock, Fact(Say(TEXT("Hole in the sea")), Quick([S] { return S().waterCraterDiameterM > 0 ? Say(TEXT("{0} wide"), {Metres(TwoFigures(S().waterCraterDiameterM))}) : FString(); })));
-	Put(Rock, Fact(Say(TEXT("Crater")), [this, S] {
+	Put(Rock, Early(IsOne, Say(TEXT("Crater")), [this, S] {
 		if (Scene->IsFluid())
 		{
 			const FluidProgress P = Scene->GetFluid()->Progress();
@@ -75,8 +77,8 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	Put(Rock, Fact(Say(TEXT("Rock lost to space")), Fluid([Masses](const FluidProgress& P) { return Masses(P.escapedKg); })));
 	Put(Rock, Fact(Say(TEXT("Rock melted")), Fluid([Masses](const FluidProgress& P) { return Masses(P.meltedKg); })));
 	Put(Rock, Fact(Say(TEXT("Rock vaporised")), Fluid([Masses](const FluidProgress& P) { return Masses(P.vaporisedKg); })));
-	Put(Rock, Fact(Say(TEXT("Fireball")), Quick([S] { return S().fireballRadiusM > 0 ? Say(TEXT("{0} wide"), {Metres(TwoFigures(2 * S().fireballRadiusM))}) : FString(); })));
-	Put(Rock, Fact(Say(TEXT("Earthquake")), [S] { return S().hasSeismic ? Say(TEXT("magnitude {0}"), {Between(S().seismicMagnitude, [](double V) { return Fixed(V, 1); })}) : FString(); }));
+	Put(Rock, Early(IsOne, Say(TEXT("Fireball")), Quick([S] { return S().fireballRadiusM > 0 ? Say(TEXT("{0} wide"), {Metres(TwoFigures(2 * S().fireballRadiusM))}) : FString(); })));
+	Put(Rock, Early(IsOne, Say(TEXT("Earthquake")), [S] { return S().hasSeismic ? Say(TEXT("magnitude {0}"), {Between(S().seismicMagnitude, [](double V) { return Fixed(V, 1); })}) : FString(); }));
 
 	// ---- Nuclear weapons. Rows about one weapon mean little when they are all different.
 	const auto Each = [this](TFunction<FString(const NuclearSummary&)> Text) { return [this, Text] { return IsNuclear() && !IsWar() ? Text(Scene->Attack().Bomb().summary()) : FString(); }; };
@@ -88,12 +90,12 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	};
 	Put(Bomb, Words([this] { return IsWar() ? Say(Scene->Attack().War()->about.c_str()) : FString(); }));
 	Put(Bomb, When([this] { return IsWar(); }, SNew(SBox).HeightOverride(12)));
-	Put(Bomb, Fact(Say(TEXT("Killed")), Counted([](const Toll& T) {
+	Put(Bomb, Early(IsBomb, Say(TEXT("Killed")), Counted([](const Toll& T) {
 		return T.killedByDay > 1.1 * T.killed ? Say(TEXT("{0} at night, {1} on a sunny afternoon"), {About(T.killed), About(T.killedByDay)}) : About(T.killed);
 	})));
-	Put(Bomb, Fact(Say(TEXT("Injured")), Counted([](const Toll& T) { return About(T.injured); })));
+	Put(Bomb, Early(IsBomb, Say(TEXT("Injured")), Counted([](const Toll& T) { return About(T.injured); })));
 	Put(Bomb, Fact(FString(), [] { return Say(TEXT("On the first day, without warning. Fallout and fires would kill more.")); }));
-	Put(Bomb, Fact(Say(TEXT("Energy")), [this] { return IsNuclear() ? Tnt(Scene->Attack().Strike().yieldMt()) : FString(); }));
+	Put(Bomb, Early(IsBomb, Say(TEXT("Energy")), [this] { return IsNuclear() ? Tnt(Scene->Attack().Strike().yieldMt()) : FString(); }));
 	Put(Bomb, Fact(Say(TEXT("Weapons")), [this] {
 		const int32 Count = IsNuclear() ? static_cast<int32>(Scene->Attack().Strike().bursts().size()) : 1;
 		const double Last = IsNuclear() ? Scene->Attack().Strike().lastSeconds() : 0;
@@ -102,22 +104,22 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	Put(Bomb, Fact(Say(TEXT("Explodes")), [this] {
 		return !IsNuclear() || IsWar() ? FString() : Scene->Attack().Plan().Weapon.burstHeightM <= 0 ? Say(TEXT("on the ground")) : Say(TEXT("{0} up"), {Metres(Scene->Attack().Plan().Weapon.burstHeightM)});
 	}));
-	Put(Bomb, Fact(Say(TEXT("Fireball")), Each([](const NuclearSummary& M) { return Say(TEXT("{0} wide, and glows for {1}"), {Metres(TwoFigures(2 * M.fireballRadiusM)), Seconds(M.fadedSeconds)}); })));
+	Put(Bomb, Early(IsBomb, Say(TEXT("Fireball")), Each([](const NuclearSummary& M) { return Say(TEXT("{0} wide, and glows for {1}"), {Metres(TwoFigures(2 * M.fireballRadiusM)), Seconds(M.fadedSeconds)}); })));
 	Put(Bomb, Fact(Say(TEXT("Crater")), Each([](const NuclearSummary& M) { return M.craterRadiusM.best > 0 ? Say(TEXT("{0} wide, {1} deep"), {Metres(TwoFigures(2 * M.craterRadiusM.best)), Metres(TwoFigures(M.craterDepthM.best))}) : Say(TEXT("none")); })));
-	Put(Bomb, Fact(Say(TEXT("Mushroom cloud")), Each([](const NuclearSummary& M) { return Say(TEXT("rises to {0}, and is {1} wide after {2}"), {Metres(TwoFigures(M.cloudTopM)), Metres(TwoFigures(2 * M.cloudRadiusM)), Seconds(M.cloudStableSeconds)}); })));
-	Put(Bomb, Fact(Say(TEXT("Fallout")), Each([](const NuclearSummary& M) { return !M.makesFallout ? Say(TEXT("little, because the fireball stays clear of the ground")) : M.nearFalloutLimit ? Say(TEXT("some, perhaps heavy, downwind")) : Say(TEXT("heavy, downwind")); })));
+	Put(Bomb, Early(IsBomb, Say(TEXT("Mushroom cloud")), Each([](const NuclearSummary& M) { return Say(TEXT("rises to {0}, and is {1} wide after {2}"), {Metres(TwoFigures(M.cloudTopM)), Metres(TwoFigures(2 * M.cloudRadiusM)), Seconds(M.cloudStableSeconds)}); })));
+	Put(Bomb, Early(IsBomb, Say(TEXT("Fallout")), Each([](const NuclearSummary& M) { return !M.makesFallout ? Say(TEXT("little, because the fireball stays clear of the ground")) : M.nearFalloutLimit ? Say(TEXT("some, perhaps heavy, downwind")) : Say(TEXT("heavy, downwind")); })));
 
 	// ---- Earthquakes
 	const auto Felt = [this](TFunction<FString(const FImpactQuake&)> Text) { return [this, Text] { return IsQuake() ? Text(Scene->Tremor()) : FString(); }; };
 	const auto Toll = [this](TFunction<FString(const Quake::Deaths&)> Text) { return [this, Text] { return !IsQuake() ? FString() : Scene->Tremor().IsReachCurrent() ? Text(Scene->Tremor().Reach()->Deaths) : Say(TEXT("counting…")); }; };
-	Put(Tremor, Fact(Say(TEXT("Killed")), Toll([](const Quake::Deaths& D) { return D.killed.best < 1 ? About(D.killed.best) : Say(TEXT("{0} by the shaking, or anything from {1} to {2}"), {About(D.killed.best), Many(TwoFigures(D.killed.low)), Many(TwoFigures(D.killed.high))}); })));
+	Put(Tremor, Early(Shakes, Say(TEXT("Killed")), Toll([](const Quake::Deaths& D) { return D.killed.best < 1 ? About(D.killed.best) : Say(TEXT("{0} by the shaking, or anything from {1} to {2}"), {About(D.killed.best), Many(TwoFigures(D.killed.low)), Many(TwoFigures(D.killed.high))}); })));
 	Put(Tremor, Fact(FString(), Felt([](const FImpactQuake& Q) { return Q.MovesSea() ? Say(TEXT("The tsunami would kill more. How many depends on who gets to high ground in time.")) : Say(TEXT("Fires and landslides could kill more.")); })));
-	Put(Tremor, Fact(Say(TEXT("Shaken hard")), Toll([](const Quake::Deaths& D) { return Say(TEXT("{0}, at strength 6 or more out of 12"), {About(D.shaken)}); })));
-	Put(Tremor, Fact(Say(TEXT("Energy")), Felt([](const FImpactQuake& Q) { return Tnt(Q.Quake().energyJ() / 4.184e15); })));
-	Put(Tremor, Fact(Say(TEXT("What breaks")), Felt([](const FImpactQuake& Q) { return Say(TEXT("a fault {0} long and {1} wide, within {2}"), {Rough(Q.Quake().lengthM()), Rough(Q.Quake().widthM()), Seconds(Q.Quake().seconds())}); })));
+	Put(Tremor, Early(Shakes, Say(TEXT("Shaken hard")), Toll([](const Quake::Deaths& D) { return Say(TEXT("{0}, at strength 6 or more out of 12"), {About(D.shaken)}); })));
+	Put(Tremor, Early(Shakes, Say(TEXT("Energy")), Felt([](const FImpactQuake& Q) { return Tnt(Q.Quake().energyJ() / 4.184e15); })));
+	Put(Tremor, Early(Shakes, Say(TEXT("What breaks")), Felt([](const FImpactQuake& Q) { return Say(TEXT("a fault {0} long and {1} wide, within {2}"), {Rough(Q.Quake().lengthM()), Rough(Q.Quake().widthM()), Seconds(Q.Quake().seconds())}); })));
 	Put(Tremor, Fact(Say(TEXT("It slips by")), Felt([](const FImpactQuake& Q) { return Say(TEXT("{0} on average, {1} at most"), {Rough(Q.Quake().slipM()), Rough(Q.Quake().mostSlipM())}); })));
 	Put(Tremor, Fact(Say(TEXT("Starts")), Felt([](const FImpactQuake& Q) { return Say(TEXT("{0} down"), {Rough(Q.Quake().depthM())}); })));
-	Put(Tremor, Fact(Say(TEXT("Sea floor")), Felt([](const FImpactQuake& Q) { return Q.MovesSea() ? Say(TEXT("rises or sinks by up to {0}"), {Rough(Q.Reach()->SeaFloorM)}) : FString(); })));
+	Put(Tremor, Early(Shakes, Say(TEXT("Sea floor")), Felt([](const FImpactQuake& Q) { return Q.MovesSea() ? Say(TEXT("rises or sinks by up to {0}"), {Rough(Q.Reach()->SeaFloorM)}) : FString(); })));
 	Put(Tremor, Fact(Say(TEXT("Aftershocks")), Felt([](const FImpactQuake& Q) {
 		// Down to a magnitude that people notice.
 		const double Main = Q.Scenario().magnitude, Least = Main >= 7 ? 5 : 4, Day = aftershocks(Main, Least, 0, 86400), Year = aftershocks(Main, Least, 0, 365 * 86400.0);
@@ -128,14 +130,14 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	const auto Lit = [this](TFunction<FString(const FImpactStar&)> Text) { return [this, Text] { return IsStar() ? Text(Scene->Shine()) : FString(); }; };
 	const auto Share = [](double V) { return V < 0.0005 ? Say(TEXT("nothing that could be measured")) : V < 0.01 ? Percent(1) : Percent(FMath::RoundToInt32(100 * V)); };
 	Put(Shine, Fact(Say(TEXT("Killed")), Lit([](const FImpactStar& S) { return S.Harms() ? Say(TEXT("not known. The harm comes slowly, through the sun, the harvests and the sea")) : Say(TEXT("nobody")); })));
-	Put(Shine, Fact(Say(TEXT("Ozone lost")), Lit([Share](const FImpactStar& S) { return !S.Harms() ? Say(TEXT("too little to matter")) : Say(TEXT("{0} worldwide, and {1} in the worst places"), {Share(S.Star().worstOfWorld()), Share(S.Star().worstAnywhere())}); })));
-	Put(Shine, Fact(Say(TEXT("Recovers after")), Lit([](const FImpactStar& S) { return S.Harms() ? Seconds(S.Star().recoveredSeconds()) : FString(); })));
+	Put(Shine, Early(Shines, Say(TEXT("Ozone lost")), Lit([Share](const FImpactStar& S) { return !S.Harms() ? Say(TEXT("too little to matter")) : Say(TEXT("{0} worldwide, and {1} in the worst places"), {Share(S.Star().worstOfWorld()), Share(S.Star().worstAnywhere())}); })));
+	Put(Shine, Early(Shines, Say(TEXT("Recovers after")), Lit([](const FImpactStar& S) { return S.Harms() ? Seconds(S.Star().recoveredSeconds()) : FString(); })));
 	Put(Shine, Fact(Say(TEXT("Rays")), Lit([](const FImpactStar& S) {
 		const double Rays = TwoFigures(S.Star().raysJm2());
 		const FString Written = Rays >= 1000 ? Num(Rays / 1000) + TEXT("\u00A0kJ/m²") : Rays >= 1 ? Num(Rays) + TEXT("\u00A0J/m²") : Num(Rays * 1000) + TEXT("\u00A0mJ/m²");
 		return Say(TEXT("{0}, within {1}"), {Written, Seconds(S.Scenario().seconds)});
 	})));
-	Put(Shine, Fact(Say(TEXT("Brightness")), Lit([](const FImpactStar& S) {
+	Put(Shine, Early(Shines, Say(TEXT("Brightness")), Lit([](const FImpactStar& S) {
 		const std::optional<double> Moons = S.Star().fullMoons();
 		return !Moons ? FString() : *Moons >= 1.5 ? Say(TEXT("{0} full moons, at its brightest"), {Num(TwoFigures(*Moons))}) : Say(TEXT("{0} of the full moon, at its brightest"), {Percent(FMath::Max(1, FMath::RoundToInt32(100 * *Moons)))});
 	})));
@@ -147,12 +149,12 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	const auto Blown = [this](TFunction<FString(const SolarStorm&)> Text) { return [this, Text] { return IsSolar() ? Text(Scene->Solar().Storm()) : FString(); }; };
 	const auto Tesla = [](double Nt) { return FString(TEXT("−")) + Num(TwoFigures(-Nt)) + TEXT("\u00A0nT"); };
 	Put(Gust, Fact(Say(TEXT("Killed")), Blown([](const SolarStorm&) { return Say(TEXT("nobody by the storm itself. Long power cuts would kill, and that is not simulated")); })));
-	Put(Gust, Fact(Say(TEXT("Flare")), Blown([](const SolarStorm& S) { return Say(TEXT("class {0}"), {FlareClass(S.scenario().flareX)}); })));
+	Put(Gust, Early(Storms, Say(TEXT("Flare")), Blown([](const SolarStorm& S) { return Say(TEXT("class {0}"), {FlareClass(S.scenario().flareX)}); })));
 	Put(Gust, Fact(Say(TEXT("Radio")), Blown([](const SolarStorm& S) { return S.radioSeconds() < 600 ? Say(TEXT("hardly disturbed")) : Say(TEXT("short-wave radio silent on the day side for {0}"), {Seconds(S.radioSeconds())}); })));
-	Put(Gust, Fact(Say(TEXT("Cloud")), Blown([](const SolarStorm& S) { return Say(TEXT("gets here after {0}, at {1}"), {Seconds(S.arrivalSeconds()), Num(TwoFigures(S.arrivalKmS())) + TEXT("\u00A0km/s")}); })));
-	Put(Gust, Fact(Say(TEXT("Storm")), Blown([Tesla](const SolarStorm& S) { const Range& Of = S.strongestNt(); return Of.best > -5 ? Say(TEXT("none, because the cloud points north")) : Say(TEXT("{0} on the Dst scale, or anything from {1} to {2}"), {Tesla(Of.best), Tesla(Of.low), Tesla(Of.high)}); })));
+	Put(Gust, Early(Storms, Say(TEXT("Cloud")), Blown([](const SolarStorm& S) { return Say(TEXT("gets here after {0}, at {1}"), {Seconds(S.arrivalSeconds()), Num(TwoFigures(S.arrivalKmS())) + TEXT("\u00A0km/s")}); })));
+	Put(Gust, Early(Storms, Say(TEXT("Storm")), Blown([Tesla](const SolarStorm& S) { const Range& Of = S.strongestNt(); return Of.best > -5 ? Say(TEXT("none, because the cloud points north")) : Say(TEXT("{0} on the Dst scale, or anything from {1} to {2}"), {Tesla(Of.best), Tesla(Of.low), Tesla(Of.high)}); })));
 	Put(Gust, Fact(FString(), Blown([](const SolarStorm& S) { return S.strongestNt().best > -5 ? FString() : AsStrongAsQuebec(S.strongestNt().best / famousSolarStorms()[1].measuredNt); })));
-	Put(Gust, Fact(Say(TEXT("Lights overhead")), Blown([](const SolarStorm& S) { return Say(TEXT("down to {0}° from the magnetic equator, on both sides of it"), {FMath::RoundToInt32(S.lightsEdge(S.strongestNt().best))}); })));
+	Put(Gust, Early(Storms, Say(TEXT("Lights overhead")), Blown([](const SolarStorm& S) { return Say(TEXT("down to {0}° from the magnetic equator, on both sides of it"), {FMath::RoundToInt32(S.lightsEdge(S.strongestNt().best))}); })));
 	Put(Gust, Fact(Say(TEXT("How often")), Blown([](const SolarStorm& S) { return S.yearsBetween() <= 0 ? Say(TEXT("every few years")) : Say(TEXT("one this strong about every {0}"), {Years(S.yearsBetween())}); })));
 
 	// Large cities, those where power lines are pulled hardest first.
@@ -204,20 +206,20 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	const auto Vented = [this](TFunction<FString(const FVent&)> Text) { return [this, Text] { return IsVolcano() && Scene->Vent().Known() ? Text(*Scene->Vent().Known()) : FString(); }; };
 	const auto Counts = [this](TFunction<FString(const VolcanoToll&)> Text) { return [this, Text] { return !IsVolcano() ? FString() : Scene->Vent().Known() && Scene->Vent().Known()->bPeople ? Text(Scene->Vent().Known()->Toll) : Say(TEXT("counting…")); }; };
 	const auto Km2 = [](double M2) { return Many(TwoFigures(M2 / 1e6)) + TEXT("\u00A0km²"); };
-	Put(Fire, Fact(Say(TEXT("Killed")), Counts([](const VolcanoToll& T) { return T.killed.high < 1 ? Say(TEXT("nobody")) : Say(TEXT("{0} if nobody leaves, or anything from {1} to {2}"), {About(T.killed.best), Many(TwoFigures(T.killed.low)), Many(TwoFigures(T.killed.high))}); })));
+	Put(Fire, Early(Erupts, Say(TEXT("Killed")), Counts([](const VolcanoToll& T) { return T.killed.high < 1 ? Say(TEXT("nobody")) : Say(TEXT("{0} if nobody leaves, or anything from {1} to {2}"), {About(T.killed.best), Many(TwoFigures(T.killed.low)), Many(TwoFigures(T.killed.high))}); })));
 	Put(Fire, Fact(FString(), Counts([](const VolcanoToll& T) { return T.killed.best < 1 ? FString() : Say(TEXT("{0} in the glowing flows, and {1} under collapsing roofs"), {Many(TwoFigures(T.inFlows)), Many(TwoFigures(T.underRoofs))}); })));
 	Put(Fire, Fact(FString(), Vented([](const FVent& V) { return Then(Say(TEXT("Volcanoes usually give warning signs before a large eruption, so that people can get away.")), V.Volcano->eruption.coldestWorld().best >= 0.5 ? Say(TEXT("Hunger after lost harvests could kill far more.")) : FString()); })));
-	Put(Fire, Fact(Say(TEXT("Molten rock")), Vented([](const FVent& V) {
+	Put(Fire, Early(Erupts, Say(TEXT("Molten rock")), Vented([](const FVent& V) {
 		const double Km3 = V.Volcano->eruption.scenario().magmaKm3, Times = Km3 / famousEruptions().front().scenario.magmaKm3;
 		const FString Size = Num(ThreeFigures(Km3)) + TEXT("\u00A0km³");
 		return Times < 1.5 ? Size : Say(TEXT("{0}, {1} times as much as Pinatubo in 1991"), {Size, Num(TwoFigures(Times))});
 	})));
-	Put(Fire, Fact(Say(TEXT("Ash cloud")), Vented([](const FVent& V) { return Say(TEXT("rises to {0}"), {Rough(V.Volcano->eruption.columnM())}); })));
+	Put(Fire, Early(Erupts, Say(TEXT("Ash cloud")), Vented([](const FVent& V) { return Say(TEXT("rises to {0}"), {Rough(V.Volcano->eruption.columnM())}); })));
 	Put(Fire, Fact(Say(TEXT("Ash")), Vented([Km2](const FVent& V) { const double M2 = V.Volcano->ash.areaM2(10); return M2 <= 0 ? FString() : Say(TEXT("1 cm or more on {0}"), {Km2(M2)}); })));
 	Put(Fire, Fact(FString(), Counts([](const VolcanoToll& T) { return T.ashPeople < 1 ? FString() : Say(TEXT("where {0} live"), {About(T.ashPeople)}); })));
 	Put(Fire, Fact(Say(TEXT("Glowing flows")), Vented([Km2](const FVent& V) { const Eruption& E = V.Volcano->eruption; return E.flowsM2().best <= 0 ? Say(TEXT("no glowing flows")) : Say(TEXT("bury {0}, and run for up to {1}"), {Km2(E.flowsM2().best), Rough(E.flowsReachM().best)}); })));
 	Put(Fire, Fact(Say(TEXT("Haze")), Vented([](const FVent& V) { const double Mt = V.Volcano->eruption.scenario().sulphurMt; return Mt <= 0 ? FString() : Say(TEXT("from {0} of sulphur dioxide"), {Tonnes(TwoFigures(Mt) * 1e9)}); })));
-	Put(Fire, Fact(Say(TEXT("Cold")), Vented([](const FVent& V) { const Eruption& E = V.Volcano->eruption; return E.coldestWorld().best < 0.05 ? Say(TEXT("too little to notice")) : Say(TEXT("{0} colder all over the world on average, after {1}"), {Degrees(E.coldestWorld().best, false), Seconds(E.coldestSeconds())}); })));
+	Put(Fire, Early(Erupts, Say(TEXT("Cold")), Vented([](const FVent& V) { const Eruption& E = V.Volcano->eruption; return E.coldestWorld().best < 0.05 ? Say(TEXT("too little to notice")) : Say(TEXT("{0} colder all over the world on average, after {1}"), {Degrees(E.coldestWorld().best, false), Seconds(E.coldestSeconds())}); })));
 	Put(Fire, Fact(Say(TEXT("How often")), Vented([](const FVent& V) {
 		const Eruption& E = V.Volcano->eruption;
 		const double Between = E.yearsBetween();
@@ -397,7 +399,8 @@ TSharedRef<SWidget> SImpactPanel::WorldPage()
 		return {HashCombine(GetTypeHash(Which), GetTypeHash(Of.get())), Of->until(), [Which, Of](double At) {
 			const std::optional<World> W = Of->worldAt(At);
 			return !W ? std::numeric_limits<double>::quiet_NaN() : Which == 0 ? W->airK - kCalmAirK : Which == 1 ? W->windMps * 3.6 : W->groundFluxWm2;
-		}, [Which](double V) { return Which == 0 ? (V == 0 ? Say(TEXT("before")) : Degrees(V)) : Which == 1 ? Num(V) + TEXT("\u00A0km/h") : Heat(V); }, Which == 0 ? 0.1 : 1e-6};
+		}, [Which](double V) { return Which == 0 ? (V == 0 ? Say(TEXT("before")) : Degrees(V)) : Which == 1 ? Num(V) + TEXT("\u00A0km/h") : Heat(V); }, Which == 0 ? 0.1 : 1e-6, nullptr, false, nullptr,
+			SDayChart::FSeries::MarksOf(Scene->DangersOf(Which == 0 ? Layer::Warming : Which == 1 ? Layer::Wind : Layer::SkyHeat), Which == 1 ? 3.6 : 1)};
 	}), 10);
 	Put(Day, Words([this] { return WorldChart == 2 ? Say(TEXT("Heat reaching the ground from glowing debris and hot air. Averaged over day, night and the whole Earth, sunshine is 0.2 kW/m².")) : Say(TEXT("This is only the first day.")); }, 14, false, Soft), 8);
 	Put(Box, When([this, Around] { return Around() && (Planet(Around()).AirK.Value - kCalmAirK >= 0.05 || Planet(Around()).HeatWm2.Value >= 20); }, Day), 14); // or the lines would be flat

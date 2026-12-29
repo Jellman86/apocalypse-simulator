@@ -82,10 +82,34 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 					return {};
 				const double At = Over()->PlaceAt(*Scene, Latitude, Longitude);
 				return At >= 0 ? At / KeyLength(L) : TOptional<double>();
+			})
+			.Bands([this, L] {
+				TArray<SKey::FBand> Out;
+				if (!Scene.IsValid())
+					return Out;
+				const LayerScale& Of = Scene->ScaleOf(L);
+				for (const Danger& D : Scene->DangersOf(L))
+					for (const bool bMost : {false, true})
+						if (const double Limit = bMost ? D.most : D.some; FMath::IsFinite(Limit))
+							Out.Add(D.below ? SKey::FBand{0, Of.place(Limit) / KeyLength(L), bMost} : SKey::FBand{Of.place(Limit) / KeyLength(L), 1, bMost});
+				return Out;
 			}), 2);
 		Put(More, Words([this, L, Over, HasNow] {
 			return !Over() ? FString() : IsComet() && L == Layer::Arrival ? Say(TEXT("Time until the blast of piece {0} arrives"), {Scene->Comet().Shown + 1}) : About(L, Over()->bNow && HasNow(), Scene->GetEvent());
 		}, 14, false, Soft), 6);
+		for (const int32 End : {0, 1})
+		{
+			const auto Of = [this, L, End]() -> Danger { return Scene.IsValid() ? Scene->DangersOf(L)[End] : Danger(); };
+			Put(More, When([Of] { return Of().known(); }, SNew(SBox).HeightOverride(8)));
+			for (const Harm How : {Harm::Some, Harm::Most})
+			{
+				const auto Text = [Of, L, How] { return Deadly(L, Of(), How); };
+				Put(More, When([Text] { return !Text().IsEmpty(); }, SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, How == Harm::Most ? 7 : 8, 8, 0)[ Deadline(How == Harm::Most) ]
+					+ SHorizontalBox::Slot()[ Words(Text, 14) ]), 3);
+			}
+			Put(More, Words([Of] { return Of().known() && *Of().how ? Say(Of().how) : FString(); }, 13, false, Soft), 3);
+		}
 		Put(More, When(HasNow, Switch({{L == Layer::Lights ? Say(TEXT("At its height")) : Say(TEXT("At its worst")), [Over] { if (Over()) Over()->bNow = false; }, [Over] { return Over() && !Over()->bNow; }}, {Say(TEXT("Now")), [Over] { if (Over()) Over()->bNow = true; }, [Over] { return Over() && Over()->bNow; }}}, false)), 8);
 		Put(More, SNew(SBox).HeightOverride(12));
 		Add([this, L] { return NameOf(L, Scene.IsValid() ? Scene->GetEvent() : EImpactEvent::Asteroid); }, FName(FString(TEXT("Colour ")) + scale(L).id), Swatch(Colour, Happens), [this, L] { return Scene.IsValid() && UImpactOverlay::All(*Scene).Contains(L); }, Happens,

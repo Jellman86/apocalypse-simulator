@@ -118,6 +118,7 @@ void SImpactPanel::Construct(const FArguments& Args)
 void SImpactPanel::Build()
 {
 	const FLook& Look = FLook::Get();
+	Firsts.Reset();
 	// Only the panels take the mouse, so the picture behind can still be dragged.
 	SetVisibility(EVisibility::SelfHitTestInvisible);
 	const auto On = [this](EScreen Which) { return [this, Which] { return Screen == Which; }; };

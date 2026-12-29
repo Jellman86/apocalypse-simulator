@@ -287,6 +287,7 @@ private:
 
 	// ---- ImpactWaiting.cpp: until everything is worked out
 	TSharedRef<SWidget> WaitingScreen();
+	TSharedRef<SWidget> KnownSoFar(); // while the rest is still being worked out
 	void TickWaiting();
 	bool IsSolemn() const; // where jokes have no place
 	TArray<FString> Remarks() const;
@@ -315,7 +316,16 @@ private:
 	FString ClockSince() const;
 	TSharedRef<SWidget> WorkList(bool bPictures = true); // what is still being worked out, with how far it has got. With the map's pictures, too
 	FString Verdict() const; // whether people here live, with the number marked up
+	TSharedRef<SWidget> VerdictWords(FName Tag);
 	TSharedRef<SWidget> Fact(const FString& Label, FWords Value);
+	struct FFirst
+	{
+		FTest Kind; // of event
+		FString Label;
+		FWords Value;
+	};
+	TArray<FFirst> Firsts; // what the loading screen says as well, as soon as it is known
+	TSharedRef<SWidget> Early(FTest Kind, const FString& Label, FWords Value); // a fact that is one of those
 
 	// ---- ImpactDamage.cpp
 	TSharedRef<SWidget> DamagePage();

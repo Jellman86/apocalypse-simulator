@@ -95,7 +95,8 @@ void FImpactReady::Follow(const AImpactScene& Scene)
 			Part.Share = 1, Part.bDone = true;
 
 	// By the time that has passed and the time that is left, which is what somebody waiting wants to know. All of it runs side by side.
-	Left = bKnown && BusyFor == Clock ? Longest : -1;
+	// One of them without a time of its own does not matter once enough of the whole is done to tell by.
+	Left = BusyFor == Clock && (bKnown || (Shown > 0.15 && Seconds() > 8 && !Scene.AwaitsWaves())) ? Longest : -1;
 	const double Now = BusyFor == Clock ? FMath::Min(0.99, Seconds() / (Seconds() + Longest + Quiet)) : Shown;
 	if (Now > Shown || Now < Shown - 0.1)
 		Shown = FMath::Lerp(Shown, Now, FMath::Min(1.0, (Now > Shown ? 3 : 1) * Passed));

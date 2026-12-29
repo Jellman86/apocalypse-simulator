@@ -97,8 +97,8 @@ TSharedRef<SWidget> SImpactPanel::PassPage()
 		return FString();
 	};
 	Put(Box, When([Story] { return !Story().IsEmpty(); }, SNew(SBox).Padding(FMargin(0, 0, 0, 12))[ Words(Story) ]));
-	Put(Box, Fact(Say(TEXT("Killed")), Of([this](const FWarmHere& H, const StarPass& P) { return P.passage().hit() != Orb::Earth ? Say(TEXT("everybody")) : WarmthKilled(H); })));
-	Put(Box, Fact(Say(TEXT("The Earth")), Of([](const FWarmHere& H, const StarPass& P) {
+	Put(Box, Early([this] { return IsPass(); }, Say(TEXT("Killed")), Of([this](const FWarmHere& H, const StarPass& P) { return P.passage().hit() != Orb::Earth ? Say(TEXT("everybody")) : WarmthKilled(H); })));
+	Put(Box, Early([this] { return IsPass(); }, Say(TEXT("The Earth")), Of([](const FWarmHere& H, const StarPass& P) {
 		if (P.passage().hit() != Orb::Earth)
 			return Say(TEXT("lost after {0}"), {Seconds(FMath::Max(0.0, P.passage().hitDays() - H.Zero) * DayS)});
 		return P.fate() == Fate::Alone ? Say(TEXT("leaves the Sun and drifts alone")) : P.fate() == Fate::WithTheStar ? Say(TEXT("goes with the star")) : SameOrbit(P.fate(), P.orbit()) ? Say(TEXT("keeps its orbit")) : Say(TEXT("stays with the Sun"));
@@ -109,8 +109,8 @@ TSharedRef<SWidget> SImpactPanel::PassPage()
 	})));
 	Put(Box, Fact(Say(TEXT("Length of a year")), Of([](const FWarmHere&, const StarPass& P) { return P.passage().hit() != Orb::Earth || !P.orbit().closed || SameOrbit(P.fate(), P.orbit()) ? FString() : Seconds(P.orbit().years * YearDays * DayS); })));
 	Put(Box, Fact(Say(TEXT("The Moon")), Of([](const FWarmHere&, const StarPass& P) { return P.passage().hit() == Orb::Moon ? Say(TEXT("hits the Earth")) : P.passage().hit() != Orb::Earth ? FString() : P.keepsMoon() ? Say(TEXT("stays with the Earth")) : Say(TEXT("is lost")); })));
-	Put(Box, Fact(Say(TEXT("World temperature")), [this] { return WorldWarmth(); }));
-	Put(Box, Fact(Say(TEXT("Sea")), [this] { return SeaOfIce(); }));
+	Put(Box, Early([this] { return IsPass(); }, Say(TEXT("World temperature")), [this] { return WorldWarmth(); }));
+	Put(Box, Early([this] { return IsPass(); }, Say(TEXT("Sea")), [this] { return SeaOfIce(); }));
 	Put(Box, Fact(Say(TEXT("Tides")), Of([](const FWarmHere& H, const StarPass&) { return H.Tide < 0.1 ? Say(TEXT("as usual")) : H.Tide < 1.5 ? Say(TEXT("{0} as strong as those of the Moon"), {Percent(FMath::RoundToInt32(TwoFigures(100 * H.Tide)))}) : Say(TEXT("{0} times as strong as those of the Moon"), {Num(TwoFigures(H.Tide))}); })));
 	Put(Box, Fact(Say(TEXT("How often")), Of([](const FWarmHere&, const StarPass& P) {
 		const double Every = StarPass::yearsBetween(P.passage().star());

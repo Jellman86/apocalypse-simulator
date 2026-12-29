@@ -565,4 +565,16 @@ FString Stop(Layer Of, double V)
 		return (V < 0 ? TEXT("−") : Of == Layer::Change ? TEXT("+") : TEXT("")) + Num(FMath::Abs(V)) + TEXT("°");
 	return Of == Layer::Shaking ? FString::Printf(TEXT("%.0f"), V) : Of == Layer::Death ? Percent(FMath::RoundToInt32(100 * V)) : Of == Layer::Arrival ? Seconds(V) : Write(Of, V);
 }
+
+FString Deadly(impact::Harm Harm) { return Harm == impact::Harm::Most ? Say(TEXT("Most people die")) : Harm == impact::Harm::Some ? Say(TEXT("People start to die")) : FString(); }
+
+FString Deadly(Layer Of, const impact::Danger& Danger, impact::Harm Harm)
+{
+	const double Limit = Harm == impact::Harm::Most ? Danger.most : Danger.some;
+	if (!FMath::IsFinite(Limit))
+		return FString();
+	const FString Value = Of == Layer::Shaking ? Say(TEXT("{0} out of 12"), {FString::Printf(TEXT("%.0f"), Limit)}) : Of == Layer::Celsius ? Warmth(Limit) : Write(Of, TwoFigures(Limit));
+	return Harm == impact::Harm::Most ? Say(Danger.below ? TEXT("{0} or less: most people die") : TEXT("{0} or more: most people die"), {Value})
+		: Say(Danger.below ? TEXT("{0} or less: people start to die") : TEXT("{0} or more: people start to die"), {Value});
+}
 } // namespace ImpactText

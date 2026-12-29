@@ -980,6 +980,23 @@ void AImpactScene::SetFluid(bool bOn, double NewDetail)
 }
 
 bool AImpactScene::IsFluid() const { return Fluid->IsRunning(); }
+
+const impact::Dangers& AImpactScene::DangersOf(impact::Layer Of) const
+{
+	const std::shared_ptr<const impact::Air> Air = IsRock() && IsFluid() ? GetAir() : nullptr;
+	const auto Pointer = [](const void* Any) { return static_cast<uint64>(reinterpret_cast<UPTRINT>(Any)); };
+	uint64 Key = 1 + static_cast<uint64>(Event);
+	for (const uint64 Part : {IsRock() ? static_cast<uint64>(GetTypeHash(Sim().summary().surfaceEnergyJ)) : 0, IsRock() ? Pointer(Sim().sky().get()) : 0, Pointer(Air.get()), static_cast<uint64>(IsNuclear() ? Bombs.Version() : IsQuake() ? Fault.Version() : 0)})
+		Key = CityHash128to64({Key, Part});
+	FDeadly& Kept = Deadly[static_cast<int32>(Of)];
+	if (Kept.Of != Key)
+	{
+		Kept.Of = Key;
+		Kept.Known = IsRock() ? impact::dangers(Of, Sim(), Air.get()) : IsNuclear() ? impact::dangers(Of, Bombs.Strike())
+			: IsQuake() && FImpactQuake::Countries() ? impact::dangers(Of, Fault.Quake(), *FImpactQuake::Countries()) : impact::dangers(Of);
+	}
+	return Kept.Known;
+}
 std::vector<impact::RiskRing> AImpactScene::FluidRisks() const { return Fluid->Risks(); }
 bool AImpactScene::IsOverlayOn() const { return bFromAbove && Setup == ESetup::None && Overlay->Chosen.IsSet(); }
 

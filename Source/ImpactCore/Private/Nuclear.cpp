@@ -768,8 +768,10 @@ double Nuclear::radiusOfHeat(double jm2) const
 
 double Nuclear::radiusOfBurn(NuclearBurn burn) const
 {
-    return radiusOfHeat(burn == NuclearBurn::None ? 0 : nukeBurnCal(burn, s.yieldKt) * kJm2PerCalCm2);
+    return radiusOfHeat(heatOfBurn(burn));
 }
+
+double Nuclear::heatOfBurn(NuclearBurn burn) const { return burn == NuclearBurn::None ? 0 : nukeBurnCal(burn, s.yieldKt) * kJm2PerCalCm2; }
 
 std::optional<double> Nuclear::radiusOfDose(double gray) const
 {

@@ -1,0 +1,180 @@
+// Where the numbers come from: the curves of Deaths.cpp and Quake.cpp, turned round. What those do not cover has its
+// source beside it.
+#include "ImpactCore/Danger.h"
+
+#include "ImpactCore/Ash.h"
+
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <utility>
+#include <vector>
+
+namespace impact
+{
+namespace
+{
+constexpr double kNoDanger = std::numeric_limits<double>::quiet_NaN();
+constexpr double kDebrisDensity = 2700; // kg/m3, as for the maps of debris
+constexpr double kAcross = 1.57079632679489662; // at right angles to the way the asteroid travels
+
+// The least amount that kills this share, for a curve that only rises. No number if it does not get there by `high`.
+double least(const std::function<double(double)> &killed, double share, double low, double high)
+{
+    if (!(killed(high) >= share))
+        return kNoDanger;
+    for (int i = 0; i < 60; ++i)
+    {
+        const double middle = std::sqrt(low * high);
+        (killed(middle) >= share ? high : low) = middle;
+    }
+    return high;
+}
+
+Danger turned(const std::function<double(double)> &killed, double low, double high, const char *how)
+{
+    Danger d;
+    d.some = least(killed, Danger::kFew, low, high), d.most = least(killed, Danger::kHalf, low, high), d.how = how;
+    return d;
+}
+
+// Steady heat, for as long as it would take at its strongest to bring as much as comes in all. That time differs from place
+// to place, so it is the one where the heat is closest to the limit in question.
+Danger underTheSky(const std::vector<std::pair<double, double>> &places) // the strongest, W/m2, and in all, J/m2
+{
+    Danger d;
+    d.how = "Burns, for people outdoors";
+    const auto limit = [&places](double share) {
+        double at = kNoDanger;
+        for (int again = 0; again < 4; ++again)
+        {
+            double closest = std::numeric_limits<double>::infinity(), seconds = 0;
+            for (const auto &[flux, heat] : places)
+                if (const double off = at == at ? std::abs(std::log(flux / at)) : -flux; flux > 0 && heat > 0 && off < closest)
+                    closest = off, seconds = heat / flux;
+            if (seconds <= 0)
+                return kNoDanger;
+            at = least([seconds](double flux) { return killedInTheOpen(flux, flux * seconds); }, share, 100, 1e8);
+        }
+        return at;
+    };
+    d.some = limit(Danger::kFew), d.most = limit(Danger::kHalf);
+    return d;
+}
+
+Danger flash(double energyJ)
+{
+    return turned([energyJ](double jm2) { return killedByFlash(jm2, energyJ) / kInTheLight; }, 1e3, 1e9, "Burns, for people outdoors or at a window");
+}
+} // namespace
+
+Harm Danger::of(double value) const
+{
+    const auto past = [this, value](double limit) { return limit == limit && (below ? value <= limit : value >= limit); };
+    return past(most) ? Harm::Most : past(some) ? Harm::Some : Harm::None;
+}
+
+Harm worst(const Dangers &dangers, double value)
+{
+    return std::max(dangers[0].of(value), dangers[1].of(value));
+}
+
+Dangers dangers(Layer layer)
+{
+    const auto roofs = [](double density) {
+        return turned([density](double metres) { return killedByRoofs(metres * density); }, 1e-4, 1e3, "Roofs fall in under the weight");
+    };
+    switch (layer)
+    {
+    case Layer::Wind: return {turned(killedByWind, 1, 1000, "Houses fall in, and things fly about")};
+    case Layer::Debris: return {roofs(kDebrisDensity)};
+    case Layer::Ash: return {roofs(AshFall::kDensity)};
+    case Layer::Radiation: return {turned(killedByDose, 0.1, 100, "Without treatment, within weeks")};
+    case Layer::Fallout: return {turned(killedByDose, 0.1, 100, "For people who stay outdoors, without treatment")};
+    default: return {};
+    }
+}
+
+Dangers dangers(Layer layer, const Simulation &impact, const Air *air)
+{
+    switch (layer)
+    {
+    // The wind of a blast goes with its pressure, and it is the wind that brings houses down.
+    case Layer::Pressure:
+        return {turned([](double pa) { return 1 - (1 - killedByPressure(pa)) * (1 - killedByWind(blastWind(pa))); }, 100, 1e8, "Houses fall in, and things fly about")};
+    case Layer::Flash: return {flash(impact.summary().surfaceEnergyJ)};
+    case Layer::SkyHeat: {
+        std::vector<std::pair<double, double>> places;
+        for (double metres = 1e4; metres < 2e7; metres *= 1.1)
+            if (air)
+            {
+                const Outlook o = air->outlookAt(metres, kAcross);
+                places.emplace_back(o.groundFluxWm2.value, o.groundHeatJm2);
+            }
+            else
+            {
+                const Effects e = impact.effectsAt(metres);
+                places.emplace_back(e.skyFluxWm2, e.skyHeatJm2);
+            }
+        return {underTheSky(places)};
+    }
+    case Layer::Shaking: {
+        // The curve goes by magnitude, and the map by intensity.
+        const auto intensity = [&impact](double share) {
+            const double magnitude = least(killedByShaking, share, 1, 20);
+            double in = 1, out = 2e7;
+            if (!(impact.effectsAt(in).effectiveMagnitude >= magnitude) || impact.effectsAt(out).effectiveMagnitude >= magnitude)
+                return kNoDanger;
+            for (int i = 0; i < 40; ++i)
+            {
+                const double middle = std::sqrt(in * out);
+                (impact.effectsAt(middle).effectiveMagnitude >= magnitude ? in : out) = middle;
+            }
+            return impact.effectsAt(in).shakingIntensity;
+        };
+        Danger d;
+        d.some = intensity(Danger::kFew), d.most = intensity(Danger::kHalf), d.how = "Houses fall in";
+        return {d};
+    }
+    default: return dangers(layer);
+    }
+}
+
+Dangers dangers(Layer layer, const Strike &strike)
+{
+    switch (layer)
+    {
+    case Layer::Pressure: return {turned(killedByBlast, 100, 1e7, "Houses fall in, and things fly about")};
+    case Layer::Wind: return {}; // counted with the pressure
+    case Layer::Flash: {
+        // Everybody in sight with second-degree burns is counted as killed. What that takes grows a little with the yield.
+        double sum = 0;
+        for (std::size_t i = 0; i < strike.bursts().size(); ++i)
+            sum += std::log(strike.weapon(i).heatOfBurn(NuclearBurn::Second));
+        Danger d;
+        d.most = strike.bursts().empty() ? kNoDanger : std::exp(sum / static_cast<double>(strike.bursts().size()));
+        d.how = "Burns, for people outdoors who get no treatment";
+        return {d};
+    }
+    default: return dangers(layer);
+    }
+}
+
+Dangers dangers(Layer layer, const Quake &quake, const Countries &countries)
+{
+    if (layer != Layer::Shaking)
+        return dangers(layer);
+    // The country it strikes, or the nearest one if that is at sea.
+    const Countries::Country *there = countries.at(quake.latitudeDeg(), quake.longitudeDeg());
+    for (double away = 0.25; !there && away < 12; away += 0.25)
+        for (int way = 0; way < 24 && !there; ++way)
+        {
+            const double turn = way * 0.2617993878, wide = std::max(0.05, std::cos(quake.latitudeDeg() * 0.01745329252));
+            there = countries.at(std::clamp(quake.latitudeDeg() + away * std::cos(turn), -89.9, 89.9), std::remainder(quake.longitudeDeg() + away * std::sin(turn) / wide, 360.0));
+        }
+    if (!there)
+        return {};
+    Danger d = turned([there](double intensity) { return there->killed(intensity); }, 5, 12, "In the usual houses of the country that it strikes");
+    return {d};
+}
+} // namespace impact

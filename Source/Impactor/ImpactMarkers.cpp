@@ -529,57 +529,69 @@ void SPlaceMarkers::DrawRingNames(const FCanvas& Canvas, bool bRings) const
 	Canvas.Layer += 3;
 }
 
-// The numbers of a coloured map, where its lines cross the way up the screen from ground zero.
+// The numbers of a coloured map, where its lines cross the way up the screen from ground zero, and before those what its red lines mean.
 void SPlaceMarkers::DrawStops(const FCanvas& Canvas) const
 {
 	const AImpactScene& S = Canvas.Scene;
 	const UImpactOverlay& Over = *S.GetOverlay();
 	const impact::Layer Of = *Over.Chosen;
-	const std::vector<double>& Stops = S.ScaleOf(Of).stops;
+	const impact::LayerScale& Scale = S.ScaleOf(Of);
 	FVector2D From;
 	if (!Over.IsReady() || !Canvas.OnGround(FVector::UpVector, From))
 		return;
-	const FSlateFontInfo Used = Font(14, true);
-	// Straight up first. A little to either side if there is little to see that way, as over land for a tsunami.
-	for (const double Turn : {0.0, 40.0, -40.0, 80.0, -80.0, 140.0, -140.0, 180.0})
+	struct FLine
 	{
-		const FVector2D Way = FVector2D(0, -1).GetRotated(Turn);
-		TOptional<double> Last;
-		int32 Written = 0;
-		uint32 Named = 0; // once is enough where the same value comes back further out
-		for (double Along = 10; Along < 3000; Along += 3)
+		double Place;
+		FString Text;
+		bool bNamed = false; // once is enough where the same value comes back further out
+	};
+	TArray<FLine> Deadly, Stops;
+	for (const impact::Danger& D : S.DangersOf(Of))
+		for (const impact::Harm How : {impact::Harm::Most, impact::Harm::Some})
+			if (const double Limit = How == impact::Harm::Most ? D.most : D.some; FMath::IsFinite(Limit))
+				Deadly.Add({Scale.place(Limit), ImpactText::Deadly(How)});
+	for (const double Stop : Scale.stops)
+		Stops.Add({Scale.place(Stop), ImpactText::Stop(Of, Stop)});
+	const FSlateFontInfo Used = Font(14, true);
+	for (TArray<FLine>* Lines : {&Deadly, &Stops})
+	{
+		const bool bDeadly = Lines == &Deadly;
+		// Straight up first. A little to either side if there is little to see that way, as over land for a tsunami.
+		for (const double Turn : {0.0, 40.0, -40.0, 80.0, -80.0, 140.0, -140.0, 180.0})
 		{
-			const FVector2D At = From + Way * Along;
-			double Latitude, Longitude;
-			if (!Canvas.Area.IsInside(At) || !Canvas.Player.PlaceAt(At / Canvas.Scale, Latitude, Longitude))
-				break;
-			const double Place = Over.PlaceAt(S, Latitude, Longitude) * Stops.size();
-			if (Place < 0)
+			const FVector2D Way = FVector2D(0, -1).GetRotated(Turn);
+			TOptional<double> Last;
+			int32 Written = 0;
+			for (double Along = 10; Along < 3000 && !Lines->IsEmpty(); Along += 3)
 			{
-				Last.Reset();
-				continue;
-			}
-			if (Last && FMath::FloorToInt32(*Last) != FMath::FloorToInt32(Place))
-			{
-				const int32 Stop = FMath::Max(FMath::FloorToInt32(*Last), FMath::FloorToInt32(Place));
-				if (Stop >= 0 && Stop < static_cast<int32>(Stops.size()) && !(Named & 1u << Stop))
+				const FVector2D At = From + Way * Along;
+				double Latitude, Longitude;
+				if (!Canvas.Area.IsInside(At) || !Canvas.Player.PlaceAt(At / Canvas.Scale, Latitude, Longitude))
+					break;
+				const double Place = Over.PlaceAt(S, Latitude, Longitude);
+				if (Place < 0)
 				{
-					const FString Text = ImpactText::Stop(Of, Stops[Stop]);
-					const FVector2D Size = Canvas.Measure(Text, Used);
-					const FBox2D Where(At - Size / 2 - 2, At + Size / 2 + 2);
-					if (Canvas.Area.IsInside(Where) && Canvas.IsFree(Where))
-					{
-						Canvas.Taken.Add(Where);
-						Canvas.Write(Where.Min + 2, Text, Used);
-						Named |= 1u << Stop;
-						++Written;
-					}
+					Last.Reset();
+					continue;
 				}
+				if (Last)
+					for (FLine& Line : *Lines)
+						if (!Line.bNamed && (*Last < Line.Place) != (Place < Line.Place))
+						{
+							const FVector2D Size = Canvas.Measure(Line.Text, Used);
+							const FBox2D Where(At - Size / 2 - 2, At + Size / 2 + 2);
+							if (!Canvas.Area.IsInside(Where) || !Canvas.IsFree(Where))
+								continue;
+							Canvas.Taken.Add(Where);
+							Canvas.Write(Where.Min + 2, Line.Text, Used, bDeadly ? Bad : Ink);
+							Line.bNamed = true;
+							++Written;
+						}
+				Last = Place;
 			}
-			Last = Place;
+			if (bDeadly ? !Lines->ContainsByPredicate([](const FLine& Line) { return !Line.bNamed; }) : Written >= 2)
+				break;
 		}
-		if (Written >= 2)
-			break;
 	}
 	Canvas.Layer += 2;
 }
@@ -843,7 +855,7 @@ void SPlaceMarkers::DrawPointer(const FCanvas& Canvas) const
 	const bool bRings = S.bShowRings && !S.IsOverlayOn() && !S.bNothingYet && S.GetSetup() == AImpactScene::ESetup::None && !S.Zones().empty();
 	if (!Canvas.Rig.IsMap() || !(bChoosing || S.IsOverlayOn() || bRings) || Canvas.Player.IsDragging() || !Canvas.Player.IsOverPicture() || !Canvas.Player.Pointer(Mouse) || !Canvas.Player.PlaceUnderCursor(Latitude, Longitude))
 		return;
-	FString Loud, Rest;
+	FString Loud, Rest, Dead;
 	if (bChoosing || bRings)
 	{
 		if (PointedAt != FVector2D(Latitude, Longitude))
@@ -858,12 +870,14 @@ void SPlaceMarkers::DrawPointer(const FCanvas& Canvas) const
 		Loud = ImpactText::Write(*S.GetOverlay()->Chosen, Found->value);
 		if (*Found->meaning)
 			Rest = TEXT("   ") + Say(Found->meaning, {FMath::RoundToInt32(Found->amount)});
+		Dead = ImpactText::Deadly(impact::worst(S.DangersOf(*S.GetOverlay()->Chosen), Found->value));
 	}
 	if (Loud.IsEmpty())
 		return;
 	const FSlateFontInfo Bold = Font(15, true), Plain = Font(15);
 	const FVector2D First = Canvas.Measure(Loud, Bold), Second = Rest.IsEmpty() ? FVector2D::ZeroVector : Canvas.Measure(Rest, Plain);
-	const FVector2D Size(First.X + Second.X + 20, First.Y + 12), At = Canvas.Local(Mouse);
+	const double Third = Dead.IsEmpty() ? 0 : Canvas.Measure(Dead, Bold).X + 20;
+	const FVector2D Size(First.X + Second.X + 20 + Third, First.Y + 12), At = Canvas.Local(Mouse);
 	FVector2D Corner = At + FVector2D(16, 14);
 	const FBox2D Usual(Corner, Corner + Size);
 	if (Usual.Max.X > Canvas.Area.Max.X - 4 || Cards(Canvas.Geometry).ContainsByPredicate([&Usual](const FBox2D& Card) { return Card.Intersect(Usual); }))
@@ -875,5 +889,10 @@ void SPlaceMarkers::DrawPointer(const FCanvas& Canvas) const
 	Canvas.Write(Corner + FVector2D(10, 6), Loud, Bold, Hex(0x111111), 1, false);
 	if (!Rest.IsEmpty())
 		Canvas.Write(Corner + FVector2D(10 + First.X, 6), Rest, Plain, Hex(0x111111), 1, false);
+	if (!Dead.IsEmpty()) // in the red of the other places where people die
+	{
+		Canvas.Box(FBox2D(Corner + FVector2D(Size.X - Third, 0), Corner + Size), Hex(0xb3261e), 1);
+		Canvas.Write(Corner + FVector2D(Size.X - Third + 10, 6), Dead, Bold, FLinearColor::White, 2, false);
+	}
 	Canvas.Layer += 2;
 }

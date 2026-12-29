@@ -97,6 +97,8 @@ def vector(mat, name):
 #            directions, or half the width in metres; then the number of stops on the scale; then how many distances
 #   Field  = where each place is on the scale, from 0 to 1, and whether it has a value at all. From UImpactOverlay
 #   Ramp   = the colours of that scale, as they are on the screen
+#   Danger = where on the scale people start to die and where most do, and the same again for what also kills at its other end.
+#            Below -5 where there is none
 #   Lights = the lights of towns at night, and Sun = towards the sun, and how dark it is by day. From 1 to 2 the lights go out as well
 #   SheetUp, SheetEast, SheetNorth = that place and its axes, as seen in the scene
 #   Dusty  = what covers the ground is ash, which is paler than broken rock (0 or 1); it is snow, and ice at sea, and Buried goes by
@@ -464,6 +466,12 @@ if(Paint.x>0.) {
  float steps=on.r*Paint.z, turns=fwidth(steps), wide=max(turns,1e-5);
  float edge=(1.-smoothstep(.45,1.1,abs(frac(steps+.5)-.5)/wide))*step(.5,steps)*step(steps,Paint.z-.5)*(1.-smoothstep(.2,.5,wide))*step(.99,on.g)*step(1e-6,turns);
  seen3=lerp(seen3,1.,edge*.65);
+ // A red line where people start to die, and a thicker one where most do, both with a dark edge, or they would be lost on red.
+ float turn=max(fwidth(on.r),1e-6), drawn=step(.99,on.g)*step(1e-6,turns)*(1.-smoothstep(.02,.05,turn));
+ float2 few=abs(on.rr-Danger.xz)/turn, many=abs(on.rr-Danger.yw)/turn;
+ float thin=min(few.x,few.y), thick=min(many.x,many.y);
+ seen3=lerp(seen3,float3(.07,.03,.03),.8*drawn*saturate((1.-smoothstep(1.7,2.7,thin))+(1.-smoothstep(3.1,4.1,thick))));
+ seen3=lerp(seen3,float3(1.,.416,.353),drawn*saturate((1.-smoothstep(.6,1.4,thin))+(1.-smoothstep(1.7,2.5,thick))));
  // Coasts and borders are white, or dark where the colours are too pale for white to be seen on them.
  seen3=lerp(seen3,lerp(1.,.08,smoothstep(.48,.62,dot(seen3,grey))),saturate(border.g*.4+border.r*.55));
  seen3=saturate(seen3);
@@ -498,7 +506,7 @@ def import_texture(file, **properties):
 
 
 def map_inputs(mat):
-    result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Since", "Look", "Melt", "Sharp", "Tide", "Paint", "MistSize", "MistLean", "MistSun", "Foam", "Dusty", "Sun", "Eclipse", "Street")}
+    result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Since", "Look", "Melt", "Sharp", "Tide", "Paint", "MistSize", "MistLean", "MistSun", "Foam", "Dusty", "Sun", "Eclipse", "Street", "Danger")}
     result |= {name: (vector(mat, name), "RGB") for name in ("East", "North", "Up", "SharpAt", "SharpEast", "SharpNorth", "SheetUp", "SheetEast", "SheetNorth")}
     for name, texture in {"Earth": earth, "Lights": lights, "Borders": borders, "Near0": earth, "Near1": earth, "Near2": earth, "Waves": borders, "Crest": borders, "Blast": borders, "Field": borders, "Ramp": borders, "Buried": borders}.items():
         result[name] = (node(mat, "TextureObjectParameter", parameter_name=name, texture=texture, sampler_type=KINDS[texture]), "")

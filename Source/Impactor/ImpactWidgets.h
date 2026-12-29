@@ -41,6 +41,8 @@ TSharedRef<SWidget> Link(const FString& Text, FAct Action, FName Tag, float Size
 TSharedRef<SWidget> Button(const FString& Text, FAct Action, FName Tag, bool bMain = false);
 TSharedRef<SWidget> Button(FWords Text, FAct Action, FName Tag, bool bMain = false, FTest Marked = nullptr); // Marked puts the triangle for "play" in front
 TSharedRef<SWidget> PlayMark(FTest Running); // the triangle, or two bars while it is running
+TSharedRef<SWidget> DoneMark(); // a small tick
+TSharedRef<SWidget> Deadline(bool bMost); // the red line of a map where people start to die, or most do
 // Something to choose, with a line about it.
 TSharedRef<SWidget> Choice(const FString& Name, const FString& About, FAct Action, FName Tag, FTest Chosen = nullptr);
 
@@ -144,14 +146,20 @@ class SKey : public SLeafWidget
 {
 public:
 	using FNumber = TPair<double, FString>; // and where it stands, from 0 to 1
+	struct FBand
+	{
+		double From = 0, To = 1;
+		bool bMost = false; // most people die there
+	};
 	SLATE_BEGIN_ARGS(SKey) {}
 		SLATE_ARGUMENT(TFunction<FLinearColor(double)>, Colour)
 		SLATE_ARGUMENT(TFunction<TArray<FNumber>()>, Numbers)
 		SLATE_ARGUMENT(TFunction<TOptional<double>()>, Pointer)				 // a small arrow
+		SLATE_ARGUMENT(TFunction<TArray<FBand>()>, Bands)					 // where it kills, as red lines below the colours
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args);
-	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(200, 36); }
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(200, 40); }
 	virtual bool ComputeVolatility() const override { return true; }
 	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override;
 
@@ -159,6 +167,7 @@ private:
 	TFunction<FLinearColor(double)> Colour;
 	TFunction<TArray<FNumber>()> Numbers;
 	TFunction<TOptional<double>()> Pointer;
+	TFunction<TArray<FBand>()> Bands;
 };
 
 FVector2D Measure(const FString& Text, const FSlateFontInfo& Font, float Scale);

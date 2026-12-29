@@ -16,6 +16,8 @@ double rise(double amount, double middle, double steep, double most = 1)
     return most / (1 + std::exp(-steep * (amount - middle)));
 }
 
+} // namespace
+
 // These curves are never quite zero, so with nothing happening at all they would still kill thousands of people around the
 // world. We start each where its source says the harm starts.
 
@@ -38,8 +40,7 @@ double killedByWind(double mps)
 // Table 5. The magnitude of an earthquake right there that shakes as hard.
 double killedByShaking(double magnitude) { return magnitude <= 0 ? 0 : rise(magnitude, 8.686, 2.516); }
 
-// 22% are outdoors, and a third of the others sit where the light comes in through a window.
-constexpr double kInTheLight = 0.47;
+// kInTheLight: 22% are outdoors, and a third of the others sit where the light comes in through a window.
 // Table 4, for a flash as long as that of 1 Mt. What it takes grows with the sixth root of the energy, as for all the
 // other burns (Eq. 39 of Collins et al. 2005). Nobody dies of burns of the first degree, so it starts at the second.
 double killedByFlash(double jm2, double energyJ)
@@ -49,13 +50,17 @@ double killedByFlash(double jm2, double energyJ)
 }
 // Heat that goes on for minutes or hours. The Health and Safety Laboratory (HSL/2004/04) counts it in (kW/m2)^(4/3) s:
 // 2000 kills half, and 1000 kills 1 to 5%. The curve through those two is ours.
-double killedByGlow(double fluxWm2, double jm2)
+double killedInTheOpen(double fluxWm2, double jm2)
 {
     if (fluxWm2 < 1000) // about as much as the sun
         return 0;
     const double dose = std::cbrt(fluxWm2 / 1000) * jm2 / 1000; // as if at its strongest throughout
-    return kInTheLight * 0.5 * std::erfc(-std::log(dose / 2000) / 0.369 / std::sqrt(2.0));
+    return 0.5 * std::erfc(-std::log(dose / 2000) / 0.369 / std::sqrt(2.0));
 }
+
+namespace
+{
+double killedByGlow(double fluxWm2, double jm2) { return kInTheLight * killedInTheOpen(fluxWm2, jm2); }
 
 // [OTA] US Congress, Office of Technology Assessment (1979), The Effects of Nuclear War, figure 1 on page 19: the share
 // of people killed and injured by the blast between two circles.

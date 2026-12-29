@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Fonts/SlateFontInfo.h"
+#include "ImpactCore/Danger.h"
 #include "ImpactCore/Air.h"
 #include "ImpactCore/Layers.h"
 #include "ImpactCore/Zones.h"
@@ -130,4 +131,6 @@ FString NameOf(impact::Layer Layer, EImpactEvent Event);
 FString About(impact::Layer Layer, bool bNow, EImpactEvent Event); // one line under the key
 FString Write(impact::Layer Layer, double Value);
 FString Stop(impact::Layer Layer, double Value); // shorter, for the key
+FString Deadly(impact::Harm Harm);				 // "People start to die", on the map and in the charts
+FString Deadly(impact::Layer Layer, const impact::Danger& Danger, impact::Harm Harm); // with the value from which on that is so. Empty if there is none
 } // namespace ImpactText

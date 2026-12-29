@@ -218,6 +218,7 @@ Winter::Growing Winter::growing(const Weather &weather, double latitudeDeg, doub
         const double usual = weather.celsius(month + 0.5, latitudeDeg, longitudeDeg);
         const double colderThen = colder(latitudeDeg, longitudeDeg, (12 + month + 0.5 - SmokeRuns::kWarDay / 365.25 * 12) * kWinterMonthS);
         out.usual += usual > kGrowingC, out.months += usual - colderThen > kGrowingC;
+        out.add(usual - colderThen, usual);
     }
     return out;
 }

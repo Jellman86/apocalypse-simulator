@@ -339,6 +339,23 @@ TSharedRef<SWidget> Link(const FString& Text, FAct Action, FName Tag, float Size
 			+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).HeightOverride(1)[ SNew(SImage).Image(&FLook::Get().White).ColorAndOpacity(Soft) ] ], FMargin(0, ForFingers() ? 13 : 0)) ];
 }
 
+class SDoneMark : public SLeafWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SDoneMark) {}
+	SLATE_END_ARGS()
+	void Construct(const FArguments&) { SetCanTick(false); }
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(11, 11); }
+	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override
+	{
+		const FVector2D Size = Geometry.GetLocalSize();
+		FSlateDrawElement::MakeLines(Out, Layer, Geometry.ToPaintGeometry(), TArray<FVector2D>{Size * FVector2D(0.06, 0.56), Size * FVector2D(0.36, 0.86), Size * FVector2D(0.94, 0.16)}, ESlateDrawEffect::None, Soft, true, 1.8f);
+		return Layer;
+	}
+};
+TSharedRef<SWidget> DoneMark() { return SNew(SDoneMark); }
+TSharedRef<SWidget> Deadline(bool bMost) { return SNew(SBox).WidthOverride(18).HeightOverride(bMost ? 4 : 2)[ SNew(SImage).Image(&FLook::Get().White).ColorAndOpacity(Bad) ]; }
+
 TSharedRef<SWidget> PlayMark(FTest Running) { return SNew(SPlayMark, MoveTemp(Running)); }
 
 TSharedRef<SWidget> Button(FWords Text, FAct Action, FName Tag, bool bMain, FTest Marked)
@@ -587,6 +604,7 @@ void SKey::Construct(const FArguments& Args)
 	Colour = Args._Colour;
 	Numbers = Args._Numbers;
 	Pointer = Args._Pointer;
+	Bands = Args._Bands;
 	SetCanTick(false);
 }
 
@@ -595,6 +613,10 @@ int32 SKey::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRe
 	const double Width = Geometry.GetLocalSize().X;
 	constexpr double Top = 5, Height = 12;
 	Shade(Out, Layer, Geometry, FVector2D(0, Top), FVector2D(Width, Height), Colour);
+	if (Bands)
+		for (const FBand& Band : Bands())
+			if (const double From = FMath::Clamp(Band.From, 0.0, 1.0) * Width, To = FMath::Clamp(Band.To, 0.0, 1.0) * Width; To > From)
+				FSlateDrawElement::MakeBox(Out, Layer + 1, Geometry.ToPaintGeometry(FVector2D(To - From, Band.bMost ? 4 : 2), FSlateLayoutTransform(FVector2D(From, Top + Height))), &FLook::Get().White, ESlateDrawEffect::None, Bad);
 	double Free = -1e9; // where there is room for the next number
 	const TArray<TPair<double, FString>> All = Numbers();
 	for (int32 i = 0; i < All.Num(); ++i)
@@ -604,8 +626,8 @@ int32 SKey::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRe
 		if (Left < Free)
 			continue;
 		Free = Left + Size.X + 9;
-		FSlateDrawElement::MakeBox(Out, Layer + 1, Geometry.ToPaintGeometry(FVector2D(1, 4), FSlateLayoutTransform(FVector2D(FMath::Clamp(X, 0.0, Width - 1), Top + Height))), &FLook::Get().White, ESlateDrawEffect::None, Soft);
-		FSlateDrawElement::MakeText(Out, Layer + 1, Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(FVector2D(Left, Top + Height + 4))), All[i].Value, Font(13), ESlateDrawEffect::None, Ink);
+		FSlateDrawElement::MakeBox(Out, Layer + 1, Geometry.ToPaintGeometry(FVector2D(1, 5), FSlateLayoutTransform(FVector2D(FMath::Clamp(X, 0.0, Width - 1), Top + Height + 3))), &FLook::Get().White, ESlateDrawEffect::None, Soft);
+		FSlateDrawElement::MakeText(Out, Layer + 1, Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(FVector2D(Left, Top + Height + 8))), All[i].Value, Font(13), ESlateDrawEffect::None, Ink);
 	}
 	if (const TOptional<double> At = Pointer ? Pointer() : TOptional<double>())
 	{

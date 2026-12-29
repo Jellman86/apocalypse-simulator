@@ -172,6 +172,7 @@ public:
     double radiusOfOverpressure(double pa) const;
     double radiusOfHeat(double jm2) const;
     double radiusOfBurn(NuclearBurn burn) const;
+    double heatOfBurn(NuclearBurn burn) const; // J/m2 that it takes
     std::optional<double> radiusOfDose(double gray) const; // best estimate; empty above 20 Mt
 
     // Fallout on flat open land. Empty when the burst is too high to make any, or below 1 kt.

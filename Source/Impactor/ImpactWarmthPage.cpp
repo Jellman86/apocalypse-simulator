@@ -136,8 +136,9 @@ TSharedRef<SWidget> SImpactPanel::WarmthChart()
 		const auto Told = [](double V) { return V >= 60 ? Say(TEXT("above {0}"), {Celsius(60)}) : Celsius(V); };
 		if (WarmthLine == 1)
 			return {HashCombine(GetTypeHash(1), H->Of), Most, [P, Zero](double T) { return FMath::Min(60.0, P->world(Zero + T / DayS)); }, Written, 1, [Now](double) { return Now; }, false, Told};
+		const TArray<SDayChart::FSeries::FMark> Kills = SDayChart::FSeries::MarksOf(Scene->DangersOf(Layer::Celsius));
 		return {HashCombine(HashCombine(GetTypeHash(0), H->Of), GetTypeHash(At)), FMath::Min(Most, 5 * kYearS), [P, Zero, At](double T) { return FMath::Min(60.0, P->celsius(At.X, At.Y, Zero + T / DayS)); }, Written, 1,
-			[P, Zero, At](double T) { return P->usual(At.X, At.Y, Zero + T / DayS); }, false, Told};
+			[P, Zero, At](double T) { return P->usual(At.X, At.Y, Zero + T / DayS); }, false, Told, Kills};
 	}), 10);
 	Put(Box, Words(Say(TEXT("On average over day and night. The fainter line is what it would have been.")), 14, false, Soft), 8);
 	return Box;

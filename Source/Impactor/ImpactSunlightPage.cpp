@@ -70,13 +70,13 @@ TSharedRef<SWidget> SImpactPanel::SunlightPage()
 		return FString();
 	};
 	Put(Box, When([Story] { return !Story().IsEmpty(); }, SNew(SBox).Padding(FMargin(0, 0, 0, 12))[ Words(Story) ]));
-	Put(Box, Fact(Say(TEXT("Killed")), [this] { const FWarmHere* H = IsSunlight() ? WarmHere() : nullptr; return H ? WarmthKilled(*H) : FString(); }));
+	Put(Box, Early([this] { return IsSunlight(); }, Say(TEXT("Killed")), [this] { const FWarmHere* H = IsSunlight() ? WarmHere() : nullptr; return H ? WarmthKilled(*H) : FString(); }));
 	Put(Box, Fact(Say(TEXT("Sunlight")), Of([this](const SunChange& C) {
 		const double Now = SunYears::shareAt(C, Scene->GetTime() / DayS);
 		return Now <= 0 ? Say(TEXT("none")) : Say(TEXT("{0} of today's"), {Percent(FMath::RoundToInt32(100 * Now))});
 	})));
-	Put(Box, Fact(Say(TEXT("World temperature")), [this] { return IsSunlight() ? WorldWarmth() : FString(); }));
-	Put(Box, Fact(Say(TEXT("Sea")), [this] { return IsSunlight() ? SeaOfIce() : FString(); }));
+	Put(Box, Early([this] { return IsSunlight(); }, Say(TEXT("World temperature")), [this] { return IsSunlight() ? WorldWarmth() : FString(); }));
+	Put(Box, Early([this] { return IsSunlight(); }, Say(TEXT("Sea")), [this] { return IsSunlight() ? SeaOfIce() : FString(); }));
 	// Then only the heat from within the Earth is left: 92 mW/m2 (Davies and Davies 2010), which a black body gives off at 36 K.
 	Put(Box, Fact(Say(TEXT("In the end")), Of([](const SunChange& C) { return C.share > 0 ? FString() : Say(TEXT("about {0}. Only the heat from inside the Earth is left then"), {Celsius(-237)}); })));
 	Put(Box, Fact(Say(TEXT("How often")), Of([](const SunChange& C) { return C.share <= 0 ? Say(TEXT("never")) : InItsLife(C.share); })));

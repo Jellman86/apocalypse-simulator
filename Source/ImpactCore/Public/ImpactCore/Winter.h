@@ -7,6 +7,7 @@
 #include "ImpactCore/People.h"
 #include "ImpactCore/Strike.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <optional>
@@ -80,6 +81,13 @@ class IMPACTCORE_API Winter
     struct Growing
     {
         int months = 0, usual = 0;
+        // The averages of the warmest and the coldest of those twelve, and what they usually are. Degrees Celsius
+        double warmest = -1e9, coldest = 1e9, usualWarmest = -1e9, usualColdest = 1e9;
+        void add(double celsius, double usualCelsius)
+        {
+            warmest = std::max(warmest, celsius), coldest = std::min(coldest, celsius);
+            usualWarmest = std::max(usualWarmest, usualCelsius), usualColdest = std::min(usualColdest, usualCelsius);
+        }
     };
     Growing growing(const Weather &weather, double latitudeDeg, double longitudeDeg) const;
     double coldestWorld() const { return m_coldest; }

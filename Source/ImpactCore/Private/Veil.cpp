@@ -685,6 +685,7 @@ Winter::Growing DarkYears::growing(double latitudeDeg, double longitudeDeg, int 
         const double days = (12 * year + month + 0.5) * 365.25 / 12;
         const bool grows = usual(latitudeDeg, longitudeDeg, days) > 5;
         out.usual += grows;
+        out.add(celsius(latitudeDeg, longitudeDeg, days), usual(latitudeDeg, longitudeDeg, days));
         // The maps are good to about a third of a degree.
         out.months += grows && (celsius(latitudeDeg, longitudeDeg, days) > 5 || colder(latitudeDeg, longitudeDeg, days) < 0.4) && light(days) > kTooDark;
     }

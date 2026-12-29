@@ -18,6 +18,16 @@ void SDayChart::Construct(const FArguments& Args)
 	SetCanTick(false);
 }
 
+TArray<SDayChart::FSeries::FMark> SDayChart::FSeries::MarksOf(const impact::Dangers& Dangers, double Times, double Plus)
+{
+	TArray<FMark> Out;
+	for (const impact::Danger& D : Dangers)
+		for (const bool bMost : {false, true})
+			if (const double Limit = bMost ? D.most : D.some; FMath::IsFinite(Limit))
+				Out.Add({Limit * Times + Plus, bMost, D.below});
+	return Out;
+}
+
 void SDayChart::Fill(const FSeries& S) const
 {
 	ShownKey = S.Key;
@@ -84,6 +94,24 @@ int32 SDayChart::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSl
 		const double Round = FMath::Abs(V) < 0.01 * Step ? 0 : V;
 		Line({At(0, V), At(1, V)}, Faint, 1, 0);
 		Text(FVector2D(ChartLeft - 8, At(0, V).Y - 9), 1, Of.Write(Round), Small, Soft);
+	}
+	// Where people die: a red veil over that part of the chart, with a line at its edge that says so.
+	for (const FSeries::FMark& Mark : Of.Marks)
+	{
+		if (Mark.bBelow ? Mark.Value <= Low : Mark.Value >= High)
+			continue;
+		const double Edge = FMath::Clamp(Mark.Value, Low, High), Y = At(0, Edge).Y, Top = Mark.bBelow ? Y : At(0, High).Y, Bottom = Mark.bBelow ? At(0, Low).Y : Y;
+		FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2D(Plot.X, Bottom - Top), FSlateLayoutTransform(FVector2D(ChartLeft, Top))), &ImpactUi::FLook::Get().White, ESlateDrawEffect::None, Bad.CopyWithNewOpacity(Mark.bMost ? 0.16f : 0.12f));
+		if (Edge != Mark.Value)
+			continue;
+		Line({At(0, Edge), At(1, Edge)}, Bad, Mark.bMost ? 2.5f : 1.2f, 1);
+		// On the deadly side, unless the next line is too close to it for that.
+		const FSlateFontInfo Used = Font(12);
+		const double Tall = ImpactUi::Measure(TEXT("X"), Used, Geometry.Scale).Y;
+		const FSeries::FMark* Next = Mark.bMost ? nullptr : Of.Marks.FindByPredicate([&Mark](const FSeries::FMark& M) { return M.bMost && M.bBelow == Mark.bBelow; });
+		const double Room = Mark.bBelow ? (Next ? FMath::Min(Bottom, At(0, Next->Value).Y) : Bottom) - Y : Y - (Next ? FMath::Max(Top, At(0, Next->Value).Y) : Top);
+		const bool bAbove = Mark.bBelow ? Room < Tall + 1 : Room >= Tall + 1;
+		Text(FVector2D(Whole.X - ChartRight, bAbove ? Y - Tall - 1 : Y + 1), 1, Deadly(Mark.bMost ? impact::Harm::Most : impact::Harm::Some), Used, Bad);
 	}
 	const auto Span = [&Of](double Share) { return Of.Until > 5 * 86400 ? Seconds(Share * Of.Until) : Some(Share * Of.Until / 3600, TEXT("1 hour"), TEXT("{0} hours")); };
 	Text(FVector2D(ChartLeft, Whole.Y - 18), 0, S->IsStar() ? Say(TEXT("rays")) : S->IsVolcano() ? Say(TEXT("eruption")) : S->IsSolar() ? Say(TEXT("flare")) : S->IsPass() ? Say(TEXT("star is closest")) : S->IsStill() ? (S->Slowed().Slowing().sudden ? Say(TEXT("stop")) : Say(TEXT("today"))) : S->IsSunlight() || S->IsMoon() ? Say(TEXT("today")) : S->IsNuclear() ? Say(TEXT("war")) : Say(TEXT("impact")), Small, Soft);
