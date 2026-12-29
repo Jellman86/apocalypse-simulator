@@ -8,12 +8,23 @@
 #include "Parallel.h"
 
 #include <algorithm>
+#include <bit>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <functional>
 #include <numeric>
 #include <thread>
+
+#if defined(__clang__)
+#pragma clang diagnostic ignored "-Wpass-failed"
+#define CLOUD_VECTOR_LOOP _Pragma("clang loop vectorize(assume_safety)")
+#elif defined(__GNUC__)
+#define CLOUD_VECTOR_LOOP _Pragma("GCC ivdep")
+#else
+#define CLOUD_VECTOR_LOOP
+#endif
 
 namespace impact
 {
@@ -35,12 +46,23 @@ inline float slope(float before, float after)
     return before * after > 0 ? std::copysign(std::min(std::abs(middle), most), middle) : 0.F;
 }
 
+// Power of e to seven digits (Cephes), in a form the compiler can vectorise.
+inline float expOf(float x)
+{
+    x = std::clamp(x, -80.F, 80.F);
+    const float nf = std::floor(x * 1.44269504F + 0.5F);
+    const std::int32_t n = static_cast<std::int32_t>(nf);
+    const float r = x - nf * 0.693359375F + nf * 2.12194440e-4F;
+    const float y = ((((1.9875691500e-4F * r + 1.3981999507e-3F) * r + 8.3334519073e-3F) * r + 4.1665795894e-2F) * r + 1.6666665459e-1F) * r + 5.0000001201e-1F;
+    return (y * r * r + r + 1) * std::bit_cast<float>((n + 127) << 23);
+}
+
 // Most vapour that air can hold, as a share of its mass: Alduchov & Eskridge (1996), J. Appl. Meteorol. 35, 601, Eqs. 21
 // and 23, over water above freezing and over ice from 23 degrees below it. There is next to none at 150 degrees below,
 // and near 35 K they divide by nothing.
 inline float mostVapour(float kelvin, float pascals)
 {
-    const float c = std::max(kelvin - 273.15F, -150.F), wet = 610.94F * std::exp(17.625F * c / (c + 243.04F)), icy = 611.21F * std::exp(22.587F * c / (c + 273.86F));
+    const float c = std::max(kelvin - 273.15F, -150.F), wet = 610.94F * expOf(17.625F * c / (c + 243.04F)), icy = 611.21F * expOf(22.587F * c / (c + 273.86F));
     const float share = std::clamp(1 + c / 23, 0.F, 1.F), push = std::min(icy + (wet - icy) * share, 0.5F * pascals);
     return kDry / kSteam * push / pascals;
 }
@@ -67,8 +89,8 @@ struct CloudFlow::Work
 };
 
 CloudFlow::CloudFlow(double cellM, int columns, double damp, int threads)
-    : m_air(StillAir::standard()), m_columns(std::clamp(columns / kLanes, 2, kMostLayers * 3 / 4 / kLanes) * kLanes),
-      m_layers((m_columns * 4 / 3 + kLanes - 1) / kLanes * kLanes), m_cellM(cellM), m_damp(damp), m_gravity(static_cast<float>(m_air.gravity()))
+    : m_air(StillAir::standard()), m_columns(std::clamp(columns / 32, 2, kMostLayers * 3 / 4 / 32) * 32),
+      m_layers((m_columns * 4 / 3 + 31) / 32 * 32), m_cellM(cellM), m_damp(damp), m_gravity(static_cast<float>(m_air.gravity()))
 {
     for (int v = 0; v < kQuantities; ++v)
     {
@@ -85,7 +107,7 @@ CloudFlow::~CloudFlow() = default;
 
 void CloudFlow::still()
 {
-    m_pressure.clear(), m_density.clear(), m_vapour.clear(), m_pressureBetween.clear(), m_densityBetween.clear();
+    m_pressure.clear(), m_density.clear(), m_vapour.clear(), m_pressureBetween.clear(), m_densityBetween.clear(), m_exner.clear(), m_invExner.clear();
     for (int k = 0; k <= m_layers; ++k)
     {
         m_pressureBetween.push_back(static_cast<float>(m_air.pressure(k * m_cellM)));
@@ -99,6 +121,8 @@ void CloudFlow::still()
         // How it gets drier with height on average over the globe: Manabe & Wetherald (1967), J. Atmos. Sci. 24, 241, Eq. 2.
         const float damp = static_cast<float>(m_damp) * std::max(0.F, m_pressure[k] / m_pressureBetween[0] - 0.02F) / 0.98F;
         m_vapour.push_back(damp * mostVapour(m_pressure[k] / (kDry * m_density[k]), m_pressure[k]));
+        m_exner.push_back(std::pow(m_pressureBetween[0] / m_pressure[k], 0.2857F));
+        m_invExner.push_back(std::pow(m_pressure[k] / m_pressureBetween[0], 0.2857F));
     }
 }
 
@@ -162,8 +186,8 @@ double CloudFlow::step(double longest)
     sweep(m_steps % 2 == 0, dt);
     ground(dt);
     if (m_hottest > 0)
-        stir(dt);
-    if (m_damp > 0)
+        stir(dt, m_damp > 0);
+    else if (m_damp > 0)
         condense();
     ++m_steps;
     m_seconds += dt;
@@ -184,7 +208,7 @@ void CloudFlow::sweep(bool up, float dt)
         m_fastest = std::max(m_fastest, fastest[b]);
 }
 
-// Thirty-two columns or layers side by side. As in Shock.cpp, with two differences: outwards there is ever more room, and
+// Sixteen columns or layers side by side. As in Shock.cpp, with two differences: outwards there is ever more room, and
 // what only goes along with the flow is carried by the mass that passes between cells.
 float CloudFlow::advance(Work &w, int block, bool up, float dt) const
 {
@@ -192,42 +216,69 @@ float CloudFlow::advance(Work &w, int block, bool up, float dt) const
     const int order[kQuantities] = {kDensity, up ? kAcross : kAlong, up ? kAlong : kAcross, kEnergy, kSmoke, kDust, kWater, kDrops, kFiller, kEddies, kEddyLoss};
     const float cellM = static_cast<float>(m_cellM), ratio = dt / cellM, half = 0.5F * ratio, weight = up ? m_gravity : 0.F;
 
-    for (int s = 0; s < length + 2 * kGhosts; ++s)
+    if (up)
     {
-        int n = s - kGhosts;
-        float flip = 1;
-        if (n < 0) // the ground, or the axis
-            n = -1 - n, flip = -1;
-        const bool outside = n >= length;
-        n = std::min(n, length - 1);
+        for (int s = 0; s < length + 2 * kGhosts; ++s)
+        {
+            int n = s - kGhosts;
+            float flip = 1;
+            if (n < 0) // the ground
+                n = -1 - n, flip = -1;
+            const bool outside = n >= length;
+            n = std::min(n, length - 1);
+            for (int v = 0; v < kQuantities; ++v)
+            {
+                const float *from = m_now[order[v]].data() + n * m_columns + first, sign = v == 1 ? flip : 1.F;
+                float *to = w.q[v][s];
+                for (int l = 0; l < kLanes; ++l)
+                    to[l] = sign * from[l];
+                if (outside && v != 1) // still air lies above
+                    std::fill_n(to, kLanes, v == kWater ? m_vapour[static_cast<size_t>(n)] * m_density[static_cast<size_t>(n)] : 0.F);
+                else if (outside) // and must not pour in, or it would never stop
+                    for (int l = 0; l < kLanes; ++l)
+                        to[l] = std::max(to[l], 0.F);
+            }
+            if (outside) // But a plume that is far denser than that air goes out as it is.
+                for (int l = 0; l < kLanes; ++l)
+                    if (const std::size_t at = static_cast<std::size_t>(n * m_columns + first + l); m_now[kDensity][at] > m_density[static_cast<size_t>(n)] && w.q[1][s][l] > 0)
+                        for (int v = 0; v < kQuantities; ++v)
+                            w.q[v][s][l] = m_now[order[v]][at];
+        }
+    }
+    else
+    {
+        // Read each row sequentially into L1-resident transpose buffer.
         for (int v = 0; v < kQuantities; ++v)
         {
-            const float *from = m_now[order[v]].data(), sign = v == 1 ? flip : 1.F;
-            float *to = w.q[v][s];
-            if (up)
-                for (int l = 0; l < kLanes; ++l)
-                    to[l] = sign * from[n * m_columns + first + l];
-            else
-                for (int l = 0; l < kLanes; ++l)
-                    to[l] = sign * from[(first + l) * m_columns + n];
-            if (outside && up && v != 1) // still air lies above
-                std::fill_n(to, kLanes, v == kWater ? m_vapour[static_cast<size_t>(n)] * m_density[static_cast<size_t>(n)] : 0.F);
-            else if (outside && up) // and must not pour in, or it would never stop
-                for (int l = 0; l < kLanes; ++l)
-                    to[l] = std::max(to[l], 0.F);
-        }
-        if (outside && up) // But a plume that is far denser than that air goes out as it is.
+            const float *base = m_now[order[v]].data();
+            const float flip = v == 1 ? -1.F : 1.F;
             for (int l = 0; l < kLanes; ++l)
-                if (const std::size_t at = static_cast<std::size_t>(n * m_columns + first + l); m_now[kDensity][at] > m_density[static_cast<size_t>(n)] && w.q[1][s][l] > 0)
-                    for (int v = 0; v < kQuantities; ++v)
-                        w.q[v][s][l] = m_now[order[v]][at];
+            {
+                const float *row = base + static_cast<size_t>(first + l) * static_cast<size_t>(m_columns);
+                for (int s = 0; s < kGhosts; ++s)
+                    w.q[v][s][l] = flip * row[kGhosts - 1 - s];
+                for (int n = 0; n < length; ++n)
+                    w.q[v][n + kGhosts][l] = row[n];
+                for (int s = 0; s < kGhosts; ++s)
+                    w.q[v][length + kGhosts + s][l] = row[length - 1];
+            }
+        }
     }
     const auto layerOf = [&](int s, int l) { const int k = up ? s - kGhosts : first + l; return static_cast<size_t>(std::clamp(k < 0 ? -1 - k : k, 0, m_layers - 1)); };
-    alignas(64) float stillPa[kLanes], stillKg[kLanes];
-    const auto around = [&](int s, int l) { return m_pressure[layerOf(s, l)]; };
-    const auto rest = [&](int s) {
+    alignas(64) float stillPa[kLanes], stillKg[kLanes], invStillPa[kLanes];
+    if (!up)
         for (int l = 0; l < kLanes; ++l)
-            stillPa[l] = m_pressure[layerOf(s, l)], stillKg[l] = m_density[layerOf(s, l)];
+        {
+            const size_t k = static_cast<size_t>(first + l);
+            stillPa[l] = m_pressure[k], stillKg[l] = m_density[k], invStillPa[l] = 1.F / stillPa[l];
+        }
+    const auto rest = [&](int s) {
+        if (!up)
+            return;
+        const size_t k = layerOf(s, 0);
+        const float pa = m_pressure[k], kg = m_density[k];
+        for (int l = 0; l < kLanes; ++l)
+            stillPa[l] = pa, stillKg[l] = kg;
     };
 
     for (int s = 0; s < length + 2 * kGhosts; ++s)
@@ -252,17 +303,32 @@ float CloudFlow::advance(Work &w, int block, bool up, float dt) const
     for (int s = 1; s < length + 2 * kGhosts - 1; ++s)
     {
         rest(s);
-        float d[kQuantities][kLanes];
+        alignas(64) float d[kQuantities][kLanes];
         for (int v = 0; v < kQuantities; ++v)
             for (int l = 0; l < kLanes; ++l)
                 d[v][l] = slope(w.q[v][s][l] - w.q[v][s - 1][l], w.q[v][s + 1][l] - w.q[v][s][l]);
         // Where the pressure changes tenfold from one cell to the next, straight lines through them would make pressure from nothing.
-        for (int l = 0; l < kLanes; ++l)
+        if (up)
         {
-            const float before = 1 + w.q[3][s - 1][l] / around(s - 1, l), here = 1 + w.q[3][s][l] / stillPa[l], after = 1 + w.q[3][s + 1][l] / around(s + 1, l);
-            if (std::max({before, here, after}) > kCliff * std::min({before, here, after}))
-                for (int v = 0; v < kQuantities; ++v)
-                    d[v][l] = 0;
+            const float invPrev = 1.F / m_pressure[layerOf(s - 1, 0)], invHere = 1.F / stillPa[0], invNext = 1.F / m_pressure[layerOf(s + 1, 0)];
+            for (int l = 0; l < kLanes; ++l)
+            {
+                const float before = 1 + w.q[3][s - 1][l] * invPrev, here = 1 + w.q[3][s][l] * invHere, after = 1 + w.q[3][s + 1][l] * invNext;
+                if (std::max({before, here, after}) > kCliff * std::min({before, here, after}))
+                    for (int v = 0; v < kQuantities; ++v)
+                        d[v][l] = 0;
+            }
+        }
+        else
+        {
+            for (int l = 0; l < kLanes; ++l)
+            {
+                const float inv = invStillPa[l];
+                const float before = 1 + w.q[3][s - 1][l] * inv, here = 1 + w.q[3][s][l] * inv, after = 1 + w.q[3][s + 1][l] * inv;
+                if (std::max({before, here, after}) > kCliff * std::min({before, here, after}))
+                    for (int v = 0; v < kQuantities; ++v)
+                        d[v][l] = 0;
+            }
         }
         const float *r = w.q[0][s], *u = w.q[1][s], *p = w.q[3][s], *volume = w.volume[s];
         const float widening = up ? 0.F : 1 / (std::abs(static_cast<float>(s - kGhosts) + 0.5F)) * (s < kGhosts ? -1.F : 1.F); // cell over radius
@@ -281,10 +347,12 @@ float CloudFlow::advance(Work &w, int block, bool up, float dt) const
         // What is left of the air in a very hot place, or far out in a plume, is so little beside the still air there that the small
         // change of the still air within a cell would drown it. There lines are drawn through all of the air, not through its difference.
         if (up)
+        {
+            const float sKg = stillKg[0], sPa = stillPa[0];
             for (int l = 0; l < kLanes; ++l)
             {
-                const float all = r[l] + stillKg[l], whole = p[l] + stillPa[l];
-                if (all > 0.5F * stillKg[l] && all < 2 * stillKg[l] && whole > 0.5F * stillPa[l] && whole < 2 * stillPa[l])
+                const float all = r[l] + sKg, whole = p[l] + sPa;
+                if (all > 0.5F * sKg && all < 2 * sKg && whole > 0.5F * sPa && whole < 2 * sPa)
                     continue;
                 const auto kilograms = [&](int at) { return w.q[0][at][l] + m_density[layerOf(at, l)]; };
                 const auto pascals = [&](int at) { return w.q[3][at][l] + m_pressure[layerOf(at, l)]; };
@@ -300,8 +368,9 @@ float CloudFlow::advance(Work &w, int block, bool up, float dt) const
                 w.low[0][s][l] = then0 - 0.5F * d0 - kgBelow, w.high[0][s][l] = then0 + 0.5F * d0 - kgAbove;
                 w.low[1][s][l] = then1 - 0.5F * d[1][l], w.high[1][s][l] = then1 + 0.5F * d[1][l];
                 w.low[3][s][l] = then3 - 0.5F * d3 - paBelow, w.high[3][s][l] = then3 + 0.5F * d3 - paAbove;
-                w.half[s][l] = then3 - stillPa[l];
+                w.half[s][l] = then3 - sPa;
             }
+        }
         for (int v = 2; v < kQuantities; v += v == 2 ? 2 : 1)
             for (int l = 0; l < kLanes; ++l)
             {
@@ -313,11 +382,13 @@ float CloudFlow::advance(Work &w, int block, bool up, float dt) const
     for (int f = 0; f <= length; ++f)
     {
         const int s = f + kGhosts - 1;
-        for (int l = 0; l < kLanes; ++l)
+        if (up)
         {
-            const size_t k = static_cast<size_t>(up ? f : first + l);
-            stillPa[l] = up ? m_pressureBetween[k] : m_pressure[k], stillKg[l] = up ? m_densityBetween[k] : m_density[k];
+            const float pa = m_pressureBetween[static_cast<size_t>(f)], kg = m_densityBetween[static_cast<size_t>(f)];
+            for (int l = 0; l < kLanes; ++l)
+                stillPa[l] = pa, stillKg[l] = kg;
         }
+        alignas(64) float massFlux[kLanes];
         for (int l = 0; l < kLanes; ++l)
         {
             const float rL = std::max(w.high[0][s][l] + stillKg[l], kThinnest * stillKg[l]), rR = std::max(w.low[0][s + 1][l] + stillKg[l], kThinnest * stillKg[l]);
@@ -331,23 +402,30 @@ float CloudFlow::advance(Work &w, int block, bool up, float dt) const
             const float start = std::min(uL - std::sqrt(soundL), mean - spreading), last = std::max(uR + std::sqrt(soundR), mean + spreading);
             const float massL = rL * (start - uL), massR = rR * (last - uR);
             const float contact = std::clamp((overR - overL + uL * massL - uR * massR) / (massL - massR), start, last);
-            const float energyL = pL / (kGas - 1) + 0.5F * rL * (uL * uL + vL * vL), energyR = pR / (kGas - 1) + 0.5F * rR * (uR * uR + vR * vR);
             const bool left = contact >= 0;
             const float r = left ? rL : rR, u = left ? uL : uR, v = left ? vL : vR;
-            const float over = left ? overL : overR, p = left ? pL : pR, energy = left ? energyL : energyR, edge = left ? start : last;
+            const float over = left ? overL : overR, p = left ? pL : pR, edge = left ? start : last;
+            const float energy = p * (1.F / (kGas - 1)) + 0.5F * r * (u * u + v * v);
             const bool carried = left ? start >= 0 : last <= 0;
             // The edge and the middle of a wave can fall together where hardly any air is left. No shock squeezes air more than sixfold.
-            const float star = std::min(r * (edge - u) / (edge - contact), 10 * r), jump = carried ? 0.F : edge;
-            const float energyStar = star * (energy / r + (contact - u) * (contact + p / (r * (edge - u))));
+            const float du = edge - u;
+            const float star = std::min(r * du / (edge - contact), 10 * r), jump = carried ? 0.F : edge;
+            const float energyStar = star * (energy / r + (contact - u) * (contact + p / (r * du)));
             const float mass = r * u + jump * (star - r);
+            massFlux[l] = mass;
             w.flux[0][f][l] = mass;
             w.flux[1][f][l] = r * u * u + over + jump * (star * contact - r * u);
             w.flux[2][f][l] = mass * v;
             w.flux[3][f][l] = u * (energy + p) + jump * (energyStar - energy);
         }
         for (int m = kMarks; m < kQuantities; ++m)
+        {
+            const float *hi = w.high[m][s], *lo = w.low[m][s + 1];
+            float *dst = w.flux[m][f];
+            CLOUD_VECTOR_LOOP
             for (int l = 0; l < kLanes; ++l)
-                w.flux[m][f][l] = w.flux[0][f][l] * (w.flux[0][f][l] >= 0 ? w.high[m][s][l] : w.low[m][s + 1][l]);
+                dst[l] = massFlux[l] * (massFlux[l] >= 0 ? hi[l] : lo[l]);
+        }
     }
 
     // Waves grow as the air gets thinner, and would come back from the top. So the highest eighth, which the cloud never
@@ -360,11 +438,15 @@ float CloudFlow::advance(Work &w, int block, bool up, float dt) const
     {
         const int s = f + kGhosts;
         rest(s);
-        const float deep = std::sin(1.5708F * static_cast<float>(f - calm + 1) / static_cast<float>(length / 8));
-        const float slower = f < calm ? 1.F : std::exp(-4 * 340 * dt / (cellM * static_cast<float>(length / 8)) * deep * deep);
+        float slower = 1.F;
+        if (f >= calm)
+        {
+            const float deep = std::sin(1.5708F * static_cast<float>(f - calm + 1) / static_cast<float>(length / 8));
+            slower = std::exp(-4 * 340 * dt / (cellM * static_cast<float>(length / 8)) * deep * deep);
+        }
         // Room at either face of a ring, over the room in its middle.
         const float middle = static_cast<float>(f) + 0.5F, inner = up ? 1.F : static_cast<float>(f) / middle, outer = up ? 1.F : static_cast<float>(f + 1) / middle;
-        float out[kQuantities][kLanes], signal[kLanes];
+        alignas(64) float out[kQuantities][kLanes], signal[kLanes];
         for (int v = 0; v < kQuantities; ++v)
             for (int l = 0; l < kLanes; ++l)
                 out[v][l] = w.before[v][s][l] - ratio * (outer * w.flux[v][f + 1][l] - inner * w.flux[v][f][l]);
@@ -390,16 +472,24 @@ float CloudFlow::advance(Work &w, int block, bool up, float dt) const
         }
         for (int l = 0; l < kLanes; ++l)
             fastest = std::max(fastest, signal[l]);
+        if (up)
+            for (int v = 0; v < kQuantities; ++v)
+                std::memcpy(m_next[order[v]].data() + f * m_columns + first, out[v], sizeof out[v]);
+        else
+            for (int v = 0; v < kQuantities; ++v)
+                std::memcpy(w.q[v][f], out[v], sizeof out[v]);
+    }
+    if (!up)
         for (int v = 0; v < kQuantities; ++v)
         {
-            float *to = m_next[order[v]].data();
-            if (up)
-                std::memcpy(to + f * m_columns + first, out[v], sizeof out[v]);
-            else
-                for (int l = 0; l < kLanes; ++l)
-                    to[(first + l) * m_columns + f] = out[v][l];
+            float *base = m_next[order[v]].data();
+            for (int l = 0; l < kLanes; ++l)
+            {
+                float *row = base + static_cast<size_t>(first + l) * static_cast<size_t>(m_columns);
+                for (int f = 0; f < length; ++f)
+                    row[f] = w.q[v][f][l];
+            }
         }
-    }
     return fastest;
 }
 
@@ -425,7 +515,7 @@ void CloudFlow::ground(float dt)
 // The usual k-epsilon model with its usual constants: Launder & Spalding (1974), Comput. Methods Appl. Mech. Eng. 3, 269.
 // Turbulence grows with the turning of the flow and not with its squeezing, so that a shock makes none: Kato & Launder
 // (1993), 9th Symp. Turbulent Shear Flows, 10-4. Layers with warmer air above calm it: Rodi (1987), J. Geophys. Res. 92, 5305.
-void CloudFlow::stir(float dt)
+void CloudFlow::stir(float dt, bool withCondense)
 {
     constexpr float cMu = 0.09F, c1 = 1.44F, c2 = 1.92F, prandtl = 0.85F;
     const size_t cells = index(0, m_layers), across = static_cast<size_t>(m_columns);
@@ -433,7 +523,7 @@ void CloudFlow::stir(float dt)
         v->resize(cells);
     for (int q = kMarks; q < kQuantities; ++q)
         m_share[q].resize(cells);
-    const float cellM = static_cast<float>(m_cellM), per = 1 / cellM;
+    const float cellM = static_cast<float>(m_cellM), per = 1 / cellM, stepScale = dt * per * per;
     const auto rows = [this](const auto &work) {
         share(m_threads, m_layers / 8, [&work](int block) {
             for (int k = 8 * block; k < 8 * (block + 1); ++k)
@@ -441,90 +531,140 @@ void CloudFlow::stir(float dt)
         });
     };
     rows([&](int k) {
-        const float stillPa = m_pressure[static_cast<size_t>(k)], stillKg = m_density[static_cast<size_t>(k)], exner = std::pow(m_pressureBetween[0] / stillPa, 0.2857F);
+        const float stillPa = m_pressure[static_cast<size_t>(k)], stillKg = m_density[static_cast<size_t>(k)], exner = m_exner[static_cast<size_t>(k)];
         const size_t row = index(0, k);
-        for (size_t i = row; i < row + across; ++i)
+        const float *nowD = m_now[kDensity].data() + row, *nowX = m_now[kAlong].data() + row, *nowZ = m_now[kAcross].data() + row, *nowE = m_now[kEnergy].data() + row;
+        float *real = m_real.data() + row, *out = m_out.data() + row, *up = m_up.data() + row, *heat = m_heat.data() + row;
+        alignas(64) float inv[kMostLayers];
+        const float heatFactor = exner / kDry;
+        for (size_t c = 0; c < across; ++c)
         {
-            const float density = std::max(m_now[kDensity][i] + stillKg, kThinnest * stillKg), one = 1 / density;
-            m_real[i] = density;
-            m_out[i] = m_now[kAlong][i] * one, m_up[i] = m_now[kAcross][i] * one;
-            const float pressure = std::max((kGas - 1) * (m_now[kEnergy][i] - 0.5F * density * (m_out[i] * m_out[i] + m_up[i] * m_up[i])) + stillPa, leastPa(density));
-            m_heat[i] = pressure * one / kDry * exner; // potential temperature, near enough: waves of pressure are left in
-            for (int q = kMarks; q < kQuantities; ++q)
-                m_share[q][i] = m_now[q][i] * one;
+            const float density = std::max(nowD[c] + stillKg, kThinnest * stillKg), one = 1 / density;
+            const float u = nowX[c] * one, w = nowZ[c] * one;
+            const float pressure = std::max((kGas - 1) * (nowE[c] - 0.5F * density * (u * u + w * w)) + stillPa, leastPa(density));
+            real[c] = density, inv[c] = one, out[c] = u, up[c] = w;
+            heat[c] = pressure * one * heatFactor; // potential temperature, near enough: waves of pressure are left in
+        }
+        for (int q = kMarks; q < kQuantities; ++q)
+        {
+            const float *src = m_now[q].data() + row;
+            float *dst = m_share[q].data() + row;
+            for (size_t c = 0; c < across; ++c)
+                dst[c] = src[c] * inv[c];
         }
     });
     rows([&](int k) {
         const size_t row = index(0, k);
         const size_t below = k > 0 ? across : 0, above = k < m_layers - 1 ? across : 0;
-        const float tall = k > 0 && k < m_layers - 1 ? 0.5F * per : per;
-        for (size_t c = 0; c < across; ++c)
-        {
-            const size_t i = row + c, in = c > 0 ? i - 1 : i, out = c < across - 1 ? i + 1 : i;
-            const float wide = c > 0 && c < across - 1 ? 0.5F * per : per;
-            const float energy = std::max(m_share[kEddies][i], 1e-6F), loss = std::max(m_share[kEddyLoss][i], 1e-9F);
-            const float du = (m_out[i + above] - m_out[i - below]) * tall, dw = (m_up[out] - m_up[in]) * wide;
+        const float tall = k > 0 && k < m_layers - 1 ? 0.5F * per : per, halfPer = 0.5F * per, stillKg = m_density[static_cast<size_t>(k)];
+        const float *outHere = m_out.data() + row, *outBelow = outHere - below, *outAbove = outHere + above;
+        const float *upHere = m_up.data() + row, *upBelow = upHere - below, *upAbove = upHere + above;
+        const float *heatHere = m_heat.data() + row, *heatBelow = heatHere - below, *heatAbove = heatHere + above;
+        const float *eddies = m_share[kEddies].data() + row, *eddyLoss = m_share[kEddyLoss].data() + row, *nowD = m_now[kDensity].data() + row;
+        float *push = m_push.data() + row, *nowEd = m_now[kEddies].data() + row, *nowEl = m_now[kEddyLoss].data() + row;
+        const auto cellEddy = [&](size_t c, size_t in, size_t out, float wide) {
+            const float energy = std::max(eddies[c], 1e-6F), loss = std::max(eddyLoss[c], 1e-9F);
+            const float du = (outAbove[c] - outBelow[c]) * tall, dw = (upHere[out] - upHere[in]) * wide;
             const float turning = std::abs(du - dw), shearing = std::abs(du + dw);
-            const float squeeze = (m_out[out] - m_out[in]) * wide, stretch = (m_up[i + above] - m_up[i - below]) * tall;
+            const float squeeze = (outHere[out] - outHere[in]) * wide, stretch = (upAbove[c] - upBelow[c]) * tall;
             const float strain = std::sqrt(shearing * shearing + 2 * (squeeze * squeeze + stretch * stretch));
             // Eddies never outlast the flow that makes them: Durbin (1996), Int. J. Heat Fluid Flow 17, 89.
             const float lasts = std::min(energy / loss, 0.6F / (2.449F * cMu * std::max(strain, 1e-6F)));
             const float mixing = cMu * energy * lasts; // m2/s
-            const float layered = m_gravity / m_heat[i] * (m_heat[i + above] - m_heat[i - below]) * tall;
+            const float layered = m_gravity / heatHere[c] * (heatAbove[c] - heatBelow[c]) * tall;
             const float lift = -mixing / prandtl * layered, made = mixing * turning * strain;
             const float fade = 1 / lasts;
             const float nextEnergy = (energy + dt * (made + std::max(lift, 0.F))) / (1 + dt * (loss / energy + std::max(-lift, 0.F) / energy));
             const float nextLoss = (loss + dt * c1 * fade * (made + std::max(lift, 0.F))) / (1 + dt * c2 * fade);
-            m_push[i] = mixing;
-            const float density = m_now[kDensity][i] + m_density[static_cast<size_t>(k)];
-            m_now[kEddies][i] += density * (nextEnergy - energy), m_now[kEddyLoss][i] += density * (nextLoss - loss);
-        }
+            push[c] = mixing;
+            const float density = nowD[c] + stillKg;
+            nowEd[c] += density * (nextEnergy - energy), nowEl[c] += density * (nextLoss - loss);
+        };
+        cellEddy(0, 0, 1, per);
+        for (size_t c = 1; c + 1 < across; ++c)
+            cellEddy(c, c - 1, c + 1, halfPer);
+        cellEddy(across - 1, across - 2, across - 1, per);
     });
     // No more than these explicit steps can take.
     const float most = 0.2F * cellM * cellM / dt;
     rows([&](int k) {
         const size_t row = index(0, k);
-        const float exner = std::pow(m_pressure[static_cast<size_t>(k)] / m_pressureBetween[0], 0.2857F);
+        const float exner = m_invExner[static_cast<size_t>(k)];
         const size_t below = k > 0 ? across : 0, above = k < m_layers - 1 ? across : 0;
-        const auto spread = [&](const std::vector<float> &of, std::vector<float> &to, float easier, float worth) {
-            for (size_t c = 0; c < across; ++c)
+        const float *pushHere = m_push.data() + row, *pushBelow = pushHere - below, *pushAbove = pushHere + above;
+        const float *realHere = m_real.data() + row, *realBelow = realHere - below, *realAbove = realHere + above;
+        alignas(64) float pOut[kMostLayers], pIn[kMostLayers], pAbove[kMostLayers], pBelow[kMostLayers];
+        // Precompute the four face conductances once for every group of quantities sharing `easier`.
+        const auto weights = [&](float easier) {
+            const float halfEase = 0.5F * easier;
+            pIn[0] = 0.F;
+            pOut[0] = 2.F * std::min(halfEase * (pushHere[0] + pushHere[1]), most) * std::min(realHere[0], realHere[1]);
+            pAbove[0] = std::min(halfEase * (pushHere[0] + pushAbove[0]), most) * std::min(realHere[0], realAbove[0]);
+            pBelow[0] = std::min(halfEase * (pushHere[0] + pushBelow[0]), most) * std::min(realHere[0], realBelow[0]);
+            for (size_t c = 1; c + 1 < across; ++c)
             {
-                const size_t i = row + c, in = c > 0 ? i - 1 : i, out = c < across - 1 ? i + 1 : i;
-                const float middle = static_cast<float>(c) + 0.5F, here = m_push[i];
-                // Between hot air and cold, as much passes as the thinner of them can carry.
-                const auto pass = [&](size_t other) { return std::min(0.5F * easier * (here + m_push[other]), most) * std::min(m_real[i], m_real[other]); };
-                const float gain = (static_cast<float>(c) + 1) / middle * pass(out) * (of[out] - of[i]) - static_cast<float>(c) / middle * pass(in) * (of[i] - of[in])
-                                   + pass(i + above) * (of[i + above] - of[i]) - pass(i - below) * (of[i] - of[i - below]);
-                to[i] += worth * dt * per * per * gain;
+                const float cf = static_cast<float>(c), invMid = 1.F / (cf + 0.5F);
+                const float h = pushHere[c], r = realHere[c];
+                pOut[c] = (cf + 1.F) * invMid * std::min(halfEase * (h + pushHere[c + 1]), most) * std::min(r, realHere[c + 1]);
+                pIn[c] = cf * invMid * std::min(halfEase * (h + pushHere[c - 1]), most) * std::min(r, realHere[c - 1]);
+                pAbove[c] = std::min(halfEase * (h + pushAbove[c]), most) * std::min(r, realAbove[c]);
+                pBelow[c] = std::min(halfEase * (h + pushBelow[c]), most) * std::min(r, realBelow[c]);
             }
+            const size_t last = across - 1;
+            const float cf = static_cast<float>(last), invMid = 1.F / (cf + 0.5F);
+            pOut[last] = 0.F;
+            pIn[last] = cf * invMid * std::min(halfEase * (pushHere[last] + pushHere[last - 1]), most) * std::min(realHere[last], realHere[last - 1]);
+            pAbove[last] = std::min(halfEase * (pushHere[last] + pushAbove[last]), most) * std::min(realHere[last], realAbove[last]);
+            pBelow[last] = std::min(halfEase * (pushHere[last] + pushBelow[last]), most) * std::min(realHere[last], realBelow[last]);
         };
-        spread(m_out, m_now[kAlong], 1, 1);
-        spread(m_up, m_now[kAcross], 1, 1);
-        spread(m_heat, m_now[kEnergy], 1 / prandtl, kHeat * exner);
-        for (int q = kMarks; q < kQuantities; ++q)
-            spread(m_share[q], m_now[q], q == kEddies ? 1.F : q == kEddyLoss ? 1 / 1.3F : 1 / prandtl, 1);
+        const auto apply = [&](const std::vector<float> &ofVec, std::vector<float> &toVec, float worth) {
+            const float *of = ofVec.data() + row, *ofAbove = of + above, *ofBelow = of - below;
+            float *to = toVec.data() + row;
+            const float scale = worth * stepScale;
+            to[0] += scale * (pOut[0] * (of[1] - of[0]) + pAbove[0] * (ofAbove[0] - of[0]) - pBelow[0] * (of[0] - ofBelow[0]));
+            for (size_t c = 1; c + 1 < across; ++c)
+                to[c] += scale * (pOut[c] * (of[c + 1] - of[c]) - pIn[c] * (of[c] - of[c - 1]) + pAbove[c] * (ofAbove[c] - of[c]) - pBelow[c] * (of[c] - ofBelow[c]));
+            const size_t last = across - 1;
+            to[last] += scale * (-pIn[last] * (of[last] - of[last - 1]) + pAbove[last] * (ofAbove[last] - of[last]) - pBelow[last] * (of[last] - ofBelow[last]));
+        };
+        weights(1.F);
+        apply(m_out, m_now[kAlong], 1.F);
+        apply(m_up, m_now[kAcross], 1.F);
+        apply(m_share[kEddies], m_now[kEddies], 1.F);
+        weights(1.F / prandtl);
+        apply(m_heat, m_now[kEnergy], kHeat * exner);
+        for (int q : {kSmoke, kDust, kWater, kDrops, kFiller})
+            apply(m_share[q], m_now[q], 1.F);
+        weights(1.F / 1.3F);
+        apply(m_share[kEddyLoss], m_now[kEddyLoss], 1.F);
+        if (withCondense)
+            condenseRow(k);
     });
+}
+
+void CloudFlow::condenseRow(int k)
+{
+    const float stillPa = m_pressure[static_cast<size_t>(k)], stillKg = m_density[static_cast<size_t>(k)];
+    const float *filler = &at(kFiller, 0, k), *r = &at(kDensity, 0, k), *x = &at(kAlong, 0, k), *z = &at(kAcross, 0, k), *all = &at(kWater, 0, k);
+    float *e = &at(kEnergy, 0, k), *drops = &at(kDrops, 0, k);
+    CLOUD_VECTOR_LOOP
+    for (int i = 0; i < m_columns; ++i)
+    {
+        const float density = r[i] + stillKg, pressure = std::max((kGas - 1) * (e[i] - 0.5F * (x[i] * x[i] + z[i] * z[i]) / density) + stillPa, leastPa(density));
+        const float real = std::max(density - filler[i], kThinnest * stillKg), kelvin = pressure / (kDry * real), most = mostVapour(std::min(kelvin, 370.F), pressure);
+        const float vapour = (all[i] - drops[i]) / real;
+        const float change = (vapour - most) / (1 + kLatent * kLatent * most / (kHeat * kSteam * kelvin * kelvin));
+        const float more = std::max(kelvin > 370 ? -drops[i] : change * real, -drops[i]);
+        drops[i] += more;
+        e[i] += kLatent * more;
+    }
 }
 
 void CloudFlow::condense()
 {
     share(m_threads, m_layers / 8, [this](int block) {
         for (int k = 8 * block; k < 8 * (block + 1); ++k)
-        {
-            const float stillPa = m_pressure[static_cast<size_t>(k)], stillKg = m_density[static_cast<size_t>(k)];
-            const float *filler = &at(kFiller, 0, k);
-            float *r = &at(kDensity, 0, k), *x = &at(kAlong, 0, k), *z = &at(kAcross, 0, k), *e = &at(kEnergy, 0, k), *all = &at(kWater, 0, k), *drops = &at(kDrops, 0, k);
-            for (int i = 0; i < m_columns; ++i)
-            {
-                const float density = r[i] + stillKg, pressure = std::max((kGas - 1) * (e[i] - 0.5F * (x[i] * x[i] + z[i] * z[i]) / density) + stillPa, leastPa(density));
-                const float real = std::max(density - filler[i], kThinnest * stillKg), kelvin = pressure / (kDry * real), most = mostVapour(std::min(kelvin, 370.F), pressure);
-                const float vapour = (all[i] - drops[i]) / real;
-                const float change = (vapour - most) / (1 + kLatent * kLatent * most / (kHeat * kSteam * kelvin * kelvin));
-                const float more = std::max(kelvin > 370 ? -drops[i] : change * real, -drops[i]);
-                drops[i] += more;
-                e[i] += kLatent * more;
-            }
-        }
+            condenseRow(k);
     });
 }
 

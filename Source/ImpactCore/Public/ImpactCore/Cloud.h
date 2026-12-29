@@ -89,7 +89,7 @@ class IMPACTCORE_API CloudFlow
         kQuantities
     };
     static constexpr int kMarks = kSmoke; // from here on they only go along with the flow
-    static constexpr int kLanes = 32;
+    static constexpr int kLanes = 16;
     static constexpr int kGhosts = 2;
     static constexpr int kLongest = kMostLayers + 2 * kGhosts;
     struct Work;
@@ -97,8 +97,9 @@ class IMPACTCORE_API CloudFlow
     void sweep(bool up, float dt);
     float advance(Work &work, int block, bool up, float dt) const;
     void ground(float dt);
+    void condenseRow(int k);
     void condense();
-    void stir(float dt);
+    void stir(float dt, bool withCondense);
     void widen();
     bool crowded() const;
     std::size_t index(int column, int layer) const { return static_cast<std::size_t>(layer) * static_cast<std::size_t>(m_columns) + static_cast<std::size_t>(column); }
@@ -112,7 +113,7 @@ class IMPACTCORE_API CloudFlow
     bool m_dusty = true;
     long m_steps = 0;
     float m_gravity, m_fastest = 0.0F, m_hottest = 0.0F;
-    std::vector<float> m_pressure, m_density, m_vapour, m_pressureBetween, m_densityBetween;
+    std::vector<float> m_pressure, m_density, m_vapour, m_pressureBetween, m_densityBetween, m_exner, m_invExner;
     std::vector<float> m_now[kQuantities];
     mutable std::vector<float> m_next[kQuantities];
     std::vector<float> m_out, m_up, m_heat, m_push, m_real, m_share[kQuantities]; // for stir()
