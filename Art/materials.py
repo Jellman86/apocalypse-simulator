@@ -2201,9 +2201,8 @@ for(int i=0;i<maxSteps && t<to;i++) {
     if(k<=2 && doFar) cachedFar=0.;
     break;
    }
-   // At k=0 (0.01*scale along sun) the local billow matches bump; at k=1 coarse billows cast the self-shadow.
-   bool sampleSh=(k==1) || (k==0 && mist.flat>0.);
-   float there=sampleSh ? mist.finishLumps(Billows,BillowsSampler,(q-low)*invScale,v,turn,seed,mist.lumps(Billows,BillowsSampler,(q-low)*invScale,v,turn,seed),0.) : bump;
+   // The lumps close by throw the shadows that are seen, the smallest ones too. Further on the ones of this place stand for all.
+   float there=k<2 ? mist.finishLumps(Billows,BillowsSampler,(q-low)*invScale,v,turn,seed,mist.lumps(Billows,BillowsSampler,(q-low)*invScale,v,turn,seed),primCl) : bump;
    float3 dp=mist.stopsAt(Matter,MatterSampler,q-out3*there,Size)*(baseStop*part);
    if(k<2) deep+=dp;
    else { if(k==2) cachedFar=0.; cachedFar+=dp; }
