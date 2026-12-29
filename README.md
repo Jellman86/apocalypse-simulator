@@ -13,6 +13,7 @@ A disaster simulator for Unreal Engine 5.9: asteroid impacts, earthquakes, volca
 **[The guide](Docs/GUIDE.md)** explains every screen, with pictures, and needs no knowledge of physics.
 
 - **Asteroids and comets**, from the size of a car to a small moon: blast, wind, heat, shaking, falling rock and air temperature around the whole planet, and tsunamis when they land in the sea.
+- **A comet in pieces**, like the one that hit Jupiter in 1994: up to 20 impacts, minutes or hours apart, while the Earth turns underneath them. The map and the deaths add up all of them.
 - **Earthquakes** on any fault you like, or on a real plate boundary: how hard the ground shakes and when, how far the land moves for good, the tsunami across the oceans, and how many people the shaking kills. Eight real earthquakes are ready to watch, and three that governments prepare for.
 - **Volcanoes**, from Pinatubo to the largest on record: a column of ash that rises as far as its heat takes it, ash over half a continent with the usual winds of the month, glowing ash flows, and the cold years that follow. Pinatubo, Tambora and Toba are ready to watch as they happened, and Yellowstone as it might.
 - **Exploding stars**, near or far: what their rays do to the ozone layer, for how many years, and how fast you burn in the sun afterwards.
@@ -29,7 +30,7 @@ Asteroids of 10 km or more run as a real simulation of the rock: it splashes, re
 
 Each model has a page with its sources, how well it matches measurements, and its limits:
 
-- **Disasters:** [asteroids](Docs/PHYSICS.md), [the rock simulation](Docs/FLUID.md), [earthquakes](Docs/QUAKES.md), [tsunamis](Docs/SEA.md), [volcanoes](Docs/VOLCANOES.md), [exploding stars](Docs/STARS.md), [solar storms](Docs/SUN.md), [a Sun that goes out](Docs/OLDSUN.md), [passing stars](Docs/ORBITS.md), [an Earth that stops turning](Docs/STILL.md), [a Moon that comes closer](Docs/MOON.md), [nuclear explosions](Docs/NUCLEAR.md), [several at once](Docs/STRIKE.md) and [the war plans](Docs/SCENARIOS.md)
+- **Disasters:** [asteroids](Docs/PHYSICS.md), [a comet in pieces](Docs/COMET.md), [the rock simulation](Docs/FLUID.md), [earthquakes](Docs/QUAKES.md), [tsunamis](Docs/SEA.md), [volcanoes](Docs/VOLCANOES.md), [exploding stars](Docs/STARS.md), [solar storms](Docs/SUN.md), [a Sun that goes out](Docs/OLDSUN.md), [passing stars](Docs/ORBITS.md), [an Earth that stops turning](Docs/STILL.md), [a Moon that comes closer](Docs/MOON.md), [nuclear explosions](Docs/NUCLEAR.md), [several at once](Docs/STRIKE.md) and [the war plans](Docs/SCENARIOS.md)
 - **People and the years after:** [where people live](Docs/PEOPLE.md), [how many are killed](Docs/DEATHS.md), [the town around you](Docs/STREETS.md), [the sky above it](Docs/SKY.md), [the dark years after an asteroid](Docs/DARK.md) and [after a nuclear war](Docs/WINTER.md)
 - **How far to trust it:** [each number against real events and other studies](Docs/EVIDENCE.md)
 

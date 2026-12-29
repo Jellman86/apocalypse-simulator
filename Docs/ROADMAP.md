@@ -2,7 +2,7 @@
 
 Ideas for later versions, researched in December 2026. The first nine have been built since: [earthquakes](QUAKES.md),
 [exploding stars](STARS.md), [volcanoes](VOLCANOES.md), [what comes after a nuclear war](WINTER.md), [storms from the Sun](SUN.md), [a passing star](ORBITS.md),
-[an Earth that stops turning](STILL.md), [a Sun that dims or goes out](OLDSUN.md), so far without the date: one chooses how bright the Sun is, and [a Moon that comes closer](MOON.md), so far without its breaking up. So have [the dark years after a large asteroid](DARK.md). None of the others is in the app yet. What is being built now is in
+[an Earth that stops turning](STILL.md), [a Sun that dims or goes out](OLDSUN.md), so far without the date: one chooses how bright the Sun is, and [a Moon that comes closer](MOON.md), so far without its breaking up. So have [the dark years after a large asteroid](DARK.md) and [a comet in pieces](COMET.md). None of the others is in the app yet. What is being built now is in
 [PLAN.md](PLAN.md).
 
 "Our sum" marks rough arithmetic that nobody has checked. Papers that could only be read in part are listed in
@@ -444,7 +444,7 @@ In 1986 Lake Nyos in Cameroon let out about [1 km³ of carbon dioxide](https://p
 
 ## Small additions to what exists
 
-- **A broken comet.** Shoemaker-Levy 9 hit Jupiter in 1994 as [21 pieces over a week](https://science.nasa.gov/science-news/news-articles/the-lasting-impacts-comet-shoemaker-levy-9). The app can already add up many bombs. Doing the same for asteroids gives a string of impacts around the turning Earth.
+- **A broken comet**, [built since](COMET.md). Shoemaker-Levy 9 hit Jupiter in 1994 as [21 pieces over a week](https://science.nasa.gov/science-news/news-articles/the-lasting-impacts-comet-shoemaker-levy-9). The app can already add up many bombs. Doing the same for asteroids gives a string of impacts around the turning Earth.
 
 ## Dropped, and why
 
