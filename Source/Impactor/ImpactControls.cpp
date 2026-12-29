@@ -1302,7 +1302,7 @@ void FImpactControls::PlanStore()
 	}
 	if (Wants(TEXT("6")))
 	{
-		From(TEXT("Brasilia, Brazil"), -15.7939, -47.8828); // too high for the sea to come
+		From(TEXT("La Paz, Bolivia"), -16.5, -68.15); // too high for the sea to come
 		Watch(TEXT("near"));
 		Until(200, [this] { return Scene().Nearing().Sea() && Scene().Nearing().Sea()->progress().finished && Scene().Nearing().Toll(); });
 		Click(TEXT("From space"));
@@ -1320,9 +1320,7 @@ void FImpactControls::PlanStore()
 		From(TEXT("Denver, Colorado, United States"), 39.7392, -104.9903);
 		Watch(TEXT("chicxulub"));
 		Click(TEXT("Close up"));
-		Film(Is(90), EPage::Real, TEXT("0_fireball"));
-		Click(TEXT("Planet"));
-		Film(Is(90), EPage::Real, TEXT("8_dinosaurs"));
+		Film(Is(90), EPage::Real, TEXT("8_fireball"));
 	}
 	if (Wants(TEXT("9")))
 	{
