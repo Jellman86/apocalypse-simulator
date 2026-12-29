@@ -40,10 +40,17 @@ rm -rf "$out/IOS"
   -nop4 -utf8output -unattended "${signing[@]}" > "$log" 2>&1 || { grep -E 'ERROR|error:|Error:' "$log" | sort -u | head -20; exit 1; }
 built=("$out"/IOS/*.app(N) "$PWD"/Binaries/IOS/*.app(N))
 (( ${#built} )) || { echo "Unreal finished without making an app (log: $log)"; exit 1; }
-# Unreal's own form for the App Store says that data is collected, for games that use its services. This app collects none.
-# Taking it out breaks the signature, so a signed app says so instead.
-if find "${built[1]}" -path '*UEMetadata/PrivacyInfo.xcprivacy' | grep -q .; then
-  [[ -n "${TEAM:-}" ]] && echo "Before this goes to the App Store, take UEMetadata/PrivacyInfo.xcprivacy out of it and sign it again" >&2 || rm -f "${built[1]}"/**/UEMetadata/PrivacyInfo.xcprivacy(N)
+app="${built[1]}"
+# Finishing it breaks the signature that Xcode has put on it, so it gets the same one again, with the same rights.
+rights="$(mktemp)"
+passing+=("$rights")
+signer="$(codesign -dvv "$app" 2>&1 | sed -n 's/^Authority=//p' | head -1)"
+[[ -z "$signer" ]] || codesign -d --entitlements "$rights" --xml "$app" 2> /dev/null
+Tools/finish.sh "$app"
+if [[ -n "$signer" ]]; then
+  find "$app" \( -name '*.dylib' -o -name '*.framework' \) -print0 | xargs -0 -n1 codesign --force --timestamp=none --sign "$signer"
+  codesign --force --timestamp=none --sign "$signer" --entitlements "$rights" "$app"
+  codesign --verify --deep --strict "$app"
 fi
-echo "${built[1]}"
-[[ -z "${DEVICE:-}" ]] || xcrun devicectl device install app --device "$DEVICE" "${built[1]}"
+echo "$app"
+[[ -z "${DEVICE:-}" ]] || xcrun devicectl device install app --device "$DEVICE" "$app"

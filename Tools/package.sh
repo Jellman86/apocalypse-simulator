@@ -12,6 +12,8 @@
 set -euo pipefail
 cd "${0:A:h}/.."
 version="${1:-$(git describe --tags --always)}"
+# Every upload needs a number of its own, and Apple only says so at the end of it.
+[[ -z "${STORE:-}" || -z "${SIGN_IDENTITY:-}" || -n "${BUILD:-}" ]] || { echo "Set BUILD to a number that is higher than that of the last upload"; exit 1; }
 engine="${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}/Engine"
 name="Common Apocalypse Simulator"
 out="$PWD/Saved/Package"
@@ -34,18 +36,7 @@ plutil -replace CFBundleDisplayName -string "$name" "$plist"
 plutil -replace CFBundleName -string "$name" "$plist"
 plutil -replace CFBundleShortVersionString -string "${version#v}" "$plist"
 [[ -z "${BUILD:-}" ]] || plutil -replace CFBundleVersion -string "$BUILD" "$plist"
-# The store and the system settings list the languages from here.
-plutil -replace CFBundleDevelopmentRegion -string en "$plist"
-plutil -replace CFBundleLocalizations -json '["en","de","es","fr","it","ja","pl","pt-BR","zh-Hans"]' "$plist"
-# Unreal's own form for the App Store says that data is collected, for games that use its services. This app collects none.
-rm -f "$app/Contents/Resources/UEMetadata/PrivacyInfo.xcprivacy"
-cp Build/Mac/Resources/PrivacyInfo.xcprivacy "$app/Contents/Resources/PrivacyInfo.xcprivacy"
-
-# The program remembers where its source code was, which names whoever built it. Keep the length, or nothing would fit.
-program="$app/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$plist")"
-strip -S "$program" 2> /dev/null
-WAS="$PWD" LC_ALL=C perl -0777 -pi -e 'BEGIN { $was = $ENV{WAS}; $now = "/src" . "/" x (length($was) - 4) } s/\Q$was\E/$now/g' "$program"
-! LC_ALL=C grep -rlaF "$HOME" "$app" || { echo "These still say where they were built"; exit 1; }
+Tools/finish.sh "$app"
 
 sign=(--force --sign -)
 [[ -z "${SIGN_IDENTITY:-}" ]] || sign=(--force --timestamp --options runtime --sign "$SIGN_IDENTITY")
