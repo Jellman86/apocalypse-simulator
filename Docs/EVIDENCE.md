@@ -341,7 +341,8 @@ Real explosions:
 | Nagasaki, wooden homes collapse | 21 kt at 503 m | about 3 psi at 7,500 ft | 2.9 psi | -2% | [Glasstone & Dolan 1977](https://archive.org/details/effectsofnuclear1977unit), sec. 5.53 |
 | Nagasaki, homes that could be repaired | same | about 2 psi at 9,000 ft | 2.3 psi | +13% | same |
 | Beirut 2020, blast arrives 630 m away | 0.5 kt of TNT, taken as 1 kt nuclear | 1.276 s | 1.242 s | -3% | [Rigby et al. 2020](https://doi.org/10.1007/s00193-020-00970-z) |
-| Tsar Bomba, windows break out to | 50 Mt at 4 km | 900 km in places | 369 km | -59% | [Nuclear Weapon Archive](https://nuclearweaponarchive.org/Russia/TsarBomba.html) |
+| Tsar Bomba, windows break out to | 50 Mt at 4 km | 900 km in places | 314 km | -65% | [Nuclear Weapon Archive](https://nuclearweaponarchive.org/Russia/TsarBomba.html) |
+| Tsar Bomba, peak pressure 1,000 km away | 50 Mt at 4 km | 230 to 265 Pa, as half of the swing | 257 Pa | within it | [Díaz and Rigby 2022](https://doi.org/10.1007/s00193-022-01092-4) |
 
 **The known dispute at 1 psi.** For bursts on the ground our blast reaches 20 to 22% further than the 1977 book and the studies that use it. [NUCLEAR.md](NUCLEAR.md#known-mismatches) lists three later or separate sources that agree with us within 6%. We checked the argument and find it sound: this is one place where the simulator is more likely right than the book.
 
