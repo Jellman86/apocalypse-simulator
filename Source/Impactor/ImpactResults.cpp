@@ -493,18 +493,20 @@ TSharedRef<SWidget> SImpactPanel::SunChart()
 TSharedRef<SWidget> SImpactPanel::LightsChart()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, Words([this] { return LightsLine == 0 ? Say(TEXT("The lights in the sky here")) : Say(TEXT("Strength of the storm")); }, 15, true));
-	Put(Box, Switch({{Say(TEXT("Lights here")), [this] { LightsLine = 0; }, [this] { return LightsLine == 0; }}, {Say(TEXT("The storm")), [this] { LightsLine = 1; }, [this] { return LightsLine == 1; }}}, false), 10);
-	Put(Box, SNew(SDayChart).Tag("Hours here").Scene(Scene).Series([this]() -> SDayChart::FSeries {
+	const auto Seen = [this] { return IsSolar() && Scene->SolarAtHome().lightsSeconds > 0; }; // else there is only the storm to draw
+	const auto Line = [this, Seen] { return Seen() ? LightsLine : 1; };
+	Put(Box, Words([Line] { return Line() == 0 ? Say(TEXT("The lights in the sky here")) : Say(TEXT("Strength of the storm")); }, 15, true));
+	Put(Box, When(Seen, Switch({{Say(TEXT("Lights here")), [this] { LightsLine = 0; }, [this] { return LightsLine == 0; }}, {Say(TEXT("The storm")), [this] { LightsLine = 1; }, [this] { return LightsLine == 1; }}}, false)), 10);
+	Put(Box, SNew(SDayChart).Tag("Hours here").Scene(Scene).Series([this, Line]() -> SDayChart::FSeries {
 		if (!IsSolar() || Screen != EScreen::Results)
 			return {};
 		const FVector2D At = Scene->ObserverPlace();
 		const std::shared_ptr<const SolarStorm> Storm = Scene->Solar().Shared();
-		return {HashCombine(HashCombine(GetTypeHash(LightsLine), Scene->Solar().Version()), GetTypeHash(At)), Scene->EndTime(),
-			[Storm, At, Which = LightsLine](double T) { return Which == 1 ? -Storm->strengthNt(T) : Storm->darkEnough(At.X, At.Y, T) ? FMath::Max(0.0, Storm->lightsDeg(At.X, At.Y, Storm->strengthNt(T))) : std::numeric_limits<double>::quiet_NaN(); },
-			[Which = LightsLine](double V) { return Which == 1 ? Num(TwoFigures(V)) + TEXT("\u00A0nT") : FString::Printf(TEXT("%.0f°"), V); }, 1};
+		return {HashCombine(HashCombine(GetTypeHash(Line()), Scene->Solar().Version()), GetTypeHash(At)), Scene->EndTime(),
+			[Storm, At, Which = Line()](double T) { return Which == 1 ? -Storm->strengthNt(T) : Storm->darkEnough(At.X, At.Y, T) ? FMath::Max(0.0, Storm->lightsDeg(At.X, At.Y, Storm->strengthNt(T))) : std::numeric_limits<double>::quiet_NaN(); },
+			[Which = Line()](double V) { return Which == 1 ? Num(TwoFigures(V)) + TEXT("\u00A0nT") : FString::Printf(TEXT("%.0f°"), V); }, 1};
 	}), 10);
-	Put(Box, Words([this] { return LightsLine == 0 ? Say(TEXT("How high they reach, from 0° at the horizon to 90° overhead. The gaps are daylight hours.")) : Say(TEXT("How much weaker the Earth's magnetic field gets at the equator. It is usually about 30,000 nT there.")); }, 14, false, Soft), 8);
+	Put(Box, Words([Line] { return Line() == 0 ? Say(TEXT("How high they reach, from 0° at the horizon to 90° overhead. The gaps are daylight hours.")) : Say(TEXT("How much weaker the Earth's magnetic field gets at the equator. It is usually about 30,000 nT there.")); }, 14, false, Soft), 8);
 	return Box;
 }
 

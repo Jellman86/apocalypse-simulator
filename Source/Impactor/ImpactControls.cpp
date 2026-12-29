@@ -3648,7 +3648,13 @@ void FImpactControls::PlanSolar()
 		Click(TEXT("In reality"));
 		Shot(FString::Printf(TEXT("solar_%s"), UTF8_TO_TCHAR(Id)));
 	}
-	Do([this] { Mode.Panel->ShowPage(SImpactPanel::EPage::Place); });
+	Do([this] { Mode.Panel->ShowPage(SImpactPanel::EPage::Place); Scene().SetHome({TEXT("Angeles"), 15.15, 120.58}); });
+	Wait(0.3);
+	Check(TEXT("Only the storm itself is drawn where nobody sees its lights"), [this] { return True(TEXT("The storm"), Text(ImpactText::Say(TEXT("Strength of the storm"))).IsValid()) + True(TEXT("No choice"), !Tagged(TEXT("Lights here")).IsValid()); });
+	Shot(TEXT("solar_0_no_lights"));
+	Do([this] { Scene().SetHome({TEXT("Ishinomaki"), 38.4344, 141.303}); });
+	Wait(0.3);
+	Check(TEXT("And both where somebody does"), [this] { return True(TEXT("Lights"), Text(ImpactText::Say(TEXT("The lights in the sky here"))).IsValid()) + True(TEXT("The choice"), Tagged(TEXT("Lights here")).IsValid()); });
 	At([] { return 60.0; }, TEXT("solar_1_flare"));
 	CheckLit(TEXT("The day side is lit, seen from space"));
 	At([Storm] { return 0.6 * Storm().arrivalSeconds(); }, TEXT("solar_2_way"));
