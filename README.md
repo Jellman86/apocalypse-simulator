@@ -10,7 +10,7 @@ A disaster simulator for Unreal Engine 5.9: asteroid impacts, earthquakes, volca
   <img src="Docs/images/dinosaur-asteroid.jpg" width="32%" alt="Earth seen from space. A cone of glowing rock rises where the asteroid that ended the dinosaurs has hit.">
 </p>
 
-**[The guide](Docs/GUIDE.md)** explains every screen, with pictures, and needs no knowledge of physics.
+**[The guide](Docs/GUIDE.md)** explains every screen, with pictures, and needs no knowledge of physics. **[What is new](Docs/NEWS.md)** lists the changes from version to version.
 
 - **Asteroids and comets**, from the size of a car to a small moon: blast, wind, heat, shaking, falling rock and air temperature around the whole planet, and tsunamis when they land in the sea.
 - **A comet in pieces**, like the one that hit Jupiter in 1994: up to 60 impacts, minutes or hours apart, while the Earth turns underneath them. The map and the deaths add up all of them.
