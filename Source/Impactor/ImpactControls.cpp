@@ -1157,6 +1157,26 @@ void FImpactControls::PlanGuide()
 		return Best;
 	}, TEXT("moon-rises"));
 
+	Do([this] { Scene().SetHome({TEXT("Naples, Campania, Italy"), 40.8518, 14.2681}); });
+	Watch(TEXT("levy"));
+	Until(120, [this] { return Scene().Comet().IsCurrent(); });
+	Click(TEXT("Map"));
+	Click(TEXT("Colour pressure"));
+	At(Is(400), TEXT("comet"));
+	Click(TEXT("Colour rings"));
+
+	Take(TEXT("asteroid"));
+	Enter(TEXT("Diameter"), TEXT("500 m"));
+	Enter(TEXT("Speed"), TEXT("20 km/s"));
+	Enter(TEXT("Impact"), TEXT("41.88, -87.63"));
+	Enter(TEXT("Home"), TEXT("milwaukee"));
+	Click(TEXT("Simulate"));
+	Click(TEXT("Close up"));
+	Until(120, [this] { return Scene().GetCloud()->IsReady() && !Scene().GetCloud()->IsWorking(); });
+	At(Is(200), TEXT("plume"));
+	Click(TEXT("From your place"));
+	At(Is(60), TEXT("plume-from-town"));
+
 	Do([this] { Scene().SetHome({TEXT("Ulaanbaatar, Mongolia"), 47.92, 106.92}); }); // with a view of Indonesia, where the sea gives way to land
 	Watch(TEXT("still"));
 	Until(120, [this] { return Scene().Slowed().Known() && Scene().Slowed().Lives(0); });

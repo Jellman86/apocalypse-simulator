@@ -65,7 +65,7 @@ To see it at once, untick **Work everything out before it starts** below the lar
 
 ## 3. The settings
 
-There are eleven kinds of disaster: **Asteroid**, **Earthquake**, **Volcano**, **Exploding star**, **Solar storm**, **Sun goes out**, **Passing star**, **Earth stops**, **Moon comes closer**, **Nuclear bomb** and **War plan**. You can change between them at the top of the settings.
+There are twelve kinds of disaster: **Asteroid**, **Earthquake**, **Volcano**, **Exploding star**, **Solar storm**, **Sun goes out**, **Passing star**, **Earth stops**, **Broken comet**, **Moon comes closer**, **Nuclear bomb** and **War plan**. You can change between them at the top of the settings.
 
 You can drag every slider, click a word below it, or click the number and type. Type the unit too, for example `300 m` or `12.5 km`. If the app cannot read what you typed, it shows an example in red.
 
@@ -87,6 +87,14 @@ You can drag every slider, click a word below it, or click the number and type. 
 Here is an example of what the material does. A stone 60 m wide that comes in at 17 km/s and 45° bursts about 5 km above the ground and leaves no crater. One of iron reaches the ground and digs a crater almost 2 km wide.
 
 **More settings** has the mass, the density (how heavy it is for its size), the strength, the ground, the depth of the water and the exact position. You can leave all of them alone. For asteroids of 10 km or more, on land or in shallow water, you also find **Detailed impact simulation**. Higher detail shows more but takes longer.
+
+The cloud of a large asteroid does not stop where other clouds do. From about half a kilometre across it shoots out of the atmosphere, falls back within twenty minutes and spreads over more than a thousand kilometres.
+
+![The cloud of an asteroid of 500 m three minutes after it hit Chicago, seen from space. It stands far above the curve of the Earth.](images/plume.jpg)
+
+Seen from a town 130 km away, it covers the sky after a few minutes, and day turns to night.
+
+![The same cloud one minute after the impact, above the roofs of Milwaukee.](images/plume-from-town.jpg)
 
 ### An earthquake
 
@@ -204,6 +212,23 @@ If it stops **at once**, only the rock stops. People, houses, the air and the se
 ![The Earth from space three hours after a sudden stop. Water covers all of Africa, and only the outlines of its countries are left to see.](images/sudden-stop.jpg)
 
 Nothing we know of could do this. [How it is worked out](STILL.md) says what is left out, above all the weather.
+
+### A broken comet
+
+| Setting | What it changes |
+|---|---|
+| **Pieces** | From 2 to 60. |
+| **How they come down** | **Over days**: the Earth has caught the comet and pulled it apart, and the pieces come back one by one, as they did to Jupiter in 1994. The Earth turns in the meantime, so each hits another country, all on the same latitude. **Within minutes**: the comet comes straight from its way around the Sun, and its pieces hit in a line across half the Earth. |
+| **From the first to the last** | How long it goes on, if they come down over days. |
+| **Size of each piece** | All pieces are the same size. The line above the large white button says how wide the whole comet was. |
+
+The other settings are those of an asteroid. They are about the first piece, and the app works out where the others hit.
+
+The picture, the timeline and the story of your place follow one piece at a time. **Previous** and **Next** at the top of the results take you to the others. The map, the damage and the years after are about all pieces together, and the app tells you which piece is the worst for your place.
+
+![The map after 20 pieces of a comet have hit the Earth, coloured by blast pressure. Bright spots lie on one line from the Atlantic over Spain and the Mediterranean to Central Asia.](images/comet.jpg)
+
+[How it is worked out](COMET.md)
 
 ### The Moon comes closer
 
