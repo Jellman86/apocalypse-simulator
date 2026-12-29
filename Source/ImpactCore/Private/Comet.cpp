@@ -63,8 +63,8 @@ std::string validate(const CometScenario &s)
     if (!(s.piece.diameterM <= kWidestM)) return "A piece of a comet can be up to 9 km wide.";
     if (!(s.pieces >= 2 && s.pieces <= kMostPieces)) return "There must be between 2 and 60 pieces.";
     if (!(std::abs(s.latitudeDeg) <= 90 && std::abs(s.longitudeDeg) <= 360 && std::abs(s.headingDeg) <= 360)) return "The place must be on Earth.";
-    if (s.circling && !(s.seconds >= 60 && s.seconds <= 30 * 86400.0)) return "From the first to the last piece it must take between 1 minute and 30 days.";
-    if (!s.circling && !(s.piece.speedMps >= 16600)) return "A comet that comes straight from its way around the Sun hits at 16.6 km/s or more.";
+    if (s.circling && !(s.seconds >= 60 && s.seconds <= 30 * 86400.0)) return "The time from first to last piece must be between 1 minute and 30 days.";
+    if (!s.circling && !(s.piece.speedMps >= 16600)) return "A comet coming straight from orbit around the Sun hits at 16.6 km/s or more.";
     return {};
 }
 

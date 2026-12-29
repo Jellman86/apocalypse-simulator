@@ -170,7 +170,7 @@ void SImpactPanel::TellRock(TFunctionRef<void(FEvent)> Add) const
 			return;
 		const std::optional<double> Burn = secondsToBurn(FluxWm2);
 		const FString Worst = !Burn ? (FluxWm2 <= kSunshineWm2 ? Say(TEXT("It feels no hotter than strong sunshine")) : Say(TEXT("It feels hotter than strong sunshine, but bare skin can stand it"))) : *Burn < 1 ? Say(TEXT("Bare skin blisters in less than a second")) : Say(TEXT("Bare skin blisters in {0}"), {ImpactText::Seconds(*Burn)});
-		Add({Seconds, Say(TEXT("glowing sky")), Say(TEXT("The sky glows")), Join(Worst, Say(TEXT("Debris falling back into the atmosphere heats the air until the sky glows, sending {0} of heat to the ground"), {Heat(FluxWm2)}))});
+		Add({Seconds, Say(TEXT("glowing sky")), Say(TEXT("The sky glows")), Join(Worst, Say(TEXT("Debris falling back into the atmosphere heats the air until the sky glows and sends {0} of heat to the ground"), {Heat(FluxWm2)}))});
 	};
 	const auto Hottest = [&Add](double Seconds, double WarmerK) {
 		if (WarmerK >= 0.5)
@@ -179,7 +179,7 @@ void SImpactPanel::TellRock(TFunctionRef<void(FEvent)> Add) const
 	const FVector2D Night = Scene->DebrisDark();
 	const double Under = Scene->PlumeDark();
 	if (Under > 0 && (Night.X <= 0 || Under < Night.X))
-		Add({Under, Say(TEXT("dark")), Say(TEXT("Day turns to night")), Say(TEXT("The cloud of the impact covers the sky. It is darker than after dusk"))});
+		Add({Under, Say(TEXT("dark")), Say(TEXT("Day turns to night")), Say(TEXT("The impact cloud covers the sky. It is darker than after dusk"))});
 	else if (Night.X > 0)
 		Add({Night.X, Say(TEXT("dark")), Say(TEXT("Day turns to night")), Say(TEXT("Tiny glass beads high in the air shut out the Sun. It is darker than after dusk"))});
 	if (Night.X > 0)
@@ -209,14 +209,14 @@ void SImpactPanel::TellRock(TFunctionRef<void(FEvent)> Add) const
 		Glow(O.groundFluxWm2.seconds, O.groundFluxWm2.value);
 		Hottest(O.airK.seconds, O.airK.value - kCalmAirK);
 		if (O.buriedSeconds > 0)
-			Add({O.buriedSeconds, Say(TEXT("flying rock")), Say(TEXT("The wall of rock gets here")), Say(TEXT("It was thrown out by the impact, and buries everything"))});
+			Add({O.buriedSeconds, Say(TEXT("flying rock")), Say(TEXT("The wall of rock gets here")), Say(TEXT("Rock thrown out by the impact buries everything"))});
 		else if (O.rockKgM2 > 0.1)
 			Add({Around->until(), Say(TEXT("fallen rock")), Say(TEXT("Fallen rock after a day")), Say(TEXT("{0} of fallen rock. {1}"), {Rough(O.rockKgM2 / 2700), Depth(O.rockKgM2 / 2700)})});
 		return;
 	}
 	if (E.insideCrater)
 	{
-		Add({0, Say(TEXT("impact")), Say(TEXT("You are inside the crater")), Say(TEXT("Nothing here is left"))});
+		Add({0, Say(TEXT("impact")), Say(TEXT("You are inside the crater")), Say(TEXT("Nothing is left here"))});
 		return;
 	}
 	if (S.fireballRadiusM > 0 && E.thermalExposureJm2.best > 1000)
@@ -288,7 +288,7 @@ void SImpactPanel::TellSea(TFunctionRef<void(FEvent)> Add) const
 	{
 		Detail = Say(TEXT("{0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland."), {Height, Rough(At->shoreM.best), Rough(1000 * At->inlandKm)});
 		Detail = Then(Detail, At->floodM > 0.1 ? Say(TEXT("Water {0} deep covers the land here"), {Rough(At->floodM)})
-				  : At->place.heightM > At->shoreM.best ? (LowestNear(Scene->ObserverPlace()) > At->shoreM.best ? Say(TEXT("Your ground is higher than the wave")) : Say(TEXT("The middle of town is higher than the wave, but the lower parts are not"))) : At->coastKm > At->inlandKm ? Say(TEXT("You are further inland than that")) : Say(TEXT("It could reach you")));
+				  : At->place.heightM > At->shoreM.best ? (LowestNear(Scene->ObserverPlace()) > At->shoreM.best ? Say(TEXT("The ground here is higher than the wave")) : Say(TEXT("The middle of town is higher than the wave, but the lower parts are not"))) : At->coastKm > At->inlandKm ? Say(TEXT("You are further inland than that")) : Say(TEXT("It could reach you")));
 	}
 	Add({FMath::Max(At->peakSeconds, At->arrivalSeconds + 1), Say(TEXT("highest wave")), Say(TEXT("The highest wave")), Detail});
 }
@@ -329,13 +329,13 @@ void SImpactPanel::TellStar(TFunctionRef<void(FEvent)> Add) const
 			Add({0, Say(TEXT("rays")), Say(TEXT("The rays hit the other side of the Earth")), Say(TEXT("The Earth itself shields you. What they do to the air spreads around the world within months"))});
 		else
 			// About 60 W/m2 of strong sunshine is ultraviolet.
-			Add({0, Say(TEXT("rays")), Say(TEXT("The rays arrive")), Join(Say(TEXT("The air stops them {0} up and glows, for {1}"), {Metres(35000), Seconds(Lasts)}), Say(TEXT("As much ultraviolet light reaches the ground as in {0} of midday sun, though a harsher kind"), {ImpactText::Seconds(FMath::Max(1.0, H.flashJm2.best / 60))}))});
+			Add({0, Say(TEXT("rays")), Say(TEXT("The rays arrive")), Join(Say(TEXT("The air stops them {0} up and glows for {1}"), {Metres(35000), Seconds(Lasts)}), Say(TEXT("As much ultraviolet light reaches the ground as in {0} of midday sun, though a harsher kind"), {ImpactText::Seconds(FMath::Max(1.0, H.flashJm2.best / 60))}))});
 	}
 	if (!Shine.Harms())
 		return;
-	Add({H.mostLostSeconds, Say(TEXT("thinnest ozone")), Say(TEXT("The ozone layer is at its thinnest")), Say(TEXT("{0} of it is gone here. It blocks the Sun's ultraviolet light"), {Percent(FMath::RoundToInt32(100 * H.mostLost))})});
+	Add({H.mostLostSeconds, Say(TEXT("thinnest ozone")), Say(TEXT("The ozone layer is at its thinnest")), Say(TEXT("{0} is gone here. Ozone blocks the Sun's ultraviolet light"), {Percent(FMath::RoundToInt32(100 * H.mostLost))})});
 	if (H.worst.index >= 3)
-		Add({H.worst.seconds, Say(TEXT("strongest sun")), Say(TEXT("The sun is at its strongest")), Join(Say(TEXT("UV index {0} at noon, where {1} is usual for the day"), {FString::Printf(TEXT("%.0f"), H.worst.index), FString::Printf(TEXT("%.0f"), H.worst.usualIndex)}), H.worst.index >= 11 ? Say(TEXT("11 or more is called extreme")) : FString())});
+		Add({H.worst.seconds, Say(TEXT("strongest sun")), Say(TEXT("The sun is at its strongest")), Join(Say(TEXT("UV index {0} at noon, instead of the usual {1}"), {FString::Printf(TEXT("%.0f"), H.worst.index), FString::Printf(TEXT("%.0f"), H.worst.usualIndex)}), H.worst.index >= 11 ? Say(TEXT("11 or more is called extreme")) : FString())});
 	Add({S.recoveredSeconds(), Say(TEXT("ozone back")), Say(TEXT("The ozone layer has recovered")), Say(TEXT("99% of it is back, averaged over the whole world"))});
 }
 
@@ -345,14 +345,14 @@ void SImpactPanel::TellSolar(TFunctionRef<void(FEvent)> Add) const
 	const SolarHere& H = Scene->SolarAtHome();
 	constexpr double Matters = 3; // MHz. The short waves begin there
 	const bool bSilent = H.radioMHz >= Matters && H.radioSeconds >= 600, bSouth = H.magneticDeg < 0;
-	Add({0, Say(TEXT("flare")), Say(TEXT("The Sun flares up")), Join(H.radioMHz <= 0 ? Say(TEXT("It is below your horizon, so you notice nothing")) : bSilent ? Say(TEXT("Short-wave radio falls silent here")) : Say(TEXT("It is too weak to matter here")), Say(TEXT("Its light left the Sun eight minutes ago, and no warning can travel faster")))});
+	Add({0, Say(TEXT("flare")), Say(TEXT("The Sun flares up")), Join(H.radioMHz <= 0 ? Say(TEXT("The Sun is below your horizon, so you notice nothing")) : bSilent ? Say(TEXT("Short-wave radio falls silent here")) : Say(TEXT("It is too weak to matter here")), Say(TEXT("Its light left the Sun eight minutes ago, and no warning can travel faster")))});
 	if (bSilent)
 		Add({H.radioSeconds, Say(TEXT("radio back")), Say(TEXT("Radio works again")), FString()});
 	Add({S.arrivalSeconds(), Say(TEXT("cloud")), Say(TEXT("The cloud reaches the Earth")), Say(TEXT("It hits the Earth's magnetic field at {0}, and compass needles begin to swing"), {Num(TwoFigures(S.arrivalKmS())) + TEXT("\u00A0km/s")})});
 
 	const auto High = [bSouth](double Deg) {
-		return Deg >= 89 ? Say(TEXT("They stand right overhead")) : Deg < 10 ? Say(bSouth ? TEXT("A glow just above the southern horizon") : TEXT("A glow just above the northern horizon"))
-			: Say(bSouth ? TEXT("They reach {0}° up into the southern sky") : TEXT("They reach {0}° up into the northern sky"), {FMath::RoundToInt32(Deg)});
+		return Deg >= 89 ? Say(TEXT("The lights shine overhead")) : Deg < 10 ? Say(bSouth ? TEXT("A glow just above the southern horizon") : TEXT("A glow just above the northern horizon"))
+			: Say(bSouth ? TEXT("The lights rise {0}° into the southern sky") : TEXT("The lights rise {0}° into the northern sky"), {FMath::RoundToInt32(Deg)});
 	};
 	if (H.lightsSeconds > 0)
 	{
@@ -385,8 +385,8 @@ void SImpactPanel::TellVolcano(TFunctionRef<void(FEvent)> Add) const
 	const Eruption& E = Known->Volcano->eruption;
 	const double AshM = H->ashKgM2.best / AshFall::kDensity;
 	if (H->flows || H->maybeFlows)
-		Add({E.scenario().hours * 3600 / 2, Say(TEXT("glowing flows")), H->flows ? Say(TEXT("Glowing ash flows bury the place")) : Say(TEXT("Glowing ash flows could get this far")),
-			H->flows ? Say(TEXT("Hot ash and gas rush down from the volcano, faster than anybody can run. The hour is a guess: it can happen at any time of the eruption")) : Say(TEXT("They are hot ash and gas that rush down from the volcano, faster than anybody can run. Some eruptions of this size have buried three times as much ground as is usual"))});
+		Add({E.scenario().hours * 3600 / 2, Say(TEXT("glowing flows")), H->flows ? Say(TEXT("Glowing ash flows bury this place")) : Say(TEXT("Glowing ash flows could get this far")),
+			H->flows ? Say(TEXT("Hot ash and gas rush down from the volcano, faster than anybody can run. The timing is a guess: it can happen at any time during the eruption")) : Say(TEXT("Hot ash and gas rush down from the volcano, faster than anybody can run. Some eruptions this big have buried three times as much ground as usual"))});
 	if (H->darkUntil - H->darkFrom > 1800)
 	{
 		Add({H->darkFrom, Say(TEXT("dark")), Say(TEXT("Day turns to night")), Say(TEXT("Under the ash it is darker than after dusk"))});
@@ -396,12 +396,12 @@ void SImpactPanel::TellVolcano(TFunctionRef<void(FEvent)> Add) const
 	{
 		Add({H->begins, Say(TEXT("ash")), Say(TEXT("Ash begins to fall")), Say(TEXT("It is ground rock and glass, as fine as sand or flour. It gets into eyes, lungs, engines and drinking water"))});
 		const std::optional<Reading> There = H->flows ? std::nullopt : read(Layer::Ash, *Known->Volcano, Scene->ObserverPlace().X, Scene->ObserverPlace().Y, {});
-		Add({H->ends, Say(TEXT("ash stops")), Say(TEXT("The last of the ash is down")), Join(Say(TEXT("It lies {0} deep"), {Rough(AshM)}), There && *There->meaning ? Say(There->meaning) : FString())});
+		Add({H->ends, Say(TEXT("ash stops")), Say(TEXT("The ash stops falling")), Join(Say(TEXT("It lies {0} deep"), {Rough(AshM)}), There && *There->meaning ? Say(There->meaning) : FString())});
 	}
 	if (H->colder.best >= 0.1)
 	{
 		const FString Growing = H->months >= H->usualMonths ? FString() : H->months < 1 ? Say(TEXT("No month of that year is warm enough for crops to grow"))
-			: Say(TEXT("Only {0} of the {1} months that crops usually have to grow are warm enough"), {H->months, H->usualMonths});
+			: Say(TEXT("Only {0} of the usual {1} growing months are warm enough"), {H->months, H->usualMonths});
 		Add({H->coldestSeconds, Say(TEXT("coldest")), Say(TEXT("The coldest time")), Join(H->colder.high - H->colder.low < 0.15 ? Say(TEXT("{0} colder than usual"), {Degrees(H->colder.best, false)})
 			: Say(TEXT("{0} colder than usual. Other estimates go from {1} to {2}"), {Degrees(H->colder.best, false), Degrees(H->colder.low, false), Degrees(H->colder.high, false)}), Growing)});
 		if (Known->Volcano->harmlessSeconds() > H->coldestSeconds)

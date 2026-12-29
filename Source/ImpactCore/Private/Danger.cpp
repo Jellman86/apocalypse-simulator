@@ -122,7 +122,7 @@ Dangers dangers(Layer layer)
     };
     switch (layer)
     {
-    case Layer::Wind: return {turned(killedByWind, 1, 1000, "Houses fall in, and things fly about")};
+    case Layer::Wind: return {turned(killedByWind, 1, 1000, "Houses collapse, and debris flies")};
     case Layer::Debris: return {roofs(kLooseDebris)};
     case Layer::Ash: return {roofs(AshFall::kDensity)};
     case Layer::Radiation: return {turned(killedByDose, 0.1, 100, "Without treatment, within weeks")};
@@ -135,7 +135,7 @@ Dangers dangers(Layer layer)
     case Layer::Tsunami: {
         // The map of a tsunami shows how high the sea stands out there, so its limits are for Sea::shores().
         Danger d = turned([](double metres) { return drowned(metres).unwarned; }, 0.1, 100,
-                          layer == Layer::Flood ? "For people who do not get away, where it stands this deep on land" : "For people who stay by the shore. Waves grow as they run ashore. The map marks these coasts in red");
+                          layer == Layer::Flood ? "For people who do not get away, where water is this deep on land" : "For people who stay by the shore. Waves grow as they run ashore. The map marks these coasts in red");
         d.some = kSweptAwayM;
         return {d};
     }
@@ -149,7 +149,7 @@ Dangers dangers(Layer layer, const Simulation &impact, const Air *air)
     {
     // The wind of a blast goes with its pressure, and it is the wind that brings houses down.
     case Layer::Pressure:
-        return {turned([](double pa) { return 1 - (1 - killedByPressure(pa)) * (1 - killedByWind(blastWind(pa))); }, 100, 1e8, "Houses fall in, and things fly about")};
+        return {turned([](double pa) { return 1 - (1 - killedByPressure(pa)) * (1 - killedByWind(blastWind(pa))); }, 100, 1e8, "Houses collapse, and debris flies")};
     case Layer::Flash: return {flash(impact.summary().surfaceEnergyJ)};
     case Layer::SkyHeat: {
         std::vector<std::pair<double, double>> places;
@@ -172,7 +172,7 @@ Dangers dangers(Layer layer, const Simulation &impact, const Air *air)
         // The curve goes by magnitude, and the map by intensity.
         const auto intensity = [](double share) { return shakingIntensity(least(killedByShaking, share, 1, 20)); };
         Danger d;
-        d.some = intensity(Danger::kFew), d.most = intensity(Danger::kHalf), d.how = "Houses fall in";
+        d.some = intensity(Danger::kFew), d.most = intensity(Danger::kHalf), d.how = "Houses collapse";
         return {d};
     }
     default: return dangers(layer);
@@ -183,7 +183,7 @@ Dangers dangers(Layer layer, const Strike &strike)
 {
     switch (layer)
     {
-    case Layer::Pressure: return {turned(killedByBlast, 100, 1e7, "Houses fall in, and things fly about")};
+    case Layer::Pressure: return {turned(killedByBlast, 100, 1e7, "Houses collapse, and debris flies")};
     case Layer::Wind: return {}; // counted with the pressure
     case Layer::Flash: {
         // Everybody in sight with second-degree burns is counted as killed. What that takes grows a little with the yield.
@@ -214,7 +214,7 @@ Dangers dangers(Layer layer, const Quake &quake, const Countries &countries)
     if (!there)
         return {};
     // No map goes further than 10, as Quake::intensity() does not either.
-    Danger d = turned([there](double intensity) { return there->killed(intensity); }, 5, 10, "In the usual houses of the country that it strikes");
+    Danger d = turned([there](double intensity) { return there->killed(intensity); }, 5, 10, "In typical houses of the country it strikes");
     return {d};
 }
 } // namespace impact

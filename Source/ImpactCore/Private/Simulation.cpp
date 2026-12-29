@@ -300,7 +300,7 @@ const std::vector<Material> &materials()
 {
     // Densities and speeds suggested by the Earth Impact Effects Program, https://impact.ese.ic.ac.uk/ImpactEarth.
     static const std::vector<Material> list = {
-        {"stone", "Stone", "Solid rock, like most asteroids that cross Earth's path", 3000, 17000},
+        {"stone", "Stone", "Solid rock, like most asteroids that cross the Earth's path", 3000, 17000},
         {"rubble", "Loose rock", "Loose rubble and dust, full of gaps. Breaks up easily", 1500, 17000},
         {"iron", "Iron", "Rare, dense and tough. Small ones still reach the ground", 8000, 17000},
         {"ice", "Ice", "A comet. Lighter than rock, and much faster than an asteroid", 1000, 51000},
@@ -1141,9 +1141,9 @@ void Simulation::addNotes()
         add("Far beyond the data: the formulas assume a flat Earth and were never tested at this size. The numbers are "
             "very rough estimates only.");
     if (m.fireballRadiusM > 0.25 * kEarthRadiusM)
-        add("The fireball formula gives a size close to Earth itself, where it breaks down, so it is not drawn.");
+        add("The fireball formula gives a size close to the Earth itself, where it breaks down, so it is not drawn.");
     if (m.transientDiameterM.best > 1500000)
-        add("More rock melts than the crater could hold, leaving a vast layer of molten rock instead of a lasting crater.");
+        add("More rock melts than the crater can hold, so a vast layer of molten rock forms instead of a lasting crater.");
     if (m.outcome == Outcome::Airburst)
     {
         add("Heat and ground shaking from an airburst are not simulated yet, so they are left out.");
@@ -1161,6 +1161,6 @@ void Simulation::addNotes()
     if (m_scenario.diameterM < 10)
         add("Burning up in the air is not included, which matters for asteroids this small.");
     if (m_scenario.angleDeg < 15)
-        add("Very shallow angles are less reliable: the path is treated as a straight line, ignoring the curve of the Earth.");
+        add("Very shallow angles are less reliable because the path is treated as a straight line without the Earth's curve.");
 }
 } // namespace impact

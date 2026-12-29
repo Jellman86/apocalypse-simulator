@@ -99,11 +99,11 @@ const std::vector<ImaginedPass> &imaginedPasses()
     // Found among thousands of random passages.
     static const std::vector<ImaginedPass> all = {
         {"dark", "Alone in the dark", "A star like the Sun comes from the south. The Earth is thrown out and never sees a warm day again.", {1, 30, 0.5, 110, -29, 80, 12391}},
-        {"taken", "A new sun", "The star takes the Earth along. A year there has 16 months.", {1, 30, 0.5, 52, -40, 253, 11938}},
-        {"oval", "Years of extremes", "A small red star passes. Earth stays with the Sun, on a new oval orbit.", {0.3, 25, 0.4, 210, 51, 338, 12535}},
+        {"taken", "A new sun", "The star takes the Earth with it. A year there lasts 16 months.", {1, 30, 0.5, 52, -40, 253, 11938}},
+        {"oval", "Years of extremes", "A small red star passes. The Earth stays with the Sun, on a new oval orbit.", {0.3, 25, 0.4, 210, 51, 338, 12535}},
         {"furnace", "Too close to the Sun", "The star pushes the Earth inwards, closer to the Sun than Mercury is.", {1, 30, 0.5, 136, -9, 33, 10641}},
-        {"moon", "The Moon falls", "Earth stays with the Sun, but the Moon's orbit is disturbed. Two years later it hits Earth.", {1, 30, 0.5, 321, -30, 257, 10920}},
-        {"planet", "A lost planet", "Ten times as heavy as Jupiter, and dark. It passes closer to the Sun than Venus does, and Earth hardly notices.", {0.01, 40, 0.6, 30, 5, 90, 11000, false}},
+        {"moon", "The Moon falls", "The Earth stays with the Sun, but the Moon's orbit is disturbed. Two years later it hits the Earth.", {1, 30, 0.5, 321, -30, 257, 10920}},
+        {"planet", "A lost planet", "Ten times as heavy as Jupiter, and dark. It passes closer to the Sun than Venus does. The Earth stays, but gets a few degrees warmer.", {0.01, 40, 0.6, 30, 5, 90, 11000, false}},
     };
     return all;
 }

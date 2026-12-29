@@ -91,17 +91,17 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 	};
 	static constexpr FListed Happened[] = {
 		{"may2024", TEXT("2024"), TEXT("The lights of May 2024"), TEXT("The strongest storm from the Sun in twenty years")},
-		{"turkey2023", TEXT("2023"), TEXT("Turkey and Syria"), TEXT("A 300 km fault broke, killing over 50,000")},
-		{"burst2022", TEXT("2022"), TEXT("The brightest gamma-ray burst"), TEXT("From 2 billion light years away, and still it stirred the upper air")},
-		{"nepal2015", TEXT("2015"), TEXT("Nepal"), TEXT("It lifted the hills around Kathmandu by a metre")},
+		{"turkey2023", TEXT("2023"), TEXT("Turkey and Syria"), TEXT("A 300 km fault broke, and over 50,000 died")},
+		{"burst2022", TEXT("2022"), TEXT("The brightest gamma-ray burst"), TEXT("Even from 2 billion light years away, it stirred the upper air")},
+		{"nepal2015", TEXT("2015"), TEXT("Nepal"), TEXT("An earthquake lifted the hills near Kathmandu a metre")},
 		{"chelyabinsk", TEXT("2013"), TEXT("Chelyabinsk, Russia"), TEXT("A 20 m stone that broke windows in six cities")},
 		{"tohoku2011", TEXT("2011"), TEXT("Japan"), TEXT("Magnitude 9.1 under the sea, then a tsunami")},
-		{"haiti2010", TEXT("2010"), TEXT("Haiti"), TEXT("One of the deadliest ever, though not one of the strongest")},
-		{"sumatra2004", TEXT("2004"), TEXT("Indian Ocean"), TEXT("Its tsunami killed people all around the Indian Ocean")},
+		{"haiti2010", TEXT("2010"), TEXT("Haiti"), TEXT("One of the deadliest earthquakes, though not one of the strongest")},
+		{"sumatra2004", TEXT("2004"), TEXT("Indian Ocean"), TEXT("An earthquake's tsunami killed people all around the ocean")},
 		{"flare2004", TEXT("2004"), TEXT("The flare of a dead star"), TEXT("The strongest flash ever to reach us from outside the solar system")},
 		{"pinatubo", TEXT("1991"), TEXT("Pinatubo, Philippines"), TEXT("A volcano that made the whole world colder for two years")},
 		{"quebec1989", TEXT("1989"), TEXT("The Quebec blackout"), TEXT("A storm from the Sun left six million people without power")},
-		{"alaska1964", TEXT("1964"), TEXT("Alaska"), TEXT("The strongest in North America, magnitude 9.2")},
+		{"alaska1964", TEXT("1964"), TEXT("Alaska"), TEXT("North America's strongest earthquake, magnitude 9.2")},
 		{"tsar_bomba", TEXT("1961"), TEXT("Tsar Bomba, Novaya Zemlya"), TEXT("The largest bomb ever tested, 50 megatons")},
 		{"valdivia1960", TEXT("1960"), TEXT("Chile"), TEXT("The strongest ever measured, magnitude 9.5")},
 		{"castle_bravo", TEXT("1954"), TEXT("Castle Bravo, Bikini Atoll"), TEXT("A nuclear test whose fallout made islanders ill")},
@@ -110,7 +110,7 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 		{"tunguska", TEXT("1908"), TEXT("Tunguska, Siberia"), TEXT("An asteroid that flattened 2,000 km² of forest")},
 		{"sanfrancisco1906", TEXT("1906"), TEXT("San Francisco"), TEXT("470 km of the San Andreas Fault broke in one go")},
 		{"carrington", TEXT("1859"), TEXT("The Carrington storm"), TEXT("The most famous storm from the Sun, and one of the strongest")},
-		{"tambora", TEXT("1815"), TEXT("Tambora, Indonesia"), TEXT("The next year is remembered as the year without a summer")},
+		{"tambora", TEXT("1815"), TEXT("Tambora, Indonesia"), TEXT("A volcanic eruption followed by the year without a summer")},
 		{"barringer", TEXT("50,000 years ago"), TEXT("Meteor Crater, Arizona"), TEXT("A 40 m iron asteroid")},
 		{"toba", TEXT("74,000 years ago"), TEXT("Toba, Indonesia"), TEXT("The largest volcanic eruption of the last two million years")},
 		{"eltanin", TEXT("2.5 million years ago"), TEXT("Eltanin, off Cape Horn"), TEXT("The only asteroid known to have hit the deep ocean")},
@@ -123,7 +123,7 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 		{"nankai", TEXT("Any day"), TEXT("The next big one, Japan"), TEXT("The worst case the Japanese government plans for")},
 		{"gnomon", TEXT("Planned in 1954"), TEXT("Gnomon, 1,000 megatons"), TEXT("Twenty times the largest bomb ever tested. Never built")},
 		{"sundial", TEXT("Planned in 1954"), TEXT("Sundial, 10,000 megatons"), TEXT("Its heat alone would burn people 500 km away. Never built")},
-		{"miss2012", TEXT("2012"), TEXT("The solar storm that missed us"), TEXT("It crossed our path nine days too late")},
+		{"miss2012", TEXT("2012"), TEXT("The solar storm that missed us"), TEXT("It crossed our path nine days behind us")},
 		{"2024yr4", TEXT("2032"), TEXT("Asteroid 2024 YR4, if it hit"), TEXT("It will miss, but for a while nobody could be sure")},
 		{"wr104", TEXT("One day, perhaps"), TEXT("WR 104 points at us"), TEXT("A gamma-ray burst that strips a third of the ozone layer")},
 		{"yellowstone", TEXT("One day, perhaps"), TEXT("Yellowstone erupts again"), TEXT("As large as 640,000 years ago, with ash over most of North America")},
@@ -131,19 +131,19 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 		{"levy", TEXT("Hardly ever"), TEXT("Shoemaker-Levy 9 hits the Earth"), TEXT("Twenty hits in five and a half days, as on Jupiter in 1994")},
 		{"swarm", TEXT("Hardly ever"), TEXT("A comet breaks up on its way"), TEXT("Thirteen hits within minutes, from Newfoundland to the Indian Ocean")},
 		{"dark", TEXT("Hardly ever"), TEXT("Alone in the dark"), TEXT("A passing star throws the Earth out of the solar system")},
-		{"taken", TEXT("Hardly ever"), TEXT("A new sun"), TEXT("A passing star takes the Earth along")},
+		{"taken", TEXT("Hardly ever"), TEXT("A new sun"), TEXT("A passing star takes the Earth with it")},
 		{"oval", TEXT("Hardly ever"), TEXT("Years of extremes"), TEXT("A passing star leaves the Earth on an oval orbit")},
 		{"furnace", TEXT("Hardly ever"), TEXT("Too close to the Sun"), TEXT("A passing star pushes the Earth inwards")},
 		{"moon", TEXT("Hardly ever"), TEXT("The Moon falls"), TEXT("Two years after a star has passed")},
 		{"planet", TEXT("Hardly ever"), TEXT("A lost planet"), TEXT("Ten times as heavy as Jupiter, dark, and closer to the Sun than Venus")},
 		{"slow", TEXT("Never"), TEXT("A day of 30 hours"), TEXT("The sea moves, and a billion people have to move too")},
 		{"still", TEXT("Never"), TEXT("The Earth stands still"), TEXT("The sea runs to the poles and leaves the tropics dry")},
-		{"sudden", TEXT("Never"), TEXT("The Earth stops at once"), TEXT("Within hours the sea runs over most of the land")},
+		{"sudden", TEXT("Never"), TEXT("The Earth stops at once"), TEXT("Within hours the sea floods most of the land")},
 		{"quarter", TEXT("Never"), TEXT("The Moon at a quarter of the distance"), TEXT("It pulls at the sea fifty times as hard")},
 		{"hangs", TEXT("Never"), TEXT("The Moon hangs still"), TEXT("Always over the same place, with the sea piled up below it")},
 		{"near", TEXT("Never"), TEXT("The Moon as near as it can be"), TEXT("Any nearer and the Earth would pull it to pieces")},
 		{"brighter", TEXT("In a billion years"), TEXT("A brighter Sun"), TEXT("A tenth more light, the most the sea can take")},
-		{"dimmer", TEXT("Never"), TEXT("A tenth less sunlight"), TEXT("Enough to freeze the whole sea")},
+		{"dimmer", TEXT("Never"), TEXT("A tenth less sunlight"), TEXT("Enough to freeze all the oceans")},
 		{"sunout", TEXT("Never"), TEXT("The Sun goes out"), TEXT("It gets dark at once, and then colder every day")},
 		{"giant", TEXT("Never"), TEXT("A 500 km asteroid"), TEXT("Big enough to scorch the whole planet")},
 	};
@@ -261,21 +261,21 @@ TSharedRef<SWidget> SImpactPanel::PictureScreen()
 	};
 	Put(Box, HeadOf(Words(Say(TEXT("Settings")), 24, true), Small(Say(TEXT("Back")), [this] { Part = EPart::Whole; }, "Picture back")));
 	Put(Box, Words(Say(TEXT("Picture")), 17, true), 24);
-	Put(Box, Words(Say(TEXT("How finely the pictures are drawn. The numbers stay the same.")), 15, false, Soft), 6);
+	Put(Box, Words(Say(TEXT("How much detail is drawn. The numbers stay the same.")), 15, false, Soft), 6);
 	Put(Box, SNew(SBox), 10);
-	Offer(Say(TEXT("Automatic")), Say(TEXT("As fine as this device can draw without stuttering")), EWish::Automatic, "Picture automatic");
-	Offer(Say(TEXT("Save power")), Say(TEXT("Coarser, so that the battery lasts longer")), EWish::Light, "Picture light");
-	Offer(Say(TEXT("Finest")), Say(TEXT("Everything in full, even if it stutters")), EWish::Fine, "Picture fine");
+	Offer(Say(TEXT("Automatic")), Say(TEXT("As much detail as this device can draw smoothly")), EWish::Automatic, "Picture automatic");
+	Offer(Say(TEXT("Save power")), Say(TEXT("Less detail, so the battery lasts longer")), EWish::Light, "Picture light");
+	Offer(Say(TEXT("Finest")), Say(TEXT("Full detail, even if it stutters")), EWish::Fine, "Picture fine");
 	Put(Box, Words(Say(TEXT("Before it starts")), 17, true), 24);
-	Put(Box, Words(Say(TEXT("Some simulations take minutes. If you would rather not wait, you can watch while they run, but it may stutter.")), 15, false, Soft), 6);
 	Put(Box, ImpactUi::Tick([] { return Say(TEXT("Work everything out before it starts")); }, [] { FImpactReady::Want(!FImpactReady::IsWanted()); }, [] { return FImpactReady::IsWanted(); }, "Work first"), 10);
+	Put(Box, Words(Say(TEXT("Some simulations take minutes. You can watch while they run instead of waiting, though the picture may stutter.")), 15, false, Soft), 8);
 	Put(Box, Words(Say(TEXT("Sound")), 17, true), 24);
 	Put(Box, Words(Say(TEXT("When you look from your place, you hear what would reach you there: blasts, wind, shaking and falling stones. In reality all of it would be far louder.")), 15, false, Soft), 6);
 	Put(Box, ImpactUi::Tick([Text = Say(TEXT("Play sound"))] { return Text; }, [] { UImpactEars::Want(!UImpactEars::IsWanted()); }, [] { return UImpactEars::IsWanted(); }, "Play sound"), 10);
 	const TSharedRef<SVerticalBox> Board = SNew(SVerticalBox);
 	Put(Board, Words(Say(TEXT("Keyboard")), 17, true), 0);
-	const std::initializer_list<TPair<FString, FString>> Keys = {{Say(TEXT("Space bar")), Say(TEXT("Start or pause"))}, {TEXT("R"), Say(TEXT("Start again"))}, {TEXT("M"), Say(TEXT("Map"))}, {TEXT("F"), Say(TEXT("Close up"))},
-		{TEXT("P"), Say(TEXT("The whole Earth"))}, {TEXT("H"), Say(TEXT("From your place"))}, {TEXT("Esc"), Say(TEXT("Stop choosing a place, or stop loading"))}};
+	const std::initializer_list<TPair<FString, FString>> Keys = {{Say(TEXT("Space bar")), Say(TEXT("Play or pause"))}, {TEXT("R"), Say(TEXT("Play from the start"))}, {TEXT("M"), Say(TEXT("Map"))}, {TEXT("F"), Say(TEXT("Close up"))},
+		{TEXT("P"), Say(TEXT("Planet"))}, {TEXT("H"), Say(TEXT("From your place"))}, {TEXT("Esc"), Say(TEXT("Stop choosing a place, or stop loading"))}};
 	for (const TPair<FString, FString>& Key : Keys)
 		Put(Board, SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth()[ SNew(SBox).WidthOverride(140)[ Words(Key.Key, 15, true) ] ]

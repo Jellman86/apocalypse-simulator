@@ -23,12 +23,12 @@ void FImpactProgress::Follow(const AImpactScene& Scene)
 		if (Scene.Vent().IsCounting())
 			Now.Add({"people", Say(TEXT("Counting the people in the area")), Say(TEXT("The number of deaths appears when it is done.")), Scene.Vent().GetProgress()});
 		else
-			Now.Add({"ash", Say(TEXT("Following the ash through the wind")), Say(TEXT("The map and the numbers appear when it is done.")), Scene.Vent().GetProgress()});
+			Now.Add({"ash", Say(TEXT("Tracking the ash in the wind")), Say(TEXT("The map and the numbers appear when it is done.")), Scene.Vent().GetProgress()});
 	}
 	if (Scene.IsPass() && !Scene.Passing().IsCurrent())
-		Now.Add({"pass", Say(TEXT("Following the star and the planets")), Say(TEXT("The picture and the numbers appear when it is done.")), Scene.Passing().GetProgress()});
+		Now.Add({"pass", Say(TEXT("Tracking the star and planets")), Say(TEXT("The picture and the numbers appear when it is done.")), Scene.Passing().GetProgress()});
 	if (Scene.IsSunlight() && !Scene.Sunlight().IsCurrent())
-		Now.Add({"sunlight", Say(TEXT("Working out how warm it gets")), Say(TEXT("The picture and the numbers appear when it is done.")), Scene.Sunlight().GetProgress()});
+		Now.Add({"sunlight", Say(TEXT("Working out the temperatures")), Say(TEXT("The picture and the numbers appear when it is done.")), Scene.Sunlight().GetProgress()});
 	if (Scene.IsStill() && !Scene.Slowed().Known())
 		Now.Add({"still", Say(TEXT("Working out where the sea goes")), Say(TEXT("The picture and the numbers appear when it is done.")), Scene.Slowed().GetProgress()});
 	else if (const impact::SuddenStop* Rush = Scene.IsStill() ? Scene.Slowed().Rush() : nullptr; Rush && !Rush->progress().finished)
@@ -49,7 +49,7 @@ void FImpactProgress::Follow(const AImpactScene& Scene)
 	if (const TOptional<double> Dark = Scene.GetDarkProgress(); bRuns && Dark)
 		Now.Add({"dark", Say(TEXT("Working out the years after")), Say(TEXT("Cooling appears once the simulation finishes.")), *Dark});
 	if (bRuns && Scene.GetCloud()->IsWorking())
-		Now.Add({"cloud", Say(TEXT("Simulating the mushroom cloud")), Scene.GetCloud()->IsReady() ? Say(TEXT("The close-up shows a rougher one until it is done.")) : Say(TEXT("The close-up shows it once there is a first version.")), Scene.GetCloud()->GetProgress()});
+		Now.Add({"cloud", Say(TEXT("Simulating the mushroom cloud")), Scene.GetCloud()->IsReady() ? Say(TEXT("The close-up shows a rougher cloud until it is done.")) : Say(TEXT("The close-up shows the cloud once a first version is ready.")), Scene.GetCloud()->GetProgress()});
 	if (const impact::SeaProgress Sea = Scene.GetOcean()->Progress(); bRuns && Scene.GetOcean()->IsRunning() && !Sea.finished)
 		Now.Add({"sea", Say(TEXT("Simulating the tsunami")), Say(TEXT("The waves reach further as it runs.")), Sea.until > 0 ? Sea.seconds / Sea.until : 0});
 	if (Scene.GetHouses()->IsWorking())

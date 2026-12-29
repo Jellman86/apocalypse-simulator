@@ -486,7 +486,7 @@ FString NameOf(Layer Of, EImpactEvent Event)
 	case Layer::Sunburn: return Say(TEXT("Sunburn"));
 	case Layer::Ash: return Say(TEXT("Volcanic ash"));
 	case Layer::Cooling: return Say(TEXT("Cold"));
-	case Layer::Lights: return Say(TEXT("Northern lights"));
+	case Layer::Lights: return Say(TEXT("Northern and southern lights"));
 	case Layer::Radio: return Say(TEXT("Radio silence"));
 	case Layer::Power: return Say(TEXT("Voltage on power lines"));
 	case Layer::Celsius: return Say(TEXT("Temperature"));
@@ -514,16 +514,16 @@ FString About(Layer Of, bool bNow, EImpactEvent Event)
 	case Layer::Radiation: return Say(TEXT("Radiation dose outdoors in the first minute"));
 	case Layer::Fallout: return Say(TEXT("Radiation dose outdoors over the first day"));
 	case Layer::Moved: return Say(TEXT("How far the ground shifts for good, sideways, up or down"));
-	case Layer::Ozone: return bNow ? Say(TEXT("Share of the ozone layer that is gone at this moment")) : Say(TEXT("Share of the ozone layer that is gone at the worst time"));
+	case Layer::Ozone: return bNow ? Say(TEXT("How much of the ozone layer is gone right now")) : Say(TEXT("How much of the ozone layer is gone at the worst time"));
 	case Layer::Sunburn: return bNow ? Say(TEXT("UV index at noon under a clear sky, at this moment. 11 or more is called extreme")) : Say(TEXT("UV index at noon on the worst day, under a clear sky. 11 or more is called extreme"));
 	case Layer::Ash: return bNow ? Say(TEXT("Depth of volcanic ash on the ground right now")) : Say(TEXT("Depth of volcanic ash by the end"));
-	case Layer::Cooling: return Event == EImpactEvent::Weapon ? Say(TEXT("How much colder the coldest month gets, if all of the smoke rises high")) : Event == EImpactEvent::Asteroid ? Say(TEXT("How much colder than usual the coldest month gets")) : bNow ? Say(TEXT("How much colder it is than usual, this month")) : Say(TEXT("How much colder it is than usual, in the coldest month"));
+	case Layer::Cooling: return Event == EImpactEvent::Weapon ? Say(TEXT("How much colder the coldest month gets, if all of the smoke rises high")) : Event == EImpactEvent::Asteroid ? Say(TEXT("How much colder than usual the coldest month gets")) : bNow ? Say(TEXT("How much colder than usual it is this month")) : Say(TEXT("How much colder than usual the coldest month gets"));
 	case Layer::Lights: return bNow ? Say(TEXT("How high the northern and southern lights reach right now, where it is dark")) : Say(TEXT("How high the northern and southern lights reach at the storm's peak, if it is dark"));
 	case Layer::Radio: return bNow ? Say(TEXT("Short-wave radio below this frequency is dead at this moment")) : Say(TEXT("Short-wave radio below this frequency is dead when the flare is at its brightest"));
 	case Layer::Power: return Say(TEXT("Voltage the storm drives along each kilometre of power line at its peak. The ground beneath can triple it or cut it to a third"));
-	case Layer::Celsius: return Say(TEXT("Of the air near the ground at this moment, on average over day and night"));
+	case Layer::Celsius: return Say(TEXT("Air near the ground right now, averaged over day and night"));
 	case Layer::Change: return Say(TEXT("Compared with what is usual for this time of year"));
-	case Layer::Height: return Say(TEXT("How high the ground lies above the sea at this moment, or how deep under it"));
+	case Layer::Height: return Say(TEXT("How far above or below the sea the ground is right now"));
 	case Layer::Breath: return Say(TEXT("Air pressure at ground level right now. At sea level it is 101 kPa today"));
 	case Layer::Level: return Say(TEXT("Sea level right now compared with today"));
 	case Layer::Flood: return Say(TEXT("Deepest floodwater on land so far"));
@@ -552,7 +552,7 @@ FString Write(Layer Of, double V)
 	case Layer::Ozone: return V < 0.005 ? Say(TEXT("Hardly any")) : Percent(FMath::RoundToInt32(100 * V));
 	case Layer::Sunburn: return FString::Printf(TEXT("%.0f"), V);
 	case Layer::Cooling: return V < 0.05 ? Say(TEXT("No colder")) : Degrees(-V);
-	case Layer::Lights: return V < 0.5 ? Say(TEXT("Not to be seen")) : V > 89 ? Say(TEXT("Overhead")) : FString::Printf(TEXT("%.0f°"), V);
+	case Layer::Lights: return V < 0.5 ? Say(TEXT("Not visible")) : V > 89 ? Say(TEXT("Overhead")) : FString::Printf(TEXT("%.0f°"), V);
 	case Layer::Radio: return V < 1 ? Say(TEXT("Radio works")) : With(TwoFigures(V), TEXT("MHz"));
 	case Layer::Power: return With(TwoFigures(V), TEXT("V/km"));
 	case Layer::Celsius: return Warmth(V);

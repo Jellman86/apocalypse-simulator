@@ -73,7 +73,7 @@ void SImpactPanel::TickPicture()
 			const bool bOk = !File.IsEmpty() && FFileHelper::SaveArrayToFile(File, *Name);
 			AsyncTask(ENamedThreads::GameThread, [Weak, bOk, Name] {
 				if (const TSharedPtr<SImpactPanel> Then = Weak.Pin())
-					Then->Saved = bOk ? AImpactScene::ExportRoot() : Say(TEXT("Could not save the files. Is the disk full?")), Then->bSaved = Then->bPhoto = bOk;
+					Then->Saved = bOk ? AImpactScene::ExportRoot() : Say(TEXT("Could not save. Is the disk full?")), Then->bSaved = Then->bPhoto = bOk;
 			});
 		});
 	});

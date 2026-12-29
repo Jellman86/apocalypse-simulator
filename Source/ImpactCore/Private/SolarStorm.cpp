@@ -227,7 +227,7 @@ const std::vector<FamousSolarStorm> &famousSolarStorms()
         // of a flare of class M7.3.
         {"quebec1989", "The Quebec blackout", 1989, {0.73, 1473, 61, 1, 71, 0.3}, -589},
         // [L14]: 3050 km/s near the Sun and 52 nanotesla pointing south.
-        {"miss2012", "The one that missed us", 2012, {2.5, 3050, 52, 1, 205, 2.3}, 0},
+        {"miss2012", "The storm that missed us", 2012, {2.5, 3050, 52, 1, 205, 2.3}, 0},
         // [H24]: 1226 km/s, and 50 nanotesla pointing south. Several clouds had caught up with each other.
         {"may2024", "The lights of May 2024", 2024, {1, 1226, 50, 1, 129, 21.7}, -412},
     };

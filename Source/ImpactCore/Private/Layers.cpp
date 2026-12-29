@@ -89,7 +89,7 @@ constexpr Word kWarmthWords[] = {
 // Pascals. La Rinconada in Peru lies 5,100 m up. On top of Mount Everest 33.7 kPa were measured (West et al. 1983, Journal of Applied
 // Physiology 55, 678, https://doi.org/10.1152/jappl.1983.55.3.678).
 constexpr Word kThinWords[] = {
-    {104e3, "Thicker than anywhere at sea level today"},
+    {104e3, "Thicker than usual at sea level"},
     {80e3, ""}, // up to 2,000 m
     {1000 * StillEarth::highestTownKPa, "As thin as air high in the mountains"},
     {33.7e3, "Thinner than in the highest town on Earth"},
@@ -675,7 +675,7 @@ std::optional<Reading> read(Layer layer, const Star &star, double latitudeDeg, d
     if (layer == Layer::Ozone)
         return Reading{seconds ? star.lost(latitudeDeg, *seconds) : star.lostAtWorst(latitudeDeg)};
     const double index = seconds ? star.sun(latitudeDeg, longitudeDeg, *seconds).index : star.worstIndex(latitudeDeg, longitudeDeg);
-    return index < 0.5 ? Reading{index, "Too little sun to burn"} : Reading{index, "Fair skin burns in {0} minutes", burnSeconds(index) / 60};
+    return index < 0.5 ? Reading{index, "Too little sun to burn"} : burnSeconds(index) < 119.5 ? Reading{index, "Fair skin burns within two minutes"} : Reading{index, "Fair skin burns in {0} minutes", burnSeconds(index) / 60};
 }
 
 std::vector<float> starMap(const Star &star, Layer layer, int columns, int rows, std::optional<double> seconds)
@@ -710,7 +710,7 @@ std::optional<Reading> read(Layer layer, const SolarStorm &storm, double latitud
     if (layer == Layer::Radio)
     {
         const double mhz = storm.radioMHz(latitudeDeg, longitudeDeg, seconds.value_or(0));
-        return Reading{mhz, mhz >= 10 ? "Ships and aircraft far from land lose their radio" : mhz >= 3 ? "Radio over long distances fades" : ""};
+        return Reading{mhz, mhz >= 10 ? "Ships and aircraft far from land lose their radio" : mhz >= 3 ? "Long-distance radio fades" : ""};
     }
     const double degrees = seconds && !storm.darkEnough(latitudeDeg, longitudeDeg, *seconds) ? 0 : storm.lightsDeg(latitudeDeg, longitudeDeg, seconds ? storm.strengthNt(*seconds) : storm.strongestNt().best);
     return Reading{std::max(0.0, degrees), degrees >= 89 ? "Overhead" : degrees >= 30 ? "High in the sky" : degrees >= 10 ? "Low in the sky" : degrees > 0 ? "Just above the horizon" : ""};

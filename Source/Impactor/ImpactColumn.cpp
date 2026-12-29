@@ -168,7 +168,7 @@ TSharedRef<SWidget> SImpactPanel::ShowList()
 	Add(TEXT("Ash cloud"), "Show ash", &AImpactScene::bShowMushroom, [this, NotMap] { return NotMap() && IsVolcano(); });
 	Add(TEXT("Flying debris"), "Show debris", &AImpactScene::bShowDebris, Rock);
 	Add(TEXT("Glowing sky"), "Show sky", &AImpactScene::bShowSky, Rock);
-	Add(TEXT("Northern lights"), "Show lights", &AImpactScene::bShowSky, [this, NotMap] { return NotMap() && IsSolar(); });
+	Add(TEXT("Northern and southern lights"), "Show lights", &AImpactScene::bShowSky, [this, NotMap] { return NotMap() && IsSolar(); });
 	Add(TEXT("Clouds"), "Show clouds", &AImpactScene::bShowClouds, NotMap);
 	Add(TEXT("Houses and trees"), "Show houses", &AImpactScene::bShowHouses, [this] { return Rig() && Rig()->IsHome(); });
 	Add(TEXT("Shake the view"), "Show shake", &AImpactScene::bShakeView, [this] { return (IsQuake() || IsRock() || IsNuclear()) && Rig() && Rig()->IsHome(); });
@@ -250,7 +250,7 @@ TSharedRef<SWidget> SImpactPanel::Aftermath()
 			Controller()->PickHome(true);
 	}, "Aftermath elsewhere");
 	Way([this] { return IsComet() && Scene->Comet().Shown + 1 < static_cast<int32>(Scene->Comet().Pieces().size()); }, TEXT("Next piece"), [this] { ShowPiece(Scene->Comet().Shown + 1); }, "Aftermath next");
-	Way([] { return true; }, TEXT("Simulate it again"), [this] { if (Scene.IsValid()) Scene->Restart(); }, "Aftermath again");
+	Way([] { return true; }, TEXT("Play again"), [this] { if (Scene.IsValid()) Scene->Restart(); }, "Aftermath again");
 	return When([this] { return Screen == EScreen::Results && Scene.IsValid() && Scene->bPlayedOut && !Scene->bPickingHome && !Scene->Readying().IsOn(); },
 		SNew(SPane).BorderImage(&FLook::Get().Panel).Padding(FMargin(18, 13, 14, 16))
 		[ SNew(SVerticalBox)
@@ -259,7 +259,7 @@ TSharedRef<SWidget> SImpactPanel::Aftermath()
 				+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[ Words(Say(TEXT("The aftermath")), 19, true) ]
 				+ SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Close")), [this] { if (Scene.IsValid()) Scene->bPlayedOut = false; }, "Aftermath close", 13) ] ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 12)
-			[ SNew(SBox).WidthOverride(560)[ Words([this] { return Rig() && Rig()->IsMap() ? Say(ForFingers() ? TEXT("The simulation is over. Tap the map to see what happened there, or drag the timeline back.") : TEXT("The simulation is over. Point at the map to see what happened there, or drag the timeline back.")) : Say(TEXT("The simulation is over. Look around, or drag the timeline back.")); }, 15, false, Soft) ] ]
+			[ SNew(SBox).WidthOverride(560)[ Words([this] { return Rig() && Rig()->IsMap() ? Say(ForFingers() ? TEXT("It has played to the end. Tap the map to see what happened there, or drag the timeline back.") : TEXT("It has played to the end. Point at the map to see what happened there, or drag the timeline back.")) : Say(TEXT("It has played to the end. Look around, or drag the timeline back.")); }, 15, false, Soft) ] ]
 			+ SVerticalBox::Slot().AutoHeight()[ Ways ] ]);
 }
 
@@ -281,7 +281,7 @@ FString SImpactPanel::ClockSince() const
 	if (IsVolcano())
 		return Say(bBefore ? TEXT("before the eruption") : TEXT("after it begins"));
 	if (IsPass())
-		return Say(IsClosest() ? TEXT("closest to the Sun") : bBefore ? TEXT("until it is closest") : TEXT("after it was closest"));
+		return Say(IsClosest() ? TEXT("closest to the Sun") : bBefore ? TEXT("before it is closest") : TEXT("after it was closest"));
 	if (IsRush())
 		return Say(bBefore ? TEXT("before the ground stops") : TEXT("after the ground stopped"));
 	if (IsSunlight())

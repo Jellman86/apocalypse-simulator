@@ -15,7 +15,7 @@ std::string validate(const SunChange &c)
 {
     // Written as "not inside" so that NaN is rejected too.
     if (!(c.share >= 0 && c.share <= SunYears::kBoils))
-        return "The Sun can keep between nothing and 110% of its light.";
+        return "Sunlight must be between none and 110% of today's.";
     if (!(c.years >= 0 && c.years <= 200))
         return "It can take up to 200 years.";
     if (!(c.day >= 1 && c.day <= 367))

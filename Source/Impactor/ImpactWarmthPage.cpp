@@ -104,21 +104,21 @@ void SImpactPanel::TellWarmth(TFunctionRef<void(FEvent)> Add, const FWarmHere& H
 	const std::shared_ptr<const WarmYears> Years = Scene->Warm();
 	const auto When = [&H](double Days) { return (Days - H.Zero) * DayS; };
 	if (H.Hotter >= 0)
-		Add({When(H.Hotter), Say(TEXT("too hot")), Say(TEXT("Hotter than any usual summer")), Say(TEXT("Above {0} here, on average over day and night"), {Celsius(H.UsualHot + 5)})});
+		Add({When(H.Hotter), Say(TEXT("too hot")), Say(TEXT("Hotter than any usual summer")), Say(TEXT("Above {0} here, averaged over day and night"), {Celsius(H.UsualHot + 5)})});
 	if (H.Colder >= 0)
-		Add({When(H.Colder), Say(TEXT("too cold")), Say(TEXT("Colder than any usual winter")), Say(TEXT("Below {0} here, on average over day and night"), {Celsius(H.UsualCold - 5)})});
+		Add({When(H.Colder), Say(TEXT("too cold")), Say(TEXT("Colder than any usual winter")), Say(TEXT("Below {0} here, averaged over day and night"), {Celsius(H.UsualCold - 5)})});
 	if (H.Deep >= 0)
 		Add({When(H.Deep), Celsius(dangers(Layer::Celsius)[1].most), Say(TEXT("Below {0}"), {Celsius(dangers(Layer::Celsius)[1].most)}), Say(TEXT("As cold as the coldest towns on Earth in winter"))});
 	if (H.Sealed >= 0)
 		Add({When(H.Sealed), Say(TEXT("frozen sea")), Say(TEXT("The last open sea freezes over")), Say(TEXT("Under the ice it stays liquid for thousands of years"))});
 	if (H.Hotter >= 0 && H.Hot.Days > H.Hotter + 60)
-		Add({When(H.Hot.Days), Say(TEXT("hottest")), Say(TEXT("The hottest time here")), H.Hot.C > 60 ? Say(TEXT("Above {0} on average over day and night"), {Celsius(60)}) : Say(TEXT("{0} on average over day and night"), {Celsius(H.Hot.C)})});
+		Add({When(H.Hot.Days), Say(TEXT("hottest")), Say(TEXT("The hottest time here")), H.Hot.C > 60 ? Say(TEXT("Above {0}, averaged over day and night"), {Celsius(60)}) : Say(TEXT("{0}, averaged over day and night"), {Celsius(H.Hot.C)})});
 	if (H.Colder >= 0 && H.Cold.Days > H.Colder + 60 && H.Cold.Days < H.Last - YearDays)
-		Add({When(H.Cold.Days), Say(TEXT("coldest")), Say(TEXT("The coldest time here")), Say(TEXT("{0} on average over day and night"), {Celsius(H.Cold.C)})});
+		Add({When(H.Cold.Days), Say(TEXT("coldest")), Say(TEXT("The coldest time here")), Say(TEXT("{0}, averaged over day and night"), {Celsius(H.Cold.C)})});
 	if (H.DryIce >= 0)
-		Add({When(H.DryIce), Say(TEXT("dry ice")), Say(TEXT("The air begins to snow out")), Say(TEXT("Below {0} the carbon dioxide in it turns to snow"), {Celsius(kDryIceC)})});
+		Add({When(H.DryIce), Say(TEXT("dry ice")), Say(TEXT("The air begins to fall as snow")), Say(TEXT("Below {0} the carbon dioxide in the air turns to snow"), {Celsius(kDryIceC)})});
 	if (Years->goneDays() > H.Last)
-		Add({When(H.Last), Say(TEXT("{0} later"), {Seconds((H.Last - H.Zero) * DayS)}), Say(TEXT("{0} later"), {Seconds((H.Last - H.Zero) * DayS)}), Say(TEXT("It is {0} here, and {1} on average all over the world"), {Warmth(Years->celsius(H.At.X, H.At.Y, H.Last)), Warmth(Years->world(H.Last))})});
+		Add({When(H.Last), Say(TEXT("{0} later"), {Seconds((H.Last - H.Zero) * DayS)}), Say(TEXT("{0} later"), {Seconds((H.Last - H.Zero) * DayS)}), Say(TEXT("It is {0} here, and {1} on average worldwide"), {Warmth(Years->celsius(H.At.X, H.At.Y, H.Last)), Warmth(Years->world(H.Last))})});
 }
 
 // The first years here, or a lifetime all over the world.
@@ -142,7 +142,7 @@ TSharedRef<SWidget> SImpactPanel::WarmthChart()
 		return {HashCombine(HashCombine(GetTypeHash(0), H->Of), GetTypeHash(At)), FMath::Min(Most, 5 * kYearS), [P, Zero, At](double T) { return FMath::Min(60.0, P->celsius(At.X, At.Y, Zero + T / DayS)); }, Written, 1,
 			[P, Zero, At](double T) { return P->usual(At.X, At.Y, Zero + T / DayS); }, false, Told, Kills};
 	}), 10);
-	Put(Box, Words(Say(TEXT("On average over day and night. The fainter line is what it would have been.")), 14, false, Soft), 8);
+	Put(Box, Words(Say(TEXT("Averaged over day and night. The fainter line is what it would have been.")), 14, false, Soft), 8);
 	return Box;
 }
 
@@ -167,7 +167,7 @@ FString SImpactPanel::SeaOfIce() const
 	if (!Now)
 		return FString();
 	const FWarmHere& H = *Now;
-	return H.Sealed >= 0 ? Say(TEXT("frozen over after {0}"), {Seconds(FMath::Max(0.0, H.Sealed - H.Zero) * DayS)}) : H.Frozen > 0.2 ? Say(TEXT("up to {0} of it frozen"), {Percent(FMath::RoundToInt32(100 * H.Frozen))}) : FString();
+	return H.Sealed >= 0 ? Say(TEXT("frozen over after {0}"), {Seconds(FMath::Max(0.0, H.Sealed - H.Zero) * DayS)}) : H.Frozen > 0.2 ? Say(TEXT("up to {0} frozen"), {Percent(FMath::RoundToInt32(100 * H.Frozen))}) : FString();
 }
 
 TSharedRef<SWidget> SImpactPanel::CityWarmth()
@@ -231,7 +231,7 @@ TSharedRef<SWidget> SImpactPanel::CityWarmth()
 		}
 	return When([Cities] { return !Cities().IsEmpty(); }, SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("Temperature in large cities")), 17, true) ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)[ Words([this] { return IsPass() ? Say(TEXT("On average over a whole year, counted from when the star is closest to the Sun.")) : Say(TEXT("On average over a whole year, counted from when it begins.")); }, 14, false, Soft) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)[ Words([this] { return IsPass() ? Say(TEXT("Averaged over a whole year, counted from the flyby.")) : Say(TEXT("Averaged over a whole year, counted from when it begins.")); }, 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[ Table ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ RedMeans() ]);
 }

@@ -59,7 +59,7 @@ TSharedRef<SWidget> SImpactPanel::ResultsScreen()
 				Saved = Scene.IsValid() ? Scene->Export() : FString();
 				bSaved = !Saved.IsEmpty(), bPhoto = false;
 				if (!bSaved)
-					Saved = Say(TEXT("Could not save the files. Is the disk full?"));
+					Saved = Say(TEXT("Could not save. Is the disk full?"));
 			}, "Save") ]
 			+ SWrapBox::Slot()[ Small(Say(TEXT("Save the picture")), [this] { TakePicture(); }, "Save picture") ] ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words([this] { return bSaved && !Saved.IsEmpty() ? FString() : Saved; }, 14, false, Bad) ]
@@ -72,7 +72,7 @@ TSharedRef<SWidget> SImpactPanel::ResultsScreen()
 			if (!bSaved || Saved.IsEmpty() || !Scene.IsValid())
 				return FString();
 			const bool bEarly = !bPhoto && Scene->GetProgress().Tasks().ContainsByPredicate([](const FImpactProgress::FTask& T) { return T.Kind != "map"; });
-			return Then(bEarly ? Say(TEXT("Some of it is still being worked out, so save again once that is done.")) : FString(), Scene->GetHome().Name.IsEmpty() ? FString() : Say(bPhoto ? TEXT("The picture may show where you are.") : TEXT("The files include your location.")));
+			return Then(bEarly ? Say(TEXT("Some numbers are still being worked out, so save again when finished.")) : FString(), Scene->GetHome().Name.IsEmpty() ? FString() : Say(bPhoto ? TEXT("The picture may show where you are.") : TEXT("The files include your location.")));
 		}, 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).HeightOverride(16) ];
 }
@@ -105,9 +105,9 @@ FString Harvest(const impact::Winter::Growing& G, bool bDark)
 	if (G.months >= G.usual)
 		return FString();
 	if (G.months < 1)
-		return bDark ? Say(TEXT("In the year after, no month is warm and light enough for crops to grow.")) : Say(TEXT("In the year after, no month is warm enough for crops to grow."));
-	return bDark ? Say(TEXT("In the year after, only {0} of the {1} months that crops usually have are warm and light enough."), {Num(G.months), Num(G.usual)})
-				 : Say(TEXT("In the year after, only {0} of the {1} months that crops usually have are warm enough."), {Num(G.months), Num(G.usual)});
+		return bDark ? Say(TEXT("In the year after, no month has enough warmth and light for crops to grow.")) : Say(TEXT("In the year after, no month is warm enough for crops to grow."));
+	return bDark ? Say(TEXT("In the year after, only {0} of the usual {1} growing months have enough warmth and light."), {Num(G.months), Num(G.usual)})
+				 : Say(TEXT("In the year after, only {0} of the usual {1} growing months are warm enough."), {Num(G.months), Num(G.usual)});
 }
 } // namespace
 
@@ -280,15 +280,15 @@ FString SImpactPanel::Verdict() const
 		const VolcanoHere* H = Scene->VolcanoAtHome();
 		return !H ? Say(TEXT("Working out who lives and who dies here…")) : H->flows ? Then(Red(Say(TEXT("You would die if you stayed."))), Say(TEXT("Nobody here survives.")))
 			: H->killed.best >= 0.0005 ? Then(H->killed.best < 0.01 ? Say(TEXT("You would almost certainly survive.")) : H->killed.best < 0.4 ? Say(TEXT("You would probably survive.")) : Say(TEXT("Your chances are about even.")), Say(TEXT("If nobody leaves, about {0} people here die under collapsing roofs."), {Red(OneIn(H->killed.best))}))
-			: H->ashKgM2.best >= 0.1 ? Then(Say(TEXT("You would survive.")), Say(TEXT("The ash does harm here, but hardly anybody dies of it."))) : H->colder.best >= 1 ? Say(TEXT("No ash falls here. All you notice is the cold.")) : H->colder.best >= 0.1 ? Say(TEXT("You would not notice it, but thermometers would.")) : Say(TEXT("You would not notice a thing."));
+			: H->ashKgM2.best >= 0.1 ? Then(Say(TEXT("You would survive.")), Say(TEXT("The ash does harm here, but hardly anybody dies of it."))) : H->colder.best >= 1 ? Say(TEXT("No ash falls here. All you notice is the cold.")) : H->colder.best >= 0.1 ? Say(TEXT("No ash falls here. The cooling is too slight to feel.")) : Say(TEXT("You would not notice a thing."));
 	}
 	if (IsSolar())
 	{
 		const SolarHere& H = Scene->SolarAtHome();
 		const bool bSouth = H.magneticDeg < 0;
-		const FString Seen = H.seenDeg >= 89 ? Say(bSouth ? TEXT("If the sky is clear, the southern lights will stand right above you.") : TEXT("If the sky is clear, the northern lights will stand right above you."))
+		const FString Seen = H.seenDeg >= 89 ? Say(bSouth ? TEXT("If the sky is clear, the southern lights will be right overhead.") : TEXT("If the sky is clear, the northern lights will be right overhead."))
 			: H.lightsSeconds > 0 ? Say(bSouth ? TEXT("If the sky is clear, you will see the southern lights.") : TEXT("If the sky is clear, you will see the northern lights."))
-			: H.lightsDeg > 0 ? Say(bSouth ? TEXT("The southern lights get here, but only while it is too bright to see them.") : TEXT("The northern lights get here, but only while it is too bright to see them.")) : Say(bSouth ? TEXT("The southern lights do not get as far as here.") : TEXT("The northern lights do not get as far as here."));
+			: H.lightsDeg > 0 ? Say(bSouth ? TEXT("The southern lights get here, but only while it is too bright to see them.") : TEXT("The northern lights get here, but only while it is too bright to see them.")) : Say(bSouth ? TEXT("The southern lights do not reach this far.") : TEXT("The northern lights do not reach this far."));
 		return Scene->PowerAgainstQuebec() >= 0.95 ? Then(Seen, Say(TEXT("The power could fail."))) : Seen;
 	}
 	if (IsPass())
@@ -313,7 +313,7 @@ FString SImpactPanel::Verdict() const
 	if (IsWaveToCome() && Share < 0.1) // nobody is told that they live before it is known
 		return !IsQuake() ? Say(TEXT("Working out what happens here…")) : Share < 0.0005 ? Say(TEXT("Hardly anybody dies of the shaking.")) : Say(TEXT("About {0} die of the shaking."), {OneIn(Share)});
 	if (Share < 1e-7 && Story().IsEmpty())
-		return IsRock() && Scene->IsFluid() ? Say(TEXT("Working out what happens here…")) : Say(TEXT("None of it reaches this place."));
+		return IsRock() && Scene->IsFluid() ? Say(TEXT("Working out what happens here…")) : Say(TEXT("Nothing reaches this place."));
 	const FString Dying = Red(OneIn(Share));
 	if (const double Later = Share < 0.01 && IsNuclear() ? KilledByFallout() : 0; Later >= 0.01)
 		return Then(Then(Red(Later >= 0.6 ? Say(TEXT("Staying outdoors would kill you.")) : Say(TEXT("Staying outdoors could kill you."))), Say(TEXT("The explosion itself kills hardly anybody here."))),
@@ -411,8 +411,8 @@ TSharedRef<SWidget> SImpactPanel::YearsHere()
 			const impact::Winter::Growing First = Years.best->growing(Here.X, Here.Y), Worst = Years.best->growing(Here.X, Here.Y, Kept.Year);
 			if (Kept.Year == 0 || First.months < 1)
 				return Then(WarmAndCold(First), Harvest(First, true));
-			return Then(WarmAndCold(Worst), Worst.months < 1 ? Say(TEXT("In year {0} after the impact, the worst, no month is warm and light enough for crops to grow."), {FString::FromInt(Kept.Year + 1)})
-				: Worst.months < Worst.usual ? Say(TEXT("In year {0} after the impact, the worst, only {1} of the {2} months that crops usually have are warm and light enough."), {FString::FromInt(Kept.Year + 1), Num(Worst.months), Num(Worst.usual)}) : FString());
+			return Then(WarmAndCold(Worst), Worst.months < 1 ? Say(TEXT("Year {0} after the impact is the worst: no month has enough warmth and light for crops to grow."), {FString::FromInt(Kept.Year + 1)})
+				: Worst.months < Worst.usual ? Say(TEXT("Year {0} after the impact is the worst: only {1} of the usual {2} growing months have enough warmth and light."), {FString::FromInt(Kept.Year + 1), Num(Worst.months), Num(Worst.usual)}) : FString());
 		}), 15) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ ColdChart(false, "Years after here") ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Words(Say(TEXT("Compared with a usual year, month by month. Individual days can be much warmer or colder.")), 14, false, Soft) ]));
@@ -463,11 +463,11 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 		{
 			const double Up = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Scene->StarAtHome().height, -1.0, 1.0)));
 			const FString Where = Scene->Shine().Scenario().seconds >= 86400 ? Scene->Shine().Star().everRises(Scene->ObserverPlace().X) ? FString() : Say(TEXT("The star never rises here."))
-				: Up > 0 ? Say(TEXT("The star stands {0}° above your horizon when its rays arrive."), {Num(FMath::RoundToDouble(Up))}) : Say(TEXT("The star is below your horizon when its rays arrive."));
+				: Up > 0 ? Say(TEXT("The star is {0}° above your horizon when its rays arrive."), {Num(FMath::RoundToDouble(Up))}) : Say(TEXT("The star is below your horizon when its rays arrive."));
 			return Known() ? Join(Home(false), Where) : Say(TEXT("Until you pick a place, this is right under the star."));
 		}
 		if (IsSolar())
-			return Known() ? Join(Home(false), Screen == EScreen::Results ? Say(TEXT("{0}° from the magnetic equator. That decides how well you see the lights."), {FMath::RoundToInt32(FMath::Abs(Scene->SolarAtHome().magneticDeg))}) : FString())
+			return Known() ? Join(Home(false), Screen == EScreen::Results ? Say(TEXT("{0}° from the magnetic equator, which decides how well you see the lights."), {FMath::RoundToInt32(FMath::Abs(Scene->SolarAtHome().magneticDeg))}) : FString())
 				: Say(TEXT("Until you pick a place, this shows the far north at midnight during the peak of the storm."));
 		if (const AImpactScene::FHome* Stand = Scene.IsValid() ? Scene->GetStand() : nullptr)
 			return Say(TEXT("Until you pick a place, this is {0}."), {Say(*Stand->Name)});
@@ -494,7 +494,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 		{
 			const TOptional<FImpactShare> Found = Scene->KilledHere();
 			// Lower waves than this only make the currents at the shore stronger.
-			return !WaveHere() || WaveHere()->peakM.high < 0.3 ? FString() : Found && !IsComet() && !SeaVerdict(Found->Night).IsEmpty() ? Say(TEXT("How many it kills depends on who gets to high ground."))
+			return !WaveHere() || WaveHere()->peakM.high < 0.3 ? FString() : Found && !IsComet() && !SeaVerdict(Found->Night).IsEmpty() ? Say(TEXT("How many die depends on who reaches high ground."))
 				: WaveHere()->floodM >= dangers(Layer::Flood)[0].some ? Say(TEXT("That does not count the tsunami. It comes after {0}, and the water gets {1} deep here."), {ImpactText::Seconds(SeaComes(*WaveHere())), Rough(WaveHere()->floodM)})
 				: Say(TEXT("That does not count people who drown in the tsunami."));
 		}
@@ -519,7 +519,7 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 			return !H || H->flows ? FString() : H->colder.best >= 1 ? Say(TEXT("Harvests would fail in the cold years that follow. How many would die of hunger is not simulated.")) : H->maybeFlows ? Say(TEXT("But you are close enough that glowing ash flows might get here.")) : FString();
 		}
 		if (IsQuake())
-			return !WaveHere() ? FString() : SeaVerdict(0).IsEmpty() ? Say(TEXT("That counts only the shaking, not the tsunami.")) : Say(TEXT("How many it kills depends on who gets to high ground."));
+			return !WaveHere() ? FString() : SeaVerdict(0).IsEmpty() ? Say(TEXT("That counts only the shaking, not the tsunami.")) : Say(TEXT("How many die depends on who reaches high ground."));
 		const StrikeHere& H = HereAttacked();
 		return !H.fallout.empty() && H.falloutGy(0, H.falloutSeconds + 86400) > 0.1 && (KilledByFallout() < 0.01 || H.risk().all() >= 0.6) ? Say(TEXT("That does not count the fallout, which comes later and kills more slowly.")) : FString();
 	}, 15, false, Soft), 4);
@@ -606,7 +606,7 @@ TSharedRef<SWidget> SImpactPanel::SunChart()
 			return FString();
 		const StarHere& H = Scene->StarAtHome();
 		return SunLine == 0 ? Say(TEXT("UV index of {0} or more on {1} days in ten years, instead of {2}"), {11, Num(FMath::RoundToDouble(H.daysOver)), Num(FMath::RoundToDouble(H.usualDaysOver))})
-			: Say(TEXT("{0} of it at worst"), {Percent(FMath::RoundToInt32(100 * (SunLine == 1 ? H.mostLost : Scene->Shine().Star().worstOfWorld())))});
+			: Say(TEXT("{0} at worst"), {Percent(FMath::RoundToInt32(100 * (SunLine == 1 ? H.mostLost : Scene->Shine().Star().worstOfWorld())))});
 	}, 15, false, Soft), 3);
 	Put(Box, Switch({{Say(TEXT("Sun")), [this] { SunLine = 0; }, [this] { return SunLine == 0; }}, {Say(TEXT("Ozone here")), [this] { SunLine = 1; }, [this] { return SunLine == 1; }}, {Say(TEXT("Whole world")), [this] { SunLine = 2; }, [this] { return SunLine == 2; }}}, false), 10);
 	Put(Box, SNew(SDayChart).Tag("Years here").Scene(Scene).Series([this]() -> SDayChart::FSeries {

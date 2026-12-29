@@ -195,7 +195,7 @@ std::string validate(const NearMoon &m)
     if (!(m.distanceM >= NearMoon::kNearestM && m.distanceM <= NearMoon::kTodayM))
         return "The Moon must end up between 20,000 and 384,400 km away.";
     if (!(m.comesDays >= 0 && m.comesDays <= 30 && m.days > m.comesDays && m.days <= 60))
-        return "The Moon must take between 0 and 30 days to come.";
+        return "The Moon must take between 0 and 30 days to arrive.";
     return "";
 }
 
@@ -208,9 +208,9 @@ const std::vector<ImaginedMoon> &imaginedMoons()
             return m;
         };
         return std::vector<ImaginedMoon>{
-            {"quarter", "A quarter of the distance", "The Moon comes to 100,000 km. It looks four times as wide, and pulls at the sea more than fifty times as hard.", at(100000)},
-            {"hangs", "The Moon hangs still", "At 42,300 km it orbits as fast as Earth turns. It never sets over one half of the world, and never rises over the other.", at(42336)},
-            {"near", "As near as it can be", "At 20,000 km the Moon takes less than eight hours to go round. Any nearer and the Earth would pull it to pieces.", at(20000)},
+            {"quarter", "A quarter of the distance", "The Moon moves to 100,000 km. It looks four times as wide, and pulls at the sea more than fifty times as hard.", at(100000)},
+            {"hangs", "The Moon hangs still", "At 42,300 km it orbits as fast as the Earth turns. It never sets over one half of the world, and never rises over the other.", at(42336)},
+            {"near", "As near as it can be", "At 20,000 km the Moon orbits in less than eight hours. Any nearer and the Earth would pull it to pieces.", at(20000)},
         };
     }();
     return moons;

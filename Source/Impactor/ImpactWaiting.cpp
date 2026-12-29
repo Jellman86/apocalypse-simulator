@@ -170,7 +170,7 @@ TSharedRef<SWidget> SImpactPanel::WaitingScreen()
 			if (At() == FImpactReady::EState::Done)
 				return IsSolemn() ? Then(RealAbout(), Say(TEXT("Everything is worked out."))) : Say(TEXT("Everything is worked out. Simulate it, then look at the aftermath."));
 			if (At() == FImpactReady::EState::Stopping)
-				return Say(TEXT("Stopping here, and keeping what there is."));
+				return Say(TEXT("Stopping here and keeping what is done."));
 			return Said.IsEmpty() ? FString() : Said[FMath::FloorToInt32(FMath::Max(0.0, Ready().Seconds()) / 7) % Said.Num()];
 		}, 17, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 16, 0, 0)
@@ -192,8 +192,8 @@ TSharedRef<SWidget> SImpactPanel::WaitingScreen()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 12)[ Words(Say(TEXT("The rest is worked out while you watch.")), 14, false, Soft) ]));
 	Put(Doing, When([this, At] { return At() == FImpactReady::EState::Working && Scene->IsGrowing(); },
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Button(Say(TEXT("Stop here and simulate")), [this] { if (Scene.IsValid()) Scene->StopWorking(); }, "Stop here") ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 12)[ Words(Say(TEXT("It ends where the simulation has got to.")), 14, false, Soft) ]));
+		+ SVerticalBox::Slot().AutoHeight()[ Button(Say(TEXT("Stop here and play")), [this] { if (Scene.IsValid()) Scene->StopWorking(); }, "Stop here") ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 12)[ Words(Say(TEXT("It plays up to the point reached so far.")), 14, false, Soft) ]));
 	Put(Doing, When(IsDone, SNew(SBox).HeightOverride(10)));
 	Put(Doing, Button(Say(TEXT("Cancel")), [this] { Cancel(); }, "Cancel waiting"));
 

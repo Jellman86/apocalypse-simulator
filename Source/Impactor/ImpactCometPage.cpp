@@ -46,8 +46,8 @@ TSharedRef<SWidget> SImpactPanel::CometSettings()
 	Put(Box, Words(Say(TEXT("How they come down")), 15, true), 10);
 	Put(Box, Switch({{Say(TEXT("Over days")), Go(true), Goes(true)}, {Say(TEXT("Within minutes")), Go(false), Goes(false)}}), 8);
 	Put(Box, Words([this, Goes] {
-		return Goes(true)() ? Say(TEXT("The Earth has caught the comet and pulled it apart. Its pieces come back one by one, as they did to Jupiter in 1994, and find another side of the Earth each time."))
-							: Say(TEXT("The comet comes straight from its way around the Sun and has only just broken up. Its pieces hit in a line across half the Earth."));
+		return Goes(true)() ? Say(TEXT("The Earth has caught the comet and pulled it apart. Its pieces return one by one, as on Jupiter in 1994, and hit a different side of the Earth each time."))
+							: Say(TEXT("The comet comes straight from orbit around the Sun and has just broken up. Its pieces hit in a line across half the Earth."));
 	}, 14, false, Soft), 6);
 	Put(Box, When(Goes(true), One({.Label = Say(TEXT("From the first to the last")), .Tag = "Comet lasts", .Low = 3600, .High = 30 * 86400, .Units = {{TEXT("days"), 86400}, {TEXT("day"), 86400}, {TEXT("d"), 86400}, {TEXT("h"), 3600}, {TEXT("min"), 60}},
 		.Format = [](double V) { return Seconds(V); }, .Marks = {{Seconds(3600), 3600}, {Seconds(86400), 86400}, {Say(TEXT("Shoemaker-Levy 9")), 5.5 * 86400}}},
@@ -132,8 +132,8 @@ TSharedRef<SWidget> SImpactPanel::WorstPiece()
 			if (i < 0)
 				return FString();
 			const double After = Scene->Comet().Pieces()[i].seconds;
-			return IsShown() ? Say(TEXT("For this place, this piece is the worst.")) : After < 0 ? Say(TEXT("For this place, piece {0} is the worst. It hits {1} before piece 1."), {i + 1, Seconds(-After)})
-				: After > 0 ? Say(TEXT("For this place, piece {0} is the worst. It hits {1} after piece 1."), {i + 1, Seconds(After)}) : Say(TEXT("For this place, piece {0} is the worst."), {i + 1});
+			return IsShown() ? Say(TEXT("This piece is the worst one here.")) : After < 0 ? Say(TEXT("Piece {0} is the worst one here. It hits {1} before piece 1."), {i + 1, Seconds(-After)})
+				: After > 0 ? Say(TEXT("Piece {0} is the worst one here. It hits {1} after piece 1."), {i + 1, Seconds(After)}) : Say(TEXT("Piece {0} is the worst one here."), {i + 1});
 		}, 15) ]
 		+ SVerticalBox::Slot().AutoHeight()[ When([Worst, IsShown] { return Worst() >= 0 && !IsShown(); }, SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Small([Worst] { return Say(TEXT("Go to piece {0}"), {Worst() + 1}); }, [this, Worst] { ShowPiece(Worst()); }, "Worst piece", 14) ]) ]

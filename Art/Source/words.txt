@@ -38,7 +38,7 @@
 12 January 2010. It struck beside the capital, where few buildings could withstand it.
 13 March 1989. The power grid of Quebec went down, and six million people had no electricity for up to nine hours.
 139, most of them by tsunamis
-15 February 2013, southern Russia. The largest asteroid to hit Earth since Tunguska, caught on dashboard and security cameras.
+15 February 2013, southern Russia. The largest asteroid to hit the Earth since Tunguska, caught on dashboard and security cameras.
 15 June 1991, Philippines. Scientists saw it coming, and 200,000 people got away in time.
 15 million years ago
 17.1 to 17.6 hours
@@ -55,12 +55,12 @@
 2.6 to 3.8 kPa
 22 May 1960. The strongest earthquake ever measured. Its tsunami killed people as far away as Hawaii and Japan.
 227,899, nearly all by the tsunami
-23 July 2012. This cloud crossed the path of the Earth where the Earth had been nine days before, and hit a space probe instead.
+23 July 2012. This cloud crossed the Earth's orbit where we had been nine days earlier, and hit a space probe instead.
 24 km wide
 25 April 2015. The Himalayas are still being pushed up, in jumps like this one.
 26 December 2004. The fault broke for 1,300 km, and the tsunami crossed the Indian Ocean without warning.
 26.8 kPa
-27 December 2004. A dead star on the far side of the Milky Way flared for a fifth of a second. No other flash from outside the solar system has ever reached us as strongly.
+27 December 2004. A dead star on the far side of the Milky Way flared for a fifth of a second. No stronger flash from outside the solar system has ever reached us.
 27 March 1964. The second strongest ever measured, in a place with few people.
 3,000 to over 10,000 in official scenarios, most by the tsunami
 3.5 to 10.7 °C colder, say large climate models
@@ -85,7 +85,7 @@
 550 km away within a second, on a clear day and from 50 km up
 56,697 by both
 6 August 1945, 8:15 in the morning.
-6 February 2023, 4:17 in the morning. A second one almost as strong followed nine hours later, and is not simulated here.
+6 February 2023, 4:17 in the morning. A second earthquake almost as strong followed nine hours later, and is not simulated here.
 6.9 kPa
 64 km up
 66 million years ago
@@ -95,14 +95,14 @@
 700 in the count at the time. Later estimates are higher
 74,000 years ago
 8.7 to 9.2 in 1700
-9 August 1945, 11:02 in the morning. Hills sheltered part of the city; the model leaves them out.
+9 August 1945, 11:02 in the morning. Hills sheltered part of the city. The model leaves them out.
 9 October 2022. The brightest gamma-ray burst ever recorded. It dazzled the satellites that watch for them.
 9 in the worst case
 9 megatons
 99% of it is back, averaged over the whole world
 A 100 m asteroid
 A 20 m stone that broke windows in six cities
-A 300 km fault broke, killing over 50,000
+A 300 km fault broke, and over 50,000 died
 A 40 m iron asteroid
 A 500 km asteroid
 A British civil defence exercise planned for autumn 1982 and then cancelled. Its 54 weapons mostly missed the big cities, which critics called unrealistic.
@@ -114,9 +114,9 @@ A brighter Sun
 A bunker does not help: it stops with the ground, and the people in it do not.
 A burst from WR 104
 A comet breaks up on its way
+A comet coming straight from orbit around the Sun hits at 16.6 km/s or more.
 A comet hits in {0} pieces
 A comet in pieces
-A comet that comes straight from its way around the Sun hits at 16.6 km/s or more.
 A comet. Lighter than rock, and much faster than an asteroid
 A dark planet passes {0} from the Sun
 A day of 30 hours
@@ -125,6 +125,7 @@ A few people
 A few seconds left.
 A film of dust
 A flash of heat
+A flyby like this never pulls the Earth from the Sun, from any direction.
 A gamma-ray burst that strips a third of the ozone layer
 A gamma-ray burst {0} away
 A glow just above the northern horizon
@@ -146,12 +147,12 @@ A nuclear weapon
 A passing star
 A passing star leaves the Earth on an oval orbit
 A passing star pushes the Earth inwards
-A passing star takes the Earth along
+A passing star takes the Earth with it
 A passing star throws the Earth out of the solar system
 A piece of a comet can be up to 9 km wide.
 A planet that lost its own star. It gives no light, so it could come unseen.
 A secret list by British defence chiefs of the 106 places they thought the Soviet Union would probably attack.
-A small red star passes. Earth stays with the Sun, on a new oval orbit.
+A small red star passes. The Earth stays with the Sun, on a new oval orbit.
 A small star, {0}.
 A star explodes {0} away
 A star like the Sun comes from the south. The Earth is thrown out and never sees a warm day again.
@@ -167,6 +168,7 @@ A tenth more light, the most the sea can take
 A thin layer
 A town now stands in its crater
 A village 55 km away
+A volcanic eruption followed by the year without a summer
 A volcano
 A volcano at {1} throws out {0} of rock
 A volcano in the sea at {1} throws out {0} of rock
@@ -195,18 +197,19 @@ About {0} seconds left.
 Above 10 Mt, burn levels are estimated beyond the test data.
 Above 110% sunlight, the sea would begin to boil away. That is not simulated.
 Above 20 Mt, there are no published figures for radiation in the first minute, so it is left out. Blast and heat reach much further.
-Above {0} here, on average over day and night
-Above {0} on average over day and night
+Above {0} here, averaged over day and night
+Above {0}, averaged over day and night
 Adding a generous margin of error. Then adding another one.
 After Tambora erupted in 1815, much of the northern half of the world cooled by less than a degree. That was enough to ruin harvests in Europe and North America.
 After a year of such tides
 After two days it gives off about a hundredth of what it did an hour after the explosion, and after two weeks a thousandth.
 After {0}
 After {0} in the dark
-After {0} the sea comes, up to {1} deep.
+After {0} the sea arrives, up to {1} deep.
 After {0}.
 Aftershocks
 Air
+Air near the ground right now, averaged over day and night
 Air pressure at ground level right now. At sea level it is 101 kPa today
 Air pressure here
 Air temperature
@@ -227,6 +230,8 @@ An asteroid that flattened 2,000 km² of forest
 An attack on one city
 An earlier British intelligence list of probable Soviet targets, with four weapons for most places and ten for London.
 An earthquake
+An earthquake lifted the hills near Kathmandu a metre
+An earthquake's tsunami killed people all around the ocean
 An exploding star
 An impact this big or bigger happens about every {0}.
 An {0} comet
@@ -247,12 +252,12 @@ As cold as the coldest towns on Earth in winter
 As dark as night under the ash
 As dark as night under the cloud
 As far away as today.
-As fine as this device can draw without stuttering
 As hot as the Sahara in summer
 As it was: {0}
 As large as 640,000 years ago, with ash over most of North America
 As large as the last great one, 640,000 years ago
 As much as a cube {0} high. It comes out as ash and glowing flows.
+As much detail as this device can draw smoothly
 As much ultraviolet light reaches the ground as in {0} of midday sun, though a harsher kind
 As thin as air high in the mountains
 Ash
@@ -269,12 +274,13 @@ Ash over whole countries, and years of cold
 Asking the insurance company. They have stopped answering.
 Assuming a spherical cow. Removing the cow.
 Asteroid
+Asteroid 2024 YR4 will miss the Earth. In February 2025 it had a 3.1% chance of hitting on 22 December 2032, the highest ever for an asteroid of its size, until better measurements ruled that out. Nigeria lay on its possible path, so here it falls on Lagos.
 Asteroid 2024 YR4, if it hit
 Asteroids of 1 km or more are assumed to pass through the atmosphere without slowing down.
-At 20,000 km the Moon takes less than eight hours to go round. Any nearer and the Earth would pull it to pieces.
-At 42,300 km it orbits as fast as Earth turns. It never sets over one half of the world, and never rises over the other.
+At 20,000 km the Moon orbits in less than eight hours. Any nearer and the Earth would pull it to pieces.
+At 42,300 km it orbits as fast as the Earth turns. It never sets over one half of the world, and never rises over the other.
 At first every day is {0} longer than the one before.
-At its fastest it runs at {0}
+At its fastest it flows at {0}
 At its height
 At its worst
 At its worst, the midday sun burns fair skin here in {0} instead of {1}.
@@ -285,6 +291,9 @@ At the height of the storm it is
 Aug
 Austria, Italy and Bavaria, Warsaw Pact exercise
 Automatic
+Averaged over a whole year, counted from the flyby.
+Averaged over a whole year, counted from when it begins.
+Averaged over day and night. The fainter line is what it would have been.
 Averaged through the full atmosphere, all around the ring at this distance.
 Back
 Back to what happened
@@ -296,7 +305,7 @@ Bare skin feels warm
 Barely felt
 Bavaria, Germany
 Beam direction
-Because Earth turns, its surface is 21 km further from the centre at the equator than at the poles, and the sea bulges there. As rotation slows, less force holds that water at the equator. The model tracks the water, its own gravity, and the rock flexing straight away. Over thousands of years the rock would flow too, and the sea would return.
+Because the Earth turns, its surface is 21 km further from the centre at the equator than at the poles, and the sea bulges there. As rotation slows, less force holds that water at the equator. The model tracks the water, its own gravity, and the rock flexing straight away. Over thousands of years the rock would flow too, and the sea would return.
 Before it starts
 Begins after
 Begins in
@@ -304,8 +313,8 @@ Behind a wall, the light and the heat do not reach you.
 Below 1 kt, the width of the cloud is an estimate, burn levels use the figures for 1 kt, and fallout is not simulated.
 Below a few hundred metres, the size of the crater depends on how strong the rock is, which these formulas leave out.
 Below {0}
-Below {0} here, on average over day and night
-Below {0} the carbon dioxide in it turns to snow
+Below {0} here, averaged over day and night
+Below {0} the carbon dioxide in the air turns to snow
 Betelgeuse
 Betelgeuse explodes
 Between 0 and 360 degrees, clockwise from north.
@@ -362,10 +371,12 @@ Cancelling your dentist appointment.
 Carrington, 1859
 Carrying the one.
 Castle Bravo, Bikini Atoll
-Centre to centre, Earth to Moon. One orbit would take {0}, compared with {1} today.
+Centre to centre. One orbit would take {0}, compared with {1} today.
 Chance of dying
 Change
 Change settings
+Changes where the ozone layer suffers most.
+Checking nearby towns…
 Checking the minus signs. One in the wrong place makes a very pleasant afternoon.
 Checking the units. Metres and miles have caused enough trouble already.
 Checking whether your fridge would do as a shelter. It would not.
@@ -378,7 +389,7 @@ Chile
 China: DF-41, 425 kt
 China: DF-5, 4.5 Mt
 Choose a disaster, or watch one from history.
-Choose how far away it should happen. Then it is worked out again.
+Choose a new distance to work it out again.
 Choose the speed for me
 Choose your place
 Cities where it is strongest
@@ -394,7 +405,6 @@ Clothing catches fire
 Clothing catches fire, and widespread fires start
 Cloud
 Clouds
-Coarser, so that the battery lasts longer
 Coast
 Cold
 Cold War exercises, plans and studies
@@ -407,11 +417,12 @@ Colour the map by
 Comes from
 Common Apocalypse Simulator
 Compared with a usual year, month by month. Individual days can be much warmer or colder.
+Compared with today's speed. One day then lasts {0}.
 Compared with what is usual for this time of year
 Concrete buildings destroyed
 Cooling appears once the simulation finishes.
 Costa et al. 2014, Frontiers in Earth Science 2, 16. Enger et al. 2024, arXiv:2404.01675.
-Could not save the files. Is the disk full?
+Could not save. Is the disk full?
 Could this really happen?
 Counting the people in the area
 Counting the people of the world
@@ -426,6 +437,7 @@ Damaged ground
 Day
 Day 0
 Day turns to night
+Dead and dark
 Deadliest
 Debris 1 cm deep
 Debris 10 cm deep
@@ -435,7 +447,7 @@ Debris at 2,250 km
 Debris at 30 km
 Debris at 300 km
 Debris at 9,500 km
-Debris falling back into the atmosphere heats the air until the sky glows, sending {0} of heat to the ground
+Debris falling back into the atmosphere heats the air until the sky glows and sends {0} of heat to the ground
 Debris rains down
 Dec
 December
@@ -478,32 +490,31 @@ Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982
 Duncan Campbell, maps in New Statesman, 3 October 1980 and 6 March 1981
 Dust hides the Sun
 E
-Each as if it were the only one.
-Each as if it were the only one. The tsunami as if nobody got away.
+Each cause counted on its own, and the tsunami as if nobody escaped.
+Each cause counted on its own.
 Each step along the line is ten times as much energy.
 Earth
-Earth stays with the Sun, but the Moon's orbit is disturbed. Two years later it hits Earth.
 Earthquake
 Earthquakes
 Earthquakes strike off this coast every 100 to 150 years, the last ones in 1944 and 1946. This is the worst case that the Japanese government plans for.
 Edges of the plates
-Edward Teller told US advisers about it in July 1954. One said it would contaminate the Earth, another took it for an advertising stunt. Here it explodes 45 km above the test site in Nevada.
-Edward Teller's laboratory in California worked on it in 1954. It was to set off Sundial, an even larger bomb. Here it explodes on the ground at the test site in Nevada.
+Edward Teller told US advisers about Sundial in July 1954. One said it would contaminate the Earth, another took it for an advertising stunt. Here it explodes 45 km above the test site in Nevada.
+Edward Teller's laboratory in California worked on Gnomon in 1954. It was meant to trigger Sundial, an even larger bomb. Here it explodes on the ground at the test site in Nevada.
 Eiffel Tower, {0}
 Eltanin, off Cape Horn
 Energy
 Energy reaching the ground
-Enough to freeze the whole sea
+Enough to freeze all the oceans
 Enter a valid day of the year.
 Eruption
 Erupts at
 Erupts in
 Etna, Italy
+Even from 2 billion light years away, it stirred the upper air
 Everybody dies here
 Everybody feels it, slight damage
 Everybody please hold on to something.
 Everything else keeps moving east, here at {0}
-Everything in full, even if it stutters
 Everything is worked out.
 Everything is worked out. Simulate it, then look at the aftermath.
 Everything that is not part of the ground keeps moving, and so does the air.
@@ -514,6 +525,7 @@ Explosive power
 Explosive power must be between 0.01 kt and 10,000 Mt.
 Extra air pressure from the blast, right now
 Fair skin burns in {0} minutes
+Fair skin burns within two minutes
 Fallen debris
 Fallen rock after a day
 Falling debris
@@ -539,6 +551,7 @@ Fewer than 1 in 1,000 people die anywhere on this map.
 Final distance
 Final speed
 Final speed must be between 0% and 99% of today's.
+Final sunlight
 Fine dust
 Finest
 Fireball
@@ -561,47 +574,41 @@ Flooded
 Floods
 Flying debris
 Fog, because the air cools behind the blast
-Following the ash through the wind
-Following the star and the planets
 For an impact in June. Harvests would fail. How many would die of hunger is not simulated.
 For its blast
 For its heat
 For people who are not used to thin air
-For people who do not get away, where it stands this deep on land
+For people who do not get away, where water is this deep on land
 For people who stay by the shore. Waves grow as they run ashore. The map marks these coasts in red
 For people who stay outdoors, without treatment
-For this place, piece {0} is the worst.
-For this place, piece {0} is the worst. It hits {1} after piece 1.
-For this place, piece {0} is the worst. It hits {1} before piece 1.
-For this place, this piece is the worst.
 Forecast
 Forest flattened
 France: M51, 100 kt
 Frederiks et al. 2023, Astrophysical Journal Letters 949, L7.
 From 1 to 2.6 km
-From 2 billion light years away, and still it stirred the upper air
 From 2.6 to 5 km
+From another direction
+From another direction or on another day, the Earth would be lost in {0} of cases.
 From debris falling back into the atmosphere all over the world. The fireball and blast also warm the air near the impact, which this chart leaves out.
 From now on a day lasts {0}
 From now on it goes around the other star
 From now on more water leaves the land than reaches it
-From now on the Sun stays as it is
 From one moment to the next, in the middle of June.
 From space
 From the bomb on {0}, {1} away
 From the bomb {0} away
 From the first to the last
-From the first to the last piece it must take between 1 minute and 30 days.
 From the homes of
 From the shaking alone, not from tsunamis, fires or landslides
 From the size of a car to a small moon
 From your place
 Fuji, Japan
+Full detail, even if it stutters
 Gamma-ray burst
 Gaziantep
 Gersonde et al. 1997, Nature 390, 357. Shuvalov and Gersonde 2014, Meteoritics & Planetary Science 49, 1171. Speed and angle are our choice.
 Glowing ash flows
-Glowing ash flows bury the place
+Glowing ash flows bury this place
 Glowing ash flows could get this far
 Glowing flows
 Glowing sky
@@ -616,19 +623,19 @@ Ground
 Ground shift
 Guamblin Island
 Haiti
-Half the energy of this impact could turn the whole sea into steam, leaving none for a tsunami to cross.
+Half the energy of this impact could turn all the oceans to steam. No water would be left for a tsunami.
 Hardly any
 Hardly any earthquake on the nearest plate boundary is stronger than magnitude {0}.
 Hardly anybody dies of anything else on the first day.
 Hardly anybody dies of the shaking.
 Hardly anybody dies where you are, or in any other town.
-Hardly anybody dies where you are. The nearest town where more people do is {0}, {1} {2} of you.
+Hardly anybody dies where you are. The nearest town with more deaths is {0}, {1} {2} of you.
 Hardly anybody here dies on the first day.
 Hardly anybody lives there, but you do.
 Hardly anybody lives there.
 Hardly ever
 Hardly. It is not the heat that kills here.
-Hardly. The houses here do not stand.
+Hardly. The houses here collapse.
 Harm
 Harvests would fail in the cold years that follow. How many would die of hunger is not simulated.
 Harvests would fail. How many would die of hunger is not simulated.
@@ -642,6 +649,7 @@ Heat from glowing debris and hot air overhead, at this moment
 Heat from the sky
 Heat from the sky here
 Heat reaching the ground from glowing debris and hot air. Averaged over day, night and the whole Earth, sunshine is 0.2 kW/m².
+Height above sea level here
 Height and depth
 Height of the explosion
 Height of the explosion must be between 0 m and 45 km.
@@ -665,70 +673,69 @@ Hits
 Hits gas around the star
 Hole in the sea
 Homes ruined
-Hot ash and gas rush down from the volcano, faster than anybody can run. The hour is a guess: it can happen at any time of the eruption
+Hot ash and gas rush down from the volcano, faster than anybody can run. Some eruptions this big have buried three times as much ground as usual
+Hot ash and gas rush down from the volcano, faster than anybody can run. The timing is a guess: it can happen at any time during the eruption
 Hotter than any month ever measured
 Hotter than any usual summer
 Hotter than strong sunshine, but bare skin can stand it
 Houses and trees
-Houses fall in
-Houses fall in, and things fly about
+Houses collapse
+Houses collapse, and debris flies
 How close to the Sun
 How deep the water is here
+How far above or below the sea the ground is right now
 How far away
 How far away is safe?
 How far each kind of harm reaches. The Damage page has the full list.
 How far it reaches
 How far the ground shifts for good, sideways, up or down
-How finely the pictures are drawn. The numbers stay the same.
 How heavy
-How high the ground here lies above the sea
-How high the ground lies above the sea at this moment, or how deep under it
-How high the lights reach if it is dark there, and the voltage along each kilometre of power line. In Quebec in 1989 it was about {0}, by the same sums.
+How high the lights reach if it is dark there, and the voltage along each kilometre of power line. In Quebec in 1989 it was about {0}, by this model.
 How high the northern and southern lights reach at the storm's peak, if it is dark
 How high the northern and southern lights reach right now, where it is dark
-How high the sea stands on the nearest coast
+How high the sea rises on the nearest coast
 How high they reach, from 0° at the horizon to 90° overhead. The gaps are daylight hours.
 How it compares with real events
 How it works
 How large it would look in the sky
-How long it takes to come
+How long it takes to arrive
 How long that takes
 How many bombs
-How many it kills depends on who gets to high ground.
-How much colder it is than usual, in the coldest month
-How much colder it is than usual, this month
+How many die depends on who reaches high ground.
+How much colder than usual it is this month
 How much colder than usual the coldest month gets
 How much colder the coldest month gets, if all of the smoke rises high
+How much detail is drawn. The numbers stay the same.
+How much of the ozone layer is gone at the worst time
+How much of the ozone layer is gone right now
 How much time would I have?
 How much warmer the air gets, at its hottest
 How much warmer the air is than before, at this moment
 How much weaker the Earth's magnetic field gets at the equator. It is usually about 30,000 nT there.
 How often
 How strong it is
-How strongly it points south. That is what makes a storm. A cloud that points north slides past the Earth and does next to nothing, and nobody can tell which it is until about an hour before.
+How strongly it points south. That is what makes a storm. A cloud pointing north slides past the Earth and does next to nothing, and nobody knows which way it points until about an hour before.
 How the ground breaks
 How the same flyby would end for us from any side and on any day of the year.
 How they come down
 Humidity and winds
 Hunger after lost harvests could kill far more.
 Ice
-If all of it rises that high
 If all the smoke from the burning cities rises high, it gets up to {0} colder here.
-If hardly any of it does
-If it came from another side
-If it came from another side or on another day, the Earth would be lost in {0} of all cases.
+If all the smoke rises high
+If little smoke rises high
 If nobody leaves, about {0} people here die under collapsing roofs.
 If something goes wrong
 If the air was at 15 °C before, and stays this hot for hours
-If the sky is clear, the northern lights will stand right above you.
-If the sky is clear, the southern lights will stand right above you.
+If the sky is clear, the northern lights will be right overhead.
+If the sky is clear, the southern lights will be right overhead.
 If the sky is clear, you will see the northern lights.
 If the sky is clear, you will see the southern lights.
 Impact
 Impact speed
 In 1994 a comet in some twenty pieces hit Jupiter. Nobody knows how often that happens to the Earth.
 In a basement
-In a basement it never gets that far.
+In a basement it never gets that high.
 In a basement that takes {0}.
 In a billion years
 In reality
@@ -740,14 +747,12 @@ In the end
 In the end it is {0} deep. Whoever stays drowns.
 In the first days
 In the sky
-In the usual houses of the country that it strikes
-In the year after, no month is warm and light enough for crops to grow.
+In the year after, no month has enough warmth and light for crops to grow.
 In the year after, no month is warm enough for crops to grow.
-In the year after, only {0} of the {1} months that crops usually have are warm and light enough.
-In the year after, only {0} of the {1} months that crops usually have are warm enough.
+In the year after, only {0} of the usual {1} growing months are warm enough.
+In the year after, only {0} of the usual {1} growing months have enough warmth and light.
 In this simulation it stays dry where you are. The highest wave runs about {0} up the beach.
-In year {0} after the impact, the worst, no month is warm and light enough for crops to grow.
-In year {0} after the impact, the worst, only {1} of the {2} months that crops usually have are warm and light enough.
+In typical houses of the country it strikes
 Indian Ocean
 Indoors, away from windows
 Injured
@@ -764,11 +769,9 @@ It can pull the Earth away from the Sun
 It can take up to 200 years.
 It could reach you
 It could, for hours or longer. The storm pulls on power lines here {0} times as hard as it did in Quebec in 1989, when the grid went down. How long repairs would take is not simulated.
-It crossed our path nine days too late
-It decides where the ozone layer suffers most.
+It crossed our path nine days behind us
 It does nobody any harm.
 It does not sound like much. The ice comes down from the poles and does not stop.
-It ends where the simulation has got to.
 It fades over months
 It feels hotter than strong sunshine, but bare skin can stand it
 It feels no hotter than strong sunshine
@@ -786,27 +789,27 @@ It gets {0} deep.
 It gets {0} deep. Whoever stays drowns.
 It gives {0} of today's light
 It has been on its way for millions of years. It can wait a minute.
+It has played to the end. Look around, or drag the timeline back.
+It has played to the end. Point at the map to see what happened there, or drag the timeline back.
+It has played to the end. Tap the map to see what happened there, or drag the timeline back.
 It hits the Earth's magnetic field at {0}, and compass needles begin to swing
-It is below your horizon, so you notice nothing
 It is closest to us
-It is dead and dark
 It is ground rock and glass, as fine as sand or flour. It gets into eyes, lungs, engines and drinking water
-It is half as far away as today
 It is never dark here while they last
 It is too weak to matter here
 It is {0} away, as it is today
-It is {0} here, and {1} on average all over the world
-It keeps the ash out of eyes and lungs. But {0} of ash is enough to bring weak roofs down.
+It is {0} here, and {1} on average worldwide
+It keeps ash out of your eyes and lungs, but {0} of ash is enough to bring weak roofs down.
 It lasted {0}, while waves from the whole length of the fault passed. Aftershocks follow
 It leaves a crater {0} wide.
 It lies {0} deep
-It lifted the hills around Kathmandu by a metre
 It looks {0} times as wide as today
 It moves the sea floor and sends out a tsunami.
 It must have between 0.001 and 20 times the mass of the Sun.
 It must pass between 7.5 million and 15 billion km from the Sun.
 It must take between 1 and 200 years.
 It opens a hole {0} wide in the sea and sends out tsunamis.
+It plays up to the point reached so far.
 It pulls at the sea fifty times as hard
 It pulls at the sea more than eight times as hard
 It pulls on power lines here as hard as it did in Quebec in 1989, when the grid went down. The power could fail for hours or longer
@@ -815,17 +818,13 @@ It pulls on power lines here {0} times as hard as it did in Quebec in 1989, when
 It rises by {0} a day
 It runs at {0}
 It silences short-wave radio on the day side of the Earth for {0}.
-It sinks towards the poles together with the sea
 It slips by
 It slows steadily for ten years, until one day lasts a whole year.
 It stays dry here, {0} above the new sea.
 It stays dry here.
 It stays dry here. On the nearest coast the sea rises by up to {0}.
 It stays on this device. Map pictures are downloaded.
-It stops slowing down
-It was thrown out by the impact, and buries everything
-It went out {0} ago. All of its last light is here now
-It will miss Earth. In February 2025 it had a 3.1% chance of hitting on 22 December 2032, the highest ever for an asteroid of its size, until better measurements ruled that out. Nigeria lay on its possible path, so here it falls on Lagos.
+It went out {0} ago. Its last light has just arrived
 It will miss, but for a while nobody could be sure
 It would destroy {0} of the world's ozone layer.
 It would do no harm from there.
@@ -838,9 +837,8 @@ Its ash rises {0} into the air.
 Its heat alone would burn people 500 km away. Never built
 Its light left the Sun eight minutes ago, and no warning can travel faster
 Its magnetic field
-Its tides are {0} as strong as those of the Moon
-Its tides are {0} times as strong as those of the Moon
-Its tsunami killed people all around the Indian Ocean
+Its tides are {0} as strong as the Moon's
+Its tides are {0} times as strong as the Moon's
 Its {0} pieces hit within {1}.
 Jan
 Japan
@@ -879,6 +877,7 @@ Length that breaks
 Leningrad, 1 megaton in the air
 Leningrad, 9 megatons in the air
 Leningrad, ten warheads of 40 kilotons
+Less detail, so the battery lasts longer
 Less than a year of natural background radiation
 Lights
 Lights here
@@ -889,11 +888,11 @@ Liu et al. 2014, Nature Communications 5, 3481. NASA 2014, Near Miss: The Solar 
 Load satellite pictures and streets
 Loading satellite pictures
 Loading the streets around you
+Long-distance radio fades
 Longitude
 Longitude must be between 180° W and 180° E.
 Looking for the light switch.
 Looking for the off switch. There is none.
-Looking through the towns around you…
 Loose rock
 Loose rubble and dust, full of gaps. Breaks up easily
 Los Angeles
@@ -922,7 +921,7 @@ Medium
 Melosh and Collins 2005, Nature 434, 157, for the energy. The crater can be measured.
 Mercury
 Meteor Crater, Arizona
-Millions of tonnes that rise above the weather. There they turn into a haze that dims the Sun.
+Millions of tonnes that rise above the weather and turn into a haze that dims the Sun.
 Mobile phones need power, and maps on them need satellites. What the storm does to those is not simulated.
 Molten rock
 Montague Island
@@ -930,7 +929,7 @@ Moon
 Moon comes closer
 Moon {0} away
 More about your privacy
-More rock melts than the crater could hold, leaving a vast layer of molten rock instead of a lasting crater.
+More rock melts than the crater can hold, so a vast layer of molten rock forms instead of a lasting crater.
 More settings
 Most brick, stone and framed buildings are destroyed
 Most of these formulas are real. A few are not trying.
@@ -943,7 +942,7 @@ Mount Rainier, United States
 Moves large branches
 Moves small branches
 Moving a lot of imaginary rock. Real rock would take longer.
-Much depends on luck: on which side it passes, and where the Earth is just then.
+Much depends on luck: which side it passes on, and where the Earth is then.
 Multi-storey brick buildings collapse
 Mushroom cloud
 Mushroom cloud top
@@ -975,6 +974,7 @@ Next
 Next piece
 Night
 No ash falls here. All you notice is the cold.
+No ash falls here. The cooling is too slight to feel.
 No bomb of more than 50 Mt has ever been tested. Above 100 Mt, blast and cloud come from simulations made for this app, and heat and crater from formulas for smaller bombs.
 No burns
 No burns expected
@@ -990,8 +990,8 @@ No town called “{0}”. Try another spelling, or coordinates like 51.5, -0.12
 No warmer
 No warmer than before
 No wave higher than 5 cm reaches any of the listed ports.
-No. Glowing ash flows burn and bury the houses as well.
-No. No wave worth the name gets near you.
+No. Glowing ash flows burn and bury houses too.
+No. No wave you would notice gets near you.
 No. Nothing we know of could move the Moon like this.
 No. Nothing we know of could stop the Earth like this.
 No. Power lines here hardly notice.
@@ -1001,7 +1001,7 @@ Nobody
 Nobody can say how many would die. For years the sun would harm people, crops and life in the sea, and hunger could follow.
 Nobody dies here
 Nobody dies of the storm itself. What a long power cut would do is not simulated.
-Nobody has ever built a bomb this large. The strongest in service today have a few megatons.
+Nobody has ever built a bomb this large. The largest in service today are a few megatons.
 Nobody here dies on the first day.
 Nobody here lives through all this.
 Nobody here lives through the first day.
@@ -1014,26 +1014,27 @@ Nobody lives through this here.
 Nobody survives that.
 Nobody would die on the first day.
 None
-None of it reaches this place.
 None of the {0} pieces does anything here.
 None of the {0} pieces kills anybody here.
 None of them die.
 None of these happened. They come from exercises and studies that are over 40 years old. Death counts use today's population.
+North America's strongest earthquake, magnitude 9.2
 North Korea: 2017 test, 250 kt
-Northern lights
+Northern and southern lights
 Northern lights far to the south, and power cuts
 Northern lights overhead down to here
 Not even the newborn Sun was that faint.
 Not felt
 Not for a real emergency
-Not to be seen
+Not visible
 Nothing
 Nothing deadly gets here from this eruption.
 Nothing deadly gets here on the first day.
-Nothing here is left
-Nothing holds Earth now
+Nothing holds it now
+Nothing is left here
+Nothing reaches this place.
 Nothing this big has hit since the Earth was young.
-Nothing this large was ever built. The largest bomb ever tested had 50 megatons. These numbers come from formulas and simulations.
+Nothing this large was ever built. The largest bomb ever tested was 50 megatons. These numbers come from formulas and simulations.
 Nothing we know of could do this. If it did happen, this is what the sea would do.
 Nothing we know of could do this. If it did happen, this is where the sea would go.
 Nothing.
@@ -1046,19 +1047,13 @@ Nuclear Weapon Archive. It rests on Russian accounts, which nobody else could ch
 Oct
 Of 100 people here, 1 dies.
 Of 100 people here, {0} die.
-Of how fast it turns today. One day then lasts {0}.
-Of the air near the ground at this moment, on average over day and night
 Off
 Official advice
-On average over a whole year, counted from when it begins.
-On average over a whole year, counted from when the star is closest to the Sun.
-On average over day and night. The fainter line is what it would have been.
 On flat ground the tsunami could run {0} inland. It should not reach ground more than {1} above the sea.
 On shore
 On the first day
 On the first day, if it happens at night
 On the ground
-Once round
 Once the heating fails
 One US weapon over a Soviet city of about the same size as Detroit, now Saint Petersburg.
 One bomb, or hundreds
@@ -1070,13 +1065,13 @@ One day, perhaps
 One hit after another, all around the Earth
 One large weapon over Leningrad, now Saint Petersburg, 9 times the size of the study's usual example.
 One like it comes every few years.
-One like this never takes us from the Sun, whichever side it comes from.
 One of the cases the US Congress was shown to explain what a single weapon would do to a city.
-One of the deadliest ever, though not one of the strongest
+One of the deadliest earthquakes, though not one of the strongest
+One orbit
 One piece at a time, please.
 One side drops, as in places where the land is being pulled apart.
 One side is pushed up over the other, as under mountains that are still growing.
-One this near is not expected in the whole life of the Earth.
+One this near is not expected in the Earth's lifetime.
 One this near or nearer happens about every {0}.
 One this strong or stronger comes about every {0}.
 One very large weapon over central Detroit, 25 times the size of the study's usual example.
@@ -1086,7 +1081,7 @@ One weapon over central Detroit, set off high enough to knock down more building
 Only bombs of more than 100 Mt can explode higher than 12 km here.
 Only instruments notice it
 Only the tallest towers would rise above it
-Only {0} of the {1} months that crops usually have to grow are warm enough
+Only {0} of the usual {1} growing months are warm enough
 Oppenheimer 2003, Progress in Physical Geography 27, 230. Raible et al. 2016, WIREs Climate Change 7, 569.
 Or anything from {0} to {1}.
 Or just a distance
@@ -1116,6 +1111,9 @@ Pick on map
 Picture
 Piece {0}
 Piece {0} alone
+Piece {0} is the worst one here.
+Piece {0} is the worst one here. It hits {1} after piece 1.
+Piece {0} is the worst one here. It hits {1} before piece 1.
 Piece {0} of {1}
 Pieces
 Pinatubo
@@ -1127,6 +1125,9 @@ Planets
 Planned in 1954
 Plates
 Play
+Play again
+Play from the start
+Play or pause
 Play sound
 Point at the map to read the value there.
 Poorly built houses are badly damaged, others slightly
@@ -1152,7 +1153,6 @@ Radiation kills most people within weeks
 Radiation makes some people ill
 Radiation sickness. Up to nine in ten die within 2 to 12 weeks
 Radio
-Radio over long distances fades
 Radio silence
 Radio works
 Radio works again
@@ -1169,11 +1169,12 @@ Red: people start to die. Without medical care, 4.5 Gy (grays) kills most people
 Remembered on this device only.
 Ries
 Ries, Germany
+Right above
+Right at the centre, {0}.
 Right here
 Right under the bomb the blast comes from above, so there is little wind
 Right under the star
 Right where it happens
-Right where it happens, this is what it does: {0}.
 Rises
 Roads cannot be used when it is wet
 Rock
@@ -1181,6 +1182,7 @@ Rock breaks for {0} and slips by {1}.
 Rock falling back
 Rock lost to space
 Rock melted
+Rock thrown out by the impact buries everything
 Rock vaporised
 Roofs and inside walls of wood-framed buildings give way
 Roofs fall in under the weight
@@ -1218,6 +1220,7 @@ Sendai
 Sep
 September
 Set the distance from you
+Sets which half of the Earth starts in summer.
 Settings
 Severe radiation sickness, and nine in ten or more die within weeks
 Shake the view
@@ -1228,8 +1231,6 @@ Shaking felt by all, slight damage
 Shaking felt indoors
 Shaking partly collapses buildings
 Shaking wrecks solid buildings
-Share of the ozone layer that is gone at the worst time
-Share of the ozone layer that is gone at this moment
 Ships and aircraft far from land lose their radio
 Shoemaker-Levy 9
 Shoemaker-Levy 9 hits the Earth
@@ -1246,7 +1247,6 @@ Side it comes from
 Side of the Sun it passes
 Sideways
 Simulate
-Simulate it again
 Simulating the blast in 3D
 Simulating the impact
 Simulating the mushroom cloud
@@ -1267,14 +1267,14 @@ Slowly
 Slows down
 Smoke
 Solar system
-Solid rock, like most asteroids that cross Earth's path
+Solid rock, like most asteroids that cross the Earth's path
 Solving for x. It is always x.
 Some
 Some books say −73 °C after a year. That leaves out how long the sea keeps its heat, and the ice that then covers it.
 Some dead stars have magnetic fields so strong they crack and flare for a fraction of a second. None we know of is near us.
 Some nausea and vomiting, with recovery expected
-Some of it is still being worked out, so save again once that is done.
-Some simulations take minutes. If you would rather not wait, you can watch while they run, but it may stutter.
+Some numbers are still being worked out, so save again when finished.
+Some simulations take minutes. You can watch while they run instead of waiting, though the picture may stutter.
 Some studies find that hardly any smoke gets that high. Then the climate stays as it is.
 Some windows break
 Soot
@@ -1291,13 +1291,11 @@ Space bar
 Speed
 Speed must be between 5 and 72 km/s.
 Speed of the cloud
-Speed when it got as far as the Earth
+Speed on reaching the Earth
 Spica
 Stand at your place
-Stands right above
 Start again
 Start now
-Start or pause
 Starts
 Starts under
 Staying outdoors could kill you.
@@ -1310,8 +1308,8 @@ Stone
 Stop
 Stop choosing a place, or stop loading
 Stop here
-Stop here and simulate
-Stopping here, and keeping what there is.
+Stop here and play
+Stopping here and keeping what is done.
 Storm
 Storms from the Sun
 Streets and buildings
@@ -1336,11 +1334,11 @@ Sundial
 Sundial, 10,000 Mt
 Sundial, 10,000 megatons
 Sunlight
-Sunlight that is left
+Sunlight must be between none and 110% of today's.
 Supernova
 Supernova bright in X-rays
 Sweeps well-built houses away
-Taken along
+Taken with it
 Taking the derivative of a very bad day.
 Tambora
 Tambora, Indonesia
@@ -1353,10 +1351,9 @@ Temperature here in the first years
 Temperature in large cities
 Temperature of the whole world
 Ten small warheads spread over one city. Together they are less than half a megaton, but the study expects about as many deaths as from one of 1 megaton.
-Ten times as heavy as Jupiter, and dark. It passes closer to the Sun than Venus does, and Earth hardly notices.
+Ten times as heavy as Jupiter, and dark. It passes closer to the Sun than Venus does. The Earth stays, but gets a few degrees warmer.
 Ten times as heavy as Jupiter, dark, and closer to the Sun than Venus
 That counts only the shaking, not the tsunami.
-That decides which half of the Earth starts in summer.
 That did not work. Please try again.
 That does not count people who drown in the tsunami.
 That does not count the fallout, which comes later and kills more slowly.
@@ -1371,44 +1368,45 @@ The Earth drifts off into the dark.
 The Earth falls into the Sun
 The Earth falls into the Sun.
 The Earth goes with the star.
-The Earth has caught the comet and pulled it apart. Its pieces come back one by one, as they did to Jupiter in 1994, and find another side of the Earth each time.
+The Earth has caught the comet and pulled it apart. Its pieces return one by one, as on Jupiter in 1994, and hit a different side of the Earth each time.
 The Earth itself shields you. What they do to the air spreads around the world within months
 The Earth leaves the Sun
 The Earth runs into another planet
 The Earth runs into another planet.
 The Earth runs into the star
 The Earth runs into the star.
+The Earth slows by only a fifth, over five years. The sea still leaves the equator and drowns land in the north.
 The Earth stands still
-The Earth stays on its way around the Sun.
+The Earth stays in its orbit around the Sun.
 The Earth stays with the Sun, but on a new orbit.
+The Earth stays with the Sun, but the Moon's orbit is disturbed. Two years later it hits the Earth.
 The Earth stops at once
 The Earth stops turning
-The Earth turns only a fifth more slowly. The sea still leaves the equator and drowns land in the north.
 The Earth's magnetic field must be between 0.05 and 2 times today's.
 The Earth's own magnetic field
 The Earth's surface is made of huge plates of rock, and one slides under another here. The strongest earthquakes are of this kind, and so are most that cause tsunamis.
 The Moon
+The Moon arrives and stays
 The Moon as near as it can be
 The Moon at a quarter of the distance
 The Moon comes closer
-The Moon comes to 100,000 km. It looks four times as wide, and pulls at the sea more than fifty times as hard.
-The Moon comes to {0}
 The Moon falls
-The Moon falls on the Earth.
 The Moon hangs still
-The Moon has come, and stays
 The Moon hides the Sun here
 The Moon hits the Earth
+The Moon hits the Earth.
 The Moon is behind you
+The Moon is half as far away
+The Moon moves to 100,000 km. It looks four times as wide, and pulls at the sea more than fifty times as hard.
+The Moon moves to {0}
 The Moon must end up between 20,000 and 384,400 km away.
-The Moon must take between 0 and 30 days to come.
+The Moon must take between 0 and 30 days to arrive.
 The Moon sets out
 The Oshika Peninsula
 The Pacific Northwest
 The Quebec blackout
 The Sun begins to fade
 The Sun begins to grow brighter
-The Sun can keep between nothing and 110% of its light.
 The Sun could not do this. The heat inside it would keep it shining for millions of years. But it shows what its light does for us.
 The Sun does change like this, but over hundreds of millions of years.
 The Sun fades away
@@ -1418,39 +1416,43 @@ The Sun gets darker
 The Sun gets {0} brighter
 The Sun goes dark
 The Sun goes out
-The Sun goes out. Its last light takes eight minutes to get here.
+The Sun goes out. Its last light takes eight minutes to reach us.
 The Sun has gone out
+The Sun is below your horizon, so you notice nothing
 The Sun loses {0} of its light
 The Sun rises once a year now, and in the west
 The Sun stays as it is
+The Sun stops changing
 The Sun was that faint about {0} ago, when it was younger.
+The Sun was this faint long ago, and has grown brighter ever since.
 The Sun will be that bright in about {0}. It grows brighter as it ages.
 The UV index at noon under a clear sky. The fainter line is what it would have been.
 The aftermath
 The air all over the world
-The air begins to snow out
-The air gets as thin as high up in the mountains.
+The air begins to fall as snow
+The air gets as thin as it is high in the mountains.
 The air here gets no warmer.
 The air is as thin as in the mountains, 2,000 m up
 The air is at its hottest
 The air is thinner than in the highest town on Earth
 The air keeps moving at {0}, faster than in any tornado ever measured. The sea does not reach here.
-The air stops them {0} up and glows, for {1}
+The air shifts towards the poles with the sea
+The air stops them {0} up and glows for {1}
 The app keeps a log of how fast it runs and what it is working on. It stays on this device, and it does not say where you are.
 The ash does harm here, but hardly anybody dies of it.
 The ash is spread by the month's usual winds, averaged over many days. On any single day it would fall in a narrower strip and lie deeper.
+The ash stops falling
 The asteroid that ended the dinosaurs
 The blast hits
 The blast is here now
 The blast wave passes, too low-pitched and weak to hear. {0} of extra air pressure
 The brightest burst ever seen
 The brightest gamma-ray burst
-The close-up shows a rougher one until it is done.
-The close-up shows it once there is a first version.
+The close-up shows a rougher cloud until it is done.
+The close-up shows the cloud once a first version is ready.
 The cloud gets here in {0}
 The cloud is passing the Earth
 The cloud must leave the Sun at 450 to 7,000 km/s.
-The cloud of the impact covers the sky. It is darker than after dusk
 The cloud points north, so there is no storm.
 The cloud reaches the Earth
 The cloud was on its way for
@@ -1458,7 +1460,7 @@ The cold is over
 The cold lasted
 The coldest time
 The coldest time here
-The comet comes straight from its way around the Sun and has only just broken up. Its pieces hit in a line across half the Earth.
+The comet comes straight from orbit around the Sun and has just broken up. Its pieces hit in a line across half the Earth.
 The crater's final shape comes from the simulation too. Details smaller than {0} are not reliable.
 The dark visitor
 The date must be between 1900 and 2300.
@@ -1482,21 +1484,23 @@ The explosive power, the height of 6,000 feet (1.8 km) and the place.
 The fault runs the same way as the nearest plate boundary, {0} away.
 The fault slipped by
 The files include your location.
-The fireball formula gives a size close to Earth itself, where it breaks down, so it is not drawn.
+The fireball formula gives a size close to the Earth itself, where it breaks down, so it is not drawn.
 The first nuclear bomb used in war, 16 kilotons
 The first piece hits
 The first tremors are here now
 The first tremors arrive
+The first wave arrives after {0}.
 The first wave gets here
-The first wave gets here after {0}.
-The first wave gets to the nearest coast after {0}, {1} from you.
+The first wave reaches the nearest coast after {0}, {1} from you.
 The first wave reaches the nearest coast, {0} from you
 The first weak tremors arrive {0} before it.
+The first-day numbers are for piece {0} alone. The years after are for the whole comet.
 The flare must be between class M1 and X10,000.
 The flare of a dead star
 The formula for the size of the mushroom cloud ends at 30 Mt. Above that it comes from our own simulation.
 The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.
 The ground has shifted for good
+The ground here is higher than the wave
 The ground shakes
 The ground stops
 The ground stops instantly. Everything not part of the rock keeps moving east: people, houses, the sea and the air.
@@ -1509,21 +1513,24 @@ The hills north of Kathmandu
 The hottest time here
 The hour must be between 0 and 24.
 The houses appear when it is done.
+The impact cloud covers the sky. It is darker than after dusk
 The impact is {0} that way
 The inside of the Earth
 The largest bomb ever tested, 50 megatons
 The largest eruption of the last two million years
 The largest eruption that satellites have watched from start to end
 The largest volcanic eruption of the last two million years
-The last great one was 640,000 years ago. The US Geological Survey puts the chance of another at about 1 in 730,000 a year. Smaller eruptions are far more likely.
+The last great earthquake was on 26 January 1700, and Japanese records note when its tsunami arrived. The US Geological Survey gives about a 15% chance of another within 50 years.
+The last great eruption was 640,000 years ago. The US Geological Survey puts the chance of another at about 1 in 730,000 a year. Smaller eruptions are far more likely.
 The last nuclear bomb used in war
-The last of the ash is down
-The last one was on 26 January 1700; Japanese records note when its tsunami arrived. The US Geological Survey gives about a 15% chance of another within 50 years.
 The last open sea freezes over
 The lights are at their best
 The lights are up there, but nobody sees them
 The lights in the sky here
 The lights of May 2024
+The lights rise {0}° into the northern sky
+The lights rise {0}° into the southern sky
+The lights shine overhead
 The magnetic field of the cloud must be between −200 and 200 nanotesla.
 The map and the numbers appear when it is done.
 The map is blurred until then.
@@ -1531,7 +1538,7 @@ The map is coloured by something else now: {0}. Tick a line to see its ring agai
 The midday sun here
 The middle of town is higher than the wave, but the lower parts are not
 The model spreads the slip more evenly
-The model tracks Earth's water in 70 km squares as the Moon and Sun pull on it. It skips rivers and narrow bays, where water piles up higher, and leaves out wind, earthquakes and volcanoes that such a pull might trigger.
+The model tracks the Earth's water in 70 km squares as the Moon and the Sun pull on it. It skips rivers and narrow bays, where water piles up higher, and leaves out wind, earthquakes and volcanoes that such a pull might trigger.
 The month must be between 1 and 12.
 The most famous storm from the Sun, and one of the strongest
 The nearest part that breaks is {0} away.
@@ -1540,9 +1547,8 @@ The nearest town where hardly anybody dies is {0}, {1} {2} of you.
 The next big one, California
 The next big one, Japan
 The next big one, Pacific Northwest
-The next year is remembered as the year without a summer
 The northern lights appear
-The northern lights do not get as far as here.
+The northern lights do not reach this far.
 The northern lights get here, but only while it is too bright to see them.
 The number and type of weapons are blacked out. One weapon per aim point is assumed, with 160 kilotons for cities and 1.7 megatons for airfields. Only the first 300 cities and 100 airfields are used.
 The number of deaths appears when it is done.
@@ -1552,8 +1558,6 @@ The number, the explosive power, the air bursts, and a spacing where the circles
 The numbers are quick estimates until it is done.
 The numbers come from a rougher run until it is done.
 The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad, and a few of the numbers can be much further off.
-The numbers for the first day are those of piece {0} alone. The years after are those of the whole comet.
-The one that missed us
 The only asteroid known to have hit the deep ocean
 The other star
 The ozone layer blocks most of the Sun's ultraviolet light.
@@ -1565,7 +1569,7 @@ The picture and the numbers appear when it is done.
 The picture and the numbers follow as it runs.
 The picture may show where you are.
 The places, explosive powers and times of 13 weapons. The paper counts 30, but the rest were aimed at troops whose positions it does not give.
-The places, the kind of burst, the total of about 48 megatons, the power of one weapon and four times.
+The places, the kind of burst, the total of about 48 megatons, one weapon's power and four burst times.
 The places, the usual attack of four 500 kiloton air bursts, and ten weapons totalling 9 megatons on London.
 The places, their order of priority, the number of aim points in each city, ground bursts on airfields and bursts at 1,200 feet (365 m) over cities.
 The places, whether each burst was in the air or on the ground, the explosive power of ten weapons, and the times of the two waves.
@@ -1586,15 +1590,15 @@ The scenario behind the yearly ShakeOut earthquake drills. This part of the San 
 The sea
 The sea and air would keep moving at up to {0}.
 The sea boils away
-The sea comes here after {0}.
 The sea does not get here.
 The sea gets here
+The sea gets here after {0}.
 The sea is 300 m deep here
+The sea is up to {0} higher in the far north and south, and {1} lower at the equator
 The sea moves, and a billion people have to move too
 The sea runs to the poles and leaves the tropics dry
-The sea stands up to {0} higher in the far north and south, and {1} lower at the equator
-The sea would come to {0}.
 The sea would hold back some of the ash. The simulation leaves that out.
+The sea would reach {0}.
 The sea would rise by up to {0} in the far north and south.
 The shaking begins to ease
 The shaking is here now
@@ -1602,14 +1606,12 @@ The shaking would kill nobody.
 The shaking would kill {0}.
 The share of ash must be between 5% and 100%.
 The simulation has not got that far yet.
-The simulation is over. Look around, or drag the timeline back.
-The simulation is over. Point at the map to see what happened there, or drag the timeline back.
-The simulation is over. Tap the map to see what happened there, or drag the timeline back.
 The sky glows
+The slowing stops
 The solar storm that missed us
 The southern San Andreas Fault, magnitude 7.8
 The southern lights appear
-The southern lights do not get as far as here.
+The southern lights do not reach this far.
 The southern lights get here, but only while it is too bright to see them.
 The speed must be between 5 and 200 km/s.
 The star
@@ -1617,26 +1619,27 @@ The star did not look where it was going.
 The star in Orion's shoulder. You could see it by day
 The star is below your horizon when its rays arrive.
 The star is closest to us
+The star is {0}° above your horizon when its rays arrive.
 The star never rises here.
 The star pushes the Earth inwards, closer to the Sun than Mercury is.
-The star stands {0}° above your horizon when its rays arrive.
-The star takes the Earth along
-The star takes the Earth along. A year there has 16 months.
+The star takes the Earth with it
+The star takes the Earth with it. A year there lasts 16 months.
 The start must be on the fault.
 The storm
 The storm has died down
 The storm is at its height
 The storm is {0}.
+The storm that missed us
 The strong shaking is here now
 The strongest ever measured, magnitude 9.5
 The strongest flash ever to reach us from outside the solar system
-The strongest in North America, magnitude 9.2
 The strongest storm from the Sun in twenty years
 The sulphur dioxide must be between 0 and 10 billion tonnes.
 The sun here stays too low to do much harm.
 The sun is at its strongest
 The temperatures appear when it is done.
 The temperatures are a sketch. They follow the heat of the land, the sea and the ice, but they leave out clouds that thicken or vanish.
+The time from first to last piece must be between 1 minute and 30 days.
 The tsunami arrives
 The tsunami is still being worked out. Nobody can say yet what it does here.
 The tsunami is the main danger here.
@@ -1647,19 +1650,18 @@ The volcano is {0} that way
 The volume must be between 0.01 and 10,000 km³.
 The wall of rock gets here
 The warmest month averages {0} instead of {1}, and the coldest {2} instead of {3}.
-The water has run off
-The water runs off and comes back, {0} times in all.
-The water stands at its highest
+The water drains away and returns, {0} times in all.
+The water has drained away
+The water is at its deepest
 The waves reach further as it runs.
 The weather service has no colour for this.
-The whole Earth
 The whole comet was {0} wide.
 The whole world
 The whole world would get {0} colder.
 The wind blows at up to {0}.
+The wind drops below hurricane strength
 The wind here
-The wind is no longer as strong as in a hurricane
-The world averages {0} today. After {1} it would be {2}, and after {3} {4}.
+The world averages {0} today. After {1} it would be {2}, and after {3}, {4}.
 The world has about 12,000 nuclear weapons. None of them has been used in a war since 1945.
 The world is less than 0.2 °C colder than usual. One year differs from the next by as much
 The worst case the Japanese government plans for
@@ -1671,16 +1673,10 @@ Then next to nothing changes. Scientists still argue about which of the two is r
 Then the sea comes here, and it stays.
 Then the sea comes here.
 There is no air left to measure: the flying rock sweeps it away.
-There is sea here, and it stays.
-There is sea here. It falls by up to {0} and rises by up to {1}.
 There must be between 2 and 60 pieces.
-These numbers are those of piece {0} alone.
-They are hot ash and gas that rush down from the volcano, faster than anybody can run. Some eruptions of this size have buried three times as much ground as is usual
-They can come at any time of the eruption, faster than anybody can run.
-They reach {0}° up into the northern sky
-They reach {0}° up into the southern sky
-They stand right overhead
-Thicker than anywhere at sea level today
+These numbers are for piece {0} alone.
+They can come at any time during the eruption, faster than anybody can run.
+Thicker than usual at sea level
 Thin air
 Thinner than in the highest town on Earth
 Thinner than on top of Mount Everest
@@ -1689,14 +1685,16 @@ Third-degree burns, and grass and paper catch fire
 Third-degree burns, and plywood catches fire
 Thirteen hits within minutes, from Newfoundland to the Indian Ocean
 This app is for learning and exploring. Do not use it to plan for an emergency, or to decide what to do in a real disaster.
+This counts only the first day, without the tsunami.
+This counts only the first day.
+This counts the eruption itself, not the years after.
 This impact has enough energy to boil off more sea water than the whole atmosphere weighs. What follows is not simulated.
 This impact is too small to warm the world's air.
 This is a rough model, and not advice for an emergency.
-This is about the eruption itself, and not the years after.
-This is about the first day, and leaves out the tsunami.
-This is about the first day.
 This is only the first day.
 This only changes the view from your place, not the numbers. The Sun is highest at 12:00. Nights always have a full Moon, so that you can see something.
+This piece is the worst one here.
+This spot stays under the sea.
 Throw this away?
 Thrown out
 Tick what to show on the map. Distances are from the centre of the explosion that reaches furthest.
@@ -1720,12 +1718,14 @@ Too dark for plants
 Too heavy for a planet and too light to shine like a star.
 Too little sun to burn
 Too weak to break windows. {0} of extra air pressure
-Too weak to matter much to anybody.
+Too weak to matter.
 Too weak to set dry leaves alight
 Total heat from the fireball per square metre
 Towards the poles, summer nights are too bright to see the lights.
 Town or coordinates
 Towns
+Tracking the ash in the wind
+Tracking the star and planets
 Tsar Bomba
 Tsar Bomba, Novaya Zemlya
 Tsunami
@@ -1755,7 +1755,7 @@ US: Trident, 90 kt
 UV index at noon on the worst day, under a clear sky. 11 or more is called extreme
 UV index at noon under a clear sky, at this moment. 11 or more is called extreme
 UV index of {0} or more on {1} days in ten years, instead of {2}
-UV index {0} at noon, where {1} is usual for the day
+UV index {0} at noon, instead of the usual {1}
 Under glowing ash flows
 Under the ash it is darker than after dusk
 Under the ice it stays liquid for thousands of years
@@ -1773,7 +1773,7 @@ Usual
 Valdivia
 Vehicles thrown and crushed, with almost nothing left standing
 Venus
-Very shallow angles are less reliable: the path is treated as a straight line, ignoring the curve of the Earth.
+Very shallow angles are less reliable because the path is treated as a straight line without the Earth's curve.
 Vesuvius, Italy
 Visibility must be between 1 and 100 km.
 Volcanic ash
@@ -1836,7 +1836,7 @@ Where it explodes
 Where it is worst, the shaking kills about {0}.
 Where it starts
 Where the plan does not say, bombs explode at the height that flattens the most houses. When several bombs hit one place, they are spread out until their circles of destruction touch.
-Where water stands {0} deep, about {1} of the people died in Japan in 2011, where many had left in time, and {2} in Banda Aceh in 2004, where nobody had been warned.
+Where water is {0} deep, about {1} of people died in Japan in 2011, where many left in time, and {2} in Banda Aceh in 2004, where nobody was warned.
 Where you are, the water gets {0} deep.
 Which bursts were in the air and which on the ground. The paper only gives totals for each kind of target.
 White cotton clothing catches fire, and everything that burns more easily
@@ -1851,7 +1851,7 @@ Wind shear must be between 0 and 5 m/s per km.
 Wind speed must be between 0 and 180 km/h (50 m/s).
 Windows break
 With a tsunami, if it moves the sea floor
-Within hours the sea runs over most of the land
+Within hours the sea floods most of the land
 Within minutes
 Within the first minute.
 Without a cool place to go to
@@ -1865,7 +1865,7 @@ Work everything out before it starts
 Work it out
 Work out the rest
 Working out how hot the air gets
-Working out how warm it gets
+Working out the temperatures
 Working out the years after
 Working out what happens here…
 Working out where the sea goes
@@ -1881,21 +1881,24 @@ Wulf et al. 2014, EGU2014-6040.
 Year
 Year 1
 Year 10
+Year {0} after the impact is the worst: no month has enough warmth and light for crops to grow.
+Year {0} after the impact is the worst: only {1} of the usual {2} growing months have enough warmth and light.
 Years of extremes
 Yellowstone
 Yellowstone erupts again
 Yellowstone, United States
 Yes. Any shade keeps the harsh light off your skin. It does not help the crops, or the life in the sea.
-Yes. In an ordinary house you get a half to a fifth of the radiation of the fallout, and in a basement about a tenth.
-Yes. It keeps the ash out of eyes and lungs, and there is too little of it to break roofs.
+Yes. In an ordinary house you get half to a fifth of the fallout radiation, and in a basement about a tenth.
+Yes. It keeps ash out of your eyes and lungs, and there is too little to bring roofs down.
 You
+You are at sea. The water falls by up to {0} and rises by up to {1}.
 You are further inland than that
 You are in
 You are inside the crater
 You can move your place afterwards and see what changes.
 You can pause at any moment and drag the timeline back.
 You can see up to {0} away
-You have changed it, so this is no longer what really happened.
+You changed a setting, so this is no longer the real event.
 You hear a boom
 You need a clear sky
 You stopped the simulation early, so some numbers are missing or less exact.
@@ -1909,13 +1912,11 @@ You would have {0} until the first deadly thing gets here: {1}.
 You would have {0} until the sea at the nearest coast is half a metre higher than usual. That is enough to sweep people away.
 You would have {0}.
 You would not notice a thing.
-You would not notice it, but thermometers would.
 You would probably die.
 You would probably survive.
 You would see the flash before that.
 You would survive.
 Your chances are about even.
-Your ground is higher than the wave
 Your phone will be fine. The power station may not.
 Your place
 Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.
@@ -1924,7 +1925,7 @@ Your town
 Your town, to see what happens there
 a bus
 a dead star in the Milky Way
-a fault {0} long and {1} wide, within {2}
+a fault {0} long and {1} wide, in {2}
 a few cm
 a few mm or less
 a few people
@@ -1968,6 +1969,7 @@ an eruption this big or bigger about every {0}, somewhere on Earth
 an hour of sunlight
 an impact this big or bigger about every {0}, somewhere on Earth
 arrival
+as far away as now
 as much as the asteroid itself
 as today
 as usual
@@ -1984,6 +1986,7 @@ at sea
 away
 away from the coast
 before
+before it is closest
 before its rays arrive
 before the Sun goes dark
 before the asteroid bursts
@@ -2005,8 +2008,8 @@ buried 400 km²
 bury {0} km²
 bury {0}, and run for up to {1}
 by about {0} for the same reason
-by about {0} from the friction, if none of the heat gets away
-by {0} from the friction, if none of the heat got away
+by about {0} from friction, if no heat escapes
+by {0} from friction, if no heat escaped
 calm
 calmer
 car
@@ -2016,7 +2019,6 @@ close to us
 closest to the Sun
 cloud
 coldest
-comes to where {0} live
 comets
 complete
 counting…
@@ -2027,6 +2029,7 @@ deadly fallout
 debris
 dinosaur killer
 done
+down by {0} at the worst time
 down to 25°
 down to 30° in the south and 36° in the north
 down to between 35° and 40°
@@ -2070,10 +2073,9 @@ half
 half as bright
 half as far
 hangs still
-harder than in any tornado ever measured, where another {0} live
 hardly
 hardly any
-hardly any of it is flooded
+hardly any is flooded
 hardly any. The hot air shoots more than {0} up, out of the atmosphere
 hardly anybody
 hardly anybody dies
@@ -2093,8 +2095,7 @@ impact
 in places out to 900 km, where the air bent the sound back down
 in the air, most likely
 in the east, every {0}
-in the west, every {0}, because it goes round faster than the Earth turns
-in {0}, and in {1} today
+in the west, every {0}, because it orbits faster than the Earth turns
 insurance premium
 is lost
 it could
@@ -2123,7 +2124,7 @@ nearly 40 m above the sea
 nearly flat
 never
 never again: it stays where it is in the sky
-never this fast. The Moon slows Earth too, so gently that it takes 200 million years for a day to reach 25 hours
+never this fast. The Moon slows the Earth too, but so gently that it takes 200 million years for a day to reach 25 hours
 never: nothing we know of could move the Moon like this
 new star
 night
@@ -2134,7 +2135,7 @@ no danger
 no glowing flows
 no light
 nobody
-nobody by the storm itself. Long power cuts would kill, and that is not simulated
+nobody by the storm itself. Deaths from long power cuts are not simulated
 nobody dies
 nobody knows
 nobody knows. The largest bomb ever tested reached 64 km
@@ -2149,13 +2150,13 @@ north-east
 north-west
 not all
 not known, for the same reason
+not known. Harm comes slowly, as stronger sunlight hurts people, crops and sea life
 not known. Harvests would fail, and hunger would follow
-not known. The harm comes slowly, through the sun, the harvests and the sea
 not known: the Moon passes too slowly to tell from a few days
 not once since the Earth was young
 not under a weak roof
 not worked out yet
-not worked out. The wave is followed to the shore, but not up the valleys
+not worked out. The model tracks the wave to the shore, not up valleys
 nothing that could be measured
 nothing that could be measured, though it electrified the upper air down to 20 km
 nowhere
@@ -2196,9 +2197,10 @@ planets
 points north
 pressure wave
 radiation
-radiation of the first minute
+radiation in the first minute
 radio back
 rays
+reaches where {0} live
 real time
 red star
 right here
@@ -2230,7 +2232,6 @@ stands still
 standstill
 star is closest
 start
-stays as far away
 stays dry
 stays with the Earth
 stays with the Sun
@@ -2242,6 +2243,7 @@ still working it out…
 stop
 straight at us, assumed here
 straight down
+stronger than in any tornado ever measured, where {0} also live
 strongest sun
 sunburn and poorer harvests
 tea
@@ -2254,7 +2256,7 @@ the desert of Arizona
 the dinosaurs' asteroid
 the end
 the friction would make it boil
-the ground itself goes up and down by {0}
+the ground itself rises and falls by {0}
 the impact itself
 the molten rock
 the sea off Cape Horn
@@ -2273,7 +2275,6 @@ towers
 tsunami
 twilight
 typical
-until it is closest
 up to 10 cm
 up to 121 m deep
 up to 298,000 in the worst case, most by the tsunami
@@ -2281,8 +2282,8 @@ up to 6.4 m
 up to 7.5 m
 up to {0}
 up to {0} colder
+up to {0} frozen
 up to {0} higher in the far north and south, and up to {1} lower at the equator
-up to {0} of it frozen
 usual for its magnitude
 usual for its size
 waiting for the simulation
@@ -2300,19 +2301,20 @@ yes
 yes, but rarely
 {0} ({1} today)
 {0} a second
-{0} above it
 {0} above normal at sea, and about {1} as it runs up a beach. On flat ground it could reach {2} inland.
 {0} above normal sea level
+{0} above the sea
 {0} after piece 1
 {0} after {1}
 {0} and {1} down
 {0} and {1} up
 {0} as bright as the Sun
 {0} as bright as the full moon
+{0} as strong as the Moon's
 {0} as strong as the one that blacked out Quebec in 1989
-{0} as strong as those of the Moon
 {0} at night, {1} on a sunny afternoon
 {0} at the end of the second year, if countries stop trading food
+{0} at worst
 {0} away
 {0} away. Remembered on this device only.
 {0} before
@@ -2366,10 +2368,12 @@ yes, but rarely
 {0} if you stay outdoors for the next day, {1} in a basement
 {0} in the glowing flows, and {1} under collapsing roofs
 {0} in {1}
+{0} is flooded at some point
+{0} is gone here. Ozone blocks the Sun's ultraviolet light
+{0} is under water now
 {0} keep moving faster than {1} when the ground stops
 {0} kilotons
 {0} later
-{0} less at the worst time
 {0} light years
 {0} live where the water gets more than 2 m deep
 {0} longer
@@ -2391,10 +2395,6 @@ yes, but rarely
 {0} of fallen rock. {1}
 {0} of heat over {1}
 {0} of heat within {1}
-{0} of it at worst
-{0} of it is flooded at some time
-{0} of it is gone here. It blocks the Sun's ultraviolet light
-{0} of it is under water now
 {0} of soot, or anything from {1} to {2}
 {0} of the Earth, {1} today
 {0} of the full moon, at its brightest
@@ -2407,7 +2407,6 @@ yes, but rarely
 {0} on average now, then hotter than {1}, and {2} later on
 {0} on average now, then up to {1}
 {0} on average now, then up to {1} and down to {2}
-{0} on average over day and night
 {0} on average, {1} at most
 {0} on bare skin outdoors
 {0} on shore
@@ -2426,9 +2425,9 @@ yes, but rarely
 {0} sideways and {1} down
 {0} sideways and {1} up
 {0} times as bright as the Sun
+{0} times as strong as the Moon's
 {0} times as strong as the one that blacked out Quebec in 1989
-{0} times as strong as those of the Moon
-{0} times as strong as today. If the sea had time to keep up, it would stand {1} higher beneath the Moon
+{0} times as strong as today. If the sea could keep up, it would rise {1} higher beneath the Moon
 {0} times as wide
 {0} times as wide as today, and {1} times as bright when it is full
 {0} times fainter than the Sun
@@ -2465,7 +2464,7 @@ yes, but rarely
 {0} wide, {1} deep
 {0} wide, {1} deep, in dry soil
 {0} worldwide, and {1} in the worst places
-{0} would have to move lower; nobody can live permanently in such thin air
+{0} would have to move lower. Nobody can live permanently in such thin air
 {0} years
 {0} {1}
 {0} {1} of the explosion
@@ -2480,12 +2479,14 @@ yes, but rarely
 {0}, all at once
 {0}, assumed here
 {0}, at strength 6 or more out of 12
+{0}, averaged over day and night
 {0}, coming down at {1}°
+{0}, compared with {1} today
+{0}, over {1}
 {0}, spread over {1}
 {0}, the size that makes the right crater in this model
 {0}, who live where the sea will be
 {0}, with wind chosen to match
-{0}, within {1}
 {0}, {1}
 {0}, {1} away
 {0}, {1} times as much as Pinatubo in 1991
@@ -2500,7 +2501,7 @@ yes, but rarely
 {0}° N
 {0}° S
 {0}° W
-{0}° from the magnetic equator. That decides how well you see the lights.
+{0}° from the magnetic equator, which decides how well you see the lights.
 −412 nT
 −589 nT
 −600 to −1,150 nT

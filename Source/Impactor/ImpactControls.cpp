@@ -4720,7 +4720,7 @@ void FImpactControls::PlanMoon()
 		const TSharedRef<AImpactScene::FHome> Was = MakeShared<AImpactScene::FHome>();
 		Do([this, Was] { *Was = Scene().GetHome(); Scene().SetHome({TEXT("La Paz, Bolivia"), -16.5, -68.15}); });
 		Wait(0.5);
-		Check(TEXT("Where it stays dry, the chart shows the coast"), [this] { return True(TEXT("The coast"), Text(ImpactText::Say(TEXT("How high the sea stands on the nearest coast"))).IsValid()); });
+		Check(TEXT("Where it stays dry, the chart shows the coast"), [this] { return True(TEXT("The coast"), Text(ImpactText::Say(TEXT("How high the sea rises on the nearest coast"))).IsValid()); });
 		Do([this, Was] { Scene().SetHome(*Was); });
 		Wait(0.5);
 	}

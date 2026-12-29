@@ -41,7 +41,7 @@ void SImpactPanel::TellSunlight(TFunctionRef<void(FEvent)> Add) const
 	const FString Left = Say(TEXT("It gives {0} of today's light"), {Percent(FMath::RoundToInt32(100 * C.share))});
 	if (GoesOut(C))
 	{
-		Add({0, Say(TEXT("dark")), Say(TEXT("The Sun goes dark")), Say(TEXT("It went out {0} ago. All of its last light is here now"), {Seconds(kSunlightS)})});
+		Add({0, Say(TEXT("dark")), Say(TEXT("The Sun goes dark")), Say(TEXT("It went out {0} ago. Its last light has just arrived"), {Seconds(kSunlightS)})});
 		const LastGlow Jupiter = lastGlow(JupiterAu), Saturn = lastGlow(SaturnAu);
 		Add({Jupiter.least, Say(TEXT("planets")), Say(TEXT("The planets go out")), Say(TEXT("Jupiter after {0} to {1}, Saturn after {2} to {3}. The Sun's last light has to reach them and return here. The stars stay"), {Seconds(Jupiter.least), Seconds(Jupiter.most), Seconds(Saturn.least), Seconds(Saturn.most)})});
 	}
@@ -50,7 +50,7 @@ void SImpactPanel::TellSunlight(TFunctionRef<void(FEvent)> Add) const
 	else
 	{
 		Add({0, Say(TEXT("start")), C.share < 1 ? Say(TEXT("The Sun begins to fade")) : Say(TEXT("The Sun begins to grow brighter")), FString()});
-		Add({C.years * YearDays * DayS, Say(TEXT("complete")), C.share <= 0 ? Say(TEXT("The Sun has gone out")) : Say(TEXT("From now on the Sun stays as it is")), C.share <= 0 ? FString() : Left});
+		Add({C.years * YearDays * DayS, Say(TEXT("complete")), C.share <= 0 ? Say(TEXT("The Sun has gone out")) : Say(TEXT("The Sun stops changing")), C.share <= 0 ? FString() : Left});
 	}
 	if (const FWarmHere* H = WarmHere())
 		TellWarmth(Add, *H);
@@ -109,7 +109,7 @@ FString SImpactPanel::SunlightExpectation() const
 	const SunChange& C = Scene->Sunlight().Change();
 	const double Soon = C.years > 0 ? C.years : 1, Late = Soon + (C.share < 0.5 ? 10 : 100);
 	const auto After = [&](double Of) { return Seconds(Of * YearDays * DayS); };
-	return Say(TEXT("The world averages {0} today. After {1} it would be {2}, and after {3} {4}."), {Celsius(Years->usualWorld()), After(Soon), Warmth(Years->world(Soon * YearDays)), After(Late), Warmth(Years->world(Late * YearDays))});
+	return Say(TEXT("The world averages {0} today. After {1} it would be {2}, and after {3}, {4}."), {Celsius(Years->usualWorld()), After(Soon), Warmth(Years->world(Soon * YearDays)), After(Late), Warmth(Years->world(Late * YearDays))});
 }
 
 // ---- The settings --------------------------------------------------------------------------------------------
@@ -138,15 +138,15 @@ TSharedRef<SWidget> SImpactPanel::SunlightSettings()
 		return Control(MoveTemp(Settings));
 	};
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, One({.Label = Say(TEXT("Sunlight that is left")), .Tag = "Sunlight", .Low = 0, .High = 100 * SunYears::kBoils, .Step = 1, .Units = {{TEXT("%"), 1}, {TEXT(""), 1}}, .Format = [](double V) { return V < 0.05 ? Say(TEXT("none")) : Say(TEXT("{0}%"), {Exact(ThreeFigures(V))}); },
+	Put(Box, One({.Label = Say(TEXT("Final sunlight")), .Tag = "Sunlight", .Low = 0, .High = 100 * SunYears::kBoils, .Step = 1, .Units = {{TEXT("%"), 1}, {TEXT(""), 1}}, .Format = [](double V) { return V < 0.05 ? Say(TEXT("none")) : Say(TEXT("{0}%"), {Exact(ThreeFigures(V))}); },
 		.Marks = {{Say(TEXT("no light")), 0}, {Say(TEXT("half as bright")), 50}, {Say(TEXT("today")), 100}}}, [](const SunChange& C) { return 100 * C.share; }, [](SunChange& C, double V) { C.share = V / 100; }), 18);
-	Put(Box, Words([this, Now] { return !Scene.IsValid() ? FString() : Now().share <= 0 ? Say(TEXT("The Sun goes out. Its last light takes eight minutes to get here.")) : InItsLife(Now().share); }, 14, false, Soft), 2);
+	Put(Box, Words([this, Now] { return !Scene.IsValid() ? FString() : Now().share <= 0 ? Say(TEXT("The Sun goes out. Its last light takes eight minutes to reach us.")) : InItsLife(Now().share); }, 14, false, Soft), 2);
 	Put(Box, One({.Label = Say(TEXT("How long that takes")), .Tag = "Sunlight years", .Low = 0, .High = 200, .Step = 1, .Units = {{TEXT(""), 1}}, .Format = [](double V) { return V < 0.005 ? Say(TEXT("at once")) : V < 1.005 ? Say(TEXT("1 year")) : Say(TEXT("{0} years"), {Exact(ThreeFigures(V))}); },
 		.Marks = {{Say(TEXT("at once")), 0}, {Say(TEXT("a lifetime")), 80}}}, [](const SunChange& C) { return C.years; }, [](SunChange& C, double V) { C.years = V; }), 14);
 	Put(Box, Words(Say(TEXT("Begins in")), 15, true), 16);
 	Put(Box, Seasons([this, Now] { return Scene.IsValid() ? FMath::RoundToInt32(Now().day) : 80; }, [this](int Day) { ChangeSunlight([Day](SunChange& C) { C.day = Day; }); }), 8);
-	Put(Box, Words(Say(TEXT("That decides which half of the Earth starts in summer.")), 14, false, Soft), 6);
-	Put(Box, Words([this, Now] { return Scene.IsValid() && Now().share < 0.7 ? Say(TEXT("The Sun could not do this. The heat inside it would keep it shining for millions of years. But it shows what its light does for us.")) : Say(TEXT("The Sun does change like this, but over hundreds of millions of years.")); }, 14), 16);
+	Put(Box, Words(Say(TEXT("Sets which half of the Earth starts in summer.")), 14, false, Soft), 6);
+	Put(Box, Words([this, Now] { return Scene.IsValid() && Now().share < 0.7 ? Say(TEXT("The Sun could not do this. The heat inside it would keep it shining for millions of years. But it shows what its light does for us.")) : Now().share < 1 ? Say(TEXT("The Sun was this faint long ago, and has grown brighter ever since.")) : Say(TEXT("The Sun does change like this, but over hundreds of millions of years.")); }, 14), 16);
 	Put(Box, PlaceSettings(), 18);
 	Put(Box, SNew(SBox), 20);
 	return Box;

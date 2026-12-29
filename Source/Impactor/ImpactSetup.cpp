@@ -36,7 +36,7 @@ TSharedRef<SWidget> SImpactPanel::SetupScreen()
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	const auto Of = [this](EKind Which) { return [this, Which] { return Kind() == Which; }; };
 	Put(Box, When([this] { return RealAgain && RealKind == Kind() && !IsReal(); }, SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("You have changed it, so this is no longer what really happened.")), 15, false, Soft) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Words(Say(TEXT("You changed a setting, so this is no longer the real event.")), 15, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[ Small(Say(TEXT("Back to what happened")), [this] {
 			const TFunction<void()> Load = RealAgain;
 			Load();
@@ -96,7 +96,7 @@ FString SImpactPanel::Expectation() const
 		const FImpactStar& Shine = Scene->Shine();
 		const FString Text = Shine.Harms() ? Say(TEXT("It would destroy {0} of the world's ozone layer."), {Percent(FMath::Max(1, FMath::RoundToInt32(100 * Shine.Star().worstOfWorld())))}) : Say(TEXT("It would do no harm from there."));
 		const double Every = Shine.Star().yearsBetween();
-		return Then(Text, Every <= 0 ? FString() : Every > 4.5e9 ? Say(TEXT("One this near is not expected in the whole life of the Earth.")) : Say(TEXT("One this near or nearer happens about every {0}."), {Years(Every)}));
+		return Then(Text, Every <= 0 ? FString() : Every > 4.5e9 ? Say(TEXT("One this near is not expected in the Earth's lifetime.")) : Say(TEXT("One this near or nearer happens about every {0}."), {Years(Every)}));
 	}
 	if (IsVolcano())
 	{
@@ -253,7 +253,7 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	Put(Box, When([this] { return HasPlace(); }, SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ HeadOf(Words([this] { return IsNuclear() ? Say(TEXT("Where it explodes")) : IsQuake() ? Say(TEXT("Starts under")) : IsStar() ? Say(TEXT("Stands right above")) : IsVolcano() ? Say(TEXT("Erupts at")) : IsComet() ? Say(TEXT("The first piece hits")) : Say(TEXT("Hits")); }, 15, true), Words(Say(ForFingers() ? TEXT("or tap the map") : TEXT("or click the map")), 14, false, Soft)) ]
+		+ SVerticalBox::Slot().AutoHeight()[ HeadOf(Words([this] { return IsNuclear() ? Say(TEXT("Where it explodes")) : IsQuake() ? Say(TEXT("Starts under")) : IsStar() ? Say(TEXT("Right above")) : IsVolcano() ? Say(TEXT("Erupts at")) : IsComet() ? Say(TEXT("The first piece hits")) : Say(TEXT("Hits")); }, 15, true), Words(Say(ForFingers() ? TEXT("or tap the map") : TEXT("or click the map")), 14, false, Soft)) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 18)
 		[ Search("Impact", [this] { return Scene.IsValid() ? ImpactPlace() : FString(); }, Say(TEXT("Town or coordinates")), [this](const FString&, double Latitude, double Longitude) { SetImpactPlace(Latitude, Longitude); },
 			[this] {
@@ -410,7 +410,7 @@ TSharedRef<SWidget> SImpactPanel::StarSettings()
 	Put(More, Words(Say(TEXT("Time of the year")), 15, true), 12);
 	// The four that the ozone layer was worked out for. In between it would make little difference.
 	Put(More, Seasons([this, Now] { return Scene.IsValid() ? Now().day : 80; }, [this](int Day) { ChangeStar([Day](StarScenario& S) { S.day = Day; }); }), 8);
-	Put(More, Words(Say(TEXT("It decides where the ozone layer suffers most.")), 14, false, Soft), 6);
+	Put(More, Words(Say(TEXT("Changes where the ozone layer suffers most.")), 14, false, Soft), 6);
 	Put(Box, PlaceSettings(), 16);
 	Put(Box, Expander(Say(TEXT("More settings")), Say(TEXT("Fewer settings")), "More star", More), 14);
 	return Box;
@@ -453,14 +453,14 @@ TSharedRef<SWidget> SImpactPanel::SolarSettings()
 		.Marks = {{Say(TEXT("May 2024")), 1}, {Say(TEXT("Carrington, 1859")), 45}}}, &SolarScenario::flareX), 14);
 	Put(Box, Words([this] {
 		const double Seconds0 = Scene.IsValid() ? Scene->Solar().Storm().radioSeconds() : 0;
-		return Seconds0 < 600 ? Say(TEXT("Too weak to matter much to anybody.")) : Say(TEXT("It silences short-wave radio on the day side of the Earth for {0}."), {Seconds(Seconds0)});
+		return Seconds0 < 600 ? Say(TEXT("Too weak to matter.")) : Say(TEXT("It silences short-wave radio on the day side of the Earth for {0}."), {Seconds(Seconds0)});
 	}, 14, false, Soft), 2);
 	Put(Box, SolarControl({.Label = Say(TEXT("Speed of the cloud")), .Tag = "Cloud speed", .Low = 450, .High = 5000, .Units = {{TEXT("km/s"), 1}}, .Format = [](double V) { return Exact(V) + TEXT("\u00A0km/s"); },
 		.Marks = {{Say(TEXT("May 2024")), 1226}, {Say(TEXT("Carrington, 1859")), 2356}}}, &SolarScenario::cloudKmS), 14);
 	Put(Box, Words([this] { return Scene.IsValid() ? Say(TEXT("It gets here after {0}."), {Seconds(Scene->Solar().Storm().arrivalSeconds())}) : FString(); }, 14, false, Soft), 2);
 	Put(Box, SolarControl({.Label = Say(TEXT("Its magnetic field")), .Tag = "South", .Low = 2, .High = 150, .bZero = true, .Units = {{TEXT("nT"), 1}, {TEXT("nt"), 1}}, .Format = [](double V) { return V <= 0 ? Say(TEXT("points north")) : Exact(V) + TEXT("\u00A0nT"); },
 		.Marks = {{Say(TEXT("a usual cloud")), 10}, {Say(TEXT("May 2024")), 50}}}, &SolarScenario::southNt), 14);
-	Put(Box, Words(Say(TEXT("How strongly it points south. That is what makes a storm. A cloud that points north slides past the Earth and does next to nothing, and nobody can tell which it is until about an hour before.")), 14, false, Soft), 2);
+	Put(Box, Words(Say(TEXT("How strongly it points south. That is what makes a storm. A cloud pointing north slides past the Earth and does next to nothing, and nobody knows which way it points until about an hour before.")), 14, false, Soft), 2);
 	Put(Box, PlaceSettings(), 16);
 	const auto Hour = [this](FImpactSun::EWhen Which) {
 		return FOption{Which == FImpactSun::EWhen::Night ? Say(TEXT("Night")) : Say(TEXT("Day")), [this, Which] { if (Scene.IsValid()) Scene->SetSolar(SolarScenario(Scene->Solar().Scenario()), Which, false); },
@@ -573,7 +573,7 @@ TSharedRef<SWidget> SImpactPanel::VolcanoSettings()
 	Put(More, VolcanoControl({.Label = Say(TEXT("Sulphur dioxide")), .Tag = "Sulphur", .Low = 0.1, .High = 5000, .bZero = true, .Units = {{TEXT("Mt"), 1}, {TEXT("mt"), 1}}, .Format = [](double V) { return Exact(V) + TEXT("\u00A0Mt"); },
 		.Note = [this, Now] { return Scene.IsValid() && Now().sulphurMt == TwoFigures(usualSulphurMt(Now().magmaKm3)) ? Say(TEXT("usual for its size")) : FString(); }},
 		[](const VolcanoScenario& S) { return S.sulphurMt; }, [](VolcanoScenario& S, double V) { S.sulphurMt = V; }), 12);
-	Put(More, Words(Say(TEXT("Millions of tonnes that rise above the weather. There they turn into a haze that dims the Sun.")), 14, false, Soft), 2);
+	Put(More, Words(Say(TEXT("Millions of tonnes that rise above the weather and turn into a haze that dims the Sun.")), 14, false, Soft), 2);
 	Put(More, VolcanoControl({.Label = Say(TEXT("Blown out as ash")), .Tag = "Ash share", .Low = 0.05, .High = 1, .Step = 0.01, .Units = {{TEXT("%"), 0.01}, {TEXT(""), 0.01}}, .Format = [](double V) { return Percent(FMath::RoundToInt32(100 * V)); }},
 		[](const VolcanoScenario& S) { return S.ashShare; }, [](VolcanoScenario& S, double V) { S.ashShare = V; }), 12);
 	Put(More, Words(Say(TEXT("The rest runs over the ground as glowing flows.")), 14, false, Soft), 2);
@@ -721,7 +721,7 @@ TSharedRef<SWidget> SImpactPanel::WeaponSettings()
 		.Marks = {{Say(TEXT("smallest")), 0.02}, {Say(TEXT("Hiroshima")), 16}, {Say(TEXT("Tsar Bomba")), 50000}, {Say(TEXT("Sundial")), kNuclearMostKt}}},
 		[](const FPlan& P) { return P.Weapon.yieldKt; }, [](FPlan& P, double V) { P.Weapon.yieldKt = V, P.Weapon.burstHeightM = FMath::Min(P.Weapon.burstHeightM, highestBurstM(V)); }), 18);
 	const auto Giant = [this, Plan] { return Scene.IsValid() && Plan().Weapon.yieldKt > kNuclearGiantKt; };
-	Put(Box, When(Giant, Words(Say(TEXT("Nothing this large was ever built. The largest bomb ever tested had 50 megatons. These numbers come from formulas and simulations.")), 14, false, Soft)), 6);
+	Put(Box, When(Giant, Words(Say(TEXT("Nothing this large was ever built. The largest bomb ever tested was 50 megatons. These numbers come from formulas and simulations.")), 14, false, Soft)), 6);
 
 	const TSharedRef<SVerticalBox> Real = SNew(SVerticalBox);
 	for (const NuclearPreset& P : nuclearPresets())
