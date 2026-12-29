@@ -2160,6 +2160,8 @@ void FImpactControls::PlanPlume()
 			return True(TEXT("There"), Scene().GetCloud()->IsReady()) + Same(TEXT("Seconds"), Scene().EndTime(), 1200, 4000);
 		});
 	};
+	Take(TEXT("asteroid"));
+	Click(TEXT("Simulate"));
 	Throw(TEXT("half a kilometre"), 500, 2700, 20000);
 	for (const int32 Seconds : {1, 3, 6, 12, 25, 50, 100, 200, 400, 700, 1200})
 		At(Seconds, *FString::Printf(TEXT("plume_500m_%04d"), Seconds));

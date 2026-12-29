@@ -47,11 +47,33 @@ from the first to the last. Shoemaker-Levy 9 was about 1.5 km wide [3], came to 
 two years [2]. That makes 9 days, and it took 5.5: 1.6 times too long, with nothing fitted. The size of the comet is known no better than that.
 NASA's page [2] gives the closest distance as 0.38 radii above the clouds and as 71,400 km in the same sentence. Only the first fits [1].
 
+## What the pieces do together
+
+Every piece is worked out as an asteroid of its own, with everything in [PHYSICS.md](PHYSICS.md). The close-up, the timeline and the story of your
+place follow one of them at a time. The map, the rings, the deaths and the years after are about all of them:
+
+| | How the pieces add up |
+| --- | --- |
+| Blast, wind, heat, shaking | A place gets the strongest that any one piece does there. The pieces are minutes or hours apart, so their waves never meet |
+| Debris on the ground | What lands stays, so it is the sum |
+| Chance of dying | One has to survive every piece: 1 − (1 − p₁)(1 − p₂)…, so nobody dies twice. The people come from the [same map](PEOPLE.md) as for one asteroid |
+| Rings | The circles of all pieces, drawn as one outline |
+| When the blast arrives | That of the piece you are looking at. The others have one of their own |
+| Years after | Dust, soot and sulphur of all of them in the air at once. For most strings that takes a week at the most, and it stays up for years |
+
+An example: the 20 pieces of Shoemaker-Levy 9, 500 m each, with the first one over Madrid. Together they have the energy of 9,640 Mt. About
+7.8 million people die, 6.6 million of them of the first piece. The others come down all the way round the Earth at the latitude of Madrid,
+about half of them in the sea or where hardly anybody lives.
+
 ## What is left out
 
 - The pieces are all alike. Those of Shoemaker-Levy 9 were not, but how large each was is not known.
 - A comet goes on crumbling on its way. The dust and gravel between the pieces would make the sky glow too.
-- The heat and the dust of one impact do not change what the next one does.
+- The heat and the dust of one impact do not change what the next one does. When large pieces come within minutes of each other, the air is
+  warmed by each as if the others were not there.
+- Tsunamis are simulated for the piece you are looking at, and nobody is counted as killed by them.
+- Blast from a piece that bursts in the air on a slanting path does not reach equally far on all sides. The rings on the map are circles of
+  the same area. The count of the dead goes by the real shape.
 - While the string passes, the path of the Earth round the Sun is a straight line.
 
 ## Sources

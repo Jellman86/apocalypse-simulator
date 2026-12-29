@@ -618,6 +618,7 @@ CloudCause CloudCause::fromNuclear(const Nuclear &bomb)
 
 std::optional<CloudCause> CloudCause::fromImpact(const Simulation &run)
 {
+    static const double kGroundKgM3 = StillAir::standard().density(0);
     const Summary &m = run.summary();
     const double megatons = m.surfaceEnergyJ / 4.184e15;
     if (m.outcome != Outcome::Crater || megatons > 1e5)
@@ -650,7 +651,7 @@ std::optional<CloudCause> CloudCause::fromImpact(const Simulation &run)
     out.dustKg = 0.3e9 * megatons;
     // What it was made of itself: vapour and melt, which end as drops and grains. That all of it goes up is our choice.
     out.rockKg = m.massKg;
-    out.wideM = std::cbrt(out.rockKg / (std::pow(2 * kCloudPi, 1.5) / 2 * StillAir::standard().density(0)));
+    out.wideM = std::cbrt(out.rockKg / (std::pow(2 * kCloudPi, 1.5) / 2 * kGroundKgM3));
     out.water = run.scenario().waterDepthM > 0;
     return out;
 }
@@ -664,7 +665,11 @@ double CloudCause::allJ() const
 // the height in which the air gets thinner by a factor of e, nothing holds it back.
 double CloudCause::untilS() const { return rockKg > 0 && lengthM() > 1.5 * 8500 ? 2 * CloudRun::kUntil : CloudRun::kUntil; }
 
-double CloudCause::lengthM() const { return std::cbrt(allJ() / StillAir::standard().pressure(heightM)); }
+double CloudCause::lengthM() const
+{
+    static const StillAir still = StillAir::standard(); // takes a while to work out
+    return std::cbrt(allJ() / still.pressure(heightM));
+}
 
 double CloudFilm::frameAt(double seconds) const
 {

@@ -220,7 +220,28 @@ The highest eighth of the grid slows the air down, so that waves do not come bac
 
 **The end of the film is held.** A cloud shoots above the height where it belongs, sinks back and bounces. In a flow that is perfectly round, all the sinking air meets on the axis, and the bounce throws a narrow jet up to ten kilometres high. No real cloud does that, because its sides miss each other. So once the smoke has begun to sink and its top rises again by more than a cell, the film goes back to the picture from before the bounce. From there the cloud only grows wider, as fast as the simulated one. For 1 Mt that starts after about six minutes, for 50 Mt after four, and for 1 kt not within the ten minutes.
 
-**Asteroids** that dig a crater and strike faster than 15 km/s turn rock into hot gas, and get a cloud from the same simulation (`CloudCause::fromImpact`). The [blast of an impact](PHYSICS.md) is taken to be that of a nuclear explosion with the same energy, and so is the cloud, except that half of the energy goes into the ground. That half is our choice. The dust per megaton is that of a bomb on the ground. Above 100 Mt there is no cloud, because it would leave the atmosphere. Meteor Crater in Arizona gets none either: that asteroid was too slow by the time it struck, 10 km/s in this model.
+**Asteroids** that dig a crater get a cloud from the same simulation (`CloudCause::fromImpact`), up to 100,000 Mt at the ground, which is about 1.1 km of stone at 20 km/s. Their heat comes from two places:
+
+| Heat | How much, and where it starts |
+|---|---|
+| Where it strikes | If it is fast enough to turn rock into gas (15 km/s): half of the energy that reaches the ground. The other half goes into the ground. That split is our choice. The heat starts out in as much air as the asteroid weighs |
+| On its way down | What the [flight model](PHYSICS.md) says it loses, less what shines away. It starts out in the air that the asteroid sweeps aside, as wide as it is at that height. The model stands it upright above the crater, though the real path slants |
+
+The asteroid itself goes up as dust with grains like those from the crater. For Meteor Crater in Arizona only the way down counts, because in this model it was down to 10 km/s when it struck. Its cloud still gets 40 km high.
+
+**Large ones shoot out of the atmosphere.** The air gets thinner by a factor of e every 8.5 km. Once the hot gas is wider than that, there is less and less above to hold it back, and it leaves like the shot out of a gun, up the hot channel that the asteroid has just made. Then it is only gravity that stops it. It falls back, hits the air about 100 km up, and spreads out there. [Boslough & Crawford (1997)](https://www.osti.gov/biblio/485977) found the same in their simulations: the pieces of Shoemaker-Levy 9 did it on Jupiter in 1994, and they expect it on Earth from 3 Mt upwards. Nobody has seen one here, so these numbers are untested:
+
+| Asteroid | Middle of the dust at its highest | Its top | Width after 20 minutes |
+|---|---|---|---|
+| Piece of a comet, 500 m, 11 km/s | about 230 km after 4 minutes | 520 km | 1,700 km |
+| Stone, 500 m, 20 km/s | about 300 km after 5 minutes | 1,100 km | 2,300 km |
+| Stone, 1 km, 20 km/s | about 330 km after 4 minutes | above 1,350 km, where the box ends | above 1,800 km |
+
+Three things were needed so that the same solver holds up in air a trillion times thinner than at the ground. The still air goes on to 1,000 km (US Standard Atmosphere 1976). Where density or pressure is more than twice or less than half that of still air, the solver works with the whole of it instead of the difference. And the coldest a gas can get is 30 K. The heights do not depend on the size of the cells any more: 128 and 192 cells across agree within 10% on how high the middle of the dust gets. What rises above the box, 1,000 to 2,000 km, is lost.
+
+Hot air that thin neither hides nor lights up anything, so gas counts as less and less visible between a thousandth and a ten-thousandth of the density at the ground. The film of such a plume covers twenty minutes, and its end is not held, for it falls back over hundreds of kilometres instead of meeting on the axis.
+
+Asteroids that burst in the air have no such cloud yet. Neither have those above 100,000 Mt: there the [ejecta](PHYSICS.md) and the fluid simulation take over.
 
 **Drawn, not simulated:**
 
