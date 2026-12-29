@@ -4,8 +4,10 @@
 
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <cmath>
 #include <functional>
+#include <mutex>
 #include <thread>
 #include <vector>
 
@@ -124,13 +126,53 @@ double Tillotson::pressure(double density, double energy) const
     return vapour * f + condensed * (1 - f);
 }
 
+namespace
+{
+// Computes Tillotson pressure and adiabatic sound speed together; condensed rock (the common case) uses exact derivatives
+// instead of calling pressure() three times.
+inline void pressureAndSound(const Tillotson &t, double density, double energy, double &pOut, double &cOut)
+{
+    const double eta = density / t.density0;
+    const double mu = eta - 1;
+    const double u = std::max(0.0, energy);
+    const double w = u / (t.energy0 * eta * eta) + 1;
+    const double invW = 1.0 / w;
+    const double condensed = (t.a + t.b * invW) * density * u + t.A * mu + t.B * mu * mu;
+    if (eta >= 1 || u <= t.energyIncipient)
+    {
+        pOut = condensed;
+        if (energy >= 0.0)
+        {
+            const double dPdrho = (t.a + t.b * invW * (3.0 - 2.0 * invW)) * u + (t.A + 2.0 * t.B * mu) / t.density0;
+            const double dPdu = (t.a + t.b * invW * invW) * density;
+            const double slope = dPdrho + std::max(0.0, condensed) / (density * density) * dPdu;
+            cOut = std::sqrt(std::max(slope, 0.02 * t.A / t.density0));
+            return;
+        }
+    }
+    else
+    {
+        const double thin = 1 / eta - 1;
+        const double vapour = t.a * density * u + (t.b * density * u * invW + t.A * mu * std::exp(-t.beta * thin)) * std::exp(-t.alpha * thin * thin);
+        if (u >= t.energyComplete)
+            pOut = vapour;
+        else
+        {
+            const double f = (u - t.energyIncipient) / (t.energyComplete - t.energyIncipient);
+            pOut = vapour * f + condensed * (1 - f);
+        }
+    }
+    const double dr = 1e-3 * density, du = 1e3 + 1e-3 * u;
+    const double slope = (t.pressure(density + dr, energy) - pOut) / dr + std::max(0.0, pOut) / (density * density) * (t.pressure(density, energy + du) - pOut) / du;
+    cOut = std::sqrt(std::max(slope, 0.02 * t.A / t.density0));
+}
+} // namespace
+
 double Tillotson::soundSpeed(double density, double energy) const
 {
-    const double p = pressure(density, energy);
-    const double dr = 1e-3 * density, du = 1e3 + 1e-3 * std::max(0.0, energy);
-    const double slope = (pressure(density + dr, energy) - p) / dr + std::max(0.0, p) / (density * density) * (pressure(density, energy + du) - p) / du;
-    // Thin vapour and broken rock still need a finite speed for the time step.
-    return std::sqrt(std::max(slope, 0.02 * A / density0));
+    double p = 0, c = 0;
+    pressureAndSound(*this, density, energy, p, c);
+    return c;
 }
 
 namespace
@@ -180,6 +222,12 @@ double solidus(double pressurePa)
 }
 
 double gravityAt(double r) { return kGravity * (r > kEarthRadiusM ? (kEarthRadiusM / r) * (kEarthRadiusM / r) : 1.0); }
+// 4x4 SIMD-transposed neighbour block (256 bytes = 4 cache lines) for Fluid::State::forces().
+enum PackField { PX, PY, PZ, PVX, PVY, PVZ, PM, PS, PC, PR, PB, PXX, PYY, PXY, PXZ, PYZ, PFields };
+struct alignas(64) Block4
+{
+    float v[PFields][4];
+};
 } // namespace
 
 struct Fluid::State
@@ -187,21 +235,15 @@ struct Fluid::State
     enum Field { X, Y, Z, VX, VY, VZ, Density, Energy, Mass, Peak, AX, AY, AZ, HeatRate, DensityRate, Plain, SXX = Plain, SYY, SXY, SXZ, SYZ, SXXRate, SYYRate, SXYRate, SXZRate, SYZRate, Shaking, Shocked, Fields };
     static constexpr int kRates = 10; // the last five only with strength
     static constexpr int rateField(int k) { return k < 5 ? AX + k : SXXRate + k - 5; }
-    std::vector<float> f[Fields], spare[Fields];
+    std::vector<float> f[Fields], spare[Fields], nextRate[kRates];
     std::vector<std::uint32_t> id, spareId;
     std::vector<float> pressure;
-    // What a particle's neighbours need to know about it, side by side in memory.
-    struct Packed
+    // What a particle's neighbours need to know about it, side by side in one 64-byte cache line.
+    struct alignas(64) Packed
     {
-        float x, y, z, vx, vy, vz, mass, squeeze, sound, density; // squeeze = pressure / density^2
-        float shocked; // 1 where rock is squeezed together, 0 where it only slides past itself
+        float v[PFields];
     };
     std::vector<Packed> packed;
-    struct Stress
-    {
-        float xx, yy, xy, xz, yz; // over density^2
-    };
-    std::vector<Stress> stress;
     std::vector<float> limit, shearing; // most shear it bears, Pa, and how fast it is being sheared, 1/s
     bool strength = false;
     double friction = kFriction, impactorRadius = 0, shakenUntil = 0;
@@ -288,10 +330,9 @@ Fluid::Fluid(const Scenario &scenario, const FluidSettings &settings) : m(std::m
     m->nz = static_cast<int>((m->depth + drop + 1.5 * m->halfWidth) / m->cell) + 2;
 
     m->sort();
-    std::vector<float> rate[State::kRates];
-    m->forces(rate);
+    m->forces(m->nextRate);
     for (int i = 0; i < m->rates(); ++i)
-        m->f[State::rateField(i)].swap(rate[i]);
+        m->f[State::rateField(i)].swap(m->nextRate[i]);
 }
 
 Fluid::Fluid(std::vector<FluidParticle> particles, double spacingM, double density, int threads, bool strength, double friction, bool gravity) : m(std::make_unique<State>())
@@ -318,10 +359,9 @@ Fluid::Fluid(std::vector<FluidParticle> particles, double spacingM, double densi
     m->halfWidth = 1e30;
 
     m->sort();
-    std::vector<float> rate[State::kRates];
-    m->forces(rate);
+    m->forces(m->nextRate);
     for (int i = 0; i < m->rates(); ++i)
-        m->f[State::rateField(i)].swap(rate[i]);
+        m->f[State::rateField(i)].swap(m->nextRate[i]);
 }
 
 Fluid::~Fluid() = default;
@@ -430,11 +470,12 @@ void Fluid::State::sort()
     const int cells = nx * ny * nz;
     cellOf.resize(id.size());
     slot.resize(id.size());
+    const float invHx = 1.0f / (0.5f * cell), invCell = 1.0f / cell;
     parallel(threads, n, [&](int from, int to) {
         for (int i = from; i < to; ++i)
         {
             const size_t s = static_cast<size_t>(i);
-            const float gx = (f[X][s] - ox) / (0.5f * cell), gy = (f[Y][s] - oy) / cell, gz = (f[Z][s] - oz) / cell;
+            const float gx = (f[X][s] - ox) * invHx, gy = (f[Y][s] - oy) * invCell, gz = (f[Z][s] - oz) * invCell;
             int at = cells;
             if (f[Mass][s] <= 0)
                 at = cells + 1;
@@ -515,193 +556,364 @@ void Fluid::State::forces(std::vector<float> (&rate)[kRates])
     for (int i = 0; i < rates(); ++i)
         rate[i].resize(total);
     if (strength)
-        stress.resize(total), limit.resize(total), shearing.resize(total);
+        limit.resize(total), shearing.resize(total);
+    const float hf = static_cast<float>(h), reach2 = 4 * hf * hf, soft = 0.01f * hf * hf, perH = 0.5f / hf;
+    // Wendland C2 kernel: dW/dr / r = -5 (1 - q/2)^3 * 21 / (16 pi h^5), q = r / h
+    const float slope = static_cast<float>(-5 * 21 / (16 * kPiF * std::pow(h, 5)));
     parallel(threads, n, [&](int from, int to) {
         for (size_t i = static_cast<size_t>(from); i < static_cast<size_t>(to); ++i)
         {
             const Tillotson &t = model[static_cast<int>(rock[id[i]])];
             const double rho = f[Density][i], u = f[Energy][i];
+            double rawP = 0, sound = 0;
+            pressureAndSound(t, rho, u, rawP, sound);
             // Broken rock cannot be pulled, so there is no tension.
-            pressure[i] = static_cast<float>(std::max(0.0, t.pressure(rho, u)));
-            packed[i] = {f[X][i], f[Y][i], f[Z][i], f[VX][i], f[VY][i], f[VZ][i], f[Mass][i], static_cast<float>(pressure[i] / (rho * rho)),
-                         static_cast<float>(t.soundSpeed(rho, u)), f[Density][i], strength ? f[Shocked][i] : 1.f};
-            f[Peak][i] = std::max(f[Peak][i], pressure[i]);
+            const float p = static_cast<float>(std::max(0.0, rawP));
+            pressure[i] = p;
+            f[Peak][i] = std::max(f[Peak][i], p);
+            const float invRho2 = static_cast<float>(1.0 / (rho * rho));
+            Packed &pk = packed[i];
+            pk.v[PX] = f[X][i], pk.v[PY] = f[Y][i], pk.v[PZ] = f[Z][i];
+            pk.v[PVX] = f[VX][i], pk.v[PVY] = f[VY][i], pk.v[PVZ] = f[VZ][i];
+            pk.v[PM] = f[Mass][i] * slope;
+            pk.v[PS] = p * invRho2;
+            pk.v[PR] = f[Density][i];
             if (!strength)
+            {
+                pk.v[PC] = 0.5f * static_cast<float>(sound);
+                pk.v[PB] = 1.f;
                 continue;
-            limit[i] = static_cast<float>(bears(i));
-            if (limit[i] > 0)
-                packed[i].sound = static_cast<float>(std::sqrt(double(packed[i].sound) * packed[i].sound + 4.0 / 3 * kShearShare * t.A / rho));
-            const float thin = static_cast<float>(1 / (rho * rho));
-            stress[i] = {f[SXX][i] * thin, f[SYY][i] * thin, f[SXY][i] * thin, f[SXZ][i] * thin, f[SYZ][i] * thin};
+            }
+            const float lim = static_cast<float>(bears(i));
+            limit[i] = lim;
+            if (lim > 0)
+                sound = std::sqrt(sound * sound + 4.0 / 3 * kShearShare * t.A / rho);
+            pk.v[PC] = 0.5f * static_cast<float>(sound);
+            pk.v[PB] = f[Shocked][i];
+            pk.v[PXX] = f[SXX][i] * invRho2, pk.v[PYY] = f[SYY][i] * invRho2;
+            pk.v[PXY] = f[SXY][i] * invRho2, pk.v[PXZ] = f[SXZ][i] * invRho2, pk.v[PYZ] = f[SYZ][i] * invRho2;
         }
     });
 
-    const float hf = static_cast<float>(h), reach2 = 4 * hf * hf, soft = 0.01f * hf * hf, perH = 0.5f / hf;
-    // Wendland C2 kernel: dW/dr / r = -5 (1 - q/2)^3 * 21 / (16 pi h^5), q = r / h
-    const float slope = static_cast<float>(-5 * 21 / (16 * kPiF * std::pow(h, 5)));
     const float va = static_cast<float>(kViscosityA), vb = static_cast<float>(kViscosityB);
     const int cells = nx * ny * nz;
     const float *px = f[X].data(), *py = f[Y].data(), *pz = f[Z].data();
+    const Packed *pkData = packed.data();
+    const int insideEnd = cellStart[static_cast<size_t>(cells)];
     std::atomic<float> fastest{0.f};
-    parallel(threads, n, [&](int from, int to) {
-        std::vector<int> near(4096);
-        std::vector<float> distance(4096), gathered;
-        // Seventeen columns in one block. The odd spacing stops them from competing for the same cache slots.
-        size_t column = 0;
-        const auto makeRoom = [&](size_t room) {
-            near.resize(room);
-            distance.resize(room);
-            column = room + 80;
-            gathered.resize(column * 17);
-        };
-        makeRoom(4096);
+
+    parallel(threads, insideEnd, [&](int from, int to) {
+        std::vector<int> near(1024);
+        std::vector<float> distance(512);
+        std::vector<Block4> blocks(256);
         float quickest = 0;
-        for (size_t i = static_cast<size_t>(from); i < static_cast<size_t>(to); ++i)
+        const int *cs = cellStart.data();
+        int cellIdx = static_cast<int>(std::upper_bound(cs, cs + cells + 1, from) - cs) - 1;
+        cellIdx = std::max(0, cellIdx);
+        for (; cellIdx < cells; ++cellIdx)
         {
-            const float x0 = px[i], y0 = py[i], z0 = pz[i];
-            int found = 0;
-            if (static_cast<int>(i) < cellStart[static_cast<size_t>(cells)])
-            {
-                // cellOf is out of date after sorting, so work the cell out again.
-                const int cx = static_cast<int>((x0 - ox) / (0.5f * cell)), cy = static_cast<int>((y0 - oy) / cell), cz = static_cast<int>((z0 - oz) / cell);
-                for (int kz = std::max(0, cz - 1); kz <= std::min(nz - 1, cz + 1); ++kz)
-                    for (int ky = std::max(0, cy - 1); ky <= std::min(ny - 1, cy + 1); ++ky)
+            const int cBegin = cs[cellIdx], cEnd = cs[cellIdx + 1];
+            if (cBegin >= to)
+                break;
+            if (cBegin == cEnd)
+                continue;
+            const int pBegin = std::max(from, cBegin), pEnd = std::min(to, cEnd);
+            if (pBegin >= pEnd)
+                continue;
+            const int cz = cellIdx / (nx * ny);
+            const int rem = cellIdx - cz * nx * ny;
+            const int cy = rem / nx;
+            const int cx = rem - cy * nx;
+            const int kzLo = std::max(0, cz - 1), kzHi = std::min(nz - 1, cz + 1);
+            const int kyLo = std::max(0, cy - 1), kyHi = std::min(ny - 1, cy + 1);
+            const int kxLo = std::max(0, cx - 2), kxHi = std::min(nx - 1, cx + 2) + 1;
+
+            int rowFirst[9], rowLast[9];
+            int numRows = 0, maxRun = 0, totalCands = 0;
+            for (int kz = kzLo; kz <= kzHi; ++kz)
+                for (int ky = kyLo; ky <= kyHi; ++ky)
+                {
+                    const int row = (kz * ny + ky) * nx;
+                    const int first = cs[row + kxLo], last = cs[row + kxHi];
+                    const int run = last - first;
+                    if (run > 0)
                     {
-                        const int row = (kz * ny + ky) * nx;
-                        const int first = cellStart[static_cast<size_t>(row + std::max(0, cx - 2))];
-                        const int last = cellStart[static_cast<size_t>(row + std::min(nx - 1, cx + 2) + 1)];
-                        if (static_cast<size_t>(found + last - first) > near.size())
-                            makeRoom(static_cast<size_t>(found + last - first) * 2);
-                        // Squared distances first, in a loop simple enough for vector instructions.
-                        const int run = last - first;
-                        float *away = distance.data();
-                        const float *qx = px + first, *qy = py + first, *qz = pz + first;
-                        for (int k = 0; k < run; ++k)
-                            away[k] = (x0 - qx[k]) * (x0 - qx[k]) + (y0 - qy[k]) * (y0 - qy[k]) + (z0 - qz[k]) * (z0 - qz[k]);
-                        int *out = near.data();
-                        for (int k = 0; k < run; ++k)
+                        rowFirst[numRows] = first;
+                        rowLast[numRows] = last;
+                        ++numRows;
+                        maxRun = std::max(maxRun, run);
+                        totalCands += run;
+                    }
+                }
+            if (static_cast<size_t>(totalCands) > near.size())
+                near.resize(static_cast<size_t>(totalCands) * 2);
+            if (static_cast<size_t>(maxRun) > distance.size())
+                distance.resize(static_cast<size_t>(maxRun) * 2);
+
+            for (int ii = pBegin; ii < pEnd; ++ii)
+            {
+                const size_t i = static_cast<size_t>(ii);
+                const float x0 = px[i], y0 = py[i], z0 = pz[i];
+                int found = 0;
+                int *__restrict out = near.data();
+                float *__restrict away = distance.data();
+                for (int r = 0; r < numRows; ++r)
+                {
+                    const int first = rowFirst[r], run = rowLast[r] - first;
+                    const float *__restrict qx = px + first, *__restrict qy = py + first, *__restrict qz = pz + first;
+                    for (int k = 0; k < run; ++k)
+                        away[k] = (x0 - qx[k]) * (x0 - qx[k]) + (y0 - qy[k]) * (y0 - qy[k]) + (z0 - qz[k]) * (z0 - qz[k]);
+                    int k = 0;
+                    for (; k + 8 <= run; k += 8)
+                    {
+                        unsigned mask = static_cast<unsigned>(away[k] < reach2) | (static_cast<unsigned>(away[k + 1] < reach2) << 1) |
+                                        (static_cast<unsigned>(away[k + 2] < reach2) << 2) | (static_cast<unsigned>(away[k + 3] < reach2) << 3) |
+                                        (static_cast<unsigned>(away[k + 4] < reach2) << 4) | (static_cast<unsigned>(away[k + 5] < reach2) << 5) |
+                                        (static_cast<unsigned>(away[k + 6] < reach2) << 6) | (static_cast<unsigned>(away[k + 7] < reach2) << 7);
+                        if (!mask)
+                            continue;
+                        while (mask)
                         {
-                            out[found] = first + k;
-                            found += away[k] < reach2;
+                            const int bit = std::countr_zero(mask);
+                            out[found++] = first + k + bit;
+                            mask &= mask - 1;
                         }
                     }
-            }
-            const int *list = near.data();
-            float *gx = gathered.data(), *gy = gx + column, *gz = gx + 2 * column, *gu = gx + 3 * column, *gv = gx + 4 * column, *gw = gx + 5 * column;
-            float *gm = gx + 6 * column, *gs = gx + 7 * column, *gc = gx + 8 * column, *gr = gx + 9 * column, *quick = gx + 10 * column, *gb = gx + 16 * column;
-            for (int k = 0; k < found; ++k)
-            {
-                const Packed &o = packed[static_cast<size_t>(list[k])];
-                gx[k] = o.x, gy[k] = o.y, gz[k] = o.z, gu[k] = o.vx, gv[k] = o.vy, gw[k] = o.vz;
-                gm[k] = o.mass, gs[k] = o.squeeze, gc[k] = o.sound, gr[k] = o.density, gb[k] = o.shocked;
-            }
-            const float u0 = f[VX][i], v0 = f[VY][i], w0 = f[VZ][i], s0 = packed[i].squeeze, c0 = packed[i].sound, r0 = f[Density][i], b0 = packed[i].shocked;
-            float ax = 0, ay = 0, az = 0, heat = 0, thicken = 0, signal = c0;
-            {
-                IMPACT_VECTOR_LOOP
-                for (int k = 0; k < found; ++k)
-                {
-                    const float x = x0 - gx[k], y = y0 - gy[k], z = z0 - gz[k];
-                    const float r2 = x * x + y * y + z * z;
-                    const float s = 1 - perH * std::sqrt(r2);
-                    const float grad = gm[k] * slope * s * s * s;
-                    const float closing = (u0 - gu[k]) * x + (v0 - gv[k]) * y + (w0 - gw[k]) * z;
-                    // Monaghan's artificial viscosity, which turns shocks into heat.
-                    const float mean = 0.5f * (c0 + gc[k]);
-                    const float mu = hf * (closing < 0 ? closing : 0.f) / (r2 + soft);
-                    const float rub = (vb * mu - va * mean) * mu * (b0 + gb[k]) / (r0 + gr[k]);
-                    const float pull = (s0 + gs[k] + rub) * grad;
-                    ax -= pull * x;
-                    ay -= pull * y;
-                    az -= pull * z;
-                    heat += rub * grad * closing;
-                    thicken += grad * closing;
-                    quick[k] = mean - 2 * mu;
+                    for (; k < run; ++k)
+                        if (away[k] < reach2)
+                            out[found++] = first + k;
                 }
+
+                const Packed own = pkData[i];
+                const float u0 = own.v[PVX], v0 = own.v[PVY], w0 = own.v[PVZ];
+                const float s0 = own.v[PS], halfC0 = own.v[PC], c0 = 2.f * halfC0, r0 = own.v[PR], b0 = own.v[PB];
+                const int nb = (found + 3) >> 2;
+                if (static_cast<size_t>(nb) > blocks.size())
+                    blocks.resize(static_cast<size_t>(nb) * 2);
+                Block4 *__restrict blk = blocks.data();
+                const int *__restrict list = near.data();
+                const int full = found & ~3;
+                const int nFields = strength ? PFields : PXX;
+                for (int k = 0, bi = 0; k < full; k += 4, ++bi)
+                {
+                    const float *__restrict p0 = pkData[static_cast<size_t>(list[k])].v;
+                    const float *__restrict p1 = pkData[static_cast<size_t>(list[k + 1])].v;
+                    const float *__restrict p2 = pkData[static_cast<size_t>(list[k + 2])].v;
+                    const float *__restrict p3 = pkData[static_cast<size_t>(list[k + 3])].v;
+                    Block4 &b = blk[bi];
+                    for (int fld = 0; fld < nFields; ++fld)
+                    {
+                        b.v[fld][0] = p0[fld];
+                        b.v[fld][1] = p1[fld];
+                        b.v[fld][2] = p2[fld];
+                        b.v[fld][3] = p3[fld];
+                    }
+                }
+                if (full < found)
+                {
+                    Block4 &b = blk[nb - 1];
+                    for (int lane = 0; lane < 4; ++lane)
+                    {
+                        if (full + lane < found)
+                        {
+                            const float *__restrict src = pkData[static_cast<size_t>(list[full + lane])].v;
+                            for (int fld = 0; fld < nFields; ++fld)
+                                b.v[fld][lane] = src[fld];
+                        }
+                        else
+                        {
+                            b.v[PX][lane] = x0, b.v[PY][lane] = y0, b.v[PZ][lane] = z0;
+                            b.v[PVX][lane] = u0, b.v[PVY][lane] = v0, b.v[PVZ][lane] = w0;
+                            b.v[PM][lane] = 0.f, b.v[PS][lane] = 0.f, b.v[PC][lane] = -halfC0;
+                            b.v[PR][lane] = 1.f, b.v[PB][lane] = 0.f;
+                            if (strength)
+                                b.v[PXX][lane] = b.v[PYY][lane] = b.v[PXY][lane] = b.v[PXZ][lane] = b.v[PYZ][lane] = 0.f;
+                        }
+                    }
+                }
+
+                float ax = 0, ay = 0, az = 0, heat = 0, thicken = 0, signal = c0;
+                if (strength)
+                {
+                    // Pass 1: hydrodynamics + kernel gradient; overwrites PX..PC in-place with dx..dw, wx..wz for Pass 2.
+                    alignas(16) float vax[4] = {}, vay[4] = {}, vaz[4] = {}, vheat[4] = {};
+                    alignas(16) float vsig[4] = {c0, c0, c0, c0};
+                    for (int bi = 0; bi < nb; ++bi)
+                    {
+                        Block4 &b = blk[bi];
+                        {
+                            IMPACT_VECTOR_LOOP
+                            for (int l = 0; l < 4; ++l)
+                            {
+                                const float x = x0 - b.v[PX][l], y = y0 - b.v[PY][l], z = z0 - b.v[PZ][l];
+                                const float r2 = x * x + y * y + z * z;
+                                const float s = 1.f - perH * std::sqrt(r2);
+                                const float grad = b.v[PM][l] * s * s * s;
+                                const float u = u0 - b.v[PVX][l], v = v0 - b.v[PVY][l], w = w0 - b.v[PVZ][l];
+                                const float closing = u * x + v * y + w * z;
+                                const float mean = halfC0 + b.v[PC][l];
+                                const float bOverR = (b0 + b.v[PB][l]) / (r0 + b.v[PR][l]);
+                                const float mu = hf * (closing < 0.f ? closing : 0.f) / (r2 + soft);
+                                const float rub = (vb * mu - va * mean) * mu * bOverR;
+                                const float pull = (s0 + b.v[PS][l] + rub) * grad;
+                                vax[l] -= pull * x;
+                                vay[l] -= pull * y;
+                                vaz[l] -= pull * z;
+                                vheat[l] += rub * grad * closing;
+                                const float sig = mean - 2.f * mu;
+                                vsig[l] = vsig[l] > sig ? vsig[l] : sig;
+                                b.v[PX][l] = x, b.v[PY][l] = y, b.v[PZ][l] = z;
+                                b.v[PVX][l] = u, b.v[PVY][l] = v, b.v[PVZ][l] = w;
+                                b.v[PM][l] = grad * x, b.v[PS][l] = grad * y, b.v[PC][l] = grad * z;
+                            }
+                        }
+                    }
+                    // Pass 2: deviatoric stress & H, C tensors reusing wx,wy,wz and dx..dw with zero sqrt() and 1 base pointer.
+                    const float oxx = own.v[PXX], oyy = own.v[PYY], oxy = own.v[PXY], oxz = own.v[PXZ], oyz = own.v[PYZ];
+                    alignas(16) float vhxx[4] = {}, vhxy[4] = {}, vhxz[4] = {}, vhyx[4] = {}, vhyy[4] = {}, vhyz[4] = {}, vhzx[4] = {}, vhzy[4] = {}, vhzz[4] = {};
+                    alignas(16) float vcxx[4] = {}, vcyy[4] = {}, vczz[4] = {}, vcxy[4] = {}, vcxz[4] = {}, vcyz[4] = {};
+                    for (int bi = 0; bi < nb; ++bi)
+                    {
+                        const Block4 &b = blk[bi];
+                        {
+                            IMPACT_VECTOR_LOOP
+                            for (int l = 0; l < 4; ++l)
+                            {
+                                const float wx = b.v[PM][l], wy = b.v[PS][l], wz = b.v[PC][l];
+                                const float xx = oxx + b.v[PXX][l], yy = oyy + b.v[PYY][l], xy = oxy + b.v[PXY][l], xz = oxz + b.v[PXZ][l], yz = oyz + b.v[PYZ][l];
+                                vax[l] += xx * wx + xy * wy + xz * wz;
+                                vay[l] += xy * wx + yy * wy + yz * wz;
+                                vaz[l] += xz * wx + yz * wy - (xx + yy) * wz;
+                                const float x = b.v[PX][l], y = b.v[PY][l], z = b.v[PZ][l];
+                                const float u = b.v[PVX][l], v = b.v[PVY][l], w = b.v[PVZ][l];
+                                vhxx[l] += u * wx, vhxy[l] += u * wy, vhxz[l] += u * wz;
+                                vhyx[l] += v * wx, vhyy[l] += v * wy, vhyz[l] += v * wz;
+                                vhzx[l] += w * wx, vhzy[l] += w * wy, vhzz[l] += w * wz;
+                                vcxx[l] += x * wx, vcyy[l] += y * wy, vczz[l] += z * wz;
+                                vcxy[l] += x * wy, vcxz[l] += x * wz, vcyz[l] += y * wz;
+                            }
+                        }
+                    }
+                    const auto sum4 = [](const float a[4]) { return (a[0] + a[1]) + (a[2] + a[3]); };
+                    ax = sum4(vax), ay = sum4(vay), az = sum4(vaz), heat = sum4(vheat);
+                    signal = std::max(std::max(vsig[0], vsig[1]), std::max(vsig[2], vsig[3]));
+                    const float hxx = sum4(vhxx), hxy = sum4(vhxy), hxz = sum4(vhxz);
+                    const float hyx = sum4(vhyx), hyy = sum4(vhyy), hyz = sum4(vhyz);
+                    const float hzx = sum4(vhzx), hzy = sum4(vhzy), hzz = sum4(vhzz);
+                    const float cxx = sum4(vcxx), cyy = sum4(vcyy), czz = sum4(vczz);
+                    const float cxy = sum4(vcxy), cxz = sum4(vcxz), cyz = sum4(vcyz);
+                    thicken = hxx + hyy + hzz;
+                    heat -= 2 * (oxx * hxx + oyy * hyy - (oxx + oyy) * hzz + oxy * (hxy + hyx) + oxz * (hxz + hzx) + oyz * (hyz + hzy));
+                    const float ixx = cyy * czz - cyz * cyz, ixy = cxz * cyz - cxy * czz, ixz = cxy * cyz - cxz * cyy;
+                    const float iyy = cxx * czz - cxz * cxz, iyz = cxy * cxz - cxx * cyz, izz = cxx * cyy - cxy * cxy;
+                    const float whole = cxx * ixx + cxy * ixy + cxz * ixz;
+                    shearing[i] = 0, f[Shocked][i] = 1;
+                    for (int k = 5; k < kRates; ++k)
+                        rate[k][i] = 0;
+                    if (limit[i] > 0 && whole < -0.05f * r0 * r0 * r0)
+                    {
+                        const float per = 1 / whole;
+                        const float gxx = per * (hxx * ixx + hxy * ixy + hxz * ixz), gxy = per * (hxx * ixy + hxy * iyy + hxz * iyz), gxz = per * (hxx * ixz + hxy * iyz + hxz * izz);
+                        const float gyx = per * (hyx * ixx + hyy * ixy + hyz * ixz), gyy = per * (hyx * ixy + hyy * iyy + hyz * iyz), gyz = per * (hyx * ixz + hyy * iyz + hyz * izz);
+                        const float gzx = per * (hzx * ixx + hzy * ixy + hzz * ixz), gzy = per * (hzx * ixy + hzy * iyy + hzz * iyz), gzz = per * (hzx * ixz + hzy * iyz + hzz * izz);
+                        const float third = (gxx + gyy + gzz) / 3;
+                        const float exx = gxx - third, eyy = gyy - third, ezz = gzz - third, exy = 0.5f * (gxy + gyx), exz = 0.5f * (gxz + gzx), eyz = 0.5f * (gyz + gzy);
+                        const float spin = std::sqrt((gzy - gyz) * (gzy - gyz) + (gxz - gzx) * (gxz - gzx) + (gyx - gxy) * (gyx - gxy)), squash = std::abs(3 * third);
+                        f[Shocked][i] = squash / (squash + spin + 1e-4f * c0 / hf);
+                        const float turnXY = 0.5f * (gxy - gyx), turnXZ = 0.5f * (gxz - gzx), turnYZ = 0.5f * (gyz - gzy);
+                        shearing[i] = std::sqrt(0.5f * (exx * exx + eyy * eyy + ezz * ezz) + exy * exy + exz * exz + eyz * eyz);
+                        const float stiff = static_cast<float>(2 * kShearShare * model[static_cast<int>(rock[id[i]])].A);
+                        const float xx = f[SXX][i], yy = f[SYY][i], xy = f[SXY][i], xz = f[SXZ][i], yz = f[SYZ][i], zz = -xx - yy;
+                        rate[5][i] = stiff * exx + 2 * (turnXY * xy + turnXZ * xz);
+                        rate[6][i] = stiff * eyy + 2 * (turnYZ * yz - turnXY * xy);
+                        rate[7][i] = stiff * exy + turnXY * (yy - xx) + turnXZ * yz + turnYZ * xz;
+                        rate[8][i] = stiff * exz + turnXZ * (zz - xx) + turnXY * yz - turnYZ * xy;
+                        rate[9][i] = stiff * eyz + turnYZ * (zz - yy) - turnXY * xz - turnXZ * xy;
+                    }
+                }
+                else
+                {
+                    alignas(16) float vax[4] = {}, vay[4] = {}, vaz[4] = {}, vheat[4] = {}, vthicken[4] = {};
+                    alignas(16) float vsig[4] = {c0, c0, c0, c0};
+                    for (int bi = 0; bi < nb; ++bi)
+                    {
+                        const Block4 &b = blk[bi];
+                        {
+                            IMPACT_VECTOR_LOOP
+                            for (int l = 0; l < 4; ++l)
+                            {
+                                const float x = x0 - b.v[PX][l], y = y0 - b.v[PY][l], z = z0 - b.v[PZ][l];
+                                const float r2 = x * x + y * y + z * z;
+                                const float s = 1.f - perH * std::sqrt(r2);
+                                const float grad = b.v[PM][l] * s * s * s;
+                                const float closing = (u0 - b.v[PVX][l]) * x + (v0 - b.v[PVY][l]) * y + (w0 - b.v[PVZ][l]) * z;
+                                const float mean = halfC0 + b.v[PC][l];
+                                const float bOverR = (b0 + b.v[PB][l]) / (r0 + b.v[PR][l]);
+                                const float mu = hf * (closing < 0.f ? closing : 0.f) / (r2 + soft);
+                                const float rub = (vb * mu - va * mean) * mu * bOverR;
+                                const float pull = (s0 + b.v[PS][l] + rub) * grad;
+                                vax[l] -= pull * x;
+                                vay[l] -= pull * y;
+                                vaz[l] -= pull * z;
+                                vheat[l] += rub * grad * closing;
+                                vthicken[l] += grad * closing;
+                                const float sig = mean - 2.f * mu;
+                                vsig[l] = vsig[l] > sig ? vsig[l] : sig;
+                            }
+                        }
+                    }
+                    const auto sum4 = [](const float a[4]) { return (a[0] + a[1]) + (a[2] + a[3]); };
+                    ax = sum4(vax), ay = sum4(vay), az = sum4(vaz), heat = sum4(vheat), thicken = sum4(vthicken);
+                    signal = std::max(std::max(vsig[0], vsig[1]), std::max(vsig[2], vsig[3]));
+                }
+
+                if (gravity)
+                {
+                    const double up = kEarthRadiusM + z0;
+                    const double r = std::sqrt(double(x0) * x0 + double(y0) * y0 + up * up);
+                    const double pullDown = gravityAt(r) / r;
+                    ax -= static_cast<float>(pullDown * x0);
+                    ay -= static_cast<float>(pullDown * y0);
+                    az -= static_cast<float>(pullDown * up);
+                }
+                rate[0][i] = ax, rate[1][i] = ay, rate[2][i] = az, rate[4][i] = thicken;
+                rate[3][i] = s0 * thicken + 0.5f * heat;
+                quickest = std::max(quickest, signal);
             }
-            for (int k = 0; k < found; ++k)
-                signal = std::max(signal, quick[k]);
-            if (strength)
-            {
-                float *txx = gx + 11 * column, *tyy = gx + 12 * column, *txy = gx + 13 * column, *txz = gx + 14 * column, *tyz = gx + 15 * column;
-                for (int k = 0; k < found; ++k)
-                {
-                    const Stress &o = stress[static_cast<size_t>(list[k])];
-                    txx[k] = o.xx, tyy[k] = o.yy, txy[k] = o.xy, txz[k] = o.xz, tyz[k] = o.yz;
-                }
-                const Stress own = stress[i];
-                float hxx = 0, hxy = 0, hxz = 0, hyx = 0, hyy = 0, hyz = 0, hzx = 0, hzy = 0, hzz = 0; // how speed changes with place
-                float cxx = 0, cyy = 0, czz = 0, cxy = 0, cxz = 0, cyz = 0; // and how evenly the neighbours sample it
-                {
-                IMPACT_VECTOR_LOOP
-                for (int k = 0; k < found; ++k)
-                {
-                    const float x = x0 - gx[k], y = y0 - gy[k], z = z0 - gz[k];
-                    const float s = 1 - perH * std::sqrt(x * x + y * y + z * z);
-                    const float grad = gm[k] * slope * s * s * s;
-                    const float wx = grad * x, wy = grad * y, wz = grad * z;
-                    const float xx = own.xx + txx[k], yy = own.yy + tyy[k], xy = own.xy + txy[k], xz = own.xz + txz[k], yz = own.yz + tyz[k];
-                    ax += xx * wx + xy * wy + xz * wz;
-                    ay += xy * wx + yy * wy + yz * wz;
-                    az += xz * wx + yz * wy - (xx + yy) * wz;
-                    const float u = u0 - gu[k], v = v0 - gv[k], w = w0 - gw[k];
-                    hxx += u * wx, hxy += u * wy, hxz += u * wz;
-                    hyx += v * wx, hyy += v * wy, hyz += v * wz;
-                    hzx += w * wx, hzy += w * wy, hzz += w * wz;
-                    cxx += x * wx, cyy += y * wy, czz += z * wz, cxy += x * wy, cxz += x * wz, cyz += y * wz;
-                }
-                }
-                heat -= 2 * (own.xx * hxx + own.yy * hyy - (own.xx + own.yy) * hzz + own.xy * (hxy + hyx) + own.xz * (hxz + hzx) + own.yz * (hyz + hzy));
-                // The gradient of speed is H C^-1, which is exact for any steady turning or stretching.
-                const float ixx = cyy * czz - cyz * cyz, ixy = cxz * cyz - cxy * czz, ixz = cxy * cyz - cxz * cyy;
-                const float iyy = cxx * czz - cxz * cxz, iyz = cxy * cxz - cxx * cyz, izz = cxx * cyy - cxy * cxy;
-                const float whole = cxx * ixx + cxy * ixy + cxz * ixz; // about -density^3 inside a body of rock
-                shearing[i] = 0, f[Shocked][i] = 1;
-                for (int k = 5; k < kRates; ++k)
-                    rate[k][i] = 0;
-                if (limit[i] > 0 && whole < -0.05f * r0 * r0 * r0)
-                {
-                    const float per = 1 / whole;
-                    const float gxx = per * (hxx * ixx + hxy * ixy + hxz * ixz), gxy = per * (hxx * ixy + hxy * iyy + hxz * iyz), gxz = per * (hxx * ixz + hxy * iyz + hxz * izz);
-                    const float gyx = per * (hyx * ixx + hyy * ixy + hyz * ixz), gyy = per * (hyx * ixy + hyy * iyy + hyz * iyz), gyz = per * (hyx * ixz + hyy * iyz + hyz * izz);
-                    const float gzx = per * (hzx * ixx + hzy * ixy + hzz * ixz), gzy = per * (hzx * ixy + hzy * iyy + hzz * iyz), gzz = per * (hzx * ixz + hzy * iyz + hzz * izz);
-                    const float third = (gxx + gyy + gzz) / 3;
-                    const float exx = gxx - third, eyy = gyy - third, ezz = gzz - third, exy = 0.5f * (gxy + gyx), exz = 0.5f * (gxz + gzx), eyz = 0.5f * (gyz + gzy);
-                    // Rock that only slides past itself is spared the viscosity meant for shocks (Balsara 1995,
-                    // doi:10.1016/S0021-9991(95)90221-X), which would otherwise be thicker than the shaken rock is.
-                    const float spin = std::sqrt((gzy - gyz) * (gzy - gyz) + (gxz - gzx) * (gxz - gzx) + (gyx - gxy) * (gyx - gxy)), squash = std::abs(3 * third);
-                    f[Shocked][i] = squash / (squash + spin + 1e-4f * c0 / hf);
-                    const float turnXY = 0.5f * (gxy - gyx), turnXZ = 0.5f * (gxz - gzx), turnYZ = 0.5f * (gyz - gzy);
-                    shearing[i] = std::sqrt(0.5f * (exx * exx + eyy * eyy + ezz * ezz) + exy * exy + exz * exz + eyz * eyz);
-                    const float stiff = static_cast<float>(2 * kShearShare * model[static_cast<int>(rock[id[i]])].A);
-                    const float xx = f[SXX][i], yy = f[SYY][i], xy = f[SXY][i], xz = f[SXZ][i], yz = f[SYZ][i], zz = -xx - yy;
-                    // Stress turns with the rock (Jaumann): dS/dt = 2 G e + W S - S W
-                    rate[5][i] = stiff * exx + 2 * (turnXY * xy + turnXZ * xz);
-                    rate[6][i] = stiff * eyy + 2 * (turnYZ * yz - turnXY * xy);
-                    rate[7][i] = stiff * exy + turnXY * (yy - xx) + turnXZ * yz + turnYZ * xz;
-                    rate[8][i] = stiff * exz + turnXZ * (zz - xx) + turnXY * yz - turnYZ * xy;
-                    rate[9][i] = stiff * eyz + turnYZ * (zz - yy) - turnXY * xz - turnXZ * xy;
-                }
-            }
-            if (gravity)
-            {
-                const double up = kEarthRadiusM + z0;
-                const double r = std::sqrt(double(x0) * x0 + double(y0) * y0 + up * up);
-                const double pullDown = gravityAt(r) / r;
-                ax -= static_cast<float>(pullDown * x0);
-                ay -= static_cast<float>(pullDown * y0);
-                az -= static_cast<float>(pullDown * up);
-            }
-            rate[0][i] = ax, rate[1][i] = ay, rate[2][i] = az, rate[4][i] = thicken;
-            // Each particle does its own share of the squeezing work, P / rho^2 d(rho) (Price 2012, J. Comput. Phys. 231,
-            // 759). Sharing it equally conserves energy just as well, but lets hot rock cool cold rock below zero.
-            rate[3][i] = s0 * thicken + 0.5f * heat;
-            quickest = std::max(quickest, signal);
         }
         for (float seen = fastest; quickest > seen && !fastest.compare_exchange_weak(seen, quickest);)
         {
         }
     });
+    // Particles that have flown out of the grid only feel gravity and have no neighbours.
+    if (insideEnd < n)
+    {
+        float quickest = 0;
+        for (size_t i = static_cast<size_t>(insideEnd); i < static_cast<size_t>(n); ++i)
+        {
+            float ax = 0, ay = 0, az = 0;
+            if (gravity)
+            {
+                const double x0 = px[i], y0 = py[i], up = kEarthRadiusM + pz[i];
+                const double r = std::sqrt(x0 * x0 + y0 * y0 + up * up);
+                const double pullDown = gravityAt(r) / r;
+                ax = -static_cast<float>(pullDown * x0);
+                ay = -static_cast<float>(pullDown * y0);
+                az = -static_cast<float>(pullDown * up);
+            }
+            rate[0][i] = ax, rate[1][i] = ay, rate[2][i] = az, rate[3][i] = 0, rate[4][i] = 0;
+            if (strength)
+            {
+                shearing[i] = 0, f[Shocked][i] = 1;
+                for (int k = 5; k < kRates; ++k)
+                    rate[k][i] = 0;
+            }
+            quickest = std::max(quickest, 2.f * pkData[i].v[PC]);
+        }
+        for (float seen = fastest; quickest > seen && !fastest.compare_exchange_weak(seen, quickest);)
+        {
+        }
+    }
     dt = kCourant * h / fastest;
 }
 
@@ -736,28 +948,40 @@ double Fluid::step()
     });
     s.time += dt;
     s.sort();
-    std::vector<float> rate[S::kRates];
-    s.forces(rate);
-    std::vector<double> lost(static_cast<size_t>(s.count()), 0.0);
+    s.forces(s.nextRate);
+    std::mutex lostLock;
     const float fade = s.impactorRadius > 0 ? static_cast<float>(std::exp(-dt * kShakingSound / (kShakingLasts * s.impactorRadius))) : 0.f;
     parallel(s.threads, s.count(), [&](int from, int to) {
+        double lostHere = 0.0;
         for (size_t i = static_cast<size_t>(from); i < static_cast<size_t>(to); ++i)
         {
-            const float free = s.fixed[s.id[i]] ? 0.f : 1.f;
-            const float drag = std::exp(-dt * s.sponge[s.id[i]]);
-            for (int k = 0; k < 3; ++k)
+            const std::uint32_t pid = s.id[i];
+            const float free = s.fixed[pid] ? 0.f : 1.f;
+            const float sp = s.sponge[pid];
+            if (sp > 0.f)
             {
-                float &v = s.f[S::VX + k][i];
-                v += half * free * (rate[k][i] - s.f[S::AX + k][i]);
-                lost[i] += 0.5 * s.f[S::Mass][i] * double(v) * v * (1 - double(drag) * drag);
-                v *= drag;
+                const float drag = std::exp(-dt * sp);
+                const double absorb = 1.0 - double(drag) * drag;
+                const double halfMass = 0.5 * s.f[S::Mass][i] * absorb;
+                for (int k = 0; k < 3; ++k)
+                {
+                    float &v = s.f[S::VX + k][i];
+                    v += half * free * (s.nextRate[k][i] - s.f[S::AX + k][i]);
+                    lostHere += halfMass * double(v) * v;
+                    v *= drag;
+                }
             }
-            s.f[S::Energy][i] += half * (rate[3][i] - s.f[S::HeatRate][i]);
-            s.f[S::Density][i] = std::max(alone * s.f[S::Mass][i], s.f[S::Density][i] + half * (rate[4][i] - s.f[S::DensityRate][i]));
+            else
+            {
+                for (int k = 0; k < 3; ++k)
+                    s.f[S::VX + k][i] += half * free * (s.nextRate[k][i] - s.f[S::AX + k][i]);
+            }
+            s.f[S::Energy][i] += half * (s.nextRate[3][i] - s.f[S::HeatRate][i]);
+            s.f[S::Density][i] = std::max(alone * s.f[S::Mass][i], s.f[S::Density][i] + half * (s.nextRate[4][i] - s.f[S::DensityRate][i]));
             if (s.strength)
             {
                 for (int k = 0; k < 5; ++k)
-                    s.f[S::SXX + k][i] += half * (rate[5 + k][i] - s.f[S::SXXRate + k][i]);
+                    s.f[S::SXX + k][i] += half * (s.nextRate[5 + k][i] - s.f[S::SXXRate + k][i]);
                 float &shaking = s.f[S::Shaking][i];
                 shaking *= fade;
                 if (s.time < s.shakenUntil)
@@ -768,11 +992,14 @@ double Fluid::step()
                 s.yield(i);
             }
         }
+        if (lostHere != 0.0)
+        {
+            const std::lock_guard<std::mutex> hold(lostLock);
+            s.removedJ += lostHere;
+        }
     });
-    for (double e : lost)
-        s.removedJ += e;
     for (int i = 0; i < s.rates(); ++i)
-        s.f[S::rateField(i)].swap(rate[i]);
+        s.f[S::rateField(i)].swap(s.nextRate[i]);
     if (s.gravity)
     {
         s.land();
@@ -785,12 +1012,17 @@ double Fluid::step()
 void Fluid::State::land()
 {
     const double edge = std::cos(std::min(halfWidth / kEarthRadiusM, kPiF));
+    const double edge2 = edge * edge;
+    constexpr double rEarth2 = kEarthRadiusM * kEarthRadiusM;
     for (size_t i = 0; i < id.size(); ++i)
     {
         if (fixed[id[i]] || f[Mass][i] <= 0)
             continue;
         const double x = f[X][i], y = f[Y][i], up = f[Z][i] + kEarthRadiusM;
-        const double r = std::sqrt(x * x + y * y + up * up);
+        const double r2 = x * x + y * y + up * up;
+        if (r2 > rEarth2 || (edge >= 0.0 && up > 0.0 && up * up > edge2 * r2))
+            continue;
+        const double r = std::sqrt(r2);
         if (r > kEarthRadiusM || up / r > edge)
             continue;
         const double v2 = double(f[VX][i]) * f[VX][i] + double(f[VY][i]) * f[VY][i] + double(f[VZ][i]) * f[VZ][i];
@@ -807,14 +1039,16 @@ void Fluid::State::trackSheet()
 {
     constexpr int kSectors = 24;
     std::vector<double> reach[kSectors];
+    const double lo = kEarthRadiusM + 0.5 * dx, hi = kEarthRadiusM + 2.5 * dx;
+    const double lo2 = lo * lo, hi2 = hi * hi;
     for (size_t i = 0; i < id.size(); ++i)
     {
         const double x = f[X][i], y = f[Y][i], up = f[Z][i] + kEarthRadiusM;
         const double flat = x * f[VX][i] + y * f[VY][i];
         if (flat <= 0 || flat + up * f[VZ][i] <= 0)
             continue;
-        const double height = std::sqrt(x * x + y * y + up * up) - kEarthRadiusM;
-        if (height > 0.5 * dx && height < 2.5 * dx)
+        const double r2 = x * x + y * y + up * up;
+        if (r2 > lo2 && r2 < hi2)
             reach[std::clamp(static_cast<int>((std::atan2(y, x) / (2 * kPiF) + 0.5) * kSectors), 0, kSectors - 1)].push_back(kEarthRadiusM * std::atan2(std::hypot(x, y), up));
     }
     double mean = 0;
@@ -835,7 +1069,12 @@ void Fluid::State::trackSheet()
 
 double Fluid::State::temperature(size_t i) const
 {
-    return restT[id[i]] + (heat(i) - boiled(i)) / model[static_cast<int>(rock[id[i]])].heatCapacity;
+    const std::uint32_t pid = id[i];
+    const int r = static_cast<int>(rock[pid]);
+    const Tillotson &t = model[r];
+    const double excess = std::max(0.0, f[Energy][i] - cold[r].energyAt(f[Density][i]));
+    const double boil = std::clamp(excess - t.energyIncipient, 0.0, t.energyComplete - t.energyIncipient);
+    return restT[pid] + (excess - boil) / t.heatCapacity;
 }
 
 double Fluid::State::heat(size_t i) const
