@@ -19,7 +19,7 @@
 
 **Easier to use**
 
-- Set it up, press **Simulate**, watch it, and then look around the aftermath. A loading screen shows how far the work has got, and you can go back at any time.
+- Set it up and press **Work it out**. A loading screen shows how far the work has got. Then press **Simulate**, watch it, and look around the aftermath. You can go back at any time.
 - Buttons take you to your place and to the impact.
 - Towns and seas have the names that your language gives them.
 - The words in the app are plainer.
