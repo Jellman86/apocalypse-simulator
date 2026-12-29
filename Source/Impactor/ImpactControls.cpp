@@ -2902,7 +2902,12 @@ void FImpactControls::PlanQuake()
 		return FString(TEXT("No Honolulu"));
 	});
 	Click(TEXT("Map"));
-	ColourBy(TEXT("An earthquake"), {impact::Layer::Shaking, impact::Layer::Moved, impact::Layer::Tsunami, impact::Layer::Death, impact::Layer::Arrival});
+	ColourBy(TEXT("An earthquake"), {impact::Layer::Shaking, impact::Layer::Moved, impact::Layer::Tsunami, impact::Layer::Arrival});
+	Click(TEXT("Colour death"));
+	Until(20, [this] { return Scene().GetOverlay()->IsReady(); });
+	Wait(1);
+	Shot(TEXT("tohoku_9_deaths"));
+	Check(TEXT("Nobody dies of the shaking at sea, and the key says that few do on land"), [this] { return True(TEXT("No colour"), Scene().GetOverlay()->PlaceAt(Scene(), 38.3, 143) < 0) + True(TEXT("Said"), Scene().GetOverlay()->IsNowhere()); });
 	Do([this] { OldExports = ExportFolders(); });
 	Click(TEXT("Save"));
 	Check(TEXT("The numbers of an earthquake can be saved"), [this] {
@@ -2915,6 +2920,12 @@ void FImpactControls::PlanQuake()
 		IFileManager::Get().DeleteDirectory(*(ExportRoot() / New[0]), false, true);
 		return Problem;
 	});
+
+	// Many died of the shaking itself in this one.
+	Watch(TEXT("turkey2023"));
+	Click(TEXT("Map"));
+	ToTheEnd();
+	ColourBy(TEXT("Turkey"), {impact::Layer::Death});
 
 	// One of the user's own.
 	Take(TEXT("quake"));

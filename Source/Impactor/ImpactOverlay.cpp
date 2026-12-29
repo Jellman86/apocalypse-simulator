@@ -375,12 +375,27 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 		Field->LatitudeDeg = SheetAt.X, Field->LongitudeDeg = SheetAt.Y, Field->HalfM = SheetHalfM;
 		if (!Shaken)
 			Shaken = MakeShared<FShaken, ESPMode::ThreadSafe>();
-		Work = FImpactWork::Start([Field, Quake = Scene.Tremor().Shared(), Lands = FImpactQuake::Countries(), bMoment, Felt, Time = Scene.GetTime(), Kept = Shaken]() -> TSharedPtr<const FField> {
+		Work = FImpactWork::Start([Field, Quake = Scene.Tremor().Shared(), Lands = FImpactQuake::Countries(), Floor = UImpactOcean::Relief(), bMoment, Felt, Time = Scene.GetTime(), Kept = Shaken]() -> TSharedPtr<const FField> {
 			const auto Map = [&](Layer Of) { return impact::quakeMap(*Quake, *Lands, Of, Field->LatitudeDeg, Field->LongitudeDeg, Field->HalfM, Field->Columns); };
 			// Only one of these runs at a time, so nobody else touches what is kept.
 			if (bMoment && Kept->Of != Felt)
 				Kept->Strength = Map(Layer::Shaking), Kept->Seconds = Map(Layer::Arrival), Kept->Of = Felt;
-			const std::vector<float> Whole = bMoment ? std::vector<float>() : Map(Field->Layer);
+			std::vector<float> Whole = bMoment ? std::vector<float>() : Map(Field->Layer);
+			// Nobody lives at sea. The table of countries reaches some way out, so that small islands and harbours have one.
+			if (Field->Layer == Layer::Death && !bMoment)
+			{
+				Field->bNowhere = true;
+				for (int32 i = 0; i < Field->Values.Num(); ++i)
+				{
+					if (Whole[i] < 5e-4f)
+						continue;
+					const FVector2D From((2 * (i % Field->Columns + 0.5) / Field->Columns - 1) * Field->HalfM, (2 * (i / Field->Columns + 0.5) / Field->Columns - 1) * Field->HalfM);
+					const FVector2D Place = AImpactScene::PlaceFrom(Field->LatitudeDeg, Field->LongitudeDeg, From.Size(), FMath::RadiansToDegrees(FMath::Atan2(From.X, From.Y)));
+					if (Floor && UImpactOcean::DepthOn(*Floor, Place.X, Place.Y) > 0)
+						Whole[i] = 0;
+					Field->bNowhere &= Whole[i] < 1e-3f;
+				}
+			}
 			const std::vector<float>& Values = bMoment ? Kept->Strength : Whole;
 			for (int32 i = 0; i < Field->Values.Num(); ++i)
 				Write(*Field, i, bMoment && (Kept->Seconds[i] <= 0 || Kept->Seconds[i] > Time) ? std::nullopt : std::optional<double>(Values[i]));
@@ -657,7 +672,7 @@ std::optional<impact::Reading> UImpactOverlay::At(const AImpactScene& Scene, dou
 		impact::QuakeHere Here = Quake.shaking(LatitudeDeg, LongitudeDeg);
 		if (Of == Layer::Moved)
 			Here.moved = Quake.moved(LatitudeDeg, LongitudeDeg);
-		return bMoment && Here.strongSeconds > Scene.GetTime() ? std::nullopt : impact::read(Of, Quake, Here, FImpactQuake::Countries()->at(LatitudeDeg, LongitudeDeg));
+		return (bMoment && Here.strongSeconds > Scene.GetTime()) || (Of == Layer::Death && UImpactOcean::DepthAt(LatitudeDeg, LongitudeDeg) > 0) ? std::nullopt : impact::read(Of, Quake, Here, FImpactQuake::Countries()->at(LatitudeDeg, LongitudeDeg));
 	}
 	if (Scene.IsVolcano())
 		return !Happens(Scene, Of) ? std::nullopt : impact::read(Of, *Scene.Vent().Known()->Volcano, LatitudeDeg, LongitudeDeg, bMoment ? std::optional<double>(Scene.GetTime()) : std::nullopt);

@@ -30,6 +30,7 @@ public:
 	void Apply(UMaterialInstanceDynamic* Material, const AImpactScene& Scene, bool bOn) const;
 	bool IsWorking() const { return Work.IsValid(); }
 	bool IsReady() const { return Shown.IsValid() && Shown->Of == Wanted; }
+	bool IsNowhere() const { return IsReady() && Shown->bNowhere; } // too little to have a colour, all over the map
 
 	// The value at a place, straight from the model, and where the picture has it on the scale: below 0 for nothing.
 	std::optional<impact::Reading> At(const AImpactScene& Scene, double LatitudeDeg, double LongitudeDeg) const;
@@ -51,6 +52,7 @@ private:
 		EKind Kind = EKind::Around;
 		impact::Layer Layer = impact::Layer::Pressure;
 		bool bGiant = false, bSlow = false; // which scale it is on
+		bool bNowhere = false; // only looked at for the deaths of an earthquake
 		int32 Columns = 0, Rows = 0;
 		double LatitudeDeg = 0, LongitudeDeg = 0, HalfM = 0; // of a sheet
 		uint8 Event = 0; // of the scene

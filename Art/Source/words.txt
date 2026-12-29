@@ -520,6 +520,7 @@ Fault runs towards
 Feb
 Felt indoors, like a passing lorry
 Fewer settings
+Fewer than 1 in 1,000 people die anywhere on this map.
 Final distance
 Final speed
 Final speed must be between 0% and 99% of today's.

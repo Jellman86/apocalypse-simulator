@@ -97,6 +97,8 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 		Put(More, Words([this, L, Over, HasNow] {
 			return !Over() ? FString() : IsComet() && L == Layer::Arrival ? Say(TEXT("Time until the blast of piece {0} arrives"), {Scene->Comet().Shown + 1}) : About(L, Over()->bNow && HasNow(), Scene->GetEvent());
 		}, 14, false, Soft), 6);
+		if (L == Layer::Death)
+			Put(More, Words([Over] { return Over() && Over()->IsNowhere() ? Say(TEXT("Fewer than 1 in 1,000 people die anywhere on this map.")) : FString(); }, 14), 6);
 		for (const int32 End : {0, 1})
 		{
 			const auto Of = [this, L, End]() -> Danger { return Scene.IsValid() ? Scene->DangersOf(L)[End] : Danger(); };
