@@ -304,11 +304,21 @@ At 100 Mt the study's distances mean that about a fifth of the energy gets to th
 
 **Burns and fires.** The larger the bomb, the slower its heat arrives, and the more of it skin and wood can stand. The limits of [GD] end at 10 and 20 Mt. Above that they grow as yield^0.11 for skin, which carries on the last slope of the chart, and as yield^(1/6) for things that catch fire ([Collins et al. 2005](https://doi.org/10.1111/j.1945-5100.2005.tb00157.x), Eq. 39). High up, where the air is thin, the heat comes at once, and the limits are those of small bombs.
 
-**Fireball.** In thin air it gets larger, as density^-0.22. That is from one test, Teak, whose fireball was 18 miles wide after 3.5 seconds at a height of 252,000 ft ([GD] Sec. 2.56).
+**Fireball.** In thin air it gets larger, as density^-0.22. That is from one test, Teak, whose fireball was 18 miles wide after 3.5 seconds at a height of 252,000 ft ([GD] Sec. 2.56). Before that it is as large as its shock wave, which grows as in [Taylor (1950)](https://doi.org/10.1098/rspa.1950.0049): with the 2/5 power of time.
 
 **Crater.** Read from the same charts. Above 2.56 km its walls slide in, which makes it wider and shallower ([Collins et al. 2005](https://doi.org/10.1111/j.1945-5100.2005.tb00157.x), Eqs. 27 and 28).
 
-**Cloud.** [The simulation of the mushroom cloud](#the-mushroom-cloud) works as for other bombs. From about 300 Mt on the ground it rises past 100 km, and nothing holds it back there. Then it is followed for 20 minutes instead of ten, until it has fallen back. The heat starts in as much air as the rays of the bomb heat to 300,000 K before anything can move: 40 ft in radius at 20 kt ([GD] Sec. 2.115), and the same mass for the same energy high up. `Tools/giant_cloud.cpp` lists the sizes that the app names before its own simulation has run. The box holds about 850 km upwards and 550 km outwards. From more than 20 km up there is hardly a cloud, for there is neither dust nor water. What is seen then is the hot air itself: that of 10,000 Mt at 45 km glows for about ten seconds and is over 200 km wide by then.
+**Cloud.** [The simulation of the mushroom cloud](#the-mushroom-cloud) works as for other bombs. From about 300 Mt on the ground it rises past 100 km, and nothing holds it back there. Then it is followed for 20 minutes instead of ten, until it has fallen back. The heat starts in as much air as the rays of the bomb heat to 300,000 K before anything can move: 40 ft in radius at 20 kt ([GD] Sec. 2.115), and the same mass for the same energy high up. `Tools/giant_cloud.cpp` lists the sizes that the app names before its own simulation has run. The box holds about 850 km upwards and 550 km outwards. From more than 20 km up there is hardly a cloud, for there is neither dust nor water. What is seen then is the hot air itself: that of 10,000 Mt at 45 km glows for about ten seconds and is over 300 km wide by then.
+
+Two real explosions can check this. In 1958 the USA set off two bombs of 3.8 Mt high above Johnston Island. [Hoerlin (1976)](https://sgp.fas.org/othergov/doe/lanl/docs1/00322994.pdf), a Los Alamos report, says where their debris went:
+
+| | Measured | Simulated |
+|---|---|---|
+| Orange, 43 km up: how high the debris rose | 150 to 250 km, a little of it perhaps to 500 km | 190 km (176 to 205 km with coarser and finer cells) |
+| Teak, 77 km up: width of the fireball after 3.5 s ([GD] Sec. 2.56) | 29 km | 29 km |
+| Teak: height of the debris after 5 minutes | 400 km | 860 km or more |
+
+So clouds from 45 km up can be trusted as far as Orange can stand for them. Teak rises twice as high as it should. Its report puts the slowing down between 300 and 500 km to work against the Earth's magnetic field, which this simulation does not have. That is why the app says no more about the greatest of these heights than "more than 300 km".
 
 **Fallout** is not shown. Most of the dust of such an explosion leaves the lower air and comes down all over the world, over months and years. Nobody can say how much of it would come down nearby.
 

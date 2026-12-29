@@ -149,17 +149,19 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	}));
 	Put(Bomb, Early(IsBomb, Say(TEXT("Fireball")), Each([](const NuclearSummary& M) { return Say(TEXT("{0} wide, and glows for {1}"), {Metres(TwoFigures(2 * M.fireballRadiusM)), Seconds(M.fadedSeconds)}); })));
 	Put(Bomb, Fact(Say(TEXT("Crater")), Each([](const NuclearSummary& M) { return M.craterRadiusM.best > 0 ? Say(TEXT("{0} wide, {1} deep"), {Metres(TwoFigures(2 * M.craterRadiusM.best)), Metres(TwoFigures(M.craterDepthM.best))}) : Say(TEXT("none")); })));
+	// The simulations behind the numbers of giant clouds (Tools/giant_cloud.cpp) end about 500 km out and 850 km up. The fireball of the test Teak
+	// was slowed down by the magnetic field from 300 km up, which they know nothing of.
+	static const auto AtLeast = [](double CloudTopM) { return Metres(1e5 * FMath::Clamp(FMath::FloorToInt32(CloudTopM / 1e5), 1, 3)); };
 	Put(Bomb, Early(IsBomb, Say(TEXT("Mushroom cloud")), Each([](const NuclearSummary& M) {
 		if (M.cloudThin)
-			return Say(TEXT("hardly any. The hot air shoots more than {0} up, out of the atmosphere"), {Metres(1e5 * FMath::Max(1, FMath::FloorToInt32(M.cloudTopM / 1e5)))});
-		// The simulations behind these numbers (Tools/giant_cloud.cpp) end about 500 km out and 850 km up.
+			return Say(TEXT("hardly any. The hot air shoots more than {0} up, out of the atmosphere"), {AtLeast(M.cloudTopM)});
 		if (M.cloudRadiusM > 400e3)
-			return Say(TEXT("shoots more than {0} up, out of the atmosphere, and is more than {1} wide after {2}"), {Metres(1e5 * FMath::Floor(M.cloudTopM / 1e5)), Metres(1e5 * FMath::Floor(M.cloudRadiusM / 5e4)), Seconds(M.cloudStableSeconds)});
+			return Say(TEXT("shoots more than {0} up, out of the atmosphere, and is more than {1} wide after {2}"), {AtLeast(M.cloudTopM), Metres(1e5 * FMath::Floor(M.cloudRadiusM / 5e4)), Seconds(M.cloudStableSeconds)});
 		return Say(M.cloudLeaves ? TEXT("shoots {0} up, out of the atmosphere, and is {1} wide after {2}") : TEXT("rises to {0}, and is {1} wide after {2}"), {Metres(TwoFigures(M.cloudTopM)), Metres(TwoFigures(2 * M.cloudRadiusM)), Seconds(M.cloudStableSeconds)});
 	})));
 	Put(Bomb, ToScale([this] {
 		TArray<FThing> Both;
-		if (IsNuclear() && !IsWar() && Screen == EScreen::Results && Page == EPage::Damage && !Scene->Attack().Bomb().summary().cloudThin)
+		if (IsNuclear() && !IsWar() && Screen == EScreen::Results && Page == EPage::Damage && !Scene->Attack().Bomb().summary().cloudThin && Scene->Attack().Bomb().summary().cloudTopM < 3e5)
 		{
 			static const NuclearSummary Largest = [] { NuclearScenario Tsar; Tsar.yieldKt = 50000, Tsar.burstHeightM = 4000; return impact::Nuclear(Tsar).summary(); }();
 			const NuclearSummary& M = Scene->Attack().Bomb().summary();

@@ -204,7 +204,7 @@ double AImpactScene::CloudShare(const impact::NuclearFrame& Frame, double Second
 	if (!bShowMushroom || !Cloud->IsReady())
 		return 0;
 	const impact::CloudFilm::Frame Picture = Cloud->GetFilm()->between(Cloud->GetFilm()->frameAt(Seconds));
-	const double Thin = Bombs.Bomb().summary().cloudThin && Seconds > 0 ? FMath::SmoothStep(0.7, 1.4, Picture.smokeRadiusM / FMath::Max(Frame.fireballRadiusM, 1.0)) : 0;
+	const double Thin = Bombs.Bomb().summary().cloudThin && Seconds > 0 ? FMath::SmoothStep(0.7, 1.4, Picture.smokeRadiusM / FMath::Max(Frame.fireballRadiusM, 1.0)) * FMath::SmoothStep(0.3, 1.0, Seconds / Cloud->GetFilm()->frames.front().seconds) : 0;
 	const double Tall = Bombs.Bomb().summary().cloudLeaves && Seconds > 0 ? FMath::SmoothStep(1.1, 1.8, Picture.smokeTopM / FMath::Max(Bombs.Burst().weapon.burstHeightM + 2 * Frame.fireballRadiusM, 1.0)) : 0;
 	return FMath::Max3(Thin, Tall, FMath::SmoothStep(0.3, 0.7, Frame.heatSent));
 }

@@ -354,13 +354,35 @@ static void glow()
     truth("and the thinner it is the duller", white.looksK(1e5) < white.looksK(1e6) && white.looksK(1e5) > 3000 && dull.looksK(1e5) < 900);
 }
 
+// The two large bombs that the USA set off high above Johnston Island in 1958, of 3.8 Mt each. [GD] Sec. 2.56 has the width of the first fireball, and
+// Hoerlin (1976), Los Alamos report LA-6405, pp. 17 and 21, where the debris went.
+static void high()
+{
+    const auto shot = [](double heightM) {
+        NuclearScenario s;
+        s.yieldKt = 3800, s.burstHeightM = heightM;
+        CloudRun run(CloudCause::fromNuclear(Nuclear(s)), 128);
+        run.wait();
+        return run.film();
+    };
+    const auto teak = shot(76800), orange = shot(43000);
+    near("Teak: 18 miles wide after 3.5 s", 2 * teak->between(teak->frameAt(3.5)).cloudRadiusM, 18 * 1609.344, 0.15);
+    // It was 400 km up after five minutes. This gets twice as high, for nothing here stands for the magnetic field that slowed the real one down.
+    const double middle = teak->between(teak->frameAt(300)).smokeMiddleM;
+    truth("Teak: its debris rises hundreds of kilometres", middle > 400e3 && middle < 1000e3);
+    double top = 0;
+    for (const auto &f : orange->frames)
+        top = std::max(top, f.smokeTopM);
+    truth("Orange: its debris rises to 150 to 250 km", top > 150e3 && top < 250e3);
+}
+
 int main(int argc, char **argv)
 {
     const struct
     {
         const char *name;
         void (*run)();
-    } groups[] = {{"still", still}, {"shock", shock}, {"film", film}, {"fogs", fogs}, {"small", small}, {"large", large}, {"huge", huge}, {"asteroid", asteroid}, {"plume", plume}, {"glow", glow}};
+    } groups[] = {{"still", still}, {"shock", shock}, {"film", film}, {"fogs", fogs}, {"small", small}, {"large", large}, {"huge", huge}, {"asteroid", asteroid}, {"plume", plume}, {"glow", glow}, {"high", high}};
     for (const auto &g : groups)
         if (argc < 2 || std::string(argv[1]) == g.name)
             g.run();
