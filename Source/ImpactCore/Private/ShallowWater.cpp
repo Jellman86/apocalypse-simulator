@@ -102,6 +102,7 @@ ShallowWater::ShallowWater(WaterGrid grid, const std::vector<float> &groundM, co
     : m_grid(std::move(grid)), m_stride(static_cast<std::size_t>(m_grid.columns + 2 * kPad)),
       m_across((m_grid.columns + kTile - 1) / kTile), m_drag(kGravity * manning * manning)
 {
+    const double invRowM = 1.0 / m_grid.rowM, sqrtG = std::sqrt(kGravity);
     for (int j = 0; j < rows(); ++j)
     {
         const double wide = m_grid.middleM[static_cast<std::size_t>(j)];
@@ -111,6 +112,10 @@ ShallowWater::ShallowWater(WaterGrid grid, const std::vector<float> &groundM, co
                together * wide < 0.5 * m_grid.rowM)
             together *= 2;
         m_together.push_back(together);
+        const double invWide = 1.0 / wide;
+        m_invMiddleM.push_back(invWide);
+        m_waveScale.push_back(sqrtG * std::hypot(invWide / together, invRowM));
+        m_waveScale1.push_back(sqrtG * std::hypot(invWide, invRowM));
     }
     const std::size_t cells = m_stride * static_cast<std::size_t>(rows() + 2 * kPad);
     for (Floats *f : {&m_rest, &m_datum, &m_change, &m_spin, &m_pressure, &m_u, &m_v, &m_qu, &m_qv, &m_nextU, &m_nextV,
@@ -206,22 +211,38 @@ double ShallowWater::wake(double longestSeconds)
         }
     m_awake = 0;
     double most = 1e-9; // widths crossed per second
+    const double y = 1.0 / m_grid.rowM;
     for (int j = 0; j < rows(); ++j)
     {
-        const double x = 1 / m_grid.middleM[static_cast<std::size_t>(j)], y = 1 / m_grid.rowM;
-        const int together = m_together[static_cast<std::size_t>(j)];
-        const auto wave = [&](double deep, double wide) {
-            return std::sqrt(kGravity * deep) * std::hypot(x / wide, y);
-        };
-        for (int t = 0; t < m_across; ++t)
-            if (const Tile &a = m_tiles[tile(t, j)]; a.awake)
-            {
-                ++m_awake;
-                most =
-                    std::max(most, (together > 1 ? a.eastward / together : a.fastest) * x + a.fastest * y +
-                                       std::max(wave(a.deepest, together),
-                                                wave(together > 1 ? std::min(a.deepest, 2 * kDeepM + a.moved) : 0, 1)));
-            }
+        const std::size_t jj = static_cast<std::size_t>(j);
+        const double x = m_invMiddleM[jj], wScale = m_waveScale[jj], wScale1 = m_waveScale1[jj];
+        const int together = m_together[jj];
+        const Tile *rowTiles = &m_tiles[static_cast<std::size_t>(j * m_across)];
+        if (together == 1)
+        {
+            const double xy = x + y;
+            for (int t = 0; t < m_across; ++t)
+                if (const Tile &a = rowTiles[t]; a.awake)
+                {
+                    ++m_awake;
+                    most = std::max(most, static_cast<double>(a.fastest) * xy +
+                                              std::sqrt(static_cast<double>(a.deepest)) * wScale);
+                }
+        }
+        else
+        {
+            const double invTogetherX = x / together;
+            for (int t = 0; t < m_across; ++t)
+                if (const Tile &a = rowTiles[t]; a.awake)
+                {
+                    ++m_awake;
+                    const double wMain = std::sqrt(static_cast<double>(a.deepest)) * wScale;
+                    const double wThin =
+                        std::sqrt(static_cast<double>(std::min(a.deepest, 2 * kDeepM + a.moved))) * wScale1;
+                    most = std::max(most, static_cast<double>(a.eastward) * invTogetherX +
+                                              static_cast<double>(a.fastest) * y + std::max(wMain, wThin));
+                }
+        }
     }
     return std::min(longestSeconds, kStability / most);
 }
@@ -308,9 +329,12 @@ void ShallowWater::accelerate(int row, bool west, float dt)
         if (!m_loss.empty())
             fade(speeds, flows, row, t * kTile, std::min(end * kTile, columns()), west, dt);
     }
-    gather(speeds, &flows, row, west ? 1 : 0, west ? 0 : 1);
-    if (west)
-        hem(row, dt);
+    if (m_together[static_cast<std::size_t>(row)] > 1)
+    {
+        gather(speeds, &flows, row, west ? 1 : 0, west ? 0 : 1);
+        if (west)
+            hem(row, dt);
+    }
     wrap(speeds, row);
     wrap(flows, row);
 }
@@ -539,9 +563,10 @@ void ShallowWater::limit(int row, float dt)
         return perArea * ((std::max(qu[i + 1], 0.F) - std::min(qu[i], 0.F)) * dy + std::max(qv[i + s], 0.F) * high -
                           std::min(qv[i], 0.F) * low);
     };
+    const Tile *rowTiles = &m_tiles[static_cast<std::size_t>(row * m_across)];
     for (int t = 0; t < m_across; ++t)
     {
-        if (!awake(t, row))
+        if (!rowTiles[t].awake)
             continue;
         const int first = t * kTile, last = std::min(first + kTile, columns());
         int over = 0;
@@ -589,21 +614,8 @@ void ShallowWater::settle(int row, float dt)
     // Positive numbers sort the same way when their bits are read as whole numbers, and the compiler can look for the
     // largest of several of those at a time.
     const auto bits = [](float x) { return std::bit_cast<std::int32_t>(x); };
-    for (int t = 0; t < m_across; ++t)
-    {
-        if (!awake(t, row))
-            continue;
-        const int first = t * kTile, last = std::min(first + kTile, columns());
-        SEPARATE_ARRAYS
-        for (int i = first; i < last; ++i)
-            change[i] += perArea * ((qu[i] - qu[i + 1]) * dy + qv[i] * low - qv[i + s] * high);
-    }
-    gather(m_change, nullptr, row, 0, 0);
-    for (int t = 0; t < m_across; ++t)
-    {
-        if (!awake(t, row))
-            continue;
-        const int from = t * kTile, to = std::min(from + kTile, columns());
+    Tile *rowTiles = &m_tiles[static_cast<std::size_t>(row * m_across)];
+    const auto updateStats = [&](int t, int from, int to) {
         SEPARATE_ARRAYS
         for (int i = from; i < to; ++i)
         {
@@ -623,11 +635,45 @@ void ShallowWater::settle(int row, float dt)
             north = std::max(north, bits(std::abs(v[i])));
             deepest = std::max(deepest, bits(rest[i] + change[i]));
         }
-        Tile &a = m_tiles[tile(t, row)];
+        Tile &a = rowTiles[t];
         a.moved = std::bit_cast<float>(moved);
         a.fastest = std::bit_cast<float>(std::max(east, north));
         a.eastward = std::bit_cast<float>(east);
         a.deepest = std::bit_cast<float>(deepest);
+    };
+    if (m_together[j] <= 1)
+    {
+        // Fused pass when no polar cell grouping is needed (~85% of rows): keeps change[i] hot in L1D.
+        for (int t = 0; t < m_across; ++t)
+        {
+            if (!rowTiles[t].awake)
+                continue;
+            const int first = t * kTile, last = std::min(first + kTile, columns());
+            SEPARATE_ARRAYS
+            for (int i = first; i < last; ++i)
+                change[i] += perArea * ((qu[i] - qu[i + 1]) * dy + qv[i] * low - qv[i + s] * high);
+            updateStats(t, first, last);
+        }
+    }
+    else
+    {
+        for (int t = 0; t < m_across; ++t)
+        {
+            if (!rowTiles[t].awake)
+                continue;
+            const int first = t * kTile, last = std::min(first + kTile, columns());
+            SEPARATE_ARRAYS
+            for (int i = first; i < last; ++i)
+                change[i] += perArea * ((qu[i] - qu[i + 1]) * dy + qv[i] * low - qv[i + s] * high);
+        }
+        gather(m_change, nullptr, row, 0, 0);
+        for (int t = 0; t < m_across; ++t)
+        {
+            if (!rowTiles[t].awake)
+                continue;
+            const int from = t * kTile, to = std::min(from + kTile, columns());
+            updateStats(t, from, to);
+        }
     }
     wrap(m_change, row);
 }
@@ -711,11 +757,23 @@ void ShallowWater::hold(int column, int row)
 
 void ShallowWater::setPressure(int column, int row, const float *pascals, int count)
 {
-    std::copy(pascals, pascals + count, &m_pressure[at(column, row)]);
-    for (int i = 0; i < count; ++i)
+    std::copy_n(pascals, count, &m_pressure[at(column, row)]);
+    constexpr float invWeight = static_cast<float>(1.0 / (kDensity * kGravity));
+    if (column / kTile == (column + count - 1) / kTile)
     {
-        Tile &t = m_tiles[tile((column + i) / kTile, row)];
-        t.moved = std::max(t.moved, std::abs(pascals[i]) / static_cast<float>(kDensity * kGravity));
+        float peak = 0.F;
+        for (int i = 0; i < count; ++i)
+            peak = std::max(peak, std::abs(pascals[i]));
+        Tile &t = m_tiles[tile(column / kTile, row)];
+        t.moved = std::max(t.moved, peak * invWeight);
+    }
+    else
+    {
+        for (int i = 0; i < count; ++i)
+        {
+            Tile &t = m_tiles[tile((column + i) / kTile, row)];
+            t.moved = std::max(t.moved, std::abs(pascals[i]) * invWeight);
+        }
     }
     if (column < kPad || column + count > columns() - kPad)
         wrap(m_pressure, row);
@@ -723,34 +781,62 @@ void ShallowWater::setPressure(int column, int row, const float *pascals, int co
 
 double ShallowWater::volume() const
 {
+    const int threads =
+        m_threads > 0 ? m_threads : std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 1);
+    std::vector<double> perRow(static_cast<std::size_t>(rows()), 0.0);
+    parallel(
+        threads, rows(),
+        [&](int from, int to) {
+            for (int j = from; j < to; ++j)
+            {
+                const float *rest = &m_rest[at(0, j)], *chg = &m_change[at(0, j)];
+                double metres = 0;
+                for (int i = 0; i < columns(); ++i)
+                    metres += static_cast<double>(rest[i]) + chg[i];
+                perRow[static_cast<std::size_t>(j)] = metres * area(j);
+            }
+        },
+        16);
     double sum = 0;
-    for (int j = 0; j < rows(); ++j)
-    {
-        double metres = 0;
-        for (int i = 0; i < columns(); ++i)
-            metres += double(m_rest[at(i, j)]) + m_change[at(i, j)];
-        sum += metres * area(j);
-    }
+    for (const double v : perRow)
+        sum += v;
     return sum;
 }
 
 WaterEnergy ShallowWater::energy() const
 {
+    const int threads =
+        m_threads > 0 ? m_threads : std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 1);
+    std::vector<WaterEnergy> perRow(static_cast<std::size_t>(rows()));
+    parallel(
+        threads, rows(),
+        [&](int from, int to) {
+            for (int j = from; j < to; ++j)
+            {
+                const double edge = m_grid.edgeM[static_cast<std::size_t>(j)] * m_grid.rowM;
+                const double rowArea = area(j);
+                const std::size_t base = at(0, j);
+                WaterEnergy rowE;
+                for (int i = 0; i < columns(); ++i)
+                {
+                    const std::size_t c = base + static_cast<std::size_t>(i);
+                    const double d = static_cast<double>(m_rest[c]) + m_change[c], u = m_u[c], v = m_v[c];
+                    if (u != 0)
+                        rowE.kineticJ +=
+                            0.5 * kDensity * rowArea * u * u * 0.5 * (d + m_rest[c - 1] + m_change[c - 1]);
+                    if (v != 0)
+                        rowE.kineticJ += 0.5 * kDensity * edge * v * v * 0.5 *
+                                         (d + m_rest[c - m_stride] + m_change[c - m_stride]);
+                    rowE.potentialJ +=
+                        kDensity * kGravity * rowArea * m_change[c] * (static_cast<double>(m_datum[c]) + 0.5 * m_change[c]);
+                }
+                perRow[static_cast<std::size_t>(j)] = rowE;
+            }
+        },
+        16);
     WaterEnergy e;
-    for (int j = 0; j < rows(); ++j)
-    {
-        const double edge = m_grid.edgeM[static_cast<std::size_t>(j)] * m_grid.rowM;
-        for (int i = 0; i < columns(); ++i)
-        {
-            const std::size_t c = at(i, j);
-            const double d = double(m_rest[c]) + m_change[c], u = m_u[c], v = m_v[c];
-            if (u != 0)
-                e.kineticJ += 0.5 * kDensity * area(j) * u * u * 0.5 * (d + m_rest[c - 1] + m_change[c - 1]);
-            if (v != 0)
-                e.kineticJ += 0.5 * kDensity * edge * v * v * 0.5 * (d + m_rest[c - m_stride] + m_change[c - m_stride]);
-            e.potentialJ += kDensity * kGravity * area(j) * m_change[c] * (double(m_datum[c]) + 0.5 * m_change[c]);
-        }
-    }
+    for (const WaterEnergy &r : perRow)
+        e.kineticJ += r.kineticJ, e.potentialJ += r.potentialJ;
     return e;
 }
 } // namespace impact

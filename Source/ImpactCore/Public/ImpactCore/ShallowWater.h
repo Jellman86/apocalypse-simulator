@@ -144,7 +144,7 @@ class IMPACTCORE_API ShallowWater
     int m_awake = 0;  // tiles that the disturbance has reached
     int m_threads = 0;
     double m_seconds = 0.0, m_drag = 0.0;
-    std::vector<double> m_area;
+    std::vector<double> m_area, m_invMiddleM, m_waveScale, m_waveScale1;
     std::vector<int> m_together; // cells that move as one, row by row
     Floats m_rest;               // depth of still water
     Floats m_datum;              // height of the surface when the depth is m_rest: 0 at sea, the ground on dry land

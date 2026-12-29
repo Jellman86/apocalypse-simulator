@@ -14,6 +14,7 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <queue>
 #include <tuple>
 #include <utility>
@@ -125,6 +126,8 @@ struct Sea::Chart
 {
     int columns, rows;
     Vec east, north, up; // axes of the grid, in ordinary coordinates
+    std::vector<double> sinLat, cosLat; // cell centres along rows
+    std::vector<Vec> lonDir;            // cos(lon) * east + sin(lon) * north along columns
     std::vector<float> ground, depth;
     std::vector<bool> sea;    // cell by cell
     std::vector<bool> coarse; // the same for the recording, which has cells twice as wide
@@ -134,34 +137,83 @@ struct Sea::Chart
         up = direction(74 * kRad, -40 * kRad);
         north = {-std::sin(-40 * kRad), std::cos(-40 * kRad), 0};
         east = cross(north, up);
+        sinLat.resize(static_cast<std::size_t>(rows)), cosLat.resize(static_cast<std::size_t>(rows));
+        for (int j = 0; j < rows; ++j)
+        {
+            const double lat = ((j + 0.5) / rows - 0.5) * kPi;
+            sinLat[static_cast<std::size_t>(j)] = std::sin(lat);
+            cosLat[static_cast<std::size_t>(j)] = std::cos(lat);
+        }
+        lonDir.resize(static_cast<std::size_t>(columns));
+        for (int i = 0; i < columns; ++i)
+        {
+            const double lon = (i + 0.5) / columns * 2 * kPi, c = std::cos(lon), s = std::sin(lon);
+            lonDir[static_cast<std::size_t>(i)] = {c * east.x + s * north.x, c * east.y + s * north.y,
+                                                   c * east.z + s * north.z};
+        }
         const std::size_t cells = static_cast<std::size_t>(columns) * static_cast<std::size_t>(rows);
         ground.resize(cells), depth.resize(cells), sea.resize(cells);
         coarse.resize(cells / 4);
-        // Sampled finely enough to touch every cell of the relief map.
+        // Sampled finely enough to touch every cell of the relief map. Precompute sub-cell sin/cos and run rows in parallel.
         const int n = std::max(2, static_cast<int>(std::ceil(1.5 * relief.columns() / columns)));
-        for (int j = 0; j < rows; ++j)
-            for (int i = 0; i < columns; ++i)
-            {
-                double sum[2] = {};
-                int count[2] = {};
-                for (int k = 0; k < n * n; ++k)
+        std::vector<double> subSinLat(static_cast<std::size_t>(rows * n)), subCosLat(static_cast<std::size_t>(rows * n));
+        for (int r = 0; r < rows * n; ++r)
+        {
+            const double lat = ((r + 0.5) / (rows * n) - 0.5) * kPi;
+            subSinLat[static_cast<std::size_t>(r)] = std::sin(lat);
+            subCosLat[static_cast<std::size_t>(r)] = std::cos(lat);
+        }
+        std::vector<Vec> subLonDir(static_cast<std::size_t>(columns * n));
+        for (int col = 0; col < columns * n; ++col)
+        {
+            const double lon = (col + 0.5) / (columns * n) * 2 * kPi, c = std::cos(lon), s = std::sin(lon);
+            subLonDir[static_cast<std::size_t>(col)] = {c * east.x + s * north.x, c * east.y + s * north.y,
+                                                        c * east.z + s * north.z};
+        }
+        std::vector<std::uint8_t> seaByte(cells, 0);
+        const double invTwoPi = 1.0 / (2 * kPi), invPi = 1.0 / kPi;
+        const int rCols = relief.columns(), rRows = relief.rows();
+        const int threads = std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 1);
+        parallel(
+            threads, rows,
+            [&](int from, int to) {
+                for (int j = from; j < to; ++j)
                 {
-                    const Vec v = point(i + (k % n + 0.5) / n, j + (k / n + 0.5) / n);
-                    const double turns = std::atan2(v.y, v.x) / (2 * kPi) + 0.5,
-                                 rise = std::asin(std::clamp(v.z, -1.0, 1.0)) / kPi + 0.5;
-                    const Place p =
-                        relief.cell(static_cast<int>(turns * relief.columns()), static_cast<int>(rise * relief.rows()));
-                    sum[p.ocean] += p.heightM;
-                    ++count[p.ocean];
+                    const int baseY = j * n;
+                    for (int i = 0; i < columns; ++i)
+                    {
+                        const int baseX = i * n;
+                        double sum[2] = {};
+                        int count[2] = {};
+                        for (int ky = 0; ky < n; ++ky)
+                        {
+                            const double sLat = subSinLat[static_cast<std::size_t>(baseY + ky)];
+                            const double cLat = subCosLat[static_cast<std::size_t>(baseY + ky)];
+                            const double uz = sLat * up.z, ux = sLat * up.x, uy = sLat * up.y;
+                            for (int kx = 0; kx < n; ++kx)
+                            {
+                                const Vec &ld = subLonDir[static_cast<std::size_t>(baseX + kx)];
+                                const double vx = cLat * ld.x + ux, vy = cLat * ld.y + uy, vz = cLat * ld.z + uz;
+                                const double turns = std::atan2(vy, vx) * invTwoPi + 0.5,
+                                             rise = std::asin(std::clamp(vz, -1.0, 1.0)) * invPi + 0.5;
+                                const Place p = relief.cell(static_cast<int>(turns * rCols), static_cast<int>(rise * rRows));
+                                sum[p.ocean] += p.heightM;
+                                ++count[p.ocean];
+                            }
+                        }
+                        const bool wet = count[1] >= count[0];
+                        const std::size_t c = index(i, j);
+                        seaByte[c] = wet ? 1 : 0;
+                        // Low ground stays dry behind its dykes and dunes until the sea rises above its normal level.
+                        const double height = wet ? std::min(sum[1] / count[1], -1.0) : std::max(sum[0] / count[0], 0.0);
+                        ground[c] = static_cast<float>(height);
+                        depth[c] = wet ? -ground[c] : 0.F;
+                    }
                 }
-                const bool wet = count[1] >= count[0];
-                const std::size_t c = index(i, j);
-                sea[c] = wet;
-                // Low ground stays dry behind its dykes and dunes until the sea rises above its normal level.
-                const double height = wet ? std::min(sum[1] / count[1], -1.0) : std::max(sum[0] / count[0], 0.0);
-                ground[c] = static_cast<float>(height);
-                depth[c] = wet ? -ground[c] : 0.F;
-            }
+            },
+            8);
+        for (std::size_t c = 0; c < cells; ++c)
+            sea[c] = seaByte[c] != 0;
         fillPockets();
         for (int j = 0; j < rows; ++j)
             for (int i = 0; i < columns; ++i)
@@ -201,6 +253,13 @@ struct Sea::Chart
         return static_cast<std::size_t>(j) * static_cast<std::size_t>(columns) + static_cast<std::size_t>(i);
     }
 
+    Vec center(int i, int j) const
+    {
+        const double cLat = cosLat[static_cast<std::size_t>(j)], sLat = sinLat[static_cast<std::size_t>(j)];
+        const Vec &ld = lonDir[static_cast<std::size_t>(i)];
+        return {cLat * ld.x + sLat * up.x, cLat * ld.y + sLat * up.y, cLat * ld.z + sLat * up.z};
+    }
+
     // From columns and rows, counted from the corner of the grid, to a direction from Earth's centre, and back.
     Vec point(double x, double y) const
     {
@@ -219,22 +278,27 @@ struct Sea::Chart
         return find(direction(std::clamp(latitudeDeg, -90.0, 90.0) * kRad, longitudeDeg * kRad));
     }
     // The nearest cell of sea to a point on the grid, looking a few cells around it.
-    std::optional<std::pair<int, int>> nearestSea(double x, double y) const
+    std::optional<std::pair<int, int>> nearestSea(const Vec &from, double x, double y) const
     {
-        const Vec from = point(x, y);
         std::optional<std::pair<int, int>> best;
-        double nearest = 1e9;
+        double bestDot = -2.0; // maximizing dot(unit, unit) is exact equivalent of minimizing angle
         for (int reach = 1; reach <= 16 && !best; reach *= 2)
             for (int j = std::max(static_cast<int>(y) - reach, 0); j <= std::min(static_cast<int>(y) + reach, rows - 1);
                  ++j)
                 for (int k = static_cast<int>(x) - reach; k <= static_cast<int>(x) + reach; ++k)
                 {
                     const int i = (k % columns + columns) % columns;
-                    const double away = angleBetween(from, point(i + 0.5, j + 0.5));
-                    if (sea[index(i, j)] && away < nearest)
-                        nearest = away, best = {i, j};
+                    if (!sea[index(i, j)])
+                        continue;
+                    const double d = dot(from, center(i, j));
+                    if (d > bestDot)
+                        bestDot = d, best = {i, j};
                 }
         return best;
+    }
+    std::optional<std::pair<int, int>> nearestSea(double x, double y) const
+    {
+        return nearestSea(point(x, y), x, y);
     }
 
     // Blends the four cells around a point, using only sea or only land, whichever the point is on.
@@ -284,9 +348,15 @@ struct Sea::Snapshot
     std::vector<float> scale;
     std::vector<std::int8_t> codes;
 
-    void add(const std::vector<float> &row)
+    struct RowPack
     {
-        columns = static_cast<int>(row.size());
+        std::vector<std::int32_t> first;
+        std::vector<float> scale;
+        std::vector<std::int8_t> codes;
+    };
+    static void packRow(const std::vector<float> &row, RowPack &out)
+    {
+        out.first.clear(), out.scale.clear(), out.codes.clear();
         for (std::size_t from = 0; from < row.size(); from += kRun)
         {
             const std::size_t to = std::min(from + kRun, row.size());
@@ -294,12 +364,25 @@ struct Sea::Snapshot
             for (std::size_t i = from; i < to; ++i)
                 top = std::max(top, std::abs(row[i]));
             const bool still = !(top > kStillM);
-            first.push_back(still ? -1 : static_cast<std::int32_t>(codes.size()));
-            scale.push_back(still ? 0.F : top);
-            for (std::size_t i = from; i < to && !still; ++i)
-                codes.push_back(static_cast<std::int8_t>(
-                    std::lround(std::copysign(127 * std::sqrt(std::abs(row[i]) / top), row[i]))));
+            out.first.push_back(still ? -1 : static_cast<std::int32_t>(out.codes.size()));
+            out.scale.push_back(still ? 0.F : top);
+            if (!still)
+            {
+                const float invTop = 1.F / top;
+                for (std::size_t i = from; i < to; ++i)
+                    out.codes.push_back(static_cast<std::int8_t>(
+                        std::lround(std::copysign(127 * std::sqrt(std::abs(row[i]) * invTop), row[i]))));
+            }
         }
+    }
+    void append(const RowPack &pack, int rowColumns)
+    {
+        columns = rowColumns;
+        const std::int32_t base = static_cast<std::int32_t>(codes.size());
+        for (const std::int32_t f : pack.first)
+            first.push_back(f < 0 ? -1 : base + f);
+        scale.insert(scale.end(), pack.scale.begin(), pack.scale.end());
+        codes.insert(codes.end(), pack.codes.begin(), pack.codes.end());
     }
     float get(std::size_t cell) const
     {
@@ -445,7 +528,7 @@ struct Sea::Estimate
         for (int j = 0; j < half.rows; ++j)
         {
             for (int i = 0; i < half.columns; ++i)
-                if (const double away = kEarthRadiusM * angleBetween(zero, half.point(i + 0.5, j + 0.5));
+                if (const double away = kEarthRadiusM * angleBetween(zero, half.center(i, j));
                     half.sea[half.index(i, j)] && away < 4 * wide)
                     real.addWater(i, j, hump(away));
             for (int i = 0; i < 3 && (j + 0.5) * grid.rowM < 4 * wide; ++i)
@@ -457,19 +540,29 @@ struct Sea::Estimate
             even.step(1e9);
 
         share.assign(chart.sea.size(), 0.F);
-        for (int j = 0; j < chart.rows; ++j)
-            for (int i = 0; i < chart.columns; ++i)
-            {
-                const std::size_t c = chart.index(i, j);
-                const auto cell = seconds[c] >= 0 && seconds[c] < until ? half.nearestSea((i + 0.5) / 2, (j + 0.5) / 2)
-                                                                        : std::nullopt;
-                if (!cell)
-                    continue;
-                const double open = even.peak(1, std::min(static_cast<int>(distance[c] / grid.rowM), rings.rows - 1));
-                const double here = real.peak(cell->first, cell->second) *
-                                    std::pow(half.depth[half.index(cell->first, cell->second)] / depthM, 0.25);
-                share[c] = static_cast<float>(std::clamp(here / std::max(open, 1e-9), 0.0, 1.0));
-            }
+        const int threads = std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 1);
+        const double invDepthM = 1.0 / depthM;
+        parallel(
+            threads, chart.rows,
+            [&](int fromRow, int toRow) {
+                for (int j = fromRow; j < toRow; ++j)
+                    for (int i = 0; i < chart.columns; ++i)
+                    {
+                        const std::size_t c = chart.index(i, j);
+                        if (!(seconds[c] >= 0 && seconds[c] < until))
+                            continue;
+                        const auto cell = half.nearestSea(chart.center(i, j), (i + 0.5) / 2, (j + 0.5) / 2);
+                        if (!cell)
+                            continue;
+                        const double open =
+                            even.peak(1, std::min(static_cast<int>(distance[c] / grid.rowM), rings.rows - 1));
+                        const double here =
+                            real.peak(cell->first, cell->second) *
+                            std::pow(half.depth[half.index(cell->first, cell->second)] * invDepthM, 0.25);
+                        share[c] = static_cast<float>(std::clamp(here / std::max(open, 1e-9), 0.0, 1.0));
+                    }
+            },
+            16);
     }
 
     // [W10] gives an upper bound, Eq. 7, which [R17, Eq. 37] uses, and the waves from the rim and the collapse of the
@@ -561,11 +654,15 @@ struct Sea::Source
         const double flat = std::sqrt(dot(e, e));
         e = flat > 1e-9 ? Vec{e.x / flat, e.y / flat, 0} : Vec{0, 1, 0};
         const Vec n = cross(zero, e);
+        const double reachRad = reach / kEarthRadiusM;
+        const double cosReach = reachRad >= kPi ? -2.0 : std::cos(reachRad) - 1e-9;
         double total = 0;
         for (int j = 0; j < chart.rows; ++j)
             for (int i = 0; i < chart.columns; ++i)
             {
-                const Vec v = chart.point(i + 0.5, j + 0.5);
+                const Vec v = chart.center(i, j);
+                if (dot(zero, v) < cosReach)
+                    continue;
                 Cell c{};
                 c.i = i, c.j = j;
                 c.distance = kEarthRadiusM * angleBetween(zero, v);
@@ -804,25 +901,35 @@ class Pressure
   public:
     Pressure(const std::function<double(double, double)> &from, const std::function<double(int, int)> &distance,
              const std::vector<bool> &sea, int columns, int rows)
-        : m_from(from), m_columns(columns), m_place(sea.size()), m_table(kPoints + 1), m_loudest(kPoints / kBlock)
+        : m_from(from), m_columns(columns), m_place(sea.size()), m_table(kPoints + 1), m_loudest(kPoints / kBlock),
+          m_rowRuns(static_cast<std::size_t>(rows))
     {
-        for (int j = 0; j < rows; ++j)
-            for (int first = 0; first < columns; first += kRun)
-            {
-                Run run{j, first, std::min(first + kRun, columns), kPoints, 0, false};
-                bool wet = false;
-                for (int i = first; i < run.last; ++i)
+        const int threads = std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 1);
+        parallel(
+            threads, rows,
+            [&](int fromRow, int toRow) {
+                for (int j = fromRow; j < toRow; ++j)
                 {
-                    const std::size_t c =
-                        static_cast<std::size_t>(j) * static_cast<std::size_t>(columns) + static_cast<std::size_t>(i);
-                    m_place[c] = static_cast<float>(std::min(distance(i, j) / kStep, kPoints - 1.0));
-                    run.nearest = std::min(run.nearest, static_cast<int>(m_place[c]));
-                    run.farthest = std::max(run.farthest, static_cast<int>(m_place[c]));
-                    wet |= sea[c];
+                    std::vector<Run> &out = m_rowRuns[static_cast<std::size_t>(j)];
+                    for (int first = 0; first < columns; first += kRun)
+                    {
+                        Run run{j, first, std::min(first + kRun, columns), kPoints, 0, false};
+                        bool wet = false;
+                        for (int i = first; i < run.last; ++i)
+                        {
+                            const std::size_t c = static_cast<std::size_t>(j) * static_cast<std::size_t>(columns) +
+                                                  static_cast<std::size_t>(i);
+                            m_place[c] = static_cast<float>(std::min(distance(i, j) / kStep, kPoints - 1.0));
+                            run.nearest = std::min(run.nearest, static_cast<int>(m_place[c]));
+                            run.farthest = std::max(run.farthest, static_cast<int>(m_place[c]));
+                            wet |= sea[c];
+                        }
+                        if (wet)
+                            out.push_back(run);
+                    }
                 }
-                if (wet)
-                    m_runs.push_back(run);
-            }
+            },
+            16);
     }
 
     void act(ShallowWater &water, double now, double until)
@@ -831,28 +938,54 @@ class Pressure
             m_table[static_cast<std::size_t>(i)] = now < until ? static_cast<float>(m_from(i * kStep, now)) : 0.F;
         for (std::size_t b = 0; b < m_loudest.size(); ++b)
         {
-            m_loudest[b] = 0;
+            float peak = 0;
             for (std::size_t i = b * kBlock; i <= (b + 1) * kBlock; ++i)
-                m_loudest[b] = std::max(m_loudest[b], std::abs(m_table[i]));
+                peak = std::max(peak, std::abs(m_table[i]));
+            m_loudest[b] = peak;
         }
-        float values[kRun];
-        for (Run &run : m_runs)
-        {
-            bool loud = false;
-            for (int b = run.nearest / kBlock; b <= run.farthest / kBlock; ++b)
-                loud |= m_loudest[static_cast<std::size_t>(b)] > kQuietPa;
-            if (!loud && !run.loud)
-                continue;
-            run.loud = loud;
-            const float *place = &m_place[static_cast<std::size_t>(run.row) * static_cast<std::size_t>(m_columns)];
-            for (int i = run.first; i < run.last; ++i)
-            {
-                const int k = static_cast<int>(place[i]);
-                const float low = m_table[static_cast<std::size_t>(k)], high = m_table[static_cast<std::size_t>(k) + 1];
-                values[i - run.first] = loud ? low + (place[i] - static_cast<float>(k)) * (high - low) : 0.F;
-            }
-            water.setPressure(run.first, run.row, values, run.last - run.first);
-        }
+        const int threads = std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 1);
+        parallel(
+            threads, static_cast<int>(m_rowRuns.size()),
+            [&](int fromRow, int toRow) {
+                float values[kRun];
+                const float *table = m_table.data(), *loudest = m_loudest.data();
+                for (int row = fromRow; row < toRow; ++row)
+                {
+                    std::vector<Run> &runs = m_rowRuns[static_cast<std::size_t>(row)];
+                    if (runs.empty())
+                        continue;
+                    const float *place = &m_place[static_cast<std::size_t>(row) * static_cast<std::size_t>(m_columns)];
+                    for (Run &run : runs)
+                    {
+                        bool loud = false;
+                        const int bEnd = run.farthest / kBlock;
+                        for (int b = run.nearest / kBlock; b <= bEnd; ++b)
+                            if (loudest[b] > kQuietPa)
+                            {
+                                loud = true;
+                                break;
+                            }
+                        if (!loud && !run.loud)
+                            continue;
+                        run.loud = loud;
+                        const int count = run.last - run.first;
+                        if (loud)
+                        {
+                            for (int i = run.first; i < run.last; ++i)
+                            {
+                                const float p = place[i];
+                                const int k = static_cast<int>(p);
+                                const float low = table[k];
+                                values[i - run.first] = low + (p - static_cast<float>(k)) * (table[k + 1] - low);
+                            }
+                        }
+                        else
+                            std::fill_n(values, count, 0.F);
+                        water.setPressure(run.first, run.row, values, count);
+                    }
+                }
+            },
+            16);
     }
 
   private:
@@ -867,7 +1000,7 @@ class Pressure
     const std::function<double(double, double)> &m_from;
     int m_columns;
     std::vector<float> m_place, m_table, m_loudest;
-    std::vector<Run> m_runs;
+    std::vector<std::vector<Run>> m_rowRuns;
 };
 } // namespace
 
@@ -919,25 +1052,6 @@ void Sea::work()
             m_progress.craterWave = fits ? CraterWave::Simulated : CraterWave::Estimated;
     }
 
-    ShallowWater water(grid, chart->ground, chart->depth);
-    {
-        std::vector<float> spin(chart->sea.size());
-        for (int j = 0; j < rows; ++j)
-            for (int i = 0; i < columns; ++i)
-                spin[chart->index(i, j)] = static_cast<float>(2 * kEarthTurn * chart->point(i + 0.5, j + 0.5).z);
-        water.setSpin(spin);
-    }
-    Source source(*chart, m_source, zero, water, fits);
-    std::optional<Pressure> pressure;
-    if (m_source.pressure)
-        pressure.emplace(
-            m_source.pressure,
-            [&](int i, int j) { return kEarthRadiusM * angleBetween(zero, chart->point(i + 0.5, j + 0.5)); },
-            chart->sea, columns, rows);
-    const double until = m_progress.until, startM3 = water.volume();
-
-    int count = 0;
-    std::vector<std::vector<float>> half(static_cast<std::size_t>(rows / 2), std::vector<float>(static_cast<std::size_t>(columns / 2)));
     const auto each = [threads = std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 1)](int lines, const std::function<void(int)> &work) {
         parallel(
             threads, lines,
@@ -947,6 +1061,27 @@ void Sea::work()
             },
             8);
     };
+    ShallowWater water(grid, chart->ground, chart->depth);
+    {
+        std::vector<float> spin(chart->sea.size());
+        each(rows, [&](int j) {
+            for (int i = 0; i < columns; ++i)
+                spin[chart->index(i, j)] = static_cast<float>(2 * kEarthTurn * chart->center(i, j).z);
+        });
+        water.setSpin(spin);
+    }
+    Source source(*chart, m_source, zero, water, fits);
+    std::optional<Pressure> pressure;
+    if (m_source.pressure)
+        pressure.emplace(
+            m_source.pressure,
+            [&](int i, int j) { return kEarthRadiusM * angleBetween(zero, chart->center(i, j)); },
+            chart->sea, columns, rows);
+    const double until = m_progress.until, startM3 = water.volume();
+
+    int count = 0;
+    std::vector<std::vector<float>> half(static_cast<std::size_t>(rows / 2), std::vector<float>(static_cast<std::size_t>(columns / 2)));
+    std::vector<Snapshot::RowPack> packedRows(static_cast<std::size_t>(rows / 2));
     const auto record = [&](bool last) {
         auto snapshot = std::make_shared<Snapshot>();
         snapshot->seconds = water.seconds();
@@ -962,9 +1097,11 @@ void Sea::work()
                         sum += wet ? water.surface(x, y) : water.depth(x, y), ++cells;
                 row[static_cast<std::size_t>(i)] = static_cast<float>(sum / cells);
             }
+            Snapshot::packRow(row, packedRows[static_cast<std::size_t>(j)]);
         });
-        for (const std::vector<float> &row : half)
-            snapshot->add(row);
+        const int halfCols = columns / 2;
+        for (const Snapshot::RowPack &pack : packedRows)
+            snapshot->append(pack, halfCols);
         snapshot->codes.shrink_to_fit();
         // Taking stock reads the whole globe, so not every time.
         const bool stock = count++ % 5 == 0 || last;

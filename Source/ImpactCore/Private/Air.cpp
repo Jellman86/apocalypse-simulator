@@ -675,8 +675,9 @@ std::optional<Sky> Air::skyAt(double distanceM, double bearingRad, double second
 // stretch between the moving wall and the fixed end. Exchanging mass and energy only through shared faces
 // conserves both to round-off.
 GasRings::GasRings(double wallM, double endM, int cells, double gamma, double planetRadiusM)
-    : m_wall(wallM), m_end(endM), m_gamma(gamma), m_radius(planetRadiusM), m_cells(static_cast<size_t>(cells)),
-      m_gas(static_cast<size_t>(cells)), m_edges(static_cast<size_t>(cells)), m_area(static_cast<size_t>(cells)),
+    : m_wall(wallM), m_end(endM), m_gamma(gamma), m_invGm1(1.0 / (gamma - 1.0)), m_radius(planetRadiusM),
+      m_active(cells), m_cells(static_cast<size_t>(cells)), m_gas(static_cast<size_t>(cells)),
+      m_edges(static_cast<size_t>(cells)), m_area(static_cast<size_t>(cells)), m_invArea(static_cast<size_t>(cells)),
       m_spread(static_cast<size_t>(cells)), m_length(static_cast<size_t>(cells) + 1)
 {
     measure();
@@ -686,6 +687,7 @@ void GasRings::set(int cell, const Gas &gas)
 {
     m_cells[static_cast<size_t>(cell)] = toState(gas);
     m_gas[static_cast<size_t>(cell)] = gas;
+    m_activeDirty = true;
 }
 
 GasRings::Gas GasRings::gas(int cell) const
@@ -727,6 +729,7 @@ void GasRings::measure()
         if (i == cells)
             break;
         m_area[static_cast<size_t>(i)] = area(face(m_wall, i), face(m_wall, i + 1));
+        m_invArea[static_cast<size_t>(i)] = 1.0 / m_area[static_cast<size_t>(i)];
         m_spread[static_cast<size_t>(i)] = m_radius > 0 ? 1 / (m_radius * std::tan(centre(i) / m_radius)) : 0.0;
     }
 }
@@ -739,21 +742,24 @@ GasRings::Gas GasRings::toGas(const State &s) const
 
 GasRings::State GasRings::toState(const Gas &g) const
 {
-    return {g.density, g.density * g.speed, g.pressure / (m_gamma - 1) + 0.5 * g.density * g.speed * g.speed};
+    return {g.density, g.density * g.speed, g.pressure * m_invGm1 + 0.5 * g.density * g.speed * g.speed};
 }
 
 // Flow through a face that itself moves: the HLLC approximate Riemann solver [Toro, section 10.4].
 GasRings::State GasRings::flux(const Gas &left, const Gas &right, double faceSpeed) const
 {
-    const double soundL = std::sqrt(m_gamma * left.pressure / left.density);
-    const double soundR = std::sqrt(m_gamma * right.pressure / right.density);
+    if (faceSpeed == 0.0 && left.speed == 0.0 && right.speed == 0.0 && left.density == right.density &&
+        left.pressure == right.pressure)
+        return {0.0, left.pressure, 0.0};
+    const double invRhoL = 1.0 / left.density, invRhoR = 1.0 / right.density;
+    const double soundL = std::sqrt(m_gamma * left.pressure * invRhoL);
+    const double soundR = std::sqrt(m_gamma * right.pressure * invRhoR);
     const State l = toState(left), r = toState(right);
     // Fastest waves from Roe's average state [Toro, Eqs. 10.49-10.52]
-    const double rootL = std::sqrt(left.density), rootR = std::sqrt(right.density);
-    const double speed = (rootL * left.speed + rootR * right.speed) / (rootL + rootR);
+    const double rootL = std::sqrt(left.density), rootR = std::sqrt(right.density), invRoot = 1.0 / (rootL + rootR);
+    const double speed = (rootL * left.speed + rootR * right.speed) * invRoot;
     const double enthalpy =
-        (rootL * (l.energy + left.pressure) / left.density + rootR * (r.energy + right.pressure) / right.density) /
-        (rootL + rootR);
+        (rootL * (l.energy + left.pressure) * invRhoL + rootR * (r.energy + right.pressure) * invRhoR) * invRoot;
     const double sound = std::sqrt(std::max(0.0, (m_gamma - 1) * (enthalpy - 0.5 * speed * speed)));
     const double slow = std::min(left.speed - soundL, speed - sound),
                  fast = std::max(right.speed + soundR, speed + sound);
@@ -768,10 +774,11 @@ GasRings::State GasRings::flux(const Gas &left, const Gas &right, double faceSpe
     State through = s;
     if (fromLeft ? slow < faceSpeed : fast > faceSpeed)
     {
-        const double squeezed = g.density * (edge - g.speed) / (edge - middle);
-        through = {squeezed, squeezed * middle,
-                   squeezed * (s.energy / g.density +
-                               (middle - g.speed) * (middle + g.pressure / (g.density * (edge - g.speed))))};
+        const double rEdgeU = g.density * (edge - g.speed), invEM = 1.0 / (edge - middle);
+        const double squeezed = rEdgeU * invEM;
+        // Algebraically cancels g.density and rEdgeU from squeezed * (s.energy/rho + (middle-u)*(middle + p/rEdgeU)).
+        const double eStar = ((edge - g.speed) * s.energy + (middle - g.speed) * (g.pressure + rEdgeU * middle)) * invEM;
+        through = {squeezed, squeezed * middle, eStar};
         f = {f.mass + edge * (through.mass - s.mass), f.momentum + edge * (through.momentum - s.momentum),
              f.energy + edge * (through.energy - s.energy)};
     }
@@ -797,21 +804,43 @@ double GasRings::step(double longestSeconds, double wallSpeed, const std::vector
     if (!(longestSeconds > 0))
         return 0;
     const int cells = static_cast<int>(m_cells.size());
+    const bool moving = wallSpeed != 0;
+    const bool heated = !heating.empty();
     const double width = (m_end - m_wall) / cells;
     const auto meshSpeed = [&](double index) { return wallSpeed * (1 - index / cells); };
 
-    double fastest = 0;
-    for (int i = 0; i < cells; ++i)
+    // When the wall is still and there is no external heating, undisturbed uniform rest air ahead of the wave
+    // front stays identically at rest, so only cells up to the front need to be advanced.
+    const Gas rest = m_gas.back();
+    const bool trackFront = !moving && !heated && rest.speed == 0.0;
+    if (!trackFront)
+        m_active = cells, m_activeDirty = true;
+    else if (m_activeDirty)
+    {
+        int last = cells - 1;
+        while (last > 0 && m_gas[static_cast<size_t>(last)].density == rest.density &&
+               m_gas[static_cast<size_t>(last)].pressure == rest.pressure &&
+               m_gas[static_cast<size_t>(last)].speed == 0.0)
+            --last;
+        m_active = std::min(cells, last + 2);
+        m_activeDirty = false;
+    }
+    const int active = trackFront ? std::min(cells, m_active + 1) : cells;
+
+    double fastest = trackFront && active < cells ? std::sqrt(m_gamma * rest.pressure / rest.density) : 0.0;
+    for (int i = 0; i < active; ++i)
     {
         const Gas &g = m_gas[static_cast<size_t>(i)];
-        fastest =
-            std::max(fastest, std::abs(g.speed - meshSpeed(i + 0.5)) + std::sqrt(m_gamma * g.pressure / g.density));
+        const double rel = moving ? g.speed - meshSpeed(i + 0.5) : g.speed;
+        fastest = std::max(fastest, std::abs(rel) + std::sqrt(m_gamma * g.pressure / g.density));
     }
     fastest += 0.5 * (m_gamma + 1) * std::abs(wallSpeed - m_gas.front().speed); // a shock about to leave the wall
     const double dt = std::min(longestSeconds, 0.8 * width / fastest);
 
     // Slope in each cell, then the state at its edges half a step later.
-    for (int i = 0; i < cells; ++i)
+    const int edgeCount = trackFront ? std::min(cells, active + 1) : cells;
+    const double halfDtOverWidth = 0.5 * dt / width;
+    for (int i = 0; i < edgeCount; ++i)
     {
         const Gas &g = m_gas[static_cast<size_t>(i)];
         const Gas mirrorWall{g.density, 2 * wallSpeed - g.speed, g.pressure},
@@ -824,14 +853,14 @@ double GasRings::step(double longestSeconds, double wallSpeed, const std::vector
         const Gas left{g.density - half.density, g.speed - half.speed, g.pressure - half.pressure};
         const Gas right{g.density + half.density, g.speed + half.speed, g.pressure + half.pressure};
         const State l = toState(left), r = toState(right), &m = m_cells[static_cast<size_t>(i)];
-        const double along = 0.5 * dt / width, drift = meshSpeed(i + 0.5);
+        const double drift = moving ? meshSpeed(i + 0.5) : 0.0;
         const double spread = 0.5 * dt * g.speed * m_spread[static_cast<size_t>(i)];
-        const State change{along * (l.momentum - r.momentum + drift * (r.mass - l.mass)) - spread * m.mass,
-                           along * (l.momentum * left.speed + left.pressure - r.momentum * right.speed -
-                                    right.pressure + drift * (r.momentum - l.momentum)) -
+        const State change{halfDtOverWidth * (l.momentum - r.momentum + drift * (r.mass - l.mass)) - spread * m.mass,
+                           halfDtOverWidth * (l.momentum * left.speed + left.pressure - r.momentum * right.speed -
+                                              right.pressure + drift * (r.momentum - l.momentum)) -
                                spread * m.momentum,
-                           along * ((l.energy + left.pressure) * left.speed -
-                                    (r.energy + right.pressure) * right.speed + drift * (r.energy - l.energy)) -
+                           halfDtOverWidth * ((l.energy + left.pressure) * left.speed -
+                                              (r.energy + right.pressure) * right.speed + drift * (r.energy - l.energy)) -
                                spread * (m.energy + g.pressure)};
         const auto later = [&](const State &s) {
             return toGas({s.mass + change.mass, s.momentum + change.momentum, s.energy + change.energy});
@@ -844,12 +873,14 @@ double GasRings::step(double longestSeconds, double wallSpeed, const std::vector
     }
 
     // Exchange through the faces, then divide by the new area of each ring. A moving face also sweeps up ground.
-    const bool moving = wallSpeed != 0;
-    const std::vector<double> before = m_area;
+    std::vector<double> before;
     const double wallBefore = m_wall;
-    m_wall += wallSpeed * dt;
     if (moving)
+    {
+        before = m_area;
+        m_wall += wallSpeed * dt;
         measure();
+    }
     const auto exchange = [&](int f, double &span) {
         const double from = moving ? face(wallBefore, f) : 0, to = moving ? face(m_wall, f) : 0;
         span = (moving ? length(0.5 * (from + to)) : m_length[static_cast<size_t>(f)]) * dt;
@@ -867,29 +898,42 @@ double GasRings::step(double longestSeconds, double wallSpeed, const std::vector
             return State{0, wallPressure(g, g.speed) * span, 0};
         }
         const State s =
-            flux(m_edges[static_cast<size_t>(f - 1)].right, m_edges[static_cast<size_t>(f)].left, swept / span);
+            flux(m_edges[static_cast<size_t>(f - 1)].right, m_edges[static_cast<size_t>(f)].left, moving ? swept / span : 0.0);
         return State{s.mass * span, s.momentum * span, s.energy * span};
     };
     double spanIn = 0, spanOut = 0;
     State in = exchange(0, spanIn);
-    for (size_t i = 0; i < m_cells.size(); ++i)
+    for (int idx = 0; idx < active; ++idx)
     {
-        const State out = exchange(static_cast<int>(i) + 1, spanOut);
+        const size_t i = static_cast<size_t>(idx);
+        const State out = exchange(idx + 1, spanOut);
         State &s = m_cells[i];
         const double sideways = m_edges[i].pressure * (spanOut - spanIn); // the ring widens outwards
-        s = {(s.mass * before[i] + in.mass - out.mass) / m_area[i],
-             (s.momentum * before[i] + in.momentum - out.momentum + sideways) / m_area[i],
-             (s.energy * before[i] + in.energy - out.energy) / m_area[i]};
-        double added = heating.empty() ? 0.0 : heating[i] * dt;
+        const double invA = m_invArea[i];
+        if (moving)
+            s = {(s.mass * before[i] + in.mass - out.mass) * invA,
+                 (s.momentum * before[i] + in.momentum - out.momentum + sideways) * invA,
+                 (s.energy * before[i] + in.energy - out.energy) * invA};
+        else
+            s = {s.mass + (in.mass - out.mass) * invA,
+                 s.momentum + (in.momentum - out.momentum + sideways) * invA,
+                 s.energy + (in.energy - out.energy) * invA};
+        double added = heated ? heating[i] * dt : 0.0;
         // Behind a wall that retreats faster than gas can follow there is almost nothing, and rounding errors in
         // its energy can make the pressure negative. Keep it just above zero, and count what that costs.
         const double least = 1e-9 * s.momentum * s.momentum / s.mass;
-        added += std::max(0.0, least - toGas(s).pressure) / (m_gamma - 1);
+        added += std::max(0.0, least - toGas(s).pressure) * m_invGm1;
         s.energy += added;
         m_heatAdded += added * m_area[i];
         m_gas[i] = toGas(s);
         in = out;
         spanIn = spanOut;
+    }
+    if (trackFront && m_active < cells)
+    {
+        const Gas &edge = m_gas[static_cast<size_t>(active - 1)];
+        if (edge.density != rest.density || edge.pressure != rest.pressure || edge.speed != 0.0)
+            m_active = std::min(cells, active + 1);
     }
     return dt;
 }

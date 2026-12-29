@@ -255,12 +255,14 @@ class IMPACTCORE_API GasRings
     State flux(const Gas &left, const Gas &right, double faceSpeed) const;
     double wallPressure(const Gas &g, double closingSpeed) const;
 
-    double m_wall, m_end, m_gamma, m_radius;
+    double m_wall, m_end, m_gamma, m_invGm1, m_radius;
     double m_wallWork = 0.0, m_heatAdded = 0.0;
+    int m_active = 0;
+    bool m_activeDirty = true;
     std::vector<State> m_cells;
     std::vector<Gas> m_gas;
     std::vector<Edges> m_edges;
-    std::vector<double> m_area, m_spread; // of each ring, and how fast it widens outwards: cot(angle) / radius
-    std::vector<double> m_length;         // of each face, for a wall at rest
+    std::vector<double> m_area, m_invArea, m_spread; // of each ring, and how fast it widens outwards: cot(angle) / radius
+    std::vector<double> m_length;                    // of each face, for a wall at rest
 };
 } // namespace impact
