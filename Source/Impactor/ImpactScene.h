@@ -8,6 +8,7 @@
 #include "ImpactCore/Cloud.h"
 #include "ImpactCore/Fluid.h"
 #include "ImpactCore/Reentry.h"
+#include "ImpactCore/Sound.h"
 #include "ImpactCore/Zones.h"
 #include "ImpactPass.h"
 #include "ImpactSunlight.h"
@@ -391,6 +392,7 @@ public:
 	const UImpactOcean* GetOcean() const { return Ocean; }
 	const UImpactBlast* GetBlast() const { return Shock; }
 	UImpactCloud* GetCloud() const { return Cloud; }
+	const class UImpactEars* GetEars() const { return Ears; }
 
 	// Where the ground should be sharp: ground zero, or the observer's place while looking from there.
 	bool bLookFromHome = false;
@@ -713,6 +715,15 @@ private:
 	UPROPERTY() TObjectPtr<UImpactFluid> Fluid;
 	UPROPERTY() TObjectPtr<UImpactCloud> Cloud;
 	UPROPERTY() TObjectPtr<UImpactHouses> Houses;
+	UPROPERTY() TObjectPtr<class UImpactEars> Ears;
+	// What the observer's place hears. In ImpactSound.cpp.
+	const std::vector<impact::Arrival>& HeardAtHome();
+	impact::Hearing::Steady HumAtHome(double PassedS);
+	void UpdateSound(float DeltaSeconds);
+	std::vector<impact::Arrival> Sounds;
+	FVector4 SoundOf = FVector4(-1, 0, 0, 0);
+	const void* SoundBy = nullptr;
+	double SoundTo = 0, SinceBangS = 1e9, LayKgM2 = 0; // up to which moment it has been played, and the debris on the ground then
 	UPROPERTY() TObjectPtr<UImpactImagery> Imagery;
 	UPROPERTY() TObjectPtr<UImpactOcean> Ocean;
 	UPROPERTY() TObjectPtr<UImpactBlast> Shock;

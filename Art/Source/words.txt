@@ -1036,6 +1036,7 @@ Plan of the Easterners' First Massive Nuclear Strike, Hungarian army, June 1965,
 Planet
 Planets
 Plates
+Play sound
 Point at the map to read the value there.
 Poorly built houses are badly damaged, others slightly
 Popocatépetl, Mexico
@@ -1115,6 +1116,7 @@ Sep
 September
 Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, send one through the solar system, put out the Sun, stop the Earth from turning, or pull the Moon closer. See what it does, and whether you would live through it.
 Set the distance from you
+Settings
 Severe radiation sickness, and nine in ten or more die within weeks
 Shake with the ground
 Shaken hard
@@ -1176,6 +1178,7 @@ Soot
 Soot and dust: Toon et al. 2016. Compared with Coupe et al. 2019, Tabor et al. 2020 and Dai and Timmermann 2025.
 Soot from the fires, fine dust and sulphur get above the weather, where no rain can wash them out. They dim the Sun all over the world until they sink back down.
 Soot: Toon et al. 2007. Cold, sunlight and food: Xia et al. 2022, for a war in May. Against it: Reisner et al. 2018 and Wagman et al. 2020.
+Sound
 Sources: {0}
 Southern California
 Southern Japan
@@ -1677,6 +1680,7 @@ When shaking starts
 When some huge stars collapse, they shoot two narrow beams of gamma rays into space for a few seconds. This one points at us.
 When the ash arrives
 When the blast arrives
+When you look from your place, you hear what would reach you there: blasts, wind, shaking and falling stones. In reality all of it would be far louder.
 Where are you?
 Where it bursts
 Where it comes from

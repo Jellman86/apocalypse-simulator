@@ -1,5 +1,7 @@
 #include "ImpactControls.h"
 
+#include "ImpactEars.h"
+
 #include "ImpactFluid.h"
 #include "ImpactLog.h"
 #include "ImpactMap.h"
@@ -773,7 +775,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("hand")};
@@ -2467,6 +2469,81 @@ void FImpactControls::PlanHomes()
 	At([this] { return Scene().SolarAtHome().seenBest; }, TEXT("homes_b_blackout"));
 	Check(TEXT("They go out in Quebec"), [this] { return Same(TEXT("Lit"), Scene().HousesAtHome().Lit, 0); });
 	Do([this] { Scene().SetHome({TEXT("Vienne, France"), 45.525, 4.874}); });
+}
+
+// What the observer's place hears, and when. The checks run without loudspeakers, so this looks at what they are asked to play.
+void FImpactControls::PlanSound()
+{
+	const auto Ears = [this]() -> const UImpactEars& { return *Scene().GetEars(); };
+	const TSharedRef<int32> Counted = MakeShared<int32>(0);
+	const auto PlayFrom = [this, Ears, Counted](TFunction<double()> Seconds, double Rate) {
+		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds()); });
+		Wait(0.3);
+		Do([this, Ears, Counted, Rate] { *Counted = Ears().Banged; Scene().bAutoRate = false; Scene().Rate = Rate; Scene().bPlaying = true; });
+	};
+	const auto Blast = [this] { return Scene().GetTime() - Scene().HousesAtHome().Seconds; };
+	Click(TEXT("Picture"));
+	Check(TEXT("Sound is on from the start"), [] { return True(TEXT("On"), UImpactEars::IsWanted()); });
+	Reveal([this] { return Tagged(TEXT("Play sound")); });
+	Shot(TEXT("sound_1_settings"));
+	Click(TEXT("Picture back"));
+
+	Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
+	Take(TEXT("weapon"));
+	Enter(TEXT("Impact"), TEXT("45.76, 4.85"));
+	Enter(TEXT("Yield"), TEXT("0.3 Mt"));
+	Click(TEXT("Simulate"));
+	Check(TEXT("Nothing to hear from above"), [this, Ears] { return True(TEXT("Silent"), !Ears().IsListening()); });
+	Click(TEXT("From your place"));
+	PlayFrom([Blast] { return Blast() - 1.5; }, 1);
+	Wait(0.7);
+	Check(TEXT("Only the wind before the blast gets there"), [this, Ears, Counted] { return True(TEXT("Listening"), Ears().IsListening()) + Same(TEXT("Bangs"), Ears().Banged - *Counted, 0) + Same(TEXT("Wind"), Ears().Now.windMps, 4); });
+	Wait(1.5);
+	Check(TEXT("One bang when it does, as strong as the page says"), [this, Ears, Counted] {
+		return Same(TEXT("Bangs"), Ears().Banged - *Counted, 1) + Same(TEXT("Pressure"), Ears().LoudestPa, Scene().Attack().Strike().at(45.757, 4.79).blast.overpressurePa, 0.01);
+	});
+	Do([this, Counted, Ears] { *Counted = Ears().Banged; Scene().SetTime(0.5); });
+	Wait(0.3);
+	Do([this, Blast] { Scene().SetTime(Blast() + 30); });
+	Wait(0.3);
+	Check(TEXT("Whoever skips it does not hear it"), [Ears, Counted] { return Same(TEXT("Bangs"), Ears().Banged - *Counted, 0); });
+	Do([this] { Scene().bPlaying = false; });
+	Wait(0.3);
+	Check(TEXT("Silence while time stands still"), [Ears] { return True(TEXT("Silent"), !Ears().IsListening()); });
+	PlayFrom([Blast] { return Blast() - 5; }, 1);
+	Wait(0.3);
+	Click(TEXT("What to show"));
+	Click(TEXT("Show sound"));
+	Wait(0.3);
+	Check(TEXT("It can be switched off"), [Ears] { return True(TEXT("Silent"), !Ears().IsListening()); });
+	Shot(TEXT("sound_2_switch"));
+	Click(TEXT("Show sound"));
+	Wait(0.3);
+	Check(TEXT("And on again"), [Ears] { return True(TEXT("Listening"), Ears().IsListening()); });
+	Click(TEXT("What to show"));
+
+	// The path of a meteor thunders for the better part of a minute.
+	Do([this] { Scene().SetHome({TEXT("Chelyabinsk"), 55.16, 61.4}); });
+	Watch(TEXT("chelyabinsk"));
+	Click(TEXT("From your place"));
+	PlayFrom([this] { return 60.0; }, 30);
+	Until(30, [this] { return Scene().GetTime() > 230; });
+	Check(TEXT("A meteor thunders"), [Ears, Counted] { return True(*FString::Printf(TEXT("%d bangs"), Ears().Banged - *Counted), Ears().Banged - *Counted > 20); });
+
+	Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
+	Take(TEXT("quake"));
+	Enter(TEXT("Impact"), TEXT("45.76, 4.85"));
+	Enter(TEXT("Magnitude"), TEXT("7"));
+	Until(30, [this] { return Scene().Tremor().Reach() && Scene().GetProgress().Tasks().IsEmpty(); });
+	Click(TEXT("Simulate"));
+	Click(TEXT("From your place"));
+	PlayFrom([this] { return Scene().QuakeAtHome().strongSeconds + 2; }, 1);
+	Wait(0.6);
+	Check(TEXT("An earthquake rumbles and rattles"), [Ears] { return True(TEXT("Rumbles"), Ears().Now.groundMps > 0.05) + True(TEXT("Rattles"), Ears().Now.rattle > 0.3); });
+	PlayFrom([this] { return Scene().QuakeAtHome().endSeconds + 60; }, 1);
+	Wait(0.6);
+	Check(TEXT("And then it is quiet again"), [Ears] { return True(TEXT("Still"), Ears().Now.groundMps < 1e-3); });
+	Do([this] { Scene().bPlaying = false; Scene().SetHome({TEXT("Vienne, France"), 45.525, 4.874}); });
 }
 
 // The time of day and the clouds over the observer's place.

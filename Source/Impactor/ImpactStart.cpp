@@ -1,4 +1,5 @@
 // The first screen: what should happen, or which event of the past to watch.
+#include "ImpactEars.h"
 #include "ImpactLog.h"
 #include "ImpactPace.h"
 #include "ImpactPanel.h"
@@ -163,7 +164,7 @@ TSharedRef<SWidget> SImpactPanel::StartScreen()
 		[ SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(20, 7))
 			// In its own words, for somebody who cannot read the rest.
 			+ SWrapBox::Slot()[ Small(Language().Name, [this] { Part = EPart::Languages; }, "Language") ]
-			+ SWrapBox::Slot()[ Small(Say(TEXT("Picture")), [this] { Part = EPart::Picture; }, "Picture") ]
+			+ SWrapBox::Slot()[ Small(Say(TEXT("Settings")), [this] { Part = EPart::Picture; }, "Picture") ]
 			+ SWrapBox::Slot()[ Small(Say(TEXT("About and credits")), [this] { Part = EPart::About; }, "About") ] ];
 }
 
@@ -186,12 +187,16 @@ TSharedRef<SWidget> SImpactPanel::PictureScreen()
 	const auto Offer = [&](const FString& Name, const FString& About, EWish Wish, FName Tag) {
 		Put(Box, Choice(Name, About, [Wish] { FImpactPace::Choose(Wish); }, Tag, [Wish] { return FImpactPace::Wish() == Wish; }), 9);
 	};
-	Put(Box, Words(Say(TEXT("Picture")), 24, true));
+	Put(Box, Words(Say(TEXT("Settings")), 24, true));
+	Put(Box, Words(Say(TEXT("Picture")), 17, true), 24);
 	Put(Box, Words(Say(TEXT("How finely the pictures are drawn. The numbers stay the same.")), 15, false, Soft), 6);
 	Put(Box, SNew(SBox), 10);
 	Offer(Say(TEXT("Automatic")), Say(TEXT("As fine as this device can draw without stuttering")), EWish::Automatic, "Picture automatic");
 	Offer(Say(TEXT("Save power")), Say(TEXT("Coarser, so that the battery lasts longer")), EWish::Light, "Picture light");
 	Offer(Say(TEXT("Finest")), Say(TEXT("Everything in full, even if it stutters")), EWish::Fine, "Picture fine");
+	Put(Box, Words(Say(TEXT("Sound")), 17, true), 24);
+	Put(Box, Words(Say(TEXT("When you look from your place, you hear what would reach you there: blasts, wind, shaking and falling stones. In reality all of it would be far louder.")), 15, false, Soft), 6);
+	Put(Box, ImpactUi::Tick([Text = Say(TEXT("Play sound"))] { return Text; }, [] { UImpactEars::Want(!UImpactEars::IsWanted()); }, [] { return UImpactEars::IsWanted(); }, "Play sound"), 10);
 	Put(Box, SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Back")), [this] { Part = EPart::Whole; }, "Picture back") ], 18);
 	return Scrolling(Box);
 }

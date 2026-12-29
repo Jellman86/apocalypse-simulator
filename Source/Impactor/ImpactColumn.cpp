@@ -1,6 +1,7 @@
 // Beside the results: what to colour the map by and what else to show, and the timeline underneath.
 #include "ImpactPanel.h"
 
+#include "ImpactEars.h"
 #include "ImpactMode.h"
 #include "ImpactOcean.h"
 #include "ImpactOverlay.h"
@@ -137,6 +138,7 @@ TSharedRef<SWidget> SImpactPanel::ShowList()
 	Add(TEXT("Clouds"), "Show clouds", &AImpactScene::bShowClouds, NotMap);
 	Add(TEXT("Houses and trees"), "Show houses", &AImpactScene::bShowHouses, [this] { return Rig() && Rig()->IsHome(); });
 	Add(TEXT("Shake with the ground"), "Show shake", &AImpactScene::bShakeView, [this] { return IsQuake() && Rig() && Rig()->IsHome(); });
+	Put(Box, When([this] { return Rig() && Rig()->IsHome(); }, ImpactUi::Tick([Text = Say(TEXT("Sound"))] { return Text; }, [] { UImpactEars::Want(!UImpactEars::IsWanted()); }, [] { return UImpactEars::IsWanted(); }, "Show sound")));
 	Add(TEXT("The inside of the Earth"), "Show inside", &AImpactScene::bCutaway, [this, Rock] { return Rock() && Scene->IsFluid(); });
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Small([this] { return bShowOpen ? Say(TEXT("Hide this list")) : Say(TEXT("What to show")); }, [this] { bShowOpen = !bShowOpen; }, "What to show", 14) ]

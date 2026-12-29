@@ -1055,6 +1055,7 @@ Plan of the Easterners' First Massive Nuclear Strike, Hungarian army, June 1965,
 Planet	地球
 Planets	惑星
 Plates	プレート
+Play sound	音を鳴らす
 Point at the map to read the value there.	地図を指すと、その地点の値を読めます。
 Poorly built houses are badly damaged, others slightly	造りの弱い家は大きく壊れ、その他の家も軽い被害を受ける
 Popocatépetl, Mexico	メキシコ・ポポカテペトル山
@@ -1134,6 +1135,7 @@ Sep	9月
 September	9月
 Set off an asteroid impact, an earthquake, a volcano or a nuclear explosion anywhere on Earth. Blow up a star, send one through the solar system, put out the Sun, stop the Earth from turning, or pull the Moon closer. See what it does, and whether you would live through it.	地球のどこにでも、小惑星の衝突、地震、火山の噴火、核爆発を起こせます。星を爆発させたり、太陽系を通過させたり、太陽を消したり、地球の自転を止めたり、月を近づけたりもできます。何が起こるのか、あなたは生き延びられるのかがわかります。
 Set the distance from you	自分の場所からの距離で決める
+Settings	設定
 Severe radiation sickness, and nine in ten or more die within weeks	重い放射線障害になり、数週間以内に9割以上の人が死亡する
 Shake with the ground	画面を地面と一緒に揺らす
 Shaken hard	強い揺れを受ける人
@@ -1195,6 +1197,7 @@ Soot	すす
 Soot and dust: Toon et al. 2016. Compared with Coupe et al. 2019, Tabor et al. 2020 and Dai and Timmermann 2025.	すすとちり：Toon et al. 2016。Coupe et al. 2019、Tabor et al. 2020、Dai and Timmermann 2025 と比較。
 Soot from the fires, fine dust and sulphur get above the weather, where no rain can wash them out. They dim the Sun all over the world until they sink back down.	火災のすす、細かいちり、硫黄が、雨で洗い流されない雲の上まで昇ります。落ちてくるまで、世界中で日光をさえぎります。
 Soot: Toon et al. 2007. Cold, sunlight and food: Xia et al. 2022, for a war in May. Against it: Reisner et al. 2018 and Wagman et al. 2020.	すす：Toon et al. 2007。寒さ、日差し、食料：Xia et al. 2022（5月に起きた戦争の場合）。反対の立場：Reisner et al. 2018、Wagman et al. 2020。
+Sound	音
 Sources: {0}	出典：{0}
 Southern California	カリフォルニア州南部
 Southern Japan	南海トラフ
@@ -1696,6 +1699,7 @@ When shaking starts	揺れが届く時間
 When some huge stars collapse, they shoot two narrow beams of gamma rays into space for a few seconds. This one points at us.	巨大な星がつぶれるとき、数秒間、2本の細いガンマ線のビームを宇宙に放つことがあります。ここでは、その1本が地球を向いています。
 When the ash arrives	火山灰が届く時間
 When the blast arrives	爆風が届く時間
+When you look from your place, you hear what would reach you there: blasts, wind, shaking and falling stones. In reality all of it would be far louder.	あなたの町から見ているときは、そこに届くはずの音が聞こえます。爆発、風、揺れ、降ってくる石の音です。実際にはどれもはるかに大きな音です。
 Where are you?	あなたはどこにいますか？
 Where it bursts	爆発する場所
 Where it comes from	出典

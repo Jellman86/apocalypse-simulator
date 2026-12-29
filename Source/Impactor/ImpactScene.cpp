@@ -1,6 +1,7 @@
 #include "ImpactScene.h"
 
 #include "ImpactCloud.h"
+#include "ImpactEars.h"
 #include "ImpactFluid.h"
 #include "ImpactMap.h"
 #include "ImpactBlast.h"
@@ -242,6 +243,8 @@ void AImpactScene::BeginPlay()
 	Cloud->Build(*this);
 	Houses = NewObject<UImpactHouses>(this);
 	Houses->Build(*this);
+	Ears = NewObject<UImpactEars>(this);
+	Ears->RegisterComponent();
 
 	const auto Instance = [this](const TCHAR* Path) {
 		UMaterialInterface* Parent = LoadObject<UMaterialInterface>(nullptr, Path);
@@ -1444,6 +1447,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	Lens.VignetteIntensity = bMeasured ? 0 : 0.2f;
 	Lens.bOverride_ToneCurveAmount = Lens.bOverride_ExpandGamut = Lens.bOverride_BlueCorrection = bMeasured;
 	Lens.ToneCurveAmount = Lens.ExpandGamut = Lens.BlueCorrection = 0;
+	UpdateSound(DeltaSeconds);
 }
 
 std::vector<double> AImpactScene::SurfaceHeights(const std::vector<double>& DistancesM, double Seconds) const

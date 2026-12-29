@@ -54,7 +54,8 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/StillEarth.cpp
   Source/ImpactCore/Private/Deaths.cpp
   Source/ImpactCore/Private/Houses.cpp
-  Source/ImpactCore/Private/StreetMap.cpp)
+  Source/ImpactCore/Private/StreetMap.cpp
+  Source/ImpactCore/Private/Sound.cpp)
 find_package(Threads REQUIRED)
 target_link_libraries(ImpactCore PUBLIC Threads::Threads)
 target_include_directories(ImpactCore PUBLIC Source/ImpactCore/Public)
@@ -72,7 +73,7 @@ add_executable(core_tests Tests/CoreTests.cpp)
 target_link_libraries(core_tests PRIVATE ImpactCore)
 add_test(NAME core COMMAND core_tests)
 
-foreach(name Air Blast Layer FluidRun)
+foreach(name Air Blast Layer FluidRun Sound)
   string(TOLOWER ${name} test)
   add_executable(${test}_tests Tests/${name}Tests.cpp)
   target_link_libraries(${test}_tests PRIVATE ImpactCore)

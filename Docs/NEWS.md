@@ -1,5 +1,9 @@
 # What is new
 
+## 0.5
+
+- **Sound.** From your place you hear blasts, thunder, wind, shaking and falling stones when they get there, worked out from the same numbers as everything else. [More](SOUND.md)
+
 ## 0.4
 
 **New disasters**
