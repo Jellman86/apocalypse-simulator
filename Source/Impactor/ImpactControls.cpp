@@ -2696,7 +2696,12 @@ void FImpactControls::PlanSound()
 	Click(TEXT("From your place"));
 	PlayFrom([this] { return 60.0; }, 30);
 	Until(120, [this] { return Scene().GetTime() > 230; }); // time waits for the simulation of the air
-	Check(TEXT("A meteor thunders"), [Ears, Counted] { return True(*FString::Printf(TEXT("%d bangs"), Ears().Banged - *Counted), Ears().Banged - *Counted > 20); });
+	Check(TEXT("A meteor thunders, once for each piece of its path"), [this, Ears, Counted] {
+		int32 Due = 0;
+		for (const impact::Arrival& One : Scene().HeardAtHome())
+			Due += One.seconds > 60 && One.seconds <= Scene().GetTime();
+		return Same(TEXT("Bangs"), Ears().Banged - *Counted, Due) + True(*FString::Printf(TEXT("%d pieces"), Due), Due >= 10);
+	});
 
 	Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
 	Take(TEXT("quake"));

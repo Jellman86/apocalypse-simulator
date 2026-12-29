@@ -406,6 +406,7 @@ public:
 	const UImpactBlast* GetBlast() const { return Shock; }
 	UImpactCloud* GetCloud() const { return Cloud; }
 	const class UImpactEars* GetEars() const { return Ears; }
+	const std::vector<impact::Arrival>& HeardAtHome(); // the bangs that reach the observer's place, in order
 
 	// Where the ground should be sharp: ground zero, or the observer's place while looking from there.
 	bool bLookFromHome = false;
@@ -736,7 +737,6 @@ private:
 	UPROPERTY() TObjectPtr<UImpactHouses> Houses;
 	UPROPERTY() TObjectPtr<class UImpactEars> Ears;
 	// What the observer's place hears. In ImpactSound.cpp.
-	const std::vector<impact::Arrival>& HeardAtHome();
 	impact::Hearing::Steady HumAtHome(double PassedS);
 	void UpdateSound(float DeltaSeconds);
 	std::vector<impact::Arrival> Sounds;
