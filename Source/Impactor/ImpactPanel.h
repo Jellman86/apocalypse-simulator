@@ -313,6 +313,7 @@ private:
 	void Begin(bool bList);
 	TFunction<void()> RealAgain; // brings back the real event that the settings started from
 	EKind RealKind = EKind::Asteroid;
+	bool bRealBomb = false; // the settings of the bomb come from the list
 	void Real(TFunction<void()> Load);
 
 	// ---- ImpactQuestions.cpp: what people ask about the place where they are

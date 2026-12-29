@@ -2552,6 +2552,13 @@ void FImpactControls::PlanReal()
 		const FImpactAttack::FPlan& Plan = Scene().Attack().Plan();
 		return True(TEXT("At the best height"), Plan.bBestHeight) + Same(TEXT("Yield"), Plan.Weapon.yieldKt, FImpactAttack::FPlan().Weapon.yieldKt);
 	});
+	Watch(TEXT("sundial"));
+	Watch(TEXT("carrington"));
+	Take(TEXT("weapon"));
+	Check(TEXT("Nor after something else was watched"), [this] {
+		const FImpactAttack::FPlan& Plan = Scene().Attack().Plan();
+		return True(TEXT("At the best height"), Plan.bBestHeight) + Same(TEXT("Yield"), Plan.Weapon.yieldKt, FImpactAttack::FPlan().Weapon.yieldKt);
+	});
 	Check(TEXT("Nor does a bomb of one's own"), [this] { return True(TEXT("Elsewhere"), FMath::Abs(Scene().LatitudeDeg - 34.3946) + FMath::Abs(Scene().LongitudeDeg - 132.4548) > 1); });
 }
 
