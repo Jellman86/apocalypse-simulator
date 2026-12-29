@@ -26,6 +26,7 @@
 - **Floods from your place.** When the sea stands over your town, you now see the water, with the higher houses still standing out of it. Before, the town looked dry.
 - The disasters are in three lists: real events, what if, and your own.
 - The loading screen says what is being worked out and what to look out for. Enter or the space bar starts it once it is ready.
+- The keys are listed under **Settings**. From far away, the globe names the great cities and not whichever town has room.
 
 ## 0.4.1
 
