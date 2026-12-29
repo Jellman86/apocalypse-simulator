@@ -548,7 +548,7 @@ FString FImpactControls::CompareWithKey(int32 Width, int32 Height, const TArray<
 				Greys.Add(FVector2D(Pixel.R + Pixel.G + Pixel.B, Key.R + Key.G + Key.B) / 3);
 				continue;
 			}
-			Glaring += Pixel.R + Pixel.G + Pixel.B > Key.R + Key.G + Key.B + 270;
+			Glaring += Pixel.R + Pixel.G + Pixel.B > Key.R + Key.G + Key.B + 180;
 			Seen.Add(Shows);
 			Wanted.Add(Means);
 		}

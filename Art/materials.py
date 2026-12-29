@@ -449,7 +449,7 @@ if(Paint.x>0.) {
  float3 grey=float3(.299,.587,.114);
  float3 land=lerp(map,plain,water); // the pictures show the same sea in many shades
  float light=pow(max(dot(land,grey),1e-4),.4545), around=pow(max(dot(Texture2DSampleLevel(Earth,EarthSampler,uv,max(5.,log2(pixel/4892.)+3.)).rgb,grey),1e-4),.4545);
- float3 base=lerp(light.xxx,pow(max(land,1e-5),.4545),.3)*.62+.03;
+ float3 base=lerp(light.xxx,pow(max(land,1e-5),.4545),.3)*.85+.04;
  float cover=smoothstep(.4,.6,on.g)*smoothstep(-.01,.05,on.r)*.84;
  float3 ink=Texture2DSampleLevel(Ramp,RampSampler,float2((saturate(on.r)*255.+.5)/256.,.5),0.).rgb;
  float3 seen3=lerp(base,ink*lerp(1.,clamp(light/around,.6,1.35),.45),cover);
@@ -457,8 +457,8 @@ if(Paint.x>0.) {
  // a whole area that lies at a stop, such as one with a chance of dying of 1%, would be one white line.
  float steps=on.r*Paint.z, turns=fwidth(steps), wide=max(turns,1e-5);
  float edge=(1.-smoothstep(.45,1.1,abs(frac(steps+.5)-.5)/wide))*step(.5,steps)*step(steps,Paint.z-.5)*(1.-smoothstep(.2,.5,wide))*step(.99,on.g)*step(1e-6,turns);
- seen3=lerp(seen3,1.,edge*.5);
- seen3=lerp(seen3,1.,saturate(border.g*.35+border.r*.45));
+ seen3=lerp(seen3,1.,edge*.65);
+ seen3=lerp(seen3,1.,saturate(border.g*.4+border.r*.55));
  seen3=saturate(seen3);
  return Part<.5 ? float4(0.,0.,0.,1.) : float4(lerp(pow((seen3+.055)/1.055,2.4),seen3/12.92,step(seen3,.04045)),1.);
 }

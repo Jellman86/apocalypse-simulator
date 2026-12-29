@@ -1429,8 +1429,8 @@ void AImpactScene::Tick(float DeltaSeconds)
 	static const IConsoleVariable* ByDay = IConsoleManager::Get().FindConsoleVariable(TEXT("r.DefaultFeature.AutoExposure.Bias"));
 	if (!FMath::IsFinite(EyeStops))
 		EyeStops = 0; // rather than a black picture
-	Lens.bOverride_AutoExposureBias = EyeStops != 0;
-	Lens.AutoExposureBias = (ByDay ? ByDay->GetFloat() : 1.f) + static_cast<float>(EyeStops);
+	Lens.bOverride_AutoExposureBias = bMeasured || EyeStops != 0;
+	Lens.AutoExposureBias = bMeasured ? 0 : (ByDay ? ByDay->GetFloat() : 1.f) + static_cast<float>(EyeStops);
 	Lens.VignetteIntensity = bMeasured ? 0 : 0.2f;
 	Lens.bOverride_ToneCurveAmount = Lens.bOverride_ExpandGamut = Lens.bOverride_BlueCorrection = bMeasured;
 	Lens.ToneCurveAmount = Lens.ExpandGamut = Lens.BlueCorrection = 0;
