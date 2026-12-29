@@ -105,7 +105,11 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 			Put(More, When([Of] { return Of().known(); }, SNew(SBox).HeightOverride(8)));
 			for (const Harm How : {Harm::Some, Harm::Most})
 			{
-				const auto Text = [Of, L, How] { return Deadly(L, Of(), How); };
+				// Where the one is so close to the other that both read the same, the worse of the two says it all.
+				const auto Text = [Of, L, How] {
+					const Danger D = Of();
+					return How == Harm::Some && FMath::IsNearlyEqual(TwoFigures(D.some), TwoFigures(D.most), 1e-9 * FMath::Abs(D.some)) ? FString() : Deadly(L, D, How);
+				};
 				Put(More, When([Text] { return !Text().IsEmpty(); }, SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, 7, 8, 0)[ Deadline(How == Harm::Most) ]
 					+ SHorizontalBox::Slot()[ Words(Text, 14) ]), 3);

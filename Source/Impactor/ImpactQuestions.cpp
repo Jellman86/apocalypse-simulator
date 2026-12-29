@@ -218,6 +218,8 @@ TSharedRef<SWidget> SImpactPanel::Killers()
 				return {};
 			return Perils[i];
 		};
+		const TSharedRef<STextBlock> Kills = Words([One] { return One() ? FateOf(One()->Share) : FString(); }, 15, true, Bad);
+		Kills->SetAutoWrapText(false); // or it takes less room than there is
 		Put(Box, When([One] { return One().IsSet(); }, SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(1)
 			[ SNew(SVerticalBox)
@@ -228,7 +230,7 @@ TSharedRef<SWidget> SImpactPanel::Killers()
 					const FString At = One()->Seconds < 1 ? Say(TEXT("at once")) : Say(TEXT("after {0}"), {Seconds(One()->Seconds)});
 					return One()->What == EThreat::Light || One()->What == EThreat::Sky ? List(At, Say(TEXT("outdoors or at a window"))) : At;
 				}, 13, false, Soft) ] ]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12, 0, 0, 0)[ Words([One] { return One() ? FateOf(One()->Share) : FString(); }, 15, true, Bad) ]), i ? 8 : 0);
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12, 0, 0, 0)[ Kills ]), i ? 8 : 0);
 	}
 	Put(Box, Words([this] {
 		return !Scene.IsValid() || Screen != EScreen::Results || Perils.IsEmpty() ? FString()
