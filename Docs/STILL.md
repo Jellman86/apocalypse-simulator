@@ -1,14 +1,14 @@
 # The Earth stops turning
 
-Nothing known could do this. What follows from it is plain physics all the same, and the app works it out on the real map. The physics is in `ImpactCore`: `StillEarth` for the slow way, `SuddenStop` and `Shell` for the first days after a stop from one moment to the next.
+Nothing known could stop the Earth spinning, yet what follows is straightforward physics that the app works out on the real map. The code sits in `ImpactCore`: `StillEarth` for a gradual slowdown, and `SuddenStop` and `Shell` for the first five days after an instant halt.
 
 You choose how fast the Earth still turns in the end (0 to 99% of today) and how many years it takes (1 to 200). It slows evenly, as if somebody kept the same brake on all the time. Or it does so at once: see [below](#all-at-once).
 
-**On its own** the Earth slows by about 1.8 thousandths of a second in a day's length per century ([Stephenson et al. 2016](https://doi.org/10.1098/rspa.2016.0404)). At that rate it takes 200 million years until a day lasts 25 hours.
+**On its own**, the Earth slows by about 1.8 thousandths of a second in day length per century ([Stephenson et al. 2016](https://doi.org/10.1098/rspa.2016.0404)), at which rate a 25-hour day takes 200 million years.
 
 ## Where the sea goes
 
-The Earth is wider at the equator because it turns, and so is the sea. When it slows, the sea runs towards the poles.
+The Earth is wider at the equator because it turns, and so is the sea. When the spin slows, the sea runs towards the poles.
 
 `Rise = (1 + k − h) · (1 − t²) · ½ Ω² R² / g · (share of the poles) + pull of the moved water + a constant`
 
@@ -20,7 +20,7 @@ The Earth is wider at the equator because it turns, and so is the sea. When it s
 | Pull of the moved water | It attracts more water and presses the ground down. In 60 orders of waves on a globe, as in [Farrell & Clark 1976](https://doi.org/10.1111/j.1365-246X.1976.tb01252.x), with the numbers for the Earth from [Farrell 1972](https://hpiers.obspm.fr/combinaison/documentation/articles/Farrel_Deformation_Earth_Surface_Loads.pdf), Table A2 |
 | The constant | Chosen so that no water is lost or added |
 
-The water moves to places where it then attracts more. The app goes round this until it stands still, at eight speeds, and reads between them.
+As water moves, it attracts even more water there. The app repeats that step until the sea stops moving, at eight speeds, and reads between them.
 
 Land floods only once the sea has a way there. Low land behind mountains stays dry until the lowest pass is under water. The sea stays in one piece: the two polar oceans are still joined by a gap 1.7 km deep when the Earth stands still, so one level holds for both.
 
@@ -55,35 +55,35 @@ Land floods only once the sea has a way there. Low land behind mountains stays d
 | Weight gained at the equator | 0.35%, as in the textbooks |
 | [Esri's map of 2010](https://www.esri.com/news/arcuser/0610/nospin.html) | The same belt of land and two polar oceans. Its Earth is rigid, which leaves two separate seas 1.4 km apart in level |
 
-Nobody has measured a slower Earth, so this can be compared with sums and other people's maps only.
+Because no slower Earth has ever been measured, these results can only be checked against other calculations and maps.
 
 ## Left out
 
 - **The rock flows.** Over thousands of years the solid Earth would turn into a ball as well, and the sea would come back most of the way. That is why the app stops at 200 years.
-- **Weather.** Days that last for months would be deadly hot and nights deadly cold, and the winds would blow differently. The app does not say anything about temperature here.
+- **Weather.** Months-long days would bake and months-long nights would freeze, with completely different winds. The app leaves temperature out here.
 - **Earthquakes and volcanoes** from ground that bends by kilometres. We know of no sound way to count them.
-- **The way of the water.** The sea is always level at the speed of the moment. With a year or more to move, it is.
-- **Ice.** Greenland and Antarctica keep theirs, although part of it would float off.
-- **The magnetic field.** It comes from the liquid iron below, which would go on turning for a while.
+- **The way of the water.** The model treats the sea as already settled at each speed, which holds when it has a year or more to move.
+- **Ice.** Greenland and Antarctica keep their ice sheets, even though parts would float away.
+- **The magnetic field.** It comes from liquid iron inside the Earth that would keep turning for a while.
 
 ## All at once
 
 The ground stops from one moment to the next. Whatever is not part of the rock goes on to the east at the speed that the ground had: 465 m/s at the equator, 289 m/s in London, nothing at the poles. That is the end of every house and of almost everybody. The strongest earthquakes move the ground at a little over 1 m/s ([Wald et al. 1999](https://doi.org/10.1193/1.1586058)), and to be stopped at 30 m/s is like a fall from 46 metres. The app counts nobody as alive from there on, which is our own limit.
 
-What the sea and the air do after that is worked out for the first five days, on the whole globe.
+The model tracks the sea and atmosphere across the whole globe for the first five days:
 
 | Part | How |
 |---|---|
 | The sea and the air | Two thin layers that move over the real map: the shallow water equations on a rotating ball, for a ground that turns at whatever speed is left |
 | The grid | The six sides of a cube blown up to a ball, with 80 × 80 cells each (56 × 56 on phones and tablets). A cell is about 125 km wide |
-| From cell to cell | The HLLC flux ([Toro 2009](https://doi.org/10.1007/b79761)), with the depth at each edge put together as in [Audusse et al. 2004](https://doi.org/10.1137/S1064827503431090), so that a sea at rest over mountains stays at rest. Two stages for each step (Heun) |
-| The start | Both layers at rest on the turning Earth of today, bulge and all, and then the ground is taken out from under them |
+| From cell to cell | HLLC flux ([Toro 2009](https://doi.org/10.1007/b79761)) with the depth at each edge put together as in [Audusse et al. 2004](https://doi.org/10.1137/S1064827503431090) so a still ocean stays strictly at rest over mountains, stepped with two-stage Heun |
+| The start | Both layers begin at rest on today's spinning Earth, bulge included, before the ground halts beneath them |
 | The air | At 15 °C all over, thinner with height. A mountain only stops the air below its top |
-| Friction of the sea | Manning's n = 0.025, as for the tsunamis ([SEA.md](SEA.md)) |
+| Friction of the sea | Manning's n = 0.025, matching the tsunamis ([SEA.md](SEA.md)) |
 | Friction of the air | The law of the wall, for land with a roughness of 0.5 m (Stull 1988) and for the sea 0.0024 m, which gives the drag in hurricanes that [Donelan et al. 2004](https://doi.org/10.1029/2004GL019460) measured |
-| Wind near the ground | The slow air at the bottom gets thicker with time. The wind that the app shows is that at 10 m |
-| Dust | What such a wind takes off dry open ground by [Kok et al. 2012](https://arxiv.org/abs/1201.4353), Equation 4.13, mixed evenly into that slow air. It sinks out of it again, and none is added once the sea has come. Their measurements end at winds that are ten to twenty times weaker, and a wet field gives less dust than a dry one |
-| Light in the dust | Loses its way as in a cloud ([Bohren 1987](https://doi.org/10.1119/1.15109)) and is swallowed a little at every bounce: 3% of red, 6% of green and 12% of blue light. That alone makes the brown, the red and the dark |
+| Wind near the ground | The slow air at the bottom gets thicker with time. Displayed wind is taken at 10 m |
+| Dust | Lifted from dry open ground by [Kok et al. 2012](https://arxiv.org/abs/1201.4353), Equation 4.13, mixed evenly into that bottom layer, settling back out, and cut off once water arrives. Their data end at winds ten to twenty times weaker, and wet ground lifts less dust than dry |
+| Light in the dust | Scatters as in a cloud ([Bohren 1987](https://doi.org/10.1119/1.15109)) and absorbs 3% of red, 6% of green and 12% of blue light per bounce, which creates the brown, red and black sky |
 | Clouds from space | Drawn, but they run round the Earth as far as all of the air does on average |
 
 | What it finds | |

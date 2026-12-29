@@ -14,21 +14,21 @@ How fast a card is, the app finds out with a short test when it first starts. Af
 
 ## Measured
 
-This was measured on a laptop with an Apple M5 (10 graphics cores, 2560 × 1664, no fan). It is how long the graphics card takes for one picture with every pixel worked out and nothing left out, in milliseconds. Sixty pictures a second allow it 16.7.
+This was measured on a laptop with an Apple M5 (10 graphics cores, 2560 × 1664, no fan). It is how long the graphics card takes for one picture with every pixel worked out and nothing left out, in milliseconds, with a rest of four minutes before each scene so that the laptop was cool. Sixty pictures a second allow it 16.7.
 
-| | 2560 × 1664 | 1600 × 1000 |
-|---|---|---|
-| The Earth from space | 26 | 12 |
-| Your town, on the ground | 29 | 17 |
-| Your town, under the mushroom cloud | 42 | 25 |
-| A mushroom cloud, from the air | 33 | 14 |
-| The fireball of a giant asteroid | 32 | 13 |
-| Your town, while debris falls | 33 | 17 |
-| The map | 23 | 10 |
-| Your town, with clouds | 35 | 19 |
-| The same at night | 35 | 18 |
-| Your town, under northern lights | 45 | 23 |
-| A volcano, close up | 38 | 15 |
+| | Milliseconds |
+|---|---|
+| The Earth from space | 24 |
+| Your town, on the ground | 23 |
+| Your town, under the mushroom cloud | 35 |
+| A mushroom cloud, from the air | 29 |
+| The fireball of a giant asteroid | 26 |
+| Your town, while debris falls | 28 |
+| The map | 31 |
+| Your town, with clouds | 28 |
+| The same at night | 28 |
+| Your town, under northern lights | 40 |
+| A volcano, close up | 30 |
 
 Once the laptop is hot, the same picture takes up to a third longer. Our other machine, a PC with an RTX 4070, needed 3 to 8 ms for such scenes at 1600 × 1000 when we last timed it, with version 0.4. That is about a quarter of what the laptop needed then. So the PC draws everything at its best and has time to spare, and the laptop has to make do with fewer pixels.
 
@@ -49,25 +49,25 @@ Pictures a second, and the share of the pixels along each side of the screen tha
 
 | | iPad 2025 | iPhone 15 | iPhone 17 | iPad Air 2022 | iPad Air 2025 | Laptop M5 |
 |---|---|---|---|---|---|---|
-| The Earth from space | **52** at 35% | **60** at 58% | **60** at 87% | **60** at 77% | **60** at 80% | **60** at 100% |
-| Your town, on the ground | **37** at 35% | **53** at 35% | **60** at 73% | **58** at 45% | **60** at 45% | **60** at 75% |
-| Your town, under the mushroom cloud | **33** at 35% | **47** at 35% | **60** at 44% | **44** at 45% | **60** at 45% | **60** at 47% |
-| A mushroom cloud, from the air | **49** at 35% | **60** at 53% | **60** at 82% | **60** at 76% | **60** at 78% | **60** at 81% |
-| The fireball of a giant asteroid | **51** at 35% | **60** at 47% | **60** at 71% | **60** at 70% | **60** at 71% | **60** at 81% |
-| Your town, while debris falls | **35** at 35% | **53** at 35% | **60** at 62% | **56** at 45% | **60** at 45% | **60** at 62% |
-| The map | **50** at 35% | **60** at 65% | **60** at 90% | **60** at 100% | **60** at 90% | **60** at 100% |
-| Your town, with clouds | **35** at 35% | **48** at 35% | **60** at 52% | **53** at 45% | **60** at 45% | **60** at 62% |
-| The same at night | **35** at 35% | **48** at 35% | **60** at 56% | **54** at 45% | **60** at 45% | **60** at 57% |
-| Your town, under northern lights | **60** at 35% | **60** at 35% | **60** at 49% | **60** at 45% | **60** at 45% | **60** at 48% |
-| A volcano, close up | **51** at 35% | **60** at 40% | **60** at 50% | **60** at 45% | **60** at 51% | **60** at 64% |
+| The Earth from space | **51** at 35% | **60** at 61% | **60** at 83% | **60** at 77% | **60** at 81% | **60** at 100% |
+| Your town, on the ground | **52** at 35% | **60** at 78% | **60** at 100% | **60** at 96% | **60** at 100% | **60** at 100% |
+| Your town, under the mushroom cloud | **50** at 35% | **60** at 45% | **60** at 73% | **60** at 60% | **60** at 68% | **60** at 62% |
+| A mushroom cloud, from the air | **52** at 35% | **60** at 58% | **60** at 80% | **60** at 60% | **60** at 68% | **60** at 61% |
+| The fireball of a giant asteroid | **52** at 35% | **60** at 62% | **60** at 85% | **60** at 75% | **60** at 84% | **60** at 91% |
+| Your town, while debris falls | **51** at 35% | **60** at 57% | **60** at 96% | **60** at 71% | **60** at 90% | **60** at 100% |
+| The map | **51** at 35% | **60** at 47% | **60** at 86% | **60** at 76% | **60** at 88% | **60** at 100% |
+| Your town, with clouds | **51** at 35% | **60** at 51% | **60** at 89% | **60** at 70% | **60** at 81% | **60** at 96% |
+| The same at night | **52** at 35% | **60** at 48% | **60** at 85% | **60** at 65% | **60** at 76% | **60** at 90% |
+| Your town, under northern lights | **53** at 35% | **60** at 43% | **60** at 59% | **60** at 52% | **60** at 52% | **60** at 60% |
+| A volcano, close up | **51** at 35% | **60** at 47% | **60** at 67% | **60** at 59% | **60** at 61% | **60** at 76% |
 
-The smallest iPad draws 33 to 60 a second with the fewest pixels allowed. The slowest is a town with a mushroom cloud above it. The newer machines reach sixty everywhere. Where the share is small, the picture is a little soft, but the writing never is.
+The smallest iPad draws about 50 a second in every scene, with the fewest pixels allowed. That is probably too low a figure: the laptop finishes these small pictures early, idles until the next one is due and runs its graphics cores more slowly for it. All the others reach sixty. Where the share is small, the picture is a little soft, but the writing never is.
 
 ![The same mushroom cloud over Lyon twice, once with every pixel worked out and once as the 2025 iPad would draw it: the ground and the cloud are softer, the names of the towns are as sharp](images/detail.jpg)
 
 What this cannot tell:
 
-- **Heat.** Phones and tablets have no fan and slow down after some minutes. So does the laptop.
+- **Heat.** Phones and tablets have no fan and slow down after some minutes. So does the laptop. When we timed all of this on the hot laptop, the smallest iPad came out at 33 to 60 a second. The slowest scene was a town with a mushroom cloud above it.
 - **The kind of chip.** The A16 and A19 can do the same as the M chips, and a benchmark says how fast they are at its own scenes, not at these. Expect the truth to be off by a quarter either way.
 - **Room on a phone.** The panels were laid out for a computer and for a tablet held sideways. A phone would need a layout of its own, so the app does not install on one.
 - **Older tablets.** Unreal's renderer for computers, which the clouds and the ground are made with, needs an A14 or an M1 at least. The iPad Air of 2020 was the first with one.
@@ -78,7 +78,7 @@ They run on the processor, on nearly all of its cores, before the event starts. 
 
 | | M5 | iPad 2025, worked out | iPhone 17, worked out |
 |---|---|---|---|
-| Mushroom cloud of 300 kt, up to 15 minutes | 6 s | 16 s | 11 s |
+| Mushroom cloud of 300 kt, up to 10 minutes | 6 s | 16 s | 11 s |
 | Air blast of Tunguska in three dimensions | 4 s | 11 s | 8 s |
 | Tsunami around the world, for one day | 3 s | 7 s | 5 s |
 | The Earth stops at once: sea and air for five days | 7 s | 19 s | 13 s |

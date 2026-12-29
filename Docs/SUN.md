@@ -1,8 +1,8 @@
 # Storms from the Sun
 
-The program follows a storm from the flash on the Sun to the last of the northern lights: which half of the Earth loses its radio, when the cloud of gas arrives, how far towards the equator the lights come, and how hard the storm pulls on long power lines. It is for education and exploration. Space weather services such as [NOAA's](https://www.swpc.noaa.gov) make the real forecasts.
+The program follows a solar storm from the flare on the Sun to the end of the northern lights: which half of the Earth loses radio, when the gas cloud arrives, how far towards the equator the lights reach, and how hard the storm pulls on long power lines. It is for education and exploration, while space-weather agencies such as [NOAA](https://www.swpc.noaa.gov) issue real forecasts.
 
-You choose the class of the flare, the speed of the cloud, how strong its magnetic field is and whether it points south, the day and the hour, and how strong the Earth's own field is.
+You choose the flare class, cloud speed, cloud magnetic field strength and southward orientation, date and hour, and the strength of the Earth's own magnetic field.
 
 ## The flare
 
@@ -14,20 +14,20 @@ X-rays thicken the lowest layer of the electric upper air. It then swallows the 
 | How long | The times in the same document, from 25 minutes for class M1 to nearly two hours for X10. We follow a flare until it is down to M1 |
 | The ten minutes in which it brightens | **Drawn** |
 
-Fast particles from the Sun that silence the radio over the poles for days are left out.
+Fast solar particles that block polar radio for days are left out.
 
 ## The cloud
 
 | Part | Method |
 |---|---|
-| Time on the way | 151.002 × 0.998625^v + 11.5981 hours, with v in km/s as it leaves the Sun: [Gopalswamy et al. 2005](https://doi.org/10.1029/2004JA010958), as given by [Gopalswamy et al. 2013](https://arxiv.org/abs/1310.8510) |
+| Time on the way | 151.002 × 0.998625^v + 11.5981 hours, with v in km/s leaving the Sun: [Gopalswamy et al. 2005](https://doi.org/10.1029/2004JA010958), as given by [Gopalswamy et al. 2013](https://arxiv.org/abs/1310.8510) |
 | Speed of the wind behind its front | 0.775 times its average speed on the way, less 40 km/s: Cliver et al. 1990, as quoted by [Watari & Detman 1998](https://angeo.copernicus.org/articles/16/370/1998/) |
-| How long it takes to pass | It is a quarter of the way to the Sun thick: [Klein & Burlaga 1982](https://ntrs.nasa.gov/api/citations/19810019856/downloads/19810019856.pdf) |
-| Its magnetic field | Grows and fades like half a wave while it passes. **This is our own assumption.** In real clouds it turns, and often points south for only half of the time |
+| How long it takes to pass | Thickness of a quarter of the Sun–Earth distance: [Klein & Burlaga 1982](https://ntrs.nasa.gov/api/citations/19810019856/downloads/19810019856.pdf) |
+| Its magnetic field | Rises and falls as a half-wave while passing. **This is our own assumption.** Real cloud fields rotate and often point south for only half the passage |
 
 A cloud whose field points north slides past and does little. Nobody can see which way it points until it reaches the probes one and a half million kilometres away, less than an hour before it is here.
 
-Held against the five fast clouds whose speed was measured:
+Checked against the five fast clouds with measured launch speeds:
 
 | Cloud | Speed, km/s | Here, hours | Measured |
 |---|---|---|---|
@@ -45,8 +45,8 @@ The strength is the Dst index, in nanotesla (nT): how much weaker the storm make
 
 | Part | Method |
 |---|---|
-| The number we show | [O'Brien & McPherron 2000](https://doi.org/10.1029/1998JA000437): feeding of 4.4 nT an hour for each mV/m above 0.49, dying away within 2.4 to 19 hours, faster the harder it is driven |
-| The strongest it might be | [Burton et al. 1975](https://doi.org/10.1029/JA080i031p04204): 5.4 nT above 0.5, dying away in 7.7 hours |
+| The number we show | [O'Brien & McPherron 2000](https://doi.org/10.1029/1998JA000437): injection of 4.4 nT an hour per mV/m above 0.49, decaying over 2.4 to 19 hours (faster when driven harder) |
+| The strongest it might be | [Burton et al. 1975](https://doi.org/10.1029/JA080i031p04204): 5.4 nT above 0.5, decaying over 7.7 hours |
 | The weakest | 1.3 times less than the first, or 30 nT |
 
 Both formulas were made from storms of up to about 300 nT. Beyond that they are stretched, and they come apart: for the storm of 1859 one says 930 nT and the other 1,770.
@@ -60,18 +60,18 @@ Both formulas were made from storms of up to about 300 nT. Beyond that they are 
 
 So only the third row is a real test, and one storm is not many.
 
-**How often.** Six storms reached 406 nT in the 67 years to May 2024 ([Hayakawa et al. 2024](https://arxiv.org/abs/2407.07665)), and [Love et al. 2015](https://pubs.usgs.gov/publication/70155186) expect 1.13 storms of 850 nT in a century. We draw a straight line through the logarithms of these two. **That is our own assumption.** For the strength of 1989 it says every 26 years. There have been five such storms from 1859 to 2024, one in 33 years.
+**How often.** Six storms reached 406 nT in the 67 years up to May 2024 ([Hayakawa et al. 2024](https://arxiv.org/abs/2407.07665)), and [Love et al. 2015](https://pubs.usgs.gov/publication/70155186) expect 1.13 storms of 850 nT per century. We draw a straight line through the logarithms of those two points. **That is our own assumption.** For 1989's strength it predicts one every 26 years, compared with five such storms between 1859 and 2024 (one every 33 years).
 
 ## The lights
 
 | Part | Method |
 |---|---|
 | Magnetic latitude | A bar magnet through the middle of the Earth, from the [international reference field](https://www.ncei.noaa.gov/products/international-geomagnetic-reference-field) for 2025. The storms of the past use it too, though the magnetic poles have moved since |
-| Edge of the lights | cos⁶(magnetic latitude) = (12 − Dst) / 2,200: [Cliver et al. 2022](https://arxiv.org/abs/2205.09265), Eq. 11, a fit to [Yokoyama et al. 1998](https://angeo.copernicus.org/articles/16/566/1998/) |
+| Edge of the lights | cos⁶(magnetic latitude) = (12 − Dst) / 2,200: [Cliver et al. 2022](https://arxiv.org/abs/2205.09265), Eq. 11, fitted to [Yokoyama et al. 1998](https://angeo.copernicus.org/articles/16/566/1998/) |
 | How high they stand in your sky | Their tops are taken at 400 km. They follow the lines of the magnetic field, which lean towards the equator |
-| Whether you see them | Only when the Sun is more than 6 degrees below the horizon. **Clouds and town lights are left out** |
+| Whether you see them | Only once the Sun drops more than 6 degrees below the horizon. **Clouds and town lights are left out** |
 
-The edge against where they were seen overhead, in degrees of magnetic latitude. The strengths and places are those of Cliver et al. 2022, and for 2024 of Hayakawa et al. 2024:
+Our edge of the lights against where they were seen overhead, in degrees of magnetic latitude. The strengths and places come from Cliver et al. 2022, and for 2024 from Hayakawa et al. 2024:
 
 | Year | Here | Seen |
 |---|---|---|
@@ -94,15 +94,15 @@ The storm shakes the magnetic field, and a shaking field drives currents through
 
 | Part | Method |
 |---|---|
-| A storm that comes once in a century | 8 V/km at 60 degrees, falling to a tenth at 40 degrees, over ground of average resistance: [NERC benchmark](https://www.nerc.com/pa/Stand/Project201303GeomagneticDisturbanceMitigation/Benchmark_GMD_Event_Dec5_redline.pdf) |
-| Other storms | We take the storm of 1989 for that one. The pattern moves with the edge of the lights and grows with the strength. **This is our own assumption.** [Simulations by the British Geological Survey](https://nora.nerc.ac.uk/id/eprint/519560/1/OR14004.pdf) move it by 10 to 15 degrees between 1989 and 1859 and let it grow 2.3 times. Here it is 7 and 1.6 |
-| Range | Three times to both sides, for the ground |
+| A storm that comes once in a century | 8 V/km at 60 degrees, dropping to a tenth at 40 degrees over average ground resistance: [NERC benchmark](https://www.nerc.com/pa/Stand/Project201303GeomagneticDisturbanceMitigation/Benchmark_GMD_Event_Dec5_redline.pdf) |
+| Other storms | We take the storm of 1989 as that benchmark. The pattern moves with the edge of the lights and grows with the strength. **This is our own assumption.** [Simulations by the British Geological Survey](https://nora.nerc.ac.uk/id/eprint/519560/1/OR14004.pdf) move it by 10 to 15 degrees between 1989 and 1859 and let it grow 2.3 times. Here it is 7 and 1.6 |
+| Range | Threefold each way for ground rock conductivity |
 
-The app does not say who loses power, or for how long. That depends on the real grid, on its operators, and on spare transformers. It also leaves out satellites and aircraft.
+The app does not predict who loses power or for how long, since that depends on grid layout, operator actions and spare transformers. Satellites and aircraft are left out too.
 
 ## A weaker shield
 
-The Earth's field is not always as strong as today. About 41,000 years ago it fell to [around a tenth](https://doi.org/10.1126/sciadv.adq7275) for some centuries, while the magnetic poles wandered. You can set that.
+The Earth's magnetic field is not constant: around 41,000 years ago it dropped to [roughly a tenth](https://doi.org/10.1126/sciadv.adq7275) for several centuries while the poles wandered, and you can dial it down here.
 
 The cosine of the edge goes with the strength of the field to the power −1/6: Siscoe & Chen 1975, as given by [Glassmeier et al. 2004](https://angeo.copernicus.org/articles/22/3669/2004/). For a storm like that of May 2024:
 
@@ -120,8 +120,8 @@ The often repeated claim that this time [changed the climate and killed off anim
 
 ## Left out
 
-- **Deaths.** Nobody is known to have been killed by a storm from the Sun directly.
+- **Deaths.** No human death is known to have been caused directly by a solar storm.
 - **The ozone layer.** Particles from the largest storms [upset it over the poles for about a year](https://doi.org/10.1038/srep45257).
 - **Several clouds in a row**, which made the storms of 1859, 1989 and 2024 stronger. We send one.
-- **Substorms.** Real lights flare up and fade several times in a night. Here they follow the strength of the storm.
-- **The difference between midnight and noon.** The ring of lights is shifted towards the night side in reality.
+- **Substorms.** Real lights flare and fade repeatedly through the night, while ours track smooth storm strength.
+- **The difference between midnight and noon.** In reality the ring of lights shifts towards the night side.

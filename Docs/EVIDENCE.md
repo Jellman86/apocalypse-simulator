@@ -1,20 +1,20 @@
 # How far to trust each number
 
-This page compares the simulator with things that really happened, and with studies it was not built from. Each case was run through the real program with the inputs its source gives. Nothing was adjusted to fit.
+This page compares the simulator with real events and with studies it was not built from. Each case runs through the actual program with the source's inputs, and nothing was adjusted to fit.
 
-An AI agent that did not write the model made the first round of comparisons. It found real faults, above all in the blast of asteroids, in how often they hit, and in mushroom clouds. Those parts were replaced with better sources, and this page shows the results since then.
+An AI agent that did not write the model ran the first round of checks and found real faults, above all in asteroid blasts, impact rates and mushroom clouds. Those parts were replaced with better sources, and this page reflects the current results.
 
-`Tests/EvidenceTests.cpp` repeats the comparisons. Each check allows the error we found and no more, so a passing check does not mean the simulator is right. It means this page still describes it.
+`Tests/EvidenceTests.cpp` repeats the comparisons. Each check allows the error we found and no more. A passing check only means this page still matches the code, not that the code is right.
 
 ## In short
 
 **Trust closely, to about a quarter:**
 
-- How wide a crater is, on land, when the size and speed of the asteroid are known
-- Blast from nuclear weapons, down to about 2 psi (14 kPa), where houses are badly damaged
-- When the blast and the tsunami arrive
-- How high a tsunami is in the open sea, on average
-- How strong the shaking is, once the magnitude is known
+- Width of a land crater when the asteroid's size and speed are known
+- Blast from nuclear weapons down to about 2 psi (14 kPa), where houses are badly damaged
+- When a blast or tsunami arrives
+- Average tsunami height in the open sea
+- How strong ground shaking is once the magnitude is known
 - How often asteroids of 20 m and more hit
 - How many people live inside a circle
 
@@ -23,38 +23,38 @@ An AI agent that did not write the model made the first round of comparisons. It
 - Blast and broken windows from asteroids that burst in the air, like Chelyabinsk and Tunguska. Usually within a third, once the app has simulated the air in 3D
 - Broken windows far from a nuclear explosion
 - Burns from nuclear weapons
-- Radiation in the first minute. The distance for a given dose is only about 20% too large
-- The height of mushroom clouds. The simulated ones are 5% too low on average, and single ones are out by a fifth or more
-- How thick the debris of a large impact lies
-- How high a tsunami runs up an open coast
-- The tsunami of an earthquake, at sea and on far coasts
-- How cold the years after a large asteroid get, if one knew how much soot and dust there was. That is known only within a factor of ten
+- Radiation in the first minute, where the reach for a given dose is only about 20% too large
+- Mushroom cloud heights (simulated clouds average 5% too low, and single ones can be out by a fifth or more)
+- Thickness of debris from a large impact
+- Tsunami run-up on an open coast
+- Earthquake tsunamis at sea and on far coasts
+- How cold the years after a large asteroid get, if we knew how much soot and dust there was. Those amounts are known only within a factor of ten
 - How much of the ozone layer a gamma-ray burst destroys, against the one study that it is read from
 - How cold the world gets after an eruption of known size. We show about 0.8 times what large climate models find
-- How high the ash of a volcano rises
+- How high a volcano's ash rises
 - How far towards the equator the lights of a solar storm come. Usually within 5 degrees
-- How long the cloud of a solar storm is on its way. Within about a tenth, but a quarter too short for the very fastest
+- How long the cloud of a solar storm takes to get here. Within about a tenth, but a quarter too short for the very fastest
 
 **A guess, or known to be wrong:**
 
-- **Blast from asteroids that reach the ground.** One detailed simulation, of an iron one, has it reach not much more than a third as far.
-- **Burns from impacts.** Nobody knows how much of the energy turns into heat radiation. The likely range covers a factor of 100.
+- **Blast from asteroids that reach the ground.** One detailed simulation of an iron asteroid has the blast reach not much more than a third as far.
+- **Burns from impacts.** How much impact energy turns into heat radiation is poorly known and spans a factor of 100.
 - **Tsunami height in harbours.** Less than half of what we show, which is for open coasts.
-- **Tsunamis close to an earthquake.** The real ones are twice as high on average, and up to three times.
-- **Deaths in an earthquake.** Right on average, but a single one can be out by a factor of ten.
-- **Ash on one town.** Real ash comes down with the wind of one day, and we show the average of many. Right on average, but a single place can be out by a factor of five and more.
-- **Glowing flows and their dead.** Their area scatters by three times to both sides, and we draw a circle where real ones follow the valleys.
+- **Tsunamis close to an earthquake.** Real ones average twice as high, and up to three times.
+- **Deaths in an earthquake.** Right on average, though any single quake can be off by a factor of ten.
+- **Ash on one town.** Real ash falls in one day's wind while we use monthly averages, so a single town can be off by a factor of five or more.
+- **Glowing flows and their dead.** Their area scatters threefold each way, and we draw circles where real flows follow valleys.
 - **Sulphur of an eruption**, unless you set it yourself. Two real ones of the same size had 56 and 119 million tonnes.
-- **The strength of a solar storm**, from the speed and the field of its cloud. The two formulas for it differ by up to twice in the largest storms.
-- **The pull of a solar storm on power lines.** The ground alone changes it by three times to both sides.
-- **The cold after a nuclear war.** Somewhere between nothing and what we show.
+- **The strength of a solar storm** from its cloud speed and magnetic field: the two formulas differ by up to twofold in the largest storms.
+- **The pull of a solar storm on power lines.** Local rock beneath the grid alone shifts it threefold each way.
+- **The cold after a nuclear war.** Published studies range from near zero to what we show.
 - **Fallout.** Too short downwind, and real winds are never steady.
 - **Craters of bombs on wet coral.** Three times too narrow and up to three times too deep.
-- **Heat over the whole world, and the number of dead.** There is little or nothing to test them against.
+- **Heat over the whole world, and the number of dead.** Little or no real-world data exists to test them against.
 
 ![How far the simulator is from the evidence, case by case](evidence/summary.svg)
 
-In the tables, "difference" is the simulator against the evidence. +20% means the simulator says a fifth more.
+In the tables below, "difference" compares the simulator with the evidence: +20% means the simulator gives a fifth more.
 
 ## Craters
 
@@ -69,9 +69,9 @@ In the tables, "difference" is the simulator against the evidence. +20% means th
 | Chicxulub | Stone, 21 km, 12 km/s, 30° | 180 to 200 km wide | 146 km | -19% | same |
 | Carancas, Peru, 2007 | Stone, 1.5 m, 12 km/s, 45° | 13.5 m wide | none, it bursts high up | **misses it** | [Brown et al. 2008](https://doi.org/10.1029/2008JE003105) |
 
-The preset for Chicxulub gives 186 km, but only because it uses the inputs of the paper that the formulas come from. With the inputs of a newer and more detailed simulation, the crater is a sixth too narrow. The detailed simulation is more likely right about that stone. Its authors ran 12 km/s first, and call the 20 km/s of our preset the more probable speed.
+The Chicxulub preset hits 186 km only because it uses the inputs from the paper behind our formulas. With the inputs of a newer, more detailed simulation, our crater comes out a sixth too narrow. That detailed simulation is more likely right for a 12 km/s stone, though its authors call our preset's 20 km/s the more probable speed.
 
-The app also simulates the rock itself for asteroids of 10 km and more ([FLUID.md](FLUID.md)). That gives another width for the same three sets of inputs:
+For asteroids of 10 km and more, the app also simulates the rock itself ([FLUID.md](FLUID.md)), which gives a second width for the same three input sets:
 
 | Chicxulub, 180 to 200 km wide | Formulas | Simulated rock | Against the nearer edge |
 |---|---|---|---|
@@ -79,13 +79,13 @@ The app also simulates the rock itself for asteroids of 10 km and more ([FLUID.m
 | 17 km, 12 km/s, 60° | 149 km | 167 km | -7% |
 | 21 km, 12 km/s, 30° | 146 km | 172 km | -4% |
 
-The particles are 3 to 4 km apart in these runs and the rims are low and broad, so a width can be off by about a tenth for that reason alone. The simulated stones weigh 2,700 kg/m³, against 2,630 for the formulas in the last two rows, which changes the width by about 1%.
+Because particles sit 3 to 4 km apart in these runs and crater rims are broad and low, width can be off by about a tenth from resolution alone. The simulated stone also weighs 2,700 kg/m³ against 2,630 in the last two formula rows, which shifts width by about 1%.
 
-Real crater widths do not test the model as well as they seem to. Nobody saw the asteroids that made the large craters. Their size was worked out from the crater, often with formulas like ours. At Kamil it was done with the very formulas that we use, so that row only shows that we apply them properly.
+Real crater widths test the model less tightly than they look. Nobody saw the asteroids that dug the large craters, so their sizes were worked out from the craters using formulas much like ours. At Kamil, the published inputs came from the very formulas we use, so that row only confirms we coded them right.
 
 **Depth** is weaker than width. For craters over about 3 km the depth is 34 to 38% greater than in [Imperial College's own program](https://impact.ese.ic.ac.uk/ImpactEffects), which has a later version of the same formulas. We found no measured depth good enough to say which is right.
 
-**Left out:** strength of the rock (it matters below a few hundred metres), several craters from one asteroid, and stones that get through although most of their size do not, like Carancas.
+**Left out:** rock strength (important below a few hundred metres), crater fields from one asteroid, and stones that reach the ground when most of their size break up, like Carancas.
 
 ## Fireball and heat of an impact
 
@@ -94,9 +94,9 @@ Real crater widths do not test the model as well as they seem to. Nobody saw the
 | Heat 50 km away | Iron, 1,000 Mt, straight down | "will likely just cause sunburn" | 0.71 MJ/m² (17 cal/cm²), deep burns | **far too high** | [Robertson et al. 2017](https://ntrs.nasa.gov/citations/20170010198) |
 | Sunburn below Chelyabinsk | 0.5 Mt, about 30 km up | 2.2% of 1,113 people who were outdoors | not covered | | [Popova et al. 2013](https://doi.org/10.1126/science.1242642) |
 
-The simulator takes 0.3% of the energy to become heat radiation, as in the 2005 paper it follows. That paper gives a range from 0.01 to 1%. So the heat could be 30 times less or 3 times more, and burns could reach much less far, or somewhat further. [NASA compared three models in 2023](https://ntrs.nasa.gov/citations/20230008711) and also took 0.3% as its middle value, but the three ranged from below 0.1% to about 2%. So we kept it.
+The simulator takes 0.3% of the energy to become heat radiation, as in the 2005 paper it follows. That paper gives a range from 0.01 to 1%, so the heat could be 30 times less or 3 times more, and burns could reach much less far or somewhat further. [NASA compared three models in 2023](https://ntrs.nasa.gov/citations/20230008711) and also took 0.3% as its middle value, though the three ranged from below 0.1% to about 2%, so we kept that value.
 
-**Left out:** burns from asteroids that burst in the air. They are real. At Chelyabinsk somebody 30 km away was mildly sunburned, and 28% of the people outdoors felt it as hot. The app leaves them blank and does not show zero. How bright it gets is worked out for the picture: 5.2 × 10¹⁴ J of light for Chelyabinsk, 37% more than [satellites measured](https://ssd-api.jpl.nasa.gov/doc/fireball.html). See [PHYSICS.md](PHYSICS.md#the-light-and-the-trail-of-an-asteroid).
+**Left out:** burns from asteroids that burst in the air. At Chelyabinsk somebody 30 km away got mild sunburn, and 28% of the people outdoors felt the heat. The app leaves these burns blank instead of showing zero. How bright the flash gets is worked out for the picture: 5.2 × 10¹⁴ J of light for Chelyabinsk, 37% more than [satellites measured](https://ssd-api.jpl.nasa.gov/doc/fireball.html). See [PHYSICS.md](PHYSICS.md#the-light-and-the-trail-of-an-asteroid).
 
 ## Air blast and wind of asteroids
 
@@ -137,9 +137,9 @@ Windows are a hard test in any case. A single pane can break at a third of the p
 | 1 psi (7 kPa) reaches | same | 30 km | 82 km | **2.7 times** | same |
 | Pressure 20 km from a 100 m stone | 3,000 kg/m³, 17 km/s, 45° | 15.3 kPa | 24.4 kPa | +60% | [Imperial College's program](https://impact.ese.ic.ac.uk/ImpactEffects), 27 December 2026 |
 
-These are three different ways to work it out, and no impact has ever been measured. The formula we use was made for stones and comets. An iron asteroid digs in deeper and gives less to the air, so for iron the NASA simulation of Robertson et al. is more likely right. For stones we do not know.
+These are three different models and no ground impact blast has ever been measured. Because our formula was built for stones and comets while iron digs deeper and puts less energy into the air, Robertson et al.'s NASA run is more likely right for iron. For stones we do not know.
 
-So for an asteroid that makes a crater, take the blast rings as an upper limit.
+For an asteroid that digs a crater, treat blast rings as upper limits.
 
 ## Shaking
 
@@ -157,7 +157,7 @@ Levels run from 1 to 12. How strongly people feel an earthquake of a known magni
 
 ## Debris
 
-Thickness of the layer thrown out by Chicxulub, from [Schulte et al. 2010](https://doi.org/10.1126/science.1177265), Table S1. The simulator ran a stone of 18 km at 20 km/s and 45°. The app shows the simulated rock for asteroids of this size, and the formulas for those under 10 km.
+Layer thickness thrown out by Chicxulub ([Schulte et al. 2010](https://doi.org/10.1126/science.1177265), Table S1), compared against an 18 km stone at 20 km/s and 45°. The app uses simulated rock from 10 km up and formulas below that:
 
 | Distance | Found | Simulated rock | Formulas | |
 |---|---|---|---|---|
@@ -167,9 +167,9 @@ Thickness of the layer thrown out by Chicxulub, from [Schulte et al. 2010](https
 | about 4,500 km | 1 to 10 cm | 1.2 cm | 1.0 cm | at the lower edge |
 | about 9,500 km | millimetres | 4.9 mm | 1.1 mm | both inside |
 
-The bands are wide, so this test is easy to pass. Still, it covers a factor of 30,000 in thickness.
+Those wide bands are easy to fall inside, though they span a factor of 30,000 in thickness.
 
-At the Ries crater in Germany, drill holes give more detail ([Wulf et al. 2014](https://meetingorganizer.copernicus.org/EGU2014/EGU2014-6040.pdf)). The simulator ran a stone of 1.75 km at 20 km/s and 45°.
+Drill holes around Germany's Ries crater give tighter detail ([Wulf et al. 2014](https://meetingorganizer.copernicus.org/EGU2014/EGU2014-6040.pdf)), tested with a 1.75 km stone at 20 km/s and 45°:
 
 | Ries | Found | Simulator | Difference |
 |---|---|---|---|
@@ -177,11 +177,11 @@ At the Ries crater in Germany, drill holes give more detail ([Wulf et al. 2014](
 | At 30 km | under 40 m | 24 m | inside |
 | Shape | a dip, then a ridge, then an end at 43.6 km | thins smoothly for ever | |
 
-**Left out:** air resistance, winds, and the ridges and rays that real debris forms.
+**Left out:** air resistance, winds, and the ridges and rays real debris forms.
 
 ## How often impacts happen
 
-The app gives the average time between impacts of **at least** this energy, **anywhere on Earth**. For one country or city the time is far longer.
+The app reports the average time between impacts of **at least** this energy, **anywhere on Earth**. For any one country or city the wait is far longer.
 
 | Case | Published | Simulator | Difference | Source |
 |---|---|---|---|---|
@@ -192,7 +192,7 @@ The app gives the average time between impacts of **at least** this energy, **an
 | Chelyabinsk, 20 m | about 100 years | 100 years | 0 | same |
 | 10 m | about 10 years, to a factor of 2 | 10 years | 0 | Nesvorný et al., section 7.1 |
 
-For these rows we took 2,600 kg/m³ and 20 km/s, except for Chelyabinsk and Tunguska, which are as above. The simulator uses a [later count by the same authors](https://arxiv.org/abs/2404.18805) as in the first, second and last row, so those three only show that it does. The other three are separate, and the counts themselves differ by up to a factor of two.
+All rows except Chelyabinsk and Tunguska use 2,600 kg/m³ and 20 km/s. Because the simulator relies on a [later count by the same authors](https://arxiv.org/abs/2404.18805) as in the first, second and last rows, those three only show that we follow it. The other three are independent, and published counts themselves differ by up to a factor of two.
 
 ## Heat and air temperature of the whole world
 
@@ -203,13 +203,13 @@ Asteroids of 10 km and more run as a simulation of the rock itself. For smaller 
 | Heat at the ground from falling debris, peak | about 6 kW/m² | 9.4 kW/m² | +57% | [Goldin & Melosh 2009](https://www.lpi.usra.edu/meetings/lpsc2009/pdf/2342.pdf) |
 | Time above 1.4 kW/m² | 25 minutes | 36 minutes | +44% | same |
 
-These two rows use the study's own inputs, 5 kg of debris on every square metre within an hour. In the app's own Chicxulub, 9,500 km away, the simulated rock brings 13 kg/m². It arrives in separate streams, so the heat peaks at 14 kW/m² but stays above 1.4 kW/m² for only 18 minutes. With the formulas it is 4.5 kg/m², 5.2 kW/m² and 42 minutes.
+Those two rows use the study's own input of 5 kg of debris per square metre over an hour. In our own Chicxulub run at 9,500 km, simulated rock delivers 13 kg/m² in separate streams, so heat peaks at 14 kW/m² but stays above 1.4 kW/m² for only 18 minutes. With the formulas it is 4.5 kg/m², 5.2 kW/m² and 42 minutes.
 
-The simulator turns nearly all the energy of the falling debris into radiation. Their run turns about a third of it. Theirs treats the droplets in more detail, so the lower heat is more likely right.
+The simulator turns nearly all the energy of the falling debris into radiation, while their run turns about a third of it. Because their study treats the droplets in more detail, the lower heat is more likely right.
 
-We found no published air temperature to test ours against. Treat it as an order of magnitude. Smoke, dust and the cold and dark that follow for months or years are left out. Schulte et al. (2010) name darkness and cooling as likely main causes of the dying after Chicxulub.
+We found no published air temperature to test against, so treat ours as an order of magnitude. Smoke, dust and the cold dark months or years that follow are left out here, though Schulte et al. (2010) name darkness and cooling as likely main causes of the dying after Chicxulub.
 
-**Near the crater the air would get hotter than the app says.** It leaves out what the blast, the fireball and the fires add there. For asteroids under 10 km the times are uncertain too: how long the debris takes to arrive is our own assumption.
+**Near the crater the air would get hotter than the app says.** Local blast heat, fireball radiation and fires are left out, and below 10 km, how long debris takes to arrive is also our own assumption.
 
 ## Tsunamis
 
@@ -231,7 +231,7 @@ We put the 2011 Tohoku earthquake into the sea model. The movement of the sea fl
 
 For the open coasts we used all 426 heights that people measured in Hawaii, the Galápagos, French Polynesia, Indonesia and Russia after the wave had gone. They are marks left on land, and we joined them into 59 squares of 0.2 degrees.
 
-At sea and on open coasts the model works. In harbours it does not, because the rule that raises the wave from deep to shallow water assumes an open beach. Tide gauges mostly sit in harbours and bays, where the wave is less than half as high. The simulator also prints a range, from the height at sea to 1.6 times the best estimate. 71% of the gauges and 68% of the coasts lie inside it.
+At sea and on open coasts the model works well, but in harbours it does not, because the rule that raises the wave from deep to shallow water assumes an open beach. Tide gauges mostly sit in harbours and bays, where the wave is less than half as high. The simulator also prints a range, from the height at sea to 1.6 times the best estimate, and 71% of the gauges and 68% of the coasts lie inside it.
 
 ### Waves from impacts
 
@@ -243,24 +243,24 @@ At sea and on open coasts the model works. In harbours it does not, because the 
 
 The source is [Range et al. 2022](https://doi.org/10.1029/2021AV000627). Their simulation of the impact is more detailed than ours, so our wave is probably too strong. Ours ran on today's continents, and theirs on those of 66 million years ago, so single places cannot be compared. On a flat sea and ten minutes after the impact, the energy is six times theirs ([SEA.md](SEA.md)).
 
-For stones of less than about 14 km, the wave comes from a published estimate and not from a simulation. We found no measured wave to test it against. The app says that it could be several times too high or too low, and we agree.
+For stones of less than about 14 km, the wave comes from a published estimate rather than a simulation. We found no measured wave to test it against, so the app warns that the height could be several times too high or too low.
 
-**Left out:** breaking waves, harbours, rivers, how far the water runs over real land, and tides.
+**Left out:** breaking waves, harbours, rivers, how far water runs inland, and tides.
 
 ## Earthquakes
 
-[QUAKES.md](QUAKES.md) has the method. `Tests/QuakeTests.cpp` repeats everything here.
+[QUAKES.md](QUAKES.md) gives the method, and `Tests/QuakeTests.cpp` repeats everything here:
 
 | Case | Evidence | Simulator | Source |
 |---|---|---|---|
 | How a slipping fault moves the ground, two printed cases | to four digits | the same | [Okada 1985](https://doi.org/10.1785/BSSA0750041135), Table 2 |
 | Deaths from shaking in 20 earthquakes since 1995, on average | 1 | 0.97 times | [NOAA](https://doi.org/10.7289/V5TD9V7K) |
-| Scatter of one earthquake around that | | 4.4 times | same |
-| How many of them lie within the range that the program prints | | 14 of 20 | same |
+| Scatter of one earthquake around that | | 4.3 times | same |
+| How many of them lie within the range that the program prints | | 15 of 20 | same |
 
 The average is as good as it is because the US Geological Survey fitted its curves to past earthquakes, some of these among them. One earthquake can still be out by a factor of ten: the hour of the day, which way the break ran and how the houses there were built decide that, and the model knows none of it.
 
-Tsunamis of eight earthquakes, highest wave, simulated over measured:
+Peak tsunami heights across eight earthquakes (simulated divided by measured):
 
 | Where | Places | On average | From one earthquake to another | Source |
 |---|---|---|---|---|
@@ -268,11 +268,11 @@ Tsunamis of eight earthquakes, highest wave, simulated over measured:
 | Coasts beyond 1,000 km | 212 | 0.67 | 0.35 to 1.53 | same |
 | Coasts within 1,000 km | 97 | 0.51 | 0.18 to 0.76 | same |
 
-So trust the open sea, take far coasts as right within a factor of about two, and expect the real waves near the earthquake to be up to three times as high as those shown. Seven places on islands above the fault of 2004 are left out, because the program lifts them together with the sea and shows no wave there.
+Trust the open sea, take far coasts as right within about a factor of two, and expect real waves near the earthquake to run up to three times higher than shown. Seven island places right above the 2004 fault are left out because the program lifts land and sea together and shows no wave there.
 
 ## Exploding stars
 
-[STARS.md](STARS.md) has the method, and `Tests/StarTests.cpp` repeats everything here.
+[STARS.md](STARS.md) gives the method, and `Tests/StarTests.cpp` repeats these checks:
 
 | Case | Evidence | Simulator | Source |
 |---|---|---|---|
@@ -284,7 +284,7 @@ The ozone was read off the maps of the same study, so this shows that we read th
 
 ## Storms from the Sun
 
-[SUN.md](SUN.md) has the method, and `Tests/SolarStormTests.cpp` repeats everything here.
+[SUN.md](SUN.md) gives the method, and `Tests/SolarStormTests.cpp` repeats these checks:
 
 | Case | Evidence | Simulator | Source |
 |---|---|---|---|
@@ -297,7 +297,7 @@ The strengths of the storms of 1859 and 1989 agree because we set the field of t
 
 ## Volcanoes
 
-[VOLCANOES.md](VOLCANOES.md) has the method and more comparisons. `Tests/ColumnTests.cpp`, `Tests/AshTests.cpp` and `Tests/ClimateTests.cpp` repeat everything here.
+[VOLCANOES.md](VOLCANOES.md) gives the method and fuller tables, repeated by `Tests/ColumnTests.cpp`, `Tests/AshTests.cpp` and `Tests/ClimateTests.cpp`:
 
 | Case | Evidence | Simulator | Source |
 |---|---|---|---|
@@ -311,13 +311,13 @@ The strengths of the storms of 1859 and 1989 agree because we set the field of t
 | How much colder the world got after Pinatubo | 0.5 °C | 0.4 °C, from 0.25 to 0.56 | [USGS](https://pubs.usgs.gov/fs/1997/fs113-97/) |
 | Cooling in eight runs of large climate models, for the same loss of sunlight | 1 | 0.83 times | [VOLCANOES.md](VOLCANOES.md#haze-and-cold-haze-eruption-climate) |
 
-The ash of Pinatubo rose higher than the eruptions behind our formula did on average. A typhoon was passing over it at the time, and its damp air may be part of the reason. The model knows no storms.
+The ash of Pinatubo rose higher than the eruptions behind our formula did on average. A typhoon was passing over the volcano at the time, and its damp air may be part of the reason, since the model does not include storms.
 
-The number of dead cannot be tested. In real eruptions most people had left, or died later of hunger, mud or sickness, and the simulator counts neither.
+Death counts cannot be tested cleanly: in real eruptions most people got away, or died later of hunger, mud or sickness, and the simulator models neither.
 
 ## Nuclear blast
 
-From [OTA 1979](https://atomicarchive.com/resources/documents/pdfs/7906.pdf), Table 3 and page 27. OTA took its numbers from the same family of US government data as our model, so this mostly shows that we use the data properly.
+From [OTA 1979](https://atomicarchive.com/resources/documents/pdfs/7906.pdf), Table 3 and page 27. Because OTA drew from the same US government data as our model, this mainly checks that we apply the data properly:
 
 | 1 Mt at 8,000 ft | OTA | Simulator | Difference | Wind, OTA | Wind, simulator |
 |---|---|---|---|---|---|
@@ -344,11 +344,11 @@ Real explosions:
 | Tsar Bomba, windows break out to | 50 Mt at 4 km | 900 km in places | 314 km | -65% | [Nuclear Weapon Archive](https://nuclearweaponarchive.org/Russia/TsarBomba.html) |
 | Tsar Bomba, peak pressure 1,000 km away | 50 Mt at 4 km | 230 to 265 Pa, as half of the swing | 257 Pa | within it | [Díaz and Rigby 2022](https://doi.org/10.1007/s00193-022-01092-4) |
 
-**The known dispute at 1 psi.** For bursts on the ground our blast reaches 20 to 22% further than the 1977 book and the studies that use it. [NUCLEAR.md](NUCLEAR.md#known-mismatches) lists three later or separate sources that agree with us within 6%. We checked the argument and find it sound: this is one place where the simulator is more likely right than the book.
+**The known dispute at 1 psi.** For ground bursts our blast reaches 20 to 22% further than the 1977 book and studies based on it, yet three later or independent sources in [NUCLEAR.md](NUCLEAR.md#known-mismatches) agree with us within 6%. That evidence looks sound, so here the simulator is more likely right than the book.
 
 The figures for Nagasaki are pressures that the book's authors worked out from the damage. They were not measured.
 
-**Left out:** hills, buildings that shelter each other, and layers of warm or cold air that bend sound. The last can break windows two or three times further away than the ring shows, as with Tsar Bomba, or not at all nearer by.
+**Left out:** hills, buildings sheltering each other, and warm or cold air layers that bend sound, which can break windows two or three times further away than the ring shows (as with Tsar Bomba) or not at all closer in.
 
 ## Nuclear heat and burns
 
@@ -361,11 +361,11 @@ The figures for Nagasaki are pressures that the book's authors worked out from t
 | Hiroshima, heat at 9,000 ft | 3 cal/cm² | 4.7 | **+56%** | same |
 | Nagasaki, heat at 11,000 ft | 3.4 cal/cm² | 4.0 | +18% | same |
 
-For bursts in the air the simulator is too hot. The estimates from the two cities come from scorched wood and stone, and are more likely right. Part of the gap is the energy of the Hiroshima bomb: the book worked with 12.5 kt, and we use the modern 16 kt. With 12.5 kt, 29% too much remains.
+For air bursts the simulator runs too hot. Estimates from scorched wood and stone in both cities are more likely right. Part of the gap comes from Hiroshima's yield (the book used 12.5 kt while we use the modern 16 kt), though 29% too much remains even at 12.5 kt.
 
-The weather matters more than any of this. For 1 Mt, going from clear air to haze halves the distance.
+Weather matters more than any of this: for 1 Mt, going from clear air to haze halves the reach.
 
-**Left out:** clouds, snow, fires, and damage to the eyes.
+**Left out:** clouds, snow, fires and eye damage.
 
 ## Radiation in the first minute
 
@@ -381,9 +381,9 @@ Gamma dose in the open, from the [Radiation Effects Research Foundation](https:/
 
 The real doses are right. They were worked out again in 2002 and checked against roof tiles, bricks and other things from both cities. Neutrons are worse: the foundation puts them at a tenth or less of the gamma dose, and the simulator gives half at 1 km.
 
-Dose falls so fast with distance that a dose twice too high moves the ring by only about 20%. The dose also depends on how a weapon is built, which is secret.
+Because dose drops so steeply with distance, being twice as high only shifts a ring by about 20%. Actual dose also depends on how a weapon is built, which is secret.
 
-**Left out:** shelter by buildings. In Hiroshima half of the people in concrete buildings survived at 0.12 miles, and half of those outdoors only at 1.3 miles (Glasstone & Dolan, Table 12.17).
+**Left out:** shelter from buildings. In Hiroshima half the people in concrete buildings lived at 0.12 miles, compared with 1.3 miles for people outdoors (Glasstone & Dolan, Table 12.17).
 
 ## Fallout
 
@@ -394,19 +394,19 @@ Dose falls so fast with distance that a dose twice too high moves the ring by on
 | 1 Mt, all fission, wind of 15 mph: how far downwind one gets 3 Gy in 7 days | about 166 miles | 109 miles | **-34%** | [OTA 1979](https://atomicarchive.com/resources/documents/pdfs/7906.pdf), Fig. 2. We measured it on the printed map, so it is rough |
 | Redwing Cherokee, 3.8 Mt at 4,350 ft | no fallout on the islands | some, perhaps heavy | **wrong** | [DASA 1251, volume II](https://archive.org/details/DTIC_ADA079310) |
 
-The wind for Castle Bravo was chosen to give the right time of arrival. So its first row is a weak test.
+The wind for Castle Bravo was chosen to give the right time of arrival, so its first row is a weak test.
 
-Cherokee shows that the limit between "heavy" and "little" fallout is not sharp. The simulator draws it at 4,870 ft for that bomb, from a rule in Glasstone & Dolan that is good to 30%. Here the real amount was small. The app now says "perhaps" within 30% of the limit.
+Cherokee shows that the line between "heavy" and "little" fallout is not sharp. Glasstone & Dolan's rule (good to 30%) puts that limit at 4,870 ft for this bomb, yet real fallout stayed small. The app now says "perhaps" within 30% of the limit.
 
 A fallout map shows the kind of area that is in danger, not where it will be. Real wind turns with height and changes by the hour. Real patterns have hot spots, and rain makes more.
 
 ## Mushroom clouds, bomb craters and fireballs
 
-We compared 51 US tests. Yields are from [DOE/NV-209](https://www.osti.gov/servlets/purl/1351809). Everything else is from the test records, [DASA 1251 volume I](https://archive.org/details/DTIC_ADA079309) and [volume II](https://archive.org/details/DTIC_ADA079310). We used every shot whose sheet could be read without doubt.
+We checked all 51 US tests whose sheets could be read without doubt, with yields from [DOE/NV-209](https://www.osti.gov/servlets/purl/1351809) and cloud measurements from [DASA 1251 volume I](https://archive.org/details/DTIC_ADA079309) and [volume II](https://archive.org/details/DTIC_ADA079310).
 
 ![Height of 51 mushroom clouds, measured, simulated and by formula](evidence/clouds.svg)
 
-The app has two answers. The numbers come from a formula. The cloud you see comes out of a simulation of the air, which knows nothing of these tests ([NUCLEAR.md](NUCLEAR.md#the-mushroom-cloud)). It got the yield, the height of the burst, and the average humidity at the test site.
+The app has two answers: the numbers come from a formula, and the cloud you see comes from a simulation of the air. That simulation knows nothing of these tests ([NUCLEAR.md](NUCLEAR.md#the-mushroom-cloud)), and gets only the yield, the height of the burst, and the average humidity at the test site.
 
 | Height of the cloud over that measured | Formula, from the burst | Simulation, from the ground |
 |---|---|---|
@@ -415,9 +415,9 @@ The app has two answers. The numbers come from a formula. The cloud you see come
 | Scatter of those 40 | 1.15 times | 1.20 times |
 | The worst of all 51 | 1.8 times | 1.8 times, a 1.2 kt test |
 
-Up to 100 kt the formula is a [fit to US tests from 1977](https://archive.org/details/DTIC_ADA047372), and most of these tests are in it. It still comes out low, because that fit bends to a few very small tests. The simulation was not fitted to anything and does better on average. Single clouds are still out by about a fifth, because the weather of the day is not in it: both use a standard atmosphere, and the sites in Nevada lie 1.2 km above the sea. These runs had 64 cells across. The app ends with 128. An earlier version hit the average exactly, but only because it assumed that a tenth of the gas turns brown, which made the thin top of a cloud count as solid. By [the chemistry](NUCLEAR.md#the-mushroom-cloud) it is a hundredth or two.
+Up to 100 kt the formula is a [fit to US tests from 1977](https://archive.org/details/DTIC_ADA047372), and most of these tests are in it. It still comes out low, because that fit bends to a few very small tests. The simulation was not fitted to anything and does better on average. Single clouds are still out by about a fifth because the day's weather is left out: both formula and simulation use a standard atmosphere, and the Nevada sites lie 1.2 km above the sea. These check runs had 64 cells across, while the app ends with 128. An earlier version hit the average exactly, but only because it assumed that a tenth of the gas turns brown, which made the thin top of a cloud count as solid. By [the chemistry](NUCLEAR.md#the-mushroom-cloud) it is only a hundredth or two.
 
-How fast a cloud climbs, for 1 Mt at 2 km over the sea ([Glasstone & Dolan 1977](https://archive.org/details/effectsofnuclear1977unit), Table 2.12):
+How fast a cloud climbs for 1 Mt at 2 km over the sea ([Glasstone & Dolan 1977](https://archive.org/details/effectsofnuclear1977unit), Table 2.12):
 
 | After | Known | Simulated |
 |---|---|---|
@@ -426,7 +426,7 @@ How fast a cloud climbs, for 1 Mt at 2 km over the sea ([Glasstone & Dolan 1977]
 | 150 s | 16.1 km | 17.4 km |
 | 228 s | 19.3 km | 19.9 km |
 
-The white dome of fog that some tests made comes out as well. At Bikini in 1946 it formed after 1 to 2 s, turned into a ring and had gone "within another second or so" (the same book, Sec. 2.50). The simulated one forms after 1.5 s, turns into a ring and has gone after 5.8 s, so it lasts too long.
+The brief white dome of fog seen in damp tests also appears on its own. At Bikini in 1946 it formed after 1 to 2 s, opened into a ring and vanished "within another second or so" (the same book, Sec. 2.50). Our simulation forms it at 1.5 s and holds it too long, until 5.8 s.
 
 | Craters and fireballs | Inputs | Observed | Simulator | Difference |
 |---|---|---|---|---|
@@ -446,7 +446,7 @@ This counts who **lives** there, not who is there at noon. [PEOPLE.md](PEOPLE.md
 
 ## Dead and injured
 
-[DEATHS.md](DEATHS.md) describes the model and its tests. This page only adds what could test it:
+[DEATHS.md](DEATHS.md) covers the model and its own tests. Here is what real evidence exists to test it:
 
 | Evidence | What it says | Source |
 |---|---|---|
@@ -460,7 +460,7 @@ No asteroid has ever hit a city, so the number of people an asteroid kills canno
 
 ## Nuclear war plans
 
-The places, numbers and yields come from the documents that [SCENARIOS.md](SCENARIOS.md) names. We checked six of the plans against the original, all from [OTA 1979](https://atomicarchive.com/resources/documents/pdfs/7906.pdf): 1 Mt on Detroit from the ground, 1 Mt from 6,000 ft, 25 Mt from 17,500 ft, and Leningrad with 1 and 9 Mt and with ten bombs of 40 kt. All match. For the present day, the 1,300 Russian warheads of 100 kt in [NUCLEAR.md](NUCLEAR.md) match the [Bulletin of the Atomic Scientists 2026](https://thebulletin.org/wp-content/uploads/2026/05/rbul_a_2659527_t0001-full.pdf), Table 1, which adds up to 1,284. We did not check the longer lists, such as the US targets of 1956.
+Target places, weapon counts and yields come from the sources in [SCENARIOS.md](SCENARIOS.md). We checked six plans against [OTA 1979](https://atomicarchive.com/resources/documents/pdfs/7906.pdf) (1 Mt on Detroit from the ground, 1 Mt from 6,000 ft, 25 Mt from 17,500 ft, and Leningrad with 1 Mt, 9 Mt and ten bombs of 40 kt), and all matched. For current weapons, the 1,300 Russian 100 kt warheads in [NUCLEAR.md](NUCLEAR.md) match Table 1 of the [Bulletin of the Atomic Scientists 2026](https://thebulletin.org/wp-content/uploads/2026/05/rbul_a_2659527_t0001-full.pdf) (1,284 total). We did not recheck longer lists such as the 1956 US targets.
 
 ## The years after a nuclear war
 
@@ -476,7 +476,7 @@ All of the evidence is other models. Nobody knows how much smoke really gets hig
 
 ## The dark years after an asteroid
 
-[DARK.md](DARK.md) has the method and the numbers year by year. `Tests/DarkTests.cpp` repeats everything here.
+[DARK.md](DARK.md) gives the method and year-by-year numbers, repeated by `Tests/DarkTests.cpp`:
 
 | Case | Evidence | Simulator | Source |
 |---|---|---|---|
@@ -487,7 +487,7 @@ All of the evidence is other models. Nobody knows how much smoke really gets hig
 | Its fine dust | 4.5 °C | 1.7 °C | same |
 | All of it together | 24 and 27 °C in two other models | 13 °C | [Morgan et al. 2022](https://par.nsf.gov/servlets/purl/10349743) |
 
-Only Pinatubo was measured. The rest are other models, and they differ from each other by a factor of two.
+Only Pinatubo was measured. The rest are competing climate models that differ from each other by a factor of two.
 
 ## Tides of a Moon that comes closer
 
@@ -503,17 +503,17 @@ Nobody has seen this one, but the same model has to give today's tides with the 
 
 ## What we could not check
 
-- **The heat of the whole world, air temperature, and the fluid simulation as a whole.** No observations exist.
+- **The heat of the whole world, air temperature, and the fluid simulation as a whole.** No real observations exist.
 - **How high impact tsunamis are on real coasts.** None has ever been measured.
 - **Depth of large craters.** Our sources give widths.
-- **How much of an impact turns into shaking and light.** Only simulations and small experiments say anything.
-- **How much ozone a real burst of rays destroys, and how cold it gets after an eruption larger than Tambora.** Only other models say anything.
-- **Sources we could not open:** Woods 1988 on ash columns, NRDC's study of 2001, NUKEMAP's own code, Melosh & Collins 2005 on Meteor Crater (we have its numbers from Boslough & Crawford) and Collins et al. 2017 on airbursts. Of Brown et al. 2008 on Carancas we read only an extract.
-- **Clouds and craters of tests outside the US**, apart from Tsar Bomba, which rests on one website.
+- **How much of an impact turns into shaking and light.** Only simulations and small experiments exist.
+- **How much ozone a real burst of rays destroys, and how cold it gets after an eruption larger than Tambora.** Only other models provide figures.
+- **Sources we could not open:** Woods 1988 on ash columns, NRDC's 2001 study, NUKEMAP's code, Melosh & Collins 2005 on Meteor Crater (quoted via Boslough & Crawford) and Collins et al. 2017 on airbursts. For Brown et al. 2008 on Carancas we read only an extract.
+- **Clouds and craters of tests outside the US**, apart from Tsar Bomba, which rests on a single website.
 
 ## Run it yourself
 
-From the project folder, after building:
+From the project folder after building:
 
 ```sh
 ./out/evidence_tests                      # every check. The two airbursts take several minutes
@@ -522,4 +522,4 @@ From the project folder, after building:
 uv run Art/evidence.py out/evidence_tests # draw the charts of this page again
 ```
 
-If a change to the model makes a check fail, look at which way the number moved. If it moved towards the evidence, tighten the check and correct this page.
+If a model change makes a check fail, look at which way the number moved. If it moved closer to the evidence, tighten the check and update this page.

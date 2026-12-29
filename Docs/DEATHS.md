@@ -1,12 +1,12 @@
 # How many are killed
 
-`Deaths` works out the chance that somebody who lives at a place is killed on the first day, from what [the asteroid model](PHYSICS.md) or [the nuclear model](NUCLEAR.md) says happens there. Together with [where people live](PEOPLE.md) that gives the share of the people inside each ring, which the map shows as a red tag, and the total.
+`Deaths` works out the chance that somebody living at a place dies on the first day, based on [the asteroid model](PHYSICS.md) or [the nuclear model](NUCLEAR.md). Combined with [where people live](PEOPLE.md), that gives both the total dead and the red share shown on each ring of the map.
 
-A tag of "33% die" on a ring means: of everybody who lives inside it, about a third are killed, by all effects together. It does not mean that a third are killed at the ring itself. There it is fewer.
+A tag of "33% die" on a ring means that out of everyone living inside that ring, about a third are killed by all effects together. It does not mean a third die on the ring itself, where the chance is lower.
 
 ## Putting effects together
 
-Somebody lives only if they live through every effect. So the chances of surviving each are multiplied (Eq. 4 of [R17]). Nobody is counted twice.
+To survive, a person must survive every effect, so the chances of living through each are multiplied (Eq. 4 of [R17]) and nobody is counted twice.
 
 ## Asteroids
 
@@ -23,10 +23,10 @@ From [R17], for a mix of people indoors and outdoors:
 
 What we changed:
 
-- **Weak effects kill nobody.** The paper draws smooth curves that never reach zero. Taken as they are, 0.2% of people would die in still air, and 0.8% where there is no heat at all. We start each where its source says harm begins: 29 m/s for wind, 12 psi for pressure and second-degree burns for heat. For winds below 89 m/s we use the paper's six points instead of its curve, which is 3 to 300 times higher below 60 m/s.
-- **Longer flashes.** The amount of heat grows with the sixth root of the energy, as for all other burns in this model. The paper uses the figures for 1 Mt throughout.
+- **Weak effects kill nobody.** The paper draws smooth curves that never reach zero, so taken literally they would kill 0.2% of people in still air and 0.8% with no heat at all. We start each curve where its source says harm begins: 29 m/s for wind, 12 psi for pressure and second-degree burns for heat. Below 89 m/s of wind we use the paper's six data points instead of its curve, which runs 3 to 300 times too high below 60 m/s.
+- **Longer flashes.** The heat threshold grows with the sixth root of the energy, just like the rest of the burn model, while the paper keeps its 1 Mt values throughout.
 
-After large impacts, heat also comes from the whole sky for minutes to hours, as [debris falls back](PHYSICS.md#debris-heats-the-sky). There we use the heat dose of [HSL], in (kW/m²)^(4/3) times seconds: 2,000 kills half of those it can reach, and 1,000 kills 1 to 5%. The curve through those two points is ours. So is one correction. The dose alone would let a day of ordinary sunshine kill, but bare skin stands up to 2.5 kW/m² for a long time, because blood and sweat carry the heat away [EA]. We only count the heat above that. Weaker heat from the sky that goes on for hours could still kill by heatstroke, above all together with hot air. We have no figures for that, so the model leaves it out. The flash and the glowing sky meet the same 47% of the people, so those who are out of the light are safe from both, however many pieces come down. People buried by the rock thrown out are dead. Hot air is not counted, because it would change nothing: after an 18 km asteroid like that of Chicxulub, 98 to 100% of the people are dead of other things wherever the air gets hotter than 60 °C.
+After large impacts, heat also pours down from the whole sky for minutes to hours as [debris falls back](PHYSICS.md#debris-heats-the-sky). For that we use the heat dose of [HSL], in (kW/m²)^(4/3) times seconds, where 2,000 kills half of those exposed and 1,000 kills 1 to 5%. Both the curve through those two points and one floor correction are ours: the raw dose would let a day of ordinary sunshine kill, while bare skin stands up to 2.5 kW/m² for a long time because blood and sweat carry heat away [EA], so we count only heat above that floor. Weaker sky heat lasting for hours could still kill by heatstroke, especially alongside hot air, but we have no figures for that and leave it out. The flash and the glowing sky reach the same 47% of people, so anyone out of sight is shielded from both regardless of how many pieces fall. Anyone buried by thrown-out rock dies. Hot air itself is omitted because it would not change the total: after an 18 km asteroid like Chicxulub, 98 to 100% of people are already killed by other effects wherever the air exceeds 60 °C.
 
 ## Nuclear weapons
 
@@ -40,16 +40,16 @@ From [OTA]:
 
 How many people have nothing between them and the fireball? [OTA] says under 1% on a winter night, and over 25% on a clear summer weekend afternoon. The game shows both, which is why it says "28 to 41%".
 
-- Second-degree burns over 30% of the body are "probably" fatal without special care ([OTA] page 21). After an attack there is none.
+- Second-degree burns over 30% of the body are "probably" fatal without special care ([OTA] page 21), and after an attack there is none.
 - Radiation counts as if everybody were in the open. Inside a strong building it would be a half to a fifth ([OTA] page 31).
-- The injured are those hurt by the blast and still alive.
-- With several bursts, the worst blast, the worst heat and the worst dose at each place count.
+- The injured are those hurt by blast who survive.
+- With several bursts, the worst blast, worst heat and worst radiation dose at each spot count.
 
 ## How well it does
 
-`Tests/DeathTests.cpp` checks these.
+`Tests/DeathTests.cpp` checks the numbers below.
 
-**Hiroshima and Nagasaki.** Killed, of the people in each zone. The facts are from [GD] Table 12.09. Both bombs fell on a sunny morning.
+**Hiroshima and Nagasaki.** Share of people killed in each zone. The facts are from [GD] Table 12.09. Both bombs fell on a sunny morning.
 
 | Zone | Model, night | Model, sunny afternoon | In fact |
 |---|---|---|---|
@@ -60,9 +60,9 @@ How many people have nothing between them and the fireball? [OTA] says under 1% 
 | Nagasaki, 0.6 to 1.6 miles | 29% | 46% | 34% |
 | Nagasaki, 1.6 to 3.1 miles | 0.8% | 4.0% | 1.1% |
 
-The model leaves no survivors close in, because its radiation is [known to be too strong](NUCLEAR.md#known-mismatches) and it ignores thick walls and cellars.
+The model leaves no survivors close in because its prompt radiation is [known to be too strong](NUCLEAR.md#known-mismatches) and it ignores thick walls and cellars.
 
-**Leningrad, as in [OTA].** Its blast alone, with 10,000 people per square kilometre: 894,000 dead against 890,000.
+**Leningrad, as in [OTA].** Blast alone at 10,000 people per square kilometre gives 894,000 dead against 890,000.
 
 **Berlin and London, as in [R17] Table 7.** Asteroids of 3,100 kg/m³ at 20 km/s and 45°:
 
@@ -73,15 +73,15 @@ The model leaves no survivors close in, because its radiation is [known to be to
 | London, 50 m | 0.32 million | 2.82 million | **a ninth** |
 | London, 200 m | 9.74 million | 8.76 million | +11% |
 
-They used an older map of people with cells 25 times larger, and an older formula for the blast. With that formula we got 21 to 58% more than they did, which shows that we put the paper's rules into practice properly.
+They used an older population grid with cells 25 times larger and an older blast formula. Running our code with that older blast formula gave 21 to 58% more deaths than theirs, which confirms that we applied the paper's rules properly.
 
-The blast formula that we use now is weaker for asteroids that burst in the air, which is why 50 m comes out so much lower. It is probably too weak, by about half in pressure ([EVIDENCE.md](EVIDENCE.md#bursts-in-the-air)). So for asteroids of 20 to 100 m the number of dead could be several times higher than we show. No asteroid has ever hit a city, so nobody can check.
+Our current blast formula is weaker for airbursts, which explains why 50 m drops so far. Because it is probably too weak, by about half in pressure ([EVIDENCE.md](EVIDENCE.md#bursts-in-the-air)), death tolls for 20 to 100 m asteroids could be several times higher than shown. Since no asteroid has ever hit a city, there is no real event to check against.
 
-**Chelyabinsk, 2013.** Nobody was killed, and the model kills nobody.
+**Chelyabinsk, 2013.** Nobody died in reality, and the model kills nobody.
 
 ## Where people start to die
 
-The coloured maps, their keys and the charts carry two red marks. A thin dashed one stands where 1 in 1,000 people is killed ("people start to die"), a thick one where half are ("most people die"). Most of them are the curves above, turned round. So they move with the event: a longer flash takes more heat to kill, and the same shaking kills more people in Haiti than in Japan.
+Coloured maps, legends and charts carry two red marks: a thin dashed line where 1 in 1,000 people die ("people start to die") and a thick line where half die ("most people die"). Most come straight from reading the curves above backwards, so they move with the event: a longer flash takes more heat to kill, and the same shaking kills more people in Haiti than in Japan.
 
 | | People start to die | Most people die |
 |---|---|---|
@@ -105,22 +105,21 @@ Some maps show things that none of the curves cover. Their marks are single numb
 | Water on land | 0.5 m. Flowing at 1 m/s, that is "danger for some" in the British rating of floods [Flood] | about 4.7 m, if nobody has been warned |
 | Tsunami | The same depths, on land. A wave grows as it runs ashore, so the map of the open sea has no red line. It marks the coasts instead | |
 
-**Drowning.** Beside the depth of a tsunami, the app says how many died where it stood that deep. In Japan in 2011 many had left in time: 1.26% times the depth in metres to the power of 1.23 ([Sup], Table 4, model 2). In Banda Aceh in 2004 nobody had been warned: 10% at 2 m and everybody at 8 m, which [Sup] quote from Koshimura and others. The straight lines between those two points are ours.
+**Drowning.** Beside a tsunami's depth, the app states how many died in water that deep in real events. In Japan in 2011, when many left in time, the rate was 1.26% times depth in metres to the power of 1.23 ([Sup], Table 4, model 2). In Banda Aceh in 2004, with no warning, it was 10% at 2 m and everybody at 8 m (quoted in [Sup] from Koshimura and others), joined by straight lines of our own.
 
 ## What is left out
 
-All of this comes on top:
+All of the following come on top of the model's total:
 
 - **Tsunamis.** The app shows how high they get, when, and how many died in water that deep, but does not add them up. How many get away decides more than the water does.
-- **Fallout.** The map shows where it is deadly for people who stay outdoors. How many die depends on shelter and escape.
-- **City fires.** At Hiroshima they burnt out most of the city.
-- **Hunger, cold, disease and the loss of hospitals.** After a large impact or a nuclear war these would probably kill more people than everything above.
+- **Fallout.** The map marks where staying outdoors is lethal, while actual deaths depend on shelter and escape.
+- **City fires.** At Hiroshima, fires burnt out most of the city.
+- **Hunger, cold, disease and the loss of hospitals.** After a large impact or nuclear war, these would probably kill more people than every direct effect above.
 - **Warning and escape.** Nobody takes cover.
 
-Treat these numbers as a rough guide. For a single city they can easily be off by half.
+Treat these counts as a rough guide: for any single city they can easily be off by half.
 
 ## Sources
-
 
 - **[R17]** Rumpf, Lewis & Atkinson (2017), *Population vulnerability models for asteroid impact risk assessment*, Meteoritics & Planetary Science 52. [Preprint](https://arxiv.org/abs/1702.05798).
 - **[OTA]** US Congress, Office of Technology Assessment (1979), *The Effects of Nuclear War*, [chapter II](https://atomicarchive.com/resources/documents/pdfs/7906.pdf), pages 19 to 32.

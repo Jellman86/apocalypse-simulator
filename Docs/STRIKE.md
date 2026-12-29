@@ -1,20 +1,20 @@
 # Several nuclear explosions at once
 
-`Strike` takes any number of bursts, each with a place, a weapon and a time, and says what they do together. [NUCLEAR.md](NUCLEAR.md) covers a single one. [SCENARIOS.md](SCENARIOS.md) covers the published plans that `readWars` turns into bursts.
+`Strike` takes any number of bursts, each with a place, a weapon and a time, and says what they do together. [NUCLEAR.md](NUCLEAR.md) covers a single burst, and [SCENARIOS.md](SCENARIOS.md) covers the published plans that `readWars` turns into bursts.
 
 ## What adds up and what does not
 
 | Effect | With several bursts |
 |---|---|
 | Blast, heat | The strongest at that place counts. Damage from a second, weaker blast is left out. |
-| Radiation in the first minute | Doses add up. |
+| Radiation in the first minute | Doses add up at your place. The [count of people killed](DEATHS.md) takes the bomb with the strongest dose at each spot. |
 | Fallout | Dose rates and doses add up, each from the time it arrives. |
 
-Each burst is worked out as if the others were not there. In reality the first explosion can destroy the next warhead, blow dust in its way or shield places behind its cloud.
+Each burst is worked out as if the others were absent. In reality an early explosion can destroy the next warhead, throw dust in its path or shield places behind its cloud.
 
 ## Groups of weapons
 
-`spread` puts the same weapon down many times in a honeycomb that grows outwards from the middle. `touchingSpacing` is the distance at which the 5 psi circles just touch, the pattern the US Congress study of 1979 used for ten weapons over Leningrad. Real target lists aim at particular places, so this is a stand-in for "many weapons on one city", not a plan.
+`spread` arranges multiple copies of a weapon in an expanding honeycomb. `touchingSpacing` spaces bursts so their 5 psi circles just touch, the same pattern the US Congress study of 1979 used for ten weapons over Leningrad. Because real target plans aim at specific sites, this is only a stand-in for "many weapons on one city".
 
 ## Dead and injured
 
@@ -34,27 +34,27 @@ The people come from the [population grid](PEOPLE.md). Each cell counts once, by
 | Detroit, 1 Mt in the air | 470,000 | 161,000 |
 | Detroit, 1 Mt on the ground | 220,000 | 89,000 |
 
-Detroit has changed: within 2.7 miles the study counted 320,000 people, and the grid for 2025 has about 100,000.
+Detroit has changed: within 2.7 miles of centre, the study counted 320,000 residents against roughly 100,000 in the 2025 grid.
 
 ## Fallout outlines
 
-`plumes` draws where someone who stays outdoors for the first 24 hours gets 5, 1 or 0.1 Gy. On a map this is a long shape downwind, not a ring. It assumes one steady wind, as [NUCLEAR.md](NUCLEAR.md) explains. Real fallout follows winds that change with height, place and time, so the true shape is patchy and bent.
+`plumes` traces where someone staying outdoors for the first 24 hours receives 4.5, 1 or 0.1 Gy. On a map this forms a long downwind shape rather than a ring. Like [NUCLEAR.md](NUCLEAR.md), it assumes one steady wind, while real winds shift with height, place and time and leave patchy, curved patterns.
 
 ## On the map
 
-`reach` works out what to draw for all bursts together:
+`reach` computes what to draw on the map for all bursts together:
 
 - **Rings** follow the outside of all circles of one kind. Parts of a circle inside another are left out. People inside several circles count once.
-- **Fallout** is added up on a grid of up to 1500 by 1500 cells. The line runs where the sum over all bursts crosses the level. For one burst the area agrees with `plumes` within 2%, and with three overlapping ones the dose along the line is within 5% of its level.
+- **Fallout** sums across all bursts on a grid of up to 1500 by 1500 cells and traces lines where total dose crosses each level. For a single burst, the area matches `plumes` within 2%, and with three overlapping bursts the dose along the line stays within 5% of its level.
 
 ## Published plans
 
 `readWars` fills in what a source leaves open, and the game says so:
 
-- **Height of an air burst:** the height at which 5 psi reaches furthest.
-- **Several weapons on one town:** spread out with touching 5 psi circles.
-- **Times:** weapons that share a time window go off one after another through it.
-- **No time given:** all at once.
+- **Height of an air burst:** set to maximise the 5 psi radius.
+- **Several weapons on one town:** spaced with touching 5 psi circles.
+- **Times:** weapons sharing a time window go off one after another through it.
+- **No time given:** all bursts happen at once.
 
 People are counted as they live today, not in the year of the plan.
 

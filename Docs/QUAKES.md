@@ -8,20 +8,20 @@ Nothing here was fitted to the earthquakes it is compared with. The formulas are
 
 | Part | Method |
 |---|---|
-| Size of the fault | Usual length and width for the magnitude: [Thingbaijam et al. 2017](https://doi.org/10.1785/0120170017), Table 1. Between plates the area is that of [Allen & Hayes 2017](https://doi.org/10.1785/0120160255), and never wider than 196 km |
+| Size of the fault | Typical length and width for the magnitude ([Thingbaijam et al. 2017](https://doi.org/10.1785/0120170017), Table 1). Between plates, area follows [Allen & Hayes 2017](https://doi.org/10.1785/0120160255) and width never exceeds 196 km |
 | Slip | Whatever gives the magnitude with that area ([Hanks & Kanamori 1979](https://doi.org/10.1029/JB084iB05p02348)). The rock's stiffness is 30 GPa in the crust and 40 GPa between plates |
-| Shape between plates | [Slab2](https://doi.org/10.5066/F7PV6JNV), the US Geological Survey's map of how deep each plate lies. The part that breaks follows it, down to 50 km, where plates begin to slide without sticking |
+| Shape between plates | [Slab2](https://doi.org/10.5066/F7PV6JNV), the US Geological Survey's map of plate depth. The break follows it down to 50 km, where plates begin to slide smoothly |
 | Shape elsewhere | One flat piece. Its slope is the usual one for its kind ([Anderson 1951](https://books.google.com/books/about/The_Dynamics_of_Faulting_and_Dyke_Format.html?id=pnYPAQAAIAAJ)) until you change it |
 | Slip from place to place | Falls off smoothly towards the edges. Real earthquakes are patchy, and nobody can tell beforehand where the patches will be |
-| Speed of the break | 0.72 of the speed of shear waves, 2.5 km/s ([Geller 1976](https://authors.library.caltech.edu/records/7e14q-dh164)) |
-| Energy | That of the waves: [Gutenberg & Richter 1956](https://doi.org/10.4401/ag-5590) |
+| Speed of the break | 0.72 of shear-wave speed, 2.5 km/s ([Geller 1976](https://authors.library.caltech.edu/records/7e14q-dh164)) |
+| Energy | Radiated wave energy from [Gutenberg & Richter 1956](https://doi.org/10.4401/ag-5590) |
 | Aftershocks | How many to expect of each magnitude: [Reasenberg & Jones 1989](https://doi.org/10.1126/science.243.4895.1173), with their average for California |
 
 ### Which way a fault runs
 
-Faults near the edge of two plates mostly run along it and move the way the plates do. So the program looks for the nearest edge within 250 km in the map of [Bird 2003](https://doi.org/10.1029/2001GC000252) (made into a file by [Hugo Ahlenius](https://github.com/fraxen/tectonicplates)) and takes its direction and the way the plates move there. Where one side is pushed up over the other, it slopes down towards the higher land, which is what such faults pile up. The page with the settings says how far away the edge is, and you can change all of it.
+Faults near the edge of two plates mostly run along that edge and move the way the plates do. So the program looks for the nearest edge within 250 km in the map of [Bird 2003](https://doi.org/10.1029/2001GC000252) (made into a file by [Hugo Ahlenius](https://github.com/fraxen/tectonicplates)) and takes its direction and the way the plates move there. Where one side is pushed up over the other, the fault slopes down towards the higher land, which is what such faults pile up. The settings page says how far away the edge is, and you can change all of it.
 
-Nothing was fitted, so real earthquakes can test it. This is how far the direction is off:
+Because nothing was fitted, real earthquakes test this guess directly:
 
 | Earthquake | Off by |
 |---|---|
@@ -33,33 +33,31 @@ Nothing was fitted, so real earthquakes can test it. This is how far the directi
 | ShakeOut, an exercise in southern California | 20° |
 | Turkey 2023 | 27° |
 
-Further than 250 km from any edge the direction is a guess, and the page says so. There it starts with a fault that slides sideways, because that kind needs the fewest guesses.
+Beyond 250 km from any plate edge the direction is a guess, and the settings page says so. There it defaults to a sideways fault because that kind requires the fewest assumptions.
 
-How strong an earthquake can get also depends on the edge. [Bird & Kagan 2004](https://doi.org/10.1785/0120030107) give the magnitude above which earthquakes on each kind become very rare: 7.6 where a continent is torn apart, 8.0 where two slide past each other on land, 8.5 where two continents collide, and 9.6 where one plate dives under another. You can choose a stronger one, and the page tells you that it hardly ever happens.
+How strong an earthquake can get also depends on the plate boundary. [Bird & Kagan 2004](https://doi.org/10.1785/0120030107) list the magnitudes above which earthquakes become very rare: 7.6 where a continent pulls apart, 8.0 where plates slide sideways on land, 8.5 where continents collide, and 9.6 where one plate dives under another. You can still pick a larger one, and the settings warn that it almost never happens.
 
 ## How hard the ground shakes
 
-The scale is Modified Mercalli, from 1 to 12, though these formulas stop at 10.
+Shaking uses the Modified Mercalli scale from 1 to 12, though these formulas stop at 10:
 
 | Part | Method |
 |---|---|
-| Earthquakes in the crust | [Allen et al. 2012](https://doi.org/10.1007/s10950-012-9278-7), Eqs. 2, 3 and 6, by the distance to the fault. Its data end below magnitude 8. Beyond that it falls again close to the fault, so there we take the strongest of all magnitudes up to this one |
-| Earthquakes between plates | Peak acceleration from [Abrahamson et al. 2016](https://doi.org/10.1193/051712EQS188MR), Eqs. 1 to 4, on ground of medium stiffness, turned into intensity with [Worden et al. 2012](https://doi.org/10.1785/0120110156), Eq. 3 |
-| When it comes | Speeds of the model [iasp91](https://doi.org/10.1111/j.1365-246X.1991.tb06724.x), along the crust or down to the mantle and along that, whichever is quicker |
+| Earthquakes in the crust | [Allen et al. 2012](https://doi.org/10.1007/s10950-012-9278-7), Eqs. 2, 3 and 6, by distance to the fault. Because its data end below magnitude 8 and the curve dips close in above that, we take the maximum across all magnitudes up to the chosen one |
+| Earthquakes between plates | Peak acceleration from [Abrahamson et al. 2016](https://doi.org/10.1193/051712EQS188MR), Eqs. 1 to 4, on medium-stiffness ground, converted to intensity via [Worden et al. 2012](https://doi.org/10.1785/0120110156), Eq. 3 |
+| When it comes | Wave speeds from [iasp91](https://doi.org/10.1111/j.1365-246X.1991.tb06724.x), travelling through the crust or down along the top of the mantle, whichever arrives first |
 
-Soil, hills and the way the fault breaks are left out. They change the shaking by a step or more from one street to the next, and the range that is given covers that.
+Local soil, hills and rupture details are left out. They can shift shaking by a full step or more from street to street, which the printed range reflects.
 
 ## How far the land moves
 
-Each piece of the fault moves the surface as in [Okada 1985](https://doi.org/10.1785/BSSA0750041135), Eqs. 25 to 30, and the pieces are added up. The Earth is taken as flat and equally stiff everywhere for this.
-
-`Tests/QuakeTests.cpp` checks it against the numbers that Okada printed (his Table 2).
+Surface movement is summed across all fault patches using [Okada 1985](https://doi.org/10.1785/BSSA0750041135), Eqs. 25 to 30, with the Earth treated as flat and uniformly stiff. `Tests/QuakeTests.cpp` checks the code against Okada's printed Table 2.
 
 ## Who dies
 
 The US Geological Survey keeps a curve for every country that says what share of the people died at each intensity in past earthquakes ([Jaiswal & Wald 2010](https://doi.org/10.1193/1.3480331), numbers of [PAGER](https://github.com/usgs/pager) 2.2). We use those with the people who live there today ([PEOPLE.md](PEOPLE.md)). Most of the dead are always in the few places that are shaken harder than their neighbours, so the share is averaged over the scatter of the shaking.
 
-Only shaking is counted. Tsunamis, landslides and fires are not, because how many die in those depends on what people do.
+Only shaking deaths are counted. Tsunamis, landslides and fires depend heavily on human response and are left out.
 
 Twenty earthquakes since 1995, with the place, magnitude, depth and direction that the US Geological Survey measured, and today's people:
 
@@ -86,11 +84,11 @@ Twenty earthquakes since 1995, with the place, magnitude, depth and direction th
 | Turkey and Syria 2023 | 7.8 | 56,697 in two earthquakes | 29,000 | 6,300 to 140,000 |
 | Morocco 2023 | 6.8 | 2,946 | 1,800 | 160 to 20,000 |
 
-On average the model is right (0.97 times the real number), but any single one is off by a factor of about 4. Fifteen of the twenty lie within the range that the program prints. In Nepal and at Kaikoura the break ran away from where it began, along the fault to one side, and the program has it run that way too. The deaths are from [NOAA's list of significant earthquakes](https://doi.org/10.7289/V5TD9V7K).
+On average the model lands right on target (0.97 times the real count), with any single quake off by a factor of about 4, and fifteen of the twenty fall inside the printed range. For Nepal and Kaikoura, where rupture ran mainly to one side, the test sets the same direction. Recorded tolls come from [NOAA's list of significant earthquakes](https://doi.org/10.7289/V5TD9V7K).
 
 ## Tsunamis
 
-The sea floor rises and sinks with the land, piece by piece as the fault breaks, and the water does what it does in [SEA.md](SEA.md). On a computer the grid has 2304 x 1152 cells, 17 km wide. On an iPad they are twice as wide.
+As each fault patch breaks, the sea floor lifts or drops and drives the ocean model in [SEA.md](SEA.md). On a computer the grid uses 2304 x 1152 cells (17 km wide), and on an iPad cells are twice as wide.
 
 Eight earthquakes between plates, against the highest waves that [NOAA](https://doi.org/10.7289/V5PN93H7) lists for deep-sea recorders and open coasts (`Tests/tsunamis.tsv`). The place where each one started, its magnitude and the length that broke are the measured ones. The rest is what the program expects of any earthquake of that magnitude there, so it does not know which parts slipped most.
 
@@ -121,6 +119,6 @@ A grid of 3456 columns raises the waves on coasts nearby by a tenth to a fifth, 
 ## What else is left out
 
 - Liquid soil, landslides, fires, dams and power stations.
-- Buildings that were made to withstand earthquakes, beyond what the average for the country says about them.
-- Slow earthquakes that shake little and still raise a large tsunami.
+- Earthquake-resistant construction beyond each country's historical average.
+- Slow earthquakes that shake gently yet launch major tsunamis.
 - One earthquake setting off the next. In 2023 a second one of magnitude 7.5 followed in Turkey nine hours after the first.

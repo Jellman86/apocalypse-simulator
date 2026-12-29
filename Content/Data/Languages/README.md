@@ -1,22 +1,15 @@
 # Languages
 
-One file for each language, named after its code: `de.tsv`, `pt.tsv`. Each line has the English text, a tab, and the
-translation. The app lists every file it finds here, so a new language needs no code. The line `English` holds what the
-language calls itself, such as `Deutsch`. Lines that start with `#` are notes.
+Each language has one tab-separated file named by its code (`de.tsv`, `pt.tsv`), pairing each English string with its translation. The app loads every file in this folder automatically, so adding a language takes no code changes. The entry `English` holds the language's own name (such as `Deutsch`), and lines starting with `#` are comments.
 
-- `{0}`, `{1}` and so on are filled in by the app. Keep all of them, in whatever order the sentence needs.
-- Numbers and units are written by the app. The names of countries are in `Countries`, made by `Art/countries.py`, those of seas in `Seas`, made by `Art/seas.py`, and those of
-  towns in `Towns`, made by `Art/names.py`. Decimal commas come by themselves.
-- Some languages change the word after a number. Write the forms with a `|` between them. Polish: after 2, 3 and 4, then
-  after 5, then maybe one for parts such as 2,5 (`{0} lata|{0} lat|{0} roku`). The others: for one thing, then for more
-  (`{0} million de|{0} millions de`). French and Portuguese count everything below 2 as one.
-- Japanese and Chinese count large numbers in ten thousands. The app does that by itself and puts the result into the plain
-  text, such as `{0} tonnes`, so `{0} million tonnes` is not used there.
-- `N`, `E`, `S` and `W` are the points of the compass. They can be typed in coordinates too.
-- `{0} {1}` joins two sentences, `{0}. {1}` puts the full stop between two, and `{0}, {1}` makes a list.
-- Keep it as short as the English where you can. Labels sit in narrow columns.
+- Keep every placeholder (`{0}`, `{1}`, and so on) in whatever word order the target sentence needs.
+- The app formats numbers, units and decimal commas automatically. Country names live in `Countries` (built by `Art/countries.py`), seas in `Seas` (`Art/seas.py`) and towns in `Towns` (`Art/names.py`).
+- Where nouns inflect after numbers, separate forms with `|`. Polish takes forms for 2, 3 and 4, then 5 and up, plus an optional fractional form such as 2,5 (`{0} lata|{0} lat|{0} roku`). Other languages take singular then plural (`{0} million de|{0} millions de`), with French and Portuguese treating everything below 2 as singular.
+- Japanese and Chinese group large numbers in ten thousands, and the app does that automatically and inserts them into plain strings such as `{0} tonnes`, so `{0} million tonnes` is unused there.
+- `N`, `E`, `S` and `W` name the compass points and can also be typed inside coordinates.
+- `{0} {1}` joins two sentences, `{0}. {1}` places a full stop between them, and `{0}, {1}` builds a list.
+- Stay close to the English length where possible, as labels sit in narrow columns.
 
-`Tools/words.py` lists every English text and says what a language lacks. `Tools/unreal.sh controls languages` walks through
-the screens in every language, takes pictures, and reports text that does not fit.
+Run `Tools/words.py` to list every English string and spot missing translations. Run `Tools/unreal.sh controls languages` to step through every screen in every language, capture screenshots and flag any clipped text.
 
 Japanese and Chinese use fonts that hold only the characters found in their files. Run `Art/font.py` again after a change.
