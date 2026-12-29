@@ -15,8 +15,17 @@
 - The evening sky fades as slowly as it does outside. Half an hour after sunset it is still blue, with lights in the windows and the first stars.
 - Mushroom clouds lose the dark curtain that hung under them. How much of their gas turns brown is now worked out, and it is far less than we had assumed.
 
+**Faster**
+
+- Mushroom clouds and northern lights take about half as long to draw as before, so they are sharper on a small computer. [The times](SPEED.md)
+- A mushroom cloud is worked out in less than half the time, a tsunami in a bit more than half, and an Earth that stops at once or the air around an exploding asteroid in three quarters.
+- How many people a giant bomb kills is known at once.
+- While nothing moves, the app draws 30 pictures a second and leaves the computer in peace.
+
 **Repaired**
 
+- Zones on the map have round edges. Those of large bombs used to have steps.
+- Mushroom clouds are no longer cut off straight at the top or at the sides.
 - A bomb of your own no longer explodes as high as the famous one that you watched before it, which could make it almost harmless.
 - The settings stay where they are while a result comes in.
 

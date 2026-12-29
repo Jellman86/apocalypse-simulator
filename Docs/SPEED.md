@@ -7,10 +7,10 @@ The app wants to draw sixty pictures a second on whatever it runs on. It measure
 | Pixels | 35% to 100% of those along each side of the screen on phones and the smallest iPad, 45% to 100% on everything else |
 | Clouds and northern lights | Longer steps through them when time is short, shorter ones when there is time to spare |
 | Smooth edges | Unreal's older and cheaper way on Apple's chips and small cards, its newest on big ones |
-| Shadows, shade in corners | Plainer on phones and tablets |
+| Shadows, shade in corners | Plainer on phones and tablets. Only where something can throw a shadow, and only of lights bright enough for anybody to notice |
 | The simulations | A coarser grid for tsunamis and for an Earth that stops at once where there is little memory |
 
-How fast a card is, the app finds out with a short test when it first starts. After that it goes by the pictures themselves, and starts next time where it ended. **Picture** on the first screen has two other choices: **Save power**, which draws forty a second with less effort, and **Finest**, which works out every pixel however long that takes.
+How fast a card is, the app finds out with a short test when it first starts. After that it goes by the pictures themselves, and starts next time where it ended. **Picture** on the first screen has two other choices: **Save power**, which draws forty a second with less effort, and **Finest**, which works out every pixel however long that takes. When the event is paused and nobody touches anything, thirty a second are enough.
 
 ## Measured
 
