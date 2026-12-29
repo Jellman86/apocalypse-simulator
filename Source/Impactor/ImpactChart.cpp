@@ -120,7 +120,9 @@ int32 SDayChart::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSl
 		const FSeries::FMark* Next = Mark.bMost ? nullptr : Of.Marks.FindByPredicate([&Mark](const FSeries::FMark& M) { return M.bMost && M.bBelow == Mark.bBelow; });
 		const double Room = Mark.bBelow ? (Next ? FMath::Min(Bottom, At(0, Next->Value).Y) : Bottom) - Y : Y - (Next ? FMath::Max(Top, At(0, Next->Value).Y) : Top);
 		const bool bAbove = Mark.bBelow ? Room < Tall + 1 : Room >= Tall + 1;
-		Text(FVector2D(Whole.X - ChartRight, bAbove ? Y - Tall - 1 : Y + 1), 1, Deadly(Mark.bMost ? impact::Harm::Most : impact::Harm::Some), Used, Bad);
+		// Where both lines lie at the edge of the chart, the other one says it all.
+		if (const double Where = bAbove ? Y - Tall - 1 : Y + 1; Where >= ChartTop - 2 && Where + Tall <= ChartTop + Plot.Y + 2)
+			Text(FVector2D(Whole.X - ChartRight, Where), 1, Deadly(Mark.bMost ? impact::Harm::Most : impact::Harm::Some), Used, Bad);
 	}
 	const auto Span = [&Of](double Share) { return Of.Until > 5 * 86400 ? Seconds(Share * Of.Until) : Some(Share * Of.Until / 3600, TEXT("1 hour"), TEXT("{0} hours")); };
 	Text(FVector2D(ChartLeft, Whole.Y - 18), 0, S->IsStar() ? Say(TEXT("rays")) : S->IsVolcano() ? Say(TEXT("eruption")) : S->IsSolar() ? Say(TEXT("flare")) : S->IsPass() ? Say(TEXT("star is closest")) : S->IsStill() ? (S->Slowed().Slowing().sudden ? Say(TEXT("stop")) : Say(TEXT("today"))) : S->IsSunlight() || S->IsMoon() ? Say(TEXT("today")) : S->IsNuclear() ? Say(TEXT("war")) : Say(TEXT("impact")), Small, Soft);

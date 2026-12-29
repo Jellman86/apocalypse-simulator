@@ -60,7 +60,8 @@ constexpr double kSweptAwayM = 0.5;   // flowing at 1 m/s: "danger for some" in 
 
 // Heat that lasts for a while, and in some places for longer than in others. Next to a crater the sky glows for most of a day. So the
 // limits are the heat at the furthest place where that many die: there the lines on the map run where it begins. Between two places next to
-// each other both the heat and how long it lasts change evenly.
+// each other both the heat and how long it lasts change evenly. After the largest impacts that many die everywhere. Then it is the heat that
+// would kill them at the far end of the Earth, had it lasted as long as it does there.
 Danger underTheSky(const std::vector<std::pair<double, double>> &places) // the strongest, W/m2, and in all, J/m2, in order
 {
     Danger d;
@@ -74,8 +75,16 @@ Danger underTheSky(const std::vector<std::pair<double, double>> &places) // the 
                 continue;
             const auto flux = [&](double way) { return fluxA * std::pow(fluxB / fluxA, way); };
             const auto dies = [&](double way) { return killedInTheOpen(flux(way), heatA * std::pow(heatB / heatA, way)) >= share; };
-            if (dies(1)) // as far out as it goes
-                return fluxB;
+            if (dies(1))
+            {
+                double low = kBearableWm2, high = fluxB;
+                for (int k = 0; k < 40; ++k)
+                {
+                    const double middle = std::sqrt(low * high);
+                    (killedInTheOpen(middle, middle * heatB / fluxB) >= share ? high : low) = middle;
+                }
+                return high;
+            }
             if (!dies(0))
                 continue;
             double low = 0, high = 1;
@@ -161,18 +170,7 @@ Dangers dangers(Layer layer, const Simulation &impact, const Air *air)
         return air ? Dangers{turned([](double metres) { return killedByRoofs(metres * kRockDensity); }, 1e-4, 1e3, dangers(layer)[0].how)} : dangers(layer);
     case Layer::Shaking: {
         // The curve goes by magnitude, and the map by intensity.
-        const auto intensity = [&impact](double share) {
-            const double magnitude = least(killedByShaking, share, 1, 20);
-            double in = 1, out = 2e7;
-            if (!(impact.effectsAt(in).effectiveMagnitude >= magnitude) || impact.effectsAt(out).effectiveMagnitude >= magnitude)
-                return kNoDanger;
-            for (int i = 0; i < 40; ++i)
-            {
-                const double middle = std::sqrt(in * out);
-                (impact.effectsAt(middle).effectiveMagnitude >= magnitude ? in : out) = middle;
-            }
-            return impact.effectsAt(in).shakingIntensity;
-        };
+        const auto intensity = [](double share) { return shakingIntensity(least(killedByShaking, share, 1, 20)); };
         Danger d;
         d.some = intensity(Danger::kFew), d.most = intensity(Danger::kHalf), d.how = "Houses fall in";
         return {d};

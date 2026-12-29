@@ -92,7 +92,7 @@ The coloured maps, their keys and the charts carry two red marks. A thin dashed 
 | Fallen debris, by its weight on roofs | 18 cm of loose stones, or 11 cm of solid rock | |
 | Volcanic ash, by its weight on roofs | 29 cm | |
 | Shaking, by country | 6.2 (Haiti) to 8.7 (Japan) | nowhere: the scale of the curves ends at 10, which kills fewer than half |
-| Heat from a glowing sky, which kills by its strength and by how long it lasts. The marks are for where it ends, farthest from the impact | 2.6 kW/m² (18 km asteroid) to 2.9 (5 km) | 2.8 to 4.0 kW/m² |
+| Heat from a glowing sky, which kills by its strength and by how long it lasts. The marks are for where it ends, farthest from the impact | 2.9 kW/m² (5 km asteroid), 2.6 (18 km) and 2.5 after a giant one, which kills everywhere | 2.8 to 4.0 kW/m² |
 
 Some maps show things that none of the curves cover. Their marks are single numbers from the literature, and rougher:
 

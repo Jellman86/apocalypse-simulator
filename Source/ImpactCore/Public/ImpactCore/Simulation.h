@@ -175,6 +175,7 @@ struct Effects
 IMPACTCORE_API const char *blastDamage(double overpressurePa);
 IMPACTCORE_API double blastWind(double overpressurePa); // that comes with it
 IMPACTCORE_API const char *shakingText(double intensity); // Modified Mercalli
+IMPACTCORE_API double shakingIntensity(double magnitude); // right above an earthquake of this strength
 // Heat radiation that bare skin can stand for a long time, because blood and sweat carry it away. Strong sunshine is 1 kW/m2.
 // In tests on bare skin the time until it hurts badly grows without end towards 2.5 kW/m2: Engineers Australia, Society of Fire
 // Safety (2014), Practice Note for Tenability Criteria in Building Fires, Figure 3 and section 5.1.

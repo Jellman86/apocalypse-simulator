@@ -142,6 +142,18 @@ static void limits()
         between("glowing sky: next to nobody dies beyond the first mark", worstBeyond(marks.some), 0, 2 * Danger::kFew);
         between("glowing sky: half at the second", worstBeyond(marks.most), 0.4, 0.55);
     }
+    // After a giant one everybody dies of it everywhere, and the marks still say what it takes.
+    {
+        Simulation one(rock(150e3));
+        one.use(std::make_shared<const Reentry>(one));
+        const Danger marks = dangers(Layer::SkyHeat, one)[0], shakes = dangers(Layer::Shaking, one)[0];
+        const Effects far = one.effectsAt(2e7);
+        std::printf("glowing sky, 150 km: %.0f and %.0f W/m2, and %.0f at the far end. Shaking: %.1f and %.1f\n", marks.some, marks.most, far.skyFluxWm2, shakes.some, shakes.most);
+        between("a giant: the marks are near what skin can stand", marks.some, 2500, 4000);
+        between("a giant: the second is no lower", marks.most / marks.some, 1, 2);
+        between("a giant: everywhere is beyond them", far.skyFluxWm2 / marks.most, 1, 1e9);
+        near("shaking kills at the same strength whatever the asteroid", shakes.some, shaking.some, 1e-9);
+    }
 }
 
 static void bombs()

@@ -742,6 +742,8 @@ DarkSpread yearsUnder(const VeilLoads &load, const Relief &relief, const Weather
                     one.stop = work->stop.load();
             }
     out.least = all[0].get(), out.best = all[1].get(), out.most = all[2].get();
+    if (work && !work->stop)
+        work->done = 1; // the last look at the three was a moment before they had finished
     return out;
 }
 } // namespace

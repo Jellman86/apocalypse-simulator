@@ -231,6 +231,7 @@ const char *thermalText(double exposure, double energyMt) // Table 1 with Eq. 39
     if (scaled >= 0.13) return "First-degree burns";
     return "No burns expected";
 }
+} // namespace
 
 // The middle of each row of Table 3, with straight lines between.
 double shakingIntensity(double magnitude)
@@ -243,7 +244,6 @@ double shakingIntensity(double magnitude)
             return to[i - 1] + (to[i] - to[i - 1]) * (magnitude - from[i - 1]) / (from[i] - from[i - 1]);
     return to[9];
 }
-} // namespace
 
 const char *shakingText(double intensity) // Table 2, by the nearest whole step of the scale
 {

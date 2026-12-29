@@ -4974,6 +4974,13 @@ void FImpactControls::PlanVolcano()
 	At(9 * 3600.0, TEXT("volcano_5_nine_hours"));
 	At(86400, TEXT("volcano_6_day"));
 	At(60 * 86400.0, TEXT("volcano_7_months"));
+	// Two jumps in time that make the eye come down from above the whole Earth, and go up there again.
+	for (const double Seconds : {60.0, 60 * 86400.0})
+	{
+		Do([this, Seconds] { Scene().SetTime(Seconds); });
+		Wait(4);
+	}
+	Check(TEXT("The eye does not go through the ground on the way"), [this] { return LowestEyeM > 0 ? FString() : FString::Printf(TEXT("%g m"), LowestEyeM); });
 	Do([this] { Scene().SetHome({TEXT("Angeles"), 15.15, 120.59}); });
 	Click(TEXT("From your place"));
 	At(300, TEXT("volcano_8_there"));
