@@ -257,14 +257,14 @@ Nothing we know of could do this. [How it is worked out](MOON.md) compares the m
 
 | Setting | What it changes |
 |---|---|
-| **Explosive power** | How much energy the bomb sets free. It is compared with the explosive TNT: 1 kiloton (kt) is as much as 1,000 tonnes of TNT, and 1 megaton (Mt) is 1,000 kilotons. The Hiroshima bomb had 16 kt. |
+| **Explosive power** | How much energy the bomb sets free. It is compared with the explosive TNT: 1 kiloton (kt) is as much as 1,000 tonnes of TNT, and 1 megaton (Mt) is 1,000 kilotons. The Hiroshima bomb had 16 kt, and the largest ever tested 50 Mt. The slider goes on to 10,000 Mt, which was planned once and never built. |
 | **Weapons in service today** | A list of real weapons. Click one to use its power. The exact figures are secret, so these are estimates. |
-| **Explodes** | **In the air** flattens the most houses and usually makes little fallout. **On the ground** digs a crater and makes heavy fallout. |
+| **Explodes** | **In the air** flattens the most houses and usually makes little fallout. **On the ground** digs a crater and makes heavy fallout. Above 100 Mt you also choose whether an explosion in the air is to do the most **For its blast** or **For its heat**, which works best from far higher up. |
 | **Wind** and **Blows towards** | Where the fallout goes, and how fast. You only see them when there is fallout. |
 | **How many bombs** | From 1 to 500 of the same kind. The app spreads them out over the place you chose. |
 | **Where it explodes** | A town, coordinates or a click on the map. Until you choose, it is 10 km east of your place, or New York if the app does not know your place. |
 
-Fallout is radioactive dust that comes down with the wind for hours after an explosion. It can kill people far away from the bomb.
+Fallout is radioactive dust that comes down with the wind for hours after an explosion. It can kill people far away from the bomb. Above 100 Mt there is no map of it, because most of the dust would go around the whole world.
 
 ### A war plan
 

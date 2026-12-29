@@ -895,11 +895,13 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
             }
             // Hot air hides what is behind it, and glows, where there is enough of it. That this ends between a thousandth and a ten-thousandth
             // of the density at the ground, 50 to 65 km up, is our choice.
-            const float whole = c.kelvin, dense = std::clamp(std::log10(c.densityKgM3) + 4, 0.F, 1.F);
-            c.kelvin = std::min(whole, 300 + dense * std::max(whole - 300, 0.F));
+            const float dense = std::clamp(std::log10(c.densityKgM3) + 4, 0.F, 1.F);
+            const bool thinned = dense < 1 && c.kelvin > 600;
+            const HotAir air = thinned ? HotAir::of(2.5 * kDry * c.kelvin, c.densityKgM3) : HotAir();
+            c.kelvin = std::min(c.kelvin, 300 + dense * std::max((thinned ? static_cast<float>(air.kelvin) : c.kelvin) - 300, 0.F));
             // The explosion's own air can be hotter still. Then its free electrons glow, however thin it is, if there is enough of it one behind the other.
-            if (own && dense < 1 && whole > 6000)
-                if (const float looks = static_cast<float>(HotAir::of(2.5 * kDry * whole, c.densityKgM3).looksK(wideM)); looks > c.kelvin)
+            if (own && thinned)
+                if (const float looks = static_cast<float>(air.looksK(wideM)); looks > c.kelvin)
                     c.kelvin = looks, out.thinK = std::max<double>(out.thinK, looks);
             out.hottestK = std::max<double>(out.hottestK, c.kelvin);
             const double hides = CloudFilm::kDustM2Kg * c.dust + CloudFilm::kDropsM2Kg * c.drops + CloudFilm::kBrownM2Kg[1] * brownKg * c.smoke;
@@ -928,7 +930,7 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
         out.cloudRadiusM = out.smokeRadiusM, out.cloudTopM = out.smokeTopM;
     if (plume) // Such a plume is all hot air of the explosion, however thinly that is spread.
         out.smokeRadiusM = std::max(out.smokeRadiusM, out.cloudRadiusM), out.smokeTopM = std::max(out.smokeTopM, out.cloudTopM);
-    if (cause.rockKg > 0) // room for the billows that are drawn on it, for it has no thin haze around it as the cloud of a bomb has
+    if (cause.rockKg > 0 || out.thinK > 900) // room for the billows that are drawn on it, for it has no thin haze around it as the cloud of a bomb has
         out.radiusM = std::max(out.radiusM, 1.2 * out.smokeRadiusM), out.topM = std::max(out.topM, out.smokeTopM + 0.2 * out.smokeRadiusM);
     out.baseM = std::clamp(base, 0.0, out.topM), out.footM = foot < out.topM ? foot : 0;
     out.radiusM = std::max(out.radiusM, 4 * cell), out.topM = std::max(out.topM, out.baseM + 4 * cell);

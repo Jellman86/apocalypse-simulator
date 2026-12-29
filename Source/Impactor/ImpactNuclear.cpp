@@ -192,8 +192,8 @@ void AImpactScene::UpdateExplosion(const impact::NuclearFrame& Frame)
 impact::NuclearFrame AImpactScene::ExplosionNow() const
 {
 	impact::NuclearFrame Frame = Bombs.Bomb().frameAt(FMath::Max(SinceBurst(), 0.0));
-	if (const impact::CloudFilm* Film = Cloud->GetFilm(); Film && !Film->frames.empty() && Bombs.Bomb().summary().cloudLeaves)
-		Frame.fireballHeightM = Bombs.Burst().weapon.burstHeightM + FMath::Max(0.0, CloudNow().smokeMiddleM - Film->frames.front().smokeMiddleM);
+	if (const impact::CloudFilm* Film = Cloud->GetFilm(); Film && !Film->frames.empty() && Bombs.Bomb().summary().cloudLeaves && !Bombs.Bomb().summary().cloudThin)
+		Frame.fireballHeightM = FMath::Max(Bombs.Burst().weapon.burstHeightM, CloudNow().smokeTopM - Frame.fireballRadiusM);
 	return Frame;
 }
 

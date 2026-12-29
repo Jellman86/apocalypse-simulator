@@ -319,6 +319,7 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 		M->SetVectorParameterValue(TEXT("Bolt"), Pack(S.Bolt.X, S.Bolt.Y, S.Bolt.Z, S.Bolt.W));
 		M->SetScalarParameterValue(TEXT("Seed"), static_cast<float>(S.BoltSeed));
 		M->SetScalarParameterValue(TEXT("Glare"), static_cast<float>(S.Glare));
+		M->SetScalarParameterValue(TEXT("Bare"), F.thinK > 900 ? 1 : 0);
 		M->SetScalarParameterValue(TEXT("Strides"), FImpactPace::Strides());
 		M->SetScalarParameterValue(TEXT("Skin"), static_cast<float>(S.SkinK));
 		M->SetScalarParameterValue(TEXT("Edge"), static_cast<float>(2 * F.cellM));

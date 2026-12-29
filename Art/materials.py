@@ -2016,6 +2016,8 @@ for(int i=0;i<(Smoke.x<1e8 ? 200. : 140.)/Strides && t<to;i++) {
    lit+=calm*h.glow(Skin)*Glare*.25*white*Smoke.x*Smoke.x/max(dot(away,away),Smoke.x*Smoke.x);
   }
   if(Bolt.w>0.) lit+=Bolt.w*float3(.50,.60,1.)*1.6/pow(1.+dot(p-heart,p-heart)/(spread),2.);
+  // Thin air that glows has nothing in it for the Sun to shine on but what dust and drops there are.
+  if(Bare>0.) lit*=mist.stops(m)*(.001*Base.w)/max(stop,1e-9);
   float3 part3=1.-exp(-stop*stride);
   float skin=min(m.a,Skin*(1.-.3*clamp(bump,-.6,.8)));
   light+=through*part3*(lit*(1.-hot*smoothstep(900.,1800.,skin))+h.glow(skin)*hot*Glare);
@@ -2047,6 +2049,7 @@ seen = custom(
         "Aside": (node(cloud, "ScalarParameter", parameter_name="Aside", default_value=0.12), ""),
         "Under": (node(cloud, "ScalarParameter", parameter_name="Under", default_value=0), ""),
         "Glare": (node(cloud, "ScalarParameter", parameter_name="Glare", default_value=1), ""),
+        "Bare": (node(cloud, "ScalarParameter", parameter_name="Bare", default_value=0), ""),
         "Strides": (node(cloud, "ScalarParameter", parameter_name="Strides", default_value=1), ""),  # shorter ones on a fast graphics card
         "Where": (node(cloud, "WorldPosition"), ""),
         "Eye": (node(cloud, "CameraPositionWS"), ""),
