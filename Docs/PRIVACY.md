@@ -5,11 +5,13 @@ The app has no accounts, no advertising and no tracking. It does not send us any
 ## What stays on your device
 
 - **Your place**, if you give one, and your settings. The app does not ask the device where it is: it only knows the town that you type or point at.
-- **What you save** with *Save the numbers*.
+- **What you save** with *Save the numbers* and *Save the picture*.
 - **A log** of how fast the app runs and what it is working on. It does not say where you are. *About* has a button that shows it on a Mac or a PC. The app never sends it anywhere.
 - **Pictures of the map** that have been loaded once, so that they need not be loaded again.
 
 All the numbers are worked out on your device too.
+
+All of this stays until you delete it. The pictures of the map take up at most 500 MB, and then the oldest make room. The log is replaced each time the app starts, and only the one before it is kept. [How to delete everything](SUPPORT.md#remove-everything-it-keeps)
 
 ## What goes over the internet
 

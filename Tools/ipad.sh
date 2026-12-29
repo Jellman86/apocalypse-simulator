@@ -40,5 +40,10 @@ rm -rf "$out/IOS"
   -nop4 -utf8output -unattended "${signing[@]}" > "$log" 2>&1 || { grep -E 'ERROR|error:|Error:' "$log" | sort -u | head -20; exit 1; }
 built=("$out"/IOS/*.app(N) "$PWD"/Binaries/IOS/*.app(N))
 (( ${#built} )) || { echo "Unreal finished without making an app (log: $log)"; exit 1; }
+# Unreal's own form for the App Store says that data is collected, for games that use its services. This app collects none.
+# Taking it out breaks the signature, so a signed app says so instead.
+if find "${built[1]}" -path '*UEMetadata/PrivacyInfo.xcprivacy' | grep -q .; then
+  [[ -n "${TEAM:-}" ]] && echo "Before this goes to the App Store, take UEMetadata/PrivacyInfo.xcprivacy out of it and sign it again" >&2 || rm -f "${built[1]}"/**/UEMetadata/PrivacyInfo.xcprivacy(N)
+fi
 echo "${built[1]}"
 [[ -z "${DEVICE:-}" ]] || xcrun devicectl device install app --device "$DEVICE" "${built[1]}"

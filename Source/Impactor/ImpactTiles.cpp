@@ -13,7 +13,7 @@
 
 namespace
 {
-constexpr int32 AtOnce = 6; // from one server, as a web browser does
+constexpr int32 AtOnce = 4; // from one server, which is what OpenFreeMap allows for what an app keeps (openfreemap.org/tos)
 constexpr int64 MostBytes = 500LL << 20;
 
 struct FOrder
