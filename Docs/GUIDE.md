@@ -361,6 +361,8 @@ The bar at the bottom has, from left to right:
 
 *Lyon, 4.6 km from a bomb of 300 kilotons. Left: a third of a second after it exploded. Right: 15 seconds after it, when the blast has gone past.*
 
+From your place you also **hear** it: the bang when it gets to you and not before, the wind, the rumble of an earthquake and stones on the roofs. It is much quieter than the real thing, and the loudest sounds are turned down the most. [How the sounds are made](SOUND.md). To switch them off, untick **Sound** under **What to show**, or **Play sound** under **Settings** on the first screen. The view shakes when the ground or the blast does, and **Shake the view** stops that.
+
 On the map, the buttons at the bottom left take you to your place or to where it happens, and closer or further away. You can also drag the map with any mouse button.
 
 Under **What to show** at the top right you can hide things, such as the place names or the mushroom cloud.
@@ -412,7 +414,9 @@ Below the real events are 24 that have not happened. Some will one day, such as 
 
 For an asteroid of 10 km or more there can be four more files from the detailed simulation.
 
-**Look at the files before you share them.** They say where your place is.
+**Save the picture** keeps what you see now as an image, without the buttons. What it shows and how long after the event are written on it. It goes into the same folder.
+
+**Look at the files before you share them.** They say where your place is, and a picture may show it.
 
 **Languages.** The app speaks English, German, Spanish, French, Italian, Portuguese, Polish, Japanese and Chinese. It starts in the language of your computer. To change it, click the name of the language at the bottom left of the first screen. An AI model made the translations, and no native speaker has checked them yet. Towns have the names that each language gives them, as far as GeoNames knows them. You can search for München, Munich or ミュンヘン. The local name always works as well.
 
@@ -434,7 +438,7 @@ You see this when you have unticked **Work everything out before it starts**, an
 
 ### Why does the picture get less sharp now and then?
 
-The app aims for 60 pictures a second. When a big cloud is too much for your graphics card, it works out fewer pixels, and more again as soon as it can. The writing always stays sharp. To choose for yourself, click **Picture** at the bottom of the first screen: **Save power** is kind to a battery, and **Finest** works out every pixel however long that takes. No number in the results depends on it. [How fast it runs on different machines](SPEED.md) has been measured.
+The app aims for 60 pictures a second. When a big cloud is too much for your graphics card, it works out fewer pixels, and more again as soon as it can. The writing always stays sharp. To choose for yourself, click **Settings** at the bottom of the first screen: **Save power** is kind to a battery, and **Finest** works out every pixel however long that takes. No number in the results depends on it. [How fast it runs on different machines](SPEED.md) has been measured.
 
 ### Why do the numbers change after a while?
 
