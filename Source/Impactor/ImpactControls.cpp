@@ -548,7 +548,12 @@ FString FImpactControls::CompareWithKey(int32 Width, int32 Height, const TArray<
 				Greys.Add(FVector2D(Pixel.R + Pixel.G + Pixel.B, Key.R + Key.G + Key.B) / 3);
 				continue;
 			}
-			Glaring += Pixel.R + Pixel.G + Pixel.B > Key.R + Key.G + Key.B + 180;
+			// A line or a letter is a few pixels wide and may be white. An area that is far brighter than the key may not.
+			const auto Glares = [&](int32 Across, int32 Down) {
+				const FColor There = Pixels[FMath::Clamp(Y + Down, 0, Height - 1) * Width + FMath::Clamp(X + Across, 0, Width - 1)];
+				return There.R + There.G + There.B > Key.R + Key.G + Key.B + 180;
+			};
+			Glaring += Glares(0, 0) && Glares(-5, 0) && Glares(5, 0) && Glares(0, -5) && Glares(0, 5);
 			Seen.Add(Shows);
 			Wanted.Add(Means);
 		}
@@ -569,7 +574,7 @@ FString FImpactControls::CompareWithKey(int32 Width, int32 Height, const TArray<
 	}
 	if (Seen.Num() < 60)
 		return FString::Printf(TEXT("only %d coloured places on the map, and %d pale ones. "), Seen.Num(), Pale);
-	if (Glaring > 0.1 * Seen.Num()) // more than the lines and the borders
+	if (Glaring > 0.05 * Seen.Num())
 		return FString::Printf(TEXT("%d of %d places are far brighter than the key. "), Glaring, Seen.Num());
 	double AB = 0, AA = 0, BB = 0, Off = 0;
 	for (int32 i = 0; i < Seen.Num(); ++i)
