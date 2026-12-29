@@ -654,10 +654,11 @@ bool FImpactControls::FogAt(double Seconds)
 
 void FImpactControls::Trace(FName Kind, double Seconds, TFunction<bool()> Ready)
 {
-	Do([this] { Traced.Reset(); });
+	Do([this] { Traced.Reset(), TracedFrom = TracedTo = FPlatformTime::Seconds(); });
 	Until(Seconds, [this, Kind, Ready] {
 		if (const FImpactProgress::FTask* Task = Scene().GetProgress().Tasks().FindByPredicate([Kind](const FImpactProgress::FTask& T) { return T.Kind == Kind; }))
 			Traced.Add(FVector2D(FPlatformTime::Seconds(), Task->Share));
+		TracedTo = FPlatformTime::Seconds();
 		return Ready();
 	});
 }
@@ -665,8 +666,8 @@ void FImpactControls::Trace(FName Kind, double Seconds, TFunction<bool()> Ready)
 void FImpactControls::CheckTrace(const FString& Name)
 {
 	Check(Name, [this] {
-		if (Traced.Num() < 10)
-			return FString::Printf(TEXT("seen %d times only. "), Traced.Num());
+		if (Traced.Num() < 10) // nobody misses a bar for what is done in a moment
+			return TracedTo - TracedFrom < 0.7 ? FString() : FString::Printf(TEXT("seen %d times only in %.1f s. "), Traced.Num(), TracedTo - TracedFrom);
 		const double Begin = Traced[0].X, Took = Traced.Last().X - Begin;
 		double Worst = 0; // against a bar that moves evenly
 		bool bBack = false;
@@ -2257,8 +2258,7 @@ void FImpactControls::PlanCloud()
 {
 	const auto Rise = [this] {
 		Do([this] { Saved = FPlatformTime::Seconds(); });
-		Wait(4);
-		Shot(TEXT("cloud_working"));
+		Wait(0.1); // until it knows that there is another bomb
 		Trace("cloud", 600, [this] { return Scene().GetCloud()->IsReady() && !Scene().GetCloud()->IsWorking(); });
 		Do([this] { UE_LOG(LogTemp, Display, TEXT("CLOUD finished after %.0f s"), FPlatformTime::Seconds() - Saved); });
 	};

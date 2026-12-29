@@ -109,6 +109,7 @@ private:
 	void Trace(FName Kind, double Seconds, TFunction<bool()> Ready);
 	void CheckTrace(const FString& Name);
 	TArray<FVector2D> Traced; // the time and the share done
+	double TracedFrom = 0, TracedTo = 0;
 	void CheckRing(const FString& Name, const char* Ring, double TowardsDegrees, bool bThere);
 
 	// Input, in viewport pixels.
