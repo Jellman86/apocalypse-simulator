@@ -5444,7 +5444,7 @@ void FImpactControls::PlanFluid()
 
 	// Look ahead of the simulation while paused.
 	Until(60, [Simulated] { return Simulated() > 0; });
-	Do([this] { Scene().bPlaying = false; Scene().SetTime(150); });
+	Do([this, Fluid] { Scene().bPlaying = false; Scene().SetTime(0.8 * Fluid().Progress().until); }); // it may be quick
 	Until(20, [Fluid] { return Fluid().HasPicture() && Fluid().IsPictureEarlier(); });
 	Check(TEXT("A moment not worked out yet shows the latest one meanwhile"), [Fluid] { return True(TEXT("Earlier moment"), Fluid().HasPicture() && Fluid().IsPictureEarlier()); });
 	Until(200, [this, Simulated] { return Simulated() > Scene().FluidSeconds(); });
