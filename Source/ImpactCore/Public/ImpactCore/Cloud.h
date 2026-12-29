@@ -41,8 +41,9 @@ class IMPACTCORE_API CloudFlow
     CloudFlow(const CloudFlow &) = delete;
     CloudFlow &operator=(const CloudFlow &) = delete;
 
-    // Heat, smoke and dust in a ball on the axis with a radius of about 1.2 times `spreadM`.
-    void add(double heightM, double spreadM, double energyJ, double smokeKg, double dustKg);
+    // Heat, smoke and dust in a ball on the axis with a radius of about 1.2 times `spreadM`. It fades towards the edge: smoke and dust only go
+    // where there is more than `least` of what is in its middle.
+    void add(double heightM, double spreadM, double energyJ, double smokeKg, double dustKg, double least = 0);
     double step(double longestSeconds); // one stable step, whose length it returns
     // From now on the cloud is turbulent, and air so hot that sound in it is faster than this is made denser, because
     // it would cost very many steps. How much was added is remembered, so its temperature is still known. Call it once
@@ -148,6 +149,14 @@ struct IMPACTCORE_API CloudCause
     bool operator==(const CloudCause &) const = default;
 };
 
+// What a cloud leaves of the daylight on the ground under it, as shares of a bright day: what comes through it, and what comes in from the
+// open sky beyond its edge. Then how bright that sky still looks from there, as a share of its usual brightness.
+struct Shade
+{
+    double through = 1.0, aside = 0.0, horizon = 1.0;
+    double all() const { return through + aside < 1 ? through + aside : 1; }
+};
+
 // The life of a cloud as a row of pictures, each with a size of its own that just holds the cloud at that moment.
 struct IMPACTCORE_API CloudFilm
 {
@@ -191,6 +200,8 @@ struct IMPACTCORE_API CloudFilm
     // Between which frames a moment lies, as a number with a fraction, and the size of the picture there.
     double frameAt(double seconds) const;
     Frame between(double frame) const;
+    // So far from its axis, with the Sun this high in the sky and that far round from the direction away from the axis.
+    Shade shadeAt(double seconds, double distanceM, double sunHighDeg, double sunAwayDeg) const;
 };
 
 struct CloudProgress

@@ -101,7 +101,7 @@ void CloudFlow::still()
     }
 }
 
-void CloudFlow::add(double heightM, double spreadM, double energyJ, double smokeKg, double dustKg)
+void CloudFlow::add(double heightM, double spreadM, double energyJ, double smokeKg, double dustKg, double least)
 {
     const double wide = std::max(1.0, spreadM / m_cellM), z = heightM / m_cellM;
     const auto each = [&](const auto &what) {
@@ -113,10 +113,13 @@ void CloudFlow::add(double heightM, double spreadM, double energyJ, double smoke
     double sum = 0;
     each([&](int i, int, double share) { sum += share * 2 * kCloudPi * (i + 0.5); });
     const double per = 1 / (sum * std::pow(m_cellM, 3));
+    double inside = 0;
+    each([&](int i, int, double share) { inside += share > least ? share * 2 * kCloudPi * (i + 0.5) : 0; });
+    const double solid = 1 / (std::max(inside, 1e-30) * std::pow(m_cellM, 3));
     each([&](int i, int k, double share) {
         at(kEnergy, i, k) += static_cast<float>(energyJ * per * share);
-        at(kSmoke, i, k) += static_cast<float>(smokeKg * per * share);
-        at(kDust, i, k) += static_cast<float>(dustKg * per * share);
+        if (share > least)
+            at(kSmoke, i, k) += static_cast<float>(smokeKg * solid * share), at(kDust, i, k) += static_cast<float>(dustKg * solid * share);
         const Cell c = cell(i, k);
         m_fastest = std::max(m_fastest, std::sqrt(kGas * kDry * c.kelvin) + std::hypot(c.outwards, c.up));
     });
@@ -693,6 +696,57 @@ CloudFilm::Frame CloudFilm::between(double frame) const
     return {mix(&Frame::seconds), mix(&Frame::radiusM), mix(&Frame::baseM), mix(&Frame::topM), mix(&Frame::cloudRadiusM), mix(&Frame::cloudTopM), mix(&Frame::hottestK), mix(&Frame::fogRadiusM), mix(&Frame::fogTopM), mix(&Frame::smokeRadiusM), mix(&Frame::smokeTopM), mix(&Frame::smokeMiddleM), mix(&Frame::cellM), mix(&Frame::footM)};
 }
 
+Shade CloudFilm::shadeAt(double seconds, double distanceM, double sunHighDeg, double sunAwayDeg) const
+{
+    if (frames.empty())
+        return {};
+    const double frame = frameAt(seconds);
+    const Frame f = between(frame);
+    if (f.topM <= 0 || f.radiusM <= 0)
+        return {};
+    const std::size_t slice = static_cast<std::size_t>(kColumns * kRows), before = static_cast<std::size_t>(frame), after = std::min(before + 1, frames.size() - 1);
+    const float share = static_cast<float>(frame - static_cast<double>(before));
+    const auto stops = [&](double awayM, double highM) { // per metre
+        const double x = std::pow(awayM / f.radiusM, power) * kColumns, z = (highM - f.baseM) / (f.topM - f.baseM) * kRows;
+        if (x >= kColumns || z < 0 || z >= kRows)
+            return 0.0;
+        const std::size_t at = static_cast<std::size_t>(z) * kColumns + static_cast<std::size_t>(x);
+        const Point &a = matter[before * slice + at], &b = matter[after * slice + at];
+        return kDustM2Kg * static_cast<double>((1 - share) * a[0] + share * b[0]) + kDropsM2Kg * static_cast<double>((1 - share) * a[1] + share * b[1]);
+    };
+    // What comes through along a line that starts on the ground, as in the shader of the cloud: Bohren (1987), for dust that keeps 6% of the light
+    // at every bounce and throws most of the rest forwards.
+    const auto left = [&](double highRad, double awayRad) {
+        const double up = std::sin(highRad), along = std::cos(highRad), outwards = along * std::cos(awayRad), aside = along * std::sin(awayRad);
+        const double furthest = distanceM + f.radiusM;
+        double depth = 0, t = 0;
+        for (const double step = std::max(f.topM, furthest) / 150; t < 4 * std::max(f.topM, furthest) && depth < 300;)
+        {
+            const double here = t + 0.5 * step, flat = here * along, high = here * up + flat * flat / (2 * kEarthRadiusM), away = std::hypot(distanceM + here * outwards, here * aside);
+            if (high > f.topM || (away > f.radiusM && (outwards >= 0 || here * -outwards > distanceM))) // never to come back
+                break;
+            depth += step * stops(away, high);
+            t += step;
+        }
+        return 2 / (2 + 0.2 * depth) * std::exp(-0.21 * depth);
+    };
+    constexpr double rad = kCloudPi / 180, kSky = 0.15; // of the light of a clear day comes from the sky
+    double sky = 0, horizon = 0;
+    constexpr int kRound = 8, kHighs = 4;
+    for (int a = 0; a < kRound; ++a)
+    {
+        const double away = (a + 0.5) * 2 * kCloudPi / kRound;
+        for (int h = 0; h < kHighs; ++h) // each counts the same for the ground
+            sky += left(std::asin(std::sqrt((h + 0.5) / kHighs)), away) / (kRound * kHighs);
+        horizon = std::max(horizon, left(3 * rad, away));
+    }
+    Shade out;
+    out.through = left(std::max(sunHighDeg, 0.5) * rad, sunAwayDeg * rad);
+    out.aside = kSky * sky * (1 - out.through);
+    out.horizon = horizon;
+    return out;
+}
+
 namespace
 {
 constexpr double kHigh = 60e3; // hardly any cloud of a bomb gets there
@@ -705,8 +759,10 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
     const double cell = out.cellM = flow.cellM();
     const float brownKg = static_cast<float>(cause.brownKg), smokeKg = static_cast<float>(cause.debrisKg * CloudFilm::kDebrisM2Kg / CloudFilm::kDustM2Kg + cause.rockKg);
     // Fog is where nobody sees further than a kilometre, which takes 3.9 / km (Koschmieder). But through a plume that is higher than any
-    // other cloud nobody sees even where it is much thinner. How much thinner is our choice.
-    const double sightM = 1000 * std::clamp(std::pow((last ? last->cloudTopM : 0) / kHigh, 3), 1.0, 30.0), thick = 3.9 / sightM, thin = 0.1 / sightM;
+    // other cloud nobody sees even where one could see as far as it is wide. How that takes over above 60 km is our choice.
+    const double wideM = last ? std::max(last->cloudRadiusM, 500.0) : 500, sightM = 1000 * std::clamp(std::pow((last ? last->cloudTopM : 0) / kHigh, 3), 1.0, std::max(1.0, wideM / 500));
+    // The picture reaches out to where next to nothing is left, or the edge of all that dust would look cut off.
+    const double thick = 3.9 / sightM, thin = cause.rockKg > 0 ? std::min(1e-4, 0.05 / wideM) : 1e-4;
     double base = 1e9, foot = 1e9;
     float thickest = 0;
     std::vector<CloudFlow::Cell> cells;
@@ -742,7 +798,7 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
                 out.smokeRadiusM = std::max(out.smokeRadiusM, (i + 1) * cell), out.smokeTopM = std::max(out.smokeTopM, (k + 1) * cell);
             else if (CloudFilm::kDropsM2Kg * c.drops > 3.9e-3)
                 out.fogRadiusM = std::max(out.fogRadiusM, (i + 1) * cell), out.fogTopM = std::max(out.fogTopM, (k + 1) * cell);
-    if (out.fogRadiusM < 1.5 * out.smokeRadiusM)
+    if (out.fogRadiusM < 1.5 * out.smokeRadiusM || sightM > 1000)
         out.fogRadiusM = out.fogTopM = 0;
     if (out.cloudTopM < 0.8 * out.smokeTopM || out.cloudRadiusM < 0.8 * out.smokeRadiusM) // so thin that one sees through most of it
         out.cloudRadiusM = out.smokeRadiusM, out.cloudTopM = out.smokeTopM;
@@ -856,14 +912,16 @@ std::shared_ptr<const CloudFilm> CloudRun::simulate(int columns, double from, do
         cell = std::max(cell, m_cause.way.back().heightM / (0.5 * layers));
     CloudFlow flow(cell, columns, m_cause.damp, m_threads);
     const double all = m_cause.allJ();
+    // An asteroid turns into so much dust that the last thousandth of it would hide the fireball, if some began outside of it.
+    const double least = m_cause.rockKg > 0 ? 0.05 : 0;
     if (m_cause.energyJ > 0)
-        flow.add(m_cause.heightM, std::max(1.5 * cell, m_cause.wideM), m_cause.energyJ, m_cause.energyJ / all, 0);
+        flow.add(m_cause.heightM, std::max(1.5 * cell, m_cause.wideM), m_cause.energyJ, m_cause.energyJ / all, 0, least);
     for (const CloudCause::Heat &h : m_cause.way)
-        flow.add(h.heightM, std::max(1.5 * cell, h.wideM), h.energyJ, h.energyJ / all, 0);
+        flow.add(h.heightM, std::max(1.5 * cell, h.wideM), h.energyJ, h.energyJ / all, 0, least);
     if (m_cause.water)
         flow.overWater();
     else
-        flow.add(0, m_cause.craterM / 1.2, 0, 0, m_cause.dustKg);
+        flow.add(0, m_cause.craterM / 1.2, 0, 0, m_cause.dustKg, least);
     auto film = std::make_shared<CloudFilm>();
     // How the number of steps grows with the time simulated. Counted for 1 kt to 50 Mt, it is within 0.07 of this.
     const auto effort = [&](double seconds) {

@@ -198,7 +198,7 @@ AImpactScene::FDaytime AImpactScene::DaytimeAtHome() const
 		const double Come = Down.AloftKgM2 + Down.DownKgM2, All = EffectsHere().ejectaThicknessM * 2700;
 		Now.Veiled = Down.Through * (GetsDark() && DarkYears()->Years.best && Come > 0 ? FMath::Lerp(1.0, DarkYears()->Years.best->light(FMath::Max(Time + SinceFirst(), 0.0) / 86400), FMath::Clamp(Come / FMath::Max(All, 1e-3), 0.0, 1.0)) : 1);
 	}
-	Now.Night = FMath::SmoothStep(2.5, 4.0, -FMath::LogX(10, FMath::Max(Now.Sun * Now.Veiled * (IsVolcano() && bLookFromHome ? UnderAsh : 1.0), 1e-9)));
+	Now.Night = FMath::SmoothStep(2.5, 4.0, -FMath::LogX(10, FMath::Max(Now.Sun * Now.Veiled * ((IsVolcano() || bShaded) && bLookFromHome ? UnderAsh : 1.0), 1e-9)));
 	return Now;
 }
 
@@ -259,14 +259,14 @@ void AImpactScene::UpdateHours()
 	const double Embers = Glowing.GetLuminance() / SunLit;
 
 	// Under the ash of a volcano the sky can be bright at the horizon only, and eyes make up for some of that.
-	const double Open = IsVolcano() ? FMath::Clamp(UnderAsh, 0.45 * Dim, Dim) : Dim;
+	const double Open = IsVolcano() || bShaded ? FMath::Clamp(UnderAsh, 0.45 * Dim, Dim) : Dim;
 	// Where lamps are lit, eyes never get used to the dark as they do out in the fields. A street sends out 0.2 cd/m2 on average, against 9,500 for
 	// ground in the sunshine. That streets are a tenth of what one sees is our own.
 	const double Lamplight = Streetlit * 0.2 / 9500 / 10;
 	const double Gain = FMath::Pow(FMath::Clamp((Now.Sun * Open + Now.Moon) * Through + Fire + Embers + Lamplight, 1e-6, 1.0), -0.78), SunGain = FMath::Min(Gain, 30.0);
 	Opened = Gain;
 	// It lights the air. Between the eye and the edge of the ash that is in the shade as well, and only the sky beyond is as bright as it was.
-	const double Shaded = IsVolcano() ? FMath::Clamp(UnderAsh / FMath::Max(Dim, 1e-6), 0.02, 1.0) : 1;
+	const double Shaded = IsVolcano() || bShaded ? FMath::Clamp(UnderAsh / FMath::Max(Dim, 1e-6), 0.02, 1.0) : 1;
 	Sun->SetIntensity(static_cast<float>(SunLit * Dim * SunGain * Shaded));
 	if (Shaded != AirLit)
 		Sky->SetSkyLuminanceFactor(FLinearColor::White * static_cast<float>(1 / Shaded));
@@ -323,7 +323,7 @@ void AImpactScene::UpdateHours()
 	const double BySun = Dim * SunGain * Most * Through;
 	// Not next to nothing, though: where a graphics card works with short numbers, the square of that is zero, and to divide by it leaves things black.
 	Lamp = Moonlit / SunLit > BySun ? -Now.ToSun * FMath::Max(Moonlit / SunLit, 0.004) : Now.ToSun * FMath::Max(BySun, 0.004);
-	Lessened = (IsVolcano() || Dust->IsVisible()) && Lamp.SizeSquared() > 0.0041 * 0.0041 && Moonlit / SunLit <= BySun ? FMath::Clamp(Dim, 0.01, 1.0) : 1;
+	Lessened = (IsVolcano() || bShaded || Dust->IsVisible()) && Lamp.SizeSquared() > 0.0041 * 0.0041 && Moonlit / SunLit <= BySun ? FMath::Clamp(Dim, 0.01, 1.0) : 1;
 	UpdateFalling(SunLit * (Now.Sun * Dim / FMath::Max(Now.Veiled, 1e-30) + Now.Moon / FMath::Max(Now.Veiled, 1e-30)) * Gain, Gain);
 	UpdateClouds(Now, Share, SunGain * Dim, Best == Skylit ? FVector::ZeroVector : Best == Fiery ? Shone : -Now.ToSun, Best == Skylit ? 0.0 : Best, Glowing, Gain);
 }

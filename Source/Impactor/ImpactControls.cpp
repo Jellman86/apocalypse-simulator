@@ -1963,7 +1963,7 @@ void FImpactControls::ColourBy(const TCHAR* What, std::initializer_list<impact::
 		// Radiation does not reach far, and the ash kills few people anywhere but near the volcano, so go closer.
 		const bool bNear = Layer == impact::Layer::Radiation || (Layer == impact::Layer::Death && !FCString::Strcmp(What, TEXT("A volcano"))) || bSmall;
 		if (bNear)
-			Do([this] { Rig().Zoom(9); Rig().Snap(); });
+			Do([this, bSmall, Layer] { Rig().Zoom(bSmall && Layer == impact::Layer::Death ? 15 : 9); Rig().Snap(); });
 		CheckColours(FString::Printf(TEXT("%s: the colours of %s are those of the key"), What, *ImpactText::Lower(Name)));
 		if (bNear)
 			Do([this] { Rig().ShowMap(); Rig().Snap(); });
@@ -3901,7 +3901,19 @@ void FImpactControls::PlanComet()
 	At(60, TEXT("comet_3_home_060"));
 	At(400, TEXT("comet_3_home_400"));
 	Click(TEXT("Map"));
-	ColourBy(TEXT("A comet in pieces"), {impact::Layer::Pressure, impact::Layer::Wind, impact::Layer::Shaking, impact::Layer::Debris, impact::Layer::Death, impact::Layer::Arrival});
+	ColourBy(TEXT("A comet in pieces"), {impact::Layer::Pressure, impact::Layer::Wind, impact::Layer::Shaking, impact::Layer::Debris, impact::Layer::Death});
+	// Of one piece only, for the others are hours away.
+	Click(TEXT("Colour arrival"));
+	Until(90, [this] { return Scene().GetOverlay()->IsReady(); });
+	Check(TEXT("When the blast arrives is that of the piece that is shown"), [this] {
+		const std::vector<impact::CometPiece>& Pieces = Scene().Comet().Pieces();
+		const auto Near = [this](double Latitude, double Longitude) { return Scene().GetOverlay()->At(Scene(), Latitude + 0.5, Longitude).has_value(); };
+		int32 Others = 0;
+		for (const impact::CometPiece& Piece : Pieces)
+			Others += FMath::Abs(FMath::FindDeltaAngleDegrees(Piece.longitudeDeg, Scene().LongitudeDeg)) > 80 && Near(Piece.latitudeDeg, Piece.longitudeDeg);
+		return True(TEXT("There"), Near(Scene().LatitudeDeg, Scene().LongitudeDeg)) + Same(TEXT("Around others"), Others, 0, 0);
+	});
+	Shot(TEXT("colours_A_comet_in_pieces_arrival"));
 	Click(TEXT("Colour nothing"));
 	Do([this] { Scene().SetTime(Scene().EndTime()); Scene().bPlaying = true; });
 	Wait(1);

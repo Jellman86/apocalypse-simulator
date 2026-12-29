@@ -291,6 +291,13 @@ static void plume()
                     for (std::size_t i = 0; i < CloudFilm::kColumns; ++i)
                         sound &= film->matter[(f * CloudFilm::kRows + row) * CloudFilm::kColumns + i][3] < 900;
         truth("no glow where there is hardly any air", sound);
+        // Under it, it is dark. Before it comes, and where it never does, it is not. With the Sun low on the far side it is dark sooner.
+        const Shade early = film->shadeAt(2, 300e3, 45, 0), under = film->shadeAt(600, 100e3, 45, 0), far = film->shadeAt(600, 5000e3, 45, 0), behind = film->shadeAt(60, 150e3, 20, 180), beside = film->shadeAt(60, 150e3, 20, 0);
+        std::printf("light after 10 minutes 100 km away %.2g, horizon %.2g; after one minute 150 km away %.2g with the Sun behind it and %.2g if not\n", under.all(), under.horizon, behind.all(), beside.all());
+        truth("daylight before it comes", early.all() > 0.9);
+        truth("and far from it", far.all() > 0.99 && far.horizon > 0.99);
+        truth("dark under it", under.all() < 0.05);
+        truth("dark sooner where the Sun is behind it", behind.all() < 0.3 && beside.all() > 0.8);
     }
 }
 

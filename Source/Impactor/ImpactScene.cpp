@@ -1399,6 +1399,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 		Sun->SetIntensity(5);
 	}
 	bVeiled = IsVolcano();
+	UpdateShade();
 	if (IsStar())
 		UpdateStar(Eye);
 	UpdateSolar(Space);

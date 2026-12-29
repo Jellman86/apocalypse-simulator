@@ -251,7 +251,12 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 		UImpactCloud::FStand& S = Stands.AddDefaulted_GetRef();
 		S.Seconds = Time;
 		S.Share = CloudShare(Frame);
-		S.SkinK = impact::cloudSkinTemperature(3000, Time);
+		// The equations have a ball of 3000 K that fades as its heat is spent. Seen from the ground it would be a hundred times brighter than
+		// any cloud. That it is only a few times brighter is drawn, or there would be nothing else to be seen.
+		S.SkinK = FMath::Max(impact::cloudSkinTemperature(3000, Time), 3000 * FMath::Pow(Frame.fireballHeat, 0.25));
+		S.Glare = 1 + (bLookFromHome ? 4 : 0.5) * Frame.fireballHeat;
+		if (bShaded)
+			S.Aside = RimLight;
 	}
 	if (bSeen && IsNuclear())
 	{
@@ -278,8 +283,44 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 				Add(i, Bombs.Bomb().frameAt(Time - All[i].seconds));
 	}
 	for (UImpactCloud::FStand& S : Stands)
-		S.Glare = FMath::Pow(2, DazzledStops);
-	Cloud->Show(Stands, ToLight(), GroundMaterial);
+		S.Glare *= FMath::Pow(2, DazzledStops);
+	Cloud->Show(Stands, ToLight(bShaded), GroundMaterial); // what of the light gets into it is worked out there
+}
+
+// The plume of a large asteroid comes down as wide as a country, and day turns to night under it.
+void AImpactScene::UpdateShade()
+{
+	const bool bWas = bShaded;
+	const bool bUnder = IsRock() && bLookFromHome && bShowMushroom && Time > 0 && Setup == ESetup::None && HasCloud() && Cloud->IsReady();
+	impact::Shade Light;
+	if (bUnder)
+	{
+		const FVector Out = ObserverOut(), To = -Sun->GetForwardVector(), Away = FVector::VectorPlaneProject(Out - FVector::UpVector, Out).GetSafeNormal();
+		const double High = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(FVector::DotProduct(Out, To), -1.0, 1.0)));
+		const double Round = FMath::RadiansToDegrees(FMath::Atan2(FVector::DotProduct(FVector::CrossProduct(Out, Away), To), FVector::DotProduct(Away, To)));
+		Light = Cloud->GetFilm()->shadeAt(Time, ObserverM, High, Round);
+		// The film ends when there is not much more to see, and the cloud on the screen thins out from then on.
+		const double Thin = FMath::Exp(-FMath::Max(0.0, Time - Cloud->GetFilm()->frames.back().seconds) / 1800);
+		Light.through = FMath::Lerp(1.0, Light.through, Thin), Light.aside = FMath::Lerp(0.0, Light.aside, Thin), Light.horizon = FMath::Lerp(1.0, Light.horizon, Thin);
+	}
+	bShaded = bUnder && Light.all() < 0.98;
+	if (bShaded)
+		Darken(Light);
+	else if (bWas)
+		Sun->SetIntensity(5), Daylight->SetIntensity(5), UnderAsh = 1, RimLight = 0.12;
+}
+
+// Somebody under a wide cloud is in the dark, but for what comes from the open sky beyond its edge.
+void AImpactScene::Darken(const impact::Shade& Light)
+{
+	// How bright the whole sky is there. Without sunshine that is all there is.
+	const double Around = FMath::Clamp(Light.all() / 0.15, 0.0, 1.0);
+	RimLight = Around * (bHours ? FMath::Min(DaytimeAtHome().Sun * Opened, 30.0) : 1.0);
+	UnderAsh = bLookFromHome ? Light.all() : 1;
+	Sun->SetIntensity(static_cast<float>(5 * FMath::Max(Light.horizon, Light.through)));
+	Daylight->SetIntensity(static_cast<float>(5 * Light.through));
+	if (bLookFromHome)
+		SkyLight->SetIntensity(static_cast<float>(FMath::Clamp(Around / FMath::Max3(Light.horizon, Light.through, 1e-6), 1e-4, 1.0))); // of a sky that is dimmer already
 }
 
 bool AImpactScene::IsBehindCloud(const FVector& EyeM, const FVector& PlaceM) const { return IsNuclear() && Cloud->Hides(EyeM, PlaceM); }

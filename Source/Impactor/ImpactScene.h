@@ -459,7 +459,11 @@ private:
 	FVector Lamp = FVector::UpVector;  // towards what lights the smoke at home, as long as that is bright against the full Sun
 	FVector Shone = FVector::UpVector; // towards the fireball, and its light in suns
 	double ShoneSuns = 0;
-	double UnderAsh = 1; // the share of daylight that a volcano's cloud leaves at home
+	double UnderAsh = 1; // the share of daylight that a volcano's cloud leaves at home, or that of a large asteroid
+	bool bShaded = false; // by the cloud of an asteroid
+	void UpdateShade();
+	void Darken(const impact::Shade& Light);
+	double RimLight = 0.12; // the light from the open sky beyond its edge, deep under it
 	double Opened = 1; // how many times brighter than by day everything is shown at the observer's place
 	FImpactSky Heavens = FImpactSky::Remembered();
 	bool bOwnHour = false; // picked by the user for this event

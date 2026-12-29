@@ -1675,7 +1675,7 @@ float facing=dot(ray,normalize(Sun));
 o.xy-=lean*o.z; d.xy-=lean*d.z; sun.xy-=lean*sun.z;
 float R=Size.x, L=min(R,1.05*Smoke.z);
 // The cloud of a volcano goes on to spread when it has long stopped to get thicker. Its lumps stop growing then too.
-float S=mist.flat>0. ? min(L,160000.) : L;
+float S=mist.flat>0. ? min(L,160000.) : min(L,max(60000.,.6*Size.z)); // and so do those of a plume that has fallen back and spreads out above the air
 mist.ring=1.3*S/R;
 mist.fine=saturate(1.5-3.*length(o)*length(ddx(ray))/(.325*S));
 mist.close=(1.-mist.flat)*step(Strides,1.3)*saturate(1.5-9.*length(o)*length(ddx(ray))/(.105*S));
