@@ -52,7 +52,7 @@ static FString LanguageFolder() { return FPaths::ProjectContentDir() / TEXT("Dat
 static FTranslations ReadLanguage(const FString& Code)
 {
 	FTranslations Out;
-	for (const FString& Folder : {LanguageFolder() / TEXT("Countries"), LanguageFolder()})
+	for (const FString& Folder : {LanguageFolder() / TEXT("Countries"), LanguageFolder() / TEXT("Seas"), LanguageFolder()})
 	{
 		TArray<FString> Lines;
 		FFileHelper::LoadFileToStringArray(Lines, *(Folder / Code + TEXT(".tsv")));

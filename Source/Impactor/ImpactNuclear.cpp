@@ -343,7 +343,7 @@ void AImpactScene::Darken(const impact::UnderCloud& Light)
 		SkyLight->SetIntensity(static_cast<float>(FMath::Clamp(Around / FMath::Max3(Light.horizon, Light.through, 1e-6), 1e-4, 1.0))); // of a sky that is dimmer already
 }
 
-bool AImpactScene::IsBehindCloud(const FVector& EyeM, const FVector& PlaceM) const { return IsNuclear() && Cloud->Hides(EyeM, PlaceM); }
+bool AImpactScene::IsBehindCloud(const FVector& EyeM, const FVector& PlaceM) const { return (IsNuclear() || IsRock()) && Cloud->Hides(EyeM, PlaceM); }
 
 // Damage appears as the blast passes, and burns with the flash.
 void AImpactScene::PaintNuclear(const impact::NuclearFrame& Frame)

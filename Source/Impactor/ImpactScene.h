@@ -81,6 +81,7 @@ public:
 	bool IsVolcano() const { return Event == EEvent::Volcano; }
 	bool IsBehindCloud(const FVector& EyeM, const FVector& PlaceM) const;
 	bool IsUnderAsh(const FVector& From, const FVector& Place) const;
+	bool IsDarkUnderPlume() const { return bShaded && UnderAsh < impact::kDusk; } // at home, right now
 	bool IsSolar() const { return Event == EEvent::Solar; }
 	bool IsPass() const { return Event == EEvent::Pass; }
 	bool IsSunlight() const { return Event == EEvent::Sunlight; }
@@ -456,7 +457,8 @@ private:
 	double Drifted = 0, DriftedAt = 0;
 	double Lessened = 1; // what of the light of Lamp the ash of a volcano leaves, or the dust of a town
 	double Streetlit = 0; // how much light the lamps around the observer give, against a town where all are on
-	double AirLit = 1; // the share of the air around the observer that is not in the shade of the ash
+	double AirLit = 1; // the share of the air around the observer that is not in the shade of the ash, or of a town's dust
+	double DustClear = 1; // what gets through that dust
 	FVector Lamp = FVector::UpVector;  // towards what lights the smoke at home, as long as that is bright against the full Sun
 	FVector Shone = FVector::UpVector; // towards the fireball, and its light in suns
 	double ShoneSuns = 0;

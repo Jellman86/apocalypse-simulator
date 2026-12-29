@@ -1752,6 +1752,19 @@ void FImpactControls::PlanPlaces()
 	Check(TEXT("So do coordinates"), [At] { return At(51.5, -0.12, 1e-9); });
 	Enter(TEXT("Impact"), TEXT("33.9 S 18.4 E"));
 	Check(TEXT("And the other way of writing them"), [At] { return At(-33.9, 18.4, 1e-9); });
+	Enter(TEXT("Impact"), TEXT("30 N 40 W"));
+	Check(TEXT("At sea it is called by the name of that sea"), [At] {
+		const TCHAR* Name = TEXT("30.00° N, 40.00° W, Atlantic Ocean");
+		return At(30, -40, 1e-9) + True(*AImpactScene::NameOf(30, -40), AImpactScene::NameOf(30, -40) == Name);
+	});
+	Shot(TEXT("place_at_sea"));
+	Enter(TEXT("Impact"), TEXT("12.50° S, 60.00° E, Indian Ocean"));
+	Check(TEXT("Which can be typed as well"), [At] { return At(-12.5, 60, 1e-9); });
+	Do([this] {
+		const auto Sea = [](double Latitude, double Longitude) { return FImpactPlaces::Sea(Latitude, Longitude); };
+		UE_LOG(LogTemp, Display, TEXT("SEAS %s, %s, %s, %s, land: '%s', '%s'"), *Sea(56, 3), *Sea(35, 18), *Sea(0, -150), *Sea(-65, 100), *Sea(24, 10), *Sea(-80, 90));
+	});
+	Enter(TEXT("Impact"), TEXT("33.9 S 18.4 E"));
 	Enter(TEXT("Impact"), TEXT("zzqqzz"));
 	Check(TEXT("An unknown town is explained and changes nothing"), [this, At] { return At(-33.9, 18.4, 1e-9) + True(TEXT("Explains why"), !ErrorShown(TEXT("Impact")).IsEmpty()); });
 	Enter(TEXT("Impact"), TEXT("zurich"), EKeys::Invalid);

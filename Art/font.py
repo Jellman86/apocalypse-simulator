@@ -56,7 +56,7 @@ for code, file, numbers in (("ja", "NotoSansJP[wght].ttf", "万億兆"), ("zh", 
     if not words.exists():
         continue
     # What each language calls itself is shown in the list of languages too.
-    places = (words.parent / "Countries" / words.name).read_text(encoding="utf-8") + gzip.decompress((words.parent / "Towns" / f"{words.name}.gz").read_bytes()).decode()
+    places = "".join((words.parent / of / words.name).read_text(encoding="utf-8") for of in ("Countries", "Seas")) + gzip.decompress((words.parent / "Towns" / f"{words.name}.gz").read_bytes()).decode()
     needed = {c for c in words.read_text(encoding="utf-8") + places if ord(c) >= 0x2E80} | set(numbers)  # and the large numbers, see Myriads() in ImpactText.cpp
     for name, weight in WEIGHTS.items():
         font = TTFont(FOLDER / file)

@@ -268,9 +268,11 @@ void AImpactScene::UpdateHours()
 	// It lights the air. Between the eye and the edge of the ash that is in the shade as well, and only the sky beyond is as bright as it was.
 	const double Shaded = IsVolcano() || bShaded ? FMath::Clamp(UnderAsh / FMath::Max(Dim, 1e-6), 0.02, 1.0) : 1;
 	Sun->SetIntensity(static_cast<float>(SunLit * Dim * SunGain * Shaded));
-	if (Shaded != AirLit)
-		Sky->SetSkyLuminanceFactor(FLinearColor::White * static_cast<float>(1 / Shaded));
-	AirLit = Shaded;
+	if (const double Lit = Shaded * (Dust->IsVisible() ? DustClear : 1.0); Lit != AirLit)
+	{
+		Sky->SetSkyLuminanceFactor(FLinearColor::White * static_cast<float>(1 / Lit));
+		AirLit = Lit;
+	}
 	FVector Beam = LeftOf(Now.SunHighDeg);
 	const double Most = FMath::Max(Beam.GetMax(), 1e-6);
 	if (bGrey)

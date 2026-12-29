@@ -243,8 +243,10 @@ void AImpactScene::UpdateDust(const FVector& Eye)
 		Dust->SetVisibility(bDusty);
 		if (!bDusty)
 		{
-			Sun->SetIntensity(5);
+			if (!bShaded && !IsVolcano())
+				Sun->SetIntensity(5);
 			Sky->SetSkyLuminanceFactor(FLinearColor::White);
+			AirLit = 1;
 		}
 	}
 	if (!bDusty)
@@ -264,7 +266,8 @@ void AImpactScene::UpdateDust(const FVector& Eye)
 	const double High = FMath::Max(-FVector::DotProduct(Sun->GetForwardVector(), Out), 0.05), Depth = Here.depth(), Straight = FMath::Max(FMath::Exp(-Depth / High), 1e-6);
 	// Of the light that comes down through it each colour bounces about in it as often as its grains leave it, and red the most. It looks
 	// the same in all directions but for the glow around the Sun: Henyey & Greenstein (1941) with 0.6, as in M_Cloud.
-	const FLinearColor Shine = FLinearColor(Daylight->LightColor) * static_cast<float>(5 * ToLight(true).Size()); // less by night
+	const bool bUnder = bShaded || IsVolcano(); // there may be a cloud overhead, which leaves less for the dust as well
+	const FLinearColor Shine = FLinearColor(Daylight->LightColor) * static_cast<float>(5 * ToLight(true).Size() * (bUnder ? UnderAsh : 1.0)); // less by night
 	// In a thin layer it goes only once, a quarter of it over pi in every direction, and with it what the ground sends back up, a third of what
 	// it gets. How the two take turns is our own.
 	// Along a street it meets twice as many grains as it does on the way down.
@@ -273,10 +276,12 @@ void AImpactScene::UpdateDust(const FVector& Eye)
 	Dust->SetFogInscatteringColor(Murk);
 	Dust->SetDirectionalInscatteringColor(Shine * Bounced * static_cast<float>(0.8 * Straight));
 	// The Sun lights the ground through the dust, but the sky above it as brightly as before.
-	Sun->SetIntensity(static_cast<float>(5 * Straight));
-	Sky->SetSkyLuminanceFactor(FLinearColor::White * static_cast<float>(1 / Straight));
+	Sun->SetIntensity(static_cast<float>((bUnder ? Sun->Intensity : 5.0) * Straight));
+	DustClear = Straight;
+	if (!HasHours()) // or UpdateHours does it
+		Sky->SetSkyLuminanceFactor(FLinearColor::White * static_cast<float>(1 / Straight));
 	if (HasHours()) // UpdateHours does the rest. By day it is 3.5 times as bright as a town on every side, and the eyes get used to 0.78 of that, as there.
-		EyeStops -= 1.4 * (1 - FMath::Exp(-500 * Here.perM)) * FMath::Min(ToLight(true).Size(), 1.0);
+		EyeStops -= 1.4 * (1 - FMath::Exp(-500 * Here.perM)) * FMath::Min(ToLight(true).Size() * (bUnder ? UnderAsh : 1.0), 1.0);
 	else
 		EyeStops += FMath::Log2(FMath::Clamp(1 / FMath::Sqrt(FMath::Max(impact::lightThrough(Depth), 1e-9)), 1.0, 30.0)); // as under volcanic ash
 	// Towards the Sun it dazzles, by the square root of how much brighter it is than a clear sky, as by the light of a fireball.

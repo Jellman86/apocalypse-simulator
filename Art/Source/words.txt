@@ -232,6 +232,7 @@ As bright as {0} full moons
 As cold as the Antarctic in winter
 As cold as the coldest towns on Earth in winter
 As dark as night under the ash
+As dark as night under the cloud
 As far away as today.
 As fine as this device can draw without stuttering
 As hot as the Sahara in summer

@@ -765,9 +765,10 @@ void SPlaceMarkers::DrawObserver(const FCanvas& Canvas) const
 			Canvas.Line({At + FVector2D(-6, 17), At + FVector2D(0, 10), At + FVector2D(6, 17)}, Ink);
 			Canvas.Label(At + FVector2D(0, 24), S.IsNuclear() || (S.IsRock() && S.Sim().summary().outcome == impact::Outcome::Airburst) ? Say(TEXT("The explosion is {0} that way"), {Metres(S.ObserverM)}) : S.IsQuake() ? Say(TEXT("The earthquake starts {0} that way"), {Metres(S.ObserverM)}) : S.IsVolcano() ? Say(TEXT("The volcano is {0} that way"), {Metres(S.ObserverM)}) : Say(TEXT("The impact is {0} that way"), {Metres(S.ObserverM)}));
 			// Or a black picture would look like a fault.
-			if (const impact::VolcanoHere* Ash = S.IsVolcano() ? S.VolcanoAtHome() : nullptr; Ash && S.GetTime() > Ash->darkFrom && S.GetTime() < Ash->darkUntil)
+			const impact::VolcanoHere* Ash = S.IsVolcano() ? S.VolcanoAtHome() : nullptr;
+			if (const bool bAsh = Ash && S.GetTime() > Ash->darkFrom && S.GetTime() < Ash->darkUntil; bAsh || S.IsDarkUnderPlume())
 			{
-				const FString Words = Say(TEXT("As dark as night under the ash"));
+				const FString Words = bAsh ? Say(TEXT("As dark as night under the ash")) : Say(TEXT("As dark as night under the cloud"));
 				Canvas.Write(FVector2D(Canvas.Area.GetCenter().X - Canvas.Measure(Words, Font(15, true)).X / 2, At.Y - 90), Words, Font(15, true));
 			}
 		}

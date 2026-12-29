@@ -286,7 +286,7 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 		const FVector Lean = 2 * S.WindMps * S.Seconds / FMath::Max(F.topM, 1.0);
 		const double Wide = F.radiusM + Lean.Size() * F.topM;
 		if (S.Share > 0.3)
-			Seen.Add({S.BaseM + Lean * F.smokeTopM, S.Up, 0.9 * F.smokeRadiusM, FMath::Max(F.smokeTopM - 1.6 * F.smokeRadiusM, 0.0), F.smokeTopM});
+			Seen.Add({S.BaseM + Lean * F.smokeTopM, S.Up, 0.9 * F.smokeRadiusM, F.smokeTopM > 100e3 ? 0.0 : FMath::Max(F.smokeTopM - 1.6 * F.smokeRadiusM, 0.0), F.smokeTopM}); // a plume into space is as wide at its foot
 		const double Bottom = F.baseM - F.radiusM * F.radiusM / (2 * impact::kEarthRadiusM); // the Earth is round
 		Boxes[i]->SetWorldLocationAndRotation((S.BaseM + S.Up * 0.5 * (Bottom + F.topM)) * Cm, FRotationMatrix::MakeFromZ(S.Up).Rotator());
 		Boxes[i]->SetWorldScale3D(FVector(Wide, Wide, 0.5 * (F.topM - Bottom)) * Cm);

@@ -180,7 +180,7 @@ def check(folder):
                     print(f"{path.name}: other numbers in: {english}  ->  {theirs}")
                     wrong += 1
         for font in sorted((ROOT / "Content/Fonts").glob(f"NotoSans-{path.stem}-*.ttf")):
-            places = (folder / "Countries" / path.name, folder / "Towns" / f"{path.name}.gz")
+            places = (folder / "Countries" / path.name, folder / "Seas" / path.name, folder / "Towns" / f"{path.name}.gz")
             names = "".join((gzip.decompress(f.read_bytes()) if f.suffix == ".gz" else f.read_bytes()).decode() for f in places if f.exists())
             blank = {c for c in "".join(words.values()) + names if ord(c) >= 0x2E80} - drawn(font)
             if blank:

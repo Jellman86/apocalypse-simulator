@@ -58,6 +58,10 @@ bool ReadNumber(const FString& Text, double& Number, FString& Unit)
 bool ReadCoordinates(const FString& Text, double& Latitude, double& Longitude)
 {
 	static const FRegexPattern Behind(TEXT("^\\s*()([+-]?\\d+(?:[.,]\\d+)?)\\s*°?\\s*(\\p{L}*)(?:\\s*[;,、，]\\s*|\\s+)()([+-]?\\d+(?:[.,]\\d+)?)\\s*°?\\s*(\\p{L}*)\\s*$"));
+	// "14.77° N, 125.10° W, Pacific Ocean", as places at sea are called
+	static const FRegexPattern AtSea(TEXT("^(.*\\d.*?),\\s+[^\\d,]{3,}$"));
+	if (FRegexMatcher Named(AtSea, Text); Named.FindNext())
+		return ReadCoordinates(Named.GetCaptureGroup(1), Latitude, Longitude);
 	static const FRegexPattern InFront(TEXT("^\\s*(\\p{L}+)\\s*([+-]?\\d+(?:[.,]\\d+)?)\\s*°?()(?:\\s*[;,、，]\\s*|\\s*)(\\p{L}+)\\s*([+-]?\\d+(?:[.,]\\d+)?)\\s*°?()\\s*$"));
 	FRegexMatcher Matcher(FRegexMatcher(Behind, Text).FindNext() ? Behind : InFront, Text);
 	if (!Matcher.FindNext())

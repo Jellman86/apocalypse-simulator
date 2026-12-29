@@ -27,7 +27,10 @@ constexpr double R = impact::kEarthRadiusM;
 TUniquePtr<FImpactPlaces> LoadedPlaces;
 std::atomic<const FImpactPlaces*> ReadyPlaces{nullptr};
 std::shared_ptr<const impact::People> LoadedPeople;
-std::atomic<bool> bPeopleReady{false};
+std::atomic<bool> bPeopleReady{false}, bSeasReady{false};
+TArray<FString> SeaNames; // the first is that of land
+TArray<uint8> SeaChart;   // which of them, from north to south and from west to east
+FIntPoint SeaSize(0, 0);
 
 FVector Direction(double LatitudeDeg, double LongitudeDeg) { return FRotator(LatitudeDeg, LongitudeDeg, 0).Vector(); }
 
@@ -106,6 +109,30 @@ void FImpactPlaces::Load()
 		ReadyPlaces = Out;
 	});
 	FImpactWork::Start([] {
+		TArray<FString> Lines, Runs;
+		const FString Path = FPaths::ProjectContentDir() / TEXT("Data/Seas.tsv.gz");
+		int32 Many = 0;
+		if (Unpack(Path, Lines) && Lines[0].ParseIntoArray(Runs, TEXT("\t")) == 3)
+		{
+			SeaSize = FIntPoint(FCString::Atoi(*Runs[0]), FCString::Atoi(*Runs[1])), Many = FCString::Atoi(*Runs[2]);
+			SeaNames.Add(FString());
+			for (int32 i = 1; i <= Many && i < Lines.Num(); ++i)
+				SeaNames.Add(Lines[i]);
+			for (int32 i = Many + 1; i < Lines.Num(); ++i)
+			{
+				Lines[i].ParseIntoArray(Runs, TEXT(" "));
+				for (const FString& Run : Runs)
+					if (FString Which, Times; Run.Split(TEXT("*"), &Which, &Times) && SeaNames.IsValidIndex(FCString::Atoi(*Which)))
+						for (int32 k = FCString::Atoi(*Times); k > 0; --k)
+							SeaChart.Add(static_cast<uint8>(FCString::Atoi(*Which)));
+			}
+		}
+		if (SeaChart.Num() == SeaSize.X * SeaSize.Y && SeaSize.X > 0)
+			bSeasReady = true;
+		else
+			UE_LOG(LogTemp, Error, TEXT("Missing or damaged %s. Run Art/seas.py."), *Path);
+	});
+	FImpactWork::Start([] {
 		TArray<uint8> Raw;
 		const FString Path = FPaths::ProjectContentDir() / TEXT("Data/People.bin");
 		std::optional<impact::People> Read;
@@ -119,6 +146,16 @@ void FImpactPlaces::Load()
 		LoadedPeople = std::make_shared<const impact::People>(std::move(*Read));
 		bPeopleReady = true;
 	});
+}
+
+FString FImpactPlaces::Sea(double LatitudeDeg, double LongitudeDeg)
+{
+	// Where the coast is comes from the map of the depths, which is finer.
+	if (!bSeasReady || UImpactOcean::DepthAt(LatitudeDeg, LongitudeDeg) <= 0)
+		return FString();
+	const int32 Down = FMath::Clamp(FMath::FloorToInt32((90 - LatitudeDeg) / 180 * SeaSize.Y), 0, SeaSize.Y - 1);
+	const int32 Across = FMath::Clamp(FMath::FloorToInt32((FRotator::NormalizeAxis(LongitudeDeg) + 180) / 360 * SeaSize.X), 0, SeaSize.X - 1);
+	return SeaNames[SeaChart[Down * SeaSize.X + Across]];
 }
 
 std::shared_ptr<const impact::People> FImpactPlaces::People() { return bPeopleReady ? LoadedPeople : nullptr; }

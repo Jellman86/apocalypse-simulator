@@ -228,7 +228,7 @@ TSharedRef<SWidget> SImpactPanel::AboutScreen()
 		{TEXT("Names of countries"), TEXT("Unicode CLDR, © Unicode, Inc., Unicode License v3")},
 		{TEXT("Population"), TEXT("GHS-POP R2023A, European Commission, Joint Research Centre. © European Union, CC BY 4.0, rounded")},
 		{TEXT("Land and sea floor"), TEXT("ETOPO 2022, NOAA National Centers for Environmental Information")},
-		{TEXT("Borders and coasts"), TEXT("Natural Earth")},
+		{TEXT("Borders and coasts"), TEXT("Natural Earth, https://www.naturalearthdata.com, and for the names of the seas")},
 		{TEXT("Earthquakes"), TEXT("Slab2 (Hayes et al. 2018) for the shapes of the plates and PAGER for how often shaking kills, US Geological Survey")},
 		{TEXT("Edges of the plates"), TEXT("Bird 2003, by way of Hugo Ahlenius, Nordpil, https://github.com/fraxen/tectonicplates, Open Data Commons Attribution License 1.0")},
 		{TEXT("Ozone layer"), TEXT("After exploding stars: read from Fig. 6 of Thomas et al. 2005, Astrophysical Journal 634, 509")},

@@ -28,6 +28,7 @@ public:
 
 	static void Load(); // on another thread
 	static const FImpactPlaces* Get(); // null until loaded
+	static FString Sea(double LatitudeDeg, double LongitudeDeg); // which one that is, in English. Empty on land, at places far from any, and until loaded
 	static std::shared_ptr<const impact::People> People(); // everybody on Earth, not only in towns. Null until loaded
 
 	const TArray<FPlace>& All() const { return Places; }

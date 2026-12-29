@@ -609,7 +609,8 @@ FString AImpactScene::NameOf(double Latitude, double Longitude, bool* bNear)
 			}
 		}
 	}
-	return ImpactText::Coordinates(Latitude, Longitude);
+	const FString Sea = FImpactPlaces::Sea(Latitude, Longitude), At = ImpactText::Coordinates(Latitude, Longitude);
+	return Sea.IsEmpty() ? At : At + TEXT(", ") + Sea; // in English behind the comma like a country, for SayPlace
 }
 
 double AImpactScene::ObserverBearing() const
