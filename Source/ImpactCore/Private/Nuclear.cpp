@@ -765,7 +765,7 @@ Nuclear::Nuclear(const NuclearScenario &scenario) : s(scenario)
     m.cloudBaseM = m.cloudTopM - (top - cloud(nukeCloudBase(kt), kCloudBase));
     m.cloudRadiusM = nukeLogLine(kCloudWideKt, kCloudWide, kt) * kft;
     m.cloudStableSeconds = kNukeCloudStableS;
-    // The chart ends at 30 Mt. The clouds of larger bombs run into thinner and thinner air, and out of it from about 450 Mt on. Their size is that of the
+    // The chart ends at 30 Mt. The clouds of larger bombs run into thinner and thinner air, and out of it from about 300 Mt on. Their size is that of the
     // simulation in Cloud.h, worked out in advance by Tools/giant_cloud.cpp. How one takes over from the other between 30 and 100 Mt is our choice.
     if (kt > 30000)
     {
@@ -773,7 +773,7 @@ Nuclear::Nuclear(const NuclearScenario &scenario) : s(scenario)
         const double base = m.cloudBaseM / m.cloudTopM, take = nukeUnit(std::log(kt / 30000) / std::log(100.0 / 30));
         m.cloudTopM *= std::pow(std::max(topM / m.cloudTopM, 1e-3), take), m.cloudBaseM = base * m.cloudTopM;
         m.cloudRadiusM = std::pow(kCloudWide[std::size(kCloudWide) - 1] * kft, 1 - take) * std::pow(wideM, take);
-        m.cloudLeaves = m.cloudTopM > 100e3;
+        m.cloudLeaves = m.cloudTopM > 100e3, m.cloudThin = s.burstHeightM > 20e3;
     }
 
     if (m.makesFallout && kt >= 1 && kt <= kNuclearGiantKt)

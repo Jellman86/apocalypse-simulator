@@ -108,7 +108,7 @@ double AImpactScene::NuclearEnd() const
 		return FMath::Max(impact::kPlumeSeconds, Bombs.Strike().lastSeconds() + 3600);
 	const impact::Nuclear& Bomb = Bombs.Bomb();
 	const std::optional<impact::NuclearBlast> Here = Bomb.effectsAt(ObserverM).blast;
-	const double Settled = FMath::Max3(1.5 * Bomb.summary().cloudStableSeconds, 60.0, Here ? 1.1 * Here->arrivalSeconds : 0.0);
+	const double Settled = FMath::Max3((Bomb.summary().cloudLeaves ? 2 : 1.5) * Bomb.summary().cloudStableSeconds, 60.0, Here ? 1.1 * Here->arrivalSeconds : 0.0);
 	return Bombs.Strike().lastSeconds() + FMath::Min(Settled, 4 * 3600.0);
 }
 
@@ -130,7 +130,7 @@ double AImpactScene::NuclearRate() const
 double AImpactScene::NuclearDistance(FVector& Target) const
 {
 	const impact::NuclearSummary& S = Bombs.Bomb().summary();
-	const impact::NuclearFrame Frame = Bombs.Bomb().frameAt(FMath::Max(SinceBurst(), 0.0));
+	const impact::NuclearFrame Frame = ExplosionNow();
 	const double Burst = Bombs.Burst().weapon.burstHeightM;
 	const impact::CloudFilm::Frame Picture = CloudNow();
 	const double Height = FMath::Max3(Burst + 2.2 * S.fireballRadiusM, Frame.fireballHeightM + 1.5 * Frame.fireballRadiusM, FMath::Max3(1.1 * Frame.cloudTopM, 1.2 * Picture.cloudTopM, 1.3 * Picture.fogTopM));
@@ -175,7 +175,7 @@ void AImpactScene::UpdateExplosion(const impact::NuclearFrame& Frame)
 
 	SetBall(Fireball, Frame.fireballHeightM, bShowFireball && Since > 0 && Frame.fireballK > 800 ? Frame.fireballRadiusM : 0);
 	const impact::Colour Hot = impact::glowColour(Frame.fireballK);
-	FireballMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(Hot.r, Hot.g, Hot.b) * static_cast<float>(FMath::Pow(2, DazzledStops) * (0.6 + 24 * Frame.lightShare) * (1 - CloudShare(Frame.heatSent))));
+	FireballMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(Hot.r, Hot.g, Hot.b) * static_cast<float>(FMath::Pow(2, DazzledStops) * (0.6 + 24 * Frame.lightShare) * (1 - CloudShare(Frame, Since))));
 
 	FireballMaterial->SetScalarParameterValue(TEXT("Boil"), static_cast<float>(FMath::Max(Since, 1e-3)));
 
@@ -188,10 +188,24 @@ void AImpactScene::UpdateExplosion(const impact::NuclearFrame& Frame)
 	BlastMaterial->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.55f, 0.78f, 1) * static_cast<float>(2 * ((7 + 6 * Strength) / (7 + Strength) - 1) / 5));
 }
 
-// The simulated cloud knows nothing of the light of the first moments, so it fades in as that is spent.
-double AImpactScene::CloudShare(double HeatSent) const
+// The table by which a fireball climbs ends with bombs whose cloud stays in the atmosphere. Larger ones climb as their simulated hot air does.
+impact::NuclearFrame AImpactScene::ExplosionNow() const
 {
-	return bShowMushroom && Cloud->IsReady() ? FMath::SmoothStep(0.3, 0.7, HeatSent) : 0;
+	impact::NuclearFrame Frame = Bombs.Bomb().frameAt(FMath::Max(SinceBurst(), 0.0));
+	if (const impact::CloudFilm* Film = Cloud->GetFilm(); Film && !Film->frames.empty() && Bombs.Bomb().summary().cloudLeaves)
+		Frame.fireballHeightM = Bombs.Burst().weapon.burstHeightM + FMath::Max(0.0, CloudNow().smokeMiddleM - Film->frames.front().smokeMiddleM);
+	return Frame;
+}
+
+// The simulated cloud knows nothing of the light of the first moments, so it fades in as that is spent. High up in thin air it is the simulated air
+// that glows, as soon as it reaches further than the fireball of the formulas.
+double AImpactScene::CloudShare(const impact::NuclearFrame& Frame, double Seconds) const
+{
+	if (!bShowMushroom || !Cloud->IsReady())
+		return 0;
+	const impact::CloudFilm::Frame Picture = Cloud->GetFilm()->between(Cloud->GetFilm()->frameAt(Seconds));
+	const double Thin = Bombs.Bomb().summary().cloudThin && Seconds > 0 ? FMath::SmoothStep(0.7, 1.4, Picture.smokeRadiusM / FMath::Max(Frame.fireballRadiusM, 1.0)) : 0;
+	return FMath::Max(Thin, FMath::SmoothStep(0.3, 0.7, Frame.heatSent));
 }
 
 // The equations let the fireball of an asteroid shine for a minute or more, and stay where it is. The simulated one is as hot, and by then it has
@@ -289,7 +303,7 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 	{
 		const std::vector<impact::Burst>& All = Bombs.Strike().bursts();
 		const auto Add = [&](int32 i, const impact::NuclearFrame& Of) {
-			const double Share = CloudShare(Of.heatSent);
+			const double Share = CloudShare(Of, Time - All[i].seconds);
 			const impact::NuclearScenario& Weapon = All[i].weapon;
 			if (Share <= 0 || Stands.Num() == UImpactCloud::Most)
 				return;
@@ -301,7 +315,7 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 			S.WindMps = FVector::VectorPlaneProject(FVector(FMath::Cos(To), FMath::Sin(To), 0), Up).GetSafeNormal() * Weapon.windMps;
 			S.Seconds = Time - All[i].seconds;
 			S.Share = Share;
-			S.SkinK = Of.fireballK;
+			S.SkinK = FMath::Max(Of.fireballK, Cloud->GetFilm()->between(Cloud->GetFilm()->frameAt(S.Seconds)).thinK); // thin air has no skin that cools first
 		};
 		const int32 Main = Bombs.MainIndex();
 		Add(Main, Explosion);

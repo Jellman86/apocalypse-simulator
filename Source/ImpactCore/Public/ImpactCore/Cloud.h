@@ -152,6 +152,18 @@ struct IMPACTCORE_API CloudCause
     bool operator==(const CloudCause &) const = default;
 };
 
+// Air so hot that its molecules break up and its atoms lose electrons, and how much light that stops. Where it is thin, both happen sooner.
+struct IMPACTCORE_API HotAir
+{
+    double kelvin = 0;     // less than a perfect gas of the same energy would have
+    double electrons = 0;  // set free, for every atom
+    double stopsPerM = 0;  // of green light, by the free electrons and the excited atoms alone
+
+    static HotAir of(double joulesPerKg, double kgM3);
+    // How hot something solid would have to be to look as bright as so many metres of it.
+    double looksK(double deepM) const;
+};
+
 // What a cloud leaves of the daylight on the ground under it, as shares of a bright day: what comes through it, and what comes in from the
 // open sky beyond its edge. Then how bright that sky still looks from there, as a share of its usual brightness.
 struct UnderCloud
@@ -186,6 +198,7 @@ struct IMPACTCORE_API CloudFilm
         // Of the cloud: the part that hides what is behind it.
         double cloudRadiusM = 0.0, cloudTopM = 0.0;
         double hottestK = 0.0;
+        double thinK = 0.0; // the same where the air is too thin for a cloud, as it looks from outside
         double fogRadiusM = 0.0, fogTopM = 0.0; // of the white dome behind the shock, 0 if there is none
         double smokeRadiusM = 0.0, smokeTopM = 0.0; // how far the hot air of the explosion reaches
         double smokeMiddleM = 0.0;                  // its average height

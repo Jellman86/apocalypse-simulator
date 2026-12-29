@@ -1,7 +1,8 @@
 // How high and how wide the clouds of giant bombs get, from the same simulation that draws them (Cloud.h), for the
-// numbers that have to be there before it has run. Writes Source/ImpactCore/Private/GiantCloud.inc:
-//   cmake --build out && c++ -std=c++20 -O2 -ISource/ImpactCore/Public Tools/giant_cloud.cpp out/libImpactCore.a -o
-//   out/giant_cloud out/giant_cloud > Source/ImpactCore/Private/GiantCloud.inc
+// numbers that have to be there before it has run:
+//   cmake --build out
+//   c++ -std=c++20 -O2 -ISource/ImpactCore/Public Tools/giant_cloud.cpp out/libImpactCore.a -o out/giant_cloud
+//   out/giant_cloud > GiantCloud.inc, and that goes to Source/ImpactCore/Private
 #include "ImpactCore/Cloud.h"
 #include "ImpactCore/Nuclear.h"
 #include <algorithm>
@@ -33,8 +34,11 @@ int main()
             // above hides what is behind it too.
             const auto turns = std::ranges::max_element(film->frames, {}, &CloudFilm::Frame::smokeMiddleM);
             for (auto f = film->frames.begin(); f <= turns; ++f)
-                out.topKm = std::max(out.topKm, f->cloudTopM / 1000);
-            out.radiusKm = film->between(film->frameAt(CloudRun::kUntil)).cloudRadiusM / 1000;
+                out.topKm = std::max({out.topKm, f->cloudTopM / 1000, f->smokeTopM / 1000});
+            {
+                const CloudFilm::Frame then = film->between(film->frameAt(CloudRun::kUntil));
+                out.radiusKm = std::max(then.cloudRadiusM, then.smokeRadiusM) / 1000;
+            }
             std::fprintf(stderr, "%6.0f Mt at %2.0f km: up to %.0f km, and %.0f km to the edge after ten minutes\n",
                          megatons[i / burstKm.size()], burstKm[i % burstKm.size()], out.topKm, out.radiusKm);
         }

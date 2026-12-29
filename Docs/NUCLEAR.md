@@ -292,9 +292,15 @@ Compared with others:
 - For Tsar Bomba the same simulation gives a peak of 382 Pa at 1,000 km. The line that [Díaz and Rigby 2022](https://doi.org/10.1007/s00193-022-01092-4) fitted to what barographs in Africa, Europe, the USA and New Zealand drew in 1961 gives a swing of 460 to 530 Pa from top to bottom, for 50 and 58 Mt.
 - Beyond the last distance of a simulation, 300 to 1,600 km, the pressure fades as distance^-0.684, from the same paper.
 
-**Heat.** Above 10 Mt the share of the energy that is sent out as heat follows [GD] Table 7.88 up to 100,000 ft and Sec. 7.90 above that: about 0.6 at 45 km. It reaches the ground through the haze layer described above, worked out along a straight ray over a round Earth. [Passell 1963](https://archive.org/details/DTIC_AD0404590), a study for the US Office of Civil Defense, gives upper limits for explosions 50 km up on a clear day, for heat that arrives within one second:
+**Heat.** Above 10 Mt the share of the energy that is sent out as heat follows [GD] Table 7.88 up to 100,000 ft and Sec. 7.90 above that: about 0.6 at 45 km. It reaches the ground through the haze layer described above, worked out along a straight ray over a round Earth. [Passell 1963](https://archive.org/details/DTIC_AD0404590), a study for the US Office of Civil Defense, worked out how far explosions 50 km up set things on fire on a clear day. It counts what arrives in the first second, and this app counts all of it:
 
-@@HEAT@@
+| | 25 cal/cm², Passell | Here, from 45 km up | 10 cal/cm², Passell | Here |
+|---|---|---|---|---|
+| 100 Mt | 56 km | 105 km | 103 km | 158 km |
+| 1,000 Mt | 182 km | 254 km | 255 km | 333 km |
+| 10,000 Mt | 405 km | 456 km | 550 km | 531 km |
+
+At 100 Mt the study's distances mean that about a fifth of the energy gets to the ground within that second. Here it is three fifths, less what the haze takes. Far out, near the horizon, both agree within an eighth.
 
 **Burns and fires.** The larger the bomb, the slower its heat arrives, and the more of it skin and wood can stand. The limits of [GD] end at 10 and 20 Mt. Above that they grow as yield^0.11 for skin, which carries on the last slope of the chart, and as yield^(1/6) for things that catch fire ([Collins et al. 2005](https://doi.org/10.1111/j.1945-5100.2005.tb00157.x), Eq. 39). High up, where the air is thin, the heat comes at once, and the limits are those of small bombs.
 
@@ -302,7 +308,7 @@ Compared with others:
 
 **Crater.** Read from the same charts. Above 2.56 km its walls slide in, which makes it wider and shallower ([Collins et al. 2005](https://doi.org/10.1111/j.1945-5100.2005.tb00157.x), Eqs. 27 and 28).
 
-**Cloud.** [The simulation of the mushroom cloud](#the-mushroom-cloud) works as for other bombs. From about 450 Mt on the ground it rises past 100 km, and nothing holds it back there. Then it is followed for 20 minutes instead of ten, until it has fallen back. The heat starts in as much air as the rays of the bomb heat to 300,000 K before anything can move: 40 ft in radius at 20 kt ([GD] Sec. 2.115), and the same mass for the same energy high up. `Tools/giant_cloud.cpp` lists the sizes that the app names before its own simulation has run. The box holds about 850 km upwards and 550 km outwards.
+**Cloud.** [The simulation of the mushroom cloud](#the-mushroom-cloud) works as for other bombs. From about 300 Mt on the ground it rises past 100 km, and nothing holds it back there. Then it is followed for 20 minutes instead of ten, until it has fallen back. The heat starts in as much air as the rays of the bomb heat to 300,000 K before anything can move: 40 ft in radius at 20 kt ([GD] Sec. 2.115), and the same mass for the same energy high up. `Tools/giant_cloud.cpp` lists the sizes that the app names before its own simulation has run. The box holds about 850 km upwards and 550 km outwards.
 
 **Fallout** is not shown. Most of the dust of such an explosion leaves the lower air and comes down all over the world, over months and years. Nobody can say how much of it would come down nearby.
 

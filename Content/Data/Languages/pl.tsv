@@ -113,14 +113,14 @@
 4 to 5 km deep	głębokość 4–5 km
 4.5 Gy	4,5 Gy
 400 to 600 kilotons	400–600 kt
-405 km away at most	najwyżej 405 km dalej
+405 km away within a second	405 km dalej, w ciągu sekundy
 41,000 years ago	41 000 lat temu
 42.6 kPa	42,6 kPa
 43 km up	na wysokości 43 km
 470 km of the San Andreas Fault broke in one go	Uskok San Andreas pękł naraz na długości 470 km
 50,000 years ago	50 000 lat temu
 53 to 67 m	53–67 m
-550 km away at most, on a clear day and from 50 km up	najwyżej 550 km dalej, w pogodny dzień i z wysokości 50 km
+550 km away within a second, on a clear day and from 50 km up	550 km dalej, w ciągu sekundy, w pogodny dzień i z wysokości 50 km
 56,697 by both	56 697 w obu trzęsieniach
 6 August 1945, 8:15 in the morning.	6 sierpnia 1945, 8:15 rano.
 6 February 2023, 4:17 in the morning. A second one almost as strong followed nine hours later, and is not simulated here.	6 lutego 2023, 4:17 rano. Dziewięć godzin później nastąpiło drugie, prawie tak samo silne. Ta symulacja go nie obejmuje.
@@ -2113,6 +2113,7 @@ harder than in any tornado ever measured, where another {0} live	silniejszy niż
 hardly	raczej nie
 hardly any	prawie nic
 hardly any of it is flooded	prawie nic nie zostaje zalane
+hardly any. The hot air shoots more than {0} up, out of the atmosphere	prawie żadna. Gorące powietrze wystrzeliwuje na ponad {0}, poza atmosferę
 hardly anybody	prawie nikt
 hardly anybody dies	prawie nikt nie ginie
 hardly disturbed	prawie bez zakłóceń

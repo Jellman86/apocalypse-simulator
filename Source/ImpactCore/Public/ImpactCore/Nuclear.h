@@ -92,6 +92,7 @@ struct NuclearSummary
     double cloudRadiusM = 0;
     double cloudStableSeconds = 0;
     bool cloudLeaves = false; // the atmosphere, and falls back into it. Then the top is the highest it gets
+    bool cloudThin = false;    // so high up that there is neither dust nor water for a cloud, only hot air
 
     bool makesFallout = false;      // low enough for heavy local fallout
     double falloutBelowM = 0;       // burst height below which that happens

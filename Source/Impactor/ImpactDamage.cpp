@@ -150,6 +150,8 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	Put(Bomb, Early(IsBomb, Say(TEXT("Fireball")), Each([](const NuclearSummary& M) { return Say(TEXT("{0} wide, and glows for {1}"), {Metres(TwoFigures(2 * M.fireballRadiusM)), Seconds(M.fadedSeconds)}); })));
 	Put(Bomb, Fact(Say(TEXT("Crater")), Each([](const NuclearSummary& M) { return M.craterRadiusM.best > 0 ? Say(TEXT("{0} wide, {1} deep"), {Metres(TwoFigures(2 * M.craterRadiusM.best)), Metres(TwoFigures(M.craterDepthM.best))}) : Say(TEXT("none")); })));
 	Put(Bomb, Early(IsBomb, Say(TEXT("Mushroom cloud")), Each([](const NuclearSummary& M) {
+		if (M.cloudThin)
+			return Say(TEXT("hardly any. The hot air shoots more than {0} up, out of the atmosphere"), {Metres(1e5 * FMath::Max(1, FMath::FloorToInt32(M.cloudTopM / 1e5)))});
 		// The simulations behind these numbers (Tools/giant_cloud.cpp) end about 500 km out and 850 km up.
 		if (M.cloudRadiusM > 400e3)
 			return Say(TEXT("shoots more than {0} up, out of the atmosphere, and is more than {1} wide after {2}"), {Metres(1e5 * FMath::Floor(M.cloudTopM / 1e5)), Metres(1e5 * FMath::Floor(M.cloudRadiusM / 5e4)), Seconds(M.cloudStableSeconds)});
@@ -157,10 +159,12 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 	})));
 	Put(Bomb, ToScale([this] {
 		TArray<FThing> Both;
-		if (IsNuclear() && !IsWar() && Screen == EScreen::Results && Page == EPage::Damage)
+		if (IsNuclear() && !IsWar() && Screen == EScreen::Results && Page == EPage::Damage && !Scene->Attack().Bomb().summary().cloudThin)
 		{
+			static const NuclearSummary Largest = [] { NuclearScenario Tsar; Tsar.yieldKt = 50000, Tsar.burstHeightM = 4000; return impact::Nuclear(Tsar).summary(); }();
 			const NuclearSummary& M = Scene->Attack().Bomb().summary();
-			Both = {{FThing::EShape::Cloud, M.cloudTopM, 2 * M.cloudRadiusM, Say(TEXT("this cloud, {0}"), {Metres(TwoFigures(M.cloudTopM))}), true}, BesideFor(M.cloudTopM)};
+			Both = {{FThing::EShape::Cloud, M.cloudTopM, 2 * M.cloudRadiusM, Say(TEXT("this cloud, {0}"), {Metres(TwoFigures(M.cloudTopM))}), true},
+				M.cloudLeaves ? FThing{FThing::EShape::Cloud, Largest.cloudTopM, 2 * Largest.cloudRadiusM, Say(TEXT("Tsar Bomba"))} : BesideFor(M.cloudTopM)};
 		}
 		return Both;
 	}, "Cloud to scale"), 4);

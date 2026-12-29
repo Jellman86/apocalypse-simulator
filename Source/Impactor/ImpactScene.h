@@ -663,7 +663,8 @@ private:
 	void UpdateExplosion(const impact::NuclearFrame& Frame);
 	void PaintNuclear(const impact::NuclearFrame& Frame);
 	void UpdateCloud(const impact::NuclearFrame& Explosion, const impact::Frame& Frame);
-	double CloudShare(double HeatSent) const; // how far the cloud has taken over from the fireball
+	double CloudShare(const impact::NuclearFrame& Frame, double Seconds) const; // how far the cloud has taken over from the fireball
+	impact::NuclearFrame ExplosionNow() const;
 	double CloudShare(const impact::Frame& Frame) const; // the same for an asteroid
 	std::optional<impact::CloudCause> Digging() const; // what makes the cloud of an asteroid
 	std::optional<impact::CloudCause> Dug;

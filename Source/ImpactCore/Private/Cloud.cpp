@@ -789,6 +789,47 @@ UnderCloud CloudFilm::shadeAt(double seconds, double distanceM, double sunHighDe
     return out;
 }
 
+// Molecules in equilibrium with their atoms: the ideal dissociating gas of Lighthill (1957), J. Fluid Mech. 2, 1, with the numbers of Vincenti &
+// Kruger (1965), Introduction to Physical Gas Dynamics. Atoms with their electrons: the Saha equation, for nitrogen. Second electrons are left out,
+// for all of this is white-hot long before. Light is stopped by electrons that pass an ion, and by atoms in high states, after Kramers and Unsoeld:
+// Zel'dovich & Raizer (1966), Physics of Shock Waves, chapter V. Bands of molecules are left out, and they matter in dense air.
+HotAir HotAir::of(double joulesPerKg, double kgM3)
+{
+    constexpr double kR = 8.314462, kMole = 0.028965, kAvogadro = 6.02214076e23; // J/mol/K, kg of air
+    constexpr double kOxygenK = 59500, kNitrogenK = 113000, kIonK = 168600, kBeatK = 3390;                   // energies of the bonds, of the electron, of the swinging molecule
+    constexpr double kOxygen = 0.2320, kNitrogen = 0.7680;                                                  // shares by weight
+    constexpr double kGreenHz = 5.45e14, kGreenK = 26160;                                                   // light of 550 nm
+    const double atoms = 2 * kgM3 / kMole * kAvogadro; // for every cubic metre
+    // From x^2 / (1 - x) = q
+    const auto split = [](double q) { return q > 1e8 ? 1.0 : 2 / (1 + std::sqrt(1 + 4 / std::max(q, 1e-300))); };
+    HotAir out;
+    double loose = 0;
+    const auto energyAt = [&](double t) {
+        const double oxygen = split(150e3 / (kOxygen * kgM3) * std::exp(-kOxygenK / t)), nitrogen = split(130e3 / (kNitrogen * kgM3) * std::exp(-kNitrogenK / t));
+        loose = 0.21 * oxygen + 0.79 * nitrogen;
+        // 4.5 = 2 g+ / g0. The other number is (2 pi m k / h^2)^(3/2).
+        out.electrons = loose * split(4.5 * 2.4146e21 * std::pow(t, 1.5) / std::max(loose * atoms, 1.0) * std::exp(-kIonK / t));
+        const double swing = kBeatK / t / std::expm1(kBeatK / t);
+        return kR / kMole * (t * ((1 - loose) * (2.5 + swing) + 3 * (loose + out.electrons)) + 0.21 * oxygen * kOxygenK + 0.79 * nitrogen * kNitrogenK + 2 * out.electrons * kIonK);
+    };
+    double low = 0, high = joulesPerKg / (2.5 * kR / kMole);
+    for (int step = 0; step < 30; ++step)
+        (energyAt(0.5 * (low + high)) < joulesPerKg ? low : high) = 0.5 * (low + high);
+    out.kelvin = 0.5 * (low + high);
+    energyAt(out.kelvin);
+    const double each = 1e-6 * out.electrons * atoms; // in a cubic centimetre
+    out.stopsPerM = 100 * 3.69e8 * each * each / (std::sqrt(out.kelvin) * kGreenHz * kGreenHz * kGreenHz) * std::expm1(std::min(kGreenK / out.kelvin, 60.0));
+    return out;
+}
+
+double HotAir::looksK(double deepM) const
+{
+    // Planck's law, turned round, for a body that sends out this share of what a black one would
+    constexpr double kGreenK = 26160;
+    const double share = -std::expm1(-stopsPerM * deepM);
+    return share <= 0 ? 0 : kGreenK / std::log1p(std::expm1(std::min(kGreenK / kelvin, 600.0)) / share);
+}
+
 namespace
 {
 constexpr double kHigh = 60e3; // hardly any cloud of a bomb gets there
@@ -851,11 +892,16 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
             }
             // Hot air hides what is behind it, and glows, where there is enough of it. That this ends between a thousandth and a ten-thousandth
             // of the density at the ground, 50 to 65 km up, is our choice.
-            c.kelvin = std::min(c.kelvin, 300 + std::clamp(std::log10(c.densityKgM3) + 4, 0.F, 1.F) * std::max(c.kelvin - 300, 0.F));
+            const float whole = c.kelvin, dense = std::clamp(std::log10(c.densityKgM3) + 4, 0.F, 1.F);
+            c.kelvin = std::min(whole, 300 + dense * std::max(whole - 300, 0.F));
+            // Where it is even hotter its free electrons glow, however thin it is, if there is enough of it one behind the other.
+            if (dense < 1 && whole > 6000)
+                if (const float looks = static_cast<float>(HotAir::of(2.5 * kDry * whole, c.densityKgM3).looksK(wideM)); looks > c.kelvin)
+                    c.kelvin = looks, out.thinK = std::max<double>(out.thinK, looks);
             out.hottestK = std::max<double>(out.hottestK, c.kelvin);
             const double hides = CloudFilm::kDustM2Kg * c.dust + CloudFilm::kDropsM2Kg * c.drops + CloudFilm::kBrownM2Kg[1] * brownKg * c.smoke;
             stops.push_back(static_cast<float>(hides));
-            if (hides > thick)
+            if (hides > thick || (c.kelvin > 1500 && dense < 1)) // nothing is seen through what glows like that
                 out.cloudRadiusM = std::max(out.cloudRadiusM, (i + 1) * cell), out.cloudTopM = std::max(out.cloudTopM, (k + 1) * cell), foot = std::min(foot, k * cell);
             if (hides > thin || c.kelvin > 700)
                 out.radiusM = std::max(out.radiusM, (i + 2) * cell), out.topM = std::max(out.topM, (k + 2) * cell), base = std::min(base, (k - 1) * cell);

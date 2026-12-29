@@ -93,14 +93,14 @@
 4 to 5 km deep	深さ4〜5 km
 4.5 Gy	4.5 Gy
 400 to 600 kilotons	400〜600キロトン
-405 km away at most	最大405 km先まで
+405 km away within a second	405 km先まで、1秒以内
 41,000 years ago	4万1000年前
 42.6 kPa	42.6 kPa
 43 km up	上空43 km
 470 km of the San Andreas Fault broke in one go	サンアンドレアス断層が470 kmにわたって一気に動いた
 50,000 years ago	5万年前
 53 to 67 m	53〜67 m
-550 km away at most, on a clear day and from 50 km up	晴れた日に上空50 kmで爆発した場合、最大550 km先まで
+550 km away within a second, on a clear day and from 50 km up	550 km先まで、1秒以内（晴れた日、上空50 kmで爆発した場合）
 56,697 by both	2つの地震で56,697人
 6 August 1945, 8:15 in the morning.	1945年8月6日、午前8時15分。
 6 February 2023, 4:17 in the morning. A second one almost as strong followed nine hours later, and is not simulated here.	2023年2月6日、午前4時17分。9時間後にほぼ同じ強さの地震がもう一度起きましたが、ここでは計算していません。
@@ -2093,6 +2093,7 @@ harder than in any tornado ever measured, where another {0} live	さらに{0}が
 hardly	ほとんどない
 hardly any	ほとんどなし
 hardly any of it is flooded	ほとんど浸水しない
+hardly any. The hot air shoots more than {0} up, out of the atmosphere	ほとんどできない。熱い空気が大気圏を突き抜けて高さ{0}以上に達する
 hardly anybody	ほとんどなし
 hardly anybody dies	死亡はほとんどなし
 hardly disturbed	ほとんど乱れない

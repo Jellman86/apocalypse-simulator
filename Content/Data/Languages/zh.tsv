@@ -92,14 +92,14 @@
 4 to 5 km deep	深 4 至 5 km
 4.5 Gy	4.5 Gy
 400 to 600 kilotons	400 至 600 千吨
-405 km away at most	最远 405 km
+405 km away within a second	405 km 外，一秒之内
 41,000 years ago	4.1 万年前
 42.6 kPa	42.6 kPa
 43 km up	离地 43 km
 470 km of the San Andreas Fault broke in one go	圣安德烈亚斯断层一次破裂了 470 km
 50,000 years ago	5 万年前
 53 to 67 m	53 至 67 m
-550 km away at most, on a clear day and from 50 km up	晴天、在 50 km 高空爆炸时，最远 550 km
+550 km away within a second, on a clear day and from 50 km up	550 km 外，一秒之内（晴天，在 50 km 高空爆炸时）
 56,697 by both	两次地震共 56,697 人
 6 August 1945, 8:15 in the morning.	1945 年 8 月 6 日上午 8 时 15 分。
 6 February 2023, 4:17 in the morning. A second one almost as strong followed nine hours later, and is not simulated here.	2023 年 2 月 6 日凌晨 4 时 17 分。九小时后又发生了一次强度相近的地震，这里没有模拟。
@@ -2092,6 +2092,7 @@ harder than in any tornado ever measured, where another {0} live	另有{0}会遇
 hardly	几乎没有
 hardly any	几乎没有
 hardly any of it is flooded	几乎没有被淹
+hardly any. The hot air shoots more than {0} up, out of the atmosphere	几乎没有。热空气冲出大气层，升至 {0} 以上
 hardly anybody	几乎没有
 hardly anybody dies	几乎无人死亡
 hardly disturbed	几乎不受干扰

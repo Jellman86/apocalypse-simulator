@@ -75,14 +75,14 @@
 4 to 5 km deep
 4.5 Gy
 400 to 600 kilotons
-405 km away at most
+405 km away within a second
 41,000 years ago
 42.6 kPa
 43 km up
 470 km of the San Andreas Fault broke in one go
 50,000 years ago
 53 to 67 m
-550 km away at most, on a clear day and from 50 km up
+550 km away within a second, on a clear day and from 50 km up
 56,697 by both
 6 August 1945, 8:15 in the morning.
 6 February 2023, 4:17 in the morning. A second one almost as strong followed nine hours later, and is not simulated here.
@@ -2074,6 +2074,7 @@ harder than in any tornado ever measured, where another {0} live
 hardly
 hardly any
 hardly any of it is flooded
+hardly any. The hot air shoots more than {0} up, out of the atmosphere
 hardly anybody
 hardly anybody dies
 hardly disturbed

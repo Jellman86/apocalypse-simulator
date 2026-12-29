@@ -112,14 +112,14 @@
 4 to 5 km deep	4 a 5 km de profundidad
 4.5 Gy	4,5 Gy
 400 to 600 kilotons	400 a 600 kilotones
-405 km away at most	a 405 km como mucho
+405 km away within a second	a 405 km, en un segundo
 41,000 years ago	hace 41 000 años
 42.6 kPa	42,6 kPa
 43 km up	a 43 km de altura
 470 km of the San Andreas Fault broke in one go	Se rompieron de golpe 470 km de la falla de San Andrés
 50,000 years ago	Hace 50 000 años
 53 to 67 m	53 a 67 m
-550 km away at most, on a clear day and from 50 km up	a 550 km como mucho, en un día despejado y desde 50 km de altura
+550 km away within a second, on a clear day and from 50 km up	a 550 km, en un segundo, en un día despejado y desde 50 km de altura
 56,697 by both	56 697 entre los dos
 6 August 1945, 8:15 in the morning.	6 de agosto de 1945, 8:15 de la mañana.
 6 February 2023, 4:17 in the morning. A second one almost as strong followed nine hours later, and is not simulated here.	6 de febrero de 2023, 4:17 de la mañana. Nueve horas después hubo otro casi igual de fuerte, que aquí no se simula.
@@ -2112,6 +2112,7 @@ harder than in any tornado ever measured, where another {0} live	más fuerte que
 hardly	apenas
 hardly any	casi nada
 hardly any of it is flooded	casi nada se inunda
+hardly any. The hot air shoots more than {0} up, out of the atmosphere	casi ninguna. El aire caliente sale disparado a más de {0} de altura, fuera de la atmósfera
 hardly anybody	casi nadie
 hardly anybody dies	no muere casi nadie
 hardly disturbed	casi sin cambios

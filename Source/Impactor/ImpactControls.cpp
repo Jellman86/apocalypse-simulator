@@ -2916,8 +2916,6 @@ void FImpactControls::PlanGiants()
 	for (const int32 Seconds : {1, 6, 20, 50, 100, 200, 600, 1100})
 		At(Seconds, *FString::Printf(TEXT("gnomon_%04d"), Seconds));
 	Check(TEXT("After 200 s it is higher than 150 km"), [this] { Scene().SetTime(200); return True(TEXT("High"), Scene().CloudNow().cloudTopM > 150e3); });
-	Click(TEXT("Planet"));
-	At(200, TEXT("gnomon_space_0200"));
 	Click(TEXT("From your place"));
 	for (const int32 Seconds : {1, 8, 60, 200})
 		At(Seconds, *FString::Printf(TEXT("gnomon_from_vegas_%04d"), Seconds));
@@ -2934,13 +2932,11 @@ void FImpactControls::PlanGiants()
 	Do([this] { Scene().SetHome({TEXT("Los Angeles, California, United States"), 34.052, -118.244}); });
 	Watch(TEXT("sundial"));
 	Until(200, [this] { return Scene().GetCloud()->IsReady() && !Scene().GetCloud()->IsWorking(); });
-	for (const int32 Seconds : {0, 1, 5, 15, 40, 120, 600})
+	for (const int32 Seconds : {0, 1, 2, 4, 7, 12, 20, 40, 120, 600})
 		At(FMath::Max(0.1, static_cast<double>(Seconds)), *FString::Printf(TEXT("sundial_%04d"), Seconds));
-	Click(TEXT("Planet"));
-	At(5, TEXT("sundial_space_0005"));
-	At(40, TEXT("sundial_space_0040"));
+	Check(TEXT("Sundial: the air glows out to 100 km"), [this] { Scene().SetTime(6); const impact::CloudFilm::Frame Now = Scene().CloudNow(); return True(TEXT("Glows"), Now.thinK > 1500) + True(TEXT("Far"), Now.smokeRadiusM > 100e3); });
 	Click(TEXT("From your place"));
-	for (const int32 Seconds : {1, 5, 40, 300})
+	for (const int32 Seconds : {1, 3, 8, 15, 40, 300})
 		At(Seconds, *FString::Printf(TEXT("sundial_from_la_%04d"), Seconds));
 	Click(TEXT("Map"));
 	Settled();

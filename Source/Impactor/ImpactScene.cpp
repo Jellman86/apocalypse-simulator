@@ -1503,7 +1503,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	UpdateTrail(Frame, Eye, ViewM);
 	UpdateWake();
 	UpdateCurtain(Frame);
-	const impact::NuclearFrame Explosion = IsNuclear() ? Bombs.Bomb().frameAt(SinceBurst()) : impact::NuclearFrame();
+	const impact::NuclearFrame Explosion = IsNuclear() ? ExplosionNow() : impact::NuclearFrame();
 	if (!IsVolcano())
 		UpdateCloud(Explosion, Frame);
 	if (IsNuclear())

@@ -101,14 +101,14 @@
 4 to 5 km deep	da 4 a 5 km di profondità
 4.5 Gy	4,5 Gy
 400 to 600 kilotons	da 400 a 600 chilotoni
-405 km away at most	al massimo a 405 km
+405 km away within a second	a 405 km, in un secondo
 41,000 years ago	41.000 anni fa
 42.6 kPa	42,6 kPa
 43 km up	a 43 km di quota
 470 km of the San Andreas Fault broke in one go	470 km della faglia di San Andreas si ruppero in un colpo solo
 50,000 years ago	50.000 anni fa
 53 to 67 m	da 53 a 67 m
-550 km away at most, on a clear day and from 50 km up	al massimo a 550 km, in una giornata limpida e da 50 km di quota
+550 km away within a second, on a clear day and from 50 km up	a 550 km, in un secondo, in una giornata limpida e da 50 km di quota
 56,697 by both	56.697 per i due terremoti
 6 August 1945, 8:15 in the morning.	6 agosto 1945, ore 8:15 del mattino.
 6 February 2023, 4:17 in the morning. A second one almost as strong followed nine hours later, and is not simulated here.	6 febbraio 2023, ore 4:17 del mattino. Un secondo terremoto, forte quasi altrettanto, seguì nove ore dopo e qui non è simulato.
@@ -2101,6 +2101,7 @@ harder than in any tornado ever measured, where another {0} live	più forte che 
 hardly	difficilmente
 hardly any	quasi niente
 hardly any of it is flooded	quasi niente viene sommerso
+hardly any. The hot air shoots more than {0} up, out of the atmosphere	quasi nessuna. L’aria calda schizza a più di {0}, fuori dall’atmosfera
 hardly anybody	quasi nessuno
 hardly anybody dies	non muore quasi nessuno
 hardly disturbed	appena disturbata
