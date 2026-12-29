@@ -5156,6 +5156,9 @@ void FImpactControls::PlanSea()
 	At(3 * 3600, TEXT("sea_large_three_hours"));
 	Click(TEXT("Map"));
 	At(4 * 3600, TEXT("sea_large_map"));
+	Check(TEXT("The verdict says that a tsunami comes on top, and how deep"), [this] {
+		return True(TEXT("Said"), Find([](SWidget& One) { return One.GetType() == TEXT("STextBlock") && static_cast<STextBlock&>(One).GetText().ToString().StartsWith(TEXT("That does not count the tsunami. It comes after ")); }).IsValid());
+	});
 	Do([this] { Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });
 }
 

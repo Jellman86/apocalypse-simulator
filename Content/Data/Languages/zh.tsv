@@ -1347,6 +1347,7 @@ That counts only the shaking, not the tsunami.	这只计算震动，不包括海
 That decides which half of the Earth starts in summer.	这决定了哪半个地球从夏天开始。
 That does not count people who drown in the tsunami.	这不包括在海啸中溺亡的人。
 That does not count the fallout, which comes later and kills more slowly.	这不包括放射性尘埃，它来得更晚，致死也更慢。
+That does not count the tsunami. It comes after {0}, and the water gets {1} deep here.	这不包括海啸。海啸在 {0}后到达，这里的水深会达到 {1}。
 That is at night. On a sunny afternoon, with more people outdoors, it is {0}.	这是夜里的情况。如果是晴朗的下午，户外的人更多，会有{0}死亡。
 That the usual attack applies to every place except London, and that London's ten weapons are equal.	假定除伦敦外，每个地点都遭到标准攻击；伦敦的十枚核武器当量相同。
 That would make it smaller than 1 m or larger than 500 km.	这样大小会不到 1 m 或超过 500 km。

@@ -461,7 +461,9 @@ TSharedRef<SWidget> SImpactPanel::PlacePage()
 		{
 			const TOptional<FImpactShare> Found = Scene->KilledHere();
 			// Lower waves than this only make the currents at the shore stronger.
-			return !WaveHere() || WaveHere()->peakM.high < 0.3 ? FString() : Found && !IsComet() && !SeaVerdict(Found->Night).IsEmpty() ? Say(TEXT("How many it kills depends on who gets to high ground.")) : Say(TEXT("That does not count people who drown in the tsunami."));
+			return !WaveHere() || WaveHere()->peakM.high < 0.3 ? FString() : Found && !IsComet() && !SeaVerdict(Found->Night).IsEmpty() ? Say(TEXT("How many it kills depends on who gets to high ground."))
+				: WaveHere()->floodM >= dangers(Layer::Flood)[0].some ? Say(TEXT("That does not count the tsunami. It comes after {0}, and the water gets {1} deep here."), {ImpactText::Seconds(SeaComes(*WaveHere())), Rough(WaveHere()->floodM)})
+				: Say(TEXT("That does not count people who drown in the tsunami."));
 		}
 		if (IsStar())
 			return Scene->Shine().Harms() ? Say(TEXT("Nobody can say how many would die. For years the sun would harm people, crops and life in the sea, and hunger could follow.")) : FString();

@@ -1329,6 +1329,7 @@ That counts only the shaking, not the tsunami.
 That decides which half of the Earth starts in summer.
 That does not count people who drown in the tsunami.
 That does not count the fallout, which comes later and kills more slowly.
+That does not count the tsunami. It comes after {0}, and the water gets {1} deep here.
 That is at night. On a sunny afternoon, with more people outdoors, it is {0}.
 That the usual attack applies to every place except London, and that London's ten weapons are equal.
 That would make it smaller than 1 m or larger than 500 km.
