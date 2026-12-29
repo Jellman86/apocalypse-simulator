@@ -7,6 +7,7 @@
 #include "ImpactOcean.h"
 
 #include "Components/DirectionalLightComponent.h"
+#include "Components/SkyLightComponent.h"
 
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
@@ -292,7 +293,7 @@ void AImpactScene::UpdateShade()
 {
 	const bool bWas = bShaded;
 	const bool bUnder = IsRock() && bLookFromHome && bShowMushroom && Time > 0 && Setup == ESetup::None && HasCloud() && Cloud->IsReady();
-	impact::Shade Light;
+	impact::UnderCloud Light;
 	if (bUnder)
 	{
 		const FVector Out = ObserverOut(), To = -Sun->GetForwardVector(), Away = FVector::VectorPlaneProject(Out - FVector::UpVector, Out).GetSafeNormal();
@@ -311,7 +312,7 @@ void AImpactScene::UpdateShade()
 }
 
 // Somebody under a wide cloud is in the dark, but for what comes from the open sky beyond its edge.
-void AImpactScene::Darken(const impact::Shade& Light)
+void AImpactScene::Darken(const impact::UnderCloud& Light)
 {
 	// How bright the whole sky is there. Without sunshine that is all there is.
 	const double Around = FMath::Clamp(Light.all() / 0.15, 0.0, 1.0);

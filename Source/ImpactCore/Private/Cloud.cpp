@@ -696,7 +696,7 @@ CloudFilm::Frame CloudFilm::between(double frame) const
     return {mix(&Frame::seconds), mix(&Frame::radiusM), mix(&Frame::baseM), mix(&Frame::topM), mix(&Frame::cloudRadiusM), mix(&Frame::cloudTopM), mix(&Frame::hottestK), mix(&Frame::fogRadiusM), mix(&Frame::fogTopM), mix(&Frame::smokeRadiusM), mix(&Frame::smokeTopM), mix(&Frame::smokeMiddleM), mix(&Frame::cellM), mix(&Frame::footM)};
 }
 
-Shade CloudFilm::shadeAt(double seconds, double distanceM, double sunHighDeg, double sunAwayDeg) const
+UnderCloud CloudFilm::shadeAt(double seconds, double distanceM, double sunHighDeg, double sunAwayDeg) const
 {
     if (frames.empty())
         return {};
@@ -740,7 +740,7 @@ Shade CloudFilm::shadeAt(double seconds, double distanceM, double sunHighDeg, do
             sky += left(std::asin(std::sqrt((h + 0.5) / kHighs)), away) / (kRound * kHighs);
         horizon = std::max(horizon, left(3 * rad, away));
     }
-    Shade out;
+    UnderCloud out;
     out.through = left(std::max(sunHighDeg, 0.5) * rad, sunAwayDeg * rad);
     out.aside = kSky * sky * (1 - out.through);
     out.horizon = horizon;

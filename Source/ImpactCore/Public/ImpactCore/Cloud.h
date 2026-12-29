@@ -151,7 +151,7 @@ struct IMPACTCORE_API CloudCause
 
 // What a cloud leaves of the daylight on the ground under it, as shares of a bright day: what comes through it, and what comes in from the
 // open sky beyond its edge. Then how bright that sky still looks from there, as a share of its usual brightness.
-struct Shade
+struct UnderCloud
 {
     double through = 1.0, aside = 0.0, horizon = 1.0;
     double all() const { return through + aside < 1 ? through + aside : 1; }
@@ -201,7 +201,7 @@ struct IMPACTCORE_API CloudFilm
     double frameAt(double seconds) const;
     Frame between(double frame) const;
     // So far from its axis, with the Sun this high in the sky and that far round from the direction away from the axis.
-    Shade shadeAt(double seconds, double distanceM, double sunHighDeg, double sunAwayDeg) const;
+    UnderCloud shadeAt(double seconds, double distanceM, double sunHighDeg, double sunAwayDeg) const;
 };
 
 struct CloudProgress
