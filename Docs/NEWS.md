@@ -29,6 +29,10 @@
 
 - The tsunamis of giant asteroids come to an end. Asteroids of some hundred kilometres boil the sea away instead.
 - No dark map drifts over the ground at night any more.
+- On the map of a single bomb, the outer edge of **Chance of dying** no longer looks as bad as the middle.
+- **When the blast arrives** has a colour of its own, so you can read the names on the map close to a bomb.
+- The key of **When the ash arrives** shows the right times.
+- The map of the cold after a large asteroid is no longer white all over.
 - How far away an airburst can be heard follows what people heard in 1908.
 
 ## 0.3
