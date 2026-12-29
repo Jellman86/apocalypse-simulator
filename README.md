@@ -13,7 +13,7 @@ A disaster simulator for Unreal Engine 5.9: asteroid impacts, earthquakes, volca
 **[The guide](Docs/GUIDE.md)** explains every screen, with pictures, and needs no knowledge of physics.
 
 - **Asteroids and comets**, from the size of a car to a small moon: blast, wind, heat, shaking, falling rock and air temperature around the whole planet, and tsunamis when they land in the sea.
-- **A comet in pieces**, like the one that hit Jupiter in 1994: up to 20 impacts, minutes or hours apart, while the Earth turns underneath them. The map and the deaths add up all of them.
+- **A comet in pieces**, like the one that hit Jupiter in 1994: up to 60 impacts, minutes or hours apart, while the Earth turns underneath them. The map and the deaths add up all of them.
 - **Earthquakes** on any fault you like, or on a real plate boundary: how hard the ground shakes and when, how far the land moves for good, the tsunami across the oceans, and how many people the shaking kills. Eight real earthquakes are ready to watch, and three that governments prepare for.
 - **Volcanoes**, from Pinatubo to the largest on record: a column of ash that rises as far as its heat takes it, ash over half a continent with the usual winds of the month, glowing ash flows, and the cold years that follow. Pinatubo, Tambora and Toba are ready to watch as they happened, and Yellowstone as it might.
 - **Exploding stars**, near or far: what their rays do to the ozone layer, for how many years, and how fast you burn in the sun afterwards.
