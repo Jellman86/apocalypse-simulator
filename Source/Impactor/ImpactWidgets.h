@@ -37,13 +37,15 @@ bool ForFingers(); // whether everything one can press has to be as large as a f
 void ToTheTop();   // of everything that scrolls
 TSharedRef<SWidget> Small(FWords Text, FAct Action, FName Tag, float Size = 14); // a button that is no larger than its words
 TSharedRef<SWidget> Small(const FString& Text, FAct Action, FName Tag, float Size = 14);
+TSharedRef<SWidget> SmallMain(FWords Text, FAct Action, FName Tag, FTest Main, float Size = 14); // which may be the one to press next
 TSharedRef<SWidget> HeadOf(TSharedRef<SWidget> Left, TSharedRef<SWidget> Right); // a heading, and what belongs at the other end of its line
 TSharedRef<SWidget> Link(const FString& Text, FAct Action, FName Tag, float Size = 15); // to a page on the internet
 TSharedRef<SWidget> Button(const FString& Text, FAct Action, FName Tag, bool bMain = false);
 TSharedRef<SWidget> Button(FWords Text, FAct Action, FName Tag, bool bMain = false, FTest Marked = nullptr); // Marked puts the triangle for "play" in front
 TSharedRef<SWidget> PlayMark(FTest Running); // the triangle, or two bars while it is running
 TSharedRef<SWidget> DoneMark(); // a small tick
-TSharedRef<SWidget> Deadline(bool bMost); // the red line of a map where people start to die, or most do
+TSharedRef<SWidget> Deadline(bool bMost); // the red line of a map where people start to die, which is dashed, or most do
+void Dashed(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2D& From, double Width, double Thick); // the same, from left to right
 // One line of a list, with a thin line above it. What it Leads with, like a year, stands in a column of its own.
 TSharedRef<SWidget> Listed(const FString& Lead, const FString& Name, const FString& About, FAct Action, FName Tag);
 // Something to choose, with a line about it.
@@ -158,11 +160,11 @@ public:
 		SLATE_ARGUMENT(TFunction<FLinearColor(double)>, Colour)
 		SLATE_ARGUMENT(TFunction<TArray<FNumber>()>, Numbers)
 		SLATE_ARGUMENT(TFunction<TOptional<double>()>, Pointer)				 // a small arrow
-		SLATE_ARGUMENT(TFunction<TArray<FBand>()>, Bands)					 // where it kills, as red lines below the colours
+		SLATE_ARGUMENT(TFunction<TArray<FBand>()>, Bands)					 // where it kills, as red lines above the colours
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args);
-	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(200, 40); }
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(200, 45); }
 	virtual bool ComputeVolatility() const override { return true; }
 	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override;
 

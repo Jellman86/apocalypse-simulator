@@ -105,7 +105,7 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 			{
 				const auto Text = [Of, L, How] { return Deadly(L, Of(), How); };
 				Put(More, When([Text] { return !Text().IsEmpty(); }, SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, How == Harm::Most ? 7 : 8, 8, 0)[ Deadline(How == Harm::Most) ]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, 7, 8, 0)[ Deadline(How == Harm::Most) ]
 					+ SHorizontalBox::Slot()[ Words(Text, 14) ]), 3);
 			}
 			Put(More, Words([Of] { return Of().known() && *Of().how ? Say(Of().how) : FString(); }, 13, false, Soft), 3);
@@ -217,7 +217,12 @@ TSharedRef<SWidget> SImpactPanel::Aftermath()
 {
 	const auto IsAt = [this](AImpactPawn::EView Which) { return Rig() && Rig()->GetView() == Which; };
 	const TSharedRef<SWrapBox> Ways = SNew(SWrapBox).PreferredSize(560).InnerSlotPadding(FVector2D(8, 8));
-	const auto Way = [&Ways](FTest Fits, const TCHAR* Name, FAct Act, FName Tag) { Ways->AddSlot()[ When(MoveTemp(Fits), Small(Say(Name), MoveTemp(Act), Tag, 15)) ]; };
+	// The first one that fits is what most people want next.
+	const TSharedRef<TArray<FTest>> Before = MakeShared<TArray<FTest>>();
+	const auto Way = [&Ways, Before](FTest Fits, const TCHAR* Name, FAct Act, FName Tag) {
+		const int32 This = Before->Add(Fits);
+		Ways->AddSlot()[ When(MoveTemp(Fits), SmallMain([Text = Say(Name)] { return Text; }, MoveTemp(Act), Tag, [Before, This] { return Before->IndexOfByPredicate([](const FTest& One) { return One(); }) == This; }, 15)) ];
+	};
 	using EView = AImpactPawn::EView;
 	Way([IsAt] { return !IsAt(EView::Map); }, TEXT("See it on the map"), [this] {
 		Page = EPage::Damage;
@@ -229,7 +234,7 @@ TSharedRef<SWidget> SImpactPanel::Aftermath()
 		if (Rig())
 			Rig()->Show(EView::Home);
 	}, "Aftermath home");
-	Way([] { return true; }, TEXT("What happened somewhere else?"), [this] {
+	Way([] { return true; }, TEXT("Check another town"), [this] {
 		Page = EPage::Place;
 		if (Controller())
 			Controller()->PickHome(true);
@@ -244,7 +249,7 @@ TSharedRef<SWidget> SImpactPanel::Aftermath()
 				+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[ Words(Say(TEXT("The aftermath")), 19, true) ]
 				+ SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Close")), [this] { if (Scene.IsValid()) Scene->bPlayedOut = false; }, "Aftermath close", 13) ] ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 12)
-			[ SNew(SBox).WidthOverride(560)[ Words([this] { return Rig() && Rig()->IsMap() ? Say(TEXT("The simulation is over. Point at the map to see what happened there, or drag the timeline back.")) : Say(TEXT("The simulation is over. Open the map and point anywhere to see what happened, or drag the timeline back.")); }, 15, false, Soft) ] ]
+			[ SNew(SBox).WidthOverride(560)[ Words([this] { return Rig() && Rig()->IsMap() ? Say(ForFingers() ? TEXT("The simulation is over. Tap the map to see what happened there, or drag the timeline back.") : TEXT("The simulation is over. Point at the map to see what happened there, or drag the timeline back.")) : Say(TEXT("The simulation is over. Look around, or drag the timeline back.")); }, 15, false, Soft) ] ]
 			+ SVerticalBox::Slot().AutoHeight()[ Ways ] ]);
 }
 

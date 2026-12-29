@@ -753,13 +753,24 @@ void FImpactControls::CheckCloud(const FString& Name)
 // Goes to the list of events and picks one, as a user would.
 void FImpactControls::Watch(const TCHAR* Id)
 {
+	static const TSet<FString> Imagined = {TEXT("cascadia"), TEXT("shakeout"), TEXT("nankai"), TEXT("miss2012"), TEXT("2024yr4"), TEXT("wr104"), TEXT("yellowstone"), TEXT("betelgeuse"), TEXT("levy"),
+		TEXT("swarm"), TEXT("dark"), TEXT("taken"), TEXT("oval"), TEXT("furnace"), TEXT("moon"), TEXT("planet"), TEXT("slow"), TEXT("still"), TEXT("sudden"), TEXT("quarter"), TEXT("hangs"), TEXT("near"),
+		TEXT("brighter"), TEXT("dimmer"), TEXT("sunout"), TEXT("giant")};
 	Do([this] { Mode.Panel->GoTo(SImpactPanel::EScreen::Start); });
+	Shelf(Imagined.Contains(Id) ? TEXT("What if") : TEXT("Real events"));
 	Click(Id);
+}
+
+// One of the three lists on the first screen, by its name in English.
+void FImpactControls::Shelf(const TCHAR* Name)
+{
+	ClickAt([this, Name] { return Centre(Text(ImpactText::Say(Name))); });
 }
 
 void FImpactControls::Take(const TCHAR* Kind)
 {
 	Do([this] { Mode.Panel->GoTo(SImpactPanel::EScreen::Start); });
+	Shelf(TEXT("Make your own"));
 	Click(FString(TEXT("Start ")) + Kind);
 }
 
@@ -777,7 +788,7 @@ void FImpactControls::Plan()
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
 		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("spoken"), &FImpactControls::PlanSpoken}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
-		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
+		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("ask"), &FImpactControls::PlanAsk}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("hand")};
 	FString Asked;
@@ -1044,7 +1055,7 @@ void FImpactControls::PlanGuide()
 	Enter(TEXT("Diameter"), TEXT("1 km"));
 	Enter(TEXT("Impact"), TEXT("38, -30.5"));
 	Enter(TEXT("Home"), TEXT("lisbon"));
-	Click(TEXT("Work first"));
+	Do([] { FImpactReady::Want(true); });
 	Take1(TEXT("settings-asteroid"));
 	Click(TEXT("Simulate"));
 	Until(30, [this] { return Scene().Readying().Share() > 0.5; });
@@ -1067,9 +1078,9 @@ void FImpactControls::PlanGuide()
 	Enter(TEXT("Yield"), TEXT("800 kt"));
 	Enter(TEXT("Impact"), TEXT("lyon"));
 	Enter(TEXT("Home"), TEXT("vienne"));
-	Click(TEXT("Work first"));
+	Do([] { FImpactReady::Want(true); });
 	Take1(TEXT("settings-weapon"));
-	Click(TEXT("Work first"));
+	Do([] { FImpactReady::Want(false); });
 	Enter(TEXT("Yield"), TEXT("300 kt"));
 	Click(TEXT("Simulate"));
 	Click(TEXT("Map"));
@@ -1086,9 +1097,9 @@ void FImpactControls::PlanGuide()
 	Take(TEXT("war"));
 	Do([this] { Scene().SetHome({}); });
 	Click(TEXT("squareleg"));
-	Click(TEXT("Work first"));
+	Do([] { FImpactReady::Want(true); });
 	Take1(TEXT("settings-war"));
-	Click(TEXT("Work first"));
+	Do([] { FImpactReady::Want(false); });
 
 	Watch(TEXT("hiroshima"));
 	Click(TEXT("In reality"));
@@ -1214,11 +1225,9 @@ void FImpactControls::PlanSlips()
 		Scene().SetHome({}); // as for somebody who has not chosen one yet
 		Mode.Panel->GoTo(EScreen::Start);
 	});
-	Click(TEXT("Choose your place"));
-	Until(3, [this] { return Tagged(TEXT("First home value")).IsValid(); });
-	Check(TEXT("The town can be typed in before anything else"), [this] { return True(TEXT("A field for it"), Tagged(TEXT("First home value")).IsValid()); });
-	Enter(TEXT("First home"), TEXT("lisbon"));
-	Check(TEXT("And that is where one is"), [this] { return True(TEXT("Lisbon"), Scene().GetHome().Name.StartsWith(TEXT("Lisbon"))); });
+	Check(TEXT("The town can be typed in before anything else"), [this] { return True(TEXT("A field for it"), Tagged(TEXT("Home value")).IsValid()) + True(TEXT("Nothing about the user yet"), !Tagged(TEXT("Me bomb"))); });
+	Enter(TEXT("Home"), TEXT("lisbon"));
+	Check(TEXT("And that is where one is"), [this] { return True(TEXT("Lisbon"), Scene().GetHome().Name.StartsWith(TEXT("Lisbon"))) + True(TEXT("What would happen there"), Tagged(TEXT("Me bomb")).IsValid()); });
 	Wait(3);
 	Shot(TEXT("slips_1_town"));
 
@@ -1290,7 +1299,17 @@ void FImpactControls::PlanStart()
 	Check(TEXT("The finest pictures"), [] { return True(TEXT("Chosen"), FImpactPace::Wish() == FImpactPace::EWish::Fine) + True(TEXT("Shorter steps"), FImpactPace::Strides() < 0.7); });
 	Click(TEXT("Picture automatic"));
 	Check(TEXT("And back"), [] { return Same(TEXT("As usual"), FImpactPace::Effort(), 1); });
+	Click(TEXT("Work first"));
+	Check(TEXT("Whether to work everything out first is a setting"), [] { return True(TEXT("On"), FImpactReady::IsWanted()); });
+	Click(TEXT("Work first"));
+	Check(TEXT("That can be switched off again"), [] { return True(TEXT("Off"), !FImpactReady::IsWanted()); });
 	Click(TEXT("Picture back"));
+	for (const TCHAR* Name : {TEXT("Real events"), TEXT("What if"), TEXT("Make your own")})
+	{
+		Shelf(Name);
+		Shot(FString::Printf(TEXT("start_3_%s"), *FString(Name).Replace(TEXT(" "), TEXT("_"))));
+		Check(FString::Printf(TEXT("The list \"%s\" fits"), Name), [this] { return CutOff(); });
+	}
 	Click(TEXT("Start asteroid"));
 	Do([this] { Rig().Snap(); });
 	Check(TEXT("The settings, beside the whole Earth"), [this, Quiet] { return Quiet() + True(TEXT("Settings"), Mode.Panel->GetScreen() == EScreen::Setup && Scene().GetSetup() == ESetup::Path) + True(TEXT("Map"), Rig().IsMap()) + True(TEXT("Ready to be clicked"), Scene().bPlacing); });
@@ -3273,6 +3292,8 @@ FString FImpactControls::AtRandom(FRandomStream& Dice)
 		const TCHAR* Id = Events[Dice.RandRange(0, UE_ARRAY_COUNT(Events) - 1)];
 		if (const TSharedPtr<SWidget> One = Tagged(Id))
 			Move(Centre(One)), Button(true);
+		else // it is in the other list, which some later click may open
+			Move(Centre(Text(ImpactText::Say(TEXT("Real events"))))), Button(true);
 		return Id;
 	}
 	const FVector2D From = Somewhere(), To = Somewhere();
@@ -3384,14 +3405,12 @@ void FImpactControls::PlanWaiting()
 	using EState = FImpactReady::EState;
 	const auto Is = [this](EState What) { return Scene().Readying().GetState() == What; };
 	const auto View = [this] { return Mode.GetWorld()->GetGameViewport(); };
-	// Before the first real choice, the one on the settings page.
 	Take(TEXT("weapon"));
 	Enter(TEXT("Impact"), TEXT("lyon"));
 	Enter(TEXT("Home"), TEXT("villeurbanne"));
 	Wait(2.5);
 	Shot(TEXT("waiting_settings"));
-	Click(TEXT("Work first"));
-	Check(TEXT("Working everything out first can be chosen"), [] { return True(TEXT("Chosen"), FImpactReady::IsWanted()); });
+	Do([] { FImpactReady::Want(true); });
 	Click(TEXT("Simulate"));
 	Wait(0.5);
 	Check(TEXT("The loading screen covers a clock that stands still"), [this, Is, View] {
@@ -3510,7 +3529,7 @@ void FImpactControls::PlanWaiting()
 	// And as it was before, for those who would rather watch it grow.
 	Take(TEXT("weapon"));
 	Enter(TEXT("Yield"), TEXT("0.7 Mt")); // whatever has been worked out before is still known
-	Click(TEXT("Work first"));
+	Do([] { FImpactReady::Want(false); });
 	Click(TEXT("Simulate"));
 	Wait(0.3);
 	Check(TEXT("Without it, it plays at once"), [this, Is] { return True(TEXT("Off"), Is(EState::Off)) + True(TEXT("Playing"), Scene().bPlaying); });
@@ -3524,6 +3543,113 @@ void FImpactControls::PlanWaiting()
 	Check(TEXT("The same once more is not cut"), [this] { return True(TEXT("Whole"), !Scene().WasCut()); });
 	Until(20, [this] { return Scene().CanStop(); });
 	Check(TEXT("But worked out afresh"), [this] { return True(TEXT("Working"), Scene().CanStop()); });
+}
+
+// What people want to know first: what it would do to them, and to the town next to theirs.
+void FImpactControls::PlanAsk()
+{
+	static const TCHAR* const All[] = {TEXT("time"), TEXT("killers"), TEXT("wave"), TEXT("indoors"), TEXT("safe"), TEXT("towns"), TEXT("fallout"), TEXT("years"), TEXT("power"), TEXT("radio"), TEXT("normal"), TEXT("closer"), TEXT("really")};
+	const auto Home = [this](const TCHAR* Name, double Latitude, double Longitude) { Do([this, Name, Latitude, Longitude] { Scene().SetHome({Name, Latitude, Longitude}); }); };
+	// Opens the page about the user's place at the end of it all, sees that it asks just these, and opens each of them.
+	const auto Look = [this](const FString& Name, const FString& Asks) {
+		Until(120, [this] { return Scene().GetProgress().Tasks().IsEmpty(); });
+		ToTheEnd();
+		Do([this] { Mode.Panel->ShowPage(EPage::Place); });
+		Wait(2.5); // for the towns
+		Shot(FString::Printf(TEXT("ask_%s"), *Name));
+		Check(FString::Printf(TEXT("%s: the questions that fit"), *Name), [this, Asks] {
+			FString Seen;
+			for (const TCHAR* One : All)
+				if (Tagged(FString(TEXT("Ask ")) + One))
+					Seen += (Seen.IsEmpty() ? TEXT("") : TEXT(" ")) + FString(One);
+			return True(*Seen, Seen == Asks) + CutOff();
+		});
+		TArray<FString> Each;
+		Asks.ParseIntoArray(Each, TEXT(" "));
+		for (const FString& One : Each)
+		{
+			Click(TEXT("Ask ") + One);
+			Wait(0.2);
+			Reveal([this, One] { return Tagged(TEXT("Ask ") + One); });
+			Shot(FString::Printf(TEXT("ask_%s_%s"), *Name, *One));
+			Check(FString::Printf(TEXT("%s, %s: the answer fits"), *Name, *One), [this] { return CutOff(); });
+		}
+	};
+
+	// Straight from the first screen, with the bomb right above.
+	Home(TEXT("Lyon, France"), 45.757, 4.79);
+	Do([this] { Mode.Panel->GoTo(EScreen::Start); });
+	Wait(1);
+	Shot(TEXT("ask_start"));
+	Check(TEXT("The first screen fits with a place on it"), [this] { return CutOff(); });
+	Click(TEXT("Me bomb"));
+	Check(TEXT("One click sets off a bomb overhead"), [this] { return True(TEXT("A bomb"), Scene().IsNuclear()) + True(TEXT("Results"), Mode.Panel->GetScreen() == EScreen::Results) + Same(TEXT("Metres away"), Scene().ObserverM, 0, 1) + Same(TEXT("Yield"), Scene().Attack().Plan().Weapon.yieldKt, 300); });
+	Look(TEXT("bomb"), TEXT("time killers indoors safe towns closer really"));
+	Do([this] { Mode.Panel->ShowPage(EPage::Damage); });
+	Shot(TEXT("ask_bomb_damage"));
+	Do([this] { Mode.Panel->ShowPage(EPage::Place); });
+
+	// The town next to it, and back.
+	Click(TEXT("Ask towns"));
+	Until(20, [this] { return Tagged(TEXT("Town 1")).IsValid(); });
+	Click(TEXT("Town 1"));
+	Wait(1);
+	Check(TEXT("The next town is one click away"), [this] { return True(TEXT("Somewhere else"), Scene().ObserverM > 1000 && Scene().ObserverM < 1e5) + True(TEXT("A way back"), Tagged(TEXT("Back home")).IsValid()) + CutOff(); });
+	Shot(TEXT("ask_bomb_town"));
+	Click(TEXT("Back home"));
+	Wait(0.5);
+	Check(TEXT("And so is the way back"), [this] { return Same(TEXT("Metres away"), Scene().ObserverM, 0, 1) + True(TEXT("No way back needed"), !Tagged(TEXT("Back home"))); });
+	Click(TEXT("Ask safe"));
+	Until(30, [this] { return Tagged(TEXT("Go there")).IsValid(); });
+	Shot(TEXT("ask_bomb_safe"));
+	Click(TEXT("Go there"));
+	Wait(1);
+	Check(TEXT("The nearest safe town is safe"), [this] { return True(TEXT("Further away"), Scene().ObserverM > 5000) + Same(TEXT("Dying"), Scene().DiesAt(Scene().ObserverPlace().X, Scene().ObserverPlace().Y).Get(1), 0, 0.001); });
+	Shot(TEXT("ask_bomb_safe_there"));
+	Click(TEXT("Back home"));
+	Click(TEXT("Ask closer"));
+	Click(TEXT("Move 10"));
+	Wait(0.5);
+	Check(TEXT("The bomb can be moved from there"), [this] { return Same(TEXT("Metres away"), Scene().ObserverM, 10000, 60) + True(TEXT("Results"), Mode.Panel->GetScreen() == EScreen::Results); });
+	Look(TEXT("bomb_10km"), TEXT("time killers indoors safe towns closer really"));
+
+	const auto Me = [this](const TCHAR* Which) {
+		Do([this] { Mode.Panel->GoTo(EScreen::Start); });
+		Click(FString(TEXT("Me ")) + Which);
+	};
+	Me(TEXT("asteroid"));
+	Look(TEXT("asteroid"), TEXT("time killers safe towns closer really"));
+	Do([this] { Mode.Panel->ShowPage(EPage::Damage); });
+	Shot(TEXT("ask_asteroid_damage"));
+	Me(TEXT("quake"));
+	Look(TEXT("quake"), TEXT("time killers safe towns closer really"));
+	Do([this] { Mode.Panel->ShowPage(EPage::Damage); });
+	Shot(TEXT("ask_quake_damage"));
+	Me(TEXT("dinosaurs"));
+	Look(TEXT("dinosaurs"), TEXT("time killers indoors safe towns years closer really"));
+	Do([this] { Mode.Panel->ShowPage(EPage::Damage); });
+	Shot(TEXT("ask_dinosaurs_damage"));
+	Me(TEXT("sun"));
+	Look(TEXT("sun"), TEXT("time years really"));
+
+	Take(TEXT("weapon"));
+	Click(TEXT("On the ground"));
+	Enter(TEXT("Yield"), TEXT("300 kt"));
+	Do([this] { Scene().LongitudeDeg = 4.4, Scene().LatitudeDeg = 45.757; });
+	Click(TEXT("Simulate"));
+	Look(TEXT("fallout"), TEXT("time indoors safe towns fallout closer really"));
+	Home(TEXT("Sendai, Japan"), 38.268, 141.0);
+	Watch(TEXT("tohoku2011"));
+	Look(TEXT("tsunami"), TEXT("time killers wave safe towns closer really"));
+	Home(TEXT("Quebec, Canada"), 46.8123, -71.2145);
+	Watch(TEXT("carrington"));
+	Look(TEXT("storm"), TEXT("power radio normal really"));
+	Home(TEXT("Denver, United States"), 39.74, -104.99);
+	Watch(TEXT("yellowstone"));
+	Look(TEXT("volcano"), TEXT("time killers indoors safe towns years closer really"));
+	Watch(TEXT("wr104"));
+	Look(TEXT("star"), TEXT("indoors normal really"));
+	Home(TEXT("Vienne, France"), 45.525, 4.874);
 }
 
 void FImpactControls::PlanSmooth()
@@ -4052,6 +4178,7 @@ void FImpactControls::PlanDark()
 	Wait(1);
 	Shot(TEXT("dark_3_map"));
 	Click(TEXT("Your place"));
+	Click(TEXT("Ask years"));
 	Reveal([this] { return Tagged(TEXT("Years after here")); });
 	Shot(TEXT("dark_4_here"));
 	Lyon(1000);
@@ -4199,10 +4326,10 @@ void FImpactControls::PlanComet()
 
 	// An asteroid keeps settings of its own.
 	Click(TEXT("Change it"));
-	Click(TEXT("Asteroid"));
+	Take(TEXT("asteroid"));
 	Wait(1);
 	Check(TEXT("And back to an asteroid"), [this] { return True(TEXT("Not a comet"), !Scene().IsComet() && Scene().IsRock()) + True(TEXT("Not its size"), Scene().GetScenario().diameterM != 4000); });
-	Click(TEXT("Broken comet"));
+	Take(TEXT("comet"));
 	Wait(1);
 	Check(TEXT("And to the comet again"), [this] { return True(TEXT("A comet"), Scene().IsComet()) + Same(TEXT("Size"), Scene().GetScenario().diameterM, 4000, 0) + Same(TEXT("Pieces"), static_cast<double>(Scene().Comet().Pieces().size()), 5, 0); });
 	Watch(TEXT("swarm"));
@@ -4772,6 +4899,7 @@ void FImpactControls::PlanWar()
 	Wait(1);
 	Shot(TEXT("war_9_cold"));
 	Click(TEXT("Your place"));
+	Click(TEXT("Ask years"));
 	Reveal([this] { return Tagged(TEXT("Years after here")); });
 	Shot(TEXT("war_10_cold_here"));
 	Click(TEXT("Colour rings"));

@@ -46,6 +46,11 @@ TArray<FString> SImpactPanel::Remarks() const
 		Say(TEXT("Nobody is harmed by this simulation, except the processor.")),
 		Say(TEXT("Cancelling your dentist appointment.")),
 		Say(TEXT("Briefing the cockroaches. They seem quietly confident.")),
+		Say(TEXT("Checking the units. Metres and miles have caused enough trouble already.")),
+		Say(TEXT("Adding a generous margin of error. Then adding another one.")),
+		Say(TEXT("Checking the minus signs. One in the wrong place makes a very pleasant afternoon.")),
+		Say(TEXT("The weather service has no colour for this.")),
+		Say(TEXT("Counting the zeros. There are rather a lot of them.")),
 	};
 	const auto Own = [&](const TCHAR* Text) { All.Add(Say(Text)); };
 	if (IsComet())
@@ -55,23 +60,41 @@ TArray<FString> SImpactPanel::Remarks() const
 		Own(TEXT("The dinosaurs would like a word about this."));
 		Own(TEXT("It has been on its way for millions of years. It can wait a minute."));
 		Own(TEXT("Moving a lot of imaginary rock. Real rock would take longer."));
+		Own(TEXT("Working out how far away you would still hear it. Rather far."));
 	}
+	else if (IsQuake())
+		Own(TEXT("Asking the plates to settle down. They have been waiting for centuries."));
 	else if (IsVolcano())
+	{
 		Own(TEXT("Do not bother with the washing today."));
+		Own(TEXT("Checking which way the wind blows. Always towards the airport."));
+	}
 	else if (IsSolar())
 		Own(TEXT("Your phone will be fine. The power station may not."));
 	else if (IsPass())
+	{
 		Own(TEXT("The star did not look where it was going."));
+		Own(TEXT("Working out who gets to keep the Moon."));
+	}
 	else if (IsSunlight())
+	{
 		Own(TEXT("Looking for the light switch."));
+		Own(TEXT("Putting on another jumper. It will not be enough."));
+	}
 	else if (IsMoon())
+	{
 		Own(TEXT("Asking the Moon to keep its distance. It is not listening."));
+		Own(TEXT("Checking the tide tables. They are out of date."));
+	}
 	else if (IsStill())
 		Own(TEXT("Everybody please hold on to something."));
 	else if (IsStar())
 		Own(TEXT("In space, nobody can hear you do sums."));
 	else if (IsNuclear())
+	{
 		Own(TEXT("Some games are best not played at all."));
+		Own(TEXT("Reading the old civil defence leaflet. Hiding under a desk remains optimistic."));
+	}
 	const FString First = All.Last(); // the one about this very thing comes first
 	All.Pop();
 	Algo::RandomShuffle(All);
@@ -108,8 +131,7 @@ TSharedRef<SWidget> SImpactPanel::KnownSoFar()
 				Town.Split(TEXT(", "), &Town, &Rest);
 			return Town;
 		}, 17, true) ], 18);
-	Put(There, VerdictWords("Verdict so far"), 8);
-	Put(There, SNew(SBox).HeightOverride(12));
+	Put(There, SNew(SBox).HeightOverride(12)); // Who lives and who dies stays for the end
 	constexpr int32 MostEvents = 6;
 	for (int32 i = 0; i < MostEvents; ++i)
 	{
@@ -149,10 +171,10 @@ TSharedRef<SWidget> SImpactPanel::WaitingScreen()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
 		[ Words([this, At, Ready] {
 			if (At() == FImpactReady::EState::Done)
-				return IsSolemn() ? Say(TEXT("Everything is worked out.")) : Say(TEXT("Everything is worked out. Simulate it, then look at the aftermath."));
+				return IsSolemn() ? Then(RealAbout(), Say(TEXT("Everything is worked out."))) : Say(TEXT("Everything is worked out. Simulate it, then look at the aftermath."));
 			if (At() == FImpactReady::EState::Stopping)
 				return Say(TEXT("Stopping here, and keeping what there is."));
-			return Said.IsEmpty() ? FString() : Said[FMath::FloorToInt32(FMath::Max(0.0, Ready().Seconds()) / 5.5) % Said.Num()];
+			return Said.IsEmpty() ? FString() : Said[FMath::FloorToInt32(FMath::Max(0.0, Ready().Seconds()) / 7) % Said.Num()];
 		}, 17, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 16, 0, 0)
 		[ SNew(SHorizontalBox)

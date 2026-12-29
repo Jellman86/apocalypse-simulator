@@ -327,7 +327,7 @@ TSharedRef<SWidget> SImpactPanel::StillSettings()
 	};
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	Put(Box, One({.Label = Say(TEXT("Final speed")), .Tag = "Turning", .Low = 0, .High = 99, .Step = 1, .Units = {{TEXT("%"), 1}, {TEXT(""), 1}}, .Format = [](double V) { return V < 0.05 ? Say(TEXT("stands still")) : Say(TEXT("{0}%"), {Exact(ThreeFigures(V))}); },
-		.Marks = {{Say(TEXT("still")), 0}, {Say(TEXT("half")), 50}, {Say(TEXT("today")), 99}}}, [](const Slowing& S) { return 100 * S.turning; }, [](Slowing& S, double V) { S.turning = V / 100; }), 18);
+		.Marks = {{Say(TEXT("still")), 0}, {Say(TEXT("half")), 50}, {Say(TEXT("almost today")), 99}}}, [](const Slowing& S) { return 100 * S.turning; }, [](Slowing& S, double V) { S.turning = V / 100; }), 18);
 	Put(Box, Words([this] { return !Scene.IsValid() ? FString() : Scene->Slowed().Slowing().turning <= 0 ? Say(TEXT("One day then lasts a whole year, and the Sun rises in the west.")) : Say(TEXT("Of how fast it turns today. One day then lasts {0}."), {DayLong(StillEarth::dayHours(Scene->Slowed().Slowing().turning))}); }, 14, false, Soft), 2);
 	const auto Sudden = [this] { return IsRush(); };
 	const auto Gradual = [this] { return !IsRush(); };

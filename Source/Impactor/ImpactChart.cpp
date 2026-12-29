@@ -47,6 +47,12 @@ void SDayChart::Fill(const FSeries& S) const
 		if (S.Usual)
 			Usual[i] = S.Usual(S.Until * i / ChartSteps), High = FMath::Max(High, Usual[i]);
 	}
+	// Where it comes at least half as far as to where people start to die, show how much is missing.
+	for (const FSeries::FMark& M : S.Marks)
+		if (!M.bMost && !M.bBelow && M.Value > 0 && High < M.Value && High >= 0.5 * M.Value)
+			High = 1.06 * M.Value;
+		else if (!M.bMost && M.bBelow && M.Value < 0 && Low > M.Value && Low <= 0.5 * M.Value)
+			Low = 1.06 * M.Value;
 	// Round numbers for the lines across.
 	const double Raw = FMath::Max((High - Low) / 2.5, S.Least), Unit = FMath::Pow(10, FMath::FloorToDouble(FMath::LogX(10, Raw)));
 	Step = Unit * (Raw <= 1.001 * Unit ? 1 : Raw <= 2 * Unit ? 2 : Raw <= 5 * Unit ? 5 : 10);
@@ -104,9 +110,12 @@ int32 SDayChart::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSl
 		FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2D(Plot.X, Bottom - Top), FSlateLayoutTransform(FVector2D(ChartLeft, Top))), &ImpactUi::FLook::Get().White, ESlateDrawEffect::None, Bad.CopyWithNewOpacity(Mark.bMost ? 0.16f : 0.12f));
 		if (Edge != Mark.Value)
 			continue;
-		Line({At(0, Edge), At(1, Edge)}, Bad, Mark.bMost ? 2.5f : 1.2f, 1);
+		if (Mark.bMost)
+			Line({At(0, Edge), At(1, Edge)}, Bad, 2.5f, 1);
+		else
+			ImpactUi::Dashed(Out, Layer + 1, Geometry, At(0, Edge) - FVector2D(0, 0.75), Plot.X, 1.5);
 		// On the deadly side, unless the next line is too close to it for that.
-		const FSlateFontInfo Used = Font(12);
+		const FSlateFontInfo Used = Font(13);
 		const double Tall = ImpactUi::Measure(TEXT("X"), Used, Geometry.Scale).Y;
 		const FSeries::FMark* Next = Mark.bMost ? nullptr : Of.Marks.FindByPredicate([&Mark](const FSeries::FMark& M) { return M.bMost && M.bBelow == Mark.bBelow; });
 		const double Room = Mark.bBelow ? (Next ? FMath::Min(Bottom, At(0, Next->Value).Y) : Bottom) - Y : Y - (Next ? FMath::Max(Top, At(0, Next->Value).Y) : Top);

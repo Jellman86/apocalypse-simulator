@@ -145,6 +145,7 @@ TSharedRef<SWidget> SImpactPanel::SunlightSettings()
 		.Marks = {{Say(TEXT("at once")), 0}, {Say(TEXT("a lifetime")), 80}}}, [](const SunChange& C) { return C.years; }, [](SunChange& C, double V) { C.years = V; }), 14);
 	Put(Box, Words(Say(TEXT("Begins in")), 15, true), 16);
 	Put(Box, Seasons([this, Now] { return Scene.IsValid() ? FMath::RoundToInt32(Now().day) : 80; }, [this](int Day) { ChangeSunlight([Day](SunChange& C) { C.day = Day; }); }), 8);
+	Put(Box, Words(Say(TEXT("That decides which half of the Earth starts in summer.")), 14, false, Soft), 6);
 	Put(Box, Words([this, Now] { return Scene.IsValid() && Now().share < 0.7 ? Say(TEXT("The Sun could not do this. The heat inside it would keep it shining for millions of years. But it shows what its light does for us.")) : Say(TEXT("The Sun does change like this, but over hundreds of millions of years.")); }, 14), 16);
 	Put(Box, PlaceSettings(), 18);
 	Put(Box, SNew(SBox), 20);

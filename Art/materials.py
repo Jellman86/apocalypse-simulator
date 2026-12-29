@@ -466,10 +466,14 @@ if(Paint.x>0.) {
  float steps=on.r*Paint.z, turns=fwidth(steps), wide=max(turns,1e-5);
  float edge=(1.-smoothstep(.45,1.1,abs(frac(steps+.5)-.5)/wide))*step(.5,steps)*step(steps,Paint.z-.5)*(1.-smoothstep(.2,.5,wide))*step(.99,on.g)*step(1e-6,turns);
  seen3=lerp(seen3,1.,edge*.65);
- // A red line where people start to die, and a thicker one where most do, both with a dark edge, or they would be lost on red.
+ // A dashed red line where people start to die, and a thick one where most do, both with a dark edge, or they would be lost on red.
  float turn=max(fwidth(on.r),1e-6), drawn=step(.99,on.g)*step(1e-6,turns)*(1.-smoothstep(.02,.05,turn));
  float2 few=abs(on.rr-Danger.xz)/turn, many=abs(on.rr-Danger.yw)/turn;
  float thin=min(few.x,few.y), thick=min(many.x,many.y);
+ // The thin one is dashed. Its dashes lie still on the ground, along whichever way the line runs there, east or north.
+ float2 there=float2(uv.x*2.*sin(uv.y*3.1415927),uv.y)*3.1415927*R, tilt=float2(ddy(on.r),-ddx(on.r));
+ float2 runs=abs(ddx(there)*tilt.x+ddy(there)*tilt.y);
+ thin+=8.*step(.62,frac((runs.x>runs.y ? there.x : there.y)/exp2(ceil(log2(9.*max(length(fwidth(there)),1e-3))))));
  seen3=lerp(seen3,float3(.07,.03,.03),.8*drawn*saturate((1.-smoothstep(1.7,2.7,thin))+(1.-smoothstep(3.1,4.1,thick))));
  seen3=lerp(seen3,float3(1.,.416,.353),drawn*saturate((1.-smoothstep(.6,1.4,thin))+(1.-smoothstep(1.7,2.5,thick))));
  // Coasts and borders are white, or dark where the colours are too pale for white to be seen on them.

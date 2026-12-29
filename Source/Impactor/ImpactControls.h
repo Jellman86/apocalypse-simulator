@@ -67,6 +67,7 @@ private:
 	void PlanTouch();
 	void PlanWaiting();
 	void PlanMap();
+	void PlanAsk();
 	void PlanSpoiled();
 	void PlanChance();
 	void PlanHand();
@@ -74,7 +75,8 @@ private:
 	void PlanArt();
 	FString CutOff() const; // text on the screen that does not fit where it is
 	FString CutBefore; // what it said a moment ago
-	void Watch(const TCHAR* Id);  // an event from the list on the first screen
+	void Watch(const TCHAR* Id);  // an event from the lists on the first screen
+	void Shelf(const TCHAR* Name); // which of those is open
 	void Take(const TCHAR* Kind); // the settings for an asteroid, a weapon or a war
 	void ToTheEnd();
 	void ColourBy(const TCHAR* What, std::initializer_list<impact::Layer> Layers);

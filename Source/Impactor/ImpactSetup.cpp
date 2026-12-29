@@ -4,6 +4,7 @@
 #include "ImpactCore/FluidRun.h"
 #include "ImpactCore/Nuclear.h"
 #include "ImpactCore/Volcano.h"
+#include "ImpactFigures.h"
 #include "ImpactMode.h"
 #include "ImpactOcean.h"
 #include "ImpactScene.h"
@@ -153,6 +154,12 @@ TSharedRef<SWidget> SImpactPanel::AsteroidSettings()
 	Put(Box, When(IsBroken, Broken), 18);
 	Put(Lone, Control({.Label = Say(TEXT("Size")), .Tag = "Diameter", .Low = 1, .High = 500000, .Units = kLength, .Format = LengthOf,
 		.Marks = {{Say(TEXT("car")), 4}, {Say(TEXT("Tunguska")), 60}, {Say(TEXT("dinosaur killer")), 18000}}}, &Scenario::diameterM), 18);
+	Put(Lone, ToScale([this] {
+		TArray<FThing> Both;
+		if (const double Size = Scene.IsValid() && Screen == EScreen::Setup && IsRock() ? Scene->GetScenario().diameterM : 0; Size > 0)
+			Both = {{FThing::EShape::Rock, Size, Size, Say(TEXT("this asteroid")), true}, BesideFor(Size)};
+		return Both;
+	}, "Asteroid to scale"), 8);
 
 	TArray<FOption> Rocks;
 	const TPair<const char*, const TCHAR*> Names[] = {{"ice", TEXT("Ice")}, {"rubble", TEXT("Rubble")}, {"stone", TEXT("Stone")}, {"iron", TEXT("Iron")}};
@@ -511,6 +518,15 @@ TSharedRef<SWidget> SImpactPanel::VolcanoSettings()
 		.Marks = {{Say(TEXT("Pinatubo")), 5}, {Say(TEXT("Tambora")), 41}, {Say(TEXT("Toba")), 5300}}},
 		[](const VolcanoScenario& S) { return S.magmaKm3; }, [](VolcanoScenario& S, double V) { S.magmaKm3 = V, S.sulphurMt = TwoFigures(usualSulphurMt(FMath::Max(V, 0.01))); }), 18);
 	Put(Box, Words([this, Now] { return Scene.IsValid() ? Say(TEXT("As much as a cube {0} high. It comes out as ash and glowing flows."), {Rough(1000 * FMath::Pow(Now().magmaKm3, 1.0 / 3))}) : FString(); }, 14, false, Soft), 2);
+	Put(Box, ToScale([this, Now] {
+		TArray<FThing> Both;
+		if (Scene.IsValid() && Screen == EScreen::Setup && IsVolcano())
+		{
+			const double Side = 1000 * FMath::Pow(Now().magmaKm3, 1.0 / 3);
+			Both = {{FThing::EShape::Cube, Side, Side, Say(TEXT("the molten rock")), true}, BesideFor(Side)};
+		}
+		return Both;
+	}, "Magma to scale"), 8);
 
 	TArray<TPair<FString, double>> Lengths = {{TEXT("h"), 1}};
 	for (const FString& Form : UnitsIn(TEXT("{0} hours")))

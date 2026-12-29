@@ -500,8 +500,21 @@ void SPlaceMarkers::DrawRingNames(const FCanvas& Canvas, bool bRings) const
 	};
 	// The furthest for many explosions of different sizes says little about any of them.
 	const bool bFar = !S.IsNuclear() || !S.Attack().War();
+	// While somebody still sets it up, the three that reach furthest are enough.
+	double LeastM = 0;
+	if (S.GetSetup() != AImpactScene::ESetup::None)
+	{
+		TArray<double> Far;
+		for (const impact::Zone& Zone : S.Zones())
+			if (S.IsRingOn(Zone))
+				Far.Add(Zone.radiusM);
+		Far.Sort(TGreater<>());
+		LeastM = Far.Num() > 3 ? Far[2] : 0;
+	}
 	if (bRings)
 		ForEachEdge(S, [&](const impact::Zone& Zone, TConstArrayView<TArray<FVector3f>> Lines) {
+			if (Zone.radiusM < LeastM)
+				return;
 			const TOptional<FImpactShare> Killed = S.KilledIn(static_cast<int32>(&Zone - S.Zones().data()));
 			const FString Share = Killed ? Killed->Text() : FString();
 			// Nearly all of them can live near the middle, so it also says what happens where the ring is drawn.

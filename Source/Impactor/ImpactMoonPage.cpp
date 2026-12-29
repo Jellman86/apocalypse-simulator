@@ -2,6 +2,7 @@
 #include "ImpactPanel.h"
 
 #include "ImpactChart.h"
+#include "ImpactFigures.h"
 #include "ImpactMap.h"
 #include "ImpactMode.h"
 #include "ImpactScene.h"
@@ -233,6 +234,8 @@ TSharedRef<SWidget> SImpactPanel::MoonSettings()
 	Put(Box, One({.Label = Say(TEXT("Final distance")), .Tag = "Moon distance", .Low = NearMoon::kNearestM / 1000, .High = NearMoon::kTodayM / 1000, .Units = {{TEXT("km"), 1}}, .Format = [](double V) { return Metres(1000 * ThreeFigures(V)); },
 		.Marks = {{Say(TEXT("nearest")), NearMoon::kNearestM / 1000}, {Say(TEXT("hangs still")), 42336}, {Say(TEXT("today")), NearMoon::kTodayM / 1000}}}, [](const NearMoon& M) { return M.distanceM / 1000; }, [](NearMoon& M, double V) { M.distanceM = 1000 * V; }), 18);
 	Put(Box, Words([this] { return Scene.IsValid() ? Say(TEXT("Centre to centre, Earth to Moon. One orbit would take {0}, compared with {1} today."), {Seconds(NearMoon::monthS(Scene->Nearing().Moon().distanceM)), Seconds(NearMoon::monthS(NearMoon::kTodayM))}) : FString(); }, 14, false, Soft), 2);
+	Put(Box, Words(Say(TEXT("How large it would look in the sky")), 15, true), 16);
+	Put(Box, TwoMoons([this] { return Scene.IsValid() && IsMoon() ? NearMoon::kTodayM / Scene->Nearing().Moon().distanceM : 1; }, "Moon in the sky"), 8);
 	Put(Box, One({.Label = Say(TEXT("How long it takes to come")), .Tag = "Moon comes", .Low = 1, .High = 30, .Step = 1, .Units = {{TEXT(""), 1}}, .Format = [](double V) { return Some(V, TEXT("1 day"), TEXT("{0} days")); },
 		.Marks = {{Say(TEXT("a week")), 7}, {Say(TEXT("a month")), 30}}}, [](const NearMoon& M) { return M.comesDays; }, [](NearMoon& M, double V) { M.comesDays = V; }), 18);
 	Put(Box, Words(Say(TEXT("Nothing we know of could do this. If it did happen, this is what the sea would do.")), 14), 16);

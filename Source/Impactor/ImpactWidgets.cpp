@@ -331,6 +331,14 @@ TSharedRef<SWidget> Small(FWords Text, FAct Action, FName Tag, float Size)
 			SNew(STextBlock).Font(Font(Size, true)).ColorAndOpacity(Ink).Text_Lambda([Text] { return FText::FromString(Text()); }), ForFingers() ? FMargin(15, 14) : FMargin(11, 5)) ];
 }
 TSharedRef<SWidget> Small(const FString& Text, FAct Action, FName Tag, float Size) { return Small([Text] { return Text; }, MoveTemp(Action), Tag, Size); }
+TSharedRef<SWidget> SmallMain(FWords Text, FAct Action, FName Tag, FTest Main, float Size)
+{
+	const auto Said = [Text] { return FText::FromString(Text()); };
+	const FMargin Room = ForFingers() ? FMargin(15, 14) : FMargin(11, 5);
+	return SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth()[ When(Main, Press(FLook::Get().Main, Action, Tag, SNew(STextBlock).Font(Font(Size, true)).ColorAndOpacity(Dark).Text_Lambda(Said), Room)) ]
+		+ SHorizontalBox::Slot().AutoWidth()[ When([Main] { return !Main(); }, Press(FLook::Get().Small, Action, Tag, SNew(STextBlock).Font(Font(Size, true)).ColorAndOpacity(Ink).Text_Lambda(Said), Room)) ];
+}
 TSharedRef<SWidget> HeadOf(TSharedRef<SWidget> Left, TSharedRef<SWidget> Right)
 {
 	return SNew(SHorizontalBox) + SHorizontalBox::Slot().VAlign(VAlign_Center)[ Left ] + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ Right ];
@@ -349,17 +357,56 @@ class SDoneMark : public SLeafWidget
 public:
 	SLATE_BEGIN_ARGS(SDoneMark) {}
 	SLATE_END_ARGS()
-	void Construct(const FArguments&) { SetCanTick(false); }
+	void Construct(const FArguments&, TFunction<FLinearColor()> InColour)
+	{
+		Colour = MoveTemp(InColour);
+		SetCanTick(false);
+	}
+	virtual bool ComputeVolatility() const override { return true; }
 	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(11, 11); }
 	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override
 	{
 		const FVector2D Size = Geometry.GetLocalSize();
-		FSlateDrawElement::MakeLines(Out, Layer, Geometry.ToPaintGeometry(), TArray<FVector2D>{Size * FVector2D(0.06, 0.56), Size * FVector2D(0.36, 0.86), Size * FVector2D(0.94, 0.16)}, ESlateDrawEffect::None, Soft, true, 1.8f);
+		FSlateDrawElement::MakeLines(Out, Layer, Geometry.ToPaintGeometry(), TArray<FVector2D>{Size * FVector2D(0.06, 0.56), Size * FVector2D(0.36, 0.86), Size * FVector2D(0.94, 0.16)}, ESlateDrawEffect::None, Colour(), true, 1.8f);
 		return Layer;
 	}
+
+private:
+	TFunction<FLinearColor()> Colour; // transparent for none
 };
-TSharedRef<SWidget> DoneMark() { return SNew(SDoneMark); }
-TSharedRef<SWidget> Deadline(bool bMost) { return SNew(SBox).WidthOverride(18).HeightOverride(bMost ? 4 : 2)[ SNew(SImage).Image(&FLook::Get().White).ColorAndOpacity(Bad) ]; }
+TSharedRef<SWidget> DoneMark() { return SNew(SDoneMark, [] { return Soft; }); }
+
+void Dashed(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2D& From, double Width, double Thick)
+{
+	constexpr double Dash = 6, Gap = 4;
+	for (double X = 0; X < Width - 0.5; X += Dash + Gap)
+		FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2D(FMath::Min(Dash, Width - X), Thick), FSlateLayoutTransform(From + FVector2D(X, 0))), &FLook::Get().White, ESlateDrawEffect::None, Bad);
+}
+
+class SDeadline : public SLeafWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SDeadline) {}
+	SLATE_END_ARGS()
+	void Construct(const FArguments&, bool bInMost)
+	{
+		bMost = bInMost;
+		SetCanTick(false);
+	}
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(26, 4); }
+	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override
+	{
+		if (bMost)
+			FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2D(26, 4), FSlateLayoutTransform()), &FLook::Get().White, ESlateDrawEffect::None, Bad);
+		else
+			Dashed(Out, Layer, Geometry, FVector2D(0, 1), 26, 2);
+		return Layer;
+	}
+
+private:
+	bool bMost = false;
+};
+TSharedRef<SWidget> Deadline(bool bMost) { return SNew(SDeadline, bMost); }
 
 TSharedRef<SWidget> PlayMark(FTest Running) { return SNew(SPlayMark, MoveTemp(Running)); }
 
@@ -441,8 +488,8 @@ TSharedRef<SWidget> Tick(FWords Name, FAct Flip, FTest On, FName Tag, TFunction<
 	return Press(FLook::Get().Row, MoveTemp(Flip), Tag, SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 10, 0)
 		[ SNew(SBorder).Padding(1.5f).BorderImage(&FLook::Get().White).BorderBackgroundColor_Lambda([On, Colour] { return FSlateColor(On() && Colour ? Colour() : Soft); })
-			[ SNew(SBorder).Padding(2.5f).BorderImage(&FLook::Get().White).BorderBackgroundColor(Dark)
-				[ SNew(SBox).WidthOverride(9).HeightOverride(9)[ SNew(SImage).Image(&FLook::Get().White).ColorAndOpacity_Lambda([On, Colour] { return FSlateColor(!On() ? Dark : Colour ? Colour() : Ink); }) ] ] ] ]
+			[ SNew(SBorder).Padding(1.5f).BorderImage(&FLook::Get().White).BorderBackgroundColor(Dark)
+				[ SNew(SBox).WidthOverride(11).HeightOverride(11)[ SNew(SDoneMark, [On, Colour] { return !On() ? FLinearColor::Transparent : Colour ? Colour() : Ink; }) ] ] ] ]
 		+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ SNew(STextBlock).Font(Font(15)).AutoWrapText(true).ColorAndOpacity_Lambda([On] { return FSlateColor(On() ? Ink : Soft); }).Text_Lambda([Name] { return FText::FromString(Name()); }) ], FMargin(0, 5), On);
 }
 
@@ -536,8 +583,26 @@ int32 STrack::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlate
 		const TArray<FMark> All = Marks();
 		for (const FMark& M : All)
 			Fill(2, FMath::Lerp(From, To, M.Place) - 1, Middle - 5, 2, 10, Soft, &Look.White);
-		for (const FName_& N : Lay(Geometry, All))
-			FSlateDrawElement::MakeText(Out, Layer + 2, Geometry.ToPaintGeometry(N.Box.GetSize(), FSlateLayoutTransform(N.Box.Min)), All[N.Mark].Name, Font(13), ESlateDrawEffect::None, Soft);
+		const TArray<FName_> Named = Lay(Geometry, All);
+		// Under the pointer the one that it points at, in place of whatever else is there.
+		int32 Pointed = INDEX_NONE;
+		if (IsHovered() && !bHeld && bFilled)
+		{
+			const FVector2D Where = FVector2D(Geometry.AbsoluteToLocal(FSlateApplication::Get().GetCursorPos()));
+			double Closest = 7;
+			for (int32 i = 0; i < All.Num(); ++i)
+				if (const double Off = FMath::Abs(FMath::Lerp(From, To, All[i].Place) - Where.X); Where.Y < NamesTop - 2 && !All[i].Name.IsEmpty() && Off < Closest)
+					Closest = Off, Pointed = i;
+			if (Named.ContainsByPredicate([Pointed](const FName_& N) { return N.Mark == Pointed; }))
+				Pointed = INDEX_NONE;
+		}
+		const FVector2D Size = Pointed == INDEX_NONE ? FVector2D::ZeroVector : Measure(All[Pointed].Name, Font(13), Geometry.Scale);
+		const double Left = Pointed == INDEX_NONE ? 0 : FMath::Clamp(FMath::Lerp(From, To, All[Pointed].Place) - Size.X / 2, 0.0, FMath::Max(0.0, Width - Size.X));
+		if (Pointed != INDEX_NONE)
+			FSlateDrawElement::MakeText(Out, Layer + 2, Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(FVector2D(Left, NamesTop))), All[Pointed].Name, Font(13), ESlateDrawEffect::None, Ink);
+		for (const FName_& N : Named)
+			if (Pointed == INDEX_NONE || N.Box.Max.X + 8 < Left || N.Box.Min.X - 8 > Left + Size.X)
+				FSlateDrawElement::MakeText(Out, Layer + 2, Geometry.ToPaintGeometry(N.Box.GetSize(), FSlateLayoutTransform(N.Box.Min)), All[N.Mark].Name, Font(13), ESlateDrawEffect::None, Soft);
 	}
 	Fill(3, At - Knob / 2 - 3, Middle - Knob / 2 - 3, Knob + 6, Knob + 6, Dark, &Look.Round);
 	Fill(4, At - Knob / 2, Middle - Knob / 2, Knob, Knob, bHeld || IsHovered() ? FLinearColor::White : Ink, &Look.Round);
@@ -630,12 +695,22 @@ void SKey::Construct(const FArguments& Args)
 int32 SKey::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const
 {
 	const double Width = Geometry.GetLocalSize().X;
-	constexpr double Top = 5, Height = 12;
+	constexpr double Top = 10, Height = 12;
 	Shade(Out, Layer, Geometry, FVector2D(0, Top), FVector2D(Width, Height), Colour);
 	if (Bands)
 		for (const FBand& Band : Bands())
 			if (const double From = FMath::Clamp(Band.From, 0.0, 1.0) * Width, To = FMath::Clamp(Band.To, 0.0, 1.0) * Width; To > From)
-				FSlateDrawElement::MakeBox(Out, Layer + 1, Geometry.ToPaintGeometry(FVector2D(To - From, Band.bMost ? 4 : 2), FSlateLayoutTransform(FVector2D(From, Top + Height))), &FLook::Get().White, ESlateDrawEffect::None, Bad);
+			{
+				// Above the colours, where no numbers are, with a notch into them at the very value.
+				const auto Box = [&](double X, double Y, double W, double H, const FLinearColor& Of) { FSlateDrawElement::MakeBox(Out, Layer + 1, Geometry.ToPaintGeometry(FVector2D(W, H), FSlateLayoutTransform(FVector2D(X, Y))), &FLook::Get().White, ESlateDrawEffect::None, Of); };
+				if (Band.bMost)
+					Box(From, Top - 6, To - From, 4, Bad);
+				else
+					Dashed(Out, Layer + 1, Geometry, FVector2D(From, Top - 5), To - From, 2);
+				const double Edge = Band.From > 0 ? From : To - 2;
+				if (Edge > 1 && Edge < Width - 3)
+					Box(Edge - 1, Top - 6, 4, 11, Dark), Box(Edge, Top - 6, 2, 10, Bad);
+			}
 	double Free = -1e9; // where there is room for the next number
 	const TArray<TPair<double, FString>> All = Numbers();
 	for (int32 i = 0; i < All.Num(); ++i)

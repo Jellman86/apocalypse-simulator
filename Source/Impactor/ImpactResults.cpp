@@ -68,7 +68,12 @@ TSharedRef<SWidget> SImpactPanel::ResultsScreen()
 #else
 		+ SVerticalBox::Slot().AutoHeight()[ Small([this] { return bSaved && !Saved.IsEmpty() ? Say(TEXT("Saved. Show the folder")) : FString(); }, [this] { FPlatformProcess::ExploreFolder(*Saved); }, "Show folder", 14) ]
 #endif
-		+ SVerticalBox::Slot().AutoHeight()[ Words([this] { return bSaved && !Saved.IsEmpty() && Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(bPhoto ? TEXT("The picture may show where you are.") : TEXT("The files include your location.")) : FString(); }, 14, false, Soft) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Words([this] {
+			if (!bSaved || Saved.IsEmpty() || !Scene.IsValid())
+				return FString();
+			const bool bEarly = !bPhoto && Scene->GetProgress().Tasks().ContainsByPredicate([](const FImpactProgress::FTask& T) { return T.Kind != "map"; });
+			return Then(bEarly ? Say(TEXT("Some of it is still being worked out, so save again once that is done.")) : FString(), Scene->GetHome().Name.IsEmpty() ? FString() : Say(bPhoto ? TEXT("The picture may show where you are.") : TEXT("The files include your location.")));
+		}, 14, false, Soft) ]
 		+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).HeightOverride(16) ];
 }
 
@@ -177,24 +182,44 @@ FString SImpactPanel::Headline() const
 TSharedRef<SWidget> SImpactPanel::WorkList(bool bPictures)
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	for (int32 i = 0; i < FImpactProgress::Most; ++i)
-	{
-		const auto Task = [this, i]() -> const FImpactProgress::FTask* { return Scene.IsValid() && Scene->GetProgress().Tasks().IsValidIndex(i) ? &Scene->GetProgress().Tasks()[i] : nullptr; };
-		const auto Share = [Task] { return Task() ? Task()->Share : 0; };
-		Put(Box, When([Task, bPictures] { return Task() && (bPictures || Task()->Kind != "map"); }, SNew(SVerticalBox).Tag(FName(FString::Printf(TEXT("Progress %d"), i + 1)))
-			+ SVerticalBox::Slot().AutoHeight().Padding(0, i ? 14 : 12, 0, 6)
-			[ SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().FillWidth(1)[ Words([Task] { return Task() ? Task()->Name : FString(); }, 14, true) ]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(12, 0, 0, 0)[ Aside([Share] { return Percent(FMath::Min(99, FMath::FloorToInt32(100 * Share()))); }) ] ]
-			+ SVerticalBox::Slot().AutoHeight()[ SNew(SDone).Share(Share) ]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
-			[ Words([Task] {
-				if (!Task())
-					return FString();
-				const FString Left = FImpactProgress::Left(Task()->LeftSeconds);
-				return Then(Left, Task()->Note);
-			}, 13, false, Soft) ]));
-	}
+	// All of it in one bar, or it would push everything else off the page. The pictures of the map count only when nothing else is going on.
+	using FTask = FImpactProgress::FTask;
+	const auto Those = [this, bPictures] {
+		TArray<const FTask*> Out;
+		if (!Scene.IsValid())
+			return Out;
+		for (const bool bMaps : {false, true})
+			if (Out.IsEmpty() && (!bMaps || bPictures))
+				for (const FTask& T : Scene->GetProgress().Tasks())
+					if ((T.Kind == "map") == bMaps)
+						Out.Add(&T);
+		return Out;
+	};
+	const auto Share = [Those] {
+		double Sum = 0;
+		const TArray<const FTask*> All = Those();
+		for (const FTask* T : All)
+			Sum += T->Share;
+		return All.IsEmpty() ? 0 : Sum / All.Num();
+	};
+	Put(Box, When([Those] { return !Those().IsEmpty(); }, SNew(SVerticalBox).Tag("Progress 1")
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 6)
+		[ SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1)[ Words([Those] { const TArray<const FTask*> All = Those(); return All.IsEmpty() ? FString() : All.Num() == 1 ? All[0]->Name : Say(TEXT("Working out {0} things"), {All.Num()}); }, 14, true) ]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(12, 0, 0, 0)[ Aside([Share] { return Percent(FMath::Min(99, FMath::FloorToInt32(100 * Share()))); }) ] ]
+		+ SVerticalBox::Slot().AutoHeight()[ SNew(SDone).Share(Share) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
+		[ Words([Those] {
+			const TArray<const FTask*> All = Those();
+			if (All.IsEmpty())
+				return FString();
+			// As long as the longest of them, if that is known.
+			double Longest = 0;
+			FString Names;
+			for (const FTask* T : All)
+				Longest = T->LeftSeconds < 0 || Longest < 0 ? -1 : FMath::Max(Longest, T->LeftSeconds), Names = List(Names, T->Name);
+			return Then(FImpactProgress::Left(Longest), All.Num() == 1 ? All[0]->Note : Names);
+		}, 13, false, Soft) ]));
 	Put(Box, When([this] { return Scene.IsValid() && Scene->CanStop() && !Scene->GetProgress().Tasks().IsEmpty(); }, SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth()[ Button(Say(TEXT("Stop here")), [this] { Scene->StopWorking(); }, "Stop working") ]), 12);
 	Put(Box, When([this] { return Scene.IsValid() && Scene->WasCut(); }, SNew(SVerticalBox)

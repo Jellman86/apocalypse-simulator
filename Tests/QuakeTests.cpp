@@ -364,6 +364,12 @@ int main(int argc, char **argv)
         near(std::string("a city near ") + f.name, f.city[0] ? 6371 * std::acos(std::min(c, 1.0)) : 1e9, 200, 200);
     }
 
+    // How often: 15 a year of magnitude 7 and one of 8 is what the USGS says in round numbers.
+    near("magnitude 7 or stronger in a year", quakesPerYear(7), 13.9, 0.1);
+    near("magnitude 8 or stronger in a year", quakesPerYear(8), 0.8, 0.01);
+    for (double m = 4; m < 9.8; m += 0.1)
+        truth("stronger ones are rarer", quakesPerYear(m + 0.1) < quakesPerYear(m) && quakesPerYear(m + 0.1) > 0.5 * quakesPerYear(m));
+
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }
