@@ -48,6 +48,7 @@ class IMPACTCORE_API Shell
     // Water: Manning's roughness, in s/m^(1/3). Air: the share of its speed squared that rubs on the ground.
     void roughen(int cell, double roughness) { m_rough[static_cast<std::size_t>(cell)] = static_cast<float>(roughness); }
     void slide(int cell, double eastMps, double northMps); // how fast whatever lies below moves itself
+    void slideFrom(const Shell &other, double leastAmount, int threads = 1); // matches another layer on the same grid directly in 3D
 
     // Takes one step, no longer than asked for, and returns its length.
     double step(double longestSeconds, int threads = 1);
@@ -66,38 +67,34 @@ class IMPACTCORE_API Shell
     static constexpr double kSeaWater = 1025;
 
   private:
-    struct Vec
-    {
-        float x = 0, y = 0, z = 0;
-    };
     struct Edge
     {
         int left = 0, right = 0, beforeLeft = 0, afterRight = 0;
-        Vec out, along; // across the edge from left to right, and along it
-        float longM = 0;
     };
-    struct Flow // through an edge
+    struct Span
     {
-        float amount = 0;
-        Vec push;                          // of the momentum that crosses it
-        float onLeft = 0, onRight = 0;     // push of the slope and the pressure, across the edge
+        std::size_t edgeStart = 0, cellStart = 0, length = 0, stride = 0;
     };
     template <Kind K> void flows(const std::vector<float> &deep, int threads);
-    void prepare(const std::vector<float> &deep, const std::vector<Vec> &moving, int threads);
+    double prepare(const std::vector<float> &deep, const std::vector<float> &mx, const std::vector<float> &my, const std::vector<float> &mz, bool wantLongest, int threads);
     void rub(float dt, int threads);
-    double longest(int threads) const;
 
     Kind m_kind;
     int m_along;
     double m_seconds = 0, m_turn = 0, m_rubbedJ = 0;
-    std::vector<Vec> m_centre;             // unit vectors: x to 0 N 0 E, y to 0 N 90 E, z to the north pole
-    std::vector<float> m_area;
+    std::vector<float> m_cx, m_cy, m_cz;             // unit vectors: x to 0 N 0 E, y to 0 N 90 E, z to the north pole
+    std::vector<float> m_area, m_invArea;
     std::vector<std::array<int, 4>> m_next, m_sides; // cells beside each one, and its edges: west, east, south, north on its face
+    std::vector<std::uint8_t> m_sideMine;            // bit k set if this cell is the left side of m_sides[c][k]
+    std::vector<Span> m_spans;                       // contiguous interior east and north edge runs
+    std::size_t m_seamStart = 0;                     // first boundary/seam edge in m_edges
+    std::size_t m_eastRowEdges = 0, m_northBase = 0; // layout of interior edge runs for direct cell indexing
     std::vector<Edge> m_edges;
+    std::vector<float> m_eOutX, m_eOutY, m_eOutZ, m_eAlongX, m_eAlongY, m_eAlongZ, m_eLongM;
     std::vector<float> m_ground, m_deep, m_rough;
-    std::vector<Vec> m_moving, m_slide;    // amount times speed; speed
-    std::vector<float> m_level, m_deepThen; // at hand while a step is worked out
-    std::vector<Vec> m_speed, m_movingThen;
-    std::vector<Flow> m_flow;
+    std::vector<float> m_mx, m_my, m_mz, m_sx, m_sy, m_sz; // amount times speed; speed of ground/sea below
+    std::vector<float> m_level, m_deepThen;                // at hand while a step is worked out
+    std::vector<float> m_vx, m_vy, m_vz, m_mxThen, m_myThen, m_mzThen;
+    std::vector<float> m_fAmount, m_fLeftX, m_fLeftY, m_fLeftZ, m_fRightX, m_fRightY, m_fRightZ;
 };
 } // namespace impact
