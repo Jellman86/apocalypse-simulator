@@ -129,7 +129,9 @@ public:
 	impact::QuakeScenario UsualFault(std::optional<impact::FaultKind> Kind, double Magnitude) const; // at the place where it starts
 	bool HasPlate() const; // whether one plate slides under another there, shallow enough to stick
 	const impact::QuakeHere& QuakeAtHome() const; // where the observer is
+	double ShakenAtHome() const;				  // the strength of the shaking there, on Mercalli's scale
 	impact::Swing SwingAtHome() const;			  // how the ground there moves at this moment
+	FQuat JoltAtHome() const;					  // how a blast that has just come by there shakes whoever looks. In ImpactSound.cpp
 
 	// Exploding stars. In ImpactShine.cpp. Ground zero is the place right under the star when its rays arrive.
 	const FImpactStar& Shine() const { return Bright; }
@@ -384,7 +386,7 @@ public:
 	bool bCutaway = false; // see the shock wave inside the rock
 	bool bShowSky = true;
 	bool bShowPlaces = true; // borders and town names
-	bool bShakeView = true;	 // with the ground, when looking from the observer's place
+	bool bShakeView = true;	 // with the ground and with a blast, when looking from the observer's place
 	bool bSatellite = true;  // fetch detailed pictures of the ground
 	void ShowSatellite(bool bOn); // and remember it
 	const UImpactImagery* GetImagery() const { return Imagery; }
@@ -724,6 +726,8 @@ private:
 	FVector4 SoundOf = FVector4(-1, 0, 0, 0);
 	const void* SoundBy = nullptr;
 	double SoundTo = 0, SinceBangS = 1e9, LayKgM2 = 0; // up to which moment it has been played, and the debris on the ground then
+	double JoltPa = 0, JoltS = 1e9;
+	FVector JoltTo = FVector::ZeroVector; // away from the blast
 	UPROPERTY() TObjectPtr<UImpactImagery> Imagery;
 	UPROPERTY() TObjectPtr<UImpactOcean> Ocean;
 	UPROPERTY() TObjectPtr<UImpactBlast> Shock;

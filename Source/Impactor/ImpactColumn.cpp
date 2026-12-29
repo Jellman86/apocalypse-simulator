@@ -137,7 +137,7 @@ TSharedRef<SWidget> SImpactPanel::ShowList()
 	Add(TEXT("Northern lights"), "Show lights", &AImpactScene::bShowSky, [this, NotMap] { return NotMap() && IsSolar(); });
 	Add(TEXT("Clouds"), "Show clouds", &AImpactScene::bShowClouds, NotMap);
 	Add(TEXT("Houses and trees"), "Show houses", &AImpactScene::bShowHouses, [this] { return Rig() && Rig()->IsHome(); });
-	Add(TEXT("Shake with the ground"), "Show shake", &AImpactScene::bShakeView, [this] { return IsQuake() && Rig() && Rig()->IsHome(); });
+	Add(TEXT("Shake the view"), "Show shake", &AImpactScene::bShakeView, [this] { return (IsQuake() || IsRock() || IsNuclear()) && Rig() && Rig()->IsHome(); });
 	Put(Box, When([this] { return Rig() && Rig()->IsHome(); }, ImpactUi::Tick([Text = Say(TEXT("Sound"))] { return Text; }, [] { UImpactEars::Want(!UImpactEars::IsWanted()); }, [] { return UImpactEars::IsWanted(); }, "Show sound")));
 	Add(TEXT("The inside of the Earth"), "Show inside", &AImpactScene::bCutaway, [this, Rock] { return Rock() && Scene->IsFluid(); });
 	return SNew(SVerticalBox)

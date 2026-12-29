@@ -192,6 +192,8 @@ UImpactHouses::FFate AImpactScene::HousesAtHome() const
 			Buried(OnGround);
 		if (Country > Fate.Down && !E.insideCrater)
 			Fate.Down = Fate.Strong = Country, Fate.Seconds = Time - E.seismicArrivalSeconds, Fate.Way = FVector::ZeroVector, Fate.Spread = 20;
+		const impact::Swing Sway = SwingAtHome();
+		Fate.SwayM = bPlaying ? Sway.metres : 0, Fate.SwayHertz = Sway.hertz;
 	}
 	else if (IsQuake())
 	{

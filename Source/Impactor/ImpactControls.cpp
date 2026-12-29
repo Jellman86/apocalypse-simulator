@@ -2502,6 +2502,7 @@ void FImpactControls::PlanSound()
 	Check(TEXT("One bang when it does, as strong as the page says"), [this, Ears, Counted] {
 		return Same(TEXT("Bangs"), Ears().Banged - *Counted, 1) + Same(TEXT("Pressure"), Ears().LoudestPa, Scene().Attack().Strike().at(45.757, 4.79).blast.overpressurePa, 0.01);
 	});
+	Check(TEXT("The view sways"), [this] { return True(*FString::Printf(TEXT("%.2f degrees"), FMath::RadiansToDegrees(Scene().JoltAtHome().GetAngle())), !Scene().JoltAtHome().IsIdentity(1e-5)); });
 	Do([this, Counted, Ears] { *Counted = Ears().Banged; Scene().SetTime(0.5); });
 	Wait(0.3);
 	Do([this, Blast] { Scene().SetTime(Blast() + 30); });

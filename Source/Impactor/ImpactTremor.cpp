@@ -84,8 +84,26 @@ const impact::QuakeHere& AImpactScene::QuakeAtHome() const
 	return FeltHere;
 }
 
+double AImpactScene::ShakenAtHome() const
+{
+	if (const impact::Comet::Here* Pieces = PiecesAtHome())
+		return Pieces->shaking.much;
+	return IsQuake() ? QuakeAtHome().intensity.best : IsRock() && !IsComet() ? EffectsHere().shakingIntensity : 0;
+}
+
 impact::Swing AImpactScene::SwingAtHome() const
 {
+	if (IsRock())
+	{
+		const impact::Comet::Here* Pieces = PiecesAtHome();
+		const double Comes = Pieces ? Pieces->shaking.seconds : EffectsHere().seismicArrivalSeconds, FarM = Pieces ? Pieces->closestM : ObserverM;
+		impact::Swing Now = impact::swing(ShakenAtHome());
+		// The first waves run at 5 km/s, as in Collins et al. (2005), and the slowest strong ones along the ground at about 3. After them it dies
+		// away. That it goes like this is our own.
+		const double Since = Time - Comes, Lasts = FarM / 3000 - FarM / 5000 + Simulation->summary().excavationSeconds;
+		Now.metres *= ShakenAtHome() < 1.5 || Since <= 0 ? 0 : Since < Lasts ? 1 - FMath::Exp(-Since) : FMath::Exp((Lasts - Since) / 8);
+		return Now;
+	}
 	if (!IsQuake())
 		return {};
 	const impact::QuakeHere& Here = QuakeAtHome();

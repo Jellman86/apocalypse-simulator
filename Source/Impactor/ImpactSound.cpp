@@ -44,30 +44,13 @@ impact::Hearing::Steady AImpactScene::HumAtHome(double PassedS)
 	impact::Hearing::Steady Out;
 	Out.windMps = 4; // a gentle breeze on a usual day: our own
 	const FVector2D Place = ObserverPlace();
-	// How hard it shakes, and which share of that is left now.
-	const auto Shakes = [&](double Intensity, double Share) {
-		const impact::Swing At = impact::swing(Intensity);
-		Out.groundMps = 2 * UE_DOUBLE_PI * At.hertz * At.metres * Share, Out.groundHertz = At.hertz;
-		Out.rattle = FMath::SmoothStep(3.0, 9.0, Intensity) * Share; // dishes and windows rattle from 4 on: the scale of Mercalli
-	};
-	if (IsQuake())
+	if (const impact::Swing Now = SwingAtHome(); Now.metres > 0)
 	{
-		const double Most = impact::swing(QuakeAtHome().intensity.best).metres;
-		if (Most > 0)
-			Shakes(QuakeAtHome().intensity.best, SwingAtHome().metres / Most);
+		Out.groundMps = 2 * UE_DOUBLE_PI * Now.hertz * Now.metres, Out.groundHertz = Now.hertz;
+		Out.rattle = FMath::SmoothStep(3.0, 9.0, ShakenAtHome()) * Now.metres / impact::swing(ShakenAtHome()).metres; // dishes and windows rattle from 4 on: Mercalli
 	}
-	else if (IsRock())
+	if (IsRock())
 	{
-		double Intensity = 0, Comes = 0, FarM = ObserverM;
-		if (const impact::Comet::Here* Pieces = PiecesAtHome())
-			Intensity = Pieces->shaking.much, Comes = Pieces->shaking.seconds, FarM = Pieces->closestM;
-		else if (!IsComet())
-			Intensity = EffectsHere().shakingIntensity, Comes = EffectsHere().seismicArrivalSeconds;
-		// The first waves run at 5 km/s, as in Collins et al. (2005), and the slowest strong ones along the ground at about 3. After them it
-		// dies away. That it goes like this is our own.
-		if (const double Since = Time - Comes, Lasts = FarM / 3000 - FarM / 5000 + Simulation->summary().excavationSeconds; Intensity >= 1.5 && Since > 0)
-			Shakes(Intensity, Since < Lasts ? 1 - FMath::Exp(-Since) : FMath::Exp((Lasts - Since) / 8));
-
 		if (const std::shared_ptr<const impact::Air> Air = IsFluid() ? GetAir() : nullptr)
 			if (const std::optional<impact::AirRing> Ring = Air->airAt(ObserverM, FMath::Min(FluidSeconds(), Air->until())))
 				Out.windMps = FMath::Max(Out.windMps, FMath::Abs(Ring->windMps));
@@ -88,12 +71,13 @@ void AImpactScene::UpdateSound(float DeltaSeconds)
 {
 	const double Was = SoundTo, Passed = Time - Was;
 	SoundTo = Time;
-	SinceBangS += DeltaSeconds;
+	SinceBangS += DeltaSeconds, JoltS += DeltaSeconds;
 	// A blast that comes right at the end is still heard to its end.
 	const bool bGoesOn = bPlaying || (bPlayedOut && SinceBangS < 8);
-	const bool bHears = UImpactEars::IsWanted() && bLookFromHome && Setup == ESetup::None && !Ready.IsOn() && bGoesOn && !(IsRock() && EffectsHere().insideCrater && Time > 0);
+	const bool bThere = bLookFromHome && Setup == ESetup::None && !Ready.IsOn() && bGoesOn && !(IsRock() && EffectsHere().insideCrater && Time > 0);
+	const bool bHears = bThere && UImpactEars::IsWanted();
 	Ears->Listen(bHears);
-	if (!bHears)
+	if (!bThere)
 	{
 		if (IsRock())
 			LayKgM2 = DebrisAtHome().DownKgM2;
@@ -124,7 +108,21 @@ void AImpactScene::UpdateSound(float DeltaSeconds)
 		impact::Bang Heard = One.bang;
 		Heard.afterS = (One.seconds - From) / FMath::Max(Rate, 1.0); // on the clock of whoever watches
 		const double Compass = FMath::DegreesToRadians(One.fromDeg);
-		Ears->Bang({Heard}, FVector::DotProduct(North * FMath::Cos(Compass) + East * FMath::Sin(Compass), RightHand));
+		const FVector To = North * FMath::Cos(Compass) + East * FMath::Sin(Compass);
+		if (bHears)
+			Ears->Bang({Heard}, FVector::DotProduct(To, RightHand));
 		SinceBangS = 0;
+		if (Heard.peakPa > JoltPa * FMath::Exp(-JoltS))
+			JoltPa = Heard.peakPa, JoltS = 0, JoltTo = -To;
 	}
+}
+
+// Like someone who is pushed and catches themselves. How far they sway is drawn, but the blast is that of the model.
+FQuat AImpactScene::JoltAtHome() const
+{
+	if (JoltS > 5 || !bShakeView)
+		return FQuat::Identity;
+	constexpr double Hertz = 2.2, Damping = 0.14, MostDeg = 4;
+	const double T = 2 * UE_DOUBLE_PI * Hertz * JoltS, Turned = MostDeg * (1 - FMath::Exp(-JoltPa / 8000)) * FMath::Exp(-Damping * T) * FMath::Sin(T);
+	return FQuat(FVector::CrossProduct(ObserverOut(), JoltTo).GetSafeNormal(), FMath::DegreesToRadians(Turned));
 }

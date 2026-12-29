@@ -37,6 +37,8 @@ These are our own, because no measurement settles them or the model does not say
 
 Echoes from hills and houses, fires, sirens, waves, and the way that wind and warm layers bend sound over long distances. In 1883 people heard Krakatau 4,800 km away. This model does not do volcanoes yet.
 
+When a blast or an earthquake reaches you, the view shakes with it. **What to show** has a switch for that, and one for the sound.
+
 There is no sound from above. Close up, on the map and from space you only look.
 
 ## How it is checked
