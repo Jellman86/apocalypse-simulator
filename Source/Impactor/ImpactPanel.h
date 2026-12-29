@@ -278,7 +278,9 @@ private:
 	FString MoonVerdict() const;
 	void TellMoon(TFunctionRef<void(FEvent)> Add) const;
 	TSharedRef<SWidget> TideChart();
-	int32 TideLine = 0;
+	int32 TideLine = -1;	 // what somebody chose: 0 for the water here and 1 for the coast
+	int32 Tide() const;		 // what is drawn: the coast by itself where it stays dry
+	mutable TPair<uint32, int32> DryFor = {0, 0};
 	TSharedRef<SWidget> MoonPage();
 	double HidesAt() const; // when the Moon first hides all of the Sun here, or -1
 	mutable TPair<uint32, FVector2D> HidesFor = {0, FVector2D(1e9)};

@@ -2679,6 +2679,7 @@ void FImpactControls::PlanSound()
 		Do([this, Ears, Counted, Rate] { *Counted = Ears().Banged; Scene().bAutoRate = false; Scene().Rate = Rate; Scene().bPlaying = true; });
 	};
 	const auto Blast = [this] { return Scene().GetTime() - Scene().HousesAtHome().Seconds; };
+	Do([this] { Mode.Panel->GoTo(EScreen::Start); });
 	Click(TEXT("Picture"));
 	Check(TEXT("Sound is on from the start"), [] { return True(TEXT("On"), UImpactEars::IsWanted()); });
 	Reveal([this] { return Tagged(TEXT("Play sound")); });
@@ -4578,6 +4579,12 @@ void FImpactControls::PlanMoon()
 		Shot(FString::Printf(TEXT("moon_2_%s_tide"), Which));
 	}
 	// The one at 100,000 km, which is the last of them.
+	const TSharedRef<AImpactScene::FHome> Was = MakeShared<AImpactScene::FHome>();
+	Do([this, Was] { *Was = Scene().GetHome(); Scene().SetHome({TEXT("La Paz, Bolivia"), -16.5, -68.15}); });
+	Wait(0.5);
+	Check(TEXT("Where it stays dry, the chart shows the coast"), [this] { return True(TEXT("The coast"), Text(ImpactText::Say(TEXT("How high the sea stands on the nearest coast"))).IsValid()); });
+	Do([this, Was] { Scene().SetHome(*Was); });
+	Wait(0.5);
 	Check(TEXT("Its tides"), [this, Sea] {
 		if (!Sea() || !Sea()->extremes() || !Scene().Nearing().Toll())
 			return FString(TEXT("Not worked out"));

@@ -92,20 +92,35 @@ void SImpactPanel::TellMoon(TFunctionRef<void(FEvent)> Add) const
 	}
 }
 
+int32 SImpactPanel::Tide() const
+{
+	const Tides* Sea = Screen == EScreen::Results && IsMoon() ? Scene->Nearing().Sea() : nullptr;
+	if (TideLine >= 0 || !Sea || !Sea->extremes())
+		return FMath::Max(0, TideLine);
+	const FVector2D At = Scene->ShorePlace();
+	if (const uint32 Key = HashCombine(GetTypeHash(Sea), GetTypeHash(At)); DryFor.Key != Key)
+	{
+		const Tides::Story Here = Sea->story(At.X, At.Y);
+		DryFor = {Key, Sea->at(At.X, At.Y, 0).groundM >= 0 && Here.comesS < 0 && Here.highestM > 0.5 ? 1 : 0};
+	}
+	return DryFor.Value;
+}
+
 TSharedRef<SWidget> SImpactPanel::TideChart()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Put(Box, Words([this] { return TideLine == 0 ? Say(TEXT("How deep the water is here")) : Say(TEXT("How high the sea stands on the nearest coast")); }, 15, true));
-	Put(Box, Switch({{Say(TEXT("Here")), [this] { TideLine = 0; }, [this] { return TideLine == 0; }}, {Say(TEXT("Coast")), [this] { TideLine = 1; }, [this] { return TideLine == 1; }}}, false), 10);
+	Put(Box, Words([this] { return Tide() == 0 ? Say(TEXT("How deep the water is here")) : Say(TEXT("How high the sea stands on the nearest coast")); }, 15, true));
+	Put(Box, Switch({{Say(TEXT("Here")), [this] { TideLine = 0; }, [this] { return Tide() == 0; }}, {Say(TEXT("Coast")), [this] { TideLine = 1; }, [this] { return Tide() == 1; }}}, false), 10);
 	Put(Box, SNew(SDayChart).Tag("Tide here").Scene(Scene).Series([this]() -> SDayChart::FSeries {
 		const std::shared_ptr<const Tides> Sea = Screen == EScreen::Results && IsMoon() ? Scene->Nearing().SharedSea() : nullptr;
 		if (!Sea || Sea->progress().seconds <= 0)
 			return {};
 		const FVector2D At = Scene->ShorePlace();
-		const uint64 Key = HashCombine(HashCombine(GetTypeHash(TideLine), GetTypeHash(FMath::FloorToInt32(Sea->progress().seconds / 7200))), HashCombine(GetTypeHash(Sea.get()), GetTypeHash(At)));
+		const int32 Line = Tide();
+		const uint64 Key = HashCombine(HashCombine(GetTypeHash(Line), GetTypeHash(FMath::FloorToInt32(Sea->progress().seconds / 7200))), HashCombine(GetTypeHash(Sea.get()), GetTypeHash(At)));
 		constexpr double Nothing = std::numeric_limits<double>::quiet_NaN();
 		const double Known = Sea->progress().seconds; // no further than it has been worked out
-		if (TideLine == 0)
+		if (Line == 0)
 			return {Key, Scene->EndTime(), [Sea, At, Known](double T) { return T > Known ? Nothing : Sea->at(At.X, At.Y, T).waterM; }, [](double V) { return Rough(V); }, 1};
 		return {Key, Scene->EndTime(), [Sea, At, Known](double T) { return T > Known ? Nothing : Sea->at(At.X, At.Y, T).seaM; }, [](double V) { return (V < 0 ? TEXT("−") : TEXT("")) + Rough(FMath::Abs(V)); }, 1, nullptr, false, [](double V) { return V < 0 ? Say(TEXT("{0} lower than today"), {Rough(-V)}) : Say(TEXT("{0} higher than today"), {Rough(V)}); }};
 	}), 10);
