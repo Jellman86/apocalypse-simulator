@@ -163,7 +163,7 @@ TSharedRef<SWidget> SImpactPanel::DamagePage()
 		{
 			static const NuclearSummary Largest = [] { NuclearScenario Tsar; Tsar.yieldKt = 50000, Tsar.burstHeightM = 4000; return impact::Nuclear(Tsar).summary(); }();
 			const NuclearSummary& M = Scene->Attack().Bomb().summary();
-			Both = {{FThing::EShape::Cloud, M.cloudTopM, 2 * M.cloudRadiusM, Say(TEXT("this cloud, {0}"), {Metres(TwoFigures(M.cloudTopM))}), true},
+			Both = {{FThing::EShape::Cloud, M.cloudTopM, 2 * M.cloudHighestRadiusM, Say(TEXT("this cloud, {0}"), {Metres(TwoFigures(M.cloudTopM))}), true},
 				M.cloudLeaves ? FThing{FThing::EShape::Cloud, Largest.cloudTopM, 2 * Largest.cloudRadiusM, Say(TEXT("Tsar Bomba"))} : BesideFor(M.cloudTopM)};
 		}
 		return Both;

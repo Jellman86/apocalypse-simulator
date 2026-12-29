@@ -2,6 +2,7 @@
 #include "ImpactCore/Shock.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <iterator>
@@ -481,7 +482,7 @@ constexpr double kCloudWide[] = {1.1, 1.3, 4.0, 7.8, 10.8, 15.6, 23.9, 34.2, 51.
 #include "GiantCloud.inc"
 
 // How high the cloud of a giant bomb gets, and its radius after ten minutes. Below 100 Mt as at 100 Mt.
-std::pair<double, double> nukeGiantCloud(double kt, double heightM)
+std::array<double, 3> nukeGiantCloud(double kt, double heightM)
 {
     constexpr std::size_t yields = std::size(kGiantCloudMt), heights = std::size(kGiantCloudBurstKm);
     std::size_t w = 0, z = 0;
@@ -495,7 +496,7 @@ std::pair<double, double> nukeGiantCloud(double kt, double heightM)
         const auto at = [&](std::size_t i) { return std::lerp(std::log(kGiantCloud[i][z][which]), std::log(kGiantCloud[i][z + 1][which]), dz); };
         return 1000 * std::exp(std::lerp(at(w), at(w + 1), dw));
     };
-    return {read(0), read(1)};
+    return {read(0), read(1), read(2)};
 }
 
 // Share of the climb done after a time. [GD] Table 2.12 for 1 Mt, over its final height. Used for every yield: how
@@ -763,16 +764,17 @@ Nuclear::Nuclear(const NuclearScenario &scenario) : s(scenario)
     const double top = cloud(nukeCloudTop(kt), kCloudTop);
     m.cloudTopM = std::max(top, s.burstHeightM + 2 * m.fireballRadiusM);
     m.cloudBaseM = m.cloudTopM - (top - cloud(nukeCloudBase(kt), kCloudBase));
-    m.cloudRadiusM = nukeLogLine(kCloudWideKt, kCloudWide, kt) * kft;
+    m.cloudRadiusM = m.cloudHighestRadiusM = nukeLogLine(kCloudWideKt, kCloudWide, kt) * kft;
     m.cloudStableSeconds = kNukeCloudStableS;
     // The chart ends at 30 Mt. The clouds of larger bombs run into thinner and thinner air, and out of it from about 300 Mt on. Their size is that of the
     // simulation in Cloud.h, worked out in advance by Tools/giant_cloud.cpp. How one takes over from the other between 30 and 100 Mt is our choice.
     if (kt > 30000)
     {
-        const auto [topM, wideM] = nukeGiantCloud(kt, s.burstHeightM);
+        const auto [topM, thenM, wideM] = nukeGiantCloud(kt, s.burstHeightM);
         const double base = m.cloudBaseM / m.cloudTopM, take = nukeUnit(std::log(kt / 30000) / std::log(100.0 / 30));
         m.cloudTopM *= std::pow(std::max(topM / m.cloudTopM, 1e-3), take), m.cloudBaseM = base * m.cloudTopM;
         m.cloudRadiusM = std::pow(kCloudWide[std::size(kCloudWide) - 1] * kft, 1 - take) * std::pow(wideM, take);
+        m.cloudHighestRadiusM = std::min(std::lerp(m.cloudRadiusM, thenM, take), m.cloudRadiusM);
         m.cloudLeaves = m.cloudTopM > 100e3, m.cloudThin = s.burstHeightM > 20e3;
     }
 

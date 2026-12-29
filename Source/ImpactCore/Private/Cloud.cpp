@@ -735,7 +735,7 @@ CloudFilm::Frame CloudFilm::between(double frame) const
     const double last = static_cast<double>(frames.size()) - 1, at = std::clamp(frame, 0.0, last), whole = std::min(std::floor(at), std::max(last - 1, 0.0)), share = at - whole;
     const Frame &a = frames[static_cast<size_t>(whole)], &b = frames[std::min(static_cast<size_t>(whole) + 1, frames.size() - 1)];
     const auto mix = [&](double Frame::*what) { return (1 - share) * a.*what + share * b.*what; };
-    return {mix(&Frame::seconds), mix(&Frame::radiusM), mix(&Frame::baseM), mix(&Frame::topM), mix(&Frame::cloudRadiusM), mix(&Frame::cloudTopM), mix(&Frame::hottestK), mix(&Frame::fogRadiusM), mix(&Frame::fogTopM), mix(&Frame::smokeRadiusM), mix(&Frame::smokeTopM), mix(&Frame::smokeMiddleM), mix(&Frame::cellM), mix(&Frame::footM)};
+    return {mix(&Frame::seconds), mix(&Frame::radiusM), mix(&Frame::baseM), mix(&Frame::topM), mix(&Frame::cloudRadiusM), mix(&Frame::cloudTopM), mix(&Frame::hottestK), mix(&Frame::thinK), mix(&Frame::fogRadiusM), mix(&Frame::fogTopM), mix(&Frame::smokeRadiusM), mix(&Frame::smokeTopM), mix(&Frame::smokeMiddleM), mix(&Frame::cellM), mix(&Frame::footM)};
 }
 
 UnderCloud CloudFilm::shadeAt(double seconds, double distanceM, double sunHighDeg, double sunAwayDeg) const
@@ -870,6 +870,9 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
     const double thick = 3.9 / sightM, thin = cause.rockKg > 0 ? std::min(1e-4, 0.05 / wideM) : 1e-4;
     double base = 1e9, foot = 1e9, all = 0;
     float thickest = 0;
+    for (int k = 0; k < flow.layers(); ++k)
+        for (int i = 0; i < flow.columns(); ++i)
+            thickest = std::max(thickest, flow.cell(i, k).smoke);
     std::vector<CloudFlow::Cell> cells;
     std::vector<float> stops; // light, per metre
     cells.reserve(static_cast<size_t>(flow.columns() * flow.layers()));
@@ -878,7 +881,7 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
         for (int i = 0; i < flow.columns(); ++i)
         {
             CloudFlow::Cell &c = cells.emplace_back(flow.cell(i, k));
-            thickest = std::max(thickest, c.smoke);
+            const bool own = c.smoke > 1e-2F * thickest;
             c.dust += smokeKg * c.smoke;
             const double share = (i + 0.5) * c.smoke;
             all += share, out.smokeMiddleM += share * (k + 0.5) * cell;
@@ -894,8 +897,8 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const C
             // of the density at the ground, 50 to 65 km up, is our choice.
             const float whole = c.kelvin, dense = std::clamp(std::log10(c.densityKgM3) + 4, 0.F, 1.F);
             c.kelvin = std::min(whole, 300 + dense * std::max(whole - 300, 0.F));
-            // Where it is even hotter its free electrons glow, however thin it is, if there is enough of it one behind the other.
-            if (dense < 1 && whole > 6000)
+            // The explosion's own air can be hotter still. Then its free electrons glow, however thin it is, if there is enough of it one behind the other.
+            if (own && dense < 1 && whole > 6000)
                 if (const float looks = static_cast<float>(HotAir::of(2.5 * kDry * whole, c.densityKgM3).looksK(wideM)); looks > c.kelvin)
                     c.kelvin = looks, out.thinK = std::max<double>(out.thinK, looks);
             out.hottestK = std::max<double>(out.hottestK, c.kelvin);
@@ -1024,8 +1027,8 @@ std::shared_ptr<const CloudFilm> CloudRun::simulate(int columns, double from, do
 {
     const auto begun = std::chrono::steady_clock::now();
     const double size = m_cause.lengthM(), layers = columns * 4.0 / 3;
-    // High up, or for a giant bomb, that length is far more than the height in which the air gets thinner by a factor of e, which takes several cells.
-    double cell = std::max(std::min(size / (0.2 * columns), 8500.0 / 6), m_cause.heightM / (0.39 * layers));
+    // For a bomb high up, or a giant one, that length is far more than the height in which the air gets thinner by a factor of e, which takes several cells.
+    double cell = std::max(std::min(size / (0.2 * columns), m_cause.rockKg > 0 ? 1e9 : 8500.0 / 6), m_cause.heightM / (0.39 * layers));
     // The heat of an asteroid begins in as much air as it weighs and as it swept aside, whatever the size of the cells. They have to be small
     // enough for that, but the first box also has to hold the whole of its way.
     if (m_cause.rockKg > 0 && m_cause.energyJ > 0)

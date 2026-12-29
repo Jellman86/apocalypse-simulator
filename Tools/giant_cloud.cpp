@@ -18,7 +18,7 @@ int main()
     constexpr std::array<double, 5> burstKm{0, 6, 12, 25, 45};
     struct Size
     {
-        double topKm = 0, radiusKm = 0;
+        double topKm = 0, thenKm = 0, radiusKm = 0;
     };
     std::array<std::array<Size, burstKm.size()>, megatons.size()> sizes;
     const auto work = [&](std::size_t first) {
@@ -33,14 +33,13 @@ int main()
             // On its way up. Once the dust has spread over hundreds of kilometres, the little of it that is left far
             // above hides what is behind it too.
             const auto turns = std::ranges::max_element(film->frames, {}, &CloudFilm::Frame::smokeMiddleM);
+            const auto edge = [](const CloudFilm::Frame &f) { return std::max(f.cloudRadiusM, f.smokeRadiusM) / 1000; };
             for (auto f = film->frames.begin(); f <= turns; ++f)
-                out.topKm = std::max({out.topKm, f->cloudTopM / 1000, f->smokeTopM / 1000});
-            {
-                const CloudFilm::Frame then = film->between(film->frameAt(CloudRun::kUntil));
-                out.radiusKm = std::max(then.cloudRadiusM, then.smokeRadiusM) / 1000;
-            }
-            std::fprintf(stderr, "%6.0f Mt at %2.0f km: up to %.0f km, and %.0f km to the edge after ten minutes\n",
-                         megatons[i / burstKm.size()], burstKm[i % burstKm.size()], out.topKm, out.radiusKm);
+                if (const double top = std::max(f->cloudTopM, f->smokeTopM) / 1000; top > out.topKm)
+                    out.topKm = top, out.thenKm = edge(*f);
+            out.radiusKm = edge(film->between(film->frameAt(CloudRun::kUntil)));
+            std::fprintf(stderr, "%6.0f Mt at %2.0f km: up to %.0f km, with %.0f km to the edge then and %.0f after ten minutes\n",
+                         megatons[i / burstKm.size()], burstKm[i % burstKm.size()], out.topKm, out.thenKm, out.radiusKm);
         }
     };
     std::vector<std::thread> threads;
@@ -52,7 +51,7 @@ int main()
     // a smaller cloud here.
     for (std::size_t y = 1; y < sizes.size(); ++y)
         for (std::size_t h = 0; h < burstKm.size(); ++h)
-            sizes[y][h].topKm = std::max(sizes[y][h].topKm, sizes[y - 1][h].topKm),
+            sizes[y][h].topKm = std::max(sizes[y][h].topKm, sizes[y - 1][h].topKm), sizes[y][h].thenKm = std::max(sizes[y][h].thenKm, sizes[y - 1][h].thenKm),
             sizes[y][h].radiusKm = std::max(sizes[y][h].radiusKm, sizes[y - 1][h].radiusKm);
     std::printf("// Made by Tools/giant_cloud.cpp. Do not edit.\n");
     std::printf("constexpr double kGiantCloudMt[%zu] = {", megatons.size());
@@ -61,14 +60,14 @@ int main()
     std::printf("};\nconstexpr double kGiantCloudBurstKm[%zu] = {", burstKm.size());
     for (std::size_t h = 0; h < burstKm.size(); ++h)
         std::printf("%s%g", h ? ", " : "", burstKm[h]);
-    std::printf("};\n// In km: the highest it gets, and from its axis to its edge after ten minutes.\nconstexpr double "
-                "kGiantCloud[%zu][%zu][2] = {\n",
+    std::printf("};\n// In km: the highest it gets, and from its axis to its edge then and after ten minutes.\nconstexpr double "
+                "kGiantCloud[%zu][%zu][3] = {\n",
                 megatons.size(), burstKm.size());
     for (const auto &row : sizes)
     {
         std::printf("    {");
         for (std::size_t h = 0; h < row.size(); ++h)
-            std::printf("%s{%.0f, %.0f}", h ? ", " : "", row[h].topKm, row[h].radiusKm);
+            std::printf("%s{%.0f, %.0f, %.0f}", h ? ", " : "", row[h].topKm, row[h].thenKm, row[h].radiusKm);
         std::printf("},\n");
     }
     std::printf("};\n");

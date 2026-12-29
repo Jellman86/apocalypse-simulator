@@ -93,7 +93,7 @@ endforeach()
 
 add_executable(cloud_tests Tests/CloudTests.cpp)
 target_link_libraries(cloud_tests PRIVATE ImpactCore)
-foreach(group still shock film fogs small large huge asteroid)
+foreach(group still shock film fogs small large huge asteroid plume glow)
   add_test(NAME cloud_${group} COMMAND cloud_tests ${group})
 endforeach()
 

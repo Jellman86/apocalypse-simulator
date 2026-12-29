@@ -64,7 +64,8 @@ static void MeasureGaps(const impact::CloudFilm& Film, int32 Frame, TArrayView<F
 	for (int32 i = 0; i < Columns * Rows; ++i)
 	{
 		const impact::CloudFilm::Point& P = Film.matter[Frame * Columns * Rows + i];
-		const double Stops = (impact::CloudFilm::kDustM2Kg * P[0] + impact::CloudFilm::kDropsM2Kg * P[1] + impact::CloudFilm::kBrownM2Kg[1] * P[2]) * 0.1 * Thick;
+		const double Stops = (impact::CloudFilm::kDustM2Kg * P[0] + impact::CloudFilm::kDropsM2Kg * P[1] + impact::CloudFilm::kBrownM2Kg[1] * P[2]) * 0.1 * Thick
+			+ (F.thinK > 900 ? 2 * FMath::SmoothStep(900.f, 1500.f, P[3]) : 0); // thin air that glows hides as much as M_Cloud makes it
 		Level.Add(static_cast<float>(FMath::Loge(FMath::Max(Stops, 1e-6) / 0.29)));
 	}
 	// The surface as short straight pieces, one or two for every square of four points that it crosses.

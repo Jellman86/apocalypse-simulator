@@ -327,13 +327,40 @@ static void plume()
 }
 
 // Runs everything, or only the group named on the command line.
+// Hansen (1959), NASA TR R-50, Table IV: air in equilibrium, by pressure (atm) and temperature. His Z is particles for every molecule of cold air,
+// his E is the energy in units of Z R T.
+static void glow()
+{
+    struct Row
+    {
+        double kelvin, atmospheres, z, energy;
+    };
+    for (const Row r : {Row{5000, 0.01, 1.358, 9.10}, Row{5000, 0.0001, 1.908, 21.5}, Row{8000, 0.01, 2.046, 17.32}, Row{8000, 0.0001, 2.446, 26.2}, Row{10000, 0.01, 2.462, 22.3}, Row{10000, 0.001, 3.202, 35.6}, Row{10000, 0.0001, 3.844, 47.1}, Row{15000, 0.1, 3.770, 32.8}})
+    {
+        const double kgM3 = 101325 * r.atmospheres * 0.028965 / (r.z * 8.314462 * r.kelvin);
+        const HotAir air = HotAir::of(r.energy * 287.05 * r.kelvin, kgM3);
+        near("hot air: temperature", air.kelvin, r.kelvin, 0.04);
+        if (r.z > 2.4) // no molecules left, so what there is more than two atoms are electrons
+            near("hot air: electrons", air.electrons, r.z / 2 - 1, 0.09);
+    }
+    // Between two pictures nothing gets mixed up.
+    CloudFilm two;
+    two.frames = {{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}, {3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17}};
+    const CloudFilm::Frame half = two.between(0.5);
+    truth("halfway between two pictures", half.seconds == 2 && half.hottestK == 8 && half.thinK == 9 && half.fogRadiusM == 10 && half.smokeMiddleM == 14 && half.cellM == 15 && half.footM == 16);
+    near("warm air is a perfect gas", HotAir::of(2.5 * 287.05 * 400, 1).kelvin, 400, 0.01);
+    const HotAir white = HotAir::of(1.0e8, 1.1e-5), dull = HotAir::of(1.0e7, 1.1e-5);
+    truth("a body of it never looks hotter than it is", white.looksK(1e9) <= white.kelvin && white.looksK(1e9) > 0.99 * white.kelvin);
+    truth("and the thinner it is the duller", white.looksK(1e5) < white.looksK(1e6) && white.looksK(1e5) > 3000 && dull.looksK(1e5) < 900);
+}
+
 int main(int argc, char **argv)
 {
     const struct
     {
         const char *name;
         void (*run)();
-    } groups[] = {{"still", still}, {"shock", shock}, {"film", film}, {"fogs", fogs}, {"small", small}, {"large", large}, {"huge", huge}, {"asteroid", asteroid}, {"plume", plume}};
+    } groups[] = {{"still", still}, {"shock", shock}, {"film", film}, {"fogs", fogs}, {"small", small}, {"large", large}, {"huge", huge}, {"asteroid", asteroid}, {"plume", plume}, {"glow", glow}};
     for (const auto &g : groups)
         if (argc < 2 || std::string(argv[1]) == g.name)
             g.run();

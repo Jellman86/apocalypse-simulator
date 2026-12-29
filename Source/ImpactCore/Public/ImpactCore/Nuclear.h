@@ -91,6 +91,7 @@ struct NuclearSummary
     double cloudBaseM = 0;
     double cloudRadiusM = 0;
     double cloudStableSeconds = 0;
+    double cloudHighestRadiusM = 0; // when it is highest, which is earlier if it leaves the atmosphere
     bool cloudLeaves = false; // the atmosphere, and falls back into it. Then the top is the highest it gets
     bool cloudThin = false;    // so high up that there is neither dust nor water for a cloud, only hot air
 
