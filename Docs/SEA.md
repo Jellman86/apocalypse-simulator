@@ -80,7 +80,7 @@ Once the hole has fallen in, half of the energy must be in the height of the wav
 
 ## When it gets dangerous
 
-The maps and the list of ports count the first wave from when the water moves by a centimetre, as tide gauges do. That can be an hour before anybody has to run. So on the page about your place the tsunami arrives when the sea at the nearest coast first stands half a metre above normal (`SeaAt::highSeconds`), or with the first centimetre if it never gets that high. Water that deep on land sweeps people off their feet: see [DEATHS.md](DEATHS.md#where-people-start-to-die). The recording has half the detail of the simulation, so a wave that only just gets that high counts from its crest. Where the wave of the crater is an estimate, it counts from when its front gets there.
+The maps and the list of ports count the first wave from when the water moves by a centimetre. That can be an hour before anybody has to run. So on the page about your place the tsunami arrives when the sea at the nearest coast first stands half a metre above normal (`SeaAt::highSeconds`), or with the first centimetre if it never gets that high. Water that deep on land sweeps people off their feet: see [DEATHS.md](DEATHS.md#where-people-start-to-die). The recording has half the detail of the simulation, so a wave that only just gets that high counts from its crest. Where the wave of the crater is an estimate, it counts from when its front gets there.
 
 ## At the shore
 
