@@ -152,6 +152,15 @@ bool UImpactOverlay::Happens(const AImpactScene& Scene, Layer Of)
 	return Of == Layer::Warming || Of == Layer::SkyHeat ? impact::Reentry::suits(Scene.Sim()) : impact::happens(Of, Scene.Sim());
 }
 
+// Where the whole world gets 5 degrees colder on average, most of the land gets colder than the other scale goes.
+bool AImpactScene::IsWide(Layer Of) const
+{
+	if (Of != Layer::Cooling || IsFluid())
+		return IsFast();
+	const double Colder = YearsAfter() ? YearsAfter()->Years->coldestWorld() : DarkYears() && DarkYears()->Years.best ? DarkYears()->Years.best->coldestWorld() : 0;
+	return Colder > 5;
+}
+
 bool UImpactOverlay::HasNow(const AImpactScene& Scene, Layer Of)
 {
 	if (Scene.IsNuclear() || Scene.IsEverywhere()) // whose map is always of the moment shown
@@ -301,7 +310,7 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 	const TSharedRef<FField> Field = MakeShared<FField>();
 	Field->Of = Key;
 	Field->Layer = Of;
-	Field->bGiant = Scene.IsFast(), Field->bSlow = Scene.IsVolcano();
+	Field->bGiant = Scene.IsWide(Of), Field->bSlow = Scene.IsVolcano();
 	Field->Event = static_cast<uint8>(Scene.GetEvent());
 	const auto Lay = [&Field](EKind Kind, int32 Columns, int32 Rows) {
 		Field->Kind = Kind;
@@ -549,12 +558,8 @@ void UImpactOverlay::Show()
 		return;
 	const bool bWrap = Shown->Kind != EKind::Sheet;
 	if (!Picture || Picture->GetSizeX() != Shown->Columns || Picture->GetSizeY() != Shown->Rows || (Picture->AddressX == TA_Wrap) != bWrap)
-		Picture = ImpactPicture::Make(Shown->Columns, Shown->Rows, PF_G16R16F, bWrap);
-	TArray<FFloat16> Values;
-	Values.Reserve(2 * Shown->Values.Num());
-	for (const FVector2f& V : Shown->Values)
-		Values.Append({FFloat16(V.X), FFloat16(V.Y)});
-	ImpactPicture::Send(Picture, Values);
+		Picture = ImpactPicture::Make(Shown->Columns, Shown->Rows, PF_G32R32F, bWrap); // with half as many bits the lines at the stops get as wide as rivers
+	ImpactPicture::Send(Picture, MakeArrayView(reinterpret_cast<const float*>(Shown->Values.GetData()), 2 * Shown->Values.Num()));
 
 	constexpr int32 Steps = 256;
 	if (!Ramp)

@@ -89,7 +89,8 @@ public:
 	bool IsWarmth() const { return IsPass() || IsSunlight(); } // the years after a change of the light that the Earth gets
 	bool IsStill() const { return Event == EEvent::Still; }
 	bool IsFast() const { return IsFluid() || (IsStill() && Brake.Slowing().sudden); } // the winds need the scale that goes up to thousands of km/h
-	const impact::LayerScale& ScaleOf(impact::Layer Of) const { return impact::scale(Of, IsFast(), IsVolcano()); }
+	const impact::LayerScale& ScaleOf(impact::Layer Of) const { return impact::scale(Of, IsWide(Of), IsVolcano()); }
+	bool IsWide(impact::Layer Of) const; // whether it takes the scale that goes further up
 	bool IsMoon() const { return Event == EEvent::Moon; }
 	bool IsEverywhere() const { return IsWarmth() || IsStill() || IsMoon(); } // it happens to the whole Earth, and ground zero is the observer's place
 

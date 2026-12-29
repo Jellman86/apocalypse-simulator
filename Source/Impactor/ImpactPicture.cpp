@@ -16,9 +16,9 @@ UTexture2D* ImpactPicture::Make(int32 Columns, int32 Rows, EPixelFormat Format, 
 	return Out;
 }
 
-void ImpactPicture::Send(UTexture2D* To, TConstArrayView<FFloat16> Values)
+template <typename Number> static void SendAll(UTexture2D* To, TConstArrayView<Number> Values)
 {
-	const int32 Columns = To->GetSizeX(), Rows = To->GetSizeY(), Total = Values.Num() * sizeof(FFloat16), Bytes = Total / (Columns * Rows);
+	const int32 Columns = To->GetSizeX(), Rows = To->GetSizeY(), Total = Values.Num() * sizeof(Number), Bytes = Total / (Columns * Rows);
 	uint8* Copy = static_cast<uint8*>(FMemory::Malloc(Total));
 	FMemory::Memcpy(Copy, Values.GetData(), Total);
 	FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, Columns, Rows);
@@ -27,6 +27,9 @@ void ImpactPicture::Send(UTexture2D* To, TConstArrayView<FFloat16> Values)
 		delete Regions;
 	});
 }
+
+void ImpactPicture::Send(UTexture2D* To, TConstArrayView<FFloat16> Values) { SendAll(To, Values); }
+void ImpactPicture::Send(UTexture2D* To, TConstArrayView<float> Values) { SendAll(To, Values); }
 
 UVolumeTexture* ImpactPicture::MakeVolume(const FIntVector& Size, EPixelFormat Format, const void* Data, int64 Bytes, TextureAddress Address)
 {

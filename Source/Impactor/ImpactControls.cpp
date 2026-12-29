@@ -526,7 +526,7 @@ FString FImpactControls::CompareWithKey(int32 Width, int32 Height, const TArray<
 		return TEXT("nothing chosen. ");
 	TArray<FVector2D> Seen, Wanted; // red against green, and green against blue
 	TArray<FVector2D> Greys; // how bright, on the map and in the key
-	int32 Colourless = 0, Pale = 0, Wrong = 0;
+	int32 Colourless = 0, Pale = 0, Wrong = 0, Glaring = 0;
 	for (int32 Y = 7; Y < Height; Y += 11)
 		for (int32 X = 7; X < Width; X += 11)
 		{
@@ -548,6 +548,7 @@ FString FImpactControls::CompareWithKey(int32 Width, int32 Height, const TArray<
 				Greys.Add(FVector2D(Pixel.R + Pixel.G + Pixel.B, Key.R + Key.G + Key.B) / 3);
 				continue;
 			}
+			Glaring += Pixel.R + Pixel.G + Pixel.B > Key.R + Key.G + Key.B + 270;
 			Seen.Add(Shows);
 			Wanted.Add(Means);
 		}
@@ -568,6 +569,8 @@ FString FImpactControls::CompareWithKey(int32 Width, int32 Height, const TArray<
 	}
 	if (Seen.Num() < 60)
 		return FString::Printf(TEXT("only %d coloured places on the map, and %d pale ones. "), Seen.Num(), Pale);
+	if (Glaring > 0.1 * Seen.Num()) // more than the lines and the borders
+		return FString::Printf(TEXT("%d of %d places are far brighter than the key. "), Glaring, Seen.Num());
 	double AB = 0, AA = 0, BB = 0, Off = 0;
 	for (int32 i = 0; i < Seen.Num(); ++i)
 	{
@@ -575,7 +578,7 @@ FString FImpactControls::CompareWithKey(int32 Width, int32 Height, const TArray<
 		Off += (Seen[i] - Wanted[i]).Size();
 	}
 	const double Match = AB / FMath::Sqrt(FMath::Max(1e-9, AA * BB));
-	const FString Scores = FString::Printf(TEXT("%d coloured places, %d pale ones and %d without; match %.3f, off by %.0f on average. "), Seen.Num(), Pale, Colourless, Match, Off / Seen.Num());
+	const FString Scores = FString::Printf(TEXT("%d coloured places, %d pale ones, %d without and %d too bright; match %.3f, off by %.0f on average. "), Seen.Num(), Pale, Colourless, Glaring, Match, Off / Seen.Num());
 	UE_LOG(LogTemp, Display, TEXT("CHECK    colours: %s"), *Scores);
 	return Match > 0.9 || Off < 5 * Seen.Num() ? FString() : Scores; // greys have no direction to agree on
 }
@@ -1198,8 +1201,8 @@ void FImpactControls::PlanSlips()
 		Mode.Panel->GoTo(EScreen::Start);
 	});
 	Click(TEXT("Choose your place"));
-	Until(3, [this] { return Tagged(TEXT("First home")).IsValid(); });
-	Check(TEXT("The town can be typed in before anything else"), [this] { return True(TEXT("A field for it"), Tagged(TEXT("First home")).IsValid()); });
+	Until(3, [this] { return Tagged(TEXT("First home value")).IsValid(); });
+	Check(TEXT("The town can be typed in before anything else"), [this] { return True(TEXT("A field for it"), Tagged(TEXT("First home value")).IsValid()); });
 	Enter(TEXT("First home"), TEXT("lisbon"));
 	Check(TEXT("And that is where one is"), [this] { return True(TEXT("Lisbon"), Scene().GetHome().Name.StartsWith(TEXT("Lisbon"))); });
 	Wait(3);
