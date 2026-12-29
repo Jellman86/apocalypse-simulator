@@ -461,18 +461,21 @@ double AImpactScene::GroundHeight(double DistanceM) const
 FVector2D AImpactScene::ShorePlace() const
 {
 	const FVector2D Place = ObserverPlace();
-	const impact::Relief* Floor = UImpactOcean::Relief().get();
-	if (ShoreOf != Place && Floor && FImpactPlaces::People())
-	{
-		ShoreOf = ShoreAt = Place;
-		constexpr double TownM = 3000, FarthestM = 30e3;
-		if (Floor->at(Place.X, Place.Y).ocean && FImpactPlaces::People()->within(Place.X, Place.Y, TownM) > 1000)
-			for (double Metres = 2000; Metres <= FarthestM && ShoreAt == Place; Metres += 2000)
-				for (double Degrees = 0; Degrees < 360 && ShoreAt == Place; Degrees += 30)
-					if (const FVector2D Next = PlaceFrom(Place.X, Place.Y, Metres, Degrees); !Floor->at(Next.X, Next.Y).ocean)
-						ShoreAt = Next;
-	}
+	if (ShoreOf != Place && UImpactOcean::Relief() && FImpactPlaces::People())
+		ShoreOf = Place, ShoreAt = Ashore(Place);
 	return ShoreOf == Place ? ShoreAt : Place;
+}
+
+FVector2D AImpactScene::Ashore(const FVector2D& Place)
+{
+	const impact::Relief* Floor = UImpactOcean::Relief().get();
+	constexpr double TownM = 3000, FarthestM = 30e3;
+	if (Floor && FImpactPlaces::People() && Floor->at(Place.X, Place.Y).ocean && FImpactPlaces::People()->within(Place.X, Place.Y, TownM) > 1000)
+		for (double Metres = 2000; Metres <= FarthestM; Metres += 2000)
+			for (double Degrees = 0; Degrees < 360; Degrees += 30)
+				if (const FVector2D Next = PlaceFrom(Place.X, Place.Y, Metres, Degrees); !Floor->at(Next.X, Next.Y).ocean)
+					return Next;
+	return Place;
 }
 
 FVector2D AImpactScene::PlaceFrom(double Latitude, double Longitude, double Metres, double Degrees)

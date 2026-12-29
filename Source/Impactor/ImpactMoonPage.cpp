@@ -149,7 +149,9 @@ TSharedRef<SWidget> SImpactPanel::MoonPage()
 	Put(Box, Fact(Say(TEXT("Rock")), Of([](const NearMoon& M) { return Say(TEXT("the ground itself goes up and down by {0}"), {Rough(NearMoon::rockM(M.distanceM))}); })));
 	const auto After = [this, Whole](TFunction<FString(const Tides::Braking&)> Text) { return Whole([this, Text](const Tides::Extremes& E) { return Text(Tides::braking(E, Scene->Nearing().Moon().distanceM)); }); };
 	Put(Box, Words(Say(TEXT("After a year of such tides")), 17, true), 16);
-	Put(Box, Fact(Say(TEXT("Length of a day")), After([](const Tides::Braking& B) { return !B.known ? Say(TEXT("not known: the Moon passes too slowly to tell from a few days")) : FMath::Abs(B.dayLongerS) < 1e-6 ? Say(TEXT("as today")) : B.dayLongerS > 0 ? Say(TEXT("{0} longer"), {Seconds(B.dayLongerS)}) : Say(TEXT("{0} shorter, because the Moon pulls the Earth along"), {Seconds(-B.dayLongerS)}); })), 8);
+	// To one figure only: from one round of the Moon to the next it differs by up to a few times.
+	const auto Hardly = [](double V) { const double Step = FMath::Pow(10, FMath::Floor(FMath::LogX(10, FMath::Max(V, 1e-9)))); return Seconds(FMath::RoundToDouble(V / Step) * Step); };
+	Put(Box, Fact(Say(TEXT("Length of a day")), After([Hardly](const Tides::Braking& B) { return !B.known ? Say(TEXT("not known: the Moon passes too slowly to tell from a few days")) : FMath::Abs(B.dayLongerS) < 1e-6 ? Say(TEXT("as today")) : B.dayLongerS > 0 ? Say(TEXT("{0} longer"), {Hardly(B.dayLongerS)}) : Say(TEXT("{0} shorter, because the Moon pulls the Earth along"), {Hardly(-B.dayLongerS)}); })), 8);
 	Put(Box, Fact(Say(TEXT("The Moon")), After([](const Tides::Braking& B) { return !B.known ? Say(TEXT("not known, for the same reason")) : FMath::Abs(B.moonAwayM) < 1e-3 ? Say(TEXT("stays as far away")) : B.moonAwayM > 0 ? Say(TEXT("{0} further away"), {Rough(B.moonAwayM)}) : B.stays ? Say(TEXT("{0} closer"), {Rough(-B.moonAwayM)}) : Say(TEXT("{0} closer, and in the end it would fall"), {Rough(-B.moonAwayM)}); })));
 	Put(Box, Fact(Say(TEXT("Warmer sea")), After([](const Tides::Braking& B) { return B.seaWarmerC < 0.01 ? FString() : B.seaWarmerC > 80 ? Say(TEXT("the friction would make it boil")) : Say(TEXT("by {0} from the friction, if none of the heat got away"), {Degrees(B.seaWarmerC, false)}); })));
 	Put(Box, Fact(Say(TEXT("How often")), Of([](const NearMoon&) { return Say(TEXT("never: nothing we know of could move the Moon like this")); })), 16);
@@ -177,7 +179,8 @@ TSharedRef<SWidget> SImpactPanel::MoonPage()
 			for (const FImpactPlaces::FPlace* One : Places->Largest(Sea->progress().finished ? MostCities : 0))
 			{
 				const FImpactPlaces::FPlace& P = *One;
-				const Tides::Story Here = Sea->story(P.LatitudeDeg, P.LongitudeDeg);
+				const FVector2D Land = AImpactScene::Ashore({P.LatitudeDeg, P.LongitudeDeg});
+				const Tides::Story Here = Sea->story(Land.X, Land.Y);
 				Kept->All.Add({Places->Shown(P), Here.deepestM, Here.comesS});
 			}
 		}

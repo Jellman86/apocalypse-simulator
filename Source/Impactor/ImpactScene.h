@@ -225,6 +225,7 @@ public:
 
 	// Where the observer is, whether a place was chosen or only a distance.
 	FVector2D ObserverPlace() const; // latitude and longitude
+	static FVector2D Ashore(const FVector2D& Place); // latitude and longitude of the nearest land, for a town that ShorePlace() is meant for
 	FVector2D ShorePlace() const;	 // the same, or the nearest land where a town stands by the sea and the relief, in steps of some 10 km, has only water
 	static FVector2D PlaceOf(const FVector& EarthDirection);
 

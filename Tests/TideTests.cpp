@@ -132,6 +132,7 @@ static void today(const std::shared_ptr<const Relief> &relief)
 // equator, so that nothing but that slow passing moves the water: there is little work, and the braking stays finite.
 static void turning(const std::shared_ptr<const Relief> &relief)
 {
+    double shares = 0; // what the Earth gains of what the Moon loses, against how often each of them goes round
     const auto brakes = [&](double km) {
         NearMoon m;
         m.distanceM = km * 1000, m.tiltDeg = 0, m.sun = false, m.comesDays = 1, m.days = km > 42000 && km < 43000 ? 3 : 9;
@@ -139,11 +140,14 @@ static void turning(const std::shared_ptr<const Relief> &relief)
         wait(sea);
         const Tides::Extremes &e = worst(sea);
         const Tides::Braking b = Tides::braking(e, m.distanceM);
+        shares = e.spinWatts / e.moonWatts * (86164.1 / NearMoon::monthS(m.distanceM));
         if (table)
             std::printf("%8.0f km: spin %8.1f TW, path %8.1f TW, rubbing %8.1f TW, day longer by %8.3f s and Moon away by %8.1f m a year\n", km, e.spinWatts / 1e12, e.moonWatts / 1e12, e.watts() / 1e12, b.dayLongerS, b.moonAwayM);
         return b;
     };
-    const Tides::Braking inner = brakes(38000), still = brakes(42336), over = brakes(42800), outer = brakes(48000);
+    const Tides::Braking inner = brakes(38000);
+    inside("with a path over the equator the Earth gets the momentum that the Moon loses", shares, 0.98, 1.02);
+    const Tides::Braking still = brakes(42336), over = brakes(42800), outer = brakes(48000);
     inside("further out than a day's path the day gets longer", outer.dayLongerS, 0.001, 100);
     inside("and the Moon goes away", outer.moonAwayM, 0.1, 1e5);
     inside("nearer than that the day gets shorter", inner.dayLongerS, -100, -0.001);

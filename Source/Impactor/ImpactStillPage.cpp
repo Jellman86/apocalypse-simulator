@@ -249,7 +249,8 @@ TSharedRef<SWidget> SImpactPanel::StillPage()
 				const StillEarth::Spot End = Known()->Earth->at(P.LatitudeDeg, P.LongitudeDeg, S.turning, true);
 				if (IsRush())
 				{
-					const SuddenStop::Story Here = Rush->story(P.LatitudeDeg, P.LongitudeDeg);
+					const FVector2D Land = AImpactScene::Ashore({P.LatitudeDeg, P.LongitudeDeg});
+					const SuddenStop::Story Here = Rush->story(Land.X, Land.Y);
 					Kept->All.Add({Places->Shown(P), Here.deepestM, End.aboveSeaM, Here.comesS, Here.comesS >= 0});
 					continue;
 				}
