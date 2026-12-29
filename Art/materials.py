@@ -1141,24 +1141,10 @@ finish(dust)
 #   Band  = magnetic latitude of the outer edge and of the inner one in radians, how strong, and share of the light that is red
 AURORA = """
 struct Lights {
- float warp(float x) { float i=floor(x), f=x-i; return (i+f*f*(3.-2.*f)+.5)/64.; }
  float at(Texture3D t,SamplerState s,float3 p) { float3 i=floor(p), f=p-i; return t.SampleLevel(s,(i+f*f*(3.-2.*f)+.5)/64.,0).r; }
- float atZ(Texture3D t,SamplerState s,float2 xy,float wz) { float2 i=floor(xy), f=xy-i; return t.SampleLevel(s,float3((i+f*f*(3.-2.*f)+.5)/64.,wz),0).r; }
- float2 rot(float2 t0,float u) { float h=.5*u, h2=h*h, inv=1./(1.+h2), c1=(1.-h2)*inv, s1=u*inv; return float2(t0.x*c1-t0.y*s1,t0.y*c1+t0.x*s1); }
- float cached(Texture3D t,SamplerState s,bool useU,float uDir,float2 t0,float u,float duStep,float2 turn,float freq,float wz,inout float u0,inout float v0,inout float v1) {
-  float off=(u-u0)*uDir;
-  bool inSeg=useU && off>=0. && off<=duStep;
-  if(inSeg && (v1>=0. || off<.015*duStep)) return v1<0. ? v0 : lerp(v0,v1,off/duStep);
-  bool shift=useU && v1>=0. && off>duStep && off<=2.*duStep;
-  float2 pt=(inSeg || shift) ? rot(t0,u0+uDir*(shift ? 2.*duStep : duStep)) : turn;
-  float nv=atZ(t,s,pt*freq,wz);
-  if(inSeg) { v1=nv; return lerp(v0,v1,off/duStep); }
-  if(shift) { u0+=uDir*duStep; v0=v1; v1=nv; return lerp(v0,v1,(off-duStep)/duStep); }
-  v0=nv; u0=u; v1=-1.;
-  return v0;
- }
 };
 Lights a;
+#define NOISE_AT(p) a.at(Dice,DiceSampler,p)
 const float Re=6371., low=94., high=430.;
 float3 ray=normalize(Where-Eye), o=Eye*1e-5+float3(0,0,Re), pole=normalize(Axis.xyz);
 float3 ex=normalize(cross(pole,abs(pole.z)<.9 ? float3(0,0,1) : float3(0,1,0))), ey=cross(pole,ex);
@@ -1167,9 +1153,8 @@ if(top<=0.) return 0.;
 top=sqrt(top);
 float from=max(-b-top,0.), to=min(-b+top,length(Where-Eye)*1e-5*SceneZ/max(PixelZ,1.));
 if(to<=from) return 0.;
-// Whole-ray dayside cull: day = (od + rd*s)/r is linear in s over positive r.
 float od=dot(o,Day.xyz), rd=dot(ray,Day.xyz);
-if(od+rd*from>.02*(Re+high) && od+rd*to>.02*(Re+high)) return 0.;
+if(min(od+rd*from,od+rd*to)>.02*(Re+high)) return 0.; // all of it is in daylight
 // Below the lights there is nothing to look at: up to there, and on from where the line of sight comes out again. Where it stays above, the
 // two parts meet at its lowest point.
 float floor2=b*b-c+(Re+low)*(Re+low), ground=b*b-c+Re*Re, gapA=clamp(-b,from,to), gapB=gapA;
@@ -1179,114 +1164,56 @@ float partA=gapA-from, partB=to-gapB;
 if(partA+partB<=0.) return 0.;
 // Shorter steps low down, where the lights are brightest and have an edge.
 float steps=round(clamp(52./Strides,30.,90.)), stepsA=round(clamp(steps*partA/(partA+partB),partA>0. ? 1. : 0.,partB>0. ? steps-1. : steps));
-float invStepsA=1./max(stepsA,1.), invStepsB=1./max(steps-stepsA,1.);
 float grain=frac(52.9829189*frac(dot(Parameters.SvPosition.xy,float2(.06711056,.00583715)))+.618034*View.StateFrameIndexMod8);
-float ox=dot(o,ex), rx=dot(ray,ex), oy=dot(o,ey), ry=dot(ray,ey), oz=dot(o,pole), rz=dot(ray,pole);
-float crossPO=abs(dot(ray,cross(pole,o)));
-float cosMin=cos(max(0.,Band.x-.045)), cosMax=cos(min(1.5707963,Band.y+.053));
-float cosMin2=cosMin*cosMin, cosMax2=cosMax*cosMax;
-float pinkScale=saturate(Band.z-.5);
-float sRef=partA>0. ? from : gapB;
-float2 pStart=float2(ox+rx*sRef,oy+ry*sRef), pEnd=float2(ox+rx*to,oy+ry*to);
-float2 t0=pStart*rsqrt(max(dot(pStart,pStart),1e-12)), tEnd=pEnd*rsqrt(max(dot(pEnd,pEnd),1e-12));
-float endCx=dot(tEnd,t0), endCy=t0.x*tEnd.y-t0.y*tEnd.x;
-float uEnd=endCx>.2 ? 2.*endCy/(1.+endCx) : 10.;
-bool useU=endCx>.2 && abs(uEnd)<1.2;
-float uDir=(ox*ry-oy*rx)>=0. ? 1. : -1.;
-bool singleSeg=(partA<=0. || partB<=0.) && (oz+rz*sRef)*(oz+rz*to)>0. && endCx>.2 && abs(uEnd)<.8;
-float invS=1./max(to-sRef,1e-3);
-bool qWideInit=false;
-float qw0=0., qw1=0., qw2=0.;
-float fz[6]={0.,0.,0.,0.,0.,0.}, wz[4];
-float wzTmp=Axis.w*.05;
-[unroll] for(int j0=0;j0<4;j0++) { wz[j0]=a.warp(wzTmp); wzTmp=wzTmp*1.6+3.; }
-float foldHemi=0.;
-float fu0[6]={9e9,9e9,9e9,9e9,9e9,9e9}, fv0[6]={0.,0.,0.,0.,0.,0.}, fv1[6]={-1.,-1.,-1.,-1.,-1.,-1.};
-float su0[3]={9e9,9e9,9e9}, sv0[3]={0.,0.,0.}, sv1[3]={-1.,-1.,-1.};
-float pU0=9e9, pV0=0., pV1=-1., pWhich=9e9, pWz=0.;
-const float fStep[6]={.15,.18,.22,.30,.40,.50};
+float2 along0=float2(dot(o,ex),dot(o,ey)), along1=float2(dot(ray,ex),dot(ray,ey));
+float oz=dot(o,pole), rz=dot(ray,pole), sideways=abs(dot(ray,cross(pole,o)));
+float2 edges=cos(float2(max(0.,Band.x-.045),min(1.5707963,Band.y+.053))); edges*=edges;
 float3 light=0.;
-float before=0., beforeSheet=0., last=from, pixel=length(ddx(ray)); bool first=true, inA=true;
+float before=0., beforeAll=0., last=from, pixel=length(ddx(ray)); bool first=true, inA=true;
 for(float i=0.;i<=steps;i++) {
  float look=clamp(i-1.+grain,0.,steps), s;
- if(look<stepsA) s=gapA-partA*pow(1.-look*invStepsA,1.6);
+ if(look<stepsA) s=gapA-partA*pow(1.-look/stepsA,1.6);
  else {
   if(inA) { inA=false; first=true; }
-  s=gapB+partB*pow((look-stepsA)*invStepsB,1.6);
+  s=gapB+partB*pow((look-stepsA)/max(steps-stepsA,1.),1.6);
  }
  float stride=s-last;
  last=s;
- float r=sqrt(c+s*(2.*b+s)), h=r-Re;
- if(h<low-.5) { first=true; continue; }
- float invR=1./r, day=(od+rd*s)*invR;
- if(day>.02) { first=true; continue; }
- float up=(oz+rz*s)*invR, sin2=max(0.,1.-up*up);
- // The foot of the field line through this point; reject on cos^2 before acos.
- float cosFoot2=saturate(sin2*Re*invR);
- if(cosFoot2>cosMin2 || cosFoot2<cosMax2) { first=true; continue; }
- float cosFoot=sqrt(cosFoot2), foot=acos(cosFoot);
- float2 pxy=float2(ox+rx*s,oy+ry*s);
- float2 turn=pxy*rsqrt(max(dot(pxy,pxy),1e-12));
- float u=useU ? 2.*(t0.x*turn.y-t0.y*turn.x)/(1.+dot(turn,t0)) : 0.;
+ float r=sqrt(c+s*(2.*b+s)), h=r-Re, up=(oz+rz*s)/r, day=(od+rd*s)/r;
+ // The foot of the field line through this point, as the square of the cosine of its latitude first.
+ float cos2=saturate((1.-up*up)*Re/r);
+ // Nothing to be seen by day, nor far outside the band. The folds move its edges by .032 at most.
+ if(h<low-.5 || day>.02 || cos2>edges.x || cos2<edges.y) { first=true; continue; }
+ float cosFoot=sqrt(cos2), foot=acos(cosFoot);
+ float2 turn=normalize(along0+along1*s);
  // How far it is from one look to the next, going around the pole. Anything smaller than that would only flicker.
- float aside=stride*crossPO*invR/max(sqrt(sin2),.05)+pixel*s+.5;
- float hemi=up>0. ? 1. : -1.;
- if(hemi!=foldHemi) {
-  foldHemi=hemi;
-  float z=Axis.w*.004+(up>0. ? 0. : 40.);
-  [unroll] for(int k0=0;k0<6;k0++) { fz[k0]=a.warp(z); z=z*1.9+7.; fu0[k0]=9e9; fv1[k0]=-1.; }
- }
- float fold=0., size=5200., amount=.085, freq=1.5;
- [unroll] for(int k=0;k<6;k++) {
-  if(size>aside) {
-   float v=a.cached(Dice,DiceSampler,useU,uDir,t0,u,fStep[k]/freq,turn,freq,fz[k],fu0[k],fv0[k],fv1[k])-.5;
-   fold+=amount*smoothstep(1.,3.,size/aside)*v;
-  }
-  freq*=2.9; size/=2.9; amount*=.47;
+ float aside=stride*sideways/r/max(sqrt(1.-up*up),.05)+pixel*s+.5;
+ float fold=0., size=5200., amount=.085;
+ float3 q=float3(turn*1.5,Axis.w*.004+(up>0. ? 0. : 40.));
+ for(int k=0;k<6 && size>aside;k++) {
+  fold+=amount*smoothstep(1.,3.,size/aside)*(NOISE_AT(q)-.5);
+  q=float3(q.xy*2.9,q.z*1.9+7.); size/=2.9; amount*=.47;
  }
  // Curtains at uneven distances, and each of them brighter in some places than in others.
  float x=(foot+fold)/.034, where1=x+.32*sin(2.1*x+1.)+.2*sin(4.7*x), across=where1-before, which=floor(first ? where1 : .5*(where1+before));
- float th=tanh((frac(where1)-.5)/.11), curSheet=floor(where1)+.5+.5*th;
- float curtain=first ? 1. : abs(across)>1e-3 ? (curSheet-beforeSheet)/across : .5/.11*(1.-th*th);
- before=where1; beforeSheet=curSheet;
+ // Adds up curtains that stand 1 apart.
+ float inside=tanh((frac(where1)-.5)/.11), all=floor(where1)+.5+.5*inside;
+ float curtain=first ? 1. : abs(across)>1e-3 ? (all-beforeAll)/across : .5/.11*(1.-inside*inside);
+ before=where1; beforeAll=all;
  if(first) { first=false; continue; }
  float band=smoothstep(Band.x-.012,Band.x+.035,foot+.4*fold)*(1.-smoothstep(Band.y-.07,Band.y+.02,foot+.4*fold));
  band*=1.-smoothstep(-.17,.02,day);
  if(band<=0.) continue;
- if(which!=pWhich) { pWhich=which; pU0=9e9; pV1=-1.; pWz=a.warp(which*.73); }
- float pNoise=a.cached(Dice,DiceSampler,useU,uDir,t0,u,.25/2.4,turn,2.4,pWz,pU0,pV0,pV1);
- float patchy=.10+2.6*pow(smoothstep(.30,.85,pNoise),1.6);
- float wide;
- if(singleSeg) {
-  if(!qWideInit) {
-   qWideInit=true;
-   float sm=.5*(sRef+to);
-   float r0=sqrt(c+sRef*(2.*b+sRef)), u0w=(oz+rz*sRef)/r0, f0w=acos(sqrt(saturate(max(0.,1.-u0w*u0w)*Re/r0)));
-   float r1=sqrt(c+sm*(2.*b+sm)), u1w=(oz+rz*sm)/r1, f1w=acos(sqrt(saturate(max(0.,1.-u1w*u1w)*Re/r1)));
-   float r2=sqrt(c+to*(2.*b+to)), u2w=(oz+rz*to)/r2, f2w=acos(sqrt(saturate(max(0.,1.-u2w*u2w)*Re/r2)));
-   float2 pm=float2(ox+rx*sm,oy+ry*sm), tm=pm*rsqrt(max(dot(pm,pm),1e-12));
-   qw0=.25+1.3*smoothstep(.25,.8,a.at(Dice,DiceSampler,float3(t0*1.3+9.,f0w*3.)));
-   qw1=.25+1.3*smoothstep(.25,.8,a.at(Dice,DiceSampler,float3(tm*1.3+9.,f1w*3.)));
-   qw2=.25+1.3*smoothstep(.25,.8,a.at(Dice,DiceSampler,float3(tEnd*1.3+9.,f2w*3.)));
-  }
-  float tw=(s-sRef)*invS;
-  wide=qw0*(1.-tw)*(1.-2.*tw)+qw1*4.*tw*(1.-tw)+qw2*tw*(2.*tw-1.);
- } else {
-  wide=.25+1.3*smoothstep(.25,.8,a.at(Dice,DiceSampler,float3(turn*1.3+9.,foot*3.)));
- }
- float stripes=1., wfreq=70.;
+ float patchy=.10+2.6*pow(smoothstep(.30,.85,NOISE_AT(float3(turn*2.4,which*.73))),1.6);
+ float wide=.25+1.3*smoothstep(.25,.8,NOISE_AT(float3(turn*1.3+9.,foot*3.)));
+ float stripes=1.;
+ float3 w=float3(turn*70.,Axis.w*.05);
  float fine=2.*3.14159*Re*cosFoot/70./6.;
- [unroll] for(int j=0;j<4;j++) {
-  if(fine>.7*aside) {
-   float nVal=j<3 ? a.cached(Dice,DiceSampler,useU,uDir,t0,u,.35/wfreq,turn,wfreq,wz[j],su0[j],sv0[j],sv1[j]) : a.atZ(Dice,DiceSampler,turn*wfreq,wz[j]);
-   stripes*=lerp(1.,.3+1.4*nVal,smoothstep(.7,2.5,fine/aside));
-  }
-  wfreq*=3.1; fine/=3.1;
- }
+ for(int j=0;j<4 && fine>.7*aside;j++) { stripes*=lerp(1.,.3+1.4*NOISE_AT(w),smoothstep(.7,2.5,fine/aside)); w=float3(w.xy*3.1,w.z*1.6+3.); fine/=3.1; }
  float inward=smoothstep(Band.x,Band.x+.09,foot);
  float green=smoothstep(96.,108.,h)*exp(-max(0.,h-112.)/(20.+18.*stripes))*lerp(.15,1.,inward);
- float red=h>150. ? .5*smoothstep(150.,250.,h)*exp(-max(0.,h-270.)/75.)*Band.w : 0.;
- float pink=(h<115. && pinkScale>0.) ? exp(-(h-97.)*(h-97.)/18.)*inward*pinkScale : 0.;
+ float red=.5*smoothstep(150.,250.,h)*exp(-max(0.,h-270.)/75.)*Band.w;
+ float pink=exp(-(h-97.)*(h-97.)/18.)*inward*saturate(Band.z-.5);
  light+=stride*band*wide*(.05+.95*curtain*patchy)*stripes*(green*float3(.10,1.,.22)+red*float3(1.,.05,.07)*(.6+.4*stripes)+pink*float3(.9,.22,.8));
 }
 light*=Band.z*Strength/200.;
