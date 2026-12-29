@@ -979,7 +979,7 @@ None of it reaches this place.
 None of the {0} pieces does anything here.
 None of the {0} pieces kills anybody here.
 None of them die.
-None of these happened. They come from exercises, declassified studies and a US Congress report, all over 40 years old. Death counts use today's population.
+None of these happened. They come from exercises and studies that are over 40 years old. Death counts use today's population.
 North Korea: 2017 test, 250 kt
 Northern lights
 Northern lights far to the south, and power cuts
@@ -1627,7 +1627,6 @@ Third-degree burns, and plywood catches fire
 Thirteen hits within minutes, from Newfoundland to the Indian Ocean
 This app is for learning and exploring. Do not use it to plan for an emergency, or to decide what to do in a real disaster.
 This impact has enough energy to boil off more sea water than the whole atmosphere weighs. What follows is not simulated.
-This impact is too small to warm the air here for more than a moment.
 This impact is too small to warm the world's air.
 This is a rough model, and not advice for an emergency.
 This is about the first day, and leaves out the tsunami.
@@ -1761,6 +1760,8 @@ When the blast arrives
 When would it be normal again?
 When you look from your place, you hear what would reach you there: blasts, wind, shaking and falling stones. In reality all of it would be far louder.
 Where are you?
+Where are you? Type your town above, or click the map.
+Where are you? Type your town above, or tap the map.
 Where it bursts
 Where it comes from
 Where it explodes

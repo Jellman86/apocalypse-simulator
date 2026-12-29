@@ -26,7 +26,7 @@ What we changed:
 - **Weak effects kill nobody.** The paper draws smooth curves that never reach zero. Taken as they are, 0.2% of people would die in still air, and 0.8% where there is no heat at all. We start each where its source says harm begins: 29 m/s for wind, 12 psi for pressure and second-degree burns for heat. For winds below 89 m/s we use the paper's six points instead of its curve, which is 3 to 300 times higher below 60 m/s.
 - **Longer flashes.** The amount of heat grows with the sixth root of the energy, as for all other burns in this model. The paper uses the figures for 1 Mt throughout.
 
-After large impacts, heat also comes from the whole sky for minutes to hours, as [debris falls back](PHYSICS.md#debris-heats-the-sky). There we use the heat dose of [HSL], in (kW/m²)^(4/3) times seconds: 2,000 kills half of those it can reach, and 1,000 kills 1 to 5%. The curve through those two points is ours. People buried by the rock thrown out are dead. Hot air is not counted.
+After large impacts, heat also comes from the whole sky for minutes to hours, as [debris falls back](PHYSICS.md#debris-heats-the-sky). There we use the heat dose of [HSL], in (kW/m²)^(4/3) times seconds: 2,000 kills half of those it can reach, and 1,000 kills 1 to 5%. The curve through those two points is ours. People buried by the rock thrown out are dead. Hot air is not counted, because it would change nothing: after an 18 km asteroid like that of Chicxulub, 98 to 100% of the people are dead of other things wherever the air gets hotter than 60 °C.
 
 ## Nuclear weapons
 
@@ -79,11 +79,36 @@ The blast formula that we use now is weaker for asteroids that burst in the air,
 
 **Chelyabinsk, 2013.** Nobody was killed, and the model kills nobody.
 
+## Where people start to die
+
+The coloured maps, their keys and the charts carry two red marks. A thin dashed one stands where 1 in 1,000 people is killed ("people start to die"), a thick one where half are ("most people die"). Most of them are the curves above, turned round. So they move with the event: a longer flash takes more heat to kill, and the same shaking kills more people in Haiti than in Japan.
+
+| | People start to die | Most people die |
+|---|---|---|
+| Wind | 153 km/h | 405 km/h |
+| Pressure, asteroid (with the wind that goes with it) | 19 kPa | 58 kPa |
+| Pressure, nuclear | 14 kPa | 34 kPa |
+| Radiation, without treatment | 2 Gy | 4.5 Gy |
+| Fallen debris, by its weight on roofs | 11 cm | |
+| Volcanic ash, by its weight on roofs | 29 cm | |
+| Shaking, by country | 6.2 (Haiti) to 8.7 (Japan) | 10.5 to 11.9 |
+
+Some maps show things that none of the curves cover. Their marks are single numbers from the literature, and rougher:
+
+| | People start to die | Most people die |
+|---|---|---|
+| Hot air, over a day | 36 °C. For nine days in August 2003, days in France were this hot, and about 15,000 more people died than usual [Fou] | 60 °C. In air this hot, even healthy people who are dry and lightly dressed collapse within two and a half hours. [ISO] gives the equation |
+| Cold air | −10 °C, once the heating fails. A round number of ours: about where winter clothes no longer keep somebody warm who sits still. In Texas in February 2021 the power failed at such temperatures, and two thirds of the 246 deaths were from the cold [Tex] | −46 °C, an average January day in Oymyakon, the coldest place where people live all year [Oym] |
+| Thin air | 51 kPa, as at 5,500 m, where people who are not used to it begin to faint [NASA] | 36 kPa, as at 8,000 m, where even climbers who are used to it do not last. We have this one from memory of the literature on Everest, without a source that we could read |
+| Water on land | 0.5 m. Flowing at 1 m/s, that is "danger for some" in the British rating of floods [Flood] | about 4.7 m, if nobody has been warned |
+
+**Drowning.** Beside the depth of a tsunami, the app says how many died where it stood that deep. In Japan in 2011 many had left in time: 1.26% times the depth in metres to the power of 1.23 ([Sup], Table 4, model 2). In Banda Aceh in 2004 nobody had been warned: 10% at 2 m and everybody at 8 m, which [Sup] quote from Koshimura and others. The straight lines between those two points are ours.
+
 ## What is left out
 
 All of this comes on top:
 
-- **Tsunamis.** The game shows how high they get and when, not how many they drown.
+- **Tsunamis.** The app shows how high they get, when, and how many died in water that deep, but does not add them up. How many get away decides more than the water does.
 - **Fallout.** The map shows where it is deadly for people who stay outdoors. How many die depends on shelter and escape.
 - **City fires.** At Hiroshima they burnt out most of the city.
 - **Hunger, cold, disease and the loss of hospitals.** After a large impact or a nuclear war these would probably kill more people than everything above.
@@ -97,4 +122,11 @@ Treat these numbers as a rough guide. For a single city they can easily be off b
 - **[R17]** Rumpf, Lewis & Atkinson (2017), *Population vulnerability models for asteroid impact risk assessment*, Meteoritics & Planetary Science 52. [Preprint](https://arxiv.org/abs/1702.05798).
 - **[OTA]** US Congress, Office of Technology Assessment (1979), *The Effects of Nuclear War*, [chapter II](https://atomicarchive.com/resources/documents/pdfs/7906.pdf), pages 19 to 32.
 - **[GD]** Glasstone & Dolan (1977), *The Effects of Nuclear Weapons*, 3rd edition. [Whole book](https://archive.org/details/effectsofnuclear1977unit).
+- **[Fou]** Fouillet and others (2006), *Excess mortality related to the August 2003 heat wave in France*. [Paper](https://inserm.hal.science/inserm-00085314/document).
+- **[ISO]** ISO 13571, whose equation for hot air is in [Annex 7A](https://www.scdf.gov.sg/fire-safety-services-listing/cpfprts-2022/table-of-content/chapter-7-mechanical-ventilation-smoke-control-systems/annex-7a---tenable-environment) of the Singapore Civil Defence Force.
+- **[Tex]** Texas Department of State Health Services (2021), *February 2021 Winter Storm-Related Deaths*. [Report](https://www.dshs.texas.gov/sites/default/files/news/updates/SMOC_FebWinterStorm_MortalitySurvReport_12-30-21.pdf).
+- **[Oym]** [Climate of Oymyakon](http://www.pogodaiklimat.ru/climate/24688.htm), in Russian.
+- **[NASA]** *Bioastronautics Data Book* (1973), NASA SP-3006. [Whole book](https://ntrs.nasa.gov/api/citations/19730006364/downloads/19730006364.pdf).
+- **[Flood]** Environment Agency (2008), [explanatory note](https://assets.publishing.service.gov.uk/media/602d04a98fa8f5037d371a08/FLOOD_HAZARD_RATINGS_AND_THRESHOLDS_explanatory_note.pdf) on the flood hazard rating of FD2321.
+- **[Sup]** Suppasri and others (2016), *An analysis of fatality ratios and the factors that affected human fatalities in the 2011 Great East Japan tsunami*, Frontiers in Built Environment 2, 32. [Paper](https://www.frontiersin.org/journals/built-environment/articles/10.3389/fbuil.2016.00032/full).
 - **[HSL]** UK Health and Safety Laboratory (2004), HSL/2004/04. We have the figure for half from [its summary](https://www.fabig.com/external-publications/hse-hsl200404/), and the lower one from papers that cite it.

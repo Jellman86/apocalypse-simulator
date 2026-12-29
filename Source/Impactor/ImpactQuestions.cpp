@@ -469,7 +469,7 @@ TSharedRef<SWidget> SImpactPanel::Questions()
 	const auto Name = [](const FImpactFate::FTown& T) { return FImpactPlaces::Get()->Shown(*T.Place); };
 	const auto Safe = [this] { return Fate.IsSafeHere(); };
 	Put(Box, Question(Say(TEXT("How far away is safe?")), If(Kills, [this, Safe] {
-		return Fate.IsSearching() ? FString(TEXT("…")) : Safe() ? Say(TEXT("you are")) : Fate.Other() ? Rough(Fate.Other()->Metres) : Say(TEXT("nowhere"));
+		return Fate.IsSearching() ? FString(TEXT("…")) : Safe() ? Say(TEXT("you are")) : Fate.Other() ? Say(TEXT("{0} from you"), {Rough(Fate.Other()->Metres)}) : Say(TEXT("nowhere"));
 	}), SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[ Words(If(Kills, [this, Safe, Name] {
 			if (Fate.IsSearching())
