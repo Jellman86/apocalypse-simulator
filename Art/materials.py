@@ -1854,7 +1854,8 @@ for(int i=0;i<(Smoke.x<1e8 ? 200. : 140.)/Strides && t<to;i++) {
  float stride=(max(r/Smoke.x,p.z/Smoke.y)<1.35 ? fine : coarse)*lerp(Turn.w,1.,saturate(3.*(p.z-Size.y)/(Size.z-Size.y)))
   *lerp(2.,1.,through.g); // what is behind half the cloud need not be as sharp
  // Where the stem of a cloud that hangs in the air ends, damp air turns to fog all at one height. That it frays there is drawn.
- float swell=.40*min(S,(.12+(Lean.w>1. ? .3*smoothstep(.25,.03,(p.z-Lean.w)/(Size.z-Lean.w)) : 0.))*S+1.4*r)*(1.-.9*smoothstep(1.,1.3,max(r/Smoke.x,p.z/Smoke.y)));
+ // Around the axis the lumps are small, or they would be wider than the stem. Not so at the top, which would be as flat as a lid.
+ float swell=.40*min(S,(.12+.34*(1.-mist.flat)*smoothstep(.62,.95,p.z/Size.z)+(Lean.w>1. ? .3*smoothstep(.25,.03,(p.z-Lean.w)/(Size.z-Lean.w)) : 0.))*S+1.4*r)*(1.-.9*smoothstep(1.,1.3,max(r/Smoke.x,p.z/Smoke.y)));
  float gap=m0.w*R-.42*swell;
  // In whole strides, or all pixels would end up at the same distances from it and show as contour lines.
  if(gap>stride) { t+=stride*max(1.,floor(gap*.75/(1.+length(lean))/stride)); continue; }
