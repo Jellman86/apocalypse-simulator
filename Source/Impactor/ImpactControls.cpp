@@ -2088,13 +2088,13 @@ void FImpactControls::PlanRings()
 	CheckRing(TEXT("The ring for windows is where the numbers say, to the north-west"), Windows, 300, true);
 	CheckRing(TEXT("And to the west"), Windows, 262, true);
 	Check(TEXT("A ring for burning clothes is off to begin with"), [On, Clothes, Ring] { return True(TEXT("Known"), Ring(Clothes) != nullptr) + True(TEXT("Off"), !On(Clothes)); });
-	CheckRing(TEXT("So it is not on the map"), Clothes, 300, false);
+	CheckRing(TEXT("So it is not on the map"), Clothes, 225, false);
 	Click(TEXT("Damage"));
 	Shot(TEXT("rings_damage_page"));
 	Click(UTF8_TO_TCHAR(Clothes));
 	Check(TEXT("Ticking it in the list switches it on"), [On, Clothes] { return True(TEXT("On"), On(Clothes)); });
 	Do([this] { Rig().Snap(); });
-	CheckRing(TEXT("And puts it on the map"), Clothes, 300, true);
+	CheckRing(TEXT("And puts it on the map"), Clothes, 225, true); // where the names of the other rings leave it free
 	Click(UTF8_TO_TCHAR(Windows));
 	Do([this] { Rig().Snap(); });
 	CheckRing(TEXT("Another takes a ring away"), Windows, 300, false);
@@ -5012,9 +5012,11 @@ void FImpactControls::PlanPass()
 	Click(TEXT("Dark star"));
 	Click(TEXT("More star pass"));
 	Enter(TEXT("Star year"), TEXT("2060"));
+	Ready(); // or the buttons would move while they are clicked
 	Click(TEXT("June"));
 	Check(TEXT("The date"), [this, Pass] { const double Day = Pass().Star().day - 60 * 365.25; return True(*FString::Printf(TEXT("June 2060: day %.0f"), Day), Day > 150 && Day < 190); });
 	Enter(TEXT("Star from"), TEXT("52"));
+	Ready();
 	Enter(TEXT("Star height"), TEXT("-40"));
 	Enter(TEXT("Star turn"), TEXT("250"));
 	Check(TEXT("The direction"), [this, Pass] { return Same(TEXT("Side"), Pass().Star().fromLongitudeDeg, 52) + Same(TEXT("Height"), Pass().Star().fromLatitudeDeg, -40) + Same(TEXT("Turn"), Pass().Star().turnDeg, 250); });
@@ -5147,6 +5149,7 @@ void FImpactControls::PlanVolcano()
 	Check(TEXT("No rock at all is refused"), [this, Chosen] { return Same(TEXT("Cubic kilometres"), Chosen().magmaKm3, 20) + True(TEXT("Explains why"), !ErrorShown(TEXT("Magma")).IsEmpty()); });
 	Click(TEXT("More volcano"));
 	Enter(TEXT("Sulphur"), TEXT("100"));
+	Ready(); // or the field would move while it is clicked
 	Enter(TEXT("Ash share"), TEXT("80%"));
 	Check(TEXT("The sulphur and the share of ash"), [this, Chosen] { return Same(TEXT("Sulphur"), Chosen().sulphurMt, 100) + Same(TEXT("Ash"), Chosen().ashShare, 0.8); });
 	Shot(TEXT("volcano_12_more"));

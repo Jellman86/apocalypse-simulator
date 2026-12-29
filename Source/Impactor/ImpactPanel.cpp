@@ -254,6 +254,7 @@ void SImpactPanel::GoTo(EScreen Which)
 {
 	Screen = Which;
 	Part = EPart::Whole;
+	Tallest = 0;
 	Awaited = nullptr;
 	Mistake.Empty();
 	Saved.Empty();

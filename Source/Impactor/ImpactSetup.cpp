@@ -54,6 +54,9 @@ TSharedRef<SWidget> SImpactPanel::SetupScreen()
 	Put(Box, When(Of(EKind::Weapon), WeaponSettings()));
 	Put(Box, When(Of(EKind::War), WarSettings()));
 
+	// It never gets lower again, or the settings above it would move under the pointer whenever something has been worked out.
+	const TSharedRef<SWidget> Expected = Words([this] { return Scene.IsValid() ? Expectation() : FString(); });
+	const TSharedRef<SBox> Steady = SNew(SBox).MinDesiredHeight_Lambda([this, Expected] { return FOptionalSize(Tallest = FMath::Max(Tallest, static_cast<float>(Expected->GetDesiredSize().Y))); })[ Expected ];
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
 		[ SNew(SHorizontalBox)
@@ -62,7 +65,7 @@ TSharedRef<SWidget> SImpactPanel::SetupScreen()
 		+ SVerticalBox::Slot().FillHeight(1)[ Scrolling(Box) ]
 		+ SVerticalBox::Slot().AutoHeight()[ WorkList(false) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Rule() ]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 13, 0, 0)[ Words([this] { return Scene.IsValid() ? Expectation() : FString(); }) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 13, 0, 0)[ Steady ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[ Button([] { return FImpactReady::IsWanted() ? Say(TEXT("Work it out")) : Say(TEXT("Simulate")); }, [this] { Simulate(); }, "Simulate", true, [] { return !FImpactReady::IsWanted(); }) ]
 		+ SVerticalBox::Slot().AutoHeight()[ SNew(SBox).HeightOverride(18) ];
 }

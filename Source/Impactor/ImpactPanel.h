@@ -314,6 +314,7 @@ private:
 	TFunction<void()> RealAgain; // brings back the real event that the settings started from
 	EKind RealKind = EKind::Asteroid;
 	bool bRealBomb = false; // the settings of the bomb come from the list
+	float Tallest = 0; // what the settings are expected to do has taken this many pixels
 	void Real(TFunction<void()> Load);
 
 	// ---- ImpactQuestions.cpp: what people ask about the place where they are
