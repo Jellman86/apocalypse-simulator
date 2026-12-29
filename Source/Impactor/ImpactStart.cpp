@@ -218,6 +218,8 @@ TSharedRef<SWidget> SImpactPanel::AboutScreen()
 	Put(Box, Words(Say(TEXT("Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.")), 15, false, Soft), 6);
 	Put(Box, ImpactUi::Tick([Text = Say(TEXT("Load satellite pictures and streets"))] { return Text; }, [this] { if (Scene.IsValid()) Scene->ShowSatellite(!Scene->bSatellite); }, [this] { return Scene.IsValid() && Scene->bSatellite; }, "Load satellite"), 6);
 
+	Open(Say(TEXT("More about your privacy")), TEXT("https://github.com/Jellman86/common-apocalypse-simulator/blob/main/Docs/PRIVACY.md"), "About privacy");
+
 	Lead(Say(TEXT("Maps and data")));
 	// The licences ask for these, in the words of their owners.
 	static constexpr TPair<const TCHAR*, const TCHAR*> Credits[] = {

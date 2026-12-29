@@ -3470,7 +3470,10 @@ void FImpactControls::PlanSpeed()
 		Do([this] { GEngine->Exec(Mode.GetWorld(), TEXT("ProfileGPU")); });
 		Wait(0.5);
 		if (!FPlatformMisc::GetEnvironmentVariable(TEXT("IMPACT_DEVICES")).IsEmpty())
+		{
+			Wait(3); // it takes a while to write that down, and clicks get lost until then
 			return;
+		}
 		for (const FDevice& D : Devices)
 		{
 			Do([Pixels, Mine, &D] { FImpactPace::Pretend(Mine / D.Score * D.Wide * D.High / FMath::Max(1, Pixels().X * Pixels().Y), D.Size); });

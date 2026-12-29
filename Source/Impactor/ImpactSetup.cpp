@@ -251,7 +251,7 @@ TSharedRef<SWidget> SImpactPanel::PlaceSettings()
 		+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words(Say(TEXT("You are in")), 15, true) ],
 		Small([this] { return Scene.IsValid() && Scene->bPickingHome ? Say(TEXT("cancel")) : Say(TEXT("Pick on map")); }, [this] { if (Controller()) Controller()->PickHome(!Scene->bPickingHome); }, "Point to home", 14)));
 	Put(Box, HomeSearch(Say(TEXT("Your town, to see what happens there"))), 8);
-	Put(Box, Words([this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(IsStar() || IsSolar() || IsEverywhere() ? TEXT("Remembered on this device only.") : IsWar() ? TEXT("{0} from the nearest explosion. Remembered on this device only.") : TEXT("{0} away. Remembered on this device only."), {Metres(Scene->ObserverM)}) : FString(); }, 14, false, Soft), 6);
+	Put(Box, Words([this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty() ? Say(IsStar() || IsSolar() || IsEverywhere() ? TEXT("Remembered on this device only.") : IsWar() ? TEXT("{0} from the nearest explosion. Remembered on this device only.") : TEXT("{0} away. Remembered on this device only."), {Metres(Scene->ObserverM)}) : Say(TEXT("Your place stays on this device. Pictures of it come from the internet. You can turn them off under About.")); }, 14, false, Soft), 6);
 	Put(Box, When([this] { return HasPlace() && !IsStar() && Scene.IsValid() && !Scene->GetHome().Name.IsEmpty(); }, Expander(Say(TEXT("Set the distance from you")), Say(TEXT("Close")), "From you", FromYou())), 10);
 	Put(Box, When([this] { return Scene.IsValid() && Scene->HasHours() && !Scene->GetHome().Name.IsEmpty(); }, Expander(Say(TEXT("Time of day and clouds there")), Say(TEXT("Close")), "Sky there", SkySettings(false))), 8);
 	return Box;

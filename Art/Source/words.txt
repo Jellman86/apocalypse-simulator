@@ -860,6 +860,7 @@ Molten rock
 Montague Island
 Moon
 Moon comes closer
+More about your privacy
 More rock melts than the crater could hold, leaving a vast layer of molten rock instead of a lasting crater.
 More settings
 Most brick, stone and framed buildings are destroyed
@@ -1742,6 +1743,7 @@ Your ground is higher than the wave
 Your phone will be fine. The power station may not.
 Your place
 Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.
+Your place stays on this device. Pictures of it come from the internet. You can turn them off under About.
 Your privacy
 Your town
 Your town, to see what happens there

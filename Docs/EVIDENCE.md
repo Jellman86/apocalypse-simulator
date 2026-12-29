@@ -497,7 +497,7 @@ Nobody has seen this one, but the same model has to give today's tides with the 
 | Height of the Moon's main tide at 278 gauges near the deep sea, on average | 1 | 0.87 times | [TICON](https://doi.org/10.1594/PANGAEA.896587) |
 | How much of the tide there it explains | all | 85% | same |
 | The same at all 709 gauges, with those in bays and rivers | 1 | 0.67 times | same |
-| Work that the Moon does on the sea | 2.4 to 2.5 TW | 3.0 TW | [Egbert & Ray 2001](https://ntrs.nasa.gov/citations/20020034755) |
+| Work that the Moon does on the sea | 2.4 to 2.5 TW | 2.9 TW | [Egbert & Ray 2001](https://ntrs.nasa.gov/citations/20020034755) |
 | The Moon moves away, in a year | 3.8 cm | 3.6 cm | [MOON.md](MOON.md) |
 
 ## What we could not check

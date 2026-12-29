@@ -1,6 +1,6 @@
 # The town around you
 
-*From your place* shows what is really there: the buildings, streets, woods and water within 1.5 km of you. Then it shows what the disaster does to them.
+*From your place* shows what is really there: the buildings, streets, woods and water within 2.2 km of you. In the furthest part only the larger buildings are shown. Then it shows what the disaster does to them.
 
 ## Where the town comes from
 
@@ -8,11 +8,11 @@
 |---|---|
 | Outlines and heights of buildings, streets, railways, woods, lawns and water | [OpenStreetMap](https://www.openstreetmap.org), as map squares from [OpenFreeMap](https://openfreemap.org) in the [OpenMapTiles](https://openmaptiles.org/schema/) format |
 | Trees between the houses | As many as the ground is green in NASA's satellite picture (`Content/Data/Trees.bin`, made by `Art/trees.py`) |
-| Colours, windows, roofs and parked cars | Drawn. The map has the shape of a house, not its looks. Where it does not know the height, it says 5 m |
+| Colours, windows, shops, balconies, roofs, chimneys, parked cars and the trees along streets | Drawn. The map has the shape of a house, not its looks. Where it does not know the height, it says 5 m |
 
 `StreetMap` in the physics library reads the squares and cuts the outlines into triangles. `street_tests` checks both, also with files that are cut short or damaged, because they come from the internet.
 
-The squares stay on your computer, so each is loaded only once. The server can see which ones you ask for. Untick **Load satellite pictures and streets** under **About and credits** to stop that.
+The squares stay on your computer, so each is loaded only once. The server can see which ones you ask for. Untick **Load satellite pictures and streets** under **About** to stop that. [More on your privacy](PRIVACY.md).
 
 **Without the map** there is an invented town. That happens without an internet connection, and in places where the map has fewer than 6 m² of floor for each person who lives there, because then most houses are missing from it. The number of invented houses comes from the [map of people](PEOPLE.md), with 2.5 people to a house. Where more people live than fit into low houses, they get taller.
 

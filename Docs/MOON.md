@@ -39,9 +39,9 @@ With the Moon where it is, the same model has to give the tides that gauges meas
 | Share of the tide at those gauges that the model explains | 85% | |
 | Height of the tide there | × 0.87, scatter × 1.6 | |
 | All 709 gauges, with those in bays and rivers | × 0.67, scatter × 2.3 | |
-| Work that the Moon does on the sea | 3.0 TW | 2.4 to 2.5 TW ([Egbert & Ray 2001](https://ntrs.nasa.gov/citations/20020034755)) |
+| Work that the Moon does on the sea | 2.9 TW | 2.4 to 2.5 TW ([Egbert & Ray 2001](https://ntrs.nasa.gov/citations/20020034755)) |
 | The Moon moves away | 3.6 cm a year | 3.8 cm |
-| The day gets longer | 2.0 ms a century | 2.3 ms |
+| The day gets longer | 1.9 ms a century | 2.3 ms |
 
 Tides in funnels such as the Bristol Channel or the Bay of Fundy are far too low here, because cells of 70 km do not show the funnel.
 
@@ -54,25 +54,25 @@ Twelve days, with the Moon there after three of them, on cells of 70 km, as the 
 | Width in the sky (0.52° today) | 2.1° | 3.7° | 5.5° | 14.7° |
 | Once round | 87 hours | 40 hours | 23.9 hours | 7.8 hours |
 | Comes past every | 33 hours | 59 hours | never: it hangs still | 11.5 hours, rising in the west |
-| Pull on a sea that had time to follow | +15 / −7 m | +74 / −33 m | +223 / −93 m | +2,630 / −904 m |
-| The rock goes up and down by | 18 m | 85 m | 242 m | 2.3 km |
-| Land flooded at some time | 2.7% | 7.3% | 13.6% | 75% |
-| People where the water gets more than 2 m deep | 1.1 billion | 2.7 billion | 2.9 billion | 7.0 billion |
-| Friction in the sea | 8.7 PW | 63 PW | 160 PW | 21,600 PW |
-| Length of a day, after a year | +0.08 s | +1 s | no change | −66 s |
-| The Moon, after a year | 71 m further away | 715 m further away | no change | 28 km nearer |
+| Pull on a sea that had time to follow | +15 / −7 m | +74 / −33 m | +223 / −93 m | +2,630 / −903 m |
+| The rock goes up and down by | 19 m | 88 m | 254 m | 2.6 km |
+| Land flooded at some time | 3.1% | 7.8% | 15% | 75% |
+| People where the water gets more than 2 m deep | 1.2 billion | 2.7 billion | 3.0 billion | 7.0 billion |
+| Work of the Moon on the sea | 9.5 PW | 61 PW | 150 PW | 21,000 PW |
+| Length of a day, after a year | +0.08 s | +0.7 s | +0.8 s | about +10 s |
+| The Moon, after a year | 78 m further away | 440 m further away | 105 m nearer | 16 km nearer |
 
 The highest water in some cities, and how often it came in those twelve days:
 
 | | 100,000 km | 60,000 km | 42,336 km | 20,000 km |
 |---|---|---|---|---|
-| London | dry | 42 m, 5 times | 46 m, 9 times | 586 m, once |
-| New York | 27 m, 12 times | 70 m, 9 times | 63 m, twice | 709 m, twice |
-| Tokyo | 1 m, twice | 132 m, 9 times | 240 m, 7 times | 1,008 m, 3 times |
+| London | dry | 40 m, 5 times | 50 m, 4 times | 574 m, once |
+| New York | 28 m, 12 times | 76 m, 7 times | 73 m, twice | 706 m, twice |
+| Tokyo | 1 m at most | 135 m, 9 times | 247 m, 8 times | 995 m, 3 times |
 | Singapore | dry | 106 m, twice | 185 m, once | 1,000 m, once |
-| Sydney | dry | 33 m, 5 times | 136 m, 11 times | 1,045 m, 27 times |
-| Mumbai | 16 m, 7 times | 190 m, 3 times | 30 m, 8 times | 1,548 m, twice |
-| Rio de Janeiro | dry | dry | 176 m, 10 times | 796 m, twice |
+| Sydney | dry | 33 m, 6 times | 140 m, 12 times | 1,109 m, 27 times |
+| Mumbai | 21 m, 8 times | 199 m, 4 times | 30 m, 8 times | 1,535 m, twice |
+| Rio de Janeiro | dry | dry | 196 m, 10 times | 806 m, twice |
 
 Madrid, Moscow, Berlin and Cairo stay dry down to 42,336 km.
 
@@ -80,15 +80,17 @@ Madrid, Moscow, Berlin and Cairo stay dry down to 42,336 km.
 
 | Cells | Land flooded | People where the water gets more than 2 m deep |
 |---|---|---|
-| 140 km | 5.7% | 2.34 billion |
-| 70 km (the app) | 6.0% | 2.43 billion |
-| 35 km | 6.2% | 2.49 billion |
+| 140 km | 7.5% | 2.69 billion |
+| 70 km (the app) | 7.8% | 2.72 billion |
+| 35 km | 8.0% | 2.79 billion |
 
-London gets 27 m of water in the app and stays dry at 35 km, because the Thames is narrower than either of them. New York stays at 27 to 29 m, Mumbai goes from 190 to 111 m. So take the figure for one city as a rough guide, and the map as a whole as better than that.
+London gets 40 m of water in the app and 33 m at 35 km, Mumbai 199 and 223 m. New York and Tokyo change by a few metres. So take the figure for one city as a rough guide, and the map as a whole as better than that.
 
 ## Days, months and heat
 
-- **The Earth and the Moon.** The sea is dragged past the Moon, and that brakes the Earth and pushes the Moon away. The work of the Moon on the sea, divided by how fast the Earth turns past it, is the couple between the two. Nearer than 42,336 km it works the other way round: the Moon pulls the Earth along, days get shorter, and the Moon sinks.
+- **The Earth and the Moon.** The water that the Moon has piled up is not right below it, and pulls back at it. The app adds up that pull over the whole sea at every step: the part along the Moon's path speeds the Moon up or slows it down, and the part around the Earth's axis brakes the Earth or drives it. Further out than 42,336 km the Earth is braked and the Moon goes away, as today.
+- **Nearer than 42,336 km** the Moon runs round faster than the Earth turns. The water holds it back, and it sinks. If its path lay over the equator, the Earth would gain what the Moon loses, and days would get shorter: by about 40 seconds in a year at 20,000 km. But the path is tilted by 23.4°, so that the Moon also swings from north to south and back, and the waves that this makes brake the Earth. At 25,000 km the first of the two wins (about 5 seconds shorter), at 20,000 km the second. There the change differs from one round of the Moon to the next, from about 1 to 24 seconds in a year, so the app gives one figure only.
+- **Where it hangs still**, at 42,336 km, no wave runs round the Earth. The water still pulls at the Moon a little, one way or the other, depending on where the continents are. Close to that distance the Moon needs more than twelve days to pass over every place once, and then the app says that it does not know.
 - **The heat** of all that friction goes into the sea. The app says how much warmer a year of it would make the water if none of the heat got away. In truth most of it would get away, so that is an upper bound.
 
 ## What you see

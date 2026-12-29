@@ -16,6 +16,7 @@
 - An asteroid that bursts in the air lights up the land and leaves a trail.
 - Debris that falls back makes the sky glow, and later hides the Sun.
 - Smoke, volcanoes and fireballs look better from close up.
+- The town around you has leafy trees, tiled roofs, chimneys and shops, reaches further, and fades into the haze of a clear day.
 
 **Easier to use**
 
@@ -24,6 +25,9 @@
 - Towns and seas have the names that your language gives them.
 - The words in the app are plainer.
 - The app keeps a log, which helps if something goes wrong.
+- With damage rings on the map, pointing at it says what happens there.
+- Lists that go on below the edge fade out, so that you can see there is more.
+- A page says [what the app does with your data](PRIVACY.md): next to nothing.
 
 **Corrected**
 
@@ -34,6 +38,9 @@
 - The key of **When the ash arrives** shows the right times.
 - The map of the cold after a large asteroid is no longer white all over.
 - How far away an airburst can be heard follows what people heard in 1908.
+- With a near Moon, the app works out what the sea does to the length of a day from the pull of the water itself. Where a few days are not enough to tell, it says so.
+- The years after an asteroid: fires that the glowing sky starts count for smaller asteroids too, the sulphur out of the ground at Yucatan covers what a study of 2025 found, and the app gives the harvest of the worst year, not of the first.
+- Singapore and other cities right by the sea are no longer said to stay dry under giant tides.
 
 ## 0.3
 
