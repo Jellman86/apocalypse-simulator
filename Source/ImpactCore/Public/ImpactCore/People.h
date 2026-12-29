@@ -42,6 +42,22 @@ class IMPACTCORE_API People
     using Visitor = std::function<void(double latitudeDeg, double longitudeDeg, double distanceM, double people)>;
     void visit(double latitudeDeg, double longitudeDeg, double radiusM, const Visitor &visitor) const;
 
+    // A tile (64x64 cells), block (8x8) or single cell, for callers that prune whole subtrees against many circles.
+    struct Region
+    {
+        int level = 0;           // 2 = tile, 1 = block, 0 = cell
+        int row = 0, column = 0; // middle in half cells
+        double sinLat = 0, cosLat = 0, sinLon = 0, cosLon = 0;
+        double latitudeDeg = 0, longitudeDeg = 0;
+        double people = 0;
+        double reachM = 0;
+    };
+    int tileRows() const { return m_rows.empty() ? 0 : static_cast<int>(m_rows.size()) - 1; }
+    double tileRowLatitudeRad(int tileRow) const;
+    double tileRowReachM(int tileRow) const { return m_reach[2][static_cast<std::size_t>(tileRow)]; }
+    void walkRows(int firstRow, int lastRow, const std::function<bool(const Region &)> &enter) const;
+    double cellShare(double latitudeDeg, double longitudeDeg, int row, int column, double distanceM, double radiusM) const;
+
   private:
     struct Tile // 64 x 64 cells
     {

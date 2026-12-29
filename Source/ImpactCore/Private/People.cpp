@@ -482,4 +482,64 @@ void People::visit(double latitudeDeg, double longitudeDeg, double radiusM, cons
         return false;
     });
 }
+
+double People::tileRowLatitudeRad(int tileRow) const
+{
+    const int top = tileRow * 2 * kTileCells;
+    return (m_north - (top + kTileCells) * m_cellDeg / 2) * kDegree;
+}
+
+void People::walkRows(int firstRow, int lastRow, const std::function<bool(const Region &)> &enter) const
+{
+    const auto make = [&](int level, int cells, int row, int column, std::uint32_t people) {
+        const Turn &down = m_latitudes[static_cast<std::size_t>(row)];
+        const Turn &along = m_longitudes[static_cast<std::size_t>(column)];
+        double lat = 0, lon = 0;
+        if (level == 0)
+        {
+            lat = m_north - row * m_cellDeg / 2;
+            lon = m_west + column * m_cellDeg / 2;
+            if (lon < -180)
+                lon += 360;
+        }
+        return Region{level, row, column, down.sine, down.cosine, along.sine, along.cosine, lat, lon,
+                      static_cast<double>(people), m_reach[level][static_cast<std::size_t>(row / (2 * cells))]};
+    };
+    const int end = std::min(lastRow, tileRows());
+    for (int j = std::max(firstRow, 0); j < end; ++j)
+    {
+        const int top = j * 2 * kTileCells;
+        for (std::uint32_t t = m_rows[static_cast<std::size_t>(j)]; t < m_rows[static_cast<std::size_t>(j) + 1]; ++t)
+        {
+            const Tile &tile = m_tiles[t];
+            const int left = tile.column * 2 * kTileCells;
+            if (!enter(make(2, kTileCells, top + kTileCells, left + kTileCells, tile.people)))
+                continue;
+            const Block *block = &m_blocks[tile.first];
+            for (std::uint64_t some = tile.blocks; some; some &= some - 1, ++block)
+            {
+                const int place = std::countr_zero(some);
+                const int blockTop = top + place / kTileBlocks * 2 * kBlockCells;
+                const int blockLeft = left + place % kTileBlocks * 2 * kBlockCells;
+                if (!enter(make(1, kBlockCells, blockTop + kBlockCells, blockLeft + kBlockCells, block->people)))
+                    continue;
+                const std::uint8_t *cell = &m_cells[block->first];
+                for (std::uint64_t each = block->cells; each; each &= each - 1, ++cell)
+                {
+                    const int spot = std::countr_zero(each);
+                    enter(make(0, 1, blockTop + spot / kBlockCells * 2 + 1, blockLeft + spot % kBlockCells * 2 + 1,
+                               m_counts[*cell]));
+                }
+            }
+        }
+    }
+}
+
+double People::cellShare(double latitudeDeg, double longitudeDeg, int row, int column, double distanceM,
+                         double radiusM) const
+{
+    const Target target(std::clamp(latitudeDeg, -90.0, 90.0), longitudeDeg);
+    const Node cell{1, row, column, 1.0, distanceM, m_reach[0][static_cast<std::size_t>(row / 2)]};
+    return inside(target, cell, radiusM);
+}
 } // namespace impact

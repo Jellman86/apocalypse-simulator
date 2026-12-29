@@ -268,7 +268,7 @@ Strike::Radii Strike::radii(const std::function<double(const Nuclear &)> &of) co
 
 // How far reach() has got, about, once each burst has marked who is in its circles, once those have been counted, once
 // the fallout of each weapon has been outlined, and once all of it has been added up. Timed with the largest plan.
-static constexpr float kMarking = 0.4F, kCounting = 0.54F, kOutlining = 0.82F, kAdding = 0.86F;
+static constexpr float kCounting = 0.54F, kOutlining = 0.82F, kAdding = 0.86F;
 static void tell(Work *work, float share)
 {
     if (work && share > work->done)
@@ -280,7 +280,12 @@ static int threads() { return std::clamp(static_cast<int>(std::thread::hardware_
 Strike::Count Strike::count(const People &people, const std::vector<Radii> &rings, Work *work) const
 {
     // Which circles each cell of the grid is in. A cell is about 900 m wide, wider than the inner circles of small
-    // weapons, so each is looked at in nine parts.
+    // weapons, so boundary cells are looked at in nine parts. Bursts with the same radii share a group so only the
+    // nearest burst in each group matters, and whole tiles (64x64) and blocks (8x8) are accepted in O(1).
+    Count empty;
+    empty.inside.assign(rings.size(), 0), empty.killed = empty.killedByDay = empty.inside;
+    if (m_bursts.empty())
+        return empty;
     std::vector<Radii> all = rings;
     std::map<const Nuclear *, BombRisk> risks;
     for (const auto &weapon : m_weapons)
@@ -294,100 +299,370 @@ Strike::Count Strike::count(const People &people, const std::vector<Radii> &ring
     for (std::size_t k = 0; k < any.doseM.size(); ++k)
         all.push_back(radii([&](const Nuclear &bomb) { return risks[&bomb].doseM[k]; }));
     const std::array<BombRisk::Band, 4> bands = risks.empty() ? any.blast : risks.begin()->second.blast;
-    struct Cell
-    {
-        double people = 0;
-        std::array<std::uint64_t, 9> in{}; // one bit for each set of radii
+    if (all.empty())
+        return empty;
+
+    // Same distance formula as People::search, from cosine of central angle.
+    const auto distFromCos = [](double cosine) {
+        const double square = std::max(2 - 2 * cosine, 0.0), line = std::sqrt(square);
+        const double angle = square < 0.06
+                                 ? line * (1 + square * (1.0 / 24 + square * (3.0 / 640 + square * (5.0 / 7168))))
+                                 : 2 * std::asin(std::min(line / 2, 1.0));
+        return angle * kEarthRadiusM;
     };
-    using Cells = std::unordered_map<std::uint64_t, Cell>;
-    constexpr double part = 1.0 / 360 * kStrikeRad * kEarthRadiusM; // a third of a cell of 30 arc seconds
-    const auto mark = [&](std::size_t i, std::vector<Cells> &into) {
-        const Burst &b = m_bursts[i];
-        std::vector<double> reach(all.size());
-        for (std::size_t k = 0; k < all.size(); ++k)
-            reach[k] = all[k][i];
-        // One cell further, for those whose middle is outside.
-        people.visit(b.latitudeDeg, b.longitudeDeg, *std::max_element(reach.begin(), reach.end()) + 1000, [&](double lat, double lon, double distanceM, double number) {
-            const std::uint64_t key = (static_cast<std::uint64_t>(std::llround((lat + 90) * 240)) << 32) | static_cast<std::uint32_t>(std::llround((std::remainder(lon, 360.0) + 360) * 240));
-            Cell &cell = into[(key >> 32) % into.size()][key];
-            cell.people = std::max(cell.people, number); // a cell on the edge reports only the part inside
-            // Around one cell the ground is flat enough.
-            const double turn = bearingTo(b.latitudeDeg, b.longitudeDeg, lat, lon).degrees * kStrikeRad, across = part * std::cos(lat * kStrikeRad);
-            const double east = distanceM * std::sin(turn), north = distanceM * std::cos(turn);
-            for (int p = 0; p < 9; ++p)
+
+    struct Group
+    {
+        struct Step
+        {
+            double radiusM = 0;
+            std::uint64_t bit = 0;
+        };
+        std::vector<Step> steps; // sorted descending by radiusM
+        double maxReach = 0, visitReach = 0;
+        std::vector<double> ux, uy, uz, lat, lon;
+        double cx = 0, cy = 0, cz = 0, boundM = 1e9;
+        double minLatRad = 1e9, maxLatRad = -1e9;
+
+        std::uint64_t maskAt(double d) const
+        {
+            std::uint64_t mask = 0;
+            for (const Step &s : steps)
             {
-                const double d = std::hypot(east + (p % 3 - 1) * across, north + (p / 3 - 1) * part);
-                for (std::size_t k = 0; k < reach.size(); ++k)
-                    if (d <= reach[k])
-                        cell.in[static_cast<std::size_t>(p)] |= std::uint64_t{1} << k;
+                if (d > s.radiusM)
+                    break;
+                mask |= s.bit;
             }
-        });
+            return mask;
+        }
+        double maxUndecided(std::uint64_t undecided) const
+        {
+            for (const Step &s : steps)
+                if ((s.bit & undecided) != 0)
+                    return s.radiusM;
+            return -1.0;
+        }
     };
-    // Each thread marks maps of its own, one for every so many rows of cells. Those of the same rows are then laid on top
-    // of each other and added up, again by several threads.
-    const int bursts = static_cast<int>(m_bursts.size()), crew = std::min(threads(), bursts), shares = crew > 1 ? 24 : 1;
-    std::vector<std::vector<Cells>> marked(static_cast<std::size_t>(crew), std::vector<Cells>(static_cast<std::size_t>(shares)));
-    std::atomic<int> next{0}, thread{0}, summed{0};
-    parallel(crew, crew, [&](int, int) {
-        std::vector<Cells> &mine = marked[static_cast<std::size_t>(thread++)];
-        for (int i = next++; i < bursts && !stopped(work); i = next++)
-        {
-            mark(static_cast<std::size_t>(i), mine);
-            tell(work, kMarking * static_cast<float>(i) / static_cast<float>(bursts));
-        }
-    }, 1);
-    if (stopped(work))
-        for (std::vector<Cells> &half : marked)
-            for (Cells &cells : half)
-                cells.clear();
-    std::vector<Count> counts(static_cast<std::size_t>(shares));
-    parallel(crew, shares, [&](int from, int to) {
-        for (std::size_t share = static_cast<std::size_t>(from); share < static_cast<std::size_t>(to); ++share)
-        {
-            Cells &cells = marked[0][share];
-            for (std::size_t other = 1; other < marked.size(); ++other)
-                for (const auto &[key, seen] : marked[other][share])
-                {
-                    Cell &cell = cells[key];
-                    cell.people = std::max(cell.people, seen.people);
-                    for (std::size_t p = 0; p < 9; ++p)
-                        cell.in[p] |= seen.in[p];
-                }
-            Count &out = counts[share];
-            out.inside.assign(rings.size(), 0), out.killed = out.killedByDay = out.inside;
-            for (const auto &[key, cell] : cells)
-                for (const std::uint64_t in : cell.in)
-                {
-                    const double number = cell.people / 9;
-                    Risk risk;
-                    double injured = 0;
-                    for (std::size_t k = 0; k < bands.size(); ++k)
-                        if (in >> (blasts + k) & 1)
-                        {
-                            out.toll.exposed += number;
-                            risk.pressure = bands[k].killed, injured = bands[k].injured;
-                            break; // the strongest one
-                        }
-                    for (std::size_t k = 0; k < any.doseM.size(); ++k)
-                        risk.radiation += in >> (doses + k) & 1 ? 1.0 / static_cast<double>(any.doseM.size()) : 0;
-                    const bool burnt = in >> burns & 1;
-                    risk.heat = burnt ? BombRisk::kNight : 0;
-                    const double killed = number * risk.all();
-                    out.toll.injured += number * injured * (1 - risk.heat) * (1 - risk.radiation);
-                    risk.heat = burnt ? BombRisk::kOutdoors : 0;
-                    const double killedByDay = number * risk.all();
-                    out.toll.killed += killed, out.toll.killedByDay += killedByDay;
-                    for (std::size_t k = 0; k < rings.size(); ++k)
-                        if (in >> k & 1)
-                            out.inside[k] += number, out.killed[k] += killed, out.killedByDay[k] += killedByDay;
-                }
-            tell(work, kMarking + (kCounting - kMarking) * static_cast<float>(++summed) / static_cast<float>(shares));
-        }
-    }, 1);
-    Count out = std::move(counts[0]);
-    for (std::size_t share = 1; share < counts.size(); ++share)
+
+    std::map<std::vector<double>, std::size_t> byRadii;
+    std::vector<Group> groups;
+    std::vector<double> reachOf(all.size());
+    for (std::size_t i = 0; i < m_bursts.size(); ++i)
     {
-        const Count &more = counts[share];
+        for (std::size_t k = 0; k < all.size(); ++k)
+            reachOf[k] = all[k][i];
+        auto [it, isNew] = byRadii.try_emplace(reachOf, groups.size());
+        if (isNew)
+        {
+            Group g;
+            for (std::size_t k = 0; k < reachOf.size(); ++k)
+                g.steps.push_back({reachOf[k], std::uint64_t{1} << k});
+            std::sort(g.steps.begin(), g.steps.end(), [](const Group::Step &a, const Group::Step &b) { return a.radiusM > b.radiusM; });
+            g.maxReach = g.steps.front().radiusM;
+            g.visitReach = g.maxReach + 1000.0;
+            groups.push_back(std::move(g));
+        }
+        Group &g = groups[it->second];
+        const Burst &b = m_bursts[i];
+        const double latClamped = std::clamp(b.latitudeDeg, -90.0, 90.0), latRad = latClamped * kStrikeRad, lonRad = b.longitudeDeg * kStrikeRad;
+        const double cLat = std::cos(latRad);
+        g.ux.push_back(cLat * std::cos(lonRad));
+        g.uy.push_back(cLat * std::sin(lonRad));
+        g.uz.push_back(std::sin(latRad));
+        g.lat.push_back(b.latitudeDeg);
+        g.lon.push_back(b.longitudeDeg);
+        const double reachRad = g.visitReach / kEarthRadiusM;
+        g.minLatRad = std::min(g.minLatRad, latRad - reachRad);
+        g.maxLatRad = std::max(g.maxLatRad, latRad + reachRad);
+    }
+    for (Group &g : groups)
+    {
+        double sx = 0, sy = 0, sz = 0;
+        for (std::size_t i = 0; i < g.ux.size(); ++i)
+            sx += g.ux[i], sy += g.uy[i], sz += g.uz[i];
+        const double len = std::sqrt(sx * sx + sy * sy + sz * sz);
+        if (len > 0.1 * static_cast<double>(g.ux.size()))
+        {
+            g.cx = sx / len, g.cy = sy / len, g.cz = sz / len;
+            double minCos = 1.0;
+            for (std::size_t i = 0; i < g.ux.size(); ++i)
+                minCos = std::min(minCos, g.cx * g.ux[i] + g.cy * g.uy[i] + g.cz * g.uz[i]);
+            g.boundM = distFromCos(minCos);
+        }
+    }
+
+    constexpr double part = 1.0 / 360 * kStrikeRad * kEarthRadiusM; // a third of a cell of 30 arc seconds
+    const double maxSubReach = part * std::sqrt(2.0) + 1.0;        // <= 437.8 m
+    const std::size_t groupCount = groups.size();
+
+    // Only walk tile rows whose latitude band can intersect at least one group.
+    std::vector<int> activeRows;
+    const int totalRows = people.tileRows();
+    for (int r = 0; r < totalRows; ++r)
+    {
+        const double mid = people.tileRowLatitudeRad(r);
+        const double reachRad = (people.tileRowReachM(r) + maxSubReach) / kEarthRadiusM;
+        for (const Group &g : groups)
+            if (mid + reachRad >= g.minLatRad && mid - reachRad <= g.maxLatRad)
+            {
+                activeRows.push_back(r);
+                break;
+            }
+    }
+    if (activeRows.empty())
+        return empty;
+
+    const auto addMask = [&](Count &out, std::uint64_t in, double number) {
+        if (in == 0 || !(number > 0))
+            return;
+        Risk risk;
+        double injured = 0;
+        for (std::size_t k = 0; k < bands.size(); ++k)
+            if (in >> (blasts + k) & 1)
+            {
+                out.toll.exposed += number;
+                risk.pressure = bands[k].killed, injured = bands[k].injured;
+                break; // the strongest one
+            }
+        for (std::size_t k = 0; k < any.doseM.size(); ++k)
+            risk.radiation += in >> (doses + k) & 1 ? 1.0 / static_cast<double>(any.doseM.size()) : 0;
+        const bool burnt = (in >> burns & 1) != 0;
+        risk.heat = burnt ? BombRisk::kNight : 0;
+        const double killed = number * risk.all();
+        out.toll.injured += number * injured * (1 - risk.heat) * (1 - risk.radiation);
+        risk.heat = burnt ? BombRisk::kOutdoors : 0;
+        const double killedByDay = number * risk.all();
+        out.toll.killed += killed, out.toll.killedByDay += killedByDay;
+        for (std::size_t k = 0; k < rings.size(); ++k)
+            if (in >> k & 1)
+                out.inside[k] += number, out.killed[k] += killed, out.killedByDay[k] += killedByDay;
+    };
+
+    const int rowCount = static_cast<int>(activeRows.size());
+    const int crew = std::min(threads(), rowCount);
+    std::vector<Count> partial(static_cast<std::size_t>(crew));
+    for (Count &c : partial)
+        c.inside.assign(rings.size(), 0), c.killed = c.killedByDay = c.inside;
+    std::atomic<int> nextRow{0}, doneRows{0}, workerIdx{0};
+
+    parallel(crew, crew, [&](int, int) {
+        Count &out = partial[static_cast<std::size_t>(workerIdx++)];
+        std::vector<std::vector<std::size_t>> tileActive(groupCount), blockActive(groupCount);
+        std::vector<double> tileDist(groupCount), blockDist(groupCount), cellDist(groupCount);
+        std::vector<std::uint64_t> tileHi(groupCount), blockHi(groupCount), cellHi(groupCount);
+        std::uint64_t tileLo = 0, blockLo = 0;
+
+        for (int idx = nextRow++; idx < rowCount && !stopped(work); idx = nextRow++)
+        {
+            const int tileRow = activeRows[static_cast<std::size_t>(idx)];
+            people.walkRows(tileRow, tileRow + 1, [&](const People::Region &reg) -> bool {
+                const double px = reg.cosLat * reg.cosLon, py = reg.cosLat * reg.sinLon, pz = reg.sinLat;
+
+                if (reg.level == 2)
+                {
+                    const double pad = reg.reachM + maxSubReach;
+                    std::uint64_t loAll = 0, hiAll = 0;
+                    for (std::size_t gi = 0; gi < groupCount; ++gi)
+                    {
+                        const Group &g = groups[gi];
+                        tileHi[gi] = 0;
+                        if (g.boundM < 1e8)
+                        {
+                            const double dc = distFromCos(px * g.cx + py * g.cy + pz * g.cz);
+                            if (dc - g.boundM - pad > g.maxReach)
+                                continue;
+                        }
+                        const std::size_t n = g.ux.size();
+                        const double *ux = g.ux.data(), *uy = g.uy.data(), *uz = g.uz.data();
+                        double maxCos = -2.0;
+                        for (std::size_t m = 0; m < n; ++m)
+                            maxCos = std::max(maxCos, px * ux[m] + py * uy[m] + pz * uz[m]);
+                        const double dMin = distFromCos(maxCos);
+                        const std::uint64_t hi = g.maskAt(std::max(0.0, dMin - pad));
+                        tileHi[gi] = hi;
+                        tileDist[gi] = dMin;
+                        if (hi == 0)
+                            continue;
+                        hiAll |= hi;
+                        loAll |= g.maskAt(dMin + pad);
+                    }
+                    if (hiAll == 0)
+                        return false;
+                    if (loAll == hiAll)
+                    {
+                        addMask(out, loAll, reg.people);
+                        return false;
+                    }
+                    tileLo = loAll;
+                    const std::uint64_t undecided = hiAll & ~loAll;
+                    for (std::size_t gi = 0; gi < groupCount; ++gi)
+                    {
+                        tileActive[gi].clear();
+                        if ((tileHi[gi] & undecided) == 0)
+                            continue;
+                        const Group &g = groups[gi];
+                        const double limit = std::min(tileDist[gi] + 2 * pad, g.maxUndecided(undecided) + pad);
+                        const double minCos = limit >= kStrikePi * kEarthRadiusM ? -2.0 : std::cos(limit / kEarthRadiusM) - 1e-12;
+                        const std::size_t n = g.ux.size();
+                        const double *ux = g.ux.data(), *uy = g.uy.data(), *uz = g.uz.data();
+                        for (std::size_t m = 0; m < n; ++m)
+                            if (px * ux[m] + py * uy[m] + pz * uz[m] >= minCos)
+                                tileActive[gi].push_back(m);
+                    }
+                    return true;
+                }
+
+                if (reg.level == 1)
+                {
+                    const double pad = reg.reachM + maxSubReach;
+                    std::uint64_t loAll = tileLo, hiAll = tileLo;
+                    for (std::size_t gi = 0; gi < groupCount; ++gi)
+                    {
+                        blockHi[gi] = 0;
+                        const auto &src = tileActive[gi];
+                        if (src.empty())
+                            continue;
+                        const Group &g = groups[gi];
+                        const double *ux = g.ux.data(), *uy = g.uy.data(), *uz = g.uz.data();
+                        double maxCos = -2.0;
+                        for (const std::size_t m : src)
+                            maxCos = std::max(maxCos, px * ux[m] + py * uy[m] + pz * uz[m]);
+                        const double dMin = distFromCos(maxCos);
+                        const std::uint64_t hi = g.maskAt(std::max(0.0, dMin - pad));
+                        blockHi[gi] = hi;
+                        blockDist[gi] = dMin;
+                        if (hi == 0)
+                            continue;
+                        hiAll |= hi;
+                        loAll |= g.maskAt(dMin + pad);
+                    }
+                    if (hiAll == 0)
+                        return false;
+                    if (loAll == hiAll)
+                    {
+                        addMask(out, loAll, reg.people);
+                        return false;
+                    }
+                    blockLo = loAll;
+                    const std::uint64_t undecided = hiAll & ~loAll;
+                    for (std::size_t gi = 0; gi < groupCount; ++gi)
+                    {
+                        blockActive[gi].clear();
+                        if ((blockHi[gi] & undecided) == 0)
+                            continue;
+                        const Group &g = groups[gi];
+                        const double limit = std::min(blockDist[gi] + 2 * pad, g.maxUndecided(undecided) + pad);
+                        const double minCos = limit >= kStrikePi * kEarthRadiusM ? -2.0 : std::cos(limit / kEarthRadiusM) - 1e-12;
+                        const double *ux = g.ux.data(), *uy = g.uy.data(), *uz = g.uz.data();
+                        for (const std::size_t m : tileActive[gi])
+                            if (px * ux[m] + py * uy[m] + pz * uz[m] >= minCos)
+                                blockActive[gi].push_back(m);
+                    }
+                    return true;
+                }
+
+                // Level 0: single cell.
+                const double across = part * reg.cosLat;
+                const double pad = std::hypot(across, part) + 1e-6;
+                std::uint64_t loAll = blockLo, hiAll = blockLo;
+                for (std::size_t gi = 0; gi < groupCount; ++gi)
+                {
+                    cellHi[gi] = 0;
+                    const auto &src = blockActive[gi];
+                    if (src.empty())
+                        continue;
+                    const Group &g = groups[gi];
+                    const double *ux = g.ux.data(), *uy = g.uy.data(), *uz = g.uz.data();
+                    double maxCos = -2.0;
+                    for (const std::size_t m : src)
+                        maxCos = std::max(maxCos, px * ux[m] + py * uy[m] + pz * uz[m]);
+                    const double dMin = distFromCos(maxCos);
+                    const std::uint64_t hi = g.maskAt(std::max(0.0, dMin - pad));
+                    cellHi[gi] = hi;
+                    cellDist[gi] = dMin;
+                    if (hi == 0)
+                        continue;
+                    hiAll |= hi;
+                    loAll |= g.maskAt(dMin + pad);
+                }
+                if (hiAll == 0)
+                    return false;
+                if (loAll == hiAll)
+                {
+                    addMask(out, loAll, reg.people);
+                    return false;
+                }
+
+                // Boundary cell: evaluate the 9 sub-points only for bursts that can change an undecided bit.
+                std::array<std::uint64_t, 9> in;
+                in.fill(loAll);
+                const std::uint64_t undecided = hiAll & ~loAll;
+                double cellPeople = loAll != 0 ? reg.people : 0.0;
+                for (std::size_t gi = 0; gi < groupCount; ++gi)
+                {
+                    if ((cellHi[gi] & undecided) == 0)
+                        continue;
+                    const Group &g = groups[gi];
+                    const double limit = std::min(cellDist[gi] + 2 * pad, g.maxUndecided(undecided) + pad);
+                    const double *ux = g.ux.data(), *uy = g.uy.data(), *uz = g.uz.data();
+                    for (const std::size_t m : blockActive[gi])
+                    {
+                        const double dist = distFromCos(px * ux[m] + py * uy[m] + pz * uz[m]);
+                        if (dist > limit)
+                            continue;
+                        if (cellPeople < reg.people)
+                        {
+                            if (dist + reg.reachM <= g.visitReach)
+                                cellPeople = reg.people;
+                            else if (dist - reg.reachM < g.visitReach)
+                                cellPeople = std::max(cellPeople, reg.people * people.cellShare(g.lat[m], g.lon[m], reg.row, reg.column, dist, g.visitReach));
+                        }
+                        const double turn = bearingTo(g.lat[m], g.lon[m], reg.latitudeDeg, reg.longitudeDeg).degrees * kStrikeRad;
+                        const double east = dist * std::sin(turn), north = dist * std::cos(turn);
+                        for (int p = 0; p < 9; ++p)
+                        {
+                            const double d = std::hypot(east + (p % 3 - 1) * across, north + (p / 3 - 1) * part);
+                            in[static_cast<std::size_t>(p)] |= g.maskAt(d);
+                        }
+                    }
+                }
+                std::uint64_t anySet = 0;
+                for (const std::uint64_t m : in)
+                    anySet |= m;
+                if (anySet == 0)
+                    return false;
+                if (cellPeople < reg.people)
+                {
+                    // Rare equatorial edge sliver where another group's visit radius may cover the full cell.
+                    for (std::size_t gi = 0; gi < groupCount && cellPeople < reg.people; ++gi)
+                    {
+                        const Group &g = groups[gi];
+                        const double *ux = g.ux.data(), *uy = g.uy.data(), *uz = g.uz.data();
+                        for (std::size_t m = 0; m < g.ux.size() && cellPeople < reg.people; ++m)
+                        {
+                            const double dist = distFromCos(px * ux[m] + py * uy[m] + pz * uz[m]);
+                            if (dist + reg.reachM <= g.visitReach)
+                                cellPeople = reg.people;
+                            else if (dist - reg.reachM < g.visitReach)
+                                cellPeople = std::max(cellPeople, reg.people * people.cellShare(g.lat[m], g.lon[m], reg.row, reg.column, dist, g.visitReach));
+                        }
+                    }
+                }
+                const double share = cellPeople / 9;
+                for (const std::uint64_t m : in)
+                    addMask(out, m, share);
+                return false;
+            });
+            tell(work, kCounting * static_cast<float>(++doneRows) / static_cast<float>(rowCount));
+        }
+    }, 1);
+
+    if (stopped(work))
+        return empty;
+    Count out = std::move(partial[0]);
+    for (std::size_t i = 1; i < partial.size(); ++i)
+    {
+        const Count &more = partial[i];
         out.toll.exposed += more.toll.exposed, out.toll.killed += more.toll.killed, out.toll.killedByDay += more.toll.killedByDay, out.toll.injured += more.toll.injured;
         for (std::size_t k = 0; k < rings.size(); ++k)
             out.inside[k] += more.inside[k], out.killed[k] += more.killed[k], out.killedByDay[k] += more.killedByDay[k];
