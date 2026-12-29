@@ -1842,7 +1842,7 @@ for(int i=0;i<(Smoke.x<1e8 ? 200. : 140.)/Strides && t<to;i++) {
  if(t<boltAt) veiled=through.g;
  float3 p=mist.level(o+d*t);
  // Real ones are never as straight as one that is worked out for all sides at once. How this one bends on its way up is drawn.
- if(mist.flat<=0.) p.xy+=.36*L*smoothstep(0.,.3*Size.z,p.z)*(Billows.SampleLevel(BillowsSampler,float3(.31,.57,.09*p.z/L),0).ra-.45);
+ if(mist.flat<=0.) p.xy+=.05*L*smoothstep(0.,.3*Size.z,p.z)*(sin(float2(1.9,1.6)*p.z/L+float2(1.,4.))+.5*sin(float2(4.3,3.7)*p.z/L+float2(2.7,.6)));
  // Its front runs ahead in some places and lags behind in others. How far, 4% or so, is drawn, as is where.
  if(mist.flat>0.) {
   float3 q=float3(p.xy/max(length(p.xy),1.),0.);
