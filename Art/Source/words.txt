@@ -597,6 +597,8 @@ Hardly any
 Hardly any earthquake on the nearest plate boundary is stronger than magnitude {0}.
 Hardly anybody dies of anything else on the first day.
 Hardly anybody dies of the shaking.
+Hardly anybody dies where you are, or in any other town.
+Hardly anybody dies where you are. The nearest town where more people do is {0}, {1} {2} of you.
 Hardly anybody here dies on the first day.
 Hardly anybody lives there, but you do.
 Hardly anybody lives there.
@@ -1011,6 +1013,7 @@ Official advice
 On average over a whole year, counted from when it begins.
 On average over a whole year, counted from when the star is closest to the Sun.
 On average over day and night. The fainter line is what it would have been.
+On flat ground the tsunami could run {0} inland. It should not reach ground more than {1} above the sea.
 On shore
 On the first day
 On the first day, if it happens at night
@@ -1117,6 +1120,7 @@ Read the source
 Real events
 Real shaking changes from street to street with the soil, and houses are only known as an average for each country. One earthquake can be several times deadlier than another of the same magnitude.
 Recovers after
+Red: people start to die.
 Red: people start to die. Shaking is on a scale from 1, which nobody feels, to 12, which leaves nothing standing.
 Red: people start to die. Without medical care, 5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.
 Remembered on this device only.
@@ -1125,6 +1129,7 @@ Ries, Germany
 Right here
 Right under the bomb the blast comes from above, so there is little wind
 Right under the star
+Right where it happens
 Right where it happens, this is what it does: {0}.
 Rises
 Roads cannot be used when it is wet
@@ -1250,6 +1255,8 @@ Start again
 Start now
 Starts
 Starts under
+Staying outdoors could kill you.
+Staying outdoors would kill you.
 Steel road bridges collapse
 Steel-framed office buildings close to collapse, and vehicles overturned
 Still with the Sun
@@ -1414,6 +1421,7 @@ The earthquake starts {0} that way
 The energy of the rays is out of range.
 The eruption must last between an hour and a year.
 The explosion is {0} that way
+The explosion itself kills hardly anybody here.
 The explosive power and the air burst.
 The explosive power of the other 119 weapons, set to 1.5 megatons so that the total is close to the published 200 megatons.
 The explosive power of the other 53 weapons, which share out the rest of the total equally. Positions of the bombs that missed their town are read off a small map, to within about 5 km.
@@ -1444,6 +1452,7 @@ The ground stops instantly. Everything not part of the rock keeps moving east: p
 The ground stops instantly. The sea and air keep moving, at 1,670 km/h at the equator.
 The highest wave
 The highest wave comes after {0}, about {1} high where it runs up a beach.
+The highest wave comes after {0}.
 The highest wave of the first day, above normal sea level.
 The hills north of Kathmandu
 The hottest time here
@@ -1734,12 +1743,13 @@ Well-built buildings are badly damaged
 Well-known volcanoes
 What breaks
 What experts expect
+What gets here kills fewer than 1 in 1,000 people.
 What happens here, in order
 What happens in the years after?
 What happens to nearby towns?
 What if
-What if it happened here?
 What if it happened to you?
+What if it were nearer, or further away?
 What is known
 What is left of a star that has burnt out. It is tiny and dark.
 What its rays do to the ozone layer, and to you
@@ -1817,8 +1827,6 @@ Yellowstone, United States
 Yes. Any shade keeps the harsh light off your skin. It does not help the crops, or the life in the sea.
 Yes. It keeps the ash out of eyes and lungs, and there is too little of it to break roofs.
 You
-You are already far enough away. People do not die in any town.
-You are already far enough away. The nearest town where people die is {0}, {1} {2} of you.
 You are further inland than that
 You are in
 You are inside the crater
@@ -1835,6 +1843,7 @@ You would die.
 You would hardly notice it in the weather.
 You would have no time at all. The first deadly thing comes at once: {0}.
 You would have {0} until the first deadly thing gets here: {1}.
+You would have {0} until the sea at the nearest coast is half a metre higher than usual. That is enough to sweep people away.
 You would have {0}.
 You would not notice a thing.
 You would not notice it, but thermometers would.
@@ -1892,7 +1901,7 @@ all over the world on average, {0} after the war
 allegedly
 almost today
 an eruption this big or bigger about every {0}, somewhere on Earth
-an hour of sunlight on the Earth
+an hour of sunlight
 an impact this big or bigger about every {0}, somewhere on Earth
 arrival
 as much as the asteroid itself
@@ -1909,6 +1918,7 @@ at most, if all the impact's energy went into the air.
 at once
 at sea
 away
+away from the coast
 before
 before its rays arrive
 before the Sun goes dark
@@ -2003,6 +2013,7 @@ hardly any of it is flooded
 hardly anybody
 hardly anybody dies
 hardly disturbed
+heat
 heat of the flash
 heat of the glowing sky
 heavy, downwind
@@ -2033,6 +2044,7 @@ less than once in {0}, somewhere on Earth
 light again
 lights
 like a half moon, for more than three months
+little danger
 little, because the fireball stays clear of the ground
 lost after {0}
 magnitude 10 to 11
@@ -2108,6 +2120,7 @@ out to 2 km
 out to 2.4 km
 out to 35 km
 out to {0}
+outdoors or at a window
 over 71,000, most of them by hunger and disease
 over 99%
 ozone back
@@ -2122,6 +2135,7 @@ radio back
 rays
 real time
 red star
+right here
 rises or sinks by up to {0}
 rises to {0}
 rises to {0}, and is {1} wide after {2}
@@ -2174,6 +2188,7 @@ the dinosaurs' asteroid
 the end
 the friction would make it boil
 the ground itself goes up and down by {0}
+the impact itself
 the molten rock
 the sea off Cape Horn
 thin air
@@ -2216,7 +2231,6 @@ within weeks
 year
 yes
 yes, but rarely
-you are
 {0} ({1} today)
 {0} a second
 {0} above it
@@ -2273,6 +2287,7 @@ you are
 {0} explodes on the ground in {1}
 {0} explodes over {1}
 {0} from the nearest explosion. Remembered on this device only.
+{0} from you
 {0} full moons, at its brightest
 {0} further away
 {0} higher than today
