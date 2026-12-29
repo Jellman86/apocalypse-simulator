@@ -8,7 +8,8 @@
 |---|---|
 | Outlines and heights of buildings, streets, railways, woods, lawns and water | [OpenStreetMap](https://www.openstreetmap.org), as map squares from [OpenFreeMap](https://openfreemap.org) in the [OpenMapTiles](https://openmaptiles.org/schema/) format |
 | Trees between the houses | As many as the ground is green in NASA's satellite picture (`Content/Data/Trees.bin`, made by `Art/trees.py`) |
-| Colours, windows, shops, balconies, roofs, chimneys, parked cars and the trees along streets | Drawn. The map has the shape of a house, not its looks. Where it does not know the height, it says 5 m |
+| Colours, windows, shops, balconies, roofs, chimneys, parked cars, the trees along streets and the shapes and colours of all trees | Drawn. The map has the shape of a house, not its looks. Where it does not know the height, it says 5 m |
+| Waves on the sea and on a flood | As a wind of 5 m/s (18 km/h) makes them on the open sea. Those from 23 m to 40 cm long are drawn one by one, with the lengths and heights of [Pierson & Moskowitz 1964](https://doi.org/10.1029/JZ069i024p05181). They are about half a metre high. All of them together have the slope that Cox & Munk (1954, *J. Opt. Soc. Am.* 44, 838) measured from the glitter of the Sun. The wind and its direction are made up, and a real flood between houses is calmer |
 
 `StreetMap` in the physics library reads the squares and cuts the outlines into triangles. `street_tests` checks both, also with files that are cut short or damaged, because they come from the internet.
 

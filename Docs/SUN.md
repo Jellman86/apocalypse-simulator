@@ -86,7 +86,7 @@ The edge against where they were seen overhead, in degrees of magnetic latitude.
 
 On average the lights came 2 degrees nearer to the equator than here, and a single storm can be out by 5 to 8.
 
-**What is drawn.** Where the lights are, how high they reach, how bright they are against each other and which way they lean come from the numbers above. The folds of the curtains, their rays, their dance and the exact colours are drawn. Green at 100 to 150 km and red above 200 km are the colours of oxygen, as in reality. The night side is shown brighter than an eye would see it from space.
+**What is drawn.** Where the lights are, how high they reach, how bright they are against each other and which way they lean come from the numbers above. The folds of the curtains, their rays, their dance and the exact colours are drawn. Green at 100 to 150 km and red above 200 km are the colours of oxygen, as in reality. The night side is shown brighter than an eye would see it from space. At night the lights also light up the ground: 0.06 lux for bright ones of 100,000 rayleighs all over the sky, about a quarter of what a full Moon gives. That follows from what a rayleigh is ([Hunten, Roach & Chamberlain 1956](https://doi.org/10.1016/0021-9169(56)90111-8)), but which storm gives how many is drawn.
 
 ## The pull on power lines
 
