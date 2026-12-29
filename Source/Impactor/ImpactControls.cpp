@@ -1257,55 +1257,76 @@ void FImpactControls::PlanStore()
 	const auto From = [this](const TCHAR* Name, double Latitude, double Longitude) { Do([this, Name, Latitude, Longitude] { Scene().SetHome({Name, Latitude, Longitude}); }); };
 	const auto Clouds = [this] { Until(300, [this] { return Scene().GetCloud()->IsReady() && !Scene().GetCloud()->IsWorking(); }); };
 
-	// An asteroid in the desert, from space and from the next town.
-	Take(TEXT("asteroid"));
-	Enter(TEXT("Diameter"), TEXT("500 m"));
-	Enter(TEXT("Speed"), TEXT("20 km/s"));
-	Enter(TEXT("Impact"), TEXT("39.5, -117"));
-	From(TEXT("Elko, Nevada, United States"), 40.8324, -115.7631);
-	Click(TEXT("Simulate"));
-	Clouds();
-	Do([this] { Rig().ShowPlanet(); });
-	Film(Is(200), EPage::Damage, TEXT("1_plume"));
-	Click(TEXT("From your place"));
-	Film(Is(60), EPage::Place, TEXT("2_your_place"));
+	FString Which; // -ImpactStore=14 takes the first and the fourth only
+	FParse::Value(FCommandLine::Get(), TEXT("-ImpactStore="), Which);
+	const auto Wants = [&Which](const TCHAR* One) { return Which.IsEmpty() || Which.Contains(One); };
 
-	From(TEXT("Portland, Oregon, United States"), 45.5234, -122.6762);
-	Watch(TEXT("cascadia"));
-	Click(TEXT("Map"));
-	Click(TEXT("Colour shaking"));
-	Do([this] { Move(PlaceOnScreen(46.2, -123.6)); });
-	Film([this] { return Scene().EndTime(); }, EPage::Damage, TEXT("3_map"));
-
-	Watch(TEXT("pinatubo"));
-	Click(TEXT("Close up"));
-	Clouds();
-	Film(Is(0.6 * Hour), EPage::Real, TEXT("4_volcano"));
-
-	From(TEXT("Quebec, Canada"), 46.8123, -71.2145);
-	Watch(TEXT("carrington"));
-	Click(TEXT("From your place"));
-	Film([this] { return Scene().SolarAtHome().seenBest; }, EPage::Place, TEXT("5_aurora"));
-
-	From(TEXT("Lisbon, Portugal"), 38.72, -9.13);
-	Watch(TEXT("near"));
-	Until(200, [this] { return Scene().Nearing().Sea() && Scene().Nearing().Sea()->progress().finished && Scene().Nearing().Toll(); });
-	Click(TEXT("From your place"));
-	Film([this] { return MoonLow(); }, EPage::Place, TEXT("6_moon"));
-
-	Watch(TEXT("castle_bravo"));
-	Click(TEXT("Close up"));
-	Clouds();
-	Film(Is(240), EPage::Real, TEXT("7_test"));
-
-	Watch(TEXT("taken"));
-	Until(120, [this] { return Scene().Passing().IsCurrent(); });
-	Click(TEXT("Solar system"));
-	Film(Is(365.25 * 24 * Hour), EPage::Damage, TEXT("8_star"));
-
-	Do([this] { Scene().SetHome({}); Mode.Panel->GoTo(EScreen::Start); });
-	Move(FVector2D(900, 20));
-	Film(Is(0), EPage::Place, TEXT("9_start"));
+	// An asteroid in the desert, from above and from a town.
+	if (Wants(TEXT("1")) || Wants(TEXT("2")))
+	{
+		Take(TEXT("asteroid"));
+		Enter(TEXT("Diameter"), TEXT("500 m"));
+		Enter(TEXT("Speed"), TEXT("20 km/s"));
+		Enter(TEXT("Impact"), TEXT("39.5, -117"));
+		From(TEXT("Reno, Nevada, United States"), 39.5296, -119.8138);
+		Click(TEXT("Simulate"));
+		Click(TEXT("Close up"));
+		Clouds();
+		Film(Is(200), EPage::Place, TEXT("1_plume"));
+		Click(TEXT("From your place"));
+		Film(Is(60), EPage::Place, TEXT("2_your_place"));
+	}
+	if (Wants(TEXT("3")))
+	{
+		From(TEXT("Portland, Oregon, United States"), 45.5234, -122.6762);
+		Watch(TEXT("cascadia"));
+		Click(TEXT("Map"));
+		Click(TEXT("Colour shaking"));
+		Move(FVector2D(900, 20));
+		Film([this] { return Scene().EndTime(); }, EPage::Place, TEXT("3_map"));
+	}
+	if (Wants(TEXT("4")))
+	{
+		Watch(TEXT("pinatubo"));
+		Click(TEXT("Close up"));
+		Clouds();
+		Film(Is(400), EPage::Real, TEXT("4_volcano"));
+	}
+	if (Wants(TEXT("5")))
+	{
+		From(TEXT("Quebec, Canada"), 46.8123, -71.2145);
+		Watch(TEXT("carrington"));
+		Click(TEXT("From your place"));
+		Film([this] { return Scene().SolarAtHome().seenBest; }, EPage::Place, TEXT("5_aurora"));
+	}
+	if (Wants(TEXT("6")))
+	{
+		From(TEXT("Lisbon, Portugal"), 38.72, -9.13);
+		Watch(TEXT("near"));
+		Until(200, [this] { return Scene().Nearing().Sea() && Scene().Nearing().Sea()->progress().finished && Scene().Nearing().Toll(); });
+		Click(TEXT("From your place"));
+		Film([this] { return MoonLow(); }, EPage::Place, TEXT("6_moon"));
+	}
+	if (Wants(TEXT("7")))
+	{
+		Watch(TEXT("castle_bravo"));
+		Click(TEXT("Close up"));
+		Clouds();
+		Film(Is(240), EPage::Real, TEXT("7_test"));
+	}
+	if (Wants(TEXT("8")))
+	{
+		Watch(TEXT("taken"));
+		Until(120, [this] { return Scene().Passing().IsCurrent(); });
+		Click(TEXT("Solar system"));
+		Film(Is(365.25 * 24 * Hour), EPage::Damage, TEXT("8_star"));
+	}
+	if (Wants(TEXT("9")))
+	{
+		Do([this] { Scene().SetHome({}); Mode.Panel->GoTo(EScreen::Start); });
+		Move(FVector2D(900, 20));
+		Film(Is(0), EPage::Place, TEXT("9_start"));
+	}
 }
 
 // From opening the app to watching an asteroid of one's own, with the mouse.
