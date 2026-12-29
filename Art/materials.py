@@ -549,8 +549,11 @@ for part, prop in ((0, "BASE_COLOR"), (1, "EMISSIVE_COLOR")):
     )
     output(mask(ground, shade, "rgb"), "", prop)
     if part == 0:
-        # Water has a refractive index of 1.33 and sends back 2% of what falls straight on it. How rough its small waves make it is drawn.
-        for dry, water, kind in ((0.95, 0.22, "ROUGHNESS"), (0.12, 0.25, "SPECULAR")):
+        # Water has a refractive index of 1.33 and sends back 2% of what falls straight on it. Its waves are too small to be drawn one by one. In a
+        # wind of 5 m/s their mean square slope is 0.003 + 0.00512 * 5: Cox & Munk (1954), J. Opt. Soc. Am. 44, 838. That is the square of
+        # alpha in Beckmann's distribution, and Unreal's roughness is the root of alpha.
+        waves = (0.003 + 0.00512 * 5) ** 0.25
+        for dry, water, kind in ((0.95, waves, "ROUGHNESS"), (0.12, 0.25, "SPECULAR")):
             shines = node(ground, "LinearInterpolate", const_a=dry, const_b=water)
             assert lib.connect_material_expressions(mask(ground, shade, "a"), "", shines, "Alpha")
             output(shines, "", kind)
