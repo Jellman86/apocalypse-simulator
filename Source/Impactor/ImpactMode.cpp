@@ -271,7 +271,7 @@ void AImpactPawn::Tick(float DeltaSeconds)
 			FollowCloud(*Scene, DeltaSeconds);
 	}
 	Camera->SetFieldOfView(static_cast<float>(View == EView::Home ? FieldDeg : 60.0));
-	constexpr double R = impact::kEarthRadiusM;
+	constexpr double R = impact::kEarthRadiusM, Over = 0.035; // how high above the ground the eye stays at least, as a share of its distance
 	const FVector Centre(0, 0, -R);
 	if (View == EView::Map && bFit)
 	{
@@ -352,6 +352,13 @@ void AImpactPawn::Tick(float DeltaSeconds)
 				DistanceM *= FMath::Pow(Distance / DistanceM, Ease);
 				TargetM += (Target - TargetM) * Ease;
 			}
+			// On the way from the whole Earth to one place, or back, the middle of the picture is deep in the ground for a while. The eye
+			// keeps so far away from it that it stays outside, as in the triangle below.
+			if (TargetM.Z < 0)
+			{
+				const double Deep = R + TargetM.Z, Half = Deep * FMath::Sin(FMath::DegreesToRadians(PitchDeg)) - Over * R, Square = 1 - Over * Over;
+				DistanceM = FMath::Max(DistanceM, (FMath::Sqrt(Half * Half + Square * (R * R - Deep * Deep)) - Half) / Square);
+			}
 			if (Scene->IsMoon() && View == EView::Planet)
 				PitchDeg = 90 + AboveDeg - Scene->LatitudeDeg; // from a little above the way of the Moon, so that it passes in front and behind
 			if (Scene->IsVolcano() && View != EView::Planet) // its cloud gets so wide that it has to be seen from higher up
@@ -363,7 +370,7 @@ void AImpactPawn::Tick(float DeltaSeconds)
 			TargetM.Z = FMath::Max(TargetM.Z, -0.18 * DistanceM);
 		}
 		// The lowest view that stays above the curved ground, from the triangle of Earth's centre, target and eye.
-		const double Side = R + TargetM.Z, Clear = R + 0.035 * DistanceM;
+		const double Side = R + TargetM.Z, Clear = R + Over * DistanceM;
 		const double Lowest = FMath::Asin(FMath::Clamp((Clear * Clear - Side * Side - DistanceM * DistanceM) / (2 * Side * DistanceM), -1.0, 1.0));
 		// Nobody looks at a place when the Moon comes, so there the eye may go on to the other side of it, as far as 75 degrees north.
 		PitchDeg = FMath::Clamp(PitchDeg, FMath::Clamp(FMath::RadiansToDegrees(Lowest), -88.0, 88.0), Scene->IsMoon() && View == EView::Planet ? FMath::Max(165 - Scene->LatitudeDeg, 88.0) : 88.0);
