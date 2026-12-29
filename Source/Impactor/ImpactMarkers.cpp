@@ -596,7 +596,9 @@ void SPlaceMarkers::DrawStops(const FCanvas& Canvas) const
 							if (!Canvas.Area.IsInside(Where) || !Canvas.IsFree(Where))
 								continue;
 							Canvas.Taken.Add(Where);
-							Canvas.Write(Where.Min + 2, Line.Text, Used, bDeadly ? Bad : Ink);
+							if (bDeadly) // the line runs right through it, in the same red
+								Canvas.Box(Where.ExpandBy(FVector2D(3, 0)), Dark.CopyWithNewOpacity(0.85f));
+							Canvas.Write(Where.Min + 2, Line.Text, Used, bDeadly ? Bad : Ink, 1, !bDeadly);
 							Line.bNamed = true;
 							++Written;
 						}

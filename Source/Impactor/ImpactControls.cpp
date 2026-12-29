@@ -551,6 +551,14 @@ FString FImpactControls::CompareWithKey(int32 Width, int32 Height, const TArray<
 				Greys.Add(FVector2D(Pixel.R + Pixel.G + Pixel.B, Key.R + Key.G + Key.B) / 3);
 				continue;
 			}
+			// The line around where people start to die is red, with a dark edge, whatever the key says there.
+			const FColor Line = ImpactText::Bad.ToFColorSRGB();
+			const auto IsLine = [&](int32 Across, int32 Down) {
+				const FColor There = Pixels[FMath::Clamp(Y + Down, 0, Height - 1) * Width + FMath::Clamp(X + Across, 0, Width - 1)];
+				return FMath::Abs(There.R - Line.R) + FMath::Abs(There.G - Line.G) + FMath::Abs(There.B - Line.B) < 90;
+			};
+			if (FMath::Abs(Key.R - Line.R) + FMath::Abs(Key.G - Line.G) + FMath::Abs(Key.B - Line.B) > 200 && (IsLine(0, 0) || IsLine(-4, 0) || IsLine(4, 0) || IsLine(0, -4) || IsLine(0, 4)))
+				continue;
 			// A line or a letter is a few pixels wide and may be white. An area that is far brighter than the key may not.
 			const auto Glares = [&](int32 Across, int32 Down) {
 				const FColor There = Pixels[FMath::Clamp(Y + Down, 0, Height - 1) * Width + FMath::Clamp(X + Across, 0, Width - 1)];
