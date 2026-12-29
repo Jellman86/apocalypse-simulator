@@ -4004,7 +4004,7 @@ void FImpactControls::PlanSpeed()
 		Wait(0.5);
 		if (!FPlatformMisc::GetEnvironmentVariable(TEXT("IMPACT_DEVICES")).IsEmpty())
 		{
-			Wait(3); // it takes a while to write that down, and clicks get lost until then
+			Wait(1); // it takes a while to write that down
 			return;
 		}
 		for (const FDevice& D : Devices)
@@ -4036,7 +4036,15 @@ void FImpactControls::PlanSpeed()
 	TArray<FString> Only;
 	Which.ParseIntoArray(Only, TEXT("+"));
 	const auto Wants = [&](const TCHAR* Name) { return Only.IsEmpty() || Only.Contains(Name); };
-	Do([] { UE_LOG(LogTemp, Display, TEXT("SPEED of %s: %.0f"), *GRHIAdapterName, FImpactPace::Measure()); });
+	// A picture that never came would be measured as an empty landscape, and look fast.
+	const auto Open = [this](const TCHAR* Id) {
+		Watch(Id);
+		Check(FString::Printf(TEXT("\"%s\" is on the screen"), Id), [this] { return True(TEXT("Away from the first screen"), Mode.Panel->GetScreen() != SImpactPanel::EScreen::Start); });
+	};
+	Do([] {
+		UE_LOG(LogTemp, Display, TEXT("SPEED of %s: %.0f"), *GRHIAdapterName, FImpactPace::Measure());
+		GEngine->Exec(nullptr, TEXT("r.ProfileGPU.ShowUI 0")); // its window would lie over ours and take the clicks
+	});
 	if (Wants(TEXT("globe")))
 		Measure(TEXT("globe"));
 	if (Wants(TEXT("edges")))
@@ -4054,7 +4062,7 @@ void FImpactControls::PlanSpeed()
 	if (Wants(TEXT("bomb")))
 	{
 		Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
-		Watch(TEXT("hiroshima"));
+		Open(TEXT("hiroshima"));
 		Do([this] {
 			impact::NuclearScenario Bomb;
 			Bomb.yieldKt = 300, Bomb.burstHeightM = 1500;
@@ -4073,7 +4081,7 @@ void FImpactControls::PlanSpeed()
 	if (Wants(TEXT("weather")))
 	{
 		Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
-		Watch(TEXT("hiroshima"));
+		Open(TEXT("hiroshima"));
 		for (const auto [Hour, Name] : {std::pair(14, TEXT("weather_day")), std::pair(0, TEXT("weather_night"))})
 		{
 			Do([this, Hour] { Scene().SetHour(Hour), Scene().SetCover(FImpactSky::ECover::Some); });
@@ -4086,7 +4094,7 @@ void FImpactControls::PlanSpeed()
 	if (Wants(TEXT("debris")))
 	{
 		Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}), Scene().SetHour(0), Scene().SetCover(FImpactSky::ECover::Clear); });
-		Watch(TEXT("chicxulub"));
+		Open(TEXT("chicxulub"));
 		Until(150, [this] { return Scene().GetFluid()->Progress().finished; });
 		At(EView::Home, [] { return 2500.0; });
 		Measure(TEXT("debris"));
@@ -4094,7 +4102,7 @@ void FImpactControls::PlanSpeed()
 	if (Wants(TEXT("loading")))
 	{
 		Do([] { FImpactReady::Want(true); });
-		Watch(TEXT("giant"));
+		Open(TEXT("giant"));
 		for (int32 i = 0; i < 4; ++i)
 		{
 			Wait(3);
@@ -4109,13 +4117,13 @@ void FImpactControls::PlanSpeed()
 	if (Wants(TEXT("lights")))
 	{
 		Do([this] { Scene().SetHome({TEXT("Quebec, Canada"), 46.8, -71.2}); });
-		Watch(TEXT("carrington"));
+		Open(TEXT("carrington"));
 		At(EView::Home, [this] { return Scene().SolarAtHome().seenBest; });
 		Measure(TEXT("northern_lights"));
 	}
 	if (Wants(TEXT("volcano")))
 	{
-		Watch(TEXT("pinatubo"));
+		Open(TEXT("pinatubo"));
 		Until(5, [this] { return !Scene().GetProgress().Tasks().IsEmpty(); });
 		Until(60, [this] { return Scene().GetProgress().Tasks().IsEmpty(); });
 		At(EView::CloseUp, [] { return 3 * 3600.0; });
@@ -4124,7 +4132,7 @@ void FImpactControls::PlanSpeed()
 	if (Wants(TEXT("giant")))
 	{
 		Do([this] { Scene().SetFluid(true, 5); });
-		Watch(TEXT("giant"));
+		Open(TEXT("giant"));
 		Until(900, [this] { return Scene().GetFluidProgress() > 0.35; });
 		At(EView::Planet, [] { return 110.0; });
 		Until(20, [this] { return Scene().GetFluid()->IsPictureCurrent(); });
