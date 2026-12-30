@@ -385,7 +385,7 @@ int main(int argc, char **argv)
             CloudRun run(cause, cols, opt.threads);
             run.wait();
             const auto film = run.film();
-            return film && store.saveCloud(cause, cols, *film, opt.level, 8, 9);
+            return film && store.saveCloud(cause, cols, *film, std::max(opt.level, 16), 8, 9);
         });
     };
     for (const Preset &p : presets())

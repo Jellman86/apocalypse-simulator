@@ -542,7 +542,7 @@ static void testRoundTrips(const fs::path &root)
             truth("starPass keepsMoon exact", loaded->keepsMoon() == orig.keepsMoon());
             near("starPass leftDays", loaded->leftDays(), orig.leftDays(), 0);
             near("starPass world 10y", loaded->world(3650), orig.world(3650), 0);
-            near("starPass celsius London", loaded->celsius(51.5, -0.12, 3650), orig.celsius(51.5, -0.12, 3650), 1e-9);
+            near("starPass celsius London", loaded->celsius(51.5, -0.12, 3650), orig.celsius(51.5, -0.12, 3650), 0.005, 0.06);
             near("starPass iceM", loaded->iceM(60, -20, 3650), orig.iceM(60, -20, 3650), 1e-9);
             near("starPass passage earth x", loaded->passage().at(1000).at[3].x, orig.passage().at(1000).at[3].x, 1e-9);
         }
@@ -559,7 +559,7 @@ static void testRoundTrips(const fs::path &root)
         {
             near("sunYears lastDays", loaded->lastDays(), orig.lastDays(), 0);
             near("sunYears world 5y", loaded->world(1825), orig.world(1825), 0);
-            near("sunYears celsius Paris", loaded->celsius(48.85, 2.35, 1825), orig.celsius(48.85, 2.35, 1825), 1e-9);
+            near("sunYears celsius Paris", loaded->celsius(48.85, 2.35, 1825), orig.celsius(48.85, 2.35, 1825), 0.005, 0.06);
             near("sunYears frozenSea", loaded->frozenSea(1825), orig.frozenSea(1825), 0);
         }
     }
@@ -580,7 +580,7 @@ static void testRoundTrips(const fs::path &root)
         {
             near("dark coldestWorld", loaded->best->coldestWorld(), orig.best->coldestWorld(), 0);
             near("dark light 100d", loaded->best->light(100), orig.best->light(100), 1e-9);
-            near("dark celsius", loaded->best->celsius(48.8, 10.5, 300), orig.best->celsius(48.8, 10.5, 300), 1e-9);
+            near("dark celsius", loaded->best->celsius(48.8, 10.5, 300), orig.best->celsius(48.8, 10.5, 300), 0.005, 0.06);
         }
     }
 
@@ -759,6 +759,9 @@ static void testRoundTrips(const fs::path &root)
             const auto ha = orig.at(0.0, -50.0, 7200), hb = loaded->stop->at(0.0, -50.0, 7200);
             near("stop at windEast < 0.2%", hb.windEastMps, ha.windEastMps, 0.002);
             near("stop at waterM < 0.5%", hb.waterM, ha.waterM, 0.005);
+            const auto hsA = orig.at(0.0, 10.0, 7200), hsB = loaded->stop->at(0.0, 10.0, 7200);
+            if (hsA.waterM > 5.0)
+                near("stop shallow waterM < 0.5%", hsB.waterM, hsA.waterM, 0.005);
             const auto exA = orig.extremes(), exB = loaded->stop->extremes();
             near("stop extremes strongest exact", exB->strongestMps(10.0, 20.0), exA->strongestMps(10.0, 20.0), 1e-6);
         }

@@ -34,17 +34,17 @@ constexpr std::size_t kHeaderBytes = 64;
 constexpr std::uint16_t kFlagZstd = 1;
 
 constexpr std::uint16_t kBlastFormat = 1;
-constexpr std::uint16_t kCloudFormat = 1;
+constexpr std::uint16_t kCloudFormat = 2;
 constexpr std::uint16_t kStillFormat = 1;
-constexpr std::uint16_t kStarPassFormat = 1;
-constexpr std::uint16_t kSunYearsFormat = 1;
-constexpr std::uint16_t kDarkYearsFormat = 1;
+constexpr std::uint16_t kStarPassFormat = 2;
+constexpr std::uint16_t kSunYearsFormat = 2;
+constexpr std::uint16_t kDarkYearsFormat = 2;
 constexpr std::uint16_t kCometFormat = 1;
 constexpr std::uint16_t kWinterPeopleFormat = 1;
 constexpr std::uint16_t kSeaChartFormat = 1;
 constexpr std::uint16_t kFluidFormat = 1;
 constexpr std::uint16_t kSeaFormat = 1;
-constexpr std::uint16_t kSuddenStopFormat = 1;
+constexpr std::uint16_t kSuddenStopFormat = 2;
 constexpr std::uint16_t kTidesFormat = 1;
 
 std::uint64_t currentPid()
@@ -414,7 +414,7 @@ struct BakeCodec
                 for (int c = 0; c < 3; ++c)
                 {
                     const float norm = std::clamp(mp[static_cast<std::size_t>(c)] / maxM[c], 0.f, 1.f);
-                    const auto code = static_cast<std::uint16_t>(std::lround(static_cast<float>(maxCodeM) * std::cbrt(norm)));
+                    const auto code = static_cast<std::uint16_t>(std::lround(static_cast<float>(maxCodeM) * std::sqrt(norm)));
                     if (bm == 8)
                         m8[static_cast<std::size_t>(c) * total + idx] = static_cast<std::uint8_t>(code);
                     else
@@ -435,12 +435,13 @@ struct BakeCodec
                     if (c < 2 || eddySigned != 0)
                     {
                         const float s = std::clamp(val / maxV[c], -1.f, 1.f);
-                        code = static_cast<std::uint16_t>(std::clamp<long>(std::lround(static_cast<float>(zeroV) + static_cast<float>(halfV) * s), 0, static_cast<long>(maxCodeV)));
+                        const float mapped = std::copysign(std::pow(std::abs(s), 2.f / 3.f), s);
+                        code = static_cast<std::uint16_t>(std::clamp<long>(std::lround(static_cast<float>(zeroV) + static_cast<float>(halfV) * mapped), 0, static_cast<long>(maxCodeV)));
                     }
                     else
                     {
                         const float s = std::clamp(val / maxV[c], 0.f, 1.f);
-                        code = static_cast<std::uint16_t>(std::lround(static_cast<float>(maxCodeV) * s));
+                        code = static_cast<std::uint16_t>(std::lround(static_cast<float>(maxCodeV) * std::pow(s, 2.f / 3.f)));
                     }
                     if (bv == 8)
                         v8[static_cast<std::size_t>(c) * total + idx] = static_cast<std::uint8_t>(code);
@@ -682,7 +683,7 @@ struct BakeCodec
                     const std::uint16_t code = bm == 8 ? m8[static_cast<std::size_t>(c) * total + idx]
                                                        : m16[static_cast<std::size_t>(c) * total + idx];
                     const float t = static_cast<float>(code) * invM;
-                    mp[static_cast<std::size_t>(c)] = sc.maxM[c] * t * t * t;
+                    mp[static_cast<std::size_t>(c)] = sc.maxM[c] * t * t;
                 }
                 {
                     const std::uint16_t code = bm == 8 ? m8[3 * total + idx] : m16[3 * total + idx];
@@ -697,12 +698,12 @@ struct BakeCodec
                     if (c < 2 || sc.eddySigned != 0)
                     {
                         const float t = static_cast<float>(static_cast<int>(code) - zeroV) * invHalfV;
-                        vp[static_cast<std::size_t>(c)] = sc.maxV[c] * t;
+                        vp[static_cast<std::size_t>(c)] = sc.maxV[c] * t * std::sqrt(std::abs(t));
                     }
                     else
                     {
                         const float t = static_cast<float>(code) * invV;
-                        vp[static_cast<std::size_t>(c)] = sc.maxV[c] * t;
+                        vp[static_cast<std::size_t>(c)] = sc.maxV[c] * t * std::sqrt(t);
                     }
                 }
                 vp[3] = 0.f;
@@ -861,21 +862,33 @@ struct BakeCodec
             w.f64(m.days);
             w.f32(m.fades);
         }
-        // Temporal delta of warmth and ice across maps is lossless and shrinks ~2x.
-        std::vector<std::int16_t> prevW(cells, 0), delW(maps * cells);
-        std::vector<std::uint8_t> prevI(cells, 0), delI(maps * cells);
+        // 0.1 C warmth step (5 in K*50 -> <= 0.05 C max error) with seasonal year-to-year delta (k-12 when ~1 year apart) + zigzag.
+        // Store the per-map ref choice explicitly as bits so decoding never branches on floating-point rounding.
+        const std::size_t annualBytes = (maps + 7) / 8;
+        std::vector<std::uint8_t> annualBits(annualBytes, 0);
+        std::vector<std::int16_t> qW(maps * cells);
+        std::vector<std::uint16_t> delW(maps * cells);
+        std::vector<std::uint8_t> delI(maps * cells);
         for (std::size_t k = 0; k < maps; ++k)
         {
             const WarmYears::Map &m = wy.m_maps[k];
+            const bool annual = k >= 12 && std::abs((m.days - wy.m_maps[k - 12].days) - 365.25) < 35.0;
+            if (annual)
+                annualBits[k >> 3] |= static_cast<std::uint8_t>(1u << (k & 7));
+            const std::size_t ref = annual ? k - 12 : (k > 0 ? k - 1 : k);
             for (std::size_t i = 0; i < cells; ++i)
             {
-                delW[k * cells + i] = static_cast<std::int16_t>(static_cast<std::uint16_t>(m.warmth[i]) - static_cast<std::uint16_t>(prevW[i]));
-                prevW[i] = m.warmth[i];
-                delI[k * cells + i] = static_cast<std::uint8_t>(m.ice[i] - prevI[i]);
-                prevI[i] = m.ice[i];
+                const int wVal = m.warmth[i];
+                const std::int16_t curW = static_cast<std::int16_t>(wVal >= 0 ? (wVal + 2) / 5 : (wVal - 2) / 5);
+                qW[k * cells + i] = curW;
+                const std::int16_t prevW = k == 0 ? 0 : qW[ref * cells + i];
+                delW[k * cells + i] = zigzag16(static_cast<std::int16_t>(curW - prevW));
+                const std::uint8_t prevI = k == 0 ? 0 : wy.m_maps[ref].ice[i];
+                delI[k * cells + i] = static_cast<std::uint8_t>(m.ice[i] - prevI);
             }
         }
-        w.shuffledI16(delW.data(), delW.size());
+        w.bytes(annualBits.data(), annualBytes);
+        w.shuffledU16(delW.data(), delW.size());
         w.bytes(delI.data(), delI.size());
     }
 
@@ -926,23 +939,29 @@ struct BakeCodec
             if (!r.ok() || !std::isfinite(m.days) || !std::isfinite(m.fades))
                 return false;
         }
-        std::vector<std::int16_t> delW(mapCount * cells);
+        const std::size_t annualBytes = (mapCount + 7) / 8;
+        std::vector<std::uint8_t> annualBits(annualBytes);
+        std::vector<std::uint16_t> delW(mapCount * cells);
         std::vector<std::uint8_t> delI(mapCount * cells);
-        if (!r.shuffledI16(delW.data(), delW.size()) || !r.readBytes(delI.data(), delI.size()))
+        if (!r.readBytes(annualBits.data(), annualBytes) || !r.shuffledU16(delW.data(), delW.size()) ||
+            !r.readBytes(delI.data(), delI.size()))
             return false;
-        std::vector<std::int16_t> curW(cells, 0);
-        std::vector<std::uint8_t> curI(cells, 0);
+        std::vector<std::int16_t> qW(mapCount * cells);
         for (std::size_t k = 0; k < mapCount; ++k)
         {
             WarmYears::Map &m = wy.m_maps[k];
             m.warmth.resize(cells);
             m.ice.resize(cells);
+            const bool annual = k >= 12 && ((annualBits[k >> 3] & (1u << (k & 7))) != 0);
+            const std::size_t ref = annual ? k - 12 : (k > 0 ? k - 1 : k);
             for (std::size_t i = 0; i < cells; ++i)
             {
-                curW[i] = static_cast<std::int16_t>(static_cast<std::uint16_t>(curW[i]) + static_cast<std::uint16_t>(delW[k * cells + i]));
-                curI[i] = static_cast<std::uint8_t>(curI[i] + delI[k * cells + i]);
-                m.warmth[i] = curW[i];
-                m.ice[i] = curI[i];
+                const std::int16_t prevW = k == 0 ? 0 : qW[ref * cells + i];
+                const std::int16_t curW = static_cast<std::int16_t>(prevW + unzigzag16(delW[k * cells + i]));
+                qW[k * cells + i] = curW;
+                m.warmth[i] = static_cast<std::int16_t>(std::clamp<int>(curW * 5, 0, 32767));
+                const std::uint8_t prevI = k == 0 ? 0 : wy.m_maps[ref].ice[i];
+                m.ice[i] = static_cast<std::uint8_t>(prevI + delI[k * cells + i]);
             }
         }
         return true;
@@ -951,7 +970,7 @@ struct BakeCodec
     static void writeStarPass(BinWriter &w, const StarPass &sp)
     {
         writeWarmYears(w, sp);
-        // Passage
+        // Passage is deterministic and recomputes in 15-175 ms, saving ~68 MB of raw orbital states.
         const Passage &p = sp.m_passage;
         w.f64(p.m_star.massSuns);
         w.f64(p.m_star.speedKmS);
@@ -961,27 +980,8 @@ struct BakeCodec
         w.f64(p.m_star.turnDeg);
         w.f64(p.m_star.day);
         w.u8(p.m_star.shines ? 1 : 0);
-        w.f64(p.m_startDay);
-        w.f64(p.m_closest);
-        for (int i = 0; i < kOrbs; ++i)
-            w.f64(p.m_pull[static_cast<std::size_t>(i)]);
-        w.u8(static_cast<std::uint8_t>(p.m_hit));
-        w.f64(p.m_hitDays);
-        w.u32(static_cast<std::uint32_t>(p.m_days.size()));
-        for (double d : p.m_days)
-            w.f64(d);
-        for (const Passage::Moment &m : p.m_moments)
-        {
-            for (int i = 0; i < kOrbs; ++i)
-            {
-                w.f64(m.at[static_cast<std::size_t>(i)].x);
-                w.f64(m.at[static_cast<std::size_t>(i)].y);
-                w.f64(m.at[static_cast<std::size_t>(i)].z);
-                w.f64(m.moves[static_cast<std::size_t>(i)].x);
-                w.f64(m.moves[static_cast<std::size_t>(i)].y);
-                w.f64(m.moves[static_cast<std::size_t>(i)].z);
-            }
-        }
+        w.f64(p.reached());
+        w.u8(p.hit() != Orb::Earth ? 1 : 0);
         // StarPass moments and summary
         w.u32(static_cast<std::uint32_t>(sp.m_moments.size()));
         for (const StarPass::Moment &m : sp.m_moments)
@@ -1013,50 +1013,20 @@ struct BakeCodec
         std::shared_ptr<StarPass> sp(new StarPass(weather));
         if (!readWarmYears(r, *sp))
             return nullptr;
-        Passage &p = sp->m_passage;
-        p.m_star.massSuns = r.f64();
-        p.m_star.speedKmS = r.f64();
-        p.m_star.closestAu = r.f64();
-        p.m_star.fromLongitudeDeg = r.f64();
-        p.m_star.fromLatitudeDeg = r.f64();
-        p.m_star.turnDeg = r.f64();
-        p.m_star.day = r.f64();
-        p.m_star.shines = r.u8() != 0;
-        p.m_startDay = r.f64();
-        p.m_closest = r.f64();
-        for (int i = 0; i < kOrbs; ++i)
-            p.m_pull[static_cast<std::size_t>(i)] = r.f64();
-        const std::uint8_t hitByte = r.u8();
-        p.m_hitDays = r.f64();
-        if (!r.ok() || hitByte >= static_cast<std::uint8_t>(kOrbs) || !allFinite(p.m_startDay, p.m_closest, p.m_hitDays))
+        PassingStar star;
+        star.massSuns = r.f64();
+        star.speedKmS = r.f64();
+        star.closestAu = r.f64();
+        star.fromLongitudeDeg = r.f64();
+        star.fromLatitudeDeg = r.f64();
+        star.turnDeg = r.f64();
+        star.day = r.f64();
+        star.shines = r.u8() != 0;
+        const double reached = r.f64();
+        const std::uint8_t hitFlag = r.u8();
+        if (!r.ok() || hitFlag > 1 || !validate(star).empty() || !std::isfinite(reached) || reached < 0.0 ||
+            reached > 500.0 * 365.25)
             return nullptr;
-        p.m_hit = static_cast<Orb>(hitByte);
-
-        std::size_t pCount = 0;
-        if (!r.readCount(pCount, 200000, 8 + kOrbs * 48) || pCount == 0)
-            return nullptr;
-        p.m_days.resize(pCount);
-        for (double &d : p.m_days)
-        {
-            d = r.f64();
-            if (!r.ok() || !std::isfinite(d))
-                return nullptr;
-        }
-        p.m_moments.resize(pCount);
-        for (Passage::Moment &m : p.m_moments)
-            for (int i = 0; i < kOrbs; ++i)
-            {
-                auto &at = m.at[static_cast<std::size_t>(i)];
-                auto &mv = m.moves[static_cast<std::size_t>(i)];
-                at.x = r.f64();
-                at.y = r.f64();
-                at.z = r.f64();
-                mv.x = r.f64();
-                mv.y = r.f64();
-                mv.z = r.f64();
-                if (!r.ok() || !allFinite(at.x, at.y, at.z, mv.x, mv.y, mv.z))
-                    return nullptr;
-            }
 
         std::size_t mCount = 0;
         if (!r.readCount(mCount, 200000, 81) || mCount == 0)
@@ -1090,6 +1060,10 @@ struct BakeCodec
         sp->m_moon = r.u8() != 0;
         if (!r.atEnd() || !allFinite(sp->m_orbit.halfAxisAu, sp->m_orbit.oval, sp->m_orbit.closestAu, sp->m_orbit.farthestAu, sp->m_orbit.years, sp->m_left))
             return nullptr;
+        Passage p(star);
+        // Give a 1-day margin when a collision ended the passage so compiler rounding differences cannot stop just short of it.
+        p.reach(hitFlag != 0 ? reached + 1.0 : reached);
+        sp->m_passage = std::move(p);
         return sp;
     }
 

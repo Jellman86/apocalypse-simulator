@@ -531,7 +531,7 @@ bool BakeStore::saveSuddenStop(const Relief &relief, const SuddenStop &stop, con
         w.f64(s->whole.airAheadRad);
     }
 
-    // 9-bit depth (step 128 in packDepth -> <= 0.4% depth) and 0.5 m/s speeds (step 20 in packSpeed), zigzag temporal delta.
+    // 14-bit depth (step 4 in packDepth -> <= 0.32% even at 5 m shallow flood) and 0.5 m/s speeds (step 20 in packSpeed), zigzag temporal delta.
     const std::size_t KC = K * count;
     {
         std::vector<std::uint16_t> prev(count, 0), del(KC);
@@ -540,7 +540,7 @@ bool BakeStore::saveSuddenStop(const Relief &relief, const SuddenStop &stop, con
             const auto &d = snaps[keep[k]]->depth;
             for (std::size_t c = 0; c < count; ++c)
             {
-                const std::uint16_t cur = static_cast<std::uint16_t>(std::min<unsigned>((d[c] + 64u) >> 7, 511u));
+                const std::uint16_t cur = static_cast<std::uint16_t>(std::min<unsigned>((d[c] + 2u) >> 2, 16383u));
                 del[k * count + c] = zigzag16(static_cast<std::int16_t>(static_cast<int>(cur) - static_cast<int>(prev[c])));
                 prev[c] = cur;
             }
@@ -667,7 +667,7 @@ std::optional<BakedSuddenStop> BakeStore::loadSuddenStop(const std::shared_ptr<c
             for (std::size_t c = 0; c < count; ++c)
             {
                 acc[c] = static_cast<std::uint16_t>(static_cast<int>(acc[c]) + unzigzag16(del[k * count + c]));
-                d[c] = static_cast<std::uint16_t>(std::min<unsigned>(acc[c] << 7, 65535u));
+                d[c] = static_cast<std::uint16_t>(std::min<unsigned>(acc[c] << 2, 65535u));
             }
         }
     }
