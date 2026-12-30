@@ -102,7 +102,8 @@ def vector(mat, name):
 #   Tide   = waves shown (0 or 1), how long that wave lasts in seconds or 0 if there is none, seconds since the impact
 #   SharpAt, SharpEast, SharpNorth = that place in metres, and the pictures' axes, as seen in the scene
 #   Paint  = how the map is coloured by one quantity: 0 = not at all, 1 = Field goes by direction and distance from
-#            ground zero, 2 = by distance east and north of one place, 3 = by longitude and latitude; then how many
+#            ground zero, 2 = by distance east and north of one place, 3 = by longitude and latitude,
+#            4 = like 2, but Field is a picture of the people in their own colours; then how many
 #            directions, or half the width in metres; then the number of stops on the scale; then how many distances
 #   Field  = where each place is on the scale, from 0 to 1, and whether it has a value at all. From UImpactOverlay. For a tsunami the
 #            second number has 4 more for sea beside a coast where people start to die, and 8 more where most do. For the chance of dying
@@ -328,7 +329,7 @@ if(Paint.x>0.) {
   float2 place=along/max(length(along),1e-9)*atan2(length(along),dot(d,SheetUp))*R/Paint.y;
   if(max(abs(place.x),abs(place.y))<1.) { on=tide.between(Field,place*.5+.5,false); jumps=tide.ashore(Field,place*.5+.5); }
  }
- else on=tide.between(Field,float2(uv.x,1.-uv.y),true);
+ else if(Paint.x<3.5) on=tide.between(Field,float2(uv.x,1.-uv.y),true);
 
  // The Earth in dim greys, with its hills showing through the colours. Mixed as the screen shows them, so that they
  // look as they do in the key.
@@ -339,6 +340,13 @@ if(Paint.x>0.) {
  float cover=smoothstep(.4,.6,on.g)*smoothstep(-.01,.05,on.r)*.84;
  float3 ink=Texture2DSampleLevel(Ramp,RampSampler,float2((saturate(on.r)*255.+.5)/256.,.5),0.).rgb;
  float3 seen3=lerp(base,ink*lerp(1.,clamp(light/around,.6,1.35),.45),cover);
+ // The people: a picture of its own, in the colours of the screen, laid over darker ground so that nothing but them is bright.
+ if(Paint.x>3.5) {
+  float2 along2=float2(dot(d,SheetEast),dot(d,SheetNorth));
+  float2 place2=along2/max(length(along2),1e-9)*atan2(length(along2),dot(d,SheetUp))*R/Paint.y;
+  float4 folk=max(abs(place2.x),abs(place2.y))<1. ? Texture2DSampleLevel(Field,FieldSampler,place2*.5+.5,0.) : 0.;
+  seen3=base*.42*(1.-folk.a)+folk.rgb;
+ }
  // Lines at the stops of the scale, where they are not too close together to see. None where the value stays the same, or
  // a whole area that lies at a stop, such as one with a chance of dying of 1%, would be one white line, and so would the last digits of its numbers. None where it jumps either.
  float steps=on.r*Paint.z, turns=fwidth(steps), wide=max(turns,1e-5);
@@ -358,7 +366,7 @@ if(Paint.x>0.) {
  seen3=lerp(seen3,lerp(1.,.08,smoothstep(.48,.62,dot(seen3,grey))),saturate(border.g*.4+border.r*.55));
  // Coasts that a tsunami floods are red: dashed where people start to die, and thick where most do.
  // They fade out where the picture of the coasts ends, like the white ones: at the edge of the globe, and very close up.
- float flooded=Paint.x>2.5 ? tide.ashore(Field,float2(uv.x,1.-uv.y)) : 0.;
+ float flooded=Paint.x>2.5 && Paint.x<3.5 ? tide.ashore(Field,float2(uv.x,1.-uv.y)) : 0.;
  float2 shore=float2(ddy(coast),-ddx(coast)), goes=abs(ddx(there)*shore.x+ddy(there)*shore.y);
  float dash=step(.62,frac((goes.x>goes.y ? there.x : there.y)/exp2(ceil(log2(9.*max(length(fwidth(there)),1e-3))))));
  if(flooded>.5) {

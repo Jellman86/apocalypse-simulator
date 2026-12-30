@@ -49,8 +49,9 @@ enum class Layer
     Breath,    // air pressure at the ground, or at the sea above it, Pa
     Level,     // of the sea, against today's, at sea and where it has run over land, m
     Flood,     // the deepest that water has stood on land so far, m
+    People,    // who live there, for each square kilometre. See Course.h
 };
-inline constexpr int kLayers = 26;
+inline constexpr int kLayers = 27;
 
 // A map has a colour for each stop and changes evenly from one to the next, on a logarithmic scale between them, or on an even one.
 struct LayerScale

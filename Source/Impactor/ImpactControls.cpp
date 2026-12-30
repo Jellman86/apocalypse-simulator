@@ -806,7 +806,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("giants"), &FImpactControls::PlanGiants}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("spoken"), &FImpactControls::PlanSpoken}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("inside"), &FImpactControls::PlanInside}, {TEXT("hills"), &FImpactControls::PlanHills}, {TEXT("city"), &FImpactControls::PlanCity}, {TEXT("photos"), &FImpactControls::PlanPhotos}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("people"), &FImpactControls::PlanPeople}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("giants"), &FImpactControls::PlanGiants}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("spoken"), &FImpactControls::PlanSpoken}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("inside"), &FImpactControls::PlanInside}, {TEXT("hills"), &FImpactControls::PlanHills}, {TEXT("city"), &FImpactControls::PlanCity}, {TEXT("photos"), &FImpactControls::PlanPhotos}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("look"), &FImpactControls::PlanLook}, {TEXT("ask"), &FImpactControls::PlanAsk}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("store"), &FImpactControls::PlanStore}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("photos"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("store"), TEXT("hand")};
@@ -2182,6 +2182,114 @@ void FImpactControls::ColourBy(const TCHAR* What, std::initializer_list<impact::
 			Do([this] { Rig().ShowMap(); Rig().Snap(); });
 		Do([this] { Scene().bShowPlaces = bSaved; });
 	}
+}
+
+// The map of who lives where and who of them has been killed so far.
+void FImpactControls::PlanPeople()
+{
+	const auto Folk = [this]() -> const FImpactFolk& { return Scene().GetOverlay()->GetFolk(); };
+	const auto Settle = [this] {
+		Render(3);
+		Until(120, [this] { return Scene().GetOverlay()->IsReady() && !Scene().GetOverlay()->IsWorking(); });
+		Wait(0.5);
+	};
+	const auto At = [this, Settle](double Seconds) {
+		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); });
+		Settle();
+	};
+	// The count beside the map against the one on the Damage page, which is made in another way.
+	const auto Whole = [this, Folk](const FString& What) {
+		Check(What + TEXT(": the dead on the map are those of the Damage page"), [this, Folk] {
+			const impact::Course* Known = Folk().Course(Scene());
+			const TOptional<FImpactShare> All = Scene().KilledInAll();
+			if (!Known || !All)
+				return FString(TEXT("not counted"));
+			const TSharedPtr<SWidget> Shown = Tagged(TEXT("People killed"));
+			double Lands = 0;
+			for (const impact::Course::Land& Land : Known->lands())
+				Lands += Land.killed;
+			return Same(TEXT("Killed"), Known->killed(), All->Killed, FMath::Max(3.0, 0.05 * All->Killed)) + Same(TEXT("By country"), Lands, Known->killed(), 1) + True(TEXT("Written"), Shown.IsValid()) + CutOff();
+		});
+	};
+	Do([this] { Scene().SetHome({TEXT("Geneva, Switzerland"), 46.2, 6.15}); });
+	Take(TEXT("weapon"));
+	Click(TEXT("Weapons"));
+	Click(TEXT("ru800"));
+	Click(TEXT("Weapons"));
+	Enter(TEXT("Impact"), TEXT("lyon"));
+	Click(TEXT("Simulate"));
+	Click(TEXT("Map"));
+	Until(60, [this] { return Scene().Attack().IsReachCurrent(); });
+	Do([this] { Rig().ShowMap(); Rig().Snap(); });
+	Click(TEXT("Colour people"));
+	At(-1);
+	Check(TEXT("Before the bomb everybody is alive"), [this, Folk] {
+		const impact::Course* Known = Folk().Course(Scene());
+		return True(TEXT("Counted"), Known != nullptr) + (Known ? Same(TEXT("Killed"), Known->killedBy(FImpactFolk::Clock(Scene(), true)), 0, 1e-9) : FString()) + True(TEXT("Follows the clock"), Scene().GetOverlay()->bNow);
+	});
+	Shot(TEXT("people_bomb_1_before"));
+	const TSharedRef<double> Early = MakeShared<double>(0);
+	At(6);
+	Check(TEXT("The blast is on its way"), [this, Folk, Early] {
+		const impact::Course* Known = Folk().Course(Scene());
+		*Early = Known ? Known->killedBy(FImpactFolk::Clock(Scene(), true)) : 0;
+		return True(TEXT("Some have been killed, and not yet all"), Known && *Early > 0.02 * Known->killed() && *Early < 0.98 * Known->killed());
+	});
+	Shot(TEXT("people_bomb_2_blast"));
+	At(3600);
+	Whole(TEXT("A bomb"));
+	Do([this] { Move(PlaceOnScreen(Scene().LatitudeDeg, Scene().LongitudeDeg) + FVector2D(110, 60)); });
+	Shot(TEXT("people_bomb_3_after"));
+	Check(TEXT("Some of the hurt are on it as well"), [this, Folk] { const impact::Course* Known = Folk().Course(Scene()); return True(TEXT("Hurt"), Known && Known->hurt() > Known->killed() / 10 && Tagged(TEXT("People hurt")).IsValid()); });
+	At(6);
+	Click(TEXT("In the end"));
+	Settle();
+	Check(TEXT("The end can be seen at any time"), [this] { return True(TEXT("Not the clock"), !Scene().GetOverlay()->bNow) + True(TEXT("Everybody who is killed"), FImpactFolk::Clock(Scene(), false) > 1e9); });
+	Do([this] { Rig().Zoom(-22); Rig().Snap(); });
+	Settle();
+	Shot(TEXT("people_bomb_4_france"));
+
+	Take(TEXT("war"));
+	Click(TEXT("squareleg"));
+	Enter(TEXT("Home"), TEXT("york"));
+	Click(TEXT("Simulate"));
+	Click(TEXT("Map"));
+	Until(120, [this] { return Scene().Attack().IsReachCurrent(); });
+	Do([this] { Rig().ShowMap(); Rig().Snap(); });
+	Click(TEXT("Colour people"));
+	At(1800);
+	Shot(TEXT("people_war_1_half_an_hour"));
+	Do([this] { Scene().SetTime(Scene().Attack().Strike().lastSeconds() + 3600); });
+	Settle();
+	Whole(TEXT("A war"));
+	Shot(TEXT("people_war_2_after"));
+
+	Watch(TEXT("turkey2023"));
+	Until(60, [this] { return Scene().Tremor().IsReachCurrent(); });
+	Click(TEXT("Colour people"));
+	At(40);
+	Shot(TEXT("people_quake_1_40s"));
+	ToTheEnd();
+	Settle();
+	Whole(TEXT("An earthquake"));
+	Shot(TEXT("people_quake_2_after"));
+
+	Do([this] { Scene().LoadPreset(impact::presets()[3]); Scene().SetGroundZero(45.75, 4.85); });
+	Take(TEXT("asteroid"));
+	Click(TEXT("Simulate"));
+	ToTheEnd();
+	Click(TEXT("Map"));
+	Until(300, [this] { return !Scene().GetBlast()->IsWorking() && Scene().KilledInAll().IsSet(); });
+	Do([this] { Rig().ShowMap(); Rig().Snap(); });
+	Click(TEXT("Colour people"));
+	Settle();
+	Whole(TEXT("An asteroid"));
+	Shot(TEXT("people_rock"));
+	Do([this] { Rig().Zoom(-60); Rig().Snap(); });
+	Settle();
+	Shot(TEXT("people_world"));
+	Click(TEXT("Colour nothing"));
+	Check(TEXT("The people can be switched off"), [this] { return True(TEXT("Nothing chosen"), !Scene().GetOverlay()->Chosen); });
 }
 
 void FImpactControls::PlanColours()

@@ -83,6 +83,7 @@ struct BombRisk
 IMPACTCORE_API BombRisk bombRisk(const Nuclear &bomb);
 // Of people indoors, by the pressure of a nuclear explosion.
 IMPACTCORE_API double killedByBlast(double overpressurePa);
+IMPACTCORE_API double hurtByBlast(double overpressurePa); // and live
 // Of those who get this dose within days, without medical care.
 IMPACTCORE_API double killedByDose(double gray);
 

@@ -27,6 +27,7 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Sea.cpp
   Source/ImpactCore/Private/People.cpp
   Source/ImpactCore/Private/Air.cpp
+  Source/ImpactCore/Private/Course.cpp
   Source/ImpactCore/Private/Fluid.cpp
   Source/ImpactCore/Private/FluidRun.cpp
   Source/ImpactCore/Private/Zones.cpp
@@ -135,6 +136,11 @@ target_link_libraries(nuclear_probe PRIVATE ImpactCore)
 add_executable(strike_tests Tests/StrikeTests.cpp)
 target_link_libraries(strike_tests PRIVATE ImpactCore)
 add_test(NAME strike COMMAND strike_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
+# Reads Content/Data/People.bin, Countries.bin and Wars.tsv.
+add_executable(course_tests Tests/CourseTests.cpp)
+target_link_libraries(course_tests PRIVATE ImpactCore)
+add_test(NAME course COMMAND course_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 
 add_executable(death_tests Tests/DeathTests.cpp)
 target_link_libraries(death_tests PRIVATE ImpactCore)

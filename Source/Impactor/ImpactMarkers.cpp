@@ -552,7 +552,7 @@ void SPlaceMarkers::DrawStops(const FCanvas& Canvas) const
 	const impact::Layer Of = *Over.Chosen;
 	const impact::LayerScale& Scale = S.ScaleOf(Of);
 	FVector2D From;
-	if (!Over.IsReady() || !Canvas.OnGround(FVector::UpVector, From))
+	if (Of == impact::Layer::People || !Over.IsReady() || !Canvas.OnGround(FVector::UpVector, From)) // it has no lines
 		return;
 	struct FLine
 	{

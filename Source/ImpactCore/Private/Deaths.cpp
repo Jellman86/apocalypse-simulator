@@ -94,6 +94,14 @@ double killedByBlast(double overpressurePa)
     return 0;
 }
 
+double hurtByBlast(double overpressurePa)
+{
+    for (const auto &band : kDeathBands)
+        if (overpressurePa >= band.psi * kPascalPerPsi)
+            return band.injured;
+    return 0;
+}
+
 double killedByDose(double gray)
 {
     // [OTA] pages 19 and 20: 3 Gy kills about a tenth, 4.5 Gy half and 6 Gy nine tenths. From 2 Gy people are severely ill.

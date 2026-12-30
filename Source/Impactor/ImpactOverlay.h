@@ -4,6 +4,7 @@
 #include "Async/Future.h"
 #include "ImpactCore/Danger.h"
 #include "ImpactCore/Layers.h"
+#include "ImpactFolk.h"
 #include "ImpactOverlay.generated.h"
 
 class AImpactScene;
@@ -29,8 +30,9 @@ public:
 	// Call it every frame. The view is the middle of the map and how far it shows.
 	void Follow(const AImpactScene& Scene, const FVector2D& Middle, double ReachM);
 	void Apply(UMaterialInstanceDynamic* Material, const AImpactScene& Scene, bool bOn) const;
-	bool IsWorking() const { return Work.IsValid(); }
-	bool IsReady() const { return Shown.IsValid() && Shown->Of == Wanted; }
+	bool IsWorking() const { return Work.IsValid() || Folk.IsWorking(); }
+	bool IsReady() const { return Chosen == impact::Layer::People ? Folk.IsReady() : Shown.IsValid() && Shown->Of == Wanted; }
+	const FImpactFolk& GetFolk() const { return Folk; } // who lives where, while the map shows that
 	double Deadliest() const { return IsReady() ? Shown->Deadliest : -1; } // the largest share of people that an earthquake kills on this map
 
 	// The value at a place, straight from the model, and where the picture has it on the scale: below 0 for nothing.
@@ -80,6 +82,7 @@ private:
 	static void MarkJumps(FField& Field);
 	void Show();
 
+	FImpactFolk Folk;
 	uint64 Wanted = 0;
 	TSharedPtr<const FField> Shown;
 	bool bDrawn = false;
@@ -90,6 +93,7 @@ private:
 	FVector2D SheetAt = FVector2D(1e9);
 
 	UPROPERTY() TObjectPtr<UTexture2D> Picture;
+	UPROPERTY() TObjectPtr<UTexture2D> Crowds; // the picture of the people
 	UPROPERTY() TObjectPtr<UTexture2D> Ramp;
 	mutable TOptional<impact::Layer> RampOf;
 };

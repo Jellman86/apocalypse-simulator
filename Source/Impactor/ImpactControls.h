@@ -35,6 +35,7 @@ private:
 	void PlanPlaces();
 	void PlanRings();
 	void PlanColours();
+	void PlanPeople();
 	void PlanHeat();
 	void PlanNuclear();
 	void PlanGiants();

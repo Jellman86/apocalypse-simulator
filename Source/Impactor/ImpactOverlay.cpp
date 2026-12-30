@@ -1,5 +1,6 @@
 #include "ImpactOverlay.h"
 
+#include "ImpactMap.h"
 #include "ImpactOcean.h"
 #include "ImpactPicture.h"
 #include "ImpactScene.h"
@@ -56,6 +57,7 @@ TConstArrayView<uint32> RampColours(Layer Of)
 	static constexpr uint32 Breath[] = {0xfff3d6, 0xfbd08a, 0xf29c55, 0xd9614f, 0xa63a5c, 0x6c2a62, 0x3d2158, 0x1c1a3c};
 	// Red where the sea stands higher than today, blue where it stands lower.
 	static constexpr uint32 Level[] = {0x1b1a5a, 0x2f56a8, 0x7db3de, 0xf1efe8, 0xf0a964, 0xcf4b32, 0x5f0f1e};
+	static constexpr uint32 People[] = {0x5a5e62, 0xf7f7f4}; // as FImpactFolk has the living
 	static constexpr uint32 Flood[] = {0x0c3a42, 0x11616a, 0x2a9095, 0x71c3bd, 0xd3f1e4};
 	static constexpr uint32 Arrival[] = {0xf9b4e1, 0xe274bf, 0xb13f95, 0x6f2468, 0x2a0f33}; // the first is the brightest
 	switch (Of)
@@ -85,6 +87,7 @@ TConstArrayView<uint32> RampColours(Layer Of)
 	case Layer::Breath: return Breath;
 	case Layer::Level: return Level;
 	case Layer::Flood: return Flood;
+	case Layer::People: return People;
 	default: return Arrival;
 	}
 }
@@ -109,14 +112,14 @@ template <typename Type> uint64 Mix(uint64 Seed, const Type& Value) { return Cit
 
 TConstArrayView<Layer> UImpactOverlay::All(const AImpactScene& Scene)
 {
-	static constexpr Layer Asteroid[] = {Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Debris, Layer::Tsunami, Layer::Cooling, Layer::Death, Layer::Arrival};
-	static constexpr Layer Bombs[] = {Layer::Pressure, Layer::Wind, Layer::Flash, Layer::Radiation, Layer::Fallout, Layer::Cooling, Layer::Death, Layer::Arrival};
-	static constexpr Layer Quake[] = {Layer::Shaking, Layer::Moved, Layer::Tsunami, Layer::Death, Layer::Arrival};
-	static constexpr Layer Star[] = {Layer::Sunburn, Layer::Ozone};
-	static constexpr Layer Volcano[] = {Layer::Ash, Layer::Cooling, Layer::Death, Layer::Arrival};
-	static constexpr Layer Solar[] = {Layer::Lights, Layer::Power, Layer::Radio};
-	static constexpr Layer Warmth[] = {Layer::Celsius, Layer::Change};
-	static constexpr Layer Still[] = {Layer::Height, Layer::Breath}, Rushing[] = {Layer::Height, Layer::Wind}, Moon[] = {Layer::Level, Layer::Flood, Layer::Height};
+	static constexpr Layer Asteroid[] = {Layer::People, Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Debris, Layer::Tsunami, Layer::Cooling, Layer::Death, Layer::Arrival};
+	static constexpr Layer Bombs[] = {Layer::People, Layer::Pressure, Layer::Wind, Layer::Flash, Layer::Radiation, Layer::Fallout, Layer::Cooling, Layer::Death, Layer::Arrival};
+	static constexpr Layer Quake[] = {Layer::People, Layer::Shaking, Layer::Moved, Layer::Tsunami, Layer::Death, Layer::Arrival};
+	static constexpr Layer Star[] = {Layer::People, Layer::Sunburn, Layer::Ozone};
+	static constexpr Layer Volcano[] = {Layer::People, Layer::Ash, Layer::Cooling, Layer::Death, Layer::Arrival};
+	static constexpr Layer Solar[] = {Layer::People, Layer::Lights, Layer::Power, Layer::Radio};
+	static constexpr Layer Warmth[] = {Layer::People, Layer::Celsius, Layer::Change};
+	static constexpr Layer Still[] = {Layer::People, Layer::Height, Layer::Breath}, Rushing[] = {Layer::People, Layer::Height, Layer::Wind}, Moon[] = {Layer::People, Layer::Level, Layer::Flood, Layer::Height};
 	return Scene.IsNuclear() ? MakeArrayView(Bombs) : Scene.IsQuake() ? MakeArrayView(Quake) : Scene.IsStar() ? MakeArrayView(Star) : Scene.IsVolcano() ? MakeArrayView(Volcano) : Scene.IsSolar() ? MakeArrayView(Solar) : Scene.IsWarmth() ? MakeArrayView(Warmth) : Scene.IsStill() ? (Scene.Slowed().Slowing().sudden ? MakeArrayView(Rushing) : MakeArrayView(Still)) : Scene.IsMoon() ? MakeArrayView(Moon) : MakeArrayView(Asteroid);
 }
 
@@ -125,6 +128,8 @@ static bool OfAll(const AImpactScene& Scene, Layer Of) { return Scene.IsComet() 
 
 bool UImpactOverlay::Happens(const AImpactScene& Scene, Layer Of)
 {
+	if (Of == Layer::People)
+		return FImpactPlaces::People() != nullptr;
 	if (Scene.IsNuclear())
 		return Of == Layer::Cooling ? Scene.YearsAfter() && Scene.YearsAfter()->Matters() : impact::happens(Of, Scene.Attack().Strike());
 	if (Scene.IsQuake())
@@ -163,6 +168,8 @@ bool AImpactScene::IsWide(Layer Of) const
 
 bool UImpactOverlay::HasNow(const AImpactScene& Scene, Layer Of)
 {
+	if (Of == Layer::People)
+		return FImpactFolk::Knows(Scene);
 	if (Scene.IsNuclear() || Scene.IsEverywhere()) // whose map is always of the moment shown
 		return false;
 	if (Of == Layer::Tsunami || Scene.IsStar())
@@ -284,6 +291,18 @@ void UImpactOverlay::Follow(const AImpactScene& Scene, const FVector2D& Middle, 
 		return;
 	}
 	const Layer Of = *Chosen;
+	if (Of == Layer::People)
+	{
+		Wanted = 0;
+		if (Folk.Follow(Scene, Middle, ReachM, bNow && HasNow(Scene, Of)))
+		{
+			const int32 Size = Folk.Picture()->Sheet->Size;
+			if (!Crowds || Crowds->GetSizeX() != Size)
+				Crowds = ImpactPicture::Make(Size, Size, PF_B8G8R8A8, false);
+			ImpactPicture::Send(Crowds, Folk.Picture()->Colours);
+		}
+		return;
+	}
 	const bool bMoment = bNow && HasNow(Scene, Of);
 	const std::shared_ptr<const impact::Air> Air = Scene.GetAir();
 	const std::shared_ptr<const impact::Sea> Sea = Scene.GetOcean()->GetSea();
@@ -626,6 +645,16 @@ void UImpactOverlay::Show()
 
 void UImpactOverlay::Apply(UMaterialInstanceDynamic* Material, const AImpactScene& Scene, bool bOn) const
 {
+	if (bOn && Chosen == Layer::People && Folk.Picture() && Crowds)
+	{
+		const FImpactFolk::FSheet& On = *Folk.Picture()->Sheet;
+		Material->SetTextureParameterValue(TEXT("Field"), Crowds);
+		Material->SetVectorParameterValue(TEXT("Paint"), FLinearColor(4, static_cast<float>(On.HalfM), 1, static_cast<float>(On.Size)));
+		Material->SetVectorParameterValue(TEXT("SheetUp"), FLinearColor(Scene.FromEarth(Outward(On.LatitudeDeg, On.LongitudeDeg))));
+		Material->SetVectorParameterValue(TEXT("SheetEast"), FLinearColor(Scene.FromEarth(EastOf(On.LongitudeDeg))));
+		Material->SetVectorParameterValue(TEXT("SheetNorth"), FLinearColor(Scene.FromEarth(NorthOf(On.LatitudeDeg, On.LongitudeDeg))));
+		return;
+	}
 	// While another quantity is being worked out the last one is no use, because the key already belongs to the next.
 	const bool bFits = bOn && Chosen && Shown && bDrawn && Shown->Layer == *Chosen && Shown->Event == static_cast<uint8>(Scene.GetEvent());
 	if (!bFits)
@@ -652,6 +681,11 @@ void UImpactOverlay::Apply(UMaterialInstanceDynamic* Material, const AImpactScen
 
 double UImpactOverlay::PlaceAt(const AImpactScene& Scene, double LatitudeDeg, double LongitudeDeg) const
 {
+	if (Chosen == Layer::People)
+	{
+		const TOptional<FImpactFolk::FHere> There = Folk.At(Scene, LatitudeDeg, LongitudeDeg, true);
+		return There ? impact::scale(Layer::People).place(There->PerKm2) : -1;
+	}
 	if (!Chosen || !Shown || Shown->Layer != *Chosen)
 		return -1;
 	const FField& F = *Shown;
@@ -718,6 +752,14 @@ std::optional<impact::Reading> UImpactOverlay::At(const AImpactScene& Scene, dou
 		return std::nullopt;
 	const Layer Of = *Chosen;
 	const bool bMoment = bNow && HasNow(Scene, Of);
+	if (Of == Layer::People)
+	{
+		const TOptional<FImpactFolk::FHere> There = Folk.At(Scene, LatitudeDeg, LongitudeDeg, bMoment);
+		if (!There || There->PerKm2 < 0.05)
+			return std::nullopt;
+		const bool bHurt = There->Killed < 0.005 && There->Hurt >= 0.005;
+		return impact::Reading{There->PerKm2, There->Killed >= 0.005 ? "{0}% killed" : bHurt ? "{0}% hurt" : "", 100 * (bHurt ? There->Hurt : There->Killed)};
+	}
 	if (Scene.IsNuclear() && Of == Layer::Cooling)
 		return impact::Reading{FMath::Max(0.0, Scene.YearsAfter()->Years->coldest(LatitudeDeg, LongitudeDeg))};
 	if (Scene.IsRock() && Of == Layer::Cooling)

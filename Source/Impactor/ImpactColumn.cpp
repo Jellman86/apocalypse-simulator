@@ -3,6 +3,7 @@
 
 #include "ImpactCloud.h"
 #include "ImpactEars.h"
+#include "ImpactMap.h"
 #include "ImpactMode.h"
 #include "ImpactOcean.h"
 #include "ImpactOverlay.h"
@@ -89,6 +90,46 @@ TSharedRef<SWidget> SImpactPanel::InsideList()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)[ When([this] { return bInsideOpen; }, Box) ];
 }
 
+// How many have been killed and hurt so far, in the colours that the map has for them, and where.
+TSharedRef<SWidget> SImpactPanel::PeopleCount()
+{
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	const auto Folk = [this]() -> const FImpactFolk* { return Scene.IsValid() ? &Scene->GetOverlay()->GetFolk() : nullptr; };
+	const auto Course = [this, Folk]() -> const impact::Course* { return Folk() ? Folk()->Course(*Scene) : nullptr; };
+	const auto Clock = [this] { return FImpactFolk::Clock(*Scene, Scene->GetOverlay()->bNow && FImpactFolk::Knows(*Scene)); };
+	// The count for the Damage page is the same by another way, and two pages that differ by one in a hundred would only be puzzling.
+	const auto Exact = [this, Course] {
+		const TOptional<FImpactShare> All = Scene->KilledInAll();
+		return All && All->Killed > 0 && Course()->killed() > 0 ? All->Killed / Course()->killed() : 1.0;
+	};
+	const auto Killed = [Course, Clock, Exact] { return Course() ? Course()->killedBy(Clock()) * Exact() : 0; };
+	const auto Hurt = [Course, Clock] { return Course() ? Course()->hurtBy(Clock()) : 0; };
+	const auto Written = [](double N) { return N < 0.5 ? FString(TEXT("0")) : Bare(TwoFigures(N)); };
+	const auto Row = [&Box](FLinearColor Colour, const FString& Name, FName Tag, FWords Number, FTest Shown) {
+		Put(Box, When(MoveTemp(Shown), SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[ SNew(SBox).WidthOverride(12).HeightOverride(12)[ SNew(SBorder).BorderImage(&FLook::Get().White).BorderBackgroundColor(FLinearColor::FromSRGBColor(FColor(static_cast<uint8>(255 * Colour.R), static_cast<uint8>(255 * Colour.G), static_cast<uint8>(255 * Colour.B)))) ] ]
+			+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ Words(Name, 15) ]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ SNew(STextBlock).Tag(Tag).Font(Font(16, true)).ColorAndOpacity(Ink).Text_Lambda([Number] { return FText::FromString(Number()); }) ]), 3);
+	};
+	const FTest Counted = [Course] { return Course() != nullptr; };
+	Row(FImpactFolk::Killed(0.8), Say(TEXT("Killed")), "People killed", [Killed, Written, Counted] { return Counted() ? Written(Killed()) : FString(); }, Counted);
+	Row(FImpactFolk::Hurt(0.8), Say(TEXT("Hurt")), "People hurt", [Hurt, Written, Counted] { return Counted() ? Written(Hurt()) : FString(); }, [Course] { return Course() && Course()->hurt() > 0; });
+	Row(FImpactFolk::Alive(0.9), Say(TEXT("Alive")), "People alive", [Killed, Counted] {
+		const std::shared_ptr<const impact::People> All = FImpactPlaces::People();
+		return All && Counted() ? Bare(FMath::Max(0.0, All->total() - Killed())) : FString();
+	}, Counted);
+	Put(Box, Words([this, Counted] { return !Scene.IsValid() || Counted() ? FString() : FImpactFolk::Knows(*Scene) ? Say(TEXT("counting…")) : Say(TEXT("The app does not work out where people die in this event.")); }, 14, false, Soft));
+
+	// By country, once there is anybody to mourn there. They stay in the order of the end, so that the lines do not jump about.
+	const auto Land = [Course](int32 i) -> const impact::Course::Land* { return Course() && i < static_cast<int32>(Course()->lands().size()) && Course()->lands()[i].killed >= 0.5 ? &Course()->lands()[i] : nullptr; };
+	Put(Box, When([Land] { return Land(0) != nullptr; }, Words(Say(TEXT("Killed in the end, by country")), 14, false, Soft)), 10);
+	for (int32 i = 0; i < 5; ++i)
+		Put(Box, When([Land, i] { return Land(i) != nullptr; }, SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1).Padding(0, 0, 8, 0)[ Words([Land, i] { return Land(i) ? CountryOf(AImpactScene::NameOf(Land(i)->middle.latitudeDeg, Land(i)->middle.longitudeDeg)) : FString(); }, 14) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ Words([Land, i, Exact, Written] { return Land(i) ? Written(Land(i)->killed * Exact()) : FString(); }, 14, true) ]), 2);
+	return Box;
+}
+
 TSharedRef<SWidget> SImpactPanel::ColourList()
 {
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
@@ -104,7 +145,7 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 		return RingColour(Kinds[FMath::Clamp(static_cast<int32>(X * 3), 0, 2)]);
 	}), [this] { return !IsStar() && !IsSolar() && !IsEverywhere(); }, Always, Plain(true), PickPlain(true), SNew(SBox).Padding(FMargin(0, 0, 0, 10))[ Words(Say(TEXT("How far each kind of harm reaches. The Damage page has the full list.")), 14, false, Soft) ]);
 
-	for (const Layer L : {Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Moved, Layer::Debris, Layer::Tsunami, Layer::Radiation, Layer::Fallout, Layer::Sunburn, Layer::Ozone, Layer::Ash, Layer::Cooling, Layer::Lights, Layer::Power, Layer::Radio, Layer::Celsius, Layer::Change, Layer::Level, Layer::Flood, Layer::Height, Layer::Breath, Layer::Death, Layer::Arrival})
+	for (const Layer L : {Layer::People, Layer::Pressure, Layer::Wind, Layer::Warming, Layer::SkyHeat, Layer::Flash, Layer::Shaking, Layer::Moved, Layer::Debris, Layer::Tsunami, Layer::Radiation, Layer::Fallout, Layer::Sunburn, Layer::Ozone, Layer::Ash, Layer::Cooling, Layer::Lights, Layer::Power, Layer::Radio, Layer::Celsius, Layer::Change, Layer::Level, Layer::Flood, Layer::Height, Layer::Breath, Layer::Death, Layer::Arrival})
 	{
 		const auto Happens = [this, L] { return Scene.IsValid() && UImpactOverlay::Happens(*Scene, L); };
 		const auto HasNow = [this, L] { return Scene.IsValid() && UImpactOverlay::HasNow(*Scene, L); };
@@ -139,6 +180,8 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 		Put(More, Words([this, L, Over, HasNow] {
 			return !Over() ? FString() : IsComet() && L == Layer::Arrival ? Say(TEXT("Time until the blast of piece {0} arrives"), {Scene->Comet().Shown + 1}) : About(L, Over()->bNow && HasNow(), Scene->GetEvent());
 		}, 14, false, Soft), 6);
+		if (L == Layer::People)
+			Put(More, PeopleCount(), 10);
 		if (L == Layer::Death)
 			Put(More, Words([Over] {
 				const double Most = Over() ? Over()->Deadliest() : -1;
@@ -161,13 +204,15 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 			}
 			Put(More, Words([Of] { return Of().known() && *Of().how ? Say(Of().how) : FString(); }, 13, false, Soft), 3);
 		}
-		Put(More, When(HasNow, Switch({{L == Layer::Lights ? Say(TEXT("At its height")) : Say(TEXT("At its worst")), [Over] { if (Over()) Over()->bNow = false; }, [Over] { return Over() && !Over()->bNow; }}, {Say(TEXT("Now")), [Over] { if (Over()) Over()->bNow = true; }, [Over] { return Over() && Over()->bNow; }}}, false)), 8);
+		Put(More, When(HasNow, Switch({{L == Layer::Lights ? Say(TEXT("At its height")) : L == Layer::People ? Say(TEXT("In the end")) : Say(TEXT("At its worst")), [Over] { if (Over()) Over()->bNow = false; }, [Over] { return Over() && !Over()->bNow; }}, {Say(TEXT("Now")), [Over] { if (Over()) Over()->bNow = true; }, [Over] { return Over() && Over()->bNow; }}}, false)), 8);
 		Put(More, SNew(SBox).HeightOverride(12));
 		Add([this, L] { return NameOf(L, Scene.IsValid() ? Scene->GetEvent() : EImpactEvent::Asteroid); }, FName(FString(TEXT("Colour ")) + scale(L).id), Swatch(Colour, Happens), [this, L] { return Scene.IsValid() && UImpactOverlay::All(*Scene).Contains(L); }, Happens,
 			[Over, L] { return Over() && Over()->Chosen == L; }, [this, Over, L] {
 				if (!Over())
 					return;
 				Over()->Chosen = L;
+				if (L == Layer::People) // to see it happen
+					Over()->bNow = true;
 				if (L == Layer::Radio) // which is over long before the rest begins
 					Over()->bNow = Scene->GetTime() > 0 && Scene->GetTime() < Scene->Solar().Storm().radioSeconds();
 			}, More);

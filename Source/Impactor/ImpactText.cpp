@@ -166,6 +166,14 @@ FString SayPlace(const FString& Place)
 	return Place;
 }
 
+FString CountryOf(const FString& Place)
+{
+	int32 Comma;
+	const FString Country = Place.FindLastChar(TEXT(','), Comma) ? Place.Mid(Comma + 1).TrimStartAndEnd() : Place;
+	const FString* Theirs = Spoken.Words.Find(Country);
+	return Theirs ? *Theirs : Country;
+}
+
 // Some languages have more than one form after a number. Their files have them all, with a | between them.
 // Polish has one after 2, 3 and 4, 22, 23 and 24 and so on, one for other whole numbers, and maybe one for parts such as 2.5.
 // The others have one for a single thing and one for more. In French and Portuguese everything below 2 is single.
@@ -496,6 +504,7 @@ FString NameOf(Layer Of, EImpactEvent Event)
 	case Layer::Breath: return Say(TEXT("Air to breathe"));
 	case Layer::Level: return Say(TEXT("Sea level"));
 	case Layer::Flood: return Say(TEXT("Floods"));
+	case Layer::People: return Say(TEXT("People"));
 	default: return Event == EImpactEvent::Quake ? Say(TEXT("When shaking starts")) : Event == EImpactEvent::Volcano ? Say(TEXT("When the ash arrives")) : Say(TEXT("When the blast arrives"));
 	}
 }
@@ -528,6 +537,7 @@ FString About(Layer Of, bool bNow, EImpactEvent Event)
 	case Layer::Breath: return Say(TEXT("Air pressure at ground level right now. At sea level it is 101 kPa today"));
 	case Layer::Level: return Say(TEXT("Sea level right now compared with today"));
 	case Layer::Flood: return Say(TEXT("Deepest floodwater on land so far"));
+	case Layer::People: return Say(TEXT("How many people live on each square kilometre"));
 	case Layer::Death: return Event == EImpactEvent::Volcano ? Say(TEXT("By the eruption itself, if nobody leaves")) : Event == EImpactEvent::Quake ? Say(TEXT("From the shaking alone, not from tsunamis, fires or landslides")) : Event == EImpactEvent::Weapon ? Say(TEXT("On the first day, if it happens at night")) : Say(TEXT("On the first day"));
 	default: return Event == EImpactEvent::Quake ? Say(TEXT("Time until the strong shaking arrives")) : Event == EImpactEvent::Volcano ? Say(TEXT("Time until ash begins to fall")) : Say(TEXT("Time until the blast arrives"));
 	}
@@ -558,6 +568,7 @@ FString Write(Layer Of, double V)
 	case Layer::Power: return With(TwoFigures(V), TEXT("V/km"));
 	case Layer::Celsius: return Warmth(V);
 	case Layer::Flood: return Rough(V);
+	case Layer::People: return Say(TEXT("{0} people per km²"), {Num(TwoFigures(V))});
 	case Layer::Level:
 	case Layer::Height: return (V < 0 ? TEXT("−") : TEXT("")) + Rough(FMath::Abs(V));
 	case Layer::Breath: return AirKPa(V);
@@ -568,6 +579,8 @@ FString Write(Layer Of, double V)
 
 FString Stop(Layer Of, double V)
 {
+	if (Of == Layer::People)
+		return Num(V);
 	if (Of == Layer::Death && V < 0.01)
 		return Language().Code == TEXT("en") ? Say(TEXT("1 in {0}"), {Num(1 / V)}) : TEXT("1/") + Num(1 / V); // there is no room for "1 person in 1,000"
 	if (Of == Layer::Celsius || Of == Layer::Change)

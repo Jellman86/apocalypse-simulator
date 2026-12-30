@@ -4,6 +4,7 @@
 // Everything else is worded by the models that the numbers come from.
 #include "ImpactCore/Layers.h"
 
+#include "Lay.h"
 #include "Parallel.h"
 
 #include <algorithm>
@@ -23,7 +24,6 @@ namespace impact
 {
 namespace
 {
-constexpr double kLayerPi = 3.14159265358979323846, kLayerRad = kLayerPi / 180, kLayerFarM = kLayerPi * kEarthRadiusM;
 constexpr double kLayerMonthS = 365.25 / 12 * 86400;
 constexpr double kDebrisKgM3 = 2700.0; // of the fluid simulation's rock
 
@@ -158,6 +158,7 @@ const LayerScale &scale(Layer layer, bool giant, bool slow)
         {"breath", {30e3, 40e3, 50e3, 60e3, 70e3, 80e3, 90e3, 100e3}, true, true},
         {"level", {-1000, -100, -10, 0, 10, 100, 1000}, true, true},
         {"flood", {1, 3, 10, 30, 100, 300, 1000}},
+        {"people", {1, 5, 25, 100, 500, 2500, 10000, 40000}},
     };
     return scales[static_cast<int>(layer)];
 }
@@ -335,7 +336,8 @@ bool happens(Layer layer, const Simulation &impact)
     case Layer::Debris: return s.outcome == Outcome::Crater;
     case Layer::Tsunami:
     case Layer::Radiation:
-    case Layer::Fallout: return false;
+    case Layer::Fallout:
+    case Layer::People: return false;
     default: return true;
     }
 }
@@ -371,41 +373,6 @@ bool happens(Layer layer, const Strike &strike)
 
 namespace
 {
-// Something about one weapon by distance, quick to look up from the square of the straight line through the Earth. The
-// table goes by the bits of that number, which grow almost as its logarithm.
-class ByDistance
-{
-  public:
-    static constexpr int kShift = 18; // 32 entries for every doubling
-    ByDistance(double least, const std::function<double(double distanceM)> &of)
-    {
-        for (int k = 0; k < kCount; ++k)
-        {
-            m_values.push_back(static_cast<float>(of(along(square(k)))));
-            if (m_values.back() >= least)
-                m_reachM = along(square(std::min(k + 1, kCount - 1)));
-        }
-    }
-    // Nothing worth counting beyond this.
-    double reachM() const { return m_reachM; }
-    void cut(double metres) { m_reachM = metres; }
-    float at(float chord2) const
-    {
-        const std::uint32_t bits = std::bit_cast<std::uint32_t>(std::max(chord2, kFirst)) - std::bit_cast<std::uint32_t>(kFirst);
-        const std::size_t k = std::min<std::size_t>(bits >> kShift, kCount - 2);
-        const float share = static_cast<float>(bits & ((1U << kShift) - 1)) / static_cast<float>(1U << kShift);
-        return m_values[k] + share * (m_values[k + 1] - m_values[k]);
-    }
-
-  private:
-    static constexpr float kFirst = 256.0F; // 16 m
-    static constexpr int kCount = 40 << (23 - kShift);
-    static float square(int k) { return std::bit_cast<float>(std::bit_cast<std::uint32_t>(kFirst) + (static_cast<std::uint32_t>(k) << kShift)); }
-    static double along(float chord2) { return 2 * kEarthRadiusM * std::asin(std::min(1.0, std::sqrt(static_cast<double>(chord2)) / (2 * kEarthRadiusM))); }
-    std::vector<float> m_values;
-    double m_reachM = 0;
-};
-
 // The dose from fallout downwind of one weapon. Across the wind it is a bell curve, so its height and width are enough.
 struct ByWind
 {
@@ -442,17 +409,6 @@ struct ByWind
         return one(k) + share * (one(k + 1) - one(k));
     }
 };
-
-struct Direction
-{
-    double x, y, z;
-};
-Direction outward(double latitudeDeg, double longitudeDeg)
-{
-    const double lat = latitudeDeg * kLayerRad, lon = longitudeDeg * kLayerRad;
-    return {std::cos(lat) * std::cos(lon), std::cos(lat) * std::sin(lon), std::sin(lat)};
-}
-double dot(const Direction &a, const Direction &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
 // The chance of dying goes in jumps. A cell on the edge of a zone gets the average over so many points along each of its sides, or the edge
 // would be a staircase. It is the average along the scale of colours. That is a logarithmic one, so with the average of the chances themselves

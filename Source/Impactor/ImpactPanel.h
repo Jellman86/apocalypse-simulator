@@ -439,6 +439,7 @@ private:
 	// ---- ImpactColumn.cpp
 	TSharedRef<SWidget> Column();
 	TSharedRef<SWidget> ColourList();
+	TSharedRef<SWidget> PeopleCount(); // on the map of the people
 	TSharedRef<SWidget> ShowList();
 	TSharedRef<SWidget> InsideList(); // of the cloud
 	bool HasInside() const;			  // whether there is a cloud to look into
