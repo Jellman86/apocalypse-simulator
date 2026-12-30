@@ -29,6 +29,7 @@ case "$1" in
     "$engine/Binaries/Mac/UnrealEditor-Cmd" "$PWD/Impactor.uproject" -ExecutePythonScript="$PWD/Art/plants.py" -nullrhi -RenderOffscreen \
       -unattended -nop4 -nosound -nosplash >> "$log" 2>&1
     code=$?
+    git checkout -q -- Config/DefaultInput.ini # which the editor writes anew whenever it starts
     ;;
   materials)
     # Mistakes in the shader code show up here in a second, and in Unreal only when something is drawn with it.
