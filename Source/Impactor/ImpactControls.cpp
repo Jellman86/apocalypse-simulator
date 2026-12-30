@@ -666,8 +666,11 @@ void FImpactControls::Trace(FName Kind, double Seconds, TFunction<bool()> Ready)
 void FImpactControls::CheckTrace(const FString& Name)
 {
 	Check(Name, [this] {
-		if (Traced.Num() < 10) // nobody misses a bar for what is done in a moment
-			return TracedTo - TracedFrom < 0.7 ? FString() : FString::Printf(TEXT("seen %d times only in %.1f s. "), Traced.Num(), TracedTo - TracedFrom);
+		// Nobody misses a bar for what is done in a moment, so it only comes after half a second.
+		if (const double Missed = (Traced.IsEmpty() ? TracedTo : Traced[0].X) - TracedFrom; Missed > 1.2)
+			return FString::Printf(TEXT("none for %.1f s. "), Missed);
+		if (Traced.Num() < 10)
+			return FString();
 		const double Begin = Traced[0].X, Took = Traced.Last().X - Begin;
 		double Worst = 0; // against a bar that moves evenly
 		bool bBack = false;
