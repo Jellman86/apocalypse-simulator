@@ -29,6 +29,7 @@
 #include "ImpactScene.generated.h"
 
 class UDirectionalLightComponent;
+class UPointLightComponent;
 class UImpactCloud;
 class UImpactFluid;
 class UImpactHills;
@@ -428,6 +429,8 @@ public:
 	// The quantity that the map is coloured by.
 	UImpactOverlay* GetOverlay() const { return Overlay; }
 	UImpactHouses* GetHouses() const { return Houses; }
+	bool IsAblaze() const; // the fireball lights the land
+	const TArray<UImpactHouses::FRing>& GetRings() const { return AroundZero; }
 	UImpactHouses* GetCity() const { return City; } // the one at ground zero, for the close-up
 	double PowerAgainstQuebec() const;
 	double PlumeDark() const; // from when on the cloud of a large asteroid makes it as dark, seconds since it hit. 0 for never
@@ -554,6 +557,9 @@ private:
 	const impact::StrikeHere& AttackedHere() const;
 	void UpdateHouses();
 	void UpdateCity(double ViewM);
+	void UpdateBlaze(double ViewM);
+	TPair<uint32, double> BlazeFor{0, 0}; // the bombs, and how far away `BlazePeak` holds
+	double BlazePeak = 0; // W/m2 at the brightest
 	bool RingsAtZero(UImpactHouses::FRings& Out, UImpactHouses::FFate& Fate);
 	const void* RingsOf = nullptr; // the bombs or the asteroid that `AroundZero` is for
 	uint32 RingsFor = 0, RingsVersion = 0;
@@ -799,6 +805,7 @@ private:
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Blast;
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Sun;
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Flare; // the light of a fireball, for somebody who sees it from the ground
+	UPROPERTY() TObjectPtr<UPointLightComponent> Blaze; // the light of a nuclear fireball on the land around it, in the close-up
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Daylight; // on the ground, in views of the whole globe
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GroundMaterial;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GlowMaterial;

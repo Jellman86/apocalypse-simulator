@@ -806,7 +806,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("giants"), &FImpactControls::PlanGiants}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("spoken"), &FImpactControls::PlanSpoken}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("inside"), &FImpactControls::PlanInside}, {TEXT("hills"), &FImpactControls::PlanHills}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("giants"), &FImpactControls::PlanGiants}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("spoken"), &FImpactControls::PlanSpoken}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("inside"), &FImpactControls::PlanInside}, {TEXT("hills"), &FImpactControls::PlanHills}, {TEXT("city"), &FImpactControls::PlanCity}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("look"), &FImpactControls::PlanLook}, {TEXT("ask"), &FImpactControls::PlanAsk}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("store"), &FImpactControls::PlanStore}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("store"), TEXT("hand")};
@@ -2497,6 +2497,74 @@ void FImpactControls::PlanHills()
 	Click(TEXT("Map"));
 	Wait(0.5);
 	Check(TEXT("The map is level"), [this, Up] { return Same(TEXT("Metres"), Up(55.9440, -3.1618 + 0.1), 0, 0); });
+}
+
+// The town that a bomb or an asteroid hits, seen from close by.
+void FImpactControls::PlanCity()
+{
+	using FRing = UImpactHouses::FRing;
+	const auto Ready = [this] {
+		Wait(1);
+		Until(120, [this] { return !Scene().GetHills()->IsLoading() && !Scene().GetImagery()->IsLoading() && Scene().GetProgress().Tasks().IsEmpty() && !Scene().GetCity()->IsWorking(); });
+		Wait(1);
+	};
+	const auto At = [this](double Seconds, const FString& Name) {
+		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); Rig().Snap(); });
+		Wait(0.9);
+		Shot(Name);
+	};
+	const auto Real = [this] { return True(TEXT("Shown"), Scene().GetCity()->IsShown()) + True(*FString::Printf(TEXT("%d houses"), Scene().GetCity()->Houses()), Scene().GetCity()->Houses() > 1000) + True(TEXT("From the street map"), Scene().GetCity()->IsReal()); };
+	Watch(TEXT("hiroshima"));
+	Click(TEXT("Close up"));
+	Ready();
+	Check(TEXT("The real town is below the bomb"), Real);
+	At(-1, TEXT("city_hiroshima_before"));
+	At(0.15, TEXT("city_hiroshima_flash"));
+	Check(TEXT("The fireball lights the land around it"), [this] { return True(TEXT("Light"), Scene().IsAblaze()); });
+	for (const auto& [Seconds, Name] : {std::pair(1.0, TEXT("1s")), std::pair(3.0, TEXT("3s")), std::pair(6.0, TEXT("6s")), std::pair(20.0, TEXT("20s")), std::pair(90.0, TEXT("90s")), std::pair(1200.0, TEXT("20min"))})
+		At(Seconds, FString(TEXT("city_hiroshima_")) + Name);
+	Check(TEXT("The light has gone out"), [this] { return True(TEXT("Dark"), !Scene().IsAblaze()); });
+	Check(TEXT("What happens to it goes by the distance"), [this] {
+		const TArray<FRing>& All = Scene().GetRings();
+		const FRing &Near = All[2], &Far = All.Last();
+		return True(TEXT("The blast comes later further out"), Far.Arrives > Near.Arrives + 2) + True(TEXT("More falls close by"), Near.Down > 0.9 && Far.Down < Near.Down) + True(TEXT("No hole below a bomb that high"), Near.Swept < 1.5);
+	});
+	Do([this] { Scene().SetTime(5); Rig().Snap(); Rig().Orbit(30, -60); Rig().Zoom(6); });
+	Wait(1);
+	Shot(TEXT("city_hiroshima_low"));
+	Click(TEXT("What to show"));
+	Click(TEXT("Show houses"));
+	Wait(0.5);
+	Check(TEXT("It can be switched off"), [this] { return True(TEXT("Gone"), !Scene().GetCity()->IsShown()); });
+	Click(TEXT("Show houses"));
+
+	Take(TEXT("weapon"));
+	Enter(TEXT("Impact"), TEXT("53.4808, -2.2426"));
+	Enter(TEXT("Yield"), TEXT("100 kt"));
+	Click(TEXT("On the ground"));
+	Click(TEXT("Simulate"));
+	Click(TEXT("Close up"));
+	Ready();
+	Check(TEXT("The town below a bomb on the ground"), Real);
+	Check(TEXT("There is a hole in the middle"), [this] { return True(TEXT("All gone"), Scene().GetRings()[0].Swept > 1.5) + True(TEXT("Not everywhere"), Scene().GetRings().Last().Swept < 1.5); });
+	At(-1, TEXT("city_ground_before"));
+	At(2, TEXT("city_ground_2s"));
+	At(30, TEXT("city_ground_30s"));
+	At(1200, TEXT("city_ground_20min"));
+
+	Take(TEXT("asteroid"));
+	Enter(TEXT("Impact"), TEXT("53.4808, -2.2426"));
+	Enter(TEXT("Diameter"), TEXT("60 m"));
+	Click(TEXT("Iron"));
+	Click(TEXT("Simulate"));
+	Click(TEXT("Close up"));
+	Ready();
+	Check(TEXT("The town that an asteroid hits"), Real);
+	Check(TEXT("The crater takes the middle of it"), [this] { return True(TEXT("All gone"), Scene().GetRings()[0].Swept > 1.5); });
+	At(-1, TEXT("city_rock_before"));
+	At(1.5, TEXT("city_rock_1s"));
+	At(12, TEXT("city_rock_12s"));
+	At(120, TEXT("city_rock_2min"));
 }
 
 // The cloud cut open and coloured by what is inside of it.

@@ -19,6 +19,7 @@
 #include "ImpactCore/Splash.h"
 
 #include "Components/DirectionalLightComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PostProcessComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
@@ -199,6 +200,12 @@ AImpactScene::AImpactScene()
 	Flare->bAtmosphereSunLight = false;
 	Flare->DynamicShadowCascades = 3;
 	Flare->LightColor = FLinearColor(1, 0.93f, 0.82f).ToFColorSRGB();
+
+	Blaze = CreateDefaultSubobject<UPointLightComponent>(TEXT("Blaze"));
+	Blaze->SetupAttachment(RootComponent);
+	Blaze->SetVisibility(false);
+	Blaze->SetIntensityUnits(ELightUnits::Candelas);
+	Blaze->SetCastShadows(false);
 
 	Sky = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Sky"));
 	Sky->SetupAttachment(RootComponent);
@@ -1522,6 +1529,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	}
 	UpdateHouses();
 	UpdateCity(ViewM);
+	UpdateBlaze(ViewM);
 	if (bLookFromHome)
 	{
 		// The waves on the water around: where the eye is in them, and their own clock.

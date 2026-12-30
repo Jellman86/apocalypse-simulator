@@ -1,4 +1,5 @@
 #include "ImpactHouses.h"
+#include "ImpactCloud.h"
 
 #include "ImpactFluid.h"
 #include "ImpactHills.h"
@@ -10,6 +11,7 @@
 #include "ImpactWork.h"
 
 #include "Components/DirectionalLightComponent.h"
+#include "Components/PointLightComponent.h"
 #include "ImpactCore/Houses.h"
 #include "ImpactCore/People.h"
 #include "ImpactCore/Relief.h"
@@ -392,6 +394,37 @@ void AImpactScene::UpdateCity(double ViewM)
 	const FVector2D Place(LatitudeDeg, LongitudeDeg);
 	const FVector North = FromEarth(FRotator(Place.X + 90, Place.Y, 0).Vector());
 	City->Show(bThere, bSatellite, {Place, FVector::UpVector, North, North, North, ToLight(), HillM(FVector::UpVector), HasHills() && Hills->Place().Equals(ToEarth(FVector::UpVector), 1e-9) ? Hills->Share() : nullptr, Hills->IsLoading()}, Fate, &Now);
+}
+
+bool AImpactScene::IsAblaze() const { return Blaze->IsVisible(); }
+
+// The fireball stands low over the land that it lights, so in the close-up its light spreads from a point: glaring below, faint at the edge of
+// the picture. As the cameras at the tests were stopped down for it, the picture gets darker with the light halfway to what it shows.
+void AImpactScene::UpdateBlaze(double ViewM)
+{
+	const double Since = IsNuclear() ? SinceBurst() : 0;
+	const bool bThere = !bLookFromHome && !bFromAbove && Since > 0 && Setup == ESetup::None && !IsOverlayOn() && !Cloud->IsOpen();
+	const impact::NuclearFrame Now = bThere ? ExplosionNow() : impact::NuclearFrame();
+	const double Halfway = FMath::Clamp(0.5 * ViewM, 300.0, 30000.0);
+	if (bThere && (Bombs.Version() != BlazeFor.Key || Halfway != BlazeFor.Value))
+	{
+		BlazeFor = {Bombs.Version(), Halfway}, BlazePeak = Bombs.Bomb().effectsAt(Halfway).heat.peakWm2;
+	}
+	const double Suns = bThere ? BlazePeak * Now.lightShare / 1000 * impact::seenOfHeat(Now.fireballK) : 0;
+	Blaze->SetVisibility(Suns > 0.02);
+	if (!Blaze->IsVisible())
+		return;
+	constexpr double SunLux = 5, Faintest = 0.05; // the light of the sun in the scene, and what nobody would see any more
+	const double Candela = SunLux * Suns * Halfway * Halfway;
+	Blaze->SetRelativeLocation(FVector(0, 0, FMath::Max(Now.fireballHeightM + 0.3 * Now.fireballRadiusM, 0.6 * Now.fireballRadiusM)) * 100);
+	Blaze->SetIntensity(static_cast<float>(Candela));
+	Blaze->SetSourceRadius(static_cast<float>(0.5 * Now.fireballRadiusM * 100));
+	Blaze->SetAttenuationRadius(static_cast<float>(FMath::Clamp(FMath::Sqrt(Candela / Faintest), 1000.0, 100000.0) * 100));
+	const impact::Colour Hot = impact::glowColour(Now.fireballK);
+	const float Most = FMath::Max3(static_cast<float>(Hot.r), static_cast<float>(Hot.g), static_cast<float>(Hot.b));
+	if (Most > 0)
+		Blaze->SetLightColor(FMath::Lerp(FLinearColor(Hot.r / Most, Hot.g / Most, Hot.b / Most), FLinearColor::White, 0.4f)); // as film and eyes adapt
+	DazzledStops = 0.75 * FMath::Log2(1 + FMath::Min(Suns, 2000.0));
 }
 
 void AImpactScene::UpdateHouses()
