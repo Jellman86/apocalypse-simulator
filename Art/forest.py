@@ -475,14 +475,16 @@ def wood(tree, mesh, least, sides, skip):
             ring = now
 
 
-def leaves(tree, mesh, share, larger, sky, flat):
-    """The twigs, each a piece of the picture folded along the middle. Further away there are fewer and larger ones."""
+def leaves(tree, mesh, share, larger, sky, flat, back=0.0):
+    """The twigs, each a piece of the picture folded along the middle. Further away there are fewer and larger ones, which start further back,
+    so that the crown does not grow with them."""
     dice = random.Random(9)
     for k, (at, way, face, size, cell) in enumerate(tree.cards):
         if dice.random() > share:
             continue
         left, low, wide, high = CELLS[cell]
         size *= larger
+        at = at - way * back * size
         side = way.cross(face).normalized()
         up = side.cross(way).normalized()
         across = 0.5 * size * wide / high
@@ -586,8 +588,9 @@ def write(name, level, mesh):
 
 
 # For each level: the thinnest bough against the height of the tree, how many sides it has, how many of its points are kept, the share of twigs
-# and how much larger they are. The last has 34 flat ones, or 60 on a spruce.
-LEVELS = ((0.0024, 8, 1, 1.0, 1.0), (0.0055, 5, 2, 0.45, 1.45), (0.012, 4, 3, 0.17, 2.2), (0.02, 3, 7, 0.0, 3.0))
+# and how much larger they are. The last two have a few flat ones, whatever the tree: FLAT says how many, first for a spruce.
+LEVELS = ((0.0024, 8, 1, 1.0, 1.0), (0.0055, 5, 2, 0.45, 1.45), (0.012, 4, 3, 0.17, 2.2), (0.02, 3, 7, 0.0, 3.0), (0.03, 3, 40, 0.0, 4.6))
+FLAT = {3: (60, 34), 4: (20, 11)}
 TREES = {
     "Round": lambda: broadleaf(3, 12, 0.36, 0.20, "broad", 1.35),
     "Tall": lambda: broadleaf(8, 15, 0.23, 0.18, "light", 1.45),
@@ -609,9 +612,10 @@ for name, make in TREES.items():
         mesh = Mesh()
         wood(tree, mesh, least * max(p.z for p in tree.at), sides, skip)
         if name == "Palm":
-            fronds(tree, mesh, (1, 1, 0.5, 0.5)[level], (6, 4, 3, 2)[level])
+            fronds(tree, mesh, (1, 1, 0.5, 0.5, 0.34)[level], (6, 4, 3, 2, 1)[level])
         else:
-            leaves(tree, mesh, share if level < 3 else (60 if name == "Spruce" else 34) / len(tree.cards), larger, sky, level == 3)
+            few = FLAT.get(level)
+            leaves(tree, mesh, few[name != "Spruce"] / len(tree.cards) if few else share, larger, sky, bool(few), 0.3 if level == 4 else 0.0)
         write(name, level, mesh)
         counts.append(sum(len(f) - 2 for f in mesh.faces))
     print(f"TREE {name}: {len(tree.cards)} twigs, triangles {counts}")

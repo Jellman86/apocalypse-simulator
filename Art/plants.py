@@ -11,7 +11,7 @@ import unreal as u
 FROM = Path(os.environ["IMPACT_TREES"])
 TO = "/Game/Trees"
 # How large the tree is on the screen, against the height of the picture, down to which each level is used.
-SIZES = [1.0, 0.16, 0.075, 0.03]
+SIZES = [1.0, 0.16, 0.075, 0.03, 0.014]
 
 assets = u.EditorAssetLibrary
 tools = u.AssetToolsHelpers.get_asset_tools()
