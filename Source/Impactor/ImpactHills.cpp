@@ -21,7 +21,7 @@ constexpr int32 kMips = 6;
 
 struct FSquareOfHeights : FImpactTiles::FSquare
 {
-	FSquareOfHeights(const FVector& Place, double HalfWidthM) : FSquare(Place, HalfWidthM, 2 * HalfWidthM / kCells, 15, 60) { Tiles.SetNum(Num()); }
+	FSquareOfHeights(const FVector& Place, double HalfWidthM) : FSquare(Place, HalfWidthM, 2 * HalfWidthM / kCells, 17, 30) { Tiles.SetNum(Num()); }
 	TArray<TArray64<uint8>> Tiles;
 };
 
@@ -51,7 +51,7 @@ impact::Terrain::Square Heights(const FSquareOfHeights& From, const impact::Reli
 			for (int32 k = 0; k < 4; ++k)
 			{
 				const uint8* P = From.Tiles[Four.Tile[k]].GetData() + 4 * Four.Pixel[k];
-				Metres += Four.Share[k] * (P[2] * 256.0 + P[1] + P[0] / 256.0 - 32768); // github.com/tilezen/joerd, "terrarium"
+				Metres += Four.Share[k] * (P[2] * 256.0 + P[1] + P[0] / 256.0 - 32768); // the "terrarium" way of writing heights
 			}
 			if (Metres < 0 && (!Relief || IsCoast(*Relief, Place)))
 				Metres = 0;
@@ -185,12 +185,11 @@ void UImpactHills::Load()
 		Needed += Making->Squares.Add_GetRef(MakeShared<FSquareOfHeights>(Middle, Half))->Num();
 	Making->Waiting = Needed;
 	Missing = std::make_shared<std::atomic<int32>>(Needed);
-	FImpactTiles::Ready();
-	const auto Arrived = [This = TWeakObjectPtr<UImpactHills>(this), Making, Mine = Generation, Left = Missing](int32 Square, int32 Tile, const TArray<uint8>& File) {
+	const auto Arrived = [This = TWeakObjectPtr<UImpactHills>(this), Making, Mine = Generation, Left = Missing](int32 Square, int32 Tile, TArray64<uint8>&& Pixels) {
 		--*Left;
 		if (FImpactWork::IsClosing())
 			return;
-		FImpactTiles::Decode(Making->Squares[Square]->Tiles[Tile], File);
+		Making->Squares[Square]->Tiles[Tile] = MoveTemp(Pixels);
 		if (--Making->Waiting > 0)
 			return;
 		Making->Make();
@@ -203,20 +202,8 @@ void UImpactHills::Load()
 		for (int32 i = 0; i < Making->Squares[Square]->Num(); ++i)
 		{
 			const FSquareOfHeights& Of = *Making->Squares[Square];
-			const FString Name = FString::Printf(TEXT("%d/%d/%d.png"), Of.Zoom, Of.Column(i), Of.Row(i));
-			const FString Path = FImpactTiles::Folder() / TEXT("Heights") / Name.Replace(TEXT("/"), TEXT("_"));
-			const auto Fetch = [This = TWeakObjectPtr<UImpactHills>(this), Mine = Generation, Arrived, Path, Name, Square, i] {
-				// Terrain Tiles by Mapzen, from many open maps of heights. See Art/Source/CREDITS.md.
-				FImpactTiles::Fetch(TEXT("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/") + Name, Path,
-					[This, Mine] { return This.IsValid() && This->Generation == Mine; }, [Arrived, Square, i](TArray<uint8>&& File, bool) { Arrived(Square, i, File); });
-			};
-			FImpactWork::Start([Arrived, Path, Square, i, Fetch] {
-				TArray<uint8> File;
-				if (FImpactTiles::Read(File, Path))
-					Arrived(Square, i, File);
-				else
-					AsyncTask(ENamedThreads::GameThread, Fetch);
-			});
+			FImpactTiles::Get(FImpactTiles::ELayer::Heights, Of.Zoom, Of.Column(i), Of.Row(i),
+				[This = TWeakObjectPtr<UImpactHills>(this), Mine = Generation] { return This.IsValid() && This->Generation == Mine; }, [Arrived, Square, i](TArray64<uint8>&& Pixels) { Arrived(Square, i, MoveTemp(Pixels)); });
 		}
 }
 

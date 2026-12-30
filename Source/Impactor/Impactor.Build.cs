@@ -9,6 +9,6 @@ public class Impactor : ModuleRules
 		if (Target.Platform == UnrealTargetPlatform.Win64)
 			CppCompileWarningSettings.ShadowVariableWarningLevel = WarningLevel.Off; // there it also minds names that clash with private ones of the engine
 		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore", "ImpactCore", "ProceduralMeshComponent" });
-		PrivateDependencyModuleNames.AddRange(new[] { "ApplicationCore", "AudioMixer", "HTTP", "ImageCore", "ImageWrapper", "RenderCore", "RHI", "Slate", "SlateCore", "SynthBenchmark" });
+		PrivateDependencyModuleNames.AddRange(new[] { "ApplicationCore", "AudioMixer", "HTTP", "ImageCore", "ImageWrapper", "RenderCore", "RHI", "Slate", "SlateCore", "SynthBenchmark", "WebP" });
 	}
 }
