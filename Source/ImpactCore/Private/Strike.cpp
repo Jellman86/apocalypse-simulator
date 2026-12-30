@@ -266,9 +266,10 @@ Strike::Radii Strike::radii(const std::function<double(const Nuclear &)> &of) co
     return out;
 }
 
-// How far reach() has got, about, once each burst has marked who is in its circles, once those have been counted, once
-// the fallout of each weapon has been outlined, and once all of it has been added up. Timed with the largest plan.
-static constexpr float kCounting = 0.54F, kOutlining = 0.82F, kAdding = 0.86F;
+// How far reach() has got, about, once the rings have been outlined, once the people in them have been counted, once the fallout of
+// each weapon has been outlined, once all of it has been added up, and once that has been outlined. The people under it come last.
+// Timed with the largest plan.
+static constexpr float kRinging = 0.44F, kCounting = 0.54F, kOutlining = 0.56F, kAdding = 0.7F, kPeopling = 0.87F;
 static void tell(Work *work, float share)
 {
     if (work && share > work->done)
@@ -653,7 +654,7 @@ Strike::Count Strike::count(const People &people, const std::vector<Radii> &ring
                     addMask(out, m, share);
                 return false;
             });
-            tell(work, kCounting * static_cast<float>(++doneRows) / static_cast<float>(rowCount));
+            tell(work, kRinging + (kCounting - kRinging) * static_cast<float>(++doneRows) / static_cast<float>(rowCount));
         }
     }, 1);
 
@@ -770,7 +771,7 @@ std::vector<StrikeFallout> Strike::fallout(const People *people, Work *work) con
         double west, east, south, north;
     };
     std::vector<Box> boxes;
-    const float before = people ? kCounting : 0;
+    const float before = people ? kCounting : kRinging;
     const std::size_t kinds = std::set<std::shared_ptr<const Nuclear>>(m_weapons.begin(), m_weapons.end()).size();
     for (std::size_t i = 0; i < m_bursts.size(); ++i)
     {
@@ -842,23 +843,44 @@ std::vector<StrikeFallout> Strike::fallout(const People *people, Work *work) con
                 line.push_back({south + p.row * stepLat, std::remainder(west + p.column * stepLon, 360.0)});
             level.edge.push_back(std::move(line));
         }
-        tell(work, kAdding + 0.04F * static_cast<float>(&level - out.data() + 1) / static_cast<float>(out.size()));
+        tell(work, kAdding + (kPeopling - kAdding) * static_cast<float>(&level - out.data() + 1) / static_cast<float>(out.size()));
     }
     if (people)
     {
-        const double lat = 0.5 * (south + north), lon = 0.5 * (west + east);
-        double far = 0;
-        for (const double a : {south, north})
-            for (const double b : {west, lon, east})
-                far = std::max(far, bearingTo(lat, lon, a, b).distanceM);
-        people->visit(lat, lon, far, [&](double latitude, double longitude, double, double number) {
-            const int row = static_cast<int>(std::lround((latitude - south) / stepLat)), column = static_cast<int>(std::lround((lon + std::remainder(longitude - lon, 360.0) - west) / stepLon));
-            if (row < 0 || row >= rows || column < 0 || column >= columns)
-                return;
-            for (StrikeFallout &level : out)
-                if (at(column, row) >= level.doseGy)
-                    level.people += number;
-        });
+        // Whoever lives in each cell of the map, one row of tiles after another on several cores. Only what lies under the plumes
+        // is looked at.
+        const double lon = 0.5 * (west + east);
+        const int tiles = people->tileRows();
+        std::vector<std::vector<double>> sums(static_cast<std::size_t>(tiles), std::vector<double>(out.size()));
+        std::atomic<int> looked{0};
+        parallel(threads(), tiles, [&](int first, int last) {
+            for (int tile = first; tile < last && !stopped(work); ++tile)
+            {
+                people->walkRows(tile, tile + 1, [&](const People::Region &part) {
+                    // Only a single cell says where it is in degrees.
+                    const double latitude = part.level > 0 ? std::asin(part.sinLat) / kStrikeRad : part.latitudeDeg;
+                    const double longitude = part.level > 0 ? std::atan2(part.sinLon, part.cosLon) / kStrikeRad : part.longitudeDeg;
+                    const double touches = part.reachM / metresNorth, across = std::remainder(longitude - lon, 360.0);
+                    const double wide = touches / std::max(0.01, part.cosLat) + stepLon;
+                    if (latitude - touches - stepLat > north || latitude + touches + stepLat < south || std::abs(across) - wide > 0.5 * (east - west))
+                        return false;
+                    if (part.level > 0)
+                        return true;
+                    const int row = static_cast<int>(std::lround((latitude - south) / stepLat)), column = static_cast<int>(std::lround((lon + across - west) / stepLon));
+                    if (row < 0 || row >= rows || column < 0 || column >= columns)
+                        return false;
+                    const double here = at(column, row);
+                    for (std::size_t k = 0; k < out.size(); ++k)
+                        if (here >= out[k].doseGy)
+                            sums[static_cast<std::size_t>(tile)][k] += part.people;
+                    return false;
+                });
+                tell(work, kPeopling + (1 - kPeopling) * static_cast<float>(++looked) / static_cast<float>(tiles));
+            }
+        }, 1);
+        for (const std::vector<double> &sum : sums)
+            for (std::size_t k = 0; k < out.size(); ++k)
+                out[k].people += sum[k];
     }
     return out;
 }
@@ -878,8 +900,9 @@ Strike::Reach Strike::reach(const People *people, Work *work) const
         of.push_back(&found->second);
     }
     std::vector<Radii> rings;
-    for (std::size_t k = 0; k < of[0]->size(); ++k)
+    for (std::size_t k = 0; k < of[0]->size() && !stopped(work); ++k)
     {
+        tell(work, kRinging * static_cast<float>(k) / static_cast<float>(of[0]->size()));
         Zone zone = (*of[0])[k];
         Radii radii;
         for (const std::vector<Zone> *all : of)
