@@ -33,6 +33,10 @@ Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
+; Results of the version before, which have other names.
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\Impactor\Content\Data\Baked"
+
 [Files]
 Source: "{#From}\*"; DestDir: "{app}"; Excludes: "*.pdb,Manifest_*.txt"; Flags: recursesubdirs ignoreversion
 
