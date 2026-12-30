@@ -420,6 +420,8 @@ public:
 	bool bFromAbove = false; // the map: lit from above, without clouds
 	FVector2D ViewMiddle = FVector2D::ZeroVector; // of the map: latitude and longitude, and how far it shows
 	double ViewReachM = 1e6;
+	FVector CloseTo = FVector::UpVector; // the way to what the close-up looks at, and how far that shows
+	double CloseReachM = 1e30;
 	FVector Watches = FVector::ZeroVector; // which way the viewer looks from home
 
 	// The quantity that the map is coloured by.

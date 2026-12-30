@@ -2481,6 +2481,14 @@ void FImpactControls::PlanHills()
 			return True(TEXT("Above"), Eye.Size() - impact::kEarthRadiusM > Scene().HillM(Eye.GetSafeNormal()) + 2);
 		});
 	}
+	Do([this] { Rig().Lean(-140, 0); });
+	Wait(1.5);
+	Ready();
+	Check(TEXT("The sharp pictures come along to where one goes"), [this] {
+		const double Away = FMath::Acos(FMath::Clamp(Scene().CloseTo.Z, -1.0, 1.0)) * impact::kEarthRadiusM, Apart = FVector::Distance(Scene().GetImagery()->GetPlace(), Scene().ToEarth(Scene().CloseTo)) * impact::kEarthRadiusM;
+		return True(*FString::Printf(TEXT("%.1f km away, %.1f km apart"), Away / 1000, Apart / 1000), Away > 12000 && Apart < 11000);
+	});
+	Shot(TEXT("hills_strolled"));
 	Click(TEXT("What to show"));
 	Click(TEXT("Show hills"));
 	Wait(0.5);

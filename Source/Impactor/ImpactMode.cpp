@@ -462,9 +462,13 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		{
 			Eye = Centre + Strolled.RotateVector(Eye - Centre);
 			Look = Strolled * Look;
+			Scene->CloseTo = Strolled.RotateVector(FVector::UpVector), Scene->CloseReachM = 2 * HalfHeight * DistanceM;
 		}
 		else
+		{
 			Look = Look * FRotator(HeadDeg.Y, HeadDeg.X, 0).Quaternion();
+			Scene->CloseTo = FVector::UpVector, Scene->CloseReachM = 1e30;
+		}
 		if (const double Spin = View == EView::Planet ? Scene->SpinDeg() + BesideDeg : 0; Spin != 0)
 		{
 			const auto Around = [&](const FVector& V) { return Scene->FromEarth(FRotator(0, Spin, 0).RotateVector(Scene->ToEarth(V))); };
