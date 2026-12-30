@@ -370,6 +370,9 @@ static void testEvictionAndFolders(const fs::path &root)
         std::ofstream(strayTmp, std::ios::binary) << "partial write";
     }
     truth("interrupted .tmp file is a miss", !lru.loadRaw(keyOf(4), 8192, got));
+    truth("one just written stays", lru.saveRaw(keyOf(5), a.data(), 100, 1) && fs::exists(strayTmp, ec));
+    fs::last_write_time(strayTmp, fs::file_time_type::clock::now() - std::chrono::hours(2), ec);
+    truth("an old one is cleared away", lru.saveRaw(keyOf(6), b.data(), 100, 1) && !fs::exists(strayTmp, ec));
 }
 
 // Folder names come as UTF-8, also on Windows, where a user name with an accent is part of the path.

@@ -47,6 +47,14 @@ constexpr std::uint16_t kSeaFormat = 1;
 constexpr std::uint16_t kSuddenStopFormat = 1;
 constexpr std::uint16_t kTidesFormat = 1;
 
+// Folders come in and go out as UTF-8. Windows would take a plain std::string for its own code page.
+fs::path pathOf(const std::string &utf8) { return fs::path(std::u8string(utf8.begin(), utf8.end())); }
+std::string textOf(const fs::path &path)
+{
+    const std::u8string text = path.u8string();
+    return std::string(text.begin(), text.end());
+}
+
 std::uint64_t currentPid()
 {
 #ifdef _WIN32
@@ -146,7 +154,7 @@ bool hashFileForStamp(Sha256 &sha, const fs::path &path, const std::string &relP
     std::vector<char> raw((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     if (in.bad())
         return false;
-    const std::string ext = path.extension().string();
+    const std::string ext = textOf(path.extension());
     std::vector<std::uint8_t> norm;
     const void *bytes = raw.data();
     std::size_t len = raw.size();
@@ -187,7 +195,7 @@ std::string toHex(const std::uint8_t *data, std::size_t n)
     return out;
 }
 
-bool readAllBytes(const std::string &path, std::vector<std::uint8_t> &out)
+bool readAllBytes(const fs::path &path, std::vector<std::uint8_t> &out)
 {
     std::error_code ec;
     const auto sz = fs::file_size(path, ec);
@@ -1379,7 +1387,7 @@ std::string BakeKey::filename() const { return std::string(kindName(kind)) + "_"
 
 std::string bakeStamp(const std::string &repoRoot)
 {
-    const fs::path root(repoRoot);
+    const fs::path root = pathOf(repoRoot);
     std::vector<std::pair<std::string, fs::path>> files;
 
     const auto addTree = [&](const fs::path &rel) {
@@ -1392,7 +1400,7 @@ std::string bakeStamp(const std::string &repoRoot)
             std::error_code fec;
             if (!it->is_regular_file(fec) || fec)
                 continue;
-            const std::string name = it->path().filename().string();
+            const std::string name = textOf(it->path().filename());
             if (name.empty() || name[0] == '.')
                 continue;
             const fs::path relative = fs::relative(it->path(), root, fec);
@@ -1431,7 +1439,7 @@ std::string readBakeStamp(const std::string &bakedDir)
 {
     if (bakedDir.empty())
         return {};
-    std::ifstream in(fs::path(bakedDir) / "stamp.txt", std::ios::binary);
+    std::ifstream in(pathOf(bakedDir) / "stamp.txt", std::ios::binary);
     if (!in)
         return {};
     std::string line;
@@ -1446,12 +1454,12 @@ bool writeBakeStamp(const std::string &bakedDir, const std::string &stamp)
     if (bakedDir.empty() || !validStampString(stamp))
         return false;
     std::error_code ec;
-    fs::create_directories(bakedDir, ec);
+    fs::create_directories(pathOf(bakedDir), ec);
     if (ec)
         return false;
     static std::atomic<std::uint64_t> seq{0};
-    const fs::path target = fs::path(bakedDir) / "stamp.txt";
-    const fs::path tmp = fs::path(bakedDir) / ("stamp." + std::to_string(currentPid()) + "." + std::to_string(++seq) + ".tmp");
+    const fs::path target = pathOf(bakedDir) / "stamp.txt";
+    const fs::path tmp = pathOf(bakedDir) / ("stamp." + std::to_string(currentPid()) + "." + std::to_string(++seq) + ".tmp");
     {
         std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         if (!out)
@@ -1495,14 +1503,14 @@ void BakeStore::configure(const std::string &readOnlyDir, const std::string &cac
     if (!cacheRootDir.empty() && !stamp.empty())
     {
         const std::string currentName = "v-" + stamp;
-        m_cacheDir = (fs::path(cacheRootDir) / currentName).string();
+        m_cacheDir = textOf(pathOf(cacheRootDir) / currentName);
         std::error_code ec;
-        if (fs::is_directory(cacheRootDir, ec))
+        if (fs::is_directory(pathOf(cacheRootDir), ec))
         {
-            for (fs::directory_iterator it(cacheRootDir, ec), end; !ec && it != end; it.increment(ec))
+            for (fs::directory_iterator it(pathOf(cacheRootDir), ec), end; !ec && it != end; it.increment(ec))
             {
                 std::error_code dec;
-                const std::string name = it->path().filename().string();
+                const std::string name = textOf(it->path().filename());
                 if (name.rfind("v-", 0) == 0 && name != currentName)
                     fs::remove_all(it->path(), dec);
             }
@@ -1547,7 +1555,7 @@ bool BakeStore::hasInReadOnly(const BakeKey &key) const
     if (ro.empty())
         return false;
     std::error_code ec;
-    return fs::is_regular_file(fs::path(ro) / key.filename(), ec);
+    return fs::is_regular_file(pathOf(ro) / key.filename(), ec);
 }
 
 bool BakeStore::has(const BakeKey &key) const
@@ -1560,9 +1568,9 @@ bool BakeStore::has(const BakeKey &key) const
     }
     const std::string name = key.filename();
     std::error_code ec;
-    if (!ro.empty() && fs::is_regular_file(fs::path(ro) / name, ec))
+    if (!ro.empty() && fs::is_regular_file(pathOf(ro) / name, ec))
         return true;
-    if (!rw.empty() && rw != ro && fs::is_regular_file(fs::path(rw) / name, ec))
+    if (!rw.empty() && rw != ro && fs::is_regular_file(pathOf(rw) / name, ec))
         return true;
     return false;
 }
@@ -1571,7 +1579,7 @@ bool BakeStore::readFile(const std::string &path, const BakeKey &key, std::size_
                          std::vector<std::uint8_t> &out) const
 {
     std::vector<std::uint8_t> file;
-    if (!readAllBytes(path, file))
+    if (!readAllBytes(pathOf(path), file))
         return false;
     if (file.size() < kHeaderBytes || std::memcmp(file.data(), kMagic, 4) != 0)
         return false;
@@ -1632,12 +1640,12 @@ bool BakeStore::loadRaw(const BakeKey &key, std::size_t maxRawBytes, std::vector
     }
     const std::string name = key.filename();
     if (!ro.empty())
-        if (readFile((fs::path(ro) / name).string(), key, maxRawBytes, out))
+        if (readFile(textOf(pathOf(ro) / name), key, maxRawBytes, out))
             return true;
     if (!rw.empty() && rw != ro)
     {
-        const fs::path p = fs::path(rw) / name;
-        if (readFile(p.string(), key, maxRawBytes, out))
+        const fs::path p = pathOf(rw) / name;
+        if (readFile(textOf(p), key, maxRawBytes, out))
         {
             if (!tool)
             {
@@ -1661,14 +1669,23 @@ void BakeStore::evictLocked(const std::string &dir, const std::string &keepFile)
         fs::file_time_type used;
     };
     std::vector<Entry> entries;
+    std::vector<fs::path> leftovers;
     std::uint64_t total = 0;
     std::error_code ec;
-    for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
+    for (fs::directory_iterator it(pathOf(dir), ec), end; !ec && it != end; it.increment(ec))
     {
         std::error_code fec;
         if (!it->is_regular_file(fec) || fec)
             continue;
-        const std::string name = it->path().filename().string();
+        const std::string name = textOf(it->path().filename());
+        if (name.size() > 4 && name.compare(name.size() - 4, 4, ".tmp") == 0)
+        {
+            // Left by an app that was ended while it wrote. One being written now is a few seconds old at most.
+            const auto written = it->last_write_time(fec);
+            if (!fec && fs::file_time_type::clock::now() - written > std::chrono::hours(1))
+                leftovers.push_back(it->path());
+            continue;
+        }
         if (name.size() < 5 || name.compare(name.size() - 5, 5, ".bake") != 0)
             continue;
         const std::uint64_t sz = it->file_size(fec);
@@ -1680,6 +1697,8 @@ void BakeStore::evictLocked(const std::string &dir, const std::string &keepFile)
         total += sz;
         entries.push_back({it->path(), sz, mt});
     }
+    for (const fs::path &path : leftovers)
+        fs::remove(path, ec);
     if (total <= m_cacheCapBytes)
         return;
     std::sort(entries.begin(), entries.end(), [](const Entry &a, const Entry &b) { return a.used < b.used; });
@@ -1687,7 +1706,7 @@ void BakeStore::evictLocked(const std::string &dir, const std::string &keepFile)
     {
         if (total <= m_cacheCapBytes)
             break;
-        if (e.path.filename().string() == keepFile)
+        if (textOf(e.path.filename()) == keepFile)
             continue;
         std::error_code rec;
         fs::remove(e.path, rec);
@@ -1720,14 +1739,14 @@ bool BakeStore::writeFile(const std::string &dir, const BakeKey &key, const void
     writeHeader(hdr, key, flags, static_cast<std::uint64_t>(bytes), static_cast<std::uint64_t>(payloadBytes), payload);
 
     std::error_code ec;
-    fs::create_directories(dir, ec);
+    fs::create_directories(pathOf(dir), ec);
     if (ec)
         return false;
 
     static std::atomic<std::uint64_t> seq{0};
     const std::string finalName = key.filename();
-    const fs::path target = fs::path(dir) / finalName;
-    const fs::path tmp = fs::path(dir) / (finalName + "." + std::to_string(currentPid()) + "." + std::to_string(++seq) + ".tmp");
+    const fs::path target = pathOf(dir) / finalName;
+    const fs::path tmp = pathOf(dir) / (finalName + "." + std::to_string(currentPid()) + "." + std::to_string(++seq) + ".tmp");
     {
         std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         if (!out)
