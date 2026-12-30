@@ -66,6 +66,7 @@ public:
 	{
 		impact::CloudSample Is;
 		double HeightM = 0, SideM = 0; // from its axis
+		double Veil = 0;				   // how much light a tenth of the cloud's width stops there
 	};
 	TOptional<FReading> At(const FVector& EyeM, const FVector& Ray) const; // what is under the pointer
 

@@ -2377,18 +2377,17 @@ void FImpactControls::CheckInside(const FString& Name, impact::Inside What)
 		const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
 		*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [this, What, Problem, Handle](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
 			UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
-			const impact::CloudFilm::Frame F = Scene().CloudNow();
 			const impact::LayerScale& Scale = impact::scale(What);
 			TArray<double> Off, Wrong;
-			for (int32 Y = Height / 40; Y < Height; Y += Height / 60)
-				for (int32 X = Width / 40; X < Width; X += Width / 90)
+			for (int32 Y = Height / 40; Y < Height; Y += Height / 125)
+				for (int32 X = Width / 40; X < Width; X += Width / 200)
 				{
 					FVector Eye, Ray;
 					if (!Player().DeprojectScreenPositionToWorld(X, Y, Eye, Ray))
 						continue;
 					const TOptional<UImpactCloud::FReading> There = Scene().GetCloud()->At(Eye / 100, Ray);
 					// Well inside of it, where nothing shines through.
-					if (!There || (impact::CloudFilm::kDustM2Kg * There->Is.dustKgM3 + impact::CloudFilm::kDropsM2Kg * There->Is.dropsKgM3) * 0.1 * F.radiusM < 0.3)
+					if (!There || There->Veil < 1)
 						continue;
 					const FColor Pixel = Pixels[Y * Width + X];
 					const double Place = FMath::Clamp(Scale.place(There->Is.of(What)), 0.0, 1 - 1.0 / Scale.stops.size());
