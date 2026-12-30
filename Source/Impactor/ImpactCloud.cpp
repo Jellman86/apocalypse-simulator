@@ -57,7 +57,7 @@ static double Veil(const impact::CloudFilm& Film, const impact::CloudFilm::Frame
 {
 	const double Thick = Film.power < 1 ? FMath::Min(F.radiusM, F.smokeRadiusM) : F.radiusM; // a flat cloud is much wider than it is thick
 	return (impact::CloudFilm::kDustM2Kg * DustKg + impact::CloudFilm::kDropsM2Kg * DropsKg + impact::CloudFilm::kBrownM2Kg[1] * BrownKg) * 0.1 * Thick
-		+ (F.thinK > 900 ? 2 * FMath::SmoothStep(900.0, 1500.0, Kelvin) : 0); // thin air that glows hides as much as M_Cloud makes it
+		+ 2 * FMath::SmoothStep(900.0, 1500.0, Kelvin); // air that glows hides as much as M_Cloud makes it
 }
 
 // How far each point of a picture is outside the surface of the cloud, less than zero inside, as a share of the picture's

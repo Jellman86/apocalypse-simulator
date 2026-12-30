@@ -2573,11 +2573,11 @@ void FImpactControls::PlanCity()
 // Pictures to hold against photographs of real tests, from where those were taken.
 void FImpactControls::PlanPhotos()
 {
-	struct FPhoto { const TCHAR* Name; double Latitude, Longitude, Kt, HeightM, AwayM, BearingDeg, Hour; int32 Closer; };
+	struct FPhoto { const TCHAR* Name; double Latitude, Longitude, Kt, HeightM, AwayM, BearingDeg, Hour; };
 	// Grable: 15 kt at 160 m over Frenchman Flat, from the gun that had fired it 10 km away. Bravo: 15 Mt at 2 m, here from an island 50 km away.
 	static constexpr FPhoto Photos[] = {
-		{TEXT("grable"), 36.796, -115.915, 15, 160, 10000, 200, 8.5, 5},
-		{TEXT("bravo"), 11.697, 165.274, 15000, 2, 50000, 120, 6.75, 0},
+		{TEXT("grable"), 36.796, -115.915, 15, 160, 10000, 200, 8.5},
+		{TEXT("bravo"), 11.697, 165.274, 15000, 2, 50000, 120, 6.75},
 	};
 	for (const FPhoto& P : Photos)
 	{
@@ -2600,9 +2600,6 @@ void FImpactControls::PlanPhotos()
 		{
 			Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); Rig().Snap(); });
 			Wait(0.8);
-			if (P.Closer > 0)
-				Do([this, P] { Rig().Zoom(P.Closer); });
-			Wait(0.5);
 			Shot(FString::Printf(TEXT("photo_%s_%.0fs"), P.Name, Seconds));
 		}
 		Click(TEXT("Close up"));

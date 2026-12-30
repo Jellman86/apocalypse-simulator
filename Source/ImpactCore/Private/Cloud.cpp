@@ -1,5 +1,6 @@
 // [GD]   Glasstone & Dolan (1977), The Effects of Nuclear Weapons, 3rd edition.
 // [K12]  Kok, Parteli, Michaels & Bou Karam (2012), The physics of wind-blown sand and dust, Rep. Prog. Phys. 75, 106901.
+// [G83]  Gutmacher, Higgins & Tewes (1983), Total Mass and Concentration of Particles in Dust Clouds, UCRL-14397 Rev. 2.
 // [N85]  National Research Council (1985), The Effects on the Atmosphere of a Major Nuclear Exchange.
 #include "ImpactCore/Cloud.h"
 
@@ -502,12 +503,19 @@ float dustLifted(float densityKgM3, float frictionMps)
 void CloudFlow::ground(float dt)
 {
     // Friction speed from the wind in the lowest layer, by the law of the wall over open country, 3 cm rough.
+    // The blast of a bomb is far beyond any storm that dust was ever measured in. There the ground gives up grains until bringing them up to the speed
+    // of the wind takes all of its pull: u*^2 / u for every kilogram of air. That needs loose soil. 15 kt at 160 m then lift 0.09 million tonnes a
+    // megaton. The clouds of low explosions in the air held 0.1 (National Research Council 2005, Effects of Nuclear Earth-Penetrator and Other Weapons,
+    // ch. 6), though in the simulation most of it stays closer to the ground. Between which winds the one takes over from the other, 25 and 60 m/s or so, is our choice.
     const float cellM = static_cast<float>(m_cellM), drag = 0.4F / std::log(std::max(2.F, 0.5F * cellM / 0.03F));
     for (int i = 0; i < m_columns; ++i)
     {
-        const float density = at(kDensity, i, 0) + m_density[0], friction = drag * std::abs(at(kAlong, i, 0)) / density;
+        const float density = at(kDensity, i, 0) + m_density[0], wind = std::abs(at(kAlong, i, 0)) / density, friction = drag * wind;
         if (m_dusty)
-            at(kDust, i, 0) += dustLifted(density, friction) * dt / cellM;
+        {
+            const float strong = std::clamp((wind - 25) / 35, 0.F, 1.F);
+            at(kDust, i, 0) += std::lerp(dustLifted(density, friction), density * friction * drag, strong * strong * (3 - 2 * strong)) * dt / cellM;
+        }
     }
 }
 
@@ -740,6 +748,9 @@ CloudFlow::Totals CloudFlow::totals() const
 
 // ---------------------------------------------------------------- from an explosion to a film
 
+// Sea water in the cloud of a megaton that went off on a barge over deep water, the shot Apache: [G83], Table 1.
+constexpr double kSprayKgMt = 2.9e8;
+
 CloudCause CloudCause::fromNuclear(const Nuclear &bomb)
 {
     const NuclearSummary &m = bomb.summary();
@@ -750,6 +761,7 @@ CloudCause CloudCause::fromNuclear(const Nuclear &bomb)
     // [N85]: 0.2 to 0.5 million tonnes a megaton for explosions on the ground.
     out.craterM = m.craterRadiusM.best;
     out.dustKg = out.craterM > 0 ? 0.3e9 * megatons : 0;
+    out.sprayKg = out.craterM > 0 ? kSprayKgMt * megatons : 0;
     // From Little Boy, 4.4 t, to a W88, 0.36 t. Our choice. A bomb gives at most about 6 kt for every kilogram it weighs:
     // T. Taylor in 1987, by https://blog.nuclearsecrecy.com/2013/12/23/kilotons-per-kilogram/.
     out.debrisKg = std::max(1000.0, bomb.scenario().yieldKt / 6);
@@ -825,6 +837,7 @@ std::optional<CloudCause> CloudCause::fromImpact(const Simulation &run)
     }
     out.craterM = 0.5 * m.transientDiameterM.best;
     out.dustKg = 0.3e9 * megatons;
+    out.sprayKg = kSprayKgMt * megatons;
     // What it was made of itself: vapour and melt, which end as drops and grains. That all of it goes up is our choice.
     out.rockKg = m.massKg;
     out.wideM = std::cbrt(out.rockKg / (std::pow(2 * kCloudPi, 1.5) / 2 * kGroundKgM3));
@@ -1017,6 +1030,8 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const B
         {
             CloudFlow::Cell &c = cells.emplace_back(flow.cell(i, k));
             const bool glows = c.smoke > 1e-2F * thickest || (cause.rockKg <= 0 && out.seconds < 60);
+            if (cause.water)
+                c.drops += c.dust, c.dust = 0; // it is spray, whether that boils and turns to drops again on the way or not
             c.dust += smokeKg * c.smoke;
             const double share = (i + 0.5) * c.smoke;
             all += share, out.smokeMiddleM += share * (k + 0.5) * cell;
@@ -1201,7 +1216,7 @@ std::shared_ptr<const CloudFilm> CloudRun::simulate(int columns, double from, do
     for (const CloudCause::Heat &h : m_cause.way)
         flow.add(h.heightM, std::max(1.5 * cell, h.wideM), h.energyJ, h.energyJ / all, 0, least);
     if (m_cause.water)
-        flow.overWater();
+        flow.overWater(), flow.add(0, m_cause.craterM / 1.2, 0, 0, m_cause.sprayKg, least);
     else
         flow.add(0, m_cause.craterM / 1.2, 0, 0, m_cause.dustKg, least);
     auto film = std::make_shared<CloudFilm>();
