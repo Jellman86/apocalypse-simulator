@@ -18,9 +18,9 @@ constexpr double kWoodJKg = 17e6;
 constexpr double kSmokeM2S = kHouseWatts / kWoodJKg * kSootShare * kStopsM2Kg; // light that one house puts out of the way in a second
 } // namespace
 
-void UImpactSmoke::Build(AActor& Owner)
+void UImpactSmoke::Build(AActor& Owner, const TCHAR* Name)
 {
-	Mesh = NewObject<UProceduralMeshComponent>(&Owner, TEXT("Smoke"));
+	Mesh = NewObject<UProceduralMeshComponent>(&Owner, Name);
 	Mesh->SetupAttachment(Owner.GetRootComponent());
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Mesh->SetCastShadow(false);
@@ -40,7 +40,7 @@ void UImpactSmoke::Hide()
 }
 
 // One strip along the middle of the smoke of each house that is drawn, and one for its flames.
-void UImpactSmoke::Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2D& To, double WindMps, const FVector2D& Look)
+void UImpactSmoke::Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2D& To, double WindMps, const FVector2D& Look, const TFunction<double(double)>& Chance)
 {
 	static constexpr int32 Fires[] = {16, 28, 44, 90}; // for a phone, a tablet, a laptop and a large graphics card
 	const int32 Most = Fires[FImpactPace::Size()];
@@ -51,12 +51,12 @@ void UImpactSmoke::Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2
 	{
 		const FImpactTown::FBlock& Block = Blocks[Dice.RandHelper(Blocks.Num())];
 		const double Far = Block.Middle.Size();
-		if (Far < Closest || Far > 1400)
+		if (Chance ? Dice.FRand() > Chance(Far) : Far < Closest || Far > 1400)
 			continue;
 		// Two of three where one looks, and not all of them close together.
-		if (Try % 3 != 0 && FVector2D::DotProduct(Block.Middle, Look) < 0.6 * Far)
+		if (!Chance && Try % 3 != 0 && FVector2D::DotProduct(Block.Middle, Look) < 0.6 * Far)
 			continue;
-		if (!Burning.ContainsByPredicate([&](const FImpactTown::FBlock* Other) { return (Other->Middle - Block.Middle).SizeSquared() < FMath::Square(0.12 * Far); }))
+		if (!Burning.ContainsByPredicate([&](const FImpactTown::FBlock* Other) { return (Other->Middle - Block.Middle).SizeSquared() < FMath::Square(Chance ? 60 : 0.12 * Far); }))
 			Burning.Add(&Block);
 	}
 
@@ -87,7 +87,7 @@ void UImpactSmoke::Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2
 		for (int32 k = 1; k <= Parts; ++k)
 		{
 			const FVector A = MiddleAt(Reached(k - 1)), B = MiddleAt(Reached(k)), See = (0.5 * (A + B) - FVector(0, 0, 10)).GetSafeNormal();
-			Shown.Add(FMath::Max(FVector::CrossProduct((B - A).GetSafeNormal(), See).Size(), 0.18));
+			Shown.Add(Chance ? 1 : FMath::Max(FVector::CrossProduct((B - A).GetSafeNormal(), See).Size(), 0.18));
 			Looks.Add(Looks.Last() + Shown.Last() * (B - A).Size()), Whole += (B - A).Size();
 		}
 		Shown[0] = Shown[1];
@@ -128,17 +128,17 @@ void UImpactSmoke::Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2
 	}
 }
 
-void UImpactSmoke::Show(const TArray<FImpactTown::FBlock>& Blocks, const UProceduralMeshComponent& At, const FVector2D& To, double WindMps, const FVector2D& Look, double Ablaze, double Seconds, const FVector& ToSun)
+void UImpactSmoke::Show(const TArray<FImpactTown::FBlock>& Blocks, const UProceduralMeshComponent& At, const FVector2D& To, double WindMps, const FVector2D& Look, double Ablaze, double Seconds, const FVector& ToSun, const TFunction<double(double)>& Chance, uint32 Version)
 {
 	if (Ablaze <= 0 || Blocks.IsEmpty())
 	{
 		Hide();
 		return;
 	}
-	if (const FVector4 Now(To.X, To.Y, WindMps, Blocks.Num() + Blocks[0].Middle.X); !(Now - Laid).IsNearlyZero3(1e-3) || !FMath::IsNearlyEqual(Now.W, Laid.W, 1e-3) || FVector2D::DotProduct(Look, Looked) < 0.9)
+	if (const FVector4 Now(To.X, To.Y, WindMps, Blocks.Num() + Blocks[0].Middle.X); Version != LaidFor || !(Now - Laid).IsNearlyZero3(1e-3) || !FMath::IsNearlyEqual(Now.W, Laid.W, 1e-3) || FVector2D::DotProduct(Look, Looked) < 0.9)
 	{
-		Laid = Now, WindHere = WindMps, Looked = Look;
-		Lay(Blocks, To, WindMps, Look);
+		LaidFor = Version, Laid = Now, WindHere = WindMps, Looked = Look;
+		Lay(Blocks, To, WindMps, Look, Chance);
 	}
 	Clock = FMath::Fmod(Clock + Mesh->GetWorld()->GetDeltaSeconds(), 3600.0); // on the clock of whoever watches, or it would be a blur
 	Mesh->SetWorldTransform(At.GetComponentTransform());

@@ -9,6 +9,7 @@
 
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
+class UTexture2D;
 
 // Houses and trees around the observer, so that what happens there can be seen. The buildings and streets are the real ones where the
 // street map has them. Otherwise how close together houses and trees stand comes from how many people live there and how wooded the land
@@ -43,7 +44,7 @@ public:
 		FVector WindTo = FVector::ZeroVector; // zero: to the east
 		double Dusty = 0;			 // share of all houses whose dust is in the air
 	};
-	void Build(AActor& Owner);
+	void Build(AActor& Owner, const TCHAR* Name);
 	void SetDice(UTexture* Dice) { Smoke->SetDice(Dice); }
 	struct FPlace
 	{
@@ -56,8 +57,22 @@ public:
 		std::shared_ptr<const impact::Terrain> Land; // null while the ground is level
 		bool bLandComes = false;
 	};
+	// What happens to a town around ground zero, by how far away: from the middle out to `ReachM`, evenly. It takes the place of most of FFate.
+	struct FRing
+	{
+		double Down = 0, Strong = 0, Felled = 0, Arrives = 0; // shares as in FFate, and seconds after the start until the blast is there
+		double Swept = 0, Burnt = 0, Broken = 0, Ablaze = 0; // `Swept` is 2 where there is nothing left but a hole
+		double Fires = 0; // share of the houses that burn sooner or later
+	};
+	struct FRings
+	{
+		TArray<FRing> All;
+		double ReachM = 0, Seconds = 0; // now
+		uint32 Version = 0; // of the scenario
+	};
+	static constexpr int32 RingCount = 128;
 	// Call it every frame. The street map is only asked for over the internet when `bMap` is set.
-	void Show(bool bOn, bool bMap, const FPlace& Place, const FFate& Fate);
+	void Show(bool bOn, bool bMap, const FPlace& Place, const FFate& Fate, const FRings* Rings = nullptr);
 	bool IsWorking() const { return Loading.IsValid() || Making.IsValid(); }
 	bool IsShown() const;
 	bool IsReal() const { return bReal && IsShown(); }
@@ -80,6 +95,7 @@ private:
 	};
 	TOptional<FAsked> Laid, Asked; // what the houses are for
 	int32 Count = 0;
+	TArray<FFloat16> Sent; // to `Falls`
 	double Built = 0, Raised = 0, Burning = 0;
 	TArray<FImpactTown::FBlock> Blocks;
 	FVector2D Looked = FVector2D::ZeroVector; // which way, when `Eye` was found
@@ -88,4 +104,5 @@ private:
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Mesh;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Material;
 	UPROPERTY() TObjectPtr<UImpactSmoke> Smoke;
+	UPROPERTY() TObjectPtr<UTexture2D> Falls; // the rings, for M_Houses
 };

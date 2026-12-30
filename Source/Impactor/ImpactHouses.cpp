@@ -4,6 +4,7 @@
 #include "ImpactHills.h"
 #include "ImpactMap.h"
 #include "ImpactOcean.h"
+#include "ImpactPicture.h"
 #include "ImpactQuake.h"
 #include "ImpactScene.h"
 #include "ImpactWork.h"
@@ -17,16 +18,18 @@
 #include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
 
-void UImpactHouses::Build(AActor& Owner)
+void UImpactHouses::Build(AActor& Owner, const TCHAR* Name)
 {
-	Mesh = NewObject<UProceduralMeshComponent>(&Owner, TEXT("Houses"));
+	Mesh = NewObject<UProceduralMeshComponent>(&Owner, Name);
 	Mesh->SetupAttachment(Owner.GetRootComponent());
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Mesh->SetVisibility(false);
 	Mesh->RegisterComponent();
 	Material = UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_Houses.M_Houses")), this);
 	Smoke = NewObject<UImpactSmoke>(this);
-	Smoke->Build(Owner);
+	Smoke->Build(Owner, *(FString(Name) + TEXT("Smoke")));
+	Falls = ImpactPicture::Make(RingCount, 2, PF_FloatRGBA, false);
+	Material->SetTextureParameterValue(TEXT("Falls"), Falls);
 }
 
 bool UImpactHouses::IsShown() const { return Mesh && Mesh->IsVisible() && Mesh->GetNumSections() > 0; }
@@ -46,7 +49,7 @@ double UImpactHouses::WoodedAt(const FVector2D& Place)
 	return Map[Row * Columns + Column] / 255.0;
 }
 
-void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& Fate)
+void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& Fate, const FRings* Rings)
 {
 	const FAsked Now{Place.At, bMap, Place.Land};
 	if (Making.IsValid() && Making.IsReady())
@@ -105,7 +108,7 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 	const auto Level = [&](const FVector& V) { return FVector2D(FVector::DotProduct(V, Place.North), FVector::DotProduct(V, East)).GetSafeNormal(); };
 	const auto Set = [this](const TCHAR* Name, double X, double Y, double Z, double W) { Material->SetVectorParameterValue(Name, FLinearColor(static_cast<float>(X), static_cast<float>(Y), static_cast<float>(Z), static_cast<float>(W))); };
 	const FVector2D Way = Level(Fate.Way), To = Level(Place.Toward);
-	if (const FVector2D Look = Level(Place.Look); Looked.IsZero() || FVector2D::DotProduct(Looked, Look) < 0.97)
+	if (const FVector2D Look = Level(Place.Look); !Rings && (Looked.IsZero() || FVector2D::DotProduct(Looked, Look) < 0.97))
 		Looked = Look, Eye = FImpactTown::Lookout(Blocks, Look);
 	Set(TEXT("AxisX"), Place.North.X, Place.North.Y, Place.North.Z, 0);
 	Set(TEXT("AxisY"), East.X, East.Y, East.Z, 0);
@@ -118,7 +121,24 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 	Set(TEXT("Harm"), Fate.Broken, Fate.Ablaze, Fate.Lamps, Fate.Panes);
 	Material->SetScalarParameterValue(TEXT("Near"), Place.Land ? 0.01f : 0.f);
 	Raised = Fate.Dusty, Burning = Fate.Ablaze;
-	Smoke->Show(Blocks, *Mesh, Fate.WindTo.IsZero() ? FVector2D(0, 1) : Level(Fate.WindTo), Fate.WindMps, Looked, Fate.Ablaze, Fate.FiresS, Place.Sun);
+	const FVector2D Downwind = Fate.WindTo.IsZero() ? FVector2D(0, 1) : Level(Fate.WindTo);
+	Set(TEXT("Rings"), Rings ? 1 : 0, Rings ? Rings->ReachM : 1, Rings ? Rings->Seconds : 0, 0);
+	if (!Rings)
+	{
+		Smoke->Show(Blocks, *Mesh, Downwind, Fate.WindMps, Looked, Fate.Ablaze, Fate.FiresS, Place.Sun);
+		return;
+	}
+	TArray<FFloat16> Texels;
+	for (const FRing& R : Rings->All)
+		for (const double V : {R.Down, R.Strong, R.Felled, FMath::Min(R.Arrives, 60000.0)})
+			Texels.Add(static_cast<float>(V));
+	for (const FRing& R : Rings->All)
+		for (const double V : {R.Swept, R.Burnt, R.Broken, R.Ablaze})
+			Texels.Add(static_cast<float>(V));
+	if (Texels != Sent)
+		ImpactPicture::Send(Falls, Texels), Sent = Texels;
+	Smoke->Show(Blocks, *Mesh, Downwind, Fate.WindMps, FVector2D(1, 0), Fate.Ablaze, Fate.FiresS, Place.Sun,
+		[Rings](double Far) { return Rings->All[FMath::Clamp(FMath::RoundToInt32(Far / Rings->ReachM * (RingCount - 1)), 0, RingCount - 1)].Fires; }, Rings->Version);
 }
 
 // ---- What the model says about the observer's place ------------------------------------------------------------------
@@ -290,6 +310,88 @@ double AImpactScene::PowerAgainstQuebec() const
 {
 	static const double There = impact::SolarStorm(impact::famousSolarStorms()[1].scenario).voltsPerKm(46.8, -71.2).best;
 	return SolarAtHome().voltsPerKm.best / There;
+}
+
+// What becomes of a town at ground zero, by the distance from there. Everything but the moment is only worked out for a new scenario.
+bool AImpactScene::RingsAtZero(UImpactHouses::FRings& Out, UImpactHouses::FFate& Fate)
+{
+	using FRing = UImpactHouses::FRing;
+	if (!IsNuclear() && !(IsRock() && !IsFluid() && !IsComet() && !Simulation->splash()))
+		return false;
+	constexpr double Reach = 1.05 * FImpactTown::ReachM;
+	const void* const Of = IsNuclear() ? static_cast<const void*>(&Bombs) : Simulation.Get();
+	const uint32 Which = IsNuclear() ? Bombs.Version() : 0;
+	if (RingsOf != Of || RingsFor != Which)
+	{
+		RingsOf = Of, RingsFor = Which, ++RingsVersion, Rings.Reset(), Heats.Reset();
+		for (int32 i = 0; i < UImpactHouses::RingCount; ++i)
+		{
+			const double Far = Reach * i / (UImpactHouses::RingCount - 1);
+			FRing R;
+			double Pa = 0, Mps = 0, CraterM = 0;
+			if (IsNuclear())
+			{
+				const FVector There = ToEarth(FVector(FMath::Sin(Far / impact::kEarthRadiusM), 0, FMath::Cos(Far / impact::kEarthRadiusM)));
+				const impact::StrikeHere H = Bombs.Strike().at(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(There.Z, -1.0, 1.0))), FMath::RadiansToDegrees(FMath::Atan2(There.Y, There.X)));
+				if (H.blastFrom >= 0)
+					Pa = H.blast.overpressurePa, Mps = H.blast.windMps, R.Arrives = H.blastSeconds;
+				Heats.Add(H.heatFrom >= 0 ? H.heat.exposureJm2 / (10 * impact::kJm2PerCalCm2) : 0);
+				CraterM = Bombs.Bomb().summary().craterRadiusM.best;
+			}
+			else
+			{
+				const impact::Effects E = Simulation->effectsAt(Far, {0});
+				Pa = E.overpressurePa, Mps = E.windMps, R.Arrives = E.blastArrivalSeconds;
+				Heats.Add(Far); // the ground catches fire out to a radius that the model has
+				CraterM = E.insideCrater ? 1e30 : 0;
+			}
+			R.Down = impact::housesDown(Pa), R.Strong = impact::strongHousesDown(Pa), R.Felled = impact::treesDown(Mps), R.Broken = impact::windowsBroken(Pa);
+			R.Swept = Far < 1.15 * CraterM ? 2 : FMath::SmoothStep(60e3, 200e3, Pa);
+			if (R.Swept > 1.5)
+				R.Down = R.Strong = R.Felled = 1, R.Arrives = 0;
+			Rings.Add(R);
+		}
+	}
+	const double Since = IsNuclear() ? SinceBurst() : Time;
+	double Sent = 0, IgnitionM = 0;
+	if (IsNuclear())
+		Sent = Since > 0 ? Bombs.Bomb().frameAt(Since).heatSent : 0;
+	else
+	{
+		const impact::Summary& S = Simulation->summary();
+		IgnitionM = Simulation->frameAt(Time).ignitionRadiusM;
+		Sent = S.fireballRadiusM > 0 ? FMath::Clamp((Time - S.fireballPeakSeconds) / FMath::Max(S.irradiationSeconds, 1e-6), 0.0, 1.0) : 0;
+	}
+	// The same course of the fires as around the observer.
+	const double Course = FMath::Lerp(0.12, 1.0, FMath::SmoothStep(60.0, 1800.0, Since)) * (1 - FMath::SmoothStep(3.0 * 3600, 8.0 * 3600, Since));
+	for (int32 i = 0; i < Rings.Num(); ++i)
+	{
+		FRing& R = Rings[i];
+		R.Fires = IsNuclear() ? FMath::SmoothStep(0.5, 1.5, Heats[i]) : Heats[i] < IgnitionM ? 1 : 0;
+		R.Burnt = R.Fires * Sent, R.Ablaze = R.Burnt * Course;
+	}
+	Out.All = Rings, Out.ReachM = Reach, Out.Seconds = Time, Out.Version = RingsVersion;
+	Fate.FiresS = FMath::Max(Since, 0.0), Fate.Ablaze = Sent * Course;
+	if (IsNuclear())
+	{
+		const impact::NuclearScenario& Bomb = Bombs.Bomb().scenario();
+		const double To = FMath::DegreesToRadians(Bomb.windToDeg);
+		Fate.WindMps = FMath::Clamp(Bomb.windMps, 1.0, 20.0);
+		Fate.WindTo = FromEarth(FRotator(LatitudeDeg + 90, LongitudeDeg, 0).Vector()) * FMath::Cos(To) + FromEarth(FRotator(0, LongitudeDeg + 90, 0).Vector()) * FMath::Sin(To);
+	}
+	Fate.Clock = FMath::Fmod(FPlatformTime::Seconds(), 1000.0);
+	return true;
+}
+
+void AImpactScene::UpdateCity(double ViewM)
+{
+	UImpactHouses::FRings Now;
+	UImpactHouses::FFate Fate;
+	// From further away than this a town is a few points on the screen.
+	const bool bThere = !bLookFromHome && !bFromAbove && Setup == ESetup::None && bShowHouses && !IsOverlayOn() && ViewM < 30000 && RingsAtZero(Now, Fate);
+	const FVector2D Place(LatitudeDeg, LongitudeDeg);
+	const FVector North = FromEarth(FRotator(Place.X + 90, Place.Y, 0).Vector());
+	City->Show(bThere, bSatellite, {Place, FVector::UpVector, North, North, North, ToLight(), HillM(FVector::UpVector), HasHills() && Hills->Place().Equals(ToEarth(FVector::UpVector), 1e-9) ? Hills->Share() : nullptr, Hills->IsLoading()}, Fate, &Now);
 }
 
 void AImpactScene::UpdateHouses()
