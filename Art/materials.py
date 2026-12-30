@@ -269,8 +269,9 @@ float3 apart=float3(d.xy*R,(d.z-1.)*R)-SharpAt;
 float2 at=float2(dot(apart,SharpEast),-dot(apart,SharpNorth))/24000.;
 float2 strip=sideways ? ddx(at) : ddy(at);
 float4 s;
-// In true colours of Sentinel-2 full white is ground that sends back 36% of the light (ESA, Sentinel-2 Products Specification Document,
-// TCI). Read as a photo it would be a snowfield. This is close to the real share, from dark woods to pale roofs.
+// The pictures are stretched so that pale ground is nearly white. In those that ESA makes itself, full white sends back only 25% of the light
+// (Sentinel-2 Level-2A Product Definition Document 2.5.5, Table 2-VI). Read as a photo it would be a snowfield. How these were stretched
+// is not published. That full white becomes 38% is our own, for the light of roofs and of dry ground.
 #define GROUND(C) ((C)/(1.+1.6*(C)))
 #define NEARS View.SharedTrilinearClampedSampler // one for all of them: Unreal only has room for 16
 #define LOOK(T,Wide,Metres) { s=0.; for(int k=0;k<looks;k++) s+=Texture2DSampleLevel(T,NEARS,(at+strip*((k+.5)/looks-.5))/Wide+.5,log2(pixel/slant/Metres)); s/=looks; s.rgb=GROUND(s.rgb); }
