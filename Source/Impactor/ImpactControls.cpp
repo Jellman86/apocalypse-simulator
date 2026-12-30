@@ -2529,6 +2529,7 @@ void FImpactControls::PlanHills()
 	Check(TEXT("They can be switched off"), [this, Up] { return Same(TEXT("Metres"), Up(55.9440, -3.1618 + 0.1), 0, 0); });
 	Shot(TEXT("hills_off"));
 	Click(TEXT("Show hills"));
+	Click(TEXT("What to show"));
 	Click(TEXT("Map"));
 	Wait(0.5);
 	Check(TEXT("The map is level"), [this, Up] { return Same(TEXT("Metres"), Up(55.9440, -3.1618 + 0.1), 0, 0); });
@@ -2572,6 +2573,7 @@ void FImpactControls::PlanCity()
 	Wait(0.5);
 	Check(TEXT("It can be switched off"), [this] { return True(TEXT("Gone"), !Scene().GetCity()->IsShown()); });
 	Click(TEXT("Show houses"));
+	Click(TEXT("What to show"));
 
 	Take(TEXT("weapon"));
 	Enter(TEXT("Impact"), TEXT("53.4808, -2.2426"));
@@ -3011,6 +3013,7 @@ void FImpactControls::PlanHomes()
 	Watch(TEXT("tunguska"));
 	Click(TEXT("From your place"));
 	Built();
+	Until(25, [this] { return Scene().GetHouses()->IsShown(); });
 	At([] { return -0.5; }, TEXT("homes_8_taiga"));
 	Check(TEXT("Nobody lives there, but there are trees"), [this] { return True(TEXT("No houses"), Scene().GetHouses()->Houses() < 20) + True(TEXT("Shown"), Scene().GetHouses()->IsShown()); });
 	At([Blast] { return Blast() + 8; }, TEXT("homes_9_felled"));
