@@ -1646,7 +1646,7 @@ double AImpactScene::DaylightStops(double ViewM) const
 	const double High = FMath::Max(0.05, -Sun->GetComponentTransform().GetUnitAxis(EAxis::X).Z), Lit = FMath::Min(1.0, High + 0.15);
 	const double Land = Imagery->Reflects(), Back = 0.8 * FMath::Log2(0.18 / (FMath::Max(Land > 0 ? Land : 0.12, 0.01) * Lit));
 	// Whoever photographs an explosion does not want its cloud white, and leaves the land as dark as it is.
-	const double ForLand = FMath::Clamp(1 - CloudFills, 0.0, 1.0) / (1 + ShoneSuns);
+	const double ForLand = (1 - 0.75 * FMath::Min(CloudFills, 1.0)) / (1 + ShoneSuns);
 	return (Stops - FMath::Clamp(Back, 0.0, 1.8) * ForLand) * (1 - FMath::SmoothStep(1e5, 6e5, ViewM));
 }
 

@@ -275,7 +275,7 @@ UImpactHouses::FFate AImpactScene::HousesAtHome() const
 		Fate.Seconds = Time - Seconds, Fate.Way = Going, Fate.Broken = impact::windowsBroken(Pa);
 		// A shock goes faster than sound, by how much stronger it is: Glasstone & Dolan (1977), Eq. 3.55.1.
 		Fate.SpeedMps = 340 * FMath::Sqrt(1 + 6 * Pa / (7 * 101325));
-		Fate.Swept = FMath::SmoothStep(60e3, 200e3, Pa); // our own
+		Fate.Swept = 0.9 * FMath::SmoothStep(60e3, 200e3, Pa); // our own. From 0.95 on the ground goes too
 	};
 	// The full sun gives about 1000 W/m2. Leaves and thin wood catch fire at so many J/m2.
 	const auto Flash = [&](const FVector& Fire, double FireK, double Wm2, double Jm2, double Sent, double Burns) {
@@ -461,7 +461,7 @@ bool AImpactScene::RingsAtZero(UImpactHouses::FRings& Out, UImpactHouses::FFate&
 				CraterM = E.insideCrater ? 1e30 : 0;
 			}
 			R.Down = impact::housesDown(Pa), R.Strong = impact::strongHousesDown(Pa), R.Felled = impact::treesDown(Mps), R.Broken = impact::windowsBroken(Pa);
-			R.Swept = Far < 1.15 * CraterM ? 2 : FMath::SmoothStep(60e3, 200e3, Pa);
+			R.Swept = Far < 1.15 * CraterM ? 2 : 0.9 * FMath::SmoothStep(60e3, 200e3, Pa);
 			if (R.Swept > 1.5)
 				R.Down = R.Strong = R.Felled = 1, R.Arrives = 0;
 			AroundZero.Add(R);

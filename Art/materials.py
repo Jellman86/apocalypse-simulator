@@ -415,6 +415,23 @@ if(finest<190.) {
  detail=clamp(sum/sqrt(all)*lerp(.55,2.2,uneven),-.55,.7);
 }
 float3 c=(map*1.15+.004)*lerp(1.+detail,1.,smoothstep(.05*finest,.6*finest,fine));
+// Woods are the darkest green on the pictures. Close up they are made of round crowns some 9 metres apart, lit from the Sun's side, with dark
+// gaps between them. Where the woods are is real, where each tree stands is drawn.
+float woods=finest<190. ? saturate(6.*(map.g-max(map.r,map.b))/max(map.g,.01)-.15)*(1.-smoothstep(.055,.10,dot(map,.333)))*(1.-water)*smoothstep(1.3,4.5,9./fine) : 0.;
+if(woods>0.) {
+ float2 q=p.xy/9., cell2=floor(q), f2=q-cell2, to2=0.;
+ float near2=9., luck2=.5;
+ for(int k=0;k<9;k++) {
+  float2 other=float2(k%3,k/3)-1., id=cell2+other, rnd=frac(sin(float2(dot(id,float2(127.1,311.7)),dot(id,float2(269.5,183.3))))*43758.5453);
+  float wide2=.52+.34*frac(rnd.x*7.3+rnd.y*3.1);
+  float2 off=(f2-other-.1-.8*rnd)/wide2;
+  float far2=dot(off,off);
+  if(far2<near2) near2=far2, to2=off, luck2=frac(rnd.x*3.7+rnd.y*9.1);
+ }
+ float high2=sqrt(saturate(1.-near2)), sunny=saturate(dot(normalize(float3(to2,high2+.3)),Sun.xyz))/max(Sun.z,.3);
+ // 1 or so on average, so that the woods stay as dark as they are on the pictures.
+ c*=lerp(1.,1.12*lerp(.32,1.,high2)*(.45+.75*min(sunny,2.))*(.78+.44*luck2),woods);
+}
 
 // The sea of an Earth that turns more slowly. Where it is and how deep comes from the model, its colours and those of its floor are drawn.
 float drowned=0.;
@@ -1618,7 +1635,7 @@ moved = custom(
     + """
 if(gone) return -AxisZ*6000.;
 if(Kind.x>3.5 && Kind.x<5.5 || Kind.x>6.5) {
- if(Fall.z>.5 && Blow.z>0.) return -AxisZ*6000.; // blown away with the ground
+ if(Fall.z>.95 && Blow.z>0.) return -AxisZ*6000.; // gone with the ground
  // The ground of a slope is made of larger pieces than streets and fields, and would come through them. A little nearer to the eye on the same
  // line they look the same and win.
  return -Seen*Near;
@@ -1820,6 +1837,12 @@ if(Kind.x<1.5) {
 } else if(Kind.x>4.5 && Kind.x<5.5) {
  float2 g=At.xy/100.;
  c*=.86+.10*sin(g.x*.21+2.*sin(g.y*.13))+.08*fate.hash(dot(floor(g/1.7),float2(12.9,78.2)));
+}
+// What is left of the houses lies on the streets and the grass between them.
+if(Kind.x>3.5 && Kind.x<5.5 && Fall.x>0. && Blow.z>0.) {
+ float2 g=At.xy/100.;
+ float lies=.55*fate.patch(g*.11)+.30*fate.patch(g*.43)+.15*fate.patch(g*1.7);
+ c=lerp(c,float3(.21,.18,.15)*(.6+.8*fate.patch(g*2.3)),.85*smoothstep(.62-.45*Fall.x-.12*Fall.z,.72-.45*Fall.x-.12*Fall.z,lies)*saturate(Fall.x*1.5)*saturate(Blow.z/3.));
 }
 Rough=lerp(rough,.9,max(Load.x,Fire.z)*saturate(up*1.6+.1));
 // Charred where it faced the fireball.
