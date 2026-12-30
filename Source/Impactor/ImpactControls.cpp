@@ -4818,6 +4818,60 @@ void FImpactControls::PlanSpeed()
 		At(EView::Map, [] { return 300.0; });
 		Measure(TEXT("map"));
 	}
+	if (Wants(TEXT("city"))) // what each part of the town at ground zero takes
+	{
+		const auto Parts = [this](const TCHAR* Like, TFunction<void(UPrimitiveComponent&)> Change) {
+			Do([this, Like = FString(Like), Change] {
+				for (UPrimitiveComponent* Part : TInlineComponentArray<UPrimitiveComponent*>(&Scene()))
+					if (Part->GetName().MatchesWildcard(Like))
+						Change(*Part);
+			});
+		};
+		const auto Hide = [](bool bOff) { return [bOff](UPrimitiveComponent& Part) { Part.SetHiddenInGame(bOff); }; };
+		const auto Shade = [](bool bOn) { return [bOn](UPrimitiveComponent& Part) { Part.SetCastShadow(bOn); }; };
+		const auto Always = [](bool bOn) { return [bOn](UPrimitiveComponent& Part) { Part.SetBoundsScale(bOn ? 50 : 1); }; }; // so that nothing is ever out of sight
+		const TCHAR* const Trees[] = {TEXT("CityRound"), TEXT("CityTall"), TEXT("CitySpreading"), TEXT("CitySpruce"), TEXT("CityPine"), TEXT("CityPalm")};
+		const auto Try = [&](const FString& Name) {
+			Wait(1.5);
+			Tell(Name);
+		};
+		Open(TEXT("hiroshima"));
+		for (const auto [Size, High] : {std::pair(3, TEXT("large")), std::pair(1, TEXT("tablet"))})
+			for (const bool bLow : {false, true})
+			{
+				Do([this, Size] {
+					FImpactPace::Pretend(0, Size);
+					impact::NuclearScenario Bomb;
+					Bomb.yieldKt = 15, Bomb.burstHeightM = 580;
+					Scene().LoadExplosion({"", "", Bomb, 34.3955 + 1e-4 * Size, 132.4536}); // a step aside, so that the town is laid out again for this size
+				});
+				Clouded();
+				At(EView::CloseUp, [] { return -1.0; });
+				Do([this, bLow] {
+					if (bLow)
+						Rig().Orbit(30, -60), Rig().Zoom(6);
+				});
+				Until(120, [this] { return !Scene().GetHills()->IsLoading() && !Scene().GetImagery()->IsLoading() && !Scene().GetCity()->IsWorking() && !Scene().GetCity()->IsGrowing(); });
+				const FString From = FString::Printf(TEXT("city %s %s "), High, bLow ? TEXT("low") : TEXT("high"));
+				Try(From + TEXT("whole"));
+				Picture(TEXT("speed_") + From.Replace(TEXT(" "), TEXT("_")) + TEXT("whole"));
+				Parts(TEXT("CityWide*"), Always(true));
+				Try(From + TEXT("drawn behind the camera too"));
+				Parts(TEXT("CityWide*"), Always(false));
+				Parts(TEXT("CityWide*"), Shade(false));
+				Try(From + TEXT("no shadows of the outskirts"));
+				Parts(TEXT("CityWide*"), Hide(true));
+				Try(From + TEXT("no outskirts"));
+				for (const TCHAR* Tree : Trees)
+					Parts(Tree, Hide(true));
+				Try(From + TEXT("no trees either"));
+				Parts(TEXT("City"), Hide(true));
+				Try(From + TEXT("no houses at all"));
+				Parts(TEXT("CityWide*"), Shade(true));
+				Parts(TEXT("City*"), Hide(false));
+			}
+		Do([] { FImpactPace::Pretend(0, 2); });
+	}
 	if (Wants(TEXT("weather")))
 	{
 		Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
