@@ -43,6 +43,7 @@ struct IMPACTCORE_API MapRoad
 enum class AreaKind
 {
     Water,
+    Sea,
     Wood,
     Grass,
     Farmland,

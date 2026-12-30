@@ -180,9 +180,8 @@ double doubled(const Cells &ring)
 
 std::optional<AreaKind> areaOf(std::string_view layer, std::string_view what)
 {
-    // The sea comes as squares as large as the pieces of the map, and the ground already has it, with its waves and shallows.
     if (layer == "water")
-        return what == "ocean" ? std::nullopt : std::optional(AreaKind::Water);
+        return what == "ocean" ? AreaKind::Sea : AreaKind::Water;
     if (layer != "landcover")
         return std::nullopt;
     constexpr std::pair<std::string_view, AreaKind> kinds[] = {{"wood", AreaKind::Wood}, {"grass", AreaKind::Grass}, {"wetland", AreaKind::Grass},

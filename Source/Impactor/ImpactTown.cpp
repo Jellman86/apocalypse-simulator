@@ -679,7 +679,7 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 	{
 		if (!Near(Area.rings))
 			continue;
-		const bool bWood = Area.kind == AreaKind::Wood, bWater = Area.kind == AreaKind::Water;
+		const bool bWood = Area.kind == AreaKind::Wood, bSea = Area.kind == AreaKind::Sea, bWater = bSea || Area.kind == AreaKind::Water;
 		const int32 First = Out.Triangles.Num();
 		if (bWater)
 			Out.Spread(Area.rings, Water, 0.10, FColor(22, 40, 50));
@@ -695,6 +695,9 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 			else if (bWood)
 				WoodM2 += FMath::Abs(FVector2D::CrossProduct(At(1) - At(0), At(2) - At(0))) / 2, Woods.Add({At(0), At(1), At(2), WoodM2});
 		}
+		// It comes as squares as large as the pieces of the map, and the ground already has it, with its waves and shallows.
+		if (bSea)
+			Out.Triangles.SetNum(First);
 	}
 	TArray<TPair<FVector2D, FVector2D>> Kerbs; // where cars may stand, and which way
 	TArray<FVector2D> Avenues;				   // where trees may stand along the streets. The map does not have them, so which streets have some is made up
@@ -791,7 +794,7 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 			Grow(At);
 	}
 	const double Open = FMath::Clamp(1 - 2.5 * Built / (UE_DOUBLE_PI * ReachM * ReachM), 0.2, 1.0);
-	for (int32 i = 0, Tries = FMath::RoundToInt32((0.12 + 0.6 * Wooded) * Open * MostTrees); i < Tries && LatitudeDeg < 72 && LatitudeDeg > -60; ++i)
+	for (int32 i = 0, Tries = FMath::RoundToInt32((0.12 * FMath::Clamp(Wooded / 0.03, 0.05, 1.0) + 0.6 * Wooded) * Open * MostTrees); i < Tries && LatitudeDeg < 72 && LatitudeDeg > -60; ++i)
 	{
 		const double Way = Dice.FRandRange(0.f, UE_TWO_PI);
 		Grow(FVector2D(FMath::Cos(Way), FMath::Sin(Way)) * (20 + (ReachM - 20) * FMath::Pow(Dice.FRand(), 1.35)));

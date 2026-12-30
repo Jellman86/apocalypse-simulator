@@ -2193,9 +2193,11 @@ if(Bolt.w>0.) {
 }
 // The heat that a fireball still gives off is known, and with it how hot its surface is on average. But smoke has cooled on the outside
 // while the air inside is white-hot, and shows where the lumps part. As the heat goes with the fourth power of the temperature, that many
-// creases must be open: this share of the surface, and so all that the lumps leave below this height. (Half of them are above .065.)
-float fresh=max(Skin,2000.), open=clamp(pow(saturate(Skin/2000.),4.),1e-4,.9999), odds=log(open/(1.-open));
-float crease=.065+(odds<0. ? .05 : .075)*odds, inwards=mist.flat>0. || Bare>0. ? Edge : max(Edge,.10*S);
+// creases must be open: this share of the surface, and so all that the lumps leave below this height. What has just been laid open is at
+// 1,750 K or so for the few seconds until it is covered again (cloudSkinTemperature). Half of the lumps are above .065, and those in front
+// hide some of the creases behind them, for which there is .05 more.
+float fresh=max(Skin,1750.), open=clamp(pow(saturate(Skin/1750.),4.),1e-4,.9999), odds=log(open/(1.-open));
+float crease=.115+(odds<0. ? .05 : .075)*odds, inwards=mist.flat>0. || Bare>0. ? Edge : max(Edge,.10*S);
 float3 low0=float3(0,0,Size.y);
 bool cutOpen=Cut.x>.5;
 if(cutOpen) {

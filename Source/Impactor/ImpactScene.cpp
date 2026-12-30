@@ -1562,7 +1562,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 		PaintNuclear(Explosion);
 	if (IsQuake() || IsStar() || IsVolcano() || IsSolar() || IsEverywhere())
 		PaintQuake();
-	EyeStops = -DazzledStops - DaylightStops(ViewM);
+	EyeStops = -DazzledStops - StoppedDown - DaylightStops(ViewM);
 	if (IsVolcano())
 		UpdateVolcano(Eye);
 	else if (Veil->IsVisible() || bVeiled)

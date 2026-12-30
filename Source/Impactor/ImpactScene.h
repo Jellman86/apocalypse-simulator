@@ -575,6 +575,7 @@ private:
 	// The light of an asteroid that falls apart in the air, on what stands `Out` from the Earth's centre: suns, and which way it is.
 	double ShineOn(const FVector& Out, FVector& ToFire) const;
 	mutable FVector2D ShoreOf = FVector2D(1e9, 0), ShoreAt = FVector2D::ZeroVector;
+	double StoppedDown = 0; // the same because of the glow of the cloud, which gets darker with the rest
 	double DazzledStops = 0; // how far the picture is darkened because of the fireball, in steps of two
 	mutable const impact::Simulation* HitBy = nullptr;
 	mutable FVector2D HitAt = FVector2D(1e9);

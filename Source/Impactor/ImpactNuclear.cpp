@@ -10,6 +10,7 @@
 #include "Components/SkyLightComponent.h"
 
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Camera/PlayerCameraManager.h"
 #include "ProceduralMeshComponent.h"
 
 static constexpr double UnitsPerMetre = 100;
@@ -332,7 +333,8 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 				Add(i, Bombs.Bomb().frameAt(Time - All[i].seconds));
 	}
 	CloudOver.Seconds = -1;
-	double Most = -1;
+	double Most = -1, Glows = 0;
+	const APlayerCameraManager* Seer = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->PlayerCameraManager : nullptr;
 	for (UImpactCloud::FStand& S : Stands)
 	{
 		S.Glare *= FMath::Pow(2, DazzledStops);
@@ -341,7 +343,16 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 		const FVector At = IsRock() ? CloudOut(Now) : (S.BaseM + 2 * S.WindMps * S.Seconds * FMath::Min(Now.smokeMiddleM / FMath::Max(Now.topM, 1.0), 1.0) + FVector(0, 0, impact::kEarthRadiusM)).GetSafeNormal();
 		if (const double Near = FVector::DotProduct(At, ObserverOut()); Near > Most)
 			Most = Near, CloudOver.Out = At, CloudOver.Seconds = S.Seconds;
+		// How many times as bright as a white cloud in the Sun it is, where its hot inside shows (see M_Cloud), and how much of the picture that fills.
+		if (Seer && S.Share > 0)
+		{
+			const double AwayM = (Seer->GetCameraLocation() / 100 - S.BaseM - S.Up * Now.smokeMiddleM).Size(), Kelvin = FMath::Max(FMath::Min(S.SkinK, Now.hottestK), 800.0);
+			const double Fills = FMath::Min(1.0, UE_DOUBLE_PI * FMath::Square(Now.smokeRadiusM / FMath::Max(AwayM, 1.0)) / 0.15);
+			Glows += S.Share * Fills * FMath::Min(1.0, FMath::Pow(Kelvin / 1750, 4)) * FMath::Exp(25690 * (1 / 1620.0 - 1 / FMath::Clamp(Kelvin, 1750.0, 3000.0)));
+		}
 	}
+	// Whoever takes pictures of that closes the lens, until the sky is dark. By how much is our own.
+	StoppedDown = FMath::Max(0.0, FMath::Min(2.2, 0.35 * FMath::Log2(1 + Glows)) - DazzledStops);
 	Cloud->Show(Stands, ToLight(bShaded), GroundMaterial); // what of the light gets into it is worked out there
 }
 

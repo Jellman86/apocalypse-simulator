@@ -2401,6 +2401,8 @@ void FImpactControls::CheckInside(const FString& Name, impact::Inside What)
 								Best = Far + 40 * FMath::Abs(P - Place), At = P;
 						}
 					Off.Add(Best - 40 * FMath::Abs(At - Place)), Wrong.Add(FMath::Abs(At - Place));
+					if (Off.Num() % 60 == 1)
+						UE_LOG(LogTemp, Display, TEXT("INSIDE %hs at %d %d: %s where the key has %s at %.2f, veil %.1f"), Scale.id, X, Y, *Pixel.ToString(), *UImpactCloud::Colour(What, Place).ToFColorSRGB().ToString(), Place, There->Veil);
 				}
 			Off.Sort(), Wrong.Sort();
 			const int32 Count = Off.Num();
@@ -2596,6 +2598,13 @@ void FImpactControls::PlanPhotos()
 		Wait(1);
 		Until(120, [this] { return !Scene().GetHills()->IsLoading() && !Scene().GetImagery()->IsLoading() && Scene().GetProgress().Tasks().IsEmpty() && !Scene().GetHouses()->IsWorking() && Scene().GetCloud()->IsReady(); });
 		Wait(1);
+		for (const double Hour : {7.0, P.Hour, 10.0, 12.0, 16.0})
+		{
+			Do([this, Hour] { Scene().bPlaying = false; Scene().SetTime(-1); Scene().SetHour(Hour); Rig().Snap(); });
+			Wait(0.8);
+			Shot(FString::Printf(TEXT("hour_%s_%.0f"), P.Name, 10 * Hour));
+		}
+		Do([this, P] { Scene().SetHour(P.Hour); });
 		for (const double Seconds : {1.0, 3.0, 6.0, 10.0, 15.0, 25.0, 45.0, 90.0, 180.0})
 		{
 			Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); Rig().Snap(); });
@@ -2605,7 +2614,7 @@ void FImpactControls::PlanPhotos()
 		Click(TEXT("Close up"));
 		Wait(1);
 		Until(60, [this] { return Scene().GetProgress().Tasks().IsEmpty() && !Scene().GetCity()->IsWorking(); });
-		for (const double Seconds : {2.0, 8.0, 15.0, 40.0})
+		for (const double Seconds : {2.0, 5.0, 8.0, 15.0, 40.0, 180.0})
 		{
 			Do([this, Seconds] { Scene().SetTime(Seconds); Rig().Snap(); });
 			Wait(0.8);
