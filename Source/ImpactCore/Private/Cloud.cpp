@@ -1114,6 +1114,9 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const B
     if (last) // never jumps to a smaller size, which would show
         out.radiusM = std::max(out.radiusM, 0.9 * last->radiusM), out.topM = std::max(out.topM, 0.97 * last->topM), out.baseM = std::min(out.baseM, last->baseM);
 
+    // The cloud of a bomb shoots above the height where it belongs and sinks back. In a flow that is perfectly round a thin column stays behind on the
+    // axis, kilometres high, where no eddy can reach it. That it fades above what counts as the cloud is drawn.
+    const bool sinks = cause.energyJ > 0 && cause.rockKg <= 0 && !plume && out.seconds > 60;
     for (int row = 0; row < CloudFilm::kRows; ++row)
         for (int column = 0; column < CloudFilm::kColumns; ++column)
         {
@@ -1132,6 +1135,9 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const B
                 what[0] += share * c.dust, what[1] += share * c.drops, what[2] += share * c.smoke * brownKg, what[3] += share * c.kelvin;
                 how[0] += share * (ci < 0 ? -c.outwards : c.outwards), how[1] += share * c.up, how[2] += share * std::sqrt(2 * std::max(c.eddies, 0.F));
             }
+            if (const double over = (z + 0.5) * cell / out.cloudTopM - 1.02; sinks && over > 0)
+                for (size_t kind = 0; kind < 3; ++kind)
+                    what[kind] *= static_cast<float>(std::exp(-over * over / (0.05 * 0.05)));
             matter.push_back(what), motion.push_back(how);
         }
     return out;
