@@ -372,6 +372,37 @@ static void testEvictionAndFolders(const fs::path &root)
     truth("interrupted .tmp file is a miss", !lru.loadRaw(keyOf(4), 8192, got));
 }
 
+// Folder names come as UTF-8, also on Windows, where a user name with an accent is part of the path.
+static void testForeignLetters(const fs::path &root)
+{
+    const std::u8string name = u8"J\u00fcrgen \u0141ukasz \u5c71\u7530";
+    const fs::path home = root / fs::path(name);
+    const auto utf8 = [](const fs::path &path) {
+        const std::u8string text = path.u8string();
+        return std::string(text.begin(), text.end());
+    };
+    const std::string stamp = "cccccccccccccccccccccccccccccccc";
+    BakeKey key;
+    key.kind = BakeKind::Blast;
+    key.formatVersion = 1;
+    key.hash[0] = 7;
+    const std::vector<std::uint8_t> value = {5, 6, 7};
+    std::vector<std::uint8_t> got;
+
+    BakeStore store;
+    store.configure("", utf8(home / "cache"), stamp, 10000);
+    truth("saved below a name with foreign letters", store.saveRaw(key, value.data(), value.size(), 1));
+    truth("in the folder that was meant", fs::is_regular_file(home / "cache" / ("v-" + stamp) / key.filename()));
+    truth("and found again", store.loadRaw(key, 1024, got) && got == value);
+    truth("the folder is told as UTF-8", store.cacheDir() == utf8(home / "cache" / ("v-" + stamp)));
+
+    BakeStore shipped;
+    shipped.configure(utf8(home / "cache" / ("v-" + stamp)), "", stamp, 0);
+    got.clear();
+    truth("ready-made results found there too", shipped.loadRaw(key, 1024, got) && got == value && shipped.has(key));
+    truth("stamp written and read there", writeBakeStamp(utf8(home / "stamp"), stamp) && readBakeStamp(utf8(home / "stamp")) == stamp);
+}
+
 static void testTwoProcesses(const char *selfExe, const fs::path &root)
 {
     const fs::path dir = root / "concurrent";
@@ -811,6 +842,7 @@ int main(int argc, char **argv)
     testStamp(root);
     testDamagedAndUntrusted(root);
     testEvictionAndFolders(root);
+    testForeignLetters(root);
     testTwoProcesses(argv[0], root);
     testRoundTrips(root);
 
