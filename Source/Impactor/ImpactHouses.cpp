@@ -29,6 +29,15 @@ void UImpactHouses::Build(AActor& Owner, const TCHAR* Name)
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Mesh->SetVisibility(false);
 	Mesh->RegisterComponent();
+	for (int32 i = 0; i < 12; ++i)
+	{
+		UProceduralMeshComponent* Slice = NewObject<UProceduralMeshComponent>(&Owner, *FString::Printf(TEXT("%sWide%d"), Name, i));
+		Slice->SetupAttachment(Mesh);
+		Slice->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Slice->SetVisibility(false);
+		Slice->RegisterComponent();
+		Wide.Add(Slice);
+	}
 	Material = UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_Houses.M_Houses")), this);
 	Smoke = NewObject<UImpactSmoke>(this);
 	Smoke->Build(Owner, *(FString(Name) + TEXT("Smoke")));
@@ -69,6 +78,78 @@ double UImpactHouses::WoodedAt(const FVector2D& Place)
 	return Map[Row * Columns + Column] / 255.0;
 }
 
+void UImpactHouses::Grow(const FImpactTown& Town)
+{
+	Woods += Town.Trees.Num();
+	for (int32 Kind = 0; Kind < Trees.Num(); ++Kind)
+	{
+		UHierarchicalInstancedStaticMeshComponent& All = *Trees[Kind];
+			const double High = All.GetStaticMesh() ? All.GetStaticMesh()->GetBoundingBox().Max.Z : 0;
+		TArray<FTransform> Where;
+		TArray<float> Told; // see M_Tree
+		for (const FImpactTown::FPlant& Tree : Town.Trees)
+			if (static_cast<int32>(Tree.Kind) == Kind && High > 0)
+			{
+				Where.Emplace(FRotator(0, Tree.Turned, 0), Tree.At * 100, FVector(Tree.Tall * 100 / High));
+				for (const double V : {Tree.At.X, Tree.At.Y, Tree.At.Z, Tree.Dice.X, Tree.Dice.Y, Tree.Tall})
+					Told.Add(static_cast<float>(V));
+			}
+		if (Where.IsEmpty())
+			continue;
+		const int32 First = All.GetInstanceCount();
+		All.AddInstances(Where, false, false, false);
+		for (int32 i = 0; i < Where.Num(); ++i)
+			All.SetCustomData(First + i, MakeArrayView(&Told[6 * i], 6), false);
+		All.BuildTreeIfOutdated(true, true);
+	}
+}
+
+// Once the town itself stands. It needs more squares of the street map, and nobody should have to wait for those.
+void UImpactHouses::Widen()
+{
+	if (FarMaking.IsValid() && FarMaking.IsReady())
+	{
+		const FOuter Outer = FarMaking.Consume();
+		const FImpactTown& Town = Outer.Town;
+		if (Laid && Spreading && *Spreading == *Laid)
+		{
+			Spread = Spreading;
+			Outside = Town.Houses;
+			for (int32 i = 0; i < Outer.Slices.Num(); ++i)
+				if (const FImpactTown& S = Outer.Slices[i]; !S.Triangles.IsEmpty())
+				{
+					Wide[i]->CreateMeshSection(0, S.Points, S.Triangles, S.Normals, S.Off, S.High, S.Luck, S.What, S.Colours, {}, false);
+					Wide[i]->SetMaterial(0, Material);
+				}
+			Grow(Town);
+			UE_LOG(LogTemp, Display, TEXT("Outskirts: %d houses, %d points and %d trees beyond %.0f m"), Town.Houses, Town.Points.Num(), Town.Trees.Num(), Core.BuiltM);
+		}
+	}
+	if (FarLoading.IsValid() && FarLoading.IsReady())
+	{
+		const FImpactStreets::FMap Map = FarLoading.Consume();
+		if (Laid && *Spreading == *Laid)
+		{
+			if (Map)
+				FarMaking = FImpactWork::Start([Map, From = Core, Land = Spreading->Land, Wooded = WoodedAt(Spreading->Place), Latitude = Spreading->Place.X, Seed = GetTypeHash(FMath::RoundToInt32(Spreading->Place.Y * 1e3)), Many = Wide.Num()] {
+					FOuter Outer;
+					Outer.Town = FImpactTown::Outskirts(*Map, From, Wooded, Latitude, Seed);
+					if (Land)
+						Outer.Town.Settle(*Land);
+					Outer.Slices = Outer.Town.Slices(Many);
+					return Outer;
+				});
+			else
+				bWide = false; // no connection, so it stays as it is
+		}
+	}
+	if (bWide && Laid && Mesh->IsVisible() && !IsWorking() && !FarLoading.IsValid() && !FarMaking.IsValid() && !(Spread && *Spread == *Laid))
+	{
+		Spreading = Laid;
+		FarLoading = FImpactStreets::Load(Laid->Place, FImpactTown::FarM());
+	}
+}
+
 void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& Fate, const FRings* Rings)
 {
 	const FAsked Now{Place.At, bMap, Place.Land};
@@ -90,29 +171,18 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 			Mesh->CreateMeshSection(0, Town.Points, Town.Triangles, Town.Normals, Town.Off, Town.High, Town.Luck, Town.What, Town.Colours, {}, false);
 			Mesh->SetMaterial(0, Material);
 		}
-		Woods = Town.Trees.Num();
-		for (int32 Kind = 0; Kind < Trees.Num(); ++Kind)
-		{
-			UHierarchicalInstancedStaticMeshComponent& All = *Trees[Kind];
-			All.ClearInstances();
-			const double High = All.GetStaticMesh() ? All.GetStaticMesh()->GetBoundingBox().Max.Z : 0;
-			TArray<FTransform> Where;
-			TArray<float> Told; // see M_Tree
-			for (const FImpactTown::FPlant& Tree : Town.Trees)
-				if (static_cast<int32>(Tree.Kind) == Kind && High > 0)
-				{
-					Where.Emplace(FRotator(0, Tree.Turned, 0), Tree.At * 100, FVector(Tree.Tall * 100 / High));
-					for (const double V : {Tree.At.X, Tree.At.Y, Tree.At.Z, Tree.Dice.X, Tree.Dice.Y, Tree.Tall})
-						Told.Add(static_cast<float>(V));
-				}
-			if (Where.IsEmpty())
-				continue;
-			All.AddInstances(Where, false, false, false);
-			for (int32 i = 0; i < Where.Num(); ++i)
-				All.SetCustomData(i, MakeArrayView(&Told[6 * i], 6), false);
-			All.BuildTreeIfOutdated(true, true);
-		}
+		for (UHierarchicalInstancedStaticMeshComponent* All : Trees)
+			All->ClearInstances();
+		Woods = 0;
+		Grow(Town);
+		for (UProceduralMeshComponent* Slice : Wide)
+			Slice->ClearAllMeshSections();
+		Outside = 0;
+		Spread.Reset();
+		Core = {Town.BuiltM, Town.WoodPerM2};
+		bWide = bReal && FImpactTown::FarM() > FImpactTown::ReachM;
 	}
+	Widen();
 	const auto Lay = [this](FImpactStreets::FMap Map) {
 		const std::shared_ptr<const impact::People> People = FImpactPlaces::People();
 		const std::shared_ptr<const impact::Relief> Floor = UImpactOcean::Relief();
@@ -363,7 +433,7 @@ bool AImpactScene::RingsAtZero(UImpactHouses::FRings& Out, UImpactHouses::FFate&
 	using FRing = UImpactHouses::FRing;
 	if (!IsNuclear() && !(IsRock() && !IsFluid() && !IsComet() && !Simulation->splash()))
 		return false;
-	constexpr double Reach = 1.05 * FImpactTown::ReachM;
+	const double Reach = 1.05 * FImpactTown::FarM();
 	const void* const Of = IsNuclear() ? static_cast<const void*>(&Bombs) : Simulation.Get();
 	const uint32 Which = IsNuclear() ? Bombs.Version() : 0;
 	if (RingsOf != Of || RingsFor != Which)

@@ -92,7 +92,7 @@ TFuture<FImpactStreets::FMap> FImpactStreets::Load(const FVector2D& Place, doubl
 	Job->Files.SetNum(static_cast<int32>(Job->Squares.size()));
 	Job->Known.Init(false, Job->Files.Num());
 	TFuture<FMap> Answer = Job->Answer.GetFuture();
-	if (Job->Files.IsEmpty() || Job->Files.Num() > 64)
+	if (Job->Files.IsEmpty() || Job->Files.Num() > 160)
 	{
 		Job->Give(nullptr);
 		return Answer;

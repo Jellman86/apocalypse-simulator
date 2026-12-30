@@ -94,7 +94,7 @@ def vector(mat, name):
 #   Buried = by direction and distance, the share of the ground that simulated debris hides, on land and at sea
 #   Melt   = temperature inside the molten rock on the crater floor, seconds since the impact, nothing, and its radius
 #   East, North, Up = Earth's axes seen from the impact site, for looking up the map
-#   Near0 to Near2 = satellite pictures 24, 192 and 1536 km wide around one place, from UImpactImagery
+#   Near0 to Near3 = satellite pictures 24, 96, 384 and 1536 km wide around one place, from UImpactImagery
 #   Sharp  = how much of each picture to show
 #   Waves  = height of the sea above its normal level in metres, over the whole world, from UImpactOcean
 #   Crest  = when the first wave from the crater comes, in seconds or -1, and its height in metres, where that wave
@@ -272,30 +272,37 @@ float4 s;
 // In true colours of Sentinel-2 full white is ground that sends back 36% of the light (ESA, Sentinel-2 Products Specification Document,
 // TCI). Read as a photo it would be a snowfield. This is close to the real share, from dark woods to pale roofs.
 #define GROUND(C) ((C)/(1.+1.6*(C)))
-#define LOOK(T,Wide,Metres) { s=0.; for(int k=0;k<looks;k++) s+=Texture2DSampleLevel(T,T##Sampler,(at+strip*((k+.5)/looks-.5))/Wide+.5,log2(pixel/slant/Metres)); s/=looks; s.rgb=GROUND(s.rgb); }
-float3 sharp=Sharp.rgb*step(0.,dot(d,SharpAt+float3(0.,0.,R))); // and not on the far side of the globe
+#define NEARS View.SharedTrilinearClampedSampler // one for all of them: Unreal only has room for 16
+#define LOOK(T,Wide,Metres) { s=0.; for(int k=0;k<looks;k++) s+=Texture2DSampleLevel(T,NEARS,(at+strip*((k+.5)/looks-.5))/Wide+.5,log2(pixel/slant/Metres)); s/=looks; s.rgb=GROUND(s.rgb); }
+float4 sharp=Sharp*step(0.,dot(d,SharpAt+float3(0.,0.,R))); // and not on the far side of the globe
 float atMax=max(abs(at.x),abs(at.y));
 float3 match=1.;
 // Where a point of a picture covers many on the screen, what stands out from its surroundings is made to stand out more, for the pictures
 // are softer than their points. How much does so is also how rough the ground is, for the finer detail that is drawn below.
 float uneven=0.;
 #define CRISP(T,Wide,Metres) { float far4=1.-smoothstep(.3*Metres,1.5*Metres,fine); if(far4>0.) { \
- float3 soft=GROUND(Texture2DSampleLevel(T,T##Sampler,at/Wide+.5,2.2).rgb), stands=s.rgb-soft; \
+ float3 soft=GROUND(Texture2DSampleLevel(T,NEARS,at/Wide+.5,2.2).rgb), stands=s.rgb-soft; \
  uneven=lerp(uneven,saturate(3.*dot(abs(stands),.333)/max(dot(soft,.333),.01)),seen); s.rgb=clamp(s.rgb+.5*far4*stands,.55*s.rgb,1.5*s.rgb); } }
-if(sharp.b>0. && atMax<64.*.49) {
- LOOK(Near2,64.,750.)
- float seen=s.a*sharp.b*(1.-smoothstep(.40,.49,atMax/64.));
+if(sharp.a>0. && atMax<64.*.49) {
+ LOOK(Near3,64.,750.)
+ float seen=s.a*sharp.a*(1.-smoothstep(.40,.49,atMax/64.));
  // They are brighter than the map in places, so give them its colours averaged over 48 km.
  // Only how bright they are: beside a sea, which has other colours on the two, the land would turn blue.
- match=clamp((dot(Texture2DSampleLevel(Earth,EarthSampler,uv,3.3).rgb,.333)+.01)/(dot(GROUND(Texture2DSampleLevel(Near2,Near2Sampler,at/64.+.5,6.).rgb),.333)+.01),.75,1.3);
+ match=clamp((dot(Texture2DSampleLevel(Earth,EarthSampler,uv,3.3).rgb,.333)+.01)/(dot(GROUND(Texture2DSampleLevel(Near3,NEARS,at/64.+.5,6.).rgb),.333)+.01),.75,1.3);
  match=lerp(1.,match,seen);
  map=lerp(map,s.rgb*match,seen), finest=lerp(finest,750.,seen);
 }
-if(sharp.g>0. && atMax<8.*.49) {
- LOOK(Near1,8.,94.)
- float seen=s.a*sharp.g*(1.-smoothstep(.40,.49,atMax/8.));
- CRISP(Near1,8.,94.)
- map=lerp(map,s.rgb*match,seen), finest=lerp(finest,94.,seen);
+if(sharp.b>0. && atMax<16.*.49) {
+ LOOK(Near2,16.,187.)
+ float seen=s.a*sharp.b*(1.-smoothstep(.40,.49,atMax/16.));
+ CRISP(Near2,16.,187.)
+ map=lerp(map,s.rgb*match,seen), finest=lerp(finest,187.,seen);
+}
+if(sharp.g>0. && atMax<4.*.49) {
+ LOOK(Near1,4.,47.)
+ float seen=s.a*sharp.g*(1.-smoothstep(.40,.49,atMax/4.));
+ CRISP(Near1,4.,47.)
+ map=lerp(map,s.rgb*match,seen), finest=lerp(finest,47.,seen);
 }
 if(sharp.r>0. && atMax<.49) {
  LOOK(Near0,1.,11.7)
@@ -396,7 +403,7 @@ if(fine<.6*finest || Fronts.w>0. || Look.w>0. || Dusty.y>0. || Dusty.z>0. || (Zo
 // Finer than the pictures, the ground goes on as it is in them: rougher where they are rough, with each finer step somewhat fainter, as in
 // photos of land. Woods and meadows are round and full of small shadows. Drawn: nobody knows what lies there.
 float detail=.76*(grain-.5);
-if(finest<100.) {
+if(finest<190.) {
  float leafy=saturate(5.*(map.g-max(map.r,map.b))/max(map.g,.01)), cell=1.3*finest, strong=1., sum=0., all=1e-4;
  for(int k=0;k<5;k++) {
   float seen=smoothstep(1.5,5.,cell/fine);
@@ -626,7 +633,7 @@ def import_texture(file, **properties):
 def map_inputs(mat):
     result = {name: (vector(mat, name), "RGBA") for name in ("Fronts", "Zones", "Since", "Look", "Melt", "Sharp", "Tide", "Paint", "MistSize", "MistLean", "MistSun", "Foam", "Dusty", "Sun", "Eclipse", "Street", "Danger")}
     result |= {name: (vector(mat, name), "RGB") for name in ("East", "North", "Up", "SharpAt", "SharpEast", "SharpNorth", "SheetUp", "SheetEast", "SheetNorth")}
-    for name, texture in {"Earth": earth, "Lights": lights, "Borders": borders, "Near0": earth, "Near1": earth, "Near2": earth, "Waves": borders, "Crest": borders, "Blast": borders, "Field": borders, "Ramp": borders, "Buried": borders}.items():
+    for name, texture in {"Earth": earth, "Lights": lights, "Borders": borders, "Near0": earth, "Near1": earth, "Near2": earth, "Near3": earth, "Waves": borders, "Crest": borders, "Blast": borders, "Field": borders, "Ramp": borders, "Buried": borders}.items():
         result[name] = (node(mat, "TextureObjectParameter", parameter_name=name, texture=texture, sampler_type=KINDS[texture]), "")
     result["Mist"] = volume(mat, "Mist")
     result["Drift"] = (node(mat, "ScalarParameter", parameter_name="Drift", default_value=0), "")
@@ -1587,7 +1594,7 @@ float2 base=At.xy/100.-Off;
 // A whole town around ground zero is too large for one fate: there everything goes by the distance from the middle.
 bool gone=false;
 if(Rings.x>.5) {
- float far0=length(base), u0=(min(far0/Rings.y,1.)*127.+.5)/128.;
+ float far0=length(base), u0=(min(far0/Rings.y,1.)*255.+.5)/256.;
  float4 falls0=Falls.SampleLevel(View.MaterialTextureBilinearClampedSampler,float2(u0,.25),0.), falls1=Falls.SampleLevel(View.MaterialTextureBilinearClampedSampler,float2(u0,.75),0.);
  Blow=float4(base/max(far0,1.),Rings.z-falls0.w,0.);
  Fall=float4(falls0.xz,falls1.xy);

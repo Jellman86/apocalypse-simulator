@@ -2655,7 +2655,7 @@ void FImpactControls::PlanCity()
 	using FRing = UImpactHouses::FRing;
 	const auto Ready = [this] {
 		Wait(1);
-		Until(120, [this] { return !Scene().GetHills()->IsLoading() && !Scene().GetImagery()->IsLoading() && Scene().GetProgress().Tasks().IsEmpty() && !Scene().GetCity()->IsWorking(); });
+		Until(120, [this] { return !Scene().GetHills()->IsLoading() && !Scene().GetImagery()->IsLoading() && Scene().GetProgress().Tasks().IsEmpty() && !Scene().GetCity()->IsWorking() && !Scene().GetCity()->IsGrowing(); });
 		Wait(1);
 	};
 	const auto At = [this](double Seconds, const FString& Name) {
@@ -2668,6 +2668,7 @@ void FImpactControls::PlanCity()
 	Click(TEXT("Close up"));
 	Ready();
 	Check(TEXT("The real town is below the bomb"), Real);
+	Check(TEXT("It goes on beyond the middle"), [this] { return FImpactTown::FarM() <= FImpactTown::ReachM ? FString() : True(*FString::Printf(TEXT("%d houses further out"), Scene().GetCity()->FarHouses()), Scene().GetCity()->FarHouses() > 1000); });
 	At(-1, TEXT("city_hiroshima_before"));
 	At(0.15, TEXT("city_hiroshima_flash"));
 	Check(TEXT("The fireball lights the land around it"), [this] { return True(TEXT("Light"), Scene().IsAblaze()); });
@@ -2695,6 +2696,7 @@ void FImpactControls::PlanCity()
 	Click(TEXT("On the ground"));
 	Click(TEXT("Simulate"));
 	Click(TEXT("Close up"));
+	Do([this] { Scene().bPlaying = false; Scene().SetTime(-1); Rig().Snap(); }); // later on the view is too far away for houses
 	Ready();
 	Check(TEXT("The town below a bomb on the ground"), Real);
 	Check(TEXT("There is a hole in the middle"), [this] { return True(TEXT("All gone"), Scene().GetRings()[0].Swept > 1.5) + True(TEXT("Not everywhere"), Scene().GetRings().Last().Swept < 1.5); });

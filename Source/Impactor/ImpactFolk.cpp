@@ -71,9 +71,9 @@ float Chance(int32 Row, int32 Column) { return static_cast<float>(Mixed(Mixed(7,
 } // namespace
 
 // The blue and the red are told apart by people who cannot see red or green, too, and by how bright they are.
-FLinearColor FImpactFolk::Alive(double Place) { return Shade(0x393c40, 0xf7f7f4, Place); }
-FLinearColor FImpactFolk::Killed(double Place) { return Shade(0xa8241e, 0xff5a4c, Place); }
-FLinearColor FImpactFolk::Hurt(double Place) { return Shade(0x2f6c9a, 0x74c8f4, Place); }
+FLinearColor FImpactFolk::Alive(double Place) { return Shade(0x34373b, 0xf7f7f4, FMath::Pow(FMath::Max(Place, 0.0), 1.7)); } // so that towns stand out
+FLinearColor FImpactFolk::Killed(double Place) { return Shade(0xd63a30, 0xff5a4c, Place); }
+FLinearColor FImpactFolk::Hurt(double Place) { return Shade(0x3f86ba, 0x74c8f4, Place); }
 
 bool FImpactFolk::Knows(const AImpactScene& Scene) { return Scene.DeathsOf() != 0; }
 

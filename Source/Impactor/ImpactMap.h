@@ -80,8 +80,8 @@ class UImpactImagery : public UObject
 	GENERATED_BODY()
 
 public:
-	static constexpr int32 Levels = 3;
-	static constexpr double HalfWidthM[Levels] = {12000, 96000, 768000};
+	static constexpr int32 Levels = 4;
+	static constexpr double HalfWidthM[Levels] = {12000, 48000, 192000, 768000}; // M_Ground has them too
 
 	// Call every frame with the place that should be sharp, as a direction in Earth's own axes. Loading starts once it
 	// has stayed the same for a moment, so that dragging a slider does not fetch pictures all along the way. Those of the

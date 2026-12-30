@@ -338,6 +338,7 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 	}
 	CloudOver.Seconds = -1;
 	double Most = -1, Glows = 0;
+	CloudFills = 0;
 	const double Eyes = bLookFromHome && bHours ? FMath::Clamp(Opened, 1.0, 8.0) : 1; // which have opened in the morning, and see a fire as that much brighter. The limit is our own
 	const APlayerCameraManager* Seer = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->PlayerCameraManager : nullptr;
 	for (UImpactCloud::FStand& S : Stands)
@@ -353,6 +354,7 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 		{
 			const double AwayM = (Seer->GetCameraLocation() / 100 - S.BaseM - S.Up * Now.smokeMiddleM).Size(), Kelvin = FMath::Max(FMath::Min(S.SkinK, Now.hottestK), 800.0);
 			const double Fills = FMath::Min(1.0, UE_DOUBLE_PI * FMath::Square(Now.smokeRadiusM / FMath::Max(AwayM, 1.0)) / 0.15);
+			CloudFills += S.Share * FMath::Min(1.0, UE_DOUBLE_PI * FMath::Square(Now.cloudRadiusM / FMath::Max(AwayM, 1.0)) / 0.3);
 			Glows += Eyes * S.Share * Fills * FMath::Min(1.0, FMath::Pow(Kelvin / 1750, 4)) * FMath::Exp(25690 * (1 / 1620.0 - 1 / FMath::Clamp(Kelvin, 1750.0, 3000.0)));
 		}
 	}

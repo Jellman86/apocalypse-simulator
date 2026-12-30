@@ -12,6 +12,7 @@ class FImpactTown
 {
 public:
 	static constexpr double ReachM = 2200; // from the observer
+	static double FarM(); // and that of the outskirts, which only have what can be seen from there. The same as ReachM where there are none
 	enum EKind
 	{
 		Wall,
@@ -49,6 +50,8 @@ public:
 	TArray<FPlant> Trees;
 	int32 Houses = 0;
 	bool bReal = false;
+	double BuiltM = ReachM; // how far every building is there
+	double WoodPerM2 = 0;	// trees in a wood, close by
 	struct FBlock
 	{
 		TArray<FVector2D, TInlineAllocator<4>> Corners;
@@ -61,6 +64,14 @@ public:
 
 	static FImpactTown Invent(double PeopleKm2, double Wooded, double LatitudeDeg, uint32 Seed);
 	static FImpactTown Of(const impact::StreetMap& Map, double Wooded, double LatitudeDeg, uint32 Seed);
+	// What lies around that, out to FarM(): plainer, and thinning out with the distance instead of ending somewhere.
+	struct FCore
+	{
+		double BuiltM = 0, WoodPerM2 = 0;
+	};
+	static FImpactTown Outskirts(const impact::StreetMap& Map, const FCore& Core, double Wooded, double LatitudeDeg, uint32 Seed);
+	// Cut like a cake, so that the card can leave out the slices that are out of sight.
+	TArray<FImpactTown> Slices(int32 Many) const;
 	// From level ground to how it really lies: things stand upright on it, and streets and fields follow it.
 	void Settle(const impact::Terrain& Land);
 	// Whether so many people could live in the buildings on the map. In some countries most are missing.

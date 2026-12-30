@@ -503,18 +503,23 @@ float dustLifted(float densityKgM3, float frictionMps)
 void CloudFlow::ground(float dt)
 {
     // Friction speed from the wind in the lowest layer, by the law of the wall over open country, 3 cm rough.
-    // The blast of a bomb is far beyond any storm that dust was ever measured in. There the ground gives up grains until bringing them up to the speed
-    // of the wind takes all of its pull: u*^2 / u for every kilogram of air. That needs loose soil. 15 kt at 160 m then lift 0.09 million tonnes a
-    // megaton. The clouds of low explosions in the air held 0.1 (National Research Council 2005, Effects of Nuclear Earth-Penetrator and Other Weapons,
-    // ch. 6), though in the simulation most of it stays closer to the ground. Between which winds the one takes over from the other, 25 and 60 m/s or so, is our choice.
+    // The blast of a bomb is far beyond any storm that dust was ever measured in. Where the friction speed is ten times what the soil needs to start
+    // blowing, the wind keeps the grains up and scours the ground as it blows (Owen 1964, J. Fluid Mech. 20, 225), and what they add to a boundary
+    // layer follows from Mirels (1984), AIAA J. 22, 1582. Both as in Gaj & Small (1991), DNA-TR-90-71, eqs. 2, 4 and 6. The soil is bare dry silt loam
+    // (Gillette 1988, J. Geophys. Res. 93, 12645, table 1). Wet ground, grass and streets give much less. Low explosions then lift 0.08 to 0.2 million
+    // tonnes a megaton, and their clouds held about 0.1 (National Research Council 2005, Effects of Nuclear Earth-Penetrator and Other Weapons).
+    // The dust ends 2 to 3 fireballs out, as at the tests in Nevada, and there is none below bombs that burst as high as that of Hiroshima.
+    constexpr float loam = 1.08F;
     const float cellM = static_cast<float>(m_cellM), drag = 0.4F / std::log(std::max(2.F, 0.5F * cellM / 0.03F));
     for (int i = 0; i < m_columns; ++i)
     {
         const float density = at(kDensity, i, 0) + m_density[0], wind = std::abs(at(kAlong, i, 0)) / density, friction = drag * wind;
         if (m_dusty)
         {
-            const float strong = std::clamp((wind - 25) / 35, 0.F, 1.F);
-            at(kDust, i, 0) += std::lerp(dustLifted(density, friction), density * friction * drag, strong * strong * (3 - 2 * strong)) * dt / cellM;
+            float lifted = dustLifted(density, friction);
+            if (friction > 10 * loam)
+                lifted = std::max(lifted, 3.92F * std::pow(friction / loam, 0.24F) * density * friction * drag);
+            at(kDust, i, 0) += lifted * dt / cellM;
         }
     }
 }

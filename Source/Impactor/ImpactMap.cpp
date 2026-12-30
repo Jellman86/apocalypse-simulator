@@ -461,12 +461,12 @@ void UImpactImagery::Finish(int32 Level, TSharedRef<FPicture> Picture)
 
 void UImpactImagery::Apply(UMaterialInstanceDynamic* Material, TFunctionRef<FVector(const FVector&)> FromEarth) const
 {
-	static const FName Names[Levels] = {TEXT("Near0"), TEXT("Near1"), TEXT("Near2")};
+	static const FName Names[Levels] = {TEXT("Near0"), TEXT("Near1"), TEXT("Near2"), TEXT("Near3")};
 	for (int32 i = 0; i < Levels; ++i)
 		if (Textures[i])
 			Material->SetTextureParameterValue(Names[i], Textures[i]);
 	const FVector East = FVector::CrossProduct(FVector::UpVector, ShownAt).GetSafeNormal(1e-12, FVector::RightVector);
-	Material->SetVectorParameterValue(TEXT("Sharp"), FLinearColor(Shown[0], Shown[1], Shown[2], 0));
+	Material->SetVectorParameterValue(TEXT("Sharp"), FLinearColor(Shown[0], Shown[1], Shown[2], Shown[3]));
 	Material->SetVectorParameterValue(TEXT("SharpAt"), FLinearColor(FromEarth(ShownAt) * R - FVector(0, 0, R)));
 	Material->SetVectorParameterValue(TEXT("SharpEast"), FLinearColor(FromEarth(East)));
 	Material->SetVectorParameterValue(TEXT("SharpNorth"), FLinearColor(FromEarth(FVector::CrossProduct(ShownAt, East))));

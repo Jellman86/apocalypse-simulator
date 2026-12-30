@@ -71,13 +71,15 @@ public:
 		double ReachM = 0, Seconds = 0; // now
 		uint32 Version = 0; // of the scenario
 	};
-	static constexpr int32 RingCount = 128;
+	static constexpr int32 RingCount = 256; // M_Houses has it too
 	// Call it every frame. The street map is only asked for over the internet when `bMap` is set.
 	void Show(bool bOn, bool bMap, const FPlace& Place, const FFate& Fate, const FRings* Rings = nullptr);
 	bool IsWorking() const { return Loading.IsValid() || Making.IsValid(); }
+	bool IsGrowing() const { return FarLoading.IsValid() || FarMaking.IsValid() || (bWide && !(Spread && Laid && *Spread == *Laid)); } // the outskirts, which come later
 	bool IsShown() const;
 	bool IsReal() const { return bReal && IsShown(); }
 	int32 Houses() const { return Count; }
+	int32 FarHouses() const { return Outside; }
 	int32 Planted() const { return Woods; }
 	double Dusty() const { return Raised * Built; } // against a town whose houses have all just fallen, 0 to 1
 	double Smoky() const { return Burning * Built; } // the same for one in which all burn
@@ -88,6 +90,15 @@ private:
 	static double WoodedAt(const FVector2D& Place);
 	TFuture<FImpactStreets::FMap> Loading;
 	TFuture<FImpactTown> Making;
+	TFuture<FImpactStreets::FMap> FarLoading;
+	struct FOuter
+	{
+		FImpactTown Town;
+		TArray<FImpactTown> Slices;
+	};
+	TFuture<FOuter> FarMaking;
+	void Widen(); // by the outskirts
+	void Grow(const FImpactTown& Town); // its trees
 	struct FAsked
 	{
 		FVector2D Place;
@@ -95,8 +106,10 @@ private:
 		std::shared_ptr<const impact::Terrain> Land;
 		bool operator==(const FAsked& Other) const { return bMap == Other.bMap && Land == Other.Land && Place.Equals(Other.Place, 1e-5); }
 	};
-	TOptional<FAsked> Laid, Asked; // what the houses are for
-	int32 Count = 0, Woods = 0;
+	TOptional<FAsked> Laid, Asked, Spread, Spreading; // what the houses are for, and the outskirts
+	FImpactTown::FCore Core;
+	bool bWide = false; // whether there will be some
+	int32 Count = 0, Woods = 0, Outside = 0;
 	TArray<FFloat16> Sent; // to `Falls`
 	double Built = 0, Raised = 0, Burning = 0;
 	TArray<FImpactTown::FBlock> Blocks;
@@ -104,6 +117,7 @@ private:
 	FVector Eye = FVector(0, 0, 30);
 	bool bReal = false;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Mesh;
+	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Wide; // the outskirts, in slices
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Material;
 	UPROPERTY() TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> Trees; // by FImpactTown::EPlant
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Leaves;
