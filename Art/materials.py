@@ -261,7 +261,10 @@ float3 apart=float3(d.xy*R,(d.z-1.)*R)-SharpAt;
 float2 at=float2(dot(apart,SharpEast),-dot(apart,SharpNorth))/24000.;
 float2 strip=sideways ? ddx(at) : ddy(at);
 float4 s;
-#define LOOK(T,Wide,Metres) { s=0.; for(int k=0;k<looks;k++) s+=Texture2DSampleLevel(T,T##Sampler,(at+strip*((k+.5)/looks-.5))/Wide+.5,log2(pixel/slant/Metres)); s/=looks; }
+// In true colours of Sentinel-2 full white is ground that sends back 36% of the light (ESA, Sentinel-2 Products Specification Document,
+// TCI). Read as a photo it would be a snowfield. This is close to the real share, from dark woods to pale roofs.
+#define GROUND(C) ((C)/(1.+1.6*(C)))
+#define LOOK(T,Wide,Metres) { s=0.; for(int k=0;k<looks;k++) s+=Texture2DSampleLevel(T,T##Sampler,(at+strip*((k+.5)/looks-.5))/Wide+.5,log2(pixel/slant/Metres)); s/=looks; s.rgb=GROUND(s.rgb); }
 float3 sharp=Sharp.rgb*step(0.,dot(d,SharpAt+float3(0.,0.,R))); // and not on the far side of the globe
 float atMax=max(abs(at.x),abs(at.y));
 float3 match=1.;
@@ -269,13 +272,14 @@ float3 match=1.;
 // are softer than their points. How much does so is also how rough the ground is, for the finer detail that is drawn below.
 float uneven=0.;
 #define CRISP(T,Wide,Metres) { float far4=1.-smoothstep(.3*Metres,1.5*Metres,fine); if(far4>0.) { \
- float3 soft=Texture2DSampleLevel(T,T##Sampler,at/Wide+.5,2.2).rgb, stands=s.rgb-soft; \
- uneven=lerp(uneven,saturate(3.*dot(abs(stands),.333)/max(dot(soft,.333),.01)),seen); s.rgb=clamp(s.rgb+.9*far4*stands,.45*s.rgb,1.8*s.rgb); } }
+ float3 soft=GROUND(Texture2DSampleLevel(T,T##Sampler,at/Wide+.5,2.2).rgb), stands=s.rgb-soft; \
+ uneven=lerp(uneven,saturate(3.*dot(abs(stands),.333)/max(dot(soft,.333),.01)),seen); s.rgb=clamp(s.rgb+.5*far4*stands,.55*s.rgb,1.5*s.rgb); } }
 if(sharp.b>0. && atMax<64.*.49) {
  LOOK(Near2,64.,750.)
  float seen=s.a*sharp.b*(1.-smoothstep(.40,.49,atMax/64.));
  // They are brighter than the map in places, so give them its colours averaged over 48 km.
- match=clamp((Texture2DSampleLevel(Earth,EarthSampler,uv,3.3).rgb+.01)/(Texture2DSampleLevel(Near2,Near2Sampler,at/64.+.5,6.).rgb+.01),.35,1.6);
+ // Only how bright they are: beside a sea, which has other colours on the two, the land would turn blue.
+ match=clamp((dot(Texture2DSampleLevel(Earth,EarthSampler,uv,3.3).rgb,.333)+.01)/(dot(GROUND(Texture2DSampleLevel(Near2,Near2Sampler,at/64.+.5,6.).rgb),.333)+.01),.75,1.3);
  match=lerp(1.,match,seen);
  map=lerp(map,s.rgb*match,seen), finest=lerp(finest,750.,seen);
 }
@@ -1642,6 +1646,7 @@ normal = custom(
     + """
 float3 n=normalize(cross(ddy(P),ddx(P))+1e-12);
 n=dot(n,P)>0. ? -n : n;
+if(Kind.x>3.5 && Kind.x<5.5) return normalize(Round); // as round as the land they lie on
 if(Kind.x>1.5 && Kind.x<2.5) {
  float3 q=float3(Off,High.x)*3.7+Luck.x*90.;
  float near1=saturate(1.5-.7*length(fwidth(q)));

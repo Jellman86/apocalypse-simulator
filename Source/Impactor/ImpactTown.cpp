@@ -621,6 +621,11 @@ void FImpactTown::Settle(const impact::Terrain& Land)
 			constexpr double Around = 8;
 			Up = FMath::Max(Height(Place), (Height(Place + FVector2D(Around, 0)) + Height(Place - FVector2D(Around, 0)) + Height(Place + FVector2D(0, Around)) + Height(Place - FVector2D(0, Around))) / 4);
 			Up += 0.15;
+			// Lit as the slope they lie on. By its triangles a big lawn on a hill would look folded out of paper.
+			constexpr double Reaching = 10;
+			const double East = Height(Place + FVector2D(Reaching, 0)) - Height(Place - FVector2D(Reaching, 0)), South = Height(Place + FVector2D(0, Reaching)) - Height(Place - FVector2D(0, Reaching));
+			if (static_cast<EKind>(FMath::RoundToInt32(What[i].X)) != Water)
+				Normals[i] = decltype(Normals)::ElementType(FVector(-East, -South, 2 * Reaching).GetSafeNormal());
 		}
 		else
 		{
