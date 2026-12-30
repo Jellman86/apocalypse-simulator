@@ -18,7 +18,7 @@ draft=(--draft)
 # 0.6 and 0.6.1 are both under "## 0.6". The app writes its version into its log.
 minor="$(cut -d. -f1,2 <<< "$number")"
 grep -qE "^ProjectVersion=$minor(\.|\$)" Config/DefaultGame.ini || { echo "Set ProjectVersion in Config/DefaultGame.ini to $number first"; exit 1; }
-news="$(awk -v head="## $minor" '$0 == head { on = 1; next } /^## / { on = 0 } on' Docs/NEWS.md | sed -E "s|\]\(([A-Z]+\.md)\)|](https://github.com/$(gh repo view --json nameWithOwner -q .nameWithOwner)/blob/$version/Docs/\1)|g")"
+news="$(awk -v head="## $minor" '$0 == head { on = 1; next } /^## / { on = 0 } on' Docs/NEWS.md | sed -E "s|\]\(([A-Z]+\.md(#[a-z0-9-]+)?)\)|](https://github.com/$(gh repo view --json nameWithOwner -q .nameWithOwner)/blob/$version/Docs/\1)|g")"
 [[ -n "$news" ]] || { echo "Docs/NEWS.md says nothing about $minor"; exit 1; }
 ( cd Saved/Package && shasum -a 256 "${files[@]:t}" > "Checksums-$number.txt" )
 gh release create "$version" "${files[@]}" "Saved/Package/Checksums-$number.txt" --target "$(git rev-parse HEAD)" \

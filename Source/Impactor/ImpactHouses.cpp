@@ -104,6 +104,16 @@ void UImpactHouses::Grow(const FImpactTown& Town)
 	}
 }
 
+int32 UImpactHouses::Planted(const FBox2D& Within) const
+{
+	int32 Out = 0;
+	for (const UHierarchicalInstancedStaticMeshComponent* All : Trees)
+		for (int32 i = 0; i < All->GetInstanceCount(); ++i)
+			if (FTransform Where; All->GetInstanceTransform(i, Where) && Within.IsInside(FVector2D(Where.GetLocation()) / 100))
+				++Out;
+	return Out;
+}
+
 // Once the town itself stands. It needs more squares of the street map, and nobody should have to wait for those.
 void UImpactHouses::Widen()
 {

@@ -2718,12 +2718,15 @@ void FImpactControls::PlanCity()
 		}
 		return True(*FString::Printf(TEXT("%.1f m off at most, on hills of up to %.0f m"), Worst, Steepest), Worst < 3 && Steepest > 40);
 	});
+	Check(TEXT("No tree stands in the bay"), [this] {
+		return Same(TEXT("Trees"), Scene().GetCity()->Planted(FBox2D(FVector2D(1700, -500), FVector2D(2700, 2000))), 0, 0) + True(TEXT("But some on the land"), Scene().GetCity()->Planted(FBox2D(FVector2D(-2000, -2000), FVector2D(0, 0))) > 100);
+	});
 	At(-1, TEXT("city_slope_before"));
 	Do([this] { Rig().Orbit(30, -20); Rig().Zoom(5); });
 	Wait(1);
 	Shot(TEXT("city_slope_near"));
 	At(20, TEXT("city_slope_20s"));
-	Do([this] { Scene().SetTime(0.5); });
+	Do([this] { Scene().SetTime(6); });
 	Wait(1);
 	Check(TEXT("The picture is stopped down for the fireball"), [this] { return True(*FString::Printf(TEXT("%.2f stops"), Scene().GetStoppedDown()), Scene().GetStoppedDown() > 0.1); });
 	Watch(TEXT("pinatubo"));

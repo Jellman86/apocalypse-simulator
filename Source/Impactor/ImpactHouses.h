@@ -83,6 +83,7 @@ public:
 	int32 Houses() const { return Count; }
 	int32 FarHouses() const { return Outside; }
 	int32 Planted() const { return Woods; }
+	int32 Planted(const FBox2D& Within) const; // metres north and east
 	const TArray<FImpactTown::FBlock>& Standing() const { return Blocks; }
 	double Dusty() const { return Raised * Built; } // against a town whose houses have all just fallen, 0 to 1
 	double Smoky() const { return Burning * Built; } // the same for one in which all burn
