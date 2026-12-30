@@ -171,6 +171,9 @@ class IMPACTCORE_API Passage
     }
 
   private:
+    friend struct BakeCodec;
+    friend class StarPass;
+    Passage() = default;
     struct Moment
     {
         std::array<Space, kOrbs> at, moves;

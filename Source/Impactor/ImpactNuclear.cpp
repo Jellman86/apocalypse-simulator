@@ -5,6 +5,7 @@
 #include "ImpactFluid.h"
 #include "ImpactMap.h"
 #include "ImpactOcean.h"
+#include "ImpactCore/Bake.h"
 
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyLightComponent.h"
@@ -285,13 +286,17 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 	std::optional<impact::CloudCause> Cause = IsNuclear() ? impact::CloudCause::fromNuclear(Bombs.Bomb()) : Digging();
 	if (Cause)
 	{
-		// In steps, so that a move of a few kilometres does not start everything again.
-		const FVector2D At = IsNuclear() ? PlaceOf(FVector(Bombs.Places()[Bombs.MainIndex()])) : FVector2D(LatitudeDeg, LongitudeDeg);
-		Cause->damp = FMath::GridSnap(impact::dampAt(At.X, At.Y), 0.05);
-		if (IsNuclear())
-			Cause->water = UImpactOcean::DepthAt(At.X, At.Y) > 0;
+		// A published war spans whole countries using one cloud per weapon kind, so keep the default land air.
+		// Single bombs and asteroids take the humidity (and water) of their place in coarse steps.
+		if (!IsNuclear() || !Bombs.War())
+		{
+			const FVector2D At = IsNuclear() ? PlaceOf(FVector(Bombs.Places()[Bombs.MainIndex()])) : FVector2D(LatitudeDeg, LongitudeDeg);
+			Cause->damp = impact::snapDamp(impact::dampAt(At.X, At.Y));
+			if (IsNuclear())
+				Cause->water = UImpactOcean::DepthAt(At.X, At.Y) > 0;
+		}
 	}
-	Cloud->Follow(Cause ? &*Cause : nullptr, !bEditing && (IsNuclear() || Setup == ESetup::None));
+	Cloud->Follow(Cause ? &*Cause : nullptr, !bEditing && (IsNuclear() || Setup == ESetup::None), Setup == ESetup::None, Ready.IsWorking());
 	TArray<UImpactCloud::FStand, TInlineAllocator<UImpactCloud::Most>> Stands;
 	const bool bSeen = Cause && bShowMushroom && !bFromAbove && !IsOverlayOn() && Setup == ESetup::None && Cloud->IsReady();
 	if (bSeen && IsRock() && Time > 0)

@@ -261,6 +261,7 @@ public:
 	bool CanStop() const;
 	bool IsGrowing() const;	  // what the picture itself is made from is still being simulated
 	bool AwaitsWaves() const; // the tsunami is worked out once the impact is
+	bool HasPendingWork() const; // something for this event has not finished or started yet
 	bool WasCut() const;
 	bool IsWaiting() const { return bWaiting; } // playback has caught up with the simulation
 	double FluidSeconds() const; // since first contact, at the moment shown
@@ -416,6 +417,7 @@ public:
 	const UImpactOcean* GetOcean() const { return Ocean; }
 	UImpactOcean* GetOcean() { return Ocean; }
 	const UImpactBlast* GetBlast() const { return Shock; }
+	UImpactBlast* GetBlast() { return Shock; }
 	UImpactCloud* GetCloud() const { return Cloud; }
 	const class UImpactEars* GetEars() const { return Ears; }
 	const std::vector<impact::Arrival>& HeardAtHome(); // the bangs that reach the observer's place, in order

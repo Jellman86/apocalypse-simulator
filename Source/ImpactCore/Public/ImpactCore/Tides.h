@@ -147,8 +147,9 @@ class IMPACTCORE_API Tides
 
       private:
         friend class Tides;
+        friend class BakeStore;
         std::shared_ptr<const struct TideChart> m_chart;
-        std::vector<float> m_highest, m_lowest;
+        std::vector<float> m_highest, m_lowest, m_fastest;
     };
     std::shared_ptr<const Extremes> extremes() const; // null before the first
     struct Toll
@@ -179,6 +180,8 @@ class IMPACTCORE_API Tides
     Wave wave(double latitudeDeg, double longitudeDeg, double periodS, int periods) const;
 
   private:
+    friend class BakeStore;
+    Tides() = default;
     struct Snapshot;
     void work();
     struct Pair

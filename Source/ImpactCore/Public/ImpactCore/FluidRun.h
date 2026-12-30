@@ -97,6 +97,8 @@ class IMPACTCORE_API FluidRun
     double mesh(double seconds, FluidMesh &out, int threads, const FluidLook &look = {}) const;
 
   private:
+    friend class BakeStore;
+    FluidRun() = default;
     struct Snapshot;
     void work();
     double rimDiameter() const;
@@ -112,6 +114,9 @@ class IMPACTCORE_API FluidRun
     mutable std::mutex m_lock; // guards the rest
     std::vector<std::shared_ptr<const Snapshot>> m_snapshots;
     std::shared_ptr<const Air> m_air;
+    std::vector<Landing> m_landings;
+    std::vector<Piston> m_pistons;
+    double m_widest = 0.0;
     std::vector<Zone> m_zones;
     std::vector<RiskRing> m_risks;
     FluidProgress m_progress;

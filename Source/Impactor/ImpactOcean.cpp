@@ -1,10 +1,14 @@
 #include "ImpactOcean.h"
+#include "ImpactBake.h"
+#include "ImpactCore/Bake.h"
 #include "ImpactCore/Veil.h"
 
+#include "ImpactPace.h"
 #include "ImpactWork.h"
 
 #include "Engine/Texture2D.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/CoreDelegates.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 
@@ -30,6 +34,9 @@ void UImpactOcean::Load()
 	if (bAsked)
 		return;
 	bAsked = true;
+	if (PLATFORM_IOS || FImpactPace::Size() < 2)
+		impact::Sea::setChartCacheBytes(8 * 1024 * 1024);
+	FCoreDelegates::GetMemoryTrimDelegate().AddStatic(&impact::Sea::clearChartCache);
 	FImpactWork::Start([] {
 		TArray<uint8> Raw;
 		const FString Path = FPaths::ProjectContentDir() / TEXT("Data/Relief.bin");
@@ -77,12 +84,13 @@ void UImpactOcean::Stop()
 		FImpactWork::Start([Old = MoveTemp(Sea)]() mutable { Old.reset(); });
 	}
 	Sea = nullptr;
+	Loading = {};
 	Known.Reset();
 	AskedSeconds = -1;
 	DrawnSeconds = -1;
 	bShown = bHasPicture = false;
 	CrestSeconds = 0;
-	bStarted = false;
+	bStarted = bCheckedKey = bBakeHit = bSaved = false;
 }
 
 void UImpactOcean::BeginDestroy()
@@ -90,28 +98,72 @@ void UImpactOcean::BeginDestroy()
 	if (Sea)
 		Sea->cancel();
 	Sea = nullptr;
+	Loading = {};
 	Super::BeginDestroy();
 }
 
-void UImpactOcean::Follow(const FCause& Cause)
+void UImpactOcean::Follow(const FCause& Cause, bool bImmediate)
 {
 	const double Clock = FPlatformTime::Seconds();
-	if ((Cause.Impact != nullptr) != (Now.Impact != nullptr) || Cause.Number != Now.Number || Cause.LatitudeDeg != Now.LatitudeDeg || Cause.LongitudeDeg != Now.LongitudeDeg || Cause.Air != Now.Air || Cause.Quake != Now.Quake)
+	if ((Cause.Impact != nullptr) != (Now.Impact != nullptr) || Cause.Number != Now.Number || Cause.LatitudeDeg != Now.LatitudeDeg || Cause.LongitudeDeg != Now.LongitudeDeg || Cause.Air != Now.Air || Cause.Quake != Now.Quake || Cause.FluidDetail != Now.FluidDetail)
 	{
 		Now = Cause;
 		Since = Clock;
 		Stop();
 	}
-	if (!bStarted && (Cause.Impact || Cause.Quake) && Relief() && Clock - Since > 0.5)
-	{
-		bStarted = true;
+	const auto StartLive = [&] {
+		bSaved = false;
 		if (Cause.Quake)
-			Sea = std::make_shared<impact::Sea>(impact::Scenario(), Now.LatitudeDeg, Now.LongitudeDeg, Relief(), Cause.Quake->sea(), impact::SeaSettings{.columns = PLATFORM_IOS ? 1152 : 2304}); // the finer one agrees better with what was measured on coasts. See Docs/QUAKES.md
+			Sea = std::make_shared<impact::Sea>(impact::Scenario(), Now.LatitudeDeg, Now.LongitudeDeg, Relief(), Cause.Quake->sea(), ActiveSettings);
 		else
 		{
 			const impact::SeaSource Source = impact::SeaSource::fromLaws(*Cause.Impact, Now.Air);
-			Sea = std::make_shared<impact::Sea>(Cause.Impact->scenario(), Now.LatitudeDeg, Now.LongitudeDeg, Relief(), Source, impact::SeaSettings{.columns = impact::SeaSettings::columnsFor(Source)});
+			Sea = std::make_shared<impact::Sea>(Cause.Impact->scenario(), Now.LatitudeDeg, Now.LongitudeDeg, Relief(), Source, ActiveSettings);
 		}
+	};
+	if (!bStarted && (Cause.Impact || Cause.Quake) && Relief())
+	{
+		if (!bCheckedKey)
+		{
+			bCheckedKey = true;
+			ActiveSettings = impact::SeaSettings{};
+			if (Cause.Quake)
+			{
+				ActiveSettings.columns = PLATFORM_IOS ? 1152 : 2304; // the finer one agrees better with what was measured on coasts. See Docs/QUAKES.md
+				ActiveKey = impact::BakeStore::seaQuakeKey(Cause.Quake->scenario(), Now.LatitudeDeg, Now.LongitudeDeg, Cause.Quake->onKnownPlate(), ActiveSettings.columns, ActiveSettings.hours);
+			}
+			else
+			{
+				const impact::SeaSource Source = impact::SeaSource::fromLaws(*Cause.Impact, Now.Air);
+				ActiveSettings.columns = impact::SeaSettings::columnsFor(Source);
+				ActiveKey = impact::BakeStore::seaRockKey(Cause.Impact->scenario(), Now.LatitudeDeg, Now.LongitudeDeg, ActiveSettings.columns, Now.Air ? Now.FluidDetail : 0.0, ActiveSettings.hours);
+			}
+			bBakeHit = impact::BakeStore::global().has(ActiveKey);
+		}
+		if (bBakeHit)
+		{
+			bStarted = true;
+			const impact::Scenario Sc = Cause.Impact ? Cause.Impact->scenario() : impact::Scenario();
+			Loading = FImpactWork::Start([Key = ActiveKey, Sc, Lat = Now.LatitudeDeg, Lon = Now.LongitudeDeg, Floor = Relief(), Settings = ActiveSettings] {
+				return impact::BakeStore::global().loadSea(Key, Sc, Lat, Lon, Floor, Settings);
+			});
+		}
+		else if (bImmediate || Clock - Since > 0.5)
+		{
+			bStarted = true;
+			StartLive();
+		}
+	}
+	if (Loading.IsValid() && Loading.IsReady())
+	{
+		std::shared_ptr<impact::Sea> Loaded = Loading.Consume();
+		if (Loaded)
+		{
+			Sea = MoveTemp(Loaded);
+			bSaved = true;
+		}
+		else if ((Cause.Impact || Cause.Quake) && Relief())
+			StartLive();
 	}
 
 	if (Asking.IsValid() && Asking.IsReady())
@@ -120,9 +172,17 @@ void UImpactOcean::Follow(const FCause& Cause)
 		if (Sea && AskedSeconds >= 0)
 			Known = MoveTemp(Answer);
 	}
-	if (!Sea || Asking.IsValid())
+	if (!Sea)
 		return;
 	const impact::SeaProgress P = Sea->progress();
+	if (P.finished && !bSaved)
+	{
+		bSaved = true;
+		if (ImpactBake::CanCache() && !impact::BakeStore::global().hasInReadOnly(ActiveKey))
+			ImpactBake::SaveAsync([Key = ActiveKey, Saved = Sea] { impact::BakeStore::global().saveSea(Key, *Saved, 3); });
+	}
+	if (Asking.IsValid())
+		return;
 	if (P.seconds > 0 && (HomeAt != AskedHome || TownsAt != AskedTowns || (P.seconds != AskedSeconds && (P.finished || Clock - AskedAt > 1))))
 	{
 		AskedHome = HomeAt;

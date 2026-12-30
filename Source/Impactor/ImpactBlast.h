@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Async/Future.h"
 #include "ImpactCore/Blast.h"
 #include "ImpactBlast.generated.h"
 
@@ -18,8 +19,9 @@ public:
 	// Call it every frame. The number is that of the scenario, and changes with it. Work starts once it has stayed the
 	// same for a moment, and only if there is something to simulate. Returns true if this has just given the impact a
 	// better blast than it had.
-	bool Follow(impact::Simulation& Impact, uint32 Number, bool bMayStart);
-	bool IsWorking() const { return Run != nullptr; }
+	bool Follow(impact::Simulation& Impact, uint32 Number, bool bMayStart, bool bImmediate = false);
+	bool IsWorking() const { return Run != nullptr || Loading.IsValid(); }
+	bool IsDone(uint32 Number) const { return bDone && Now == Number; }
 	impact::BlastProgress Progress() const { return Run ? Run->progress() : impact::BlastProgress(); }
 
 	// Shows it this long after the burst or impact.
@@ -27,12 +29,14 @@ public:
 	virtual void BeginDestroy() override;
 
 	void Stop();
+	void ClearCache() { Results.Reset(); }
 	void Settle(); // for what is known by now
 	bool IsCut() const { return bCut; }
 	void Renew(); // what was cut starts afresh
 
 private:
 	std::shared_ptr<impact::BlastRun> Run;
+	TFuture<std::shared_ptr<const impact::BlastMap>> Loading;
 	struct FResult
 	{
 		impact::Scenario Of;
@@ -41,7 +45,7 @@ private:
 	TArray<FResult> Results; // the last few that were finished
 	uint32 Now = 0;
 	double Since = 0; // when that last changed
-	bool bDone = false, bCut = false;
+	bool bDone = false, bCut = false, bLoadFailed = false;
 
 	uint32 Drawn = 0; // the scenario that is in the picture, and the blast it had
 	const impact::BlastMap* DrawnMap = nullptr;

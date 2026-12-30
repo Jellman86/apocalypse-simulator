@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ImpactCore/Bake.h"
 #include "ImpactCore/StillEarth.h"
 #include "ImpactCore/SuddenStop.h"
 
@@ -24,6 +25,7 @@ public:
 		// At even steps of the turning that is lost, from today's to none.
 		static constexpr int32 Steps = 32;
 		impact::StillEarth::Whole Worlds[Steps + 1];
+		TArray<impact::StillEarth::Lives> BakedLives;
 		impact::StillEarth::Whole World(double Turning) const;
 	};
 	const FKnown* Known() const { return Latest.Get(); } // null until it has been worked out. It holds for every choice
@@ -31,7 +33,7 @@ public:
 	uint32 Version() const { return Changes; }
 	double GetProgress() const { return Latest ? 0.8 + (bCounted ? 0.2 : 0.0) : 0.8 * Doing->done.load(); }
 	void Tick(bool bShown); // a sudden stop is only worked out while it is shown
-	void Stop() { Doing->stop = true, Rushing.reset(); } // for good
+	void Stop() { Doing->stop = true, CountDoing->stop = true, RushLoading = {}, Rushing.reset(); } // for good
 
 	// If it stops at once, what the sea and the air do. Null until it runs. It is still being worked out while one watches.
 	const impact::SuddenStop* Rush() const { return Rushing.get(); }
@@ -49,8 +51,12 @@ private:
 	TArray<impact::StillEarth::Lives> Counted;
 	bool bCounted = false;
 	std::shared_ptr<impact::SuddenStop> Rushing;
+	TFuture<std::optional<impact::BakedSuddenStop>> RushLoading;
+	impact::StopSettings RushSettings;
 	double RushingTo = -1; // the speed that is left
+	bool bRushSaved = false;
 	TOptional<impact::SuddenStop::Toll> Dead;
 	TFuture<impact::SuddenStop::Toll> Bury;
 	std::shared_ptr<impact::Work> Doing = std::make_shared<impact::Work>();
+	std::shared_ptr<impact::Work> CountDoing = std::make_shared<impact::Work>();
 };

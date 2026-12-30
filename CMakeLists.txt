@@ -1,6 +1,6 @@
 # Builds the physics core, its tests and the command-line tool without Unreal.
 cmake_minimum_required(VERSION 3.20)
-project(Impactor CXX)
+project(Impactor C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -9,7 +9,18 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
+add_library(Zstd STATIC
+  Source/Zstd/zstd/zstd.c
+  Source/Zstd/Private/ZstdCodec.cpp)
+target_include_directories(Zstd PUBLIC Source/Zstd/Public PRIVATE Source/Zstd/zstd)
+if(MSVC)
+  set_source_files_properties(Source/Zstd/zstd/zstd.c PROPERTIES COMPILE_OPTIONS "/W0")
+else()
+  set_source_files_properties(Source/Zstd/zstd/zstd.c PROPERTIES COMPILE_OPTIONS "-w")
+endif()
+
 add_library(ImpactCore STATIC
+  Source/ImpactCore/Private/Bake.cpp
   Source/ImpactCore/Private/Simulation.cpp
   Source/ImpactCore/Private/Splash.cpp
   Source/ImpactCore/Private/Report.cpp
@@ -61,7 +72,7 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/StreetMap.cpp
   Source/ImpactCore/Private/Sound.cpp)
 find_package(Threads REQUIRED)
-target_link_libraries(ImpactCore PUBLIC Threads::Threads)
+target_link_libraries(ImpactCore PUBLIC Threads::Threads PRIVATE Zstd)
 target_include_directories(ImpactCore PUBLIC Source/ImpactCore/Public)
 if(NOT MSVC)
   target_compile_options(ImpactCore PRIVATE -Wall -Wextra -Wshadow -Werror)
@@ -71,6 +82,13 @@ endif()
 
 add_executable(impactor Tools/impactor.cpp)
 target_link_libraries(impactor PRIVATE ImpactCore)
+
+add_executable(bake Tools/bake.cpp)
+target_link_libraries(bake PRIVATE ImpactCore)
+if(NOT MSVC)
+  target_compile_options(bake PRIVATE -Wall -Wextra -Wshadow -Werror)
+  target_compile_options(bake PRIVATE $<$<CXX_COMPILER_ID:Clang,AppleClang>:-Wshadow-all>)
+endif()
 
 enable_testing()
 add_executable(core_tests Tests/CoreTests.cpp)
@@ -226,3 +244,7 @@ add_test(NAME winter COMMAND winter_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOUR
 add_executable(column_tests Tests/ColumnTests.cpp)
 target_link_libraries(column_tests PRIVATE ImpactCore)
 add_test(NAME column COMMAND column_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
+add_executable(bake_tests Tests/BakeTests.cpp)
+target_link_libraries(bake_tests PRIVATE ImpactCore)
+add_test(NAME bake COMMAND bake_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})

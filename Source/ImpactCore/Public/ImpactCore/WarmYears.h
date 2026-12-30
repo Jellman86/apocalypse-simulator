@@ -39,6 +39,7 @@ class IMPACTCORE_API WarmYears
     void note(const Frost &frost, double days, bool map); // at the start and then as often as is worth it, with a map now and then
 
   private:
+    friend struct BakeCodec;
     struct Around;
     struct Whole
     {

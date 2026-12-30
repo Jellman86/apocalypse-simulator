@@ -1,7 +1,9 @@
 #include "ImpactBlast.h"
 
+#include "ImpactBake.h"
 #include "ImpactPicture.h"
 #include "ImpactWork.h"
+#include "ImpactCore/Bake.h"
 #include "ImpactCore/Nuclear.h"
 #include "ImpactCore/Simulation.h"
 
@@ -31,7 +33,8 @@ void UImpactBlast::Stop()
 		FImpactWork::Start([Old = MoveTemp(Run)]() mutable { Old.reset(); });
 	}
 	Run = nullptr;
-	bDone = bCut = false;
+	Loading = {};
+	bDone = bCut = bLoadFailed = false;
 }
 
 void UImpactBlast::Settle()
@@ -53,10 +56,11 @@ void UImpactBlast::BeginDestroy()
 	if (Run)
 		Run->cancel();
 	Run = nullptr;
+	Loading = {};
 	Super::BeginDestroy();
 }
 
-bool UImpactBlast::Follow(impact::Simulation& Impact, uint32 Number, bool bMayStart)
+bool UImpactBlast::Follow(impact::Simulation& Impact, uint32 Number, bool bMayStart, bool bImmediate)
 {
 	const double Clock = FPlatformTime::Seconds();
 	if (Number != Now)
@@ -75,7 +79,29 @@ bool UImpactBlast::Follow(impact::Simulation& Impact, uint32 Number, bool bMaySt
 			bDone = true;
 			return true;
 		}
-		if (bMayStart && Clock - Since > 0.5)
+		if (Loading.IsValid())
+		{
+			if (!Loading.IsReady())
+				return false;
+			const std::shared_ptr<const impact::BlastMap> Loaded = Loading.Consume();
+			if (Loaded)
+			{
+				constexpr int32 Most = 12;
+				if (Results.Num() == Most)
+					Results.RemoveAt(0);
+				Results.Add({Impact.scenario(), Loaded});
+				Impact.use(Loaded);
+				bDone = true;
+				return true;
+			}
+			bLoadFailed = true;
+		}
+		if (bMayStart && !bLoadFailed && impact::BakeStore::global().has(impact::BakeStore::blastKey(Impact.scenario())))
+		{
+			Loading = FImpactWork::Start([Sc = Impact.scenario()] { return impact::BakeStore::global().loadBlast(Sc); });
+			return false;
+		}
+		if (bMayStart && (bImmediate || Clock - Since > 0.5))
 			Run = std::make_shared<impact::BlastRun>(Impact.scenario());
 		return false;
 	}
@@ -90,6 +116,8 @@ bool UImpactBlast::Follow(impact::Simulation& Impact, uint32 Number, bool bMaySt
 		if (Results.Num() == Most)
 			Results.RemoveAt(0);
 		Results.Add({Impact.scenario(), Map});
+		if (Map && ImpactBake::CanCache() && !impact::BakeStore::global().hasInReadOnly(impact::BakeStore::blastKey(Impact.scenario())))
+			ImpactBake::SaveAsync([Sc = Impact.scenario(), Saved = Map] { impact::BakeStore::global().saveBlast(Sc, *Saved, 1.0, 3); });
 		Stop();
 		bDone = true;
 	}

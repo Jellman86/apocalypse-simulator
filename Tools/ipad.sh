@@ -35,6 +35,9 @@ else
 fi
 
 rm -rf "$out/IOS"
+cmake -S . -B out -DCMAKE_BUILD_TYPE=Release
+cmake --build out -j5 --target bake
+./out/bake --platform ios
 "$engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$PWD/Impactor.uproject" -target=Impactor -platform=IOS \
   -clientconfig="$kind" -build -cook -stage -pak -iostore -compressed -package -archive -archivedirectory="$out" \
   -nop4 -utf8output -unattended "${signing[@]}" > "$log" 2>&1 || { grep -E 'ERROR|error:|Error:' "$log" | sort -u | head -20; exit 1; }

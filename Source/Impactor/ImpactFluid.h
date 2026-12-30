@@ -2,6 +2,7 @@
 
 #include "Components/SceneComponent.h"
 #include "CoreMinimal.h"
+#include "Async/Future.h"
 #include "ImpactCore/FluidRun.h"
 #include "ImpactFluid.generated.h"
 
@@ -23,9 +24,11 @@ public:
 
 	// Detail is the number of particles across the asteroid. Replaces any run already going.
 	void Start(const impact::Scenario& Scenario, double Detail);
+	void Poll(); // finishes async bake load and kicks off async cache save when uncut work completes
 	void Stop();
 	void Finish(); // with what is known by now
-	bool IsRunning() const { return Run.IsValid(); }
+	bool IsRunning() const { return Run != nullptr || Loading.IsValid(); }
+	double GetDetail() const { return Across; }
 
 	const impact::FluidSettings& Settings() const { return Used; }
 	void SetSun(const FVector& Direction, double Seconds); // towards it
@@ -73,7 +76,9 @@ private:
 	void Hide();
 	bool IsFresh(double Seconds) const; // the picture shows this moment as well as is known by now
 
-	TSharedPtr<impact::FluidRun> Run, Kept; // the last one that came to its end, for when somebody wants to see it again
+	std::shared_ptr<impact::FluidRun> Run, Kept; // the last one that came to its end, for when somebody wants to see it again
+	TFuture<std::shared_ptr<impact::FluidRun>> Loading;
+	bool bSaved = false;
 	impact::Scenario Of, KeptOf;
 	impact::FluidSettings Used;
 	double Across = 0, KeptAcross = 0; // the detail

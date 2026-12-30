@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Async/Future.h"
+#include "ImpactCore/Bake.h"
 #include "ImpactCore/Quake.h"
 #include "ImpactCore/Sea.h"
 #include "ImpactOcean.generated.h"
@@ -40,9 +41,11 @@ public:
 		double LatitudeDeg = 0, LongitudeDeg = 0;
 		std::shared_ptr<const impact::Air> Air; // of the fluid simulation, if there is one
 		std::shared_ptr<const impact::Quake> Quake; // instead of an impact
+		double FluidDetail = 0; // cellsAcross of the fluid simulation when Air is set
 	};
-	void Follow(const FCause& Cause);
-	bool IsRunning() const { return Sea != nullptr; }
+	void Follow(const FCause& Cause, bool bImmediate = false);
+	bool IsRunning() const { return Sea != nullptr || Loading.IsValid(); }
+	bool IsAsking() const { return Asking.IsValid(); }
 	std::shared_ptr<const impact::Sea> GetSea() const { return Sea; } // null while there are no waves
 	impact::SeaProgress Progress() const { return Sea ? Sea->progress() : impact::SeaProgress(); }
 
@@ -65,9 +68,12 @@ public:
 
 private:
 	std::shared_ptr<impact::Sea> Sea;
+	TFuture<std::shared_ptr<impact::Sea>> Loading;
 	FCause Now;
+	impact::BakeKey ActiveKey;
+	impact::SeaSettings ActiveSettings;
 	double Since = 0; // when that last changed
-	bool bStarted = false;
+	bool bStarted = false, bCheckedKey = false, bBakeHit = false, bSaved = false;
 
 	FVector2D HomeAt = FVector2D::ZeroVector;
 	TArray<FPlace> Known;

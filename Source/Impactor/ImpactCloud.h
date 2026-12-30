@@ -22,12 +22,12 @@ class UImpactCloud : public UObject
 public:
 	void Build(AActor& Owner);
 
-	// Call it every frame with what explodes, or null. Work starts once that has stayed the same for a moment.
-	void Follow(const impact::CloudCause* Cause, bool bMayStart);
+	// Call it every frame with what explodes, or null. Work starts once that has stayed the same for a moment, or at once when bImmediate is set.
+	void Follow(const impact::CloudCause* Cause, bool bMayStart, bool bImmediate = false, bool bCovered = false);
 	void Use(const std::shared_ptr<const impact::CloudFilm>& Ready); // the same for one that was worked out elsewhere, or null
-	bool IsWorking() const { return Run != nullptr || Preparing.IsValid(); }
+	bool IsWorking() const { return Run != nullptr || Loading.IsValid() || Preparing.IsValid(); }
 	bool IsReady() const { return Film != nullptr; }
-	double GetProgress() const { return Run ? Run->progress().share : Preparing.IsValid() ? 1 : 0; }
+	double GetProgress() const { return Run ? Run->progress().share : (Loading.IsValid() || Preparing.IsValid()) ? 1 : 0; }
 	const impact::CloudFilm* GetFilm() const { return Film.get(); }
 	const std::shared_ptr<const impact::CloudFilm>& Shared() const { return Film; }
 
@@ -71,6 +71,7 @@ public:
 	TOptional<FReading> At(const FVector& EyeM, const FVector& Ray) const; // what is under the pointer
 
 	void Stop();
+	void ClearCache() { Results.Reset(); }
 	void Settle(); // for what there is of it by now
 	bool IsCut() const { return bSettled; }
 	void Renew(); // what was cut starts afresh
@@ -85,6 +86,7 @@ private:
 	static FPicture Prepare(std::shared_ptr<const impact::CloudFilm> Film);
 	void Develop();
 	std::shared_ptr<impact::CloudRun> Run;
+	TFuture<std::shared_ptr<const impact::CloudFilm>> Loading;
 	std::shared_ptr<const impact::CloudFilm> Film, Latest; // the one on the screen, and the best there is
 	TFuture<FPicture> Preparing;
 	struct FResult
@@ -95,7 +97,7 @@ private:
 	TArray<FResult> Results; // the last few that were finished
 	TOptional<impact::CloudCause> Now;
 	double Since = 0; // when that last changed
-	bool bSettled = false;
+	bool bSettled = false, bLoadFailed = false;
 	struct FBall
 	{
 		FVector BaseM, Up;

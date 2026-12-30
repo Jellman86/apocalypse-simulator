@@ -41,11 +41,13 @@ class IMPACTCORE_API BlastMap
     double shortM() const { return m_shortM; }   // how far the middle is short of where the path would meet the ground
 
   private:
+    friend struct BakeCodec;
+    BlastMap() = default;
     static constexpr int kBearings = 61;
     static constexpr int kRings = 240;
     static double ring(double distanceM); // number of the ring there, with a fraction
     static double distance(double ring);
-    double m_cellM, m_reachM, m_shortM = 0.0;
+    double m_cellM = 0.0, m_reachM = 0.0, m_shortM = 0.0;
     std::vector<Reading> m_table;                   // bearing by bearing, from ahead to behind
     std::vector<float> m_strongest, m_first;        // on average, by ring
 };

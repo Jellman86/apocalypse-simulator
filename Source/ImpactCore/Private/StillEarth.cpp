@@ -5,6 +5,7 @@
 #include "Parallel.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <numbers>
 #include <queue>
@@ -376,5 +377,131 @@ StillEarth::Lives StillEarth::lives(const People &people, double turning) const
             l.noAir += count;
     });
     return l;
+}
+
+std::vector<StillEarth::Lives> StillEarth::lives(const People &people, const std::vector<double> &turnings, Work *work) const
+{
+    const std::size_t count = turnings.size();
+    std::vector<Lives> out(count);
+    const int tileRows = people.tileRows();
+    if (count == 0 || tileRows <= 0)
+        return out;
+
+    struct StepInfo
+    {
+        double lost = 0, air = 0, critH = 0, frac = 0;
+        int idx = 0;
+    };
+    std::vector<StepInfo> steps(count);
+    for (std::size_t k = 0; k < count; ++k)
+    {
+        StepInfo &s = steps[k];
+        s.lost = 1 - turnings[k] * turnings[k];
+        const double pos = std::clamp(s.lost, 0.0, 1.0) * kSteps;
+        s.idx = std::min(static_cast<int>(pos), kSteps - 1);
+        s.frac = pos - s.idx;
+        s.air = airAt(s.lost);
+        if (s.air <= 0)
+            s.critH = -1e9;
+        else
+        {
+            const double ratio = highestTownKPa / s.air;
+            s.critH = ratio <= 0.223361 ? 11000.0 - 6341.62 * std::log(ratio / 0.223361)
+                                        : 44330.77 * (1.0 - std::pow(ratio, 1.0 / 5.255877));
+        }
+    }
+
+    const int workers = std::min(crew(), tileRows);
+    const int chunks = std::min(tileRows, workers * 4);
+    std::vector<std::vector<Lives>> partial(static_cast<std::size_t>(chunks), std::vector<Lives>(count));
+    std::atomic<int> doneRows{0};
+    parallel(
+        workers, chunks,
+        [&](int fromChunk, int toChunk) {
+            for (int c = fromChunk; c < toChunk; ++c)
+            {
+                if (work && work->stop)
+                    return;
+                const int rowFrom = c * tileRows / chunks;
+                const int rowTo = (c + 1) * tileRows / chunks;
+                auto &acc = partial[static_cast<std::size_t>(c)];
+                people.walkRows(rowFrom, rowTo, [&](const People::Region &region) {
+                    if (work && work->stop)
+                        return false;
+                    if (region.level > 0)
+                        return true;
+                    if (!(region.people > 0))
+                        return false;
+                    const double lat = region.latitudeDeg, lon = region.longitudeDeg;
+                    const double turns = lon / 360 + 0.5;
+                    const double fracLon = turns - std::floor(turns);
+                    const int gx = std::min(static_cast<int>(fracLon * m_columns), m_columns - 1);
+                    const int gy = std::clamp(static_cast<int>((lat / 180 + 0.5) * m_rows), 0, m_rows - 1);
+                    const std::size_t cell = index(gx, gy);
+                    const Place &ground = m_ground[cell];
+
+                    // Precompute the rise at this cell for all kSteps + 1 coarse spin steps once.
+                    const double rx = fracLon * kWide - 0.5;
+                    const double ry = std::clamp(lat + 90 - 0.5, 0.0, kHigh - 1.0);
+                    const int left = static_cast<int>(std::floor(rx)), below = std::min(static_cast<int>(ry), kHigh - 2);
+                    const double right = rx - left, above = ry - below;
+                    const int i0 = (left + kWide) % kWide, i1 = (left + 1 + kWide) % kWide;
+                    const std::size_t r0 = static_cast<std::size_t>(below * kWide);
+                    const std::size_t r1 = static_cast<std::size_t>((below + 1) * kWide);
+                    double riseStep[kSteps + 1];
+                    for (int step = 0; step <= kSteps; ++step)
+                    {
+                        const auto &grid = m_rise[step];
+                        const double lo = std::lerp(static_cast<double>(grid[r0 + static_cast<std::size_t>(i0)]),
+                                                    static_cast<double>(grid[r0 + static_cast<std::size_t>(i1)]), right);
+                        const double hi = std::lerp(static_cast<double>(grid[r1 + static_cast<std::size_t>(i0)]),
+                                                    static_cast<double>(grid[r1 + static_cast<std::size_t>(i1)]), right);
+                        riseStep[step] = std::lerp(lo, hi, above);
+                    }
+
+                    float when = m_changes[cell];
+                    double groundH = ground.heightM;
+                    if (ground.ocean)
+                    {
+                        groundH = kShoreM;
+                        when = 2.f;
+                        for (int step = 1; step <= kSteps; ++step)
+                            if (riseStep[step] > kShoreM)
+                            {
+                                when = static_cast<float>((step - 1 + std::clamp((kShoreM - riseStep[step - 1]) / (riseStep[step] - riseStep[step - 1]), 0.0, 1.0)) / kSteps);
+                                break;
+                            }
+                    }
+
+                    for (std::size_t k = 0; k < count; ++k)
+                    {
+                        const StepInfo &s = steps[k];
+                        if (when < s.lost)
+                            acc[k].drowned += region.people;
+                        else
+                        {
+                            const double rise = std::lerp(riseStep[s.idx], riseStep[s.idx + 1], s.frac);
+                            const double aboveM = groundH - rise;
+                            if (aboveM > s.critH + 1.0 || (aboveM >= s.critH - 1.0 && s.air * thinner(aboveM) < highestTownKPa))
+                                acc[k].noAir += region.people;
+                        }
+                    }
+                    return false;
+                });
+                const int finished = doneRows.fetch_add(rowTo - rowFrom) + (rowTo - rowFrom);
+                if (work)
+                    work->done = static_cast<float>(finished) / static_cast<float>(tileRows);
+            }
+        },
+        1);
+    if (work && work->stop)
+        return {};
+    for (const auto &acc : partial)
+        for (std::size_t k = 0; k < count; ++k)
+        {
+            out[k].drowned += acc[k].drowned;
+            out[k].noAir += acc[k].noAir;
+        }
+    return out;
 }
 } // namespace impact

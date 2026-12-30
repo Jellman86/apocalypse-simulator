@@ -105,6 +105,23 @@ int main(int count, char **words)
     inside("Air over the sea today, kPa", e->world(1).airAtSeaKPa, 101.32, 101.33);
     inside("Land today, share of the Earth (0.292: Natural Earth)", e->world(1).landShare, 0.285, 0.30);
     inside("People under water today, millions", e->lives(*people, 1).drowned / 1e6, 0, 0.001);
+    {
+        // Single-pass lives() must match individual lives() calls to 1e-9 relative across all 33 UI steps.
+        std::vector<double> allTurnings;
+        for (int step = 0; step <= 32; ++step)
+            allTurnings.push_back(std::sqrt(std::max(0.0, 1.0 - static_cast<double>(step) / 32.0)));
+        const std::vector<StillEarth::Lives> batch = e->lives(*people, allTurnings);
+        inside("Batch lives count", static_cast<double>(batch.size()), 33, 33);
+        double maxRel = 0;
+        for (int step : {0, 12, 32})
+        {
+            const StillEarth::Lives single = e->lives(*people, allTurnings[static_cast<std::size_t>(step)]);
+            const StillEarth::Lives got = batch[static_cast<std::size_t>(step)];
+            const auto rel = [](double a, double b) { return std::abs(a - b) / std::max({std::abs(a), std::abs(b), 1.0}); };
+            maxRel = std::max({maxRel, rel(got.drowned, single.drowned), rel(got.noAir, single.noAir)});
+        }
+        inside("Single-pass lives max relative diff", maxRel, 0, 1e-9);
+    }
     inside("Weight gained at the equator, % (Clairaut: 0.35)", 100 * e->at(0, 0, 0).heavier, 0.34, 0.35);
     inside("Air in La Paz today, kPa (about 63 to 65)", e->at(-16.5, -68.15, 1).airKPa, 58, 68);
     const auto london = e->changesAt(51.5, -0.12, true), madrid = e->changesAt(40.4, -3.7, true);

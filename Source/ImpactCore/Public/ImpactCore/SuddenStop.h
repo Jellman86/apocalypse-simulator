@@ -98,6 +98,7 @@ class IMPACTCORE_API SuddenStop
         double strongestMps(double latitudeDeg, double longitudeDeg) const;             // 10 m above it
       private:
         friend class SuddenStop;
+        friend class BakeStore;
         std::shared_ptr<const Shell> m_grid;
         std::vector<float> m_highest, m_strongest;
     };
@@ -121,6 +122,8 @@ class IMPACTCORE_API SuddenStop
     static constexpr double kHurricaneMps = 33;
 
   private:
+    friend class BakeStore;
+    SuddenStop() = default;
     struct Net;      // where the points of a map lie on the grid
     struct Snapshot; // of all cells
     void work();

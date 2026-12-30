@@ -22,10 +22,12 @@ public:
 	};
 	// Null until it has been worked out for this attack.
 	const FKnown* Known(const FImpactAttack& Attack) const { return Latest && Latest->Of == Attack.Version() ? Latest.Get() : nullptr; }
+	bool IsPending(const FImpactAttack& Attack) const { return !bMissing && !Known(Attack); }
 	void Tick(const FImpactAttack& Attack); // collects what the other thread has done, and gives it more
 
 private:
 	TSharedPtr<const FKnown> Latest;
 	TFuture<TSharedPtr<const FKnown>> Work;
 	uint32 WorkOf = 0;
+	bool bMissing = false;
 };

@@ -1,9 +1,11 @@
 #include "ImpactSunlight.h"
 
+#include "ImpactBake.h"
 #include "ImpactOcean.h"
 #include "ImpactText.h"
 #include "ImpactVolcano.h"
 #include "ImpactWork.h"
+#include "ImpactCore/Bake.h"
 
 FString FImpactSunlight::Problem(const impact::SunChange& Change) { return ImpactText::Say(impact::validate(Change).c_str()); }
 
@@ -38,10 +40,16 @@ void FImpactSunlight::Tick()
 	*Halt = false;
 	WorkOf = Changes;
 	Work = FImpactWork::Start([Of = Changes, C = Chosen, Weather, Floor, Share = Done, End = Halt]() -> TSharedPtr<const FKnown> {
-		// It asks for today's weather later on, so that has to live as long as it does.
-		const auto Kept = std::make_shared<std::pair<std::shared_ptr<const impact::Weather>, std::unique_ptr<const impact::SunYears>>>(Weather, std::make_unique<const impact::SunYears>(C, *Floor, *Weather, Share.get(), End.get()));
+		std::shared_ptr<const impact::SunYears> Loaded = impact::BakeStore::global().loadSunYears(C, *Weather);
+		const bool bFromBake = Loaded != nullptr;
+		if (!Loaded)
+			Loaded = std::make_shared<const impact::SunYears>(C, *Floor, *Weather, Share.get(), End.get());
 		if (*End || FImpactWork::IsClosing())
 			return nullptr;
+		if (!bFromBake && ImpactBake::CanCache() && !impact::BakeStore::global().hasInReadOnly(impact::BakeStore::sunYearsKey(C)))
+			ImpactBake::SaveAsync([Saved = Loaded] { impact::BakeStore::global().saveSunYears(*Saved, 3); });
+		// It asks for today's weather later on, so that has to live as long as it does.
+		const auto Kept = std::make_shared<std::pair<std::shared_ptr<const impact::Weather>, std::shared_ptr<const impact::SunYears>>>(Weather, MoveTemp(Loaded));
 		const TSharedRef<FKnown> Out = MakeShared<FKnown>();
 		Out->Of = Of;
 		Out->Years = std::shared_ptr<const impact::SunYears>(Kept, Kept->second.get());

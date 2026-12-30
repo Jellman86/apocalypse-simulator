@@ -11,7 +11,9 @@
 // [JSL]      Jayne & St Laurent (2001), Geophysical Research Letters 28, 811-814: what the tide loses to waves inside the sea.
 #include "ImpactCore/Tides.h"
 
+#include "ImpactCore/Bake.h"
 #include "ImpactCore/ShallowWater.h"
+#include "BakeIO.h"
 #include "OwnPull.h"
 #include "Parallel.h"
 
@@ -353,7 +355,8 @@ Tides::Tides(std::shared_ptr<const Relief> relief, const NearMoon &moon, const T
 Tides::~Tides()
 {
     m_cancel = true;
-    m_thread.join();
+    if (m_thread.joinable())
+        m_thread.join();
 }
 
 Tides::Progress Tides::progress() const
@@ -598,13 +601,14 @@ Tides::Here Tides::at(double latitudeDeg, double longitudeDeg, double seconds) c
         return h;
     h.seaM = std::lerp(x, y, two.part);
     h.waterM = std::max(0.0, h.seaM - h.groundM);
-    for (std::size_t k = 0; k < 4; ++k)
-    {
-        const std::size_t c = spot.block[k];
-        const double share = static_cast<double>(spot.share[k]) / 100;
-        h.eastMps += share * std::lerp(static_cast<double>(two.before->east[c]), static_cast<double>(two.after->east[c]), two.part);
-        h.northMps += share * std::lerp(static_cast<double>(two.before->north[c]), static_cast<double>(two.after->north[c]), two.part);
-    }
+    if (!two.before->east.empty() && !two.after->east.empty())
+        for (std::size_t k = 0; k < 4; ++k)
+        {
+            const std::size_t c = spot.block[k];
+            const double share = static_cast<double>(spot.share[k]) / 100;
+            h.eastMps += share * std::lerp(static_cast<double>(two.before->east[c]), static_cast<double>(two.after->east[c]), two.part);
+            h.northMps += share * std::lerp(static_cast<double>(two.before->north[c]), static_cast<double>(two.after->north[c]), two.part);
+        }
     return h;
 }
 
@@ -612,14 +616,19 @@ Tides::Story Tides::story(double latitudeDeg, double longitudeDeg) const
 {
     std::vector<double> times;
     const bool land = !m_relief->at(latitudeDeg, longitudeDeg).ocean;
+    std::shared_ptr<const TideChart> chart;
+    std::shared_ptr<const Extremes> ext;
     {
         const std::lock_guard hold(m_lock);
+        chart = m_chart;
+        ext = m_extremes;
         for (const auto &s : m_snapshots)
             times.push_back(s->seconds);
     }
     Story out;
     bool wet = false;
     double since = 0, under = 0, last = 0;
+    bool everWetHere = false;
     for (double t : times)
     {
         const Here h = at(latitudeDeg, longitudeDeg, t);
@@ -635,8 +644,19 @@ Tides::Story Tides::story(double latitudeDeg, double longitudeDeg) const
         if (h.wet)
             out.highestM = std::max(out.highestM, h.seaM), out.lowestM = std::min(out.lowestM, h.seaM);
         if (h.waterM > kWetM)
+        {
+            everWetHere = true;
             out.fastestMps = std::max(out.fastestMps, std::hypot(h.eastMps, h.northMps));
+        }
         last = t;
+    }
+    if (everWetHere && out.fastestMps == 0 && chart && ext && ext->m_fastest.size() == static_cast<std::size_t>(chart->columns / 2) * static_cast<std::size_t>(chart->rows / 2))
+    {
+        const TideChart::Between spot = chart->between(latitudeDeg, longitudeDeg);
+        double fast = 0;
+        for (std::size_t k = 0; k < 4; ++k)
+            fast += static_cast<double>(spot.share[k]) * static_cast<double>(ext->m_fastest[spot.block[k]]);
+        out.fastestMps = fast;
     }
     out.under = since > 0 ? under / since : 0;
     return out;
@@ -751,5 +771,290 @@ Tides::Wave Tides::wave(double latitudeDeg, double longitudeDeg, double periodS,
                     sums[b][c] -= sums[b][a] / sums[a][a] * sums[a][c];
     const double c = sums[1][3] / sums[1][1], s = sums[2][3] / sums[2][2];
     return {std::hypot(c, s), std::atan2(s, c)};
+}
+
+bool BakeStore::saveTides(const Relief &relief, const Tides &tides, const std::optional<Tides::Toll> &toll,
+                          int level) const
+{
+    using namespace bakeio;
+    std::shared_ptr<const TideChart> chart;
+    std::shared_ptr<const Tides::Extremes> ext;
+    std::vector<std::shared_ptr<const Tides::Snapshot>> snaps;
+    Tides::Progress prog;
+    {
+        const std::lock_guard hold(tides.m_lock);
+        if (!tides.m_progress.finished || tides.m_progress.cut || !tides.m_chart || !tides.m_extremes || tides.m_snapshots.empty())
+            return false;
+        chart = tides.m_chart;
+        ext = tides.m_extremes;
+        snaps = tides.m_snapshots;
+        prog = tides.m_progress;
+    }
+
+    const int cols = chart->columns, rows = chart->rows;
+    const std::size_t blocks = static_cast<std::size_t>(cols / 2) * static_cast<std::size_t>(rows / 2);
+    if (blocks == 0 || ext->m_highest.size() != blocks || ext->m_lowest.size() != blocks)
+        return false;
+    for (const auto &s : snaps)
+        if (!s || s->level.size() != blocks || s->east.size() != blocks || s->north.size() != blocks)
+            return false;
+
+    BinWriter w;
+    w.i32(cols);
+    w.i32(rows);
+    w.f64(prog.seconds);
+    w.f64(prog.until);
+    w.f64(ext->landWet);
+    w.f64(ext->spinWatts);
+    w.f64(ext->moonWatts);
+    w.f64(ext->rounds);
+    w.u8(toll.has_value() ? 1u : 0u);
+    if (toll)
+    {
+        w.f64(toll->flooded);
+        w.f64(toll->wet);
+        w.f64(toll->land);
+    }
+
+    w.shuffledF32(ext->m_highest.data(), blocks);
+    w.shuffledF32(ext->m_lowest.data(), blocks);
+
+    // Mask of blocks that are ever wet across the run (skips ~30% always-dry land blocks).
+    const std::size_t maskBytes = (blocks + 7) / 8;
+    std::vector<std::uint8_t> activeMask(maskBytes, 0);
+    std::vector<std::uint8_t> everWet(blocks, 0);
+    for (const auto &s : snaps)
+        for (std::size_t b = 0; b < blocks; ++b)
+            if (s->level[b] != kNone)
+                everWet[b] = 1;
+    std::vector<std::size_t> active;
+    active.reserve(blocks);
+    for (std::size_t b = 0; b < blocks; ++b)
+        if (everWet[b])
+        {
+            activeMask[b >> 3] |= static_cast<std::uint8_t>(1u << (b & 7));
+            active.push_back(b);
+        }
+    w.bytes(activeMask.data(), maskBytes);
+
+    // Thin long-period tides (|passesS| >= 12 h) to hourly; geostationary (hangs) to 2 h after day 4; keep near at 30 min.
+    std::vector<std::size_t> keep;
+    const double absPass = std::abs(tides.m_moon.passesS());
+    const bool thinHourly = snaps.size() > 150 && absPass >= 12.0 * 3600.0;
+    const bool hangsSlow = thinHourly && absPass > 30.0 * 86400.0;
+    for (std::size_t i = 0; i < snaps.size(); ++i)
+    {
+        const std::size_t stride = !thinHourly ? 1 : (hangsSlow && snaps[i]->seconds > 4.0 * 86400.0) ? 4 : 2;
+        if ((i % stride == 0) || i + 1 == snaps.size())
+            keep.push_back(i);
+    }
+    const std::size_t K = keep.size();
+
+    w.u32(static_cast<std::uint32_t>(K));
+    for (std::size_t idx : keep)
+    {
+        const auto &s = snaps[idx];
+        w.f64(s->seconds);
+        w.f64(s->whole.landWet);
+        w.f64(s->whole.movingJ);
+    }
+
+    const std::size_t A = active.size();
+    if (A > 0)
+    {
+        // Peak flow speed across ALL live snapshots per active block (used by story().fastestMps; ~100 KB vs ~35 MB per-frame vectors).
+        std::vector<std::uint16_t> fastest16(A, 0);
+        for (std::size_t a = 0; a < A; ++a)
+        {
+            const std::size_t b = active[a];
+            float peak = 0.f;
+            for (const auto &s : snaps)
+                if (s->level[b] != kNone)
+                    peak = std::max(peak, std::hypot(static_cast<float>(s->east[b]), static_cast<float>(s->north[b])) * 0.01f);
+            fastest16[a] = f32ToF16(peak);
+        }
+        w.shuffledU16(fastest16.data(), A);
+
+        const int levelStep = tides.m_moon.distanceM <= 30000e3 ? 16 : 8;
+        const int halfStep = levelStep / 2;
+        w.u8(static_cast<std::uint8_t>(levelStep));
+
+        const std::size_t KA = K * A;
+        const std::size_t wetBytes = (KA + 7) / 8;
+        std::vector<std::uint8_t> wetBits(wetBytes, 0);
+        std::vector<std::int16_t> p1L(A, 0), p2L(A, 0);
+        std::vector<std::uint16_t> dL(KA);
+        const auto qLevel = [levelStep, halfStep](std::int16_t v) -> std::int16_t {
+            const int x = v;
+            return static_cast<std::int16_t>(x >= 0 ? (x + halfStep) / levelStep : (x - halfStep) / levelStep);
+        };
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            const Tides::Snapshot &s = *snaps[keep[k]];
+            for (std::size_t a = 0; a < A; ++a)
+            {
+                const std::size_t b = active[a];
+                const std::size_t idx = k * A + a;
+                const bool wet = s.level[b] != kNone;
+                if (wet)
+                    wetBits[idx >> 3] |= static_cast<std::uint8_t>(1u << (idx & 7));
+                // 2nd-order linear prediction along the smooth tidal cycle shrinks residuals ~4x.
+                const std::int16_t predL = k >= 2 ? static_cast<std::int16_t>(2 * p1L[a] - p2L[a]) : p1L[a];
+                const std::int16_t curL = wet ? qLevel(s.level[b]) : p1L[a];
+                dL[idx] = zigzag16(static_cast<std::int16_t>(curL - predL));
+                p2L[a] = p1L[a], p1L[a] = curL;
+            }
+        }
+        w.bytes(wetBits.data(), wetBytes);
+        w.shuffledU16(dL.data(), KA);
+    }
+    return saveRaw(tidesKey(relief, tides.m_moon, tides.m_settings), w.buf.data(), w.buf.size(), level);
+}
+
+std::optional<BakedTides> BakeStore::loadTides(const std::shared_ptr<const Relief> &relief, const NearMoon &moon,
+                                               const TideSettings &settings) const
+{
+    using namespace bakeio;
+    if (!relief)
+        return std::nullopt;
+    TideSettings aligned = settings;
+    aligned.columns = std::clamp(aligned.columns, 128, 4096) / 32 * 32;
+    std::vector<std::uint8_t> raw;
+    if (!loadRaw(tidesKey(*relief, moon, aligned), 256ull * 1024 * 1024, raw))
+        return std::nullopt;
+    BinReader r(raw.data(), raw.size());
+
+    const int cols = r.i32(), rows = r.i32();
+    if (!r.ok() || cols != aligned.columns || rows != cols / 2)
+        return std::nullopt;
+    const std::size_t blocks = static_cast<std::size_t>(cols / 2) * static_cast<std::size_t>(rows / 2);
+
+    Tides::Progress prog;
+    prog.seconds = r.f64();
+    prog.until = r.f64();
+    prog.finished = true;
+    prog.cut = false;
+    auto ext = std::make_shared<Tides::Extremes>();
+    ext->landWet = r.f64();
+    ext->spinWatts = r.f64();
+    ext->moonWatts = r.f64();
+    ext->rounds = r.f64();
+    const std::uint8_t hasToll = r.u8();
+    if (!r.ok() || hasToll > 1 ||
+        !allFinite(prog.seconds, prog.until, ext->landWet, ext->spinWatts, ext->moonWatts, ext->rounds))
+        return std::nullopt;
+
+    std::optional<Tides::Toll> toll;
+    if (hasToll != 0)
+    {
+        Tides::Toll t;
+        t.flooded = r.f64();
+        t.wet = r.f64();
+        t.land = r.f64();
+        if (!r.ok() || !allFinite(t.flooded, t.wet, t.land))
+            return std::nullopt;
+        toll = t;
+    }
+
+    ext->m_highest.resize(blocks);
+    ext->m_lowest.resize(blocks);
+    if (!r.shuffledF32(ext->m_highest.data(), blocks) || !r.shuffledF32(ext->m_lowest.data(), blocks))
+        return std::nullopt;
+    for (std::size_t b = 0; b < blocks; ++b)
+        if (!allFinite(ext->m_highest[b], ext->m_lowest[b]))
+            return std::nullopt;
+
+    const std::size_t maskBytes = (blocks + 7) / 8;
+    std::vector<std::uint8_t> activeMask(maskBytes);
+    if (!r.readBytes(activeMask.data(), maskBytes))
+        return std::nullopt;
+    std::vector<std::size_t> active;
+    active.reserve(blocks);
+    for (std::size_t b = 0; b < blocks; ++b)
+        if ((activeMask[b >> 3] & (1u << (b & 7))) != 0)
+            active.push_back(b);
+
+    std::size_t K = 0;
+    if (!r.readCount(K, 4000, 24) || K == 0)
+        return std::nullopt;
+    std::vector<std::shared_ptr<Tides::Snapshot>> snaps(K);
+    for (std::size_t k = 0; k < K; ++k)
+    {
+        auto s = std::make_shared<Tides::Snapshot>();
+        s->seconds = r.f64();
+        s->whole.landWet = r.f64();
+        s->whole.movingJ = r.f64();
+        if (!r.ok() || !allFinite(s->seconds, s->whole.landWet, s->whole.movingJ) ||
+            (k > 0 && s->seconds < snaps[k - 1]->seconds))
+            return std::nullopt;
+        s->level.assign(blocks, kNone);
+        snaps[k] = std::move(s);
+    }
+
+    const std::size_t A = active.size();
+    ext->m_fastest.assign(blocks, 0.f);
+    if (A > 0)
+    {
+        if (K > std::numeric_limits<std::size_t>::max() / A)
+            return std::nullopt;
+        const std::size_t KA = K * A;
+        const std::size_t wetBytes = (KA + 7) / 8;
+        if (r.remaining() != A * 2 + 1 + wetBytes + KA * 2)
+            return std::nullopt;
+        std::vector<std::uint16_t> fastest16(A);
+        if (!r.shuffledU16(fastest16.data(), A))
+            return std::nullopt;
+        const int levelStep = r.u8();
+        if (!r.ok() || levelStep < 1 || levelStep > 32)
+            return std::nullopt;
+        std::vector<std::uint8_t> wetBits(wetBytes);
+        std::vector<std::uint16_t> dL(KA);
+        if (!r.readBytes(wetBits.data(), wetBytes) || !r.shuffledU16(dL.data(), KA))
+            return std::nullopt;
+        for (std::size_t a = 0; a < A; ++a)
+            ext->m_fastest[active[a]] = f16ToF32(fastest16[a]);
+
+        std::vector<std::int16_t> p1L(A, 0), p2L(A, 0);
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            Tides::Snapshot &s = *snaps[k];
+            for (std::size_t a = 0; a < A; ++a)
+            {
+                const std::size_t b = active[a];
+                const std::size_t idx = k * A + a;
+                const bool wet = (wetBits[idx >> 3] & (1u << (idx & 7))) != 0;
+
+                const std::int16_t predL = k >= 2 ? static_cast<std::int16_t>(2 * p1L[a] - p2L[a]) : p1L[a];
+                const std::int16_t curL = static_cast<std::int16_t>(predL + unzigzag16(dL[idx]));
+                p2L[a] = p1L[a], p1L[a] = curL;
+                if (wet)
+                    s.level[b] = static_cast<std::int16_t>(std::clamp<int>(curL * levelStep, -32767, 32767));
+            }
+        }
+    }
+    if (!r.atEnd())
+        return std::nullopt;
+
+    // Only the grid axes are needed for runtime queries after work() finishes.
+    auto chart = std::make_shared<TideChart>();
+    chart->columns = cols;
+    chart->rows = rows;
+    chart->z = direction(75 * kDeg, -45 * kDeg);
+    chart->x = direction(-15 * kDeg, -45 * kDeg);
+    chart->y = {chart->z.y * chart->x.z - chart->z.z * chart->x.y, chart->z.z * chart->x.x - chart->z.x * chart->x.z,
+                chart->z.x * chart->x.y - chart->z.y * chart->x.x};
+    ext->m_chart = chart;
+
+    std::shared_ptr<Tides> out(new Tides);
+    out->m_relief = relief;
+    out->m_moon = moon;
+    out->m_settings = aligned;
+    out->m_chart = std::move(chart);
+    out->m_extremes = std::move(ext);
+    out->m_snapshots.reserve(K);
+    for (auto &s : snaps)
+        out->m_snapshots.push_back(std::move(s));
+    out->m_progress = prog;
+    return BakedTides{std::move(out), toll};
 }
 } // namespace impact

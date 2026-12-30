@@ -51,6 +51,9 @@ class IMPACTCORE_API Veil
     static double at(const std::vector<float> &line, double days);
 
   private:
+    friend struct BakeCodec;
+    friend class DarkYears;
+    Veil() = default;
     std::vector<float> m_light, m_gives, m_keeps, m_soot, m_rest; // step by step, from the first moment
 };
 
@@ -77,6 +80,8 @@ class IMPACTCORE_API DarkYears : public WarmYears
     int worstYear(double latitudeDeg, double longitudeDeg) const; // the one with the fewest such months, from 0. The first of them
 
   private:
+    friend struct BakeCodec;
+    explicit DarkYears(const Weather &weather) : WarmYears(weather) {}
     Veil m_veil;
     double m_coldest = 0.0, m_coldestDays = 0.0;
     std::vector<float> m_colder; // the world, every kStepDays

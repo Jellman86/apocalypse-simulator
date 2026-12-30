@@ -22,6 +22,8 @@ __pycache__/
 # Local exports and captures
 /Exports/
 /*.png
+# Pre-baked simulation results (built by Tools/bake)
+/Content/Data/Baked/
 # Who signs the app, see Tools/ipad.sh
 /Config/User*.ini
 /Build/IOS/Resources/Interface/

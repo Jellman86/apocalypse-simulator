@@ -76,6 +76,7 @@ private:
 	void PlanLanguages();
 	void PlanTouch();
 	void PlanWaiting();
+	void PlanBaked();
 	void PlanMap();
 	void PlanLook();
 	void Hold(FKey Which, double Seconds);

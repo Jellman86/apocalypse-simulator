@@ -48,6 +48,8 @@ class IMPACTCORE_API StarPass : public WarmYears
     bool keepsMoon() const { return m_moon; }
 
   private:
+    friend struct BakeCodec;
+    explicit StarPass(const Weather &weather) : WarmYears(weather) {}
     Passage m_passage;
     std::vector<Moment> m_moments;
     OrbitShape m_orbit;
