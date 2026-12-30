@@ -216,7 +216,11 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 	}
 
 	const FVector East = FVector::CrossProduct(Place.Out, Place.North); // the scene is left-handed
-	Mesh->SetWorldLocationAndRotation((Place.Out * (impact::kEarthRadiusM + Place.UpM) - FVector(0, 0, impact::kEarthRadiusM)) * 100, FMatrix(Place.North, East, Place.Out, FVector::ZeroVector).Rotator());
+	// Only when it has moved: Unreal builds everything that hangs on it anew each time, which takes a tenth of a second.
+	const FVector Foot = (Place.Out * (impact::kEarthRadiusM + Place.UpM) - FVector(0, 0, impact::kEarthRadiusM)) * 100;
+	const FQuat Lies(FMatrix(Place.North, East, Place.Out, FVector::ZeroVector));
+	if (!Mesh->GetComponentLocation().Equals(Foot, 0.1) || !Mesh->GetComponentQuat().Equals(Lies, 1e-7))
+		Mesh->SetWorldLocationAndRotation(Foot, Lies);
 	const auto Level = [&](const FVector& V) { return FVector2D(FVector::DotProduct(V, Place.North), FVector::DotProduct(V, East)).GetSafeNormal(); };
 	const auto Set = [this](const TCHAR* Name, double X, double Y, double Z, double W) {
 		for (UMaterialInstanceDynamic* Of : {Material.Get(), Leaves.Get()})

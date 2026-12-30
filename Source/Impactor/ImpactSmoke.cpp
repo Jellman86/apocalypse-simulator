@@ -141,7 +141,8 @@ void UImpactSmoke::Show(const TArray<FImpactTown::FBlock>& Blocks, const UProced
 		Lay(Blocks, To, WindMps, Look, Chance);
 	}
 	Clock = FMath::Fmod(Clock + Mesh->GetWorld()->GetDeltaSeconds(), 3600.0); // on the clock of whoever watches, or it would be a blur
-	Mesh->SetWorldTransform(At.GetComponentTransform());
+	if (!Mesh->GetComponentTransform().Equals(At.GetComponentTransform(), 1e-7))
+		Mesh->SetWorldTransform(At.GetComponentTransform());
 	Mesh->SetVisibility(true);
 	const FVector Along = At.GetComponentTransform().TransformVectorNoScale(FVector(To.IsNearlyZero() ? FVector2D(1, 0) : To.GetSafeNormal(), 0));
 	const FVector Up = At.GetComponentTransform().GetUnitAxis(EAxis::Z);
