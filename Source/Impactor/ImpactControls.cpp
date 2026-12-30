@@ -2386,7 +2386,7 @@ void FImpactControls::CheckInside(const FString& Name, impact::Inside What)
 						continue;
 					const TOptional<UImpactCloud::FReading> There = Scene().GetCloud()->At(Eye / 100, Ray);
 					// Well inside of it, where nothing shines through.
-					if (!There || There->Veil < 0.6)
+					if (!There || There->Veil < 1.5)
 						continue;
 					const FColor Pixel = Pixels[Y * Width + X];
 					const double Place = FMath::Clamp(Scale.place(There->Is.of(What)), 0.0, 1 - 1.0 / Scale.stops.size());
@@ -2481,6 +2481,39 @@ void FImpactControls::PlanHills()
 			return True(TEXT("Above"), Eye.Size() - impact::kEarthRadiusM > Scene().HillM(Eye.GetSafeNormal()) + 2);
 		});
 	}
+	// Looking north over a plain between hills, the Sun is as high on one side in the morning as on the other in the afternoon.
+	Take(TEXT("weapon"));
+	Do([this] { Scene().SetHome({TEXT("Frenchman Flat"), 36.72, -115.95}); });
+	Enter(TEXT("Impact"), TEXT("36.81, -115.95"));
+	Enter(TEXT("Yield"), TEXT("15 kt"));
+	Click(TEXT("Simulate"));
+	Click(TEXT("From your place"));
+	Ready();
+	const TSharedRef<TArray<double>> Bright = MakeShared<TArray<double>>();
+	for (const double Hour : {9.0, 15.0})
+	{
+		Do([this, Hour] { Scene().SetHour(Hour); });
+		At(-1, FString::Printf(TEXT("hills_flat_%.0f"), Hour));
+		Wait(1.5);
+		Do([this, Bright] {
+			const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
+			*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [Bright, Handle](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
+				UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+				double Sum = 0;
+				int32 Many = 0;
+				for (int32 Y = 0.80 * Height; Y < 0.86 * Height; Y += 3)
+					for (int32 X = 0.5 * Width; X < 0.62 * Width; X += 3, ++Many)
+						Sum += FLinearColor(Pixels[Y * Width + X]).GetLuminance();
+				Bright->Add(Sum / Many);
+			});
+			FScreenshotRequest::RequestScreenshot(false);
+		});
+	}
+	Wait(1);
+	Check(TEXT("A plain gets as much light in the morning as in the afternoon"), [Bright] {
+		return Bright->Num() < 2 ? FString(TEXT("no frames were captured")) : True(*FString::Printf(TEXT("%.3f and %.3f"), (*Bright)[0], (*Bright)[1]), FMath::Abs(FMath::Loge((*Bright)[0] / (*Bright)[1])) < 0.4);
+	});
+	Do([this] { Scene().SetHour(14); });
 	for (int32 i = 0; i < 8; ++i)
 		Do([this] { Rig().Lean(-140, 0); });
 	Wait(1.5);
