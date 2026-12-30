@@ -161,7 +161,7 @@ void SImpactPanel::Build()
 
 	// The licence asks for this wherever the pictures are shown.
 	const TSharedRef<SWidget> Credit = SNew(SBorder).BorderImage(&Look.White).BorderBackgroundColor(Dark.CopyWithNewOpacity(0.55f)).Padding(FMargin(8, 3))
-		.Visibility_Lambda([this] { return Scene.IsValid() && Scene->GetImagery() && !(Rig() && Rig()->IsOrbits()) && (Scene->GetImagery()->IsShown() || Scene->GetHouses()->IsReal()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+		.Visibility_Lambda([this] { return Scene.IsValid() && Scene->GetImagery() && !(Rig() && Rig()->IsOrbits()) && (Scene->GetImagery()->IsShown() || Scene->GetHouses()->IsReal() || Scene->GetCity()->IsReal()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 		[ SNew(STextBlock).Font(Font(11)).ColorAndOpacity(Hex(0xd8d8d4)).Justification(ETextJustify::Right)
 			.WrapTextAt_Lambda([this, OnMap, BarHandle] {
 				// In a small window it takes two lines rather than run into the buttons.
@@ -170,7 +170,7 @@ void SImpactPanel::Build()
 			})
 			.Text_Lambda([this] {
 			const FString Ground = Scene.IsValid() && Scene->GetImagery()->IsShown() ? TEXT("EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)") : TEXT("");
-			const FString Streets = Scene.IsValid() && Scene->GetHouses()->IsReal() ? FImpactStreets::Credit : TEXT("");
+			const FString Streets = Scene.IsValid() && (Scene->GetHouses()->IsReal() || Scene->GetCity()->IsReal()) ? FImpactStreets::Credit : TEXT("");
 			return FText::FromString(Ground + (Ground.IsEmpty() || Streets.IsEmpty() ? TEXT("") : TEXT("\n")) + Streets);
 		}) ];
 

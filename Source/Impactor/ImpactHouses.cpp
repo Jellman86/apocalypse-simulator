@@ -323,7 +323,7 @@ bool AImpactScene::RingsAtZero(UImpactHouses::FRings& Out, UImpactHouses::FFate&
 	const uint32 Which = IsNuclear() ? Bombs.Version() : 0;
 	if (RingsOf != Of || RingsFor != Which)
 	{
-		RingsOf = Of, RingsFor = Which, ++RingsVersion, Rings.Reset(), Heats.Reset();
+		RingsOf = Of, RingsFor = Which, ++RingsVersion, AroundZero.Reset(), Heats.Reset();
 		for (int32 i = 0; i < UImpactHouses::RingCount; ++i)
 		{
 			const double Far = Reach * i / (UImpactHouses::RingCount - 1);
@@ -349,7 +349,7 @@ bool AImpactScene::RingsAtZero(UImpactHouses::FRings& Out, UImpactHouses::FFate&
 			R.Swept = Far < 1.15 * CraterM ? 2 : FMath::SmoothStep(60e3, 200e3, Pa);
 			if (R.Swept > 1.5)
 				R.Down = R.Strong = R.Felled = 1, R.Arrives = 0;
-			Rings.Add(R);
+			AroundZero.Add(R);
 		}
 	}
 	const double Since = IsNuclear() ? SinceBurst() : Time;
@@ -364,13 +364,13 @@ bool AImpactScene::RingsAtZero(UImpactHouses::FRings& Out, UImpactHouses::FFate&
 	}
 	// The same course of the fires as around the observer.
 	const double Course = FMath::Lerp(0.12, 1.0, FMath::SmoothStep(60.0, 1800.0, Since)) * (1 - FMath::SmoothStep(3.0 * 3600, 8.0 * 3600, Since));
-	for (int32 i = 0; i < Rings.Num(); ++i)
+	for (int32 i = 0; i < AroundZero.Num(); ++i)
 	{
-		FRing& R = Rings[i];
+		FRing& R = AroundZero[i];
 		R.Fires = IsNuclear() ? FMath::SmoothStep(0.5, 1.5, Heats[i]) : Heats[i] < IgnitionM ? 1 : 0;
 		R.Burnt = R.Fires * Sent, R.Ablaze = R.Burnt * Course;
 	}
-	Out.All = Rings, Out.ReachM = Reach, Out.Seconds = Time, Out.Version = RingsVersion;
+	Out.All = AroundZero, Out.ReachM = Reach, Out.Seconds = Time, Out.Version = RingsVersion;
 	Fate.FiresS = FMath::Max(Since, 0.0), Fate.Ablaze = Sent * Course;
 	if (IsNuclear())
 	{

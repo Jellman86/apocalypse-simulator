@@ -55,6 +55,8 @@ void FImpactProgress::Follow(const AImpactScene& Scene)
 		Now.Add({"sea", Say(TEXT("Simulating the tsunami")), Say(TEXT("The waves reach further as it runs.")), Sea.until > 0 ? Sea.seconds / Sea.until : 0});
 	if (Scene.GetHouses()->IsWorking())
 		Now.Add({"houses", Say(TEXT("Loading the streets around you")), Say(TEXT("The houses appear when it is done.")), 0});
+	if (Scene.GetCity()->IsWorking())
+		Now.Add({"city", Say(TEXT("Loading the streets of the town")), Say(TEXT("The houses appear when it is done.")), 0});
 	if (Scene.GetHills()->IsLoading())
 		Now.Add({"hills", Say(TEXT("Loading hills and mountains")), Say(TEXT("The ground is level until then.")), Scene.GetHills()->GetProgress()});
 	if (Scene.GetImagery()->IsLoading())

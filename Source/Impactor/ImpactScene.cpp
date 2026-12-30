@@ -268,7 +268,9 @@ void AImpactScene::BeginPlay()
 	Cloud = NewObject<UImpactCloud>(this);
 	Cloud->Build(*this);
 	Houses = NewObject<UImpactHouses>(this);
-	Houses->Build(*this);
+	Houses->Build(*this, TEXT("Houses"));
+	City = NewObject<UImpactHouses>(this);
+	City->Build(*this, TEXT("City"));
 	Ears = NewObject<UImpactEars>(this);
 	Ears->RegisterComponent();
 
@@ -310,6 +312,7 @@ void AImpactScene::BeginPlay()
 	LightsMaterial->SetTextureParameterValue(TEXT("Dice"), AnyNumbers);
 	CurvesMaterial->SetTextureParameterValue(TEXT("Dice"), AnyNumbers);
 	Houses->SetDice(AnyNumbers);
+	City->SetDice(AnyNumbers);
 	WakeMaterial = Instance(TEXT("/Game/Materials/M_Smoke.M_Smoke"));
 	WakeMaterial->SetTextureParameterValue(TEXT("Dice"), AnyNumbers);
 	WakeMaterial->SetScalarParameterValue(TEXT("Wake"), 1);
@@ -1043,6 +1046,7 @@ void AImpactScene::SetScenario(const impact::Scenario& NewScenario, bool bRestar
 	Simulation = MakeUnique<impact::Simulation>(Scenario);
 	Dug = impact::CloudCause::fromImpact(*Simulation);
 	HitBy = nullptr;
+	RingsOf = nullptr;
 	++ScenarioNumber;
 	bZonesOld = true;
 	const impact::Summary& S = Simulation->summary();
@@ -1517,6 +1521,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 		UpdateGround();
 	}
 	UpdateHouses();
+	UpdateCity(ViewM);
 	if (bLookFromHome)
 	{
 		// The waves on the water around: where the eye is in them, and their own clock.
@@ -1580,7 +1585,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 	// Shadows cost as much for a light that is out, or when there is only the smooth globe, which cannot throw one on itself. Nobody sees the
 	// shadow of a light that gives less than a hundredth of what the brightest one does.
 	const bool bHasCrater = GroundTime > 0 && ((IsRock() && !Fluid->IsRunning()) || (IsNuclear() && Bombs.Bomb().summary().craterRadiusM.best > 0));
-	const bool bHasCasters = !bMeasured && (Houses->IsShown() || Rock->IsVisible() || Fluid->IsRunning() || bHasCrater);
+	const bool bHasCasters = !bMeasured && (Houses->IsShown() || City->IsShown() || Rock->IsVisible() || Fluid->IsRunning() || bHasCrater);
 	const auto Given = [](const UDirectionalLightComponent* Light) { return Light->Intensity * FLinearColor(Light->LightColor).GetLuminance(); };
 	const float BySun = Daylight->IsVisible() ? 0 : Given(Sun), ByDay = Daylight->IsVisible() ? Given(Daylight) : 0, ByFlare = Flare->IsVisible() ? Given(Flare) : 0;
 	const float Seen = FMath::Max(1e-4f, 0.01f * FMath::Max3(BySun, ByDay, ByFlare));
@@ -1589,7 +1594,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 			Light->SetCastShadows(bWant);
 	FPostProcessSettings& Lens = Post->Settings;
 	// Shade in corners only shows between houses, and close to a crater or to flying rock.
-	const bool bNeedAO = !bMeasured && (Houses->IsShown() || (!bFromAbove && (Fluid->IsRunning() || bHasCrater)));
+	const bool bNeedAO = !bMeasured && (Houses->IsShown() || City->IsShown() || (!bFromAbove && (Fluid->IsRunning() || bHasCrater)));
 	Lens.bOverride_AmbientOcclusionIntensity = !bNeedAO;
 	Lens.AmbientOcclusionIntensity = 0.0f;
 	Lens.BloomIntensity = bMeasured ? 0 : 0.8f;

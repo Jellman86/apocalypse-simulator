@@ -910,6 +910,7 @@ Load satellite pictures, hills and streets
 Loading hills and mountains
 Loading satellite pictures
 Loading the streets around you
+Loading the streets of the town
 Long-distance radio fades
 Longitude
 Longitude must be between 180° W and 180° E.

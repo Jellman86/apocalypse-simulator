@@ -1540,6 +1540,9 @@ finish(weather)
 #   Load   = how much of everything ash covers, the share of roofs that fall in, and metres and hertz of the shaking
 #   Clock  = seconds for the shaking, over how many of them things fall, the share of strong houses that fall, and that of lit windows
 #   Fire   = the way to the fireball, and how white with snow everything is
+#   Rings  = whether this is a town around ground zero (0 or 1), how far Falls reaches in metres, and seconds since the start
+#   Falls  = by the distance from ground zero, above: the shares of houses, strong ones and trees that fall, and when the blast is there; below:
+#            how far the pieces are carried away (2 = all is gone), how charred things are, and the shares of broken windows and of houses on fire
 #   Harm   = the share of windows that the blast breaks, the share of houses that are on fire, how bright the street is below a lamp, and how
 #            bright lit windows are against how they look at night
 FATE = """
@@ -1561,18 +1564,32 @@ struct Fate {
 };
 Fate fate;
 float2 base=At.xy/100.-Off;
+// A whole town around ground zero is too large for one fate: there everything goes by the distance from the middle.
+bool gone=false;
+if(Rings.x>.5) {
+ float far0=length(base), u0=(min(far0/Rings.y,1.)*127.+.5)/128.;
+ float4 falls0=Falls.SampleLevel(View.MaterialTextureBilinearClampedSampler,float2(u0,.25),0.), falls1=Falls.SampleLevel(View.MaterialTextureBilinearClampedSampler,float2(u0,.75),0.);
+ Blow=float4(base/max(far0,1.),Rings.z-falls0.w,0.);
+ Fall=float4(falls0.xz,falls1.xy);
+ Clock.z=falls0.y;
+ Harm.xy=falls1.zw;
+ Fire.xy=-Blow.xy;
+ gone=Fall.z>1.5 && Blow.z>0.;
+}
 """
 houses = material("M_Houses", two_sided=True, tangent_space_normal=False)
 given = {
     "At": (node(houses, "LocalPosition"), ""),
     **{name: (coordinates(houses, i), "") for i, name in enumerate(("Off", "High", "Luck", "Kind"))},
-    **{name: (vector(houses, name), "RGBA") for name in ("Blow", "Fall", "Load", "Clock", "Harm")},
+    **{name: (vector(houses, name), "RGBA") for name in ("Blow", "Fall", "Load", "Clock", "Harm", "Rings")},
+    "Falls": (node(houses, "TextureObjectParameter", parameter_name="Falls", texture=borders, sampler_type=KINDS[borders]), ""),
     **{name: (vector(houses, name), "RGB") for name in ("AxisX", "AxisY", "AxisZ", "Fire")},
 }
 moved = custom(
     houses,
     FATE
     + """
+if(gone) return -AxisZ*6000.;
 if(Kind.x>3.5 && Kind.x<5.5 || Kind.x>6.5) {
  if(Fall.z>.5 && Blow.z>0.) return -AxisZ*6000.; // blown away with the ground
  // The ground of a slope is made of larger pieces than streets and fields, and would come through them. A little nearer to the eye on the same

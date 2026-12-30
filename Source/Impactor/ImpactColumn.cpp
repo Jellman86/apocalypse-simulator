@@ -213,7 +213,7 @@ TSharedRef<SWidget> SImpactPanel::ShowList()
 	Add(TEXT("Glowing sky"), "Show sky", &AImpactScene::bShowSky, Rock);
 	Add(TEXT("Northern and southern lights"), "Show lights", &AImpactScene::bShowSky, [this, NotMap] { return NotMap() && IsSolar(); });
 	Add(TEXT("Clouds"), "Show clouds", &AImpactScene::bShowClouds, NotMap);
-	Add(TEXT("Houses and trees"), "Show houses", &AImpactScene::bShowHouses, [this] { return Rig() && Rig()->IsHome(); });
+	Add(TEXT("Houses and trees"), "Show houses", &AImpactScene::bShowHouses, [this] { return Rig() && (Rig()->IsHome() || Scene->GetCity()->IsShown() || (!Scene->bShowHouses && !Rig()->IsMap() && IsNuclear())); });
 	Add(TEXT("Shake the view"), "Show shake", &AImpactScene::bShakeView, [this] { return (IsQuake() || IsRock() || IsNuclear()) && Rig() && Rig()->IsHome(); });
 	Put(Box, When([this] { return Rig() && Rig()->IsHome(); }, ImpactUi::Tick([Text = Say(TEXT("Sound"))] { return Text; }, [] { UImpactEars::Want(!UImpactEars::IsWanted()); }, [] { return UImpactEars::IsWanted(); }, "Show sound")));
 	Add(TEXT("The inside of the Earth"), "Show inside", &AImpactScene::bCutaway, [this, Rock] { return Rock() && Scene->IsFluid(); });

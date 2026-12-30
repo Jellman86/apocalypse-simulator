@@ -428,6 +428,7 @@ public:
 	// The quantity that the map is coloured by.
 	UImpactOverlay* GetOverlay() const { return Overlay; }
 	UImpactHouses* GetHouses() const { return Houses; }
+	UImpactHouses* GetCity() const { return City; } // the one at ground zero, for the close-up
 	double PowerAgainstQuebec() const;
 	double PlumeDark() const; // from when on the cloud of a large asteroid makes it as dark, seconds since it hit. 0 for never
 	FVector2D DebrisDark() const;  // from when to when it is darker below it than once dusk has ended, seconds on the clock of the air. 0 for never
@@ -552,6 +553,12 @@ private:
 	const impact::Effects& EffectsHere() const;
 	const impact::StrikeHere& AttackedHere() const;
 	void UpdateHouses();
+	void UpdateCity(double ViewM);
+	bool RingsAtZero(UImpactHouses::FRings& Out, UImpactHouses::FFate& Fate);
+	const void* RingsOf = nullptr; // the bombs or the asteroid that `AroundZero` is for
+	uint32 RingsFor = 0, RingsVersion = 0;
+	TArray<UImpactHouses::FRing> AroundZero;
+	TArray<double> Heats; // for each of them: heat against what sets houses on fire, or the distance
 	bool bFlashing = false;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Wake; // the trail of dust that an asteroid leaves in the air
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> WakeMaterial;
@@ -758,6 +765,7 @@ private:
 	UPROPERTY() TObjectPtr<UImpactFluid> Fluid;
 	UPROPERTY() TObjectPtr<UImpactCloud> Cloud;
 	UPROPERTY() TObjectPtr<UImpactHouses> Houses;
+	UPROPERTY() TObjectPtr<UImpactHouses> City;
 	UPROPERTY() TObjectPtr<class UImpactEars> Ears;
 	// What the observer's place hears. In ImpactSound.cpp.
 	impact::Hearing::Steady HumAtHome(double PassedS);
