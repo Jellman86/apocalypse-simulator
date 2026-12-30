@@ -2484,7 +2484,7 @@ for(int i=0;i<maxSteps && t<to;i++) {
   deep+=cachedFar;
   if(doFar) { cachedOver=mist.stopsAt(Matter,MatterSampler,p+float3(0,0,.1*S)-out3*bump,Size)*(baseStop*.2*S); hasFar=true; }
   float3 over=cachedOver;
-  float3 white=(m.g+m.r*float3(.97,.94,.88))/max(sm,1e-9); // share of light that is scattered, not swallowed
+  float3 white=min((m.g+m.r*float3(.97,.94,.88))/max(sm,1e-9),1.); // share of light that is scattered, not swallowed. Never more, or roots of it fail
   float3 dim=sqrt((1.-white)/(1.-.8*white)), sheen=(1.-dim)/(1.+dim), fades=sqrt(3.*(1.-white)*(1.-.8*white));
   float3 lit=5.*float3(.95,.88,.78)/12.566*(.5*white*phase1*exp(-deep)+sheen*(3.5*exp(-.5*deep)+2./(2.+.2*deep)*exp(-fades*deep)));
   // Deep under a cloud as wide as that of a volcano, or the plume of an asteroid, hardly anything is left of the light from the sky.
