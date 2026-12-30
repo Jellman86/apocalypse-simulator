@@ -303,6 +303,9 @@ if(sharp.r>0. && atMax<.49) {
  map=lerp(map,s.rgb*match,seen), finest=lerp(finest,11.7,seen);
 }
 
+// Bright deserts are burnt out in those pictures: white, where the wide map of the Earth still has their colour. Snow is white in both.
+map=lerp(map,dot(map,.333)*plain/max(dot(plain,.333),.01),smoothstep(.22,.34,min(map.r,min(map.g,map.b)))*(1.-smoothstep(2.,5.,plain.b/max(plain.r,1e-4))));
+
 // Borders and coasts, from how far away the nearest one is.
 float2 border=0.;
 float coast=40000.;
