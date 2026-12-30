@@ -47,7 +47,7 @@ TArray<FColor> CarveBillows()
 				const auto Byte = [](float V) { return static_cast<uint8>(FMath::Clamp(FMath::RoundToInt32(255 * V), 0, 255)); };
 				Out[(Z * BillowSize + Y) * BillowSize + X] = FColor(Byte(Field(4, 11)), Byte(Field(4, 23)), Byte(Field(4, 37)), Byte(Field(8, 51)));
 			}
-	});
+	}, EParallelForFlags::BackgroundPriority);
 	return Out;
 }
 } // namespace
@@ -122,7 +122,7 @@ UImpactCloud::FPicture UImpactCloud::Prepare(std::shared_ptr<const impact::Cloud
 	FPicture Out;
 	Out.Matter = Pack(Film->matter, FVector4f(Km * impact::CloudFilm::kDustM2Kg, Km * impact::CloudFilm::kDropsM2Kg, Km * impact::CloudFilm::kBrownM2Kg[2], 1));
 	Out.Motion = Pack(Film->motion, FVector4f(1, 1, 1, 0));
-	ParallelFor(static_cast<int32>(Film->frames.size()), [&](int32 i) { MeasureGaps(*Film, i, MakeArrayView(Out.Motion).Mid(i * Slice, Slice)); });
+	ParallelFor(static_cast<int32>(Film->frames.size()), [&](int32 i) { MeasureGaps(*Film, i, MakeArrayView(Out.Motion).Mid(i * Slice, Slice)); }, EParallelForFlags::BackgroundPriority);
 	Out.Found = impact::foundIn(*Film);
 	Out.Film = MoveTemp(Film);
 	return Out;

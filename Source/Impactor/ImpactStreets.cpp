@@ -12,13 +12,12 @@ namespace
 {
 // https://openfreemap.org/quick_start: free for everyone, with their credit line. Every week's map has an address of its own.
 constexpr const TCHAR* Server = TEXT("https://tiles.openfreemap.org/planet");
-FString Pattern;	 // of the addresses, once it is known. On the game thread only
-uint32 Latest = 0; // the place that was asked for last. The same
+FString Pattern; // of the addresses, once it is known. On the game thread only
 
 struct FJob
 {
 	FVector2D Place;
-	uint32 Number = 0;
+	TFunction<bool()> Wanted;
 	std::vector<impact::MapSquare> Squares;
 	TArray<TArray<uint8>> Files;
 	TArray<bool> Known;
@@ -74,7 +73,7 @@ void Fetch(const FJobRef& Job)
 			continue;
 		const impact::MapSquare Square = Job->Squares[static_cast<std::size_t>(i)];
 		const FString Address = Pattern.Replace(TEXT("{z}"), *FString::FromInt(impact::StreetMap::kZoom)).Replace(TEXT("{x}"), *FString::FromInt(Square.column)).Replace(TEXT("{y}"), *FString::FromInt(Square.row));
-		FImpactTiles::Fetch(Address, FJob::Path(Square), [Job] { return Job->Number == Latest; }, [Job, i](TArray<uint8>&& File, bool bKnown) {
+		FImpactTiles::Fetch(Address, FJob::Path(Square), Job->Wanted, [Job, i](TArray<uint8>&& File, bool bKnown) {
 			Job->Files[i] = MoveTemp(File), Job->Known[i] = bKnown;
 			if (--Job->Missing <= 0)
 				Read(Job);
@@ -83,11 +82,11 @@ void Fetch(const FJobRef& Job)
 }
 } // namespace
 
-TFuture<FImpactStreets::FMap> FImpactStreets::Load(const FVector2D& Place, double RadiusM)
+TFuture<FImpactStreets::FMap> FImpactStreets::Load(const FVector2D& Place, double RadiusM, TFunction<bool()> Wanted)
 {
 	const FJobRef Job = MakeShared<FJob>();
 	Job->Place = Place;
-	Job->Number = ++Latest;
+	Job->Wanted = MoveTemp(Wanted);
 	Job->Squares = impact::StreetMap::around(Place.X, Place.Y, RadiusM);
 	Job->Files.SetNum(static_cast<int32>(Job->Squares.size()));
 	Job->Known.Init(false, Job->Files.Num());

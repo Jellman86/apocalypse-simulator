@@ -116,6 +116,27 @@ int main()
     const Strike two({{48.857, 2.352, w, 0, "Paris"}, {48.80, 2.50, w, 3600, "Paris again"}});
     const Course later = strike("The second an hour later", two, 48.857, 2.352, 40e3);
     truth("The second adds to it only once it goes off", later.killedBy(3500) < 0.999 * later.killed() && std::abs(later.killedBy(3500) - paris.killed()) < 0.12 * paris.killed());
+    // Bombs that hardly reach out of a cell of 900 m, in the middle of one and at its corner.
+    for (const auto &[yield, within] : {std::pair{0.01, 0.25}, {0.05, 0.2}, {0.1, 0.12}, {1.0, 0.06}, {10.0, 0.04}})
+        for (const double off : {0.5, 1.0})
+        {
+            NuclearScenario small;
+            small.yieldKt = yield, small.burstHeightM = 0;
+            const Strike one({{48.85 + off / 120, 2.35 + off / 120, small, 0, "Small"}});
+            const Course course = Course::of(one, *people, &*countries);
+            const Toll toll = one.toll(*people);
+            const std::string name = std::to_string(yield) + " kt " + (off < 1 ? "in the middle of a cell" : "at its corner");
+            near(name + ": killed", course.killed(), toll.killed, within);
+            near(name + ": hurt", course.hurt(), toll.injured, within);
+        }
+    // Whoever the first bomb kills is not alive until the second one, however much stronger that is.
+    {
+        NuclearScenario first, second;
+        first.yieldKt = 100, second.yieldKt = 800;
+        const Course early = Course::of(Strike({{48.857, 2.352, first, 0, "First"}}), *people, &*countries);
+        const Course both = Course::of(Strike({{48.857, 2.352, first, 0, "First"}, {48.857, 2.375, second, 1800, "Second"}}), *people, &*countries);
+        near("Killed by the first of two bombs before the second", both.killedBy(1700), early.killed(), 0.12);
+    }
     {
         std::ifstream file("Content/Data/Wars.tsv", std::ios::binary);
         const std::vector<War> wars = readWars(std::string(std::istreambuf_iterator<char>(file), {}));

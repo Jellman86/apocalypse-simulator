@@ -72,6 +72,21 @@ int main()
     near("on the bright side", lit(morning, 5000), 1, 0);
     near("at noon", lit(ridge.sunlit(0, 0, 0, 1), 1500), 1, 0);
 
+    // The same ridge far away, where only every eighth point looks for it: 60 km to the east and 3000 m high, seen from two smaller squares. With the
+    // Sun 2 degrees up the line to its middle rises by d tan(2) + d^2 / (2 * 6371 km), as the Earth is round. That is 3000 m at 73.6 km, from where half
+    // of the Sun is seen.
+    const auto range = [](double e, double) { return std::max(0.0, 3000 - 0.3 * std::abs(e - 60e3)); };
+    const Terrain wide({square(12e3, range), square(96e3, range), square(768e3, range)});
+    const auto low = [&](double degrees) { return wide.sunlit(1, std::cos(degrees * std::numbers::pi / 180), 0, std::sin(degrees * std::numbers::pi / 180)); };
+    const auto seen = [](const std::vector<std::uint8_t> &from, double east) { return from[static_cast<std::size_t>(Terrain::kSize) * Terrain::kSize / 2 + static_cast<std::size_t>((east / 96e3 + 1) * Terrain::kSize / 2)] / 255.0; };
+    near("in the shadow of a far range", seen(low(2), 60e3 - 60e3), 0, 0.02);
+    near("almost up to its end", seen(low(2), 60e3 - 66e3), 0, 0.02);
+    near("at its end", seen(low(2), 60e3 - 73.6e3), 0.56, 0.06); // the crest is blurred, 40 m lower, which is 0.06 of the width of the Sun
+    near("and out of it", seen(low(2), 60e3 - 82e3), 1, 0.02);
+    near("a plain below the sea, with the Sun on the horizon", Terrain({square(12e3, [](double, double) { return -50; })}).sunlit(0, 1, 0, 0.01)[static_cast<std::size_t>(Terrain::kSize) * Terrain::kSize / 2 + 400] / 255.0, 1, 0);
+    const std::atomic<bool> stop{true};
+    near("nobody waits for it any more", static_cast<double>(wide.sunlit(0, 1, 0, 0.1, &stop).size()), Terrain::kSize * static_cast<double>(Terrain::kSize), 0);
+
     // What is not a number, or not a square, does no harm.
     near("a hole in the map", Terrain({square(12e3, [](double e, double) { return e > 0 ? NAN : 100; })}).heightM(-5000, 0), 100, 1e-3);
     near("no map at all", Terrain({}).groundM(100, 100), 0, 0);

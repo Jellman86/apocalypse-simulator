@@ -170,7 +170,7 @@ void UImpactHills::Show(const FVector& Out, bool bOn, const FVector& ToSun)
 		TArray<uint8> Pixels;
 		Pixels.Init(255, kAcross * kAcross);
 		for (size_t i = 0; i < Of->squares() && !FImpactWork::IsClosing(); ++i)
-			Lay<1>(Pixels.GetData(), Of->sunlit(i, E, N, U), LevelOf(Of->halfM(i)));
+			Lay<1>(Pixels.GetData(), Of->sunlit(i, E, N, U, FImpactWork::Closing()), LevelOf(Of->halfM(i)));
 		return Pixels;
 	});
 }

@@ -20,8 +20,8 @@
 
 **Colour the map by: People** shows where everybody lives, brighter where more live on each square kilometre. Then it follows the clock: red for those who have been killed by the moment shown, blue for those who are hurt. It does so in dots: where one person in ten is killed, one dot in ten is red. A blend of the colours would hide an earthquake that kills one in a hundred. The counters beside it are for the whole world. `Course` in [Course.h](../Source/ImpactCore/Public/ImpactCore/Course.h) does the sums.
 
-- **Who.** The chances are those of [DEATHS.md](DEATHS.md) for each kind of event, so the map and the Damage page agree. A cell's colour is the mix of its people: half red where half of them are killed.
-- **When.** People count as killed once half of those who die at their place have done so. For a bomb that is the moment its worst blast gets there. For an asteroid the flash, the shaking, the blast, the glowing sky and the falling debris each have a time. For an earthquake it is when the strong waves arrive, and for a volcano when enough ash lies on the roofs. The ash flows of a volcano have no time in the model, so everybody under them is counted from the start.
+- **Who.** The chances are those of [DEATHS.md](DEATHS.md) for each kind of event, so the map and the Damage page agree. Near a bomb a cell counts as nine smaller ones, because there everything changes within a few hundred metres. A cell's colour is the mix of its people: half red where half of them are killed.
+- **When.** People count as killed once half of those who die at their place have done so. For bombs it follows the light, the radiation and the blast of each one, so whoever the first bomb kills does not wait for the second. For an asteroid the flash, the shaking, the blast, the glowing sky and the falling debris each have a time. For an earthquake it is when the strong waves arrive, and for a volcano when enough ash lies on the roofs. The ash flows of a volcano have no time in the model, so everybody under them is counted from the start.
 - **Later deaths come early.** Burns, radiation and injuries kill over days or weeks. Those people turn red with the blast.
 - **Hurt.** Only the study of nuclear explosions gives numbers for the injured, so other events have none.
 - **Left out.** Tsunamis, fallout, famine, cold and disease have no numbers for deaths place by place. Neither have the events around the Sun, the Moon and other stars. The map then shows who lives there and says that the app does not work out more.
@@ -30,9 +30,11 @@
 
 | | `Course` | Counted before |
 |---|---|---|
-| 800 kt over Paris, killed | 1.912 million | 1.912 million |
-| The same, hurt | 2.426 million | 2.425 million |
-| 1,088 bombs of a 1956 war plan, killed | 74.87 million | 74.73 million |
+| 800 kt over Paris, killed | 1.911 million | 1.912 million |
+| The same, hurt | 2.427 million | 2.425 million |
+| 0.1 kt on the ground in Paris, killed | 11,874 | 11,936 |
+| The same, hurt | 3,391 | 3,375 |
+| 1,088 bombs of a 1956 war plan, killed | 74.64 million | 74.73 million |
 | 60 m of rock on Paris | 1.268 million | 1.265 million |
 | 2 km of rock on Beijing | 75.54 million | 75.34 million |
 | Kobe, 1995 | 2,375 | 2,376 |

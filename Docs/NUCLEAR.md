@@ -182,7 +182,7 @@ These fill gaps between sources and are not given by any of them:
 - Fallout assumes one steady wind, flat open land and no rain, while real patterns have hot spots. It covers outside ground dose only, not breathing or eating dust.
 - Fallout decay holds within 25% for about 200 days ([GD] Sec. 9.25) before the real rate drops faster. Adding the dose from the first minute comes out 22% above [GD].
 - The width of clouds below 1 kt is extrapolated, and so are burn limits above 10 Mt. Above 30 Mt, cloud sizes come from our own simulation, and `NuclearSummary::notes` says so when that applies.
-- Flat ground everywhere. The hills in the picture are not in the numbers: no shelter behind them, no shelter from buildings, no city fires, no bursts under or over water, no electromagnetic pulse.
+- Flat ground everywhere. The hills in the picture are not in the numbers: no shelter behind them, no shelter from buildings, no city fires, no bursts under water, no electromagnetic pulse.
 - Heat assumes a clear sky. [GD] Sec. 7.100 notes that snow or a cloud layer above the burst each add about half.
 - Burns are for bare skin facing the fireball (skin colour shifts the limits by about a third, [GD] Sec. 12.64), and eye damage is left out.
 - The spread in dose comes from the source's reliability factor, not a full error analysis. Other quantities carry no spread.
@@ -212,6 +212,7 @@ The close-up cloud is simulated (`CloudRun` in `Cloud.h`) from a ball of hot air
 | Dust off the ground | [Kok et al. (2012)](https://arxiv.org/abs/1201.4353) Eq. 4.13, for dry open ground. Their measurements end at far weaker winds than these |
 | Dust off the ground in the blast | [Gaj & Small (1991)](https://archive.org/details/DTIC_ADA237024) Eqs. 2, 4 and 6, where the wind is ten times what dry silt loam needs to start blowing. The dust then ends two to three fireballs out, as in photographs of the Nevada tests. Bombs that burst as high as the one over Hiroshima raise next to none. Wet ground, grass and streets give less |
 | Dust out of a crater | 0.3 million tonnes per megaton. National Research Council (1985) has 0.2 to 0.5 |
+| Sea water, where a bomb goes off on the surface of the sea | 0.29 million tonnes per megaton instead of dust: what was in the cloud of the 1954 test Apache, on a barge over deep water (Gutmacher, Higgins & Tewes 1983, *Total Mass and Concentration of Particles in Dust Clouds*, UCRL-14397 Rev. 2, Table 1). Only the cloud knows about the water. Blast, heat and radiation are those over land |
 | Brown gas | 10³² molecules of nitric oxide per megaton (the same report). It has no colour, but two molecules of it and one of oxygen turn into nitrogen dioxide, which is brown. How fast: [Atkinson et al. (2004)](https://doi.org/10.5194/acp-4-1461-2004), I.A3.53, measured up to 600 K. In hotter gas we let none form. The cloud thins out sooner than that gets far: a 300 kt bomb has 1% of its gas brown after a minute and 2% after three. How it stops light: [Burrows et al. (1998)](https://doi.org/10.1016/S0022-4073(97)00197-0) |
 | Smoke of the bomb itself | One tonne, in grains of half a micrometre. [GD] Sec. 9.48 has 0.01 to 20 micrometres. Both are our choice |
 | How hot it looks from outside | The temperature of the fireball's surface (`fireballK`), wherever the gas behind it is hotter |

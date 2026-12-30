@@ -57,6 +57,7 @@ public:
 		double UpM = 0; // how high it lies in the scene
 		std::shared_ptr<const impact::Terrain> Land; // null while the ground is level
 		bool bLandComes = false;
+		FImpactTown::FLevel Level; // ground that the scene has made level
 	};
 	// What happens to a town around ground zero, by how far away: from the middle out to `ReachM`, evenly. It takes the place of most of FFate.
 	struct FRing
@@ -82,6 +83,7 @@ public:
 	int32 Houses() const { return Count; }
 	int32 FarHouses() const { return Outside; }
 	int32 Planted() const { return Woods; }
+	const TArray<FImpactTown::FBlock>& Standing() const { return Blocks; }
 	double Dusty() const { return Raised * Built; } // against a town whose houses have all just fallen, 0 to 1
 	double Smoky() const { return Burning * Built; } // the same for one in which all burn
 	double Full() const { return Built; }			 // how closely they stand, 1 as in the middle of a town
@@ -98,6 +100,9 @@ private:
 		TArray<FImpactTown> Slices;
 	};
 	TFuture<FOuter> FarMaking;
+	TFuture<FImpactStreets::FMap> Streets(const FVector2D& Place, double RadiusM);
+	TSharedRef<uint32> Requests = MakeShared<uint32>(0); // for streets, so far
+	bool bFarDropped = false; // the one for the outskirts has been given up for another
 	void Widen(); // by the outskirts
 	void Grow(const FImpactTown& Town); // its trees
 	struct FAsked
@@ -105,7 +110,8 @@ private:
 		FVector2D Place;
 		bool bMap = false;
 		std::shared_ptr<const impact::Terrain> Land;
-		bool operator==(const FAsked& Other) const { return bMap == Other.bMap && Land == Other.Land && Place.Equals(Other.Place, 1e-5); }
+		FImpactTown::FLevel Level;
+		bool operator==(const FAsked& Other) const { return bMap == Other.bMap && Land == Other.Land && Level == Other.Level && Place.Equals(Other.Place, 1e-5); }
 	};
 	TOptional<FAsked> Laid, Asked, Spread, Spreading; // what the houses are for, and the outskirts
 	FImpactTown::FCore Core;

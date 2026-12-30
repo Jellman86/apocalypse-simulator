@@ -189,6 +189,11 @@ TArray64<uint8> Enlarge(const TArray64<uint8>& From, const FWish& Wish, int32 Up
 	return Out;
 }
 
+FString PathOf(const FWish& Wish, int32 Up)
+{
+	return FImpactTiles::Folder() / FString::Printf(TEXT("%s/%d_%d_%d.webp"), Wish.Layer == FImpactTiles::ELayer::Heights ? TEXT("Land") : TEXT("Pictures"), Wish.Zoom - Up, Wish.Column >> Up, Wish.Row >> Up);
+}
+
 void Seek(const FWish& Wish, int32 Up);
 
 // On a thread of its own. An empty file says that there is nothing so sharp.
@@ -200,8 +205,11 @@ void Found(const FWish& Wish, int32 Up, const TArray<uint8>& File)
 		return;
 	}
 	TArray64<uint8> Pixels;
-	if (FIntPoint Size; !WebPReader::Read(Pixels, Size, File) || Size != FIntPoint(FImpactTiles::FSquare::TileSize))
+	if (!File.IsEmpty() && !WebPReader::Read(Pixels, FIntPoint(FImpactTiles::FSquare::TileSize), File))
+	{
 		Pixels.Empty();
+		IFileManager::Get().Delete(*PathOf(Wish, Up), false, false, true); // like the page of a hotel that wants a login. Or it would never get better
+	}
 	Wish.Done(Up && Pixels.Num() ? Enlarge(Pixels, Wish, Up) : MoveTemp(Pixels));
 }
 
@@ -209,7 +217,7 @@ void Seek(const FWish& Wish, int32 Up)
 {
 	const bool bHeights = Wish.Layer == FImpactTiles::ELayer::Heights;
 	const int32 Zoom = Wish.Zoom - Up, Column = Wish.Column >> Up, Row = Wish.Row >> Up;
-	const FString Path = FImpactTiles::Folder() / FString::Printf(TEXT("%s/%d_%d_%d.webp"), bHeights ? TEXT("Land") : TEXT("Pictures"), Zoom, Column, Row);
+	const FString Path = PathOf(Wish, Up);
 	if (TArray<uint8> File; FImpactTiles::Read(File, Path))
 	{
 		Found(Wish, Up, File);

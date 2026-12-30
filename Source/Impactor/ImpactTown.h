@@ -12,7 +12,7 @@ class FImpactTown
 {
 public:
 	static constexpr double ReachM = 2200; // from the observer
-	static double FarM(); // and that of the outskirts, which only have what can be seen from there. The same as ReachM where there are none
+	static double FarM(double LatitudeDeg); // and that of the outskirts, which only have what can be seen from there. The same as ReachM where there are none
 	enum EKind
 	{
 		Wall,
@@ -73,7 +73,14 @@ public:
 	// Cut like a cake, so that the card can leave out the slices that are out of sight.
 	TArray<FImpactTown> Slices(int32 Many) const;
 	// From level ground to how it really lies: things stand upright on it, and streets and fields follow it.
-	void Settle(const impact::Terrain& Land);
+	// Around ground zero the scene has level ground, and out to twice as far it turns into the real one.
+	struct FLevel
+	{
+		FVector2D Middle = FVector2D::ZeroVector; // north and east of the middle of the town
+		double FromM = 0; // or 0 for none
+		bool operator==(const FLevel& Other) const { return FMath::IsNearlyEqual(FromM, Other.FromM, 0.5) && Middle.Equals(Other.Middle, 0.5); }
+	};
+	void Settle(const impact::Terrain& Land, const FLevel& Level);
 	// Whether so many people could live in the buildings on the map. In some countries most are missing.
 	static bool Fits(const impact::StreetMap& Map, double PeopleKm2);
 

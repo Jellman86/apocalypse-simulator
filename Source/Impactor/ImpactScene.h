@@ -407,7 +407,9 @@ public:
 	const UImpactImagery* GetImagery() const { return Imagery; }
 	const UImpactHills* GetHills() const { return Hills; }
 	bool HillsShown() const { return HasHills(); }
-	bool HasHills() const;
+	double GetStoppedDown() const { return StoppedDown; }
+	bool HasTownAtZero() const; // whether the close-up can show one
+	bool HasHills() const, CanHaveHills() const;
 	double HillM(const FVector& Out) const; // how high the land lies there, as it is drawn, against ground zero
 	bool IsBehindHill(const FVector& Eye, const FVector& There) const; // both from the Earth's centre
 	bool bShowWaves = true;

@@ -2668,7 +2668,7 @@ void FImpactControls::PlanCity()
 	Click(TEXT("Close up"));
 	Ready();
 	Check(TEXT("The real town is below the bomb"), Real);
-	Check(TEXT("It goes on beyond the middle"), [this] { return FImpactTown::FarM() <= FImpactTown::ReachM ? FString() : True(*FString::Printf(TEXT("%d houses further out"), Scene().GetCity()->FarHouses()), Scene().GetCity()->FarHouses() > 1000); });
+	Check(TEXT("It goes on beyond the middle"), [this] { return FImpactTown::FarM(Scene().LatitudeDeg) <= FImpactTown::ReachM ? FString() : True(*FString::Printf(TEXT("%d houses further out"), Scene().GetCity()->FarHouses()), Scene().GetCity()->FarHouses() > 1000); });
 	At(-1, TEXT("city_hiroshima_before"));
 	Do([this] { Rig().Orbit(0, -14); Rig().Zoom(9); });
 	Wait(2);
@@ -2692,6 +2692,43 @@ void FImpactControls::PlanCity()
 	Check(TEXT("It can be switched off"), [this] { return True(TEXT("Gone"), !Scene().GetCity()->IsShown()); });
 	Click(TEXT("Show houses"));
 	Click(TEXT("What to show"));
+	// Both towns ask for their streets at the same time.
+	Do([this] { Scene().SetHome({TEXT("San Francisco"), 37.7793, -122.4193}); });
+	Take(TEXT("weapon"));
+	Enter(TEXT("Impact"), TEXT("37.7990, -122.4120"));
+	Enter(TEXT("Yield"), TEXT("20 kt"));
+	Click(TEXT("On the ground"));
+	Click(TEXT("Simulate"));
+	Click(TEXT("Close up"));
+	Until(60, [this] { return Scene().GetCity()->IsWorking() || Scene().GetCity()->IsReal(); });
+	Click(TEXT("From your place"));
+	Until(60, [this] { return Scene().GetHouses()->IsWorking() || Scene().GetHouses()->IsReal(); });
+	Click(TEXT("Close up"));
+	Do([this] { Scene().bPlaying = false; Scene().SetTime(-1); Rig().Snap(); });
+	Ready();
+	Check(TEXT("Going back and forth while it loads leaves the real town"), Real);
+	Check(TEXT("And what lies around it"), [this] { return FImpactTown::FarM(Scene().LatitudeDeg) <= FImpactTown::ReachM ? FString() : True(*FString::Printf(TEXT("%d houses further out"), Scene().GetCity()->FarHouses()), Scene().GetCity()->FarHouses() > 1000); });
+	Check(TEXT("Its houses stand on the ground, also where the scene has made that level"), [this] {
+		double Worst = 0, Steepest = 0;
+		const FVector North = Scene().FromEarth(FRotator(Scene().LatitudeDeg + 90, Scene().LongitudeDeg, 0).Vector()), East = FVector::CrossProduct(FVector::UpVector, North);
+		for (const FImpactTown::FBlock& B : Scene().GetCity()->Standing())
+		{
+			const double Lies = Scene().HillM((FVector(0, 0, impact::kEarthRadiusM) + North * B.Middle.X + East * B.Middle.Y).GetSafeNormal());
+			Worst = FMath::Max(Worst, FMath::Abs(B.Foot - Lies)), Steepest = FMath::Max(Steepest, FMath::Abs(Lies));
+		}
+		return True(*FString::Printf(TEXT("%.1f m off at most, on hills of up to %.0f m"), Worst, Steepest), Worst < 3 && Steepest > 40);
+	});
+	At(-1, TEXT("city_slope_before"));
+	Do([this] { Rig().Orbit(30, -20); Rig().Zoom(5); });
+	Wait(1);
+	Shot(TEXT("city_slope_near"));
+	At(20, TEXT("city_slope_20s"));
+	Do([this] { Scene().SetTime(0.5); });
+	Wait(1);
+	Check(TEXT("The picture is stopped down for the fireball"), [this] { return True(*FString::Printf(TEXT("%.2f stops"), Scene().GetStoppedDown()), Scene().GetStoppedDown() > 0.1); });
+	Watch(TEXT("pinatubo"));
+	Wait(1);
+	Check(TEXT("But not for the volcano that comes next"), [this] { return Same(TEXT("Stops"), Scene().GetStoppedDown(), 0, 0); });
 
 	Take(TEXT("weapon"));
 	Enter(TEXT("Impact"), TEXT("53.4808, -2.2426"));
@@ -2723,9 +2760,23 @@ void FImpactControls::PlanCity()
 	Check(TEXT("The town that an asteroid hits"), Real);
 	Check(TEXT("The crater takes the middle of it"), [this] { return True(TEXT("All gone"), Scene().GetRings()[0].Swept > 1.5); });
 	Shot(TEXT("city_rock_near"));
+	Click(TEXT("What to show"));
+	Click(TEXT("Show houses"));
+	Wait(0.5);
+	Check(TEXT("That can be switched off too"), [this] { return True(TEXT("Gone"), !Scene().GetCity()->IsShown()); });
+	Click(TEXT("Show houses"));
+	Click(TEXT("What to show"));
+	Wait(0.5);
+	Check(TEXT("And on again"), Real);
 	At(1.5, TEXT("city_rock_1s"));
 	At(12, TEXT("city_rock_12s"));
 	At(120, TEXT("city_rock_2min"));
+	Take(TEXT("weapon"));
+	Enter(TEXT("Impact"), TEXT("47.2682, 11.3923"));
+	Wait(2.5);
+	Check(TEXT("Nobody is asked for hills while a place is being chosen"), [this] {
+		return True(TEXT("Not loading"), !Scene().GetHills()->IsLoading()) + True(TEXT("Nor loaded"), !Scene().GetHills()->Place().Equals(Scene().ToEarth(FVector::UpVector), 1e-6));
+	});
 }
 
 // Pictures to hold against photographs of real tests, from where those were taken.

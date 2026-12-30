@@ -645,7 +645,7 @@ void UImpactOverlay::Show()
 
 void UImpactOverlay::Apply(UMaterialInstanceDynamic* Material, const AImpactScene& Scene, bool bOn) const
 {
-	if (bOn && Chosen == Layer::People && Folk.Picture() && Crowds)
+	if (bOn && Chosen == Layer::People && Folk.Picture() && Crowds && Folk.Picture()->Sheet->Event == Scene.DeathsOf()) // not who died of the last one
 	{
 		const FImpactFolk::FSheet& On = *Folk.Picture()->Sheet;
 		Material->SetTextureParameterValue(TEXT("Field"), Crowds);

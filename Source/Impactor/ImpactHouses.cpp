@@ -128,14 +128,15 @@ void UImpactHouses::Widen()
 	if (FarLoading.IsValid() && FarLoading.IsReady())
 	{
 		const FImpactStreets::FMap Map = FarLoading.Consume();
-		if (Laid && *Spreading == *Laid)
+		// Without it, when the town was wanted somewhere else in the meantime, it is simply asked for again.
+		if (Laid && *Spreading == *Laid && (Map || !bFarDropped))
 		{
 			if (Map)
-				FarMaking = FImpactWork::Start([Map, From = Core, Land = Spreading->Land, Wooded = WoodedAt(Spreading->Place), Latitude = Spreading->Place.X, Seed = GetTypeHash(FMath::RoundToInt32(Spreading->Place.Y * 1e3)), Many = Wide.Num()] {
+				FarMaking = FImpactWork::Start([Map, From = Core, Land = Spreading->Land, Level = Spreading->Level, Wooded = WoodedAt(Spreading->Place), Latitude = Spreading->Place.X, Seed = GetTypeHash(FMath::RoundToInt32(Spreading->Place.Y * 1e3)), Many = Wide.Num()] {
 					FOuter Outer;
 					Outer.Town = FImpactTown::Outskirts(*Map, From, Wooded, Latitude, Seed);
 					if (Land)
-						Outer.Town.Settle(*Land);
+						Outer.Town.Settle(*Land, Level);
 					Outer.Slices = Outer.Town.Slices(Many);
 					return Outer;
 				});
@@ -146,13 +147,20 @@ void UImpactHouses::Widen()
 	if (bWide && Laid && Mesh->IsVisible() && !IsWorking() && !FarLoading.IsValid() && !FarMaking.IsValid() && !(Spread && *Spread == *Laid))
 	{
 		Spreading = Laid;
-		FarLoading = FImpactStreets::Load(Laid->Place, FImpactTown::FarM());
+		FarLoading = Streets(Laid->Place, FImpactTown::FarM(Laid->Place.X)), bFarDropped = false;
 	}
+}
+
+// Each request makes the one before it needless, but only that of the same town.
+TFuture<FImpactStreets::FMap> UImpactHouses::Streets(const FVector2D& Place, double RadiusM)
+{
+	bFarDropped = true;
+	return FImpactStreets::Load(Place, RadiusM, [All = Requests, Mine = ++*Requests] { return *All == Mine; });
 }
 
 void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& Fate, const FRings* Rings)
 {
-	const FAsked Now{Place.At, bMap, Place.Land};
+	const FAsked Now{Place.At, bMap, Place.Land, Place.Land ? Place.Level : FImpactTown::FLevel()};
 	if (Making.IsValid() && Making.IsReady())
 	{
 		const FImpactTown Town = Making.Consume();
@@ -180,7 +188,7 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 		Outside = 0;
 		Spread.Reset();
 		Core = {Town.BuiltM, Town.WoodPerM2};
-		bWide = bReal && FImpactTown::FarM() > FImpactTown::ReachM;
+		bWide = bReal && FImpactTown::FarM(Laid->Place.X) > FImpactTown::ReachM;
 	}
 	Widen();
 	const auto Lay = [this](FImpactStreets::FMap Map) {
@@ -190,10 +198,10 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 		const FVector2D At = Asked->Place;
 		const double Lives = People->within(At.X, At.Y, Around) / (UE_DOUBLE_PI * Around * Around / 1e6);
 		const bool bSea = Floor->at(At.X, At.Y).heightM < 0 && Lives < 20;
-		Making = FImpactWork::Start([Map, Lives, Land = Asked->Land, Wooded = bSea ? 0 : WoodedAt(At), Latitude = At.X, bSea, Seed = HashCombine(GetTypeHash(FMath::RoundToInt32(At.X * 1e3)), GetTypeHash(FMath::RoundToInt32(At.Y * 1e3)))] {
+		Making = FImpactWork::Start([Map, Lives, Land = Asked->Land, Level = Asked->Level, Wooded = bSea ? 0 : WoodedAt(At), Latitude = At.X, bSea, Seed = HashCombine(GetTypeHash(FMath::RoundToInt32(At.X * 1e3)), GetTypeHash(FMath::RoundToInt32(At.Y * 1e3)))] {
 			FImpactTown Town = Map && FImpactTown::Fits(*Map, Lives) ? FImpactTown::Of(*Map, Wooded, Latitude, Seed) : bSea ? FImpactTown() : FImpactTown::Invent(Lives, Wooded, Latitude, Seed);
 			if (Land)
-				Town.Settle(*Land);
+				Town.Settle(*Land, Level);
 			return Town;
 		});
 	};
@@ -203,7 +211,7 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 	{
 		Asked = Now;
 		if (bMap)
-			Loading = FImpactStreets::Load(Now.Place, FImpactTown::ReachM);
+			Loading = Streets(Now.Place, FImpactTown::ReachM);
 		else
 			Lay(nullptr);
 	}
@@ -241,7 +249,7 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 	Set(TEXT("Harm"), Fate.Broken, Fate.Ablaze, Fate.Lamps, Fate.Panes);
 	Material->SetScalarParameterValue(TEXT("Near"), Place.Land ? 0.01f : 0.f);
 	// Where the town begins to turn into the picture of the land, and where there is nothing else left.
-	const double Edge = bReal ? bWide ? FImpactTown::FarM() : FImpactTown::ReachM : 0;
+	const double Edge = bReal ? bWide ? FImpactTown::FarM(Place.At.X) : FImpactTown::ReachM : 0;
 	Material->SetVectorParameterValue(TEXT("Edge"), FLinearColor(static_cast<float>(0.4 * Edge), static_cast<float>(0.92 * Edge), 0, 0));
 	Raised = Fate.Dusty, Burning = Fate.Ablaze;
 	const FVector2D Downwind = Fate.WindTo.IsZero() ? FVector2D(0, 1) : Level(Fate.WindTo);
@@ -435,13 +443,15 @@ double AImpactScene::PowerAgainstQuebec() const
 	return SolarAtHome().voltsPerKm.best / There;
 }
 
+bool AImpactScene::HasTownAtZero() const { return IsNuclear() || (IsRock() && !IsFluid() && !IsComet() && !Simulation->splash()); }
+
 // What becomes of a town at ground zero, by the distance from there. Everything but the moment is only worked out for a new scenario.
 bool AImpactScene::RingsAtZero(UImpactHouses::FRings& Out, UImpactHouses::FFate& Fate)
 {
 	using FRing = UImpactHouses::FRing;
-	if (!IsNuclear() && !(IsRock() && !IsFluid() && !IsComet() && !Simulation->splash()))
+	if (!HasTownAtZero())
 		return false;
-	const double Reach = 1.05 * FImpactTown::FarM();
+	const double Reach = 1.05 * FImpactTown::FarM(LatitudeDeg);
 	const void* const Of = IsNuclear() ? static_cast<const void*>(&Bombs) : Simulation.Get();
 	const uint32 Which = IsNuclear() ? Bombs.Version() : 0;
 	if (RingsOf != Of || RingsFor != Which)
@@ -471,7 +481,7 @@ bool AImpactScene::RingsAtZero(UImpactHouses::FRings& Out, UImpactHouses::FFate&
 			R.Down = impact::housesDown(Pa), R.Strong = impact::strongHousesDown(Pa), R.Felled = impact::treesDown(Mps), R.Broken = impact::windowsBroken(Pa);
 			R.Swept = Far < 1.15 * CraterM ? 2 : 0.9 * FMath::SmoothStep(60e3, 200e3, Pa);
 			if (R.Swept > 1.5)
-				R.Down = R.Strong = R.Felled = 1, R.Arrives = 0;
+				R.Down = R.Strong = R.Felled = 1, R.Arrives = IsNuclear() ? Bombs.Burst().seconds : 0;
 			AroundZero.Add(R);
 		}
 	}
@@ -493,7 +503,7 @@ bool AImpactScene::RingsAtZero(UImpactHouses::FRings& Out, UImpactHouses::FFate&
 		R.Fires = IsNuclear() ? FMath::SmoothStep(0.5, 1.5, Heats[i]) : Heats[i] < IgnitionM ? 1 : 0;
 		R.Burnt = R.Fires * Sent, R.Ablaze = R.Burnt * Course;
 	}
-	Out.All = AroundZero, Out.ReachM = Reach, Out.Seconds = Time, Out.Version = RingsVersion;
+	Out.All = AroundZero, Out.ReachM = Reach, Out.Seconds = Time, Out.Version = HashCombine(RingsVersion, FMath::FloorToInt32(FMath::Min(IgnitionM, Reach) / 500)); // the fires of an asteroid spread while it glows
 	Fate.FiresS = FMath::Max(Since, 0.0), Fate.Ablaze = Sent * Course;
 	if (IsNuclear())
 	{
@@ -514,7 +524,7 @@ void AImpactScene::UpdateCity(double ViewM)
 	const bool bThere = !bLookFromHome && !bFromAbove && Setup == ESetup::None && bShowHouses && !IsOverlayOn() && ViewM < 30000 && RingsAtZero(Now, Fate);
 	const FVector2D Place(LatitudeDeg, LongitudeDeg);
 	const FVector North = FromEarth(FRotator(Place.X + 90, Place.Y, 0).Vector());
-	City->Show(bThere, bSatellite, {Place, FVector::UpVector, North, North, North, ToLight(), HillM(FVector::UpVector), HasHills() && Hills->Place().Equals(ToEarth(FVector::UpVector), 1e-9) ? Hills->Share() : nullptr, Hills->IsLoading()}, Fate, &Now);
+	City->Show(bThere, bSatellite, {Place, FVector::UpVector, North, North, North, ToLight(), HillM(FVector::UpVector), HasHills() && Hills->Place().Equals(ToEarth(FVector::UpVector), 1e-9) ? Hills->Share() : nullptr, Hills->IsLoading(), {FVector2D::ZeroVector, RimM()}}, Fate, &Now);
 }
 
 bool AImpactScene::IsAblaze() const { return Blaze->IsVisible(); }
@@ -557,7 +567,13 @@ void AImpactScene::UpdateHouses()
 	if (!bThere && !bFromAbove)
 		Fate.Suns = ShineOn(FVector::UpVector, Fate.ToFire); // the land below an asteroid that bursts lights up too
 	const FVector North = FromEarth(FRotator(Place.X + 90, Place.Y, 0).Vector());
-	Houses->Show(bThere && bShowHouses, bSatellite, {Place, Out, North, FVector::VectorPlaneProject(FVector::UpVector - Out, Out).GetSafeNormal(), ObserverLook(), ToLight(), HillM(Out), HasHills() && Hills->Place().Equals(ToEarth(Out), 1e-9) ? Hills->Share() : nullptr, Hills->IsLoading()}, Fate);
+	FImpactTown::FLevel Level;
+	if (HasHills() && ObserverM < 2 * RimM() + 1.5 * FImpactTown::FarM(Place.X))
+	{
+		const FVector2D Zero = Hills->Along(ToEarth(FVector::UpVector));
+		Level = {FVector2D(Zero.Y, Zero.X), RimM()};
+	}
+	Houses->Show(bThere && bShowHouses, bSatellite, {Place, Out, North, FVector::VectorPlaneProject(FVector::UpVector - Out, Out).GetSafeNormal(), ObserverLook(), ToLight(), HillM(Out), HasHills() && Hills->Place().Equals(ToEarth(Out), 1e-9) ? Hills->Share() : nullptr, Hills->IsLoading(), Level}, Fate);
 
 	// The fireball lights the place like a second sun, up to hundreds of times as bright. A film or an eye can only make up for part of that:
 	// here for the square root of it, so that the sky turns dark while the ground is glaring. That and the limit are our own.

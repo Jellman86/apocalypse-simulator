@@ -21,7 +21,7 @@ public:
 
 	struct FSheet // a square of the globe around one place, rows from the south
 	{
-		uint64 Of = 0;
+		uint64 Of = 0, Event = 0; // the latter as AImpactScene::DeathsOf()
 		double LatitudeDeg = 0, LongitudeDeg = 0, HalfM = 0;
 		int32 Size = 0;
 		std::vector<float> Living; // how many people used to live in each cell

@@ -215,6 +215,21 @@ void reading()
 } // namespace
 
 // With the name of a file and its column and row: what is in a real square.
+// What nobody's map has, but anybody on the way here could send.
+void hostile()
+{
+    const auto read = [](int extent, const Bytes &inside) {
+        const Bytes file = field(3, field(1, Bytes("transportation")) + key("class") + text("minor") + inside + field(5, static_cast<std::uint64_t>(extent)));
+        StreetMap map;
+        const bool good = map.add(data(file), file.size(), {8414, 5852}, 45.707, 4.85);
+        return std::pair{good, map.roads.size()};
+    };
+    const Bytes tags = number(0) + number(0);
+    yes("a road that leaves its square a little", read(4096, feature(2, {{{0, 0}, {5000, 300}}}, tags)) == std::pair{true, std::size_t{1}});
+    yes("but not one around half the world, and the others stay", read(4096, feature(2, {{{0, 0}, {10000000, 0}}}, tags) + feature(2, {{{0, 0}, {900, 300}}}, tags)) == std::pair{true, std::size_t{1}});
+    yes("nor a square one unit wide", !read(1, feature(2, {{{0, 0}, {1000, 0}}}, tags)).first);
+}
+
 int main(int count, char **words)
 {
     if (count == 4)
@@ -246,6 +261,7 @@ int main(int count, char **words)
     shapes();
     squares();
     reading();
+    hostile();
     std::printf("%d checks, %d failed\n", checks, failures);
     return failures > 0;
 }

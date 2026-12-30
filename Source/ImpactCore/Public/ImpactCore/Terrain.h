@@ -4,6 +4,7 @@
 
 #include "ImpactCore/Simulation.h"
 
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -36,7 +37,8 @@ class IMPACTCORE_API Terrain
     // squeezed so that gentle ones are finer, and the share of the sky that is open, each as 0 to 255. Then 255.
     std::vector<std::uint8_t> shading(std::size_t square) const;
     // How much of the Sun is to be seen from each point of a square, 0 to 255, past the hills around. Towards the Sun, seen from the place.
-    std::vector<std::uint8_t> sunlit(std::size_t square, double toEast, double toNorth, double toUp) const;
+    // Once `stop` is set the rest is of no use.
+    std::vector<std::uint8_t> sunlit(std::size_t square, double toEast, double toNorth, double toUp, const std::atomic<bool> *stop = nullptr) const;
     std::size_t squares() const { return m_squares.size(); }
     double halfM(std::size_t square) const { return m_squares[square].halfM; }
 
@@ -46,6 +48,6 @@ class IMPACTCORE_API Terrain
   private:
     double sample(const Square &from, double eastM, double northM) const;
     std::vector<Square> m_squares;
-    double m_placeM = 0.0, m_highestM = 0.0;
+    double m_placeM = 0.0, m_highestM = -1e9;
 };
 } // namespace impact

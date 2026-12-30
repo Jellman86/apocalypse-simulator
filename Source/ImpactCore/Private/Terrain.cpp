@@ -84,12 +84,14 @@ double Terrain::sample(const Square &from, double eastM, double northM) const
 
 double Terrain::heightM(double eastM, double northM) const
 {
-    double out = 0;
-    for (const Square &s : m_squares)
-        if (const double away = std::max(std::abs(eastM), std::abs(northM)) / s.halfM; away < 1)
+    // From the smallest, which mostly is all it takes. One gives way to the next, and the last to the sea.
+    double out = 0, left = 1;
+    for (auto s = m_squares.rbegin(); s != m_squares.rend() && left > 0; ++s)
+        if (const double away = std::max(std::abs(eastM), std::abs(northM)) / s->halfM; away < 1)
         {
-            const double share = 1 - smooth(0.85, 1.0, away); // one gives way to the next, and the last to the sea
-            out = share >= 1 ? sample(s, eastM, northM) : std::lerp(out, sample(s, eastM, northM), share);
+            const double share = 1 - smooth(0.85, 1.0, away);
+            out += left * share * sample(*s, eastM, northM);
+            left *= 1 - share;
         }
     return out;
 }
@@ -108,30 +110,98 @@ double Terrain::unsqueezed(double byte)
     return kSteepest * s * std::abs(s);
 }
 
-std::vector<std::uint8_t> Terrain::sunlit(std::size_t square, double toEast, double toNorth, double toUp) const
+namespace
+{
+constexpr double kSunWide = 0.0093; // radians
+constexpr double kStep = 1.05, kFarStep = 1.012; // from one place that is looked at to the next, further towards the Sun: at most about a cell while near, and
+                                                 // no more than a ridge is wide further out
+constexpr int kNear = 24;           // cells. What stands further away than that is looked for only every so many cells, and in between
+constexpr int kApart = 8;           // follows from those around
+constexpr int kNodes = Terrain::kSize / kApart + 1;
+constexpr int kBlock = 32, kBlocks = Terrain::kSize / kBlock; // no smaller than kNear
+} // namespace
+
+std::vector<std::uint8_t> Terrain::sunlit(std::size_t square, double toEast, double toNorth, double toUp, const std::atomic<bool> *stop) const
 {
     const Square &s = m_squares[square];
     const double cellM = 2 * s.halfM / kSize, level = std::max(std::hypot(toEast, toNorth), 1e-6), climb = toUp / level;
     std::vector<std::uint8_t> out(static_cast<std::size_t>(kSize) * kSize, 255);
     if (toUp <= -0.05 || climb > 5) // night, which is not the hills' doing, or hardly a shadow
         return out;
-    constexpr double kSunWide = 0.0093; // radians
-    onAllCores(kSize, [&](int row) {
+    const auto stopped = [stop] { return stop && stop->load(std::memory_order_relaxed); };
+    const double endM = std::min(300e3, 2.9 * reachM()), edgeM = 0.85 * reachM();
+    // How far the Sun stands clear of whatever is in between, as an angle, and what one more metre under one's feet adds to that.
+    struct Clear
+    {
+        double angle = 1, perM = 0, fromM = 0;
+    };
+    const auto look = [&](double east, double north, double fromM, double startM, double untilM, double step, double highestM) {
+        Clear least{1, 0, fromM};
+        for (double away = startM; least.angle > -0.5 * kSunWide && away < untilM; away *= step)
+        {
+            // The Earth falls away below the line to the Sun.
+            const double lineM = fromM + away * climb + away * away / (2 * kEarthRadiusM);
+            const double e = east + toEast / level * away, n = north + toNorth / level * away;
+            if (lineM > highestM + 0.5 * kSunWide * away || std::max(std::abs(e), std::abs(n)) > edgeM) // nothing is known of what lies beyond that
+                break;
+            if (const double angle = (lineM - heightM(e, n)) / away; angle < least.angle)
+                least = {angle, 1 / away, fromM};
+        }
+        return least;
+    };
+
+    std::vector<Clear> far(static_cast<std::size_t>(kNodes) * kNodes);
+    onAllCores(kNodes, [&](int row) {
+        for (int column = 0; column < kNodes && !stopped(); ++column)
+        {
+            const double inside = 1 - 1e-9, east = (2.0 * column / (kNodes - 1) - 1) * s.halfM * inside, north = (1 - 2.0 * row / (kNodes - 1)) * s.halfM * inside;
+            far[static_cast<std::size_t>(row * kNodes + column)] = look(east, north, sample(s, east, north), kNear * cellM, endM, kFarStep, m_highestM);
+        }
+    });
+
+    // The highest ground within reach of each block, so that a plain is done with after a step or two.
+    std::array<double, static_cast<std::size_t>(kBlocks) * kBlocks> block, around;
+    block.fill(-1e9);
+    for (int row = 0; row < kSize; ++row)
         for (int column = 0; column < kSize; ++column)
         {
+            double &highest = block[static_cast<std::size_t>(row / kBlock * kBlocks + column / kBlock)];
+            highest = std::max(highest, static_cast<double>(s.heights[static_cast<std::size_t>(row * kSize + column)]));
+        }
+    double rimM = -1e9; // and that of the next square around this one
+    if (square > 0)
+    {
+        const Square &next = m_squares[square - 1];
+        const int half = std::min(static_cast<int>(1.1 * s.halfM / next.halfM * kSize / 2) + 2, kSize / 2);
+        for (int row = kSize / 2 - half; row < kSize / 2 + half; ++row)
+            for (int column = kSize / 2 - half; column < kSize / 2 + half; ++column)
+                rimM = std::max(rimM, static_cast<double>(next.heights[static_cast<std::size_t>(row * kSize + column)]));
+    }
+    for (int row = 0; row < kBlocks; ++row)
+        for (int column = 0; column < kBlocks; ++column)
+        {
+            constexpr int kRim = 4; // blocks. There the next square has a say
+            double &highest = around[static_cast<std::size_t>(row * kBlocks + column)];
+            highest = std::min({row, column, kBlocks - 1 - row, kBlocks - 1 - column}) < kRim ? rimM : -1e9;
+            for (int k = 0; k < 9; ++k)
+                highest = std::max(highest, block[static_cast<std::size_t>(std::clamp(row + k / 3 - 1, 0, kBlocks - 1) * kBlocks + std::clamp(column + k % 3 - 1, 0, kBlocks - 1))]);
+        }
+
+    onAllCores(kSize, [&](int row) {
+        for (int column = 0; column < kSize && !stopped(); ++column)
+        {
             const double east = (2 * (column + 0.5) / kSize - 1) * s.halfM, north = (1 - 2 * (row + 0.5) / kSize) * s.halfM;
-            const double fromM = s.heights[static_cast<std::size_t>(row * kSize + column)] + 0.1 * cellM;
-            double seen = 1;
-            for (double away = 1.5 * cellM; seen > 0 && away < 300e3; away *= 1.05)
-            {
-                // The Earth falls away below the line to the Sun.
-                const double lineM = fromM + away * climb + away * away / (2 * kEarthRadiusM);
-                if (lineM > m_highestM)
-                    break;
-                const double clear = (lineM - heightM(east + toEast / level * away, north + toNorth / level * away)) / away;
-                seen = std::min(seen, std::clamp(clear / kSunWide + 0.5, 0.0, 1.0));
-            }
-            out[static_cast<std::size_t>(row * kSize + column)] = static_cast<std::uint8_t>(std::lround(255 * seen));
+            const double fromM = static_cast<double>(s.heights[static_cast<std::size_t>(row * kSize + column)]);
+            const double x = (column + 0.5) / kApart, y = (row + 0.5) / kApart;
+            const int i = static_cast<int>(x), k = static_cast<int>(y);
+            const auto from = [&](int a, int b) {
+                const Clear &c = far[static_cast<std::size_t>((k + b) * kNodes + i + a)];
+                return c.angle + (fromM - c.fromM) * c.perM;
+            };
+            double angle = std::lerp(std::lerp(from(0, 0), from(1, 0), x - i), std::lerp(from(0, 1), from(1, 1), x - i), y - k);
+            if (angle > -0.5 * kSunWide)
+                angle = std::min(angle, look(east, north, fromM + 0.1 * cellM, 1.5 * cellM, kNear * cellM, kStep, around[static_cast<std::size_t>(row / kBlock * kBlocks + column / kBlock)]).angle);
+            out[static_cast<std::size_t>(row * kSize + column)] = static_cast<std::uint8_t>(std::lround(255 * std::clamp(angle / kSunWide + 0.5, 0.0, 1.0)));
         }
     });
     return out;

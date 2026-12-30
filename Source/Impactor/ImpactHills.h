@@ -25,8 +25,8 @@ public:
 	std::shared_ptr<const impact::Terrain> Share() const { return Get() ? Kept[0].Ground : nullptr; }
 	const FVector& Place() const { return Middle; }
 	FVector2D Along(const FVector& Out) const; // metres east and north of the place
-	bool IsLoading() const { return bOnNow && Missing != nullptr; }
-	double GetProgress() const { return Missing && Needed ? 1 - static_cast<double>(*Missing) / Needed : 1; }
+	bool IsLoading() const { return bOnNow && (Missing != nullptr || !Middle.Equals(Next, 1e-9)); } // or is about to
+	double GetProgress() const { return !Middle.Equals(Next, 1e-9) ? 0 : Missing && Needed ? 1 - static_cast<double>(*Missing) / Needed : 1; }
 	void Apply(UMaterialInstanceDynamic* Material, TFunctionRef<FVector(const FVector&)> FromEarth, bool bRaised) const;
 
 private:

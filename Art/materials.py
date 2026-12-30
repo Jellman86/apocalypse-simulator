@@ -1863,7 +1863,7 @@ if(leaves>0. && Sharp.r+Sharp.g>0.) {
  float3 there=lerp(GROUND(s1.rgb),GROUND(s0.rgb),seen0)*lerp(1.,match,step(.5,Sharp.a));
  leaves*=max(seen1,seen0);
  c=lerp(c,there,(Kind.x>3.5 && Kind.x<5.5 || Kind.x>6.5 ? 1. : .6)*leaves);
- rough=lerp(rough,.9,leaves);
+ Rough=lerp(Rough,.9,leaves);
 }
 // Charred where it faced the fireball.
 c*=1.-.8*Fall.w*saturate(.25+dot(side,Fire.xy)*1.5)*(Kind.x>6.5 ? 0. : 1.);

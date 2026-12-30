@@ -103,7 +103,10 @@ TSharedRef<SWidget> SImpactPanel::PeopleCount()
 		return All && *All > 0 && Course()->killed() > 0 ? *All / Course()->killed() : 1.0;
 	};
 	const auto Killed = [Course, Clock, Exact] { return Course() ? Course()->killedBy(Clock()) * Exact() : 0; };
-	const auto Hurt = [Course, Clock] { return Course() ? Course()->hurtBy(Clock()) : 0; };
+	const auto Hurt = [this, Course, Clock] {
+		const double All = IsNuclear() && Scene->KilledByAny() ? Scene->Attack().Reach()->Toll.injured : 0; // the same again
+		return Course() ? Course()->hurtBy(Clock()) * (All > 0 && Course()->hurt() > 0 ? All / Course()->hurt() : 1) : 0;
+	};
 	const auto Written = [](double N) { return N < 0.5 ? FString(TEXT("0")) : Bare(TwoFigures(N)); };
 	const auto Row = [&Box](FLinearColor Colour, const FString& Name, FName Tag, FWords Number, FTest Shown) {
 		Put(Box, When(MoveTemp(Shown), SNew(SHorizontalBox)
@@ -262,7 +265,7 @@ TSharedRef<SWidget> SImpactPanel::ShowList()
 	Add(TEXT("Glowing sky"), "Show sky", &AImpactScene::bShowSky, Rock);
 	Add(TEXT("Northern and southern lights"), "Show lights", &AImpactScene::bShowSky, [this, NotMap] { return NotMap() && IsSolar(); });
 	Add(TEXT("Clouds"), "Show clouds", &AImpactScene::bShowClouds, NotMap);
-	Add(TEXT("Houses and trees"), "Show houses", &AImpactScene::bShowHouses, [this] { return Rig() && (Rig()->IsHome() || Scene->GetCity()->IsShown() || (!Scene->bShowHouses && !Rig()->IsMap() && IsNuclear())); });
+	Add(TEXT("Houses and trees"), "Show houses", &AImpactScene::bShowHouses, [this] { return Rig() && (Rig()->IsHome() || Scene->GetCity()->IsShown() || (!Scene->bShowHouses && !Rig()->IsMap() && Scene->HasTownAtZero())); });
 	Add(TEXT("Shake the view"), "Show shake", &AImpactScene::bShakeView, [this] { return (IsQuake() || IsRock() || IsNuclear()) && Rig() && Rig()->IsHome(); });
 	Put(Box, When([this] { return Rig() && Rig()->IsHome(); }, ImpactUi::Tick([Text = Say(TEXT("Sound"))] { return Text; }, [] { UImpactEars::Want(!UImpactEars::IsWanted()); }, [] { return UImpactEars::IsWanted(); }, "Show sound")));
 	Add(TEXT("The inside of the Earth"), "Show inside", &AImpactScene::bCutaway, [this, Rock] { return Rock() && Scene->IsFluid(); });

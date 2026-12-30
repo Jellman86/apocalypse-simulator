@@ -324,7 +324,20 @@ std::vector<Lot> lotsAt(const Strike &strike, const std::vector<Position> &place
         middles.push_back(outward(b.latitudeDeg, b.longitudeDeg));
         near.add(static_cast<std::uint32_t>(i), b, weapons.of[i]->reachM);
     }
+    // What one burst does to a place at one moment.
+    struct Blow
+    {
+        float seconds, pressure, dose, burn;
+    };
+    const auto riskOf = [](float pressure, float dose, float burn) {
+        Risk risk;
+        risk.pressure = killedByBlast(static_cast<double>(pressure));
+        risk.heat = burn >= 1 ? BombRisk::kNight : 0;
+        risk.radiation = killedByDose(static_cast<double>(dose));
+        return risk;
+    };
     parallel(courseCrew(), static_cast<int>(places.size()), [&](int from, int to) {
+        std::vector<Blow> blows;
         for (int p = from; p < to; ++p)
         {
             const Position &place = places[static_cast<std::size_t>(p)];
@@ -333,7 +346,8 @@ std::vector<Lot> lotsAt(const Strike &strike, const std::vector<Position> &place
                 continue;
             const Direction here = outward(place.latitudeDeg, place.longitudeDeg);
             // As in Strike::toll(): the worst blast and the worst heat count, and the radiation adds up.
-            float pressure = 0, blastSeconds = 0, dose = 0, burn = 0, otherSeconds = -1;
+            float pressure = 0, blastSeconds = 0, dose = 0, burn = 0;
+            blows.clear();
             for (const std::uint32_t i : some)
             {
                 const Weapons::One &one = *weapons.of[i];
@@ -342,21 +356,36 @@ std::vector<Lot> lotsAt(const Strike &strike, const std::vector<Position> &place
                 if (chord2 > chord * chord)
                     continue;
                 const float square = static_cast<float>(chord2), after = static_cast<float>(strike.bursts()[i].seconds);
-                if (const float pa = one.blast.at(square); pa > pressure)
-                    pressure = pa, blastSeconds = after + one.arrives.at(square);
+                if (const float pa = one.blast.at(square); pa > 0)
+                {
+                    const float arrives = after + one.arrives.at(square);
+                    blows.push_back({arrives, pa, 0, 0});
+                    if (pa > pressure)
+                        pressure = pa, blastSeconds = arrives;
+                }
                 const float gray = one.dose.at(square), burnt = one.burn.at(square);
                 dose += gray, burn = std::max(burn, burnt);
-                if ((gray > 0.1F || burnt >= 1) && (otherSeconds < 0 || after + 1 < otherSeconds))
-                    otherSeconds = after + 1; // most of the light and of the first radiation has come by then
+                if (gray > 0.1F || burnt >= 1)
+                    blows.push_back({after + 1, 0, gray, burnt}); // most of the light and of the first radiation has come by then
             }
-            Risk risk;
-            risk.pressure = killedByBlast(static_cast<double>(pressure));
-            risk.heat = burn >= 1 ? BombRisk::kNight : 0;
-            risk.radiation = killedByDose(static_cast<double>(dose));
+            const Risk risk = riskOf(pressure, dose, burn);
             Lot &lot = out[static_cast<std::size_t>(p)];
             lot.killed = static_cast<float>(risk.all());
             lot.hurt = static_cast<float>(hurtByBlast(static_cast<double>(pressure)) * (1 - risk.heat) * (1 - risk.radiation));
-            lot.seconds = std::max(blastSeconds, otherSeconds);
+            // The moment by which half of those have been killed who are in the end.
+            lot.seconds = blastSeconds;
+            if (lot.killed > 0 && !blows.empty())
+            {
+                std::sort(blows.begin(), blows.end(), [](const Blow &a, const Blow &b) { return a.seconds < b.seconds; });
+                Blow sofar{0, 0, 0, 0};
+                for (const Blow &b : blows)
+                {
+                    sofar = {b.seconds, std::max(sofar.pressure, b.pressure), sofar.dose + b.dose, std::max(sofar.burn, b.burn)};
+                    if (2 * riskOf(sofar.pressure, sofar.dose, sofar.burn).all() >= static_cast<double>(lot.killed))
+                        break;
+                }
+                lot.seconds = sofar.seconds;
+            }
         }
     }, 256);
     return out;
@@ -535,11 +564,25 @@ Course Course::of(const Strike &strike, const People &people, const Countries *c
             least = std::min(least, std::acos(std::clamp(dot(here, middles[i]), -1.0, 1.0)) * kEarthRadiusM - weapons.of[i]->reachM);
         return least;
     };
+    const auto beside = [&](const Position &place) {
+        const Direction here = outward(place.latitudeDeg, place.longitudeDeg);
+        const std::vector<std::uint32_t> &some = near.lists[Reaching::cell(place.latitudeDeg, place.longitudeDeg)];
+        return std::any_of(some.begin(), some.end(), [&](std::uint32_t i) { return std::acos(std::clamp(dot(here, middles[i]), -1.0, 1.0)) * kEarthRadiusM < (strike.bursts()[i].weapon.yieldKt < 50 ? 6000 : 3000); });
+    };
     std::vector<Folk> folk;
     std::vector<Position> places;
     gather(people, distance, 0, 1e12, [&](const std::vector<std::pair<Position, double>> &some) {
         for (const auto &[place, number] : some)
-            folk.push_back({place, number}), places.push_back(place);
+        {
+            // Right at a burst, and all over what a small one reaches, much changes within the 900 m of a cell. As in Strike::toll() it counts as nine.
+            const int parts = beside(place) ? 3 : 1;
+            for (int k = 0; k < parts * parts; ++k)
+            {
+                constexpr double kCellDeg = 1.0 / 120;
+                const Position part{place.latitudeDeg + (k / parts - (parts - 1) / 2) * kCellDeg / 3, place.longitudeDeg + (k % parts - (parts - 1) / 2) * kCellDeg / 3};
+                folk.push_back({part, number / (parts * parts)}), places.push_back(part);
+            }
+        }
     });
     out.add(folk, lotsAt(strike, places), countries);
     return out;

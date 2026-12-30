@@ -33,7 +33,7 @@ public:
 	bool IsWorking() const { return Work.IsValid() || Folk.IsWorking(); }
 	bool IsReady() const { return Chosen == impact::Layer::People ? Folk.IsReady() : Shown.IsValid() && Shown->Of == Wanted; }
 	const FImpactFolk& GetFolk() const { return Folk; } // who lives where, while the map shows that
-	double Deadliest() const { return IsReady() ? Shown->Deadliest : -1; } // the largest share of people that an earthquake kills on this map
+	double Deadliest() const { return IsReady() && Shown ? Shown->Deadliest : -1; } // the largest share of people that an earthquake kills on this map
 
 	// The value at a place, straight from the model, and where the picture has it on the scale: below 0 for nothing.
 	std::optional<impact::Reading> At(const AImpactScene& Scene, double LatitudeDeg, double LongitudeDeg) const;

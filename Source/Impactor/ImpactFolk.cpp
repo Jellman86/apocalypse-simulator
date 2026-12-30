@@ -109,7 +109,7 @@ int32 FImpactFolk::FSheet::CellAt(double Latitude, double Longitude) const
 TOptional<FImpactFolk::FHere> FImpactFolk::At(const AImpactScene& Scene, double Latitude, double Longitude, bool bNow) const
 {
 	const FSheet* On = Shown ? Shown->Sheet.Get() : nullptr;
-	const int32 Cell = On ? On->CellAt(Latitude, Longitude) : -1;
+	const int32 Cell = On && On->Event == Scene.DeathsOf() ? On->CellAt(Latitude, Longitude) : -1;
 	if (Cell < 0)
 		return {};
 	FHere Out;
@@ -194,14 +194,14 @@ bool FImpactFolk::Follow(const AImpactScene& Scene, const FVector2D& Middle, dou
 				return Next;
 			};
 	}
-	Work = FImpactWork::Start([Count = MoveTemp(Count), Before = Event ? Sum : nullptr, Old = Sheet, People, Square, Size, Place = Around, Wide = HalfM, Seconds, Of = Wanted]() -> FDone {
+	Work = FImpactWork::Start([Count = MoveTemp(Count), Before = Event ? Sum : nullptr, Old = Sheet, People, Square, Size, Place = Around, Wide = HalfM, Seconds, Of = Wanted, Happening = Scene.DeathsOf()]() -> FDone {
 		FDone Out;
 		Out.Sum = Count ? TSharedPtr<const FSum>(Count()) : Before;
 		Out.Sheet = Old;
 		if (!Old || Old->Of != Square)
 		{
 			const TSharedRef<FSheet> Next = MakeShared<FSheet>();
-			Next->Of = Square, Next->LatitudeDeg = Place.X, Next->LongitudeDeg = Place.Y, Next->HalfM = Wide, Next->Size = Size;
+			Next->Of = Square, Next->Event = Happening, Next->LatitudeDeg = Place.X, Next->LongitudeDeg = Place.Y, Next->HalfM = Wide, Next->Size = Size;
 			Next->Living = impact::peopleMap(*People, Place.X, Place.Y, Wide, Size);
 			if (Out.Sum)
 				Next->Lots = Out.Sum->Strike ? impact::lotMap(*Out.Sum->Strike, Place.X, Place.Y, Wide, Size) : impact::lotMap(Out.Sum->Lots, Place.X, Place.Y, Wide, Size);

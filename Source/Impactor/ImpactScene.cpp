@@ -1532,7 +1532,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 		LaidFor = Event;
 		LayRings();
 	}
-	Hills->Show(ToEarth(bLookFromHome ? ObserverOut() : FVector::UpVector), bSatellite && bShowHills && !bNothingYet, ToEarth(ToLight()));
+	Hills->Show(ToEarth(bLookFromHome ? ObserverOut() : FVector::UpVector), bSatellite && Setup == ESetup::None && !bNothingYet && CanHaveHills(), ToEarth(ToLight()));
 	UpdateHomeGround();
 	if (bGroundDirty || Shown != GroundTime)
 	{
@@ -1560,6 +1560,8 @@ void AImpactScene::Tick(float DeltaSeconds)
 	const impact::NuclearFrame Explosion = IsNuclear() ? ExplosionNow() : impact::NuclearFrame();
 	if (!IsVolcano())
 		UpdateCloud(Explosion, Frame);
+	else
+		StoppedDown = CloudFills = 0; // or it would stay as dark as the last fireball left it
 	if (IsNuclear())
 		UpdateExplosion(Explosion);
 	else if (IsRock())
@@ -1722,8 +1724,10 @@ double AImpactScene::RimM() const { return RingM[Fluid->IsRunning() ? 0 : InnerR
 // Not where the ground is melted or the sea comes over it, and not on the map.
 bool AImpactScene::HasHills() const
 {
-	return bShowHills && !bFromAbove && Hills->Get() && !Fluid->IsRunning() && !IsStill() && !IsMoon() && !(IsRock() && Simulation->splash());
+	return CanHaveHills() && Hills->Get();
 }
+
+bool AImpactScene::CanHaveHills() const { return bShowHills && !bFromAbove && !Fluid->IsRunning() && !IsStill() && !IsMoon() && !(IsRock() && Simulation->splash()); }
 
 double AImpactScene::HillM(const FVector& Out) const
 {
@@ -1777,9 +1781,15 @@ void AImpactScene::UpdateHomeGround()
 		HomeLaid = {};
 		return;
 	}
-	if (HomeLaid.Out == Up && HomeLaid.ShapedM == Shaped && HomeLaid.FloodM == Flood && HomeLaid.Hills == Land && HomeLaid.ZeroM == ZeroM)
+	if (HomeLaid.Out == Up && HomeLaid.ShapedM == Shaped && (HomeLaid.FloodM > 0) == (Flood > 0) && HomeLaid.Hills == Land && HomeLaid.ZeroM == ZeroM)
+	{
+		// The sea is smooth, so with the tide all of it only goes up and down.
+		if (const FVector There = Up * ((Flood - HomeLaid.FloodM) * Cm); !HomeGround->GetRelativeLocation().Equals(There, 0.1))
+			HomeGround->SetRelativeLocation(There);
 		return;
+	}
 	HomeLaid = {Up, Shaped, Flood, ZeroM, Land};
+	HomeGround->SetRelativeLocation(FVector::ZeroVector);
 	const FVector Side = FVector::CrossProduct(Up, FMath::Abs(Up.X) < 0.9 ? FVector::ForwardVector : FVector::RightVector).GetSafeNormal(), Front = FVector::CrossProduct(Up, Side); // the other way round it would only be seen from below
 	const double Furthest = Land ? Land->reachM() : 500e3;
 	TArray<FVector> Points, Normals;

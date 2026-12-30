@@ -136,6 +136,9 @@ struct Cell
 };
 using Cells = std::vector<Cell>;
 
+constexpr double kLeastExtent = 64; // units across a square. Everybody writes 4096, and 256 and 512 were in use once
+constexpr double kFurthest = 3;     // squares from the middle of the one that something is on
+
 // Lines, or the rings of areas without the repeated last point.
 std::vector<Cells> shapeOf(Reader from)
 {
@@ -290,6 +293,8 @@ bool StreetMap::add(const std::uint8_t *bytes, std::size_t size, MapSquare squar
         }
         if (!inside.ok())
             return false;
+        if (layer.extent < kLeastExtent)
+            return false; // no map that anybody makes
         const bool buildingsHere = layer.name == "building", roadsHere = layer.name == "transportation";
         if (!buildingsHere && !roadsHere && layer.name != "water" && layer.name != "landcover")
             continue;
@@ -335,6 +340,10 @@ bool StreetMap::add(const std::uint8_t *bytes, std::size_t size, MapSquare squar
             }
             if (!from.ok())
                 return false;
+            // Things go on a little beyond the edge of a square. One that goes on for hundreds of kilometres is an error or worse.
+            const auto strays = [&](const Cell &cell) { return std::abs(static_cast<double>(cell.x) / layer.extent - 0.5) > kFurthest || std::abs(static_cast<double>(cell.y) / layer.extent - 0.5) > kFurthest; };
+            if (std::any_of(feature.shape.begin(), feature.shape.end(), [&](const Cells &cells) { return std::any_of(cells.begin(), cells.end(), strays); }))
+                continue;
             const auto tag = [&](std::string_view name) {
                 for (const auto &[key, value] : feature.tags)
                     if (key < layer.keys.size() && value < layer.values.size() && layer.keys[key] == name)
