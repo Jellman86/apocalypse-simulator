@@ -2444,7 +2444,7 @@ void FImpactControls::PlanInside()
 	{
 		At(Seconds);
 		Click(Row(What));
-		Check(FString::Printf(TEXT("%hs: cut open"), impact::scale(What).id), [this, Cloud, What = What] { return True(TEXT("Chosen"), Cloud().Chosen == What && Cloud().IsOpen()) + CutOff(); });
+		Check(FString::Printf(TEXT("%hs: cut open"), impact::scale(What).id), [this, Cloud, Wanted = What] { return True(TEXT("Chosen"), Cloud().Chosen == Wanted && Cloud().IsOpen()) + CutOff(); });
 		CheckInside(FString::Printf(TEXT("%hs: its colours are those of the key"), impact::scale(What).id), What);
 		Shot(*FString::Printf(TEXT("inside_%hs"), impact::scale(What).id));
 	}

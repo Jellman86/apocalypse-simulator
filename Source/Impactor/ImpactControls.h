@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ImpactCore/Inside.h"
 #include "ImpactCore/Layers.h"
 #include "ImpactCore/Simulation.h"
 #include "InputCoreTypes.h"
