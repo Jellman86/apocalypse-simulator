@@ -2670,6 +2670,9 @@ void FImpactControls::PlanCity()
 	Check(TEXT("The real town is below the bomb"), Real);
 	Check(TEXT("It goes on beyond the middle"), [this] { return FImpactTown::FarM() <= FImpactTown::ReachM ? FString() : True(*FString::Printf(TEXT("%d houses further out"), Scene().GetCity()->FarHouses()), Scene().GetCity()->FarHouses() > 1000); });
 	At(-1, TEXT("city_hiroshima_before"));
+	Do([this] { Rig().Orbit(0, -14); Rig().Zoom(9); });
+	Wait(2);
+	Shot(TEXT("city_hiroshima_near"));
 	At(0.15, TEXT("city_hiroshima_flash"));
 	Check(TEXT("The fireball lights the land around it"), [this] { return True(TEXT("Light"), Scene().IsAblaze()); });
 	for (const auto& [Seconds, Name] : {std::pair(1.0, TEXT("1s")), std::pair(3.0, TEXT("3s")), std::pair(6.0, TEXT("6s")), std::pair(20.0, TEXT("20s")), std::pair(90.0, TEXT("90s")), std::pair(1200.0, TEXT("20min"))})
@@ -2680,7 +2683,7 @@ void FImpactControls::PlanCity()
 		const FRing &Near = All[2], &Far = All.Last();
 		return True(TEXT("The blast comes later further out"), Far.Arrives > Near.Arrives + 2) + True(TEXT("More falls close by"), Near.Down > 0.9 && Far.Down < Near.Down) + True(TEXT("No hole below a bomb that high"), Near.Swept < 1.5);
 	});
-	Do([this] { Scene().SetTime(5); Rig().Snap(); Rig().Orbit(30, -60); Rig().Zoom(6); });
+	Do([this] { Scene().SetTime(5); Rig().Snap(); Rig().Orbit(30, -28); Rig().Zoom(6); });
 	Wait(1);
 	Shot(TEXT("city_hiroshima_low"));
 	Click(TEXT("What to show"));
@@ -4849,7 +4852,7 @@ void FImpactControls::PlanSpeed()
 				At(EView::CloseUp, [] { return -1.0; });
 				Do([this, bLow] {
 					if (bLow)
-						Rig().Orbit(30, -60), Rig().Zoom(6);
+						Rig().Orbit(30, -28), Rig().Zoom(6);
 				});
 				Until(120, [this] { return !Scene().GetHills()->IsLoading() && !Scene().GetImagery()->IsLoading() && !Scene().GetCity()->IsWorking() && !Scene().GetCity()->IsGrowing(); });
 				const FString From = FString::Printf(TEXT("city %s %s "), High, bLow ? TEXT("low") : TEXT("high"));
