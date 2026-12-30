@@ -243,11 +243,11 @@ Lots lotsOf(const Comet &comet)
     };
 }
 
+constexpr int kGroundSize = 200, kGroundSteps = 200; // not inside the function, where Microsoft's compiler does not find them from the struct
 Lots lotsOf(const Quake &quake, const Countries &countries)
 {
     if (quake.patches().empty())
         return [](double, double) { return Lot{}; };
-    constexpr int kGroundSize = 200, kGroundSteps = 200;
     // How far the fault is and when the strong waves come, on a map around the place where it starts.
     struct Ground
     {

@@ -635,7 +635,7 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 		Out.Build(B->rings, B->fromM, B->heightM, Closest < FineM, Dice);
 		Built += B->areaM2;
 		for (int32 i = First; i < Out.Triangles.Num(); i += 3)
-			if (Out.What[Out.Triangles[i]].X == Roof)
+			if (Out.What[Out.Triangles[i]].X == static_cast<double>(Roof))
 				for (FTaken* Which : {&Taken, &Roofed})
 					Which->MarkTriangle(FVector2D(Out.Points[Out.Triangles[i]]) / 100, FVector2D(Out.Points[Out.Triangles[i + 1]]) / 100, FVector2D(Out.Points[Out.Triangles[i + 2]]) / 100);
 	}
@@ -749,7 +749,7 @@ FImpactTown FImpactTown::Outskirts(const impact::StreetMap& Map, const FCore& Co
 		const int32 First = Out.Triangles.Num();
 		Out.Build(One.Of->rings, One.Of->fromM, One.Of->heightM, false, Dice);
 		for (int32 i = First; i < Out.Triangles.Num(); i += 3)
-			if (Out.What[Out.Triangles[i]].X == Roof)
+			if (Out.What[Out.Triangles[i]].X == static_cast<double>(Roof))
 				Taken.MarkTriangle(FVector2D(Out.Points[Out.Triangles[i]]) / 100, FVector2D(Out.Points[Out.Triangles[i + 1]]) / 100, FVector2D(Out.Points[Out.Triangles[i + 2]]) / 100);
 	}
 	// Trees in the woods, and some between the houses.
