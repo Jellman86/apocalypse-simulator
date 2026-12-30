@@ -75,6 +75,7 @@ public:
 	// Call it every frame. The street map is only asked for over the internet when `bMap` is set.
 	void Show(bool bOn, bool bMap, const FPlace& Place, const FFate& Fate, const FRings* Rings = nullptr);
 	bool IsWorking() const { return Loading.IsValid() || Making.IsValid(); }
+	UMaterialInstanceDynamic* GetMaterial() const { return Material; } // for the pictures of the land
 	bool IsGrowing() const { return FarLoading.IsValid() || FarMaking.IsValid() || (bWide && !(Spread && Laid && *Spread == *Laid)); } // the outskirts, which come later
 	bool IsShown() const;
 	bool IsReal() const { return bReal && IsShown(); }

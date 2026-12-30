@@ -1706,6 +1706,8 @@ look = custom(
     houses,
     FATE
     + """
+float3 world=Where/100.;
+float pixel=max(min(length(ddx(world)),length(ddy(world))),1e-4), leaves=Edge.y>0. ? smoothstep(Edge.x,Edge.y,length(base)) : 0.;
 float3 c=pow(Paint.rgb,2.2), shine=0.;
 float rough=Kind.x>6.5 ? .12 : Kind.x>5.5 ? .45 : .9;
 float up=dot(N,AxisZ);
@@ -1846,6 +1848,23 @@ if(Kind.x>3.5 && Kind.x<5.5 && Fall.x>0. && Blow.z>0.) {
  c=lerp(c,float3(.21,.18,.15)*(.6+.8*fate.patch(g*2.3)),.85*smoothstep(.62-.45*Fall.x-.12*Fall.z,.72-.45*Fall.x-.12*Fall.z,lies)*saturate(Fall.x*1.5)*saturate(Blow.z/3.));
 }
 Rough=lerp(rough,.9,max(Load.x,Fire.z)*saturate(up*1.6+.1));
+// Towards the edge of the town everything takes on the colour that its place has in the satellite pictures, or the town would end at a line.
+if(leaves>0. && Sharp.r+Sharp.g>0.) {
+ float3 d=normalize(world+float3(0.,0.,6371000.)), apart=float3(d.xy,d.z-1.)*6371000.-SharpAt;
+ float2 at=float2(dot(apart,SharpEast),-dot(apart,SharpNorth))/24000.;
+ float atMax=max(abs(at.x),abs(at.y));
+#define FROMABOVE(T,Wide,Mip) Texture2DSampleLevel(T,View.SharedTrilinearClampedSampler,at/Wide+.5,Mip)
+#define GROUND(C) ((C)/(1.+1.6*(C))) // as in M_Ground, and so is what follows
+ float4 s1=FROMABOVE(Near1,4.,log2(pixel/47.)), s0=FROMABOVE(Near0,1.,log2(pixel/11.7));
+ float seen1=s1.a*Sharp.g*(1.-smoothstep(.40,.49,atMax/4.)), seen0=s0.a*Sharp.r*(1.-smoothstep(.40,.49,atMax));
+ float3 e=normalize(d.x*East-d.y*North+d.z*Up);
+ float2 uv=float2(atan2(e.y,e.x)/6.2831853+.5,.5-asin(clamp(e.z,-1.,1.))/3.14159265);
+ float match=clamp((dot(Texture2DSampleLevel(Earth,EarthSampler,uv,3.3).rgb,.333)+.01)/(dot(GROUND(FROMABOVE(Near3,64.,6.).rgb),.333)+.01),.75,1.3);
+ float3 there=lerp(GROUND(s1.rgb),GROUND(s0.rgb),seen0)*lerp(1.,match,step(.5,Sharp.a));
+ leaves*=max(seen1,seen0);
+ c=lerp(c,there,(Kind.x>3.5 && Kind.x<5.5 || Kind.x>6.5 ? 1. : .6)*leaves);
+ rough=lerp(rough,.9,leaves);
+}
 // Charred where it faced the fireball.
 c*=1.-.8*Fall.w*saturate(.25+dot(side,Fire.xy)*1.5)*(Kind.x>6.5 ? 0. : 1.);
 c=lerp(c,float3(.30,.285,.265),Load.x*saturate(up*1.6+.12));
@@ -1857,6 +1876,10 @@ return c;
         **given,
         "Paint": (node(houses, "VertexColor"), ""),
         "N": (normal, ""),
+        "Where": (node(houses, "WorldPosition", world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS), ""),
+        **{name: (vector(houses, name), "RGBA") for name in ("Sharp", "Edge")},
+        **{name: (vector(houses, name), "RGB") for name in ("East", "North", "Up", "SharpAt", "SharpEast", "SharpNorth")},
+        **{name: (node(houses, "TextureObjectParameter", parameter_name=name, texture=earth, sampler_type=KINDS[earth]), "") for name in ("Earth", "Near0", "Near1", "Near3")},
     },
     u.CustomMaterialOutputType.CMOT_FLOAT3,
     extra=(

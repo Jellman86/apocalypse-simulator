@@ -582,7 +582,7 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 		if (Nearest > ReachM)
 			continue;
 		const double Wide = Road.widthM();
-		const bool bLined = (Road.kind == RoadKind::Street || Road.kind == RoadKind::Main) && Nearest < 1200 && Dice.FRand() < 0.15 + 0.35 * Wooded;
+		const bool bLined = (Road.kind == RoadKind::Street || Road.kind == RoadKind::Main) && Nearest < (bGoesOn ? ReachM : 1200) && Dice.FRand() < 0.15 + 0.35 * Wooded;
 		Out.Pave(Line, Wide, static_cast<int32>(Road.kind), 0.14 + 0.02 * (static_cast<int32>(RoadKind::Rail) - static_cast<int32>(Road.kind)));
 		for (int32 i = 1; i < Line.Num(); ++i)
 		{
@@ -653,7 +653,7 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 		Taken.Mark(At);
 	};
 	for (const FVector2D& At : Avenues)
-		if (At.Size() > 20 && !Roofed.At(At) && Out.Trees.Num() < MostTrees / 2)
+		if (At.Size() > 20 && !Roofed.At(At) && Out.Trees.Num() < MostTrees / 2 && (!bGoesOn || Dice.FRand() < Sparse(At.Size())))
 			Out.Plant(At, false, Dice.FRandRange(6.f, 10.f), Palms, Dice);
 	for (int32 i = 0, Tries = Woods.IsEmpty() ? 0 : FMath::RoundToInt32(FMath::Min(2.2 * MostTrees, WoodM2 / 45)); i < Tries && Out.Trees.Num() < 0.8 * MostTrees; ++i)
 	{
@@ -682,6 +682,7 @@ FImpactTown FImpactTown::Outskirts(const impact::StreetMap& Map, const FCore& Co
 	Out.bReal = true;
 	FRandomStream Dice(static_cast<int32>(Seed) + 1);
 	FTaken Taken(EndM);
+	TArray<FVector2D> Avenues;
 	// Streets first, so that the town has its pattern. The small ones come to an end sooner, each at a place of its own.
 	for (const impact::MapRoad& Road : Map.roads)
 	{
@@ -701,6 +702,16 @@ FImpactTown FImpactTown::Outskirts(const impact::StreetMap& Map, const FCore& Co
 		for (int32 i = 1; i < Line.Num(); ++i)
 			for (double D = 0, Length = (Line[i] - Line[i - 1]).Size(); D < Length; D += 3)
 				Taken.Mark(FMath::Lerp(Line[i - 1], Line[i], D / Length));
+		// Some have trees, as further in.
+		if ((Road.kind == RoadKind::Street || Road.kind == RoadKind::Main) && Dice.FRand() < 0.15 + 0.35 * Wooded)
+			for (int32 i = 1; i < Line.Num(); ++i)
+			{
+				const FVector2D Way = (Line[i] - Line[i - 1]).GetSafeNormal(), Across(-Way.Y, Way.X);
+				for (double D = Dice.FRandRange(3.f, 11.f), Length = (Line[i] - Line[i - 1]).Size(); D < Length - 3; D += Dice.FRandRange(8.f, 13.f))
+					for (const double Edge : {-1.0, 1.0})
+						if (const FVector2D At = Line[i - 1] + Way * D + Across * Edge * (0.5 * Road.widthM() - 0.4); At.Size() > ReachM && Dice.FRand() < 0.85 * Sparse(At.Size()))
+							Avenues.Add(At);
+			}
 	}
 	// Those that look largest from the middle come first. So far away most small houses are missing, and nowhere do all of them end at once.
 	struct FSeen
@@ -732,6 +743,10 @@ FImpactTown FImpactTown::Outskirts(const impact::StreetMap& Map, const FCore& Co
 		Out.Plant(At, bNeedles, TreeHeight(bNeedles, Dice), Palms, Dice);
 		Taken.Mark(At);
 	};
+	const double Kept = FMath::Min(1.0, 0.4 * MostTrees / FMath::Max(Avenues.Num(), 1));
+	for (const FVector2D& At : Avenues)
+		if (Dice.FRand() < Kept)
+			Out.Plant(At, false, Dice.FRandRange(6.f, 10.f), Palms, Dice);
 	for (const impact::MapArea& Area : Map.areas)
 	{
 		if (Area.kind != AreaKind::Wood)

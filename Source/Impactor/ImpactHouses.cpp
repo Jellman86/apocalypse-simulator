@@ -240,6 +240,9 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 	Set(TEXT("Fire"), To.X, To.Y, Fate.Snow, 0);
 	Set(TEXT("Harm"), Fate.Broken, Fate.Ablaze, Fate.Lamps, Fate.Panes);
 	Material->SetScalarParameterValue(TEXT("Near"), Place.Land ? 0.01f : 0.f);
+	// Where the town begins to turn into the picture of the land, and where there is nothing else left.
+	const double Edge = bReal ? bWide ? FImpactTown::FarM() : FImpactTown::ReachM : 0;
+	Material->SetVectorParameterValue(TEXT("Edge"), FLinearColor(static_cast<float>(0.4 * Edge), static_cast<float>(0.92 * Edge), 0, 0));
 	Raised = Fate.Dusty, Burning = Fate.Ablaze;
 	const FVector2D Downwind = Fate.WindTo.IsZero() ? FVector2D(0, 1) : Level(Fate.WindTo);
 	Set(TEXT("Rings"), Rings ? 1 : 0, Rings ? Rings->ReachM : 1, Rings ? Rings->Seconds : 0, 0);

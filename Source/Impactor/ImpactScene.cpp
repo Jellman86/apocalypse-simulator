@@ -2080,6 +2080,13 @@ void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
 		Ocean->Apply(Material);
 		Hills->Apply(Material, [this](const FVector& Direction) { return FromEarth(Direction); }, HasHills());
 	}
+	for (UMaterialInstanceDynamic* Material : {Houses->GetMaterial(), City->GetMaterial()})
+	{
+		Material->SetVectorParameterValue(TEXT("East"), FLinearColor(ToEarth(FVector(1, 0, 0))));
+		Material->SetVectorParameterValue(TEXT("North"), FLinearColor(ToEarth(FVector(0, -1, 0))));
+		Material->SetVectorParameterValue(TEXT("Up"), FLinearColor(ToEarth(FVector(0, 0, 1))));
+		Imagery->Apply(Material, [this](const FVector& Direction) { return FromEarth(Direction); });
+	}
 }
 
 // How far from ground zero the air has become too warm for clouds. Drops at 0.3 g per kg of air, as in ordinary clouds, are
