@@ -76,6 +76,10 @@ target_link_libraries(ImpactCore PUBLIC Threads::Threads PRIVATE Zstd)
 target_include_directories(ImpactCore PUBLIC Source/ImpactCore/Public)
 if(NOT MSVC)
   target_compile_options(ImpactCore PRIVATE -Wall -Wextra -Wshadow -Werror)
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # GCC 15 takes the destructor of an ordinary vector there for the freeing of memory in the middle of a block.
+    set_source_files_properties(Source/ImpactCore/Private/FluidRun.cpp PROPERTIES COMPILE_OPTIONS -Wno-error=free-nonheap-object)
+  endif()
   # GCC, which runs in CI, counts these as shadowing too.
   target_compile_options(ImpactCore PRIVATE $<$<CXX_COMPILER_ID:Clang,AppleClang>:-Wshadow-all>)
 endif()

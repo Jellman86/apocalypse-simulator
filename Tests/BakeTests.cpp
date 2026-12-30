@@ -58,10 +58,18 @@ static int runWorker(const std::string &dir, int workerId, int iters)
         const std::uint8_t tag = static_cast<std::uint8_t>((i * 17 + workerId) & 0xff);
         for (std::size_t j = 0; j < payload.size(); ++j)
             payload[j] = static_cast<std::uint8_t>((j * 31 + tag) & 0xff);
-        if (!store.saveRaw(k, payload.data(), payload.size(), 3))
+        // Windows refuses a file for the moment in which the other process puts a new one in its place. The app then works the
+        // result out again, which does no harm. Half of one and half of the other would.
+        const auto soon = [](const auto &done) {
+            for (int attempt = 0; attempt < 50; ++attempt, std::this_thread::sleep_for(std::chrono::milliseconds(10)))
+                if (done())
+                    return true;
+            return false;
+        };
+        if (!soon([&] { return store.saveRaw(k, payload.data(), payload.size(), 3); }))
             return 2;
         std::vector<std::uint8_t> got;
-        if (!store.loadRaw(k, 1024 * 1024, got) || got.size() != payload.size())
+        if (!soon([&] { return store.loadRaw(k, 1024 * 1024, got); }) || got.size() != payload.size())
             return 3;
         // Verify internal consistency (all bytes came from one writer's atomic version, never torn).
         const std::uint8_t gotTag = got[0];
