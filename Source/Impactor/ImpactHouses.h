@@ -52,6 +52,9 @@ public:
 		FVector Toward;		// along the ground to ground zero
 		FVector Look;		// along the ground to what there is to see
 		FVector Sun;
+		double UpM = 0; // how high it lies in the scene
+		std::shared_ptr<const impact::Terrain> Land; // null while the ground is level
+		bool bLandComes = false;
 	};
 	// Call it every frame. The street map is only asked for over the internet when `bMap` is set.
 	void Show(bool bOn, bool bMap, const FPlace& Place, const FFate& Fate);
@@ -72,7 +75,8 @@ private:
 	{
 		FVector2D Place;
 		bool bMap = false;
-		bool operator==(const FAsked& Other) const { return bMap == Other.bMap && Place.Equals(Other.Place, 1e-5); }
+		std::shared_ptr<const impact::Terrain> Land;
+		bool operator==(const FAsked& Other) const { return bMap == Other.bMap && Land == Other.Land && Place.Equals(Other.Place, 1e-5); }
 	};
 	TOptional<FAsked> Laid, Asked; // what the houses are for
 	int32 Count = 0;

@@ -68,6 +68,7 @@ Terrain::Terrain(std::vector<Square> squares) : m_squares(std::move(squares))
             if (!std::isfinite(height))
                 height = 0;
         blur(s.heights);
+        m_highestM = std::max(m_highestM, static_cast<double>(*std::max_element(s.heights.begin(), s.heights.end())));
     }
     m_placeM = heightM(0, 0);
 }
@@ -93,7 +94,7 @@ double Terrain::heightM(double eastM, double northM) const
     return out;
 }
 
-double Terrain::groundM(double eastM, double northM) const { return heightM(eastM, northM) - m_placeM * (1 - smooth(0.1, 0.9, std::hypot(eastM, northM) / std::max(reachM(), 1.0))); }
+double Terrain::groundM(double eastM, double northM, double zeroM) const { return heightM(eastM, northM) - zeroM * (1 - smooth(0.1, 0.9, std::hypot(eastM, northM) / std::max(reachM(), 1.0))); }
 
 double Terrain::squeezed(double slope)
 {
@@ -105,6 +106,35 @@ double Terrain::unsqueezed(double byte)
 {
     const double s = (byte * 255 - 128) / 127;
     return kSteepest * s * std::abs(s);
+}
+
+std::vector<std::uint8_t> Terrain::sunlit(std::size_t square, double toEast, double toNorth, double toUp) const
+{
+    const Square &s = m_squares[square];
+    const double cellM = 2 * s.halfM / kSize, level = std::max(std::hypot(toEast, toNorth), 1e-6), climb = toUp / level;
+    std::vector<std::uint8_t> out(static_cast<std::size_t>(kSize) * kSize, 255);
+    if (toUp <= -0.05 || climb > 5) // night, which is not the hills' doing, or hardly a shadow
+        return out;
+    constexpr double kSunWide = 0.0093; // radians
+    onAllCores(kSize, [&](int row) {
+        for (int column = 0; column < kSize; ++column)
+        {
+            const double east = (2 * (column + 0.5) / kSize - 1) * s.halfM, north = (1 - 2 * (row + 0.5) / kSize) * s.halfM;
+            const double fromM = s.heights[static_cast<std::size_t>(row * kSize + column)] + 0.1 * cellM;
+            double seen = 1;
+            for (double away = 1.5 * cellM; seen > 0 && away < 300e3; away *= 1.05)
+            {
+                // The Earth falls away below the line to the Sun.
+                const double lineM = fromM + away * climb + away * away / (2 * kEarthRadiusM);
+                if (lineM > m_highestM)
+                    break;
+                const double clear = (lineM - heightM(east + toEast / level * away, north + toNorth / level * away)) / away;
+                seen = std::min(seen, std::clamp(clear / kSunWide + 0.5, 0.0, 1.0));
+            }
+            out[static_cast<std::size_t>(row * kSize + column)] = static_cast<std::uint8_t>(std::lround(255 * seen));
+        }
+    });
+    return out;
 }
 
 std::vector<std::uint8_t> Terrain::shading(std::size_t square) const

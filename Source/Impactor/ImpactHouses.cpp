@@ -1,6 +1,7 @@
 #include "ImpactHouses.h"
 
 #include "ImpactFluid.h"
+#include "ImpactHills.h"
 #include "ImpactMap.h"
 #include "ImpactOcean.h"
 #include "ImpactQuake.h"
@@ -47,7 +48,7 @@ double UImpactHouses::WoodedAt(const FVector2D& Place)
 
 void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& Fate)
 {
-	const FAsked Now{Place.At, bMap};
+	const FAsked Now{Place.At, bMap, Place.Land};
 	if (Making.IsValid() && Making.IsReady())
 	{
 		const FImpactTown Town = Making.Consume();
@@ -74,13 +75,16 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 		const FVector2D At = Asked->Place;
 		const double Lives = People->within(At.X, At.Y, Around) / (UE_DOUBLE_PI * Around * Around / 1e6);
 		const bool bSea = Floor->at(At.X, At.Y).heightM < 0 && Lives < 20;
-		Making = FImpactWork::Start([Map, Lives, Wooded = bSea ? 0 : WoodedAt(At), Latitude = At.X, bSea, Seed = HashCombine(GetTypeHash(FMath::RoundToInt32(At.X * 1e3)), GetTypeHash(FMath::RoundToInt32(At.Y * 1e3)))] {
-			return Map && FImpactTown::Fits(*Map, Lives) ? FImpactTown::Of(*Map, Wooded, Latitude, Seed) : bSea ? FImpactTown() : FImpactTown::Invent(Lives, Wooded, Latitude, Seed);
+		Making = FImpactWork::Start([Map, Lives, Land = Asked->Land, Wooded = bSea ? 0 : WoodedAt(At), Latitude = At.X, bSea, Seed = HashCombine(GetTypeHash(FMath::RoundToInt32(At.X * 1e3)), GetTypeHash(FMath::RoundToInt32(At.Y * 1e3)))] {
+			FImpactTown Town = Map && FImpactTown::Fits(*Map, Lives) ? FImpactTown::Of(*Map, Wooded, Latitude, Seed) : bSea ? FImpactTown() : FImpactTown::Invent(Lives, Wooded, Latitude, Seed);
+			if (Land)
+				Town.Settle(*Land);
+			return Town;
 		});
 	};
 	if (Loading.IsValid() && Loading.IsReady())
 		Lay(Loading.Consume());
-	if (bOn && !IsWorking() && FImpactPlaces::People() && UImpactOcean::Relief() && !(Laid && *Laid == Now))
+	if (bOn && !Place.bLandComes && !IsWorking() && FImpactPlaces::People() && UImpactOcean::Relief() && !(Laid && *Laid == Now))
 	{
 		Asked = Now;
 		if (bMap)
@@ -97,7 +101,7 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 	}
 
 	const FVector East = FVector::CrossProduct(Place.Out, Place.North); // the scene is left-handed
-	Mesh->SetWorldLocationAndRotation((Place.Out * impact::kEarthRadiusM - FVector(0, 0, impact::kEarthRadiusM)) * 100, FMatrix(Place.North, East, Place.Out, FVector::ZeroVector).Rotator());
+	Mesh->SetWorldLocationAndRotation((Place.Out * (impact::kEarthRadiusM + Place.UpM) - FVector(0, 0, impact::kEarthRadiusM)) * 100, FMatrix(Place.North, East, Place.Out, FVector::ZeroVector).Rotator());
 	const auto Level = [&](const FVector& V) { return FVector2D(FVector::DotProduct(V, Place.North), FVector::DotProduct(V, East)).GetSafeNormal(); };
 	const auto Set = [this](const TCHAR* Name, double X, double Y, double Z, double W) { Material->SetVectorParameterValue(Name, FLinearColor(static_cast<float>(X), static_cast<float>(Y), static_cast<float>(Z), static_cast<float>(W))); };
 	const FVector2D Way = Level(Fate.Way), To = Level(Place.Toward);
@@ -296,7 +300,7 @@ void AImpactScene::UpdateHouses()
 	if (!bThere && !bFromAbove)
 		Fate.Suns = ShineOn(FVector::UpVector, Fate.ToFire); // the land below an asteroid that bursts lights up too
 	const FVector North = FromEarth(FRotator(Place.X + 90, Place.Y, 0).Vector());
-	Houses->Show(bThere && bShowHouses, bSatellite, {Place, Out, North, FVector::VectorPlaneProject(FVector::UpVector - Out, Out).GetSafeNormal(), ObserverLook(), ToLight()}, Fate);
+	Houses->Show(bThere && bShowHouses, bSatellite, {Place, Out, North, FVector::VectorPlaneProject(FVector::UpVector - Out, Out).GetSafeNormal(), ObserverLook(), ToLight(), HillM(Out), HasHills() && Hills->Place().Equals(ToEarth(Out), 1e-9) ? Hills->Share() : nullptr, Hills->IsLoading()}, Fate);
 
 	// The fireball lights the place like a second sun, up to hundreds of times as bright. A film or an eye can only make up for part of that:
 	// here for the square root of it, so that the sky turns dark while the ground is glaring. That and the limit are our own.

@@ -499,7 +499,8 @@ FVector FImpactTown::Lookout(const TArray<FBlock>& Blocks, const FVector2D& Towa
 		for (const FBlock& Block : Blocks)
 		{
 			const FVector2D Off = Block.Middle - At;
-			if (Block.Top < From.Z - 0.03 * Off.Size() || Off.SizeSquared() > OutlookM * OutlookM)
+			const double Top = Block.Foot + Block.Top;
+			if (Top < From.Z - 0.03 * Off.Size() || Off.SizeSquared() > OutlookM * OutlookM)
 				continue;
 			const int32 Count = Block.Corners.Num();
 			for (int32 i = 0; i < Count; ++i)
@@ -512,7 +513,7 @@ FVector FImpactTown::Lookout(const TArray<FBlock>& Blocks, const FVector2D& Towa
 						continue;
 					const double Metres = FVector2D::CrossProduct(A, Edge) / Across, Along = FVector2D::CrossProduct(A, Ways[k]) / Across;
 					if (Metres > 0 && Along >= 0 && Along <= 1)
-						Highest[k] = FMath::Max(Highest[k], FMath::Atan2(Block.Top - From.Z, FMath::Max(Metres, 1.0)));
+						Highest[k] = FMath::Max(Highest[k], FMath::Atan2(Top - From.Z, FMath::Max(Metres, 1.0)));
 				}
 			}
 		}
@@ -538,11 +539,85 @@ FVector FImpactTown::Lookout(const TArray<FBlock>& Blocks, const FVector2D& Towa
 		for (const FVector2D& Corner : Near[i]->Corners)
 			if (FVector2D::DotProduct(Corner - Edge, Ahead) > 0)
 				Edge = Corner;
-		const FVector At(Edge + Ahead, FMath::Max(StandM, Near[i]->Top + 3));
+		const FVector At(Edge + Ahead, FMath::Max(StandM, Near[i]->Foot + Near[i]->Top + 3));
 		if (const double Now = Cost(At); Now < Least)
 			Least = Now, Best = At;
 	}
 	return Best;
+}
+
+void FImpactTown::Settle(const impact::Terrain& Land)
+{
+	const auto IsFlat = [this](int32 i) { const EKind Kind = static_cast<EKind>(FMath::RoundToInt32(What[i].X)); return Kind == Street || Kind == Field || Kind == Water; };
+	// Pieces of streets and fields no longer than this, or hills would come through them. An edge is cut at its middle in both of the
+	// triangles that share it, so there are no gaps.
+	constexpr double LongestCm = 2400;
+	TMap<uint64, int32> Middles;
+	const auto Between = [&](int32 A, int32 B) {
+		int32& Point = Middles.FindOrAdd(static_cast<uint64>(FMath::Min(A, B)) << 32 | static_cast<uint32>(FMath::Max(A, B)), INDEX_NONE);
+		if (Point == INDEX_NONE)
+		{
+			const auto Half = [A, B](auto& Of) { const auto Sum = (Of[A] + Of[B]) * 0.5; Of.Add(Sum); };
+			Half(Points), Half(Normals), Half(Off), Half(High), Half(Luck), Half(What);
+			const FColor Colour = Colours[A];
+			Colours.Add(Colour);
+			Point = Points.Num() - 1;
+		}
+		return Point;
+	};
+	TArray<int32> Out, Left;
+	Out.Reserve(Triangles.Num());
+	for (int32 t = 0; t < Triangles.Num(); t += 3)
+	{
+		if (!IsFlat(Triangles[t]))
+		{
+			Out.Append(&Triangles[t], 3);
+			continue;
+		}
+		Left.Append(&Triangles[t], 3);
+		while (!Left.IsEmpty())
+		{
+			const int32 C = Left.Pop(EAllowShrinking::No), B = Left.Pop(EAllowShrinking::No), A = Left.Pop(EAllowShrinking::No);
+			const double AB = FVector::DistSquared(Points[A], Points[B]), BC = FVector::DistSquared(Points[B], Points[C]), CA = FVector::DistSquared(Points[C], Points[A]);
+			if (const double Longest = FMath::Max3(AB, BC, CA); Longest <= LongestCm * LongestCm)
+				Out.Append({A, B, C});
+			else if (Longest == AB)
+			{
+				const int32 M = Between(A, B);
+				Left.Append({A, M, C, M, B, C});
+			}
+			else if (Longest == BC)
+			{
+				const int32 M = Between(B, C);
+				Left.Append({A, B, M, A, M, C});
+			}
+			else
+			{
+				const int32 M = Between(C, A);
+				Left.Append({A, B, M, M, B, C});
+			}
+		}
+	}
+	Triangles = MoveTemp(Out);
+	const double Here = Land.heightM(0, 0);
+	const auto Height = [&](const FVector2D& Place) { return Land.heightM(Place.Y, Place.X) - Here; };
+	for (int32 i = 0; i < Points.Num(); ++i)
+	{
+		FVector2D Place = FVector2D(Points[i]) / 100;
+		double Up;
+		if (IsFlat(i))
+		{
+			// The ground between is drawn in pieces that are level across a hollow, so there they lie as high as those.
+			constexpr double Around = 8;
+			Up = FMath::Max(Height(Place), (Height(Place + FVector2D(Around, 0)) + Height(Place - FVector2D(Around, 0)) + Height(Place + FVector2D(0, Around)) + Height(Place - FVector2D(0, Around))) / 4);
+			Up += 0.15;
+		}
+		else
+			Up = Height(Place - Off[i]);
+		Points[i].Z += Up * 100;
+	}
+	for (FBlock& Block : Blocks)
+		Block.Foot = Height(Block.Middle);
 }
 
 bool FImpactTown::Fits(const impact::StreetMap& Map, double PeopleKm2)

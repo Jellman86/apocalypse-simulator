@@ -30,6 +30,7 @@ template <typename Number> static void SendAll(UTexture2D* To, TConstArrayView<N
 
 void ImpactPicture::Send(UTexture2D* To, TConstArrayView<FFloat16> Values) { SendAll(To, Values); }
 void ImpactPicture::Send(UTexture2D* To, TConstArrayView<float> Values) { SendAll(To, Values); }
+void ImpactPicture::Send(UTexture2D* To, TConstArrayView<uint8> Values) { SendAll(To, Values); }
 
 UVolumeTexture* ImpactPicture::MakeVolume(const FIntVector& Size, EPixelFormat Format, const void* Data, int64 Bytes, TextureAddress Address)
 {

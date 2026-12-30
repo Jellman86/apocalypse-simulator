@@ -3,10 +3,12 @@
 #include "ImpactCloud.h"
 #include "ImpactEars.h"
 #include "ImpactFluid.h"
+#include "ImpactHills.h"
 #include "ImpactMap.h"
 #include "ImpactBlast.h"
 #include "ImpactOcean.h"
 #include "ImpactOverlay.h"
+#include "ImpactPace.h"
 #include "ImpactPicture.h"
 #include "ImpactText.h"
 #include "ImpactTiles.h"
@@ -30,6 +32,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Async/ParallelFor.h"
 #include "ProceduralMeshComponent.h"
 #include "Algo/Reverse.h"
 #include "Engine/VolumeTexture.h"
@@ -44,7 +47,6 @@ constexpr int32 GlobeRings = 80;
 constexpr int32 Segments = 160;
 constexpr int32 RockRows = 129;
 constexpr int32 RockColumns = 257;
-constexpr int32 HomeRings = 90;
 constexpr int32 TrailPoints = 200;
 constexpr int32 CurtainRings = 72;
 constexpr int32 CurtainSegments = 96;
@@ -259,6 +261,7 @@ void AImpactScene::BeginPlay()
 	FImpactStar::Load();
 	FImpactVolcano::Load();
 	Imagery = NewObject<UImpactImagery>(this);
+	Hills = NewObject<UImpactHills>(this);
 	Ocean = NewObject<UImpactOcean>(this);
 	Shock = NewObject<UImpactBlast>(this);
 	Overlay = NewObject<UImpactOverlay>(this);
@@ -330,7 +333,10 @@ void AImpactScene::BeginPlay()
 		Mesh->SetMaterial(0, Material);
 	};
 	MakeGrid(Ground, InnerRings + OuterRings + GlobeRings, Segments + 1, GroundMaterial);
-	MakeGrid(HomeGround, HomeRings, Segments + 1, GroundMaterial);
+	const int32 Card = FMath::Clamp(FImpactPace::Size(), 0, 3);
+	constexpr int32 Across[] = {320, 448, 768, 1024}, Outwards[] = {160, 224, 352, 448};
+	HomeSegments = Across[Card], HomeRings = Outwards[Card];
+	MakeGrid(HomeGround, HomeRings, HomeSegments + 1, GroundMaterial);
 	VeilMaterial = Instance(TEXT("/Game/Materials/M_Ash.M_Ash"));
 	MakeGrid(Veil, VeilRings().Num(), impact::AshFall::kWays + 1, VeilMaterial);
 	Laid = ImpactPicture::Make(impact::AshFall::kWays, 96, PF_G16R16F, true);
@@ -478,7 +484,7 @@ FVector AImpactScene::ObserverOut() const
 double AImpactScene::ObserverEyeM() const
 {
 	const double Edge = FMath::Min(6 * Scenario.diameterM, 1.2 * impact::kEarthRadiusM);
-	return Houses->Lookout().Z + FloodM() + (Fluid->IsRunning() ? ObserverM < Edge ? FluidSpacing() : 0.0 : FMath::Max(0.0, GroundHeight(ObserverM)));
+	return Houses->Lookout().Z + FloodM() + HillM(ObserverOut()) + (Fluid->IsRunning() ? ObserverM < Edge ? FluidSpacing() : 0.0 : FMath::Max(0.0, GroundHeight(ObserverM)));
 }
 
 FVector AImpactScene::ObserverEye() const
@@ -1502,13 +1508,14 @@ void AImpactScene::Tick(float DeltaSeconds)
 		LaidFor = Event;
 		LayRings();
 	}
+	Hills->Show(ToEarth(bLookFromHome ? ObserverOut() : FVector::UpVector), bSatellite && bShowHills && !bNothingYet, ToEarth(ToLight()));
+	UpdateHomeGround();
 	if (bGroundDirty || Shown != GroundTime)
 	{
 		GroundTime = Shown;
 		bGroundDirty = false;
 		UpdateGround();
 	}
-	UpdateHomeGround();
 	UpdateHouses();
 	if (bLookFromHome)
 	{
@@ -1640,6 +1647,8 @@ void AImpactScene::UpdateGround()
 			Out.Add(FVector2D(FMath::Cos(UE_DOUBLE_TWO_PI * (i % Segments) / Segments), FMath::Sin(UE_DOUBLE_TWO_PI * (i % Segments) / Segments)));
 		return Out;
 	}();
+	// Out of the way of the hills, which HomeGround has.
+	const double DeepM = HasHills() ? FMath::Max(ZeroM, 0.0) + 600 : 0, Shaped = RimM();
 	GroundPoints.SetNumUninitialized(Rows * Columns);
 	GroundNormals.SetNumUninitialized(Rows * Columns);
 	for (int32 Row = 0; Row < Rows; ++Row)
@@ -1650,39 +1659,78 @@ void AImpactScene::UpdateGround()
 		for (int32 Column = 0; Column < Columns; ++Column)
 		{
 			const FVector2D& C = Compass[Column];
-			GroundPoints[Row * Columns + Column] = OnGlobe(RingM[Row], Heights[Row], C.X, C.Y);
+			FVector& Point = GroundPoints[Row * Columns + Column] = OnGlobe(RingM[Row], Heights[Row], C.X, C.Y);
+			if (DeepM > 0 && RingM[Row] > Shaped)
+			{
+				const double Covered = 1 - FMath::SmoothStep(0.90, 0.98, Hills->Along(ToEarth((Point / Cm + FVector(0, 0, impact::kEarthRadiusM)).GetSafeNormal())).Size() / Hills->Get()->reachM());
+				Point = OnGlobe(RingM[Row], Heights[Row] - DeepM * Covered * FMath::SmoothStep(1.0, 1.6, RingM[Row] / Shaped), C.X, C.Y);
+			}
 			GroundNormals[Row * Columns + Column] = FVector(Out * C.X, Out * C.Y, Up);
 		}
 	}
 	Ground->UpdateMeshSection(0, GroundPoints, GroundNormals, {}, {}, {});
 }
 
+double AImpactScene::RimM() const { return RingM[Fluid->IsRunning() ? 0 : InnerRings - 1] * 1.2; }
+
+// Not where the ground is melted or the sea comes over it, and not on the map.
+bool AImpactScene::HasHills() const
+{
+	return bShowHills && !bFromAbove && Hills->Get() && !Fluid->IsRunning() && !IsStill() && !IsMoon() && !(IsRock() && Simulation->splash());
+}
+
+double AImpactScene::HillM(const FVector& Out) const
+{
+	if (!HasHills())
+		return 0;
+	const FVector2D Place = Hills->Along(ToEarth(Out));
+	const double Reach = Hills->Get()->reachM(), Rim = RimM();
+	if (Place.Size() > Reach)
+		return 0;
+	// Level around a crater, whose shape is for level ground.
+	const double Apart = impact::kEarthRadiusM * FMath::Atan2(FVector2D(Out.X, Out.Y).Size(), Out.Z);
+	return Hills->Get()->groundM(Place.X, Place.Y, ZeroM) * FMath::SmoothStep(Rim, 2 * Rim, Apart) * (1 - FMath::SmoothStep(0.8, 1.0, Place.Size() / Reach));
+}
+
 // The globe is made of flat pieces up to hundreds of kilometres wide, which dip well below a true sphere. Somebody
-// standing on it needs rounder ground around them, out past the horizon.
+// standing on it needs rounder ground around them, out past the horizon. It also has the hills.
 void AImpactScene::UpdateHomeGround()
 {
-	HomeGround->SetVisibility(bLookFromHome);
-	if (!bLookFromHome)
+	const impact::Terrain* Land = HasHills() ? Hills->Get() : nullptr;
+	if (Land)
+	{
+		const FVector2D Zero = Hills->Along(ToEarth(FVector::UpVector));
+		ZeroM = Zero.Size() < 0.1 * Land->reachM() ? Land->heightM(Zero.X, Zero.Y) : Land->placeM();
+	}
+	HomeGround->SetVisibility(bLookFromHome || Land);
+	const FVector Up = Land ? FromEarth(Hills->Place()) : ObserverOut(), Centre(0, 0, -impact::kEarthRadiusM);
+	const double Shaped = RimM(), Flood = FloodM();
+	SunkM = FMath::Max(0.0, Shaped - ObserverM); // out of the way where the ground has a shape of its own
+	if (HomeLaid.Hills != Land || HomeLaid.ZeroM != ZeroM)
+		bGroundDirty = true;
+	if (!HomeGround->IsVisible())
+	{
+		HomeLaid = {};
 		return;
-	const FVector Up = ObserverOut(), Centre(0, 0, -impact::kEarthRadiusM);
+	}
+	if (HomeLaid.Out == Up && HomeLaid.ShapedM == Shaped && HomeLaid.FloodM == Flood && HomeLaid.Hills == Land && HomeLaid.ZeroM == ZeroM)
+		return;
+	HomeLaid = {Up, Shaped, Flood, ZeroM, Land};
 	const FVector Side = FVector::CrossProduct(Up, FMath::Abs(Up.X) < 0.9 ? FVector::ForwardVector : FVector::RightVector).GetSafeNormal(), Front = FVector::CrossProduct(Up, Side); // the other way round it would only be seen from below
-	// Out of the way where the ground has a shape of its own.
-	const double Shaped = RingM[Fluid->IsRunning() ? 0 : InnerRings - 1] * 1.2, Flood = FloodM();
-	SunkM = FMath::Max(0.0, Shaped - ObserverM);
-	if (HomeLaid.Out == Up && HomeLaid.ShapedM == Shaped && HomeLaid.FloodM == Flood)
-		return;
-	HomeLaid = {Up, Shaped, Flood};
+	const double Furthest = Land ? Land->reachM() : 500e3;
 	TArray<FVector> Points, Normals;
-	for (int32 Row = 0; Row < HomeRings; ++Row)
-		for (int32 Column = 0; Column <= Segments; ++Column)
+	Points.SetNumUninitialized(HomeRings * (HomeSegments + 1)), Normals.SetNumUninitialized(Points.Num());
+	ParallelFor(HomeRings, [&](int32 Row) {
+		const double Angle = Row == 0 ? 0 : 10 * FMath::Pow(Furthest / 10, static_cast<double>(Row) / (HomeRings - 1)) / impact::kEarthRadiusM;
+		for (int32 Column = 0; Column <= HomeSegments; ++Column)
 		{
-			const double Angle = Row == 0 ? 0 : 10 * FMath::Pow(5e4, static_cast<double>(Row) / (HomeRings - 1)) / impact::kEarthRadiusM; // out to 500 km
-			const double Around = UE_DOUBLE_TWO_PI * (Column % Segments) / Segments;
+			const double Around = UE_DOUBLE_TWO_PI * (Column % HomeSegments) / HomeSegments;
 			const FVector Out = Up * FMath::Cos(Angle) + (Side * FMath::Cos(Around) + Front * FMath::Sin(Around)) * FMath::Sin(Angle);
 			const double Away = impact::kEarthRadiusM * FMath::Atan2(FVector2D(Out.X, Out.Y).Size(), Out.Z);
-			Points.Add((Centre + Out * (impact::kEarthRadiusM + (Flood > 0 ? Flood : -FMath::Max(0.0, Shaped - Away)))) * Cm);
-			Normals.Add(Out);
+			Points[Row * (HomeSegments + 1) + Column] = (Centre + Out * (impact::kEarthRadiusM + (Flood > 0 ? Flood : HillM(Out) - FMath::Max(0.0, Shaped - Away)))) * Cm;
+			Normals[Row * (HomeSegments + 1) + Column] = Out;
 		}
+	});
 	HomeGround->UpdateMeshSection(0, Points, Normals, {}, {}, {});
 }
 
@@ -1966,6 +2014,7 @@ void AImpactScene::UpdateMaterials(const impact::Frame& Frame)
 		Material->SetVectorParameterValue(TEXT("Up"), FLinearColor(ToEarth(FVector(0, 0, 1))));
 		Imagery->Apply(Material, [this](const FVector& Direction) { return FromEarth(Direction); });
 		Ocean->Apply(Material);
+		Hills->Apply(Material, [this](const FVector& Direction) { return FromEarth(Direction); }, HasHills());
 	}
 }
 

@@ -15,5 +15,32 @@ public:
 	static void Fetch(const FString& Address, const FString& Path, TFunction<bool()> Wanted, FDone Done);
 	static TSharedRef<IHttpRequest> Ask(const FString& Address);
 	static FString Folder();
+
+	// The tiles that a square map around a place needs, on the usual map of the whole world (Web Mercator).
+	struct FSquare
+	{
+		static constexpr int32 TileSize = 256;
+		int32 Zoom = 0, Left = 0, Top = 0, Wide = 0, High = 0; // in tiles
+		FVector Middle, East, North;
+		double HalfM = 0;
+
+		FSquare() = default;
+		FSquare(const FVector& Place, double HalfWidthM, double PixelM, int32 Finest, int32 Most); // at most so many tiles
+		FVector2D OnMap(const FVector& Direction) const; // position on the map of the whole world, in tiles
+		// The direction from Earth's centre seen at a point of the square, from -1 to 1 eastwards and northwards.
+		FVector Out(double X, double Y) const;
+		int32 Num() const { return Wide * High; }
+		int32 Column(int32 Tile) const { return (Left + Tile % Wide + (2 << Zoom)) % (1 << Zoom); }
+		int32 Row(int32 Tile) const { return Top + Tile / Wide; }
+		// The four pixels around a place, as numbers of tiles and pixels in them, and their shares.
+		struct FFour
+		{
+			int32 Tile[4], Pixel[4];
+			float Share[4];
+		};
+		FFour Around(const FVector& Direction) const;
+	};
+	static bool Decode(TArray64<uint8>& Pixels, const TArray<uint8>& File); // to BGRA. Call Ready on the game thread before
+	static void Ready();
 	static void Trim(); // what has not been looked at for the longest goes when it gets too much
 };

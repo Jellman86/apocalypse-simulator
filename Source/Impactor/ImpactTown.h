@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "ImpactCore/StreetMap.h"
+#include "ImpactCore/Terrain.h"
 
 struct FRandomStream;
 
@@ -35,7 +36,7 @@ public:
 	{
 		TArray<FVector2D, TInlineAllocator<4>> Corners;
 		FVector2D Middle = FVector2D::ZeroVector;
-		double Top = 0;
+		double Top = 0, Foot = 0; // metres above its own ground, and how high that lies
 	};
 	TArray<FBlock> Blocks; // every building again, for where one can see from
 	// The eyes of somebody who wants to look that way: 30 m above the place itself, or on a roof nearby if houses stand in front of it.
@@ -43,6 +44,8 @@ public:
 
 	static FImpactTown Invent(double PeopleKm2, double Wooded, double LatitudeDeg, uint32 Seed);
 	static FImpactTown Of(const impact::StreetMap& Map, double Wooded, double LatitudeDeg, uint32 Seed);
+	// From level ground to how it really lies: things stand upright on it, and streets and fields follow it.
+	void Settle(const impact::Terrain& Land);
 	// Whether so many people could live in the buildings on the map. In some countries most are missing.
 	static bool Fits(const impact::StreetMap& Map, double PeopleKm2);
 

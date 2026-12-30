@@ -473,6 +473,12 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		}
 	}
 	bMoved = bSnap = false;
+	if (View != EView::Map && View != EView::Home && !IsFarOff())
+	{
+		// Above the hills too.
+		const FVector Out = Eye - Centre;
+		Eye += Out.GetSafeNormal() * FMath::Max(0.0, R + Scene->HillM(Out.GetSafeNormal()) + FMath::Max(3.0, 0.01 * DistanceM) - Out.Size());
+	}
 
 	if (Flight > 0.001)
 	{

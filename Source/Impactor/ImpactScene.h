@@ -31,6 +31,7 @@
 class UDirectionalLightComponent;
 class UImpactCloud;
 class UImpactFluid;
+class UImpactHills;
 class UImpactImagery;
 class UImpactBlast;
 class UImpactOcean;
@@ -398,9 +399,12 @@ public:
 	bool bShowSky = true;
 	bool bShowPlaces = true; // borders and town names
 	bool bShakeView = true;	 // with the ground and with a blast, when looking from the observer's place
+	bool bShowHills = true;
 	bool bSatellite = true;  // fetch detailed pictures of the ground
 	void ShowSatellite(bool bOn); // and remember it
 	const UImpactImagery* GetImagery() const { return Imagery; }
+	const UImpactHills* GetHills() const { return Hills; }
+	double HillM(const FVector& Out) const; // how high the land lies there, as it is drawn, against ground zero
 	bool bShowWaves = true;
 	const UImpactOcean* GetOcean() const { return Ocean; }
 	UImpactOcean* GetOcean() { return Ocean; }
@@ -452,10 +456,15 @@ private:
 	double QuakeRate() const;
 	double QuakeDistance(FVector& Target) const;
 	double SunkM = 0;
+	int32 HomeRings = 0, HomeSegments = 0;
+	bool HasHills() const;
+	double ZeroM = 0; // how high ground zero lies, or the observer if that is far away. The scene counts from there
+	double RimM() const; // how far out from ground zero the ground has a shape of its own
 	struct
 	{
 		FVector Out = FVector::ZeroVector;
-		double ShapedM = 0, FloodM = 0;
+		double ShapedM = 0, FloodM = 0, ZeroM = 0;
+		const void* Hills = nullptr;
 	} HomeLaid; // what the round ground there was made for
 	void UpdateHours();
 	// In ImpactFalling.cpp: what falls back from space over the observer.
@@ -756,6 +765,7 @@ private:
 	double JoltPa = 0, JoltS = 1e9;
 	FVector JoltTo = FVector::ZeroVector; // away from the blast
 	UPROPERTY() TObjectPtr<UImpactImagery> Imagery;
+	UPROPERTY() TObjectPtr<UImpactHills> Hills;
 	UPROPERTY() TObjectPtr<UImpactOcean> Ocean;
 	UPROPERTY() TObjectPtr<UImpactBlast> Shock;
 	UPROPERTY() TObjectPtr<UImpactOverlay> Overlay;

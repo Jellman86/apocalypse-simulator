@@ -281,29 +281,13 @@ const FImpactPlaces::FPlace& FImpactPlaces::Near(double LatitudeDeg, double Long
 }
 
 // One level while it is being put together.
-struct UImpactImagery::FPicture
+struct UImpactImagery::FPicture : FImpactTiles::FSquare
 {
-	static constexpr int32 Size = 2048, TileSize = 256;
-	int32 Zoom = 0, Left = 0, Top = 0, Wide = 0, High = 0; // in tiles
-	FVector Middle, East, North;
-	double HalfM = 0;
+	static constexpr int32 Size = 2048;
+	FPicture(const FVector& Place, double HalfWidthM) : FSquare(Place, HalfWidthM, 2 * HalfWidthM / Size, 14, 170) {}
 	TArray<TArray64<uint8>> Tiles; // BGRA, or empty if missing
 	std::atomic<int32> Waiting{0};
 	TArray64<uint8> Pixels[7]; // with smaller copies for viewing from afar
-
-	// Position on the map of the whole world, in tiles.
-	FVector2D OnMap(const FVector& Out) const
-	{
-		const double Tiles1 = 1 << Zoom;
-		const double Sine = FMath::Clamp(Out.Z, -0.9999, 0.9999);
-		return FVector2D((FMath::Atan2(Out.Y, Out.X) / UE_DOUBLE_TWO_PI + 0.5) * Tiles1, (0.5 - FMath::Loge((1 + Sine) / (1 - Sine)) / (4 * UE_DOUBLE_PI)) * Tiles1);
-	}
-	// The direction from Earth's centre seen at a point of the picture, from -1 to 1 eastwards and northwards.
-	FVector Out(double X, double Y) const
-	{
-		const double E = X * HalfM / R, N = Y * HalfM / R;
-		return Middle * FMath::Sqrt(1 - E * E - N * N) + East * E + North * N;
-	}
 	std::shared_ptr<const impact::Relief> Relief;
 	uint8 Shows(const uint8* Colour, const FVector& Place) const;
 	void Draw();
@@ -329,29 +313,21 @@ uint8 UImpactImagery::FPicture::Shows(const uint8* Colour, const FVector& Place)
 void UImpactImagery::FPicture::Draw()
 {
 	Pixels[0].SetNumZeroed(4ll * Size * Size);
-	const int32 Around = 1 << Zoom;
 	ParallelFor(Size, [&](int32 Row) {
 		uint8* To = Pixels[0].GetData() + 4ll * Row * Size;
 		for (int32 Column = 0; Column < Size; ++Column, To += 4)
 		{
 			const FVector Place = Out(2 * (Column + 0.5) / Size - 1, 1 - 2 * (Row + 0.5) / Size);
-			FVector2D At = OnMap(Place) - FVector2D(Left, Top);
-			At.X = FMath::Fmod(At.X + 2 * Around, Around); // across the date line
-			At = At * TileSize - FVector2D(0.5);
-			const int32 X = FMath::FloorToInt32(At.X), Y = FMath::FloorToInt32(At.Y);
-			const float Fx = static_cast<float>(At.X - X), Fy = static_cast<float>(At.Y - Y);
+			const FFour Four = Around(Place);
 			float Sum[3] = {}, Weight = 0;
 			for (int32 k = 0; k < 4; ++k)
 			{
-				const int32 Px = FMath::Clamp(X + (k & 1), 0, Wide * TileSize - 1), Py = FMath::Clamp(Y + (k >> 1), 0, High * TileSize - 1);
-				const TArray64<uint8>& Tile = Tiles[Py / TileSize * Wide + Px / TileSize];
+				const TArray64<uint8>& Tile = Tiles[Four.Tile[k]];
 				if (Tile.IsEmpty())
 					continue;
-				const uint8* From = Tile.GetData() + 4 * (static_cast<int64>(Py % TileSize) * TileSize + Px % TileSize);
-				const float Share = (k & 1 ? Fx : 1 - Fx) * (k >> 1 ? Fy : 1 - Fy);
 				for (int32 c = 0; c < 3; ++c)
-					Sum[c] += Share * From[c];
-				Weight += Share;
+					Sum[c] += Four.Share[k] * Tile[4 * Four.Pixel[k] + c];
+				Weight += Four.Share[k];
 			}
 			if (Weight < 0.5f)
 				continue;
@@ -403,37 +379,9 @@ double UImpactImagery::GetProgress() const
 
 void UImpactImagery::Load(int32 Level)
 {
-	const TSharedRef<FPicture> Picture = MakeShared<FPicture>();
+	const TSharedRef<FPicture> Picture = MakeShared<FPicture>(Middle, HalfWidthM[Level]);
 	Picture->Relief = UImpactOcean::Relief();
-	Picture->HalfM = HalfWidthM[Level];
-	Picture->Middle = Middle;
-	Picture->East = FVector::CrossProduct(FVector::UpVector, Middle).GetSafeNormal(1e-12, FVector::RightVector);
-	Picture->North = FVector::CrossProduct(Middle, Picture->East);
-	const double Shrink = FMath::Max(0.05, FMath::Sqrt(1 - Middle.Z * Middle.Z));
-	const double Pixel = 2 * Picture->HalfM / FPicture::Size;
-	Picture->Zoom = FMath::Clamp(FMath::CeilToInt32(FMath::Log2(UE_DOUBLE_TWO_PI * R * Shrink / 256 / Pixel) - 0.4), 0, 14);
-	// The part of the map it needs, going round its edge. Longitudes are taken relative to the middle.
-	for (;; --Picture->Zoom)
-	{
-		const int32 Around = 1 << Picture->Zoom;
-		const FVector2D Centre = Picture->OnMap(Middle);
-		FBox2D Box(ForceInit);
-		for (int32 i = 0; i <= 16; ++i)
-			for (int32 k = 0; k < 4; ++k)
-			{
-				const double Along = i / 8.0 - 1;
-				FVector2D At = Picture->OnMap(k < 2 ? Picture->Out(Along, k ? 1 : -1) : Picture->Out(k == 2 ? 1 : -1, Along));
-				At.X -= Around * FMath::RoundToDouble((At.X - Centre.X) / Around);
-				Box += At;
-			}
-		Picture->Left = FMath::FloorToInt32(Box.Min.X);
-		Picture->Wide = FMath::Min(Around, FMath::FloorToInt32(Box.Max.X) - Picture->Left + 1);
-		Picture->Top = FMath::Clamp(FMath::FloorToInt32(Box.Min.Y), 0, Around - 1);
-		Picture->High = FMath::Clamp(FMath::FloorToInt32(Box.Max.Y), 0, Around - 1) - Picture->Top + 1;
-		if (Picture->Wide * Picture->High <= 170 || Picture->Zoom == 0)
-			break;
-	}
-	Picture->Tiles.SetNum(Picture->Wide * Picture->High);
+	Picture->Tiles.SetNum(Picture->Num());
 	Picture->Waiting = Picture->Tiles.Num();
 	Needed = Picture->Tiles.Num();
 	Missing = std::make_shared<std::atomic<int32>>(Needed);
@@ -443,13 +391,7 @@ void UImpactImagery::Load(int32 Level)
 		--*Left;
 		if (FImpactWork::IsClosing())
 			return;
-		FImage Image;
-		if (!File.IsEmpty() && FModuleManager::GetModuleChecked<IImageWrapperModule>("ImageWrapper").DecompressImage(File.GetData(), File.Num(), Image) &&
-			Image.SizeX == FPicture::TileSize && Image.SizeY == FPicture::TileSize)
-		{
-			Image.ChangeFormat(ERawImageFormat::BGRA8, EGammaSpace::sRGB);
-			Picture->Tiles[Tile] = MoveTemp(Image.RawData);
-		}
+		FImpactTiles::Decode(Picture->Tiles[Tile], File);
 		if (--Picture->Waiting > 0)
 			return;
 		Picture->Draw();
@@ -458,11 +400,10 @@ void UImpactImagery::Load(int32 Level)
 				Imagery->Finish(Level, Picture);
 		});
 	};
-	const int32 Around = 1 << Picture->Zoom;
-	FModuleManager::LoadModuleChecked<IImageWrapperModule>("ImageWrapper"); // on this thread, for the others
+	FImpactTiles::Ready();
 	for (int32 i = 0; i < Picture->Tiles.Num(); ++i)
 	{
-		const int32 X = (Picture->Left + i % Picture->Wide + 2 * Around) % Around, Y = Picture->Top + i / Picture->Wide;
+		const int32 X = Picture->Column(i), Y = Picture->Row(i);
 		const FString Path = FImpactTiles::Folder() / FString::Printf(TEXT("%d/%d_%d.jpg"), Picture->Zoom, X, Y);
 		const auto Fetch = [This = TWeakObjectPtr<UImpactImagery>(this), Mine = Generation, Arrived, Path, i, Zoom = Picture->Zoom, X, Y] {
 			// Sentinel-2 cloudless 2016 by EOX, CC BY 4.0. See Art/Source/CREDITS.md.

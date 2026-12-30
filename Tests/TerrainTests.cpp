@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <functional>
+#include <numbers>
 #include <string>
 
 using namespace impact;
@@ -37,6 +38,7 @@ int main()
     near("the largest first", ground.halfM(0), 768e3, 0);
     near("the place itself", ground.placeM(), 300, 0.01);
     near("which is where the scene has its zero", ground.groundM(0, 0), 0, 0.01);
+    near("or anywhere else", ground.groundM(0, 0, 120), 180, 0.01);
     for (const double away : {500.0, 5e3, 11e3, 11.9e3, 13e3, 50e3, 95e3, 100e3, 500e3})
     {
         near("east of it", ground.heightM(away, 0), plain(away, 0), 0.02 + 2e-6 * away);
@@ -60,6 +62,15 @@ int main()
     for (const double slope : {-2.0, -0.5, -0.01, 0.0, 0.01, 0.3, 2.0})
         near("a slope there and back", Terrain::unsqueezed(Terrain::squeezed(slope)), slope, 1e-9);
     near("steeper than any", Terrain::unsqueezed(Terrain::squeezed(9)), 2, 1e-9);
+
+    // A ridge 500 m high that runs north, 3 km to the east. With the Sun 10 degrees up in the east its shadow is 500 / tan(10) = 2836 m long.
+    const Terrain ridge({square(12e3, [](double e, double) { return std::max(0.0, 500 - std::abs(e - 3000)); })});
+    const std::vector<std::uint8_t> morning = ridge.sunlit(0, std::cos(10 * std::numbers::pi / 180), 0, std::sin(10 * std::numbers::pi / 180));
+    const auto lit = [&](const std::vector<std::uint8_t> &from, double east) { return from[static_cast<std::size_t>(Terrain::kSize) * Terrain::kSize / 2 + static_cast<std::size_t>((east / 12e3 + 1) * Terrain::kSize / 2)] / 255.0; };
+    near("in its shadow", lit(morning, 3000 - 2600), 0, 0.05);
+    near("beyond its shadow", lit(morning, 3000 - 3300), 1, 0.05);
+    near("on the bright side", lit(morning, 5000), 1, 0);
+    near("at noon", lit(ridge.sunlit(0, 0, 0, 1), 1500), 1, 0);
 
     // What is not a number, or not a square, does no harm.
     near("a hole in the map", Terrain({square(12e3, [](double e, double) { return e > 0 ? NAN : 100; })}).heightM(-5000, 0), 100, 1e-3);

@@ -73,7 +73,7 @@ void UImpactSmoke::Lay(const TArray<FImpactTown::FBlock>& Blocks, const FVector2
 			Area += 0.5 * FVector2D::CrossProduct(Block.Corners[k], Block.Corners[(k + 1) % Block.Corners.Num()]);
 		Area = FMath::Abs(Area);
 		// By how much floor there is, and each may stand for a neighbour too.
-		const double Seed = Dice.FRand(), Rank = (i + 0.5) / Burning.Num(), Foot = FMath::Max(0.8 * Block.Top, 2.0);
+		const double Seed = Dice.FRand(), Rank = (i + 0.5) / Burning.Num(), Foot = Block.Foot + FMath::Max(0.8 * Block.Top, 2.0);
 		const double Heat = FMath::Clamp(Area * FMath::Max(Block.Top / 2.9, 1.0) * kFloorWattsM2 / kHouseWatts, 0.5, 25.0) * Dice.FRandRange(0.7f, 2.0f), Flames = FMath::Pow(Heat, 0.4);
 		// Briggs (1975): hot smoke in a wind rises 1.6 F^1/3 x^2/3 / u, with the flux of buoyancy F = g Q / (pi cp rho T). It gets
 		// wider by 0.6 of what it rises, and about 0.4 of that looks solid.

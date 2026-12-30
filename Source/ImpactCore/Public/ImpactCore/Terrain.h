@@ -26,14 +26,17 @@ class IMPACTCORE_API Terrain
     explicit Terrain(std::vector<Square> squares);
 
     double heightM(double eastM, double northM) const; // above the sea, and 0 beyond the largest square
-    // Against the ground at the place itself, which is where the scene has its zero. Far away the zero is the sea again.
-    double groundM(double eastM, double northM) const;
+    // Against ground that lies so high, which is where the scene has its zero. Far away the zero is the sea again.
+    double groundM(double eastM, double northM, double zeroM) const;
+    double groundM(double eastM, double northM) const { return groundM(eastM, northM, m_placeM); }
     double reachM() const { return m_squares.empty() ? 0.0 : m_squares.front().halfM; }
     double placeM() const { return m_placeM; }
 
     // For the light on the ground, for each point of a square: how much it rises towards the east and the north, as a slope from -2 to 2 that is
     // squeezed so that gentle ones are finer, and the share of the sky that is open, each as 0 to 255. Then 255.
     std::vector<std::uint8_t> shading(std::size_t square) const;
+    // How much of the Sun is to be seen from each point of a square, 0 to 255, past the hills around. Towards the Sun, seen from the place.
+    std::vector<std::uint8_t> sunlit(std::size_t square, double toEast, double toNorth, double toUp) const;
     std::size_t squares() const { return m_squares.size(); }
     double halfM(std::size_t square) const { return m_squares[square].halfM; }
 
@@ -43,6 +46,6 @@ class IMPACTCORE_API Terrain
   private:
     double sample(const Square &from, double eastM, double northM) const;
     std::vector<Square> m_squares;
-    double m_placeM = 0.0;
+    double m_placeM = 0.0, m_highestM = 0.0;
 };
 } // namespace impact

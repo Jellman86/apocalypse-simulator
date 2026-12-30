@@ -625,16 +625,62 @@ float3 n=normalize(N-Wet*(slope.x*Along+slope.y*Across)), v=-normalize(P);
 n=normalize(n+v*max(.02-dot(n,v),0.)); // the far side of a wave is hidden
 return float4(n,lerp(.95,sqrt(sqrt(rest)),Wet));
 """
+# The hills as they lean, from pictures of the slopes made by UImpactHills, because the pieces of ground are much larger than what they show.
+#   Slopes = four squares in one, 6, 24, 192 and 1536 km wide: how much the ground rises to the east and to the north, how much of the sky
+#            is open, and whether anything is known there
+#   Lit    = the same squares: how much of the Sun gets past the hills
+#   Hills  = whether there are any, and whether Lit is ready (0 or 1)
+#   HillsAt, HillsEast, HillsNorth = the place in the middle and its axes, as seen in the scene
+RELIEF = """
+const float R=6371000.;
+Open=1.;
+if(Hills.x<.5) return float4(N,1.);
+float3 p=Where/100., d=normalize(float3(p.xy,p.z+R)), apart=float3(d.xy*R,(d.z-1.)*R)-float3(HillsAt.xy*R,(HillsAt.z-1.)*R);
+if(dot(d,HillsAt)<.5) return float4(N,1.);
+float2 at=float2(dot(apart,HillsEast),-dot(apart,HillsNorth));
+float far=max(abs(at.x),abs(at.y)), pixel=max(length(ddx(at)),length(ddy(at)))*.5;
+const float half4[4]={3000.,12000.,96000.,768000.};
+float4 s=float4(128./255.,128./255.,1.,1.);
+float lit=1.;
+for(int i=3;i>=0;i--) {
+ if(far>=half4[i]*.995) continue;
+ float mip=clamp(log2(pixel/(half4[i]/512.)),0.,5.), edge=exp2(mip)/2048.;
+ float2 uv=(clamp(at/half4[i]*.5+.5,edge,1.-edge)+float2(i&1,i>>1))*.5;
+ float4 t=Slopes.SampleLevel(View.MaterialTextureBilinearClampedSampler,uv,mip);
+ float share=t.a*(1.-smoothstep(.85,.99,far/half4[i]));
+ s=lerp(s,t,share);
+ if(Hills.y>.5) lit=lerp(lit,Lit.SampleLevel(View.MaterialTextureBilinearClampedSampler,uv,0.).r,share);
+}
+float2 lean=(s.rg*255.-128.)/127.;
+lean*=abs(lean)*2.;
+Open=s.b;
+return float4(normalize(d-lean.x*HillsEast-lean.y*HillsNorth),lit);
+"""
 ground = material("M_Ground", tangent_space_normal=False)
 where = node(ground, "WorldPosition")
 params = map_inputs(ground)
+relief = custom(
+    ground,
+    RELIEF,
+    {
+        "Where": (where, ""),
+        "N": (node(ground, "VertexNormalWS"), ""),
+        "Hills": (vector(ground, "Hills"), "RGBA"),
+        **{name: (vector(ground, name), "RGB") for name in ("HillsAt", "HillsEast", "HillsNorth")},
+        **{name: (node(ground, "TextureObjectParameter", parameter_name=pin, texture=borders, sampler_type=KINDS[borders]), "") for name, pin in {"Slopes": "Slopes", "Lit": "Sunlit"}.items()},
+    },
+    extra=(("Open", u.CustomMaterialOutputType.CMOT_FLOAT1),),
+)
 shade = custom(
     ground,
     code,
     {"Where": (where, ""), **params},
     extra=(("Emissive", u.CustomMaterialOutputType.CMOT_FLOAT3),),
 )
-output(mask(ground, shade, "rgb"), "", "BASE_COLOR")
+# In the shadow of a hill only the light of the sky is left, as in that of the mushroom cloud.
+shaded = custom(ground, "return Colour*lerp(.22,1.,Relief.a);", {"Colour": (mask(ground, shade, "rgb"), ""), "Relief": (relief, "")}, u.CustomMaterialOutputType.CMOT_FLOAT3)
+output(shaded, "", "BASE_COLOR")
+output(relief, "Open", "AMBIENT_OCCLUSION")
 output(shade, "Emissive", "EMISSIVE_COLOR")
 # Water has a refractive index of 1.33 and sends back 2% of what falls straight on it.
 shines = node(ground, "LinearInterpolate", const_a=0.12, const_b=0.25)
@@ -646,7 +692,7 @@ waves = custom(
     {
         "Wet": (mask(ground, shade, "a"), ""),
         "P": (node(ground, "WorldPosition", world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE), ""),
-        "N": (node(ground, "VertexNormalWS"), ""),
+        "N": (mask(ground, relief, "rgb"), ""),
         "Along": (vector(ground, "SeaAlong"), "RGB"),
         "Across": (vector(ground, "SeaAcross"), "RGB"),
         "At": (vector(ground, "SeaAt"), "RGBA"),

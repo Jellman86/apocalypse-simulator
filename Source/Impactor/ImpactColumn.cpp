@@ -201,6 +201,7 @@ TSharedRef<SWidget> SImpactPanel::ShowList()
 	Put(Box, SNew(SBox), 6);
 	Add(TEXT("Place names"), "Show places", &AImpactScene::bShowPlaces);
 	Add(TEXT("Satellite pictures"), "Show satellite", &AImpactScene::bSatellite);
+	Add(TEXT("Hills and mountains"), "Show hills", &AImpactScene::bShowHills, NotMap);
 	Add(TEXT("Damaged ground"), "Show damage", &AImpactScene::bShowDamage, [NotMap, Blast] { return NotMap() && Blast(); });
 	Add(TEXT("Blast wave"), "Show blast", &AImpactScene::bShowBlast, Blast);
 	Add(TEXT("Tsunami"), "Show waves", &AImpactScene::bShowWaves, [this] { return !IsNuclear() && Scene->GetOcean()->IsRunning(); });
