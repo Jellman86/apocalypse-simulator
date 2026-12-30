@@ -302,6 +302,7 @@ void SImpactPanel::GoTo(EScreen Which)
 	Scene->PlacingFrom = FPlatformTime::Seconds() + 0.5; // the second click of two on a button is not meant for the map behind it
 	Scene->bNothingYet = Which == EScreen::Start;
 	Scene->GetOverlay()->Chosen.Reset();
+	Scene->GetCloud()->Chosen.Reset();
 	Scene->bShowRings = true;
 	if (Which == EScreen::Results)
 	{

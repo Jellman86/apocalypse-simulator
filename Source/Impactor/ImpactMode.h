@@ -4,6 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "ImpactCloud.h"
 #include "ImpactMode.generated.h"
 
 class AImpactScene;
@@ -129,6 +130,7 @@ public:
 	void PickHome(bool bPick);
 	bool IsDragging() const { return bDragging && !bClick; }
 	bool PlaceUnderCursor(double& Latitude, double& Longitude) const;
+	TOptional<UImpactCloud::FReading> InsideUnderCursor() const; // of a cloud that is cut open
 	bool PlaceAt(const FVector2D& Pixel, double& Latitude, double& Longitude, double* PixelM = nullptr) const;
 	int32 PieceUnderCursor() const; // of a comet, once it has hit and the map is shown. -1 if there is none
 	void TogglePlay();

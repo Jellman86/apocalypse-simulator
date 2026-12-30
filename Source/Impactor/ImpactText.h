@@ -4,6 +4,7 @@
 #include "Fonts/SlateFontInfo.h"
 #include "ImpactCore/Danger.h"
 #include "ImpactCore/Air.h"
+#include "ImpactCore/Inside.h"
 #include "ImpactCore/Layers.h"
 #include "ImpactCore/Zones.h"
 
@@ -126,6 +127,12 @@ inline constexpr double HiroshimaKt = 16; // as in nuclearPresets()
 // The air model works with the average of the whole column. Its change is put on top of today's average at the ground.
 inline double GroundC(double ColumnK) { return 15 + ColumnK - impact::kCalmAirK; }
 inline constexpr double kWorldC = 14; // the whole world on average over the year, as the simulation of the climate has it. OrbitTests.cpp checks that
+
+// ---- What can be seen inside a cloud
+FString NameOf(impact::Inside What);
+FString About(impact::Inside What);
+FString Write(impact::Inside What, double V);
+FString Stop(impact::Inside What, double V); // the same, as short as a key needs it
 
 // ---- What a map can be coloured by
 FString NameOf(impact::Layer Layer, EImpactEvent Event);

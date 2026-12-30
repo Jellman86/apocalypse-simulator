@@ -254,6 +254,7 @@ As dark as night under the ash
 As dark as night under the cloud
 As far away as today.
 As hot as the Sahara in summer
+As it looks
 As it was: {0}
 As large as 640,000 years ago, with ash over most of North America
 As large as the last great one, 640,000 years ago
@@ -350,6 +351,7 @@ Britain, exercise Hard Rock
 Britain, exercise Square Leg
 Britain, intelligence list of targets
 Britain, list of probable targets
+Brown gas
 Buried by flying rock
 Buries houses
 Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the Sun all over the world for years.
@@ -362,10 +364,12 @@ Burst height
 But fallout comes down after {0}, and about {1} people who stay outdoors for a day die of it.
 But the sea sinks so far that the air gets too thin to live in.
 But you are close enough that glowing ash flows might get here.
+By now the cloud is as high as it gets. The app only follows how it spreads, so no wind is shown.
 By the eruption itself, if nobody leaves
 By then 99% of the ozone layer is back, averaged over the whole world.
 By then the world is less than 0.2 °C colder than usual. One year differs from the next by as much.
 Cabinet Office of Japan, March 2025.
+Calm
 Campi Flegrei, Italy
 Cancel
 Cancelling your dentist appointment.
@@ -495,6 +499,7 @@ Dry leaves and rotten wood catch fire
 Dry pine needles, leaves and paper catch fire
 Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982
 Duncan Campbell, maps in New Statesman, 3 October 1980 and 6 March 1981
+Dust and smoke
 Dust hides the Sun
 E
 Each cause counted on its own, and the tsunami as if nobody escaped.
@@ -698,12 +703,15 @@ How far away is safe?
 How far each kind of harm reaches. The Damage page has the full list.
 How far it reaches
 How far the ground shifts for good, sideways, up or down
+How fast the air goes up (orange) or down (blue). The streaks show which way it moves.
+How fast the small eddies spin. They stir in cold air, which cools the cloud.
 How heavy
 How high the lights reach if it is dark there, and the voltage along each kilometre of power line. In Quebec in 1989 it was about {0}, by this model.
 How high the northern and southern lights reach at the storm's peak, if it is dark
 How high the northern and southern lights reach right now, where it is dark
 How high the sea rises on the nearest coast
 How high they reach, from 0° at the horizon to 90° overhead. The gaps are daylight hours.
+How hot the air is. The streaks show which way it moves.
 How it compares with real events
 How it works
 How large it would look in the sky
@@ -715,11 +723,14 @@ How much colder than usual it is this month
 How much colder than usual the coldest month gets
 How much colder the coldest month gets, if all of the smoke rises high
 How much detail is drawn. The numbers stay the same.
+How much dust and smoke hangs in a cubic metre of air
+How much nitrogen dioxide is in a cubic metre of air. The heat makes it out of the air itself.
 How much of the ozone layer is gone at the worst time
 How much of the ozone layer is gone right now
 How much time would I have?
 How much warmer the air gets, at its hottest
 How much warmer the air is than before, at this moment
+How much water hangs in a cubic metre of air as droplets. They make the cloud white.
 How much weaker the Earth's magnetic field gets at the equator. It is usually about 30,000 nT there.
 How often
 How strong it is
@@ -900,6 +911,7 @@ Loading the streets around you
 Long-distance radio fades
 Longitude
 Longitude must be between 180° W and 180° E.
+Look inside the cloud
 Looking for the light switch.
 Looking for the off switch. There is none.
 Loose rock
@@ -970,6 +982,7 @@ Names of countries
 Near {0}
 Nearly everybody feels it, some windows break
 Nearly everything is destroyed
+Neither up nor down
 Nepal
 Neptune
 Nevada, USA
@@ -1187,6 +1200,7 @@ Right under the bomb the blast comes from above, so there is little wind
 Right under the star
 Right where it happens
 Rises
+Rising and sinking air
 Roads cannot be used when it is wet
 Rock
 Rock breaks for {0} and slips by {1}.
@@ -1747,6 +1761,7 @@ Tsunamis are worked out separately, by a model of the oceans. Published estimate
 Tsunamis, fires, hunger and cold would kill more later.
 Tunguska
 Tunguska, Siberia
+Turbulence
 Turkey and Syria
 Turn the view or move the map
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
@@ -1803,6 +1818,7 @@ Warmer air
 Warmer or colder
 Warmer sea
 Warming
+Water droplets
 Water freezes
 Water {0} deep covers the land here
 Wave heights from an impact this small are rough estimates, and could be several times too high or too low.
@@ -2361,6 +2377,7 @@ yes, but rarely
 {0} die, but near the edge hardly anybody.
 {0} die.
 {0} down
+{0} downwards
 {0} erupts
 {0} explode at {1}
 {0} explode near {1}
@@ -2468,6 +2485,7 @@ yes, but rarely
 {0} up, where it burns people furthest away
 {0} up, where it flattens the most houses
 {0} up, {1}
+{0} upwards
 {0} warmer at its peak, {1} after the impact
 {0} warmer than before
 {0} weapons, {1} in all.

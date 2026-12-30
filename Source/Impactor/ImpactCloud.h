@@ -3,10 +3,12 @@
 #include "CoreMinimal.h"
 #include "Async/Future.h"
 #include "ImpactCore/Cloud.h"
+#include "ImpactCore/Inside.h"
 #include "ImpactCloud.generated.h"
 
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
+class UTexture2D;
 class UVolumeTexture;
 
 // The mushroom cloud. Simulates it in the background and draws it as a body of dust, drops and glowing gas that light
@@ -52,6 +54,21 @@ public:
 	bool Hides(const FVector& EyeM, const FVector& PlaceM) const; // whether the upper part of one of them is in the way, roughly
 	virtual void BeginDestroy() override;
 
+	// Cut open through its axis, on the side of the viewer, and coloured by one quantity: whatever it is while there is a choice, unless it is
+	// seen from where it should look as it would.
+	TOptional<impact::Inside> Chosen;
+	bool bMayOpen = false;
+	bool IsOpen() const { return bMayOpen && Chosen && Film && Found[static_cast<int32>(*Chosen)]; }
+	bool Has(impact::Inside What) const { return Film && Found[static_cast<int32>(What)]; } // whether there is any of it
+	static FLinearColor Colour(impact::Inside What, double Place);							 // of a place on its scale, from 0 to 1
+	void Meter(double Stops); // how bright the picture is: the colours have to end up as those of the key
+	struct FReading
+	{
+		impact::CloudSample Is;
+		double HeightM = 0, SideM = 0; // from its axis
+	};
+	TOptional<FReading> At(const FVector& EyeM, const FVector& Ray) const; // what is under the pointer
+
 	void Stop();
 	void Settle(); // for what there is of it by now
 	bool IsCut() const { return bSettled; }
@@ -62,6 +79,7 @@ private:
 	{
 		std::shared_ptr<const impact::CloudFilm> Film;
 		TArray<FFloat16Color> Matter, Motion;
+		std::array<bool, impact::kInsides> Found{};
 	};
 	static FPicture Prepare(std::shared_ptr<const impact::CloudFilm> Film);
 	void Develop();
@@ -83,12 +101,23 @@ private:
 		double RadiusM, LowM, HighM;
 	};
 	TArray<FBall> Seen; // what there is to be seen of each of them now
+	struct FAxis
+	{
+		FVector BaseM, Up, Lean;
+		double Seconds;
+	};
+	TArray<FAxis> Axes; // of those that are drawn
+	std::array<bool, impact::kInsides> Found{};
+	TOptional<impact::Inside> ShadesOf;
+	void MakeShades();
+	float White = 1;
 	double Turned = 0, TurnedAt = 0, TurnedClock = 0; // how often the billows of a lasting cloud have turned over, and when that was
 
 	TFuture<TArray<FColor>> Carving; // the billows, which are made once
 	UPROPERTY() TObjectPtr<UVolumeTexture> Billows;
 	UPROPERTY() TObjectPtr<UVolumeTexture> Matter;
 	UPROPERTY() TObjectPtr<UVolumeTexture> Motion;
+	UPROPERTY() TObjectPtr<UTexture2D> Shades;
 	UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> Boxes;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Materials;
 };

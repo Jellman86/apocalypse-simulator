@@ -225,6 +225,14 @@ The top eighth of the grid damps motion so waves do not reflect off the ceiling 
 
 **The end of the film is held.** A cloud shoots above the height where it belongs, sinks back and bounces. In a flow that is perfectly round, all the sinking air meets on the axis, and the bounce throws a narrow jet up to ten kilometres high. No real cloud does that, because its sides miss each other. So once the smoke has begun to sink and its top rises again by more than a cell, the film goes back to the picture from before the bounce. From there the cloud only grows wider, as fast as the simulated one. For 1 Mt that starts after about six minutes, for 50 Mt after four, and for 1 kt not within the ten minutes.
 
+**Cut open.** `Inside.h` reads the film at one point, and `M_Cloud` colours a cut through the axis with the same numbers. The flow is the same on every side of the axis, so the cut can always face the viewer without leaving anything out.
+
+- *Turbulence* is √(2k) from the k-epsilon model, the typical speed of eddies too small for the grid.
+- *Dust and smoke* counts a kilogram of the bomb's own smoke as 20 kg of dust, because its finer grains stop that much more light.
+- Air above 50 to 65 km is shown cooler than it is, as it is in the picture of the whole cloud.
+- Once the end of the film is held (see above), the wind is no longer known, so none is shown.
+- Drawn, not simulated: the folds along the edge, and where the streaks begin. Their direction and speed are those of the simulated air.
+
 **Asteroids** use the same cloud solver (`CloudCause::fromImpact`) up to 2 million Mt at the ground (about 3 km of stone at 20 km/s), fed by two heat sources:
 
 | Heat | How much, and where it starts |

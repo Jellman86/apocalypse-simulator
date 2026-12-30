@@ -1,6 +1,7 @@
 // Beside the results: what to colour the map by and what else to show, and the timeline underneath.
 #include "ImpactPanel.h"
 
+#include "ImpactCloud.h"
 #include "ImpactEars.h"
 #include "ImpactMode.h"
 #include "ImpactOcean.h"
@@ -20,7 +21,23 @@ using namespace ImpactUi;
 namespace
 {
 // As long as the scale goes from its first stop to its last, because the colours do not change beyond that.
-double KeyLength(Layer Of) { return (scale(Of).stops.size() - 1.0) / scale(Of).stops.size(); }
+double KeyLength(const LayerScale& Of) { return (Of.stops.size() - 1.0) / Of.stops.size(); }
+double KeyLength(Layer Of) { return KeyLength(scale(Of)); }
+
+// One to choose: a square of colours, its name, and more about it while it is chosen.
+void Choice(const TSharedRef<SVerticalBox>& Box, FWords Name, FName Tag, TSharedRef<SWidget> Square, FTest Shown, FTest Happens, FTest Chosen, FAct Pick, TSharedRef<SWidget> More)
+{
+	Put(Box, When(MoveTemp(Shown), SNew(SBorder).Padding(0).BorderImage(&FLook::Get().White).BorderBackgroundColor_Lambda([Chosen] { return FSlateColor(Chosen() ? Well : Dark); })
+		[ SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight()
+			[ SNew(SButton).ButtonStyle(&FLook::Get().Row).IsFocusable(false).ContentPadding(FMargin(14, 6)).HAlign(HAlign_Fill).Cursor(EMouseCursor::Hand).Tag(Tag)
+				.IsEnabled_Lambda([Happens] { return Happens(); })
+				.OnClicked_Lambda([Pick] { Pick(); return FReply::Handled(); })
+				[ SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 10, 0)[ Square ]
+					+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ SNew(STextBlock).Text_Lambda([Name] { return FText::FromString(Name()); }).Font_Lambda([Chosen] { return Font(15, Chosen()); }).ColorAndOpacity_Lambda([Happens] { return FSlateColor(Happens() ? Ink : Hex(0x72726e)); }) ] ] ]
+			+ SVerticalBox::Slot().AutoHeight().Padding(14, 0, 14, 0)[ When(Chosen, More) ] ]));
+}
 } // namespace
 
 bool SImpactPanel::HasSky() const { return Rig() && Rig()->IsHome() && Scene.IsValid() && Scene->HasHours(); }
@@ -28,12 +45,48 @@ bool SImpactPanel::HasSky() const { return Rig() && Rig()->IsHome() && Scene.IsV
 TSharedRef<SWidget> SImpactPanel::Column()
 {
 	const auto OnMap = [this] { return Rig() && Rig()->IsMap(); };
-	return SNew(SBox).WidthOverride_Lambda([this, OnMap] { return HasSky() ? FOptionalSize(SkyWidth) : OnMap() || bShowOpen ? FOptionalSize(ColumnWidth) : FOptionalSize(); }).Visibility_Lambda([this] { return Screen == EScreen::Results ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+	return SNew(SBox).WidthOverride_Lambda([this, OnMap] { return HasSky() ? FOptionalSize(SkyWidth) : OnMap() || bShowOpen || (bInsideOpen && HasInside()) ? FOptionalSize(ColumnWidth) : FOptionalSize(); }).Visibility_Lambda([this] { return Screen == EScreen::Results ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 		[ SNew(SPane).BorderImage(&FLook::Get().Panel).Padding(FMargin(0, 14, 0, 10)).Visibility_Lambda([this] { return Rig() && Rig()->IsOrbits() ? EVisibility::Collapsed : EVisibility::Visible; })
 			[ SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()[ When(OnMap, ColourList()) ]
 				+ SVerticalBox::Slot().AutoHeight().Padding(14, 0, 14, 16)[ When([this] { return HasSky(); }, SkySettings(true)) ]
+				+ SVerticalBox::Slot().AutoHeight()[ When([this] { return HasInside(); }, InsideList()) ]
 				+ SVerticalBox::Slot().AutoHeight().Padding(14, 2, 14, 0)[ When([this] { return Rig() && !Rig()->IsOrbits(); }, ShowList()) ] ] ];
+}
+
+bool SImpactPanel::HasInside() const { return Rig() && Rig()->GetView() == AImpactPawn::EView::CloseUp && Scene.IsValid() && Scene->bShowMushroom && (Scene->HasCloud() || (IsVolcano() && Scene->GetCloud()->IsReady())); }
+
+TSharedRef<SWidget> SImpactPanel::InsideList()
+{
+	const auto Of = [this] { return Scene.IsValid() ? Scene->GetCloud() : nullptr; };
+	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	Choice(Box, [] { return Say(TEXT("As it looks")); }, "Inside nothing", SNew(SBox).WidthOverride(18).HeightOverride(18)[ SNew(SBorder).BorderImage(&FLook::Get().Edge) ], [] { return true; }, [] { return true; },
+		[Of] { return Of() && !Of()->Chosen; }, [Of] { if (Of()) Of()->Chosen.Reset(); }, SNew(SBox));
+	for (const Inside What : {Inside::Heat, Inside::Rise, Inside::Swirl, Inside::Dust, Inside::Drops, Inside::Brown})
+	{
+		const auto Colour = [What](double X) { return UImpactCloud::Colour(What, X * KeyLength(scale(What))); };
+		const auto Has = [Of, What] { return Of() && Of()->Has(What); };
+		const auto Chosen = [Of, What] { return Of() && Of()->Chosen == What; };
+		const TSharedRef<SVerticalBox> More = SNew(SVerticalBox);
+		Put(More, SNew(SKey).Colour(Colour)
+			.Numbers([What] {
+				TArray<TPair<double, FString>> Out;
+				const std::vector<double>& Stops = scale(What).stops;
+				for (size_t i = 0; i < Stops.size(); ++i)
+					Out.Emplace(static_cast<double>(i) / (Stops.size() - 1), Stop(What, Stops[i]));
+				return Out;
+			})
+			.Pointer([this, What, Chosen]() -> TOptional<double> {
+				const TOptional<UImpactCloud::FReading> Found = Chosen() && Controller() ? Controller()->InsideUnderCursor() : TOptional<UImpactCloud::FReading>();
+				return Found ? FMath::Clamp(scale(What).place(Found->Is.of(What)) / KeyLength(scale(What)), 0.0, 1.0) : TOptional<double>();
+			}), 2);
+		Put(More, Words([this, What, Of] { return About(What) + (What == Inside::Rise && Of() && Of()->GetFilm() && !isFlowing(*Of()->GetFilm(), Scene->SinceCloud()) ? TEXT(" ") + Say(TEXT("By now the cloud is as high as it gets. The app only follows how it spreads, so no wind is shown.")) : FString()); }, 14, false, Soft), 6);
+		Put(More, SNew(SBox).HeightOverride(12));
+		Choice(Box, [What] { return NameOf(What); }, FName(FString(TEXT("Inside ")) + scale(What).id), Swatch(Colour, Has), [Of, Has] { return !Of() || !Of()->IsReady() || Has(); }, Has, Chosen, [Of, What] { if (Of()) Of()->Chosen = What; }, More);
+	}
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(14, 0, 14, 8)[ Small([this] { return bInsideOpen ? Say(TEXT("Hide this list")) : Say(TEXT("Look inside the cloud")); }, [this] { bInsideOpen = !bInsideOpen, bShowOpen = false; }, "Look inside", 14) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)[ When([this] { return bInsideOpen; }, Box) ];
 }
 
 TSharedRef<SWidget> SImpactPanel::ColourList()
@@ -41,19 +94,7 @@ TSharedRef<SWidget> SImpactPanel::ColourList()
 	const TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	Box->AddSlot().AutoHeight().Padding(14, 0, 14, 8)[ Words(Say(TEXT("Colour the map by")), 15, true) ];
 	const auto Over = [this] { return Scene.IsValid() ? Scene->GetOverlay() : nullptr; };
-	// One to choose: a square of colours, its name, and more about it while it is chosen.
-	const auto Add = [&](FWords Name, FName Tag, TSharedRef<SWidget> Square, FTest Shown, FTest Happens, FTest Chosen, FAct Pick, TSharedRef<SWidget> More) {
-		Put(Box, When(MoveTemp(Shown), SNew(SBorder).Padding(0).BorderImage(&FLook::Get().White).BorderBackgroundColor_Lambda([Chosen] { return FSlateColor(Chosen() ? Well : Dark); })
-			[ SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()
-				[ SNew(SButton).ButtonStyle(&FLook::Get().Row).IsFocusable(false).ContentPadding(FMargin(14, 6)).HAlign(HAlign_Fill).Cursor(EMouseCursor::Hand).Tag(Tag)
-					.IsEnabled_Lambda([Happens] { return Happens(); })
-					.OnClicked_Lambda([Pick] { Pick(); return FReply::Handled(); })
-					[ SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 10, 0)[ Square ]
-						+ SHorizontalBox::Slot().VAlign(VAlign_Center)[ SNew(STextBlock).Text_Lambda([Name] { return FText::FromString(Name()); }).Font_Lambda([Chosen] { return Font(15, Chosen()); }).ColorAndOpacity_Lambda([Happens] { return FSlateColor(Happens() ? Ink : Hex(0x72726e)); }) ] ] ]
-				+ SVerticalBox::Slot().AutoHeight().Padding(14, 0, 14, 0)[ When(Chosen, More) ] ]));
-	};
+	const auto Add = [&](FWords Name, FName Tag, TSharedRef<SWidget> Square, FTest Shown, FTest Happens, FTest Chosen, FAct Pick, TSharedRef<SWidget> More) { Choice(Box, Name, Tag, Square, MoveTemp(Shown), Happens, Chosen, Pick, More); };
 	const auto Always = [] { return true; };
 	const auto Plain = [this, Over](bool bRings) { return [this, Over, bRings] { return Over() && !Over()->Chosen && Scene->bShowRings == bRings; }; };
 	const auto PickPlain = [this, Over](bool bRings) { return [this, Over, bRings] { if (Over()) Over()->Chosen.Reset(), Scene->bShowRings = bRings; }; };
@@ -175,7 +216,7 @@ TSharedRef<SWidget> SImpactPanel::ShowList()
 	Put(Box, When([this] { return Rig() && Rig()->IsHome(); }, ImpactUi::Tick([Text = Say(TEXT("Sound"))] { return Text; }, [] { UImpactEars::Want(!UImpactEars::IsWanted()); }, [] { return UImpactEars::IsWanted(); }, "Show sound")));
 	Add(TEXT("The inside of the Earth"), "Show inside", &AImpactScene::bCutaway, [this, Rock] { return Rock() && Scene->IsFluid(); });
 	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Small([this] { return bShowOpen ? Say(TEXT("Hide this list")) : Say(TEXT("What to show")); }, [this] { bShowOpen = !bShowOpen; }, "What to show", 14) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Small([this] { return bShowOpen ? Say(TEXT("Hide this list")) : Say(TEXT("What to show")); }, [this] { bShowOpen = !bShowOpen, bInsideOpen = false; }, "What to show", 14) ]
 		+ SVerticalBox::Slot().AutoHeight()[ When([this] { return bShowOpen; }, Box) ];
 }
 

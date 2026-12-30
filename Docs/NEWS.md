@@ -1,5 +1,13 @@
 # What is new
 
+## 0.8
+
+**Look inside a mushroom cloud**
+
+- Cut the cloud open in the close-up and colour it by temperature, by rising and sinking air, by turbulence, or by the dust, water or brown gas in it. Point at it to read the numbers ([how to](GUIDE.md#inside-a-cloud)).
+- Streaks show how the air rushes up through the middle and rolls back down around the outside.
+- It works for bombs, asteroids and volcanoes.
+
 ## 0.7
 
 **Look around**

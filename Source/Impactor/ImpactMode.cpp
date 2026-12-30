@@ -335,6 +335,7 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		return;
 	Scene->bLookFromHome = View == EView::Home;
 	Scene->bFromAbove = View == EView::Map;
+	Scene->GetCloud()->bMayOpen = View == EView::CloseUp;
 	if (Scene->IsMoon() && Scene->GetSetup() == AImpactScene::ESetup::None && (View == EView::Home || View == EView::Planet))
 		FollowMoon(*Scene, DeltaSeconds);
 	else
@@ -816,6 +817,16 @@ bool AImpactController::PlaceUnderCursor(double& Latitude, double& Longitude) co
 	Latitude = FMath::GridSnap(Latitude, Step);
 	Longitude = FMath::GridSnap(Longitude, Step);
 	return true;
+}
+
+TOptional<UImpactCloud::FReading> AImpactController::InsideUnderCursor() const
+{
+	const AImpactScene* Scene = FindScene(this);
+	FVector2D Mouse;
+	FVector Eye, Ray;
+	if (!Scene || !Scene->GetCloud()->IsOpen() || !IsOverPicture() || !Pointer(Mouse) || !DeprojectScreenPositionToWorld(Mouse.X, Mouse.Y, Eye, Ray))
+		return {};
+	return Scene->GetCloud()->At(Eye / 100, Ray);
 }
 
 void AImpactController::PickHome(bool bPick)

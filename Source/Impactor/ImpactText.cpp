@@ -464,6 +464,7 @@ FString Yield(double Kt) { return Kt >= 1000 ? Exact(Kt / 1000) + TEXT("\u00A0Mt
 
 // ---- What a map can be coloured by ---------------------------------------------------------------------------
 
+using impact::Inside;
 using impact::Layer;
 
 FString NameOf(Layer Of, EImpactEvent Event)
@@ -572,6 +573,60 @@ FString Stop(Layer Of, double V)
 	if (Of == Layer::Celsius || Of == Layer::Change)
 		return (V < 0 ? TEXT("−") : Of == Layer::Change ? TEXT("+") : TEXT("")) + Num(FMath::Abs(V)) + TEXT("°");
 	return Of == Layer::Shaking ? FString::Printf(TEXT("%.0f"), V) : Of == Layer::Death ? Percent(FMath::RoundToInt32(100 * V)) : Of == Layer::Arrival ? Seconds(V) : Write(Of, V);
+}
+
+FString NameOf(Inside What)
+{
+	switch (What)
+	{
+	case Inside::Heat: return Say(TEXT("Temperature"));
+	case Inside::Rise: return Say(TEXT("Rising and sinking air"));
+	case Inside::Swirl: return Say(TEXT("Turbulence"));
+	case Inside::Dust: return Say(TEXT("Dust and smoke"));
+	case Inside::Drops: return Say(TEXT("Water droplets"));
+	default: return Say(TEXT("Brown gas"));
+	}
+}
+
+FString About(Inside What)
+{
+	switch (What)
+	{
+	case Inside::Heat: return Say(TEXT("How hot the air is. The streaks show which way it moves."));
+	case Inside::Rise: return Say(TEXT("How fast the air goes up (orange) or down (blue). The streaks show which way it moves."));
+	case Inside::Swirl: return Say(TEXT("How fast the small eddies spin. They stir in cold air, which cools the cloud."));
+	case Inside::Dust: return Say(TEXT("How much dust and smoke hangs in a cubic metre of air"));
+	case Inside::Drops: return Say(TEXT("How much water hangs in a cubic metre of air as droplets. They make the cloud white."));
+	default: return Say(TEXT("How much nitrogen dioxide is in a cubic metre of air. The heat makes it out of the air itself."));
+	}
+}
+
+static FString Weight(double Kg)
+{
+	Kg = TwoFigures(Kg);
+	return Kg >= 1e-3 ? With(Kg * 1e3, TEXT("g/m³")) : Kg >= 1e-6 ? With(Kg * 1e6, TEXT("mg/m³")) : With(Kg * 1e9, TEXT("µg/m³"));
+}
+
+FString Write(Inside What, double V)
+{
+	switch (What)
+	{
+	case Inside::Heat: return Celsius(FMath::Abs(V) < 100 ? V : TwoFigures(V));
+	case Inside::Rise: return FMath::Abs(V) < 0.3 ? Say(TEXT("Neither up nor down")) : Say(V > 0 ? TEXT("{0} upwards") : TEXT("{0} downwards"), {Wind(FMath::Abs(V))});
+	case Inside::Swirl: return V < 0.3 ? Say(TEXT("Calm")) : Wind(V);
+	default: return V < 1e-3 * impact::scale(What).stops.front() ? Say(TEXT("Hardly any")) : Weight(V);
+	}
+}
+
+FString Stop(Inside What, double V)
+{
+	switch (What)
+	{
+	case Inside::Heat: return (V < 0 ? TEXT("−") : TEXT("")) + Num(FMath::Abs(V)) + TEXT("°");
+	case Inside::Rise:
+	case Inside::Swirl: return V == impact::scale(What).stops.back() ? Wind(V) : (V < 0 ? TEXT("−") : TEXT("")) + Num(FMath::RoundToDouble(FMath::Abs(V) * 3.6));
+	default: return Weight(V);
+	}
 }
 
 FString Deadly(impact::Harm Harm) { return Harm == impact::Harm::Most ? Say(TEXT("Most people die")) : Harm == impact::Harm::Some ? Say(TEXT("People start to die")) : FString(); }

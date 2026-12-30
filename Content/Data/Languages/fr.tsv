@@ -281,6 +281,7 @@ As dark as night under the ash	Nuit noire sous les cendres
 As dark as night under the cloud	Nuit noire sous le nuage
 As far away as today.	Aussi loin qu’aujourd’hui.
 As hot as the Sahara in summer	Comme au Sahara en été
+As it looks	Telle qu’on la voit
 As it was: {0}	Comme ce jour-là : {0}
 As large as 640,000 years ago, with ash over most of North America	Aussi grande qu’il y a 640 000 ans, avec des cendres sur presque toute l’Amérique du Nord
 As large as the last great one, 640,000 years ago	De la taille de la dernière très grande éruption, il y a 640 000 ans
@@ -377,6 +378,7 @@ Britain, exercise Hard Rock	Grande-Bretagne, exercice Hard Rock
 Britain, exercise Square Leg	Grande-Bretagne, exercice Square Leg
 Britain, intelligence list of targets	Grande-Bretagne, liste de cibles du renseignement
 Britain, list of probable targets	Grande-Bretagne, liste des cibles probables
+Brown gas	Gaz brun
 Buried by flying rock	Enseveli sous les roches projetées
 Buries houses	Ensevelit les maisons
 Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the Sun all over the world for years.	Les villes qui brûlent font de la fumée. Si elle monte au-dessus des nuages, la pluie ne peut plus la faire retomber, et elle voile le soleil dans le monde entier pendant des années.
@@ -389,10 +391,12 @@ Burst height	Altitude de l’explosion
 But fallout comes down after {0}, and about {1} people who stay outdoors for a day die of it.	Mais les retombées arrivent après {0}, et pour qui reste dehors une journée, le risque d’en mourir est d’environ {1}.
 But the sea sinks so far that the air gets too thin to live in.	Mais la mer baisse tant que l’air devient trop rare pour y vivre.
 But you are close enough that glowing ash flows might get here.	Mais vous êtes assez près pour que des nuées ardentes arrivent jusqu’ici.
+By now the cloud is as high as it gets. The app only follows how it spreads, so no wind is shown.	Le nuage a maintenant atteint sa hauteur maximale. L’app ne suit plus que son étalement, c’est pourquoi aucun vent n’est affiché.
 By the eruption itself, if nobody leaves	Par l’éruption elle-même, si personne ne part
 By then 99% of the ozone layer is back, averaged over the whole world.	D’ici là, la couche d’ozone s’est reformée à 99 %, en moyenne sur toute la planète.
 By then the world is less than 0.2 °C colder than usual. One year differs from the next by as much.	D’ici là, le monde est à moins de 0,2 °C sous la normale. D’une année à l’autre, l’écart est aussi grand.
 Cabinet Office of Japan, March 2025.	Bureau du Cabinet du Japon, mars 2025.
+Calm	Calme
 Campi Flegrei, Italy	Champs Phlégréens, Italie
 Cancel	Annuler
 Cancelling your dentist appointment.	Annulation de votre rendez-vous chez le dentiste.
@@ -522,6 +526,7 @@ Dry leaves and rotten wood catch fire	Les feuilles mortes et le bois pourri pren
 Dry pine needles, leaves and paper catch fire	Les aiguilles de pin sèches, les feuilles mortes et le papier prennent feu
 Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982	Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982
 Duncan Campbell, maps in New Statesman, 3 October 1980 and 6 March 1981	Duncan Campbell, cartes dans New Statesman, 3 octobre 1980 et 6 mars 1981
+Dust and smoke	Poussière et fumée
 Dust hides the Sun	La poussière cache le Soleil
 E	E
 Each cause counted on its own, and the tsunami as if nobody escaped.	Chaque effet comme s’il était seul. Le tsunami, comme si personne ne s’échappait.
@@ -726,12 +731,15 @@ How far away is safe?	À partir d’où est-on à l’abri ?
 How far each kind of harm reaches. The Damage page has the full list.	Jusqu’où va chaque type de dégât. La liste complète est dans l’onglet Dégâts.
 How far it reaches	Portée des effets
 How far the ground shifts for good, sideways, up or down	Déplacement définitif du sol, sur le côté, vers le haut ou vers le bas
+How fast the air goes up (orange) or down (blue). The streaks show which way it moves.	Vitesse à laquelle l’air monte (orange) ou descend (bleu). Les traînées montrent dans quel sens il se déplace.
+How fast the small eddies spin. They stir in cold air, which cools the cloud.	Vitesse des petits tourbillons. Ils brassent de l’air froid, ce qui refroidit le nuage.
 How heavy	Masse
 How high the lights reach if it is dark there, and the voltage along each kilometre of power line. In Quebec in 1989 it was about {0}, by this model.	La hauteur des aurores s’il y fait nuit, et la tension le long de chaque kilomètre de ligne électrique. Au Québec en 1989, elle était d’environ {0}, selon le même calcul.
 How high the northern and southern lights reach at the storm's peak, if it is dark	Hauteur des aurores boréales et australes dans le ciel au plus fort de la tempête, s’il fait nuit
 How high the northern and southern lights reach right now, where it is dark	Hauteur des aurores boréales et australes dans le ciel en ce moment, là où il fait nuit
 How high the sea rises on the nearest coast	Hauteur de la mer sur la côte la plus proche
 How high they reach, from 0° at the horizon to 90° overhead. The gaps are daylight hours.	Leur hauteur, de 0° à l’horizon jusqu’à 90° au zénith. Les vides correspondent au jour.
+How hot the air is. The streaks show which way it moves.	Température de l’air. Les traînées montrent dans quel sens il se déplace.
 How it compares with real events	Comparaison avec des événements réels
 How it works	Comment ça marche
 How large it would look in the sky	Taille apparente dans le ciel
@@ -743,11 +751,14 @@ How much colder than usual it is this month	Refroidissement par rapport à la no
 How much colder than usual the coldest month gets	Refroidissement par rapport à la normale, au mois le plus froid
 How much colder the coldest month gets, if all of the smoke rises high	Refroidissement au mois le plus froid, si toute la fumée monte haut
 How much detail is drawn. The numbers stay the same.	Le niveau de détail des images. Les chiffres restent les mêmes.
+How much dust and smoke hangs in a cubic metre of air	Quantité de poussière et de fumée dans un mètre cube d’air
+How much nitrogen dioxide is in a cubic metre of air. The heat makes it out of the air itself.	Quantité de dioxyde d’azote dans un mètre cube d’air. La chaleur le forme à partir de l’air lui-même.
 How much of the ozone layer is gone at the worst time	Part de la couche d’ozone disparue, au pire moment
 How much of the ozone layer is gone right now	Part de la couche d’ozone disparue, en ce moment
 How much time would I have?	Combien de temps aurais-je ?
 How much warmer the air gets, at its hottest	Réchauffement de l’air, au plus chaud
 How much warmer the air is than before, at this moment	Réchauffement de l’air par rapport à avant, en ce moment
+How much water hangs in a cubic metre of air as droplets. They make the cloud white.	Quantité d’eau en gouttelettes dans un mètre cube d’air. Ce sont elles qui rendent le nuage blanc.
 How much weaker the Earth's magnetic field gets at the equator. It is usually about 30,000 nT there.	Affaiblissement du champ magnétique de la Terre à l’équateur. Il y est d’habitude d’environ 30 000 nT.
 How often	Fréquence
 How strong it is	Puissance
@@ -928,6 +939,7 @@ Loading the streets around you	Chargement des rues autour de vous
 Long-distance radio fades	La radio à longue portée faiblit
 Longitude	Longitude
 Longitude must be between 180° W and 180° E.	La longitude doit être comprise entre 180° O et 180° E.
+Look inside the cloud	Regarder dans le nuage
 Looking for the light switch.	Recherche de l’interrupteur.
 Looking for the off switch. There is none.	Recherche du bouton d’arrêt. Il n’y en a pas.
 Loose rock	Roche friable
@@ -998,6 +1010,7 @@ Names of countries	Noms de pays
 Near {0}	Vers {0}
 Nearly everybody feels it, some windows break	Presque tout le monde le ressent, quelques vitres se brisent
 Nearly everything is destroyed	Presque tout est détruit
+Neither up nor down	Ni vers le haut ni vers le bas
 Nepal	Népal
 Neptune	Neptune
 Nevada, USA	Nevada, États-Unis
@@ -1215,6 +1228,7 @@ Right under the bomb the blast comes from above, so there is little wind	Juste s
 Right under the star	Juste sous l’étoile
 Right where it happens	À l’endroit même
 Rises	Lever
+Rising and sinking air	Air qui monte et descend
 Roads cannot be used when it is wet	Routes impraticables s’il pleut
 Rock	Roche
 Rock breaks for {0} and slips by {1}.	La roche se rompt sur {0} et glisse de {1}.
@@ -1775,6 +1789,7 @@ Tsunamis are worked out separately, by a model of the oceans. Published estimate
 Tsunamis, fires, hunger and cold would kill more later.	Les tsunamis, les incendies, la faim et le froid feraient d’autres morts ensuite.
 Tunguska	Toungouska
 Tunguska, Siberia	Toungouska, Sibérie
+Turbulence	Turbulence
 Turkey and Syria	Turquie et Syrie
 Turn the view or move the map	Tourner la vue ou déplacer la carte
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.	Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
@@ -1831,6 +1846,7 @@ Warmer air	Air plus chaud
 Warmer or colder	Plus chaud ou plus froid
 Warmer sea	Mer plus chaude
 Warming	Air
+Water droplets	Gouttelettes d’eau
 Water freezes	L’eau gèle
 Water {0} deep covers the land here	Ici, la terre est recouverte de {0} d’eau
 Wave heights from an impact this small are rough estimates, and could be several times too high or too low.	Pour un impact aussi petit, la hauteur des vagues est une estimation grossière, qui peut être plusieurs fois trop haute ou trop basse.
@@ -2389,6 +2405,7 @@ yes, but rarely	oui, mais rarement
 {0} die, but near the edge hardly anybody.	{0} de morts, mais presque aucun près du bord.
 {0} die.	{0} de morts.
 {0} down	à {0} de profondeur
+{0} downwards	{0} vers le bas
 {0} erupts	{0} en éruption
 {0} explode at {1}	{1} : {0} explosent
 {0} explode near {1}	Vers {1} : {0} explosent
@@ -2496,6 +2513,7 @@ yes, but rarely	oui, mais rarement
 {0} up, where it burns people furthest away	À {0} d’altitude, là où sa chaleur brûle le plus loin
 {0} up, where it flattens the most houses	À {0} d’altitude, là où elle détruit le plus de maisons
 {0} up, {1}	Altitude {0}, {1}
+{0} upwards	{0} vers le haut
 {0} warmer at its peak, {1} after the impact	Jusqu’à {0} de plus, {1} après l’impact
 {0} warmer than before	{0} de plus qu’avant
 {0} weapons, {1} in all.	{0} armes, {1} au total.

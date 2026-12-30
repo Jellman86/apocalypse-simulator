@@ -46,6 +46,7 @@ private:
 	void DrawObserver(const FCanvas& Canvas) const;
 	void DrawFog(const FCanvas& Canvas) const;
 	void DrawPointer(const FCanvas& Canvas) const;
+	void DrawTag(const FCanvas& Canvas, const FVector2D& Mouse, const FString& Loud, const FString& Rest, const FString& Dead) const;
 
 	TWeakObjectPtr<AImpactScene> Scene;
 	FSlateBrush DotBrush, FlashBrush;

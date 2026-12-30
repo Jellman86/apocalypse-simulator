@@ -164,7 +164,7 @@ int32 SPlaceMarkers::OnPaint(const FPaintArgs&, const FGeometry& Geometry, const
 		DrawObserver(Canvas);
 	if (bFalling)
 		DrawWayIn(Canvas);
-	if (!bGlobe && Source->HasCloud() && Source->bShowMushroom)
+	if (!bGlobe && Source->HasCloud() && Source->bShowMushroom && !Source->GetCloud()->IsOpen())
 		DrawFog(Canvas);
 	if (Source->IsMoon() && Rig->IsPlanet() && Source->GetSetup() == AImpactScene::ESetup::None)
 		DrawMoon(Canvas);
@@ -875,6 +875,12 @@ void SPlaceMarkers::DrawPointer(const FCanvas& Canvas) const
 	double Latitude, Longitude;
 	const bool bChoosing = S.bPlacing || S.bPickingHome;
 	const bool bRings = S.bShowRings && !S.IsOverlayOn() && !S.bNothingYet && S.GetSetup() == AImpactScene::ESetup::None && !S.Zones().empty();
+	if (const TOptional<UImpactCloud::FReading> Found = Canvas.Player.IsDragging() ? TOptional<UImpactCloud::FReading>() : Canvas.Player.InsideUnderCursor(); Found && Canvas.Player.Pointer(Mouse))
+	{
+		const impact::Inside What = *S.GetCloud()->Chosen;
+		DrawTag(Canvas, Mouse, ImpactText::Write(What, Found->Is.of(What)), TEXT("   ") + Say(TEXT("{0} up"), {ImpactText::Rough(Found->HeightM)}), FString());
+		return;
+	}
 	if (!Canvas.Rig.IsMap() || !(bChoosing || S.IsOverlayOn() || bRings) || Canvas.Player.IsDragging() || !Canvas.Player.IsOverPicture() || !Canvas.Player.Pointer(Mouse) || !Canvas.Player.PlaceUnderCursor(Latitude, Longitude))
 		return;
 	FString Loud, Rest, Dead;
@@ -904,8 +910,13 @@ void SPlaceMarkers::DrawPointer(const FCanvas& Canvas) const
 		}
 		Dead = ImpactText::Deadly(Over.HarmAt(S, Latitude, Longitude));
 	}
-	if (Loud.IsEmpty())
-		return;
+	if (!Loud.IsEmpty())
+		DrawTag(Canvas, Mouse, Loud, Rest, Dead);
+}
+
+// A white tag beside the pointer.
+void SPlaceMarkers::DrawTag(const FCanvas& Canvas, const FVector2D& Mouse, const FString& Loud, const FString& Rest, const FString& Dead) const
+{
 	const FSlateFontInfo Bold = Font(15, true), Plain = Font(15);
 	const FVector2D First = Canvas.Measure(Loud, Bold), Second = Rest.IsEmpty() ? FVector2D::ZeroVector : Canvas.Measure(Rest, Plain);
 	const double Third = Dead.IsEmpty() ? 0 : Canvas.Measure(Dead, Bold).X + 20;

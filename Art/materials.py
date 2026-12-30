@@ -1897,6 +1897,11 @@ finish(smoke)
 #   sends out rings of waves like a stone in a pond: satellites see them. How long and high they are is drawn.
 #   Turn    = how often the billows have turned over, how many seconds they are carried along each time, the power of the
 #             distance from the axis that goes evenly across the picture, and how much shorter steps are near the ground
+#   Cut     = the cloud is cut open towards the viewer and coloured by one quantity: 0 = no, 1 = by one of Matter, 2 = by one of Motion; then
+#             the value from which on the scale of Shades is logarithmic, one over the length of that scale, and how bright white has to be
+#   Pick    = which of the four numbers that is, and what makes the usual unit of it
+#   Shades  = the colours of that quantity from as far below zero as above, as light that ends up as the colours of the key on the screen, and
+#             how much of it is seen in the air around the cloud
 CLOUD = """
 struct Mist {
  float power;
@@ -2074,24 +2079,72 @@ if(Bolt.w>0.) {
  spread=sp*sp;
  bolt=float3(.80,.86,1.)*Bolt.w*most;
 }
+float3 low0=float3(0,0,Size.y);
+bool cutOpen=Cut.x>.5;
+if(cutOpen) {
+ // Half of it is taken away, up to the plane through the axis that faces the viewer. The simulation is the same on every side, so this shows
+ // all that it knows.
+ float awayFrom=max(oXY,1e-3);
+ float2 face=o.xy/awayFrom;
+ float onward=-dot(d.xy,face), cutAt=onward>1e-9 ? awayFrom/onward : 1e30;
+ if(cutAt>=to) return 0.;
+ if(cutAt>=from) {
+  float3 p=mist.level(o+d*cutAt);
+  float r=length(p.xy), u0=mist.radU(r), rise=(p.z-Size.y)*mist.invSpan;
+  if(u0<1. && rise>0. && rise<1. && p.z>-.02*Size.z) {
+   float4 m0=mist.atUV(Motion,MotionSampler,u0,rise,Size.w);
+   float sr=max(r*invSmokeX,p.z*invSmokeY);
+   float swell=.40*min(S,(.12+.34*(1.-mist.flat)*smoothstep(.62,.95,p.z*invSizeZ))*S+1.4*r)*(1.-.9*smoothstep(1.,1.3,sr));
+   float2 side=p.xy/max(r,1.);
+   float2 n=(float2(Motion.SampleLevel(MotionSampler,float3(mist.radU(r+e),rise,Size.w),0).w,Motion.SampleLevel(MotionSampler,float3(u0,rise+eSpan,Size.w),0).w)-m0.w)*gradScale;
+   n/=max(length(n),1.);
+   float3 out3=float3(side*n.x,n.y)*swell, pQ=(p-low0)*invScale;
+   float3 v=float3(side*(m0.x-r*growStep),m0.y-lerp(Grow.y,Grow.z,rise))*invScale;
+   mist.wave=0.;
+   mist.around(Billows,BillowsSampler,pQ,seed,abs(n.x));
+   float bump=mist.finishLumps(Billows,BillowsSampler,pQ,v,turn,seed,mist.lumps(Billows,BillowsSampler,pQ,v,turn,seed),mist.close);
+   float3 q=p-out3*bump;
+   float4 moves=mist.at(Motion,MotionSampler,q,Size), has=Cut.x>1.5 ? moves : mist.at(Matter,MatterSampler,q,Size);
+   float value=dot(has,Pick)-(Cut.x>1.5 ? 0. : 273.15*Pick.a), far=value/Cut.y;
+   float4 shade=Shades.SampleLevel(ShadesSampler,float2(.5+.5*sign(far)*log(abs(far)+sqrt(far*far+1.))*Cut.z,.5),0);
+   // Which way the air goes: noise smeared out along its path, and carried along by it.
+   float2 across=float2(-face.y,face.x), at2=float2(dot(p.xy,across),p.z), flow=float2(moves.x*sign(at2.x),moves.y);
+   float speed=length(flow), smear=.11*L, grains=1./(.55*L), lines=0.;
+   flow/=max(speed,1e-3);
+   for(int k=0;k<8;k++) {
+    float2 q2=at2+flow*smear*((k+.5)/8.-.5);
+    float3 one=float3((q2-flow*speed*turn.x)*grains,.13)+seed, two=float3((q2-flow*speed*turn.y)*grains,.13)+seed.yzx+.37;
+    lines+=(Billows.SampleLevel(BillowsSampler,one,0).a-.5)*turn.z+(Billows.SampleLevel(BillowsSampler,two,0).a-.5)*turn.w;
+   }
+   float streak=1.+clamp(lines*.28,-.3,.3)*smoothstep(.5,8.,speed);
+   // Its edge, as sharp as the screen can show it, with a pale line along it.
+   float pixelM=max(cutAt*rayDx,1e-3), edgeM=m0.w*R-bump*swell, within=saturate(.5-edgeM/pixelM), rimline=1.-smoothstep(.8,1.8,abs(edgeM)/pixelM);
+   float cover=max(within,shade.a*(1.-smoothstep(.8,1.,u0))*(1.-smoothstep(.85,1.,rise)));
+   light=lerp(shade.rgb*streak,.75,.55*rimline)*Cut.w*max(cover,.55*rimline);
+   through=1.-max(cover,.55*rimline);
+   if(through.g<.015) return float4(light,1.)*Grow.w;
+  }
+ }
+ from=max(from,cutAt);
+}
 // Every pixel starts somewhere else within the first step, or the steps would show as slices.
 float3 p0=mist.level(o+d*from);
 float t=from+(max(length(p0.xy)*invSmokeX,p0.z*invSmokeY)<1.35 ? fine : coarse)*grain;
 int maxSteps=int((Smoke.x<1e8 ? 200. : 140.)/Strides);
-float3 low=float3(0,0,Size.y);
+float3 low=low0;
 bool hasFar=false;
 float3 cachedFar=0., cachedOver=0.;
 for(int i=0;i<maxSteps && t<to;i++) {
  if(t<boltAt) veiled=through.g;
  float3 p=mist.level(o+d*t);
  // Real ones are never as straight as one that is worked out for all sides at once. How this one bends on its way up is drawn.
- if(mist.flat<=0.) {
+ if(mist.flat<=0. && !cutOpen) {
   float pzL=p.z*invL;
   p.xy+=.05*L*smoothstep(0.,.3*Size.z,p.z)*(sin(float2(1.9,1.6)*pzL+float2(1.,4.))+.5*sin(float2(4.3,3.7)*pzL+float2(2.7,.6)));
  }
  float r=length(p.xy);
  // Its front runs ahead in some places and lags behind in others. How far, 4% or so, is drawn, as is where.
- if(mist.flat>0.) {
+ if(mist.flat>0. && !cutOpen) {
   if(r>.2*L) {
    float3 q=float3(p.xy/r,0.);
    float2 far=Billows.SampleLevel(BillowsSampler,.56*q+float3(0.,0.,.8*logR),0).ra, near=Billows.SampleLevel(BillowsSampler,1.9*q+float3(.3,.7,1.1*logR),0).ra;
@@ -2233,7 +2286,8 @@ seen = custom(
     HEAT + CLOUD,
     {
         **{name: volume(cloud, name) for name in ("Matter", "Motion", "Billows")},
-        **{name: (vector(cloud, name), "RGBA") for name in ("Base", "Axis", "Size", "Grow", "Lean", "Smoke", "Turn", "Bolt")},
+        **{name: (vector(cloud, name), "RGBA") for name in ("Base", "Axis", "Size", "Grow", "Lean", "Smoke", "Turn", "Bolt", "Cut", "Pick")},
+        "Shades": (node(cloud, "TextureObjectParameter", parameter_name="Shades", texture=borders, sampler_type=KINDS[borders]), ""),
         "Seed": (node(cloud, "ScalarParameter", parameter_name="Seed", default_value=0), ""),
         "Sun": (vector(cloud, "SunDirection"), "RGB"),
         "Skin": (node(cloud, "ScalarParameter", parameter_name="Skin", default_value=0), ""),

@@ -147,7 +147,7 @@ private:
 
 float SImpactPanel::SideShown() const { return bSide ? SideWidth : 0; }
 float SImpactPanel::BarShown() const { return Screen == EScreen::Results && bBar ? BarTall() : 0; }
-bool SImpactPanel::HasColumn() const { return Screen == EScreen::Results && Rig() && !Rig()->IsOrbits() && (bShowOpen || Rig()->IsMap() || HasSky()); }
+bool SImpactPanel::HasColumn() const { return Screen == EScreen::Results && Rig() && !Rig()->IsOrbits() && (bShowOpen || (bInsideOpen && HasInside()) || Rig()->IsMap() || HasSky()); }
 
 void SImpactPanel::FoldAll()
 {

@@ -440,8 +440,10 @@ private:
 	TSharedRef<SWidget> Column();
 	TSharedRef<SWidget> ColourList();
 	TSharedRef<SWidget> ShowList();
+	TSharedRef<SWidget> InsideList(); // of the cloud
+	bool HasInside() const;			  // whether there is a cloud to look into
 	TSharedRef<SWidget> Bar();
-	bool bShowOpen = false;
+	bool bShowOpen = false, bInsideOpen = false; // one at a time
 	TSharedRef<SWidget> MapButtons();
 	TSharedRef<SWidget> Aftermath(); // what there is to look into, once it has all happened
 	void ShowYou(double ReachM = 0); // on the map, with at least this much around it

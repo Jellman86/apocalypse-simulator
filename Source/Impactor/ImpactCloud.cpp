@@ -5,6 +5,7 @@
 #include "ImpactWork.h"
 
 #include "Async/ParallelFor.h"
+#include "Engine/Texture2D.h"
 #include "Engine/VolumeTexture.h"
 #include "GameFramework/Actor.h"
 #include "KismetProceduralMeshLibrary.h"
@@ -116,8 +117,170 @@ UImpactCloud::FPicture UImpactCloud::Prepare(std::shared_ptr<const impact::Cloud
 	Out.Matter = Pack(Film->matter, FVector4f(Km * impact::CloudFilm::kDustM2Kg, Km * impact::CloudFilm::kDropsM2Kg, Km * impact::CloudFilm::kBrownM2Kg[2], 1));
 	Out.Motion = Pack(Film->motion, FVector4f(1, 1, 1, 0));
 	ParallelFor(static_cast<int32>(Film->frames.size()), [&](int32 i) { MeasureGaps(*Film, i, MakeArrayView(Out.Motion).Mid(i * Slice, Slice)); });
+	Out.Found = impact::foundIn(*Film);
 	Out.Film = MoveTemp(Film);
 	return Out;
+}
+
+// ---- Cut open ------------------------------------------------------------------------------------------------
+
+namespace
+{
+constexpr int32 ShadeCount = 1024;
+
+// Where the numbers of a quantity are in the textures, and how the shader finds their colour: evenly close to zero, and logarithmically beyond.
+struct FSpread
+{
+	bool bMotion = false;
+	int32 Which = 0;
+	double Unit = 1, Even = 1e30, Most = 0;
+
+	explicit FSpread(impact::Inside What)
+	{
+		using impact::Inside;
+		constexpr double Km = 1000;
+		bMotion = What == Inside::Rise || What == Inside::Swirl;
+		Which = What == Inside::Heat ? 3 : What == Inside::Dust ? 0 : What == Inside::Drops ? 1 : 2;
+		if (bMotion)
+			Which = What == Inside::Rise ? 1 : 2;
+		Unit = What == Inside::Dust ? 1 / (Km * impact::CloudFilm::kDustM2Kg) : What == Inside::Drops ? 1 / (Km * impact::CloudFilm::kDropsM2Kg) : What == Inside::Brown ? 1 / (Km * impact::CloudFilm::kBrownM2Kg[2]) : 1;
+		const impact::LayerScale& Scale = impact::scale(What);
+		for (const double Stop : Scale.stops)
+			if (Stop != 0)
+				Even = FMath::Min(Even, 0.3 * FMath::Abs(Stop)), Most = FMath::Max(Most, FMath::Abs(Stop));
+	}
+	double Length() const { return Asinh(Most / Even); }
+	double ValueAt(double Share) const { return Even * FMath::Sinh((2 * Share - 1) * Length()); } // from 0 to 1 across the texture
+	static double Asinh(double X) { return FMath::Loge(X + FMath::Sqrt(X * X + 1)); }
+};
+
+// Half see-through from where it is worth looking at outside of the cloud. This is drawn: between which values it fades in is our choice.
+double Around(impact::Inside What, double V)
+{
+	using impact::Inside;
+	switch (What)
+	{
+	case Inside::Heat: return 0.85 * FMath::SmoothStep(35.0, 120.0, V);
+	case Inside::Rise: return 0.7 * FMath::SmoothStep(3.0, 20.0, FMath::Abs(V));
+	case Inside::Swirl: return 0.7 * FMath::SmoothStep(1.0, 5.0, V);
+	default: return 0.85 * FMath::SmoothStep(0.0, 1.0, FMath::LogX(10, FMath::Max(V, 1e-30) / impact::scale(What).stops.front()));
+	}
+}
+
+// From dark to bright, and from blue to orange for what goes down and up. The one for heat is that of a thermal camera.
+TConstArrayView<uint32> ShadesFor(impact::Inside What)
+{
+	using impact::Inside;
+	static constexpr uint32 Hot[] = {0x0b1030, 0x2a1a66, 0x6b1f7e, 0xb52a5f, 0xe8602c, 0xf9b233, 0xfff2b8};
+	static constexpr uint32 Up[] = {0xcfeaff, 0x7fc0f5, 0x3a7fd0, 0x1f3f70, 0x232526, 0x6b3516, 0xc8602a, 0xf5a85a, 0xffe6bd};
+	static constexpr uint32 Swirl[] = {0x12343b, 0x12756b, 0x2f9a6b, 0xbfd84f, 0xfff9c4};
+	static constexpr uint32 Dust[] = {0x1f1710, 0x4a3420, 0x7d5a34, 0xb0834e, 0xdcbf92, 0xf7ead0};
+	static constexpr uint32 Drops[] = {0x06222e, 0x0a4a5c, 0x127d90, 0x3fb0bf, 0x95dbe0, 0xeafcfa};
+	static constexpr uint32 Brown[] = {0x24100a, 0x5c2410, 0x9c4614, 0xd98324, 0xffd98a};
+	switch (What)
+	{
+	case Inside::Heat: return Hot;
+	case Inside::Rise: return Up;
+	case Inside::Swirl: return Swirl;
+	case Inside::Dust: return Dust;
+	case Inside::Drops: return Drops;
+	default: return Brown;
+	}
+}
+
+// The light that ends up on the screen as this colour. Unreal draws the picture as film would show it: this goes back along its curve
+// (FilmToneMap in TonemapCommon.ush, with the settings that FPostProcessSettings starts with), but for what that does to glowing reds.
+FLinearColor BeforeFilm(const FLinearColor& Shown)
+{
+	constexpr double Slope = 0.88, Toe = 0.55, Shoulder = 0.26, White = 0.04, ToeScale = 1 - Toe, ShoulderScale = 1 + White - Shoulder, Middle = 0.18;
+	const double Bend = Middle / ToeScale - 1, ToeAt = FMath::LogX(10, Middle) - 0.5 * FMath::Loge((1 + Bend) / (1 - Bend)) * (ToeScale / Slope);
+	const double Straight = (1 - Toe) / Slope - ToeAt, ShoulderAt = Shoulder / Slope - Straight;
+	const auto Film = [&](double LogLight) {
+		const double Line = Slope * (LogLight + Straight);
+		const double Low = LogLight < ToeAt ? 2 * ToeScale / (1 + FMath::Exp(-2 * Slope / ToeScale * (LogLight - ToeAt))) : Line;
+		const double High = LogLight > ShoulderAt ? 1 + White - 2 * ShoulderScale / (1 + FMath::Exp(2 * Slope / ShoulderScale * (LogLight - ShoulderAt))) : Line;
+		double T = FMath::Clamp((LogLight - ToeAt) / (ShoulderAt - ToeAt), 0.0, 1.0);
+		T = ShoulderAt < ToeAt ? 1 - T : T;
+		return FMath::Lerp(Low, High, (3 - 2 * T) * T * T);
+	};
+	const auto Undo = [&](double Tone) {
+		double From = -6, To = 2;
+		for (int32 i = 0; i < 40; ++i)
+			(Film(0.5 * (From + To)) < Tone ? From : To) = 0.5 * (From + To);
+		return FMath::Pow(10, 0.5 * (From + To));
+	};
+	// To the wider colours that the curve works in, and back.
+	const FVector In(0.613097 * Shown.R + 0.339523 * Shown.G + 0.047379 * Shown.B, 0.070194 * Shown.R + 0.916354 * Shown.G + 0.013452 * Shown.B, 0.020616 * Shown.R + 0.109570 * Shown.G + 0.869815 * Shown.B);
+	const FVector Grey(0.272229, 0.674082, 0.053690);
+	const FVector Tone = FVector(In | Grey) + (In - FVector(In | Grey)) / 0.93;
+	const FVector Light(Undo(FMath::Clamp(Tone.X, 1e-4, 0.98)), Undo(FMath::Clamp(Tone.Y, 1e-4, 0.98)), Undo(FMath::Clamp(Tone.Z, 1e-4, 0.98)));
+	const FVector L = FVector(Light | Grey) + (Light - FVector(Light | Grey)) / 0.96;
+	const auto Some = [](double V) { return static_cast<float>(FMath::Max(V, 0.0)); };
+	return FLinearColor(Some(1.704859 * L.X - 0.621715 * L.Y - 0.083299 * L.Z), Some(-0.130078 * L.X + 1.140734 * L.Y - 0.010560 * L.Z), Some(-0.023964 * L.X - 0.128975 * L.Y + 1.153013 * L.Z));
+}
+} // namespace
+
+FLinearColor UImpactCloud::Colour(impact::Inside What, double Place)
+{
+	const TConstArrayView<uint32> Colours = ShadesFor(What);
+	const double Stops = static_cast<double>(impact::scale(What).stops.size()), Along = FMath::Clamp(Place * Stops / (Stops - 1), 0.0, 1.0) * (Colours.Num() - 1);
+	const int32 First = FMath::Min(static_cast<int32>(Along), Colours.Num() - 2);
+	const auto Byte = [&](int32 Shift) { return static_cast<uint8>(FMath::RoundToInt32(FMath::Lerp(static_cast<double>(Colours[First] >> Shift & 255), static_cast<double>(Colours[First + 1] >> Shift & 255), Along - First))); };
+	return FLinearColor::FromSRGBColor(FColor(Byte(16), Byte(8), Byte(0)));
+}
+
+void UImpactCloud::MakeShades()
+{
+	if (ShadesOf == Chosen && Shades)
+		return;
+	ShadesOf = Chosen;
+	if (!Shades)
+		Shades = ImpactPicture::Make(ShadeCount, 1, PF_FloatRGBA, false);
+	const FSpread Scale(*Chosen);
+	TArray<FFloat16> Values;
+	for (int32 i = 0; i < ShadeCount; ++i)
+	{
+		const double V = Scale.ValueAt((i + 0.5) / ShadeCount);
+		const FLinearColor C = BeforeFilm(Colour(*Chosen, impact::scale(*Chosen).place(V)));
+		Values.Append({FFloat16(C.R), FFloat16(C.G), FFloat16(C.B), FFloat16(static_cast<float>(Around(*Chosen, V)))});
+	}
+	ImpactPicture::Send(Shades, Values);
+}
+
+void UImpactCloud::Meter(double Stops)
+{
+	White = static_cast<float>(FMath::Pow(2, -Stops));
+	if (!IsOpen())
+		return;
+	const FSpread Scale(*Chosen);
+	for (UMaterialInstanceDynamic* Material : Materials)
+		Material->SetVectorParameterValue(TEXT("Cut"), FLinearColor(Scale.bMotion ? 2 : 1, static_cast<float>(Scale.Even), static_cast<float>(0.5 / Scale.Length()), White));
+}
+
+TOptional<UImpactCloud::FReading> UImpactCloud::At(const FVector& EyeM, const FVector& Ray) const
+{
+	TOptional<FReading> Best;
+	double Nearest = UE_DOUBLE_BIG_NUMBER;
+	if (!IsOpen())
+		return Best;
+	for (const FAxis& A : Axes)
+	{
+		// As in M_Cloud: upright again, and then where the line of sight goes through the plane.
+		const auto Upright = [&A](const FVector& V, double High) { return FVector::VectorPlaneProject(V, A.Up) - FVector::VectorPlaneProject(A.Lean, A.Up) * High; };
+		const FVector From = EyeM - A.BaseM;
+		const double High = From | A.Up, Climb = Ray | A.Up;
+		const FVector Out = Upright(From, High), Goes = Upright(Ray, Climb), Face = Out.GetSafeNormal();
+		const double Onward = -(Goes | Face), Along = Onward > 1e-9 ? Out.Size() / Onward : -1;
+		if (Along <= 0 || Along >= Nearest)
+			continue;
+		const FVector There = Out + Goes * Along;
+		// The Earth is round.
+		const double Z = High + Climb * Along, Flat = There.Size(), Up = impact::kEarthRadiusM + Z;
+		const double Side = impact::kEarthRadiusM * FMath::Atan2(Flat, Up), Height = FMath::Sqrt(Flat * Flat + Up * Up) - impact::kEarthRadiusM;
+		if (const std::optional<impact::CloudSample> Is = Height >= 0 ? impact::sampleCloud(*Film, A.Seconds, Side, Height) : std::nullopt)
+			Best = FReading{*Is, Height, Side}, Nearest = Along;
+	}
+	return Best;
 }
 
 void UImpactCloud::Build(AActor& Owner)
@@ -237,6 +400,7 @@ void UImpactCloud::Develop()
 	{
 		FPicture Picture = Preparing.Consume();
 		Film = MoveTemp(Picture.Film);
+		Found = Picture.Found;
 		const FIntVector Size(impact::CloudFilm::kColumns, impact::CloudFilm::kRows, impact::CloudFilm::kFrames);
 		Matter = ImpactPicture::MakeVolume(Size, PF_FloatRGBA, Picture.Matter.GetData(), Picture.Matter.Num() * sizeof(FFloat16Color), TA_Clamp);
 		Motion = ImpactPicture::MakeVolume(Size, PF_FloatRGBA, Picture.Motion.GetData(), Picture.Motion.Num() * sizeof(FFloat16Color), TA_Clamp);
@@ -268,6 +432,16 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 	const auto Pack = [](double X, double Y, double Z, double W) { return FLinearColor(static_cast<float>(X), static_cast<float>(Y), static_cast<float>(Z), static_cast<float>(W)); };
 	Ground->SetVectorParameterValue(TEXT("MistLean"), FLinearColor(0, 0, 0, 0));
 	Seen.Reset();
+	Axes.Reset();
+	const bool bCut = IsOpen();
+	FVector4f Cut(0, 1, 1, 1), Pick(0, 0, 0, 0);
+	if (bCut)
+	{
+		MakeShades();
+		const FSpread Scale(*Chosen);
+		Cut = FVector4f(Scale.bMotion ? 2 : 1, static_cast<float>(Scale.Even), static_cast<float>(0.5 / Scale.Length()), 1);
+		Pick[Scale.Which] = static_cast<float>(Scale.Unit);
+	}
 	for (int32 i = 0; i < Boxes.Num(); ++i)
 	{
 		const bool bOn = Film && Matter && Billows && Stands.IsValidIndex(i) && Stands[i].Seconds > 0;
@@ -324,6 +498,11 @@ void UImpactCloud::Show(TConstArrayView<FStand> Stands, const FVector& ToSun, UM
 		M->SetScalarParameterValue(TEXT("Strides"), FImpactPace::Strides());
 		M->SetScalarParameterValue(TEXT("Skin"), static_cast<float>(S.SkinK));
 		M->SetScalarParameterValue(TEXT("Edge"), static_cast<float>(2 * F.cellM));
+		M->SetVectorParameterValue(TEXT("Cut"), FLinearColor(Cut.X, Cut.Y, Cut.Z, White));
+		M->SetVectorParameterValue(TEXT("Pick"), FLinearColor(Pick.X, Pick.Y, Pick.Z, Pick.W));
+		if (bCut)
+			M->SetTextureParameterValue(TEXT("Shades"), Shades);
+		Axes.Add({S.BaseM, S.Up, Lean, S.Seconds});
 		if (i == 0 && bShadow)
 		{
 			Ground->SetTextureParameterValue(TEXT("Mist"), Matter);

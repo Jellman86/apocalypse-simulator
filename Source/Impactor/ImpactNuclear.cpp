@@ -197,12 +197,17 @@ impact::NuclearFrame AImpactScene::ExplosionNow() const
 	return Frame;
 }
 
+// Cut open, there is something to see as soon as the simulation begins, however bright the fireball would be.
+double AImpactScene::OpenShare(double Seconds) const { return FMath::SmoothStep(0.5, 1.0, Seconds / FMath::Max(Cloud->GetFilm()->frames.front().seconds, 1e-6)); }
+
 // The simulated cloud knows nothing of the light of the first moments, so it fades in as that is spent. High up in thin air it is the simulated air
 // that glows, as soon as it reaches further than the fireball of the formulas. And hot air on its way out of the atmosphere soon is no ball any more.
 double AImpactScene::CloudShare(const impact::NuclearFrame& Frame, double Seconds) const
 {
 	if (!bShowMushroom || !Cloud->IsReady())
 		return 0;
+	if (Cloud->IsOpen())
+		return OpenShare(Seconds);
 	const impact::CloudFilm::Frame Picture = Cloud->GetFilm()->between(Cloud->GetFilm()->frameAt(Seconds));
 	const double Thin = Bombs.Bomb().summary().cloudThin && Seconds > 0 ? FMath::SmoothStep(0.7, 1.4, Picture.smokeRadiusM / FMath::Max(Frame.fireballRadiusM, 1.0)) * FMath::SmoothStep(0.3, 1.0, Seconds / Cloud->GetFilm()->frames.front().seconds) : 0;
 	const double Tall = Bombs.Bomb().summary().cloudLeaves && Seconds > 0 ? FMath::SmoothStep(1.1, 1.8, Picture.smokeTopM / FMath::Max(Bombs.Burst().weapon.burstHeightM + 2 * Frame.fireballRadiusM, 1.0)) : 0;
@@ -215,6 +220,8 @@ double AImpactScene::CloudShare(const impact::Frame& Frame) const
 {
 	if (!bShowMushroom || !Cloud->IsReady() || Time <= 0 || !HasCloud())
 		return 0;
+	if (Cloud->IsOpen())
+		return OpenShare(Time);
 	// Of one that bursts in the air there is only the trail, and the simulated heat takes over from that within seconds. How fast is drawn.
 	if (Simulation->summary().outcome == impact::Outcome::Airburst)
 		return FMath::SmoothStep(0.0, 4.0, Time);

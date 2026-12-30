@@ -20,6 +20,7 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Blast.cpp
   Source/ImpactCore/Private/Relief.cpp
   Source/ImpactCore/Private/Cloud.cpp
+  Source/ImpactCore/Private/Inside.cpp
   Source/ImpactCore/Private/Damp.cpp
   Source/ImpactCore/Private/ShallowWater.cpp
   Source/ImpactCore/Private/Sea.cpp
@@ -96,6 +97,10 @@ target_link_libraries(cloud_tests PRIVATE ImpactCore)
 foreach(group still shock film brown fogs small large huge asteroid plume glow high)
   add_test(NAME cloud_${group} COMMAND cloud_tests ${group})
 endforeach()
+
+add_executable(inside_tests Tests/InsideTests.cpp)
+target_link_libraries(inside_tests PRIVATE ImpactCore)
+add_test(NAME inside COMMAND inside_tests)
 
 # Reads Content/Data/People.bin, so it runs in the project folder.
 add_executable(people_tests Tests/PeopleTests.cpp)

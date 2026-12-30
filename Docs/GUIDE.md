@@ -374,6 +374,19 @@ You see **At its worst** and **Now** only when the app tracks how a value change
 
 A grey name means that effect does not happen, or that the app does not work it out for this event.
 
+### Inside a cloud
+
+A mushroom cloud, or the ash column of a volcano, can be cut open to show what the simulation knows about it. Click **Close up**, then **Look inside the cloud** at the top right, and pick what to colour it by:
+
+- **Temperature**, from the fireball down to the frozen air high up.
+- **Rising and sinking air.** Hot air shoots up through the middle and comes back down around the outside. That is what rolls the cloud into a ring.
+- **Turbulence:** how fast the small eddies spin that stir cold air into the cloud.
+- **Dust and smoke**, **Water droplets** and **Brown gas**, by weight in each cubic metre of air.
+
+The half facing you is taken away, and it stays that way when you turn the view. Streaks show which way the air moves. Point at the cloud to read the value at that spot and how high it is. **As it looks** closes the cloud again.
+
+The folds along the edge of the cloud are drawn. Everything else on the cut comes from the simulation ([how that works](NUCLEAR.md#the-mushroom-cloud)).
+
 ## 6. Time, views and keys
 
 ![A mushroom cloud above Lyon, ten minutes after a bomb exploded on the ground. The bar at the bottom has the clock, the timeline and the views.](images/close-up.jpg)

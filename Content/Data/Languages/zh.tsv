@@ -271,6 +271,7 @@ As dark as night under the ash	火山灰下漆黑如夜
 As dark as night under the cloud	云层下漆黑如夜
 As far away as today.	和今天一样远。
 As hot as the Sahara in summer	与撒哈拉的夏天一样热
+As it looks	原本的样子
 As it was: {0}	与当时一致：{0}
 As large as 640,000 years ago, with ash over most of North America	规模与 64 万年前那次相同，火山灰覆盖北美洲大部分地区
 As large as the last great one, 640,000 years ago	与 64 万年前上一次巨大喷发规模相同
@@ -367,6 +368,7 @@ Britain, exercise Hard Rock	英国，“Hard Rock”演习
 Britain, exercise Square Leg	英国，“Square Leg”演习
 Britain, intelligence list of targets	英国，情报部门的目标清单
 Britain, list of probable targets	英国，可能遭袭目标清单
+Brown gas	棕色气体
 Buried by flying rock	被飞来的岩石掩埋
 Buries houses	掩埋房屋
 Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the Sun all over the world for years.	燃烧的城市会冒出浓烟。浓烟如果升到云雨之上，就不会被雨水冲走，会使全世界的阳光减弱好几年。
@@ -379,10 +381,12 @@ Burst height	爆炸高度
 But fallout comes down after {0}, and about {1} people who stay outdoors for a day die of it.	但 {0}后放射性尘埃就会落下，在户外待上一天的人中，大约 {1}会因此死亡。
 But the sea sinks so far that the air gets too thin to live in.	但海面降得太低，空气会稀薄得无法生存。
 But you are close enough that glowing ash flows might get here.	但你离得很近，火山碎屑流可能到达这里。
+By now the cloud is as high as it gets. The app only follows how it spreads, so no wind is shown.	云已升到最高处。应用此后只计算它如何扩散，因此不显示风。
 By the eruption itself, if nobody leaves	无人撤离时，死于喷发本身的概率
 By then 99% of the ozone layer is back, averaged over the whole world.	到那时，全球平均 99% 的臭氧层已经恢复。
 By then the world is less than 0.2 °C colder than usual. One year differs from the next by as much.	到那时，全球气温只比常年低不到 0.2 °C，与年际差异相当。
 Cabinet Office of Japan, March 2025.	日本内阁府，2025 年 3 月。
+Calm	平静
 Campi Flegrei, Italy	意大利坎皮佛莱格瑞
 Cancel	取消
 Cancelling your dentist appointment.	正在取消你的牙医预约。
@@ -512,6 +516,7 @@ Dry leaves and rotten wood catch fire	干树叶和朽木起火
 Dry pine needles, leaves and paper catch fire	干松针、树叶和纸张起火
 Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982	Duncan Campbell，Bad Day at Hard Rock，New Statesman，1982 年
 Duncan Campbell, maps in New Statesman, 3 October 1980 and 6 March 1981	Duncan Campbell，New Statesman 所载地图，1980 年 10 月 3 日和 1981 年 3 月 6 日
+Dust and smoke	尘土和烟
 Dust hides the Sun	尘土遮住了太阳
 E	东
 Each cause counted on its own, and the tsunami as if nobody escaped.	各项均按单独发生计算。海啸按无人撤离计算。
@@ -716,12 +721,15 @@ How far away is safe?	离多远才安全？
 How far each kind of harm reaches. The Damage page has the full list.	每种危害的影响范围。完整列表见“破坏情况”页。
 How far it reaches	影响范围
 How far the ground shifts for good, sideways, up or down	地面水平或上下移动后不再复原的距离
+How fast the air goes up (orange) or down (blue). The streaks show which way it moves.	空气上升（橙色）或下沉（蓝色）的速度。条纹表示空气流动的方向。
+How fast the small eddies spin. They stir in cold air, which cools the cloud.	小漩涡旋转的速度。它们把冷空气卷进来，使云降温。
 How heavy	质量
 How high the lights reach if it is dark there, and the voltage along each kilometre of power line. In Quebec in 1989 it was about {0}, by this model.	天黑时极光能升到多高，以及每千米输电线上的电压。按同样的方法计算，1989 年魁北克约为 {0}。
 How high the northern and southern lights reach at the storm's peak, if it is dark	风暴最强时，极光在天黑的地方能升到多高
 How high the northern and southern lights reach right now, where it is dark	此刻，极光在天黑的地方升到多高
 How high the sea rises on the nearest coast	最近海岸的海面高度
 How high they reach, from 0° at the horizon to 90° overhead. The gaps are daylight hours.	极光升起的高度，0° 为地平线，90° 为头顶正上方。中断处是白天。
+How hot the air is. The streaks show which way it moves.	空气的温度。条纹表示空气流动的方向。
 How it compares with real events	与真实事件的比较
 How it works	工作原理
 How large it would look in the sky	它在天空中看起来有多大
@@ -733,11 +741,14 @@ How much colder than usual it is this month	本月比常年低多少
 How much colder than usual the coldest month gets	最冷的月份比常年低多少
 How much colder the coldest month gets, if all of the smoke rises high	如果浓烟全部升到高空，最冷的月份会降温多少
 How much detail is drawn. The numbers stay the same.	选择画面画得多精细。数字不会改变。
+How much dust and smoke hangs in a cubic metre of air	每立方米空气中悬浮的尘土和烟的量
+How much nitrogen dioxide is in a cubic metre of air. The heat makes it out of the air itself.	每立方米空气中二氧化氮的量。它是高温使空气本身发生反应而生成的。
 How much of the ozone layer is gone at the worst time	最严重时臭氧层损失的比例
 How much of the ozone layer is gone right now	此刻臭氧层损失的比例
 How much time would I have?	我有多少时间？
 How much warmer the air gets, at its hottest	气温最高时比之前高多少
 How much warmer the air is than before, at this moment	此刻气温比之前高多少
+How much water hangs in a cubic metre of air as droplets. They make the cloud white.	每立方米空气中以水滴形式悬浮的水量。云因此呈白色。
 How much weaker the Earth's magnetic field gets at the equator. It is usually about 30,000 nT there.	赤道处地球磁场减弱的程度。那里平时约为 30,000 nT。
 How often	发生频率
 How strong it is	强度
@@ -918,6 +929,7 @@ Loading the streets around you	正在加载你周围的街道
 Long-distance radio fades	远距离无线电通信减弱
 Longitude	经度
 Longitude must be between 180° W and 180° E.	经度必须在西经 180° 至东经 180° 之间。
+Look inside the cloud	查看云的内部
 Looking for the light switch.	正在找电灯开关。
 Looking for the off switch. There is none.	正在找关闭开关。没有。
 Loose rock	松散的岩石
@@ -988,6 +1000,7 @@ Names of countries	国家名称
 Near {0}	{0} 附近
 Nearly everybody feels it, some windows break	几乎人人有感，部分窗户破碎
 Nearly everything is destroyed	几乎一切被毁
+Neither up nor down	既不上升也不下沉
 Nepal	尼泊尔
 Neptune	海王星
 Nevada, USA	美国内华达州
@@ -1205,6 +1218,7 @@ Right under the bomb the blast comes from above, so there is little wind	在炸�
 Right under the star	恒星正下方
 Right where it happens	就在事发地点
 Rises	升起
+Rising and sinking air	上升和下沉的空气
 Roads cannot be used when it is wet	路面一湿就无法通行
 Rock	喷出的岩石
 Rock breaks for {0} and slips by {1}.	断层破裂 {0}，错动 {1}。
@@ -1765,6 +1779,7 @@ Tsunamis are worked out separately, by a model of the oceans. Published estimate
 Tsunamis, fires, hunger and cold would kill more later.	之后，海啸、火灾、饥饿和寒冷还会造成更多死亡。
 Tunguska	通古斯
 Tunguska, Siberia	西伯利亚通古斯
+Turbulence	湍流
 Turkey and Syria	土耳其和叙利亚
 Turn the view or move the map	转动视图或移动地图
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.	Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
@@ -1821,6 +1836,7 @@ Warmer air	气温上升
 Warmer or colder	与常年的温差
 Warmer sea	海水升温
 Warming	升温
+Water droplets	水滴
 Water freezes	水会结冰
 Water {0} deep covers the land here	这里被 {0} 深的水淹没
 Wave heights from an impact this small are rough estimates, and could be several times too high or too low.	对这么小的撞击，浪高只是粗略估计，可能偏高或偏低好几倍。
@@ -2379,6 +2395,7 @@ yes, but rarely	是，但极少
 {0} die, but near the edge hardly anybody.	{0} 的人死亡，但边缘附近几乎没有。
 {0} die.	{0} 的人死亡。
 {0} down	地下 {0}
+{0} downwards	向下 {0}
 {0} erupts	{0}喷发
 {0} explode at {1}	{0}在{1} 爆炸
 {0} explode near {1}	{0}在 {1} 附近爆炸
@@ -2486,6 +2503,7 @@ yes, but rarely	是，但极少
 {0} up, where it burns people furthest away	离地 {0}，在这个高度能灼伤最远处的人
 {0} up, where it flattens the most houses	离地 {0}，在这个高度能夷平最多房屋
 {0} up, {1}	离地 {0}，{1}
+{0} upwards	向上 {0}
 {0} warmer at its peak, {1} after the impact	最高升温 {0}，在撞击后 {1}
 {0} warmer than before	比之前高 {0}
 {0} weapons, {1} in all.	{0} 枚，共 {1}。

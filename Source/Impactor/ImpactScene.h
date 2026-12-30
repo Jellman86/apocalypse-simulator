@@ -667,6 +667,7 @@ private:
 	double CloudShare(const impact::NuclearFrame& Frame, double Seconds) const; // how far the cloud has taken over from the fireball
 	impact::NuclearFrame ExplosionNow() const;
 	double CloudShare(const impact::Frame& Frame) const; // the same for an asteroid
+	double OpenShare(double Seconds) const;				 // the same while the cloud is cut open
 	std::optional<impact::CloudCause> Digging() const; // what makes the cloud of an asteroid
 	std::optional<impact::CloudCause> Dug;
 

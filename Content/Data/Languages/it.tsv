@@ -280,6 +280,7 @@ As dark as night under the ash	Buio come di notte sotto la cenere
 As dark as night under the cloud	Buio come di notte sotto la nube
 As far away as today.	Lontana come oggi.
 As hot as the Sahara in summer	Come nel Sahara d’estate
+As it looks	Come si vede
 As it was: {0}	Come quel giorno: {0}
 As large as 640,000 years ago, with ash over most of North America	Grande come 640.000 anni fa, con cenere su gran parte del Nord America
 As large as the last great one, 640,000 years ago	Grande come l’ultima eruzione gigante, 640.000 anni fa
@@ -376,6 +377,7 @@ Britain, exercise Hard Rock	Gran Bretagna, esercitazione Hard Rock
 Britain, exercise Square Leg	Gran Bretagna, esercitazione Square Leg
 Britain, intelligence list of targets	Gran Bretagna, elenco di bersagli dei servizi segreti
 Britain, list of probable targets	Gran Bretagna, elenco dei probabili bersagli
+Brown gas	Gas marrone
 Buried by flying rock	Sepolto dalla roccia scagliata
 Buries houses	Seppellisce le case
 Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the Sun all over the world for years.	Le città in fiamme producono fumo. Se sale sopra le nuvole, la pioggia non può più farlo ricadere, e il fumo offusca il sole in tutto il mondo per anni.
@@ -388,10 +390,12 @@ Burst height	Quota dell’esplosione
 But fallout comes down after {0}, and about {1} people who stay outdoors for a day die of it.	Ma il fallout arriva dopo {0}, e per chi resta all’aperto un giorno il rischio di morirne è di circa {1}.
 But the sea sinks so far that the air gets too thin to live in.	Ma il mare si abbassa tanto che l’aria diventa troppo rarefatta per viverci.
 But you are close enough that glowing ash flows might get here.	Ma la distanza è così poca che le nubi ardenti potrebbero arrivare fin qui.
+By now the cloud is as high as it gets. The app only follows how it spreads, so no wind is shown.	Ormai la nube ha raggiunto la sua altezza massima. L’app segue solo come si allarga, perciò non mostra il vento.
 By the eruption itself, if nobody leaves	Per l’eruzione stessa, se nessuno se ne va
 By then 99% of the ozone layer is back, averaged over the whole world.	Per allora è tornato il 99% dello strato di ozono, in media su tutto il pianeta.
 By then the world is less than 0.2 °C colder than usual. One year differs from the next by as much.	Per allora il mondo è meno di 0,2 °C più freddo del solito. Da un anno all’altro la differenza è altrettanto grande.
 Cabinet Office of Japan, March 2025.	Ufficio di Gabinetto del Giappone, marzo 2025.
+Calm	Calma
 Campi Flegrei, Italy	Campi Flegrei, Italia
 Cancel	Annulla
 Cancelling your dentist appointment.	Il tuo appuntamento dal dentista viene annullato.
@@ -521,6 +525,7 @@ Dry leaves and rotten wood catch fire	Prendono fuoco foglie secche e legno marci
 Dry pine needles, leaves and paper catch fire	Prendono fuoco aghi di pino secchi, foglie e carta
 Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982	Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982
 Duncan Campbell, maps in New Statesman, 3 October 1980 and 6 March 1981	Duncan Campbell, mappe su New Statesman, 3 ottobre 1980 e 6 marzo 1981
+Dust and smoke	Polvere e fumo
 Dust hides the Sun	La polvere nasconde il Sole
 E	E
 Each cause counted on its own, and the tsunami as if nobody escaped.	Ogni effetto come se fosse l’unico. Lo tsunami come se nessuno si mettesse in salvo.
@@ -725,12 +730,15 @@ How far away is safe?	Quanto lontano si è al sicuro?
 How far each kind of harm reaches. The Damage page has the full list.	Fin dove arriva ogni tipo di danno. L’elenco completo è nella scheda Danni.
 How far it reaches	Fin dove arriva
 How far the ground shifts for good, sideways, up or down	Spostamento permanente del suolo, di lato, in su o in giù
+How fast the air goes up (orange) or down (blue). The streaks show which way it moves.	Quanto velocemente l’aria sale (arancione) o scende (blu). Le striature mostrano in che direzione si muove.
+How fast the small eddies spin. They stir in cold air, which cools the cloud.	Quanto velocemente girano i piccoli vortici. Mescolano aria fredda, che raffredda la nube.
 How heavy	Massa
 How high the lights reach if it is dark there, and the voltage along each kilometre of power line. In Quebec in 1989 it was about {0}, by this model.	L’altezza dell’aurora se lì è buio, e la tensione lungo ogni chilometro di linea elettrica. In Québec nel 1989 era di circa {0}, secondo lo stesso calcolo.
 How high the northern and southern lights reach at the storm's peak, if it is dark	Altezza nel cielo dell’aurora boreale e australe al culmine della tempesta, se è buio
 How high the northern and southern lights reach right now, where it is dark	Altezza nel cielo dell’aurora boreale e australe in questo momento, dove è buio
 How high the sea rises on the nearest coast	Altezza del mare sulla costa più vicina
 How high they reach, from 0° at the horizon to 90° overhead. The gaps are daylight hours.	L’altezza dell’aurora, da 0° all’orizzonte a 90° allo zenit. I vuoti sono le ore di luce.
+How hot the air is. The streaks show which way it moves.	Quanto è calda l’aria. Le striature mostrano in che direzione si muove.
 How it compares with real events	Confronto con eventi reali
 How it works	Come funziona
 How large it would look in the sky	Quanto apparirebbe grande nel cielo
@@ -742,11 +750,14 @@ How much colder than usual it is this month	Raffreddamento rispetto alla norma, 
 How much colder than usual the coldest month gets	Raffreddamento rispetto alla norma, nel mese più freddo
 How much colder the coldest month gets, if all of the smoke rises high	Raffreddamento nel mese più freddo, se tutto il fumo sale in alto
 How much detail is drawn. The numbers stay the same.	Il livello di dettaglio delle immagini. I numeri restano gli stessi.
+How much dust and smoke hangs in a cubic metre of air	Quanta polvere e quanto fumo ci sono in un metro cubo d’aria
+How much nitrogen dioxide is in a cubic metre of air. The heat makes it out of the air itself.	Quanto biossido di azoto c’è in un metro cubo d’aria. Il calore lo forma dall’aria stessa.
 How much of the ozone layer is gone at the worst time	Parte dello strato di ozono scomparsa, nel momento peggiore
 How much of the ozone layer is gone right now	Parte dello strato di ozono scomparsa, in questo momento
 How much time would I have?	Quanto tempo avrei?
 How much warmer the air gets, at its hottest	Riscaldamento dell’aria, nel momento più caldo
 How much warmer the air is than before, at this moment	Riscaldamento dell’aria rispetto a prima, in questo momento
+How much water hangs in a cubic metre of air as droplets. They make the cloud white.	Quanta acqua è sospesa in goccioline in un metro cubo d’aria. Sono loro a rendere bianca la nube.
 How much weaker the Earth's magnetic field gets at the equator. It is usually about 30,000 nT there.	Indebolimento del campo magnetico della Terra all’equatore. Lì di solito è di circa 30.000 nT.
 How often	Frequenza
 How strong it is	Potenza
@@ -927,6 +938,7 @@ Loading the streets around you	Caricamento delle strade intorno a te
 Long-distance radio fades	La radio a lunga distanza si indebolisce
 Longitude	Longitudine
 Longitude must be between 180° W and 180° E.	La longitudine deve essere compresa tra 180° O e 180° E.
+Look inside the cloud	Guarda dentro la nube
 Looking for the light switch.	Si cerca l’interruttore della luce.
 Looking for the off switch. There is none.	Si cerca l’interruttore. Non c’è.
 Loose rock	Detriti
@@ -997,6 +1009,7 @@ Names of countries	Nomi dei Paesi
 Near {0}	Nei pressi di {0}
 Nearly everybody feels it, some windows break	Lo sentono quasi tutti, qualche vetro si rompe
 Nearly everything is destroyed	Quasi tutto è distrutto
+Neither up nor down	Né in su né in giù
 Nepal	Nepal
 Neptune	Nettuno
 Nevada, USA	Nevada, Stati Uniti
@@ -1214,6 +1227,7 @@ Right under the bomb the blast comes from above, so there is little wind	Proprio
 Right under the star	Proprio sotto la stella
 Right where it happens	Proprio dove accade
 Rises	Sorge
+Rising and sinking air	Aria che sale e scende
 Roads cannot be used when it is wet	Strade impraticabili se piove
 Rock	Roccia
 Rock breaks for {0} and slips by {1}.	La roccia si rompe per {0} e scorre di {1}.
@@ -1774,6 +1788,7 @@ Tsunamis are worked out separately, by a model of the oceans. Published estimate
 Tsunamis, fires, hunger and cold would kill more later.	Tsunami, incendi, fame e freddo farebbero altri morti in seguito.
 Tunguska	Tunguska
 Tunguska, Siberia	Tunguska, Siberia
+Turbulence	Turbolenza
 Turkey and Syria	Turchia e Siria
 Turn the view or move the map	Gira la vista o sposta la mappa
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.	Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
@@ -1830,6 +1845,7 @@ Warmer air	Aria più calda
 Warmer or colder	Più caldo o più freddo
 Warmer sea	Mare più caldo
 Warming	Aria
+Water droplets	Goccioline d’acqua
 Water freezes	L’acqua gela
 Water {0} deep covers the land here	Qui il terreno è coperto da {0} d’acqua
 Wave heights from an impact this small are rough estimates, and could be several times too high or too low.	Per un impatto così piccolo, l’altezza delle onde è una stima approssimativa: potrebbe essere varie volte troppo alta o troppo bassa.
@@ -2388,6 +2404,7 @@ yes, but rarely	sì, ma di rado
 {0} die, but near the edge hardly anybody.	{0} di morti, ma quasi nessuno vicino al bordo.
 {0} die.	{0} di morti.
 {0} down	a {0} di profondità
+{0} downwards	{0} verso il basso
 {0} erupts	{0} in eruzione
 {0} explode at {1}	{0} esplodono a {1}
 {0} explode near {1}	{0} esplodono nei pressi di {1}
@@ -2495,6 +2512,7 @@ yes, but rarely	sì, ma di rado
 {0} up, where it burns people furthest away	A {0} di quota, dove il suo calore ustiona più lontano
 {0} up, where it flattens the most houses	A {0} di quota, dove distrugge più case
 {0} up, {1}	Quota {0}, {1}
+{0} upwards	{0} verso l’alto
 {0} warmer at its peak, {1} after the impact	Fino a {0} in più, {1} dopo l’impatto
 {0} warmer than before	{0} in più rispetto a prima
 {0} weapons, {1} in all.	{0} armi, {1} in tutto.

@@ -802,7 +802,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("giants"), &FImpactControls::PlanGiants}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("spoken"), &FImpactControls::PlanSpoken}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("giants"), &FImpactControls::PlanGiants}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("spoken"), &FImpactControls::PlanSpoken}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("inside"), &FImpactControls::PlanInside}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("look"), &FImpactControls::PlanLook}, {TEXT("ask"), &FImpactControls::PlanAsk}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("store"), &FImpactControls::PlanStore}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("store"), TEXT("hand")};
@@ -2361,6 +2361,134 @@ void FImpactControls::PlanCloud()
 		return True(TEXT("All of it to the left of the edge"), Seen.Y + Cloud.cloudRadiusM < 0.577 * Seen.X) + True(TEXT("And to the right of the other"), Seen.Y - Cloud.cloudRadiusM > -0.577 * Seen.X);
 	});
 	Do([this] { Scene().bShowPlaces = true; Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });
+}
+
+// The colours of a cloud that is cut open have to be those of the key, where the simulation has these values.
+void FImpactControls::CheckInside(const FString& Name, impact::Inside What)
+{
+	const TSharedRef<FString> Problem = MakeShared<FString>(TEXT("no frame was captured"));
+	Wait(0.8);
+	Do([this, What, Problem] {
+		const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
+		*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [this, What, Problem, Handle](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
+			UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+			const impact::CloudFilm::Frame F = Scene().CloudNow();
+			const impact::LayerScale& Scale = impact::scale(What);
+			TArray<double> Off, Wrong;
+			for (int32 Y = Height / 40; Y < Height; Y += Height / 60)
+				for (int32 X = Width / 40; X < Width; X += Width / 90)
+				{
+					FVector Eye, Ray;
+					if (!Player().DeprojectScreenPositionToWorld(X, Y, Eye, Ray))
+						continue;
+					const TOptional<UImpactCloud::FReading> There = Scene().GetCloud()->At(Eye / 100, Ray);
+					// Well inside of it, where nothing shines through.
+					if (!There || (impact::CloudFilm::kDustM2Kg * There->Is.dustKgM3 + impact::CloudFilm::kDropsM2Kg * There->Is.dropsKgM3) * 0.1 * F.radiusM < 1)
+						continue;
+					const FColor Pixel = Pixels[Y * Width + X];
+					const double Place = FMath::Clamp(Scale.place(There->Is.of(What)), 0.0, 1 - 1.0 / Scale.stops.size());
+					double Best = 1e9, At = 0;
+					for (int32 i = 0; i <= 200; ++i)
+						for (const double Lit : {0.75, 0.9, 1.0, 1.1, 1.25}) // for the streaks
+						{
+							const double P = i / 200.0 * (1 - 1.0 / Scale.stops.size());
+							const FColor C = (UImpactCloud::Colour(What, P) * static_cast<float>(Lit)).ToFColorSRGB();
+							const double Far = FMath::Sqrt(FMath::Square(static_cast<double>(C.R) - Pixel.R) + FMath::Square(static_cast<double>(C.G) - Pixel.G) + FMath::Square(static_cast<double>(C.B) - Pixel.B));
+							if (Far + 40 * FMath::Abs(P - Place) < Best)
+								Best = Far + 40 * FMath::Abs(P - Place), At = P;
+						}
+					Off.Add(Best - 40 * FMath::Abs(At - Place)), Wrong.Add(FMath::Abs(At - Place));
+				}
+			Off.Sort(), Wrong.Sort();
+			const int32 Count = Off.Num();
+			if (Count < 40)
+				*Problem = FString::Printf(TEXT("only %d places are inside the cloud"), Count);
+			else
+			{
+				UE_LOG(LogTemp, Display, TEXT("INSIDE %hs: %d places, half within %.1f of a colour of the key and %.3f of its length"), Scale.id, Count, Off[Count / 2], Wrong[Count / 2]);
+				*Problem = Same(TEXT("How far from the colours of the key"), Off[Count / 2], 0, 30) + Same(TEXT("How far along the key"), Wrong[Count / 2], 0, 0.08);
+			}
+		});
+		FScreenshotRequest::RequestScreenshot(false);
+	});
+	Wait(0.3);
+	Check(Name, [Problem] { return *Problem; });
+}
+
+// The cloud cut open and coloured by what is inside of it.
+void FImpactControls::PlanInside()
+{
+	using impact::Inside;
+	const auto Cloud = [this]() -> UImpactCloud& { return *Scene().GetCloud(); };
+	const auto Ready = [this, Cloud] { Wait(0.3); Until(300, [Cloud] { return Cloud().IsReady() && !Cloud().IsWorking(); }); };
+	const auto At = [this](double Seconds) {
+		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); Rig().Snap(); });
+		Wait(0.7);
+	};
+	const auto Row = [](Inside What) { return FString(TEXT("Inside ")) + impact::scale(What).id; };
+	Watch(TEXT("hiroshima"));
+	Check(TEXT("On the map there is no cloud to look into"), [this] { return True(TEXT("No button"), Rig().IsMap() && !Tagged(TEXT("Look inside"))); });
+	Click(TEXT("Close up"));
+	Ready();
+	At(20);
+	Check(TEXT("At first the list is closed, and the cloud looks as it does"), [this, Cloud] { return True(TEXT("A button"), Tagged(TEXT("Look inside")).IsValid()) + True(TEXT("No list"), !Tagged(TEXT("Inside nothing"))) + True(TEXT("Whole"), !Cloud().IsOpen()); });
+	Click(TEXT("What to show"));
+	Click(TEXT("Look inside"));
+	Check(TEXT("It opens, and closes the other one"), [this, Row] {
+		FString Out = True(TEXT("The other is closed"), !Tagged(TEXT("Show places")));
+		for (int32 i = 0; i < impact::kInsides; ++i)
+			Out += True(*Row(static_cast<Inside>(i)), Tagged(Row(static_cast<Inside>(i))).IsValid());
+		return Out + CutOff();
+	});
+	for (const auto& [What, Seconds] : {std::pair(Inside::Heat, 8), std::pair(Inside::Rise, 30), std::pair(Inside::Swirl, 45), std::pair(Inside::Dust, 60), std::pair(Inside::Brown, 120), std::pair(Inside::Drops, 300)})
+	{
+		At(Seconds);
+		Click(Row(What));
+		Check(FString::Printf(TEXT("%hs: cut open"), impact::scale(What).id), [this, Cloud, What = What] { return True(TEXT("Chosen"), Cloud().Chosen == What && Cloud().IsOpen()) + CutOff(); });
+		CheckInside(FString::Printf(TEXT("%hs: its colours are those of the key"), impact::scale(What).id), What);
+		Shot(*FString::Printf(TEXT("inside_%hs"), impact::scale(What).id));
+	}
+	Click(Row(Inside::Rise));
+	At(25);
+	// The hot air shoots up through the middle, where one can read it off.
+	Do([this, Cloud] {
+		const double High = Scene().CloudNow().smokeMiddleM;
+		FVector2D Pixel;
+		if (Player().ProjectWorldLocationToScreen(FVector(0, 0, High) * 100, Pixel))
+			Move(Pixel);
+	});
+	Wait(0.3);
+	Check(TEXT("The pointer reads the value there"), [this, Cloud] {
+		const TOptional<UImpactCloud::FReading> Found = Player().InsideUnderCursor();
+		const impact::CloudFilm::Frame F = Scene().CloudNow();
+		const std::optional<impact::CloudSample> Want = impact::sampleCloud(*Cloud().GetFilm(), Scene().SinceCloud(), 0, F.smokeMiddleM);
+		if (!Found || !Want)
+			return FString(TEXT("Nothing"));
+		return Same(TEXT("Height"), Found->HeightM, F.smokeMiddleM, 0.02 * F.smokeMiddleM) + Same(TEXT("Beside the axis"), Found->SideM, 0, 0.02 * F.smokeMiddleM) + Same(TEXT("Upwards"), Found->Is.upMps, Want->upMps, 0.15 * Want->upMps) + True(TEXT("Fast"), Found->Is.upMps > 20);
+	});
+	Shot(TEXT("inside_pointer"));
+	Do([this] { Rig().Orbit(70, 25); Rig().Snap(); });
+	CheckInside(TEXT("From another side the cut faces the viewer again"), Inside::Rise);
+	Shot(TEXT("inside_turned"));
+	Click(TEXT("From your place"));
+	Wait(0.5);
+	Check(TEXT("From your place the cloud looks as it would"), [this, Cloud] { return True(TEXT("Whole"), !Cloud().IsOpen()) + True(TEXT("No button"), !Tagged(TEXT("Look inside"))); });
+	Click(TEXT("Close up"));
+	Wait(0.5);
+	Check(TEXT("The close-up still has it open"), [Cloud] { return True(TEXT("Open"), Cloud().IsOpen()); });
+	Click(TEXT("Inside nothing"));
+	Check(TEXT("And closes it again"), [Cloud] { return True(TEXT("Whole"), !Cloud().IsOpen() && !Cloud().Chosen); });
+	Click(Row(Inside::Heat));
+	Watch(TEXT("pinatubo"));
+	Click(TEXT("Close up"));
+	Ready();
+	At(3000);
+	Check(TEXT("The next event starts with a whole cloud"), [Cloud] { return True(TEXT("Whole"), !Cloud().IsOpen()); });
+	Check(TEXT("The one of a volcano has no brown gas"), [this, Row, Cloud] { return True(TEXT("No such row"), !Tagged(Row(Inside::Brown))) + True(TEXT("But heat"), Tagged(Row(Inside::Heat)).IsValid()); });
+	Click(Row(Inside::Heat));
+	CheckInside(TEXT("The column of a volcano"), Inside::Heat);
+	Shot(TEXT("inside_volcano"));
+	Do([this] { Mode.Panel->GoTo(EScreen::Start); });
 }
 
 // Large asteroids throw their cloud out of the atmosphere. It is higher than satellites fly, falls back, and spreads out over a whole country.

@@ -272,6 +272,7 @@ As dark as night under the ash	火山灰の下は夜のような暗さ
 As dark as night under the cloud	雲の下は夜のような暗さ
 As far away as today.	今と同じ距離です。
 As hot as the Sahara in summer	夏のサハラ砂漠並みの暑さ
+As it looks	見たまま
 As it was: {0}	当時と同じ：{0}
 As large as 640,000 years ago, with ash over most of North America	64万年前と同じ規模で、北アメリカの大半に火山灰が積もる
 As large as the last great one, 640,000 years ago	64万年前の、前回の巨大噴火と同じ規模
@@ -368,6 +369,7 @@ Britain, exercise Hard Rock	イギリス、演習「ハード・ロック」
 Britain, exercise Square Leg	イギリス、演習「スクエア・レッグ」
 Britain, intelligence list of targets	イギリス、情報機関の攻撃目標リスト
 Britain, list of probable targets	イギリス、想定される攻撃目標のリスト
+Brown gas	茶色の気体
 Buried by flying rock	飛んできた岩に埋まる
 Buries houses	家が埋まる
 Burning cities make smoke. If it rises above the weather, no rain can wash it out, and it dims the Sun all over the world for years.	燃える都市は煙を出します。煙が雨雲より高く昇ると、雨では洗い流されず、世界中で何年も日差しを弱めます。
@@ -380,10 +382,12 @@ Burst height	爆発の高さ
 But fallout comes down after {0}, and about {1} people who stay outdoors for a day die of it.	ただし、{0}後に放射性降下物が降ってきます。1日屋外で過ごした人のうち、およそ{1}がそれで死亡します。
 But the sea sinks so far that the air gets too thin to live in.	しかし、海面が大きく下がるため、空気が薄くなりすぎて人は暮らせません。
 But you are close enough that glowing ash flows might get here.	ただし、火砕流が届くかもしれない近さです。
+By now the cloud is as high as it gets. The app only follows how it spreads, so no wind is shown.	雲はもう最高の高さに達しました。ここからは広がり方だけを追うため、風は表示しません。
 By the eruption itself, if nobody leaves	誰も避難しない場合に、噴火そのもので死亡する確率
 By then 99% of the ozone layer is back, averaged over the whole world.	その頃には、世界全体の平均でオゾン層の99%が元に戻っています。
 By then the world is less than 0.2 °C colder than usual. One year differs from the next by as much.	その頃には、世界の気温は平年より0.2 °C足らず低いだけです。年ごとの違いと同じくらいです。
 Cabinet Office of Japan, March 2025.	内閣府、2025年3月。
+Calm	静か
 Campi Flegrei, Italy	イタリア・カンピ・フレグレイ
 Cancel	キャンセル
 Cancelling your dentist appointment.	歯医者の予約を取り消しています。
@@ -513,6 +517,7 @@ Dry leaves and rotten wood catch fire	枯れ葉や朽ち木に火がつく
 Dry pine needles, leaves and paper catch fire	乾いた松葉、枯れ葉、紙に火がつく
 Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982	Duncan Campbell、Bad Day at Hard Rock、New Statesman、1982年
 Duncan Campbell, maps in New Statesman, 3 October 1980 and 6 March 1981	Duncan Campbell、New Statesman掲載の地図、1980年10月3日および1981年3月6日
+Dust and smoke	ちりと煙
 Dust hides the Sun	砂ぼこりで太陽が見えなくなる
 E	東
 Each cause counted on its own, and the tsunami as if nobody escaped.	それぞれが単独で起きた場合の数字です。津波は誰も逃げなかった場合です。
@@ -717,12 +722,15 @@ How far away is safe?	どれくらい離れれば安全ですか？
 How far each kind of harm reaches. The Damage page has the full list.	被害の種類ごとに、届く範囲を示します。すべての一覧は「被害」タブにあります。
 How far it reaches	被害が届く範囲
 How far the ground shifts for good, sideways, up or down	地面が横や上下にずれ、元に戻らない距離
+How fast the air goes up (orange) or down (blue). The streaks show which way it moves.	空気が上がる速さ（オレンジ）と下がる速さ（青）。筋は空気の流れる向きを示します。
+How fast the small eddies spin. They stir in cold air, which cools the cloud.	小さな渦の速さ。渦は冷たい空気を巻き込み、雲を冷やします。
 How heavy	重さ
 How high the lights reach if it is dark there, and the voltage along each kilometre of power line. In Quebec in 1989 it was about {0}, by this model.	空が暗い場合にオーロラが届く高さと、送電線1 kmごとに生じる電圧です。同じ計算では、1989年のケベックは約{0}でした。
 How high the northern and southern lights reach at the storm's peak, if it is dark	太陽嵐の最盛期に、オーロラが空のどの高さまで届くか（空が暗い場合）
 How high the northern and southern lights reach right now, where it is dark	空が暗い場所で、いまオーロラが空のどの高さまで届いているか
 How high the sea rises on the nearest coast	最も近い海岸での海面の高さ
 How high they reach, from 0° at the horizon to 90° overhead. The gaps are daylight hours.	オーロラの届く高さです。0°が地平線、90°が真上です。途切れているところは昼間です。
+How hot the air is. The streaks show which way it moves.	空気の温度。筋は空気の流れる向きを示します。
 How it compares with real events	実際の出来事との比較
 How it works	しくみ
 How large it would look in the sky	空でどれくらい大きく見えるか
@@ -734,11 +742,14 @@ How much colder than usual it is this month	この月に、平年よりどれだ
 How much colder than usual the coldest month gets	最も寒い月に、平年よりどれだけ寒いか
 How much colder the coldest month gets, if all of the smoke rises high	煙がすべて高く昇った場合に、最も寒い月がどれだけ寒くなるか
 How much detail is drawn. The numbers stay the same.	映像をどれだけ細かく描くかを選びます。数値は変わりません。
+How much dust and smoke hangs in a cubic metre of air	空気1立方メートルに漂うちりと煙の量
+How much nitrogen dioxide is in a cubic metre of air. The heat makes it out of the air itself.	空気1立方メートルに含まれる二酸化窒素の量。熱によって空気そのものから生じます。
 How much of the ozone layer is gone at the worst time	最もひどい時期に失われているオゾン層の割合
 How much of the ozone layer is gone right now	いま失われているオゾン層の割合
 How much time would I have?	どのくらい時間がありますか？
 How much warmer the air gets, at its hottest	気温が最も高いときの上昇幅
 How much warmer the air is than before, at this moment	衝突前と比べた、いまの気温の上昇幅
+How much water hangs in a cubic metre of air as droplets. They make the cloud white.	空気1立方メートルに水滴として漂う水の量。雲が白いのは水滴のためです。
 How much weaker the Earth's magnetic field gets at the equator. It is usually about 30,000 nT there.	赤道で地球の磁場がどれだけ弱まるかを示します。普段の強さは約30,000 nTです。
 How often	頻度
 How strong it is	強さ
@@ -919,6 +930,7 @@ Loading the streets around you	あなたの町の道路を読み込み中
 Long-distance radio fades	遠距離の無線が弱まる
 Longitude	経度
 Longitude must be between 180° W and 180° E.	経度は西経180°から東経180°の範囲で入力してください。
+Look inside the cloud	雲の中を見る
 Looking for the light switch.	電気のスイッチを探しています。
 Looking for the off switch. There is none.	停止スイッチを探しています。ありません。
 Loose rock	もろい岩
@@ -989,6 +1001,7 @@ Names of countries	国名
 Near {0}	{0}付近
 Nearly everybody feels it, some windows break	ほとんどの人が揺れを感じ、一部の窓ガラスが割れる
 Nearly everything is destroyed	ほぼすべてが破壊される
+Neither up nor down	上昇も下降もなし
 Nepal	ネパール
 Neptune	海王星
 Nevada, USA	アメリカ・ネバダ州
@@ -1206,6 +1219,7 @@ Right under the bomb the blast comes from above, so there is little wind	爆弾�
 Right under the star	星の真下
 Right where it happens	起きた場所の真上
 Rises	月の出
+Rising and sinking air	空気の上昇と下降
 Roads cannot be used when it is wet	ぬれると道路が通れなくなる
 Rock	噴き出す岩
 Rock breaks for {0} and slips by {1}.	断層が{0}にわたって動き、{1}ずれます。
@@ -1766,6 +1780,7 @@ Tsunamis are worked out separately, by a model of the oceans. Published estimate
 Tsunamis, fires, hunger and cold would kill more later.	その後も、津波、火災、飢え、寒さでさらに多くの人が死亡します。
 Tunguska	ツングースカ
 Tunguska, Siberia	シベリア・ツングースカ
+Turbulence	乱れ
 Turkey and Syria	トルコ・シリア
 Turn the view or move the map	視点を回す、または地図を動かす
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.	Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
@@ -1822,6 +1837,7 @@ Warmer air	気温の上昇
 Warmer or colder	平年との差
 Warmer sea	海水温の上昇
 Warming	気温上昇
+Water droplets	水滴
 Water freezes	水が凍る
 Water {0} deep covers the land here	ここは深さ{0}の水に覆われます
 Wave heights from an impact this small are rough estimates, and could be several times too high or too low.	これほど小さな衝突では、波の高さは大まかな推定です。実際とは数倍の差があるかもしれません。
@@ -2380,6 +2396,7 @@ yes, but rarely	まれにある
 {0} die, but near the edge hardly anybody.	{0}が死亡しますが、端の近くではほとんどいません。
 {0} die.	{0}が死亡します。
 {0} down	地下{0}
+{0} downwards	下向きに{0}
 {0} erupts	{0}が噴火
 {0} explode at {1}	{0}が{1}で爆発
 {0} explode near {1}	{0}が{1}付近で爆発
@@ -2487,6 +2504,7 @@ yes, but rarely	まれにある
 {0} up, where it burns people furthest away	上空{0}、最も遠くの人までやけどをする高さ
 {0} up, where it flattens the most houses	上空{0}、最も多くの家が倒壊する高さ
 {0} up, {1}	上空{0}、{1}
+{0} upwards	上向きに{0}
 {0} warmer at its peak, {1} after the impact	最大で{0}上昇（衝突から{1}後）
 {0} warmer than before	衝突前より{0}高い
 {0} weapons, {1} in all.	{0}発、合計{1}。

@@ -1591,6 +1591,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 		EyeStops = 0; // rather than a black picture
 	Lens.bOverride_AutoExposureBias = bMeasured || EyeStops != 0;
 	Lens.AutoExposureBias = bMeasured ? 0 : (Exposure ? Exposure->GetFloat() : 1.f) + static_cast<float>(EyeStops);
+	Cloud->Meter(Lens.bOverride_AutoExposureBias ? Lens.AutoExposureBias : Exposure ? Exposure->GetFloat() : 1.f);
 	Lens.VignetteIntensity = bMeasured ? 0 : 0.2f;
 	Lens.bOverride_ToneCurveAmount = Lens.bOverride_ExpandGamut = Lens.bOverride_BlueCorrection = bMeasured;
 	Lens.ToneCurveAmount = Lens.ExpandGamut = Lens.BlueCorrection = 0;
