@@ -2106,7 +2106,7 @@ if(cutOpen) {
    float3 q=p-out3*bump;
    float4 moves=mist.at(Motion,MotionSampler,q,Size), has=Cut.x>1.5 ? moves : mist.at(Matter,MatterSampler,q,Size);
    float value=dot(has,Pick)-(Cut.x>1.5 ? 0. : 273.15*Pick.a), far=value/Cut.y;
-   float4 shade=Shades.SampleLevel(ShadesSampler,float2(.5+.5*sign(far)*log(abs(far)+sqrt(far*far+1.))*Cut.z,.5),0);
+   float4 shade=Shades.SampleLevel(ShadesSampler,float2(.5+sign(far)*log(abs(far)+sqrt(far*far+1.))*Cut.z,.5),0);
    // Which way the air goes: noise smeared out along its path, and carried along by it.
    float2 across=float2(-face.y,face.x), at2=float2(dot(p.xy,across),p.z), flow=float2(moves.x*sign(at2.x),moves.y);
    float speed=length(flow), smear=.11*L, grains=1./(.55*L), lines=0.;
