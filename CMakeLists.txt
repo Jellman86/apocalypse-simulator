@@ -21,6 +21,7 @@ add_library(ImpactCore STATIC
   Source/ImpactCore/Private/Relief.cpp
   Source/ImpactCore/Private/Cloud.cpp
   Source/ImpactCore/Private/Inside.cpp
+  Source/ImpactCore/Private/Terrain.cpp
   Source/ImpactCore/Private/Damp.cpp
   Source/ImpactCore/Private/ShallowWater.cpp
   Source/ImpactCore/Private/Sea.cpp
@@ -101,6 +102,10 @@ endforeach()
 add_executable(inside_tests Tests/InsideTests.cpp)
 target_link_libraries(inside_tests PRIVATE ImpactCore)
 add_test(NAME inside COMMAND inside_tests)
+
+add_executable(terrain_tests Tests/TerrainTests.cpp)
+target_link_libraries(terrain_tests PRIVATE ImpactCore)
+add_test(NAME terrain COMMAND terrain_tests)
 
 # Reads Content/Data/People.bin, so it runs in the project folder.
 add_executable(people_tests Tests/PeopleTests.cpp)
