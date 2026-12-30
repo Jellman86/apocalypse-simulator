@@ -848,7 +848,7 @@ static void testRoundTrips(const fs::path &root)
             near("tides wave metres < 0.5%", wvB.metres, wvA.metres, 0.005);
             const auto stA = orig.story(19.08, 72.88), stB = loaded->tides->story(19.08, 72.88);
             near("tides story deepestM < 0.5%", stB.deepestM, stA.deepestM, 0.005);
-            truth("tides story fastestMps present", stA.fastestMps <= 0 || stB.fastestMps > 0);
+            near("tides story fastestMps < 0.5%", stB.fastestMps, stA.fastestMps, 0.005);
         }
     }
 }

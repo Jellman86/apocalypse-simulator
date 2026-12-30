@@ -477,29 +477,7 @@ bool BakeStore::saveSuddenStop(const Relief &relief, const SuddenStop &stop, con
         if (!s || s->depth.size() != count || s->waterEast.size() != count || s->waterNorth.size() != count ||
             s->windEast.size() != count || s->windNorth.size() != count)
             return false;
-    // Thin long runs gently (15 min hours 0-3, 1 h hours 3-24, 3 h days 1-5 -> ~67 snaps); Extremes and Toll stay exact.
-    std::vector<std::size_t> keep;
-    if (snaps.size() <= 40)
-    {
-        keep.resize(snaps.size());
-        for (std::size_t i = 0; i < snaps.size(); ++i)
-            keep[i] = i;
-    }
-    else
-    {
-        double lastT = -1e9;
-        for (std::size_t i = 0; i < snaps.size(); ++i)
-        {
-            const double t = snaps[i]->seconds;
-            const double step = t < 3 * 3600.0 ? 900.0 : t < 24 * 3600.0 ? 3600.0 : 10800.0;
-            if (i == 0 || i + 1 == snaps.size() || t - lastT >= step - 1.0)
-            {
-                keep.push_back(i);
-                lastT = t;
-            }
-        }
-    }
-    const std::size_t K = keep.size();
+    const std::size_t K = snaps.size();
 
     BinWriter w;
     w.i32(along);
@@ -519,9 +497,8 @@ bool BakeStore::saveSuddenStop(const Relief &relief, const SuddenStop &stop, con
     w.shuffledF32(ext->m_strongest.data(), count);
 
     w.u32(static_cast<std::uint32_t>(K));
-    for (std::size_t idx : keep)
+    for (const auto &s : snaps)
     {
-        const auto &s = snaps[idx];
         w.f64(s->seconds);
         w.f64(s->whole.landWet);
         w.f64(s->whole.seaMovingJ);
@@ -537,7 +514,7 @@ bool BakeStore::saveSuddenStop(const Relief &relief, const SuddenStop &stop, con
         std::vector<std::uint16_t> prev(count, 0), del(KC);
         for (std::size_t k = 0; k < K; ++k)
         {
-            const auto &d = snaps[keep[k]]->depth;
+            const auto &d = snaps[k]->depth;
             for (std::size_t c = 0; c < count; ++c)
             {
                 const std::uint16_t cur = static_cast<std::uint16_t>(std::min<unsigned>((d[c] + 2u) >> 2, 16383u));
@@ -552,7 +529,7 @@ bool BakeStore::saveSuddenStop(const Relief &relief, const SuddenStop &stop, con
         std::vector<std::uint16_t> del(KC);
         for (std::size_t k = 0; k < K; ++k)
         {
-            const auto &snap = *snaps[keep[k]];
+            const auto &snap = *snaps[k];
             const auto &v = pick(snap);
             for (std::size_t c = 0; c < count; ++c)
             {

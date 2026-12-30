@@ -615,6 +615,7 @@ Tides::Here Tides::at(double latitudeDeg, double longitudeDeg, double seconds) c
 Tides::Story Tides::story(double latitudeDeg, double longitudeDeg) const
 {
     std::vector<double> times;
+    std::vector<std::shared_ptr<const Snapshot>> snaps;
     const bool land = !m_relief->at(latitudeDeg, longitudeDeg).ocean;
     std::shared_ptr<const TideChart> chart;
     std::shared_ptr<const Extremes> ext;
@@ -622,9 +623,10 @@ Tides::Story Tides::story(double latitudeDeg, double longitudeDeg) const
         const std::lock_guard hold(m_lock);
         chart = m_chart;
         ext = m_extremes;
-        for (const auto &s : m_snapshots)
-            times.push_back(s->seconds);
+        snaps = m_snapshots;
     }
+    for (const auto &s : snaps)
+        times.push_back(s->seconds);
     Story out;
     bool wet = false;
     double since = 0, under = 0, last = 0;
@@ -646,17 +648,25 @@ Tides::Story Tides::story(double latitudeDeg, double longitudeDeg) const
         if (h.waterM > kWetM)
         {
             everWetHere = true;
-            out.fastestMps = std::max(out.fastestMps, std::hypot(h.eastMps, h.northMps));
         }
         last = t;
     }
-    if (everWetHere && out.fastestMps == 0 && chart && ext && ext->m_fastest.size() == static_cast<std::size_t>(chart->columns / 2) * static_cast<std::size_t>(chart->rows / 2))
+    // The peak of each block around the place, and not the peak of their mean: of a run from the disk only the former is left.
+    if (everWetHere && chart)
     {
         const TideChart::Between spot = chart->between(latitudeDeg, longitudeDeg);
-        double fast = 0;
         for (std::size_t k = 0; k < 4; ++k)
-            fast += static_cast<double>(spot.share[k]) * static_cast<double>(ext->m_fastest[spot.block[k]]);
-        out.fastestMps = fast;
+        {
+            const auto b = static_cast<std::size_t>(spot.block[k]);
+            double peak = 0;
+            if (ext && b < ext->m_fastest.size())
+                peak = static_cast<double>(ext->m_fastest[b]);
+            else
+                for (const auto &s : snaps)
+                    if (b < s->east.size() && s->level[b] != kNone)
+                        peak = std::max(peak, std::hypot(static_cast<double>(s->east[b]), static_cast<double>(s->north[b])) * 0.01);
+            out.fastestMps += static_cast<double>(spot.share[k]) * peak;
+        }
     }
     out.under = since > 0 ? under / since : 0;
     return out;
@@ -837,27 +847,11 @@ bool BakeStore::saveTides(const Relief &relief, const Tides &tides, const std::o
         }
     w.bytes(activeMask.data(), maskBytes);
 
-    // Thin long-period tides (|passesS| >= 12 h) to hourly (and hangs to 2 h after day 4); keep fast orbits (near) at 30 min for days 0-2 and hourly after.
-    std::vector<std::size_t> keep;
-    const double absPass = std::abs(tides.m_moon.passesS());
-    const bool thinHourly = snaps.size() > 150 && absPass >= 12.0 * 3600.0;
-    const bool hangsSlow = thinHourly && absPass > 30.0 * 86400.0;
-    const bool thinNear = snaps.size() > 150 && !thinHourly;
-    for (std::size_t i = 0; i < snaps.size(); ++i)
-    {
-        const double t = snaps[i]->seconds;
-        const std::size_t stride = hangsSlow && t > 4.0 * 86400.0 ? 4
-                                 : thinHourly || (thinNear && t > 2.0 * 86400.0) ? 2
-                                 : 1;
-        if ((i % stride == 0) || i + 1 == snaps.size())
-            keep.push_back(i);
-    }
-    const std::size_t K = keep.size();
+    const std::size_t K = snaps.size();
 
     w.u32(static_cast<std::uint32_t>(K));
-    for (std::size_t idx : keep)
+    for (const auto &s : snaps)
     {
-        const auto &s = snaps[idx];
         w.f64(s->seconds);
         w.f64(s->whole.landWet);
         w.f64(s->whole.movingJ);
@@ -866,7 +860,7 @@ bool BakeStore::saveTides(const Relief &relief, const Tides &tides, const std::o
     const std::size_t A = active.size();
     if (A > 0)
     {
-        // Peak flow speed across ALL live snapshots per active block (used by story().fastestMps; ~100 KB vs ~35 MB per-frame vectors).
+        // Peak flow speed across ALL live snapshots per active block (all that story() needs of the speeds, which would take 35 MB).
         std::vector<std::uint16_t> fastest16(A, 0);
         for (std::size_t a = 0; a < A; ++a)
         {
@@ -894,7 +888,7 @@ bool BakeStore::saveTides(const Relief &relief, const Tides &tides, const std::o
         };
         for (std::size_t k = 0; k < K; ++k)
         {
-            const Tides::Snapshot &s = *snaps[keep[k]];
+            const Tides::Snapshot &s = *snaps[k];
             for (std::size_t a = 0; a < A; ++a)
             {
                 const std::size_t b = active[a];
