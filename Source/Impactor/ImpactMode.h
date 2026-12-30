@@ -61,6 +61,7 @@ public:
 	bool IsOrbits() const { return View == EView::Orbits; }
 	bool IsAtHome() const { return View == EView::Home; }
 	void Snap() { bSnap = true; }
+	double AboveGroundM = 0; // of the eye in the last picture, for checks
 
 private:
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;

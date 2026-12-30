@@ -106,8 +106,7 @@ void FImpactControls::Tick()
 		TimeProblem = FString::Printf(TEXT("%g s is outside %g to %g s, at step %d. "), Time, Scene().StartTime(), Scene().EndTime(), Next);
 	if (Scene().IsFluid() && Scene().bPlaying && Scene().FluidSeconds() > 0 && !Scene().GetFluid()->Progress().finished)
 		FluidLead = FMath::Max(FluidLead, Scene().FluidSeconds() - Scene().GetFluid()->Progress().seconds);
-	const FVector Eye = Rig().GetActorLocation() / 100 + FVector(0, 0, impact::kEarthRadiusM);
-	LowestEyeM = FMath::Min(LowestEyeM, Eye.Size() - impact::kEarthRadiusM - Scene().HillM(Eye.GetSafeNormal()));
+	LowestEyeM = FMath::Min(LowestEyeM, Rig().AboveGroundM);
 
 	if (Clock < ResumeAt || WaitFrames-- > 0)
 		return;
@@ -2480,7 +2479,8 @@ void FImpactControls::PlanHills()
 			return True(TEXT("Above"), Eye.Size() - impact::kEarthRadiusM > Scene().HillM(Eye.GetSafeNormal()) + 2);
 		});
 	}
-	Do([this] { Rig().Lean(-140, 0); });
+	for (int32 i = 0; i < 8; ++i)
+		Do([this] { Rig().Lean(-140, 0); });
 	Wait(1.5);
 	Ready();
 	Check(TEXT("The sharp pictures come along to where one goes"), [this] {

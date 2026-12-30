@@ -511,6 +511,7 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		return;
 	}
 	Last = {Scene->ToEarth(Eye - Centre), Scene->ToEarth(Look.GetForwardVector()), Scene->ToEarth(Look.GetUpVector())};
+	AboveGroundM = (Eye - Centre).Size() - R - Scene->HillM((Eye - Centre).GetSafeNormal());
 	SetActorLocationAndRotation(Eye * 100, Look);
 	Camera->SetWorldRotation(Look);
 }
