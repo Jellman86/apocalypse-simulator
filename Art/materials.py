@@ -214,6 +214,13 @@ struct Heat {
   float level=saturate((T-800.)/2200.);
   return float3(1.,exp(.4844-3618.4/max(T,800.)),exp(2.1179-12187./max(T,800.)))*level*(.35+3.*level*level);
  }
+ // The same next to a white cloud in the Sun, which has 25,000 candelas for each square metre and is drawn as 1.8 or so. A black body of
+ // 1,620 K has as many, one of 1,400 K a tenth and one of 1,900 K ten times that (Wien's law at 560 nm). No film could show a hundred times
+ // as much next to the cloud, so what is brighter than it is pressed together. How far is drawn.
+ float3 fire(float T) {
+  float many=exp(min(25690.*(1./1620.-1./max(T,800.)),12.)), red=2.7*(many<1. ? many : pow(many,.45));
+  return float3(1.,exp(.4844-3618.4/max(T,800.)),exp(2.1179-12187./max(T,800.)))*red/(1.+red/12.);
+ }
  // cloudSkinTemperature() of the physics core.
  float cloud(float T,float seconds) {
   float seen=min(T,2300.);
@@ -2184,6 +2191,11 @@ if(Bolt.w>0.) {
  spread=sp*sp;
  bolt=float3(.80,.86,1.)*Bolt.w*most;
 }
+// The heat that a fireball still gives off is known, and with it how hot its surface is on average. But smoke has cooled on the outside
+// while the air inside is white-hot, and shows where the lumps part. As the heat goes with the fourth power of the temperature, that many
+// creases must be open: this share of the surface, and so all that the lumps leave below this height. (Half of them are above .065.)
+float fresh=max(Skin,2000.), open=clamp(pow(saturate(Skin/2000.),4.),1e-4,.9999), odds=log(open/(1.-open));
+float crease=.065+(odds<0. ? .05 : .075)*odds, inwards=mist.flat>0. || Bare>0. ? Edge : max(Edge,.10*S);
 float3 low0=float3(0,0,Size.y);
 bool cutOpen=Cut.x>.5;
 if(cutOpen) {
@@ -2311,7 +2323,7 @@ for(int i=0;i<maxSteps && t<to;i++) {
    m.rg*=wf*wf;
   }
  }
- if(Skin>800.) m.a=max(m.a,mist.at(Matter,MatterSampler,p-out3*bump-float3(side*n.x,n.y)*Edge,Size).a);
+ if(Skin>500.) m.a=max(m.a,mist.at(Matter,MatterSampler,p-out3*bump-float3(side*n.x,n.y)*inwards,Size).a);
  // Hot air without any smoke in it is clear. In thin air it is once its glow is weaker than daylight on the ground, 10,000 candelas for each
  // square metre: a black body of 1,500 K.
  float hot=smoothstep(900.,1500.,m.a-bareHot)*(Bare>0. ? 1. : edge);
@@ -2364,11 +2376,15 @@ for(int i=0;i<maxSteps && t<to;i++) {
   float3 part3=1.-exp(-stop*stride);
   float3 emit=0.;
   if(hot>0.) {
-   float skin=min(m.a,Skin*(1.-.3*clamp(bump,-.6,.8)));
-   // A white cloud in the Sun has 25,000 candelas for each square metre, as a black body of 1,620 K has. One of 1,400 K adds a tenth to that,
-   // and one of 1,900 K is ten times as bright. The screen cannot show the glow as that much brighter, so the sunlight gets weaker instead.
-   lit*=1.-hot*smoothstep(1350.,1900.,skin);
-   emit=h.glow(skin)*hot*Glare;
+   if(mist.flat>0. || Bare>0.) {
+    float skin=min(m.a,Skin*(1.-.3*clamp(bump,-.6,.8)));
+    // The screen cannot show the glow as that much brighter than a white cloud, so the sunlight gets weaker instead.
+    lit*=1.-hot*smoothstep(1350.,1900.,skin);
+    emit=h.glow(skin)*hot*Glare;
+   } else {
+    float seen=smoothstep(crease+.05,crease-.05,bump);
+    emit=h.fire(min(m.a,lerp(min(.75*Skin,1150.),fresh*(1.-.2*clamp(bump,-.6,.8)),seen)))*hot*Glare;
+   }
   }
   light+=through*part3*(lit+emit);
   through*=1.-part3;

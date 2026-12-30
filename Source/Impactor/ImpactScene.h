@@ -558,6 +558,7 @@ private:
 	void UpdateHouses();
 	void UpdateCity(double ViewM);
 	void UpdateBlaze(double ViewM);
+	double DaylightStops(double ViewM) const; // by how many steps of two a camera takes less light by day
 	TPair<uint32, double> BlazeFor{0, 0}; // the bombs, and how far away `BlazePeak` holds
 	double BlazePeak = 0; // W/m2 at the brightest
 	bool RingsAtZero(UImpactHouses::FRings& Out, UImpactHouses::FFate& Fate);

@@ -1562,7 +1562,7 @@ void AImpactScene::Tick(float DeltaSeconds)
 		PaintNuclear(Explosion);
 	if (IsQuake() || IsStar() || IsVolcano() || IsSolar() || IsEverywhere())
 		PaintQuake();
-	EyeStops = -DazzledStops;
+	EyeStops = -DazzledStops - DaylightStops(ViewM);
 	if (IsVolcano())
 		UpdateVolcano(Eye);
 	else if (Veil->IsVisible() || bVeiled)
@@ -1616,6 +1616,17 @@ void AImpactScene::Tick(float DeltaSeconds)
 	Lens.bOverride_ToneCurveAmount = Lens.bOverride_ExpandGamut = Lens.bOverride_BlueCorrection = bMeasured;
 	Lens.ToneCurveAmount = Lens.ExpandGamut = Lens.BlueCorrection = 0;
 	UpdateSound(DeltaSeconds);
+}
+
+// By day photographers set the time in seconds to one part of the speed of the film, and the lens to f/16. Then a grey card that sends back
+// 18% of the sunlight comes out as just that grey, sand stays sand, and a white cloud keeps its shades. The scene is as it was drawn to begin
+// with, 1.35 steps brighter, where that does not hold: at night, and far above the Earth.
+double AImpactScene::DaylightStops(double ViewM) const
+{
+	constexpr double Stops = 1.35;
+	if (bLookFromHome)
+		return IsStar() ? 0 : HasHours() || IsSolar() ? Stops * FMath::SmoothStep(-6.0, 8.0, DaytimeAtHome().SunHighDeg) : Stops;
+	return bFromAbove ? 0 : Stops * (1 - FMath::SmoothStep(1e5, 6e5, ViewM));
 }
 
 std::vector<double> AImpactScene::SurfaceHeights(const std::vector<double>& DistancesM, double Seconds) const
