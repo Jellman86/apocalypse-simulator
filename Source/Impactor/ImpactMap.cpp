@@ -284,7 +284,7 @@ const FImpactPlaces::FPlace& FImpactPlaces::Near(double LatitudeDeg, double Long
 struct UImpactImagery::FPicture : FImpactTiles::FSquare
 {
 	static constexpr int32 Size = 2048;
-	FPicture(const FVector& Place, double HalfWidthM) : FSquare(Place, HalfWidthM, 2 * HalfWidthM / Size, 14, 170) {}
+	FPicture(const FVector& Place, double Half) : FSquare(Place, Half, 2 * Half / Size, 14, 170) {}
 	TArray<TArray64<uint8>> Tiles; // BGRA, or empty if missing
 	std::atomic<int32> Waiting{0};
 	TArray64<uint8> Pixels[7]; // with smaller copies for viewing from afar

@@ -63,6 +63,7 @@ private:
 	void PlanReal();
 	void PlanCloud();
 	void PlanInside();
+	void PlanHills();
 	void CheckInside(const FString& Name, impact::Inside What);
 	void PlanPlume();
 	void PlanWar();

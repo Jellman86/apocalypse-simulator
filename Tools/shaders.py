@@ -206,6 +206,7 @@ class Compiler:
 
 COMMON = """
 struct FView { uint StateFrameIndexMod8; float RealTimeSeconds; float GameTime; };
+SamplerState SharedSampler;
 struct FParameters { float4 SvPosition; };
 static FView View; static FParameters Parameters;
 #define Texture2DSampleLevel(T,S,U,L) T.SampleLevel(S,U,L)
@@ -252,6 +253,7 @@ def main():
             extra_sum += [f"(_out_{oname}){swiz}"]
         wide = RESULT[str(node.values["output_type"])]
         result = "float" + (str(wide) if wide > 1 else "")
+        code = code.replace("View.MaterialTextureBilinearClampedSampler", "SharedSampler")
         body = code if re.search(r"\breturn\b", code) else f"return {code};"
         swiz = ".xxxx" if wide == 1 else ".xyyy" if wide == 2 else ".xyzz" if wide == 3 else ""
         ret = f"float4 _r = (Piece({', '.join(given)})){swiz};"

@@ -3,6 +3,7 @@
 #include "ImpactEars.h"
 
 #include "ImpactFluid.h"
+#include "ImpactHills.h"
 #include "ImpactLog.h"
 #include "ImpactMap.h"
 #include "ImpactBlast.h"
@@ -666,8 +667,11 @@ void FImpactControls::Trace(FName Kind, double Seconds, TFunction<bool()> Ready)
 void FImpactControls::CheckTrace(const FString& Name)
 {
 	Check(Name, [this] {
-		if (Traced.Num() < 10) // nobody misses a bar for what is done in a moment
-			return TracedTo - TracedFrom < 0.7 ? FString() : FString::Printf(TEXT("seen %d times only in %.1f s. "), Traced.Num(), TracedTo - TracedFrom);
+		// Nobody misses a bar for what is done in a moment, so it only comes after half a second.
+		if (const double Missed = (Traced.IsEmpty() ? TracedTo : Traced[0].X) - TracedFrom; Missed > 1.2)
+			return FString::Printf(TEXT("none for %.1f s. "), Missed);
+		if (Traced.Num() < 10)
+			return FString();
 		const double Begin = Traced[0].X, Took = Traced.Last().X - Begin;
 		double Worst = 0; // against a bar that moves evenly
 		bool bBack = false;
@@ -802,7 +806,7 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("giants"), &FImpactControls::PlanGiants}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("spoken"), &FImpactControls::PlanSpoken}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("inside"), &FImpactControls::PlanInside}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("giants"), &FImpactControls::PlanGiants}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("spoken"), &FImpactControls::PlanSpoken}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("inside"), &FImpactControls::PlanInside}, {TEXT("hills"), &FImpactControls::PlanHills}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("look"), &FImpactControls::PlanLook}, {TEXT("ask"), &FImpactControls::PlanAsk}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("store"), &FImpactControls::PlanStore}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("store"), TEXT("hand")};
@@ -2413,6 +2417,78 @@ void FImpactControls::CheckInside(const FString& Name, impact::Inside What)
 	});
 	Wait(0.3);
 	Check(Name, [Problem] { return *Problem; });
+}
+
+// The land as it lies, with towns on it.
+void FImpactControls::PlanHills()
+{
+	const auto Ready = [this] {
+		Wait(1);
+		Until(60, [this] { return !Scene().GetHills()->IsLoading() && !Scene().GetImagery()->IsLoading() && Scene().GetProgress().Tasks().IsEmpty() && !Scene().GetHouses()->IsWorking(); });
+		Wait(1);
+	};
+	const auto At = [this](double Seconds, const FString& Name) {
+		Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); Rig().Snap(); });
+		Wait(0.9);
+		Shot(Name);
+	};
+	const auto Up = [this](double Latitude, double Longitude) { return Scene().HillM(Scene().FromEarth(FRotator(Latitude, Longitude, 0).Vector())); };
+	struct FPlace { const TCHAR* Id; const TCHAR* Name; double Latitude, Longitude; const TCHAR* Bomb; const TCHAR* Yield; };
+	static constexpr FPlace Places[] = {
+		{TEXT("innsbruck"), TEXT("Innsbruck"), 47.2682, 11.3923, TEXT("47.262, 11.46"), TEXT("15 kt")},
+		{TEXT("nagasaki"), TEXT("Nagasaki"), 32.7448, 129.8737, TEXT("32.7737, 129.8633"), TEXT("21 kt")},
+		{TEXT("rio"), TEXT("Rio de Janeiro"), -22.9519, -43.2105, TEXT("-22.905, -43.18"), TEXT("100 kt")},
+		{TEXT("edinburgh"), TEXT("Edinburgh"), 55.9533, -3.1883, TEXT("55.9440, -3.1618"), TEXT("15 kt")},
+	};
+	Take(TEXT("weapon"));
+	for (const FPlace& Place : Places)
+	{
+		const FString Id = FString(TEXT("hills_")) + Place.Id;
+		Do([this, &Place] { Scene().SetHome({Place.Name, Place.Latitude, Place.Longitude}); });
+		Enter(TEXT("Impact"), Place.Bomb);
+		Enter(TEXT("Yield"), Place.Yield);
+		Click(TEXT("Simulate"));
+		Click(TEXT("From your place"));
+		Ready();
+		Check(FString::Printf(TEXT("%s: the heights are there"), Place.Name), [this] { return True(TEXT("Terrain"), Scene().GetHills()->Get() != nullptr); });
+		Check(FString::Printf(TEXT("%s: the observer stands above the ground"), Place.Name), [this] {
+			const FVector Eye = Rig().GetActorLocation() / 100 + FVector(0, 0, impact::kEarthRadiusM);
+			const double Above = Eye.Size() - impact::kEarthRadiusM - Scene().HillM(Eye.GetSafeNormal());
+			return True(*FString::Printf(TEXT("%.0f m above it"), Above), Above > 3 && Above < 260);
+		});
+		At(-1, Id + TEXT("_home_1"));
+		At(20, Id + TEXT("_home_2"));
+		for (const double Turn : {90.0, 180.0, 270.0})
+		{
+			Do([this] { Rig().Lean(90, 0); });
+			Wait(0.5);
+			Shot(FString::Printf(TEXT("%s_home_turn_%.0f"), *Id, Turn));
+		}
+		Do([this] { Rig().Lean(90, 0); });
+		if (Place.Id == FString(TEXT("innsbruck")))
+			Check(TEXT("Innsbruck: the mountain in the north is 1,750 m higher than the town"), [Up] { return Same(TEXT("Metres"), Up(47.3125, 11.3830) - Up(47.2682, 11.3923), 1750, 120); });
+		Click(TEXT("Close up"));
+		Ready();
+		Check(FString::Printf(TEXT("%s: ground zero is where the scene has its zero"), Place.Name), [this] { return Same(TEXT("Metres"), Scene().HillM(FVector::UpVector), 0, 1); });
+		At(-1, Id + TEXT("_close_1"));
+		At(30, Id + TEXT("_close_2"));
+		Do([this] { Rig().Orbit(0, -60); });
+		Wait(0.5);
+		Shot(Id + TEXT("_close_low"));
+		Check(FString::Printf(TEXT("%s: the camera stays above the hills"), Place.Name), [this] {
+			const FVector Eye = Rig().GetActorLocation() / 100 + FVector(0, 0, impact::kEarthRadiusM);
+			return True(TEXT("Above"), Eye.Size() - impact::kEarthRadiusM > Scene().HillM(Eye.GetSafeNormal()) + 2);
+		});
+	}
+	Click(TEXT("What to show"));
+	Click(TEXT("Show hills"));
+	Wait(0.5);
+	Check(TEXT("They can be switched off"), [this, Up] { return Same(TEXT("Metres"), Up(55.9440, -3.1618 + 0.1), 0, 0); });
+	Shot(TEXT("hills_off"));
+	Click(TEXT("Show hills"));
+	Click(TEXT("Map"));
+	Wait(0.5);
+	Check(TEXT("The map is level"), [this, Up] { return Same(TEXT("Metres"), Up(55.9440, -3.1618 + 0.1), 0, 0); });
 }
 
 // The cloud cut open and coloured by what is inside of it.

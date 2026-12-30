@@ -62,7 +62,7 @@ impact::Terrain::Square Heights(const FSquareOfHeights& From, const impact::Reli
 }
 
 // The square with that number, counted from the smallest, as part of the picture of all four.
-template <int32 Bytes> void Place(uint8* To, const std::vector<uint8>& From, int32 Level)
+template <int32 Bytes> void Lay(uint8* To, const std::vector<uint8>& From, int32 Level)
 {
 	for (int32 Row = 0; Row < Size; ++Row)
 		FMemory::Memcpy(To + Bytes * ((Row + Level / 2 * Size) * static_cast<int64>(Both) + Level % 2 * Size), From.data() + Bytes * Row * static_cast<int64>(Size), Bytes * Size);
@@ -102,7 +102,7 @@ void UImpactHills::FMaking::Make()
 	for (size_t i = 0; i < Ground->squares(); ++i)
 	{
 		const int32 Level = LevelOf(Ground->halfM(i));
-		Place<4>(Pixels[0].GetData(), Ground->shading(i), Level);
+		Lay<4>(Pixels[0].GetData(), Ground->shading(i), Level);
 		for (int32 Row = 0; Row < Size; ++Row) // which of the four are there
 			for (int32 Column = 0; Column < Size; ++Column)
 				Pixels[0][4 * ((Row + Level / 2 * Size) * static_cast<int64>(Both) + Level % 2 * Size + Column) + 3] = 255;
@@ -170,7 +170,7 @@ void UImpactHills::Show(const FVector& Out, bool bOn, const FVector& ToSun)
 		TArray<uint8> Pixels;
 		Pixels.Init(255, Both * Both);
 		for (size_t i = 0; i < Of->squares() && !FImpactWork::IsClosing(); ++i)
-			Place<1>(Pixels.GetData(), Of->sunlit(i, E, N, U), LevelOf(Of->halfM(i)));
+			Lay<1>(Pixels.GetData(), Of->sunlit(i, E, N, U), LevelOf(Of->halfM(i)));
 		return Pixels;
 	});
 }
