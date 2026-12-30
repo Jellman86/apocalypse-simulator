@@ -106,7 +106,8 @@ void FImpactControls::Tick()
 		TimeProblem = FString::Printf(TEXT("%g s is outside %g to %g s, at step %d. "), Time, Scene().StartTime(), Scene().EndTime(), Next);
 	if (Scene().IsFluid() && Scene().bPlaying && Scene().FluidSeconds() > 0 && !Scene().GetFluid()->Progress().finished)
 		FluidLead = FMath::Max(FluidLead, Scene().FluidSeconds() - Scene().GetFluid()->Progress().seconds);
-	LowestEyeM = FMath::Min(LowestEyeM, (Rig().GetActorLocation() / 100 + FVector(0, 0, impact::kEarthRadiusM)).Size() - impact::kEarthRadiusM);
+	const FVector Eye = Rig().GetActorLocation() / 100 + FVector(0, 0, impact::kEarthRadiusM);
+	LowestEyeM = FMath::Min(LowestEyeM, Eye.Size() - impact::kEarthRadiusM - Scene().HillM(Eye.GetSafeNormal()));
 
 	if (Clock < ResumeAt || WaitFrames-- > 0)
 		return;

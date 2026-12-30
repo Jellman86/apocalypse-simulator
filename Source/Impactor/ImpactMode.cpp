@@ -473,13 +473,6 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		}
 	}
 	bMoved = bSnap = false;
-	if (View != EView::Map && View != EView::Home && !IsFarOff())
-	{
-		// Above the hills too.
-		const FVector Out = Eye - Centre;
-		Eye += Out.GetSafeNormal() * FMath::Max(0.0, R + Scene->HillM(Out.GetSafeNormal()) + FMath::Max(3.0, 0.01 * DistanceM) - Out.Size());
-	}
-
 	if (Flight > 0.001)
 	{
 		// Around the planet and down through the atmosphere at an even pace, never through the ground.
@@ -496,6 +489,12 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		else
 			Look = FQuat::Slerp(Look, FRotationMatrix::MakeFromXZ(Scene->FromEarth(From.Forward), Scene->FromEarth(From.Up)).ToQuat(), Flight);
 		Flight *= FMath::Exp(-DeltaSeconds * 3.0);
+	}
+	if (View != EView::Map && !IsFarOff())
+	{
+		// Above the hills too, also on the way there.
+		const FVector Out = Eye - Centre;
+		Eye += Out.GetSafeNormal() * FMath::Max(0.0, R + Scene->HillM(Out.GetSafeNormal()) + (View == EView::Home ? 3 : FMath::Max(3.0, 0.01 * DistanceM)) - Out.Size());
 	}
 	// The camera remembers where it was, so without this a single bad number would leave the screen black for good.
 	if (Eye.ContainsNaN() || Look.ContainsNaN() || !FMath::IsFinite(DistanceM) || DistanceM <= 0)
