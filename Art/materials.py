@@ -1546,7 +1546,12 @@ moved = custom(
     houses,
     FATE
     + """
-if(Kind.x>3.5 && Kind.x<5.5 || Kind.x>6.5) return Fall.z>.5 && Blow.z>0. ? -AxisZ*6000. : float3(0.,0.,0.); // blown away with the ground
+if(Kind.x>3.5 && Kind.x<5.5 || Kind.x>6.5) {
+ if(Fall.z>.5 && Blow.z>0.) return -AxisZ*6000.; // blown away with the ground
+ // The ground of a slope is made of larger pieces than streets and fields, and would come through them. A little nearer to the eye on the same
+ // line they look the same and win.
+ return -Seen*Near;
+}
 float3 p=float3(Off,High.x), q=p;
 float after=fate.when(base,Luck,Blow,Clock);
 float2 to=Blow.xy;
@@ -1593,7 +1598,12 @@ q.xy+=any*clamp(sway,-3.,3.);
 q-=float3(Off,High.x);
 return (AxisX*q.x+AxisY*q.y+AxisZ*q.z)*100.;
 """,
-    {**given, "Wall": (node(houses, "VertexNormalWS"), "")},
+    {
+        **given,
+        "Wall": (node(houses, "VertexNormalWS"), ""),
+        "Seen": (node(houses, "WorldPosition", world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE_NO_OFFSETS), ""),
+        "Near": (node(houses, "ScalarParameter", parameter_name="Near", default_value=0), ""),
+    },
     u.CustomMaterialOutputType.CMOT_FLOAT3,
 )
 output(moved, "", "WORLD_POSITION_OFFSET")

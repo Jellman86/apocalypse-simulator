@@ -116,6 +116,7 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 	Set(TEXT("Clock"), Fate.Clock, Fate.Spread, Fate.Strong, Fate.Lit);
 	Set(TEXT("Fire"), To.X, To.Y, Fate.Snow, 0);
 	Set(TEXT("Harm"), Fate.Broken, Fate.Ablaze, Fate.Lamps, Fate.Panes);
+	Material->SetScalarParameterValue(TEXT("Near"), Place.Land ? 0.01f : 0.f);
 	Raised = Fate.Dusty, Burning = Fate.Ablaze;
 	Smoke->Show(Blocks, *Mesh, Fate.WindTo.IsZero() ? FVector2D(0, 1) : Level(Fate.WindTo), Fate.WindMps, Looked, Fate.Ablaze, Fate.FiresS, Place.Sun);
 }

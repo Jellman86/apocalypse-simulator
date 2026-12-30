@@ -565,13 +565,22 @@ void FImpactTown::Settle(const impact::Terrain& Land)
 		}
 		return Point;
 	};
+	const double Here = Land.heightM(0, 0);
+	const auto Height = [&](const FVector2D& Place) { return Land.heightM(Place.Y, Place.X) - Here; };
+	// Nobody builds on a cliff, so an invented town leaves it out.
+	const auto IsCliff = [&](const FVector2D& Place) {
+		constexpr double Step = 15, Steepest = 0.45;
+		return FVector2D(Height(Place + FVector2D(Step, 0)) - Height(Place - FVector2D(Step, 0)), Height(Place + FVector2D(0, Step)) - Height(Place - FVector2D(0, Step))).Size() > 2 * Step * Steepest;
+	};
+	const auto IsPlant = [this](int32 i) { const EKind Kind = static_cast<EKind>(FMath::RoundToInt32(What[i].X)); return Kind == Leaves || Kind == Trunk; };
 	TArray<int32> Out, Left;
 	Out.Reserve(Triangles.Num());
 	for (int32 t = 0; t < Triangles.Num(); t += 3)
 	{
 		if (!IsFlat(Triangles[t]))
 		{
-			Out.Append(&Triangles[t], 3);
+			if (bReal || IsPlant(Triangles[t]) || !IsCliff(FVector2D(Points[Triangles[t]]) / 100 - Off[Triangles[t]]))
+				Out.Append(&Triangles[t], 3);
 			continue;
 		}
 		Left.Append(&Triangles[t], 3);
@@ -580,7 +589,10 @@ void FImpactTown::Settle(const impact::Terrain& Land)
 			const int32 C = Left.Pop(EAllowShrinking::No), B = Left.Pop(EAllowShrinking::No), A = Left.Pop(EAllowShrinking::No);
 			const double AB = FVector::DistSquared(Points[A], Points[B]), BC = FVector::DistSquared(Points[B], Points[C]), CA = FVector::DistSquared(Points[C], Points[A]);
 			if (const double Longest = FMath::Max3(AB, BC, CA); Longest <= LongestCm * LongestCm)
-				Out.Append({A, B, C});
+			{
+				if (bReal || !IsCliff(FVector2D(Points[A] + Points[B] + Points[C]) / 300))
+					Out.Append({A, B, C});
+			}
 			else if (Longest == AB)
 			{
 				const int32 M = Between(A, B);
@@ -599,8 +611,6 @@ void FImpactTown::Settle(const impact::Terrain& Land)
 		}
 	}
 	Triangles = MoveTemp(Out);
-	const double Here = Land.heightM(0, 0);
-	const auto Height = [&](const FVector2D& Place) { return Land.heightM(Place.Y, Place.X) - Here; };
 	for (int32 i = 0; i < Points.Num(); ++i)
 	{
 		FVector2D Place = FVector2D(Points[i]) / 100;
@@ -613,7 +623,11 @@ void FImpactTown::Settle(const impact::Terrain& Land)
 			Up += 0.15;
 		}
 		else
+		{
 			Up = Height(Place - Off[i]);
+			if (What[i].X < 0.5 && High[i].X < 0.05) // the foot of a wall goes down to the ground on the side where that is lower
+				Up = FMath::Min(Up, Height(Place) - 0.3);
+		}
 		Points[i].Z += Up * 100;
 	}
 	for (FBlock& Block : Blocks)
