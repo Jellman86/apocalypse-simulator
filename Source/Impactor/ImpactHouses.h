@@ -8,6 +8,7 @@
 #include "ImpactHouses.generated.h"
 
 class UMaterialInstanceDynamic;
+class UHierarchicalInstancedStaticMeshComponent;
 class UProceduralMeshComponent;
 class UTexture2D;
 
@@ -77,6 +78,7 @@ public:
 	bool IsShown() const;
 	bool IsReal() const { return bReal && IsShown(); }
 	int32 Houses() const { return Count; }
+	int32 Planted() const { return Woods; }
 	double Dusty() const { return Raised * Built; } // against a town whose houses have all just fallen, 0 to 1
 	double Smoky() const { return Burning * Built; } // the same for one in which all burn
 	double Full() const { return Built; }			 // how closely they stand, 1 as in the middle of a town
@@ -94,7 +96,7 @@ private:
 		bool operator==(const FAsked& Other) const { return bMap == Other.bMap && Land == Other.Land && Place.Equals(Other.Place, 1e-5); }
 	};
 	TOptional<FAsked> Laid, Asked; // what the houses are for
-	int32 Count = 0;
+	int32 Count = 0, Woods = 0;
 	TArray<FFloat16> Sent; // to `Falls`
 	double Built = 0, Raised = 0, Burning = 0;
 	TArray<FImpactTown::FBlock> Blocks;
@@ -103,6 +105,8 @@ private:
 	bool bReal = false;
 	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Mesh;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Material;
+	UPROPERTY() TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> Trees; // by FImpactTown::EPlant
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Leaves;
 	UPROPERTY() TObjectPtr<UImpactSmoke> Smoke;
 	UPROPERTY() TObjectPtr<UTexture2D> Falls; // the rings, for M_Houses
 };

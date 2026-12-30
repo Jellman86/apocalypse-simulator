@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Build, generate materials, render the test moments, or test the controls.
-# Usage: Tools/unreal.sh build|materials [names joined with +]|shots [presets or numbers]|controls [sections]
+# Usage: Tools/unreal.sh build|trees|materials [names joined with +]|shots [presets or numbers]|controls [sections]
 # Sections of controls, joined with +: start events sliders typing timeline placing closeup places slips rings colours heat nuclear quake star volcano homes sky views real solar sunlight dark pass still moon comet cloud inside hills city plume war sea save fluid languages touch waiting map look ask spoiled. All of them by default.
 # Two more take pictures without checking anything: art, without the panels, for icons and documentation, and lights, of the
 # northern lights. For a larger picture: SIZE=2048x2048 Tools/unreal.sh controls art
@@ -20,6 +20,14 @@ size="${SIZE:-1600x1000}"
 case "$1" in
   build)
     "$engine/Build/BatchFiles/Mac/Build.sh" ImpactorEditor Mac Development -Project="$PWD/Impactor.uproject" -MaxParallelActions=6 > "$log" 2>&1
+    code=$?
+    ;;
+  trees)
+    # Grown and painted in Blender, which takes half a minute. The importer never comes to an end without the loop of the editor.
+    export IMPACT_TREES="$PWD/Saved/Trees"
+    "${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}" --background --factory-startup --python "$PWD/Art/forest.py" -- "$IMPACT_TREES" > "$log" 2>&1 || exit 1
+    "$engine/Binaries/Mac/UnrealEditor-Cmd" "$PWD/Impactor.uproject" -ExecutePythonScript="$PWD/Art/plants.py" -nullrhi -RenderOffscreen \
+      -unattended -nop4 -nosound -nosplash >> "$log" 2>&1
     code=$?
     ;;
   materials)

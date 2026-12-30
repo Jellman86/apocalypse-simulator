@@ -16,9 +16,7 @@ public:
 	{
 		Wall,
 		Roof,
-		Leaves,
-		Trunk,
-		Street,
+		Street = 4,
 		Field,
 		Car,
 		Water
@@ -30,7 +28,26 @@ public:
 	TArray<int32> Triangles;
 	TArray<FVector2D> Off, High, Luck, What;
 	TArray<FColor> Colours;
-	int32 Houses = 0, Trees = 0;
+	// Trees are not made of these points. Each is a copy of one that has grown in Art/forest.py.
+	enum class EPlant : uint8
+	{
+		Round,
+		Tall,
+		Spreading,
+		Spruce,
+		Pine,
+		Palm,
+		Count
+	};
+	struct FPlant
+	{
+		FVector At; // in metres
+		double Tall = 0, Turned = 0;
+		FVector2D Dice; // as `Luck`
+		EPlant Kind;
+	};
+	TArray<FPlant> Trees;
+	int32 Houses = 0;
 	bool bReal = false;
 	struct FBlock
 	{
@@ -61,7 +78,7 @@ private:
 	void Box(const FThing& Of, const FVector2D& At, const FVector2D& Along, const FVector2D& Half, double Low, double Up, int32 Piece, const FColor& Colour); // on a roof
 	// A standing building. The outline runs anticlockwise on a map, then come yards.
 	void Build(const std::vector<impact::MapRing>& Rings, double Foot, double Top, bool bFine, FRandomStream& Dice);
-	void Plant(const FVector2D& At, bool bNeedles, double Tall, bool bFine, FRandomStream& Dice);
+	void Plant(const FVector2D& At, bool bNeedles, double Tall, double Palms, FRandomStream& Dice);
 	void Park(const FVector2D& At, const FVector2D& Along, FRandomStream& Dice);
 	void Pave(const TArray<FVector2D>& Line, double Wide, int32 Type, double Z);
 	void Spread(const std::vector<impact::MapRing>& Rings, EKind Kind, double Z, const FColor& Colour);

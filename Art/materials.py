@@ -304,7 +304,7 @@ if(sharp.r>0. && atMax<.49) {
 }
 
 // Bright deserts are burnt out in those pictures: white, where the wide map of the Earth still has their colour. Snow is white in both.
-map=lerp(map,dot(map,.333)*plain/max(dot(plain,.333),.01),smoothstep(.22,.34,min(map.r,min(map.g,map.b)))*(1.-smoothstep(2.,5.,plain.b/max(plain.r,1e-4))));
+map=lerp(map,dot(map,.333)*plain/max(dot(plain,.333),.01),.55*smoothstep(.22,.34,min(map.r,min(map.g,map.b)))*(1.-smoothstep(2.,5.,plain.b/max(plain.r,1e-4))));
 
 // Borders and coasts, from how far away the nearest one is.
 float2 border=0.;
@@ -1539,13 +1539,13 @@ output(mask(weather, layer, "rgb"), "", "EMISSIVE_COLOR")
 output(mask(weather, layer, "a"), "", "OPACITY")
 finish(weather)
 
-# Houses and trees around the observer. How many of them fall, when, which way, and how much ash lies on them comes from the model.
+# Houses around the observer, and what else there is in a town. How many of them fall, when, which way, and how much ash lies on them comes from the model.
 # Which ones, and how they come down, is drawn.
 #   Off    = where this point is from the middle of its house or tree, in metres. X is north and Y is east
 #   High   = its height, and that of the whole thing
 #   Luck   = two numbers from 0 to 1 for each house or tree. The first says how much it takes to bring it down.
 #            For streets: how far across (-1 to 1) and how many metres along
-#   Kind   = 0 walls, 1 roofs, 2 leaves, 3 trunks, 4 streets, 5 fields, 6 cars, 7 water. Then the piece of the house, with 100 more for
+#   Kind   = 0 walls, 1 roofs, 4 streets, 5 fields, 6 cars, 7 water. Then the piece of the house, with 100 more for
 #            a strong one, or the kind of street
 #   Wall   = which way the wall or roof faces
 #   AxisX, AxisY, AxisZ = the axes of the mesh in the world
@@ -1572,8 +1572,6 @@ struct Fate {
   float2 i=floor(p), f=p-i; f=f*f*(3.-2.*f);
   float a=hash(dot(i,float2(7.13,31.7))), b=hash(dot(i+float2(1.,0.),float2(7.13,31.7))), c=hash(dot(i+float2(0.,1.),float2(7.13,31.7))), d=hash(dot(i+1.,float2(7.13,31.7)));
   return lerp(lerp(a,b,f.x),lerp(c,d,f.x),f.y); }
- // Clumps of about one unit across in space, from 0 to 1.
- float clump(float3 p) { return (patch(p.xy+.37*p.z)+patch(p.yz+17.+.31*p.x)+patch(p.zx+41.+.29*p.y))/3.; }
  float tree(float2 base,float2 luck,float4 blow,float4 fall,float4 clock) { float k=luck.x<fall.y ? smoothstep(0.,1.+.9*luck.y,when(base,luck,blow,clock)-.2*luck.y) : 0.; return k*k; }
 };
 Fate fate;
@@ -1620,15 +1618,6 @@ if(Kind.x>5.5) {
  float a=6.283*k*(1.+2.*Luck.y);
  float along=dot(p.xy,to);
  q=float3(p.xy-along*to+to*(along*cos(a)+(p.z-.7)*sin(a)+k*60.*(.4+Luck.y)),max((p.z-.7)*cos(a)-along*sin(a)+.7+3.*sin(3.14159*k),.05));
-} else if(Kind.x>1.5) {
- // A tree goes over with the wind and lies that way. One that stands bends while it blows.
- float k=fate.tree(base,Luck,Blow,Fall,Clock);
- if(dot(to,to)<.5) to=any;
- float tilt=1.46*k+(1.-k)*.45*saturate(4.*Fall.y+.1)*step(0.,after)*exp(-max(after,0.)/2.5)*(High.y>0. ? High.x/High.y : 0.)*dot(Blow.xy,Blow.xy);
- if(Kind.x<2.5) p.xy*=1.-.55*Fall.w*(.6+.4*Luck.y); // the leaves are gone
- float along=dot(p.xy,to);
- q=float3(p.xy-along*to+to*(along*cos(tilt)+p.z*sin(tilt)),max(p.z*cos(tilt)-along*sin(tilt)*(1.-.6*k),.15*k));
- q.xy+=to*k*Fall.z*30.*Luck.y;
 } else {
  float share=fate.share(Kind,Fall,Clock), k=fate.house(base,Luck,Blow,share,Clock,High.y);
  float piece=fate.hash(Luck.x*71.3+Luck.y*13.7+frac(Kind.y/100.)*317.), other=fate.hash(piece*57.1+1.3);
@@ -1651,7 +1640,7 @@ if(Kind.x>5.5) {
   if(Luck.x<Load.y) q.z=lerp(q.z,q.z*(.35+.2*piece),1.-k); // under the ash
  }
 }
-float sway=Kind.x>5.5 ? 0. : sin(6.2832*(Load.w*Clock.x+Luck.y))*Load.z*(Kind.x>1.5 ? 1.+.12*p.z : .10*min(p.z,30.));
+float sway=Kind.x>5.5 ? 0. : sin(6.2832*(Load.w*Clock.x+Luck.y))*Load.z*.10*min(p.z,30.);
 q.xy+=any*clamp(sway,-3.,3.);
 q-=float3(Off,High.x);
 return (AxisX*q.x+AxisY*q.y+AxisZ*q.z)*100.;
@@ -1666,7 +1655,7 @@ return (AxisX*q.x+AxisY*q.y+AxisZ*q.z)*100.;
 )
 output(moved, "", "WORLD_POSITION_OFFSET")
 near = node(houses, "WorldPosition", world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE)
-# Flat pieces, whichever way they lie. The crowns of trees are round, with leaves that point all ways.
+# Flat pieces, whichever way they lie.
 normal = custom(
     houses,
     FATE
@@ -1674,12 +1663,6 @@ normal = custom(
 float3 n=normalize(cross(ddy(P),ddx(P))+1e-12);
 n=dot(n,P)>0. ? -n : n;
 if(Kind.x>3.5 && Kind.x<5.5) return normalize(Round); // as round as the land they lie on
-if(Kind.x>1.5 && Kind.x<2.5) {
- float3 q=float3(Off,High.x)*3.7+Luck.x*90.;
- float near1=saturate(1.5-.7*length(fwidth(q)));
- float3 leaves=float3(fate.clump(q),fate.clump(q+27.),fate.clump(q+61.))-.5;
- n=normalize(normalize(Round)+leaves*(.7+1.1*near1)+.25*n);
-}
 return n;
 """,
     {**given, "P": (near, ""), "Round": (node(houses, "VertexNormalWS"), "")},
@@ -1804,15 +1787,7 @@ if(Kind.x<1.5) {
  }
  float speck=fate.hash(floor(dot(At,float3(.021,.033,.027))));
  c=lerp(c,float3(.22,.18,.145)*(.55+.9*speck),.6*k);
-} else if(Kind.x<2.5) {
- // Light and dark clumps of leaves, darker inside and below, and each tree with a green of its own.
- float3 q=float3(Off,High.x)+Luck.x*90.;
- float near1=saturate(1.6-1.2*length(fwidth(q*4.)));
- c*=lerp(float3(.80,.92,.85),float3(1.30,.98,.85),Luck.y);
- c*=(.50+.50*smoothstep(.2,.85,High.x/max(High.y,1.)))*(.60+.75*fate.clump(q*1.15))*lerp(1.,.55+.9*fate.clump(q*7.3),near1);
- c=lerp(c,float3(.055,.04,.03),Fall.w*.92);
-}
-else if(Kind.x>3.5 && Kind.x<4.5) {
+} else if(Kind.x>3.5 && Kind.x<4.5) {
  float x=abs(Luck.x), wide=fwidth(Luck.x)+.01;
  // Motorways, main roads and streets have a line in the middle and a pavement, lanes and paths have neither, and railways have rails.
  float walk=Kind.y>.5 && Kind.y<2.5 ? smoothstep(.70,.70+wide,x) : 0.;
@@ -1855,6 +1830,115 @@ output(look, "Emissive", "EMISSIVE_COLOR")
 output(look, "Rough", "ROUGHNESS")
 output(node(houses, "Constant", r=0.35), "", "SPECULAR")
 finish(houses)
+
+# The trees among them: Art/forest.py. They fall and burn as the houses do, and every tree is one instance.
+#   Own    = where it stands in metres north and east, and how high the ground is there
+#   Dice   = two numbers from 0 to 1 for each tree, and how tall it is
+#   Twig   = how much of the sky a twig sees, and a number from 0 to 1 for each, with 2 more for wood
+leaves_map, facing_map = (assets.load_asset(f"/Game/Trees/{name}") for name in ("T_Leaves", "T_Facing"))
+trees = material("M_Tree", two_sided=True, tangent_space_normal=False, blend_mode=u.BlendMode.BLEND_MASKED, opacity_mask_clip_value=0.4, shading_model=u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+if not WANTED or "M_Tree" in WANTED:
+    trees.set_editor_property("used_with_instanced_static_meshes", True, QUIET)
+
+
+def each(first):
+    # By way of the vertices, for on phones the pixels do not know which tree they belong to.
+    carried = node(trees, "VertexInterpolator")
+    assert lib.connect_material_expressions(node(trees, "PerInstanceCustomData3Vector", data_index=first), "", carried, "")
+    return carried
+
+
+stands = {name: node(trees, "PerInstanceCustomData3Vector", data_index=i) for name, i in (("Own", 0), ("Dice", 3))}
+place = node(trees, "LocalPosition", local_origin=u.LocalPositionOrigin.PRIMITIVE)
+given = {
+    "At": (place, ""),
+    **{name: (vector(trees, name), "RGBA") for name in ("Blow", "Fall", "Load", "Clock", "Harm", "Rings")},
+    "Falls": (node(trees, "TextureObjectParameter", parameter_name="Falls", texture=borders, sampler_type=KINDS[borders]), ""),
+    **{name: (vector(trees, name), "RGB") for name in ("AxisX", "AxisY", "AxisZ", "Fire")},
+}
+PLANT = """
+float2 Off=At.xy/100.-Own.xy, High=float2(At.z/100.-Own.z,Dice.z), Luck=Dice.xy;
+"""
+moved = custom(
+    trees,
+    PLANT
+    + FATE
+    + """
+if(gone) return -AxisZ*6000.;
+float3 p=float3(Off,High.x);
+float after=fate.when(base,Luck,Blow,Clock);
+float2 to=Blow.xy, any=float2(cos(6.283*Luck.y),sin(6.283*Luck.y));
+// It goes over with the wind and lies that way. One that stands bends while it blows.
+float k=fate.tree(base,Luck,Blow,Fall,Clock);
+if(dot(to,to)<.5) to=any;
+float share=saturate(High.x/max(High.y,1.));
+float tilt=1.46*k+(1.-k)*.45*saturate(4.*Fall.y+.1)*step(0.,after)*exp(-max(after,0.)/2.5)*share*dot(Blow.xy,Blow.xy);
+float along=dot(p.xy,to);
+float3 q=float3(p.xy-along*to+to*(along*cos(tilt)+p.z*sin(tilt)),max(p.z*cos(tilt)-along*sin(tilt)*(1.-.6*k),.15*k));
+if(k<=0.) q.z=lerp(q.z,p.z,step(p.z,0.)); // the foot goes into the ground
+q.xy+=to*k*Fall.z*30.*Luck.y;
+q.xy+=any*clamp(sin(6.2832*(Load.w*Clock.x+Luck.y))*Load.z*(1.+.12*max(p.z,0.)),-3.,3.);
+// A light wind, which every tree feels at another moment and its twigs more than its stem. That is drawn.
+float twig=Twig.y<1.5 ? 1. : 0.;
+q.xy+=(1.-k)*share*share*(.05*High.y*.12*sin(Clock.x*.9+6.283*Luck.x+.05*base.x)*any+twig*.03*float2(sin(Clock.x*2.3+40.*Twig.y),cos(Clock.x*1.9+53.*Twig.y)));
+q-=p;
+return (AxisX*q.x+AxisY*q.y+AxisZ*q.z)*100.;
+""",
+    {**given, **{name: (source, "") for name, source in stands.items()}, "Twig": (coordinates(trees, 1), "")},
+    u.CustomMaterialOutputType.CMOT_FLOAT3,
+)
+output(moved, "", "WORLD_POSITION_OFFSET")
+cut = {
+    "Tex": (node(trees, "TextureSample", texture=leaves_map, sampler_type=u.MaterialSamplerType.SAMPLERTYPE_COLOR), "RGBA"),
+    "Face": (node(trees, "TextureSample", texture=facing_map, sampler_type=u.MaterialSamplerType.SAMPLERTYPE_NORMAL), ""),
+}
+where = node(trees, "VertexInterpolator")
+assert lib.connect_material_expressions(place, "", where, "")
+known = {**given, "At": (where, ""), "Own": (each(0), ""), "Dice": (each(3), ""), "Twig": (coordinates(trees, 1), ""), "Bark": (coordinates(trees, 0), ""), **cut}
+known["Round"] = (node(trees, "VertexNormalWS"), "")
+look = custom(
+    trees,
+    PLANT
+    + FATE
+    + """
+float wood=Twig.y>1.5 ? 1. : 0., own=frac(Twig.y);
+float after=fate.when(base,Luck,Blow,Clock);
+float3 c=Tex.rgb;
+// Each tree has a green of its own, and it is darker where little light gets to.
+c*=lerp(float3(.80,.92,.85),float3(1.34,1.0,.85),Luck.y)*(.88+.24*own);
+float2 g=Bark.xy*float2(14.,2.6);
+float3 bark=float3(.105,.082,.064)*(.45+.75*fate.patch(g+Luck*40.)+.35*fate.patch(g*float2(2.7,3.1)));
+c=lerp(c,bark,wood);
+c*=lerp(.42,1.,saturate(Twig.x));
+// The blast tears off leaves, and heat burns them away. Which ones is drawn. Bare boughs are left.
+float bare=saturate(1.25*Fall.w+.85*Fall.y*step(.01,Fall.y))*step(0.,after+3.*step(.01,Fall.w));
+Mask=wood>.5 ? 1. : Tex.a*step(bare,own+.02);
+float3 n=normalize(Round);
+n=normalize(n+(1.-wood)*.8*(AxisX*Face.x+AxisY*Face.y));
+Facing=n;
+c=lerp(c,float3(.05,.04,.032),Fall.w*(.75+.2*wood)); // charred
+float up=dot(n,AxisZ);
+c=lerp(c,float3(.30,.285,.265),Load.x*saturate(up*1.3+.25));
+c=lerp(c,float3(.78,.81,.86),Fire.z*saturate(up*1.5+.05)); // snow
+// Light comes through leaves yellower than it went in.
+Through=(1.-wood)*(1.-saturate(Fall.w+Load.x+Fire.z))*c*float3(1.25,1.35,.55);
+return c;
+""",
+    known,
+    u.CustomMaterialOutputType.CMOT_FLOAT3,
+    extra=(
+        ("Mask", u.CustomMaterialOutputType.CMOT_FLOAT1),
+        ("Facing", u.CustomMaterialOutputType.CMOT_FLOAT3),
+        ("Through", u.CustomMaterialOutputType.CMOT_FLOAT3),
+    ),
+)
+output(look, "", "BASE_COLOR")
+output(look, "Mask", "OPACITY_MASK")
+output(look, "Facing", "NORMAL")
+output(look, "Through", "SUBSURFACE_COLOR")
+output(node(trees, "Constant", r=0.75), "", "ROUGHNESS")
+output(node(trees, "Constant", r=0.25), "", "SPECULAR")
+finish(trees)
 
 # Smoke and flames of the houses that burn around the observer. The way the smoke goes and how much light it stops come from the model
 # (ImpactSmoke.cpp). Its billows and the flames are drawn.
@@ -2281,7 +2365,7 @@ for(int i=0;i<maxSteps && t<to;i++) {
  // Where the stem of a cloud that hangs in the air ends, damp air turns to fog all at one height. That it frays there is drawn.
  // Around the axis the lumps are small, or they would be wider than the stem. Not so at the top, which would be as flat as a lid.
  // Fog that the shock leaves is calm. The dust that the wind behind it tears off the ground is not, and boils as it rolls outwards.
- float rolls=1.-smoothstep(.10,.28,p.z*invSmokeX);
+ float rolls=1.-smoothstep(.10,.28,p.z/max(.5*r,1./invSmokeX));
  float swell=.40*min(S,(.12+.34*(1.-mist.flat)*smoothstep(.62,.95,p.z*invSizeZ)+(Lean.w>1. ? .3*smoothstep(.25,.03,(p.z-Lean.w)*invLeanSpan) : 0.))*S+1.4*r)*(1.-lerp(.9,.45,rolls)*smoothstep(1.,1.3,sr));
  float gap=m0.w*R-.42*swell;
  // In whole strides, or all pixels would end up at the same distances from it and show as contour lines.

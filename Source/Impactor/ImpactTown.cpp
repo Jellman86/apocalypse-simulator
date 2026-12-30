@@ -77,48 +77,13 @@ private:
 	TBitArray<> Cells = TBitArray<>(false, Side * Side);
 };
 
-// A ball of triangles: an icosahedron, or one with each triangle cut in four.
-struct FBall
-{
-	TArray<FVector> Ways;
-	TArray<int32> Faces;
-
-	explicit FBall(bool bCut)
-	{
-		const double Golden = (1 + FMath::Sqrt(5.0)) / 2;
-		for (const double A : {-1.0, 1.0})
-			for (const double B : {-Golden, Golden})
-				Ways.Append({FVector(0, A, B).GetSafeNormal(), FVector(A, B, 0).GetSafeNormal(), FVector(B, 0, A).GetSafeNormal()});
-		const auto Edge = [this](int32 A, int32 B) { return FVector::DistSquared(Ways[A], Ways[B]) < 1.5; }; // 1.05 apart, or 1.70
-		for (int32 A = 0; A < 12; ++A)
-			for (int32 B = A + 1; B < 12; ++B)
-				for (int32 C = B + 1; C < 12; ++C)
-					if (Edge(A, B) && Edge(B, C) && Edge(C, A))
-						Faces.Append({A, B, C});
-		if (!bCut)
-			return;
-		TMap<FIntPoint, int32> Middles;
-		const auto Middle = [&](int32 A, int32 B) {
-			int32& Which = Middles.FindOrAdd(FIntPoint(FMath::Min(A, B), FMath::Max(A, B)), -1);
-			if (Which < 0)
-				Which = Ways.Add((Ways[A] + Ways[B]).GetSafeNormal());
-			return Which;
-		};
-		TArray<int32> Cut;
-		for (int32 i = 0; i < Faces.Num(); i += 3)
-		{
-			const int32 A = Faces[i], B = Faces[i + 1], C = Faces[i + 2], AB = Middle(A, B), BC = Middle(B, C), CA = Middle(C, A);
-			Cut.Append({A, AB, CA, B, BC, AB, C, CA, BC, AB, BC, CA});
-		}
-		Faces = MoveTemp(Cut);
-	}
-};
-
-// How far trees, cars and all the small things on a house go, for a phone, a tablet, a laptop and a large graphics card.
+// How far cars and all the small things on a house go, for a phone, a tablet, a laptop and a large graphics card.
 constexpr double Reaches[] = {260, 340, 420, 750};
 
 double Thins(double Metres, double Reach) { return 1 - FMath::SmoothStep(0.55 * Reach, Reach, Metres); }
 double NeedlesAt(double LatitudeDeg) { return FMath::SmoothStep(48.0, 62.0, FMath::Abs(LatitudeDeg)); }
+// Palms grow where it never freezes. How many of the trees of a warm place they are is our own.
+double PalmsAt(double LatitudeDeg) { return 0.3 * (1 - FMath::SmoothStep(20.0, 32.0, FMath::Abs(LatitudeDeg))); }
 double TreeHeight(bool bNeedles, FRandomStream& Dice) { return Dice.FRandRange(6.f, 13.f) * (bNeedles ? 1.25 : 1); }
 
 // The corners of an outline that matter: not those where it runs straight on.
@@ -275,146 +240,11 @@ void FImpactTown::Build(const std::vector<MapRing>& Rings, double Foot, double T
 	++Houses;
 }
 
-void FImpactTown::Plant(const FVector2D& At, bool bNeedles, double Tall, bool bFine, FRandomStream& Dice)
+void FImpactTown::Plant(const FVector2D& At, bool bNeedles, double Tall, double Palms, FRandomStream& Dice)
 {
-	// Trees with leaves are round, tall or spreading.
-	struct FShape
-	{
-		double Wide, Foot;
-	};
-	static constexpr FShape Shapes[] = {{0.31, 0.25}, {0.31, 0.25}, {0.22, 0.17}, {0.38, 0.32}};
-	const FShape& Shape = Any(Shapes, Dice);
-	const double Crown = Tall * (bNeedles ? 0.17 : Shape.Wide * Dice.FRandRange(0.88f, 1.12f)), Foot = Tall * (bNeedles ? 0.10 : Shape.Foot), Shade = Dice.FRandRange(0.8f, 1.15f);
-	const FColor Leaf = Shaded(bNeedles ? FColor(40, 54, 38) : FColor(64, 83, 48), Shade), Bark(84, 72, 60);
-	FThing Of;
-	Of.Middle = At, Of.Dice = FVector2D(Dice.FRand(), Dice.FRand()), Of.Tall = Tall;
-	const FVector Heart(At, 0.5 * (Foot + Tall)), Half(Crown, Crown, 0.5 * (Tall - Foot));
-	const auto Set = [&](const FVector& P, const FVector& Normal, double Light) { return Put(Of, FVector2D(P), P.Z, Leaves, 0, Normal, Shaded(Leaf, Light)); };
-	// A stem or a bough, thinner towards its end.
-	const auto Stem = [&](const FVector& From, const FVector& To, double Thick, double Thin, int32 Sides) {
-		const FVector Way = (To - From).GetSafeNormal(), Side = FVector::CrossProduct(Way, FMath::Abs(Way.Z) > 0.9 ? FVector::ForwardVector : FVector::UpVector).GetSafeNormal(), Over = FVector::CrossProduct(Way, Side);
-		const int32 First = Points.Num();
-		for (int32 k = 0; k < Sides; ++k)
-		{
-			const double Angle = k * UE_TWO_PI / Sides;
-			const FVector Out = Side * FMath::Cos(Angle) + Over * FMath::Sin(Angle), Low = From + Out * Thick, Top = To + Out * Thin;
-			Put(Of, FVector2D(Low), FMath::Max(Low.Z, 0.0), Trunk, 0, Out, Bark), Put(Of, FVector2D(Top), Top.Z, Trunk, 0, Out, Bark);
-		}
-		for (int32 k = 0; k < Sides; ++k)
-			Quad(First + 2 * k, First + 2 * ((k + 1) % Sides), First + 2 * ((k + 1) % Sides) + 1, First + 2 * k + 1);
-	};
-	const bool bClose = bFine && At.Size() < 0.4 * Reaches[FImpactPace::Size()];
-	const double Spin = Dice.FRandRange(0.f, UE_TWO_PI), Thick = 0.02 * Tall;
-	Stem(FVector(At, 0), FVector(At, bNeedles ? 0.9 * Tall : bClose ? Heart.Z : 1.5 * Foot), Thick, Thick * (bNeedles ? 0.2 : 0.6), bClose ? 6 : 3);
-	++Trees;
-	if (bFine && bNeedles)
-	{
-		// Boughs in tiers, each a skirt with a ragged edge that hangs down over the next.
-		const int32 Tiers = bClose ? 10 : 6, Points1 = bClose ? 16 : 10;
-		for (int32 Tier = 0; Tier < Tiers; ++Tier)
-		{
-			const double Up = static_cast<double>(Tier) / Tiers, Deep = (Tall - Foot) / Tiers, Low = Foot + (Tall - Foot) * Up, Wide = Crown * (1.08 - Up) * Dice.FRandRange(0.88f, 1.12f);
-			const double Turn = Spin + Tier * 2.4;
-			const int32 Tip = Set(FVector(At, FMath::Min(Low + 1.9 * Deep, Tall)), FVector::UpVector, 0.62);
-			const int32 First = Points.Num();
-			for (int32 k = 0; k < Points1; ++k)
-			{
-				const double Angle = Turn + (k + Dice.FRandRange(-0.25f, 0.25f)) * UE_TWO_PI / Points1, R = Wide * (k % 2 ? 0.66 : 1.0) * Dice.FRandRange(0.88f, 1.12f);
-				const FVector2D Out(FMath::Cos(Angle), FMath::Sin(Angle));
-				Set(FVector(At + Out * R, Low - (k % 2 ? -0.25 : 0.12) * Deep), FVector(Out, 0.45).GetSafeNormal(), k % 2 ? 0.8 : 1.08);
-			}
-			for (int32 k = 0; k < Points1; ++k)
-				Triangles.Append({Tip, First + k, First + (k + 1) % Points1});
-		}
-		return;
-	}
-	if (bFine)
-	{
-		// The crown is made of clumps, each at the end of a bough, and one in the middle. What lies inside another clump is left out.
-		static const FBall Coarse(false), Smooth(true);
-		const FBall& Ball = bClose ? Smooth : Coarse;
-		const int32 Many = bClose ? 15 : 8;
-		struct FClump
-		{
-			FVector Middle, Size;
-		};
-		TArray<FClump, TInlineAllocator<16>> Clumps;
-		Clumps.Add({Heart, Half * 0.62});
-		for (int32 i = 1; i < Many; ++i)
-		{
-			const double Z = FMath::Lerp(-0.62, 0.95, (i - 0.5) / (Many - 1)), Angle = Spin + i * 2.39996, R = FMath::Sqrt(1 - Z * Z);
-			const double Size = Crown * (bClose ? Dice.FRandRange(0.36f, 0.54f) : Dice.FRandRange(0.5f, 0.64f));
-			Clumps.Add({Heart + FVector(FMath::Cos(Angle) * R, FMath::Sin(Angle) * R, Z) * Half * (bClose ? Dice.FRandRange(0.52f, 0.74f) : Dice.FRandRange(0.42f, 0.6f)), FVector(Size, Size, 0.82 * Size)});
-			if (bClose && i % 3 == 1)
-				Stem(FVector(At, FMath::Lerp(Foot, Heart.Z, Dice.FRandRange(0.f, 0.8f))), Clumps.Last().Middle, 0.45 * Thick, 0.15 * Thick, 3);
-		}
-		TArray<TPair<int32, FVector>> Skin; // the points of it, and which way is out
-		for (int32 i = 0; i < Clumps.Num(); ++i)
-		{
-			TArray<FVector, TInlineAllocator<42>> Here;
-			TArray<int32, TInlineAllocator<42>> Index; // -1 until a triangle uses it
-			TArray<bool, TInlineAllocator<42>> Hidden; // inside another clump
-			for (const FVector& Way : Ball.Ways)
-			{
-				const FVector P = Clumps[i].Middle + Way * Clumps[i].Size * Dice.FRandRange(0.84f, 1.14f);
-				bool bHidden = false;
-				for (int32 j = 0; j < Clumps.Num() && !bHidden; ++j)
-					bHidden = j != i && ((P - Clumps[j].Middle) / Clumps[j].Size).SizeSquared() < 0.72;
-				Here.Add(P), Index.Add(-1), Hidden.Add(bHidden);
-			}
-			for (int32 k = 0; k < Ball.Faces.Num(); k += 3)
-			{
-				const int32* Face = &Ball.Faces[k];
-				if (Hidden[Face[0]] && Hidden[Face[1]] && Hidden[Face[2]])
-					continue;
-				for (int32 c = 0; c < 3; ++c)
-				{
-					int32& Which = Index[Face[c]];
-					const FVector& P = Here[Face[c]];
-					if (Which < 0)
-					{
-						const FVector Whole = ((P - Heart) / Half), Out = (0.55 * Ball.Ways[Face[c]] + 0.45 * Whole.GetSafeNormal()).GetSafeNormal();
-						// Less light gets inside the crown and under the clumps.
-						Which = Set(P, Out, (0.66 + 0.40 * FMath::SmoothStep(0.45, 1.0, Whole.Size())) * (0.88 + 0.12 * Ball.Ways[Face[c]].Z));
-						if (!Hidden[Face[c]])
-							Skin.Add({Which, Out});
-					}
-					Triangles.Add(Which);
-				}
-			}
-		}
-		// Close by, twigs that stand out from it.
-		for (int32 i = 0, Twigs = bClose && Skin.Num() ? 130 : 0; i < Twigs; ++i)
-		{
-			const TPair<int32, FVector>& Spot = Skin[Dice.RandHelper(Skin.Num())];
-			const FVector Out = Spot.Value, P = Points[Spot.Key] / 100 + FVector(Dice.GetUnitVector()) * 0.10 * Crown;
-			const FVector Aside = FVector::CrossProduct(Out, FVector(Dice.GetUnitVector())).GetSafeNormal(), Way = (Out + 0.8 * FVector(Dice.GetUnitVector())).GetSafeNormal();
-			const double Size = Dice.FRandRange(0.025f, 0.06f) * Tall, Light = Dice.FRandRange(0.8f, 1.15f);
-			const int32 First = Points.Num();
-			for (int32 c = 0; c < 3; ++c)
-				Set(P + (c == 2 ? Way * Size : Aside * (c ? 0.5 : -0.5) * Size - Out * 0.3 * Size), Out, Light);
-			Triangles.Append({First, First + 1, First + 2});
-		}
-		return;
-	}
-	// Far away it is two rings and a point above and below, each a little out of true.
-	const auto Add = [&](double Angle, double R, double Z) {
-		const FVector2D Out(FMath::Cos(Angle), FMath::Sin(Angle));
-		return Set(FVector(At + Out * R, Z), FVector(Out * FMath::Max(R, 0.01), bNeedles ? 0.35 * Crown : (Z - Heart.Z) * 2 * Crown / (Tall - Foot)).GetSafeNormal(), 0.94);
-	};
-	int32 Ring[2][6];
-	const int32 Under = Add(0, 0, Foot), Over = Add(0, 0, Tall);
-	for (int32 k = 0; k < 6; ++k)
-	{
-		const double Angle = Spin + k * UE_TWO_PI / 6;
-		Ring[0][k] = Add(Angle, Crown * Dice.FRandRange(0.75f, 1.25f) * (bNeedles ? 1 : 0.82), Foot + (Tall - Foot) * (bNeedles ? 0.1 : 0.26));
-		Ring[1][k] = Add(Angle + UE_TWO_PI / 12, Crown * Dice.FRandRange(0.75f, 1.25f) * (bNeedles ? 0.55 : 0.88), Foot + (Tall - Foot) * (bNeedles ? 0.52 : 0.68));
-	}
-	for (int32 k = 0; k < 6; ++k)
-	{
-		const int32 Next = (k + 1) % 6;
-		Triangles.Append({Under, Ring[0][Next], Ring[0][k], Ring[0][k], Ring[0][Next], Ring[1][k], Ring[0][Next], Ring[1][Next], Ring[1][k], Ring[1][k], Ring[1][Next], Over});
-	}
+	static constexpr EPlant Leafy[] = {EPlant::Round, EPlant::Round, EPlant::Tall, EPlant::Spreading}, Dark[] = {EPlant::Spruce, EPlant::Spruce, EPlant::Pine};
+	const EPlant Kind = bNeedles ? Any(Dark, Dice) : Dice.FRand() < Palms ? EPlant::Palm : Any(Leafy, Dice);
+	Trees.Add({FVector(At, 0), Tall, Dice.FRandRange(0.f, 360.f), FVector2D(Dice.FRand(), Dice.FRand()), Kind});
 }
 
 void FImpactTown::Park(const FVector2D& At, const FVector2D& Along, FRandomStream& Dice)
@@ -572,14 +402,13 @@ void FImpactTown::Settle(const impact::Terrain& Land)
 		constexpr double Step = 15, Steepest = 0.45;
 		return FVector2D(Height(Place + FVector2D(Step, 0)) - Height(Place - FVector2D(Step, 0)), Height(Place + FVector2D(0, Step)) - Height(Place - FVector2D(0, Step))).Size() > 2 * Step * Steepest;
 	};
-	const auto IsPlant = [this](int32 i) { const EKind Kind = static_cast<EKind>(FMath::RoundToInt32(What[i].X)); return Kind == Leaves || Kind == Trunk; };
 	TArray<int32> Out, Left;
 	Out.Reserve(Triangles.Num());
 	for (int32 t = 0; t < Triangles.Num(); t += 3)
 	{
 		if (!IsFlat(Triangles[t]))
 		{
-			if (bReal || IsPlant(Triangles[t]) || !IsCliff(FVector2D(Points[Triangles[t]]) / 100 - Off[Triangles[t]]))
+			if (bReal || !IsCliff(FVector2D(Points[Triangles[t]]) / 100 - Off[Triangles[t]]))
 				Out.Append(&Triangles[t], 3);
 			continue;
 		}
@@ -637,6 +466,8 @@ void FImpactTown::Settle(const impact::Terrain& Land)
 	}
 	for (FBlock& Block : Blocks)
 		Block.Foot = Height(Block.Middle);
+	for (FPlant& Tree : Trees)
+		Tree.At.Z = Height(FVector2D(Tree.At)); // the stem goes on for half a metre below
 }
 
 bool FImpactTown::Fits(const impact::StreetMap& Map, double PeopleKm2)
@@ -773,18 +604,18 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 			Out.Park(Kerb.Key, Kerb.Value, Dice);
 
 	// Trees: in the woods of the map, and between the houses as many as the land has. Fewer far away, where they are hard to see.
-	const double Needles = NeedlesAt(LatitudeDeg);
+	const double Needles = NeedlesAt(LatitudeDeg), Palms = PalmsAt(LatitudeDeg);
 	const auto Grow = [&](const FVector2D& At) {
 		if (At.Size() < 20 || At.Size() > ReachM || Taken.At(At))
 			return;
 		const bool bNeedles = Dice.FRand() < Needles;
-		Out.Plant(At, bNeedles, TreeHeight(bNeedles, Dice), At.Size() < FineM, Dice);
+		Out.Plant(At, bNeedles, TreeHeight(bNeedles, Dice), Palms, Dice);
 		Taken.Mark(At);
 	};
 	for (const FVector2D& At : Avenues)
-		if (At.Size() > 20 && !Roofed.At(At) && Out.Trees < MostTrees / 2)
-			Out.Plant(At, false, Dice.FRandRange(6.f, 10.f), At.Size() < FineM, Dice);
-	for (int32 i = 0, Tries = Woods.IsEmpty() ? 0 : FMath::Min(26000, FMath::RoundToInt32(WoodM2 / 45)); i < Tries && Out.Trees < 0.8 * MostTrees; ++i)
+		if (At.Size() > 20 && !Roofed.At(At) && Out.Trees.Num() < MostTrees / 2)
+			Out.Plant(At, false, Dice.FRandRange(6.f, 10.f), Palms, Dice);
+	for (int32 i = 0, Tries = Woods.IsEmpty() ? 0 : FMath::Min(26000, FMath::RoundToInt32(WoodM2 / 45)); i < Tries && Out.Trees.Num() < 0.8 * MostTrees; ++i)
 	{
 		const double Pick = Dice.FRand() * WoodM2;
 		const FWood& W = Woods[FMath::Min(Algo::LowerBoundBy(Woods, Pick, &FWood::Until), Woods.Num() - 1)];
@@ -868,7 +699,7 @@ FImpactTown FImpactTown::Invent(double PeopleKm2, double Wooded, double Latitude
 			for (int32 i = First; i < Out.Triangles.Num(); i += 3)
 				Taken.MarkTriangle(FVector2D(Out.Points[Out.Triangles[i]]) / 100, FVector2D(Out.Points[Out.Triangles[i + 1]]) / 100, FVector2D(Out.Points[Out.Triangles[i + 2]]) / 100);
 		}
-	const double Needles = NeedlesAt(LatitudeDeg);
+	const double Needles = NeedlesAt(LatitudeDeg), Palms = PalmsAt(LatitudeDeg);
 	for (int32 i = 0, Tries = FMath::RoundToInt32(5200 * Wooded * (Kept > 0.5 ? 0.45 : 1)); i < Tries; ++i)
 	{
 		const double Far = 28 + (ReachM - 28) * FMath::Pow(Dice.FRand(), 1.35), Way = Dice.FRandRange(0.f, UE_TWO_PI);
@@ -876,7 +707,7 @@ FImpactTown FImpactTown::Invent(double PeopleKm2, double Wooded, double Latitude
 		if (Dice.FRand() > Thins(Far, ReachM) || Taken.At(At))
 			continue;
 		const bool bNeedles = Dice.FRand() < Needles;
-		Out.Plant(At, bNeedles, TreeHeight(bNeedles, Dice), Far < FineM, Dice);
+		Out.Plant(At, bNeedles, TreeHeight(bNeedles, Dice), Palms, Dice);
 	}
 	return Out;
 }

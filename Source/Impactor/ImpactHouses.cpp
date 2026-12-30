@@ -17,6 +17,8 @@
 #include "ImpactCore/Relief.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
 
@@ -32,9 +34,25 @@ void UImpactHouses::Build(AActor& Owner, const TCHAR* Name)
 	Smoke->Build(Owner, *(FString(Name) + TEXT("Smoke")));
 	Falls = ImpactPicture::Make(RingCount, 2, PF_FloatRGBA, false);
 	Material->SetTextureParameterValue(TEXT("Falls"), Falls);
+	Leaves = UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_Tree.M_Tree")), this);
+	Leaves->SetTextureParameterValue(TEXT("Falls"), Falls);
+	static const TCHAR* const Names[] = {TEXT("Round"), TEXT("Tall"), TEXT("Spreading"), TEXT("Spruce"), TEXT("Pine"), TEXT("Palm")};
+	static_assert(UE_ARRAY_COUNT(Names) == static_cast<int32>(FImpactTown::EPlant::Count));
+	for (const TCHAR* Kind : Names)
+	{
+		UHierarchicalInstancedStaticMeshComponent* All = NewObject<UHierarchicalInstancedStaticMeshComponent>(&Owner, *(FString(Name) + Kind));
+		All->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Trees/SM_%s.SM_%s"), Kind, Kind)));
+		All->SetupAttachment(Mesh);
+		All->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		All->SetMaterial(0, Leaves);
+		All->SetNumCustomDataFloats(6);
+		All->SetVisibility(false);
+		All->RegisterComponent();
+		Trees.Add(All);
+	}
 }
 
-bool UImpactHouses::IsShown() const { return Mesh && Mesh->IsVisible() && Mesh->GetNumSections() > 0; }
+bool UImpactHouses::IsShown() const { return Mesh && Mesh->IsVisible() && (Mesh->GetNumSections() > 0 || Woods > 0); }
 
 // From Art/trees.py: half degrees from the north pole down and from 180 degrees west.
 double UImpactHouses::WoodedAt(const FVector2D& Place)
@@ -72,6 +90,28 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 			Mesh->CreateMeshSection(0, Town.Points, Town.Triangles, Town.Normals, Town.Off, Town.High, Town.Luck, Town.What, Town.Colours, {}, false);
 			Mesh->SetMaterial(0, Material);
 		}
+		Woods = Town.Trees.Num();
+		for (int32 Kind = 0; Kind < Trees.Num(); ++Kind)
+		{
+			UHierarchicalInstancedStaticMeshComponent& All = *Trees[Kind];
+			All.ClearInstances();
+			const double High = All.GetStaticMesh() ? All.GetStaticMesh()->GetBoundingBox().Max.Z : 0;
+			TArray<FTransform> Where;
+			TArray<float> Told; // see M_Tree
+			for (const FImpactTown::FPlant& Tree : Town.Trees)
+				if (static_cast<int32>(Tree.Kind) == Kind && High > 0)
+				{
+					Where.Emplace(FRotator(0, Tree.Turned, 0), Tree.At * 100, FVector(Tree.Tall * 100 / High));
+					for (const double V : {Tree.At.X, Tree.At.Y, Tree.At.Z, Tree.Dice.X, Tree.Dice.Y, Tree.Tall})
+						Told.Add(static_cast<float>(V));
+				}
+			if (Where.IsEmpty())
+				continue;
+			All.AddInstances(Where, false, false, false);
+			for (int32 i = 0; i < Where.Num(); ++i)
+				All.SetCustomData(i, MakeArrayView(&Told[6 * i], 6), false);
+			All.BuildTreeIfOutdated(true, true);
+		}
 	}
 	const auto Lay = [this](FImpactStreets::FMap Map) {
 		const std::shared_ptr<const impact::People> People = FImpactPlaces::People();
@@ -97,7 +137,7 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 		else
 			Lay(nullptr);
 	}
-	Mesh->SetVisibility(bOn && Laid && *Laid == Now);
+	Mesh->SetVisibility(bOn && Laid && *Laid == Now, true);
 	if (!Mesh->IsVisible())
 	{
 		Eye = FVector(0, 0, 30), Looked = FVector2D::ZeroVector;
@@ -108,7 +148,10 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 	const FVector East = FVector::CrossProduct(Place.Out, Place.North); // the scene is left-handed
 	Mesh->SetWorldLocationAndRotation((Place.Out * (impact::kEarthRadiusM + Place.UpM) - FVector(0, 0, impact::kEarthRadiusM)) * 100, FMatrix(Place.North, East, Place.Out, FVector::ZeroVector).Rotator());
 	const auto Level = [&](const FVector& V) { return FVector2D(FVector::DotProduct(V, Place.North), FVector::DotProduct(V, East)).GetSafeNormal(); };
-	const auto Set = [this](const TCHAR* Name, double X, double Y, double Z, double W) { Material->SetVectorParameterValue(Name, FLinearColor(static_cast<float>(X), static_cast<float>(Y), static_cast<float>(Z), static_cast<float>(W))); };
+	const auto Set = [this](const TCHAR* Name, double X, double Y, double Z, double W) {
+		for (UMaterialInstanceDynamic* Of : {Material.Get(), Leaves.Get()})
+			Of->SetVectorParameterValue(Name, FLinearColor(static_cast<float>(X), static_cast<float>(Y), static_cast<float>(Z), static_cast<float>(W)));
+	};
 	const FVector2D Way = Level(Fate.Way), To = Level(Place.Toward);
 	if (const FVector2D Look = Level(Place.Look); !Rings && (Looked.IsZero() || FVector2D::DotProduct(Looked, Look) < 0.97))
 		Looked = Look, Eye = FImpactTown::Lookout(Blocks, Look);

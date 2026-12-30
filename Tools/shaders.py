@@ -132,7 +132,7 @@ class Unreal(types.ModuleType):
 
 WIDE = {
     "WorldPosition": 3, "LocalPosition": 3, "CameraPositionWS": 3, "CameraVectorWS": 3, "VertexNormalWS": 3, "TextureCoordinate": 2,
-    "VectorParameter": 3, "VertexColor": 3,
+    "VectorParameter": 3, "VertexColor": 3, "PerInstanceCustomData3Vector": 3, "VertexInterpolator": 3, "TextureSample": 3,
 }
 RESULT = {"CMOT_FLOAT1": 1, "CMOT_FLOAT2": 2, "CMOT_FLOAT3": 3, "CMOT_FLOAT4": 4}
 
