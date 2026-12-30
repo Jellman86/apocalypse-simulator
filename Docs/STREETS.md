@@ -1,6 +1,8 @@
 # The town around you
 
-*From your place* shows what is really there: the buildings, streets, woods and water within 2.2 km of you, with only the larger buildings drawn near the far edge. Then the view shows what the disaster does to them.
+*From your place* shows what is really there: the buildings, streets, woods and water within 2.2 km of you. **Close up** shows the same around the place where a bomb or an asteroid comes down. Then the view shows what the disaster does to them.
+
+Further out come the main streets and the buildings that look largest from the middle, fewer and fewer with the distance. How far that goes depends on the machine: 3.6 km on a tablet, 5 km on a laptop and 7 km on a computer with a large graphics card. Phones stop at 2.2 km.
 
 ## Where the town comes from
 
@@ -8,7 +10,7 @@
 |---|---|
 | Outlines and heights of buildings, streets, railways, woods, lawns and water | [OpenStreetMap](https://www.openstreetmap.org), fetched as map squares from [OpenFreeMap](https://openfreemap.org) in [OpenMapTiles](https://openmaptiles.org/schema/) format |
 | Trees between the houses | Placed based on how green the ground is in NASA's satellite picture (`Content/Data/Trees.bin`, made by `Art/trees.py`) |
-| Colours, windows, shops, balconies, roofs, chimneys, parked cars, the trees along streets and the shapes and colours of all trees | Drawn. The map has the shape of a house, not its looks. Where it does not know the height, it says 5 m |
+| Colours, windows, shops, balconies, roofs, chimneys, parked cars, the trees along streets and the shapes and colours of all trees | Drawn. Six kinds of tree are grown twig by twig in [Blender](https://www.blender.org) (`Art/forest.py`). The map has the shape of a house, not its looks. Where it does not know the height, it says 5 m |
 | Waves on the sea and on a flood | As a wind of 5 m/s (18 km/h) makes them on the open sea. Those from 23 m to 40 cm long are drawn one by one, with the lengths and heights of [Pierson & Moskowitz 1964](https://doi.org/10.1029/JZ069i024p05181). They are about half a metre high. All of them together have the slope that Cox & Munk (1954, *J. Opt. Soc. Am.* 44, 838) measured from the glitter of the Sun. The wind and its direction are made up, and a real flood between houses is calmer |
 
 `StreetMap` in the physics library reads these squares and cuts building outlines into triangles. `street_tests` tests both steps, including cut-off or damaged files since they come over the internet.

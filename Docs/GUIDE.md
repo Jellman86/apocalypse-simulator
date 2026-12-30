@@ -374,6 +374,14 @@ You see **At its worst** and **Now** only when the app tracks how a value change
 
 A grey name means that effect does not happen, or that the app does not work it out for this event.
 
+### People
+
+**People** shows where they live: the lighter the land, the more people on each square kilometre. Press play, and dots turn red for those killed and blue for those hurt. Where one person in ten is killed, one dot in ten is red.
+
+The counts below the scale follow the clock. Click **In the end** for how it turns out, and point at the map to read a single place. The countries that lose the most people are listed with their numbers.
+
+Blue only appears for nuclear explosions, because the app does not work out how many are hurt by anything else ([where the numbers come from](PEOPLE.md)).
+
 ### Hills and mountains
 
 The close-up and the view from your place show the land as it lies, with a point about every 6 metres near the middle and fewer further out. How sharp the hills are depends on what each country has measured.

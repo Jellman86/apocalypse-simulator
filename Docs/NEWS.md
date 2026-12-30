@@ -1,20 +1,35 @@
 # What is new
 
-## 0.9
+## 0.8
+
+**The real town under the bomb**
+
+- The close-up now shows the real streets and buildings where the bomb or asteroid hits. You see what falls, what burns and what is left standing.
+- The fireball lights up the land around it.
+- The town no longer ends after two kilometres. On a computer it goes on for five to seven and thins out from there.
+- Trees are grown one twig at a time in Blender, and woods look like woods from the air.
 
 **Hills and mountains**
 
 - The ground rises and falls as it does in reality, in the close-up and around your place. Houses, streets and trees follow it.
-- Hills throw shadows, longer ones when the Sun is low.
+- Hills throw shadows, longer ones when the Sun is low, and the satellite pictures are sharper.
 - The numbers still assume level ground, so a town behind a mountain gets the same blast as one on the plain.
 
-## 0.8
+**People on the map**
+
+- Colour the map by **People** to see where they live. As the event goes on, those killed turn red and those hurt turn blue.
+- The numbers count up with it, and a list has the dead by country ([how to](GUIDE.md#people)).
 
 **Look inside a mushroom cloud**
 
 - Cut the cloud open in the close-up and colour it by temperature, by rising and sinking air, by turbulence, or by the dust, water or brown gas in it. Point at it to read the numbers ([how to](GUIDE.md#inside-a-cloud)).
 - Streaks show how the air rushes up through the middle and rolls back down around the outside.
 - It works for bombs, asteroids and volcanoes.
+
+**Closer to the photographs**
+
+- We held pictures from the app against photographs of real tests. Bombs now raise far less dust: it ends two to three fireballs out, and one that bursts as high as the bomb over Hiroshima raises hardly any ([sources](NUCLEAR.md#the-mushroom-cloud)).
+- Fireballs glow through cracks in the smoke for as long as they are hot enough.
 
 ## 0.7
 

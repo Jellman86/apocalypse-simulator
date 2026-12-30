@@ -21,7 +21,7 @@ The app loads three things while you look around, and keeps them on your disk, s
 |---|---|---|
 | Satellite pictures | [Mapterhorn](https://mapterhorn.com) | whenever the map or close-up shows a part of the Earth |
 | Hills and mountains | [Mapterhorn](https://mapterhorn.com) | in the close-up and when you look around *From your place* |
-| Streets and buildings | [OpenFreeMap](https://openfreemap.org) | when you look around *From your place* |
+| Streets and buildings | [OpenFreeMap](https://openfreemap.org) | in the close-up and when you look around *From your place* |
 
 As with any website, their servers see the internet address of your device and which squares of the map it requests, so they could tell roughly which places you look at. The app sends them nothing else: no place name, no identifier for you or your device, and no cookies. What they do with those requests is up to them: see the privacy pages of [Mapterhorn](https://mapterhorn.com/privacy-policy/) and [OpenFreeMap](https://openfreemap.org/privacy/).
 
