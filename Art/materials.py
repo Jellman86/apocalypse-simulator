@@ -265,6 +265,12 @@ float4 s;
 float3 sharp=Sharp.rgb*step(0.,dot(d,SharpAt+float3(0.,0.,R))); // and not on the far side of the globe
 float atMax=max(abs(at.x),abs(at.y));
 float3 match=1.;
+// Where a point of a picture covers many on the screen, what stands out from its surroundings is made to stand out more, for the pictures
+// are softer than their points. How much does so is also how rough the ground is, for the finer detail that is drawn below.
+float uneven=0.;
+#define CRISP(T,Wide,Metres) { float far4=1.-smoothstep(.3*Metres,1.5*Metres,fine); if(far4>0.) { \
+ float3 soft=Texture2DSampleLevel(T,T##Sampler,at/Wide+.5,2.2).rgb, stands=s.rgb-soft; \
+ uneven=lerp(uneven,saturate(3.*dot(abs(stands),.333)/max(dot(soft,.333),.01)),seen); s.rgb=clamp(s.rgb+.9*far4*stands,.45*s.rgb,1.8*s.rgb); } }
 if(sharp.b>0. && atMax<64.*.49) {
  LOOK(Near2,64.,750.)
  float seen=s.a*sharp.b*(1.-smoothstep(.40,.49,atMax/64.));
@@ -276,11 +282,13 @@ if(sharp.b>0. && atMax<64.*.49) {
 if(sharp.g>0. && atMax<8.*.49) {
  LOOK(Near1,8.,94.)
  float seen=s.a*sharp.g*(1.-smoothstep(.40,.49,atMax/8.));
+ CRISP(Near1,8.,94.)
  map=lerp(map,s.rgb*match,seen), finest=lerp(finest,94.,seen);
 }
 if(sharp.r>0. && atMax<.49) {
  LOOK(Near0,1.,11.7)
  float seen=s.a*sharp.r*(1.-smoothstep(.40,.49,atMax));
+ CRISP(Near0,1.,11.7)
  map=lerp(map,s.rgb*match,seen), finest=lerp(finest,11.7,seen);
 }
 
@@ -363,7 +371,21 @@ if(fine<.6*finest || Fronts.w>0. || Look.w>0. || Dusty.y>0. || Dusty.z>0. || (Zo
  }
  grain=weight>0. ? grain/weight : .5;
 }
-float3 c=(map*1.15+.004)*lerp(.62+.76*grain,1.,smoothstep(.05*finest,.6*finest,fine));
+// Finer than the pictures, the ground goes on as it is in them: rougher where they are rough, with each finer step somewhat fainter, as in
+// photos of land. Woods and meadows are round and full of small shadows. Drawn: nobody knows what lies there.
+float detail=.76*(grain-.5);
+if(finest<100.) {
+ float leafy=saturate(5.*(map.g-max(map.r,map.b))/max(map.g,.01)), cell=1.3*finest, strong=1., sum=0., all=1e-4;
+ for(int k=0;k<5;k++) {
+  float seen=smoothstep(1.5,5.,cell/fine);
+  if(seen<=0.) break;
+  float one=n.at(p/cell+k*17.3)-.5;
+  sum+=lerp(one,.22-abs(one),leafy)*strong*seen; all+=strong*strong;
+  cell*=.42; strong*=.8;
+ }
+ detail=clamp(sum/sqrt(all)*lerp(.55,2.2,uneven),-.55,.7);
+}
+float3 c=(map*1.15+.004)*lerp(1.+detail,1.,smoothstep(.05*finest,.6*finest,fine));
 
 // The sea of an Earth that turns more slowly. Where it is and how deep comes from the model, its colours and those of its floor are drawn.
 float drowned=0.;
