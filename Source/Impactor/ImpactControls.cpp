@@ -2832,6 +2832,8 @@ void FImpactControls::PlanViews()
 	const auto Built = [this] {
 		Do([this] { Rig().Snap(); });
 		Wait(0.5);
+		Until(60, [this] { return !Scene().GetHills()->IsLoading(); }); // the town stands on them
+		Wait(0.5);
 		Until(25, [this] { return !Scene().GetHouses()->IsWorking() && Scene().GetHouses()->IsShown(); });
 	};
 	const auto At = [this](double Seconds, const TCHAR* Name) {
@@ -2955,6 +2957,8 @@ void FImpactControls::PlanHomes()
 	using FFate = UImpactHouses::FFate;
 	const auto Built = [this] {
 		Do([this] { Rig().Snap(); });
+		Wait(0.5);
+		Until(60, [this] { return !Scene().GetHills()->IsLoading(); }); // the town stands on them
 		Wait(0.5);
 		Until(20, [this] { return !Scene().GetHouses()->IsWorking(); });
 	};
@@ -3160,6 +3164,8 @@ void FImpactControls::PlanSky()
 	using ECover = FImpactSky::ECover;
 	const auto Built = [this] {
 		Do([this] { Rig().Snap(); });
+		Wait(0.5);
+		Until(60, [this] { return !Scene().GetHills()->IsLoading(); }); // the town stands on them
 		Wait(0.5);
 		Until(25, [this] { return !Scene().GetHouses()->IsWorking() && Scene().GetHouses()->IsShown(); });
 	};
