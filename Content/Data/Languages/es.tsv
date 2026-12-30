@@ -1172,6 +1172,7 @@ Pick a line to go to that moment.	Elige uno para ir a ese momento.
 Pick a town to see what happens there.	Elige una ciudad para ver qué ocurre allí.
 Pick on map	elegir en el mapa
 Picture	Imagen
+Pictures in WebP	Imágenes en WebP
 Piece {0}	Trozo {0}
 Piece {0} alone	Solo el trozo {0}
 Piece {0} is the worst one here.	Para este lugar, el peor es el trozo {0}.
@@ -1992,7 +1993,7 @@ You would survive.	Sobrevivirías.
 Your chances are about even.	Tus probabilidades están más o menos al 50%.
 Your phone will be fine. The power station may not.	A tu teléfono no le pasará nada. A la central eléctrica, quizá.
 Your place	Tu lugar
-Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, the shape of the land from Amazon, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.	Tu lugar se guarda solo en este dispositivo. Las imágenes de satélite vienen de internet, de una empresa llamada EOX, la forma del terreno, de Amazon, y las calles y los edificios de alrededor de tu lugar, de un proyecto llamado OpenFreeMap. Sus servidores pueden ver qué zonas miras.
+Your place is kept on this device only. The satellite pictures and the shape of the land come from the internet, from a project called Mapterhorn, and the streets and buildings around your place from one called OpenFreeMap. Their servers can see which areas you look at.	Tu lugar se guarda solo en este dispositivo. Las imágenes de satélite y la forma del terreno vienen de internet, de un proyecto llamado Mapterhorn, y las calles y los edificios de alrededor de tu lugar, de otro llamado OpenFreeMap. Sus servidores pueden ver qué zonas miras.
 Your privacy	Tu privacidad
 Your town	Tu ciudad
 Your town, to see what happens there	Tu ciudad, para ver qué ocurre allí

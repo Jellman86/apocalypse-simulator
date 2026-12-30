@@ -71,7 +71,7 @@ Asteroids that burst in the air have their blast simulated in three dimensions, 
 
 The app speaks English, German, Spanish, French, Italian, Portuguese, Polish, Japanese and Chinese. It starts in your computer's language, and you can click the language name at the bottom of the first screen to change it. Because an AI model wrote the translations and no native speaker has checked them yet, corrections are welcome.
 
-Your place is stored on your computer only. The app downloads satellite pictures around the impact and your place from [EOX](https://cloudless.eox.at), the shape of the land from [Amazon's open data](https://registry.opendata.aws/terrain-tiles/), and the streets and buildings around your place from [OpenFreeMap](https://openfreemap.org), so their servers see which areas you look at. Click **About and credits** on the first screen and untick **Load satellite pictures, hills and streets** to stop that.
+Your place is stored on your computer only. The app downloads satellite pictures and the shape of the land around the impact and your place from [Mapterhorn](https://mapterhorn.com), and the streets and buildings around your place from [OpenFreeMap](https://openfreemap.org), so their servers see which areas you look at. Click **About and credits** on the first screen and untick **Load satellite pictures, hills and streets** to stop that.
 
 ## Without Unreal
 
@@ -88,4 +88,4 @@ cmake -S . -B out && cmake --build out && ctest --test-dir out --output-on-failu
 
 ## Credits
 
-Map, satellite pictures, borders and town names come from NASA, EOX, Natural Earth and GeoNames, and streets and buildings from OpenStreetMap via OpenFreeMap. See [Art/Source/CREDITS.md](Art/Source/CREDITS.md).
+Map, satellite pictures, borders and town names come from NASA, Copernicus, Natural Earth and GeoNames, and streets and buildings from OpenStreetMap via OpenFreeMap. See [Art/Source/CREDITS.md](Art/Source/CREDITS.md).

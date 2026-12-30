@@ -494,11 +494,11 @@ void AImpactPawn::Tick(float DeltaSeconds)
 			Look = FQuat::Slerp(Look, FRotationMatrix::MakeFromXZ(Scene->FromEarth(From.Forward), Scene->FromEarth(From.Up)).ToQuat(), Flight);
 		Flight *= FMath::Exp(-DeltaSeconds * 3.0);
 	}
-	if (View != EView::Map && !IsFarOff())
+	if (View != EView::Map && (!IsFarOff() || Flight > 0.001))
 	{
-		// Above the hills too, also on the way there.
+		// Above the hills too, also on the way there and back.
 		const FVector Out = Eye - Centre;
-		Eye += Out.GetSafeNormal() * FMath::Max(0.0, R + Scene->HillM(Out.GetSafeNormal()) + (View == EView::Home ? 3 : FMath::Max(3.0, 0.01 * DistanceM)) - Out.Size());
+		Eye += Out.GetSafeNormal() * FMath::Max(0.0, R + Scene->HillM(Out.GetSafeNormal()) + (View == EView::Home || IsFarOff() ? 3 : FMath::Max(3.0, 0.01 * DistanceM)) - Out.Size());
 	}
 	// The camera remembers where it was, so without this a single bad number would leave the screen black for good.
 	if (Eye.ContainsNaN() || Look.ContainsNaN() || !FMath::IsFinite(DistanceM) || DistanceM <= 0)

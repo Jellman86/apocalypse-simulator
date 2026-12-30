@@ -493,7 +493,7 @@ For asteroids of 10 km or more, up to four extra files come from the detailed si
 
 **Your place** stays on your computer. The app remembers it for the next time.
 
-**Satellite pictures** come from [EOX](https://cloudless.eox.at), the shape of the land from [Amazon's open data](https://registry.opendata.aws/terrain-tiles/), and the streets and buildings around your place come from [OpenFreeMap](https://openfreemap.org). Their servers can see which areas you look at. To stop this, click **About and credits** at the bottom of the first screen and untick **Load satellite pictures, hills and streets**. The app remembers that choice, and you find the same switch under **What to show** in the results. Without them, the map is less sharp, the land is level and the town around you is an invented one.
+**Satellite pictures** and the shape of the land come from [Mapterhorn](https://mapterhorn.com), and the streets and buildings around your place come from [OpenFreeMap](https://openfreemap.org). Their servers can see which areas you look at. To stop this, click **About and credits** at the bottom of the first screen and untick **Load satellite pictures, hills and streets**. The app remembers that choice, and you find the same switch under **What to show** in the results. Without them, the map is less sharp, the land is level and the town around you is an invented one.
 
 ## 9. Questions
 
@@ -547,4 +547,4 @@ Trust these most: the width of craters on land, the blast of nuclear weapons whe
 
 ---
 
-The ground in the pictures is from EOxCloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016) and from NASA. Hills are from the Terrain Tiles by Mapzen and Tilezen, made from many open maps of heights. Streets and buildings are from OpenFreeMap © OpenMapTiles, with data from OpenStreetMap. See [all credits](../Art/Source/CREDITS.md).
+The ground in the pictures is from Mapterhorn (contains modified Copernicus Sentinel data) and from NASA. Hills are from Mapterhorn too, made from many open maps of heights. Streets and buildings are from OpenFreeMap © OpenMapTiles, with data from OpenStreetMap. See [all credits](../Art/Source/CREDITS.md).
