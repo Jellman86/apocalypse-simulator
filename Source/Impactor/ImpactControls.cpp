@@ -2711,7 +2711,9 @@ void FImpactControls::PlanCity()
 	Take(TEXT("asteroid"));
 	Enter(TEXT("Impact"), TEXT("53.4808, -2.2426"));
 	Enter(TEXT("Diameter"), TEXT("60 m"));
+	Enter(TEXT("Speed"), TEXT("20 km/s"));
 	Click(TEXT("Iron"));
+	Do([this] { impact::Scenario Steep = Scene().GetScenario(); Steep.angleDeg = 45; Scene().SetScenario(Steep, true); });
 	Click(TEXT("Simulate"));
 	Click(TEXT("Close up"));
 	Ready();
