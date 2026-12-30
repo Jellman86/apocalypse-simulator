@@ -639,15 +639,15 @@ float3 p=Where/100., d=normalize(float3(p.xy,p.z+R)), apart=float3(d.xy*R,(d.z-1
 if(dot(d,HillsAt)<.5) return float4(N,1.);
 float2 at=float2(dot(apart,HillsEast),-dot(apart,HillsNorth));
 float far=max(abs(at.x),abs(at.y)), pixel=max(length(ddx(at)),length(ddy(at)))*.5;
-const float half4[4]={3000.,12000.,96000.,768000.};
+const float reach[4]={3000.,12000.,96000.,768000.};
 float4 s=float4(128./255.,128./255.,1.,1.);
 float lit=1.;
 for(int i=3;i>=0;i--) {
- if(far>=half4[i]*.995) continue;
- float mip=clamp(log2(pixel/(half4[i]/512.)),0.,5.), edge=exp2(mip)/2048.;
- float2 uv=(clamp(at/half4[i]*.5+.5,edge,1.-edge)+float2(i&1,i>>1))*.5;
+ if(far>=reach[i]*.995) continue;
+ float mip=clamp(log2(pixel/(reach[i]/512.)),0.,5.), edge=exp2(mip)/2048.;
+ float2 uv=(clamp(at/reach[i]*.5+.5,edge,1.-edge)+float2(i&1,i>>1))*.5;
  float4 t=Slopes.SampleLevel(View.MaterialTextureBilinearClampedSampler,uv,mip);
- float share=t.a*(1.-smoothstep(.85,.99,far/half4[i]));
+ float share=t.a*(1.-smoothstep(.85,.99,far/reach[i]));
  s=lerp(s,t,share);
  if(Hills.y>.5) lit=lerp(lit,Lit.SampleLevel(View.MaterialTextureBilinearClampedSampler,uv,0.).r,share);
 }

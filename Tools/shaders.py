@@ -207,6 +207,11 @@ class Compiler:
 COMMON = """
 struct FView { uint StateFrameIndexMod8; float RealTimeSeconds; float GameTime; };
 SamplerState SharedSampler;
+// As in Unreal, where a variable of that name would become a type.
+#define half float
+#define half2 float2
+#define half3 float3
+#define half4 float4
 struct FParameters { float4 SvPosition; };
 static FView View; static FParameters Parameters;
 #define Texture2DSampleLevel(T,S,U,L) T.SampleLevel(S,U,L)

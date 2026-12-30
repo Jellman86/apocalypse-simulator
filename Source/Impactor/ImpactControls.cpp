@@ -2440,9 +2440,9 @@ void FImpactControls::PlanHills()
 		{TEXT("rio"), TEXT("Rio de Janeiro"), -22.9519, -43.2105, TEXT("-22.905, -43.18"), TEXT("100 kt")},
 		{TEXT("edinburgh"), TEXT("Edinburgh"), 55.9533, -3.1883, TEXT("55.9440, -3.1618"), TEXT("15 kt")},
 	};
-	Take(TEXT("weapon"));
 	for (const FPlace& Place : Places)
 	{
+		Take(TEXT("weapon"));
 		const FString Id = FString(TEXT("hills_")) + Place.Id;
 		Do([this, &Place] { Scene().SetHome({Place.Name, Place.Latitude, Place.Longitude}); });
 		Enter(TEXT("Impact"), Place.Bomb);
