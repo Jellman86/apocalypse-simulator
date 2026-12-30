@@ -19,7 +19,7 @@ MapPoint Mapped(const FVector2D& P) { return {P.Y, P.X}; }
 // To the right of the way from A to B on a map: outwards, if the outline runs anticlockwise.
 FVector2D Outwards(const FVector2D& A, const FVector2D& B) { return FVector2D(-(B.Y - A.Y), B.X - A.X).GetSafeNormal(); }
 
-const FColor Walls[] = {{214, 205, 188}, {196, 178, 150}, {166, 110, 84}, {186, 160, 134}, {222, 220, 214}, {150, 92, 72}, {176, 168, 156}};
+const FColor Walls[] = {{214, 205, 188}, {196, 178, 150}, {166, 124, 102}, {186, 160, 134}, {222, 220, 214}, {148, 102, 84}, {176, 168, 156}};
 const FColor Tops[] = {{122, 62, 44}, {92, 58, 46}, {74, 74, 78}, {104, 98, 92}, {138, 78, 56}, {62, 60, 62}};
 const FColor Slabs[] = {{186, 182, 174}, {160, 158, 154}, {204, 196, 182}, {142, 148, 154}, {176, 160, 142}};
 const FColor Flats[] = {{120, 118, 114}, {98, 96, 94}, {138, 132, 124}, {112, 84, 70}};
@@ -80,6 +80,7 @@ private:
 // How far cars and all the small things on a house go, for a phone, a tablet, a laptop and a large graphics card.
 constexpr double Reaches[] = {260, 340, 420, 750};
 
+constexpr int32 Forests[] = {2500, 5000, 12000, 36000}; // trees, for the same four. A real wood has some ten times as many
 double Thins(double Metres, double Reach) { return 1 - FMath::SmoothStep(0.55 * Reach, Reach, Metres); }
 double NeedlesAt(double LatitudeDeg) { return FMath::SmoothStep(48.0, 62.0, FMath::Abs(LatitudeDeg)); }
 // Palms grow where it never freezes. How many of the trees of a warm place they are is our own.
@@ -484,7 +485,6 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 {
 	// As much as the graphics card can take: triangle corners in all, and how far trees, cars and the like go.
 	static constexpr int32 Corners[] = {260000, 400000, 520000, 1300000};
-	static constexpr int32 Forests[] = {2500, 4000, 6000, 12000};
 	const int32 MostPoints = Corners[FImpactPace::Size()], MostTrees = Forests[FImpactPace::Size()];
 	const double FineM = Reaches[FImpactPace::Size()];
 	constexpr double Clear = 14; // nothing stands closer to the observer
@@ -615,7 +615,7 @@ FImpactTown FImpactTown::Of(const impact::StreetMap& Map, double Wooded, double 
 	for (const FVector2D& At : Avenues)
 		if (At.Size() > 20 && !Roofed.At(At) && Out.Trees.Num() < MostTrees / 2)
 			Out.Plant(At, false, Dice.FRandRange(6.f, 10.f), Palms, Dice);
-	for (int32 i = 0, Tries = Woods.IsEmpty() ? 0 : FMath::Min(26000, FMath::RoundToInt32(WoodM2 / 45)); i < Tries && Out.Trees.Num() < 0.8 * MostTrees; ++i)
+	for (int32 i = 0, Tries = Woods.IsEmpty() ? 0 : FMath::RoundToInt32(FMath::Min(2.2 * MostTrees, WoodM2 / 45)); i < Tries && Out.Trees.Num() < 0.8 * MostTrees; ++i)
 	{
 		const double Pick = Dice.FRand() * WoodM2;
 		const FWood& W = Woods[FMath::Min(Algo::LowerBoundBy(Woods, Pick, &FWood::Until), Woods.Num() - 1)];
@@ -700,7 +700,7 @@ FImpactTown FImpactTown::Invent(double PeopleKm2, double Wooded, double Latitude
 				Taken.MarkTriangle(FVector2D(Out.Points[Out.Triangles[i]]) / 100, FVector2D(Out.Points[Out.Triangles[i + 1]]) / 100, FVector2D(Out.Points[Out.Triangles[i + 2]]) / 100);
 		}
 	const double Needles = NeedlesAt(LatitudeDeg), Palms = PalmsAt(LatitudeDeg);
-	for (int32 i = 0, Tries = FMath::RoundToInt32(5200 * Wooded * (Kept > 0.5 ? 0.45 : 1)); i < Tries; ++i)
+	for (int32 i = 0, Tries = FMath::RoundToInt32(Forests[FImpactPace::Size()] * 1.6 * Wooded * (Kept > 0.5 ? 0.3 : 1)); i < Tries; ++i)
 	{
 		const double Far = 28 + (ReachM - 28) * FMath::Pow(Dice.FRand(), 1.35), Way = Dice.FRandRange(0.f, UE_TWO_PI);
 		const FVector2D At = FVector2D(FMath::Cos(Way), FMath::Sin(Way)) * Far;

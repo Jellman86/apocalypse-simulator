@@ -133,11 +133,11 @@ def needles(dice, base):
     for start, end, thick in twigs:
         sheet.twig(start, end, thick, 0.3 * thick, BARK)
         way, long = (end - start).normalized(), (end - start).length
-        for i in range(int(long / 0.0042)):
-            at = start + way * long * (i + dice.random()) * 0.0042 / long
+        for i in range(int(long / 0.0028)):
+            at = start + way * long * (i + dice.random()) * 0.0028 / long
             turn = (1 if i % 2 else -1) * dice.uniform(0.35, 1.15)
             out = Vector((way.x * math.cos(turn) - way.y * math.sin(turn), way.x * math.sin(turn) + way.y * math.cos(turn), dice.uniform(-0.3, 0.6)))
-            length, side = dice.uniform(0.018, 0.028), Vector((-out.y, out.x, 0)).normalized() * 0.0024
+            length, side = dice.uniform(0.018, 0.028), Vector((-out.y, out.x, 0)).normalized() * 0.0031
             lift = Vector((0, 0, 0.004))
             sheet.shape([at - side + lift, at + side + lift, at + out * length + lift], [[0, 1, 2]], green(dice, base, 0.3))
     return sheet
@@ -155,11 +155,11 @@ def tuft(dice, base):
     for start, end in stems:
         sheet.twig(start, end, 0.011, 0.005, BARK)
         way, long = (end - start).normalized(), (end - start).length
-        for i in range(int(long / 0.0022)):
+        for i in range(int(long / 0.0015)):
             at = start + way * long * dice.random()
             turn = dice.uniform(-1.25, 1.25)
             out = Vector((way.x * math.cos(turn) - way.y * math.sin(turn), way.x * math.sin(turn) + way.y * math.cos(turn), dice.uniform(-0.3, 0.7)))
-            length, side = dice.uniform(0.09, 0.15), Vector((-out.y, out.x, 0)).normalized() * 0.0035
+            length, side = dice.uniform(0.09, 0.15), Vector((-out.y, out.x, 0)).normalized() * 0.0043
             sheet.shape([at - side, at + side, at + out * length], [[0, 1, 2]], green(dice, base, 0.3))
     return sheet
 
@@ -586,8 +586,8 @@ def write(name, level, mesh):
 
 
 # For each level: the thinnest bough against the height of the tree, how many sides it has, how many of its points are kept, the share of twigs
-# and how much larger they are. The last has some 34 flat ones.
-LEVELS = ((0.0024, 8, 1, 1.0, 1.0), (0.0055, 5, 2, 0.42, 1.42), (0.012, 4, 3, 0.13, 2.25), (0.02, 3, 7, 0.0, 3.0))
+# and how much larger they are. The last has 34 flat ones, or 60 on a spruce.
+LEVELS = ((0.0024, 8, 1, 1.0, 1.0), (0.0055, 5, 2, 0.45, 1.45), (0.012, 4, 3, 0.17, 2.2), (0.02, 3, 7, 0.0, 3.0))
 TREES = {
     "Round": lambda: broadleaf(3, 12, 0.36, 0.20, "broad", 1.35),
     "Tall": lambda: broadleaf(8, 15, 0.23, 0.18, "light", 1.45),
@@ -611,7 +611,7 @@ for name, make in TREES.items():
         if name == "Palm":
             fronds(tree, mesh, (1, 1, 0.5, 0.5)[level], (6, 4, 3, 2)[level])
         else:
-            leaves(tree, mesh, share if level < 3 else 34 / len(tree.cards), larger, sky, level == 3)
+            leaves(tree, mesh, share if level < 3 else (60 if name == "Spruce" else 34) / len(tree.cards), larger, sky, level == 3)
         write(name, level, mesh)
         counts.append(sum(len(f) - 2 for f in mesh.faces))
     print(f"TREE {name}: {len(tree.cards)} twigs, triangles {counts}")
