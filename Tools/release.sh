@@ -15,9 +15,11 @@ files=(Saved/Package/Common-Apocalypse-Simulator-$number.dmg(N) Saved/Package/Co
 (( ${#files} )) || { echo "No installers of $number in Saved/Package"; exit 1; }
 draft=(--draft)
 [[ "${2:-}" == "--publish" ]] && draft=()
-# What Docs/NEWS.md says about 0.4 goes with 0.4.0, 0.4.1 and so on.
-news="$(awk -v head="## ${number%.*}" '$0 == head { on = 1; next } /^## / { on = 0 } on' Docs/NEWS.md | sed -E "s|\]\(([A-Z]+\.md)\)|](https://github.com/$(gh repo view --json nameWithOwner -q .nameWithOwner)/blob/$version/Docs/\1)|g")"
-[[ -n "$news" ]] || { echo "Docs/NEWS.md says nothing about ${number%.*}"; exit 1; }
+# 0.6 and 0.6.1 are both under "## 0.6". The app writes its version into its log.
+minor="$(cut -d. -f1,2 <<< "$number")"
+grep -qE "^ProjectVersion=$minor(\.|\$)" Config/DefaultGame.ini || { echo "Set ProjectVersion in Config/DefaultGame.ini to $number first"; exit 1; }
+news="$(awk -v head="## $minor" '$0 == head { on = 1; next } /^## / { on = 0 } on' Docs/NEWS.md | sed -E "s|\]\(([A-Z]+\.md)\)|](https://github.com/$(gh repo view --json nameWithOwner -q .nameWithOwner)/blob/$version/Docs/\1)|g")"
+[[ -n "$news" ]] || { echo "Docs/NEWS.md says nothing about $minor"; exit 1; }
 ( cd Saved/Package && shasum -a 256 "${files[@]:t}" > "Checksums-$number.txt" )
 gh release create "$version" "${files[@]}" "Saved/Package/Checksums-$number.txt" --target "$(git rev-parse HEAD)" \
   --title "Common Apocalypse Simulator $number" --notes "$news" "${draft[@]}"
