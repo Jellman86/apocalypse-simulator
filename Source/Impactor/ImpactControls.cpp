@@ -4771,6 +4771,44 @@ void FImpactControls::PlanBaked()
 	});
 
 	Do([Ref] {
+		ImpactBake::Restore();
+		IFileManager::Get().DeleteDirectory(*Ref->RootDir, false, true);
+	});
+
+	// 4. With the files that ship with the app, no ready-made event is worked out again. What is lands in an empty folder.
+	if (const FString Shipped = ImpactBake::Shipped(); !Shipped.IsEmpty())
+	{
+		Do([Ref, Shipped] { ImpactBake::Override(Shipped, Ref->CacheDir, UTF8_TO_TCHAR(ImpactBake::CurrentStamp().c_str()), impact::kBakeDesktopCapBytes); });
+		for (const TCHAR* Which : {TEXT("may2024"), TEXT("turkey2023"), TEXT("burst2022"), TEXT("nepal2015"), TEXT("chelyabinsk"), TEXT("tohoku2011"), TEXT("haiti2010"), TEXT("sumatra2004"), TEXT("flare2004"), TEXT("pinatubo"),
+			TEXT("quebec1989"), TEXT("alaska1964"), TEXT("tsar_bomba"), TEXT("valdivia1960"), TEXT("castle_bravo"), TEXT("nagasaki"), TEXT("hiroshima"), TEXT("tunguska"), TEXT("sanfrancisco1906"), TEXT("carrington"), TEXT("tambora"),
+			TEXT("barringer"), TEXT("toba"), TEXT("eltanin"), TEXT("ries"), TEXT("chicxulub"), TEXT("cascadia"), TEXT("shakeout"), TEXT("nankai"), TEXT("gnomon"), TEXT("sundial"), TEXT("miss2012"), TEXT("2024yr4"), TEXT("wr104"),
+			TEXT("yellowstone"), TEXT("betelgeuse"), TEXT("levy"), TEXT("swarm"), TEXT("dark"), TEXT("taken"), TEXT("oval"), TEXT("furnace"), TEXT("moon"), TEXT("planet"), TEXT("slow"), TEXT("still"), TEXT("sudden"), TEXT("quarter"),
+			TEXT("hangs"), TEXT("near"), TEXT("brighter"), TEXT("dimmer"), TEXT("sunout"), TEXT("giant")})
+		{
+			const TSharedRef<double> Busy = MakeShared<double>(0);
+			Do([Ref, Busy] {
+				IFileManager::Get().DeleteDirectory(*Ref->CacheDir, false, true);
+				Ref->StartedAt = *Busy = FPlatformTime::Seconds();
+			});
+			Watch(Which);
+			Until(300, [this, Is, Busy] {
+				if (Is(EState::Working) || !Scene().GetProgress().Tasks().IsEmpty())
+					*Busy = FPlatformTime::Seconds();
+				return FPlatformTime::Seconds() > *Busy + 1;
+			});
+			Check(FString::Printf(TEXT("\"%s\" opens with what came with the app"), Which), [Ref, Busy] {
+				TArray<FString> Again;
+				IFileManager::Get().FindFilesRecursive(Again, *Ref->CacheDir, TEXT("*.bake"), true, false);
+				FString Names;
+				for (const FString& One : Again)
+					Names += (Names.IsEmpty() ? TEXT("") : TEXT(", ")) + FPaths::GetCleanFilename(One);
+				const double Took = *Busy - Ref->StartedAt;
+				UE_LOG(LogTemp, Display, TEXT("BAKED ready after %.1f s"), Took);
+				return (Names.IsEmpty() ? FString() : FString::Printf(TEXT("worked out again: %s. "), *Names)) + (Took < 10 ? FString() : FString::Printf(TEXT("%.1f s. "), Took));
+			});
+		}
+	}
+	Do([Ref] {
 		FImpactReady::Want(false);
 		ImpactBake::Restore();
 		IFileManager::Get().DeleteDirectory(*Ref->RootDir, false, true);

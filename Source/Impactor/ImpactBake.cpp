@@ -143,6 +143,11 @@ void Restore()
 		impact::BakeStore::global().configure(Initial.ReadOnlyDir, Initial.CacheRoot, Initial.Stamp, Initial.CapBytes);
 }
 
+FString Shipped()
+{
+	return Initial.ReadOnlyDir.empty() || impact::readBakeStamp(Initial.ReadOnlyDir).empty() ? FString() : FString(UTF8_TO_TCHAR(Initial.ReadOnlyDir.c_str()));
+}
+
 bool CanCache()
 {
 	return !impact::BakeStore::global().cacheDir().empty();
