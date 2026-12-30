@@ -2387,7 +2387,7 @@ void FImpactControls::CheckInside(const FString& Name, impact::Inside What)
 						continue;
 					const TOptional<UImpactCloud::FReading> There = Scene().GetCloud()->At(Eye / 100, Ray);
 					// Well inside of it, where nothing shines through.
-					if (!There || (impact::CloudFilm::kDustM2Kg * There->Is.dustKgM3 + impact::CloudFilm::kDropsM2Kg * There->Is.dropsKgM3) * 0.1 * F.radiusM < 1)
+					if (!There || (impact::CloudFilm::kDustM2Kg * There->Is.dustKgM3 + impact::CloudFilm::kDropsM2Kg * There->Is.dropsKgM3) * 0.1 * F.radiusM < 0.3)
 						continue;
 					const FColor Pixel = Pixels[Y * Width + X];
 					const double Place = FMath::Clamp(Scale.place(There->Is.of(What)), 0.0, 1 - 1.0 / Scale.stops.size());
@@ -2503,6 +2503,8 @@ void FImpactControls::PlanInside()
 	};
 	const auto Row = [](Inside What) { return FString(TEXT("Inside ")) + impact::scale(What).id; };
 	Watch(TEXT("hiroshima"));
+	Click(TEXT("Map"));
+	Wait(0.3);
 	Check(TEXT("On the map there is no cloud to look into"), [this] { return True(TEXT("No button"), Rig().IsMap() && !Tagged(TEXT("Look inside"))); });
 	Click(TEXT("Close up"));
 	Ready();
@@ -2529,9 +2531,22 @@ void FImpactControls::PlanInside()
 	// The hot air shoots up through the middle, where one can read it off.
 	Do([this, Cloud] {
 		const double High = Scene().CloudNow().smokeMiddleM;
-		FVector2D Pixel;
-		if (Player().ProjectWorldLocationToScreen(FVector(0, 0, High) * 100, Pixel))
-			Move(Pixel);
+		FVector2D Pixel, Best;
+		if (!Player().ProjectWorldLocationToScreen(FVector(0, 0, High) * 100, Pixel))
+			return;
+		// The wind bends the cloud, so look to both sides for its middle.
+		double Nearest = 1e30;
+		for (int32 i = -400; i <= 400; ++i)
+		{
+			FVector Eye, Ray;
+			const FVector2D Here = Pixel + FVector2D(i, 0);
+			if (!Player().DeprojectScreenPositionToWorld(Here.X, Here.Y, Eye, Ray))
+				continue;
+			if (const TOptional<UImpactCloud::FReading> There = Cloud().At(Eye / 100, Ray); There && There->SideM < Nearest)
+				Nearest = There->SideM, Best = Here;
+		}
+		if (Nearest < 1e30)
+			Move(Best);
 	});
 	Wait(0.3);
 	Check(TEXT("The pointer reads the value there"), [this, Cloud] {
