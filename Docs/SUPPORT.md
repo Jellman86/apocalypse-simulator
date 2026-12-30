@@ -13,7 +13,7 @@ The [guide](GUIDE.md) explains every screen. [How it compares with real events](
 
 ## What people run into
 
-**A large asteroid takes minutes to work out.** From 10 km wide, the app simulates how the rock of the Earth flows. **Stop here and play** shows what is ready so far. If only the tsunami is left, **Start now** plays while the rest is worked out. To skip the wait, untick **Work everything out before it starts** in the settings on the first screen.
+**A large asteroid takes minutes to work out.** The ready-made events open at once, because their results come with the app. Your own are worked out the first time you play them. From 10 km wide, the app simulates how the rock of the Earth flows. **Stop here and play** shows what is ready so far. If only the tsunami is left, **Start now** plays while the rest is worked out. To skip the wait, untick **Work everything out before it starts** in the settings on the first screen.
 
 **It stutters, or the computer gets warm.** Choose **Save power** in the settings. The numbers stay the same.
 
@@ -28,7 +28,7 @@ Quit the app and delete it, then delete these folders:
 | Where you got it | Folders |
 |---|---|
 | Mac App Store | `~/Library/Containers/io.github.jellman86.CommonApocalypseSimulator` |
-| Downloaded for a Mac | `~/Library/Application Support/Epic/Impactor` and `~/Library/Logs/Impactor` |
-| Windows | `%LOCALAPPDATA%\Impactor` |
+| Downloaded for a Mac | `~/Library/Application Support/Epic/Impactor`, `~/Library/Logs/Impactor` and `~/Library/Caches/CommonApocalypseSimulator` |
+| Windows | `%LOCALAPPDATA%\Impactor` and `%LOCALAPPDATA%\CommonApocalypseSimulator` |
 
 On a Mac, choose **Go > Go to Folder** in the Finder and paste the path. Files you saved yourself are in a folder called Common Apocalypse Simulator in your Documents, or in your Downloads if the app came from the Mac App Store. Delete that folder too if you no longer want them.

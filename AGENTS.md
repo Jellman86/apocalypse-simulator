@@ -32,6 +32,7 @@ Common Apocalypse Simulator shows asteroid and comet impacts, nuclear explosions
 - `Cloud` in the core simulates mushroom clouds, and `ImpactCloud` draws them. `Sound` works out what can be heard at a place and when, and `ImpactEars` and `ImpactSound` play it. `Veil` follows the dust and soot of an asteroid for years, and `ImpactDark` runs it in the background.
 - `Danger` and `Deaths` in the core say what kills and how many people. `ImpactFate` looks through the towns around you, and `ImpactQuestions` answers the questions that people ask.
 - `StreetMap` in the core reads map tiles. `ImpactStreets` and `ImpactTiles` load them, and `ImpactTown` and `ImpactHouses` build your town from them.
+- `Bake` in the core stores finished simulations, and `ImpactBake` tells it where. `Tools/bake.cpp` makes the files for the ready-made events that ship with the app (`Content/Data/Baked`, not in Git). They are only valid for the exact sources of the core that made them, so any change there means baking again.
 
 ## Commands
 
@@ -39,6 +40,7 @@ Common Apocalypse Simulator shows asteroid and comet impacts, nuclear explosions
 cmake -S . -B out && cmake --build out && ctest --test-dir out --output-on-failure   # add -LE slow for all but the two longest
 ./out/impactor --preset tunguska --distance 40
 ./out/blast_probe 60 3000 20 35   # simulate the blast of one airburst: m, kg/m3, km/s, degrees
+./out/bake --platform desktop --threads 5   # work out the ready-made events, about an hour; the package scripts do it too
 Tools/unreal.sh build       # compile the Unreal project
 Tools/unreal.sh materials   # regenerate Content/Materials from Art/materials.py
 python3 Tools/shaders.py    # check the shader code in it, in a second and without Unreal

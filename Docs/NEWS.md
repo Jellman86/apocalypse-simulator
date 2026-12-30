@@ -26,6 +26,12 @@
 - Streaks show how the air rushes up through the middle and rolls back down around the outside.
 - It works for bombs, asteroids and volcanoes.
 
+**Hardly any waiting**
+
+- Every ready-made event opens at once. The asteroid that ended the dinosaurs used to take four minutes to work out.
+- What you have simulated once is kept, so the same settings open at once the next time ([what is stored, and how to delete it](PRIVACY.md)).
+- The download is about twice as large for it.
+
 **Closer to the photographs**
 
 - We held pictures from the app against photographs of real tests. Bombs now raise far less dust: it ends two to three fireballs out, and one that bursts as high as the bomb over Hiroshima raises hardly any ([sources](NUCLEAR.md#the-mushroom-cloud)).
