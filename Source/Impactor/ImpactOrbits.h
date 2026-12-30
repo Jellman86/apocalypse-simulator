@@ -17,6 +17,7 @@ public:
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args);
+	void Turn(double Yaw, double Pitch, double Closer);
 	void Reset() { Zoom = 1, Turned = 0, Raised = 52; }
 	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(400, 300); }
 	virtual bool ComputeVolatility() const override { return true; }

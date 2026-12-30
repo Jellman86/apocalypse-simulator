@@ -1,5 +1,6 @@
 // What lies over the picture itself: the handles that fold the panels away, and the dial that turns the view.
 #include "ImpactMode.h"
+#include "ImpactOrbits.h"
 #include "ImpactPanel.h"
 #include "ImpactScene.h"
 #include "ImpactText.h"
@@ -62,7 +63,7 @@ public:
 		TurnBy = Args._Turn, North = Args._North, CanTurn = Args._CanTurn;
 		SetCanTick(true);
 	}
-	bool IsHeld() const { return bHeld; }
+	bool IsHeld() const { return bHeld && HasMouseCapture(); }
 	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(Wide(), Wide()); }
 	virtual bool ComputeVolatility() const override { return true; }
 	virtual FCursorReply OnCursorQuery(const FGeometry&, const FPointerEvent&) const override { return FCursorReply::Cursor(EMouseCursor::Hand); }
@@ -70,11 +71,14 @@ public:
 	virtual void Tick(const FGeometry& Geometry, double Now, float DeltaSeconds) override
 	{
 		SLeafWidget::Tick(Geometry, Now, DeltaSeconds);
+		bHeld = IsHeld(); // the view may have changed in the meantime, and the dial with it
 		if (bHeld)
 			Go(70 * FMath::Min(DeltaSeconds, 0.1f));
 	}
 	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override
 	{
+		if (Event.GetEffectingButton() != EKeys::LeftMouseButton)
+			return FReply::Unhandled();
 		bHeld = true;
 		Aim(Geometry, Event);
 		Go(6); // so that a short click does something as well
@@ -88,8 +92,10 @@ public:
 		Aim(Geometry, Event);
 		return FReply::Handled();
 	}
-	virtual FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent&) override
+	virtual FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent& Event) override
 	{
+		if (!bHeld || Event.GetEffectingButton() != EKeys::LeftMouseButton)
+			return FReply::Unhandled();
 		bHeld = false;
 		return FReply::Handled().ReleaseMouseCapture();
 	}
@@ -140,15 +146,17 @@ private:
 // ---- Folding the panels away ---------------------------------------------------------------------------------
 
 float SImpactPanel::SideShown() const { return bSide ? SideWidth : 0; }
-float SImpactPanel::BarShown() const { return Screen == EScreen::Results && bBar ? BarHeight : 0; }
+float SImpactPanel::BarShown() const { return Screen == EScreen::Results && bBar ? BarTall() : 0; }
 bool SImpactPanel::HasColumn() const { return Screen == EScreen::Results && Rig() && !Rig()->IsOrbits() && (bShowOpen || Rig()->IsMap() || HasSky()); }
 
 void SImpactPanel::FoldAll()
 {
-	if (Scene.IsValid() && Scene->Readying().IsOn())
-		return; // it covers them all
-	const bool bAny = bSide || (Screen == EScreen::Results && (bBar || (bColumn && HasColumn())));
-	bSide = bBar = bColumn = !bAny;
+	if (Screen == EScreen::Start)
+		return; // there is nothing else to see there
+	if (Screen == EScreen::Setup)
+		bSide = !bSide;
+	else
+		bSide = bBar = bColumn = !(bSide || bBar || (bColumn && Rig() && !Rig()->IsOrbits()));
 }
 
 // On the edge of a panel, or on that of the window while the panel is folded away.
@@ -168,8 +176,14 @@ TSharedRef<SWidget> SImpactPanel::SmallBar()
 {
 	return When([this] { return Screen == EScreen::Results && !bBar; }, SNew(SPane).BorderImage(&FLook::Get().Panel).Padding(FMargin(10, 6, 16, 6))
 		[ SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ PlayButton("Play small", 28) ]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10, 0, 0, 0)[ Aside([this] { return ClockSays(); }, 15) ] ]);
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ PlayButton("Play small", ForFingers() ? 44 : 28) ]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10, 0, 0, 0)[ Aside([this] { return Scene.IsValid() && Scene->IsWaiting() ? Say(TEXT("waiting for the simulation")) : ClockSays() + TEXT(" ") + ClockSince(); }, 15) ] ]);
+}
+
+void SImpactPanel::TurnOrbits(double Yaw, double Pitch, double Closer)
+{
+	if (Orbits)
+		Orbits->Turn(Yaw, Pitch, Closer);
 }
 
 // ---- Turning the view ----------------------------------------------------------------------------------------
@@ -195,14 +209,14 @@ TSharedRef<SWidget> SImpactPanel::LookAround()
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[ When([this] { return Rig() && Rig()->IsTurned(); }, SNew(SBorder).Padding(1).BorderImage(&FLook::Get().White).BorderBackgroundColor(Hex(0x111111))
 				[ Small(FWords([] { return Say(TEXT("Reset the view")); }), [this] { if (Rig()) Rig()->Straighten(); }, "Reset view", 15) ]) ]
 			// Until somebody has turned it for the first time.
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[ When([this] { return Screen == EScreen::Results && !bTurnedOnce && Rig() && !Rig()->IsTurned() && Scene.IsValid() && !Scene->bPickingHome; },
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[ When([this] { return Screen == EScreen::Results && !IsPlayedOut() && !bTurnedOnce && Rig() && !Rig()->IsTurned() && Scene.IsValid() && !Scene->bPickingHome; },
 				SNew(SBorder).BorderImage(&FLook::Get().White).BorderBackgroundColor(Dark.CopyWithNewOpacity(0.7f)).Padding(FMargin(10, 6)).Visibility(EVisibility::HitTestInvisible)
 				[ SNew(SBox).MaxDesiredWidth(230)[ Words([this] {
 					if (!Rig())
 						return FString();
 					if (ForFingers())
 						return Rig()->IsMap() ? Say(TEXT("Drag to move the map. The dial tilts it.")) : Say(TEXT("Drag to look around, or use the dial."));
-					return Rig()->IsMap() ? Say(TEXT("Drag to move the map. Hold Shift and drag to tilt it.")) : Rig()->IsHome() ? Say(TEXT("Drag to look around, or use the arrow keys.")) : Rig()->IsPlanet() ? Say(TEXT("Drag to turn the Earth. Hold Shift and drag to look past it.")) : Say(TEXT("Drag to look around. Hold Shift and drag to move sideways."));
+					return Rig()->IsMap() ? Say(TEXT("Drag to move the map. Hold Shift and drag to tilt it.")) : Rig()->IsHome() ? Say(TEXT("Drag to look around, or use the arrow keys.")) : Rig()->IsFarOff() ? Say(TEXT("Drag to turn the Earth. Hold Shift and drag to look past it.")) : Say(TEXT("Drag to look around. Hold Shift and drag to move sideways."));
 				}, 14) ] ]) ] ]);
 }
 

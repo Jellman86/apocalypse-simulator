@@ -225,10 +225,14 @@ TSharedRef<SWidget> SImpactPanel::MapButtons()
 			[ Words([Pictures] { return Pictures() ? Pictures()->Name + TEXT("  ") + Percent(FMath::Min(99, FMath::FloorToInt32(100 * Pictures()->Share))) : FString(); }, 14, false, Soft) ]) ];
 }
 
+bool SImpactPanel::IsPlayedOut() const { return Screen == EScreen::Results && Scene.IsValid() && Scene->bPlayedOut && !Scene->bPickingHome && !Scene->Readying().IsOn(); }
+
 TSharedRef<SWidget> SImpactPanel::Aftermath()
 {
+	// On a small tablet the buttons have to do, or the card would cover the list of colours.
+	const FTest Low = [this] { return PictureArea && PictureArea->GetTickSpaceGeometry().GetLocalSize().Y < 780; };
 	const auto IsAt = [this](AImpactPawn::EView Which) { return Rig() && Rig()->GetView() == Which; };
-	const TSharedRef<SWrapBox> Ways = SNew(SWrapBox).PreferredSize(560).InnerSlotPadding(FVector2D(8, 8));
+	const TSharedRef<SWrapBox> Ways = SNew(SWrapBox).PreferredSize_Lambda([Low] { return Low() ? 470.f : 560.f; }).InnerSlotPadding(FVector2D(8, 8));
 	// The first one that fits is what most people want next.
 	const TSharedRef<TArray<FTest>> Before = MakeShared<TArray<FTest>>();
 	const auto Way = [&Ways, Before](FTest Fits, const TCHAR* Name, FAct Act, FName Tag) {
@@ -253,15 +257,16 @@ TSharedRef<SWidget> SImpactPanel::Aftermath()
 	}, "Aftermath elsewhere");
 	Way([this] { return IsComet() && Scene->Comet().Shown + 1 < static_cast<int32>(Scene->Comet().Pieces().size()); }, TEXT("Next piece"), [this] { ShowPiece(Scene->Comet().Shown + 1); }, "Aftermath next");
 	Way([] { return true; }, TEXT("Play again"), [this] { if (Scene.IsValid()) Scene->Restart(); }, "Aftermath again");
-	return When([this] { return Screen == EScreen::Results && Scene.IsValid() && Scene->bPlayedOut && !Scene->bPickingHome && !Scene->Readying().IsOn(); },
-		SNew(SPane).BorderImage(&FLook::Get().Panel).Padding(FMargin(18, 13, 14, 16))
+	Way(Low, TEXT("Close"), [this] { if (Scene.IsValid()) Scene->bPlayedOut = false; }, "Aftermath shut");
+	return When([this] { return IsPlayedOut(); },
+		SNew(SPane).Tag("Aftermath").BorderImage(&FLook::Get().Panel).Padding(FMargin(18, 13, 14, 16))
 		[ SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight()
-			[ SNew(SHorizontalBox)
+			[ When([Low] { return !Low(); }, SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[ Words(Say(TEXT("The aftermath")), 19, true) ]
-				+ SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Close")), [this] { if (Scene.IsValid()) Scene->bPlayedOut = false; }, "Aftermath close", 13) ] ]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 12)
-			[ SNew(SBox).WidthOverride(560)[ Words([this] { return Rig() && Rig()->IsMap() ? Say(ForFingers() ? TEXT("It has played to the end. Tap the map to see what happened there, or drag the timeline back.") : TEXT("It has played to the end. Point at the map to see what happened there, or drag the timeline back.")) : Say(TEXT("It has played to the end. Look around, or drag the timeline back.")); }, 15, false, Soft) ] ]
+				+ SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Close")), [this] { if (Scene.IsValid()) Scene->bPlayedOut = false; }, "Aftermath close", 13) ]) ]
+			+ SVerticalBox::Slot().AutoHeight()
+			[ When([Low] { return !Low(); }, SNew(SBox).WidthOverride(560).Padding(FMargin(0, 5, 0, 12))[ Words([this] { return Rig() && Rig()->IsMap() ? Say(ForFingers() ? TEXT("It has played to the end. Tap the map to see what happened there, or drag the timeline back.") : TEXT("It has played to the end. Point at the map to see what happened there, or drag the timeline back.")) : Say(TEXT("It has played to the end. Look around, or drag the timeline back.")); }, 15, false, Soft) ] ) ]
 			+ SVerticalBox::Slot().AutoHeight()[ Ways ] ]);
 }
 
@@ -343,7 +348,30 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 	const auto View = [this](AImpactPawn::EView Which) { return [this, Which] { return Rig() && Rig()->GetView() == Which; }; };
 	const auto Go = [this](AImpactPawn::EView Which) { return [this, Which] { if (Rig()) Rig()->Show(Which); }; };
 	using EView = AImpactPawn::EView;
-	return SNew(SHorizontalBox)
+	const auto Track = [&] {
+		return SNew(STrack).Tag("Timeline").Filled(true).Name([] { return Say(TEXT("Timeline")); }).Value([this] { return ClockSays() + TEXT(" ") + ClockSince(); })
+		.Place([this, PlaceOf] { return Scene.IsValid() ? PlaceOf(Scene->GetTime()) : 0.0; })
+		.Move([this, Fall, Bend](double At) {
+			if (!Scene.IsValid())
+				return;
+			Scene->bPlaying = false;
+			Scene->SetTime(At < Fall() ? Scene->StartTime() * FMath::Cube(1 - At / Fall()) : Scene->EndTime() * FMath::Pow((At - Fall()) / (1 - Fall()), Bend()));
+			Scene->bPlayedOut = At > 0.999;
+		})
+		.Marks([this, PlaceOf] {
+			TArray<STrack::FMark> Out;
+			if (!Scene.IsValid() || Screen != EScreen::Results)
+				return Out;
+			const auto Mark = [&](double Seconds, const FString& Name) { Out.Add({PlaceOf(Seconds), Name, [this, Seconds] { Scene->SetTime(Seconds); }}); };
+			Mark(0, IsNuclear() ? Say(TEXT("Explosion")) : IsQuake() ? Say(TEXT("Earthquake")) : IsStar() ? Say(TEXT("Rays")) : IsVolcano() ? Say(TEXT("Eruption")) : IsSolar() ? Say(TEXT("Flare")) : IsPass() ? Say(TEXT("Closest to the Sun")) : IsRush() ? Say(TEXT("Stop")) : IsStill() ? Say(TEXT("Slows down")) : IsMoon() ? Upper(Say(TEXT("start"))) : IsSunlight() ? (Scene->Sunlight().Change().share > 0 || Scene->Sunlight().Change().years > 0 ? Upper(Say(TEXT("start"))) : Upper(Say(TEXT("dark")))) : Scene->Sim().summary().outcome == Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
+			const double Clock0 = StoryStart();
+			for (const FEvent& E : Story())
+				if (E.Seconds + Clock0 <= Scene->EndTime())
+					Mark(IsPass() ? E.Seconds : FMath::Max(0.0, E.Seconds + Clock0), Upper(E.Short));
+			return Out;
+		});
+	};
+	const TSharedRef<SWidget> Row = SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, 2, 18, 0)
 		[ PlayButton("Play", 36) ]
 		+ SHorizontalBox::Slot().AutoWidth()
@@ -355,29 +383,12 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 						return FString();
 					return Scene->IsWaiting() ? Say(TEXT("waiting for the simulation")) : ClockSince();
 				}, 14, false, Soft) ] ] ]
-		+ SHorizontalBox::Slot().Padding(4, 2, 22, 0)
-		[ SNew(STrack).Tag("Timeline").Filled(true).Name([] { return Say(TEXT("Timeline")); }).Value([this] { return ClockSays() + TEXT(" ") + ClockSince(); })
-			.Place([this, PlaceOf] { return Scene.IsValid() ? PlaceOf(Scene->GetTime()) : 0.0; })
-			.Move([this, Fall, Bend](double At) {
-				if (!Scene.IsValid())
-					return;
-				Scene->bPlaying = false;
-				Scene->SetTime(At < Fall() ? Scene->StartTime() * FMath::Cube(1 - At / Fall()) : Scene->EndTime() * FMath::Pow((At - Fall()) / (1 - Fall()), Bend()));
-				Scene->bPlayedOut = At > 0.999;
-			})
-			.Marks([this, PlaceOf] {
-				TArray<STrack::FMark> Out;
-				if (!Scene.IsValid() || Screen != EScreen::Results)
-					return Out;
-				const auto Mark = [&](double Seconds, const FString& Name) { Out.Add({PlaceOf(Seconds), Name, [this, Seconds] { Scene->SetTime(Seconds); }}); };
-				Mark(0, IsNuclear() ? Say(TEXT("Explosion")) : IsQuake() ? Say(TEXT("Earthquake")) : IsStar() ? Say(TEXT("Rays")) : IsVolcano() ? Say(TEXT("Eruption")) : IsSolar() ? Say(TEXT("Flare")) : IsPass() ? Say(TEXT("Closest to the Sun")) : IsRush() ? Say(TEXT("Stop")) : IsStill() ? Say(TEXT("Slows down")) : IsMoon() ? Upper(Say(TEXT("start"))) : IsSunlight() ? (Scene->Sunlight().Change().share > 0 || Scene->Sunlight().Change().years > 0 ? Upper(Say(TEXT("start"))) : Upper(Say(TEXT("dark")))) : Scene->Sim().summary().outcome == Outcome::Airburst ? Say(TEXT("Burst")) : Say(TEXT("Impact")));
-				const double Clock0 = StoryStart();
-				for (const FEvent& E : Story())
-					if (E.Seconds + Clock0 <= Scene->EndTime())
-						Mark(IsPass() ? E.Seconds : FMath::Max(0.0, E.Seconds + Clock0), Upper(E.Short));
-				return Out;
-			}) ]
+		+ SHorizontalBox::Slot().Padding(4, 2, 22, 0)[ When([this] { return !bNarrow; }, Track()) ]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 2, 24, 0)[ SNew(SBox).MinDesiredWidth(196)[ Speed ] ]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, 3, 0, 0)
 		[ Switch({{Say(TEXT("Solar system")), Go(EView::Orbits), View(EView::Orbits), [this] { return IsPass(); }}, {Say(TEXT("Map")), Go(EView::Map), View(EView::Map)}, {Say(TEXT("Planet")), Go(EView::Planet), View(EView::Planet), [this] { return Scene.IsValid() && IsRock() && Scene->GetScenario().diameterM >= 1000; }}, {Say(TEXT("Close up")), Go(EView::CloseUp), View(EView::CloseUp), [this] { return !IsStar() && !IsSolar() && !IsEverywhere(); }}, {Say(TEXT("From space")), Go(EView::CloseUp), View(EView::CloseUp), [this] { return IsStar(); }}, {Say(TEXT("From space")), Go(EView::Planet), View(EView::Planet), [this] { return IsSolar() || IsEverywhere(); }}, {Say(TEXT("From your place")), Go(EView::Home), View(EView::Home)}}, false) ];
+	// In a small window the line of time has a row to itself.
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Row ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ When([this] { return bNarrow; }, Track()) ];
 }

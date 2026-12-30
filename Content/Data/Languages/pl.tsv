@@ -1220,6 +1220,7 @@ Ries	Ries
 Ries, Germany	Ries, Niemcy
 Right above	Dokładnie nad
 Right at the centre, {0}.	W samym miejscu zdarzenia skutek jest taki: {0}.
+Right button, or Shift and drag	Prawy przycisk albo Shift i przeciąganie
 Right here	Dokładnie tutaj
 Right under the bomb the blast comes from above, so there is little wind	Tuż pod bombą podmuch nadchodzi z góry, więc wiatr jest słaby
 Right under the star	Dokładnie pod gwiazdą
@@ -1280,7 +1281,6 @@ Shaking felt by all, slight damage	Wstrząsy czują wszyscy, lekkie szkody
 Shaking felt indoors	Wstrząsy wyczuwalne w domach
 Shaking partly collapses buildings	Wstrząsy częściowo burzą budynki
 Shaking wrecks solid buildings	Wstrząsy niszczą solidne budynki
-Shift and drag	Shift i przeciąganie
 Ships and aircraft far from land lose their radio	Statki i samoloty daleko od lądu tracą łączność radiową
 Shoemaker-Levy 9	Shoemaker-Levy 9
 Shoemaker-Levy 9 hits the Earth	Shoemaker-Levy 9 uderza w Ziemię
@@ -1976,6 +1976,7 @@ Your place is kept on this device only. The satellite pictures come from the int
 Your privacy	Twoja prywatność
 Your town	Twoje miasto
 Your town, to see what happens there	Twoje miasto, by zobaczyć, co się tam stanie
+Zoom in and out	Przybliż i oddal
 a bus	autobus
 a dead star in the Milky Way	Martwa gwiazda w Drodze Mlecznej
 a fault {0} long and {1} wide, in {2}	uskok o długości {0} i szerokości {1}, w ciągu {2}

@@ -1200,6 +1200,7 @@ Ries	リース
 Ries, Germany	ドイツ・リース
 Right above	星が真上に見える場所
 Right at the centre, {0}.	まさに起きた場所ではこうなります：{0}。
+Right button, or Shift and drag	右ボタン、またはShiftを押しながらドラッグ
 Right here	まさにここ
 Right under the bomb the blast comes from above, so there is little wind	爆弾の真下では爆風が上から来るため、横風はほとんどありません
 Right under the star	星の真下
@@ -1260,7 +1261,6 @@ Shaking felt by all, slight damage	全員が感じる揺れ、軽い被害
 Shaking felt indoors	屋内で感じる揺れ
 Shaking partly collapses buildings	揺れで建物の一部が崩れる
 Shaking wrecks solid buildings	揺れで頑丈な建物が大きく壊れる
-Shift and drag	Shiftを押しながらドラッグ
 Ships and aircraft far from land lose their radio	陸から遠い船や飛行機の無線が通じなくなる
 Shoemaker-Levy 9	SL9彗星
 Shoemaker-Levy 9 hits the Earth	シューメーカー・レヴィ第9彗星が地球に衝突
@@ -1956,6 +1956,7 @@ Your place is kept on this device only. The satellite pictures come from the int
 Your privacy	プライバシー
 Your town	あなたの町
 Your town, to see what happens there	あなたの町で何が起こるか
+Zoom in and out	大きくする、小さくする
 a bus	バス
 a dead star in the Milky Way	天の川銀河の死んだ星
 a fault {0} long and {1} wide, in {2}	長さ{0}、幅{1}。{2}かけて動く

@@ -3612,12 +3612,13 @@ void FImpactControls::Pull(FKey Which, const FVector2D& From, const FVector2D& T
 void FImpactControls::PlanLook()
 {
 	const auto Shown = [this](const TCHAR* Tag) { return Tagged(Tag).IsValid(); };
-	const auto Seen = [this](double Left, double Low) {
+	constexpr double Low = 1; // the whole bar, however tall it is just now
+	const auto Seen = [this](double Left, double Below) {
 		const FMargin& Room = Cast<UImpactViewport>(Mode.GetWorld()->GetGameViewport())->Covered;
-		return Same(TEXT("Covered at the left"), Room.Left, Left) + Same(TEXT("Covered below"), Room.Bottom, Low);
+		return Same(TEXT("Covered at the left"), Room.Left, Left) + Same(TEXT("Covered below"), Room.Bottom, Below * Mode.Panel->BarTall());
 	};
 	const auto Faces = [this](double Degrees, double Within) { return Same(TEXT("Degrees from north"), FMath::Abs(FMath::FindDeltaAngleDegrees(Degrees, Rig().FacesDeg())), 0, Within); };
-	const float Side = SImpactPanel::SideWidth, Low = SImpactPanel::BarHeight;
+	const float Side = SImpactPanel::SideWidth;
 	Watch(TEXT("tunguska"));
 	ToTheEnd();
 	Press(EKeys::M);
@@ -3647,7 +3648,18 @@ void FImpactControls::PlanLook()
 	Check(TEXT("Twice, and all are there"), [=, this] { return Seen(Side, Low); });
 	Do([this] { Mode.Panel->FoldAll(); Mode.Panel->GoTo(EScreen::Start); });
 	Check(TEXT("The first screen is never hidden"), [=, this] { return Seen(Side, 0); });
+	Press(EKeys::Tab);
+	Check(TEXT("Not even by Tab"), [=, this] { return Seen(Side, 0) + True(TEXT("No handle"), !Shown(TEXT("Fold side"))); });
 	Do([this] { Mode.Panel->bColumn = Mode.Panel->bBar = true; });
+	Take(TEXT("asteroid"));
+	Press(EKeys::Tab);
+	Check(TEXT("Among the settings Tab hides only them"), [=, this] { return Seen(0, 0) + True(TEXT("The others stay open"), Mode.Panel->bColumn && Mode.Panel->bBar); });
+	Press(EKeys::Tab);
+	Click(TEXT("Impact value"));
+	Press(EKeys::Tab);
+	Check(TEXT("Nor does Tab hide anything while somebody types"), [=, this] { return Seen(Side, 0); });
+	Press(EKeys::Escape);
+	Do([] { FSlateApplication::Get().SetAllUserFocusToGameViewport(); });
 
 	// The map.
 	Watch(TEXT("tunguska"));
@@ -3655,7 +3667,10 @@ void FImpactControls::PlanLook()
 	Press(EKeys::M);
 	Do([this] { Rig().Snap(); });
 	Wait(1);
-	const FVector2D Middle(1000, 440);
+	// Between the panels, whatever the size of the window.
+	const FIntPoint Whole = Mode.GetWorld()->GetGameViewport()->Viewport->GetSizeXY();
+	const auto On = [Whole](double X, double Y) { return FVector2D(X * Whole.X / 1600, Y * Whole.Y / 1000); }; // as if it were 1600 by 1000
+	const FVector2D Middle = On(880, 440);
 	const auto Dial = [this](double Right, double Up) { return [=, this] {
 		const TSharedPtr<SWidget> It = Tagged(TEXT("Dial"));
 		return Centre(It) + FVector2D(Right, -Up) * 0.4 * It->GetTickSpaceGeometry().GetAbsoluteSize().X;
@@ -3691,12 +3706,51 @@ void FImpactControls::PlanLook()
 	Shot(TEXT("look_map_low"));
 	Click(TEXT("Zoom out"));
 	Click(TEXT("Zoom in"));
+	// In sight of the pole, where east and west change places on the far side. Right beside it nothing could follow, since north stays up.
+	for (const bool bBeyond : {false, true})
+	{
+		Do([this] { Rig().LookDownOn(82, 40, 1.2e6), Rig().Lean(-25, -30), Rig().Snap(); });
+		Wait(2.5);
+		const FVector2D Off = Middle + On(60, bBeyond ? -270 : 90), Goal = Off + On(-60, 15);
+		Do([this, Off, Held] { Player().PlaceAt(Off, Held->X, Held->Y); });
+		Do([this, Off] { Move(Off), Button(true); });
+		for (int32 i = 1; i <= 6; ++i)
+			Do([this, Off, Goal, i] { Move(FMath::Lerp(Off, Goal, i / 6.0)); });
+		Wait(0.3);
+		Check(bBeyond ? TEXT("Beyond the pole a tilted map follows the pointer too") : TEXT("Near the pole a tilted map follows the pointer"), [this, Goal, Held] {
+			double Latitude = 1e9, Longitude = 1e9, PixelM = 1;
+			Player().PlaceAt(Goal, Latitude, Longitude, &PixelM);
+			return Same(TEXT("Pixels off"), FMath::Acos(FMath::Min(1.0, FRotator(Held->X, Held->Y, 0).Vector() | FRotator(Latitude, Longitude, 0).Vector())) * impact::kEarthRadiusM / PixelM, 0, 6);
+		});
+		Do([this] { Button(false); });
+	}
+	Shot(TEXT("look_map_pole"));
 	Press(EKeys::M);
-	Wait(1.5);
+	Wait(3);
 	Check(TEXT("Asking for the map again puts it straight"), [=, this] { return Faces(0, 0.1) + Same(TEXT("Tilt"), Rig().TiltedDeg(), 0); });
 	Do([this] { SavedLatitude = Scene().ViewMiddle.X, SavedLongitude = Scene().ViewMiddle.Y; });
 	Hold(EKeys::Up, 0.4);
 	Check(TEXT("The arrow keys move the map"), [this] { return True(TEXT("Moved"), Scene().ViewMiddle.X != SavedLatitude) + Same(TEXT("Longitude"), Scene().ViewMiddle.Y, SavedLongitude, 0.01); });
+
+	const auto Clear = [this] {
+		const TSharedPtr<SWidget> Card = Tagged(TEXT("Aftermath"));
+		FString Problem = True(TEXT("The card is there"), Card.IsValid());
+		for (const TCHAR* Other : {TEXT("Dial"), TEXT("Reset view"), TEXT("Zoom in"), TEXT("What to show")})
+			if (const TSharedPtr<SWidget> One = Tagged(Other); One && Card && FSlateRect::DoRectanglesIntersect(One->GetTickSpaceGeometry().GetLayoutBoundingRect(), Card->GetTickSpaceGeometry().GetLayoutBoundingRect()))
+				Problem += FString::Printf(TEXT("It covers %s. "), Other);
+		return Problem;
+	};
+	Hold(EKeys::Down, 0.2);
+	Pull(EKeys::RightMouseButton, Middle, Middle + FVector2D(100, 0));
+	Do([this] { Scene().bPlayedOut = true; });
+	Wait(0.5);
+	Check(TEXT("The aftermath leaves the dial free"), Clear);
+	Shot(TEXT("look_aftermath"));
+	Do([this] { Mode.Panel->bSide = false; });
+	Click(TEXT("Aftermath elsewhere"));
+	Check(TEXT("Asking about another town opens the panel with the answer"), [this] { return True(TEXT("Open"), Mode.Panel->bSide); });
+	Press(EKeys::Escape);
+	Do([this] { Scene().bPlayedOut = false; });
 
 	// The close-up.
 	Press(EKeys::F);
@@ -3710,17 +3764,17 @@ void FImpactControls::PlanLook()
 	Click(TEXT("Reset view"));
 	Wait(1.5);
 	Check(TEXT("And the button puts it back"), [this, Was] { return Same(TEXT("Degrees off"), FMath::Abs(FMath::FindDeltaAngleDegrees(*Was, Rig().FacesDeg())), 0, 0.5); });
-	Do([this, Held] { Player().PlaceAt(FVector2D(1000, 640), Held->X, Held->Y); });
-	Pull(EKeys::RightMouseButton, FVector2D(1000, 640), FVector2D(700, 640));
-	Check(TEXT("The right button moves sideways over the ground"), [this, Was, Held] {
+	Do([this, Held, On] { Player().PlaceAt(On(1000, 640), Held->X, Held->Y); });
+	Pull(EKeys::RightMouseButton, On(1000, 640), On(700, 640));
+	Check(TEXT("The right button moves sideways over the ground"), [this, Was, Held, On] {
 		double Latitude = 1e9, Longitude = 1e9, PixelM = 0;
-		const bool bGround = Player().PlaceAt(FVector2D(1000, 640), Latitude, Longitude, &PixelM);
+		const bool bGround = Player().PlaceAt(On(1000, 640), Latitude, Longitude, &PixelM);
 		const double Moved = FMath::Acos(FMath::Min(1.0, FRotator(Held->X, Held->Y, 0).Vector() | FRotator(Latitude, Longitude, 0).Vector())) * impact::kEarthRadiusM / PixelM;
-		return True(TEXT("On the ground"), bGround) + Same(TEXT("Degrees turned"), FMath::Abs(FMath::FindDeltaAngleDegrees(*Was, Rig().FacesDeg())), 0, 2) + Same(TEXT("Pixels"), Moved, 300, 120);
+		return True(TEXT("On the ground"), bGround) + Same(TEXT("Degrees turned"), FMath::Abs(FMath::FindDeltaAngleDegrees(*Was, Rig().FacesDeg())), 0, 2) + Same(TEXT("Pixels"), Moved, On(300, 0).X, On(120, 0).X);
 	});
 	Shot(TEXT("look_closeup_aside"));
 	for (int32 i = 0; i < 12; ++i)
-		Pull(EKeys::RightMouseButton, FVector2D(1400, 700), FVector2D(600, 200));
+		Pull(EKeys::RightMouseButton, On(1400, 700), On(600, 200));
 	Shot(TEXT("look_closeup_far"));
 
 	// From space, and from one's own place.
@@ -3739,6 +3793,10 @@ void FImpactControls::PlanLook()
 	Wait(0.3);
 	Check(TEXT("Holding the dial goes on turning"), [this, Was] { return True(*FString::Printf(TEXT("Turned to the right by %.0f"), FMath::FindDeltaAngleDegrees(*Was, Rig().FacesDeg())), FMath::FindDeltaAngleDegrees(*Was, Rig().FacesDeg()) > 15) + CutOff(); });
 	Shot(TEXT("look_home"));
+	Do([this, Was] { *Was = Rig().FacesDeg(); });
+	Hold(EKeys::Up, 1.4);
+	Check(TEXT("Looking up into the sky, north stays where it is"), [=, this] { return Faces(*Was, 1); });
+	Hold(EKeys::Down, 0.8);
 	Do([this, Was] { *Was = Rig().FacesDeg(); });
 	Wait(0.5);
 	Check(TEXT("And stops when it is let go"), [=, this] { return Faces(*Was, 0.5); });

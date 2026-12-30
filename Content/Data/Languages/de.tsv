@@ -1223,6 +1223,7 @@ Ries	Nördlinger Ries
 Ries, Germany	Nördlinger Ries, Deutschland
 Right above	Steht genau über
 Right at the centre, {0}.	Direkt dort, wo es geschieht: {0}.
+Right button, or Shift and drag	Rechte Taste, oder Umschalttaste und ziehen
 Right here	Direkt hier
 Right under the bomb the blast comes from above, so there is little wind	Direkt unter der Bombe kommt die Druckwelle von oben, daher weht kaum Wind
 Right under the star	Genau unter dem Stern
@@ -1283,7 +1284,6 @@ Shaking felt by all, slight damage	Beben für alle spürbar, leichte Schäden
 Shaking felt indoors	Beben in Häusern spürbar
 Shaking partly collapses buildings	Beben lässt Gebäude teils einstürzen
 Shaking wrecks solid buildings	Beben zerstört solide Gebäude
-Shift and drag	Umschalttaste und ziehen
 Ships and aircraft far from land lose their radio	Schiffe und Flugzeuge fern vom Land haben keinen Funk mehr
 Shoemaker-Levy 9	Shoemaker-Levy 9
 Shoemaker-Levy 9 hits the Earth	Shoemaker-Levy 9 trifft die Erde
@@ -1979,6 +1979,7 @@ Your place is kept on this device only. The satellite pictures come from the int
 Your privacy	Datenschutz
 Your town	Ihr Wohnort
 Your town, to see what happens there	Ihr Wohnort, um zu sehen, was dort passiert
+Zoom in and out	Vergrößern und verkleinern
 a bus	ein Bus
 a dead star in the Milky Way	ein toter Stern in der Milchstraße
 a fault {0} long and {1} wide, in {2}	eine {0} lange und {1} breite Verwerfung, innerhalb von {2}

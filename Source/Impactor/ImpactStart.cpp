@@ -274,7 +274,7 @@ TSharedRef<SWidget> SImpactPanel::PictureScreen()
 	Put(Box, ImpactUi::Tick([Text = Say(TEXT("Play sound"))] { return Text; }, [] { UImpactEars::Want(!UImpactEars::IsWanted()); }, [] { return UImpactEars::IsWanted(); }, "Play sound"), 10);
 	const TSharedRef<SVerticalBox> Board = SNew(SVerticalBox);
 	Put(Board, Words(Say(TEXT("Keyboard")), 17, true), 0);
-	const std::initializer_list<TPair<FString, FString>> Keys = {{Say(TEXT("Arrow keys")), Say(TEXT("Turn the view or move the map"))}, {Say(TEXT("Shift and drag")), Say(TEXT("Tilt the map, or move sideways"))}, {TEXT("Tab"), Say(TEXT("Hide or show the panels"))},
+	const std::initializer_list<TPair<FString, FString>> Keys = {{Say(TEXT("Arrow keys")), Say(TEXT("Turn the view or move the map"))}, {Say(TEXT("Right button, or Shift and drag")), Say(TEXT("Tilt the map, or move sideways"))}, {TEXT("+ −"), Say(TEXT("Zoom in and out"))}, {TEXT("Tab"), Say(TEXT("Hide or show the panels"))},
 		{Say(TEXT("Space bar")), Say(TEXT("Play or pause"))}, {TEXT("R"), Say(TEXT("Play from the start"))}, {TEXT("M"), Say(TEXT("Map"))}, {TEXT("F"), Say(TEXT("Close up"))},
 		{TEXT("P"), Say(TEXT("Planet"))}, {TEXT("H"), Say(TEXT("From your place"))}, {TEXT("Esc"), Say(TEXT("Stop choosing a place, or stop loading"))}};
 	for (const TPair<FString, FString>& Key : Keys)

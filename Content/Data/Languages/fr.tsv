@@ -1209,6 +1209,7 @@ Ries	Ries
 Ries, Germany	Ries, Allemagne
 Right above	À la verticale de
 Right at the centre, {0}.	À l’endroit même, voici ce qui se passe : {0}.
+Right button, or Shift and drag	Bouton droit, ou Maj et glisser
 Right here	Ici même
 Right under the bomb the blast comes from above, so there is little wind	Juste sous la bombe, le souffle vient d’en haut : il y a donc peu de vent
 Right under the star	Juste sous l’étoile
@@ -1269,7 +1270,6 @@ Shaking felt by all, slight damage	Secousses ressenties par tous, dégâts lége
 Shaking felt indoors	Secousses ressenties à l’intérieur
 Shaking partly collapses buildings	Secousses : bâtiments en partie effondrés
 Shaking wrecks solid buildings	Secousses : bâtiments solides ravagés
-Shift and drag	Maj et glisser
 Ships and aircraft far from land lose their radio	Navires et avions loin des terres perdent la radio
 Shoemaker-Levy 9	Shoemaker-Levy 9
 Shoemaker-Levy 9 hits the Earth	Shoemaker-Levy 9 frappe la Terre
@@ -1965,6 +1965,7 @@ Your place is kept on this device only. The satellite pictures come from the int
 Your privacy	Vos données
 Your town	Votre ville
 Your town, to see what happens there	Votre ville, pour voir ce qui s’y passe
+Zoom in and out	Zoom avant et arrière
 a bus	un bus
 a dead star in the Milky Way	une étoile morte de la Voie lactée
 a fault {0} long and {1} wide, in {2}	une faille de {0} de long et {1} de large, en {2}

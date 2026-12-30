@@ -1199,6 +1199,7 @@ Ries	里斯
 Ries, Germany	德国里斯
 Right above	恒星正下方的地点
 Right at the centre, {0}.	就在事发地点，结果是：{0}。
+Right button, or Shift and drag	右键拖动，或按住 Shift 拖动
 Right here	就在这里
 Right under the bomb the blast comes from above, so there is little wind	在炸弹正下方，冲击波从上方压来，所以几乎没有风
 Right under the star	恒星正下方
@@ -1259,7 +1260,6 @@ Shaking felt by all, slight damage	人人感到震动，轻微损坏
 Shaking felt indoors	室内感到震动
 Shaking partly collapses buildings	震动使建筑部分倒塌
 Shaking wrecks solid buildings	震动严重毁坏坚固建筑
-Shift and drag	按住 Shift 拖动
 Ships and aircraft far from land lose their radio	远离陆地的船只和飞机失去无线电联系
 Shoemaker-Levy 9	苏梅克-列维9号
 Shoemaker-Levy 9 hits the Earth	苏梅克-列维9号彗星撞击地球
@@ -1955,6 +1955,7 @@ Your place is kept on this device only. The satellite pictures come from the int
 Your privacy	你的隐私
 Your town	你的城镇
 Your town, to see what happens there	你的城镇，看看会怎样
+Zoom in and out	放大和缩小
 a bus	一辆公交车
 a dead star in the Milky Way	银河系中的一颗恒星残骸
 a fault {0} long and {1} wide, in {2}	长 {0}，宽 {1}，历时 {2}

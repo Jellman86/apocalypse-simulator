@@ -419,7 +419,7 @@ Keys are also listed under **Settings** on the first screen.
 | Right button and drag, or Shift and drag | Tilts and turns the map, or moves you sideways in the close-up |
 | Arrow keys | Turn the view, or move the map. With Shift they do the same as Shift and drag |
 | Scroll, or + and − | Zooms in and out |
-| Tab | Hides or shows the panels |
+| Tab | Hides or shows the panels. While you type in a box, it goes to the next one |
 | Space | Starts the simulation once everything is worked out, then pauses and resumes it |
 | Enter | Starts the simulation once everything is worked out |
 | R | Plays everything again from the start |

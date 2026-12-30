@@ -38,14 +38,20 @@ FReply SImpactOrbits::OnMouseMove(const FGeometry&, const FPointerEvent& Event)
 {
 	if (!HasMouseCapture())
 		return FReply::Unhandled();
-	Turned = FMath::UnwindDegrees(Turned + 0.35 * Event.GetCursorDelta().X);
-	Raised = FMath::Clamp(Raised + 0.35 * Event.GetCursorDelta().Y, 3.0, 90.0);
+	Turn(0.35 * Event.GetCursorDelta().X, 0.35 * Event.GetCursorDelta().Y, 0);
 	return FReply::Handled();
+}
+
+void SImpactOrbits::Turn(double Yaw, double Pitch, double Closer)
+{
+	Turned = FMath::UnwindDegrees(Turned + Yaw);
+	Raised = FMath::Clamp(Raised + Pitch, 3.0, 90.0);
+	Zoom = FMath::Clamp(Zoom * FMath::Pow(1.18, -Closer), 0.05, 60.0);
 }
 
 FReply SImpactOrbits::OnMouseWheel(const FGeometry&, const FPointerEvent& Event)
 {
-	Zoom = FMath::Clamp(Zoom * FMath::Pow(1.18, -Event.GetWheelDelta()), 0.05, 60.0);
+	Turn(0, 0, Event.GetWheelDelta());
 	return FReply::Handled();
 }
 

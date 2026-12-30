@@ -27,6 +27,8 @@ public:
 	void Lean(double Yaw, double Pitch);
 	void Round(double Yaw, double Pitch); // round what is in the middle, whichever of the two that takes
 	bool IsTurned() const { return View == EView::Map ? TiltDeg > 0.5 || FMath::Abs(BearingDeg) > 0.5 : bTurned; }
+	bool HasLeaned() const { return bLeaned; } // ever
+	bool IsFarOff() const; // in space, where there is no ground to move over
 	void Straighten(); // as it was when this view was opened
 	double FacesDeg() const; // clockwise from north
 	double TiltedDeg() const { return TiltDeg; } // the map
@@ -70,6 +72,8 @@ private:
 	bool bSnap = true;
 	bool bMoved = false; // to another view, so fly there
 
+	FVector Stood = FVector::ForwardVector; // the middle of the map when it was last drawn, as a direction from the Earth's centre
+	bool bLeaned = false;
 	void Settle() { bTurned = false; TiltDeg = BearingDeg = 0; Strolled = FQuat::Identity; HeadDeg = FVector2D::ZeroVector; }
 	bool bTurned = false; // by hand
 	double TiltDeg = 0, BearingDeg = 0; // of the map: from straight down, and which way is up on it
@@ -129,6 +133,7 @@ public:
 	int32 PieceUnderCursor() const; // of a comet, once it has hit and the map is shown. -1 if there is none
 	void TogglePlay();
 	void PlayWaiting();
+	bool IsSteering() const; // an arrow key is down
 
 	// From SImpactHand, in pixels of the whole window. Only the left button places anything.
 	void Press(const FVector2D& At, bool bPlaces, bool bLean = false);
@@ -142,6 +147,9 @@ private:
 	void Turn(const FVector2D& To);
 	void Steer(float DeltaSeconds); // with the arrow keys
 	void FoldPanels();
+	SImpactPanel* Panel() const;
+	bool IsListening() const; // to the keys that turn the view
+	void ZoomBy(double Steps);
 	bool IsLeaning() const; // Shift is down
 	bool bLeaning = false; // during this drag
 	double Fine() const;

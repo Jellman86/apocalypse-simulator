@@ -115,7 +115,7 @@ void SPlaceMarkers::Construct(const FArguments& Args)
 	Scene = Args._Scene;
 	FlashBrush = FSlateRoundedBoxBrush(FLinearColor::White, 14.0f);
 	DotBrush = FSlateRoundedBoxBrush(FLinearColor::White, 2.5f, FLinearColor(0, 0, 0, 0.7f), 1.0f);
-	Above = Args._Above;
+	Above = Args._Above, Alone = Args._Alone, AlwaysAbove = Args._AlwaysAbove;
 	SetCanTick(false);
 	SetVisibility(EVisibility::HitTestInvisible);
 }
@@ -185,7 +185,7 @@ TArray<FBox2D> SPlaceMarkers::Cards(const FGeometry& Geometry) const
 {
 	TArray<FBox2D> Boxes;
 	for (const TWeakPtr<SWidget>& Weak : Above)
-		if (const TSharedPtr<SWidget> Card = Weak.Pin(); Card && Card->GetVisibility().IsVisible())
+		if (const TSharedPtr<SWidget> Card = Weak.Pin(); Card && Card->GetVisibility().IsVisible() && (!Alone || !Alone() || Weak == AlwaysAbove))
 		{
 			const FGeometry& Shape = Card->GetTickSpaceGeometry();
 			Boxes.Add(FBox2D(FVector2D(Geometry.AbsoluteToLocal(Shape.LocalToAbsolute(FVector2D::ZeroVector))), FVector2D(Geometry.AbsoluteToLocal(Shape.LocalToAbsolute(Shape.GetLocalSize())))));

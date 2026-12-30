@@ -15,6 +15,8 @@ public:
 	SLATE_BEGIN_ARGS(SPlaceMarkers) {}
 		SLATE_ARGUMENT(TWeakObjectPtr<AImpactScene>, Scene)
 		SLATE_ARGUMENT(TArray<TWeakPtr<SWidget>>, Above) // names keep clear of these
+		SLATE_ARGUMENT(TFunction<bool()>, Alone) // when only the next one is there, for a picture to keep
+		SLATE_ARGUMENT(TWeakPtr<SWidget>, AlwaysAbove)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args);
@@ -50,5 +52,7 @@ private:
 	mutable FString PointedName; // of the place under the pointer, and where that is
 	mutable FVector2D PointedAt = FVector2D(1e9);
 	TArray<TWeakPtr<SWidget>> Above;
+	TFunction<bool()> Alone;
+	TWeakPtr<SWidget> AlwaysAbove;
 	TArray<FBox2D> Cards(const FGeometry& Geometry) const; // where those are
 };

@@ -11,6 +11,7 @@
 **More room for the picture**
 
 - Every panel folds away with the small arrow on its edge. Tab hides them all at once.
+- In a small window or on a tablet the timeline has a row to itself, so it is long enough to use.
 
 **Repaired**
 

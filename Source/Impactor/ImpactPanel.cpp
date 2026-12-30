@@ -98,6 +98,10 @@ void LeaveTheKeyboard() { FSlateApplication::Get().SetAllUserFocusToGameViewport
 // ---- Layout --------------------------------------------------------------------------------------------------
 
 // The line at the bottom of an iPad that one swipes to leave an app lies over what is drawn there.
+static float BelowTheBar(const SWidget& Panel);
+
+float SImpactPanel::Inset() const { return BarShown() > 0 ? 0 : BelowTheBar(*this); }
+
 static float BelowTheBar(const SWidget& Panel)
 {
 #if PLATFORM_IOS
@@ -132,17 +136,17 @@ void SImpactPanel::Build()
 				+ SOverlay::Slot()[ When([this] { return Screen == EScreen::Start && Part == EPart::About; }, AboutScreen()) ]
 				+ SOverlay::Slot()[ When(On(EScreen::Setup), SetupScreen()) ]
 				+ SOverlay::Slot()[ When(On(EScreen::Results), ResultsScreen()) ] ] ];
-	const TSharedRef<SWidget> Bottom = SNew(SBox).HeightOverride_Lambda([this] { return FOptionalSize(BarHeight + BelowTheBar(*this)); }).Visibility_Lambda([this] { return BarShown() > 0 ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+	const TSharedRef<SWidget> Bottom = SNew(SBox).HeightOverride_Lambda([this] { return FOptionalSize(BarTall() + BelowTheBar(*this)); }).Visibility_Lambda([this] { return BarShown() > 0 ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 		[ SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth()[ SNew(SBox).WidthOverride(1)[ SNew(SImage).Image(&Look.White).ColorAndOpacity(Faint) ] ]
 			+ SHorizontalBox::Slot()[ SNew(SPane).BorderImage(&Look.Panel).Padding(FMargin(22, 13, 22, 0))[ Bar() ] ] ];
 	const TSharedRef<SWidget> Right = SNew(SHorizontalBox).Visibility(EVisibility::SelfHitTestInvisible)
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, 20, 0, 0)[ Handle(&SImpactPanel::bColumn, FVector2D(1, 0), "Fold column", [this] { return HasColumn(); }) ]
-		+ SHorizontalBox::Slot().AutoWidth()[ SNew(SBox).Visibility_Lambda([this] { return bColumn || !HasColumn() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[ Column() ] ];
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, 20, 0, 0)[ Handle(&SImpactPanel::bColumn, FVector2D(1, 0), "Fold column", [this] { return HasColumn() || (!bColumn && Screen == EScreen::Results && Rig() && !Rig()->IsOrbits()); }) ]
+		+ SHorizontalBox::Slot().AutoWidth()[ SNew(SBox).Visibility_Lambda([this] { return bColumn || Screen != EScreen::Results ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[ Column() ] ];
 	const TSharedRef<SWidget> OnMap = SNew(SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 10)[ LookAround() ]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[ MapButtons() ];
-	const TSharedRef<SWidget> SideHandle = Handle(&SImpactPanel::bSide, FVector2D(-1, 0), "Fold side", [] { return true; });
+	const TSharedRef<SWidget> SideHandle = Handle(&SImpactPanel::bSide, FVector2D(-1, 0), "Fold side", [this] { return Screen != EScreen::Start; });
 	const TSharedRef<SWidget> BarHandle = SNew(SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[ Handle(&SImpactPanel::bBar, FVector2D(0, 1), "Fold bar", [this] { return Screen == EScreen::Results; }) ]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[ SmallBar() ];
@@ -158,7 +162,13 @@ void SImpactPanel::Build()
 	// The licence asks for this wherever the pictures are shown.
 	const TSharedRef<SWidget> Credit = SNew(SBorder).BorderImage(&Look.White).BorderBackgroundColor(Dark.CopyWithNewOpacity(0.55f)).Padding(FMargin(8, 3))
 		.Visibility_Lambda([this] { return Scene.IsValid() && Scene->GetImagery() && !(Rig() && Rig()->IsOrbits()) && (Scene->GetImagery()->IsShown() || Scene->GetHouses()->IsReal()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-		[ SNew(STextBlock).Font(Font(11)).ColorAndOpacity(Hex(0xd8d8d4)).Justification(ETextJustify::Right).Text_Lambda([this] {
+		[ SNew(STextBlock).Font(Font(11)).ColorAndOpacity(Hex(0xd8d8d4)).Justification(ETextJustify::Right)
+			.WrapTextAt_Lambda([this, OnMap, BarHandle] {
+				// In a small window it takes two lines rather than run into the buttons.
+				const float Free = PictureArea.IsValid() ? PictureArea->GetTickSpaceGeometry().GetLocalSize().X - OnMap->GetDesiredSize().X - BarHandle->GetDesiredSize().X - 48 : 0;
+				return Free > 0 && Free < 560 ? FMath::Max(Free, 160.f) : 0.f;
+			})
+			.Text_Lambda([this] {
 			const FString Ground = Scene.IsValid() && Scene->GetImagery()->IsShown() ? TEXT("EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)") : TEXT("");
 			const FString Streets = Scene.IsValid() && Scene->GetHouses()->IsReal() ? FImpactStreets::Credit : TEXT("");
 			return FText::FromString(Ground + (Ground.IsEmpty() || Streets.IsEmpty() ? TEXT("") : TEXT("\n")) + Streets);
@@ -172,15 +182,15 @@ void SImpactPanel::Build()
 		SNew(SOverlay).Visibility_Lambda([this] { return Scene.IsValid() && Scene->Readying().IsWorking() ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; })
 		+ SOverlay::Slot()[ SAssignNew(Hand, SImpactHand).Controller([this] { return Controller(); }) ]
 		+ SOverlay::Slot()
-		[ SNew(SImpactOrbits).Tag("Orbits")
+		[ SAssignNew(Orbits, SImpactOrbits).Tag("Orbits")
 			.Pass([this] { return IsPass() ? &Scene->Passing() : nullptr; })
 			// While the settings change, the moment that matters.
 			.Days([this] { return !IsPass() || !Scene->Passing().Way() ? 0.0 : Screen == EScreen::Results ? Scene->PassDays() : Scene->Passing().Way()->Closest; })
 			.Ahead_Lambda([this] { return Screen == EScreen::Results ? 0.8 : 2.8; })
-			.Room_Lambda([this] { return Screen == EScreen::Results ? FMargin(SideShown(), 0, bColumn ? HasSky() ? SkyWidth : ColumnWidth : 0, BarShown()) : FMargin(SideShown(), 0, 0, 0); })
+			.Room_Lambda([this] { return Screen == EScreen::Results ? FMargin(SideShown(), 0, bColumn ? HasSky() ? SkyWidth : ColumnWidth : 0, bBar ? BarTall() : 64) : FMargin(SideShown(), 0, 0, 0); })
 			.Visibility_Lambda([this] { return IsPass() && Screen != EScreen::Start && Rig() && Rig()->IsOrbits() ? EVisibility::Visible : EVisibility::Collapsed; }) ]
 		+ SOverlay::Slot()
-		[ SNew(SPlaceMarkers).Scene(Scene).Above({Side, Right, Bottom, Help, OnMap, After, Credit, SideHandle, BarHandle}) ]
+		[ SNew(SPlaceMarkers).Scene(Scene).Above({Side, Right, Bottom, Help, OnMap, After, Credit, SideHandle, BarHandle}).Alone([this] { return Posing != 0; }).AlwaysAbove(Credit) ]
 		+ SOverlay::Slot()
 		[ SNew(SHorizontalBox).Visibility(EVisibility::SelfHitTestInvisible)
 			+ SHorizontalBox::Slot().AutoWidth()[ Side ]
@@ -193,10 +203,15 @@ void SImpactPanel::Build()
 						+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(16)[ Help ]
 						+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top)[ Right ]
 						+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center)[ SideHandle ]
-						+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(16)[ OnMap ]
-						+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(16, 16, 16, 62)[ After ] ]
+						+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda([this] { return FMargin(16, 16, 16, 16 + Inset()); }))[ OnMap ]
+						+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom)
+							// In the middle, or as far to the right as the dial and its button need.
+							.Padding(TAttribute<FMargin>::CreateLambda([this, After] {
+								const float Spare = PictureArea.IsValid() ? PictureArea->GetTickSpaceGeometry().GetLocalSize().X - After->GetDesiredSize().X : 0, Dialled = ForFingers() ? 330 : 306;
+								return FMargin(16, 16, FMath::Max(16, FMath::Min(Spare / 2, Spare - Dialled)), (ForFingers() ? 72 : 62) + Inset());
+							}))[ After ] ]
 					+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(16)[ PictureCaption() ]
-					+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom)
+					+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda([this] { return FMargin(0, 0, 0, Inset()); }))
 					[ SNew(SHorizontalBox).Visibility(EVisibility::SelfHitTestInvisible)
 						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom)[ Credit ]
 						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom)[ SNew(SBox).Visibility_Lambda([this] { return Posing ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; })[ BarHandle ] ] ] ]
@@ -228,9 +243,10 @@ void SImpactPanel::Tick(const FGeometry& Geometry, double Now, float DeltaSecond
 	TickWaiting();
 	TickPicture();
 	TickQuestions();
+	bNarrow = Geometry.GetLocalSize().X - SideShown() < 1060;
 	if (UImpactViewport* View = Scene.IsValid() ? Cast<UImpactViewport>(Scene->GetWorld()->GetGameViewport()) : nullptr)
 		View->Covered = FMargin(SideShown(), 0, 0, BarShown());
-	if (Rig() && Rig()->IsTurned())
+	if (Rig() && (Rig()->HasLeaned() || (Rig()->IsHome() && Rig()->IsTurned())))
 		Learn();
 }
 
@@ -266,8 +282,8 @@ void SImpactPanel::Tell(const FString& Code)
 
 void SImpactPanel::GoTo(EScreen Which)
 {
-	if (Which != EScreen::Results)
-		bSide = true; // there is nothing else to see there
+	if (Which != EScreen::Results || Screen != EScreen::Results)
+		bSide = true; // what is new is there
 	Screen = Which;
 	Part = EPart::Whole;
 	Tallest = 0;

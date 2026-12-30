@@ -1,4 +1,5 @@
 #include "ImpactMode.h"
+#include "Framework/Application/NavigationConfig.h"
 
 #include "ImpactControls.h"
 #include "ImpactFluid.h"
@@ -92,7 +93,7 @@ void AImpactPawn::Orbit(double Yaw, double Pitch)
 			if (const ULocalPlayer* User = Player->GetLocalPlayer())
 				Share = User->Size.Y;
 		}
-		const double Turn = FMath::RadiansToDegrees(2 * HalfHeight * GlobeHeightM / impact::kEarthRadiusM) / FMath::Max(Height * Share, 1.0) / 0.21; // a pixel is 0.21
+		const double Turn = FMath::RadiansToDegrees(2 * HalfHeight * GlobeHeightM / impact::kEarthRadiusM) / FMath::Max(FMath::Min(Height, 1000) * Share, 1.0) / 0.21; // a pixel is 0.21, of 1000 at most, as in Fine()
 		const FVector2D Way = FVector2D(Yaw, Pitch).GetRotated(BearingDeg); // up on the screen need not be north
 		TurnMap(Way.Y * Turn, -Way.X * Turn / FMath::Cos(FMath::DegreesToRadians(MiddleLatitude)));
 		return;
@@ -111,6 +112,7 @@ void AImpactPawn::Orbit(double Yaw, double Pitch)
 
 void AImpactPawn::Lean(double Yaw, double Pitch)
 {
+	bLeaned = true;
 	if (View == EView::Home)
 	{
 		Orbit(Yaw, Pitch);
@@ -123,7 +125,7 @@ void AImpactPawn::Lean(double Yaw, double Pitch)
 		return;
 	}
 	bTurned = true;
-	if (View == EView::Planet || View == EView::Orbits)
+	if (IsFarOff())
 	{
 		HeadDeg.X = FMath::Clamp(HeadDeg.X - 0.35 * Yaw, -70.0, 70.0), HeadDeg.Y = FMath::Clamp(HeadDeg.Y + 0.35 * Pitch, -70.0, 70.0);
 		return;
@@ -135,8 +137,15 @@ void AImpactPawn::Lean(double Yaw, double Pitch)
 	const FQuat Next = (Strolled * FQuat::FindBetweenVectors(FVector::UpVector, FVector(0, 0, impact::kEarthRadiusM) + By)).GetNormalized();
 	// As far as there is something to see, which is near the place where it happens.
 	const double Most = FMath::Min(3 * DistanceM / impact::kEarthRadiusM, 1.0);
-	if (const double Away = Next.GetAngle(); Away < Most || Away < Strolled.GetAngle())
-		Strolled = Next;
+	const FVector To = Next.RotateVector(FVector::UpVector);
+	const double Away = FMath::Acos(FMath::Clamp(To.Z, -1.0, 1.0));
+	Strolled = FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenVectors(FVector::UpVector, To), Away > Most ? Most / Away : 1.0);
+}
+
+bool AImpactPawn::IsFarOff() const
+{
+	const AImpactScene* Scene = FindScene(this);
+	return View == EView::Planet || View == EView::Orbits || (View == EView::CloseUp && Scene && Scene->IsStar()); // which has no place to be close to
 }
 
 void AImpactPawn::Round(double Yaw, double Pitch) { View == EView::Map ? Lean(Yaw, Pitch) : Orbit(Yaw, Pitch); }
@@ -156,8 +165,10 @@ bool AImpactPawn::IsTiltedMost(double Sign) const { return View == EView::Map &&
 
 double AImpactPawn::FacesDeg() const
 {
-	const FVector Out = Last.Eye.GetSafeNormal(), East = FVector(-Out.Y, Out.X, 0).GetSafeNormal(1e-12, FVector::RightVector), North = FVector::CrossProduct(Out, East);
-	const FVector Ahead = Last.Forward + Last.Up; // looking straight down it is the upper edge of the picture that says so, and at the horizon the middle
+	const FVector Out = View == EView::Map && !IsFlying() ? Stood : Last.Eye.GetSafeNormal(); // a tilted map may be seen from beyond the pole
+	const FVector East = FVector(-Out.Y, Out.X, 0).GetSafeNormal(1e-12, FVector::RightVector), North = FVector::CrossProduct(Out, East);
+	// Looking straight down it is the upper edge of the picture that says so, at the horizon the middle, and straight up the lower edge.
+	const FVector Ahead = (Last.Forward | Out) > 0 ? Last.Forward - Last.Up : Last.Forward + Last.Up;
 	return FMath::RadiansToDegrees(FMath::Atan2(Ahead | East, Ahead | North));
 }
 
@@ -171,15 +182,9 @@ void AImpactPawn::TurnMap(double Latitude, double Longitude)
 void AImpactPawn::Slide(const FVector2D& Held, const FVector2D& Seen)
 {
 	bFit = false;
-	if (TiltDeg > 0 || BearingDeg != 0)
-	{
-		// The difference between the two, again in every frame. Far away a pixel is many miles, so not all at once.
-		const double Most = FMath::RadiansToDegrees(GlobeHeightM / impact::kEarthRadiusM);
-		TurnMap(FMath::Clamp(Held.X - Seen.X, -Most, Most), FMath::Clamp(FMath::UnwindDegrees(Held.Y - Seen.Y), -2 * Most, 2 * Most));
-		return;
-	}
-	// Where Seen stands on the globe as the camera sees it: to the right, up, and towards the camera.
-	const FVector Out = Last.Eye.GetSafeNormal(), Place = FRotator(Seen.X, Seen.Y, 0).Vector();
+	// Where Seen stands, from the middle of the map: to the east, to the north, and up. The camera keeps its place there, however much it is
+	// tilted, so what is under the pointer keeps this place too.
+	const FVector Out = Stood, Place = FRotator(Seen.X, Seen.Y, 0).Vector();
 	const FVector East = FVector(-Out.Y, Out.X, 0).GetSafeNormal(1e-12, FVector::RightVector);
 	const double E = Place | East, N = Place | FVector::CrossProduct(Out, East), O = Place | Out;
 	// Held has to stand there. Its height above the equator says how far north the middle is, and its longitude does the rest.
@@ -197,6 +202,7 @@ void AImpactPawn::HoldMap()
 	const FVector Out = Last.Eye.GetSafeNormal();
 	if (FVector::DotProduct(Last.Forward, -Out) < 0.99999)
 		return;
+	Stood = Out;
 	const FRotator Place = Out.Rotation();
 	MiddleLatitude = FMath::Clamp(Place.Pitch, -85.0, 85.0), MiddleLongitude = Place.Yaw;
 	GlobeHeightM = Last.Eye.Size() - impact::kEarthRadiusM;
@@ -385,6 +391,7 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		Look = FRotationMatrix::MakeFromXZ(Ahead, Upper * FMath::Cos(Tilt) + Out * FMath::Sin(Tilt)).ToQuat();
 		// To the corners of the screen, or all the way round to the horizon.
 		Scene->ViewMiddle = FVector2D(MiddleLatitude, MiddleLongitude);
+		Stood = FRotator(MiddleLatitude, MiddleLongitude, 0).Vector();
 		Scene->ViewReachM = FMath::Min(2.1 * HalfHeight * GlobeHeightM * FMath::Min(1 / FMath::Cos(Tilt), 2.5), UE_DOUBLE_HALF_PI * R);
 	}
 	else if (View == EView::Home)
@@ -450,7 +457,7 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		// The planet stays north up whichever way the asteroid travels.
 		Look = FRotator(-PitchDeg, View == EView::Planet || View == EView::Orbits ? YawDeg + 90 - Scene->HeadingDeg : YawDeg, 0).Quaternion();
 		Eye = TargetM - Look.Vector() * DistanceM;
-		if (View == EView::CloseUp)
+		if (!IsFarOff())
 		{
 			Eye = Centre + Strolled.RotateVector(Eye - Centre);
 			Look = Strolled * Look;
@@ -477,7 +484,7 @@ void AImpactPawn::Tick(float DeltaSeconds)
 		const FQuat Around = FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenVectors(End, Start), Sideways);
 		Eye = Centre + Around.RotateVector(End.GetSafeNormal()) * (R + Height);
 		// From one place on the map to another it looks straight down all the way, so that one can take hold of the map at any time.
-		if (View == EView::Map && FVector::DotProduct(From.Forward, -From.Eye.GetSafeNormal()) > 0.99999)
+		if (View == EView::Map && FVector::DotProduct(From.Forward, -From.Eye.GetSafeNormal()) > 0.99999 && (From.Up | FVector::VectorPlaneProject(FVector::UpVector, From.Eye.GetSafeNormal()).GetSafeNormal()) > 0.99999)
 			Look = FRotationMatrix::MakeFromXZ(Centre - Eye, Scene->FromEarth(FVector::UpVector)).ToQuat();
 		else
 			Look = FQuat::Slerp(Look, FRotationMatrix::MakeFromXZ(Scene->FromEarth(From.Forward), Scene->FromEarth(From.Up)).ToQuat(), Flight);
@@ -503,9 +510,26 @@ AImpactController::AImpactController()
 	bShowMouseCursor = true;
 }
 
+namespace
+{
+// Tab goes from one text box to the next. Without this Unreal goes from the picture into a text box too, and with the arrow keys as well,
+// and all of those keys do something else there.
+class FTypingOnly : public FNavigationConfig
+{
+public:
+	virtual EUINavigation GetNavigationDirectionFromKey(const FKeyEvent& Event) const override
+	{
+		const TSharedPtr<SWidget> Holds = FSlateApplication::Get().GetKeyboardFocusedWidget();
+		return Event.GetKey() == EKeys::Tab && Holds && Holds->GetType() == TEXT("SEditableText") ? FNavigationConfig::GetNavigationDirectionFromKey(Event) : EUINavigation::Invalid;
+	}
+};
+} // namespace
+
 void AImpactController::BeginPlay()
 {
 	Super::BeginPlay();
+	if (FSlateApplication::IsInitialized() && !GIsEditor)
+		FSlateApplication::Get().SetNavigationConfig(MakeShared<FTypingOnly>());
 	FInputModeGameAndUI Input;
 	Input.SetHideCursorDuringCapture(false);
 	SetInputMode(Input);
@@ -567,14 +591,37 @@ void AImpactController::Steer(float DeltaSeconds)
 	// Three degrees for a short press, and then on and on.
 	const auto Pushed = [this, Step = 50 * FMath::Min(DeltaSeconds, 0.1f)](const FKey& Arrow) { return WasInputKeyJustPressed(Arrow) ? 3.0 : IsInputKeyDown(Arrow) ? static_cast<double>(Step) : 0.0; };
 	const double Yaw = Pushed(EKeys::Left) - Pushed(EKeys::Right), Pitch = Pushed(EKeys::Up) - Pushed(EKeys::Down);
-	if (Rig() && (Yaw != 0 || Pitch != 0))
+	if ((Yaw == 0 && Pitch == 0) || !Rig() || !IsListening())
+		return;
+	Panel()->Learn();
+	if (Rig()->IsOrbits())
+		Panel()->TurnOrbits(Yaw, Pitch, 0);
+	else
 		IsLeaning() ? Rig()->Lean(Yaw, Pitch) : Rig()->Orbit(Yaw, Pitch);
 }
 
 void AImpactController::FoldPanels()
 {
-	if (const AImpactMode* Mode = GetWorld()->GetAuthGameMode<AImpactMode>(); Mode && Mode->Panel)
-		Mode->Panel->FoldAll();
+	if (IsListening())
+		Panel()->FoldAll();
+}
+
+SImpactPanel* AImpactController::Panel() const
+{
+	const AImpactMode* Mode = GetWorld()->GetAuthGameMode<AImpactMode>();
+	return Mode ? Mode->Panel.Get() : nullptr;
+}
+
+// Not while somebody types, and not behind the loading screen.
+bool AImpactController::IsListening() const
+{
+	const AImpactScene* Scene = FindScene(this);
+	return Panel() && Scene && !Scene->Readying().IsOn() && !FSlateApplication::Get().HasFocusedDescendants(Panel()->AsShared());
+}
+
+bool AImpactController::IsSteering() const
+{
+	return IsInputKeyDown(EKeys::Left) || IsInputKeyDown(EKeys::Right) || IsInputKeyDown(EKeys::Up) || IsInputKeyDown(EKeys::Down);
 }
 
 // How many times as many pixels as on a screen of 1000 lines a movement takes. Small ones count for no more than one.
@@ -638,12 +685,15 @@ bool AImpactController::InputGesture(const FInputDeviceId Device, EGestureEvent 
 {
 	if (Gesture == EGestureEvent::Rotate && Rig())
 	{
-		Rig()->Round(-Delta.X, 0);
+		if (IsListening() && Rig()->IsOrbits())
+			Panel()->TurnOrbits(-Delta.X, 0, 0);
+		else if (IsListening())
+			Rig()->Round(-Delta.X, 0);
 		return true;
 	}
 	if (Gesture != EGestureEvent::Magnify || !Rig())
 		return Super::InputGesture(Device, Gesture, Phase, Delta, bInverted, Timestamp);
-	Rig()->Zoom(FMath::Loge(FMath::Max(1 + Delta.X, 0.1)) / -FMath::Loge(0.88)); // by what share of its size
+	ZoomBy(FMath::Loge(FMath::Max(1 + Delta.X, 0.1)) / -FMath::Loge(0.88)); // by what share of its size
 	return true;
 }
 
@@ -770,6 +820,8 @@ bool AImpactController::PlaceUnderCursor(double& Latitude, double& Longitude) co
 
 void AImpactController::PickHome(bool bPick)
 {
+	if (bPick && Panel())
+		Panel()->bSide = true; // which has the answer
 	AImpactScene* Scene = FindScene(this);
 	if (!Scene || !Rig())
 		return;
@@ -790,8 +842,18 @@ void AImpactController::StopPicking()
 	else
 		PickHome(false);
 }
-void AImpactController::ZoomIn() { if (Rig()) Rig()->Zoom(1); }
-void AImpactController::ZoomOut() { if (Rig()) Rig()->Zoom(-1); }
+void AImpactController::ZoomIn() { ZoomBy(1); }
+void AImpactController::ZoomOut() { ZoomBy(-1); }
+void AImpactController::ZoomBy(double Steps)
+{
+	if (!Rig() || !IsListening())
+		return;
+	if (Rig()->IsOrbits())
+		Panel()->TurnOrbits(0, 0, Steps);
+	else
+		Rig()->Zoom(Steps);
+}
+
 // Storms from the Sun and passing stars are seen from far away only, and most other events from nearby.
 void AImpactController::FollowAction() { PlanetOr(false); }
 void AImpactController::PlanetView() { PlanetOr(true); }
@@ -873,7 +935,8 @@ void AImpactMode::Tick(float DeltaSeconds)
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	const AImpactPawn* Viewer = Player ? Cast<AImpactPawn>(Player->GetPawn()) : nullptr;
 	const bool bStands = Scene && (!Scene->bPlaying || Scene->bNothingYet || Scene->GetSetup() != AImpactScene::ESetup::None) && !(Viewer && Viewer->IsFlying());
-	const bool bUntouched = FSlateApplication::IsInitialized() && FSlateApplication::Get().GetCurrentTime() - FSlateApplication::Get().GetLastUserInteractionTime() > 1.5 && !(Panel && Panel->IsTurning());
+	const AImpactController* Listens = Cast<AImpactController>(Player);
+	const bool bUntouched = FSlateApplication::IsInitialized() && FSlateApplication::Get().GetCurrentTime() - FSlateApplication::Get().GetLastUserInteractionTime() > 1.5 && !(Panel && Panel->IsTurning()) && !(Listens && Listens->IsSteering());
 	FImpactPace::Tick(DeltaSeconds, Scene && Scene->Readying().IsWorking(), bStands && bUntouched);
 	FImpactLog::Follow(*this, DeltaSeconds);
 	if (Shot >= 0)

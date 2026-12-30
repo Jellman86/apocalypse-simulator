@@ -1181,6 +1181,7 @@ Ries
 Ries, Germany
 Right above
 Right at the centre, {0}.
+Right button, or Shift and drag
 Right here
 Right under the bomb the blast comes from above, so there is little wind
 Right under the star
@@ -1241,7 +1242,6 @@ Shaking felt by all, slight damage
 Shaking felt indoors
 Shaking partly collapses buildings
 Shaking wrecks solid buildings
-Shift and drag
 Ships and aircraft far from land lose their radio
 Shoemaker-Levy 9
 Shoemaker-Levy 9 hits the Earth
@@ -1937,6 +1937,7 @@ Your place is kept on this device only. The satellite pictures come from the int
 Your privacy
 Your town
 Your town, to see what happens there
+Zoom in and out
 a bus
 a dead star in the Milky Way
 a fault {0} long and {1} wide, in {2}
