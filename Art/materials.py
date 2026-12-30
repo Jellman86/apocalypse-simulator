@@ -2280,7 +2280,9 @@ for(int i=0;i<maxSteps && t<to;i++) {
   *lerp(2.,1.,through.g); // what is behind half the cloud need not be as sharp
  // Where the stem of a cloud that hangs in the air ends, damp air turns to fog all at one height. That it frays there is drawn.
  // Around the axis the lumps are small, or they would be wider than the stem. Not so at the top, which would be as flat as a lid.
- float swell=.40*min(S,(.12+.34*(1.-mist.flat)*smoothstep(.62,.95,p.z*invSizeZ)+(Lean.w>1. ? .3*smoothstep(.25,.03,(p.z-Lean.w)*invLeanSpan) : 0.))*S+1.4*r)*(1.-.9*smoothstep(1.,1.3,sr));
+ // Fog that the shock leaves is calm. The dust that the wind behind it tears off the ground is not, and boils as it rolls outwards.
+ float rolls=1.-smoothstep(.10,.28,p.z*invSmokeX);
+ float swell=.40*min(S,(.12+.34*(1.-mist.flat)*smoothstep(.62,.95,p.z*invSizeZ)+(Lean.w>1. ? .3*smoothstep(.25,.03,(p.z-Lean.w)*invLeanSpan) : 0.))*S+1.4*r)*(1.-lerp(.9,.45,rolls)*smoothstep(1.,1.3,sr));
  float gap=m0.w*R-.42*swell;
  // In whole strides, or all pixels would end up at the same distances from it and show as contour lines.
  if(gap>stride) { t+=stride*max(1.,floor(gap*skipScale/stride)); continue; }

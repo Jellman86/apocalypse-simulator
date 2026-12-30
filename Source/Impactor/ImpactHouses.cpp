@@ -454,5 +454,5 @@ void AImpactScene::UpdateHouses()
 	Flare->SetRelativeRotation((-Fate.ToFire).Rotation());
 	Flare->SetIntensity(static_cast<float>(5 * Suns));
 	Flare->SetDynamicShadowDistanceMovableLight(Sun->DynamicShadowDistanceMovableLight);
-	DazzledStops = 0.5 * FMath::Log2(1 + Suns);
+	DazzledStops = (bLookFromHome ? 0.5 : 0.75) * FMath::Log2(1 + Suns); // from outside it is watched through the lens of a camera, see UpdateBlaze
 }
