@@ -395,7 +395,19 @@ From left to right, the bar at the bottom holds:
 
 From your place you also **hear** the event: the bang when it reaches you, wind, earthquake rumble and falling stones on roofs. It is much quieter than reality, with the loudest sounds turned down most ([how the sounds are made](SOUND.md)). Switch sound off by unticking **Sound** under **What to show**, or **Play sound** under **Settings** on the first screen. Untick **Shake the view** to stop the view shaking with the ground or blast.
 
-On the map, buttons at the bottom left jump to your place or the event site and zoom in or out. You can also drag the map with any mouse button.
+### Looking around
+
+Drag the picture to turn it, or to move the map. With the right mouse button, or while you hold Shift, dragging does something else:
+
+- **Map:** it tilts and turns, so you can look across the land instead of straight down.
+- **Close up:** you move sideways over the ground.
+- **Planet:** you look past the Earth, out into space.
+
+The dial at the bottom left turns and tilts every view, and its **N** shows where north is. Hold it down to keep turning. Once you have turned a view, **Reset the view** beside the dial puts it back. Below the dial you can zoom, and on the map you can jump to your place or to where the event happens.
+
+### More room for the picture
+
+Each panel has a small arrow on its edge. Click it to fold the panel away, and click it again to bring it back. Without the bar at the bottom, a small button to play and pause and the clock stay in the corner. The Tab key hides or shows all the panels at once.
 
 Under **What to show** at the top right you can hide items such as place names or the mushroom cloud.
 
@@ -403,8 +415,11 @@ Keys are also listed under **Settings** on the first screen.
 
 | Mouse or key | What it does |
 |---|---|
-| Drag | Turns or moves the view |
-| Scroll | Zooms in and out |
+| Drag | Turns the view, or moves the map |
+| Right button and drag, or Shift and drag | Tilts and turns the map, or moves you sideways in the close-up |
+| Arrow keys | Turn the view, or move the map. With Shift they do the same as Shift and drag |
+| Scroll, or + and − | Zooms in and out |
+| Tab | Hides or shows the panels |
 | Space | Starts the simulation once everything is worked out, then pauses and resumes it |
 | Enter | Starts the simulation once everything is worked out |
 | R | Plays everything again from the start |

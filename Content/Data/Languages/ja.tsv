@@ -264,6 +264,7 @@ Angle must be between 5 and 90 degrees.	角度は5〜90度の範囲で入力し�
 Any day	明日にも
 Any nearer and the Earth would pull it to pieces	これ以上近づくと、地球の引力で砕けてしまう
 Apr	4月
+Arrow keys	矢印キー
 As bright as {0} full moons	満月{0}個分の明るさ
 As cold as the Antarctic in winter	冬の南極並みの寒さ
 As cold as the coldest towns on Earth in winter	世界で最も寒い町の冬並みの寒さ
@@ -502,6 +503,12 @@ Do not bother with the washing today.	今日は洗濯をしなくて大丈夫で
 Does a tsunami get here?	ここにも津波は来ますか？
 Does going indoors help?	屋内に入ると効果がありますか？
 Down	下へ
+Drag to look around, or use the arrow keys.	ドラッグすると見回せます。矢印キーも使えます。
+Drag to look around, or use the dial.	ドラッグすると見回せます。ダイヤルも使えます。
+Drag to look around. Hold Shift and drag to move sideways.	ドラッグすると見回せます。Shiftキーを押しながらドラッグすると横に動きます。
+Drag to move the map. Hold Shift and drag to tilt it.	ドラッグすると地図が動きます。Shiftキーを押しながらドラッグすると傾きます。
+Drag to move the map. The dial tilts it.	ドラッグすると地図が動きます。ダイヤルで傾きます。
+Drag to turn the Earth. Hold Shift and drag to look past it.	ドラッグすると地球が回ります。Shiftキーを押しながらドラッグすると周りを見られます。
 Dry leaves and rotten wood catch fire	枯れ葉や朽ち木に火がつく
 Dry pine needles, leaves and paper catch fire	乾いた松葉、枯れ葉、紙に火がつく
 Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982	Duncan Campbell、Bad Day at Hard Rock、New Statesman、1982年
@@ -676,7 +683,9 @@ Height of the sea above normal, at this moment	平常時と比べた、いまの
 Height of the sea now	いまの海面の高さ
 Here	ここ
 Here the Sun grows a tenth brighter within a century, as it really will in a billion years. Any brighter and the sea would begin to boil.	太陽が1割明るくなります。実際には10億年後のことですが、ここでは100年で進みます。海が耐えられる限界です。
+Hide or show the panels	パネルを隠す、または表示する
 Hide the distance	距離の設定を隠す
+Hide the panel	パネルを隠す
 Hide this list	一覧を隠す
 Hide time and clouds	時刻と雲の設定を隠す
 Hides the markings on roads, and makes them slippery	道路の標示が隠れ、滑りやすくなる
@@ -1186,6 +1195,7 @@ Red: people start to die.	赤は死者が出始める水準です。
 Red: people start to die. Shaking is on a scale from 1, which nobody feels, to 12, which leaves nothing standing.	赤は死者が出始める水準です。揺れの強さは12段階です。1は誰も感じず、12ではすべてが倒れます。気象庁の震度とは異なります。
 Red: people start to die. Without medical care, 4.5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.	赤は死者が出始める水準です。治療を受けなければ、4.5 Gy（グレイ）で大半の人が死亡し、1 Gyで一部の人が発症します。実際の風は向きが変わるため、放射性降下物はまだらに広がり、別の場所に落ちることもあります。
 Remembered on this device only.	この端末だけに保存されます。
+Reset the view	表示を元に戻す
 Ries	リース
 Ries, Germany	ドイツ・リース
 Right above	星が真上に見える場所
@@ -1250,6 +1260,7 @@ Shaking felt by all, slight damage	全員が感じる揺れ、軽い被害
 Shaking felt indoors	屋内で感じる揺れ
 Shaking partly collapses buildings	揺れで建物の一部が崩れる
 Shaking wrecks solid buildings	揺れで頑丈な建物が大きく壊れる
+Shift and drag	Shiftを押しながらドラッグ
 Ships and aircraft far from land lose their radio	陸から遠い船や飛行機の無線が通じなくなる
 Shoemaker-Levy 9	SL9彗星
 Shoemaker-Levy 9 hits the Earth	シューメーカー・レヴィ第9彗星が地球に衝突
@@ -1261,6 +1272,7 @@ Short-wave radio is dead in here	この内側では短波無線が通じない
 Short-wave radio keeps working here.	ここでは短波無線が通じ続けます。
 Show it	再生する
 Show the log	ログを表示
+Show the panel	パネルを表示する
 Showing all the working, as the teacher always asked.	途中の式も書いています。学校で言われたとおりに。
 Side it comes from	星が来る方向
 Side of the Sun it passes	太陽のどちら側を通るか
@@ -1721,6 +1733,7 @@ Tick what to show on the map. Distances are from the centre.	地図に表示す�
 Tick what to show on the map. Distances are from the nearest part of the fault.	地図に表示するものを選んでください。距離は断層の最も近い部分から測ったものです。
 Tides	潮の満ち引き
 Tides that run over whole countries	国をまるごと飲み込む潮
+Tilt the map, or move sideways	地図を傾ける、または横に動く
 Time of day	時刻
 Time of day and clouds there	そこの時刻と雲
 Time of the year	時期
@@ -1754,6 +1767,7 @@ Tsunamis, fires, hunger and cold would kill more later.	その後も、津波、
 Tunguska	ツングースカ
 Tunguska, Siberia	シベリア・ツングースカ
 Turkey and Syria	トルコ・シリア
+Turn the view or move the map	視点を回す、または地図を動かす
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.	Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
 Twenty hits in five and a half days, as on Jupiter in 1994	1994年の木星のように、5日半で20回の衝突
 Twenty times the largest bomb ever tested. Never built	実験された史上最大の爆弾の20倍。作られることはなかった

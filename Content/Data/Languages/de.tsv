@@ -287,6 +287,7 @@ Angle must be between 5 and 90 degrees.	Der Winkel muss zwischen 5 und 90 Grad l
 Any day	Jederzeit
 Any nearer and the Earth would pull it to pieces	Noch näher, und die Erde würde ihn zerreißen
 Apr	Apr
+Arrow keys	Pfeiltasten
 As bright as {0} full moons	So hell wie {0} Vollmonde
 As cold as the Antarctic in winter	So kalt wie die Antarktis im Winter
 As cold as the coldest towns on Earth in winter	So kalt wie die kältesten Städte der Erde im Winter
@@ -525,6 +526,12 @@ Do not bother with the washing today.	Die Wäsche können Sie heute lassen.
 Does a tsunami get here?	Kommt ein Tsunami bis hierher?
 Does going indoors help?	Hilft es, ins Haus zu gehen?
 Down	Abwärts
+Drag to look around, or use the arrow keys.	Ziehen Sie, um sich umzusehen, oder nehmen Sie die Pfeiltasten.
+Drag to look around, or use the dial.	Ziehen Sie, um sich umzusehen, oder nehmen Sie die Drehscheibe.
+Drag to look around. Hold Shift and drag to move sideways.	Ziehen Sie, um sich umzusehen. Mit gedrückter Umschalttaste bewegen Sie sich zur Seite.
+Drag to move the map. Hold Shift and drag to tilt it.	Ziehen Sie, um die Karte zu verschieben. Mit gedrückter Umschalttaste kippen Sie sie.
+Drag to move the map. The dial tilts it.	Ziehen Sie, um die Karte zu verschieben. Die Drehscheibe kippt sie.
+Drag to turn the Earth. Hold Shift and drag to look past it.	Ziehen Sie, um die Erde zu drehen. Mit gedrückter Umschalttaste sehen Sie an ihr vorbei.
 Dry leaves and rotten wood catch fire	Trockenes Laub und morsches Holz fangen Feuer
 Dry pine needles, leaves and paper catch fire	Trockene Kiefernnadeln, Laub und Papier fangen Feuer
 Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982	Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982
@@ -699,7 +706,9 @@ Height of the sea above normal, at this moment	Wasserstand über normal in diese
 Height of the sea now	Wasserstand jetzt
 Here	Hier
 Here the Sun grows a tenth brighter within a century, as it really will in a billion years. Any brighter and the sea would begin to boil.	Die Sonne wird um ein Zehntel heller, so wie in einer Milliarde Jahren. Hier dauert es nur hundert. Mehr hält das Meer nicht aus.
+Hide or show the panels	Leisten aus- oder einblenden
 Hide the distance	Entfernung ausblenden
+Hide the panel	Leiste ausblenden
 Hide this list	Liste ausblenden
 Hide time and clouds	Zeit und Wolken ausblenden
 Hides the markings on roads, and makes them slippery	Verdeckt die Markierungen auf Straßen und macht sie rutschig
@@ -1209,6 +1218,7 @@ Red: people start to die.	Rot: erste Todesfälle.
 Red: people start to die. Shaking is on a scale from 1, which nobody feels, to 12, which leaves nothing standing.	Rot: erste Todesfälle. Die Skala für das Beben reicht von 1, was niemand spürt, bis 12, bei der nichts mehr steht.
 Red: people start to die. Without medical care, 4.5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.	Rot: erste Todesfälle. Ohne ärztliche Hilfe töten 4,5 Gy (Gray) die meisten Menschen, 1 Gy macht manche krank. In Wirklichkeit dreht der Wind, deshalb ist Fallout ungleich verteilt und kann auch woanders niedergehen.
 Remembered on this device only.	Wird nur auf diesem Gerät gespeichert.
+Reset the view	Ansicht zurücksetzen
 Ries	Nördlinger Ries
 Ries, Germany	Nördlinger Ries, Deutschland
 Right above	Steht genau über
@@ -1273,6 +1283,7 @@ Shaking felt by all, slight damage	Beben für alle spürbar, leichte Schäden
 Shaking felt indoors	Beben in Häusern spürbar
 Shaking partly collapses buildings	Beben lässt Gebäude teils einstürzen
 Shaking wrecks solid buildings	Beben zerstört solide Gebäude
+Shift and drag	Umschalttaste und ziehen
 Ships and aircraft far from land lose their radio	Schiffe und Flugzeuge fern vom Land haben keinen Funk mehr
 Shoemaker-Levy 9	Shoemaker-Levy 9
 Shoemaker-Levy 9 hits the Earth	Shoemaker-Levy 9 trifft die Erde
@@ -1284,6 +1295,7 @@ Short-wave radio is dead in here	Hier drin ist der Kurzwellenfunk tot
 Short-wave radio keeps working here.	Der Kurzwellenfunk funktioniert hier weiter.
 Show it	Zeigen
 Show the log	Protokoll anzeigen
+Show the panel	Leiste einblenden
 Showing all the working, as the teacher always asked.	Mit Rechenweg, wie es in der Schule immer hieß.
 Side it comes from	Seite, von der er kommt
 Side of the Sun it passes	Seite, an der er vorbeizieht
@@ -1744,6 +1756,7 @@ Tick what to show on the map. Distances are from the centre.	Kreuzen Sie an, was
 Tick what to show on the map. Distances are from the nearest part of the fault.	Kreuzen Sie an, was die Karte zeigen soll. Entfernungen zählen ab dem nächsten Teil der Verwerfung.
 Tides	Gezeiten
 Tides that run over whole countries	Gezeiten, die ganze Länder überfluten
+Tilt the map, or move sideways	Karte kippen oder zur Seite bewegen
 Time of day	Tageszeit
 Time of day and clouds there	Tageszeit und Wolken dort
 Time of the year	Jahreszeit
@@ -1777,6 +1790,7 @@ Tsunamis, fires, hunger and cold would kill more later.	Tsunamis, Brände, Hunge
 Tunguska	Tunguska
 Tunguska, Siberia	Tunguska, Sibirien
 Turkey and Syria	Türkei und Syrien
+Turn the view or move the map	Ansicht drehen oder Karte verschieben
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.	Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
 Twenty hits in five and a half days, as on Jupiter in 1994	Zwanzig Einschläge in fünfeinhalb Tagen, wie 1994 auf dem Jupiter
 Twenty times the largest bomb ever tested. Never built	Zwanzigmal so stark wie die größte je getestete Bombe. Nie gebaut

@@ -803,7 +803,7 @@ void FImpactControls::Plan()
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
 		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("giants"), &FImpactControls::PlanGiants}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("spoken"), &FImpactControls::PlanSpoken}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
-		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("ask"), &FImpactControls::PlanAsk}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("store"), &FImpactControls::PlanStore}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
+		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("look"), &FImpactControls::PlanLook}, {TEXT("ask"), &FImpactControls::PlanAsk}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("store"), &FImpactControls::PlanStore}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("store"), TEXT("hand")};
 	FString Asked;
@@ -1058,6 +1058,7 @@ void FImpactControls::PlanArt()
 // The pictures of the app in Docs/GUIDE.md, each reached as its reader would. Art/guide.py puts them there.
 void FImpactControls::PlanGuide()
 {
+	Do([this] { Mode.Panel->Learn(); }); // no hint in the pictures
 	constexpr double Hour = 3600, Day = 86400;
 	const auto Take1 = [this](const TCHAR* Name) {
 		Wait(1);
@@ -1248,6 +1249,7 @@ double FImpactControls::MoonLow() const
 // The pictures for the App Store, each in every language. SIZE=2560x1600 makes them as large as the store wants them.
 void FImpactControls::PlanStore()
 {
+	Do([this] { Mode.Panel->Learn(); }); // no hint in the pictures
 	constexpr double Hour = 3600;
 	const auto Film = [this](TFunction<double()> Seconds, EPage Page, const TCHAR* Name) {
 		Do([this, Seconds, Page] {
@@ -3578,6 +3580,170 @@ FString FImpactControls::AtRandom(FRandomStream& Dice)
 	return FString::Printf(TEXT("drag %d %d to %d %d"), FMath::RoundToInt32(From.X), FMath::RoundToInt32(From.Y), FMath::RoundToInt32(To.X), FMath::RoundToInt32(To.Y));
 }
 
+void FImpactControls::Hold(FKey Which, double Seconds)
+{
+	const auto Send = [Which](bool bDown) {
+		const uint32* Code = nullptr;
+		const uint32* Letter = nullptr;
+		FInputKeyManager::Get().GetCodesFromKey(Which, Code, Letter);
+		const FKeyEvent Event(Which, FModifierKeysState(), 0, false, Letter ? *Letter : 0, Code ? *Code : 0);
+		bDown ? FSlateApplication::Get().ProcessKeyDownEvent(Event) : FSlateApplication::Get().ProcessKeyUpEvent(Event);
+	};
+	Do([Send] { Send(true); });
+	Wait(Seconds);
+	Do([Send] { Send(false); });
+}
+
+void FImpactControls::Pull(FKey Which, const FVector2D& From, const FVector2D& To, bool bShift)
+{
+	Do([this, Which, From, To, bShift] {
+		FSlateApplication& Slate = FSlateApplication::Get();
+		const FModifierKeysState Keys(bShift, false, false, false, false, false, false, false, false);
+		const auto Event = [&](FVector2D At, FVector2D Before, bool bDown) { return FPointerEvent(0, At, Before, bDown ? TSet<FKey>{Which} : TSet<FKey>(), Which, 0, Keys); };
+		Move(From);
+		Slate.ProcessMouseButtonDownEvent(nullptr, Event(From, From, true));
+		Move(To);
+		Slate.ProcessMouseButtonUpEvent(Event(To, From, false));
+	});
+	Wait(0.6);
+}
+
+// Folding the panels away, and turning the view in every way there is.
+void FImpactControls::PlanLook()
+{
+	const auto Shown = [this](const TCHAR* Tag) { return Tagged(Tag).IsValid(); };
+	const auto Seen = [this](double Left, double Low) {
+		const FMargin& Room = Cast<UImpactViewport>(Mode.GetWorld()->GetGameViewport())->Covered;
+		return Same(TEXT("Covered at the left"), Room.Left, Left) + Same(TEXT("Covered below"), Room.Bottom, Low);
+	};
+	const auto Faces = [this](double Degrees, double Within) { return Same(TEXT("Degrees from north"), FMath::Abs(FMath::FindDeltaAngleDegrees(Degrees, Rig().FacesDeg())), 0, Within); };
+	const float Side = SImpactPanel::SideWidth, Low = SImpactPanel::BarHeight;
+	Watch(TEXT("tunguska"));
+	ToTheEnd();
+	Press(EKeys::M);
+	Wait(2);
+	Check(TEXT("All panels are open to begin with"), [=, this] { return Seen(Side, Low) + True(TEXT("Handles"), Shown(TEXT("Fold side")) && Shown(TEXT("Fold column")) && Shown(TEXT("Fold bar"))) + True(TEXT("The bar"), Shown(TEXT("Play")) && !Shown(TEXT("Play small"))); });
+	Shot(TEXT("look_open"));
+	Click(TEXT("Fold side"));
+	Check(TEXT("The left panel folds away, and the picture takes its place"), [=, this] { return Seen(0, Low); });
+	Click(TEXT("Fold bar"));
+	Check(TEXT("So does the bar, and leaves a small one"), [=, this] { return Seen(0, 0) + True(TEXT("The small one"), !Shown(TEXT("Play")) && Shown(TEXT("Play small"))); });
+	Click(TEXT("Fold column"));
+	Wait(1);
+	Check(TEXT("And the right one"), [=, this] { return True(TEXT("Its handle stays"), Shown(TEXT("Fold column"))) + True(TEXT("Folded"), !Mode.Panel->bColumn) + CutOff(); });
+	Shot(TEXT("look_folded"));
+	Do([this] { Scene().SetTime(0); });
+	Click(TEXT("Play small"));
+	Check(TEXT("The small bar plays it"), [this] { return True(TEXT("Playing"), Scene().bPlaying); });
+	Click(TEXT("Play small"));
+	Check(TEXT("And stops it"), [this] { return True(TEXT("Stopped"), !Scene().bPlaying); });
+	Press(EKeys::Tab);
+	Check(TEXT("Tab brings them all back"), [=, this] { return Seen(Side, Low); });
+	Press(EKeys::Tab);
+	Check(TEXT("And hides them all"), [=, this] { return Seen(0, 0) + True(TEXT("The right one too"), !Mode.Panel->bColumn); });
+	Click(TEXT("Fold side"));
+	Check(TEXT("Each comes back by its handle"), [=, this] { return Seen(Side, 0); });
+	Press(EKeys::Tab), Press(EKeys::Tab);
+	Check(TEXT("Twice, and all are there"), [=, this] { return Seen(Side, Low); });
+	Do([this] { Mode.Panel->FoldAll(); Mode.Panel->GoTo(EScreen::Start); });
+	Check(TEXT("The first screen is never hidden"), [=, this] { return Seen(Side, 0); });
+	Do([this] { Mode.Panel->bColumn = Mode.Panel->bBar = true; });
+
+	// The map.
+	Watch(TEXT("tunguska"));
+	ToTheEnd();
+	Press(EKeys::M);
+	Do([this] { Rig().Snap(); });
+	Wait(1);
+	const FVector2D Middle(1000, 440);
+	const auto Dial = [this](double Right, double Up) { return [=, this] {
+		const TSharedPtr<SWidget> It = Tagged(TEXT("Dial"));
+		return Centre(It) + FVector2D(Right, -Up) * 0.4 * It->GetTickSpaceGeometry().GetAbsoluteSize().X;
+	}; };
+	Check(TEXT("The map starts with north up"), [=, this] { return Faces(0, 0.1) + True(TEXT("Nothing to reset"), !Rig().IsTurned() && !Shown(TEXT("Reset view"))); });
+	ClickAt(Dial(1, 0));
+	Wait(0.5);
+	Check(TEXT("A click on the dial turns the map"), [=, this] { return True(TEXT("Turned"), FMath::Abs(Rig().FacesDeg()) > 2 && FMath::Abs(Rig().FacesDeg()) < 40) + True(TEXT("With a way back"), Shown(TEXT("Reset view"))); });
+	Click(TEXT("Reset view"));
+	Wait(1.5);
+	Check(TEXT("The button turns it back"), [=, this] { return Faces(0, 0.1) + True(TEXT("The button has gone"), !Shown(TEXT("Reset view"))); });
+	Pull(EKeys::RightMouseButton, Middle, Middle + FVector2D(150, -220));
+	Check(TEXT("The right button turns and tilts the map"), [this] { return True(TEXT("Turned"), FMath::Abs(Rig().FacesDeg()) > 15) + True(TEXT("Tilted"), Rig().TiltedDeg() > 25); });
+	Shot(TEXT("look_map_tilted"));
+	const TSharedRef<FVector2D> Held = MakeShared<FVector2D>(FVector2D::ZeroVector);
+	const FVector2D Beside = Middle + FVector2D(120, 60);
+	Do([this, Middle, Held] { Player().PlaceAt(Middle, Held->X, Held->Y); });
+	Pull(EKeys::LeftMouseButton, Middle, Beside);
+	Check(TEXT("A tilted map still follows the pointer"), [this, Beside, Held] {
+		double Latitude = 1e9, Longitude = 1e9, PixelM = 0;
+		Player().PlaceAt(Beside, Latitude, Longitude, &PixelM);
+		const double Degree = PixelM / 111000;
+		return Same(TEXT("Latitude"), Latitude, Held->X, 12 * Degree) + Same(TEXT("Longitude"), Longitude, Held->Y, 12 * Degree / FMath::Cos(FMath::DegreesToRadians(Held->X)));
+	});
+	Click(TEXT("Reset view"));
+	Wait(1);
+	Pull(EKeys::LeftMouseButton, Middle, Middle + FVector2D(0, -200), true);
+	Check(TEXT("Shift and drag tilts it as well"), [=, this] { return Faces(0, 0.5) + True(TEXT("Tilted"), Rig().TiltedDeg() > 25); });
+	Pull(EKeys::RightMouseButton, Middle, Middle + FVector2D(0, -400));
+	Pull(EKeys::RightMouseButton, Middle, Middle + FVector2D(0, -400));
+	Check(TEXT("But no further than to the horizon"), [this] { return Same(TEXT("Tilt"), Rig().TiltedDeg(), 72); });
+	Wait(1);
+	Shot(TEXT("look_map_low"));
+	Click(TEXT("Zoom out"));
+	Click(TEXT("Zoom in"));
+	Press(EKeys::M);
+	Wait(1.5);
+	Check(TEXT("Asking for the map again puts it straight"), [=, this] { return Faces(0, 0.1) + Same(TEXT("Tilt"), Rig().TiltedDeg(), 0); });
+	Do([this] { SavedLatitude = Scene().ViewMiddle.X, SavedLongitude = Scene().ViewMiddle.Y; });
+	Hold(EKeys::Up, 0.4);
+	Check(TEXT("The arrow keys move the map"), [this] { return True(TEXT("Moved"), Scene().ViewMiddle.X != SavedLatitude) + Same(TEXT("Longitude"), Scene().ViewMiddle.Y, SavedLongitude, 0.01); });
+
+	// The close-up.
+	Press(EKeys::F);
+	Do([this] { Rig().Snap(); });
+	Wait(1);
+	Shot(TEXT("look_closeup"));
+	const TSharedRef<double> Was = MakeShared<double>(0);
+	Do([this, Was] { *Was = Rig().FacesDeg(); });
+	Hold(EKeys::Right, 0.5);
+	Check(TEXT("The arrow keys turn the close-up"), [this, Was] { return True(TEXT("Turned"), FMath::Abs(FMath::FindDeltaAngleDegrees(*Was, Rig().FacesDeg())) > 5) + True(TEXT("With a way back"), Rig().IsTurned()); });
+	Click(TEXT("Reset view"));
+	Wait(1.5);
+	Check(TEXT("And the button puts it back"), [this, Was] { return Same(TEXT("Degrees off"), FMath::Abs(FMath::FindDeltaAngleDegrees(*Was, Rig().FacesDeg())), 0, 0.5); });
+	Do([this, Held] { Player().PlaceAt(FVector2D(1000, 640), Held->X, Held->Y); });
+	Pull(EKeys::RightMouseButton, FVector2D(1000, 640), FVector2D(700, 640));
+	Check(TEXT("The right button moves sideways over the ground"), [this, Was, Held] {
+		double Latitude = 1e9, Longitude = 1e9, PixelM = 0;
+		const bool bGround = Player().PlaceAt(FVector2D(1000, 640), Latitude, Longitude, &PixelM);
+		const double Moved = FMath::Acos(FMath::Min(1.0, FRotator(Held->X, Held->Y, 0).Vector() | FRotator(Latitude, Longitude, 0).Vector())) * impact::kEarthRadiusM / PixelM;
+		return True(TEXT("On the ground"), bGround) + Same(TEXT("Degrees turned"), FMath::Abs(FMath::FindDeltaAngleDegrees(*Was, Rig().FacesDeg())), 0, 2) + Same(TEXT("Pixels"), Moved, 300, 120);
+	});
+	Shot(TEXT("look_closeup_aside"));
+	for (int32 i = 0; i < 12; ++i)
+		Pull(EKeys::RightMouseButton, FVector2D(1400, 700), FVector2D(600, 200));
+	Shot(TEXT("look_closeup_far"));
+
+	// From space, and from one's own place.
+	Press(EKeys::P);
+	Do([this] { Rig().Snap(); });
+	Pull(EKeys::RightMouseButton, Middle, Middle + FVector2D(150, 60));
+	Check(TEXT("From space the right button turns the head"), [this] { return True(TEXT("Turned"), Rig().IsTurned()); });
+	Shot(TEXT("look_planet"));
+	Press(EKeys::H);
+	Do([this] { Rig().Snap(); });
+	Wait(1);
+	Do([this, Was] { *Was = Rig().FacesDeg(); });
+	Do([this, Dial] { Move(Dial(1, 0)()), Button(true); });
+	Wait(1);
+	Do([this] { Button(false); });
+	Wait(0.3);
+	Check(TEXT("Holding the dial goes on turning"), [this, Was] { return True(*FString::Printf(TEXT("Turned to the right by %.0f"), FMath::FindDeltaAngleDegrees(*Was, Rig().FacesDeg())), FMath::FindDeltaAngleDegrees(*Was, Rig().FacesDeg()) > 15) + CutOff(); });
+	Shot(TEXT("look_home"));
+	Do([this, Was] { *Was = Rig().FacesDeg(); });
+	Wait(0.5);
+	Check(TEXT("And stops when it is let go"), [=, this] { return Faces(*Was, 0.5); });
+}
+
 // Turning the map, and finding one's way on it.
 void FImpactControls::PlanMap()
 {
@@ -3600,7 +3766,7 @@ void FImpactControls::PlanMap()
 	Enter(TEXT("Home"), TEXT("villeurbanne"));
 	const TSharedRef<FVector2D> Held = MakeShared<FVector2D>(FVector2D::ZeroVector);
 	// All of it between two frames, as when the computer is busy. The first time while the map is still flying there.
-	for (const FKey& Which : {EKeys::LeftMouseButton, EKeys::RightMouseButton, EKeys::LeftMouseButton})
+	for (const FKey& Which : {EKeys::LeftMouseButton, EKeys::LeftMouseButton})
 	{
 		Wait(0.7);
 		Do([this] { SavedLatitude = Scene().LatitudeDeg, SavedLongitude = Scene().LongitudeDeg; });
@@ -3615,7 +3781,7 @@ void FImpactControls::PlanMap()
 			Slate.ProcessMouseButtonUpEvent(Event(To, From, false));
 		});
 		Wait(0.3);
-		Check(FString::Printf(TEXT("The map follows the %s button, however quick"), *Which.ToString()), [this, To, Held] {
+		Check(TEXT("The map follows the pointer, however quick"), [this, To, Held] {
 			double Latitude = 1e9, Longitude = 1e9;
 			Player().PlaceAt(To, Latitude, Longitude);
 			return Same(TEXT("Latitude under the pointer"), Latitude, Held->X, 0.02) + Same(TEXT("Longitude under the pointer"), Longitude, Held->Y, 0.02) + Same(TEXT("The bomb stayed: latitude"), Scene().LatitudeDeg, SavedLatitude) + Same(TEXT("longitude"), Scene().LongitudeDeg, SavedLongitude);

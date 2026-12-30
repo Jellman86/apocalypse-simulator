@@ -70,6 +70,9 @@ private:
 	void PlanTouch();
 	void PlanWaiting();
 	void PlanMap();
+	void PlanLook();
+	void Hold(FKey Which, double Seconds);
+	void Pull(FKey Which, const FVector2D& From, const FVector2D& To, bool bShift = false); // all of it between two frames
 	void PlanAsk();
 	void PlanSpoiled();
 	void PlanChance();

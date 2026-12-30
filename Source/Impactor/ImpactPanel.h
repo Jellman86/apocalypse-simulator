@@ -97,12 +97,28 @@ public:
 	void ShowPage(EPage Which) { Page = Which; }
 	void Tell(const FString& Code); // in another language
 
+	void FoldAll(); // every panel, or bring them all back
+	bool IsTurning() const; // the dial is held
+	void Learn(); // that the picture can be turned, so nobody has to say so again
+	bool bSide = true, bColumn = true, bBar = true; // open, and not folded away
+
 	static constexpr float SideWidth = 404, BarHeight = 86, ColumnWidth = 236, SkyWidth = 300;
 
 private:
 	using FWords = ImpactUi::FWords;
 	using FTest = ImpactUi::FTest;
 	using FAct = ImpactUi::FAct;
+
+	// ---- ImpactLook.cpp: what lies over the picture
+	float SideShown() const; // how much of the window the panels take up
+	float BarShown() const;
+	bool HasColumn() const; // at the top right, and more of it than a button
+	TSharedRef<SWidget> Handle(bool SImpactPanel::*Open, const FVector2D& Away, FName Tag, FTest Fits);
+	TSharedRef<SWidget> SmallBar();
+	TSharedRef<SWidget> LookAround();
+	TSharedRef<SWidget> PlayButton(FName Tag, float Wide);
+	TSharedPtr<SWidget> Dial;
+	bool bTurnedOnce = false;
 
 	// ---- ImpactPanel.cpp: the layout, and the controls that the screens share
 	void Build();

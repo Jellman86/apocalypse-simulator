@@ -206,17 +206,19 @@ TSharedRef<SWidget> SImpactPanel::MapButtons()
 {
 	const auto Known = [this] { return Scene.IsValid() && !Scene->GetHome().Name.IsEmpty(); };
 	const auto Pictures = [this]() -> const FImpactProgress::FTask* { return Scene.IsValid() ? Scene->GetProgress().Tasks().FindByPredicate([](const FImpactProgress::FTask& T) { return T.Kind == "map"; }) : nullptr; };
-	const auto One = [](const TSharedRef<SWidget>& Button) { return SNew(SBorder).Padding(1).BorderImage(&FLook::Get().White).BorderBackgroundColor(Hex(0x111111))[ Button ]; };
+	const auto One = [](const TSharedRef<SWidget>& Button, float After = 0) {
+		return SNew(SBox).Padding(FMargin(0, 0, After, 0))[ SNew(SBorder).Padding(1).BorderImage(&FLook::Get().White).BorderBackgroundColor(Hex(0x111111))[ Button ] ];
+	};
 	return SNew(SHorizontalBox)
-		.Visibility_Lambda([this] { return Rig() && Rig()->IsMap() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-		+ SHorizontalBox::Slot().AutoWidth()[ When([this, Known] { return Known() || Screen != EScreen::Start; }, One(Small(FWords([Known] { return Known() ? Say(TEXT("Go to your place")) : Say(TEXT("Choose your place")); }), [this, Known] {
+		.Visibility_Lambda([this] { return Rig() && !Rig()->IsOrbits() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+		+ SHorizontalBox::Slot().AutoWidth()[ When([this, Known] { return Rig() && Rig()->IsMap() && (Known() || Screen != EScreen::Start); }, One(Small(FWords([Known] { return Known() ? Say(TEXT("Go to your place")) : Say(TEXT("Choose your place")); }), [this, Known] {
 			if (Known())
 				ShowYou();
 			else if (Controller())
 				Controller()->PickHome(true);
-		}, "Go home", 15))) ]
-		+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)[ When([this] { return Screen != EScreen::Start && HasPlace(); }, One(Small(FWords([this] { return Scene.IsValid() ? Say(TEXT("Go to: {0}"), {Scene->PlaceWord()}) : FString(); }), [this] { ShowTarget(); }, "Go to target", 15))) ]
-		+ SHorizontalBox::Slot().AutoWidth().Padding(8, 0, 0, 0)[ One(Small(TEXT("\u2212"), [this] { if (Rig()) Rig()->Zoom(-4); }, "Zoom out", 15)) ]
+		}, "Go home", 15), 8)) ]
+		+ SHorizontalBox::Slot().AutoWidth()[ When([this] { return Rig() && Rig()->IsMap() && Screen != EScreen::Start && HasPlace(); }, One(Small(FWords([this] { return Scene.IsValid() ? Say(TEXT("Go to: {0}"), {Scene->PlaceWord()}) : FString(); }), [this] { ShowTarget(); }, "Go to target", 15), 8)) ]
+		+ SHorizontalBox::Slot().AutoWidth()[ One(Small(TEXT("\u2212"), [this] { if (Rig()) Rig()->Zoom(-4); }, "Zoom out", 15)) ]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(1, 0, 0, 0)[ One(Small(TEXT("+"), [this] { if (Rig()) Rig()->Zoom(4); }, "Zoom in", 15)) ]
 		// While somebody sets it up, the panel has no room to spare for this.
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12, 0, 0, 0)[ When([this, Pictures] { return Screen != EScreen::Results && Pictures() != nullptr; }, SNew(SBorder).Tag("Map loading").Padding(FMargin(10, 6)).BorderImage(&FLook::Get().Panel)
@@ -297,6 +299,13 @@ FString SImpactPanel::ClockSince() const
 	return Say(bBefore ? TEXT("before the impact") : TEXT("after the impact"));
 }
 
+TSharedRef<SWidget> SImpactPanel::PlayButton(FName Tag, float Wide)
+{
+	return SNew(SButton).ButtonStyle(&FLook::Get().Bare).IsFocusable(false).ContentPadding(0).Cursor(EMouseCursor::Hand).Tag(Tag).OnClicked_Lambda([this] { if (Controller()) Controller()->TogglePlay(); return FReply::Handled(); })
+		.AccessibleText_Lambda([this] { return FText::FromString(Scene.IsValid() && Scene->bPlaying ? Say(TEXT("Pause")) : Say(TEXT("Play"))); }) // for a screen reader
+		[ SNew(SBox).WidthOverride(Wide).HeightOverride(Wide)[ SNew(SBorder).Padding(0).HAlign(HAlign_Center).VAlign(VAlign_Center).BorderImage(&FLook::Get().Circle).BorderBackgroundColor(Ink)[ PlayMark([this] { return Scene.IsValid() && Scene->bPlaying; }) ] ] ];
+}
+
 TSharedRef<SWidget> SImpactPanel::Bar()
 {
 	// The fall takes the first fifth of the line. After the impact, early moments get more room, above all in a whole day.
@@ -336,9 +345,7 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 	using EView = AImpactPawn::EView;
 	return SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, 2, 18, 0)
-		[ SNew(SButton).ButtonStyle(&FLook::Get().Bare).IsFocusable(false).ContentPadding(0).Cursor(EMouseCursor::Hand).Tag("Play").OnClicked_Lambda([this] { if (Controller()) Controller()->TogglePlay(); return FReply::Handled(); })
-			.AccessibleText_Lambda([this] { return FText::FromString(Scene.IsValid() && Scene->bPlaying ? Say(TEXT("Pause")) : Say(TEXT("Play"))); }) // for a screen reader
-			[ SNew(SBox).WidthOverride(36).HeightOverride(36)[ SNew(SBorder).Padding(0).HAlign(HAlign_Center).VAlign(VAlign_Center).BorderImage(&FLook::Get().Disc).BorderBackgroundColor(Ink)[ PlayMark([this] { return Scene.IsValid() && Scene->bPlaying; }) ] ] ] ]
+		[ PlayButton("Play", 36) ]
 		+ SHorizontalBox::Slot().AutoWidth()
 		[ SNew(SBox).WidthOverride(164)
 			[ SNew(SVerticalBox)

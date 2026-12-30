@@ -22,6 +22,15 @@ public:
 	AImpactPawn();
 	virtual void Tick(float DeltaSeconds) override;
 	void Orbit(double Yaw, double Pitch);
+	// What the other mouse button does: tilts and turns the map, and moves sideways over the ground in the close-up. From space it turns
+	// the head. At home there is nothing but turning the head.
+	void Lean(double Yaw, double Pitch);
+	void Round(double Yaw, double Pitch); // round what is in the middle, whichever of the two that takes
+	bool IsTurned() const { return View == EView::Map ? TiltDeg > 0.5 || FMath::Abs(BearingDeg) > 0.5 : bTurned; }
+	void Straighten(); // as it was when this view was opened
+	double FacesDeg() const; // clockwise from north
+	double TiltedDeg() const { return TiltDeg; } // the map
+	bool IsTiltedMost(double Sign) const; // the map, so that it goes no further that way
 	void TurnMap(double Latitude, double Longitude); // by this much
 	void Slide(const FVector2D& Held, const FVector2D& Seen); // the map, so that the one place gets to where the other is seen now
 	bool IsFlying() const { return Flight > 0.001; } // from one view to another
@@ -35,10 +44,10 @@ public:
 		Orbits, // the solar system, which SImpactOrbits draws. The camera behind it stays with the planet
 	};
 	EView GetView() const { return View; }
-	void Follow() { bFollow = bMoved = true; View = EView::CloseUp; YawDeg = -90; PitchDeg = 16; }
+	void Follow() { bFollow = bMoved = true; View = EView::CloseUp; YawDeg = -90; PitchDeg = 16; Settle(); }
 	void ShowPlanet();
 	void ShowOrbits();
-	void ShowMap() { bFit = bMoved = true; View = EView::Map; } // of everywhere the rings reach, and the observer
+	void ShowMap() { bFit = bMoved = true; View = EView::Map; Settle(); } // of everywhere the rings reach, and the observer
 	void HoldMap(); // as it is right now, whatever changes
 	void LookDownOn(double Latitude, double Longitude, double ReachM); // on the map, with this much around it
 	void LookFromHome();
@@ -60,6 +69,13 @@ private:
 	bool bFollow = true;
 	bool bSnap = true;
 	bool bMoved = false; // to another view, so fly there
+
+	void Settle() { bTurned = false; TiltDeg = BearingDeg = 0; Strolled = FQuat::Identity; HeadDeg = FVector2D::ZeroVector; }
+	bool bTurned = false; // by hand
+	double TiltDeg = 0, BearingDeg = 0; // of the map: from straight down, and which way is up on it
+	static constexpr double MostTiltDeg = 72;
+	FQuat Strolled = FQuat::Identity; // around the Earth's centre, from where the close-up would look by itself
+	FVector2D HeadDeg = FVector2D::ZeroVector; // from space: to the right, and up
 
 	// At the observer's place, looking towards ground zero to begin with.
 	static constexpr double WideDeg = 75;
@@ -115,7 +131,7 @@ public:
 	void PlayWaiting();
 
 	// From SImpactHand, in pixels of the whole window. Only the left button places anything.
-	void Press(const FVector2D& At, bool bPlaces);
+	void Press(const FVector2D& At, bool bPlaces, bool bLean = false);
 	void Pull(const FVector2D& To);
 	void LetGo(bool bPlaces = true);
 	TWeakPtr<SWidget> Hand;
@@ -124,6 +140,10 @@ public:
 private:
 	AImpactPawn* Rig() const { return Cast<AImpactPawn>(GetPawn()); }
 	void Turn(const FVector2D& To);
+	void Steer(float DeltaSeconds); // with the arrow keys
+	void FoldPanels();
+	bool IsLeaning() const; // Shift is down
+	bool bLeaning = false; // during this drag
 	double Fine() const;
 	void StartDrag();
 	void StopDrag();

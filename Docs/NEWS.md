@@ -1,5 +1,21 @@
 # What is new
 
+## 0.7
+
+**Look around**
+
+- Tilt the map to look across the land, and turn it whichever way you like. Drag with the right mouse button, or hold Shift and drag.
+- A dial on the picture turns every view and shows where north is. The arrow keys do the same, and one click puts the view back.
+- In the close-up you can now move sideways, and from space you can look past the Earth ([all the controls](GUIDE.md#looking-around)).
+
+**More room for the picture**
+
+- Every panel folds away with the small arrow on its edge. Tab hides them all at once.
+
+**Repaired**
+
+- For the largest war plan, the progress bar now fills at an even pace. It used to stand still for about a second.
+
 ## 0.6
 
 **Bombs that were never built**

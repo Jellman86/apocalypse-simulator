@@ -273,6 +273,7 @@ Angle must be between 5 and 90 degrees.	L’angle doit être compris entre 5 et 
 Any day	À tout moment
 Any nearer and the Earth would pull it to pieces	Plus près, la Terre la mettrait en pièces
 Apr	Avr.
+Arrow keys	Touches fléchées
 As bright as {0} full moons	Brillante comme {0} pleines lunes
 As cold as the Antarctic in winter	Comme en Antarctique en hiver
 As cold as the coldest towns on Earth in winter	Comme en hiver dans les villes les plus froides du monde
@@ -511,6 +512,12 @@ Do not bother with the washing today.	Inutile d’étendre le linge aujourd’hu
 Does a tsunami get here?	Un tsunami arrive-t-il ici ?
 Does going indoors help?	Être à l’intérieur aide-t-il ?
 Down	Vers le bas
+Drag to look around, or use the arrow keys.	Faites glisser pour regarder autour de vous, ou utilisez les touches fléchées.
+Drag to look around, or use the dial.	Faites glisser pour regarder autour de vous, ou utilisez le cadran.
+Drag to look around. Hold Shift and drag to move sideways.	Faites glisser pour regarder autour de vous. Maintenez la touche Maj et faites glisser pour vous déplacer de côté.
+Drag to move the map. Hold Shift and drag to tilt it.	Faites glisser pour déplacer la carte. Maintenez la touche Maj et faites glisser pour l’incliner.
+Drag to move the map. The dial tilts it.	Faites glisser pour déplacer la carte. Le cadran l’incline.
+Drag to turn the Earth. Hold Shift and drag to look past it.	Faites glisser pour tourner la Terre. Maintenez la touche Maj et faites glisser pour regarder à côté.
 Dry leaves and rotten wood catch fire	Les feuilles mortes et le bois pourri prennent feu
 Dry pine needles, leaves and paper catch fire	Les aiguilles de pin sèches, les feuilles mortes et le papier prennent feu
 Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982	Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982
@@ -685,7 +692,9 @@ Height of the sea above normal, at this moment	Hauteur de la mer au-dessus de la
 Height of the sea now	Hauteur actuelle de la mer
 Here	Ici
 Here the Sun grows a tenth brighter within a century, as it really will in a billion years. Any brighter and the sea would begin to boil.	Le Soleil devient un dixième plus brillant, comme il le sera dans un milliard d’années. Ici, il n’en faut que cent. La mer n’en supporterait pas davantage.
+Hide or show the panels	Masquer ou afficher les panneaux
 Hide the distance	Masquer la distance
+Hide the panel	Masquer le panneau
 Hide this list	Masquer la liste
 Hide time and clouds	Masquer heure et nuages
 Hides the markings on roads, and makes them slippery	Cache le marquage au sol et rend les routes glissantes
@@ -1195,6 +1204,7 @@ Red: people start to die.	Rouge : premiers morts.
 Red: people start to die. Shaking is on a scale from 1, which nobody feels, to 12, which leaves nothing standing.	Rouge : premiers morts. L’intensité du séisme va de 1, que personne ne ressent, à 12, qui ne laisse rien debout.
 Red: people start to die. Without medical care, 4.5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.	Rouge : premiers morts. Sans soins médicaux, 4,5 Gy (grays) tuent la plupart des gens et 1 Gy en rend certains malades. Le vent réel change de direction : les retombées sont irrégulières et peuvent tomber ailleurs.
 Remembered on this device only.	Enregistré seulement sur cet appareil.
+Reset the view	Réinitialiser la vue
 Ries	Ries
 Ries, Germany	Ries, Allemagne
 Right above	À la verticale de
@@ -1259,6 +1269,7 @@ Shaking felt by all, slight damage	Secousses ressenties par tous, dégâts lége
 Shaking felt indoors	Secousses ressenties à l’intérieur
 Shaking partly collapses buildings	Secousses : bâtiments en partie effondrés
 Shaking wrecks solid buildings	Secousses : bâtiments solides ravagés
+Shift and drag	Maj et glisser
 Ships and aircraft far from land lose their radio	Navires et avions loin des terres perdent la radio
 Shoemaker-Levy 9	Shoemaker-Levy 9
 Shoemaker-Levy 9 hits the Earth	Shoemaker-Levy 9 frappe la Terre
@@ -1270,6 +1281,7 @@ Short-wave radio is dead in here	Ici, plus de radio à ondes courtes
 Short-wave radio keeps working here.	Ici, la radio à ondes courtes continue de fonctionner.
 Show it	Afficher
 Show the log	Afficher le journal
+Show the panel	Afficher le panneau
 Showing all the working, as the teacher always asked.	Avec le détail des calculs, comme à l’école.
 Side it comes from	Direction d’arrivée
 Side of the Sun it passes	Côté du Soleil où passe l’astre
@@ -1730,6 +1742,7 @@ Tick what to show on the map. Distances are from the centre.	Cochez ce que la ca
 Tick what to show on the map. Distances are from the nearest part of the fault.	Cochez ce que la carte doit montrer. Les distances partent du point le plus proche de la faille.
 Tides	Marées
 Tides that run over whole countries	Des marées qui recouvrent des pays entiers
+Tilt the map, or move sideways	Incliner la carte ou se déplacer de côté
 Time of day	Heure de la journée
 Time of day and clouds there	Heure et nuages chez vous
 Time of the year	Période de l’année
@@ -1763,6 +1776,7 @@ Tsunamis, fires, hunger and cold would kill more later.	Les tsunamis, les incend
 Tunguska	Toungouska
 Tunguska, Siberia	Toungouska, Sibérie
 Turkey and Syria	Turquie et Syrie
+Turn the view or move the map	Tourner la vue ou déplacer la carte
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.	Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
 Twenty hits in five and a half days, as on Jupiter in 1994	Vingt impacts en cinq jours et demi, comme sur Jupiter en 1994
 Twenty times the largest bomb ever tested. Never built	Vingt fois la plus grosse bombe jamais testée. Jamais construite

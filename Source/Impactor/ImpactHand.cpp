@@ -21,7 +21,7 @@ FReply SImpactHand::OnMouseButtonDown(const FGeometry& Geometry, const FPointerE
 	if (Event.IsTouchEvent() || Held.IsValid() || !Controller())
 		return Held.IsValid() ? FReply::Handled() : FReply::Unhandled();
 	Held = Event.GetEffectingButton();
-	Controller()->Press(PixelOf(Geometry, Event), Held == EKeys::LeftMouseButton);
+	Controller()->Press(PixelOf(Geometry, Event), Held == EKeys::LeftMouseButton, Held != EKeys::LeftMouseButton || Event.IsShiftDown());
 	return FReply::Handled().CaptureMouse(SharedThis(this));
 }
 

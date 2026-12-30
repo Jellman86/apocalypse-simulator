@@ -263,6 +263,7 @@ Angle must be between 5 and 90 degrees.	角度必须在 5 至 90 度之间。
 Any day	随时可能
 Any nearer and the Earth would pull it to pieces	再近一点，地球就会把它扯碎
 Apr	4 月
+Arrow keys	方向键
 As bright as {0} full moons	亮度相当于 {0} 个满月
 As cold as the Antarctic in winter	与南极的冬天一样冷
 As cold as the coldest towns on Earth in winter	与世界上最冷城镇的冬天一样冷
@@ -501,6 +502,12 @@ Do not bother with the washing today.	今天就别洗衣服了。
 Does a tsunami get here?	海啸会到这里吗？
 Does going indoors help?	待在室内有帮助吗？
 Down	下降
+Drag to look around, or use the arrow keys.	拖动可环顾四周，也可使用方向键。
+Drag to look around, or use the dial.	拖动可环顾四周，也可使用转盘。
+Drag to look around. Hold Shift and drag to move sideways.	拖动可环顾四周。按住 Shift 拖动可横向移动。
+Drag to move the map. Hold Shift and drag to tilt it.	拖动可移动地图。按住 Shift 拖动可使其倾斜。
+Drag to move the map. The dial tilts it.	拖动可移动地图。转盘可使其倾斜。
+Drag to turn the Earth. Hold Shift and drag to look past it.	拖动可转动地球。按住 Shift 拖动可看向旁边。
 Dry leaves and rotten wood catch fire	干树叶和朽木起火
 Dry pine needles, leaves and paper catch fire	干松针、树叶和纸张起火
 Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982	Duncan Campbell，Bad Day at Hard Rock，New Statesman，1982 年
@@ -675,7 +682,9 @@ Height of the sea above normal, at this moment	此刻海面高出平时的高度
 Height of the sea now	此刻的海面高度
 Here	这里
 Here the Sun grows a tenth brighter within a century, as it really will in a billion years. Any brighter and the sea would begin to boil.	太阳变亮十分之一。实际上这要到十亿年后才会发生，这里只用一百年。这是海洋能承受的极限。
+Hide or show the panels	隐藏或显示面板
 Hide the distance	隐藏距离设置
+Hide the panel	隐藏面板
 Hide this list	收起列表
 Hide time and clouds	隐藏时间和云量
 Hides the markings on roads, and makes them slippery	盖住路面标线，使路面湿滑
@@ -1185,6 +1194,7 @@ Red: people start to die.	红色：开始有人死亡。
 Red: people start to die. Shaking is on a scale from 1, which nobody feels, to 12, which leaves nothing standing.	红色：开始有人死亡。震动用烈度表示，从 1 度（无人察觉）到 12 度（一切倒塌）。
 Red: people start to die. Without medical care, 4.5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.	红色：开始有人死亡。没有医疗救治时，4.5 Gy（戈瑞）会使大多数人死亡，1 Gy 会使部分人患病。真实的风向会变化，因此放射性尘埃分布不均，也可能落在别处。
 Remembered on this device only.	只保存在这台设备上。
+Reset the view	重置视图
 Ries	里斯
 Ries, Germany	德国里斯
 Right above	恒星正下方的地点
@@ -1249,6 +1259,7 @@ Shaking felt by all, slight damage	人人感到震动，轻微损坏
 Shaking felt indoors	室内感到震动
 Shaking partly collapses buildings	震动使建筑部分倒塌
 Shaking wrecks solid buildings	震动严重毁坏坚固建筑
+Shift and drag	按住 Shift 拖动
 Ships and aircraft far from land lose their radio	远离陆地的船只和飞机失去无线电联系
 Shoemaker-Levy 9	苏梅克-列维9号
 Shoemaker-Levy 9 hits the Earth	苏梅克-列维9号彗星撞击地球
@@ -1260,6 +1271,7 @@ Short-wave radio is dead in here	圈内短波通信中断
 Short-wave radio keeps working here.	这里的短波通信仍然正常。
 Show it	播放
 Show the log	显示日志
+Show the panel	显示面板
 Showing all the working, as the teacher always asked.	写出全部步骤，就像老师一直要求的那样。
 Side it comes from	来自哪个方向
 Side of the Sun it passes	从太阳哪一侧经过
@@ -1720,6 +1732,7 @@ Tick what to show on the map. Distances are from the centre.	勾选要在地图�
 Tick what to show on the map. Distances are from the nearest part of the fault.	勾选要在地图上显示的内容。距离从断层最近处算起。
 Tides	潮汐
 Tides that run over whole countries	淹没整个国家的潮汐
+Tilt the map, or move sideways	倾斜地图或横向移动
 Time of day	时刻
 Time of day and clouds there	那里的时刻和云量
 Time of the year	月份
@@ -1753,6 +1766,7 @@ Tsunamis, fires, hunger and cold would kill more later.	之后，海啸、火灾
 Tunguska	通古斯
 Tunguska, Siberia	西伯利亚通古斯
 Turkey and Syria	土耳其和叙利亚
+Turn the view or move the map	转动视图或移动地图
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.	Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
 Twenty hits in five and a half days, as on Jupiter in 1994	五天半内二十次撞击，就像1994年的木星
 Twenty times the largest bomb ever tested. Never built	威力是试验过的最大核弹的 20 倍，从未造出

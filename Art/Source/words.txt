@@ -246,6 +246,7 @@ Angle must be between 5 and 90 degrees.
 Any day
 Any nearer and the Earth would pull it to pieces
 Apr
+Arrow keys
 As bright as {0} full moons
 As cold as the Antarctic in winter
 As cold as the coldest towns on Earth in winter
@@ -484,6 +485,12 @@ Do not bother with the washing today.
 Does a tsunami get here?
 Does going indoors help?
 Down
+Drag to look around, or use the arrow keys.
+Drag to look around, or use the dial.
+Drag to look around. Hold Shift and drag to move sideways.
+Drag to move the map. Hold Shift and drag to tilt it.
+Drag to move the map. The dial tilts it.
+Drag to turn the Earth. Hold Shift and drag to look past it.
 Dry leaves and rotten wood catch fire
 Dry pine needles, leaves and paper catch fire
 Duncan Campbell, Bad Day at Hard Rock, New Statesman, 1982
@@ -657,7 +664,9 @@ Height of the sea above normal, at this moment
 Height of the sea now
 Here
 Here the Sun grows a tenth brighter within a century, as it really will in a billion years. Any brighter and the sea would begin to boil.
+Hide or show the panels
 Hide the distance
+Hide the panel
 Hide this list
 Hide time and clouds
 Hides the markings on roads, and makes them slippery
@@ -1167,6 +1176,7 @@ Red: people start to die.
 Red: people start to die. Shaking is on a scale from 1, which nobody feels, to 12, which leaves nothing standing.
 Red: people start to die. Without medical care, 4.5 Gy (grays) kills most people and 1 Gy makes some ill. Real winds change direction, so fallout is patchy and can land elsewhere.
 Remembered on this device only.
+Reset the view
 Ries
 Ries, Germany
 Right above
@@ -1231,6 +1241,7 @@ Shaking felt by all, slight damage
 Shaking felt indoors
 Shaking partly collapses buildings
 Shaking wrecks solid buildings
+Shift and drag
 Ships and aircraft far from land lose their radio
 Shoemaker-Levy 9
 Shoemaker-Levy 9 hits the Earth
@@ -1242,6 +1253,7 @@ Short-wave radio is dead in here
 Short-wave radio keeps working here.
 Show it
 Show the log
+Show the panel
 Showing all the working, as the teacher always asked.
 Side it comes from
 Side of the Sun it passes
@@ -1702,6 +1714,7 @@ Tick what to show on the map. Distances are from the centre.
 Tick what to show on the map. Distances are from the nearest part of the fault.
 Tides
 Tides that run over whole countries
+Tilt the map, or move sideways
 Time of day
 Time of day and clouds there
 Time of the year
@@ -1735,6 +1748,7 @@ Tsunamis, fires, hunger and cold would kill more later.
 Tunguska
 Tunguska, Siberia
 Turkey and Syria
+Turn the view or move the map
 Tuthill et al. 2008, Astrophysical Journal 675, 698. Richardson et al. 2026, arXiv:2602.23606.
 Twenty hits in five and a half days, as on Jupiter in 1994
 Twenty times the largest bomb ever tested. Never built

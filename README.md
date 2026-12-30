@@ -54,7 +54,10 @@ The bar at the bottom controls time: drag it, or click a mark to jump to that mo
 
 | Control | Action |
 |---|---|
-| Drag, scroll | Turn or move, and zoom |
+| Drag, arrow keys | Turn the view, or move the map |
+| Right button or Shift and drag | Tilt and turn the map, or move sideways |
+| Scroll, + and − | Zoom |
+| Tab | Hide or show the panels |
 | Space | Play or pause |
 | R | Watch again from the start |
 | M, F, P, H | Map, close up, the whole planet, from your place |
