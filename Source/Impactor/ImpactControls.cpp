@@ -2199,6 +2199,7 @@ void FImpactControls::PlanPeople()
 	};
 	// The count beside the map against the one on the Damage page, which is made in another way.
 	const auto Whole = [this, Folk](const FString& What) {
+		Until(180, [this] { return Scene().KilledInAll().IsSet(); });
 		Check(What + TEXT(": the dead on the map are those of the Damage page"), [this, Folk] {
 			const impact::Course* Known = Folk().Course(Scene());
 			const TOptional<FImpactShare> All = Scene().KilledInAll();
@@ -2206,9 +2207,10 @@ void FImpactControls::PlanPeople()
 				return FString(TEXT("not counted"));
 			const TSharedPtr<SWidget> Shown = Tagged(TEXT("People killed"));
 			double Lands = 0;
-			for (const impact::Course::Land& Land : Known->lands())
-				Lands += Land.killed;
-			return Same(TEXT("Killed"), Known->killed(), All->Killed, FMath::Max(3.0, 0.05 * All->Killed)) + Same(TEXT("By country"), Lands, Known->killed(), 1) + True(TEXT("Written"), Shown.IsValid()) + CutOff();
+			TSet<FString> Names;
+			for (const FImpactFolk::FLand& Land : *Folk().Lands(Scene()))
+				Lands += Land.Killed, Names.Add(Land.Name);
+			return Same(TEXT("Killed"), Known->killed(), All->Killed, FMath::Max(3.0, 0.05 * All->Killed)) + Same(TEXT("By country"), Lands, Known->killed(), 1) + True(TEXT("Every country once"), Names.Num() == Folk().Lands(Scene())->Num()) + True(TEXT("Written"), Shown.IsValid()) + CutOff();
 		});
 	};
 	Do([this] { Scene().SetHome({TEXT("Geneva, Switzerland"), 46.2, 6.15}); });
@@ -2272,6 +2274,10 @@ void FImpactControls::PlanPeople()
 	ToTheEnd();
 	Settle();
 	Whole(TEXT("An earthquake"));
+	Check(TEXT("The countries go by their names"), [this, Folk] {
+		const TArray<FImpactFolk::FLand>* All = Folk().Lands(Scene());
+		return All && All->Num() > 1 && (*All)[0].Name == TEXT("Turkey") && (*All)[1].Name == TEXT("Syria") ? FString() : FString::Printf(TEXT("%s, %s"), All && All->Num() ? *(*All)[0].Name : TEXT("none"), All && All->Num() > 1 ? *(*All)[1].Name : TEXT("none"));
+	});
 	Shot(TEXT("people_quake_2_after"));
 
 	Do([this] { Scene().LoadPreset(impact::presets()[3]); Scene().SetGroundZero(45.75, 4.85); });

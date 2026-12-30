@@ -118,15 +118,19 @@ TSharedRef<SWidget> SImpactPanel::PeopleCount()
 		const std::shared_ptr<const impact::People> All = FImpactPlaces::People();
 		return All && Counted() ? Bare(FMath::Max(0.0, All->total() - Killed())) : FString();
 	}, Counted);
+	Put(Box, When([Course] { return Course() && Course()->killed() >= 0.5; }, Words(Say(TEXT("Where 1 person in 10 is killed, 1 dot in 10 is red.")), 14, false, Soft)), 6);
 	Put(Box, Words([this, Counted] { return !Scene.IsValid() || Counted() ? FString() : FImpactFolk::Knows(*Scene) ? Say(TEXT("counting…")) : Say(TEXT("The app does not work out where people die in this event.")); }, 14, false, Soft));
 
 	// By country, once there is anybody to mourn there. They stay in the order of the end, so that the lines do not jump about.
-	const auto Land = [Course](int32 i) -> const impact::Course::Land* { return Course() && i < static_cast<int32>(Course()->lands().size()) && Course()->lands()[i].killed >= 0.5 ? &Course()->lands()[i] : nullptr; };
+	const auto Land = [this, Folk](int32 i) -> const FImpactFolk::FLand* {
+		const TArray<FImpactFolk::FLand>* All = Folk() ? Folk()->Lands(*Scene) : nullptr;
+		return All && All->IsValidIndex(i) && (*All)[i].Killed >= 0.5 ? &(*All)[i] : nullptr;
+	};
 	Put(Box, When([Land] { return Land(0) != nullptr; }, Words(Say(TEXT("Killed in the end, by country")), 14, false, Soft)), 10);
 	for (int32 i = 0; i < 5; ++i)
 		Put(Box, When([Land, i] { return Land(i) != nullptr; }, SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1).Padding(0, 0, 8, 0)[ Words([Land, i] { return Land(i) ? CountryOf(AImpactScene::NameOf(Land(i)->middle.latitudeDeg, Land(i)->middle.longitudeDeg)) : FString(); }, 14) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ Words([Land, i, Exact, Written] { return Land(i) ? Written(Land(i)->killed * Exact()) : FString(); }, 14, true) ]), 2);
+			+ SHorizontalBox::Slot().FillWidth(1).Padding(0, 0, 8, 0)[ Words([Land, i] { return Land(i) ? CountryOf(Land(i)->Name) : FString(); }, 14) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ SNew(STextBlock).Font(Font(14, true)).ColorAndOpacity(Ink).Text_Lambda([Land, i, Exact, Written] { return FText::FromString(Land(i) ? Written(Land(i)->Killed * Exact()) : FString()); }) ]), 2);
 	return Box;
 }
 

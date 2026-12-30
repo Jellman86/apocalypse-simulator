@@ -258,6 +258,7 @@ Air temperature here	Lufttemperatur hier
 Air temperature here will appear once the simulation gets that far.	Die Lufttemperatur hier erscheint, sobald die Simulation so weit ist.
 Air to breathe	Luft zum Atmen
 Alaska	Alaska
+Alive	Am Leben
 All at once a day lasts {0}	Schlagartig dauert ein Tag {0}
 All disasters	Alle Katastrophen
 All land	Land insgesamt
@@ -762,6 +763,7 @@ How long it takes to arrive	Wie lange er dafür braucht
 How long that takes	Wie lange das dauert
 How many bombs	Anzahl der Bomben
 How many die depends on who reaches high ground.	Wie viele Menschen er tötet, hängt davon ab, wer höheres Gelände erreicht.
+How many people live on each square kilometre	Wie viele Menschen auf jedem Quadratkilometer leben
 How much colder than usual it is this month	Wie viel kälter als üblich es in diesem Monat ist
 How much colder than usual the coldest month gets	Wie viel kälter als üblich es im kältesten Monat ist
 How much colder the coldest month gets, if all of the smoke rises high	Wie viel kälter der kälteste Monat wird, wenn der ganze Rauch hoch aufsteigt
@@ -783,6 +785,7 @@ How the same flyby would end for us from any side and on any day of the year.	Wi
 How they come down	Wie sie herunterkommen
 Humidity and winds	Luftfeuchtigkeit und Winde
 Hunger after lost harvests could kill far more.	Hunger nach ausgefallenen Ernten könnte weit mehr Menschen töten.
+Hurt	Verletzte
 Ice	Eis
 If all the smoke from the burning cities rises high, it gets up to {0} colder here.	Steigt der ganze Rauch der brennenden Städte hoch auf, wird es hier bis zu {0} kälter.
 If all the smoke rises high	Wenn der ganze Rauch so hoch steigt
@@ -919,6 +922,7 @@ Keyboard	Tastatur
 Killed	Tote
 Killed by the shaking	Tote durch das Beben
 Killed if nobody leaves	Tote, wenn niemand flieht
+Killed in the end, by country	Tote am Ende, nach Ländern
 Killed on the first day	Tote am ersten Tag
 Killed within 1 km	Tote im Umkreis von 1 km
 Kobe	Kobe
@@ -1510,6 +1514,7 @@ The air is thinner than in the highest town on Earth	Die Luft ist dünner als in
 The air keeps moving at {0}, faster than in any tornado ever measured. The sea does not reach here.	Die Luft bewegt sich mit {0} weiter, schneller als in jedem je gemessenen Tornado. Das Meer kommt nicht bis hierher.
 The air shifts towards the poles with the sea	Sie sinkt mit dem Meer zu den Polen hin ab
 The air stops them {0} up and glows for {1}	Die Luft hält sie in {0} Höhe auf und leuchtet {1} lang
+The app does not work out where people die in this event.	Die App berechnet bei diesem Ereignis nicht, wo Menschen sterben.
 The app keeps a log of how fast it runs and what it is working on. It stays on this device, and it does not say where you are.	Die App führt ein Protokoll darüber, wie schnell sie läuft und woran sie rechnet. Es bleibt auf diesem Gerät und verrät nicht, wo Sie sind.
 The ash does harm here, but hardly anybody dies of it.	Die Asche richtet hier Schaden an, aber kaum jemand stirbt daran.
 The ash is spread by the month's usual winds, averaged over many days. On any single day it would fall in a narrower strip and lie deeper.	Die Asche wird von den üblichen Winden dieses Monats verteilt, gemittelt über viele Tage. An einem einzelnen Tag fiele sie in einem schmaleren Streifen und läge dort höher.
@@ -1905,6 +1910,7 @@ When the ash arrives	Ankunft der Asche
 When the blast arrives	Ankunft der Druckwelle
 When would it be normal again?	Wann wäre es wieder normal?
 When you look from your place, you hear what would reach you there: blasts, wind, shaking and falling stones. In reality all of it would be far louder.	Wenn Sie von Ihrem Ort aus zusehen, hören Sie, was Sie dort erreichen würde: Druckwellen, Wind, Beben und fallende Steine. In Wirklichkeit wäre alles viel lauter.
+Where 1 person in 10 is killed, 1 dot in 10 is red.	Wo 1 von 10 Menschen stirbt, ist 1 von 10 Punkten rot.
 Where are you?	Wo sind Sie?
 Where are you? Type your town above, or click the map.	Wo sind Sie? Geben Sie Ihren Ort oben ein oder klicken Sie auf die Karte.
 Where are you? Type your town above, or tap the map.	Wo sind Sie? Geben Sie Ihren Ort oben ein oder tippen Sie auf die Karte.
@@ -2501,6 +2507,7 @@ yes, but rarely	ja, aber selten
 {0} people die	Tote: {0} Menschen
 {0} people live there, and you.	Dort leben {0} Menschen, auch Sie.
 {0} people live there.	Dort leben {0} Menschen.
+{0} people per km²	{0} Menschen pro km²
 {0} shorter, because the Moon pulls the Earth along	{0} kürzer, weil der Mond die Erde mitzieht
 {0} sideways and {1} down	{0} zur Seite und {1} nach unten
 {0} sideways and {1} up	{0} zur Seite und {1} nach oben
@@ -2557,6 +2564,8 @@ yes, but rarely	ja, aber selten
 {0} × Jupiter	{0} × Jupiter
 {0} × Sun	{0} × Sonne
 {0}%	{0} %
+{0}% hurt	{0} % verletzt
+{0}% killed	{0} % tot
 {0}, all at once	{0}, alle gleichzeitig
 {0}, assumed here	{0}, hier angenommen
 {0}, at strength 6 or more out of 12	{0}, ab Stärke 6 von 12

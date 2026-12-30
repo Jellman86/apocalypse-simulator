@@ -18,14 +18,62 @@ FLinearColor Shade(uint32 Dark, uint32 Light, double Place)
 	return FLinearColor(FMath::Lerp(Of(Dark, 16), Of(Light, 16), Part), FMath::Lerp(Of(Dark, 8), Of(Light, 8), Part), FMath::Lerp(Of(Dark, 0), Of(Light, 0), Part));
 }
 
+FString LandOf(const FString& Place)
+{
+	int32 Comma;
+	return Place.FindLastChar(TEXT(','), Comma) ? Place.Mid(Comma + 1).TrimStartAndEnd() : Place;
+}
+
 // The sphere around the middle of Earth, in Earth's own axes.
 FVector OutOf(double Latitude, double Longitude) { return FRotator(Latitude, Longitude, 0).Vector(); }
+
+// What a country is called, in English. The map of the countries only has codes, so ask the towns in it: a few near a border are on
+// the wrong side of it in either map, but never most of them.
+const TMap<const impact::Countries::Country*, FString>& Titles(const FImpactPlaces& Places, const impact::Countries& Lands)
+{
+	static const TMap<const impact::Countries::Country*, FString> All = [&] {
+		TMap<const impact::Countries::Country*, TMap<FString, int32>> Votes;
+		for (const FImpactPlaces::FPlace& Town : Places.All())
+			if (const impact::Countries::Country* Land = Lands.at(Town.LatitudeDeg, Town.LongitudeDeg))
+				++Votes.FindOrAdd(Land).FindOrAdd(LandOf(Places.FullName(Town)));
+		TMap<const impact::Countries::Country*, FString> Out;
+		for (auto& [Land, Names] : Votes)
+		{
+			Names.ValueSort([](int32 A, int32 B) { return A > B; });
+			Out.Add(Land, Names.CreateConstIterator().Key());
+		}
+		return Out;
+	}();
+	return All;
+}
+
+TArray<FImpactFolk::FLand> Named(const impact::Course& Course, const impact::Countries* Lands)
+{
+	const FImpactPlaces* Places = FImpactPlaces::Get();
+	TArray<FImpactFolk::FLand> Out;
+	if (!Places || !Lands)
+		return Out;
+	for (const impact::Course::Land& Land : Course.lands())
+	{
+		const FString* Title = Land.country ? Titles(*Places, *Lands).Find(Land.country) : nullptr;
+		const FString Name = Title ? *Title : LandOf(Places->FullName(Places->Near(Land.middle.latitudeDeg, Land.middle.longitudeDeg, 40000)));
+		if (FImpactFolk::FLand* Same = Out.FindByPredicate([&](const FImpactFolk::FLand& Other) { return Other.Name == Name; }))
+			Same->Killed += Land.killed;
+		else
+			Out.Add({Name, Land.killed});
+	}
+	Out.StableSort([](const FImpactFolk::FLand& A, const FImpactFolk::FLand& B) { return A.Killed > B.Killed; });
+	return Out;
+}
+
+// A number from 0 to 1 that is always the same for the same dot.
+float Chance(int32 Row, int32 Column) { return static_cast<float>(Mixed(Mixed(7, Row), Column) >> 40) / static_cast<float>(1 << 24); }
 } // namespace
 
 // The blue and the red are told apart by people who cannot see red or green, too, and by how bright they are.
-FLinearColor FImpactFolk::Alive(double Place) { return Shade(0x5a5e62, 0xf7f7f4, Place); }
-FLinearColor FImpactFolk::Killed(double Place) { return Shade(0x8a201c, 0xff5a4c, Place); }
-FLinearColor FImpactFolk::Hurt(double Place) { return Shade(0x2b5f86, 0x74c8f4, Place); }
+FLinearColor FImpactFolk::Alive(double Place) { return Shade(0x393c40, 0xf7f7f4, Place); }
+FLinearColor FImpactFolk::Killed(double Place) { return Shade(0xa8241e, 0xff5a4c, Place); }
+FLinearColor FImpactFolk::Hurt(double Place) { return Shade(0x2f6c9a, 0x74c8f4, Place); }
 
 bool FImpactFolk::Knows(const AImpactScene& Scene) { return Scene.DeathsOf() != 0; }
 
@@ -47,6 +95,8 @@ const impact::Course* FImpactFolk::Course(const AImpactScene& Scene) const
 {
 	return Sum && Sum->Of && Sum->Of == EventOf(Scene) ? &Sum->Course : nullptr;
 }
+
+const TArray<FImpactFolk::FLand>* FImpactFolk::Lands(const AImpactScene& Scene) const { return Course(Scene) ? &Sum->Lands : nullptr; }
 
 int32 FImpactFolk::FSheet::CellAt(double Latitude, double Longitude) const
 {
@@ -112,30 +162,35 @@ bool FImpactFolk::Follow(const AImpactScene& Scene, const FVector2D& Middle, dou
 			Count = [Next, People, Lands, Strike = Scene.Attack().Shared()] {
 				Next->Strike = Strike;
 				Next->Course = impact::Course::of(*Strike, *People, Lands.get());
+				Next->Lands = Named(Next->Course, Lands.get());
 				return Next;
 			};
 		else if (Scene.IsQuake())
 			Count = [Next, People, Lands, Quake = Scene.Tremor().Shared()] {
 				Next->Lots = [Quake, Lands, Of = impact::lotsOf(*Quake, *Lands)](double Latitude, double Longitude) { return Of(Latitude, Longitude); }; // which looks at both
 				Next->Course = impact::Course::of(Next->Lots, *People, Lands.get(), Quake->latitudeDeg(), Quake->longitudeDeg(), Everywhere);
+				Next->Lands = Named(Next->Course, Lands.get());
 				return Next;
 			};
 		else if (Scene.IsVolcano())
 			Count = [Next, People, Lands, Volcano = Scene.Vent().Known()->Volcano] {
 				Next->Lots = impact::lotsOf(*Volcano);
 				Next->Course = impact::Course::of(Next->Lots, *People, Lands.get(), Volcano->latitudeDeg, Volcano->longitudeDeg, Everywhere);
+				Next->Lands = Named(Next->Course, Lands.get());
 				return Next;
 			};
 		else if (Scene.IsComet())
 			Count = [Next, People, Lands, Comet = Scene.AllPieces()->Comet, Zero] {
 				Next->Lots = impact::lotsOf(*Comet);
 				Next->Course = impact::Course::of(Next->Lots, *People, Lands.get(), Zero.X, Zero.Y, Everywhere);
+				Next->Lands = Named(Next->Course, Lands.get());
 				return Next;
 			};
 		else
 			Count = [Next, People, Lands, Sim = std::make_shared<const impact::Simulation>(Scene.Sim()), Air = Scene.IsFluid() ? Scene.GetAir() : nullptr, Risks = Scene.IsFluid() ? Scene.FluidRisks() : std::vector<impact::RiskRing>(), Zero, Heading = Scene.HeadingDeg] {
 				Next->Lots = Air ? impact::lotsOf(*Sim, *Air, Risks, Zero.X, Zero.Y) : impact::lotsOf(*Sim, Zero.X, Zero.Y, Heading);
 				Next->Course = impact::Course::of(Next->Lots, *People, Lands.get(), Zero.X, Zero.Y, Everywhere);
+				Next->Lands = Named(Next->Course, Lands.get());
 				return Next;
 			};
 	}
@@ -158,6 +213,7 @@ bool FImpactFolk::Follow(const AImpactScene& Scene, const FVector2D& Middle, dou
 		Next->Colours.SetNumZeroed(4 * Size * Size);
 		const impact::LayerScale& Scale = impact::scale(impact::Layer::People);
 		const double Length = (Scale.stops.size() - 1.0) / Scale.stops.size();
+		const int32 Dot = Size / 512; // cells across
 		ParallelFor(Size, [&](int32 Row) {
 			for (int32 Column = 0; Column < Size; ++Column)
 			{
@@ -167,7 +223,10 @@ bool FImpactFolk::Follow(const AImpactScene& Scene, const FVector2D& Middle, dou
 				const double Area = impact::cellAreaM2(From.HalfM, Size, Column, Row), Each = Area > 0 ? From.Living[Cell] / (Area / 1e6) : 0;
 				const double Along = Scale.place(Each) / Length;
 				const impact::Lot Lot = From.Lots.empty() || From.Lots[Cell].seconds > Seconds ? impact::Lot() : From.Lots[Cell];
-				const FLinearColor C = Alive(Along) * FMath::Max(0.f, 1 - Lot.killed - Lot.hurt) + Killed(Along) * Lot.killed + Hurt(Along) * Lot.hurt;
+				// In dots, because one in a hundred of a colour is nothing that anybody could see: every dot is what became of one part of
+				// the people there, so that as many of the dots are red as people were killed.
+				const float Part = Chance(Row / Dot, Column / Dot);
+				const FLinearColor C = Part < Lot.killed ? Killed(Along) : Part < Lot.killed + Lot.hurt ? Hurt(Along) : Alive(Along);
 				// Where hardly anybody lives the ground shows. Multiplied in, so that nothing dark creeps in between two cells.
 				const float Cover = 0.96f * FMath::SmoothStep(0.f, 1.f, static_cast<float>(FMath::LogX(10.0, FMath::Max(Each, 1e-9)) + 1) / 2.f);
 				uint8* To = &Next->Colours[4 * Cell];

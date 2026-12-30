@@ -235,6 +235,7 @@ Air temperature here	ここの気温
 Air temperature here will appear once the simulation gets that far.	ここの気温は、シミュレーションがそこまで進むと表示されます。
 Air to breathe	空気の濃さ
 Alaska	アラスカ
+Alive	生存者
 All at once a day lasts {0}	1日の長さが突然{0}になる
 All disasters	すべての災害
 All land	陸地全体
@@ -739,6 +740,7 @@ How long it takes to arrive	近づくのにかかる時間
 How long that takes	かかる期間
 How many bombs	爆弾の数
 How many die depends on who reaches high ground.	死者の数は、どれだけの人が高台へ逃げられるかで変わります。
+How many people live on each square kilometre	1平方キロメートルあたりに住む人の数
 How much colder than usual it is this month	この月に、平年よりどれだけ寒いか
 How much colder than usual the coldest month gets	最も寒い月に、平年よりどれだけ寒いか
 How much colder the coldest month gets, if all of the smoke rises high	煙がすべて高く昇った場合に、最も寒い月がどれだけ寒くなるか
@@ -760,6 +762,7 @@ How the same flyby would end for us from any side and on any day of the year.	�
 How they come down	落ち方
 Humidity and winds	湿度と風
 Hunger after lost harvests could kill far more.	凶作のあとの飢えで、はるかに多くの人が死亡する可能性があります。
+Hurt	負傷者
 Ice	氷
 If all the smoke from the burning cities rises high, it gets up to {0} colder here.	燃える都市の煙がすべて高く昇ると、ここは最大で{0}寒くなります。
 If all the smoke rises high	煙がすべて高く昇った場合
@@ -896,6 +899,7 @@ Keyboard	キーボード
 Killed	死者
 Killed by the shaking	揺れによる死者
 Killed if nobody leaves	誰も避難しない場合の死者
+Killed in the end, by country	最終的な死者（国別）
 Killed on the first day	1日目の死者
 Killed within 1 km	1 km以内の死亡率
 Kobe	神戸
@@ -1487,6 +1491,7 @@ The air is thinner than in the highest town on Earth	空気が世界で最も高
 The air keeps moving at {0}, faster than in any tornado ever measured. The sea does not reach here.	空気は{0}で動き続けます。これまでに観測されたどの竜巻よりも速い風です。海はここまで来ません。
 The air shifts towards the poles with the sea	空気も海とともに両極のほうへ下がっていく
 The air stops them {0} up and glows for {1}	大気が上空{0}で放射線を止め、{1}のあいだ光る
+The app does not work out where people die in this event.	このアプリは、この出来事でどこの人が亡くなるかを計算していません。
 The app keeps a log of how fast it runs and what it is working on. It stays on this device, and it does not say where you are.	動作の速さと計算の内容をログに記録しています。ログはこのデバイスにだけ残り、あなたの場所は記録しません。
 The ash does harm here, but hardly anybody dies of it.	ここでも火山灰の害は出ますが、死亡する人はほとんどいません。
 The ash is spread by the month's usual winds, averaged over many days. On any single day it would fall in a narrower strip and lie deeper.	火山灰の広がりは、その月のふだんの風で計算し、多くの日を平均したものです。実際の1日の風では、もっと細い帯になって降り、そこには厚く積もります。
@@ -1882,6 +1887,7 @@ When the ash arrives	火山灰が届く時間
 When the blast arrives	爆風が届く時間
 When would it be normal again?	いつ元に戻りますか？
 When you look from your place, you hear what would reach you there: blasts, wind, shaking and falling stones. In reality all of it would be far louder.	あなたの町から見ているときは、そこに届くはずの音が聞こえます。爆発、風、揺れ、降ってくる石の音です。実際にはどれもはるかに大きな音です。
+Where 1 person in 10 is killed, 1 dot in 10 is red.	10人に1人が死亡する場所では、10個に1個の点が赤くなります。
 Where are you?	あなたはどこにいますか？
 Where are you? Type your town above, or click the map.	どこにいますか？上で町の名を入力するか、地図をクリックしてください。
 Where are you? Type your town above, or tap the map.	どこにいますか？上で町の名を入力するか、地図をタップしてください。
@@ -2478,6 +2484,7 @@ yes, but rarely	まれにある
 {0} people die	{0}が死亡
 {0} people live there, and you.	{0}人が住んでいます。あなたもこの中にいます。
 {0} people live there.	{0}人が住んでいます。
+{0} people per km²	{0} 人/km²
 {0} shorter, because the Moon pulls the Earth along	{0}短くなる。月が地球を引っぱって回すため
 {0} sideways and {1} down	横へ{0}、下へ{1}
 {0} sideways and {1} up	横へ{0}、上へ{1}
@@ -2534,6 +2541,8 @@ yes, but rarely	まれにある
 {0} × Jupiter	{0} × 木星
 {0} × Sun	{0} × 太陽
 {0}%	{0}%
+{0}% hurt	負傷者 {0}%
+{0}% killed	死者 {0}%
 {0}, all at once	{0}発、すべて同時
 {0}, assumed here	{0}（仮定した値）
 {0}, at strength 6 or more out of 12	{0}（12段階で6以上）

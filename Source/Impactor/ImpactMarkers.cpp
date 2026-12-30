@@ -901,6 +901,11 @@ void SPlaceMarkers::DrawPointer(const FCanvas& Canvas) const
 			Loud = ImpactText::Write(*Over.Chosen, Found->value);
 			if (*Found->meaning)
 				Rest = TEXT("   ") + Say(Found->meaning, {FMath::RoundToInt32(Found->amount)});
+			// What has become of them by now.
+			if (const TOptional<FImpactFolk::FHere> Them = Over.Chosen == impact::Layer::People ? Over.GetFolk().At(S, Latitude, Longitude, Over.bNow) : TOptional<FImpactFolk::FHere>())
+				for (const bool bDead : {true, false})
+					if (const int32 Share = FMath::RoundToInt32(100 * (bDead ? Them->Killed : Them->Hurt)))
+						Rest += TEXT("   ") + (bDead ? Say(TEXT("{0}% killed"), {Share}) : Say(TEXT("{0}% hurt"), {Share}));
 		}
 		// The colours of a tsunami are for the open sea, but what is deadly is how high it comes on land.
 		if (const double Shore = Over.ShoreAt(Latitude, Longitude); Shore >= 0.1)

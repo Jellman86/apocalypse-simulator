@@ -44,6 +44,12 @@ public:
 
 	// Of all the world. Unset where the model has nothing to say, and until they are counted.
 	const impact::Course* Course(const AImpactScene& Scene) const;
+	struct FLand
+	{
+		FString Name; // in English
+		double Killed = 0;
+	};
+	const TArray<FLand>* Lands(const AImpactScene& Scene) const; // in the end, the most first. Null where there is no Course()
 	static bool Knows(const AImpactScene& Scene); // whether it says who dies where
 	static double Clock(const AImpactScene& Scene, bool bNow);
 
@@ -56,6 +62,7 @@ private:
 		impact::Lots Lots;
 		std::shared_ptr<const impact::Strike> Strike;
 		impact::Course Course;
+		TArray<FLand> Lands;
 	};
 	struct FDone
 	{

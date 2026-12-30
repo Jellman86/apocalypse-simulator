@@ -217,6 +217,7 @@ Air temperature here
 Air temperature here will appear once the simulation gets that far.
 Air to breathe
 Alaska
+Alive
 All at once a day lasts {0}
 All disasters
 All land
@@ -720,6 +721,7 @@ How long it takes to arrive
 How long that takes
 How many bombs
 How many die depends on who reaches high ground.
+How many people live on each square kilometre
 How much colder than usual it is this month
 How much colder than usual the coldest month gets
 How much colder the coldest month gets, if all of the smoke rises high
@@ -741,6 +743,7 @@ How the same flyby would end for us from any side and on any day of the year.
 How they come down
 Humidity and winds
 Hunger after lost harvests could kill far more.
+Hurt
 Ice
 If all the smoke from the burning cities rises high, it gets up to {0} colder here.
 If all the smoke rises high
@@ -877,6 +880,7 @@ Keyboard
 Killed
 Killed by the shaking
 Killed if nobody leaves
+Killed in the end, by country
 Killed on the first day
 Killed within 1 km
 Kobe
@@ -1468,6 +1472,7 @@ The air is thinner than in the highest town on Earth
 The air keeps moving at {0}, faster than in any tornado ever measured. The sea does not reach here.
 The air shifts towards the poles with the sea
 The air stops them {0} up and glows for {1}
+The app does not work out where people die in this event.
 The app keeps a log of how fast it runs and what it is working on. It stays on this device, and it does not say where you are.
 The ash does harm here, but hardly anybody dies of it.
 The ash is spread by the month's usual winds, averaged over many days. On any single day it would fall in a narrower strip and lie deeper.
@@ -1863,6 +1868,7 @@ When the ash arrives
 When the blast arrives
 When would it be normal again?
 When you look from your place, you hear what would reach you there: blasts, wind, shaking and falling stones. In reality all of it would be far louder.
+Where 1 person in 10 is killed, 1 dot in 10 is red.
 Where are you?
 Where are you? Type your town above, or click the map.
 Where are you? Type your town above, or tap the map.
@@ -2459,6 +2465,7 @@ yes, but rarely
 {0} people die
 {0} people live there, and you.
 {0} people live there.
+{0} people per km²
 {0} shorter, because the Moon pulls the Earth along
 {0} sideways and {1} down
 {0} sideways and {1} up
@@ -2515,6 +2522,8 @@ yes, but rarely
 {0} × Jupiter
 {0} × Sun
 {0}%
+{0}% hurt
+{0}% killed
 {0}, all at once
 {0}, assumed here
 {0}, at strength 6 or more out of 12

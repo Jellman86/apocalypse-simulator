@@ -16,6 +16,30 @@
 - **Compression.** The world is divided into tiles of 64 x 64 cells, and only populated tiles are stored. Each is packed with a range asymmetric numeral system ([Duda 2013](https://arxiv.org/abs/1311.2540)), where the likelihood of a count depends on the cells to the west and north. The file is 22.3 MB and ends with a checksum.
 - **Counting.** People are assumed to be spread evenly within each cell. A cell cut by a circle is counted by the share of its area inside, so totals rise smoothly even within one cell. Whole tiles and 8 x 8 blocks that sit completely inside the circle are added in one step, which is fast and leaves the answer unchanged.
 
+## On the map
+
+**Colour the map by: People** shows where everybody lives, brighter where more live on each square kilometre. Then it follows the clock: red for those who have been killed by the moment shown, blue for those who are hurt. It does so in dots: where one person in ten is killed, one dot in ten is red. A blend of the colours would hide an earthquake that kills one in a hundred. The counters beside it are for the whole world. `Course` in [Course.h](../Source/ImpactCore/Public/ImpactCore/Course.h) does the sums.
+
+- **Who.** The chances are those of [DEATHS.md](DEATHS.md) for each kind of event, so the map and the Damage page agree. A cell's colour is the mix of its people: half red where half of them are killed.
+- **When.** People count as killed once half of those who die at their place have done so. For a bomb that is the moment its worst blast gets there. For an asteroid the flash, the shaking, the blast, the glowing sky and the falling debris each have a time. For an earthquake it is when the strong waves arrive, and for a volcano when enough ash lies on the roofs. The ash flows of a volcano have no time in the model, so everybody under them is counted from the start.
+- **Later deaths come early.** Burns, radiation and injuries kill over days or weeks. Those people turn red with the blast.
+- **Hurt.** Only the study of nuclear explosions gives numbers for the injured, so other events have none.
+- **Left out.** Tsunamis, fallout, famine, cold and disease have no numbers for deaths place by place. Neither have the events around the Sun, the Moon and other stars. The map then shows who lives there and says that the app does not work out more.
+
+`course_tests` compares the sums with the older counts, which are made in another way:
+
+| | `Course` | Counted before |
+|---|---|---|
+| 800 kt over Paris, killed | 1.912 million | 1.912 million |
+| The same, hurt | 2.426 million | 2.425 million |
+| 1,088 bombs of a 1956 war plan, killed | 74.87 million | 74.73 million |
+| 60 m of rock on Paris | 1.268 million | 1.265 million |
+| 2 km of rock on Beijing | 75.54 million | 75.34 million |
+| Kobe, 1995 | 2,375 | 2,376 |
+| Pinatubo, if nobody had left | 9,446 | 9,425 |
+
+One bomb takes 15 ms, the war half a second and a comet in 20 pieces four seconds, on an Apple M5.
+
 ## Accuracy
 
 Difference from the original grid caused by rounding:

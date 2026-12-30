@@ -255,6 +255,7 @@ Air temperature here	Temperatura powietrza tutaj
 Air temperature here will appear once the simulation gets that far.	Temperatura powietrza pojawi się tutaj, gdy symulacja do tego dojdzie.
 Air to breathe	Powietrze do oddychania
 Alaska	Alaska
+Alive	Żywi
 All at once a day lasts {0}	Doba nagle trwa {0}
 All disasters	Wszystkie katastrofy
 All land	Cały ląd
@@ -759,6 +760,7 @@ How long it takes to arrive	Jak długo się zbliża
 How long that takes	Ile to trwa
 How many bombs	Liczba bomb
 How many die depends on who reaches high ground.	Ilu ludzi zabije, zależy od tego, kto dotrze na wyżej położony teren.
+How many people live on each square kilometre	Ile osób mieszka na każdym kilometrze kwadratowym
 How much colder than usual it is this month	O ile jest zimniej niż zwykle w tym miesiącu
 How much colder than usual the coldest month gets	O ile jest zimniej niż zwykle w najzimniejszym miesiącu
 How much colder the coldest month gets, if all of the smoke rises high	O ile zimniejszy jest najzimniejszy miesiąc, jeśli cały dym wzniesie się wysoko
@@ -780,6 +782,7 @@ How the same flyby would end for us from any side and on any day of the year.	Ja
 How they come down	Jak spadają
 Humidity and winds	Wilgotność i wiatry
 Hunger after lost harvests could kill far more.	Głód po utracie zbiorów mógłby zabić znacznie więcej ludzi.
+Hurt	Ranni
 Ice	Lód
 If all the smoke from the burning cities rises high, it gets up to {0} colder here.	Jeśli cały dym z płonących miast wzniesie się wysoko, będzie tu nawet o {0} zimniej.
 If all the smoke rises high	Jeśli cały dym wzniesie się wysoko
@@ -916,6 +919,7 @@ Keyboard	Klawiatura
 Killed	Zabici
 Killed by the shaking	Zabici przez wstrząsy
 Killed if nobody leaves	Zabici, jeśli nikt nie ucieknie
+Killed in the end, by country	Zabici na końcu, według krajów
 Killed on the first day	Zabici pierwszego dnia
 Killed within 1 km	Zabici w promieniu 1 km
 Kobe	Kobe
@@ -1507,6 +1511,7 @@ The air is thinner than in the highest town on Earth	Powietrze jest rzadsze niż
 The air keeps moving at {0}, faster than in any tornado ever measured. The sea does not reach here.	Powietrze pędzi dalej z prędkością {0}, szybciej niż w jakimkolwiek zmierzonym tornadzie. Morze tu nie dociera.
 The air shifts towards the poles with the sea	Płynie ku biegunom razem z morzem
 The air stops them {0} up and glows for {1}	Powietrze zatrzymuje je na wysokości {0} i świeci przez {1}
+The app does not work out where people die in this event.	Aplikacja nie oblicza, gdzie giną ludzie w tym zdarzeniu.
 The app keeps a log of how fast it runs and what it is working on. It stays on this device, and it does not say where you are.	Aplikacja zapisuje w dzienniku, jak szybko działa i co oblicza. Dziennik zostaje na tym urządzeniu i nie mówi, gdzie jesteś.
 The ash does harm here, but hardly anybody dies of it.	Popiół wyrządza tu szkody, ale prawie nikt od niego nie ginie.
 The ash is spread by the month's usual winds, averaged over many days. On any single day it would fall in a narrower strip and lie deeper.	Popiół roznoszą wiatry typowe dla tego miesiąca, uśrednione z wielu dni. W jednym konkretnym dniu spadłby w węższym pasie, a warstwa byłaby tam grubsza.
@@ -1902,6 +1907,7 @@ When the ash arrives	Czas dotarcia popiołu
 When the blast arrives	Czas dotarcia fali
 When would it be normal again?	Kiedy znów będzie normalnie?
 When you look from your place, you hear what would reach you there: blasts, wind, shaking and falling stones. In reality all of it would be far louder.	Gdy patrzysz ze swojego miejsca, słyszysz to, co by tam do ciebie dotarło: wybuchy, wiatr, wstrząsy i spadające kamienie. W rzeczywistości wszystko byłoby dużo głośniejsze.
+Where 1 person in 10 is killed, 1 dot in 10 is red.	Tam, gdzie ginie 1 osoba na 10, 1 kropka na 10 jest czerwona.
 Where are you?	Gdzie jesteś?
 Where are you? Type your town above, or click the map.	Gdzie jesteś? Wpisz swoją miejscowość powyżej albo kliknij mapę.
 Where are you? Type your town above, or tap the map.	Gdzie jesteś? Wpisz swoją miejscowość powyżej albo dotknij mapy.
@@ -2498,6 +2504,7 @@ yes, but rarely	tak, ale rzadko
 {0} people die	Ginie {0} mieszkańców
 {0} people live there, and you.	Mieszka tam około {0} osób, także ty.
 {0} people live there.	Mieszka tam około {0} osób.
+{0} people per km²	{0} osób na km²
 {0} shorter, because the Moon pulls the Earth along	krótsza o {0}, bo Księżyc ciągnie Ziemię za sobą
 {0} sideways and {1} down	{0} w bok i {1} w dół
 {0} sideways and {1} up	{0} w bok i {1} w górę
@@ -2554,6 +2561,8 @@ yes, but rarely	tak, ale rzadko
 {0} × Jupiter	{0} × Jowisz
 {0} × Sun	{0} × Słońce
 {0}%	{0}%
+{0}% hurt	{0}% rannych
+{0}% killed	{0}% zabitych
 {0}, all at once	{0}, wszystkie naraz
 {0}, assumed here	{0}, tak tu przyjęto
 {0}, at strength 6 or more out of 12	{0}, przy sile co najmniej 6 na 12

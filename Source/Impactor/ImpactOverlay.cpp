@@ -755,10 +755,7 @@ std::optional<impact::Reading> UImpactOverlay::At(const AImpactScene& Scene, dou
 	if (Of == Layer::People)
 	{
 		const TOptional<FImpactFolk::FHere> There = Folk.At(Scene, LatitudeDeg, LongitudeDeg, bMoment);
-		if (!There || There->PerKm2 < 0.05)
-			return std::nullopt;
-		const bool bHurt = There->Killed < 0.005 && There->Hurt >= 0.005;
-		return impact::Reading{There->PerKm2, There->Killed >= 0.005 ? "{0}% killed" : bHurt ? "{0}% hurt" : "", 100 * (bHurt ? There->Hurt : There->Killed)};
+		return There && There->PerKm2 >= 0.05 ? std::optional(impact::Reading{There->PerKm2}) : std::nullopt;
 	}
 	if (Scene.IsNuclear() && Of == Layer::Cooling)
 		return impact::Reading{FMath::Max(0.0, Scene.YearsAfter()->Years->coldest(LatitudeDeg, LongitudeDeg))};

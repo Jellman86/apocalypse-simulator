@@ -234,6 +234,7 @@ Air temperature here	这里的气温
 Air temperature here will appear once the simulation gets that far.	模拟进行到那一步后，会显示这里的气温。
 Air to breathe	空气稀薄程度
 Alaska	阿拉斯加
+Alive	幸存
 All at once a day lasts {0}	一天突然变成 {0}
 All disasters	全部灾害
 All land	陆地总面积
@@ -738,6 +739,7 @@ How long it takes to arrive	靠近所需的时间
 How long that takes	所需时间
 How many bombs	核弹数量
 How many die depends on who reaches high ground.	死亡人数取决于有多少人跑到高处。
+How many people live on each square kilometre	每平方公里居住的人数
 How much colder than usual it is this month	本月比常年低多少
 How much colder than usual the coldest month gets	最冷的月份比常年低多少
 How much colder the coldest month gets, if all of the smoke rises high	如果浓烟全部升到高空，最冷的月份会降温多少
@@ -759,6 +761,7 @@ How the same flyby would end for us from any side and on any day of the year.	�
 How they come down	坠落方式
 Humidity and winds	湿度和风
 Hunger after lost harvests could kill far more.	歉收后的饥荒可能造成多得多的死亡。
+Hurt	受伤
 Ice	冰
 If all the smoke from the burning cities rises high, it gets up to {0} colder here.	如果燃烧城市的浓烟全部升到高空，这里最多降温 {0}。
 If all the smoke rises high	如果浓烟全部升到高空
@@ -895,6 +898,7 @@ Keyboard	键盘
 Killed	死亡
 Killed by the shaking	震动致死人数
 Killed if nobody leaves	无人撤离时的死亡人数
+Killed in the end, by country	最终死亡人数（按国家）
 Killed on the first day	第一天死亡人数
 Killed within 1 km	1 km 内的死亡率
 Kobe	神户
@@ -1486,6 +1490,7 @@ The air is thinner than in the highest town on Earth	空气比世界上最高的
 The air keeps moving at {0}, faster than in any tornado ever measured. The sea does not reach here.	空气以 {0} 的速度继续向前，比有观测记录以来的任何龙卷风都快。海水不会到达这里。
 The air shifts towards the poles with the sea	空气随海水一起流向两极
 The air stops them {0} up and glows for {1}	大气在离地 {0} 处挡住射线，并发光 {1}
+The app does not work out where people die in this event.	对于这类事件，本应用不计算人们在哪里遇难。
 The app keeps a log of how fast it runs and what it is working on. It stays on this device, and it does not say where you are.	应用会把运行速度和正在计算的内容记入日志。日志只留在本设备上，不会记录您的位置。
 The ash does harm here, but hardly anybody dies of it.	火山灰会给这里带来危害，但几乎没有人因此死亡。
 The ash is spread by the month's usual winds, averaged over many days. On any single day it would fall in a narrower strip and lie deeper.	火山灰按当月常见的风向扩散，取多日平均。在某一天，它会落在更窄的一条带上，那里也会积得更厚。
@@ -1881,6 +1886,7 @@ When the ash arrives	火山灰到达时间
 When the blast arrives	冲击波到达时间
 When would it be normal again?	什么时候恢复正常？
 When you look from your place, you hear what would reach you there: blasts, wind, shaking and falling stones. In reality all of it would be far louder.	从你的位置观看时，你会听到传到那里的声音：爆炸、风、震动和落石。现实中这些声音都会响得多。
+Where 1 person in 10 is killed, 1 dot in 10 is red.	每 10 人中有 1 人死亡的地方，每 10 个点中有 1 个是红色。
 Where are you?	你在哪里？
 Where are you? Type your town above, or click the map.	你在哪里？在上方输入你的城镇，或点击地图。
 Where are you? Type your town above, or tap the map.	你在哪里？在上方输入你的城镇，或轻点地图。
@@ -2477,6 +2483,7 @@ yes, but rarely	是，但极少
 {0} people die	每 {0}死亡
 {0} people live there, and you.	那里住着 {0}人，你也在其中。
 {0} people live there.	那里住着 {0}人。
+{0} people per km²	{0} 人/km²
 {0} shorter, because the Moon pulls the Earth along	变短 {0}，因为月球带着地球转
 {0} sideways and {1} down	水平 {0}，下沉 {1}
 {0} sideways and {1} up	水平 {0}，上升 {1}
@@ -2533,6 +2540,8 @@ yes, but rarely	是，但极少
 {0} × Jupiter	{0} × 木星
 {0} × Sun	{0} × 太阳
 {0}%	{0}%
+{0}% hurt	{0}% 受伤
+{0}% killed	{0}% 死亡
 {0}, all at once	{0} 枚，同时爆炸
 {0}, assumed here	{0}（此处假定）
 {0}, at strength 6 or more out of 12	{0}，烈度 6 度以上（最高 12 度）
