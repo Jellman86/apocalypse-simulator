@@ -361,7 +361,8 @@ public:
 	// How many are killed inside it. Unset until that is known, and for fallout.
 	TOptional<FImpactShare> KilledIn(int32 Zone) const;
 	TOptional<FImpactShare> KilledNearEdge(int32 Zone) const; // between it and the next ring within it
-	TOptional<FImpactShare> KilledInAll() const; // in the whole world
+	TOptional<FImpactShare> KilledInAll() const; // in the whole world, by a rock or a comet
+	TOptional<double> KilledByAny() const; // the same for whatever it is, as the Damage page has it
 	TOptional<FImpactShare> KilledHere() const;	  // by an asteroid or an earthquake, of the people around the observer
 	// The chance of dying on the first day for somebody who lives at that place, and whether the fallout of that day could kill people
 	// outdoors. Unset until it is known, and for what kills nobody at once.

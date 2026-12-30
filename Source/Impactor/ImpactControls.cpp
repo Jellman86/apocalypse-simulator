@@ -2199,10 +2199,10 @@ void FImpactControls::PlanPeople()
 	};
 	// The count beside the map against the one on the Damage page, which is made in another way.
 	const auto Whole = [this, Folk](const FString& What) {
-		Until(180, [this] { return Scene().KilledInAll().IsSet(); });
+		Until(180, [this] { return Scene().KilledByAny().IsSet(); });
 		Check(What + TEXT(": the dead on the map are those of the Damage page"), [this, Folk] {
 			const impact::Course* Known = Folk().Course(Scene());
-			const TOptional<FImpactShare> All = Scene().KilledInAll();
+			const TOptional<double> All = Scene().KilledByAny();
 			if (!Known || !All)
 				return FString(TEXT("not counted"));
 			const TSharedPtr<SWidget> Shown = Tagged(TEXT("People killed"));
@@ -2210,7 +2210,7 @@ void FImpactControls::PlanPeople()
 			TSet<FString> Names;
 			for (const FImpactFolk::FLand& Land : *Folk().Lands(Scene()))
 				Lands += Land.Killed, Names.Add(Land.Name);
-			return Same(TEXT("Killed"), Known->killed(), All->Killed, FMath::Max(3.0, 0.05 * All->Killed)) + Same(TEXT("By country"), Lands, Known->killed(), 1) + True(TEXT("Every country once"), Names.Num() == Folk().Lands(Scene())->Num()) + True(TEXT("Written"), Shown.IsValid()) + CutOff();
+			return Same(TEXT("Killed"), Known->killed(), *All, FMath::Max(3.0, 0.05 * *All)) + Same(TEXT("By country"), Lands, Known->killed(), 1) + True(TEXT("Every country once"), Names.Num() == Folk().Lands(Scene())->Num()) + True(TEXT("Written"), Shown.IsValid()) + CutOff();
 		});
 	};
 	Do([this] { Scene().SetHome({TEXT("Geneva, Switzerland"), 46.2, 6.15}); });

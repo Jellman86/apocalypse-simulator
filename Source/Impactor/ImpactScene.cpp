@@ -878,6 +878,18 @@ TOptional<FImpactShare> AImpactScene::KilledInAll() const
 	return All ? All->Last() : TOptional<FImpactShare>();
 }
 
+TOptional<double> AImpactScene::KilledByAny() const
+{
+	if (IsNuclear())
+		return Attack().IsReachCurrent() && Attack().Reach()->bPeople ? Attack().Reach()->Toll.killed : TOptional<double>();
+	if (IsQuake())
+		return Tremor().IsReachCurrent() && Tremor().Reach() ? Tremor().Reach()->Deaths.killed.best : TOptional<double>();
+	if (IsVolcano())
+		return Vent().Known() && Vent().Known()->bPeople ? Vent().Known()->Toll.killed.best : TOptional<double>();
+	const TOptional<FImpactShare> All = KilledInAll();
+	return All ? All->Killed : TOptional<double>();
+}
+
 TOptional<FImpactShare> AImpactScene::KilledHere() const
 {
 	if (IsQuake())
@@ -1628,10 +1640,12 @@ double AImpactScene::DaylightStops(double ViewM) const
 		return IsStar() ? 0 : HasHours() || IsSolar() ? Stops * FMath::SmoothStep(-6.0, 8.0, DaytimeAtHome().SunHighDeg) : Stops;
 	if (bFromAbove)
 		return 0;
-	// Seen from above, the land fills the picture. The meter of a camera sees that a forest is darker than the grey card, and takes some of that
-	// back. By how much is our own.
-	const double Land = Imagery->Reflects(), Back = Land > 0 ? FMath::Clamp(0.6 * FMath::Log2(0.18 / FMath::Max(Land, 0.01)), 0.0, 1.0) : 0.4;
-	return (Stops - Back) * (1 - FMath::SmoothStep(1e5, 6e5, ViewM));
+	// Seen from above, the land fills the picture. The meter of a camera sees that a forest is darker than the grey card, and takes most of that
+	// back. It also sees that the land lies flat under a Sun that is not overhead, where the card would be held up to it: with the blue sky,
+	// which gives about a seventh of what the Sun does. How much of it all the meter takes back is our own.
+	const double High = FMath::Max(0.05, -Sun->GetComponentTransform().GetUnitAxis(EAxis::X).Z), Lit = FMath::Min(1.0, High + 0.15);
+	const double Land = Imagery->Reflects(), Back = 0.8 * FMath::Log2(0.18 / (FMath::Max(Land > 0 ? Land : 0.12, 0.01) * Lit));
+	return (Stops - FMath::Clamp(Back, 0.0, 1.8)) * (1 - FMath::SmoothStep(1e5, 6e5, ViewM));
 }
 
 std::vector<double> AImpactScene::SurfaceHeights(const std::vector<double>& DistancesM, double Seconds) const

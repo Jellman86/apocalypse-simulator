@@ -99,8 +99,8 @@ TSharedRef<SWidget> SImpactPanel::PeopleCount()
 	const auto Clock = [this] { return FImpactFolk::Clock(*Scene, Scene->GetOverlay()->bNow && FImpactFolk::Knows(*Scene)); };
 	// The count for the Damage page is the same by another way, and two pages that differ by one in a hundred would only be puzzling.
 	const auto Exact = [this, Course] {
-		const TOptional<FImpactShare> All = Scene->KilledInAll();
-		return All && All->Killed > 0 && Course()->killed() > 0 ? All->Killed / Course()->killed() : 1.0;
+		const TOptional<double> All = Scene->KilledByAny();
+		return All && *All > 0 && Course()->killed() > 0 ? *All / Course()->killed() : 1.0;
 	};
 	const auto Killed = [Course, Clock, Exact] { return Course() ? Course()->killedBy(Clock()) * Exact() : 0; };
 	const auto Hurt = [Course, Clock] { return Course() ? Course()->hurtBy(Clock()) : 0; };
