@@ -2411,7 +2411,8 @@ void FImpactControls::PlanCloud()
 	Set(1000, 0, 0, 25, 20);
 	Check(TEXT("A cloud is simulated"), [this] { return True(TEXT("There"), Scene().GetCloud()->IsReady()); });
 	CheckTrace(TEXT("Its progress bar moves evenly to the end"));
-	Check(TEXT("And is gone afterwards"), [this] { return True(TEXT("Gone"), Scene().GetProgress().Tasks().IsEmpty() && !Tagged(TEXT("Progress 1"))); });
+	// The town below may still be on its way.
+	Check(TEXT("And is gone afterwards"), [this] { return True(TEXT("Gone"), !Scene().GetProgress().Tasks().ContainsByPredicate([](const FImpactProgress::FTask& Task) { return Task.Kind == "cloud"; })); });
 	for (const int32 Seconds : {4, 10, 20, 45, 100, 240, 600})
 		At(Seconds, *FString::Printf(TEXT("cloud_1mt_%d"), Seconds));
 	Do([this] { Scene().SetTime(100); Rig().Snap(); });
@@ -2493,7 +2494,11 @@ void FImpactControls::CheckInside(const FString& Name, impact::Inside What)
 		*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [this, What, Problem, Handle](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
 			UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
 			const impact::LayerScale& Scale = impact::scale(What);
-			TArray<double> Off, Wrong;
+			struct FSeen
+			{
+				double Veil, Off, Wrong;
+			};
+			TArray<FSeen> Seen;
 			for (int32 Y = Height / 40; Y < Height; Y += Height / 125)
 				for (int32 X = Width / 40; X < Width; X += Width / 200)
 				{
@@ -2501,8 +2506,8 @@ void FImpactControls::CheckInside(const FString& Name, impact::Inside What)
 					if (!Player().DeprojectScreenPositionToWorld(X, Y, Eye, Ray))
 						continue;
 					const TOptional<UImpactCloud::FReading> There = Scene().GetCloud()->At(Eye / 100, Ray);
-					// Well inside of it, where nothing shines through.
-					if (!There || There->Veil < 1.5)
+					// Inside of its surface, where nothing shines through. The surface has lumps that a reading knows nothing of.
+					if (!There || There->Veil < 0.5)
 						continue;
 					const FColor Pixel = Pixels[Y * Width + X];
 					const double Place = FMath::Clamp(Scale.place(There->Is.of(What)), 0.0, 1 - 1.0 / Scale.stops.size());
@@ -2516,10 +2521,19 @@ void FImpactControls::CheckInside(const FString& Name, impact::Inside What)
 							if (Far + 40 * FMath::Abs(P - Place) < Best)
 								Best = Far + 40 * FMath::Abs(P - Place), At = P;
 						}
-					Off.Add(Best - 40 * FMath::Abs(At - Place)), Wrong.Add(FMath::Abs(At - Place));
-					if (Off.Num() % 60 == 1)
+					Seen.Add({There->Veil, Best - 40 * FMath::Abs(At - Place), FMath::Abs(At - Place)});
+					if (Seen.Num() % 60 == 1)
 						UE_LOG(LogTemp, Display, TEXT("INSIDE %hs at %d %d: %s where the key has %s at %.2f, veil %.1f"), Scale.id, X, Y, *Pixel.ToString(), *UImpactCloud::Colour(What, Place).ToFColorSRGB().ToString(), Place, There->Veil);
 				}
+			// Those well inside, and in the thin cloud of a bomb that burst high up the thickest there are.
+			Seen.Sort([](const FSeen& A, const FSeen& B) { return A.Veil > B.Veil; });
+			int32 Thick = 0;
+			while (Thick < Seen.Num() && Seen[Thick].Veil >= 1.5)
+				++Thick;
+			Seen.SetNum(FMath::Min(Seen.Num(), FMath::Max(Thick, 40)));
+			TArray<double> Off, Wrong;
+			for (const FSeen& One : Seen)
+				Off.Add(One.Off), Wrong.Add(One.Wrong);
 			Off.Sort(), Wrong.Sort();
 			const int32 Count = Off.Num();
 			if (Count < 40)
