@@ -837,14 +837,18 @@ bool BakeStore::saveTides(const Relief &relief, const Tides &tides, const std::o
         }
     w.bytes(activeMask.data(), maskBytes);
 
-    // Thin long-period tides (|passesS| >= 12 h) to hourly; geostationary (hangs) to 2 h after day 4; keep near at 30 min.
+    // Thin long-period tides (|passesS| >= 12 h) to hourly (and hangs to 2 h after day 4); keep fast orbits (near) at 30 min for days 0-2 and hourly after.
     std::vector<std::size_t> keep;
     const double absPass = std::abs(tides.m_moon.passesS());
     const bool thinHourly = snaps.size() > 150 && absPass >= 12.0 * 3600.0;
     const bool hangsSlow = thinHourly && absPass > 30.0 * 86400.0;
+    const bool thinNear = snaps.size() > 150 && !thinHourly;
     for (std::size_t i = 0; i < snaps.size(); ++i)
     {
-        const std::size_t stride = !thinHourly ? 1 : (hangsSlow && snaps[i]->seconds > 4.0 * 86400.0) ? 4 : 2;
+        const double t = snaps[i]->seconds;
+        const std::size_t stride = hangsSlow && t > 4.0 * 86400.0 ? 4
+                                 : thinHourly || (thinNear && t > 2.0 * 86400.0) ? 2
+                                 : 1;
         if ((i % stride == 0) || i + 1 == snaps.size())
             keep.push_back(i);
     }
