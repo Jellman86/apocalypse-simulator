@@ -3,18 +3,17 @@
 #include "ImpactWork.h"
 
 #include "ImpactCore/Simulation.h"
+#include "WebPReader.h"
 
+#include "Async/Async.h"
 #include "GenericPlatform/GenericPlatformHttp.h"
 #include "HAL/FileManager.h"
 #include "HttpModule.h"
-#include "IImageWrapperModule.h"
-#include "ImageCore.h"
 #include "Interfaces/IHttpRequest.h"
 #include "Interfaces/IHttpResponse.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
-#include "Modules/ModuleManager.h"
 
 namespace
 {
@@ -26,6 +25,7 @@ struct FOrder
 	FString Address, Path;
 	TFunction<bool()> Wanted;
 	FImpactTiles::FDone Done;
+	bool bGaps = false;
 };
 struct FLine
 {
@@ -42,6 +42,15 @@ void Next(const FString& Server)
 		FOrder Order = Line.Waiting.Pop(EAllowShrinking::No);
 		if (!Order.Wanted())
 			continue;
+		if (IFileManager::Get().FileExists(*Order.Path)) // several that lie next to each other can ask for the same wider one
+		{
+			FImpactWork::Start([Order = MoveTemp(Order)] {
+				TArray<uint8> File;
+				const bool bRead = FImpactTiles::Read(File, Order.Path);
+				Order.Done(MoveTemp(File), bRead);
+			});
+			continue;
+		}
 		++Line.Running;
 		const TSharedRef<IHttpRequest> Request = FImpactTiles::Ask(Order.Address);
 		Request->OnProcessRequestComplete().BindLambda([Server, Order = MoveTemp(Order)](FHttpRequestPtr, FHttpResponsePtr Reply, bool bDone) {
@@ -49,8 +58,8 @@ void Next(const FString& Server)
 				return;
 			--Lines.FindOrAdd(Server).Running;
 			const int32 Code = bDone && Reply ? Reply->GetResponseCode() : 0;
-			const bool bKnown = Code == 200 || Code == 204; // 204: nothing is there
-			FImpactWork::Start([Order, bKnown, File = bKnown ? Reply->GetContent() : TArray<uint8>()]() mutable {
+			const bool bKnown = Code == 200 || Code == 204 || (Code == 404 && Order.bGaps); // 204: nothing is there
+			FImpactWork::Start([Order, bKnown, File = bKnown && Code == 200 ? Reply->GetContent() : TArray<uint8>()]() mutable {
 				if (bKnown)
 				{
 					// Under another name first, so that half a file never stands under the right one.
@@ -138,16 +147,90 @@ FImpactTiles::FSquare::FFour FImpactTiles::FSquare::Around(const FVector& Direct
 	return Four;
 }
 
-void FImpactTiles::Ready() { FModuleManager::LoadModuleChecked<IImageWrapperModule>("ImageWrapper"); }
-
-bool FImpactTiles::Decode(TArray64<uint8>& Pixels, const TArray<uint8>& File)
+namespace
 {
-	FImage Image;
-	if (File.IsEmpty() || !FModuleManager::GetModuleChecked<IImageWrapperModule>("ImageWrapper").DecompressImage(File.GetData(), File.Num(), Image) || Image.SizeX != FSquare::TileSize || Image.SizeY != FSquare::TileSize)
-		return false;
-	Image.ChangeFormat(ERawImageFormat::BGRA8, EGammaSpace::sRGB);
-	Pixels = MoveTemp(Image.RawData);
-	return true;
+struct FWish
+{
+	FImpactTiles::ELayer Layer;
+	int32 Zoom, Column, Row;
+	TFunction<bool()> Wanted;
+	TFunction<void(TArray64<uint8>&&)> Done;
+};
+
+// The part of a tile `Up` steps wider that belongs to this one, enlarged to its size. Between its points it goes evenly, and the numbers of
+// heights, which are spread over three bytes, are put together before.
+TArray64<uint8> Enlarge(const TArray64<uint8>& From, const FWish& Wish, int32 Up)
+{
+	constexpr int32 Size = FImpactTiles::FSquare::TileSize;
+	const int32 Parts = 1 << Up;
+	const bool bHeights = Wish.Layer == FImpactTiles::ELayer::Heights;
+	TArray64<uint8> Out;
+	Out.SetNumUninitialized(4ll * Size * Size);
+	uint8* To = Out.GetData();
+	for (int32 Row = 0; Row < Size; ++Row)
+		for (int32 Column = 0; Column < Size; ++Column, To += 4)
+		{
+			const double X = FMath::Clamp((Wish.Column % Parts * Size + Column + 0.5) / Parts - 0.5, 0.0, Size - 1.001), Y = FMath::Clamp((Wish.Row % Parts * Size + Row + 0.5) / Parts - 0.5, 0.0, Size - 1.001);
+			const int32 Left = static_cast<int32>(X), Top = static_cast<int32>(Y);
+			double Sum[3] = {}, Height = 0;
+			for (int32 k = 0; k < 4; ++k)
+			{
+				const uint8* P = From.GetData() + 4ll * ((Top + (k >> 1)) * Size + Left + (k & 1));
+				const double Share = (k & 1 ? X - Left : 1 - X + Left) * (k >> 1 ? Y - Top : 1 - Y + Top);
+				for (int32 c = 0; c < 3; ++c)
+					Sum[c] += Share * P[c];
+				Height += Share * (P[2] * 65536.0 + P[1] * 256.0 + P[0]);
+			}
+			const int32 Whole = FMath::RoundToInt32(Height);
+			for (int32 c = 0; c < 3; ++c)
+				To[c] = bHeights ? static_cast<uint8>(Whole >> 8 * c & 255) : static_cast<uint8>(Sum[c] + 0.5);
+			To[3] = 255;
+		}
+	return Out;
+}
+
+void Seek(const FWish& Wish, int32 Up);
+
+// On a thread of its own. An empty file says that there is nothing so sharp.
+void Found(const FWish& Wish, int32 Up, const TArray<uint8>& File)
+{
+	if (File.IsEmpty() && Up < FMath::Min(Wish.Zoom, 7))
+	{
+		Seek(Wish, Up + 1);
+		return;
+	}
+	TArray64<uint8> Pixels;
+	if (FIntPoint Size; !WebPReader::Read(Pixels, Size, File) || Size != FIntPoint(FImpactTiles::FSquare::TileSize))
+		Pixels.Empty();
+	Wish.Done(Up && Pixels.Num() ? Enlarge(Pixels, Wish, Up) : MoveTemp(Pixels));
+}
+
+void Seek(const FWish& Wish, int32 Up)
+{
+	const bool bHeights = Wish.Layer == FImpactTiles::ELayer::Heights;
+	const int32 Zoom = Wish.Zoom - Up, Column = Wish.Column >> Up, Row = Wish.Row >> Up;
+	const FString Path = FImpactTiles::Folder() / FString::Printf(TEXT("%s/%d_%d_%d.webp"), bHeights ? TEXT("Land") : TEXT("Pictures"), Zoom, Column, Row);
+	if (TArray<uint8> File; FImpactTiles::Read(File, Path))
+	{
+		Found(Wish, Up, File);
+		return;
+	}
+	// See Art/Source/CREDITS.md for whose maps these are.
+	const FString Address = FString::Printf(TEXT("https://tiles.mapterhorn.com/%s%d/%d/%d.webp"), bHeights ? TEXT("") : TEXT("imagery/"), Zoom, Column, Row);
+	AsyncTask(ENamedThreads::GameThread, [Wish, Up, Path, Address] {
+		FImpactTiles::Fetch(Address, Path, Wish.Wanted, [Wish, Up](TArray<uint8>&& File, bool bKnown) {
+			if (bKnown)
+				Found(Wish, Up, File);
+			else
+				Wish.Done({});
+		}, true);
+	});
+}
+} // namespace
+
+void FImpactTiles::Get(ELayer Layer, int32 Zoom, int32 Column, int32 Row, TFunction<bool()> Wanted, TFunction<void(TArray64<uint8>&&)> Done)
+{
+	FImpactWork::Start([Wish = FWish{Layer, Zoom, Column, Row, MoveTemp(Wanted), MoveTemp(Done)}] { Seek(Wish, 0); });
 }
 
 bool FImpactTiles::Read(TArray<uint8>& File, const FString& Path)
@@ -160,11 +243,11 @@ bool FImpactTiles::Read(TArray<uint8>& File, const FString& Path)
 	return true;
 }
 
-void FImpactTiles::Fetch(const FString& Address, const FString& Path, TFunction<bool()> Wanted, FDone Done)
+void FImpactTiles::Fetch(const FString& Address, const FString& Path, TFunction<bool()> Wanted, FDone Done, bool bGaps)
 {
 	check(IsInGameThread());
 	const FString Server = FGenericPlatformHttp::GetUrlDomain(Address);
-	Lines.FindOrAdd(Server).Waiting.Insert({Address, Path, MoveTemp(Wanted), MoveTemp(Done)}, 0);
+	Lines.FindOrAdd(Server).Waiting.Insert({Address, Path, MoveTemp(Wanted), MoveTemp(Done), bGaps}, 0);
 	Next(Server);
 }
 

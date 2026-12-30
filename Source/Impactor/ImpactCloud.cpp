@@ -182,7 +182,7 @@ TConstArrayView<uint32> ShadesFor(impact::Inside What)
 	static constexpr uint32 Swirl[] = {0x12343b, 0x12756b, 0x2f9a6b, 0xbfd84f, 0xfff9c4};
 	static constexpr uint32 Dust[] = {0x1f1710, 0x4a3420, 0x7d5a34, 0xb0834e, 0xdcbf92, 0xf7ead0};
 	static constexpr uint32 Drops[] = {0x06222e, 0x0a4a5c, 0x127d90, 0x3fb0bf, 0x95dbe0, 0xeafcfa};
-	static constexpr uint32 Brown[] = {0x24100a, 0x5c2410, 0x9c4614, 0xd98324, 0xffd98a};
+	static constexpr uint32 Brown[] = {0x2a1812, 0x5e3222, 0x9c5c38, 0xd9985c, 0xffdfa8}; // film cannot show purer oranges than this
 	switch (What)
 	{
 	case Inside::Heat: return Hot;

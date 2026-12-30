@@ -284,7 +284,7 @@ const FImpactPlaces::FPlace& FImpactPlaces::Near(double LatitudeDeg, double Long
 struct UImpactImagery::FPicture : FImpactTiles::FSquare
 {
 	static constexpr int32 Size = 2048;
-	FPicture(const FVector& Place, double Half) : FSquare(Place, Half, 2 * Half / Size, 14, 170) {}
+	FPicture(const FVector& Place, double Half) : FSquare(Place, Half, 2 * Half / Size, 13, 60) {}
 	TArray<TArray64<uint8>> Tiles; // BGRA, or empty if missing
 	std::atomic<int32> Waiting{0};
 	TArray64<uint8> Pixels[7]; // with smaller copies for viewing from afar
@@ -387,11 +387,11 @@ void UImpactImagery::Load(int32 Level)
 	Missing = std::make_shared<std::atomic<int32>>(Needed);
 
 	// Ready once the last tile is in: draw it on another thread and hand it back.
-	const auto Arrived = [This = TWeakObjectPtr<UImpactImagery>(this), Picture, Level, Mine = Generation, Left = Missing](int32 Tile, const TArray<uint8>& File) {
+	const auto Arrived = [This = TWeakObjectPtr<UImpactImagery>(this), Picture, Level, Mine = Generation, Left = Missing](int32 Tile, TArray64<uint8>&& Pixels) {
 		--*Left;
 		if (FImpactWork::IsClosing())
 			return;
-		FImpactTiles::Decode(Picture->Tiles[Tile], File);
+		Picture->Tiles[Tile] = MoveTemp(Pixels);
 		if (--Picture->Waiting > 0)
 			return;
 		Picture->Draw();
@@ -400,24 +400,9 @@ void UImpactImagery::Load(int32 Level)
 				Imagery->Finish(Level, Picture);
 		});
 	};
-	FImpactTiles::Ready();
 	for (int32 i = 0; i < Picture->Tiles.Num(); ++i)
-	{
-		const int32 X = Picture->Column(i), Y = Picture->Row(i);
-		const FString Path = FImpactTiles::Folder() / FString::Printf(TEXT("%d/%d_%d.jpg"), Picture->Zoom, X, Y);
-		const auto Fetch = [This = TWeakObjectPtr<UImpactImagery>(this), Mine = Generation, Arrived, Path, i, Zoom = Picture->Zoom, X, Y] {
-			// Sentinel-2 cloudless 2016 by EOX, CC BY 4.0. See Art/Source/CREDITS.md.
-			FImpactTiles::Fetch(FString::Printf(TEXT("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/%d/%d/%d.jpg"), Zoom, Y, X), Path,
-				[This, Mine] { return This.IsValid() && This->Generation == Mine; }, [Arrived, i](TArray<uint8>&& File, bool) { Arrived(i, File); });
-		};
-		FImpactWork::Start([Arrived, Path, i, Fetch] {
-			TArray<uint8> File;
-			if (FImpactTiles::Read(File, Path))
-				Arrived(i, File);
-			else
-				AsyncTask(ENamedThreads::GameThread, Fetch);
-		});
-	}
+		FImpactTiles::Get(FImpactTiles::ELayer::Pictures, Picture->Zoom, Picture->Column(i), Picture->Row(i),
+			[This = TWeakObjectPtr<UImpactImagery>(this), Mine = Generation] { return This.IsValid() && This->Generation == Mine; }, [Arrived, i](TArray64<uint8>&& Pixels) { Arrived(i, MoveTemp(Pixels)); });
 }
 
 void UImpactImagery::Finish(int32 Level, TSharedRef<FPicture> Picture)

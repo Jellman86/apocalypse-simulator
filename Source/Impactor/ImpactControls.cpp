@@ -2386,7 +2386,7 @@ void FImpactControls::CheckInside(const FString& Name, impact::Inside What)
 						continue;
 					const TOptional<UImpactCloud::FReading> There = Scene().GetCloud()->At(Eye / 100, Ray);
 					// Well inside of it, where nothing shines through.
-					if (!There || There->Veil < 1)
+					if (!There || There->Veil < 0.4)
 						continue;
 					const FColor Pixel = Pixels[Y * Width + X];
 					const double Place = FMath::Clamp(Scale.place(There->Is.of(What)), 0.0, 1 - 1.0 / Scale.stops.size());
