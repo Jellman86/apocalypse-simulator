@@ -1692,6 +1692,24 @@ double AImpactScene::HillM(const FVector& Out) const
 	return Hills->Get()->groundM(Place.X, Place.Y, ZeroM) * FMath::SmoothStep(Rim, 2 * Rim, Apart) * (1 - FMath::SmoothStep(0.8, 1.0, Place.Size() / Reach));
 }
 
+bool AImpactScene::IsBehindHill(const FVector& Eye, const FVector& There) const
+{
+	if (!HasHills())
+		return false;
+	// In steps that grow with the distance from the place, for it is mostly the slope right before it that hides it.
+	const double Apart = FVector::Distance(Eye, There);
+	for (double Step = 150, Along = Step; Along < Apart; Step = FMath::Max(Step, 0.05 * Along), Along += Step)
+	{
+		const FVector Here = FMath::Lerp(There, Eye, Along / Apart);
+		const double High = Here.Size(), Above = High - impact::kEarthRadiusM;
+		if (Above + ZeroM > 8900) // nothing on Earth reaches up here, and the line only climbs from now on
+			return false;
+		if (HillM(Here / High) > Above + 20)
+			return true;
+	}
+	return false;
+}
+
 // The globe is made of flat pieces up to hundreds of kilometres wide, which dip well below a true sphere. Somebody
 // standing on it needs rounder ground around them, out past the horizon. It also has the hills.
 void AImpactScene::UpdateHomeGround()

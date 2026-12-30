@@ -50,7 +50,7 @@ struct SPlaceMarkers::FCanvas
 		At = Local(Pixel);
 		return true;
 	}
-	bool OnGround(const FVector& Direction, FVector2D& At) const { return FVector::DotProduct(Eye, Direction) > R && Project(Direction * R, At); }
+	bool OnGround(const FVector& Direction, FVector2D& At) const { return FVector::DotProduct(Eye, Direction) > R && Project(Direction * (R + Scene.HillM(Direction)), At); }
 
 	void Line(const TArray<FVector2D>& Points, const FLinearColor& Colour) const
 	{
@@ -657,15 +657,15 @@ void SPlaceMarkers::DrawTowns(const FCanvas& Canvas) const
 		++Index;
 		if (FVector3f::DotProduct(P.Out, Below) < Horizon)
 			continue;
-		const FVector Out3 = X * P.Out.X + Y * P.Out.Y + Z * P.Out.Z;
+		const FVector Out3 = X * P.Out.X + Y * P.Out.Y + Z * P.Out.Z, There = Out3 * (R + S.HillM(Out3));
 		FVector2D At;
-		if (P.People < PeoplePerKm / 1000 * PerPoint * FVector::Distance(Out3 * R, Canvas.Eye))
+		if (P.People < PeoplePerKm / 1000 * PerPoint * FVector::Distance(There, Canvas.Eye))
 			continue;
-		if (Out3.Z > Crater || !Canvas.Project(Out3 * R, At) || !Screen.IsInside(At) || Behind(Out3 * R) || (S.IsVolcano() ? S.IsUnderAsh(Canvas.Eye, Out3 * R) : S.IsBehindCloud(Canvas.Eye + Centre, Out3 * R + Centre)))
+		if (Out3.Z > Crater || !Canvas.Project(There, At) || !Screen.IsInside(At) || Behind(There) || (S.IsVolcano() ? S.IsUnderAsh(Canvas.Eye, Out3 * R) : S.IsBehindCloud(Canvas.Eye + Centre, Out3 * R + Centre)))
 			continue;
 		if (++Tried > MostTried)
 			break;
-		if (!Canvas.IsFree(FBox2D(At - FVector2D(6, Least.Y / 2 + 3), At + FVector2D(12 + Least.X, Least.Y / 2 + 3))))
+		if (!Canvas.IsFree(FBox2D(At - FVector2D(6, Least.Y / 2 + 3), At + FVector2D(12 + Least.X, Least.Y / 2 + 3))) || S.IsBehindHill(Canvas.Eye, There))
 			continue;
 		const FSlateFontInfo& Used = P.People > 3000000 ? Large : Small;
 		if (TownSizes[Index].X <= 0)

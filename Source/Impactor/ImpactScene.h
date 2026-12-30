@@ -407,6 +407,7 @@ public:
 	bool HillsShown() const { return HasHills(); }
 	bool HasHills() const;
 	double HillM(const FVector& Out) const; // how high the land lies there, as it is drawn, against ground zero
+	bool IsBehindHill(const FVector& Eye, const FVector& There) const; // both from the Earth's centre
 	bool bShowWaves = true;
 	const UImpactOcean* GetOcean() const { return Ocean; }
 	UImpactOcean* GetOcean() { return Ocean; }

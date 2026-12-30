@@ -253,6 +253,8 @@ float finest=4892.;
 float3 plain=map;
 // Every sea and lake on that map has at least ten times as much blue as red, and no land has more than equal parts.
 float water=smoothstep(2.,5.,map.b/max(map.r,1e-4));
+// It is too coarse for bays and islands, but where the heights of the land are known, whatever slopes is land.
+water*=1.-smoothstep(.004,.02,Tilt);
 
 // Satellite pictures around the place that matters, each laid over the wider one before.
 float3 apart=float3(d.xy*R,(d.z-1.)*R)-SharpAt;
@@ -634,6 +636,7 @@ return float4(n,lerp(.95,sqrt(sqrt(rest)),Wet));
 RELIEF = """
 const float R=6371000.;
 Open=1.;
+Tilt=0.;
 if(Hills.x<.5) return float4(N,1.);
 float3 p=Where/100., d=normalize(float3(p.xy,p.z+R)), apart=float3(d.xy*R,(d.z-1.)*R)-float3(HillsAt.xy*R,(HillsAt.z-1.)*R);
 if(dot(d,HillsAt)<.5) return float4(N,1.);
@@ -654,6 +657,7 @@ for(int i=3;i>=0;i--) {
 float2 lean=(s.rg*255.-128.)/127.;
 lean*=abs(lean)*2.;
 Open=s.b;
+Tilt=length(lean);
 return float4(normalize(d-lean.x*HillsEast-lean.y*HillsNorth),lit);
 """
 ground = material("M_Ground", tangent_space_normal=False)
@@ -669,12 +673,12 @@ relief = custom(
         **{name: (vector(ground, name), "RGB") for name in ("HillsAt", "HillsEast", "HillsNorth")},
         **{name: (node(ground, "TextureObjectParameter", parameter_name=pin, texture=borders, sampler_type=KINDS[borders]), "") for name, pin in {"Slopes": "Slopes", "Lit": "Sunlit"}.items()},
     },
-    extra=(("Open", u.CustomMaterialOutputType.CMOT_FLOAT1),),
+    extra=(("Open", u.CustomMaterialOutputType.CMOT_FLOAT1), ("Tilt", u.CustomMaterialOutputType.CMOT_FLOAT1)),
 )
 shade = custom(
     ground,
     code,
-    {"Where": (where, ""), **params},
+    {"Where": (where, ""), "Tilt": (relief, "Tilt"), **params},
     extra=(("Emissive", u.CustomMaterialOutputType.CMOT_FLOAT3),),
 )
 # In the shadow of a hill only the light of the sky is left, as in that of the mushroom cloud.
@@ -741,6 +745,7 @@ def coordinates(mat, index):
 
 
 params = map_inputs(fluid) | {
+    "Tilt": (node(fluid, "Constant", r=0), ""),
     "View": (vector(fluid, "View"), "RGBA"),
     "Where": (node(fluid, "WorldPosition"), ""),
     "From": (coordinates(fluid, 0), ""),
