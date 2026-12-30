@@ -2,7 +2,7 @@
 
 *From your place* shows what is really there: the buildings, streets, woods and water within 2.2 km of you. **Close up** shows the same around the place where a bomb or an asteroid comes down. Then the view shows what the disaster does to them.
 
-Further out come the main streets and the buildings that look largest from the middle, fewer and fewer with the distance. How far that goes depends on the machine: 3.6 km on a tablet, 5 km on a laptop and 7 km on a computer with a large graphics card. Phones stop at 2.2 km.
+Further out come the main streets and the buildings that look largest from the middle, fewer and fewer with the distance. How far that goes depends on the machine: 3.6 km on a tablet, 5 km on a laptop and 7 km on a computer with a large graphics card. Phones stop at 2.2 km. Towards that edge, streets, water and houses take on the colours that the place has in the satellite picture, so there is no line where the town ends.
 
 ## Where the town comes from
 

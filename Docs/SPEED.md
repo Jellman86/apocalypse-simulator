@@ -30,6 +30,8 @@ This was measured on a laptop with an Apple M5 (10 graphics cores, 2560 × 1664,
 | Your town, under northern lights | 40 |
 | A volcano, close up | 30 |
 
+The town under the bomb came later, in version 0.8. At 1600 × 1000 it takes 20 ms with everything that a laptop draws of it, and 12 ms with what a tablet does. Trees cost the most. One that is less than 15 pixels high is made of 18 to 48 triangles, and one next to you of up to 8,000.
+
 Once the laptop is hot, the same picture takes up to a third longer. Our other machine, a PC with an RTX 4070, needed 3 to 8 ms for such scenes at 1600 × 1000 when we last timed it, with version 0.4. That is about a quarter of what the laptop needed then. So the PC draws everything at its best and has time to spare, and the laptop has to make do with fewer pixels.
 
 ## Worked out for phones and tablets

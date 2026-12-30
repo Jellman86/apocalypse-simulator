@@ -6,7 +6,7 @@
 
 - The close-up now shows the real streets and buildings where the bomb or asteroid hits. You see what falls, what burns and what is left standing.
 - The fireball lights up the land around it.
-- The town no longer ends after two kilometres. On a computer it goes on for five to seven and thins out from there.
+- The town no longer ends after two kilometres. On a computer it goes on for five to seven, thinning out on the way until it turns into the satellite picture.
 - Trees are grown one twig at a time in Blender, and woods look like woods from the air.
 
 **Hills and mountains**
