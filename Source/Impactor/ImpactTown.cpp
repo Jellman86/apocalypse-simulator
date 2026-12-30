@@ -683,7 +683,25 @@ FImpactTown FImpactTown::Outskirts(const impact::StreetMap& Map, const FCore& Co
 	FRandomStream Dice(static_cast<int32>(Seed) + 1);
 	FTaken Taken(EndM);
 	TArray<FVector2D> Avenues;
-	// Streets first, so that the town has its pattern. The small ones come to an end sooner, each at a place of its own.
+	// Lawns and water that the middle does not have.
+	for (const impact::MapArea& Area : Map.areas)
+	{
+		FBox2D Box(ForceInit);
+		for (const MapPoint& P : Area.rings[0])
+			Box += Flat(P);
+		const double Nearest = FMath::Sqrt(Box.ComputeSquaredDistanceToPoint(FVector2D::ZeroVector));
+		if (Nearest < ReachM || Nearest > EndM || Out.Points.Num() > MostPoints / 4)
+			continue;
+		const int32 First = Out.Triangles.Num();
+		if (Area.kind == AreaKind::Sea || Area.kind == AreaKind::Water)
+			Out.Spread(Area.rings, Water, 0.10, FColor(22, 40, 50));
+		else if (Area.kind == AreaKind::Grass)
+			Out.Spread(Area.rings, Field, 0.07, Shaded(FColor(70, 88, 44), Dice.FRandRange(0.88f, 1.1f)));
+		if (Area.kind != AreaKind::Grass)
+			for (int32 i = First; i < Out.Triangles.Num(); i += 3)
+				Taken.MarkTriangle(FVector2D(Out.Points[Out.Triangles[i]]) / 100, FVector2D(Out.Points[Out.Triangles[i + 1]]) / 100, FVector2D(Out.Points[Out.Triangles[i + 2]]) / 100);
+	}
+	// Then streets, so that the town has its pattern. The small ones come to an end sooner, each at a place of its own.
 	for (const impact::MapRoad& Road : Map.roads)
 	{
 		if (Road.kind == RoadKind::Path || Road.kind == RoadKind::Lane)
