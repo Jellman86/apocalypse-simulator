@@ -806,10 +806,10 @@ void FImpactControls::Plan()
 	const TPair<const TCHAR*, void (FImpactControls::*)()> Parts[] = {
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
-		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("giants"), &FImpactControls::PlanGiants}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("spoken"), &FImpactControls::PlanSpoken}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("inside"), &FImpactControls::PlanInside}, {TEXT("hills"), &FImpactControls::PlanHills}, {TEXT("city"), &FImpactControls::PlanCity}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
+		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("giants"), &FImpactControls::PlanGiants}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("spoken"), &FImpactControls::PlanSpoken}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("inside"), &FImpactControls::PlanInside}, {TEXT("hills"), &FImpactControls::PlanHills}, {TEXT("city"), &FImpactControls::PlanCity}, {TEXT("photos"), &FImpactControls::PlanPhotos}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
 		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("look"), &FImpactControls::PlanLook}, {TEXT("ask"), &FImpactControls::PlanAsk}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("store"), &FImpactControls::PlanStore}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
-	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("store"), TEXT("hand")};
+	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("photos"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("store"), TEXT("hand")};
 	FString Asked;
 	FParse::Value(FCommandLine::Get(), TEXT("-ControlsOnly="), Asked);
 	TArray<FString> Only;
@@ -2559,12 +2559,62 @@ void FImpactControls::PlanCity()
 	Click(TEXT("Simulate"));
 	Click(TEXT("Close up"));
 	Ready();
+	At(-1, TEXT("city_rock_before")); // from too far off for houses
+	Do([this] { Rig().Zoom(16); });
+	Ready();
 	Check(TEXT("The town that an asteroid hits"), Real);
 	Check(TEXT("The crater takes the middle of it"), [this] { return True(TEXT("All gone"), Scene().GetRings()[0].Swept > 1.5); });
-	At(-1, TEXT("city_rock_before"));
+	Shot(TEXT("city_rock_near"));
 	At(1.5, TEXT("city_rock_1s"));
 	At(12, TEXT("city_rock_12s"));
 	At(120, TEXT("city_rock_2min"));
+}
+
+// Pictures to hold against photographs of real tests, from where those were taken.
+void FImpactControls::PlanPhotos()
+{
+	struct FPhoto { const TCHAR* Name; double Latitude, Longitude, Kt, HeightM, AwayM, BearingDeg, Hour; int32 Closer; };
+	// Grable: 15 kt at 160 m over Frenchman Flat, from the gun that had fired it 10 km away. Bravo: 15 Mt at 2 m, here from an island 50 km away.
+	static constexpr FPhoto Photos[] = {
+		{TEXT("grable"), 36.796, -115.915, 15, 160, 10000, 200, 8.5, 5},
+		{TEXT("bravo"), 11.697, 165.274, 15000, 2, 50000, 120, 6.75, 0},
+	};
+	for (const FPhoto& P : Photos)
+	{
+		Take(TEXT("weapon"));
+		Do([this, P] {
+			FImpactAttack::FPlan Plan = Scene().Attack().Plan();
+			Plan.Weapon.yieldKt = P.Kt, Plan.Weapon.burstHeightM = P.HeightM, Plan.bBestHeight = false;
+			Scene().SetHour(P.Hour);
+			const double Up = P.AwayM / 111195, To = FMath::DegreesToRadians(P.BearingDeg);
+			Scene().LatitudeDeg = P.Latitude, Scene().LongitudeDeg = P.Longitude;
+			Scene().SetPlan(Plan, true);
+			Scene().SetHome({TEXT("Camera"), P.Latitude + Up * FMath::Cos(To), P.Longitude + Up * FMath::Sin(To) / FMath::Cos(FMath::DegreesToRadians(P.Latitude))});
+		});
+		Click(TEXT("Simulate"));
+		Click(TEXT("From your place"));
+		Wait(1);
+		Until(120, [this] { return !Scene().GetHills()->IsLoading() && !Scene().GetImagery()->IsLoading() && Scene().GetProgress().Tasks().IsEmpty() && !Scene().GetHouses()->IsWorking() && Scene().GetCloud()->IsReady(); });
+		Wait(1);
+		for (const double Seconds : {1.0, 3.0, 6.0, 10.0, 15.0, 25.0, 45.0, 90.0, 180.0})
+		{
+			Do([this, Seconds] { Scene().bPlaying = false; Scene().SetTime(Seconds); Rig().Snap(); });
+			Wait(0.8);
+			if (P.Closer > 0)
+				Do([this, P] { Rig().Zoom(P.Closer); });
+			Wait(0.5);
+			Shot(FString::Printf(TEXT("photo_%s_%.0fs"), P.Name, Seconds));
+		}
+		Click(TEXT("Close up"));
+		Wait(1);
+		Until(60, [this] { return Scene().GetProgress().Tasks().IsEmpty() && !Scene().GetCity()->IsWorking(); });
+		for (const double Seconds : {2.0, 8.0, 15.0, 40.0})
+		{
+			Do([this, Seconds] { Scene().SetTime(Seconds); Rig().Snap(); });
+			Wait(0.8);
+			Shot(FString::Printf(TEXT("photo_%s_near_%.0fs"), P.Name, Seconds));
+		}
+	}
 }
 
 // The cloud cut open and coloured by what is inside of it.
