@@ -13,8 +13,16 @@
 
 namespace impact::bakeio
 {
-// Normalize -0.0 to +0.0 for deterministic hashing.
-inline double canonDouble(double v) { return v == 0.0 ? 0.0 : v; }
+// A value as it goes into a key: to nine digits. Many of them are worked out, and the last digits come out differently on
+// another processor or with another compiler, while the file has to be found by the app on all of them.
+inline double canonDouble(double v)
+{
+    if (v == 0.0 || !std::isfinite(v))
+        return v == 0.0 ? 0.0 : v;
+    int exponent = 0;
+    const double part = std::frexp(v, &exponent);
+    return std::ldexp(std::nearbyint(part * 1073741824.0), exponent - 30);
+}
 
 class Sha256
 {

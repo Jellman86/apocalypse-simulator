@@ -406,6 +406,23 @@ static void testForeignLetters(const fs::path &root)
     truth("stamp written and read there", writeBakeStamp(utf8(home / "stamp"), stamp) && readBakeStamp(utf8(home / "stamp")) == stamp);
 }
 
+// What was worked out on another computer differs in the last digits, and still has to be found.
+static void testKeysForgiveRounding()
+{
+    Scenario stone;
+    stone.diameterM = 61.7;
+    stone.densityKgM3 = 3012.3;
+    stone.speedMps = 15123.4;
+    const BakeKey key = BakeStore::blastKey(stone);
+    Scenario other = stone;
+    other.diameterM = std::nextafter(std::nextafter(stone.diameterM, 1e9), 1e9);
+    other.speedMps = stone.speedMps * (1 - 3e-16);
+    truth("the last digit does not matter", BakeStore::blastKey(other) == key);
+    other = stone;
+    other.diameterM *= 1 + 1e-7;
+    truth("a real difference does", !(BakeStore::blastKey(other) == key));
+}
+
 static void testTwoProcesses(const char *selfExe, const fs::path &root)
 {
     const fs::path dir = root / "concurrent";
@@ -846,6 +863,7 @@ int main(int argc, char **argv)
     testDamagedAndUntrusted(root);
     testEvictionAndFolders(root);
     testForeignLetters(root);
+    testKeysForgiveRounding();
     testTwoProcesses(argv[0], root);
     testRoundTrips(root);
 
