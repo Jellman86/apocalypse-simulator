@@ -438,7 +438,20 @@ void UImpactImagery::Finish(int32 Level, TSharedRef<FPicture> Picture)
 	{
 		ShownAt = Middle;
 		Usable = 0;
+		Lightness = -1;
 	}
+	// As M_Ground takes them. The sea is left out, for it is darker than any camera would be set for.
+	double Sum = 0;
+	int32 Many = 0;
+	const TArray64<uint8>& Small = Picture->Pixels[UE_ARRAY_COUNT(Picture->Pixels) - 1];
+	for (int64 i = 0; i + 3 < Small.Num(); i += 4)
+		if (Small[i + 3] > 200)
+		{
+			const double C = FLinearColor(FColor(Small[i + 2], Small[i + 1], Small[i])).GetLuminance();
+			Sum += C / (1 + 1.6 * C), ++Many;
+		}
+	if (Many > 50)
+		Lightness = Sum / Many;
 	Shown[Level] = 0;
 	++Usable;
 	++Loaded;

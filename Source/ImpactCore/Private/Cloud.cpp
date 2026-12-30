@@ -883,7 +883,7 @@ CloudFilm::Frame CloudFilm::between(double frame) const
     const double last = static_cast<double>(frames.size()) - 1, at = std::clamp(frame, 0.0, last), whole = std::min(std::floor(at), std::max(last - 1, 0.0)), share = at - whole;
     const Frame &a = frames[static_cast<size_t>(whole)], &b = frames[std::min(static_cast<size_t>(whole) + 1, frames.size() - 1)];
     const auto mix = [&](double Frame::*what) { return (1 - share) * a.*what + share * b.*what; };
-    return {mix(&Frame::seconds), mix(&Frame::radiusM), mix(&Frame::baseM), mix(&Frame::topM), mix(&Frame::cloudRadiusM), mix(&Frame::cloudTopM), mix(&Frame::hottestK), mix(&Frame::thinK), mix(&Frame::fogRadiusM), mix(&Frame::fogTopM), mix(&Frame::smokeRadiusM), mix(&Frame::smokeTopM), mix(&Frame::smokeMiddleM), mix(&Frame::cellM), mix(&Frame::footM)};
+    return {mix(&Frame::seconds), mix(&Frame::radiusM), mix(&Frame::baseM), mix(&Frame::topM), mix(&Frame::cloudRadiusM), mix(&Frame::cloudTopM), mix(&Frame::hottestK), mix(&Frame::thinK), mix(&Frame::fogRadiusM), mix(&Frame::fogTopM), mix(&Frame::smokeRadiusM), mix(&Frame::smokeTopM), mix(&Frame::smokeMiddleM), mix(&Frame::cellM), mix(&Frame::footM), mix(&Frame::skinK)};
 }
 
 UnderCloud CloudFilm::shadeAt(double seconds, double distanceM, double sunHighDeg, double sunAwayDeg) const
@@ -1076,6 +1076,26 @@ CloudFilm::Frame picture(const CloudFlow &flow, const CloudCause &cause, const B
                 out.smokeRadiusM = std::max(out.smokeRadiusM, (i + 1) * cell), out.smokeTopM = std::max(out.smokeTopM, (k + 1) * cell);
             else if (CloudFilm::kDropsM2Kg * c.drops > 3.9e-3)
                 out.fogRadiusM = std::max(out.fogRadiusM, (i + 1) * cell), out.fogTopM = std::max(out.fogTopM, (k + 1) * cell);
+    // Between two billows one sees a sixth of the cloud's radius into it, which is how deep they are drawn. What the stem looks like does not count.
+    double shines = 0, area = 0;
+    for (int k = static_cast<int>(0.15 * out.smokeTopM / cell); k < std::min(flow.layers(), static_cast<int>(out.smokeTopM / cell)); ++k)
+    {
+        const auto row = static_cast<size_t>(k * flow.columns());
+        int from = -1;
+        double hidden = 0;
+        float hottest = 0;
+        for (int i = std::min(flow.columns(), static_cast<int>(1.05 * out.smokeRadiusM / cell) + 1) - 1; i >= 0 && (from < 0 || (from - i) * cell <= 0.16 * out.smokeRadiusM); --i)
+        {
+            hidden += stops[row + static_cast<size_t>(i)] * cell + (cells[row + static_cast<size_t>(i)].kelvin > 1500 ? 20 * cell / out.smokeRadiusM : 0);
+            if (from < 0 && hidden > 0.7)
+                from = i;
+            if (from >= 0)
+                hottest = std::max(hottest, cells[row + static_cast<size_t>(i)].kelvin);
+        }
+        if (from >= 0)
+            area += from + 0.5, shines += (from + 0.5) * std::pow(std::min(hottest, 8000.F), 4);
+    }
+    out.skinK = area > 0 ? std::pow(shines / area, 0.25) : 0;
     if (out.fogRadiusM < 1.5 * out.smokeRadiusM || plume)
         out.fogRadiusM = out.fogTopM = 0;
     if (above < 1 && (out.cloudTopM < 0.8 * out.smokeTopM || out.cloudRadiusM < 0.8 * out.smokeRadiusM)) // so thin that one sees through most of it

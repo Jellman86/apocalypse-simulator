@@ -212,7 +212,9 @@ double AImpactScene::CloudShare(const impact::NuclearFrame& Frame, double Second
 	const impact::CloudFilm::Frame Picture = Cloud->GetFilm()->between(Cloud->GetFilm()->frameAt(Seconds));
 	const double Thin = Bombs.Bomb().summary().cloudThin && Seconds > 0 ? FMath::SmoothStep(0.7, 1.4, Picture.smokeRadiusM / FMath::Max(Frame.fireballRadiusM, 1.0)) * FMath::SmoothStep(0.3, 1.0, Seconds / Cloud->GetFilm()->frames.front().seconds) : 0;
 	const double Tall = Bombs.Bomb().summary().cloudLeaves && Seconds > 0 ? FMath::SmoothStep(1.1, 1.8, Picture.smokeTopM / FMath::Max(Bombs.Burst().weapon.burstHeightM + 2 * Frame.fireballRadiusM, 1.0)) : 0;
-	return FMath::Max3(Thin, Tall, FMath::SmoothStep(0.3, 0.7, Frame.heatSent));
+	// As soon as the simulated one is as large it is as hot, too, and no smooth ball any more.
+	const double Big = FMath::SmoothStep(0.75, 0.9, Picture.smokeRadiusM / FMath::Max(Frame.fireballRadiusM, 1.0)) * FMath::SmoothStep(1.0, 1.4, Seconds / Cloud->GetFilm()->frames.front().seconds);
+	return FMath::Max(FMath::Max3(Thin, Tall, Big), FMath::SmoothStep(0.3, 0.7, Frame.heatSent));
 }
 
 // The equations let the fireball of an asteroid shine for a minute or more, and stay where it is. The simulated one is as hot, and by then it has
@@ -324,7 +326,9 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 			S.WindMps = FVector::VectorPlaneProject(FVector(FMath::Cos(To), FMath::Sin(To), 0), Up).GetSafeNormal() * Weapon.windMps;
 			S.Seconds = Time - All[i].seconds;
 			S.Share = Share;
-			S.SkinK = FMath::Max(Of.fireballK, Cloud->GetFilm()->between(Cloud->GetFilm()->frameAt(S.Seconds)).thinK); // thin air has no skin that cools first
+			// The formula for the light goes on for longer than the simulated air is hot enough to shine.
+			const impact::CloudFilm::Frame Picture = Cloud->GetFilm()->between(Cloud->GetFilm()->frameAt(S.Seconds));
+			S.SkinK = FMath::Max(FMath::Lerp(FMath::Min(Of.fireballK, Picture.skinK), Of.fireballK, FMath::SmoothStep(2000.0, 3000.0, Picture.skinK)), Picture.thinK); // thin air has no skin that cools first
 		};
 		const int32 Main = Bombs.MainIndex();
 		Add(Main, Explosion);
@@ -334,10 +338,11 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 	}
 	CloudOver.Seconds = -1;
 	double Most = -1, Glows = 0;
+	const double Eyes = bLookFromHome && bHours ? FMath::Clamp(Opened, 1.0, 8.0) : 1; // which have opened in the morning, and see a fire as that much brighter. The limit is our own
 	const APlayerCameraManager* Seer = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->PlayerCameraManager : nullptr;
 	for (UImpactCloud::FStand& S : Stands)
 	{
-		S.Glare *= FMath::Pow(2, DazzledStops);
+		S.Glare *= FMath::Pow(2, DazzledStops) * Eyes;
 		// The wind carries the cloud along while its foot stays where it is, as it is drawn.
 		const impact::CloudFilm::Frame Now = Cloud->GetFilm()->between(Cloud->GetFilm()->frameAt(S.Seconds));
 		const FVector At = IsRock() ? CloudOut(Now) : (S.BaseM + 2 * S.WindMps * S.Seconds * FMath::Min(Now.smokeMiddleM / FMath::Max(Now.topM, 1.0), 1.0) + FVector(0, 0, impact::kEarthRadiusM)).GetSafeNormal();
@@ -348,7 +353,7 @@ void AImpactScene::UpdateCloud(const impact::NuclearFrame& Explosion, const impa
 		{
 			const double AwayM = (Seer->GetCameraLocation() / 100 - S.BaseM - S.Up * Now.smokeMiddleM).Size(), Kelvin = FMath::Max(FMath::Min(S.SkinK, Now.hottestK), 800.0);
 			const double Fills = FMath::Min(1.0, UE_DOUBLE_PI * FMath::Square(Now.smokeRadiusM / FMath::Max(AwayM, 1.0)) / 0.15);
-			Glows += S.Share * Fills * FMath::Min(1.0, FMath::Pow(Kelvin / 1750, 4)) * FMath::Exp(25690 * (1 / 1620.0 - 1 / FMath::Clamp(Kelvin, 1750.0, 3000.0)));
+			Glows += Eyes * S.Share * Fills * FMath::Min(1.0, FMath::Pow(Kelvin / 1750, 4)) * FMath::Exp(25690 * (1 / 1620.0 - 1 / FMath::Clamp(Kelvin, 1750.0, 3000.0)));
 		}
 	}
 	// Whoever takes pictures of that closes the lens, until the sky is dark. By how much is our own.

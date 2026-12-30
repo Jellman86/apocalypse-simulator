@@ -225,6 +225,7 @@ struct IMPACTCORE_API CloudFilm
         double smokeMiddleM = 0.0;                  // its average height
         double cellM = 0.0;                         // of the simulation at the time
         double footM = 0.0;                         // of a stem that ends in the air, 0 if the cloud stands on the ground
+        double skinK = 0.0;                         // of the hot inside where it shows between the billows, averaged like the heat that it gives off
     };
     // Four numbers a point, row by row from the bottom and frame by frame.
     using Point = std::array<float, 4>;

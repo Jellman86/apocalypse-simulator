@@ -1626,7 +1626,12 @@ double AImpactScene::DaylightStops(double ViewM) const
 	constexpr double Stops = 1.35;
 	if (bLookFromHome)
 		return IsStar() ? 0 : HasHours() || IsSolar() ? Stops * FMath::SmoothStep(-6.0, 8.0, DaytimeAtHome().SunHighDeg) : Stops;
-	return bFromAbove ? 0 : Stops * (1 - FMath::SmoothStep(1e5, 6e5, ViewM));
+	if (bFromAbove)
+		return 0;
+	// Seen from above, the land fills the picture. The meter of a camera sees that a forest is darker than the grey card, and takes some of that
+	// back. By how much is our own.
+	const double Land = Imagery->Reflects(), Back = Land > 0 ? FMath::Clamp(0.6 * FMath::Log2(0.18 / FMath::Max(Land, 0.01)), 0.0, 1.0) : 0.4;
+	return (Stops - Back) * (1 - FMath::SmoothStep(1e5, 6e5, ViewM));
 }
 
 std::vector<double> AImpactScene::SurfaceHeights(const std::vector<double>& DistancesM, double Seconds) const

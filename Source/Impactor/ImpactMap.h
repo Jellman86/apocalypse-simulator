@@ -92,6 +92,7 @@ public:
 	bool IsShown() const { return Shown[Levels - 1] > 0; }
 	bool IsLoading() const { return !Failure && Loaded < Levels && bWanted; }
 	double GetProgress() const; // of loading
+	double Reflects() const { return ShownAt.Equals(Middle, 1e-9) ? Lightness : -1; } // share of the light that the land in the sharpest picture sends back, below 0 if not known
 
 private:
 	struct FPicture;
@@ -101,6 +102,7 @@ private:
 	UPROPERTY() TObjectPtr<UTexture2D> Textures[Levels];
 	float Shown[Levels] = {}; // fades in
 	FVector Middle = FVector::ZeroVector, Next = FVector::ZeroVector, ShownAt = FVector::ZeroVector;
+	double Lightness = -1;
 	int32 Usable = 0; // levels there are of the place shown, coarsest first
 	double NextSince = 0;
 	int32 Loaded = Levels; // levels finished, coarsest first
