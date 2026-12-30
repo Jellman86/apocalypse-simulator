@@ -334,6 +334,7 @@ TSharedRef<SWidget> SImpactPanel::AboutScreen()
 		{TEXT("Cold after a nuclear war"), TEXT("Xia et al. 2022, Nature Food 3, 586, CC BY 4.0")},
 		{TEXT("Humidity and winds"), TEXT("NCEP-NCAR Reanalysis 1, NOAA PSL, Boulder, Colorado, USA")},
 		{TEXT("Pictures in WebP"), TEXT("libwebp, © 2010 Google Inc., BSD licence")},
+		{TEXT("Saved data"), TEXT("Zstandard, © Meta Platforms, Inc. and affiliates, BSD licence")},
 		{TEXT("Typeface"), TEXT("Libre Franklin, Noto Sans and STIX Two, SIL Open Font License 1.1")},
 	};
 	for (const auto& [What, Whom] : Credits)

@@ -13,6 +13,14 @@ $size = if ($env:SIZE) { $env:SIZE } else { "1600x1000" }
 $across, $up = $size -split "x"
 $fps = if ($env:FPS) { $env:FPS } else { 0 } # pictures a second at most, for a computer that somebody else is using. 0 is as many as it can
 $extra = @("$env:EXTRA" -split " " | Where-Object { $_ })
+$bakedArgs = @()
+if (($What -eq "shots" -or $What -eq "controls") -and -not ($extra | Where-Object { $_ -like "-NoBaked*" -or $_ -like "-BakedDir=*" })) {
+    $have = if (Test-Path "$repo\Content\Data\Baked\stamp.txt") { (Get-Content -Raw "$repo\Content\Data\Baked\stamp.txt").Trim() } else { "" }
+    $want = ""
+    $bakeExe = @("$repo\out\Release\bake.exe", "$repo\out\bake.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($bakeExe) { $want = (& $bakeExe --stamp 2>$null | Out-String).Trim() }
+    if (-not $have -or $have -ne $want) { $bakedArgs = @("-NoBaked") }
+}
 $editor = "$engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 $game = @("$repo\Impactor.uproject", "-game", "-RenderOffscreen", "-ForceRes", "-ResX=$across", "-ResY=$up", "-nosound", "-unattended", "-NoSplash", "-NoLoadingScreen", "-ExecCmds=`"t.MaxFPS $fps`"", "-stdout", "-FullStdOutLogOutput")
 switch ($What) {
@@ -23,12 +31,12 @@ switch ($What) {
         $code = $LASTEXITCODE
     }
     "shots" {
-        & $editor @game -ImpactShots $(if ($Only) { "-ShotsOnly=$Only" }) *> $log
+        & $editor @game -ImpactShots $(if ($Only) { "-ShotsOnly=$Only" }) @bakedArgs *> $log
         $code = $LASTEXITCODE
         Select-String $log -Pattern "SHOT .*" | ForEach-Object { $_.Matches[0].Value } | Sort-Object -Unique
     }
     "controls" {
-        & $editor @game -ImpactControls -ImpactWords $(if ($Only) { "-ControlsOnly=$Only" }) @extra *> $log
+        & $editor @game -ImpactControls -ImpactWords $(if ($Only) { "-ControlsOnly=$Only" }) @bakedArgs @extra *> $log
         Select-String $log -Pattern "(CHECK|CONTROLS) .*" -CaseSensitive | ForEach-Object { $_.Matches[0].Value } | Select-Object -Unique
         $code = [int](-not (Select-String -Quiet $log -Pattern "CONTROLS [0-9]+ checks, 0 failed") -or (Select-String -Quiet $log -Pattern "Failed to compile Material"))
     }

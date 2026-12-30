@@ -1,9 +1,11 @@
 #include "ImpactPass.h"
 
+#include "ImpactBake.h"
 #include "ImpactOcean.h"
 #include "ImpactText.h"
 #include "ImpactVolcano.h"
 #include "ImpactWork.h"
+#include "ImpactCore/Bake.h"
 
 FString FImpactPass::Problem(const impact::PassingStar& Star) { return ImpactText::Say(impact::validate(Star).c_str()); }
 
@@ -100,10 +102,16 @@ void FImpactPass::Tick()
 	Work = FImpactWork::Start([S = Chosen, Of = Changes, Weather, Floor, Share = Done, End = Halt]() -> TSharedPtr<const FKnown> {
 		const TSharedRef<FKnown> Out = MakeShared<FKnown>();
 		Out->Of = Of;
-		// It asks for today's weather later on, so that has to live as long as it does.
-		const auto Kept = std::make_shared<std::pair<std::shared_ptr<const impact::Weather>, std::unique_ptr<const impact::StarPass>>>(Weather, std::make_unique<const impact::StarPass>(S, *Floor, *Weather, Share.get(), End.get()));
+		std::shared_ptr<const impact::StarPass> Loaded = impact::BakeStore::global().loadStarPass(S, *Weather);
+		const bool bFromBake = Loaded != nullptr;
+		if (!Loaded)
+			Loaded = std::make_shared<const impact::StarPass>(S, *Floor, *Weather, Share.get(), End.get());
 		if (*End || FImpactWork::IsClosing())
 			return nullptr;
+		if (!bFromBake && ImpactBake::CanCache() && !impact::BakeStore::global().hasInReadOnly(impact::BakeStore::starPassKey(S)))
+			ImpactBake::SaveAsync([Saved = Loaded] { impact::BakeStore::global().saveStarPass(*Saved, 3); });
+		// It asks for today's weather later on, so that has to live as long as it does.
+		const auto Kept = std::make_shared<std::pair<std::shared_ptr<const impact::Weather>, std::shared_ptr<const impact::StarPass>>>(Weather, MoveTemp(Loaded));
 		Out->Pass = std::shared_ptr<const impact::StarPass>(Kept, Kept->second.get());
 		impact::Passage Whole = Out->Pass->passage();
 		Follow(*Out, Whole, Out->Pass->lastDays());

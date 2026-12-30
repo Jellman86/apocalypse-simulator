@@ -140,8 +140,19 @@ class IMPACTCORE_API Sea
     std::vector<float> shores(int columns, int rows, const std::vector<float> &peakM) const;
     SeaAt at(double latitudeDeg, double longitudeDeg) const;
 
+    // Shared globe grids are kept for reuse up to this memory budget (0 keeps a grid only while a Sea uses it).
+    static void setChartCacheBytes(std::size_t bytes);
+    static void clearChartCache();
+
   private:
+    friend struct BakeCodec;
+    friend class BakeStore;
+    friend bool bakeSeaChart(const class BakeStore &, int, const std::shared_ptr<const Relief> &, int);
+    Sea() = default;
     struct Chart;  // the grid laid over the globe
+    struct ChartCache;
+    static ChartCache &chartCache();
+    static std::shared_ptr<const Chart> chartFor(int columns, const std::shared_ptr<const Relief> &relief);
     struct Raster; // where the points of a map lie on it
     struct Snapshot;
     struct Extremes;

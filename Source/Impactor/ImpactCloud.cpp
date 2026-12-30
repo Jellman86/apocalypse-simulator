@@ -1,12 +1,15 @@
 #include "ImpactCloud.h"
 
+#include "ImpactBake.h"
 #include "ImpactPace.h"
 #include "ImpactPicture.h"
 #include "ImpactWork.h"
+#include "ImpactCore/Bake.h"
 
 #include "Async/ParallelFor.h"
 #include "Engine/Texture2D.h"
 #include "Engine/VolumeTexture.h"
+#include "HAL/PlatformMisc.h"
 #include "GameFramework/Actor.h"
 #include "KismetProceduralMeshLibrary.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -326,11 +329,12 @@ void UImpactCloud::Stop()
 		FImpactWork::Start([Old = MoveTemp(Run)]() mutable { Old.reset(); });
 	}
 	Run = nullptr;
+	Loading = {};
 }
 
 void UImpactCloud::Settle()
 {
-	bSettled = Now.IsSet() && (Run || !Latest);
+	bSettled = Now.IsSet() && (Run || Loading.IsValid() || !Latest);
 	Stop();
 }
 
@@ -346,10 +350,11 @@ void UImpactCloud::BeginDestroy()
 	if (Run)
 		Run->cancel();
 	Run = nullptr;
+	Loading = {};
 	Super::BeginDestroy();
 }
 
-void UImpactCloud::Follow(const impact::CloudCause* Cause, bool bMayStart)
+void UImpactCloud::Follow(const impact::CloudCause* Cause, bool bMayStart, bool bImmediate, bool bCovered)
 {
 	const double Clock = FPlatformTime::Seconds();
 	if (Now.IsSet() != (Cause != nullptr) || (Cause && !(*Now == *Cause)))
@@ -357,6 +362,7 @@ void UImpactCloud::Follow(const impact::CloudCause* Cause, bool bMayStart)
 		Now = Cause ? TOptional<impact::CloudCause>(*Cause) : TOptional<impact::CloudCause>();
 		Since = Clock;
 		bSettled = false;
+		bLoadFailed = false;
 		Stop();
 		const FResult* Known = Cause ? Results.FindByPredicate([&](const FResult& R) { return R.Of == *Cause; }) : nullptr;
 		Film = nullptr;
@@ -365,6 +371,7 @@ void UImpactCloud::Follow(const impact::CloudCause* Cause, bool bMayStart)
 	}
 	if (!Cause)
 		return;
+	const int32 Cols = Cause->energyJ > 0 ? 128 : 192; // the hot channel of an airburst is narrow
 	if (Run)
 	{
 		const bool bFinished = Run->progress().finished;
@@ -376,11 +383,37 @@ void UImpactCloud::Follow(const impact::CloudCause* Cause, bool bMayStart)
 			if (Results.Num() == Kept)
 				Results.RemoveAt(0);
 			Results.Add({*Cause, Latest});
+			if (Latest && ImpactBake::CanCache() && !impact::BakeStore::global().hasInReadOnly(impact::BakeStore::cloudKey(*Cause, Cols)))
+				ImpactBake::SaveAsync([C = *Cause, Cols, Saved = Latest] { impact::BakeStore::global().saveCloud(C, Cols, *Saved, 3); });
 			Stop();
 		}
 	}
-	else if (!Latest && !bSettled && bMayStart && Clock - Since > 1)
-		Run = std::make_shared<impact::CloudRun>(*Cause, Cause->energyJ > 0 ? 128 : 192, 4); // the hot channel of an airburst is narrow
+	else if (Loading.IsValid())
+	{
+		if (Loading.IsReady())
+		{
+			if (std::shared_ptr<const impact::CloudFilm> Loaded = Loading.Consume())
+			{
+				constexpr int32 Kept = 6;
+				if (Results.Num() == Kept)
+					Results.RemoveAt(0);
+				Results.Add({*Cause, Loaded});
+				Latest = MoveTemp(Loaded);
+			}
+			else
+				bLoadFailed = true;
+		}
+	}
+	else if (!Latest && !bSettled)
+	{
+		if (bMayStart && !bLoadFailed && impact::BakeStore::global().has(impact::BakeStore::cloudKey(*Cause, Cols)))
+			Loading = FImpactWork::Start([C = *Cause, Cols] { return impact::BakeStore::global().loadCloud(C, Cols); });
+		else if (bMayStart && (bImmediate || Clock - Since > 1))
+		{
+			const int32 Threads = FMath::Max(1, FPlatformMisc::NumberOfCoresIncludingHyperthreads() - (bCovered ? 1 : 4));
+			Run = std::make_shared<impact::CloudRun>(*Cause, Cols, Threads);
+		}
+	}
 
 	Develop();
 }

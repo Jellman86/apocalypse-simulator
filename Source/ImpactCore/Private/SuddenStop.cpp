@@ -4,8 +4,10 @@
 // ground after it, they move east at the speed that the ground has lost. Nothing holds them up any more once they slow down.
 #include "ImpactCore/SuddenStop.h"
 
+#include "ImpactCore/Bake.h"
 #include "ImpactCore/Cloud.h"
 #include "ImpactCore/Shell.h"
+#include "BakeIO.h"
 #include "Parallel.h"
 
 #include <algorithm>
@@ -92,7 +94,8 @@ SuddenStop::SuddenStop(std::shared_ptr<const Relief> relief, std::shared_ptr<con
 SuddenStop::~SuddenStop()
 {
     m_cancel = true;
-    m_thread.join();
+    if (m_thread.joinable())
+        m_thread.join();
 }
 
 SuddenStop::Progress SuddenStop::progress() const
@@ -446,5 +449,265 @@ SuddenStop::Dust SuddenStop::dust(double latitudeDeg, double longitudeDeg, doubl
     }
     out.perM = CloudFilm::kDustM2Kg * kg / out.highM;
     return out;
+}
+
+bool BakeStore::saveSuddenStop(const Relief &relief, const SuddenStop &stop, const std::optional<SuddenStop::Toll> &toll,
+                               int level) const
+{
+    using namespace bakeio;
+    std::shared_ptr<const SuddenStop::Net> cells;
+    std::shared_ptr<const SuddenStop::Extremes> ext;
+    std::vector<std::shared_ptr<const SuddenStop::Snapshot>> snaps;
+    SuddenStop::Progress prog;
+    {
+        const std::lock_guard hold(stop.m_lock);
+        if (!stop.m_progress.finished || stop.m_progress.cut || !stop.m_cells || !stop.m_extremes || stop.m_snapshots.empty())
+            return false;
+        cells = stop.m_cells;
+        ext = stop.m_extremes;
+        snaps = stop.m_snapshots;
+        prog = stop.m_progress;
+    }
+
+    const int along = stop.m_settings.along;
+    const std::size_t count = cells->ground.size();
+    if (count == 0 || ext->m_highest.size() != count || ext->m_strongest.size() != count)
+        return false;
+    for (const auto &s : snaps)
+        if (!s || s->depth.size() != count || s->waterEast.size() != count || s->waterNorth.size() != count ||
+            s->windEast.size() != count || s->windNorth.size() != count)
+            return false;
+    // Thin long runs gently (15 min hours 0-3, 1 h hours 3-24, 3 h days 1-5 -> ~67 snaps); Extremes and Toll stay exact.
+    std::vector<std::size_t> keep;
+    if (snaps.size() <= 40)
+    {
+        keep.resize(snaps.size());
+        for (std::size_t i = 0; i < snaps.size(); ++i)
+            keep[i] = i;
+    }
+    else
+    {
+        double lastT = -1e9;
+        for (std::size_t i = 0; i < snaps.size(); ++i)
+        {
+            const double t = snaps[i]->seconds;
+            const double step = t < 3 * 3600.0 ? 900.0 : t < 24 * 3600.0 ? 3600.0 : 10800.0;
+            if (i == 0 || i + 1 == snaps.size() || t - lastT >= step - 1.0)
+            {
+                keep.push_back(i);
+                lastT = t;
+            }
+        }
+    }
+    const std::size_t K = keep.size();
+
+    BinWriter w;
+    w.i32(along);
+    w.u32(static_cast<std::uint32_t>(count));
+    w.f64(prog.seconds);
+    w.f64(prog.until);
+    w.u8(toll.has_value() ? 1u : 0u);
+    if (toll)
+    {
+        w.f64(toll->thrown);
+        w.f64(toll->flooded);
+        w.f64(toll->blown);
+    }
+
+    w.shuffledF32(cells->ground.data(), count);
+    w.shuffledF32(ext->m_highest.data(), count);
+    w.shuffledF32(ext->m_strongest.data(), count);
+
+    w.u32(static_cast<std::uint32_t>(K));
+    for (std::size_t idx : keep)
+    {
+        const auto &s = snaps[idx];
+        w.f64(s->seconds);
+        w.f64(s->whole.landWet);
+        w.f64(s->whole.seaMovingJ);
+        w.f64(s->whole.airMovingJ);
+        w.f64(s->whole.seaWarmerC);
+        w.f64(s->whole.airWarmerC);
+        w.f64(s->whole.airAheadRad);
+    }
+
+    // 9-bit depth (step 128 in packDepth -> <= 0.4% depth) and 0.5 m/s speeds (step 20 in packSpeed), zigzag temporal delta.
+    const std::size_t KC = K * count;
+    {
+        std::vector<std::uint16_t> prev(count, 0), del(KC);
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            const auto &d = snaps[keep[k]]->depth;
+            for (std::size_t c = 0; c < count; ++c)
+            {
+                const std::uint16_t cur = static_cast<std::uint16_t>(std::min<unsigned>((d[c] + 64u) >> 7, 511u));
+                del[k * count + c] = zigzag16(static_cast<std::int16_t>(static_cast<int>(cur) - static_cast<int>(prev[c])));
+                prev[c] = cur;
+            }
+        }
+        w.shuffledU16(del.data(), KC);
+    }
+    const auto writeVel = [&](const auto &pick, bool onlyWet) {
+        std::vector<std::int16_t> prev(count, 0);
+        std::vector<std::uint16_t> del(KC);
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            const auto &snap = *snaps[keep[k]];
+            const auto &v = pick(snap);
+            for (std::size_t c = 0; c < count; ++c)
+            {
+                const int val = (onlyWet && snap.depth[c] == 0) ? 0 : v[c];
+                const std::int16_t cur = static_cast<std::int16_t>(val >= 0 ? (val + 10) / 20 : (val - 10) / 20);
+                del[k * count + c] = zigzag16(static_cast<std::int16_t>(cur - prev[c]));
+                prev[c] = cur;
+            }
+        }
+        w.shuffledU16(del.data(), KC);
+    };
+    writeVel([](const SuddenStop::Snapshot &s) -> const auto & { return s.waterEast; }, true);
+    writeVel([](const SuddenStop::Snapshot &s) -> const auto & { return s.waterNorth; }, true);
+    writeVel([](const SuddenStop::Snapshot &s) -> const auto & { return s.windEast; }, false);
+    writeVel([](const SuddenStop::Snapshot &s) -> const auto & { return s.windNorth; }, false);
+    return saveRaw(suddenStopKey(relief, stop.m_turning, stop.m_settings), w.buf.data(), w.buf.size(), level);
+}
+
+std::optional<BakedSuddenStop> BakeStore::loadSuddenStop(const std::shared_ptr<const Relief> &relief,
+                                                         const std::shared_ptr<const StillEarth> &still, double turning,
+                                                         const StopSettings &settings) const
+{
+    using namespace bakeio;
+    if (!relief)
+        return std::nullopt;
+    const double clamped = std::clamp(turning, 0.0, 1.0);
+    std::vector<std::uint8_t> raw;
+    if (!loadRaw(suddenStopKey(*relief, clamped, settings), 256ull * 1024 * 1024, raw))
+        return std::nullopt;
+    BinReader r(raw.data(), raw.size());
+
+    const int along = r.i32();
+    const std::size_t count = r.u32();
+    if (!r.ok() || along != settings.along || along <= 0 || along > 256 ||
+        count != static_cast<std::size_t>(6) * static_cast<std::size_t>(along) * static_cast<std::size_t>(along))
+        return std::nullopt;
+
+    SuddenStop::Progress prog;
+    prog.seconds = r.f64();
+    prog.until = r.f64();
+    prog.finished = true;
+    prog.cut = false;
+    const std::uint8_t hasToll = r.u8();
+    if (!r.ok() || !allFinite(prog.seconds, prog.until) || hasToll > 1)
+        return std::nullopt;
+
+    std::optional<SuddenStop::Toll> toll;
+    if (hasToll != 0)
+    {
+        SuddenStop::Toll t;
+        t.thrown = r.f64();
+        t.flooded = r.f64();
+        t.blown = r.f64();
+        if (!r.ok() || !allFinite(t.thrown, t.flooded, t.blown))
+            return std::nullopt;
+        toll = t;
+    }
+
+    auto cells = std::make_shared<SuddenStop::Net>();
+    cells->ground.resize(count);
+    auto ext = std::make_shared<SuddenStop::Extremes>();
+    ext->m_highest.resize(count);
+    ext->m_strongest.resize(count);
+    if (!r.shuffledF32(cells->ground.data(), count) || !r.shuffledF32(ext->m_highest.data(), count) ||
+        !r.shuffledF32(ext->m_strongest.data(), count))
+        return std::nullopt;
+    for (std::size_t c = 0; c < count; ++c)
+        if (!allFinite(cells->ground[c], ext->m_highest[c], ext->m_strongest[c]))
+            return std::nullopt;
+
+    std::size_t K = 0;
+    if (!r.readCount(K, 2000, 56) || K == 0)
+        return std::nullopt;
+    std::vector<std::shared_ptr<SuddenStop::Snapshot>> snaps(K);
+    for (std::size_t k = 0; k < K; ++k)
+    {
+        auto s = std::make_shared<SuddenStop::Snapshot>();
+        s->seconds = r.f64();
+        s->whole.landWet = r.f64();
+        s->whole.seaMovingJ = r.f64();
+        s->whole.airMovingJ = r.f64();
+        s->whole.seaWarmerC = r.f64();
+        s->whole.airWarmerC = r.f64();
+        s->whole.airAheadRad = r.f64();
+        if (!r.ok() || !allFinite(s->seconds, s->whole.landWet, s->whole.seaMovingJ, s->whole.airMovingJ,
+                                  s->whole.seaWarmerC, s->whole.airWarmerC, s->whole.airAheadRad) ||
+            (k > 0 && s->seconds < snaps[k - 1]->seconds))
+            return std::nullopt;
+        snaps[k] = std::move(s);
+    }
+
+    const std::size_t KC = K * count;
+    if (KC / count != K || r.remaining() != KC * 10)
+        return std::nullopt;
+
+    for (auto &s : snaps)
+    {
+        s->depth.resize(count);
+        s->waterEast.resize(count);
+        s->waterNorth.resize(count);
+        s->windEast.resize(count);
+        s->windNorth.resize(count);
+    }
+    {
+        std::vector<std::uint16_t> del(KC);
+        if (!r.shuffledU16(del.data(), KC))
+            return std::nullopt;
+        std::vector<std::uint16_t> acc(count, 0);
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            auto &d = snaps[k]->depth;
+            for (std::size_t c = 0; c < count; ++c)
+            {
+                acc[c] = static_cast<std::uint16_t>(static_cast<int>(acc[c]) + unzigzag16(del[k * count + c]));
+                d[c] = static_cast<std::uint16_t>(std::min<unsigned>(acc[c] << 7, 65535u));
+            }
+        }
+    }
+    const auto readVel = [&](auto pick) -> bool {
+        std::vector<std::uint16_t> del(KC);
+        if (!r.shuffledU16(del.data(), KC))
+            return false;
+        std::vector<std::int16_t> acc(count, 0);
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            auto &v = pick(*snaps[k]);
+            for (std::size_t c = 0; c < count; ++c)
+            {
+                acc[c] = static_cast<std::int16_t>(acc[c] + unzigzag16(del[k * count + c]));
+                v[c] = static_cast<std::int16_t>(std::clamp<int>(acc[c] * 20, -32767, 32767));
+            }
+        }
+        return true;
+    };
+    if (!readVel([](SuddenStop::Snapshot &s) -> auto & { return s.waterEast; }) ||
+        !readVel([](SuddenStop::Snapshot &s) -> auto & { return s.waterNorth; }) ||
+        !readVel([](SuddenStop::Snapshot &s) -> auto & { return s.windEast; }) ||
+        !readVel([](SuddenStop::Snapshot &s) -> auto & { return s.windNorth; }) || !r.atEnd())
+        return std::nullopt;
+
+    auto grid = std::make_shared<const Shell>(Shell::Kind::Water, along);
+    cells->grid = grid;
+    ext->m_grid = grid;
+
+    std::shared_ptr<SuddenStop> out(new SuddenStop);
+    out->m_relief = relief;
+    out->m_still = still;
+    out->m_turning = clamped;
+    out->m_settings = settings;
+    out->m_cells = std::move(cells);
+    out->m_extremes = std::move(ext);
+    out->m_snapshots.reserve(K);
+    for (auto &s : snaps)
+        out->m_snapshots.push_back(std::move(s));
+    out->m_progress = prog;
+    return BakedSuddenStop{std::move(out), toll};
 }
 } // namespace impact

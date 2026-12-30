@@ -13,6 +13,15 @@ $logs = Join-Path $repo "Saved\Logs"
 New-Item -ItemType Directory -Force $out, $logs | Out-Null
 if (Test-Path "$out\Windows") { Remove-Item -Recurse -Force "$out\Windows" }
 
+cmake -S . -B out
+if ($LASTEXITCODE -ne 0) { exit 1 }
+cmake --build out --config Release --target bake
+if ($LASTEXITCODE -ne 0) { exit 1 }
+$bakeExe = @("$repo\out\Release\bake.exe", "$repo\out\bake.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $bakeExe) { throw "bake.exe was not found" }
+& $bakeExe --platform desktop
+if ($LASTEXITCODE -ne 0) { exit 1 }
+
 & "$engine\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun "-project=$repo\Impactor.uproject" -target=Impactor -platform=Win64 `
     -clientconfig=Shipping -build -cook -stage -pak -iostore -compressed -package -archive "-archivedirectory=$out" -prereqs "-applocaldirectory=$engine\Engine\Binaries\ThirdParty\AppLocalDependencies" `
     -nop4 -utf8output -unattended -nodebuginfo *> "$logs\package.log"

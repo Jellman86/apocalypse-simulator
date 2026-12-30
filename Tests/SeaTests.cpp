@@ -712,6 +712,27 @@ static void answers()
     stopped.cancel();
     truth("nothing yet", stopped.heightAt(0, 0, 100) == 0 && stopped.at(0, 0).arrivalSeconds < 0 &&
                              stopped.progress().craterWave == CraterWave::None);
+
+    // Memoised Sea::Chart: shared across concurrent runs, identical results, and bounded by cache budget.
+    {
+        Scenario waterRock{2000, 3000, 20000, 45, 2500, 4000, 0};
+        const Simulation rockSim(waterRock);
+        const SeaSettings cfg{.hours = 0.5, .columns = 384, .snapshotSeconds = 180};
+        Sea::clearChartCache();
+        Sea a(waterRock, 35.0, 145.0, relief, SeaSource::fromLaws(rockSim), cfg);
+        Sea b(waterRock, 35.0, 145.0, relief, SeaSource::fromLaws(rockSim), cfg);
+        finish(a);
+        finish(b);
+        truth("concurrent memoised chart runs match",
+              a.heightAt(35.0, 145.0, 1200) == b.heightAt(35.0, 145.0, 1200) &&
+                  a.at(35.5, 139.8).peakM.best == b.at(35.5, 139.8).peakM.best);
+        Sea::setChartCacheBytes(0);
+        Sea c(waterRock, 35.0, 145.0, relief, SeaSource::fromLaws(rockSim), cfg);
+        finish(c);
+        truth("zero-budget chart cache still matches",
+              c.heightAt(35.0, 145.0, 1200) == a.heightAt(35.0, 145.0, 1200));
+        Sea::setChartCacheBytes(32 * 1024 * 1024);
+    }
 }
 
 // Runs everything, or only the group named on the command line.

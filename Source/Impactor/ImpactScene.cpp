@@ -1,5 +1,6 @@
 #include "ImpactScene.h"
 
+#include "ImpactBake.h"
 #include "ImpactCloud.h"
 #include "ImpactEars.h"
 #include "ImpactFluid.h"
@@ -261,6 +262,7 @@ void AImpactScene::BeginPlay()
 {
 	Super::BeginPlay();
 	FImpactWork::Open();
+	ImpactBake::Init();
 	FImpactTiles::Trim();
 	FImpactPlaces::Load();
 	UImpactOcean::Load();
@@ -604,7 +606,7 @@ void AImpactScene::FollowSea()
 		DepthNext = Here;
 		DepthSince = FPlatformTime::Seconds();
 	}
-	else if (FPlatformTime::Seconds() - DepthSince > 0.3)
+	else if (Setup == ESetup::None || FPlatformTime::Seconds() - DepthSince > 0.3)
 	{
 		SetDepth();
 		if (IsRock())
@@ -612,10 +614,11 @@ void AImpactScene::FollowSea()
 	}
 
 	// After the simulation of the rock, which knows better than a formula how strong the blast is.
+	Fluid->Poll();
 	const bool bChosen = Setup == ESetup::None && !bEditing;
 	const bool bReady = IsRock() && bChosen && UImpactOcean::CanRaise(*Simulation) && (!Fluid->IsRunning() || (Fluid->Progress().finished && Fluid->Air()));
 	const std::shared_ptr<const impact::Quake> Quake = IsQuake() && bChosen && Fault.MovesSea() ? Fault.Shared() : nullptr;
-	Ocean->Follow({bReady ? Simulation.Get() : nullptr, ScenarioNumber, LatitudeDeg, LongitudeDeg, bReady && Fluid->IsRunning() ? Fluid->Air() : nullptr, Quake});
+	Ocean->Follow({bReady ? Simulation.Get() : nullptr, ScenarioNumber, LatitudeDeg, LongitudeDeg, bReady && Fluid->IsRunning() ? Fluid->Air() : nullptr, Quake, bReady && Fluid->IsRunning() ? Fluid->GetDetail() : 0.0}, Setup == ESetup::None);
 	const FVector2D You = ObserverPlace();
 	Ocean->SetHome(You.X, You.Y);
 	Ocean->Show(Time, bShowWaves);
@@ -625,7 +628,7 @@ void AImpactScene::FollowSea()
 void AImpactScene::FollowBlast()
 {
 	const bool bAtEnd = Time >= EndTime() - 0.01;
-	if (!IsRock() || !Shock->Follow(*Simulation, ScenarioNumber, Setup == ESetup::None && !bEditing))
+	if (!IsRock() || !Shock->Follow(*Simulation, ScenarioNumber, Setup == ESetup::None && !bEditing, Setup == ESetup::None))
 		return;
 	// Its middle lies elsewhere under the path than the formula has it, and it takes another time to get about.
 	LayPath();
@@ -653,7 +656,7 @@ void AImpactScene::FollowSky()
 		SkyNext = ScenarioNumber;
 		SkySince = FPlatformTime::Seconds();
 	}
-	if (!IsRock() || IsFluid() || bEditing || SkyWork.IsValid() || SkyOf == ScenarioNumber || !impact::Reentry::suits(*Simulation) || FPlatformTime::Seconds() - SkySince < 0.3)
+	if (!IsRock() || IsFluid() || bEditing || SkyWork.IsValid() || SkyOf == ScenarioNumber || !impact::Reentry::suits(*Simulation) || (Setup != ESetup::None && FPlatformTime::Seconds() - SkySince < 0.3))
 		return;
 	SkyOf = ScenarioNumber;
 	SkyTask = std::make_shared<impact::Work>();
@@ -1287,6 +1290,61 @@ bool AImpactScene::IsGrowing() const
 
 bool AImpactScene::AwaitsWaves() const { return Setup == ESetup::None && IsRock() && UImpactOcean::CanRaise(*Simulation) && !Ocean->IsRunning(); }
 
+bool AImpactScene::HasPendingWork() const
+{
+	if (Setup != ESetup::None)
+		return false;
+	if (IsRock())
+	{
+		if (IsComet() && !Swarm.IsCurrent())
+			return true;
+		if (!IsComet() && !Deaths.IsReady(LatitudeDeg, LongitudeDeg))
+			return true;
+		if (IsFluid() && !Fluid->Progress().finished)
+			return true;
+		if (impact::BlastRun::suits(*Simulation) && !Shock->IsDone(ScenarioNumber))
+			return true;
+		if (!IsFluid() && impact::Reentry::suits(*Simulation) && (SkyOf != ScenarioNumber || SkyWork.IsValid()))
+			return true;
+		if (!Haze.Known(HazeOf()))
+			return true;
+		if (HasCloud() && !Cloud->IsReady() && !Cloud->IsCut())
+			return true;
+		if (UImpactOcean::CanRaise(*Simulation) && (!Ocean->IsRunning() || !Ocean->Progress().finished || Ocean->IsAsking()))
+			return true;
+	}
+	else if (IsNuclear())
+	{
+		if (!Bombs.IsReachCurrent() || Smoke.IsPending(Bombs))
+			return true;
+		if (HasCloud() && !Cloud->IsReady() && !Cloud->IsCut())
+			return true;
+	}
+	else if (IsQuake())
+	{
+		if (!Fault.IsReachCurrent())
+			return true;
+		if (Fault.MovesSea() && (!Ocean->IsRunning() || !Ocean->Progress().finished || Ocean->IsAsking()))
+			return true;
+	}
+	else if (IsVolcano())
+	{
+		if (!Mountain.IsCurrent())
+			return true;
+		if (const FImpactVolcano::FKnown* Known = Mountain.Known(); Known && Known->Film && Cloud->GetFilm() != Known->Film.get())
+			return true;
+	}
+	else if (IsPass())
+		return !Wanderer.IsCurrent();
+	else if (IsSunlight())
+		return !Dimmer.IsCurrent();
+	else if (IsStill())
+		return !Brake.Known() || !Brake.Lives(0) || (Brake.Slowing().sudden && (!Brake.Rush() || !Brake.Rush()->progress().finished || !Brake.Toll()));
+	else if (IsMoon())
+		return !Orbiter.Sea() || !Orbiter.Sea()->progress().finished || !Orbiter.Toll();
+	return false;
+}
+
 bool AImpactScene::WasCut() const
 {
 	return Setup == ESetup::None && ((Fluid->IsRunning() && Fluid->Progress().cut) || (IsRock() && Shock->IsCut() && impact::BlastRun::suits(*Simulation)) || ((IsRock() || IsNuclear()) && Cloud->IsCut()) || (IsStill() && Brake.Rush() && Brake.Rush()->progress().cut) || (IsMoon() && Orbiter.Sea() && Orbiter.Sea()->progress().cut));
@@ -1438,12 +1496,6 @@ void AImpactScene::Tick(float DeltaSeconds)
 		TickMoon();
 	FollowHome();
 	bWaiting = false;
-	const bool bWasStopping = Ready.GetState() == FImpactReady::EState::Stopping;
-	Ready.Follow(*this);
-	if (bWasStopping && Ready.GetState() == FImpactReady::EState::Done)
-		Play(); // somebody who does not want to wait for the rest does not want to press another button either
-	if (UGameViewportClient* View = GetWorld()->GetGameViewport())
-		View->bDisableWorldRendering = Ready.IsWorking(); // nobody sees it, and the simulations need the computer
 	if (bPlaying && Setup == ESetup::None && !Ready.IsOn())
 	{
 		DanceS += DeltaSeconds;
@@ -1557,6 +1609,12 @@ void AImpactScene::Tick(float DeltaSeconds)
 	Haze.Tick(HazeOf(), IsRock() && !IsComet() && Setup == ESetup::None ? Simulation.Get() : nullptr, LatitudeDeg, LongitudeDeg, IsComet() && Setup == ESetup::None && Swarm.IsCurrent() ? Swarm.Known()->Comet : nullptr);
 	FollowSea();
 	Progress.Follow(*this);
+	const bool bWasStopping = Ready.GetState() == FImpactReady::EState::Stopping;
+	Ready.Follow(*this);
+	if (bWasStopping && Ready.GetState() == FImpactReady::EState::Done)
+		Play(); // somebody who does not want to wait for the rest does not want to press another button either
+	if (UGameViewportClient* View = GetWorld()->GetGameViewport())
+		View->bDisableWorldRendering = Ready.IsWorking(); // nobody sees it, and the simulations need the computer
 	UpdateMaterials(Frame);
 	if (IsNuclear())
 		PaintNuclear(Explosion);

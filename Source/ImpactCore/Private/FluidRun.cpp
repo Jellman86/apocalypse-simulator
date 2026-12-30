@@ -1,5 +1,7 @@
 #include "ImpactCore/FluidRun.h"
 
+#include "ImpactCore/Bake.h"
+#include "BakeIO.h"
 #include "Parallel.h"
 
 #include <algorithm>
@@ -122,7 +124,8 @@ FluidRun::FluidRun(const Scenario &scenario, const FluidSettings &settings) : m_
 FluidRun::~FluidRun()
 {
     m_cancel = true;
-    m_thread.join();
+    if (m_thread.joinable())
+        m_thread.join();
 }
 
 FluidProgress FluidRun::progress() const
@@ -228,6 +231,9 @@ void FluidRun::work()
             std::vector<RiskRing> risks = impact::risks(laws, *air, widest);
             const std::lock_guard<std::mutex> hold(m_lock);
             m_air = std::move(air);
+            m_landings = std::move(all);
+            m_pistons = sim.pistons();
+            m_widest = widest;
             m_zones = std::move(rings);
             m_risks = std::move(risks);
         }
@@ -788,5 +794,390 @@ double FluidRun::mesh(double seconds, FluidMesh &out, int threads, const FluidLo
         }
     });
     return shown;
+}
+
+bool BakeStore::saveFluid(const FluidRun &run, int level, int maxSnapshots) const
+{
+    using namespace bakeio;
+    FluidProgress prog;
+    std::vector<std::shared_ptr<const FluidRun::Snapshot>> snaps;
+    std::vector<Landing> landings;
+    std::vector<Piston> pistons;
+    double widest = 0;
+    {
+        const std::lock_guard<std::mutex> hold(run.m_lock);
+        if (!run.m_progress.finished || run.m_progress.cut || run.m_snapshots.empty() || run.m_start.empty())
+            return false;
+        prog = run.m_progress;
+        snaps = run.m_snapshots;
+        landings = run.m_landings;
+        pistons = run.m_pistons;
+        widest = run.m_widest;
+    }
+
+    // Thin interior snapshots softly if requested; mesh() uses 4-point Hermite interpolation.
+    std::vector<std::size_t> keep;
+    if (maxSnapshots <= 0 || snaps.size() <= static_cast<std::size_t>(maxSnapshots))
+    {
+        keep.resize(snaps.size());
+        for (std::size_t i = 0; i < snaps.size(); ++i)
+            keep[i] = i;
+    }
+    else
+    {
+        const std::size_t total = snaps.size();
+        const std::size_t head = std::min<std::size_t>(8, total);
+        const std::size_t tail = std::min<std::size_t>(6, total - head);
+        for (std::size_t i = 0; i < head; ++i)
+            keep.push_back(i);
+        const std::size_t midSlots = static_cast<std::size_t>(maxSnapshots) > head + tail ? static_cast<std::size_t>(maxSnapshots) - head - tail : 0;
+        const std::size_t midFirst = head, midLast = total - tail;
+        if (midSlots > 0 && midLast > midFirst)
+        {
+            for (std::size_t m = 0; m < midSlots; ++m)
+            {
+                const std::size_t idx = midFirst + (m * (midLast - midFirst)) / midSlots;
+                if (keep.empty() || keep.back() != idx)
+                    keep.push_back(idx);
+            }
+        }
+        for (std::size_t i = midLast; i < total; ++i)
+            if (keep.empty() || keep.back() != i)
+                keep.push_back(i);
+    }
+
+    const std::size_t N = run.m_start.size();
+    const std::size_t K = keep.size();
+    const double box = snaps[keep[0]]->box;
+    for (std::size_t idx : keep)
+        if (snaps[idx]->place.size() != 3 * N || snaps[idx]->temperature.size() != N ||
+            snaps[idx]->pressure.size() != N || snaps[idx]->volume.size() != N ||
+            std::abs(snaps[idx]->box - box) > 1e-6 * std::max(1.0, box))
+            return false;
+
+    BinWriter w;
+    w.f64(run.m_until);
+    w.f64(run.m_impactJ);
+    w.f64(run.m_opening);
+    w.f64(widest);
+    w.f64(prog.seconds);
+    w.f64(prog.until);
+    w.u32(static_cast<std::uint32_t>(N));
+    w.f64(prog.spacingM);
+    w.f64(prog.patchRadiusM);
+    w.f64(prog.energyDrift);
+    w.f64(prog.cavityDiameterM);
+    w.f64(prog.widestCavityM);
+    w.f64(prog.rimDiameterM);
+    w.f64(prog.fallingKg);
+    w.f64(prog.escapedKg);
+    w.f64(prog.peakPressurePa);
+    w.f64(prog.meltedKg);
+    w.f64(prog.vaporisedKg);
+
+    w.u32(static_cast<std::uint32_t>(landings.size()));
+    for (const Landing &l : landings)
+    {
+        w.f64(l.seconds);
+        w.f64(l.distanceM);
+        w.f64(l.bearingRad);
+        w.f64(l.massKg);
+        w.f64(l.energyJ);
+        w.u32(l.id);
+    }
+    w.u32(static_cast<std::uint32_t>(pistons.size()));
+    for (const Piston &p : pistons)
+    {
+        w.f64(p.seconds);
+        w.f64(p.radiusM);
+        w.f64(p.speedMps);
+    }
+
+    w.u32(static_cast<std::uint32_t>(K));
+    w.f64(box);
+    for (std::size_t idx : keep)
+    {
+        const FluidRun::Snapshot &s = *snaps[idx];
+        w.f64(s.seconds);
+        w.u32(static_cast<std::uint32_t>(s.far.size()));
+        for (const FluidRun::Snapshot::Far &f : s.far)
+        {
+            w.u32(f.id);
+            w.f32(f.at.x);
+            w.f32(f.at.y);
+            w.f32(f.at.z);
+        }
+    }
+
+    // Planar temporal-delta encoding: 13-bit positions (exact 0 for gone), 8-bit sqrt temp, 8-bit shock pressure, 5-bit volume.
+    // All reported figures come from m_progress, m_landings and m_pistons (stored exact above); snapshot fields drive 3D rendering.
+    const auto qPlace = [](std::uint16_t v) -> std::uint16_t {
+        if (v == 0)
+            return 0;
+        const std::uint16_t q = static_cast<std::uint16_t>((v + 4u) >> 3);
+        return q == 0 ? 1u : std::min<std::uint16_t>(q, 8191u);
+    };
+    const std::size_t KN = K * N;
+    for (int axis = 0; axis < 3; ++axis)
+    {
+        std::vector<std::uint16_t> prev(N, 0), del(KN);
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            const auto &pl = snaps[keep[k]]->place;
+            for (std::size_t i = 0; i < N; ++i)
+            {
+                const std::uint16_t cur = qPlace(pl[3 * i + static_cast<std::size_t>(axis)]);
+                del[k * N + i] = zigzag16(static_cast<std::int16_t>(static_cast<int>(cur) - static_cast<int>(prev[i])));
+                prev[i] = cur;
+            }
+        }
+        w.shuffledU16(del.data(), KN);
+    }
+    {
+        std::vector<std::uint8_t> prev(N, 0), del(KN);
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            const auto &tp = snaps[keep[k]]->temperature;
+            for (std::size_t i = 0; i < N; ++i)
+            {
+                const std::uint8_t cur = static_cast<std::uint8_t>(std::min<long>(std::lround(std::sqrt(static_cast<double>(tp[i]) / 65535.0) * 255.0), 255L));
+                del[k * N + i] = static_cast<std::uint8_t>(cur - prev[i]);
+                prev[i] = cur;
+            }
+        }
+        w.bytes(del.data(), KN);
+    }
+    {
+        std::vector<std::uint8_t> prev(N, 0), del(KN);
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            const auto &pr = snaps[keep[k]]->pressure;
+            for (std::size_t i = 0; i < N; ++i)
+            {
+                const std::uint8_t cur = static_cast<std::uint8_t>(std::min<unsigned>((pr[i] + 128u) >> 8, 255u));
+                del[k * N + i] = static_cast<std::uint8_t>(cur - prev[i]);
+                prev[i] = cur;
+            }
+        }
+        w.bytes(del.data(), KN);
+    }
+    {
+        std::vector<std::uint8_t> prev(N, 0), del(KN);
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            const auto &vo = snaps[keep[k]]->volume;
+            for (std::size_t i = 0; i < N; ++i)
+            {
+                const std::uint8_t cur = static_cast<std::uint8_t>(std::min<unsigned>((vo[i] + 4u) >> 3, 31u));
+                del[k * N + i] = static_cast<std::uint8_t>(cur - prev[i]);
+                prev[i] = cur;
+            }
+        }
+        w.bytes(del.data(), KN);
+    }
+    return saveRaw(fluidKey(run.m_scenario, run.m_settings.cellsAcross), w.buf.data(), w.buf.size(), level);
+}
+
+std::shared_ptr<FluidRun> BakeStore::loadFluid(const Scenario &scenario, double cellsAcross) const
+{
+    using namespace bakeio;
+    if (!FluidRun::suits(scenario))
+        return nullptr;
+    std::vector<std::uint8_t> raw;
+    if (!loadRaw(fluidKey(scenario, cellsAcross), 768ull * 1024 * 1024, raw))
+        return nullptr;
+    BinReader r(raw.data(), raw.size());
+
+    std::shared_ptr<FluidRun> out(new FluidRun);
+    out->m_scenario = scenario;
+    out->m_settings = FluidRun::settings(scenario, cellsAcross);
+    out->m_until = r.f64();
+    out->m_impactJ = r.f64();
+    out->m_opening = r.f64();
+    const double widest = r.f64();
+    FluidProgress &prog = out->m_progress;
+    prog.seconds = r.f64();
+    prog.until = r.f64();
+    const std::size_t N = r.u32();
+    prog.particles = N;
+    prog.spacingM = r.f64();
+    prog.patchRadiusM = r.f64();
+    prog.energyDrift = r.f64();
+    prog.cavityDiameterM = r.f64();
+    prog.widestCavityM = r.f64();
+    prog.rimDiameterM = r.f64();
+    prog.fallingKg = r.f64();
+    prog.escapedKg = r.f64();
+    prog.peakPressurePa = r.f64();
+    prog.meltedKg = r.f64();
+    prog.vaporisedKg = r.f64();
+    prog.finished = true;
+    prog.cut = false;
+    if (!r.ok() || N == 0 || N > 2000000 ||
+        !allFinite(out->m_until, out->m_impactJ, out->m_opening, widest, prog.seconds, prog.until, prog.spacingM,
+                   prog.patchRadiusM, prog.energyDrift, prog.cavityDiameterM, prog.widestCavityM, prog.rimDiameterM,
+                   prog.fallingKg, prog.escapedKg, prog.peakPressurePa, prog.meltedKg, prog.vaporisedKg))
+        return nullptr;
+
+    std::size_t nLandings = 0;
+    if (!r.readCount(nLandings, 1000000, 44))
+        return nullptr;
+    std::vector<Landing> landings(nLandings);
+    for (Landing &l : landings)
+    {
+        l.seconds = r.f64();
+        l.distanceM = r.f64();
+        l.bearingRad = r.f64();
+        l.massKg = r.f64();
+        l.energyJ = r.f64();
+        l.id = r.u32();
+        if (!r.ok() || !allFinite(l.seconds, l.distanceM, l.bearingRad, l.massKg, l.energyJ))
+            return nullptr;
+    }
+
+    std::size_t nPistons = 0;
+    if (!r.readCount(nPistons, 100000, 24))
+        return nullptr;
+    std::vector<Piston> pistons(nPistons);
+    for (Piston &p : pistons)
+    {
+        p.seconds = r.f64();
+        p.radiusM = r.f64();
+        p.speedMps = r.f64();
+        if (!r.ok() || !allFinite(p.seconds, p.radiusM, p.speedMps))
+            return nullptr;
+    }
+
+    std::size_t K = 0;
+    if (!r.readCount(K, 2000, 12) || K < 2)
+        return nullptr;
+    const double box = r.f64();
+    if (!r.ok() || !std::isfinite(box) || !(box > 0))
+        return nullptr;
+
+    std::vector<std::shared_ptr<FluidRun::Snapshot>> snaps(K);
+    for (std::size_t k = 0; k < K; ++k)
+    {
+        auto s = std::make_shared<FluidRun::Snapshot>();
+        s->seconds = r.f64();
+        s->box = box;
+        if (!r.ok() || !std::isfinite(s->seconds) || (k > 0 && s->seconds < snaps[k - 1]->seconds))
+            return nullptr;
+        std::size_t nFar = 0;
+        if (!r.readCount(nFar, N, 16))
+            return nullptr;
+        s->far.resize(nFar);
+        for (FluidRun::Snapshot::Far &f : s->far)
+        {
+            f.id = r.u32();
+            f.at.x = r.f32();
+            f.at.y = r.f32();
+            f.at.z = r.f32();
+            if (!r.ok() || f.id >= N || !allFinite(f.at.x, f.at.y, f.at.z))
+                return nullptr;
+        }
+        snaps[k] = std::move(s);
+    }
+
+    // Check remaining bytes before allocating the large snapshot arrays.
+    const std::size_t KN = K * N;
+    if (KN / N != K || r.remaining() != KN * (3 * 2 + 1 + 1 + 1))
+        return nullptr;
+
+    for (std::size_t k = 0; k < K; ++k)
+    {
+        snaps[k]->place.resize(3 * N);
+        snaps[k]->temperature.resize(N);
+        snaps[k]->pressure.resize(N);
+        snaps[k]->volume.resize(N);
+    }
+    for (int axis = 0; axis < 3; ++axis)
+    {
+        std::vector<std::uint16_t> del(KN);
+        if (!r.shuffledU16(del.data(), KN))
+            return nullptr;
+        std::vector<std::uint16_t> acc(N, 0);
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            auto &pl = snaps[k]->place;
+            for (std::size_t i = 0; i < N; ++i)
+            {
+                acc[i] = static_cast<std::uint16_t>(static_cast<int>(acc[i]) + unzigzag16(del[k * N + i]));
+                pl[3 * i + static_cast<std::size_t>(axis)] = acc[i] == 0 ? 0u : static_cast<std::uint16_t>(std::min<unsigned>(acc[i] << 3, 65535u));
+            }
+        }
+    }
+    {
+        std::vector<std::uint8_t> del(KN);
+        if (!r.readBytes(del.data(), KN))
+            return nullptr;
+        std::vector<std::uint8_t> acc(N, 0);
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            auto &tp = snaps[k]->temperature;
+            for (std::size_t i = 0; i < N; ++i)
+            {
+                acc[i] = static_cast<std::uint8_t>(acc[i] + del[k * N + i]);
+                const std::uint64_t q = acc[i];
+                tp[i] = static_cast<std::uint16_t>(std::min<std::uint64_t>((q * q * 65535ull + 32512ull) / 65025ull, 65535ull));
+            }
+        }
+    }
+    {
+        std::vector<std::uint8_t> del(KN);
+        if (!r.readBytes(del.data(), KN))
+            return nullptr;
+        std::vector<std::uint8_t> acc(N, 0);
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            auto &pr = snaps[k]->pressure;
+            for (std::size_t i = 0; i < N; ++i)
+            {
+                acc[i] = static_cast<std::uint8_t>(acc[i] + del[k * N + i]);
+                pr[i] = static_cast<std::uint16_t>(static_cast<unsigned>(acc[i]) << 8);
+            }
+        }
+    }
+    {
+        std::vector<std::uint8_t> del(KN);
+        if (!r.readBytes(del.data(), KN))
+            return nullptr;
+        std::vector<std::uint8_t> acc(N, 0);
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            auto &vo = snaps[k]->volume;
+            for (std::size_t i = 0; i < N; ++i)
+            {
+                acc[i] = static_cast<std::uint8_t>(acc[i] + del[k * N + i]);
+                vo[i] = static_cast<std::uint8_t>(std::clamp<unsigned>(acc[i] << 3, 1u, 255u));
+            }
+        }
+    }
+    if (!r.atEnd())
+        return nullptr;
+
+    // Reconstruct initial particles (0 steps, fast) and Air/zones/risks deterministically.
+    Fluid sim(scenario, out->m_settings);
+    if (sim.size() != N)
+        return nullptr;
+    out->m_start.resize(N);
+    for (const FluidParticle &p : sim.particles())
+        out->m_start[p.id] = p;
+
+    out->m_snapshots.reserve(K);
+    for (auto &s : snaps)
+        out->m_snapshots.push_back(std::move(s));
+
+    AirSettings airSet;
+    airSet.patchRadiusM = 0.55 * widest;
+    auto air = std::make_shared<const Air>(landings, pistons, kDay, airSet);
+    const Simulation laws(scenario);
+    out->m_zones = impact::zones(laws, *air, widest);
+    out->m_risks = impact::risks(laws, *air, widest);
+    out->m_air = std::move(air);
+    out->m_landings = std::move(landings);
+    out->m_pistons = std::move(pistons);
+    out->m_widest = widest;
+    return out;
 }
 } // namespace impact

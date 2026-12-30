@@ -44,6 +44,8 @@ class IMPACTCORE_API SunYears : public WarmYears
     static double yearsFromNow(double share);
 
   private:
+    friend struct BakeCodec;
+    explicit SunYears(const Weather &weather) : WarmYears(weather) {}
     SunChange m_change;
 };
 

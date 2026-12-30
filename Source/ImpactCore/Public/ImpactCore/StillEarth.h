@@ -84,6 +84,8 @@ class IMPACTCORE_API StillEarth
         double drowned = 0, noAir = 0;
     };
     Lives lives(const People &people, double turning) const;
+    // The same for many speeds in one pass over the people. Empty if told to stop.
+    std::vector<Lives> lives(const People &people, const std::vector<double> &turnings, Work *work = nullptr) const;
 
     // Cells of the relief, for drawing. When the sea comes or goes: 1 less the square of how fast the Earth turns then, or 2 for never.
     int columns() const { return m_columns; }
@@ -95,6 +97,7 @@ class IMPACTCORE_API StillEarth
     static constexpr double highestTownKPa = 54.0; // La Rinconada in Peru, 5,100 m up
 
   private:
+    friend struct BakeCodec;
     StillEarth() = default;
     double riseOn(const std::vector<float> &grid, double latitudeDeg, double longitudeDeg) const;
     double riseAt(double latitudeDeg, double longitudeDeg, double lost) const;

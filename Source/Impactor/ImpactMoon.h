@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ImpactCore/Bake.h"
 #include "ImpactCore/Tides.h"
 
 #include "Async/Future.h"
@@ -22,7 +23,7 @@ public:
 	const impact::Tides* Sea() const { return Running.get(); } // null until it runs. It is still being worked out while one watches
 	std::shared_ptr<const impact::Tides> SharedSea() const { return Running; }
 	void Finish(); // with what is known by now
-	void Stop() { Running.reset(); } // for good
+	void Stop() { Loading = {}, Running.reset(); } // for good
 	void Renew(); // to have all of it, if it was finished early
 	const TOptional<impact::Tides::Toll>& Toll() const { return Wet; } // unset until the end is known and they have been counted
 
@@ -30,6 +31,8 @@ private:
 	impact::NearMoon Chosen = Lasting(impact::NearMoon());
 	uint32 Changes = 1, RunningFor = 0;
 	std::shared_ptr<impact::Tides> Running;
+	TFuture<std::optional<impact::BakedTides>> Loading;
+	bool bSaved = false;
 	TOptional<impact::Tides::Toll> Wet;
 	TFuture<impact::Tides::Toll> Count;
 

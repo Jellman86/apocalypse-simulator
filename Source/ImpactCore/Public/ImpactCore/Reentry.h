@@ -46,8 +46,10 @@ class IMPACTCORE_API Reentry
     double flightSeconds(double distanceM) const; // of the debris that lands there, on average
 
   private:
+    friend struct BakeCodec;
+    Reentry() = default;
     static constexpr int kSteps = 160;
-    double m_nearestM, m_cavityM; // radius of the hole it leaves from
+    double m_nearestM = 0.0, m_cavityM = 0.0; // radius of the hole it leaves from
     std::shared_ptr<const Air> m_air;
     std::vector<Outlook> m_table; // from the nearest to the far side of the world, by equal factors
 };

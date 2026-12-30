@@ -1,5 +1,9 @@
 #include "ImpactFluid.h"
 
+#include "ImpactBake.h"
+#include "ImpactCore/Bake.h"
+#include "ImpactCore/Sea.h"
+#include "ImpactPace.h"
 #include "ImpactPicture.h"
 #include "ImpactReady.h"
 #include "ImpactWork.h"
@@ -78,6 +82,8 @@ void UImpactFluid::BeginPlay()
 void UImpactFluid::EndPlay(const EEndPlayReason::Type Reason)
 {
 	Stop();
+	if (Loading.IsValid())
+		Loading.Wait();
 	if (Pending.IsValid())
 		Pending.Wait();
 	Super::EndPlay(Reason);
@@ -86,23 +92,61 @@ void UImpactFluid::EndPlay(const EEndPlayReason::Type Reason)
 void UImpactFluid::Start(const impact::Scenario& Scenario, double Detail)
 {
 	Stop();
+	if (PLATFORM_IOS || FImpactPace::Size() < 2)
+		impact::Sea::clearChartCache();
 	Used = impact::FluidRun::settings(Scenario, Detail);
 	Used.threads = SolverThreads();
 	Of = Scenario, Across = Detail;
 	if (Kept && Same(KeptOf, Scenario) && KeptAcross == Detail)
 	{
 		Run = MoveTemp(Kept);
+		bSaved = true;
 		return;
 	}
-	Kept.Reset();
-	Run = MakeShared<impact::FluidRun>(Scenario, Used);
+	Kept.reset();
+	bSaved = false;
+	if (impact::BakeStore::global().has(impact::BakeStore::fluidKey(Scenario, Detail)))
+	{
+		Loading = FImpactWork::Start([Sc = Scenario, Detail] { return impact::BakeStore::global().loadFluid(Sc, Detail); }, EAsyncExecution::Thread);
+		return;
+	}
+	Run = std::make_shared<impact::FluidRun>(Scenario, Used);
 	UE_LOG(LogTemp, Display, TEXT("Fluid simulation started: %g km at %g km/s, %g particles across"), Scenario.diameterM / 1000, Scenario.speedMps / 1000, Detail);
+}
+
+void UImpactFluid::Poll()
+{
+	if (Loading.IsValid() && Loading.IsReady())
+	{
+		std::shared_ptr<impact::FluidRun> Loaded = Loading.Consume();
+		if (Loaded)
+		{
+			Run = MoveTemp(Loaded);
+			bSaved = true;
+		}
+		else
+		{
+			Run = std::make_shared<impact::FluidRun>(Of, Used);
+			bSaved = false;
+		}
+	}
+	if (Run && !bSaved)
+	{
+		const impact::FluidProgress Now = Run->progress();
+		if (Now.finished && !Now.cut)
+		{
+			bSaved = true;
+			if (ImpactBake::CanCache() && !impact::BakeStore::global().hasInReadOnly(impact::BakeStore::fluidKey(Of, Across)))
+				ImpactBake::SaveAsync([Saved = Run] { impact::BakeStore::global().saveFluid(*Saved, 3); });
+		}
+	}
 }
 
 void UImpactFluid::Stop()
 {
 	++Generation;
 	Hide();
+	Loading = {};
 	if (!Run)
 		return;
 	if (const impact::FluidProgress Now = Run->progress(); Now.finished && !Now.cut)
@@ -112,8 +156,8 @@ void UImpactFluid::Stop()
 	}
 	// Ending a run waits for its current step, so do that elsewhere.
 	Run->cancel();
-	FImpactWork::Start([Old = MoveTemp(Run)]() mutable { Old.Reset(); }, EAsyncExecution::Thread);
-	Run.Reset();
+	FImpactWork::Start([Old = MoveTemp(Run)]() mutable { Old.reset(); }, EAsyncExecution::Thread);
+	Run.reset();
 }
 
 void UImpactFluid::Finish()
@@ -147,6 +191,7 @@ bool UImpactFluid::IsFresh(double Seconds) const
 
 void UImpactFluid::Show(double Seconds, const FVector& EyeM, bool bSpray, bool bSky, bool bCutaway)
 {
+	Poll();
 	WantedSeconds = Seconds;
 	if (Pending.IsValid())
 	{

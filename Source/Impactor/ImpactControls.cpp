@@ -1,6 +1,8 @@
 #include "ImpactControls.h"
 
+#include "ImpactBake.h"
 #include "ImpactEars.h"
+#include "ImpactCore/Bake.h"
 
 #include "ImpactFluid.h"
 #include "ImpactHills.h"
@@ -807,7 +809,7 @@ void FImpactControls::Plan()
 		{TEXT("start"), &FImpactControls::PlanStart}, {TEXT("events"), &FImpactControls::PlanEvents}, {TEXT("sliders"), &FImpactControls::PlanSliders}, {TEXT("typing"), &FImpactControls::PlanTyping},
 		{TEXT("timeline"), &FImpactControls::PlanTimeline}, {TEXT("placing"), &FImpactControls::PlanPlacing}, {TEXT("closeup"), &FImpactControls::PlanCloseUp}, {TEXT("places"), &FImpactControls::PlanPlaces},
 		{TEXT("slips"), &FImpactControls::PlanSlips}, {TEXT("rings"), &FImpactControls::PlanRings}, {TEXT("colours"), &FImpactControls::PlanColours}, {TEXT("people"), &FImpactControls::PlanPeople}, {TEXT("heat"), &FImpactControls::PlanHeat}, {TEXT("nuclear"), &FImpactControls::PlanNuclear}, {TEXT("giants"), &FImpactControls::PlanGiants}, {TEXT("quake"), &FImpactControls::PlanQuake}, {TEXT("star"), &FImpactControls::PlanStar}, {TEXT("volcano"), &FImpactControls::PlanVolcano}, {TEXT("homes"), &FImpactControls::PlanHomes}, {TEXT("sound"), &FImpactControls::PlanSound}, {TEXT("spoken"), &FImpactControls::PlanSpoken}, {TEXT("sky"), &FImpactControls::PlanSky}, {TEXT("views"), &FImpactControls::PlanViews}, {TEXT("real"), &FImpactControls::PlanReal}, {TEXT("solar"), &FImpactControls::PlanSolar}, {TEXT("sunlight"), &FImpactControls::PlanSunlight}, {TEXT("dark"), &FImpactControls::PlanDark}, {TEXT("pass"), &FImpactControls::PlanPass}, {TEXT("still"), &FImpactControls::PlanStill}, {TEXT("moon"), &FImpactControls::PlanMoon}, {TEXT("comet"), &FImpactControls::PlanComet}, {TEXT("cloud"), &FImpactControls::PlanCloud}, {TEXT("inside"), &FImpactControls::PlanInside}, {TEXT("hills"), &FImpactControls::PlanHills}, {TEXT("city"), &FImpactControls::PlanCity}, {TEXT("photos"), &FImpactControls::PlanPhotos}, {TEXT("plume"), &FImpactControls::PlanPlume}, {TEXT("war"), &FImpactControls::PlanWar},
-		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("look"), &FImpactControls::PlanLook}, {TEXT("ask"), &FImpactControls::PlanAsk}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("store"), &FImpactControls::PlanStore}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
+		{TEXT("sea"), &FImpactControls::PlanSea}, {TEXT("save"), &FImpactControls::PlanSave}, {TEXT("fluid"), &FImpactControls::PlanFluid}, {TEXT("languages"), &FImpactControls::PlanLanguages}, {TEXT("touch"), &FImpactControls::PlanTouch}, {TEXT("waiting"), &FImpactControls::PlanWaiting}, {TEXT("baked"), &FImpactControls::PlanBaked}, {TEXT("map"), &FImpactControls::PlanMap}, {TEXT("look"), &FImpactControls::PlanLook}, {TEXT("ask"), &FImpactControls::PlanAsk}, {TEXT("spoiled"), &FImpactControls::PlanSpoiled}, {TEXT("chance"), &FImpactControls::PlanChance}, {TEXT("art"), &FImpactControls::PlanArt}, {TEXT("speed"), &FImpactControls::PlanSpeed}, {TEXT("lights"), &FImpactControls::PlanLights}, {TEXT("guide"), &FImpactControls::PlanGuide}, {TEXT("store"), &FImpactControls::PlanStore}, {TEXT("smooth"), &FImpactControls::PlanSmooth}, {TEXT("hand"), &FImpactControls::PlanHand},
 	};
 	const TArray<FString> OnlyWhenNamed = {TEXT("chance"), TEXT("photos"), TEXT("art"), TEXT("lights"), TEXT("speed"), TEXT("smooth"), TEXT("guide"), TEXT("store"), TEXT("hand")};
 	FString Asked;
@@ -4408,6 +4410,7 @@ void FImpactControls::PlanWaiting()
 	using EState = FImpactReady::EState;
 	const auto Is = [this](EState What) { return Scene().Readying().GetState() == What; };
 	const auto View = [this] { return Mode.GetWorld()->GetGameViewport(); };
+	Do([] { ImpactBake::Override(TEXT(""), TEXT(""), TEXT(""), 0); });
 	Take(TEXT("weapon"));
 	Enter(TEXT("Impact"), TEXT("lyon"));
 	Enter(TEXT("Home"), TEXT("villeurbanne"));
@@ -4546,6 +4549,171 @@ void FImpactControls::PlanWaiting()
 	Check(TEXT("The same once more is not cut"), [this] { return True(TEXT("Whole"), !Scene().WasCut()); });
 	Until(20, [this] { return Scene().CanStop(); });
 	Check(TEXT("But worked out afresh"), [this] { return True(TEXT("Working"), Scene().CanStop()); });
+	Do([] { ImpactBake::Restore(); });
+}
+
+// Pre-baked ready-made results open at once with the same numbers as live, and changing a slider works it out again.
+void FImpactControls::PlanBaked()
+{
+	using EState = FImpactReady::EState;
+	const auto Is = [this](EState What) { return Scene().Readying().GetState() == What; };
+	struct FLiveRef
+	{
+		FString RootDir, RoDir, CacheDir, Stamp;
+		double SunWorld = 0, PassLast = 0, PassWorld = 0;
+		double BlastP = 0, BlastArea = 0, CloudTop = 0, Killed = 0;
+		double StartedAt = 0, BakedSunS = 0, BakedDarkS = 0, BakedTungS = 0;
+	};
+	const TSharedRef<FLiveRef> Ref = MakeShared<FLiveRef>();
+
+	Do([Ref] {
+		Ref->RootDir = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Controls/BakedTest"));
+		Ref->RoDir = Ref->RootDir / TEXT("Ro");
+		Ref->CacheDir = Ref->RootDir / TEXT("Cache");
+		IFileManager::Get().DeleteDirectory(*Ref->RootDir, false, true);
+		IFileManager::Get().MakeDirectory(*Ref->RoDir, true);
+		IFileManager::Get().MakeDirectory(*Ref->CacheDir, true);
+		Ref->Stamp = TEXT("0123456789abcdef0123456789abcdef");
+		ImpactBake::Override(TEXT(""), TEXT(""), TEXT(""), 0);
+		FImpactReady::Want(true);
+	});
+
+	// 1. Work out three ready-made events live and save their results into the small baked folder.
+	Watch(TEXT("sunout"));
+	Until(60, [Is] { return Is(EState::Done); });
+	Do([this, Ref] {
+		const FImpactSunlight::FKnown* K = Scene().Sunlight().Known();
+		if (K && K->Years)
+		{
+			Ref->SunWorld = K->Years->world(3650);
+			impact::BakeStore Tool;
+			Tool.configureTool(std::string(TCHAR_TO_UTF8(*Ref->RoDir)));
+			Tool.saveSunYears(*K->Years, 3);
+		}
+	});
+
+	Watch(TEXT("dark"));
+	Until(60, [Is] { return Is(EState::Done); });
+	Do([this, Ref] {
+		const FImpactPass::FKnown* K = Scene().Passing().Known();
+		if (K && K->Pass)
+		{
+			Ref->PassLast = K->Pass->lastDays();
+			Ref->PassWorld = K->Pass->world(FMath::Min(3650.0, K->Pass->lastDays()));
+			impact::BakeStore Tool;
+			Tool.configureTool(std::string(TCHAR_TO_UTF8(*Ref->RoDir)));
+			Tool.saveStarPass(*K->Pass, 3);
+		}
+	});
+
+	Watch(TEXT("tunguska"));
+	Until(90, [Is] { return Is(EState::Done); });
+	Do([this, Ref] {
+		const impact::BlastMap* Map = Scene().Sim().simulatedBlast();
+		const impact::CloudFilm* Film = Scene().GetCloud()->GetFilm();
+		const TOptional<FImpactShare> Dead = Scene().KilledInAll();
+		Ref->BlastP = Scene().Sim().overpressureAt(10000, 0);
+		Ref->BlastArea = Map ? Map->windArea(35) : 0;
+		Ref->CloudTop = Film && !Film->frames.empty() ? Film->frames.back().cloudTopM : 0;
+		Ref->Killed = Dead ? Dead->Killed : -1;
+		impact::BakeStore Tool;
+		Tool.configureTool(std::string(TCHAR_TO_UTF8(*Ref->RoDir)));
+		if (Map)
+			Tool.saveBlast(Scene().GetScenario(), *Map, 1.0, 3);
+		if (Film)
+		{
+			if (std::optional<impact::CloudCause> Cause = impact::CloudCause::fromImpact(Scene().Sim()))
+			{
+				Cause->damp = impact::snapDamp(impact::dampAt(Scene().LatitudeDeg, Scene().LongitudeDeg));
+				Tool.saveCloud(*Cause, Cause->energyJ > 0 ? 128 : 192, *Film, 3);
+			}
+		}
+		impact::writeBakeStamp(std::string(TCHAR_TO_UTF8(*Ref->RoDir)), std::string(TCHAR_TO_UTF8(*Ref->Stamp)));
+	});
+
+	// 2. Point at the small baked folder + temp cache, clear in-memory caches, and re-open the same events.
+	Do([this, Ref] {
+		Scene().GetBlast()->ClearCache();
+		Scene().GetCloud()->ClearCache();
+		ImpactBake::Override(Ref->RoDir, Ref->CacheDir, Ref->Stamp, impact::kBakeDesktopCapBytes);
+	});
+	Do([Ref] { Ref->StartedAt = FPlatformTime::Seconds(); });
+	Watch(TEXT("sunout"));
+	Until(15, [Is] { return Is(EState::Done); });
+	Do([Ref] { Ref->BakedSunS = FPlatformTime::Seconds() - Ref->StartedAt; });
+	Check(TEXT("Baked sunout opens at once with matching temperature"), [this, Is, Ref] {
+		const FImpactSunlight::FKnown* K = Scene().Sunlight().Known();
+		const double NowWorld = K && K->Years ? K->Years->world(3650) : 1e9;
+		return True(TEXT("Done"), Is(EState::Done))
+			+ True(TEXT("Fast"), Ref->BakedSunS < 1.5)
+			+ Same(TEXT("World C"), NowWorld, Ref->SunWorld, 0.01);
+	});
+
+	Do([Ref] { Ref->StartedAt = FPlatformTime::Seconds(); });
+	Watch(TEXT("dark"));
+	Until(15, [Is] { return Is(EState::Done); });
+	Do([Ref] { Ref->BakedDarkS = FPlatformTime::Seconds() - Ref->StartedAt; });
+	Check(TEXT("Baked dark pass opens at once with matching orbit and temperature"), [this, Is, Ref] {
+		const FImpactPass::FKnown* K = Scene().Passing().Known();
+		const double Last = K && K->Pass ? K->Pass->lastDays() : 0;
+		const double World = K && K->Pass ? K->Pass->world(FMath::Min(3650.0, Last)) : 1e9;
+		return True(TEXT("Done"), Is(EState::Done))
+			+ True(TEXT("Fast"), Ref->BakedDarkS < 1.5)
+			+ Same(TEXT("Days"), Last, Ref->PassLast, 0.01)
+			+ Same(TEXT("World C"), World, Ref->PassWorld, 0.01);
+	});
+
+	Do([this, Ref] {
+		Scene().GetBlast()->ClearCache();
+		Scene().GetCloud()->ClearCache();
+		Ref->StartedAt = FPlatformTime::Seconds();
+	});
+	Watch(TEXT("tunguska"));
+	Until(15, [Is] { return Is(EState::Done); });
+	Do([Ref] { Ref->BakedTungS = FPlatformTime::Seconds() - Ref->StartedAt; });
+	Check(TEXT("Baked tunguska opens at once with matching blast, cloud and deaths"), [this, Is, Ref] {
+		const impact::BlastMap* Map = Scene().Sim().simulatedBlast();
+		const impact::CloudFilm* Film = Scene().GetCloud()->GetFilm();
+		const TOptional<FImpactShare> Dead = Scene().KilledInAll();
+		const double NowP = Scene().Sim().overpressureAt(10000, 0);
+		const double NowArea = Map ? Map->windArea(35) : 0;
+		const double NowTop = Film && !Film->frames.empty() ? Film->frames.back().cloudTopM : 0;
+		const double NowKilled = Dead ? Dead->Killed : -1;
+		return True(TEXT("Done"), Is(EState::Done))
+			+ True(TEXT("Fast"), Ref->BakedTungS < 2.0)
+			+ True(TEXT("Has blast"), Map != nullptr)
+			+ True(TEXT("Has cloud"), Film != nullptr)
+			+ Same(TEXT("Blast Pa"), NowP, Ref->BlastP, FMath::Max(1.0, 0.005 * FMath::Abs(Ref->BlastP)))
+			+ Same(TEXT("Wind area"), NowArea, Ref->BlastArea, FMath::Max(1.0, 0.005 * FMath::Abs(Ref->BlastArea)))
+			+ Same(TEXT("Cloud top"), NowTop, Ref->CloudTop, FMath::Max(1.0, 0.005 * FMath::Abs(Ref->CloudTop)))
+			+ Same(TEXT("Killed"), NowKilled, Ref->Killed, 0.5);
+	});
+
+	// 3. Changing a slider goes back to working it out live, and writes the finished result to the cache.
+	Click(TEXT("Play it"));
+	Wait(0.2);
+	Click(TEXT("Change it"));
+	Wait(0.2);
+	Enter(TEXT("Diameter"), TEXT("75 m"));
+	Click(TEXT("Simulate"));
+	Wait(0.25);
+	Check(TEXT("Changed slider goes back to working it out"), [this, Is] {
+		return True(TEXT("Working"), Is(EState::Working))
+			+ True(TEXT("Simulating"), Scene().GetBlast()->IsWorking() || Scene().GetCloud()->IsWorking());
+	});
+	Until(90, [Is] { return Is(EState::Done); });
+	Wait(1.0);
+	Check(TEXT("Finished user run is saved to writable cache"), [Ref] {
+		TArray<FString> Cached;
+		IFileManager::Get().FindFilesRecursive(Cached, *Ref->CacheDir, TEXT("*.bake"), true, false);
+		return True(TEXT("Cached files written"), Cached.Num() >= 1);
+	});
+
+	Do([Ref] {
+		FImpactReady::Want(false);
+		ImpactBake::Restore();
+		IFileManager::Get().DeleteDirectory(*Ref->RootDir, false, true);
+	});
 }
 
 // What people want to know first: what it would do to them, and to the town next to theirs.

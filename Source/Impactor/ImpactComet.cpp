@@ -1,9 +1,11 @@
 #include "ImpactComet.h"
 
+#include "ImpactBake.h"
 #include "ImpactMap.h"
 #include "ImpactOcean.h"
 #include "ImpactText.h"
 #include "ImpactWork.h"
+#include "ImpactCore/Bake.h"
 
 FImpactComet::FImpactComet()
 {
@@ -61,12 +63,32 @@ void FImpactComet::Tick(bool bWhole)
 	const bool bNew = !Latest || Latest->Of != Changes;
 	if (!bNew && (Latest->bWhole || !bWhole || !People))
 		return;
+	const bool bHasBake = impact::BakeStore::global().has(impact::BakeStore::cometKey(Laid));
 	WorkOf = Changes;
-	bWorkWhole = !bNew;
+	bWorkWhole = !bNew || bHasBake;
 	Heating = std::make_shared<impact::Work>(), Counting = std::make_shared<impact::Work>();
-	Work = FImpactWork::Start([Of = Changes, Laid = Laid, Floor, People = bWorkWhole ? People : nullptr, Heat = Heating, Count = Counting]() -> TSharedPtr<const FKnown> {
+	Work = FImpactWork::Start([Of = Changes, Laid = Laid, Floor, People = bWorkWhole ? People : nullptr, bTryBake = bHasBake, Heat = Heating, Count = Counting]() -> TSharedPtr<const FKnown> {
+		const auto Depth = [&Floor](double Latitude, double Longitude) { return UImpactOcean::DepthOn(*Floor, Latitude, Longitude); };
+		if (bTryBake)
+		{
+			if (std::optional<impact::BakedComet> Loaded = impact::BakeStore::global().loadComet(Laid, Depth); Loaded && Loaded->comet)
+			{
+				const TSharedRef<FKnown> Out = MakeShared<FKnown>();
+				for (const impact::Comet::Ring& Ring : Loaded->reach.rings)
+				{
+					Out->Radii.push_back(Ring.radiiM);
+					const double Share = Ring.people > 0 ? Ring.killed / Ring.people : 0;
+					Out->Edges.Add({Ring.zone, FImpactAttack::OnGlobe(Ring.edge), Ring.people, TOptional(FImpactShare{Share, Share, Ring.killed, Ring.killed, Ring.people})});
+				}
+				Out->Comet = MoveTemp(Loaded->comet);
+				Out->Toll = MoveTemp(Loaded->reach.toll);
+				Out->bWhole = true;
+				Out->Of = Of;
+				return Out;
+			}
+		}
 		// The one at the chosen place brings its own depth.
-		const std::shared_ptr<impact::Comet> Comet = std::make_shared<impact::Comet>(Laid, [&Floor](double Latitude, double Longitude) { return UImpactOcean::DepthOn(*Floor, Latitude, Longitude); });
+		const std::shared_ptr<impact::Comet> Comet = std::make_shared<impact::Comet>(Laid, Depth);
 		if (People)
 			Comet->workOutSky(Heat.get());
 		Heat->done = 1;
@@ -74,6 +96,11 @@ void FImpactComet::Tick(bool bWhole)
 		impact::Comet::Reach Found = Comet->reach(People.get(), Count.get());
 		if (Heat->stop || Count->stop)
 			return nullptr;
+		if (People && !FImpactWork::IsClosing() && ImpactBake::CanCache() && !impact::BakeStore::global().hasInReadOnly(impact::BakeStore::cometKey(Laid)))
+		{
+			impact::BakedComet Saved{Comet, Found};
+			ImpactBake::SaveAsync([Saved = MoveTemp(Saved)] { impact::BakeStore::global().saveComet(Saved, 3); });
+		}
 		for (const impact::Comet::Ring& Ring : Found.rings)
 		{
 			Out->Radii.push_back(Ring.radiiM);

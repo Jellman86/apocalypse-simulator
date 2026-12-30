@@ -126,6 +126,7 @@ class IMPACTCORE_API Comet
     Reach reach(const People *people, Work *work = nullptr) const; // nobody is counted without them, and then it takes no time
 
   private:
+    friend struct BakeCodec;
     std::vector<Ring> rings(std::vector<std::vector<double>> &radii) const;
 
     CometScenario m_scenario;

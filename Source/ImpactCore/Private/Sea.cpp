@@ -8,12 +8,15 @@
 // [R17] Rumpf, Lewis & Atkinson (2017), https://arxiv.org/abs/1702.05798.
 // [W10] Wuennemann, Collins & Weiss (2010), Reviews of Geophysics 48, RG4006.
 #include "ImpactCore/Sea.h"
+#include "ImpactCore/Bake.h"
+#include "BakeIO.h"
 #include "Parallel.h"
 
 #include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstdint>
 #include <queue>
 #include <tuple>
@@ -132,8 +135,10 @@ struct Sea::Chart
     std::vector<bool> sea;    // cell by cell
     std::vector<bool> coarse; // the same for the recording, which has cells twice as wide
 
-    Chart(int across, const Relief &relief) : columns(across), rows(across / 2)
+    void initAxes(int across)
     {
+        columns = across;
+        rows = across / 2;
         up = direction(74 * kRad, -40 * kRad);
         north = {-std::sin(-40 * kRad), std::cos(-40 * kRad), 0};
         east = cross(north, up);
@@ -151,6 +156,13 @@ struct Sea::Chart
             lonDir[static_cast<std::size_t>(i)] = {c * east.x + s * north.x, c * east.y + s * north.y,
                                                    c * east.z + s * north.z};
         }
+    }
+
+    Chart() = default;
+
+    Chart(int across, const Relief &relief)
+    {
+        initAxes(across);
         const std::size_t cells = static_cast<std::size_t>(columns) * static_cast<std::size_t>(rows);
         ground.resize(cells), depth.resize(cells), sea.resize(cells);
         coarse.resize(cells / 4);
@@ -251,6 +263,12 @@ struct Sea::Chart
     std::size_t index(int i, int j) const
     {
         return static_cast<std::size_t>(j) * static_cast<std::size_t>(columns) + static_cast<std::size_t>(i);
+    }
+
+    std::size_t bytes() const
+    {
+        return ground.size() * sizeof(float) + depth.size() * sizeof(float) + (sea.size() + coarse.size()) / 8 +
+               lonDir.size() * sizeof(Vec) + (sinLat.size() + cosLat.size()) * sizeof(double);
     }
 
     Vec center(int i, int j) const
@@ -416,6 +434,7 @@ struct Sea::Estimate
     std::vector<float> share; // of the wave that gets round capes and through straits, 0 to 1
     std::vector<bool> reached; // where the first of these is known
 
+    Estimate() = default;
     Estimate(const Chart &chart, const WaterGrid &grid, const Vec &zero, double cavity, double sea, double asteroid)
         : cavityM(cavity), depthM(sea), asteroidM(asteroid)
     {
@@ -509,10 +528,11 @@ struct Sea::Estimate
     // The law is for open sea. To see how much gets past the land, a low wave long enough for a grid half as fine runs
     // over the real sea, and again over an even and endless one, in rings. Shorter waves bend round corners less, so
     // this lets through too much rather than too little. Our own method.
-    void shelter(const Chart &chart, const Relief &relief, const Vec &zero, double until,
+    void shelter(const Chart &chart, const std::shared_ptr<const Relief> &relief, const Vec &zero, double until,
                  const std::atomic<bool> &cancel)
     {
-        const Chart half(chart.columns / 2, relief);
+        const auto halfPtr = Sea::chartFor(chart.columns / 2, relief);
+        const Chart &half = *halfPtr;
         const WaterGrid grid = WaterGrid::globe(half.columns, half.rows);
         WaterGrid rings = WaterGrid::flat(3, 2 * half.rows, grid.rowM); // far enough for the longest way round
         for (std::size_t j = 0; j < rings.middleM.size(); ++j)
@@ -1019,7 +1039,8 @@ Sea::Sea(const Scenario &scenario, double latitudeDeg, double longitudeDeg, std:
 Sea::~Sea()
 {
     m_cancel = true;
-    m_thread.join();
+    if (m_thread.joinable())
+        m_thread.join();
 }
 
 SeaProgress Sea::progress() const
@@ -1028,11 +1049,224 @@ SeaProgress Sea::progress() const
     return m_progress;
 }
 
+struct Sea::ChartCache
+{
+    static std::shared_ptr<const Chart> loadChartFromBake(const BakeStore &store, int across, const Relief &relief)
+    {
+        std::vector<std::uint8_t> raw;
+        if (!store.loadRaw(BakeStore::seaChartKey(across, relief), 64 * 1024 * 1024, raw))
+            return nullptr;
+        bakeio::BinReader r(raw.data(), raw.size());
+        const int cols = r.i32(), rws = r.i32();
+        if (!r.ok() || cols != across || rws != across / 2 || cols <= 0 || cols > 8192)
+            return nullptr;
+        const std::size_t cells = static_cast<std::size_t>(cols) * static_cast<std::size_t>(rws);
+        const std::size_t bitBytes = (cells + 7) / 8;
+        std::vector<std::uint8_t> bits(bitBytes);
+        if (!r.readBytes(bits.data(), bitBytes))
+            return nullptr;
+        auto chart = std::make_shared<Chart>();
+        chart->initAxes(cols);
+        chart->ground.resize(cells);
+        if (!r.shuffledF32(chart->ground.data(), cells) || !r.atEnd())
+            return nullptr;
+        chart->sea.resize(cells);
+        chart->depth.resize(cells);
+        chart->coarse.assign(cells / 4, false);
+        for (std::size_t c = 0; c < cells; ++c)
+        {
+            if (!std::isfinite(chart->ground[c]))
+                return nullptr;
+            const bool wet = ((bits[c >> 3] >> (c & 7)) & 1u) != 0;
+            chart->sea[c] = wet;
+            chart->depth[c] = wet ? -chart->ground[c] : 0.F;
+        }
+        for (int j = 0; j < rws; ++j)
+            for (int i = 0; i < cols; ++i)
+                if (chart->sea[chart->index(i, j)])
+                    chart->coarse[static_cast<std::size_t>(j / 2) * static_cast<std::size_t>(cols / 2) +
+                                  static_cast<std::size_t>(i / 2)] = true;
+        return chart;
+    }
+
+    static bool saveChartToBake(const BakeStore &store, const Chart &chart, const Relief &relief, int level)
+    {
+        const std::size_t cells = chart.ground.size();
+        const std::size_t bitBytes = (cells + 7) / 8;
+        std::vector<std::uint8_t> bits(bitBytes, 0);
+        for (std::size_t c = 0; c < cells; ++c)
+            if (chart.sea[c])
+                bits[c >> 3] |= static_cast<std::uint8_t>(1u << (c & 7));
+        bakeio::BinWriter w;
+        w.i32(chart.columns);
+        w.i32(chart.rows);
+        w.bytes(bits.data(), bits.size());
+        w.shuffledF32(chart.ground.data(), cells);
+        return store.saveRaw(BakeStore::seaChartKey(chart.columns, relief), w.buf.data(), w.buf.size(), level);
+    }
+
+    struct Entry
+    {
+        int columns = 0;
+        const Relief *raw = nullptr;
+        std::weak_ptr<const Relief> owner;
+        std::weak_ptr<const Chart> chart;
+        bool building = false;
+    };
+    struct Held
+    {
+        int columns = 0;
+        const Relief *raw = nullptr;
+        std::weak_ptr<const Relief> owner;
+        std::shared_ptr<const Chart> chart;
+        std::size_t bytes = 0;
+    };
+
+    std::mutex lock;
+    std::condition_variable cv;
+    std::vector<Entry> entries;
+    std::vector<Held> held;
+    std::size_t heldBytes = 0;
+    std::size_t budget = 32 * 1024 * 1024;
+
+    void pruneLocked()
+    {
+        std::erase_if(entries, [](const Entry &e) { return e.owner.expired() || (!e.building && e.chart.expired()); });
+        std::erase_if(held, [this](const Held &h) {
+            if (!h.owner.expired())
+                return false;
+            heldBytes -= h.bytes;
+            return true;
+        });
+    }
+
+    void trimLocked()
+    {
+        while (heldBytes > budget && !held.empty())
+        {
+            heldBytes -= held.front().bytes;
+            held.erase(held.begin());
+        }
+    }
+
+    void touchLocked(int columns, const std::shared_ptr<const Relief> &relief, const std::shared_ptr<const Chart> &chart)
+    {
+        for (auto it = held.begin(); it != held.end(); ++it)
+            if (it->columns == columns && it->raw == relief.get() && it->owner.lock() == relief)
+            {
+                Held moved = std::move(*it);
+                held.erase(it);
+                held.push_back(std::move(moved));
+                trimLocked();
+                return;
+            }
+        const std::size_t size = chart->bytes();
+        if (size <= budget)
+        {
+            held.push_back({columns, relief.get(), relief, chart, size});
+            heldBytes += size;
+            trimLocked();
+        }
+    }
+
+    std::shared_ptr<const Chart> get(int columns, const std::shared_ptr<const Relief> &relief)
+    {
+        const Relief *raw = relief.get();
+        std::unique_lock<std::mutex> hold(lock);
+        while (true)
+        {
+            pruneLocked();
+            bool waiting = false;
+            for (const Entry &e : entries)
+                if (e.columns == columns && e.raw == raw && e.owner.lock() == relief)
+                {
+                    if (e.building)
+                    {
+                        waiting = true;
+                        break;
+                    }
+                    if (auto hit = e.chart.lock())
+                    {
+                        touchLocked(columns, relief, hit);
+                        return hit;
+                    }
+                }
+            if (waiting)
+            {
+                cv.wait(hold);
+                continue;
+            }
+            entries.push_back({columns, raw, relief, {}, true});
+            break;
+        }
+        hold.unlock();
+
+        auto built = loadChartFromBake(BakeStore::global(), columns, *relief);
+        if (!built)
+        {
+            built = std::make_shared<const Chart>(columns, *relief);
+            const auto &store = BakeStore::global();
+            if (!store.cacheDir().empty() && !store.hasInReadOnly(BakeStore::seaChartKey(columns, *relief)))
+                saveChartToBake(store, *built, *relief, 3);
+        }
+
+        hold.lock();
+        for (Entry &e : entries)
+            if (e.building && e.columns == columns && e.raw == raw && e.owner.lock() == relief)
+            {
+                e.chart = built;
+                e.building = false;
+                break;
+            }
+        touchLocked(columns, relief, built);
+        cv.notify_all();
+        return built;
+    }
+
+    void setBudget(std::size_t bytes)
+    {
+        const std::lock_guard<std::mutex> hold(lock);
+        budget = bytes;
+        pruneLocked();
+        trimLocked();
+    }
+
+    void clear()
+    {
+        const std::lock_guard<std::mutex> hold(lock);
+        held.clear();
+        heldBytes = 0;
+        pruneLocked();
+    }
+};
+
+Sea::ChartCache &Sea::chartCache()
+{
+    static ChartCache &cache = *new ChartCache;
+    return cache;
+}
+
+std::shared_ptr<const Sea::Chart> Sea::chartFor(int columns, const std::shared_ptr<const Relief> &relief)
+{
+    return chartCache().get(columns, relief);
+}
+
+void Sea::setChartCacheBytes(std::size_t bytes) { chartCache().setBudget(bytes); }
+void Sea::clearChartCache() { chartCache().clear(); }
+
+bool bakeSeaChart(const BakeStore &store, int columns, const std::shared_ptr<const Relief> &relief, int level)
+{
+    if (!relief || columns <= 0 || columns % 2 != 0)
+        return false;
+    const auto chart = Sea::chartFor(columns, relief);
+    return Sea::ChartCache::saveChartToBake(store, *chart, *relief, level);
+}
+
 void Sea::work()
 {
     using Clock = std::chrono::steady_clock;
     const Clock::time_point begin = Clock::now();
-    const auto chart = std::make_shared<const Chart>(m_settings.columns, *m_relief);
+    const auto chart = chartFor(m_settings.columns, m_relief);
     const int columns = chart->columns, rows = chart->rows;
     const Vec zero = direction(std::clamp(m_latitudeDeg, -90.0, 90.0) * kRad, m_longitudeDeg * kRad);
     const WaterGrid grid = WaterGrid::globe(columns, rows);
@@ -1042,7 +1276,7 @@ void Sea::work()
     {
         estimate = std::make_shared<Estimate>(*chart, grid, zero, m_source.cavityRadiusM,
                                               std::max(m_scenario.waterDepthM, 1.0), m_scenario.diameterM);
-        estimate->shelter(*chart, *m_relief, zero, m_progress.until, m_cancel);
+        estimate->shelter(*chart, m_relief, zero, m_progress.until, m_cancel);
     }
     {
         const std::lock_guard<std::mutex> hold(m_lock);
@@ -1418,6 +1652,465 @@ SeaAt Sea::at(double latitudeDeg, double longitudeDeg) const
     // times, which is the upper end here. In harbours the wave is hardly higher than at sea, which is the lower end.
     out.shoreM = {out.peakM.low, ashore(out.peakM.best, out.seaDepthM), 1.6 * ashore(out.peakM.high, out.seaDepthM)};
     out.inlandKm = runsInland(out.shoreM.best) / 1000;
+    return out;
+}
+
+namespace
+{
+// Global log scale for tsunami wave snapshots: zero below 5 cm (shader floor is 10 cm), ~5% step up to km.
+constexpr float kSeaSnapDeadM = 0.05f;
+constexpr float kSeaSnapRefM = 0.08f;
+constexpr float kSeaSnapGain = 20.f;
+
+std::int16_t encodeSeaHeight(float h)
+{
+    const float a = std::abs(h);
+    if (!(a >= kSeaSnapDeadM))
+        return 0;
+    const long q = std::lround(std::copysign(std::log1p((a - kSeaSnapDeadM) / kSeaSnapRefM) * kSeaSnapGain, h));
+    return static_cast<std::int16_t>(std::clamp(q, -32767L, 32767L));
+}
+
+float decodeSeaHeight(std::int16_t q)
+{
+    if (q == 0)
+        return 0.f;
+    const float a = kSeaSnapDeadM + kSeaSnapRefM * std::expm1(std::abs(static_cast<float>(q)) / kSeaSnapGain);
+    return q < 0 ? -a : a;
+}
+} // namespace
+
+bool BakeStore::saveSea(const BakeKey &key, const Sea &sea, int level, bool thin) const
+{
+    using namespace bakeio;
+    std::shared_ptr<const Sea::Chart> chart;
+    std::shared_ptr<const Sea::Estimate> est;
+    std::shared_ptr<const Sea::Extremes> ext;
+    std::vector<std::shared_ptr<const Sea::Snapshot>> snaps;
+    SeaProgress prog;
+    {
+        const std::lock_guard<std::mutex> hold(sea.m_lock);
+        if (!sea.m_progress.finished || !sea.m_chart || !sea.m_extremes || sea.m_snapshots.empty())
+            return false;
+        chart = sea.m_chart;
+        est = sea.m_estimate;
+        ext = sea.m_extremes;
+        snaps = sea.m_snapshots;
+        prog = sea.m_progress;
+    }
+
+    const int cols = chart->columns, rows = chart->rows;
+    const std::size_t cells = static_cast<std::size_t>(cols) * static_cast<std::size_t>(rows);
+    const int halfCols = cols / 2, halfRows = rows / 2;
+    if (ext->peak.size() != cells || ext->peakTime.size() != cells || ext->arrival.size() != cells)
+        return false;
+
+    BinWriter w;
+    w.i32(cols);
+    w.i32(rows);
+    w.f64(prog.seconds);
+    w.f64(prog.until);
+    w.u8(static_cast<std::uint8_t>(prog.craterWave));
+    w.f64(prog.cellM);
+    w.f64(prog.waterM3);
+    w.f64(prog.waterErrorM3);
+    w.f64(prog.energyJ);
+    w.f64(prog.greatestEnergyJ);
+
+    // Extremes: only store cells with any wave activity (peak > 0 or arrival >= 0).
+    const std::size_t maskBytes = (cells + 7) / 8;
+    std::vector<std::uint8_t> extMask(maskBytes, 0);
+    std::vector<std::size_t> activeExt;
+    activeExt.reserve(cells);
+    for (std::size_t c = 0; c < cells; ++c)
+        if (ext->peak[c] > 0.f || ext->arrival[c] >= 0.f)
+        {
+            extMask[c >> 3] |= static_cast<std::uint8_t>(1u << (c & 7));
+            activeExt.push_back(c);
+        }
+    w.bytes(extMask.data(), maskBytes);
+    const std::size_t E = activeExt.size();
+    std::vector<std::uint16_t> peak16(E), peakT16(E), arr16(E);
+    const auto packTime = [](float s) -> std::uint16_t {
+        if (!(s >= 0.f))
+            return 65535u;
+        return static_cast<std::uint16_t>(std::min<long>(std::lround(s * 0.5f), 65534L));
+    };
+    for (std::size_t i = 0; i < E; ++i)
+    {
+        const std::size_t c = activeExt[i];
+        peak16[i] = f32ToF16(std::min(ext->peak[c], 65000.f));
+        peakT16[i] = packTime(ext->peakTime[c]);
+        arr16[i] = packTime(ext->arrival[c]);
+    }
+    w.shuffledU16(peak16.data(), E);
+    w.shuffledU16(peakT16.data(), E);
+    w.shuffledU16(arr16.data(), E);
+
+    // Optional Estimate (crater wave too narrow for the grid).
+    w.u8(est ? 1u : 0u);
+    if (est)
+    {
+        if (est->reached.size() != cells || est->seconds.size() != cells || est->distance.size() != cells ||
+            est->limit.size() != cells || est->share.size() != cells)
+            return false;
+        w.f64(est->cavityM);
+        w.f64(est->depthM);
+        w.f64(est->asteroidM);
+        std::vector<std::uint8_t> reachMask(maskBytes, 0);
+        std::vector<std::size_t> reachIdx;
+        reachIdx.reserve(cells);
+        for (std::size_t c = 0; c < cells; ++c)
+            if (est->reached[c])
+            {
+                reachMask[c >> 3] |= static_cast<std::uint8_t>(1u << (c & 7));
+                reachIdx.push_back(c);
+            }
+        w.bytes(reachMask.data(), maskBytes);
+        const std::size_t R = reachIdx.size();
+        std::vector<std::uint16_t> eSec(R), eDistKm(R), eLim(R), eShare(R);
+        for (std::size_t i = 0; i < R; ++i)
+        {
+            const std::size_t c = reachIdx[i];
+            eSec[i] = packTime(est->seconds[c]);
+            eDistKm[i] = f32ToF16(est->distance[c] * 1e-3f);
+            eLim[i] = f32ToF16(std::min(est->limit[c], 65000.f));
+            eShare[i] = static_cast<std::uint16_t>(std::clamp<long>(std::lround(est->share[c] * 65535.f), 0L, 65535L));
+        }
+        w.shuffledU16(eSec.data(), R);
+        w.shuffledU16(eDistKm.data(), R);
+        w.shuffledU16(eLim.data(), R);
+        w.shuffledU16(eShare.data(), R);
+    }
+
+    // Select snapshots: keep full early detail, thin gradually over 24 hours.
+    std::vector<std::size_t> keep;
+    if (!thin || snaps.size() <= 40)
+    {
+        keep.resize(snaps.size());
+        for (std::size_t i = 0; i < snaps.size(); ++i)
+            keep[i] = i;
+    }
+    else
+    {
+        double lastKeepT = -1e9;
+        for (std::size_t i = 0; i < snaps.size(); ++i)
+        {
+            const double t = snaps[i]->seconds;
+            const double step = t <= 3600.0 ? 180.0 : t <= 14400.0 ? 360.0 : 540.0;
+            if (i == 0 || i + 1 == snaps.size() || t - lastKeepT >= step - 1.0)
+            {
+                keep.push_back(i);
+                lastKeepT = t;
+            }
+        }
+    }
+
+    const std::size_t K = keep.size();
+    // For fine desktop runs (cols >= 2304), downsample animation snapshots 2x2 to 576x288 (same map resolution as 1152)
+    // while Extremes stay at full 2304 resolution for exact coastal heights and arrival times.
+    const int ds = (thin && cols >= 2304 && halfCols % 2 == 0 && halfRows % 2 == 0) ? 2 : 1;
+    const int snapCols = halfCols / ds, snapRows = halfRows / ds;
+    const std::size_t snapCells = static_cast<std::size_t>(snapCols) * static_cast<std::size_t>(snapRows);
+    const auto sampleSnap = [&](const Sea::Snapshot &s, std::size_t sc) -> float {
+        if (ds == 1)
+            return s.get(sc);
+        const int x = static_cast<int>(sc % static_cast<std::size_t>(snapCols));
+        const int y = static_cast<int>(sc / static_cast<std::size_t>(snapCols));
+        float sum = 0.f;
+        int wet = 0;
+        for (int dy = 0; dy < 2; ++dy)
+            for (int dx = 0; dx < 2; ++dx)
+            {
+                const std::size_t hc = static_cast<std::size_t>(2 * y + dy) * static_cast<std::size_t>(halfCols) +
+                                       static_cast<std::size_t>(2 * x + dx);
+                if (chart->coarse[hc])
+                    sum += s.get(hc), ++wet;
+            }
+        return wet > 0 ? sum / static_cast<float>(wet) : 0.f;
+    };
+
+    const std::size_t snapMaskBytes = (snapCells + 7) / 8;
+    std::vector<std::uint8_t> snapMask(snapMaskBytes, 0);
+    std::vector<std::uint8_t> everActive(snapCells, 0);
+    for (std::size_t idx : keep)
+    {
+        const Sea::Snapshot &s = *snaps[idx];
+        for (std::size_t c = 0; c < snapCells; ++c)
+            if (!everActive[c] && encodeSeaHeight(sampleSnap(s, c)) != 0)
+                everActive[c] = 1;
+    }
+    std::vector<std::size_t> activeSnap;
+    activeSnap.reserve(snapCells);
+    for (std::size_t c = 0; c < snapCells; ++c)
+        if (everActive[c])
+        {
+            snapMask[c >> 3] |= static_cast<std::uint8_t>(1u << (c & 7));
+            activeSnap.push_back(c);
+        }
+
+    w.u8(static_cast<std::uint8_t>(ds));
+    w.u32(static_cast<std::uint32_t>(K));
+    for (std::size_t idx : keep)
+        w.f64(snaps[idx]->seconds);
+    w.bytes(snapMask.data(), snapMaskBytes);
+
+    const std::size_t A = activeSnap.size();
+    if (A > 0)
+    {
+        std::vector<std::int16_t> prev(A, 0);
+        std::vector<std::uint16_t> del(K * A);
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            const Sea::Snapshot &s = *snaps[keep[k]];
+            for (std::size_t a = 0; a < A; ++a)
+            {
+                const std::int16_t cur = encodeSeaHeight(sampleSnap(s, activeSnap[a]));
+                del[k * A + a] = zigzag16(static_cast<std::int16_t>(cur - prev[a]));
+                prev[a] = cur;
+            }
+        }
+        w.shuffledU16(del.data(), K * A);
+    }
+    return saveRaw(key, w.buf.data(), w.buf.size(), level);
+}
+
+std::shared_ptr<Sea> BakeStore::loadSea(const BakeKey &key, const Scenario &scenario, double latitudeDeg,
+                                        double longitudeDeg, const std::shared_ptr<const Relief> &relief,
+                                        const SeaSettings &settings) const
+{
+    using namespace bakeio;
+    if (!relief)
+        return nullptr;
+    std::vector<std::uint8_t> raw;
+    if (!loadRaw(key, 512ull * 1024 * 1024, raw))
+        return nullptr;
+    BinReader r(raw.data(), raw.size());
+
+    const int cols = r.i32(), rows = r.i32();
+    if (!r.ok() || cols != settings.columns || cols <= 0 || cols > 8192 || cols % 4 != 0 || rows != cols / 2)
+        return nullptr;
+    const std::size_t cells = static_cast<std::size_t>(cols) * static_cast<std::size_t>(rows);
+    const int halfCols = cols / 2, halfRows = rows / 2;
+
+    SeaProgress prog;
+    prog.seconds = r.f64();
+    prog.until = r.f64();
+    const std::uint8_t cw = r.u8();
+    prog.cellM = r.f64();
+    prog.waterM3 = r.f64();
+    prog.waterErrorM3 = r.f64();
+    prog.energyJ = r.f64();
+    prog.greatestEnergyJ = r.f64();
+    prog.finished = true;
+    if (!r.ok() || cw > 2 ||
+        !allFinite(prog.seconds, prog.until, prog.cellM, prog.waterM3, prog.waterErrorM3, prog.energyJ, prog.greatestEnergyJ))
+        return nullptr;
+    prog.craterWave = static_cast<CraterWave>(cw);
+
+    const std::size_t maskBytes = (cells + 7) / 8;
+    std::vector<std::uint8_t> extMask(maskBytes);
+    if (!r.readBytes(extMask.data(), maskBytes))
+        return nullptr;
+    std::vector<std::size_t> activeExt;
+    activeExt.reserve(cells);
+    for (std::size_t c = 0; c < cells; ++c)
+        if ((extMask[c >> 3] & (1u << (c & 7))) != 0)
+            activeExt.push_back(c);
+    const std::size_t E = activeExt.size();
+    if (r.remaining() < E * 6)
+        return nullptr;
+    std::vector<std::uint16_t> peak16(E), peakT16(E), arr16(E);
+    if (!r.shuffledU16(peak16.data(), E) || !r.shuffledU16(peakT16.data(), E) || !r.shuffledU16(arr16.data(), E))
+        return nullptr;
+
+    auto ext = std::make_shared<Sea::Extremes>();
+    ext->peak.assign(cells, 0.f);
+    ext->peakTime.assign(cells, -1.f);
+    ext->arrival.assign(cells, -1.f);
+    const auto unpackTime = [](std::uint16_t v) -> float { return v == 65535u ? -1.f : static_cast<float>(v) * 2.f; };
+    for (std::size_t i = 0; i < E; ++i)
+    {
+        const std::size_t c = activeExt[i];
+        const float pk = f16ToF32(peak16[i]);
+        if (!std::isfinite(pk) || pk < 0.f)
+            return nullptr;
+        ext->peak[c] = pk;
+        ext->peakTime[c] = unpackTime(peakT16[i]);
+        ext->arrival[c] = unpackTime(arr16[i]);
+    }
+
+    std::shared_ptr<Sea::Estimate> est;
+    const std::uint8_t hasEst = r.u8();
+    if (!r.ok() || hasEst > 1)
+        return nullptr;
+    if (hasEst != 0)
+    {
+        est = std::make_shared<Sea::Estimate>();
+        est->cavityM = r.f64();
+        est->depthM = r.f64();
+        est->asteroidM = r.f64();
+        if (!r.ok() || !allFinite(est->cavityM, est->depthM, est->asteroidM))
+            return nullptr;
+        std::vector<std::uint8_t> reachMask(maskBytes);
+        if (!r.readBytes(reachMask.data(), maskBytes))
+            return nullptr;
+        est->reached.assign(cells, false);
+        std::vector<std::size_t> reachIdx;
+        reachIdx.reserve(cells);
+        for (std::size_t c = 0; c < cells; ++c)
+            if ((reachMask[c >> 3] & (1u << (c & 7))) != 0)
+            {
+                est->reached[c] = true;
+                reachIdx.push_back(c);
+            }
+        const std::size_t R = reachIdx.size();
+        if (r.remaining() < R * 8)
+            return nullptr;
+        std::vector<std::uint16_t> eSec(R), eDistKm(R), eLim(R), eShare(R);
+        if (!r.shuffledU16(eSec.data(), R) || !r.shuffledU16(eDistKm.data(), R) ||
+            !r.shuffledU16(eLim.data(), R) || !r.shuffledU16(eShare.data(), R))
+            return nullptr;
+        est->seconds.assign(cells, -1.f);
+        est->distance.assign(cells, -1.f);
+        est->limit.assign(cells, 0.f);
+        est->share.assign(cells, 0.f);
+        for (std::size_t i = 0; i < R; ++i)
+        {
+            const std::size_t c = reachIdx[i];
+            const float dk = f16ToF32(eDistKm[i]), lm = f16ToF32(eLim[i]);
+            if (!allFinite(dk, lm) || dk < 0.f || lm < 0.f)
+                return nullptr;
+            est->seconds[c] = unpackTime(eSec[i]);
+            est->distance[c] = dk * 1000.f;
+            est->limit[c] = lm;
+            est->share[c] = static_cast<float>(eShare[i]) / 65535.f;
+        }
+    }
+
+    const int ds = r.u8();
+    if (!r.ok() || (ds != 1 && ds != 2) || (ds == 2 && (halfCols % 2 != 0 || halfRows % 2 != 0)))
+        return nullptr;
+    const int snapCols = halfCols / ds, snapRows = halfRows / ds;
+    const std::size_t snapCells = static_cast<std::size_t>(snapCols) * static_cast<std::size_t>(snapRows);
+
+    std::size_t K = 0;
+    if (!r.readCount(K, 4000, 8) || K == 0)
+        return nullptr;
+    std::vector<double> times(K);
+    for (std::size_t k = 0; k < K; ++k)
+    {
+        times[k] = r.f64();
+        if (!r.ok() || !std::isfinite(times[k]) || (k > 0 && times[k] < times[k - 1]))
+            return nullptr;
+    }
+
+    const std::size_t snapMaskBytes = (snapCells + 7) / 8;
+    std::vector<std::uint8_t> snapMask(snapMaskBytes);
+    if (!r.readBytes(snapMask.data(), snapMaskBytes))
+        return nullptr;
+    std::vector<std::size_t> activeSnap;
+    activeSnap.reserve(snapCells);
+    for (std::size_t c = 0; c < snapCells; ++c)
+        if ((snapMask[c >> 3] & (1u << (c & 7))) != 0)
+            activeSnap.push_back(c);
+    const std::size_t A = activeSnap.size();
+    if (A > 0 && (K > std::numeric_limits<std::size_t>::max() / A || r.remaining() != K * A * 2))
+        return nullptr;
+    if (A == 0 && !r.atEnd())
+        return nullptr;
+
+    std::vector<std::uint16_t> del(K * A);
+    if (A > 0 && !r.shuffledU16(del.data(), K * A))
+        return nullptr;
+    if (!r.atEnd())
+        return nullptr;
+
+    std::vector<std::vector<std::int16_t>> qFrames(K);
+    if (A > 0)
+    {
+        std::vector<std::int16_t> acc(A, 0);
+        for (std::size_t k = 0; k < K; ++k)
+        {
+            qFrames[k].resize(A);
+            for (std::size_t a = 0; a < A; ++a)
+            {
+                acc[a] = static_cast<std::int16_t>(acc[a] + unzigzag16(del[k * A + a]));
+                qFrames[k][a] = acc[a];
+            }
+        }
+    }
+
+    std::vector<std::shared_ptr<const Sea::Snapshot>> snaps(K);
+    const int threads = std::clamp(static_cast<int>(std::thread::hardware_concurrency()) - 1, 1, 8);
+    parallel(threads, static_cast<int>(K), [&](int from, int to) {
+        std::vector<float> coarseGrid(snapCells, 0.f);
+        std::vector<float> rowBuf(static_cast<std::size_t>(halfCols));
+        Sea::Snapshot::RowPack pack;
+        for (int ki = from; ki < to; ++ki)
+        {
+            const std::size_t k = static_cast<std::size_t>(ki);
+            auto s = std::make_shared<Sea::Snapshot>();
+            s->seconds = times[k];
+            s->columns = halfCols;
+            if (A > 0)
+            {
+                for (std::size_t a = 0; a < A; ++a)
+                    coarseGrid[activeSnap[a]] = decodeSeaHeight(qFrames[k][a]);
+            }
+            for (int y = 0; y < halfRows; ++y)
+            {
+                if (ds == 1)
+                {
+                    const float *src = &coarseGrid[static_cast<std::size_t>(y) * static_cast<std::size_t>(halfCols)];
+                    rowBuf.assign(src, src + halfCols);
+                }
+                else
+                {
+                    const float fy = (static_cast<float>(y) + 0.5f) * 0.5f - 0.5f;
+                    const int y0 = std::clamp(static_cast<int>(std::floor(fy)), 0, snapRows - 1);
+                    const int y1 = std::min(y0 + 1, snapRows - 1);
+                    const float wy = std::clamp(fy - static_cast<float>(y0), 0.f, 1.f);
+                    const float *r0 = &coarseGrid[static_cast<std::size_t>(y0) * static_cast<std::size_t>(snapCols)];
+                    const float *r1 = &coarseGrid[static_cast<std::size_t>(y1) * static_cast<std::size_t>(snapCols)];
+                    for (int x = 0; x < halfCols; ++x)
+                    {
+                        const float fx = (static_cast<float>(x) + 0.5f) * 0.5f - 0.5f;
+                        const int x0 = (static_cast<int>(std::floor(fx)) + snapCols) % snapCols;
+                        const int x1 = (x0 + 1) % snapCols;
+                        const float wx = fx - std::floor(fx);
+                        const float top = r0[x0] * (1.f - wx) + r0[x1] * wx;
+                        const float bot = r1[x0] * (1.f - wx) + r1[x1] * wx;
+                        rowBuf[static_cast<std::size_t>(x)] = top * (1.f - wy) + bot * wy;
+                    }
+                }
+                Sea::Snapshot::packRow(rowBuf, pack);
+                s->append(pack, halfCols);
+            }
+            s->codes.shrink_to_fit();
+            snaps[k] = std::move(s);
+            if (A > 0)
+                for (std::size_t a = 0; a < A; ++a)
+                    coarseGrid[activeSnap[a]] = 0.f;
+        }
+    }, 1);
+
+    std::size_t totalBytes = 0;
+    for (const auto &s : snaps)
+        totalBytes += s->bytes();
+    prog.bytes = totalBytes;
+
+    std::shared_ptr<Sea> out(new Sea);
+    out->m_scenario = scenario;
+    out->m_latitudeDeg = latitudeDeg;
+    out->m_longitudeDeg = longitudeDeg;
+    out->m_relief = relief;
+    out->m_settings = settings;
+    out->m_chart = Sea::chartFor(cols, relief);
+    out->m_estimate = std::move(est);
+    out->m_extremes = std::move(ext);
+    out->m_snapshots = std::move(snaps);
+    out->m_progress = prog;
     return out;
 }
 } // namespace impact

@@ -13,8 +13,6 @@ constexpr const TCHAR* Section = TEXT("CommonApocalypse.Play");
 TOptional<bool> Wish;
 bool IsTest() { return FParse::Param(FCommandLine::Get(), TEXT("ImpactShots")) || FParse::Param(FCommandLine::Get(), TEXT("ImpactControls")); }
 
-// One piece of work often starts another, up to a second later.
-constexpr double Quiet = 1.3;
 // How long something takes of which nothing is known yet.
 constexpr double Guess = 15;
 // Nobody should have to wait for a slow connection. Those pictures come later as well.
@@ -59,7 +57,7 @@ void FImpactReady::Follow(const AImpactScene& Scene)
 	Last = Clock;
 	const TArray<FImpactProgress::FTask>& Tasks = Scene.GetProgress().Everything();
 	double Longest = 0;
-	bool bKnown = true;
+	bool bKnown = true, bBusyNow = false;
 	for (const FImpactProgress::FTask& Task : Tasks)
 	{
 		FPart* Part = All.FindByPredicate([&](const FPart& P) { return P.Kind == Task.Kind; });
@@ -71,7 +69,7 @@ void FImpactReady::Follow(const AImpactScene& Scene)
 		Part->Share = FMath::Max(Part->Share, Task.Share);
 		const bool bPicture = Task.Kind == "map" || Task.Kind == "houses";
 		if (State == EState::Working || Task.Kind == "rock" || Task.Kind == "rush" || Task.Kind == "tides")
-			Busy = Clock;
+			Busy = Clock, bBusyNow = true;
 		if (!bPicture)
 		{
 			BusyFor = Clock;
@@ -90,6 +88,14 @@ void FImpactReady::Follow(const AImpactScene& Scene)
 		bKnown = false;
 		Longest += Guess;
 	}
+	const bool bPending = State == EState::Working && Scene.HasPendingWork();
+	if (bPending)
+	{
+		Busy = BusyFor = Clock;
+		bBusyNow = true;
+		if (Tasks.IsEmpty())
+			bKnown = false, Longest = FMath::Max(Longest, Guess);
+	}
 	for (FPart& Part : All)
 		if (!Tasks.ContainsByPredicate([&](const FImpactProgress::FTask& T) { return T.Kind == Part.Kind; }) && !(Part.Kind == "sea" && Scene.AwaitsWaves()))
 			Part.Share = 1, Part.bDone = true;
@@ -97,10 +103,10 @@ void FImpactReady::Follow(const AImpactScene& Scene)
 	// By the time that has passed and the time that is left, which is what somebody waiting wants to know. All of it runs side by side.
 	// One of them without a time of its own does not matter once enough of the whole is done to tell by.
 	Left = BusyFor == Clock && (bKnown || (Shown > 0.15 && Seconds() > 8 && !Scene.AwaitsWaves())) ? Longest : -1;
-	const double Now = BusyFor == Clock ? FMath::Min(0.99, Seconds() / (Seconds() + Longest + Quiet)) : Shown;
+	const double Now = BusyFor == Clock ? FMath::Min(0.99, Seconds() / FMath::Max(Seconds() + Longest, 1e-6)) : Shown;
 	if (Now > Shown || Now < Shown - 0.1)
 		Shown = FMath::Lerp(Shown, Now, FMath::Min(1.0, (Now > Shown ? 3 : 1) * Passed));
 
-	if (State == EState::Stopping ? Clock - Busy > 0.1 : Clock - Busy > Quiet || Clock - BusyFor > Patience)
+	if (State == EState::Stopping ? Clock - Busy > 0.1 : !bBusyNow || Clock - BusyFor > Patience)
 		State = EState::Done;
 }
