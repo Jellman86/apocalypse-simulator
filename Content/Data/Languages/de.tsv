@@ -1175,6 +1175,7 @@ Pick a line to go to that moment.	Wählen Sie eines aus, um zu diesem Moment zu 
 Pick a town to see what happens there.	Wählen Sie einen Ort, um zu sehen, was dort geschieht.
 Pick on map	auf Karte wählen
 Picture	Bild
+Pictures in WebP	Bilder im Format WebP
 Piece {0}	Stück {0}
 Piece {0} alone	Stück {0} allein
 Piece {0} is the worst one here.	Für diesen Ort ist Stück {0} das schlimmste.
@@ -1995,7 +1996,7 @@ You would survive.	Sie würden überleben.
 Your chances are about even.	Ihre Chancen stehen ungefähr 50 zu 50.
 Your phone will be fine. The power station may not.	Ihrem Telefon passiert nichts. Dem Kraftwerk vielleicht schon.
 Your place	Ihr Ort
-Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, the shape of the land from Amazon, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.	Ihr Ort wird nur auf diesem Gerät gespeichert. Die Satellitenbilder kommen aus dem Internet, von einer Firma namens EOX, die Form des Geländes von Amazon und die Straßen und Gebäude um Ihren Ort von einem Projekt namens OpenFreeMap. Deren Server können sehen, welche Gegenden Sie betrachten.
+Your place is kept on this device only. The satellite pictures and the shape of the land come from the internet, from a project called Mapterhorn, and the streets and buildings around your place from one called OpenFreeMap. Their servers can see which areas you look at.	Ihr Ort wird nur auf diesem Gerät gespeichert. Die Satellitenbilder und die Form des Geländes kommen aus dem Internet, von einem Projekt namens Mapterhorn, und die Straßen und Gebäude um Ihren Ort von einem namens OpenFreeMap. Deren Server können sehen, welche Gegenden Sie betrachten.
 Your privacy	Datenschutz
 Your town	Ihr Wohnort
 Your town, to see what happens there	Ihr Wohnort, um zu sehen, was dort passiert

@@ -8,6 +8,7 @@
 #include "ImpactOrbits.h"
 #include "ImpactOverlay.h"
 #include "ImpactScene.h"
+#include "ImpactTiles.h"
 #include "ImpactViewport.h"
 
 #include "Engine/World.h"
@@ -169,7 +170,7 @@ void SImpactPanel::Build()
 				return Free > 0 && Free < 560 ? FMath::Max(Free, 160.f) : 0.f;
 			})
 			.Text_Lambda([this] {
-			const FString Ground = Scene.IsValid() && Scene->GetImagery()->IsShown() ? TEXT("EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)") : TEXT("");
+			const FString Ground = Scene.IsValid() && Scene->GetImagery()->IsShown() ? FImpactTiles::Credit : TEXT("");
 			const FString Streets = Scene.IsValid() && Scene->GetHouses()->IsReal() ? FImpactStreets::Credit : TEXT("");
 			return FText::FromString(Ground + (Ground.IsEmpty() || Streets.IsEmpty() ? TEXT("") : TEXT("\n")) + Streets);
 		}) ];

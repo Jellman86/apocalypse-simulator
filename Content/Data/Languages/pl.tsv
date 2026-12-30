@@ -1172,6 +1172,7 @@ Pick a line to go to that moment.	Wybierz wpis, aby przejść do tej chwili.
 Pick a town to see what happens there.	Wybierz miejscowość, żeby zobaczyć, co się tam stanie.
 Pick on map	wskaż na mapie
 Picture	Obraz
+Pictures in WebP	Obrazy WebP
 Piece {0}	Kawałek {0}
 Piece {0} alone	Sam kawałek {0}
 Piece {0} is the worst one here.	Dla tego miejsca najgorszy jest kawałek {0}.
@@ -1992,7 +1993,7 @@ You would survive.	Przeżyjesz.
 Your chances are about even.	Twoje szanse są mniej więcej równe.
 Your phone will be fine. The power station may not.	Telefonowi nic nie będzie. Elektrowni może tak.
 Your place	U ciebie
-Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, the shape of the land from Amazon, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.	Twoje miejsce jest zapisane tylko na tym urządzeniu. Zdjęcia satelitarne pochodzą z internetu, od firmy EOX, ukształtowanie terenu od firmy Amazon, a ulice i budynki wokół twojego miejsca z projektu OpenFreeMap. Ich serwery mogą widzieć, które okolice oglądasz.
+Your place is kept on this device only. The satellite pictures and the shape of the land come from the internet, from a project called Mapterhorn, and the streets and buildings around your place from one called OpenFreeMap. Their servers can see which areas you look at.	Twoje miejsce jest zapisane tylko na tym urządzeniu. Zdjęcia satelitarne i ukształtowanie terenu pochodzą z internetu, z projektu Mapterhorn, a ulice i budynki wokół twojego miejsca z projektu OpenFreeMap. Ich serwery mogą widzieć, które okolice oglądasz.
 Your privacy	Twoja prywatność
 Your town	Twoje miasto
 Your town, to see what happens there	Twoje miasto, by zobaczyć, co się tam stanie
