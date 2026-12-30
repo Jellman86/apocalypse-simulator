@@ -718,6 +718,7 @@ Highest extra air pressure from the blast	Maior pressão adicional do ar causada
 Highest place the wave reached	Ponto mais alto que a onda atingiu
 Highest sea level above normal	Maior nível do mar acima do normal
 Highest water	Água mais alta
+Hills and mountains	Colinas e montanhas
 Hiroshima	Hiroshima
 Hiroshima, Japan	Hiroshima, Japão
 Hits	Cai em
@@ -942,7 +943,8 @@ Lights overhead	Aurora no alto do céu
 Lights overhead, from the magnetic equator	Aurora no alto do céu, a partir do equador magnético
 Liu et al. 2014, Nature Communications 5, 3481. Boteler 2019, Space Weather 17, 1427.	Liu et al. 2014, Nature Communications 5, 3481. Boteler 2019, Space Weather 17, 1427.
 Liu et al. 2014, Nature Communications 5, 3481. NASA 2014, Near Miss: The Solar Superstorm of July 2012.	Liu et al. 2014, Nature Communications 5, 3481. NASA 2014, Near Miss: The Solar Superstorm of July 2012.
-Load satellite pictures and streets	Carregar imagens de satélite e ruas
+Load satellite pictures, hills and streets	Carregar imagens de satélite, colinas e ruas
+Loading hills and mountains	Carregando colinas e montanhas
 Loading satellite pictures	Carregando imagens de satélite
 Loading the streets around you	Carregando as ruas ao redor
 Long-distance radio fades	O rádio a longa distância enfraquece
@@ -1564,6 +1566,7 @@ The formula for the size of the mushroom cloud ends at 30 Mt. Above that it come
 The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.	Os fragmentos se espalham por uma área maior que a cratera que abririam, por isso é de se esperar um campo de crateras menores.
 The ground has shifted for good	O solo se deslocou para sempre
 The ground here is higher than the wave	Seu local fica acima da altura da onda
+The ground is level until then.	O terreno fica plano até lá.
 The ground shakes	O solo treme
 The ground stops	O solo para
 The ground stops instantly. Everything not part of the rock keeps moving east: people, houses, the sea and the air.	O solo para de um instante para o outro. Tudo o que não faz parte da rocha segue para o leste: pessoas, casas, o mar e o ar.
@@ -1619,6 +1622,7 @@ The number of people the water reaches appears when it is done.	O número de pes
 The number of people who must leave appears when it is done.	O número de pessoas que precisam sair aparece no final.
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	O número, a potência, as explosões no ar e uma distância com a qual os círculos em que a onda de choque derruba casas (5 psi, 34 kPa) apenas se tocam.
 The numbers are quick estimates until it is done.	Os números são estimativas rápidas até terminar.
+The numbers assume level ground.	Os números supõem um terreno plano.
 The numbers come from a rougher run until it is done.	Os números são de uma versão menos detalhada até terminar.
 The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad, and a few of the numbers can be much further off.	Os números vêm de pesquisas publicadas e de simulações executadas neste dispositivo. São estimativas. Um evento real poderia facilmente ter a metade ou o dobro da gravidade, e alguns números podem estar muito mais longe da realidade.
 The only asteroid known to have hit the deep ocean	O único asteroide que se sabe ter caído em mar profundo
@@ -1986,7 +1990,7 @@ You would survive.	Você sobreviveria.
 Your chances are about even.	Suas chances são de mais ou menos 50%.
 Your phone will be fine. The power station may not.	O seu celular vai ficar bem. A usina talvez não.
 Your place	Seu local
-Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.	Seu local fica guardado só neste dispositivo. As imagens de satélite vêm da internet, de uma empresa chamada EOX, e as ruas e os prédios ao redor do seu local, de um projeto chamado OpenFreeMap. Os servidores deles podem ver quais áreas são vistas.
+Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, the shape of the land from Amazon, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.	Seu local fica guardado só neste dispositivo. As imagens de satélite vêm da internet, de uma empresa chamada EOX, a forma do terreno, da Amazon, e as ruas e os prédios ao redor do seu local, de um projeto chamado OpenFreeMap. Os servidores deles podem ver quais áreas são vistas.
 Your privacy	Sua privacidade
 Your town	Sua cidade
 Your town, to see what happens there	Sua cidade, para ver o que acontece lá

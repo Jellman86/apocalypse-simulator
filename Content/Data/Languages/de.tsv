@@ -723,6 +723,7 @@ Highest extra air pressure from the blast	Höchster Überdruck der Druckwelle
 Highest place the wave reached	Höchste Stelle, die die Welle erreichte
 Highest sea level above normal	Höchster Wasserstand über normal
 Highest water	Höchststand
+Hills and mountains	Hügel und Berge
 Hiroshima	Hiroshima
 Hiroshima, Japan	Hiroshima, Japan
 Hits	Einschlagsort
@@ -947,7 +948,8 @@ Lights overhead	Polarlicht über dem Kopf
 Lights overhead, from the magnetic equator	Polarlicht über dem Kopf, ab magnetischem Äquator
 Liu et al. 2014, Nature Communications 5, 3481. Boteler 2019, Space Weather 17, 1427.	Liu et al. 2014, Nature Communications 5, 3481. Boteler 2019, Space Weather 17, 1427.
 Liu et al. 2014, Nature Communications 5, 3481. NASA 2014, Near Miss: The Solar Superstorm of July 2012.	Liu et al. 2014, Nature Communications 5, 3481. NASA 2014, Near Miss: The Solar Superstorm of July 2012.
-Load satellite pictures and streets	Satellitenbilder und Straßen laden
+Load satellite pictures, hills and streets	Satellitenbilder, Hügel und Straßen laden
+Loading hills and mountains	Hügel und Berge werden geladen
 Loading satellite pictures	Satellitenbilder werden geladen
 Loading the streets around you	Straßen um Ihren Ort werden geladen
 Long-distance radio fades	Funk über weite Strecken schwach
@@ -1569,6 +1571,7 @@ The formula for the size of the mushroom cloud ends at 30 Mt. Above that it come
 The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.	Die Bruchstücke verteilen sich weiter, als der Krater breit wäre. Zu erwarten ist ein Feld kleinerer Krater.
 The ground has shifted for good	Der Boden ist dauerhaft verschoben
 The ground here is higher than the wave	Ihr Ort liegt höher als die Welle
+The ground is level until then.	Bis dahin ist der Boden eben.
 The ground shakes	Der Boden bebt
 The ground stops	Der Boden bleibt stehen
 The ground stops instantly. Everything not part of the rock keeps moving east: people, houses, the sea and the air.	Der Boden bleibt von einem Moment auf den anderen stehen. Alles, was nicht zum Gestein gehört, bewegt sich weiter nach Osten: Menschen, Häuser, das Meer und die Luft.
@@ -1624,6 +1627,7 @@ The number of people the water reaches appears when it is done.	Danach erscheint
 The number of people who must leave appears when it is done.	Danach erscheint, wie viele Menschen fort müssen.
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	Die Anzahl, die Sprengkraft, die Explosionen in der Luft und ein Abstand, bei dem sich die Kreise, in denen die Druckwelle Häuser zerstört (5 psi, 34 kPa), gerade berühren.
 The numbers are quick estimates until it is done.	Bis dahin sind die Zahlen schnelle Schätzungen.
+The numbers assume level ground.	Die Zahlen gelten für ebenen Boden.
 The numbers come from a rougher run until it is done.	Bis dahin stammen die Zahlen aus einem gröberen Durchlauf.
 The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad, and a few of the numbers can be much further off.	Die Zahlen stammen aus veröffentlichter Forschung und aus Simulationen, die auf Ihrem Gerät laufen. Es sind Schätzungen. Ein echtes Ereignis könnte leicht nur halb oder auch doppelt so schlimm sein, und einige Zahlen können noch viel weiter danebenliegen.
 The only asteroid known to have hit the deep ocean	Der einzige bekannte Asteroid, der in die Tiefsee stürzte
@@ -1991,7 +1995,7 @@ You would survive.	Sie würden überleben.
 Your chances are about even.	Ihre Chancen stehen ungefähr 50 zu 50.
 Your phone will be fine. The power station may not.	Ihrem Telefon passiert nichts. Dem Kraftwerk vielleicht schon.
 Your place	Ihr Ort
-Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.	Ihr Ort wird nur auf diesem Gerät gespeichert. Die Satellitenbilder kommen aus dem Internet, von einer Firma namens EOX, die Straßen und Gebäude um Ihren Ort von einem Projekt namens OpenFreeMap. Deren Server können sehen, welche Gegenden Sie betrachten.
+Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, the shape of the land from Amazon, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.	Ihr Ort wird nur auf diesem Gerät gespeichert. Die Satellitenbilder kommen aus dem Internet, von einer Firma namens EOX, die Form des Geländes von Amazon und die Straßen und Gebäude um Ihren Ort von einem Projekt namens OpenFreeMap. Deren Server können sehen, welche Gegenden Sie betrachten.
 Your privacy	Datenschutz
 Your town	Ihr Wohnort
 Your town, to see what happens there	Ihr Wohnort, um zu sehen, was dort passiert

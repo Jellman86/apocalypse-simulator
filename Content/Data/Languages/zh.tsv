@@ -699,6 +699,7 @@ Highest extra air pressure from the blast	冲击波造成的最大气压升高
 Highest place the wave reached	海浪到达的最高处
 Highest sea level above normal	海面高出平时的最大高度
 Highest water	最高水位
+Hills and mountains	丘陵和山脉
 Hiroshima	广岛
 Hiroshima, Japan	日本广岛
 Hits	撞击地点
@@ -923,7 +924,8 @@ Lights overhead	头顶的极光
 Lights overhead, from the magnetic equator	头顶可见极光的范围（从磁赤道算起）
 Liu et al. 2014, Nature Communications 5, 3481. Boteler 2019, Space Weather 17, 1427.	Liu et al. 2014, Nature Communications 5, 3481. Boteler 2019, Space Weather 17, 1427.
 Liu et al. 2014, Nature Communications 5, 3481. NASA 2014, Near Miss: The Solar Superstorm of July 2012.	Liu et al. 2014, Nature Communications 5, 3481. NASA 2014, Near Miss: The Solar Superstorm of July 2012.
-Load satellite pictures and streets	加载卫星图像和街道
+Load satellite pictures, hills and streets	加载卫星图像、地形和街道
+Loading hills and mountains	正在加载丘陵和山脉
 Loading satellite pictures	正在加载卫星图像
 Loading the streets around you	正在加载你周围的街道
 Long-distance radio fades	远距离无线电通信减弱
@@ -1545,6 +1547,7 @@ The formula for the size of the mushroom cloud ends at 30 Mt. Above that it come
 The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.	碎片散布的范围比它们能撞出的坑还大，因此预计会形成许多较小的坑。
 The ground has shifted for good	地面发生永久位移
 The ground here is higher than the wave	你所在的地面高于海浪
+The ground is level until then.	在此之前，地面显示为平地。
 The ground shakes	地面震动
 The ground stops	地面停住
 The ground stops instantly. Everything not part of the rock keeps moving east: people, houses, the sea and the air.	地面瞬间停住。凡是不属于岩石的东西都会继续向东运动：人、房屋、海水和空气。
@@ -1600,6 +1603,7 @@ The number of people the water reaches appears when it is done.	完成后会显�
 The number of people who must leave appears when it is done.	完成后会显示必须撤离的人数。
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	数量、当量、采用空中爆炸，以及间距：能夷平房屋的冲击波（5 psi，34 kPa）范围圈刚好相接。
 The numbers are quick estimates until it is done.	完成之前，数字是快速估算。
+The numbers assume level ground.	这些数字以平坦地面为前提。
 The numbers come from a rougher run until it is done.	完成之前，数字来自较粗略的模拟。
 The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad, and a few of the numbers can be much further off.	这些数字来自已发表的研究和在你的设备上运行的模拟，都是估计值。真实事件的后果很可能只有一半，也可能是两倍，个别数字的误差可能还要大得多。
 The only asteroid known to have hit the deep ocean	已知唯一一颗撞入深海的小行星
@@ -1967,7 +1971,7 @@ You would survive.	你会活下来。
 Your chances are about even.	你活下来的概率大约是一半。
 Your phone will be fine. The power station may not.	你的手机不会有事。发电站就难说了。
 Your place	你的位置
-Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.	你的位置只保存在这台设备上。卫星图像来自互联网，由一家名为 EOX 的公司提供；你周围的街道和建筑来自名为 OpenFreeMap 的项目。它们的服务器可以看到你在查看哪些区域。
+Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, the shape of the land from Amazon, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.	你的位置只保存在这台设备上。卫星图像来自互联网，由一家名为 EOX 的公司提供；地形数据来自 Amazon；你周围的街道和建筑来自名为 OpenFreeMap 的项目。它们的服务器可以看到你在查看哪些区域。
 Your privacy	你的隐私
 Your town	你的城镇
 Your town, to see what happens there	你的城镇，看看会怎样

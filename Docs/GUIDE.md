@@ -374,6 +374,14 @@ You see **At its worst** and **Now** only when the app tracks how a value change
 
 A grey name means that effect does not happen, or that the app does not work it out for this event.
 
+### Hills and mountains
+
+The close-up and the view from your place show the land as it lies, with a point about every 6 metres near the middle and fewer further out. How sharp the hills are depends on what each country has measured.
+
+**The numbers assume level ground.** A real mountain shelters what is behind it, as in Nagasaki, and reflects the blast onto the slope that faces it. The app leaves both out. The land is also level where an asteroid melts the ground, where one falls into the sea, and where the sea comes over the land.
+
+To switch the hills off, open **What to show** and untick **Hills and mountains**.
+
 ### Inside a cloud
 
 A mushroom cloud, or the ash column of a volcano, can be cut open to show what the simulation knows about it. Click **Close up**, then **Look inside the cloud** at the top right, and pick what to colour it by:
@@ -485,7 +493,7 @@ For asteroids of 10 km or more, up to four extra files come from the detailed si
 
 **Your place** stays on your computer. The app remembers it for the next time.
 
-**Satellite pictures** come from [EOX](https://cloudless.eox.at), and the streets and buildings around your place come from [OpenFreeMap](https://openfreemap.org). Their servers can see which areas you look at. To stop this, click **About and credits** at the bottom of the first screen and untick **Load satellite pictures and streets**. The app remembers that choice, and you find the same switch under **What to show** in the results. Without them, the map is less sharp and the town around you is an invented one.
+**Satellite pictures** come from [EOX](https://cloudless.eox.at), the shape of the land from [Amazon's open data](https://registry.opendata.aws/terrain-tiles/), and the streets and buildings around your place come from [OpenFreeMap](https://openfreemap.org). Their servers can see which areas you look at. To stop this, click **About and credits** at the bottom of the first screen and untick **Load satellite pictures, hills and streets**. The app remembers that choice, and you find the same switch under **What to show** in the results. Without them, the map is less sharp, the land is level and the town around you is an invented one.
 
 ## 9. Questions
 
@@ -539,4 +547,4 @@ Trust these most: the width of craters on land, the blast of nuclear weapons whe
 
 ---
 
-The ground in the pictures is from EOxCloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016) and from NASA. Streets and buildings are from OpenFreeMap © OpenMapTiles, with data from OpenStreetMap. See [all credits](../Art/Source/CREDITS.md).
+The ground in the pictures is from EOxCloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016) and from NASA. Hills are from the Terrain Tiles by Mapzen and Tilezen, made from many open maps of heights. Streets and buildings are from OpenFreeMap © OpenMapTiles, with data from OpenStreetMap. See [all credits](../Art/Source/CREDITS.md).

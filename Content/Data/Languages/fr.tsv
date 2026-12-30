@@ -709,6 +709,7 @@ Highest extra air pressure from the blast	Surpression maximale de l’air due au
 Highest place the wave reached	Point le plus haut atteint par la vague
 Highest sea level above normal	Niveau maximal de la mer au-dessus de la normale
 Highest water	Hauteur maximale
+Hills and mountains	Collines et montagnes
 Hiroshima	Hiroshima
 Hiroshima, Japan	Hiroshima, Japon
 Hits	Point d’impact
@@ -933,7 +934,8 @@ Lights overhead	Aurores au zénith
 Lights overhead, from the magnetic equator	Aurores au zénith, distance à l’équateur magnétique
 Liu et al. 2014, Nature Communications 5, 3481. Boteler 2019, Space Weather 17, 1427.	Liu et al. 2014, Nature Communications 5, 3481. Boteler 2019, Space Weather 17, 1427.
 Liu et al. 2014, Nature Communications 5, 3481. NASA 2014, Near Miss: The Solar Superstorm of July 2012.	Liu et al. 2014, Nature Communications 5, 3481. NASA 2014, Near Miss: The Solar Superstorm of July 2012.
-Load satellite pictures and streets	Charger les images satellite et les rues
+Load satellite pictures, hills and streets	Charger les images satellite, le relief et les rues
+Loading hills and mountains	Chargement des collines et des montagnes
 Loading satellite pictures	Chargement des images satellite
 Loading the streets around you	Chargement des rues autour de vous
 Long-distance radio fades	La radio à longue portée faiblit
@@ -1555,6 +1557,7 @@ The formula for the size of the mushroom cloud ends at 30 Mt. Above that it come
 The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.	Les fragments se dispersent sur une zone plus large que le cratère qu’ils creuseraient : attendez-vous à un champ de cratères plus petits.
 The ground has shifted for good	Le sol s’est déplacé pour de bon
 The ground here is higher than the wave	Vous êtes plus haut que la vague
+The ground is level until then.	En attendant, le sol est plat.
 The ground shakes	Le sol tremble
 The ground stops	Le sol s’arrête
 The ground stops instantly. Everything not part of the rock keeps moving east: people, houses, the sea and the air.	Le sol s’arrête d’un instant à l’autre. Tout ce qui ne fait pas partie de la roche continue vers l’est : les gens, les maisons, la mer et l’air.
@@ -1610,6 +1613,7 @@ The number of people the water reaches appears when it is done.	Le nombre de per
 The number of people who must leave appears when it is done.	Le nombre de personnes qui doivent partir s’affichera à la fin.
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	Le nombre, la puissance, les explosions en altitude, et un espacement où les cercles du souffle qui rase les maisons (5 psi, 34 kPa) se touchent tout juste.
 The numbers are quick estimates until it is done.	En attendant, les chiffres sont des estimations rapides.
+The numbers assume level ground.	Les chiffres supposent un sol plat.
 The numbers come from a rougher run until it is done.	En attendant, les chiffres viennent d’un calcul plus grossier.
 The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad, and a few of the numbers can be much further off.	Les chiffres viennent de travaux de recherche publiés et de simulations qui tournent sur votre appareil. Ce sont des estimations. Un événement réel pourrait facilement être deux fois moins grave, ou deux fois plus, et quelques chiffres peuvent être bien plus loin de la réalité.
 The only asteroid known to have hit the deep ocean	Le seul astéroïde connu qui soit tombé en eaux profondes
@@ -1977,7 +1981,7 @@ You would survive.	Vous survivriez.
 Your chances are about even.	Vous avez à peu près une chance sur deux.
 Your phone will be fine. The power station may not.	Votre téléphone ne risque rien. La centrale, peut-être.
 Your place	Chez vous
-Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.	Votre lieu n’est enregistré que sur cet appareil. Les images satellite viennent d’internet, d’une entreprise appelée EOX, et les rues et bâtiments autour de votre lieu d’un projet appelé OpenFreeMap. Leurs serveurs peuvent voir quelles régions vous regardez.
+Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, the shape of the land from Amazon, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.	Votre lieu n’est enregistré que sur cet appareil. Les images satellite viennent d’internet, d’une entreprise appelée EOX, le relief d’Amazon, et les rues et bâtiments autour de votre lieu d’un projet appelé OpenFreeMap. Leurs serveurs peuvent voir quelles régions vous regardez.
 Your privacy	Vos données
 Your town	Votre ville
 Your town, to see what happens there	Votre ville, pour voir ce qui s’y passe

@@ -307,8 +307,8 @@ TSharedRef<SWidget> SImpactPanel::AboutScreen()
 #endif
 
 	Lead(Say(TEXT("Your privacy")));
-	Put(Box, Words(Say(TEXT("Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.")), 15, false, Soft), 6);
-	Put(Box, ImpactUi::Tick([Text = Say(TEXT("Load satellite pictures and streets"))] { return Text; }, [this] { if (Scene.IsValid()) Scene->ShowSatellite(!Scene->bSatellite); }, [this] { return Scene.IsValid() && Scene->bSatellite; }, "Load satellite"), 6);
+	Put(Box, Words(Say(TEXT("Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, the shape of the land from Amazon, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.")), 15, false, Soft), 6);
+	Put(Box, ImpactUi::Tick([Text = Say(TEXT("Load satellite pictures, hills and streets"))] { return Text; }, [this] { if (Scene.IsValid()) Scene->ShowSatellite(!Scene->bSatellite); }, [this] { return Scene.IsValid() && Scene->bSatellite; }, "Load satellite"), 6);
 
 	Open(Say(TEXT("More about your privacy")), TEXT("https://github.com/Jellman86/common-apocalypse-simulator/blob/main/Docs/PRIVACY.md"), "About privacy");
 
@@ -317,6 +317,7 @@ TSharedRef<SWidget> SImpactPanel::AboutScreen()
 	static constexpr TPair<const TCHAR*, const TCHAR*> Credits[] = {
 		{TEXT("Satellite pictures"), TEXT("EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), CC BY 4.0")},
 		{TEXT("Streets and buildings"), TEXT("OpenFreeMap, https://openfreemap.org © OpenMapTiles. Data from OpenStreetMap, https://www.openstreetmap.org/copyright, ODbL")},
+		{TEXT("Hills and mountains"), TEXT("Terrain Tiles, Mapzen and Tilezen, https://github.com/tilezen/joerd. ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736; Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017; Austria terrain data © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich; Canada terrain data contains information licensed under the Open Government Licence – Canada; Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers; Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration; Mexico terrain data source: INEGI, Continental relief, 2016; New Zealand terrain data Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government (All rights reserved); Norway terrain data © Kartverket; United Kingdom terrain data © Environment Agency copyright and/or database right 2015. All rights reserved; United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey")},
 		{TEXT("World map"), TEXT("NASA Blue Marble Next Generation, and Black Marble 2016 for the lights at night (Joshua Stevens, Miguel Román), from NASA Global Imagery Browse Services")},
 		{TEXT("Towns"), TEXT("GeoNames, https://www.geonames.org, CC BY 4.0, shortened")},
 		{TEXT("Names of countries"), TEXT("Unicode CLDR, © Unicode, Inc., Unicode License v3")},

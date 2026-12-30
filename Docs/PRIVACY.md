@@ -15,16 +15,17 @@ All of this stays until you delete it. The pictures of the map take up at most 5
 
 ## What goes over the internet
 
-The app loads two things while you look around:
+The app loads three things while you look around:
 
 | What | From whom | When |
 |---|---|---|
 | Satellite pictures | [EOX](https://cloudless.eox.at), Vienna | whenever the map or close-up shows a part of the Earth |
+| Hills and mountains | [Amazon's open data](https://registry.opendata.aws/terrain-tiles/), USA | in the close-up and when you look around *From your place* |
 | Streets and buildings | [OpenFreeMap](https://openfreemap.org) | when you look around *From your place* |
 
-As with any website, their servers see the internet address of your device and which squares of the map it requests, so they could tell roughly which places you look at. The app sends them nothing else: no place name, no identifier for you or your device, and no cookies. What they do with those requests is up to them: see the privacy pages of [EOX](https://eox.at/privacy-notice/) and [OpenFreeMap](https://openfreemap.org/privacy/).
+As with any website, their servers see the internet address of your device and which squares of the map it requests, so they could tell roughly which places you look at. The app sends them nothing else: no place name, no identifier for you or your device, and no cookies. What they do with those requests is up to them: see the privacy pages of [EOX](https://eox.at/privacy-notice/), [Amazon Web Services](https://aws.amazon.com/privacy/) and [OpenFreeMap](https://openfreemap.org/privacy/).
 
-**You can turn this off**: untick *Load satellite pictures and streets* under *About and credits*. The app then runs without the internet, though the map is less sharp and the town around you is an invented one.
+**You can turn this off**: untick *Load satellite pictures, hills and streets* under *About and credits*. The app then runs without the internet, though the map is less sharp, the land is level and the town around you is an invented one.
 
 Links in the app open in your browser, and only if you click them.
 

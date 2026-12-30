@@ -182,7 +182,7 @@ These fill gaps between sources and are not given by any of them:
 - Fallout assumes one steady wind, flat open land and no rain, while real patterns have hot spots. It covers outside ground dose only, not breathing or eating dust.
 - Fallout decay holds within 25% for about 200 days ([GD] Sec. 9.25) before the real rate drops faster. Adding the dose from the first minute comes out 22% above [GD].
 - The width of clouds below 1 kt is extrapolated, and so are burn limits above 10 Mt. Above 30 Mt, cloud sizes come from our own simulation, and `NuclearSummary::notes` says so when that applies.
-- Flat ground everywhere. No hills, no shelter from buildings, no city fires, no bursts under or over water, no electromagnetic pulse.
+- Flat ground everywhere. The hills in the picture are not in the numbers: no shelter behind them, no shelter from buildings, no city fires, no bursts under or over water, no electromagnetic pulse.
 - Heat assumes a clear sky. [GD] Sec. 7.100 notes that snow or a cloud layer above the burst each add about half.
 - Burns are for bare skin facing the fireball (skin colour shifts the limits by about a third, [GD] Sec. 12.64), and eye damage is left out.
 - The spread in dose comes from the source's reliability factor, not a full error analysis. Other quantities carry no spread.

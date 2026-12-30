@@ -700,6 +700,7 @@ Highest extra air pressure from the blast	爆風による気圧の上昇の最�
 Highest place the wave reached	波が到達した最も高い場所
 Highest sea level above normal	平常時と比べた海面の高さの最大値
 Highest water	最高水位
+Hills and mountains	丘と山
 Hiroshima	広島
 Hiroshima, Japan	広島
 Hits	衝突地点
@@ -924,7 +925,8 @@ Lights overhead	真上のオーロラ
 Lights overhead, from the magnetic equator	真上にオーロラが見える範囲（磁気赤道から）
 Liu et al. 2014, Nature Communications 5, 3481. Boteler 2019, Space Weather 17, 1427.	Liu et al. 2014, Nature Communications 5, 3481. Boteler 2019, Space Weather 17, 1427.
 Liu et al. 2014, Nature Communications 5, 3481. NASA 2014, Near Miss: The Solar Superstorm of July 2012.	Liu et al. 2014, Nature Communications 5, 3481. NASA 2014, Near Miss: The Solar Superstorm of July 2012.
-Load satellite pictures and streets	衛星写真と道路を読み込む
+Load satellite pictures, hills and streets	衛星写真と地形と道路を読み込む
+Loading hills and mountains	丘と山を読み込み中
 Loading satellite pictures	衛星写真を読み込み中
 Loading the streets around you	あなたの町の道路を読み込み中
 Long-distance radio fades	遠距離の無線が弱まる
@@ -1546,6 +1548,7 @@ The formula for the size of the mushroom cloud ends at 30 Mt. Above that it come
 The fragments are spread wider than the crater they would dig, so expect a field of smaller craters.	破片が散らばる範囲は、できるはずのクレーターより広くなります。小さなクレーターがいくつもできると考えられます。
 The ground has shifted for good	地面がずれ、元に戻らない
 The ground here is higher than the wave	あなたのいる場所は波より高い位置にあります
+The ground is level until then.	それまで地面は平らに表示されます。
 The ground shakes	地面が揺れる
 The ground stops	地面が止まる
 The ground stops instantly. Everything not part of the rock keeps moving east: people, houses, the sea and the air.	地面が一瞬で止まります。岩盤の一部ではないもの、つまり人、家、海、空気は、すべて東へ動き続けます。
@@ -1601,6 +1604,7 @@ The number of people the water reaches appears when it is done.	終わると、�
 The number of people who must leave appears when it is done.	終わると、避難が必要な人数が表示されます。
 The number, the explosive power, the air bursts, and a spacing where the circles of house-flattening blast (5 psi, 34 kPa) just touch.	数、威力、空中での爆発であること、間隔。家を倒壊させる爆風（5 psi、34 kPa）の円がちょうど接する間隔です。
 The numbers are quick estimates until it is done.	終わるまで、数値は簡易計算による推定です。
+The numbers assume level ground.	数値は平らな地面を前提としています。
 The numbers come from a rougher run until it is done.	終わるまで、数値は粗い計算によるものです。
 The numbers come from published research and from simulations that run on your own device. They are estimates. A real event could easily be half or twice as bad, and a few of the numbers can be much further off.	数値は、公表された研究と、お使いの端末で行うシミュレーションに基づく推定です。実際の被害が半分や2倍になることも十分にありえます。なかには、さらに大きく外れる数値もあります。
 The only asteroid known to have hit the deep ocean	深海に落ちたことが知られている唯一の小惑星
@@ -1968,7 +1972,7 @@ You would survive.	生き延びられるでしょう。
 Your chances are about even.	生き延びられる確率は五分五分ほどです。
 Your phone will be fine. The power station may not.	スマートフォンは無事でしょう。発電所はわかりません。
 Your place	あなたの町
-Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.	あなたの町は、この端末にだけ保存されます。衛星写真はEOXという会社から、あなたの町のまわりの道路と建物はOpenFreeMapというプロジェクトから、インターネット経由で届きます。それぞれのサーバーには、どの地域を見ているかがわかります。
+Your place is kept on this device only. The satellite pictures come from the internet, from a company called EOX, the shape of the land from Amazon, and the streets and buildings around your place from a project called OpenFreeMap. Their servers can see which areas you look at.	あなたの町は、この端末にだけ保存されます。衛星写真はEOXという会社から、地形はAmazonから、あなたの町のまわりの道路と建物はOpenFreeMapというプロジェクトから、インターネット経由で届きます。それぞれのサーバーには、どの地域を見ているかがわかります。
 Your privacy	プライバシー
 Your town	あなたの町
 Your town, to see what happens there	あなたの町で何が起こるか

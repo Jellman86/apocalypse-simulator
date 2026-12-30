@@ -13,7 +13,7 @@
 
 `StreetMap` in the physics library reads these squares and cuts building outlines into triangles. `street_tests` tests both steps, including cut-off or damaged files since they come over the internet.
 
-The squares stay on your computer, so each is loaded only once. The server can see which ones you ask for. Untick **Load satellite pictures and streets** under **About and credits** to stop that. [More on your privacy](PRIVACY.md).
+The squares stay on your computer, so each is loaded only once. The server can see which ones you ask for. Untick **Load satellite pictures, hills and streets** under **About and credits** to stop that. [More on your privacy](PRIVACY.md).
 
 **Without the map** the app builds an invented town. That happens offline, and in places where the map has fewer than 6 m² of floor for each person who lives there, because most houses are missing from it. The number of invented houses comes from the [map of people](PEOPLE.md), with 2.5 people to a house. Where more people live than fit into low houses, the buildings get taller.
 

@@ -14,6 +14,18 @@ All of these sources may be used in an app that is sold, as long as it shows the
 - **Population** (`Content/Data/People.bin`): GHS-POP R2023A, epoch 2025, by the European Commission, Joint Research Centre (JRC). Schiavina M., Freire S., Carioli A., MacManus K. (2023): *GHS-POP R2023A - GHS population grid multitemporal (1975-2030)*, [doi:10.2905/2FF68A52-5B5B-4A22-8F40-C41DA8332CFE](https://doi.org/10.2905/2FF68A52-5B5B-4A22-8F40-C41DA8332CFE). © European Union, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: counts rounded and compressed, see [Docs/PEOPLE.md](../../Docs/PEOPLE.md).
 - **Height of the ground and sea floor** (`Content/Data/Relief.bin`, made by `Art/relief.py`): [ETOPO 2022](https://doi.org/10.25921/fd45-gt74), NOAA National Centers for Environmental Information, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Coasts from [Natural Earth](https://www.naturalearthdata.com). Public domain.
 - **Dampness of the air** (`Source/ImpactCore/Private/Damp.inc`, made by `Art/damp.py`): relative humidity near the ground, NCEP-NCAR Reanalysis 1 data provided by the NOAA PSL, Boulder, Colorado, USA, from [their website](https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.html). Averaged over the year. Kalnay et al. (1996), [doi:10.1175/1520-0477(1996)077<0437:TNYRP>2.0.CO;2](https://doi.org/10.1175/1520-0477%281996%29077%3C0437%3ATNYRP%3E2.0.CO%3B2).
+- **Hills and mountains**: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) by Mapzen and [Tilezen](https://github.com/tilezen/joerd), loaded while the app runs from Amazon's open data and not part of it. Made from many open maps of heights, whose owners [ask for these words](https://github.com/tilezen/joerd/blob/master/docs/attribution.md):
+  - ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736
+  - Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017
+  - Austria terrain data © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich
+  - Canada terrain data contains information licensed under the Open Government Licence – Canada
+  - Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers
+  - Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration
+  - Mexico terrain data source: INEGI, Continental relief, 2016
+  - New Zealand terrain data Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government (All rights reserved)
+  - Norway terrain data © Kartverket
+  - United Kingdom terrain data © Environment Agency copyright and/or database right 2015. All rights reserved
+  - United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey
 - **Streets and buildings** around the observer: [OpenFreeMap](https://openfreemap.org) © [OpenMapTiles](https://openmaptiles.org), data from [OpenStreetMap](https://www.openstreetmap.org/copyright), [ODbL](https://opendatacommons.org/licenses/odbl/). Loaded while the app runs and not part of it. The credit has to be on the screen wherever they are shown.
 - **Where trees grow** (`Content/Data/Trees.bin`, made by `Art/trees.py`): derived from the colours of `Earth.jpg` (see above). Public domain.
 - **Contact between plates** (`Content/Data/Faults.bin`, made by `Art/quake.py`): [Slab2](https://doi.org/10.5066/F7PV6JNV) by the US Geological Survey (Hayes, G., 2018). Public domain.

@@ -202,6 +202,7 @@ TSharedRef<SWidget> SImpactPanel::ShowList()
 	Add(TEXT("Place names"), "Show places", &AImpactScene::bShowPlaces);
 	Add(TEXT("Satellite pictures"), "Show satellite", &AImpactScene::bSatellite);
 	Add(TEXT("Hills and mountains"), "Show hills", &AImpactScene::bShowHills, NotMap);
+	Put(Box, When([this, NotMap] { return NotMap() && Scene->HillsShown(); }, Words(Say(TEXT("The numbers assume level ground.")), 13, false, Soft)), 0);
 	Add(TEXT("Damaged ground"), "Show damage", &AImpactScene::bShowDamage, [NotMap, Blast] { return NotMap() && Blast(); });
 	Add(TEXT("Blast wave"), "Show blast", &AImpactScene::bShowBlast, Blast);
 	Add(TEXT("Tsunami"), "Show waves", &AImpactScene::bShowWaves, [this] { return !IsNuclear() && Scene->GetOcean()->IsRunning(); });

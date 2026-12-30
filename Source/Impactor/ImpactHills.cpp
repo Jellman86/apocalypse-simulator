@@ -15,13 +15,13 @@
 
 namespace
 {
-constexpr int32 Size = impact::Terrain::kSize;
-constexpr int32 Both = 2 * Size; // four squares in one picture, the smallest first
-constexpr int32 Mips = 6;
+constexpr int32 kCells = impact::Terrain::kSize;
+constexpr int32 kAcross = 2 * kCells; // four squares in one picture, the smallest first
+constexpr int32 kMips = 6;
 
 struct FSquareOfHeights : FImpactTiles::FSquare
 {
-	FSquareOfHeights(const FVector& Place, double HalfWidthM) : FSquare(Place, HalfWidthM, 2 * HalfWidthM / Size, 15, 60) { Tiles.SetNum(Num()); }
+	FSquareOfHeights(const FVector& Place, double HalfWidthM) : FSquare(Place, HalfWidthM, 2 * HalfWidthM / kCells, 15, 60) { Tiles.SetNum(Num()); }
 	TArray<TArray64<uint8>> Tiles;
 };
 
@@ -41,11 +41,11 @@ impact::Terrain::Square Heights(const FSquareOfHeights& From, const impact::Reli
 	if (From.Tiles.ContainsByPredicate([](const TArray64<uint8>& Tile) { return Tile.IsEmpty(); }))
 		return Out; // a wider one takes its place
 	Out.halfM = From.HalfM;
-	Out.heights.resize(Size * Size);
-	ParallelFor(Size, [&](int32 Row) {
-		for (int32 Column = 0; Column < Size; ++Column)
+	Out.heights.resize(kCells * kCells);
+	ParallelFor(kCells, [&](int32 Row) {
+		for (int32 Column = 0; Column < kCells; ++Column)
 		{
-			const FVector Place = From.Out(2 * (Column + 0.5) / Size - 1, 1 - 2 * (Row + 0.5) / Size);
+			const FVector Place = From.Out(2 * (Column + 0.5) / kCells - 1, 1 - 2 * (Row + 0.5) / kCells);
 			const FImpactTiles::FSquare::FFour Four = From.Around(Place);
 			double Metres = 0;
 			for (int32 k = 0; k < 4; ++k)
@@ -55,7 +55,7 @@ impact::Terrain::Square Heights(const FSquareOfHeights& From, const impact::Reli
 			}
 			if (Metres < 0 && (!Relief || IsCoast(*Relief, Place)))
 				Metres = 0;
-			Out.heights[static_cast<size_t>(Row) * Size + Column] = static_cast<float>(Metres);
+			Out.heights[static_cast<size_t>(Row) * kCells + Column] = static_cast<float>(Metres);
 		}
 	});
 	return Out;
@@ -64,8 +64,8 @@ impact::Terrain::Square Heights(const FSquareOfHeights& From, const impact::Reli
 // The square with that number, counted from the smallest, as part of the picture of all four.
 template <int32 Bytes> void Lay(uint8* To, const std::vector<uint8>& From, int32 Level)
 {
-	for (int32 Row = 0; Row < Size; ++Row)
-		FMemory::Memcpy(To + Bytes * ((Row + Level / 2 * Size) * static_cast<int64>(Both) + Level % 2 * Size), From.data() + Bytes * Row * static_cast<int64>(Size), Bytes * Size);
+	for (int32 Row = 0; Row < kCells; ++Row)
+		FMemory::Memcpy(To + Bytes * ((Row + Level / 2 * kCells) * static_cast<int64>(kAcross) + Level % 2 * kCells), From.data() + Bytes * Row * static_cast<int64>(kCells), Bytes * kCells);
 }
 
 int32 LevelOf(double HalfM)
@@ -84,7 +84,7 @@ struct UImpactHills::FMaking
 	std::atomic<int32> Waiting{0};
 	std::shared_ptr<const impact::Relief> Relief;
 	std::shared_ptr<const impact::Terrain> Ground;
-	TArray64<uint8> Pixels[Mips];
+	TArray64<uint8> Pixels[kMips];
 	void Make();
 };
 
@@ -96,20 +96,20 @@ void UImpactHills::FMaking::Make()
 	Ground = std::make_shared<impact::Terrain>(std::move(All));
 	if (Ground->squares() == 0 || FImpactWork::IsClosing())
 		return;
-	Pixels[0].SetNumZeroed(4ll * Both * Both);
-	for (int64 i = 0; i < 1ll * Both * Both; ++i)
+	Pixels[0].SetNumZeroed(4ll * kAcross * kAcross);
+	for (int64 i = 0; i < 1ll * kAcross * kAcross; ++i)
 		Pixels[0][4 * i] = Pixels[0][4 * i + 1] = 128, Pixels[0][4 * i + 2] = 255;
 	for (size_t i = 0; i < Ground->squares(); ++i)
 	{
 		const int32 Level = LevelOf(Ground->halfM(i));
 		Lay<4>(Pixels[0].GetData(), Ground->shading(i), Level);
-		for (int32 Row = 0; Row < Size; ++Row) // which of the four are there
-			for (int32 Column = 0; Column < Size; ++Column)
-				Pixels[0][4 * ((Row + Level / 2 * Size) * static_cast<int64>(Both) + Level % 2 * Size + Column) + 3] = 255;
+		for (int32 Row = 0; Row < kCells; ++Row) // which of the four are there
+			for (int32 Column = 0; Column < kCells; ++Column)
+				Pixels[0][4 * ((Row + Level / 2 * kCells) * static_cast<int64>(kAcross) + Level % 2 * kCells + Column) + 3] = 255;
 	}
-	for (int32 Mip = 1; Mip < Mips; ++Mip)
+	for (int32 Mip = 1; Mip < kMips; ++Mip)
 	{
-		const int64 Small = Both >> Mip;
+		const int64 Small = kAcross >> Mip;
 		Pixels[Mip].SetNumUninitialized(4 * Small * Small);
 		ParallelFor(static_cast<int32>(Small), [&](int32 Y) {
 			for (int64 X = 0; X < Small; ++X)
@@ -156,7 +156,7 @@ void UImpactHills::Show(const FVector& Out, bool bOn, const FVector& ToSun)
 		if (Pixels.Num() && ShadedOf.get() == Get())
 		{
 			if (!Sunlit)
-				Sunlit = ImpactPicture::Make(Both, Both, PF_G8, false);
+				Sunlit = ImpactPicture::Make(kAcross, kAcross, PF_G8, false);
 			ImpactPicture::Send(Sunlit, Pixels);
 			LitOf = ShadedOf;
 		}
@@ -168,7 +168,7 @@ void UImpactHills::Show(const FVector& Out, bool bOn, const FVector& ToSun)
 	ShadedOf = Share(), ShadedFrom = ToSun;
 	Shading = FImpactWork::Start([Of = Share(), E = ToSun | East, N = ToSun | North, U = ToSun | Middle] {
 		TArray<uint8> Pixels;
-		Pixels.Init(255, Both * Both);
+		Pixels.Init(255, kAcross * kAcross);
 		for (size_t i = 0; i < Of->squares() && !FImpactWork::IsClosing(); ++i)
 			Lay<1>(Pixels.GetData(), Of->sunlit(i, E, N, U), LevelOf(Of->halfM(i)));
 		return Pixels;
@@ -225,12 +225,12 @@ void UImpactHills::Finish(TSharedRef<FMaking> Of)
 	Missing = nullptr;
 	if (Of->Ground->squares() == 0)
 		return; // no connection. The ground stays level
-	UTexture2D* Texture = UTexture2D::CreateTransient(Both, Both, PF_B8G8R8A8);
+	UTexture2D* Texture = UTexture2D::CreateTransient(kAcross, kAcross, PF_B8G8R8A8);
 	FTexturePlatformData* Data = Texture->GetPlatformData();
-	for (int32 Mip = 0; Mip < Mips; ++Mip)
+	for (int32 Mip = 0; Mip < kMips; ++Mip)
 	{
 		if (Mip)
-			Data->Mips.Add(new FTexture2DMipMap(Both >> Mip, Both >> Mip, 1));
+			Data->Mips.Add(new FTexture2DMipMap(kAcross >> Mip, kAcross >> Mip, 1));
 		FByteBulkData& Bulk = Data->Mips[Mip].BulkData;
 		Bulk.Lock(LOCK_READ_WRITE);
 		FMemory::Memcpy(Bulk.Realloc(Of->Pixels[Mip].Num()), Of->Pixels[Mip].GetData(), Of->Pixels[Mip].Num());

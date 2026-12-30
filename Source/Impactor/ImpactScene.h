@@ -404,6 +404,8 @@ public:
 	void ShowSatellite(bool bOn); // and remember it
 	const UImpactImagery* GetImagery() const { return Imagery; }
 	const UImpactHills* GetHills() const { return Hills; }
+	bool HillsShown() const { return HasHills(); }
+	bool HasHills() const;
 	double HillM(const FVector& Out) const; // how high the land lies there, as it is drawn, against ground zero
 	bool bShowWaves = true;
 	const UImpactOcean* GetOcean() const { return Ocean; }
@@ -457,7 +459,6 @@ private:
 	double QuakeDistance(FVector& Target) const;
 	double SunkM = 0;
 	int32 HomeRings = 0, HomeSegments = 0;
-	bool HasHills() const;
 	double ZeroM = 0; // how high ground zero lies, or the observer if that is far away. The scene counts from there
 	double RimM() const; // how far out from ground zero the ground has a shape of its own
 	struct

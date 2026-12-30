@@ -9,7 +9,7 @@ The [guide](GUIDE.md) explains every screen. [How it compares with real events](
 ## What it needs
 
 - A Mac with an Apple chip (M1 or newer) and macOS 14 or later, or a PC with 64-bit Windows 10 or later and a graphics card made for games. [How fast it runs](SPEED.md)
-- The internet only for satellite pictures and streets. Offline, the map is less sharp and your town is invented.
+- The internet only for satellite pictures, hills and streets. Offline, the map is less sharp, the land is level and your town is invented.
 
 ## What people run into
 
@@ -17,7 +17,7 @@ The [guide](GUIDE.md) explains every screen. [How it compares with real events](
 
 **It stutters, or the computer gets warm.** Choose **Save power** in the settings. The numbers stay the same.
 
-**There are no satellite pictures or streets.** Check that **Load satellite pictures and streets** is ticked under **About and credits**. Both come from free services that are sometimes down, and the app tries again as you move around.
+**There are no satellite pictures, hills or streets.** Check that **Load satellite pictures, hills and streets** is ticked under **About and credits**. They come from free services that are sometimes down, and the app tries again as you move around.
 
 **Where are the files I saved?** Click **Saved. Show the folder**. Look at them before you share them, because they show which place you had chosen.
 

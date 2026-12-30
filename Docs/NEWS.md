@@ -1,5 +1,13 @@
 # What is new
 
+## 0.9
+
+**Hills and mountains**
+
+- The ground rises and falls as it does in reality, in the close-up and around your place. Houses, streets and trees follow it.
+- Hills throw shadows, longer ones when the Sun is low.
+- The numbers still assume level ground, so a town behind a mountain gets the same blast as one on the plain.
+
 ## 0.8
 
 **Look inside a mushroom cloud**
