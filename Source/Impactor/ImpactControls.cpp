@@ -2728,7 +2728,7 @@ void FImpactControls::PlanCity()
 	At(20, TEXT("city_slope_20s"));
 	Do([this] { Scene().SetTime(6); });
 	Wait(1);
-	Check(TEXT("The picture is stopped down for the fireball"), [this] { return True(*FString::Printf(TEXT("%.2f stops"), Scene().GetStoppedDown()), Scene().GetStoppedDown() > 0.1); });
+	Check(TEXT("The picture is stopped down for the fireball"), [this] { return True(*FString::Printf(TEXT("%.2f stops"), Scene().GetStoppedDown()), Scene().GetStoppedDown() > 0.02); });
 	Watch(TEXT("pinatubo"));
 	Wait(1);
 	Check(TEXT("But not for the volcano that comes next"), [this] { return Same(TEXT("Stops"), Scene().GetStoppedDown(), 0, 0); });

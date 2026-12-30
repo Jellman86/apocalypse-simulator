@@ -38,7 +38,18 @@ Each model has a page with its sources, how well it matches measurements, and it
 
 The app is for education and exploration, not emergency planning. [The plan](Docs/PLAN.md) says what comes next, and [the roadmap](Docs/ROADMAP.md) lists other apocalypses that may follow.
 
-## Run it
+## Install it
+
+**[Download the latest version](https://github.com/Jellman86/common-apocalypse-simulator/releases/latest)**. It is free.
+
+- **Windows** (10 or 11, 64 bit, with a graphics card that can do DirectX 12): open the file that ends in `Setup.exe`. Windows does not know the app yet and shows a blue warning, *Windows protected your PC*. Choose **More info**, then **Run anyway**.
+- **Mac** (Apple silicon): open the file that ends in `.dmg` and drag the app to Applications. macOS refuses to open it the first time. Go to **System Settings > Privacy & Security**, scroll down and choose **Open Anyway**.
+
+The warnings come because the app is not signed with a paid certificate. If you would rather check the file first, its SHA-256 checksum is on the download page. The app works without an account and sends nothing about you to anybody. It loads satellite pictures, hills and street maps while you look around, and [you can turn that off](Docs/PRIVACY.md#what-goes-over-the-internet).
+
+Something wrong, or an idea? [Tell us here](https://github.com/Jellman86/common-apocalypse-simulator/issues).
+
+## Build it yourself
 
 You need Unreal Engine 5.9. On a Mac you also need Xcode with the Metal toolchain, then open `Play.command`. On Windows you need Visual Studio 2022, then open `Play.cmd`. Both build the project first.
 

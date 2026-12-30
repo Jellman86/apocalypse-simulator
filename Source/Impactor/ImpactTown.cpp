@@ -53,13 +53,15 @@ public:
 		// Of a lake or a sea only what is near enough.
 		if (Low.X > Edge || Low.Y > Edge || Top.X < -Edge || Top.Y < -Edge)
 			return;
-		const double Whole = FVector2D::CrossProduct(B - A, C - A);
+		const double Turned = FVector2D::CrossProduct(B - A, C - A) > 0 ? 1 : -1;
+		// Half a cell more on each side, or something could grow in the seam between two of them.
+		const double OverA = -0.5 * Cell * (C - B).Size(), OverB = -0.5 * Cell * (A - C).Size(), OverC = -0.5 * Cell * (B - A).Size();
 		for (double X = FMath::Max(Low.X, -Edge); X <= FMath::Min(Top.X, Edge) + Cell; X += Cell)
 			for (double Y = FMath::Max(Low.Y, -Edge); Y <= FMath::Min(Top.Y, Edge) + Cell; Y += Cell)
 			{
 				const FVector2D P(FMath::Min(X, Top.X), FMath::Min(Y, Top.Y));
 				const double U = FVector2D::CrossProduct(B - P, C - P), V = FVector2D::CrossProduct(C - P, A - P), W = FVector2D::CrossProduct(A - P, B - P);
-				if (Whole > 0 ? FMath::Min3(U, V, W) >= 0 : FMath::Max3(U, V, W) <= 0)
+				if (Turned * U >= OverA && Turned * V >= OverB && Turned * W >= OverC)
 					Mark(P);
 			}
 		for (const FVector2D& P : {A, B, C, (A + B) / 2, (B + C) / 2, (C + A) / 2})
