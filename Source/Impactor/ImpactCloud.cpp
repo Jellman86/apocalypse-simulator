@@ -52,6 +52,14 @@ TArray<FColor> CarveBillows()
 }
 } // namespace
 
+// How much light a tenth of the cloud's width stops, from what is in a cubic metre of it. Its surface is where that is a quarter of the light.
+static double Veil(const impact::CloudFilm& Film, const impact::CloudFilm::Frame& F, double DustKg, double DropsKg, double BrownKg, double Kelvin)
+{
+	const double Thick = Film.power < 1 ? FMath::Min(F.radiusM, F.smokeRadiusM) : F.radiusM; // a flat cloud is much wider than it is thick
+	return (impact::CloudFilm::kDustM2Kg * DustKg + impact::CloudFilm::kDropsM2Kg * DropsKg + impact::CloudFilm::kBrownM2Kg[1] * BrownKg) * 0.1 * Thick
+		+ (F.thinK > 900 ? 2 * FMath::SmoothStep(900.0, 1500.0, Kelvin) : 0); // thin air that glows hides as much as M_Cloud makes it
+}
+
 // How far each point of a picture is outside the surface of the cloud, less than zero inside, as a share of the picture's
 // width. The surface is where a tenth of that width stops a quarter of the light.
 static void MeasureGaps(const impact::CloudFilm& Film, int32 Frame, TArrayView<FFloat16Color> Out)
@@ -60,13 +68,11 @@ static void MeasureGaps(const impact::CloudFilm& Film, int32 Frame, TArrayView<F
 	const impact::CloudFilm::Frame& F = Film.frames[Frame];
 	const float Up = static_cast<float>((F.topM - F.baseM) / Rows / (F.radiusM / Columns)); // height of a point over its width
 	const auto Out1 = [&Film](int32 i) { return static_cast<float>(Columns * Film.columnAt(i)); };
-	const double Thick = Film.power < 1 ? FMath::Min(F.radiusM, F.smokeRadiusM) : F.radiusM; // a flat cloud is much wider than it is thick
 	TArray<float> Level; // above zero inside
 	for (int32 i = 0; i < Columns * Rows; ++i)
 	{
 		const impact::CloudFilm::Point& P = Film.matter[Frame * Columns * Rows + i];
-		const double Stops = (impact::CloudFilm::kDustM2Kg * P[0] + impact::CloudFilm::kDropsM2Kg * P[1] + impact::CloudFilm::kBrownM2Kg[1] * P[2]) * 0.1 * Thick
-			+ (F.thinK > 900 ? 2 * FMath::SmoothStep(900.f, 1500.f, P[3]) : 0); // thin air that glows hides as much as M_Cloud makes it
+		const double Stops = Veil(Film, F, P[0], P[1], P[2], P[3]);
 		Level.Add(static_cast<float>(FMath::Loge(FMath::Max(Stops, 1e-6) / 0.29)));
 	}
 	// The surface as short straight pieces, one or two for every square of four points that it crosses.
@@ -278,7 +284,7 @@ TOptional<UImpactCloud::FReading> UImpactCloud::At(const FVector& EyeM, const FV
 		const double Z = High + Climb * Along, Flat = There.Size(), Up = impact::kEarthRadiusM + Z;
 		const double Side = impact::kEarthRadiusM * FMath::Atan2(Flat, Up), Height = FMath::Sqrt(Flat * Flat + Up * Up) - impact::kEarthRadiusM;
 		if (const std::optional<impact::CloudSample> Is = Height >= 0 ? impact::sampleCloud(*Film, A.Seconds, Side, Height) : std::nullopt)
-			Best = FReading{*Is, Height, Side}, Nearest = Along;
+			Best = FReading{*Is, Height, Side, Veil(*Film, Film->between(Film->frameAt(A.Seconds)), Is->dustKgM3, Is->dropsKgM3, Is->brownKgM3, Is->celsius + 273.15)}, Nearest = Along;
 	}
 	return Best;
 }
