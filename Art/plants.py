@@ -72,9 +72,7 @@ picture(
     "Leaves.png",
     "T_Leaves",
     compression_settings=u.TextureCompressionSettings.TC_DEFAULT,
-    # Or trees would grow thin with the distance.
-    do_scale_mips_for_alpha_coverage=True,
-    alpha_coverage_thresholds=u.Vector4(0, 0, 0, 0.4),
+    do_scale_mips_for_alpha_coverage=False,  # it would go by all twigs together, and M_Tree does it for each
 )
 picture("Facing.png", "T_Facing", compression_settings=u.TextureCompressionSettings.TC_NORMALMAP, srgb=False)
 for file in sorted(FROM.glob("*_0.glb")):

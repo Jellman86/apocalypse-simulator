@@ -1066,6 +1066,7 @@ void AImpactScene::SetScenario(const impact::Scenario& NewScenario, bool bRestar
 	Dug = impact::CloudCause::fromImpact(*Simulation);
 	HitBy = nullptr;
 	RingsOf = nullptr;
+	WakeOf = nullptr;
 	++ScenarioNumber;
 	bZonesOld = true;
 	const impact::Summary& S = Simulation->summary();

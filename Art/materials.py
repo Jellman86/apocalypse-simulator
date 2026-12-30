@@ -1637,8 +1637,8 @@ if(gone) return -AxisZ*6000.;
 if(Kind.x>3.5 && Kind.x<5.5 || Kind.x>6.5) {
  if(Fall.z>.95 && Blow.z>0.) return -AxisZ*6000.; // gone with the ground
  // The ground of a slope is made of larger pieces than streets and fields, and would come through them. A little nearer to the eye on the same
- // line they look the same and win.
- return -Seen*Near;
+ // line they look the same and win. Water more so than the grass beside it, and streets more than both.
+ return -Seen*Near*(.7+3.*min(High.x,.15));
 }
 float3 p=float3(Off,High.x), q=p;
 float after=fate.when(base,Luck,Blow,Clock);
@@ -1950,7 +1950,10 @@ c=lerp(c,bark,wood);
 c*=lerp(.42,1.,saturate(Twig.x));
 // The blast tears off leaves, and heat burns them away. Which ones is drawn. Bare boughs are left.
 float bare=saturate(1.25*Fall.w+.85*Fall.y*step(.01,Fall.y))*step(0.,after+3.*step(.01,Fall.w));
-Mask=wood>.5 ? 1. : Tex.a*step(bare,own+.02);
+// Far away the holes between the leaves run into them, until a twig is evenly half transparent and nothing of it is left. So it is made denser.
+float2 across=ddx(Bark.xy*2048.), down=ddy(Bark.xy*2048.);
+float dense=1.+.125*log2(max(max(dot(across,across),dot(down,down)),1.));
+Mask=wood>.5 ? 1. : saturate(Tex.a*dense)*step(bare,own+.02);
 float3 n=normalize(Round);
 n=normalize(n+(1.-wood)*.8*(AxisX*Face.x+AxisY*Face.y));
 Facing=n;
