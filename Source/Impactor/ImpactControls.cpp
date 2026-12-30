@@ -4836,7 +4836,7 @@ void FImpactControls::PlanSpeed()
 			Tell(Name);
 		};
 		Open(TEXT("hiroshima"));
-		for (const auto [Size, High] : {std::pair(3, TEXT("large")), std::pair(1, TEXT("tablet"))})
+		for (const auto [Size, High] : {std::pair(3, TEXT("large")), std::pair(2, TEXT("laptop")), std::pair(1, TEXT("tablet"))})
 			for (const bool bLow : {false, true})
 			{
 				Do([this, Size] {
@@ -4858,8 +4858,11 @@ void FImpactControls::PlanSpeed()
 				Parts(TEXT("CityWide*"), Always(true));
 				Try(From + TEXT("drawn behind the camera too"));
 				Parts(TEXT("CityWide*"), Always(false));
+				for (const TCHAR* Tree : Trees)
+					Parts(Tree, Shade(false));
+				Try(From + TEXT("no shadows of the trees"));
 				Parts(TEXT("CityWide*"), Shade(false));
-				Try(From + TEXT("no shadows of the outskirts"));
+				Try(From + TEXT("no shadows of the outskirts either"));
 				Parts(TEXT("CityWide*"), Hide(true));
 				Try(From + TEXT("no outskirts"));
 				for (const TCHAR* Tree : Trees)
@@ -4867,7 +4870,7 @@ void FImpactControls::PlanSpeed()
 				Try(From + TEXT("no trees either"));
 				Parts(TEXT("City"), Hide(true));
 				Try(From + TEXT("no houses at all"));
-				Parts(TEXT("CityWide*"), Shade(true));
+				Parts(TEXT("City*"), Shade(true));
 				Parts(TEXT("City*"), Hide(false));
 			}
 		Do([] { FImpactPace::Pretend(0, 2); });

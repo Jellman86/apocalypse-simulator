@@ -207,7 +207,9 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 		else
 			Lay(nullptr);
 	}
-	Mesh->SetVisibility(bOn && Laid && *Laid == Now, true);
+	// Only when it changes: Unreal builds everything that hangs on it anew each time, seen or not, which takes a tenth of a second.
+	if (const bool bSeen = bOn && Laid && *Laid == Now; bSeen != Mesh->GetVisibleFlag())
+		Mesh->SetVisibility(bSeen, true);
 	if (!Mesh->IsVisible())
 	{
 		Eye = FVector(0, 0, 30), Looked = FVector2D::ZeroVector;
@@ -216,7 +218,6 @@ void UImpactHouses::Show(bool bOn, bool bMap, const FPlace& Place, const FFate& 
 	}
 
 	const FVector East = FVector::CrossProduct(Place.Out, Place.North); // the scene is left-handed
-	// Only when it has moved: Unreal builds everything that hangs on it anew each time, which takes a tenth of a second.
 	const FVector Foot = (Place.Out * (impact::kEarthRadiusM + Place.UpM) - FVector(0, 0, impact::kEarthRadiusM)) * 100;
 	const FQuat Lies(FMatrix(Place.North, East, Place.Out, FVector::ZeroVector));
 	if (!Mesh->GetComponentLocation().Equals(Foot, 0.1) || !Mesh->GetComponentQuat().Equals(Lies, 1e-7))
