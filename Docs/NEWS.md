@@ -28,8 +28,8 @@
 
 **Hardly any waiting**
 
-- Every ready-made event opens at once. The asteroid that ended the dinosaurs used to take four minutes to work out.
-- What you have simulated once is kept, so the same settings open at once the next time ([what is stored, and how to delete it](PRIVACY.md)).
+- Every ready-made event is ready within seconds. The asteroid that ended the dinosaurs used to take four minutes to work out.
+- What you have simulated once is kept, so you need not wait for the same settings again ([what is stored, and how to delete it](PRIVACY.md)).
 - The download is about twice as large for it.
 
 **Closer to the photographs**

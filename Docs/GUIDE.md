@@ -61,7 +61,7 @@ Once the event has played out, **The aftermath** panel lets you look at it on th
 
 Lines appear on the left as the app works things out, beside the formulas it is running with coloured numbers from your event. A few of the messages are jokes, though those are left out for real events where people died.
 
-The ready-made events open at once, and so does anything you have simulated before. For your own, a small bomb takes seconds and a large asteroid several minutes. Click **Start now** to watch right away while slower parts such as the tsunami finish in the background. If the main impact is still being simulated, **Stop here and play** stops it early and shows what is ready so far, with a note about which numbers are missing. **Work out the rest** restarts the full run, and **Cancel** takes you back.
+The ready-made events are ready within seconds, and so is anything you have simulated before. For your own, a small bomb takes seconds and a large asteroid several minutes. Click **Start now** to watch right away while slower parts such as the tsunami finish in the background. If the main impact is still being simulated, **Stop here and play** stops it early and shows what is ready so far, with a note about which numbers are missing. **Work out the rest** restarts the full run, and **Cancel** takes you back.
 
 If you'd rather not wait at all, click **Settings** at the bottom of the first screen and untick **Work everything out before it starts**. The simulation then runs while you watch, which can stutter on a slower computer.
 

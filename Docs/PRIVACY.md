@@ -8,7 +8,7 @@ The app has no accounts, no advertising and no tracking. It sends us nothing, an
 - **What you save** with *Save the numbers* and *Save the picture*.
 - **A log** of how fast the app runs and what it is working on. It does not say where you are, and the app never sends it anywhere. On a Mac or a PC, *About and credits* has a button that shows the log.
 - **Pictures of the map** saved after they load once, so they do not need to be downloaded again.
-- **Results of simulations** that took a while, so that the same disaster opens at once the next time. They include where it happened, and stay on your device.
+- **Results of simulations** that took a while, so that you need not wait for the same disaster again. They include where it happened, and stay on your device.
 
 All the numbers are worked out on your device as well.
 

@@ -13,7 +13,7 @@ The [guide](GUIDE.md) explains every screen. [How it compares with real events](
 
 ## What people run into
 
-**A large asteroid takes minutes to work out.** The ready-made events open at once, because their results come with the app. Your own are worked out the first time you play them. From 10 km wide, the app simulates how the rock of the Earth flows. **Stop here and play** shows what is ready so far. If only the tsunami is left, **Start now** plays while the rest is worked out. To skip the wait, untick **Work everything out before it starts** in the settings on the first screen.
+**A large asteroid takes minutes to work out.** The ready-made events are ready within seconds, because their results come with the app. Your own are worked out the first time you play them. From 10 km wide, the app simulates how the rock of the Earth flows. **Stop here and play** shows what is ready so far. If only the tsunami is left, **Start now** plays while the rest is worked out. To skip the wait, untick **Work everything out before it starts** in the settings on the first screen.
 
 **It stutters, or the computer gets warm.** Choose **Save power** in the settings. The numbers stay the same.
 

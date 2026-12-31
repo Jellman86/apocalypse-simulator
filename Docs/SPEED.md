@@ -76,9 +76,9 @@ What this cannot tell:
 
 ## The simulations
 
-The results of every ready-made event come with the app, so those open without a wait. They are the same simulations, run beforehand by `Tools/bake.cpp` and rounded a little to take up less room. The tests compare what comes back from the disk with what went in. They make up more than half of the download.
+The results of every ready-made event come with the app, so those are ready within seconds, most of which go into drawing the map and the clouds. They are the same simulations, run beforehand by `Tools/bake.cpp` and rounded a little to take up less room. The tests compare what comes back from the disk with what went in. They make up more than half of the download.
 
-As soon as you change something, your computer does the work itself. It keeps the result on the disk, and the same settings open at once the next time.
+As soon as you change something, your computer does the work itself. It keeps the result on the disk, and the same settings are ready within seconds the next time.
 
 The simulations run on the processor, on nearly all of its cores, before the event starts. If you untick **Work everything out before it starts**, they run while you watch and leave a few cores for drawing.
 
