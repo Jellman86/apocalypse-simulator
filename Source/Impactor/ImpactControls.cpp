@@ -1146,12 +1146,13 @@ void FImpactControls::PlanGuide()
 	Click(TEXT("Your place"));
 	Click(TEXT("Close up"));
 	At(Is(600), TEXT("close-up"));
+	Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
+	Take1(TEXT("your-place"));
 	Click(TEXT("Look inside"));
 	Click(TEXT("Inside rise"));
 	At(Is(40), TEXT("inside-cloud"));
 	Click(TEXT("Inside nothing"));
-	Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
-	Take1(TEXT("your-place"));
+	Click(TEXT("Look inside")); // closes the list again
 	Click(TEXT("From your place"));
 	At(Is(0.3), TEXT("town-flash"));
 	At([this] { return Scene().GetTime() - Scene().HousesAtHome().Seconds + 6; }, TEXT("town-blast"));
@@ -1227,7 +1228,7 @@ void FImpactControls::PlanGuide()
 			Scene().SetTime(Seconds);
 			const FVector One = Scene().ToLamp(impact::Orb::Sun), Two = Scene().ToLamp(impact::Orb::Visitor), Up = Scene().ObserverOut();
 			const double Apart = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(One | Two, -1.0, 1.0))), Low = FMath::RadiansToDegrees(FMath::Asin(FMath::Min(One | Up, Two | Up))), High = FMath::RadiansToDegrees(FMath::Asin(FMath::Max(One | Up, Two | Up)));
-			const double Off = FMath::Abs(Apart - 16) + 4 * FMath::Max(0.0, 5 - Low) + 4 * FMath::Max(0.0, High - 15);
+			const double Off = FMath::Abs(Apart - 16) + 4 * FMath::Max(0.0, 11 - Low) + 4 * FMath::Max(0.0, High - 22); // above the hills around the town
 			if (Off < Least)
 				Least = Off, Best = Seconds;
 		}

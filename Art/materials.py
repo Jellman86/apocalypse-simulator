@@ -583,8 +583,9 @@ if(dark>0.) {
   // Those that are smaller than a pixel are drawn together. Which ones are lit, and that they send out 0.6 of what the streets do, is our own.
   float3 way=(Where-Eye)/100., aside=normalize(cross(d,abs(d.z)<.9 ? float3(0.,0.,1.) : float3(1.,0.,0.)));
   float thin=min(length(acrossX),length(acrossY)), beyond=smoothstep(.7,3.,thin), wide=4.*exp2(ceil(max(log2(thin/2.7),0.)));
-  float high=max(-dot(way,d),8.), rows=high/(.75*wide), row=floor(log(max(length(way-d*dot(way,d)),1.))*rows);
-  float u=n.hash(float3(floor(atan2(dot(way,cross(d,aside)),dot(way,aside))*exp(row/rows)/wide),row,7.)), dense=sqrt(max(lamps,1e-4))*(.5+n.at(p/1500.));
+  // The rows go up on the picture: over level land that is with the distance, seen from Street.z metres above it, and on a slope with its height.
+  float away=max(length(way-d*dot(way,d)),1.), shell=floor(8.*log2(away)), row=floor((Street.z*log(away)+dot(way,d))/(.75*wide));
+  float u=n.hash(float3(floor(atan2(dot(way,cross(d,aside)),dot(way,aside))*exp2(shell/8.)/wide),row,shell)), dense=sqrt(max(lamps,1e-4))*(.5+n.at(p/1500.));
   float windows=lerp(step(1.-.14*dense,u)/.14,4.*u*u*u*dense,saturate(log2(wide/4.)/4.));
   shone=Street.y*lerp(.15*sqrt(max(lamps,1e-4)),.6*windows,beyond);
  }

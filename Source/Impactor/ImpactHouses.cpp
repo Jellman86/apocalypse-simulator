@@ -590,7 +590,7 @@ void AImpactScene::UpdateHouses()
 	const double Suns = FMath::Min(Fate.Suns, 150.0);
 	Shone = Fate.ToFire.GetSafeNormal(1e-6, Out), ShoneSuns = Fate.Suns;
 	for (UMaterialInstanceDynamic* Material : {GroundMaterial.Get(), Fluid->SurfaceMaterial.Get()})
-		Material->SetVectorParameterValue(TEXT("Street"), FLinearColor(bThere ? 1.f : 0.f, static_cast<float>(0.5 * Fate.Lamps), 0, 0)); // on average
+		Material->SetVectorParameterValue(TEXT("Street"), FLinearColor(bThere ? 1.f : 0.f, static_cast<float>(0.5 * Fate.Lamps), static_cast<float>(FMath::Max(ObserverEyeM() - HillM(Out), 5.0)), 0)); // on average, and how high the eye is above the town
 	Streetlit = bThere ? Fate.Lit / 0.5 * Houses->Full() : 0;
 	DazzledStops = 0;
 	if (IsEverywhere()) // which has another use for this light

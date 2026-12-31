@@ -8,6 +8,9 @@ A disaster simulator for Unreal Engine 5.9: asteroid impacts, earthquakes, volca
   <img src="Docs/images/giant-asteroid.jpg" width="32%" alt="Earth seen from space. Glowing rock flies up from northern Africa, where an asteroid 500 km wide has hit.">
   <img src="Docs/images/mushroom-cloud.jpg" width="32%" alt="The mushroom cloud of a nuclear bomb over a desert, five minutes after it exploded on the ground.">
   <img src="Docs/images/dinosaur-asteroid.jpg" width="32%" alt="Earth seen from space. A cone of glowing rock rises where the asteroid that ended the dinosaurs has hit.">
+  <img src="Docs/images/town-below.jpg" width="32%" alt="Hiroshima six seconds after the bomb. Buildings have fallen and burn between the rivers, with green hills behind.">
+  <img src="Docs/images/inside-cloud.jpg" width="32%" alt="A mushroom cloud cut open. Orange air shoots up through the middle, and blue air sinks at the sides.">
+  <img src="Docs/images/people.jpg" width="32%" alt="A map of Britain in the dark. Red dots stand for people killed in a war plan of 1980, blue ones for those hurt.">
 </p>
 
 **[The guide](Docs/GUIDE.md)** explains every screen with pictures and needs no physics. **[What is new](Docs/NEWS.md)** lists the changes from version to version.

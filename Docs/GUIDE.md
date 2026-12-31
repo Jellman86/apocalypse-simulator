@@ -171,7 +171,7 @@ This is the storm of 1859 as you would see it from Quebec on a clear night. The 
 
 If the Sun went out, we'd see it eight minutes later, and the planets would blink out one by one as its last light reached them and bounced back. Only the stars would remain.
 
-![A town under a sky full of stars at noon, with snow on the roofs.](images/sun-out.jpg)
+![Cape Town at noon, two months after the Sun went out. The sky is black with stars, and windows are lit all the way up the hill.](images/sun-out.jpg)
 
 The Earth cools more slowly than popular accounts suggest: the world drops 4 °C after a week, 23 °C after a year and 95 °C after ten, because the oceans hold heat back until they freeze over after 13 years. **Whole world** plots the curve, and the map shows the ice spreading.
 
@@ -380,11 +380,15 @@ A grey name means that effect does not happen, or that the app does not work it 
 
 The counts below the scale follow the clock. Click **In the end** for how it turns out, and point at the map to read a single place. The countries that lose the most people are listed with their numbers.
 
+![Great Britain and its neighbours in shades of grey, lightest where most people live. Red and blue dots cover the cities of England and Scotland after a war plan of 1980. A list on the right counts 11 million killed.](images/people.jpg)
+
 Blue only appears for nuclear explosions, because the app does not work out how many are hurt by anything else ([where the numbers come from](PEOPLE.md)).
 
 ### Hills and mountains
 
 The close-up and the view from your place show the land as it lies, with a point about every 6 metres near the middle and fewer further out. How sharp the hills are depends on what each country has measured.
+
+![Hiroshima six seconds after the bomb, from above the river. Many buildings have fallen and some burn. Behind them green hills rise under a round white cloud.](images/town-below.jpg)
 
 **The numbers assume level ground.** A real mountain shelters what is behind it, as in Nagasaki, and reflects the blast onto the slope that faces it. The app leaves both out. The land is also level where an asteroid melts the ground, where one falls into the sea, and where the sea comes over the land.
 
@@ -398,6 +402,8 @@ A mushroom cloud, or the ash column of a volcano, can be cut open to show what t
 - **Rising and sinking air.** Hot air shoots up through the middle and comes back down around the outside. That is what rolls the cloud into a ring.
 - **Turbulence:** how fast the small eddies spin that stir cold air into the cloud.
 - **Dust and smoke**, **Water droplets** and **Brown gas**, by weight in each cubic metre of air.
+
+![The cloud of a bomb of 300 kilotons above Lyon, cut open 40 seconds after it exploded. Orange air shoots up through the middle, and blue air sinks on both sides.](images/inside-cloud.jpg)
 
 The half facing you is taken away, and it stays that way when you turn the view. Streaks show which way the air moves. Point at the cloud to read the value at that spot and how high it is. **As it looks** closes the cloud again.
 
