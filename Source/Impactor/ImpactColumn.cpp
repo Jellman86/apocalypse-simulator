@@ -12,6 +12,7 @@
 #include "Rendering/DrawElements.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SOverlay.h"
 
@@ -322,10 +323,11 @@ TSharedRef<SWidget> SImpactPanel::MapButtons()
 
 bool SImpactPanel::IsPlayedOut() const { return Screen == EScreen::Results && Scene.IsValid() && Scene->bPlayedOut && !Scene->bPickingHome && !Scene->Readying().IsOn(); }
 
+bool SImpactPanel::IsLow() const { return PictureArea && PictureArea->GetTickSpaceGeometry().GetLocalSize().Y < 780; }
+
 TSharedRef<SWidget> SImpactPanel::Aftermath()
 {
-	// On a small tablet the buttons have to do, or the card would cover the list of colours.
-	const FTest Low = [this] { return PictureArea && PictureArea->GetTickSpaceGeometry().GetLocalSize().Y < 780; };
+	const FTest Low = [this] { return IsLow(); }; // the buttons have to do
 	const auto IsAt = [this](AImpactPawn::EView Which) { return Rig() && Rig()->GetView() == Which; };
 	const TSharedRef<SWrapBox> Ways = SNew(SWrapBox).PreferredSize_Lambda([Low] { return Low() ? 470.f : 560.f; }).InnerSlotPadding(FVector2D(8, 8));
 	// The first one that fits is what most people want next.
@@ -481,9 +483,11 @@ TSharedRef<SWidget> SImpactPanel::Bar()
 		+ SHorizontalBox::Slot().Padding(4, 2, 22, 0)[ When([this] { return !bNarrow; }, Track()) ]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 2, 24, 0)[ SNew(SBox).MinDesiredWidth(196)[ Speed ] ]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, 3, 0, 0)
-		[ Switch({{Say(TEXT("Solar system")), Go(EView::Orbits), View(EView::Orbits), [this] { return IsPass(); }}, {Say(TEXT("Map")), Go(EView::Map), View(EView::Map)}, {Say(TEXT("Planet")), Go(EView::Planet), View(EView::Planet), [this] { return Scene.IsValid() && IsRock() && Scene->GetScenario().diameterM >= 1000; }}, {Say(TEXT("Close up")), Go(EView::CloseUp), View(EView::CloseUp), [this] { return !IsStar() && !IsSolar() && !IsEverywhere(); }}, {Say(TEXT("From space")), Go(EView::CloseUp), View(EView::CloseUp), [this] { return IsStar(); }}, {Say(TEXT("From space")), Go(EView::Planet), View(EView::Planet), [this] { return IsSolar() || IsEverywhere(); }}, {Say(TEXT("From your place")), Go(EView::Home), View(EView::Home)}}, false) ];
-	// In a small window the line of time has a row to itself.
+		[ SNew(SBox).Tag("Views")[ Switch({{Say(TEXT("Solar system")), Go(EView::Orbits), View(EView::Orbits), [this] { return IsPass(); }}, {Say(TEXT("Map")), Go(EView::Map), View(EView::Map)}, {Say(TEXT("Planet")), Go(EView::Planet), View(EView::Planet), [this] { return Scene.IsValid() && IsRock() && Scene->GetScenario().diameterM >= 1000; }}, {Say(TEXT("Close up")), Go(EView::CloseUp), View(EView::CloseUp), [this] { return !IsStar() && !IsSolar() && !IsEverywhere(); }}, {Say(TEXT("From space")), Go(EView::CloseUp), View(EView::CloseUp), [this] { return IsStar(); }}, {Say(TEXT("From space")), Go(EView::Planet), View(EView::Planet), [this] { return IsSolar() || IsEverywhere(); }}, {Say(TEXT("From your place")), Go(EView::Home), View(EView::Home)}}, false) ] ];
+	// In a small window the line of time has a row to itself. What still does not fit beside each other, in a language with long words, gets a little smaller.
 	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Row ]
+		+ SVerticalBox::Slot().AutoHeight()[ SNew(SScaleBox).Stretch(EStretch::ScaleToFitX).StretchDirection(EStretchDirection::DownOnly).HAlign(HAlign_Fill).VAlign(VAlign_Top)
+			// A font of some 13 pixels comes in whole sizes only, so a smaller text can be 4% wider than its share: 25 of the 600 that text takes here.
+			[ SNew(SBox).Padding_Lambda([this] { return FMargin(0, 0, bNarrow ? 36 : 0, 0); })[ Row ] ] ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[ When([this] { return bNarrow; }, Track()) ];
 }

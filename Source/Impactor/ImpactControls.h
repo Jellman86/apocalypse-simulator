@@ -88,6 +88,8 @@ private:
 	FString AtRandom(FRandomStream& Dice); // what a visitor in a hurry might do next, and what that was
 	void PlanArt();
 	FString CutOff() const; // text on the screen that does not fit where it is
+	FString CardClear() const;
+	FString BarFits() const;
 	FString CutBefore; // what it said a moment ago
 	void Watch(const TCHAR* Id);  // an event from the lists on the first screen
 	void Shelf(const TCHAR* Name); // which of those is open

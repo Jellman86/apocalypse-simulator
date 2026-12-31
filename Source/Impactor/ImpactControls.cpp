@@ -833,6 +833,32 @@ void FImpactControls::Plan()
 	Check(TEXT("The camera never went underground"), [this] { return LowestEyeM > 0 ? FString() : FString::Printf(TEXT("%g m"), LowestEyeM); });
 }
 
+// The checks were written for a window of 1600 by 1000. In a smaller one, distances on the picture shrink with it.
+static FIntPoint WindowSize() { return GEngine && GEngine->GameViewport && GEngine->GameViewport->Viewport ? GEngine->GameViewport->Viewport->GetSizeXY() : FIntPoint(1600, 1000); }
+static double Shrunk() { return FMath::Min(1.0, FMath::Min(WindowSize().X / 1600.0, WindowSize().Y / 1000.0)); }
+static FVector2D Corner() { return FVector2D(1390, 40) * FVector2D(WindowSize()) / FVector2D(1600, 1000); } // empty space, beside the globe
+
+// The card about the aftermath covers nothing that one can press.
+FString FImpactControls::CardClear() const
+{
+	const TSharedPtr<SWidget> Card = Tagged(TEXT("Aftermath"));
+	FString Problem = True(TEXT("The card is there"), Card.IsValid());
+	for (const TCHAR* Other : {TEXT("Dial"), TEXT("Reset view"), TEXT("Zoom in"), TEXT("What to show"), TEXT("Colour nothing")})
+		if (const TSharedPtr<SWidget> One = Tagged(Other); One && Card && FSlateRect::DoRectanglesIntersect(One->GetTickSpaceGeometry().GetLayoutBoundingRect(), Card->GetTickSpaceGeometry().GetLayoutBoundingRect()))
+			Problem += FString::Printf(TEXT("It covers %s. "), Other);
+	return Problem;
+}
+
+// The bar at the bottom holds all that is in it, the names under the line of time included.
+FString FImpactControls::BarFits() const
+{
+	const TSharedPtr<SWidget> Line = Tagged(TEXT("Timeline")), Views = Tagged(TEXT("Views"));
+	const float Below = Line ? Line->GetTickSpaceGeometry().GetLayoutBoundingRect().Bottom - Mode.Panel->GetTickSpaceGeometry().GetLayoutBoundingRect().Bottom : 0;
+	const float Beyond = Views ? Views->GetTickSpaceGeometry().GetLayoutBoundingRect().Right - (Mode.Panel->GetTickSpaceGeometry().GetLayoutBoundingRect().Right - 22 * Mode.Panel->GetTickSpaceGeometry().Scale) : 0;
+	return True(TEXT("The line of time is there"), Line.IsValid()) + (Below > 1 ? FString::Printf(TEXT("The line of time ends %.0f below the window. "), Below) : FString())
+		+ (Beyond > 1 ? FString::Printf(TEXT("The choice of view ends %.0f too far to the right. "), Beyond) : FString()) + CutOff();
+}
+
 FString FImpactControls::CutOff() const
 {
 	struct FSeen
@@ -912,7 +938,7 @@ void FImpactControls::PlanLanguages()
 			// A line that has only just changed has no width of its own yet, so nothing counts that is gone a moment later.
 			Do([this] { CutBefore = CutOff(); });
 			Wait(0.15);
-			Check(FString::Printf(TEXT("%s, %s: everything fits"), *Code, Name), [this] { return CutBefore.IsEmpty() ? CutBefore : CutOff(); });
+			Check(FString::Printf(TEXT("%s, %s: everything fits"), *Code, Name), [this] { return (CutBefore.IsEmpty() ? CutBefore : CutOff()) + (Tagged(TEXT("Views")) ? BarFits() : FString()); });
 		};
 		const auto Pages = [this, Look](const TCHAR* Name, std::initializer_list<TPair<const TCHAR*, SImpactPanel::EPage>> All) {
 			ToTheEnd();
@@ -1724,7 +1750,7 @@ void FImpactControls::PlanTyping()
 	Enter(TEXT("Diameter"), TEXT("r p f h"));
 	Check(TEXT("Shortcut letters do nothing while typing"), [this] { return True(TEXT("Still the map"), Rig().IsMap()); });
 	Enter(TEXT("Diameter"), TEXT("3 km"), EKeys::Invalid);
-	ClickAt([this] { return FVector2D(1390, 40); }); // space, beside the globe
+	ClickAt([] { return Corner(); }); // space, beside the globe
 	Check(TEXT("Clicking elsewhere applies what was typed"), [this] { return Same(TEXT("Diameter"), Now().diameterM, 3000); });
 	ClickAt([this] { return Centre(Tagged(TEXT("Diameter value"))); });
 	Shot(TEXT("typing"));
@@ -1766,7 +1792,7 @@ void FImpactControls::PlanTimeline()
 // The same with fingers, as on an iPad.
 void FImpactControls::PlanTouch()
 {
-	const FVector2D Middle(980, 430), Aside(1130, 520), Left = Middle - FVector2D(100, 0), Right = Middle + FVector2D(100, 0);
+	const FVector2D Middle = Corner() + FVector2D(-410, 390) * Shrunk(), Aside = Middle + FVector2D(150, 90) * Shrunk(), Left = Middle - FVector2D(100, 0), Right = Middle + FVector2D(100, 0);
 	Take(TEXT("asteroid"));
 	Wait(1);
 	Do([this] { Rig().Snap(); });
@@ -1822,7 +1848,7 @@ void FImpactControls::PlanTouch()
 	Wait(0.2);
 	Tap([Middle] { return Middle + FVector2D(30, 30); });
 	Shot(TEXT("touch_value"));
-	ClickAt([] { return FVector2D(1390, 40); }); // back to the mouse
+	ClickAt([] { return Corner(); }); // back to the mouse
 	Do([this] { Scene().LoadPreset(impact::presets()[0]); Scene().SetObserver(50000); });
 }
 
@@ -1837,7 +1863,7 @@ void FImpactControls::PlanPlacing()
 	static const FKnown Known[] = {
 		{TEXT("southern tip of India"), 8.08, 77.55, 90}, {TEXT("Cape Horn"), -55.98, -67.27, 217}, {TEXT("Strait of Gibraltar"), 35.97, -5.5, 0},
 	};
-	const FVector2D Space(1390, 40), Middle(980, 430);
+	const FVector2D Space = Corner(), Middle(980, 430);
 	const auto Unmoved = [this] { return Same(TEXT("Latitude"), Scene().LatitudeDeg, SavedLatitude) + Same(TEXT("Longitude"), Scene().LongitudeDeg, SavedLongitude); };
 	const auto Remember = [this] { SavedLatitude = Scene().LatitudeDeg; SavedLongitude = Scene().LongitudeDeg; };
 
@@ -4316,14 +4342,8 @@ void FImpactControls::PlanLook()
 	Hold(EKeys::Up, 0.4);
 	Check(TEXT("The arrow keys move the map"), [this] { return True(TEXT("Moved"), Scene().ViewMiddle.X != SavedLatitude) + Same(TEXT("Longitude"), Scene().ViewMiddle.Y, SavedLongitude, 0.01); });
 
-	const auto Clear = [this] {
-		const TSharedPtr<SWidget> Card = Tagged(TEXT("Aftermath"));
-		FString Problem = True(TEXT("The card is there"), Card.IsValid());
-		for (const TCHAR* Other : {TEXT("Dial"), TEXT("Reset view"), TEXT("Zoom in"), TEXT("What to show")})
-			if (const TSharedPtr<SWidget> One = Tagged(Other); One && Card && FSlateRect::DoRectanglesIntersect(One->GetTickSpaceGeometry().GetLayoutBoundingRect(), Card->GetTickSpaceGeometry().GetLayoutBoundingRect()))
-				Problem += FString::Printf(TEXT("It covers %s. "), Other);
-		return Problem;
-	};
+	const auto Clear = [this] { return CardClear() + BarFits(); };
+
 	Hold(EKeys::Down, 0.2);
 	Pull(EKeys::RightMouseButton, Middle, Middle + FVector2D(100, 0));
 	Do([this] { Scene().bPlayedOut = true; });
@@ -4548,6 +4568,7 @@ void FImpactControls::PlanWaiting()
 	Wait(2);
 	Check(TEXT("On the map"), [this] { return True(TEXT("The map"), Rig().IsMap()) + True(TEXT("Not offered twice"), !Tagged(TEXT("Aftermath map"))); });
 	Shot(TEXT("waiting_aftermath"));
+	Check(TEXT("With the speed chosen by hand and every view on offer, the card and the bar have room"), [this] { return CardClear() + BarFits(); });
 	Click(TEXT("Aftermath elsewhere"));
 	Check(TEXT("Any other place"), [this] { return True(TEXT("Picking"), Scene().bPickingHome); });
 	Press(EKeys::Escape);
@@ -4555,7 +4576,7 @@ void FImpactControls::PlanWaiting()
 	Check(TEXT("Back in time"), [this] { return True(TEXT("Gone"), !Scene().bPlayedOut && !Tagged(TEXT("Aftermath again"))); });
 	Drag(TEXT("Timeline"), 1);
 	Check(TEXT("And to the end by hand"), [this] { return True(TEXT("There again"), Tagged(TEXT("Aftermath again")).IsValid()); });
-	Click(TEXT("Aftermath close"));
+	ClickAt([this] { return Centre(Tagged(Tagged(TEXT("Aftermath shut")) ? TEXT("Aftermath shut") : TEXT("Aftermath close"))); }); // a low window has it among the other buttons
 	Wait(0.3);
 	Check(TEXT("Out of the way"), [this] { return True(TEXT("Gone"), !Tagged(TEXT("Aftermath again"))) + Same(TEXT("Still there"), Scene().GetTime(), Scene().EndTime(), 0.02); });
 	Drag(TEXT("Timeline"), 0.6);

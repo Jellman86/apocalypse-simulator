@@ -206,9 +206,12 @@ void SImpactPanel::Build()
 						+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center)[ SideHandle ]
 						+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda([this] { return FMargin(16, 16, 16, 16 + Inset()); }))[ OnMap ]
 						+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom)
-							// In the middle, or as far to the right as the dial and its button need.
-							.Padding(TAttribute<FMargin>::CreateLambda([this, After] {
-								const float Spare = PictureArea.IsValid() ? PictureArea->GetTickSpaceGeometry().GetLocalSize().X - After->GetDesiredSize().X : 0, Dialled = ForFingers() ? 330 : 306;
+							// In the middle, or as far to the right as the dial and its button need. In a low window it would cover the list of colours there, so it goes to the top beside the list.
+							.Padding(TAttribute<FMargin>::CreateLambda([this, After, Right] {
+								const FVector2D Whole = PictureArea.IsValid() ? FVector2D(PictureArea->GetTickSpaceGeometry().GetLocalSize()) : FVector2D::ZeroVector, Card(After->GetDesiredSize());
+								const float Spare = Whole.X - Card.X, Dialled = ForFingers() ? 330 : 306, Listed = Right->GetDesiredSize().X;
+								if (IsLow())
+									return FMargin(16, 16, Listed + FMath::Max(12.f, (Spare - Listed) / 2), FMath::Max(16.f, static_cast<float>(Whole.Y - Card.Y) - 16));
 								return FMargin(16, 16, FMath::Max(16, FMath::Min(Spare / 2, Spare - Dialled)), (ForFingers() ? 72 : 62) + Inset());
 							}))[ After ] ]
 					+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(16)[ PictureCaption() ]

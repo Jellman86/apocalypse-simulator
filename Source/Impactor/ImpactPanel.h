@@ -101,7 +101,7 @@ public:
 	bool IsTurning() const; // the dial is held
 	void TurnOrbits(double Yaw, double Pitch, double Closer); // the solar system
 	void Learn(); // that the picture can be turned, so nobody has to say so again
-	float BarTall() const { return BarHeight + (bNarrow ? 48 : 0); }
+	float BarTall() const { return BarHeight + (bNarrow ? 48 : 0) + (ImpactUi::ForFingers() ? 26 : 0); } // buttons for fingers are taller
 	bool bNarrow = false; // no room for everything in one row
 	bool bSide = true, bColumn = true, bBar = true; // open, and not folded away
 
@@ -116,6 +116,7 @@ private:
 	float SideShown() const; // how much of the window the panels take up
 	float BarShown() const;
 	float Inset() const; // of the picture, where a tablet has a bar of its own along the edge
+	bool IsLow() const; // a small tablet, where the card about the aftermath has to be short
 	bool IsPlayedOut() const; // and nobody has closed the card that says so
 	bool HasColumn() const; // at the top right, and more of it than a button
 	TSharedRef<SWidget> Handle(bool SImpactPanel::*Open, const FVector2D& Away, FName Tag, FTest Fits);
