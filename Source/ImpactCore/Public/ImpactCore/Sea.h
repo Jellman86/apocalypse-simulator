@@ -147,7 +147,7 @@ class IMPACTCORE_API Sea
   private:
     friend struct BakeCodec;
     friend class BakeStore;
-    friend bool bakeSeaChart(const class BakeStore &, int, const std::shared_ptr<const Relief> &, int);
+    friend IMPACTCORE_API bool bakeSeaChart(const class BakeStore &, int, const std::shared_ptr<const Relief> &, int);
     Sea() = default;
     struct Chart;  // the grid laid over the globe
     struct ChartCache;
