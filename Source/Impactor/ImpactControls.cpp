@@ -1146,6 +1146,10 @@ void FImpactControls::PlanGuide()
 	Click(TEXT("Your place"));
 	Click(TEXT("Close up"));
 	At(Is(600), TEXT("close-up"));
+	Click(TEXT("Look inside"));
+	Click(TEXT("Inside rise"));
+	At(Is(40), TEXT("inside-cloud"));
+	Click(TEXT("Inside nothing"));
 	Do([this] { Scene().SetHome({TEXT("Lyon"), 45.757, 4.79}); });
 	Take1(TEXT("your-place"));
 	Click(TEXT("From your place"));
@@ -1158,11 +1162,23 @@ void FImpactControls::PlanGuide()
 	Do([] { FImpactReady::Want(true); });
 	Take1(TEXT("settings-war"));
 	Do([] { FImpactReady::Want(false); });
+	Click(TEXT("Simulate"));
+	Click(TEXT("Map"));
+	Until(120, [this] { return Scene().Attack().IsReachCurrent(); });
+	Do([this] { Rig().ShowMap(); });
+	Click(TEXT("Colour people"));
+	Move(FVector2D(900, 20));
+	At([this] { return Scene().Attack().Strike().lastSeconds() + 3600; }, TEXT("people"));
+	Click(TEXT("Colour rings"));
 
 	Watch(TEXT("hiroshima"));
 	Click(TEXT("In reality"));
 	Click(TEXT("Map"));
 	At(Is(5), TEXT("in-reality"));
+	Click(TEXT("Close up"));
+	Until(120, [this] { return !Scene().GetHills()->IsLoading() && !Scene().GetCity()->IsWorking() && !Scene().GetCity()->IsGrowing(); });
+	Do([this] { Scene().SetTime(6); Rig().Snap(); Rig().Orbit(0, -14); Rig().Zoom(9); });
+	Take1(TEXT("town-below"));
 
 	Do([this] { Scene().SetHome({TEXT("Geneva, Switzerland"), 46.2, 6.15}); });
 	Watch(TEXT("tunguska"));

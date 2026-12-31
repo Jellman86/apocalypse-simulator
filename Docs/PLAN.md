@@ -39,8 +39,10 @@ Goal: pick any impact site and see what happens to both the whole planet and one
 | 11c | Done. Multiple warheads on one target plus published Cold War plans, each with its source and assumptions flagged | Blast uses the strongest burst at each spot while radiation and fallout add up |
 | 11d | Done. A check of the whole thing: every distance against independent published figures, and a walk through every screen | Differences are listed in the docs with their reasons |
 | 11e | In part. The mushroom cloud is simulated, for bombs and for asteroids that turn rock into hot gas. Effects, as good as Unreal can make them. The model still sets every size, time, heat and brightness | Each effect says which number drives it |
+| 11f | Done. The real town under the bomb with its hills, a map of the people killed over time, and mushroom clouds one can cut open | Every colour on the map and in the cloud agrees with the value under the pointer |
+| 11g | Done. The ready-made events ship already worked out, and what somebody simulates is kept | What comes from a file is the same as what is worked out again |
 | 12 | Full documentation with pictures | A newcomer can install the app, use it and judge how reliable the numbers are |
-| 13 | A Mac app and a Windows installer, built whenever a release is published | Each opens on a computer without Unreal |
+| 13 | Done. A Mac app and a Windows installer for every release | Each opens on a computer without Unreal |
 | 14 | Done. The whole interface in several languages | Nothing is left in English, and no text is cut off |
 | 15 | iPad version | Runs on an iPad with controls sized for touch |
 | 16 | In part. Earthquakes, exploding stars, volcanoes, solar storms, passing stars, an Earth that stops turning, a Sun that dims or goes out, a Moon that comes closer, a comet in pieces and the years after a nuclear war or an asteroid. Then the others on the [roadmap](ROADMAP.md) | Each as well sourced as the first two |

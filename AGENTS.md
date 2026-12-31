@@ -9,6 +9,7 @@ Common Apocalypse Simulator shows asteroid and comet impacts, nuclear explosions
 - Cite the source and equation number for every formula. When a result disagrees with a reference, document it rather than tuning constants to hide it.
 - Unmodelled quantities stay blank or `null`, never zero.
 - This repository is public, so nothing in it may name the owner, their computer or where they live. Import textures through `TextureFactory`, because the newer importer embeds full local file paths.
+- `main` is the latest release and moves only when one is published. Everything else goes to `next`.
 - No Git LFS: keep committed assets small and generate them from scripts in `Art/`.
 - `glowColour`, `cloudSkinTemperature` and the melt skin also exist as shader code in `Art/materials.py` (`HEAT`). Change both together.
 - Keep the numbers in `Docs/FLUID.md` up to date whenever changes shift the fluid simulation (`Fluid`, `FluidRun`, `Air`). Measure speed in CPU time rather than wall time, which shifts with background load.

@@ -24,6 +24,12 @@ A disaster simulator for Unreal Engine 5.9: asteroid impacts, earthquakes, volca
 - **Nuclear weapons**, one or hundreds: blast, burns, radiation, fallout, and how many people live within reach. The slider goes up to the 1,000 and 10,000 megaton bombs planned in 1954 and never built.
 - **Nuclear war plans** made public, such as the targets the US Air Force listed in 1956 and the exercises Britain held in the 1980s, each with its source. Smoke from burning cities could dim the Sun for years. The app shows how cold it would get and names the studies that doubt it.
 
+Around the middle of it all:
+
+- **The real town.** In the close-up, the streets, buildings, trees and hills are those that stand there. You see which fall, which burn and which are left.
+- **People.** Colour the map by where they live, and watch those killed turn red as the event goes on. A list has the dead [by country](Docs/GUIDE.md#people).
+- **The inside of a mushroom cloud.** [Cut it open](Docs/GUIDE.md#inside-a-cloud) and colour it by temperature, by rising and sinking air, or by the dust, water and brown gas in it.
+
 **What would happen to you?** Type your town to see whether you'd live, how much time you'd have, what would kill people, whether going indoors helps, how far away is safe, what happens to nearby towns, and whether it could really happen. One click moves the disaster closer or further away, and maps, charts and tables mark in red [where people start to die](Docs/DEATHS.md#where-people-start-to-die) of heat, cold, blast, water, ash or radiation.
 
 Set the time of day and the clouds over your place, and watch any disaster from there: your town built from its real map, by day, under a grey sky, or at night with its windows lit. You [hear](Docs/SOUND.md) the blast when it gets there.
@@ -53,13 +59,15 @@ Something wrong, or an idea? [Tell us here](https://github.com/Jellman86/common-
 
 You need Unreal Engine 5.9. On a Mac you also need Xcode with the Metal toolchain, then open `Play.command`. On Windows you need Visual Studio 2022, then open `Play.cmd`. Both build the project first.
 
+The branch `main` holds the latest release. Work on the one after it happens on `next`, which may be broken at times.
+
 The app draws as finely as your machine can manage. [How fast it runs](Docs/SPEED.md) compares a phone, tablets, a laptop and a gaming PC.
 
 1. **Start.** Pick a kind of disaster, or a real event such as Chelyabinsk, the end of the dinosaurs, Japan in 2011 or Hiroshima. Real events have an **In reality** page that sets what is known beside what the app says.
 2. **Set it up.** Choose the size, material, speed, angle and direction, or the explosive power, height and number of bombs. Type a town name, in English or its local name, or click the map to choose where the disaster happens and where you are. A line at the bottom updates to tell you what to expect.
-3. **Simulate.** The app works everything out first behind a screen of its own formulas that shows how far it has got. Then you can watch it, pause it, and look into the aftermath: what happens in your town and when, how many people are killed, how far each effect reaches, and what the whole world notices.
+3. **Simulate.** The events that come with the app are ready within seconds. For your own, the app works everything out first behind a screen of its own formulas that shows how far it has got, and keeps the result for the next time. Then you can watch it, pause it, and look into the aftermath: what happens in your town and when, how many people are killed, how far each effect reaches, and what the whole world notices.
 
-At the top right you choose what the map shows: rings for how far each kind of damage reaches, or colours for blast pressure, wind, air temperature, heat, shaking, debris, tsunami height, radiation, fallout, the chance of dying or when the blast arrives. Point at anywhere on the map to read the value there. Most layers can show either the worst value or the current moment on the clock.
+At the top right you choose what the map shows: rings for how far each kind of damage reaches, or colours for blast pressure, wind, air temperature, heat, shaking, debris, tsunami height, radiation, fallout, how many people live there, the chance of dying or when the blast arrives. Point at anywhere on the map to read the value there. Most layers can show either the worst value or the current moment on the clock.
 
 The bar at the bottom controls time: drag it, or click a mark to jump to that moment. It speeds up and slows down on its own depending on how much happens, unless you set a speed yourself. At the right end you switch between the map, the whole planet, a close view and the view from your place.
 
