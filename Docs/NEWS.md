@@ -37,8 +37,9 @@
 - We held pictures from the app against photographs of real tests. Bombs now raise far less dust: it ends two to three fireballs out, and one that bursts as high as the bomb over Hiroshima raises hardly any ([sources](NUCLEAR.md#the-mushroom-cloud)).
 - Fireballs glow through cracks in the smoke for as long as they are hot enough.
 
-**Small windows and tablets**
+**Small windows, tablets and the aftermath**
 
+- When an event has played out, the map comes up by itself, so you can colour it by blast, heat, deaths and more.
 - Nothing covers the list of map colours any more, and the bar at the bottom has room for all its buttons in every language.
 
 ## 0.7

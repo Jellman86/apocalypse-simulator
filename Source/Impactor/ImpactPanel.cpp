@@ -247,6 +247,7 @@ void SImpactPanel::Tick(const FGeometry& Geometry, double Now, float DeltaSecond
 	TickWaiting();
 	TickPicture();
 	TickQuestions();
+	TickEnding();
 	bNarrow = Geometry.GetLocalSize().X - SideShown() < 1060;
 	if (UImpactViewport* View = Scene.IsValid() ? Cast<UImpactViewport>(Scene->GetWorld()->GetGameViewport()) : nullptr)
 		View->Covered = FMargin(SideShown(), 0, 0, BarShown());

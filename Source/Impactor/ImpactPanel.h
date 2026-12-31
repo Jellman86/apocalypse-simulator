@@ -368,6 +368,11 @@ private:
 	FString ComesAs(EThreat What) const; // what to call it in a sentence
 	TArray<FThreat> Perils; // the same, as of this frame
 	void TickQuestions();
+	void TickEnding(); // to the map once it has played out, where the colours are, and back when it starts again
+	TOptional<double> EndedAtS; // by itself, and the view is still the one it was watched from
+	TOptional<int32> WatchedFrom; // the view before the map came up by itself
+	double LastSeconds = 0; // where the clock was
+	bool bRanBefore = false;
 	TSharedRef<SWidget> Killers();
 	TSharedRef<SWidget> NoAdvice();
 	static const TCHAR* OfficialAdvice(); // the address of it, for the language of the app

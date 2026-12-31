@@ -832,8 +832,8 @@ It gets {0} deep. Whoever stays drowns.	水深最多达到 {0}。留下的人会
 It gives {0} of today's light	发出今天 {0} 的光
 It has been on its way for millions of years. It can wait a minute.	它已经飞了几百万年。再等一分钟也无妨。
 It has played to the end. Look around, or drag the timeline back.	全部过程到此结束。可以四处看看，或把时间线往回拖。
-It has played to the end. Point at the map to see what happened there, or drag the timeline back.	全部过程到此结束。指向地图可以读到那里发生了什么，把时间往回拖可以重看任何时刻。
-It has played to the end. Tap the map to see what happened there, or drag the timeline back.	全部过程到此结束。轻点地图可以查看那里发生了什么，或把时间线往回拖。
+It has played to the end. Use the list on the right to colour the map, and point at a place to see what happened there.	全部过程到此结束。用右边的列表可以给地图着色，指向一个地方可以查看那里发生了什么。
+It has played to the end. Use the list on the right to colour the map, and tap a place to see what happened there.	全部过程到此结束。用右边的列表可以给地图着色，轻点一个地方可以查看那里发生了什么。
 It hits the Earth's magnetic field at {0}, and compass needles begin to swing	它以 {0} 撞上地球磁场，指南针开始摆动
 It is closest to us	离我们最近
 It is ground rock and glass, as fine as sand or flour. It gets into eyes, lungs, engines and drinking water	它是粉碎的岩石和玻璃，细如沙子或面粉，会进入眼睛、肺、发动机和饮用水
@@ -2573,3 +2573,13 @@ yes, but rarely	是，但极少
 −600 to −1,150 nT	−600 至 −1,150 nT
 −949 nT, from readings taken in India	−949 nT，据印度的观测记录
 Saved data	保存的数据
+Check another town	查看别的城镇
+Or it fades by a tenth, and the sea freezes	或者太阳变暗一成，海洋结冰
+The sea runs to the poles, and days last months	海水流向两极，一天长达数月
+Working out how far away you would still hear it. Rather far.	正在计算多远还能听到。相当远。
+Asking the plates to settle down. They have been waiting for centuries.	正在请板块冷静一下。它们已经等了几百年。
+Checking which way the wind blows. Always towards the airport.	正在查看风往哪边吹。总是吹向机场。
+Working out who gets to keep the Moon.	正在决定月亮归谁。
+Putting on another jumper. It will not be enough.	正在再穿一件毛衣。还是不够。
+Asking the Moon to keep its distance. It is not listening.	正在请月亮保持距离。它没在听。
+Checking the tide tables. They are out of date.	正在核对潮汐表。已经过时了。

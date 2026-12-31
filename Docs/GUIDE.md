@@ -51,7 +51,7 @@ The list under **What happens here, in order** walks through what happens at you
 
 The large headline says you'd survive, though that does not count people who drown in the tsunami because nobody can tell how many would get away in time. Check **Does a tsunami get here?** as well.
 
-Once the event has played out, **The aftermath** panel lets you look at it on the map, from your place, or at any other place you pick. You can also drag the time bar back to any moment.
+Once the event has played out, the map comes up, with the list of colours at the right to show what happened where. **The aftermath** panel takes you to your place or any other. **Play again** goes back to the view you watched from. You can also drag the time bar back to any moment.
 
 **Change settings** takes you back to try something else. **Start again** takes you to the first screen and asks first whether to throw the results away.
 

@@ -89,6 +89,9 @@ def tables():
     for row in re.findall(r'^\t\t\{"\w+", (TEXT.*)\},$', lists, re.M):
         out |= {plain(t) for t in LITERAL.findall(row)}
     out |= {plain(t) for t in re.findall(r'^\t\t\{TEXT\("([^"]+)"\), TEXT\(', lists, re.M)}
+    out |= {plain(t) for t in re.findall(r'\{EKind::\w+, TEXT\("[^"]+"\), TEXT\("([^"]+)"\)\}', lists)}
+    out |= {plain(t) for t in re.findall(r'\bOwn\(TEXT\("([^"]+)"\)\)', source("ImpactWaiting.cpp"))}
+    out |= {plain(t) for t in re.findall(r'^\tWay\(.*?, TEXT\("([^"]+)"\), \[', source("ImpactColumn.cpp"), re.M)}
     settings = source("ImpactSetup.cpp")
     for names in re.findall(r"Months\[\] = \{(.*?)\};", settings, re.S):
         out |= {plain(t) for t in LITERAL.findall(names)}

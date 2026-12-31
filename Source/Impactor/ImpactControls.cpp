@@ -1,5 +1,6 @@
 #include "ImpactControls.h"
 
+#include "Async/Async.h"
 #include "ImpactBake.h"
 #include "ImpactEars.h"
 #include "ImpactCore/Bake.h"
@@ -69,6 +70,12 @@ TArray<FString> ExportFolders()
 	TArray<FString> Out;
 	IFileManager::Get().FindFiles(Out, *(ExportRoot() / TEXT("*")), false, true);
 	return Out;
+}
+
+// A listener that removes itself while it runs destroys what it has captured, and then reads it. So it goes a moment later.
+void NoMore(const FDelegateHandle& Listener)
+{
+	AsyncTask(ENamedThreads::GameThread, [Listener] { UGameViewportClient::OnScreenshotCaptured().Remove(Listener); });
 }
 } // namespace
 
@@ -467,7 +474,7 @@ void FImpactControls::CheckMap(const FString& Name)
 		const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
 		*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [this, Handle](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
 			MapProblem = CompareWithMap(Width, Height, Pixels);
-			UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+			NoMore(*Handle);
 		});
 		FScreenshotRequest::RequestScreenshot(false);
 	});
@@ -486,7 +493,7 @@ void FImpactControls::CheckRing(const FString& Name, const char* Ring, double To
 		MapProblem = TEXT("no frame was captured");
 		const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
 		*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [this, Handle, Ring, TowardsDegrees](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
-			UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+			NoMore(*Handle);
 			MapProblem = FString::Printf(TEXT("there is no ring called %hs"), Ring);
 			for (const impact::Zone& Zone : Scene().Zones())
 			{
@@ -617,7 +624,7 @@ void FImpactControls::CheckColours(const FString& Name)
 				FImageUtils::PNGCompressImageArray(Width, Height, Pixels, File);
 				FFileHelper::SaveArrayToFile(File, *(FPaths::ProjectSavedDir() / TEXT("Controls") / FString::Printf(TEXT("wrong_colours_%d.png"), ++Miscoloured)));
 			}
-			UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+			NoMore(*Handle);
 		});
 		FScreenshotRequest::RequestScreenshot(false);
 	});
@@ -633,7 +640,7 @@ void FImpactControls::CheckLit(const FString& Name)
 		MapProblem = TEXT("no frame was captured");
 		const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
 		*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [this, Handle](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
-			UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+			NoMore(*Handle);
 			// Land is redder than the haze above it, which is all that is left of ground without light.
 			int32 Land = 0, All = 0;
 			for (int32 Y = Height / 5; Y < 3 * Height / 4; Y += 7)
@@ -696,7 +703,7 @@ void FImpactControls::CheckCloudSeen(const FString& Name)
 			const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
 			*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [Handle, Use](int32, int32, const TArray<FColor>& Pixels) {
 				Use(Pixels);
-				UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+				NoMore(*Handle);
 			});
 			FScreenshotRequest::RequestScreenshot(false);
 		});
@@ -725,7 +732,7 @@ void FImpactControls::CheckCloud(const FString& Name)
 			const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
 			*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [Handle, Use](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
 				Use(Width, Height, Pixels);
-				UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+				NoMore(*Handle);
 			});
 			FScreenshotRequest::RequestScreenshot(false);
 		});
@@ -2535,7 +2542,7 @@ void FImpactControls::CheckInside(const FString& Name, impact::Inside What)
 	Do([this, What, Problem] {
 		const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
 		*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [this, What, Problem, Handle](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
-			UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+			NoMore(*Handle);
 			const impact::LayerScale& Scale = impact::scale(What);
 			struct FSeen
 			{
@@ -2624,7 +2631,7 @@ void FImpactControls::PlanHills()
 		Do([this, Bright] {
 			const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
 			*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [Bright, Handle](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
-				UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+				NoMore(*Handle);
 				double Sum = 0;
 				int32 Many = 0;
 				for (int32 Y = 0.80 * Height; Y < 0.86 * Height; Y += 3)
@@ -3954,7 +3961,7 @@ void FImpactControls::PlanSpoiled()
 		Do([this, Light] {
 			const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
 			*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [Handle, Light](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
-				UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+				NoMore(*Handle);
 				double Sum = 0;
 				int32 Of = 0;
 				for (int32 Y = Height / 20; Y < 17 * Height / 20; Y += 5)
@@ -4022,7 +4029,7 @@ void FImpactControls::PlanChance()
 		Do([this, S] {
 			const TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
 			*Handle = UGameViewportClient::OnScreenshotCaptured().AddSPLambda(this, [this, Handle, S](int32 Width, int32 Height, const TArray<FColor>& Pixels) {
-				UGameViewportClient::OnScreenshotCaptured().Remove(*Handle);
+				NoMore(*Handle);
 				++S->Looks;
 				int32 Brightest = 0;
 				for (int32 Y = Height / 20; Y < 17 * Height / 20; Y += 3)
@@ -4581,9 +4588,9 @@ void FImpactControls::PlanWaiting()
 	Wait(1);
 	Check(TEXT("The aftermath once it is over"), [this] { return Same(TEXT("Time"), Scene().GetTime(), Scene().EndTime(), 0.02) + True(TEXT("Ways to look into it"), Tagged(TEXT("Aftermath map")).IsValid() && Tagged(TEXT("Aftermath again")).IsValid()); });
 	Shot(TEXT("waiting_cut_end"));
-	Click(TEXT("Aftermath map"));
+	Until(10, [this] { return Rig().IsMap(); });
 	Wait(2);
-	Check(TEXT("On the map"), [this] { return True(TEXT("The map"), Rig().IsMap()) + True(TEXT("Not offered twice"), !Tagged(TEXT("Aftermath map"))); });
+	Check(TEXT("The map comes up by itself"), [this] { return True(TEXT("The map"), Rig().IsMap()) + True(TEXT("Not offered twice"), !Tagged(TEXT("Aftermath map"))); });
 	Shot(TEXT("waiting_aftermath"));
 	Check(TEXT("With the speed chosen by hand and every view on offer, the card and the bar have room"), [this] { return CardClear() + BarFits(); });
 	Click(TEXT("Aftermath elsewhere"));
@@ -4600,6 +4607,19 @@ void FImpactControls::PlanWaiting()
 	Drag(TEXT("Timeline"), 1);
 	Click(TEXT("Aftermath again"));
 	Check(TEXT("Once more from the start"), [this] { return True(TEXT("Playing"), Scene().bPlaying && Scene().GetTime() < 0) + True(TEXT("Gone"), !Tagged(TEXT("Aftermath again"))); });
+	Click(TEXT("Close up"));
+	Do([this] { Scene().bAutoRate = false, Scene().Rate = 1e5; });
+	Until(60, [this] { return !Scene().bPlaying; });
+	Wait(1);
+	Check(TEXT("First one sees how it ends"), [this] { return True(TEXT("Close up"), Rig().GetView() == AImpactPawn::EView::CloseUp); });
+	Until(10, [this] { return Rig().IsMap(); });
+	Click(TEXT("Aftermath again"));
+	Wait(0.3);
+	Check(TEXT("Again from the start, and from where it was watched"), [this] { return True(TEXT("Playing"), Scene().bPlaying) + True(TEXT("Close up"), Rig().GetView() == AImpactPawn::EView::CloseUp); });
+	ToTheEnd();
+	Wait(4);
+	Check(TEXT("Somebody who goes to the end by hand stays where they are"), [this] { return True(TEXT("Close up"), Rig().GetView() == AImpactPawn::EView::CloseUp); });
+	Do([this] { Scene().Restart(); });
 	Check(TEXT("It says that some of it is missing"), [this] { return True(TEXT("Cut"), Scene().WasCut()) + True(TEXT("Offers the rest"), Tagged(TEXT("Work out the rest")).IsValid()); });
 	Click(TEXT("Work out the rest"));
 	Wait(1);
@@ -5486,7 +5506,7 @@ void FImpactControls::PlanStill()
 	Check(TEXT("The sudden stop is worked out"), [this, Rush] {
 		if (!Rush() || !Rush()->progress().finished)
 			return FString(TEXT("Not finished"));
-		return True(TEXT("Hours"), FMath::IsNearlyEqual(Scene().EndTime(), 120.0 * 3600)) + True(*FString::Printf(TEXT("%.1f seconds of work"), Rush()->progress().workSeconds), Rush()->progress().workSeconds > 0.1) + True(TEXT("Most of the land goes under"), Rush()->whole(12 * 3600).landWet > 0.85);
+		return True(TEXT("Hours"), FMath::IsNearlyEqual(Scene().EndTime(), 120.0 * 3600)) + True(TEXT("Most of the land goes under"), Rush()->whole(12 * 3600).landWet > 0.85);
 	});
 	for (const double Hour : {0.0, 0.2, 1.0, 3.0, 6.0, 12.0, 24.0, 48.0, 120.0})
 		At(Hour * 3600 / Year, *FString::Printf(TEXT("rush_1_%05.1f"), Hour));

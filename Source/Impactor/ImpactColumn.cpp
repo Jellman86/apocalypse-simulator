@@ -323,6 +323,33 @@ TSharedRef<SWidget> SImpactPanel::MapButtons()
 
 bool SImpactPanel::IsPlayedOut() const { return Screen == EScreen::Results && Scene.IsValid() && Scene->bPlayedOut && !Scene->bPickingHome && !Scene->Readying().IsOn(); }
 
+void SImpactPanel::TickEnding()
+{
+	if (!Scene.IsValid() || !Rig())
+		return;
+	using EView = AImpactPawn::EView;
+	const bool bRuns = Scene->bPlaying, bAgain = bRuns && Scene->GetTime() < LastSeconds;
+	const EView Now = Rig()->GetView();
+	if (bRanBefore && IsPlayedOut() && Now != EView::Map) // not when somebody has dragged the line of time to its end
+		EndedAtS = FPlatformTime::Seconds(), WatchedFrom = int32(Now);
+	else if (!IsPlayedOut() || (EndedAtS && int32(Now) != WatchedFrom.Get(int32(Now))))
+		EndedAtS.Reset(); // closed, started again, or somebody has gone elsewhere
+	// Long enough to see how it ends, and not out of somebody's hand.
+	if (EndedAtS && FPlatformTime::Seconds() - *EndedAtS > 3 && !Posing && FSlateApplication::Get().GetPressedMouseButtons().IsEmpty())
+	{
+		EndedAtS.Reset();
+		Rig()->Show(EView::Map);
+	}
+	else if (!EndedAtS && WatchedFrom && (Now != EView::Map || Screen != EScreen::Results))
+		WatchedFrom.Reset();
+	else if (WatchedFrom && bAgain && Now == EView::Map)
+	{
+		Rig()->Show(EView(*WatchedFrom));
+		WatchedFrom.Reset();
+	}
+	bRanBefore = bRuns, LastSeconds = Scene->GetTime();
+}
+
 bool SImpactPanel::IsLow() const { return PictureArea && PictureArea->GetTickSpaceGeometry().GetLocalSize().Y < 780; }
 
 TSharedRef<SWidget> SImpactPanel::Aftermath()
@@ -363,7 +390,7 @@ TSharedRef<SWidget> SImpactPanel::Aftermath()
 				+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[ Words(Say(TEXT("The aftermath")), 19, true) ]
 				+ SHorizontalBox::Slot().AutoWidth()[ Small(Say(TEXT("Close")), [this] { if (Scene.IsValid()) Scene->bPlayedOut = false; }, "Aftermath close", 13) ]) ]
 			+ SVerticalBox::Slot().AutoHeight()
-			[ When([Low] { return !Low(); }, SNew(SBox).WidthOverride(560).Padding(FMargin(0, 5, 0, 12))[ Words([this] { return Rig() && Rig()->IsMap() ? Say(ForFingers() ? TEXT("It has played to the end. Tap the map to see what happened there, or drag the timeline back.") : TEXT("It has played to the end. Point at the map to see what happened there, or drag the timeline back.")) : Say(TEXT("It has played to the end. Look around, or drag the timeline back.")); }, 15, false, Soft) ] ) ]
+			[ When([Low] { return !Low(); }, SNew(SBox).WidthOverride(560).Padding(FMargin(0, 5, 0, 12))[ Words([this] { return Rig() && Rig()->IsMap() ? Say(ForFingers() ? TEXT("It has played to the end. Use the list on the right to colour the map, and tap a place to see what happened there.") : TEXT("It has played to the end. Use the list on the right to colour the map, and point at a place to see what happened there.")) : Say(TEXT("It has played to the end. Look around, or drag the timeline back.")); }, 15, false, Soft) ] ) ]
 			+ SVerticalBox::Slot().AutoHeight()[ Ways ] ]);
 }
 
